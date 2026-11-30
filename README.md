@@ -1,5 +1,8 @@
 # Do It For Me (DIFM)
 
+> [!WARNING]
+> **Not ready for release. Do not use.** This is an early experiment: a bare desktop shell with no working features, no stable data format, and no security review. Expect everything to change or break.
+
 Do It For Me is a planned desktop task manager that works from chat. Drop in a picture or a file, ask for an outcome, and choose an AI agent you already use. The first workflows are filling a PDF, tracking job applications, and helping with a Chrome tab you choose.
 
 DIFM reuses the published `@jini-ai/*` 0.x stack that powers Tovu, including its desktop shell patterns, assistant chat, plugins, and MCP. DIFM has its own installer, local data, and permissions. It does not depend on the Tovu checkout or include website-making.
@@ -15,4 +18,4 @@ DIFM reuses the published `@jini-ai/*` 0.x stack that powers Tovu, including its
 | [development](development/) | Engineering notes and future cloud verification handoffs |
 | [docs](docs/) | Product decisions and the plan for review |
 
-This is a documentation-only skeleton. Start with the [plan for confirmation](docs/PLAN.md) and the [decision log](docs/DECISIONS.md). Builds and installs are not set up yet.
+Only a bare desktop shell exists (`apps/desktop`). Start with the [plan for confirmation](docs/PLAN.md) and the [decision log](docs/DECISIONS.md). To run it: `cd apps/desktop && npm install && npm run dev`.

@@ -1,0 +1,15 @@
+{
+  // The sandboxed preload. Electron's sandboxed loader runs neither ESM nor relative requires, so
+  // `preload.cts` compiles to ONE self-contained CommonJS file that requires only `electron`.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": [],
+    "rootDir": "src",
+    "outDir": "dist",
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["src/preload/preload.cts"]
+}

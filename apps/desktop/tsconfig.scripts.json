@@ -1,0 +1,13 @@
+{
+  // Typecheck-only pass over Node-run code: dev/clean scripts, tests, and the Vite config.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["scripts/**/*.ts", "src/**/*.test.ts", "vite.config.mts"]
+}

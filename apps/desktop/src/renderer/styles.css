@@ -1,0 +1,170 @@
+/* DIFM shell styles. The sidebar rules follow Tovu admin's `.cms-*` treatment, because
+   @jini-ai/admin's Sidebar is unstyled and emits those class names for the host to define. */
+
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --surface: #f6f6f5;
+  --surface-2: #ececea;
+  --fg: #1f1f1e;
+  --fg-2: #3a3a38;
+  --muted: #6b6b68;
+  --faint: #8f8f8b;
+  --border: #e2e2df;
+  --border-strong: #cfcfcb;
+  --accent: #d9622b;
+  --accent-dim: rgba(217, 98, 43, 0.12);
+  --selected-text-on-tint: #a8461a;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1b1a;
+    --surface: #222221;
+    --surface-2: #2d2d2b;
+    --fg: #f0f0ee;
+    --fg-2: #d6d6d3;
+    --muted: #a3a39f;
+    --faint: #7c7c78;
+    --border: #343432;
+    --border-strong: #464643;
+    --accent-dim: rgba(217, 98, 43, 0.2);
+    --selected-text-on-tint: #f0915f;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 14px; }
+
+/* ---------- Layout ---------- */
+.difm-shell { display: flex; height: 100%; overflow: hidden; }
+.difm-main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-y: auto; }
+.difm-topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  height: 48px; padding: 0 24px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.difm-topbar-title { font-weight: 600; font-size: 13px; color: var(--fg-2); }
+
+.difm-page { padding: 32px 40px; max-width: 760px; }
+.difm-page h1 { margin: 0 0 6px; font-size: 22px; font-weight: 650; }
+.difm-page-description { margin: 0 0 24px; color: var(--muted); }
+.difm-empty {
+  border: 1px dashed var(--border-strong); border-radius: var(--r-md);
+  padding: 28px; background: var(--surface); color: var(--fg-2);
+}
+.difm-empty p { margin: 0; }
+.difm-empty-note { color: var(--faint); font-size: 12px; margin-top: 8px !important; }
+
+.difm-button {
+  font: inherit; font-size: 13px; padding: 6px 12px; border-radius: var(--r-md);
+  border: 1px solid var(--border-strong); background: var(--bg); color: var(--fg); cursor: pointer;
+}
+.difm-button:hover:not(:disabled) { background: var(--surface-2); }
+.difm-button:disabled { cursor: default; opacity: 0.55; }
+.difm-icon-button {
+  width: 28px; height: 28px; padding: 0; display: grid; place-items: center; cursor: pointer;
+  border: none; background: transparent; color: var(--muted); border-radius: var(--r-sm);
+}
+.difm-icon-button:hover { background: var(--surface-2); color: var(--fg); }
+.difm-icon-button svg { width: 16px; height: 16px; }
+
+/* ---------- Assistant panel ---------- */
+.difm-chat {
+  width: 340px; flex-shrink: 0; display: flex; flex-direction: column;
+  border-left: 1px solid var(--border); background: var(--surface);
+}
+.difm-chat-head {
+  display: flex; align-items: center; justify-content: space-between;
+  height: 48px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--border);
+  font-weight: 600; font-size: 13px;
+}
+.difm-chat-body { flex: 1; padding: 16px; overflow-y: auto; }
+.difm-chat-compose { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-top: 1px solid var(--border); }
+.difm-chat-compose textarea {
+  resize: none; font: inherit; padding: 10px; border-radius: var(--r-md);
+  border: 1px solid var(--border-strong); background: var(--bg); color: var(--fg);
+}
+.difm-chat-compose button { align-self: flex-end; }
+
+/* ---------- Sidebar (@jini-ai/admin/react Sidebar classes) ---------- */
+.cms-nav {
+  position: relative; width: 232px; flex-shrink: 0; height: 100%;
+  background: var(--surface); border-right: 1px solid var(--border);
+  overflow-y: auto; padding: 14px 12px 10px;
+  display: flex; flex-direction: column; gap: 2px;
+  transition: width 0.18s ease;
+}
+@media (prefers-reduced-motion: reduce) { .cms-nav { transition: none; } }
+.cms-nav-mobile-head { display: none; }
+
+.difm-brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 12px; }
+.difm-brand-mark {
+  width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; flex-shrink: 0;
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 13px;
+}
+.difm-brand-name { font-weight: 650; font-size: 14px; white-space: nowrap; }
+
+.cms-section, .cms-section-items { display: flex; flex-direction: column; gap: 2px; }
+.cms-section-items[hidden] { display: none; }
+.cms-group {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--faint); padding: 14px 10px 6px;
+}
+.cms-item {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-md);
+  font-size: 13px; font-weight: 500; color: var(--fg-2); cursor: pointer; position: relative;
+  text-decoration: none; transition: background 0.14s, color 0.14s;
+}
+.cms-item:hover { background: var(--surface-2); }
+.cms-item svg { width: 16px; height: 16px; color: var(--muted); flex-shrink: 0; }
+.cms-item > span:not(.soon) { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cms-item.active { background: var(--accent-dim); color: var(--selected-text-on-tint); font-weight: 600; }
+.cms-item.active svg { color: var(--selected-text-on-tint); }
+.cms-item.active::before {
+  content: ''; position: absolute; left: -12px; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 18px; border-radius: 0 3px 3px 0; background: var(--accent);
+}
+.cms-item:focus-visible, .cms-rail-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cms-item.is-soon { cursor: default; color: var(--faint); }
+.cms-item .soon {
+  margin-left: auto; font-size: 9px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--faint); border: 1px solid var(--border); padding: 1px 5px; border-radius: 5px;
+}
+
+.cms-foot { margin-top: auto; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.difm-version { font-size: 11px; color: var(--faint); padding: 0 10px; white-space: nowrap; }
+.cms-rail-toggle-row { display: flex; }
+.cms-rail-toggle {
+  display: flex; align-items: center; justify-content: center; width: 100%; padding: 8px 10px;
+  background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: var(--r-md);
+  cursor: pointer; transition: background 0.14s, color 0.14s;
+}
+.cms-rail-toggle:hover { background: var(--surface-2); color: var(--fg); }
+.cms-rail-toggle svg { width: 16px; height: 16px; }
+
+.cms-tooltip-portal {
+  position: fixed; transform: translateY(-50%); z-index: 70; pointer-events: none;
+  background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 500;
+  padding: 4px 9px; border-radius: var(--r-sm); white-space: nowrap;
+}
+
+/* Collapsed icon rail. Labels stay in the DOM (visually clipped) so links keep their names. */
+.cms-nav.is-rail { width: 60px; padding-left: 8px; padding-right: 8px; }
+.cms-nav.is-rail .cms-item { justify-content: center; padding: 10px 0; gap: 0; }
+.cms-nav.is-rail .cms-item > span,
+.cms-nav.is-rail .difm-brand-name,
+.cms-nav.is-rail .difm-version {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.cms-nav.is-rail .difm-brand { justify-content: center; padding-left: 0; padding-right: 0; }
+.cms-nav.is-rail .cms-item.active::before { left: -8px; }
+.cms-nav.is-rail .cms-group {
+  height: 1px; padding: 0; margin: 12px 10px; background: var(--border);
+  font-size: 0; line-height: 0; color: transparent; overflow: hidden;
+}
+.cms-nav.is-rail .cms-rail-toggle svg { transform: rotate(180deg); }

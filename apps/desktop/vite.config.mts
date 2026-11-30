@@ -1,0 +1,49 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import react from '@vitejs/plugin-react';
+import { defineConfig, type Plugin } from 'vite';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+
+/** Dev server host/port. Fixed and strict so the dev launcher hands Electron one exact URL. */
+export const DEV_SERVER = { host: '127.0.0.1', port: 5176 } as const;
+
+/**
+ * Content-Security-Policy for the renderer, injected per mode. The production page loads only its
+ * own bundle. Dev additionally allows the React refresh preamble (inline), Vite's HMR socket, and
+ * its ping worker.
+ */
+function contentSecurityPolicy(): Plugin {
+  const base = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'";
+  const policies = {
+    build: `${base}; script-src 'self'`,
+    // `worker-src blob:`: Vite's dev client pings the server from a blob SharedWorker.
+    serve: `${base}; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' ws://${DEV_SERVER.host}:${DEV_SERVER.port}`,
+  };
+  let command: 'build' | 'serve' = 'build';
+  return {
+    name: 'difm-csp',
+    configResolved: (config) => { command = config.command; },
+    transformIndexHtml: () => [
+      { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: policies[command] }, injectTo: 'head-prepend' },
+    ],
+  };
+}
+
+export default defineConfig({
+  root: path.join(here, 'src/renderer'),
+  // Loaded over file:// when packaged, so every asset reference must be relative.
+  base: './',
+  resolve: { dedupe: ['react', 'react-dom'] },
+  plugins: [react(), contentSecurityPolicy()],
+  build: {
+    outDir: path.join(here, 'dist/renderer'),
+    emptyOutDir: true,
+  },
+  server: {
+    host: DEV_SERVER.host,
+    port: DEV_SERVER.port,
+    strictPort: true,
+    fs: { allow: [here] },
+  },
+});

@@ -1,0 +1,15 @@
+{
+  // Electron main process (ESM). Emits dist/main/*.js; relative `.ts` imports are rewritten to `.js`.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "rootDir": "src",
+    "outDir": "dist",
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["src/main/**/*.ts", "src/contracts/**/*.ts"],
+  "exclude": ["src/**/*.test.ts"]
+}

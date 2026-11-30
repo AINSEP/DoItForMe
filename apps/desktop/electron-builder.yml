@@ -1,0 +1,26 @@
+appId: ai.difm.desktop
+productName: DoItForMe
+directories:
+  output: release
+  buildResources: build
+# The renderer is fully bundled by Vite and main/preload are compiled to dist, so only dist and
+# package.json ship. Renderer libraries are devDependencies for that reason: nothing in
+# node_modules is read at runtime.
+files:
+  - package.json
+  - "dist/**"
+  - "!**/*.map"
+asar: true
+mac:
+  category: public.app-category.productivity
+  target:
+    - dmg
+  artifactName: "DoItForMe-mac-${arch}.${ext}"
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  artifactName: "DoItForMe-windows-${arch}-setup.${ext}"
+  oneClick: true
+  perMachine: false
