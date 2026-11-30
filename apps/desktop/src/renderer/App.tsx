@@ -32,7 +32,7 @@ export function App({ model, bridge }: AppProps) {
         </header>
         <PagePlaceholder content={panel.render} description={panel.description} />
       </main>
-      {chatOpen ? <ChatPanel onClose={() => setChatOpen(false)} /> : null}
+      <ChatPanel bridge={bridge?.chat} hidden={!chatOpen} onClose={() => setChatOpen(false)} />
     </div>
   );
 }

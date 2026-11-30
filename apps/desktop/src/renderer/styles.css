@@ -82,13 +82,23 @@ body { background: var(--bg); color: var(--fg); font-family: var(--font-ui); fon
   height: 48px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--border);
   font-weight: 600; font-size: 13px;
 }
-.difm-chat-body { flex: 1; padding: 16px; overflow-y: auto; }
-.difm-chat-compose { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-top: 1px solid var(--border); }
-.difm-chat-compose textarea {
-  resize: none; font: inherit; padding: 10px; border-radius: var(--r-md);
-  border: 1px solid var(--border-strong); background: var(--bg); color: var(--fg);
+.difm-chat[hidden] { display: none; }
+.difm-chat-head { flex-shrink: 0; }
+.difm-chat-note { padding: 0 16px; color: var(--muted); }
+.difm-chat > .jini-chat-pane {
+  flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr);
+  --jini-chat-bg: var(--surface);
+  --jini-chat-panel: var(--bg);
+  --jini-chat-text: var(--fg);
+  --jini-chat-text-strong: var(--fg);
+  --jini-chat-muted: var(--muted);
+  --jini-chat-border: var(--border);
+  --jini-chat-border-soft: var(--border);
+  --jini-chat-border-strong: var(--border-strong);
+  --jini-chat-subtle: var(--surface-2);
+  --jini-chat-accent: var(--accent);
+  --jini-chat-accent-soft: var(--accent-dim);
 }
-.difm-chat-compose button { align-self: flex-end; }
 
 /* ---------- Sidebar (@jini-ai/admin/react Sidebar classes) ---------- */
 .cms-nav {

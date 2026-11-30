@@ -16,10 +16,16 @@ npm run build      # dist/main, dist/preload, dist/renderer
 npm run package    # installer via electron-builder (dmg on macOS, NSIS on Windows)
 ```
 
-The shell has a window, the sidebar, placeholder pages, and a non-functional assistant panel. There is no database, agent, or chat backend yet.
+The Assistant panel runs a Codex CLI smoke test. Install `codex` on your login-shell PATH and run
+`codex login` before launching the app. Send a message to start one text-only turn, or use Stop to
+cancel it. Each turn starts fresh with no tools, plugins, file attachments, or prior chat context.
+The UI does not reopen saved turns yet.
 
-- `src/main`: creates the window (context isolation on, Node integration off, sandbox on) and answers one IPC call: the app version.
-- `src/preload/preload.cts`: the sandboxed bridge, `window.difm.getAppVersion()`. Its contract is `src/contracts/bridge.ts`.
+- `src/main` creates the sandboxed window and owns the Jini assistant host, Codex runs, and JSON
+  transcripts at `chats/conversations.json` under Electron's `userData` directory.
+- `src/preload/preload.cts` exposes the app version and the narrow chat bridge in
+  `src/contracts/bridge.ts`. The chat IPC accepts calls only from the app window's trusted main frame.
 - `src/renderer/nav/panels.ts`: the pages as data. `buildNav` from `@jini-ai/admin/core` turns them into sidebar groups, which `Sidebar` from `@jini-ai/admin/react` renders. Later the panel list will come from `app.db`, so plugins can add pages.
 
-All packages are devDependencies because Vite bundles the renderer. The packaged app ships only `dist/`.
+Vite bundles the renderer. Electron Builder packages `dist/` and the production dependencies
+needed by the main process and Jini's required peers.

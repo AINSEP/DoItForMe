@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL } from '../contracts/bridge.ts';
+import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS } from '../contracts/bridge.ts';
 import { registerAppVersionIpc } from './app-version-ipc.ts';
 import { isTrustedFrameUrl, resolveRendererTarget } from './renderer-target.ts';
 
@@ -61,7 +61,9 @@ describe('registerAppVersionIpc', () => {
 describe('preload bridge contract', () => {
   it('uses the same channel and global as src/contracts/bridge.ts', () => {
     const preload = fs.readFileSync(path.join(import.meta.dirname, '..', 'preload', 'preload.cts'), 'utf8');
-    assert.ok(preload.includes(`'${APP_VERSION_CHANNEL}'`), 'channel literal drifted');
+    for (const channel of [APP_VERSION_CHANNEL, ...Object.values(CHAT_CHANNELS)]) {
+      assert.ok(preload.includes(`'${channel}'`), `channel literal drifted for ${channel}`);
+    }
     assert.ok(preload.includes(`exposeInMainWorld('${BRIDGE_GLOBAL}'`), 'global name drifted');
   });
 });

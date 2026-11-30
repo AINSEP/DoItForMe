@@ -2,15 +2,25 @@
  * @file Sandboxed preload: exposes the narrow `window.difm` bridge and nothing else.
  *
  * Sandboxed preloads may only `require('electron')`, so the channel and global names are repeated
- * here as literals rather than imported. `src/contracts/bridge.test.ts` fails if they drift from
+ * here as literals rather than imported. `src/main/main.test.ts` fails if they drift from
  * `src/contracts/bridge.ts`. The type import is erased at compile time.
  */
-import type { DifmBridge } from '../contracts/bridge.ts';
+import type { ChatEvent, DifmBridge } from '../contracts/bridge.ts';
 
 const { contextBridge, ipcRenderer } = require('electron') as typeof import('electron');
 
 const bridge: DifmBridge = {
   getAppVersion: () => ipcRenderer.invoke('difm:app:get-version') as Promise<string>,
+  chat: {
+    start: (input) => ipcRenderer.invoke('difm:chat:start', input),
+    stop: (input) => ipcRenderer.invoke('difm:chat:stop', input),
+    listAgents: (input) => ipcRenderer.invoke('difm:chat:inventory', input),
+    onEvent: ({ listener }) => {
+      const receive = (_event: Electron.IpcRendererEvent, message: ChatEvent) => listener(message);
+      ipcRenderer.on('difm:chat:event', receive);
+      return () => { ipcRenderer.removeListener('difm:chat:event', receive); };
+    },
+  },
 };
 
 contextBridge.exposeInMainWorld('difm', bridge);

@@ -3,9 +3,8 @@ productName: DoItForMe
 directories:
   output: release
   buildResources: build
-# The renderer is fully bundled by Vite and main/preload are compiled to dist, so only dist and
-# package.json ship. Renderer libraries are devDependencies for that reason: nothing in
-# node_modules is read at runtime.
+# Vite bundles the renderer. Electron Builder also collects production dependencies for
+# the compiled main process, including the Jini host and runtime adapters.
 files:
   - package.json
   - "dist/**"
