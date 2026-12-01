@@ -1,5 +1,6 @@
 import { EventType, type AGUIEvent, type RunAgentInput } from '@ag-ui/core';
 
+export const agUiAccept = 'text/event-stream; agui=1';
 export const agUiPath = '/__difm/ag-ui';
 export const chatEventNames = { usage: 'difm.usage', status: 'difm.status', extensionPrefix: 'difm.ext.' };
 export const approvalEventName = 'difm.approval';

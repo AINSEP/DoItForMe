@@ -209,7 +209,7 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
       isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + taskGuidance(scope) + (library ? libraryGuidance + sheetGuidance : '') }),
     diagnostics: {
-      versions: { app: appVersion, jini: '0.7.3-next.3' },
+      versions: { app: appVersion, jini: '0.7.4' },
       createReporter: desktopReporter,
       redact: ({ text }) => redactSecrets({ input: text }),
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',

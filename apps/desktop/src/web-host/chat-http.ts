@@ -1,8 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { EventEncoder } from '@ag-ui/encoder';
 import { createAgUiSseWriter } from '@jini-ai/chat/server/ag-ui';
 import { redactSecrets } from '@jini-ai/core';
 import { agUiPath, isAgUiTerminal } from '../contracts/chat-ag-ui.ts';
 import type { ChatAgUi } from '../main/chat-ipc.ts';
+
+const encoder = new EventEncoder();
 
 type Request = { req: IncomingMessage; res: ServerResponse };
 
@@ -23,7 +26,7 @@ async function readJson({ req }: Pick<Request, 'req'>) {
 
 function stream({ res, raw, chat, owner }: Pick<Request, 'res'> & { raw: unknown; chat: ChatAgUi; owner: string }) {
   const wire = createAgUiSseWriter({
-    encoder: { getContentType: () => 'text/event-stream', encodeSSE: (event) => `data: ${JSON.stringify(event)}\n\n` },
+    encoder,
     write: ({ chunk }) => {
       res.write(chunk);
       if (res.writableLength > 1024 * 1024) res.destroy();

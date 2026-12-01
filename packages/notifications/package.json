@@ -15,7 +15,7 @@
     "typecheck": "eslint src && tsc -p tsconfig.json --noEmit",
     "prepack": "npm run build"
   },
-  "dependencies": { "@jini-ai/infra": "0.7.3-next.3" },
+  "dependencies": { "@jini-ai/infra": "0.7.4" },
   "devDependencies": {
     "@types/node": "24.13.3",
     "@typescript-eslint/parser": "8.65.0",

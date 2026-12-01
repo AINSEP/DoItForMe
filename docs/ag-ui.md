@@ -10,7 +10,7 @@ External client access is disabled unless the operator explicitly sets `DIFM_AG_
 
 ## Start and follow a turn
 
-Send `Content-Type: application/json` and a standard AG-UI `RunAgentInput`. Use a stable thread ID and a fresh run and message ID. IDs may contain ASCII letters, digits, underscores, and hyphens and are limited to 80 characters.
+Send `Content-Type: application/json` and a standard AG-UI `RunAgentInput`. DIFM’s browser sends `Accept: text/event-stream; agui=1`. External clients can also use plain `text/event-stream` on this dedicated route. Use a stable thread ID and a fresh run and message ID. IDs may contain ASCII letters, digits, underscores, and hyphens and are limited to 80 characters.
 
 ```json
 {

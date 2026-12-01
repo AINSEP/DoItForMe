@@ -1,6 +1,6 @@
 import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS, type DifmBridge } from '../../contracts/bridge.ts';
 import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
-import { agUiPath } from '../../contracts/chat-ag-ui.ts';
+import { agUiAccept, agUiPath } from '../../contracts/chat-ag-ui.ts';
 import { chatFileChannels } from '../../contracts/chat-files.ts';
 import { MCP_CHANNELS } from '../../contracts/external-mcp.ts';
 import { MEMORY_CHANNELS } from '../../contracts/memory.ts';
@@ -21,7 +21,7 @@ import { createBrowserRpc, type BrowserTransport } from './browser-rpc.ts';
 function buildChatBridge({ call, subscribe, token }: BrowserTransport & { token: string }): DifmBridge['chat'] {
   return {
     agUiHttp: ({ input, signal }) => fetch(agUiPath, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', [webBridge.authHeader]: token },
+      method: 'POST', headers: { Accept: agUiAccept, 'Content-Type': 'application/json', [webBridge.authHeader]: token },
       body: JSON.stringify(input), signal,
     }),
     stop: async (input) => {

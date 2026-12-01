@@ -1,11 +1,8 @@
 import { EventType, type AGUIEvent, type RunAgentInput } from '@ag-ui/core';
-import type { AgUiEvent } from '@jini-ai/chat/core/ag-ui';
 import type { ChatTransport, RunHandlers, StartRunInput } from '@jini-ai/chat';
-import { createAgUiToAgentTranslationState, translateAgUiEventToAgentEvent } from '@jini-ai/chat/core/ag-ui/reduction';
 import { createAgUiApprovalRelay } from '@jini-ai/chat/core/assistant-client/ag-ui-approval-relay';
-import { createAgUiFetchAgent } from '@jini-ai/chat/transports/ag-ui';
-import type { AgentEvent } from '@jini-ai/core/contracts/site/chat-core';
-import { approvalEventName, chatEventNames, isAgUiTerminal, viewEvents, viewRevisionChanged } from '../contracts/chat-ag-ui.ts';
+import { createAgUiFetchAgent, createAgUiRunClient, type AgUiClient } from '@jini-ai/chat/transports/ag-ui';
+import { agUiPath, approvalEventName, chatEventNames, isAgUiTerminal, viewEvents, viewRevisionChanged } from '../contracts/chat-ag-ui.ts';
 import { MAX_CHAT_PROMPT_LENGTH, type ChatBridge } from '../contracts/bridge.ts';
 
 type Approval = { exchangeId: string; title: string; message: string; detail: string; expiresAtMs: number };
@@ -31,23 +28,39 @@ function readOverIpc({ bridge, wire, signal, receive }: Parameters<Reader>[0] & 
   });
 }
 
-function streamReader({ bridge }: { bridge: ChatBridge }): Reader {
-  if (bridge.agUiHttp) {
-    const request = bridge.agUiHttp;
-    return ({ wire, signal, receive }) => new Promise((resolve, reject) => {
-      const agent = createAgUiFetchAgent({ request: async ({ input }) => {
-        const response = await request({ input, signal });
-        if (!response.ok) {
-          const body = await response.json().catch(() => null) as { error?: string } | null;
-          throw Object.assign(new Error(body?.error ?? 'The chat endpoint is unavailable.'), { status: response.status });
-        }
-        return response;
-      } });
-      void agent.run(wire).subscribe({ next: receive, error: reject, complete: resolve });
-    });
+function ipcAgent({ bridge, wire }: { bridge: ChatBridge['agUiIpc']; wire: RunAgentInput }): AgUiClient {
+  const abortController = new AbortController();
+  return {
+    abortController, abortRun: () => abortController.abort(),
+    run: () => ({ subscribe: ({ next, error, complete }) => {
+      if (!bridge) { error(new Error('Chat is unavailable.')); return; }
+      return readOverIpc({ bridge, wire, signal: abortController.signal, receive: next }).then(complete, error);
+    } }),
+  };
+}
+
+function segmentAgent({ bridge, wire }: { bridge: ChatBridge; wire: RunAgentInput }): AgUiClient {
+  const request = bridge.agUiHttp;
+  const agent = request ? createAgUiFetchAgent({ request: async ({ signal }) => {
+    const response = await request({ input: wire, signal });
+    if (!response.ok) {
+      const body = await response.json().catch(() => null) as { error?: string } | null;
+      throw Object.assign(new Error(body?.error ?? 'The chat endpoint is unavailable.'), { status: response.status });
+    }
+    return response;
+  } }) : ipcAgent({ bridge: bridge.agUiIpc, wire });
+
+  // The host adds the latest user turn, attachment references and replay addresses to the request.
+  return { ...agent, run: () => ({ subscribe: (observer) => agent.run(wire).subscribe({
+    ...observer, next: (event) => observer.next(normalizeViewPlacement(event as AGUIEvent)),
+  }) }) };
+}
+
+function normalizeViewPlacement(event: AGUIEvent): AGUIEvent {
+  if (event.type === EventType.CUSTOM && event.name === viewEvents.place) {
+    return { ...event, name: chatEventNames.extensionPrefix + 'a2ui' };
   }
-  const ipc = bridge.agUiIpc;
-  return (input) => ipc ? readOverIpc({ ...input, bridge: ipc }) : Promise.reject(new Error('Chat is unavailable.'));
+  return event;
 }
 
 function emptyInput({ threadId, runId }: { threadId: string; runId: string }): RunAgentInput {
@@ -72,21 +85,6 @@ function startInput({ input, threadId }: { input: StartRunInput; threadId: strin
   };
 }
 
-function emitChatEvent({ event, state, handlers, collected }: {
-  event: AGUIEvent; state: ReturnType<typeof createAgUiToAgentTranslationState>; handlers: RunHandlers; collected: AgentEvent[];
-}) {
-  if (event.type === EventType.CUSTOM && event.name === viewEvents.update) {
-    window.dispatchEvent(new CustomEvent(viewRevisionChanged, { detail: event.value }));
-    return;
-  }
-  const frame = event.type === EventType.CUSTOM && event.name === viewEvents.place
-    ? { ...event, name: chatEventNames.extensionPrefix + 'a2ui' } : event;
-  for (const entry of translateAgUiEventToAgentEvent({ event: frame as AgUiEvent, state }, {})) {
-    collected.push(entry);
-    handlers.onEvent(entry);
-  }
-}
-
 function approvalState() {
   let pending: Approval | null = null;
   const listeners = new Set<() => void>();
@@ -101,52 +99,46 @@ function approvalState() {
   } };
 }
 
-function finishSegment({ event, runId, handlers, collected }: {
-  event: Extract<AGUIEvent, { type: EventType.RUN_FINISHED | EventType.RUN_ERROR }>;
-  runId: string; handlers: RunHandlers; collected: AgentEvent[];
-}) {
-  if (event.type === EventType.RUN_ERROR) {
-    if (event.code === 'abort') handlers.onCheckpoint?.({ id: runId, role: 'assistant', content: '', runStatus: 'canceled' });
-    else handlers.onError(new Error(event.message));
+function consumeLiveEvent(event: AGUIEvent, approval: ReturnType<typeof approvalState>) {
+  if (event.type !== EventType.CUSTOM) return false;
+  if (event.name === approvalEventName) {
+    approval.set(event.value as Approval);
+    return true;
   }
-  handlers.onDone(collected);
+  if (event.name !== viewEvents.update) return false;
+  window.dispatchEvent(new CustomEvent(viewRevisionChanged, { detail: event.value }));
+  return true;
 }
 
-function observeSegment({ read, relay, approval, wire, signal, handlers }: {
-  read: Reader; relay: ReturnType<typeof createAgUiApprovalRelay>; approval: ReturnType<typeof approvalState>;
+function observeSegment({ bridge, relay, approval, wire, signal, handlers }: {
+  bridge: ChatBridge; relay: ReturnType<typeof createAgUiApprovalRelay>; approval: ReturnType<typeof approvalState>;
   wire: RunAgentInput; signal: AbortSignal; handlers: RunHandlers;
 }) {
-  const state = createAgUiToAgentTranslationState({ customEventNames: chatEventNames }, {});
-  const collected: AgentEvent[] = [];
-  let started!: (value: { runId: string }) => void;
-  let failed!: (error: Error) => void;
-  const accepted = new Promise<{ runId: string }>((resolve, reject) => { started = resolve; failed = reject; });
-  let began = false;
-  let terminal = false;
   let relayInput = wire;
-  function receive(event: AGUIEvent) {
-    if (signal.aborted || terminal) return;
-    if (event.type === EventType.RUN_STARTED) {
-      began = true;
-      if (!wire.resume?.length) relayInput = emptyInput({ threadId: wire.threadId, runId: event.runId });
-      started({ runId: event.runId });
-    }
-    relay.observe({ threadId: wire.threadId, input: relayInput, event });
-    if (event.type === EventType.CUSTOM && event.name === approvalEventName) {
-      approval.set(event.value as Approval);
-    } else if (isAgUiTerminal(event)) {
-      terminal = true;
-      finishSegment({ event, runId: wire.runId, handlers, collected });
-    } else emitChatEvent({ event, state, handlers, collected });
+  const client = createAgUiRunClient({ ports: {
+    endpoint: agUiPath, runIdPrefix: '', mintId: () => wire.runId, customEventNames: chatEventNames,
+    createAgent: () => segmentAgent({ bridge, wire }),
+    observe: ({ event: raw }) => {
+      if (signal.aborted) return;
+      const event = raw as AGUIEvent;
+      if (event.type === EventType.RUN_STARTED && !wire.resume?.length) {
+        // A reload can reattach to a later delivery segment of the same logical run.
+        relayInput = emptyInput({ threadId: wire.threadId, runId: event.runId });
+      }
+      relay.observe({ threadId: wire.threadId, input: relayInput, event });
+      if (event.type === EventType.RUN_ERROR && event.code === 'abort') {
+        handlers.onCheckpoint?.({ id: wire.runId, role: 'assistant', content: '', runStatus: 'canceled' });
+      }
+    },
+    onLiveEvent: ({ event }) => consumeLiveEvent(event, approval),
+  } });
+  const input = { conversationId: wire.threadId, signal, history: [] };
+  const attached: RunHandlers = { ...handlers, onDone: (events) => { if (!signal.aborted) handlers.onDone(events); } };
+  if (wire.parentRunId && wire.resume?.length) {
+    return client.resumeAgUiRun({ input, handlers: attached, threadId: wire.threadId,
+      parentRunId: wire.parentRunId, resume: wire.resume });
   }
-  void read({ wire, signal, receive }).then(() => {
-    if (!terminal) throw new Error('The chat event stream closed early.');
-  }).catch((error: unknown) => {
-    const failure = error instanceof Error ? error : new Error(String(error));
-    if (!began) failed(failure);
-    else if (!signal.aborted && !terminal) { handlers.onError(failure); handlers.onDone(collected); }
-  });
-  return accepted;
+  return client.startAgUiRun({ input, handlers: attached });
 }
 
 type SegmentInput = Pick<Parameters<typeof observeSegment>[0], 'wire' | 'signal' | 'handlers'>;
@@ -171,11 +163,10 @@ function attachReader({ relay, approval, segment }: {
 }
 
 export function createChatTransport({ bridge, threadId }: { bridge: ChatBridge; threadId: string }) {
-  const read = streamReader({ bridge });
   const approval = approvalState();
   let stopWork: Promise<void> | undefined;
   const segment = (params: SegmentInput): Promise<{ runId: string }> =>
-    observeSegment({ read, relay, approval, ...params });
+    observeSegment({ bridge, relay, approval, ...params });
   const relay: ReturnType<typeof createAgUiApprovalRelay> = createAgUiApprovalRelay({ ports: {
     isAccepted: () => false,
     copy: { expired: 'This approval expired.', unsent: 'Could not send your approval.' },
