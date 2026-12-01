@@ -1,11 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { ChatMessage } from '@jini-ai/chat';
-import type { EventLog, RunAgentPayload, RunEndPayload, RunProtocolEvent } from '@jini-ai/protocol';
-import type { ChatSurfaceEvent } from '../contracts/bridge.ts';
+import type { EventLog, RunAgentPayload, RunEndPayload, RunErrorPayload, RunProtocolEvent } from '@jini-ai/protocol';
+import { createChatRunProjection, type Reply } from './chat-run-projection.ts';
 
 type Status = NonNullable<RunEndPayload['status']>;
 type RunLink = { runId: string; conversationId: string; messageId: string; agentId: string };
-type Reply = { content: string; surfaces: ChatSurfaceEvent[]; status: Status };
 type Persist = (input: { conversationId: string; message: ChatMessage }) => unknown | Promise<unknown>;
 type SetSession = (input: { conversationId: string; agentId: string; sessionId: string }) => Promise<void>;
 
@@ -14,26 +13,24 @@ export function sessionFromEvent({ event }: { event: RunProtocolEvent }): string
   if (event.kind === 'end') return event.payload.sessionRef;
 }
 
-function recoveredRun({ entries }: { entries: Extract<Awaited<ReturnType<EventLog['replay']>>, { kind: 'ok' }>['entries'] }) {
-  const surfaces: ChatSurfaceEvent[] = [];
-  let content = '';
+function recoveredRun({ entries, agentId }: { entries: Extract<Awaited<ReturnType<EventLog['replay']>>, { kind: 'ok' }>['entries']; agentId: string }) {
+  const projection = createChatRunProjection({ agentId, requestId: '' });
   let status: Status | undefined;
   let sessionId: string | undefined;
   for (const { event, data } of entries) {
     if (event === 'agent') {
       const payload = data as RunAgentPayload;
-      if (payload.type === 'text_delta') content += payload.delta;
-      if (payload.type === 'a2ui') surfaces.push({ kind: 'ext', name: 'a2ui', data: payload.message });
+      projection.accept({ kind: 'agent', payload });
       if (payload.type === 'status') sessionId = payload.sessionId ?? sessionId;
     }
+    if (event === 'error') projection.accept({ kind: 'error', payload: data as RunErrorPayload });
     if (event === 'end') {
       const payload = data as RunEndPayload;
       status = payload.status ?? 'failed';
       sessionId = payload.sessionRef ?? sessionId;
     }
   }
-  if (!status) content += (content ? '\n\n' : '') + 'This reply was interrupted when DoItForMe closed.';
-  return { content, surfaces, status: status ?? 'failed' as const, sessionId };
+  return { ...projection.finish({ status }), sessionId };
 }
 
 export function createChatRunStore({ db, saveMessage, setSessionId }: { db: DatabaseSync; saveMessage: Persist; setSessionId: SetSession }) {
@@ -47,9 +44,9 @@ export function createChatRunStore({ db, saveMessage, setSessionId }: { db: Data
   const writes = new Set<Promise<unknown>>();
   const finish = async ({ link, reply }: { link: RunLink; reply: Reply }) => {
     const { conversationId, agentId, runId, messageId } = link;
-    const { content, surfaces, status } = reply;
+    const { content, events, status } = reply;
     await saveMessage({ conversationId, message: { id: messageId, role: 'assistant', content, agentId,
-      runId, runStatus: status, ...(surfaces.length ? { events: surfaces } : {}) } });
+      runId, runStatus: status, ...(events.length ? { events } : {}) } });
     saved.run(runId);
   };
   const track = (work: Promise<unknown>) => {
@@ -65,7 +62,7 @@ export function createChatRunStore({ db, saveMessage, setSessionId }: { db: Data
     recover: async ({ eventLog }: { eventLog: EventLog }) => {
       for (const link of pending.all() as RunLink[]) {
         const result = await eventLog.replay({ runId: link.runId, afterCursor: null });
-        const reply = recoveredRun({ entries: result.kind === 'ok' ? result.entries : [] });
+        const reply = recoveredRun({ agentId: link.agentId, entries: result.kind === 'ok' ? result.entries : [] });
         if (reply.sessionId) await setSessionId({ ...link, sessionId: reply.sessionId });
         await finish({ link, reply });
       }

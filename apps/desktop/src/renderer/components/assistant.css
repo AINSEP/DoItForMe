@@ -113,3 +113,8 @@
   .difm-chat[data-view='dock'] { position: absolute; inset: 0 0 0 auto; z-index: 3; box-shadow: var(--shadow-md); }
   .difm-chat-fab[aria-expanded='true'] { z-index: 4; }
 }
+.difm-chat-input-limit { margin: 0; padding: 0 12px 8px; color: var(--muted); font-size: 11px; }
+.difm-chat-held { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 0 12px 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); font-size: 13px; }
+.difm-chat-held > div:first-child { min-width: 0; flex: 1 1 10rem; }
+.difm-chat-held p { margin: 4px 0 0; max-height: 5rem; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
+.difm-chat-held-actions { display: flex; gap: 6px; }

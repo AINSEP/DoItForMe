@@ -1,12 +1,12 @@
 import type { ChatTransport, RunHandlers, StartRunInput } from '@jini-ai/chat';
 import type { AgentEvent } from '@jini-ai/core/contracts/site/chat-core';
-import type { ChatBridge, ChatEvent } from '../contracts/bridge.ts';
+import { MAX_CHAT_PROMPT_LENGTH, type ChatBridge, type ChatEvent } from '../contracts/bridge.ts';
 
 function subscribe({ bridge, requestId, handlers, signal }: {
   bridge: ChatBridge; requestId: string; handlers: RunHandlers; signal: AbortSignal;
 }): () => void {
   const events: AgentEvent[] = [];
-  let reportedError = false;
+  let failure: string | undefined;
   const close = () => { unsubscribe(); signal.removeEventListener('abort', close); };
   const receive = (message: ChatEvent) => {
     if (message.requestId !== requestId) return;
@@ -17,12 +17,12 @@ function subscribe({ bridge, requestId, handlers, signal }: {
       return;
     }
     if (message.kind === 'error') {
-      reportedError = true;
-      handlers.onError(new Error(message.message));
+      failure ??= message.message;
       return;
     }
     close();
-    if (message.status === 'failed' && !reportedError) handlers.onError(new Error('The assistant reply failed.'));
+    if (message.status === 'failed') handlers.onError(new Error(failure ?? 'The assistant reply failed.'));
+    if (message.status === 'canceled') handlers.onCheckpoint?.({ id: requestId, role: 'assistant', content: '', runStatus: 'canceled', events });
     handlers.onDone(events);
   };
   const unsubscribe = bridge.onEvent({ listener: receive });
@@ -35,6 +35,7 @@ async function startRun({ bridge, input, handlers }: { bridge: ChatBridge; input
   const { agentId, context } = input;
   if (!agentId) throw new Error('Choose an installed agent.');
   if (!user?.content) throw new Error('Enter a message first.');
+  if (user.content.trim().length > MAX_CHAT_PROMPT_LENGTH) throw new Error('Messages are limited to 32,000 characters.');
   input.signal.throwIfAborted();
   const requestId = globalThis.crypto.randomUUID();
   const close = subscribe({ bridge, requestId, handlers, signal: input.signal });
@@ -55,9 +56,29 @@ async function startRun({ bridge, input, handlers }: { bridge: ChatBridge; input
 // The published bridged hook requires attachment and directory ports. Bind ChatTransport
 // directly to keep those ports outside the desktop preload.
 export function createChatTransport({ bridge }: { bridge: ChatBridge }): ChatTransport {
+  let pendingStop: Promise<void> | undefined;
+  const holdStop = ({ stop }: { stop: () => Promise<void> }) => {
+    if (pendingStop) return pendingStop;
+    const work = stop();
+    pendingStop = work;
+    const release = () => { if (pendingStop === work) pendingStop = undefined; };
+    void work.then(release, release);
+    return work;
+  };
+  const stopRun = (runId: string) => holdStop({ stop: () => bridge.stop({ runId }) });
   return {
-    startRun: (input, handlers) => startRun({ bridge, input, handlers }),
-    stopRun: (runId) => bridge.stop({ runId }),
+    startRun: async (input, handlers) => {
+      await pendingStop;
+      const request = startRun({ bridge, input, handlers });
+      const stopOnAccept = () => {
+        void holdStop({ stop: () => request.then(({ runId }) => bridge.stop({ runId }), () => {}) })
+          .catch((error: unknown) => console.error('Could not stop the assistant reply.', error));
+      };
+      input.cancelSignal?.addEventListener('abort', stopOnAccept, { once: true });
+      try { return await request; }
+      finally { input.cancelSignal?.removeEventListener('abort', stopOnAccept); }
+    },
+    stopRun,
     reattachRun: async () => { throw new Error('Reconnecting to a previous reply is not available.'); },
     fetchRunStatus: async () => null,
   };

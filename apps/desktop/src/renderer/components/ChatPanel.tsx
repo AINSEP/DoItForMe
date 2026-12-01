@@ -7,6 +7,7 @@ import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
 import { useAgentPicker } from '../hooks/use-agent-picker.ts';
 import { useSessionChats } from '../hooks/use-session-chats.ts';
 import { AssistantHeader, ChatHistory, type DockControls } from './AssistantHeader.tsx';
+import { ChatQueueBoundary, ChatQueueFooter, useDesktopChatPane, type HeldMessage } from './ChatQueue.tsx';
 import { DesktopChatSurfaces } from './ChatSurfaces.tsx';
 import { IconButton } from './ShellChrome.tsx';
 import './chat-agent-picker.css';
@@ -29,9 +30,9 @@ function ChatNotices({ notices }: { notices: (string | null)[] }) {
   return notices.filter(Boolean).map((notice) => <p key={notice} className="difm-chat-note" role="status">{notice}</p>);
 }
 
-function AssistantPane({ session, inventory, picker, transport, header, onActivityChange }: {
+function AssistantPane({ session, inventory, picker, transport, header, onActivityChange, busy }: {
   session: Session; inventory: Inventory; picker: Picker; transport: ReturnType<typeof createChatTransport>;
-  header: React.ReactNode; onActivityChange: (activity: ChatPaneActivity) => void;
+  header: React.ReactNode; busy: boolean; onActivityChange: (activity: ChatPaneActivity) => void;
 }) {
   const [attachmentNotice, setAttachmentNotice] = useState(false);
   const showAttachmentNotice = () => setAttachmentNotice(true);
@@ -41,7 +42,7 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
   }
 
   return <DesktopChatSurfaces transport={transport}>
-    <ChatPane transport={transport} conversationId={session.active?.id ?? null}
+    <ChatPane useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={session.active?.id ?? null}
       initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
       agents={inventory.agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
       selection={picker.selection} onSelectionChange={picker.changeSelection} runContext={agentRunContext}
@@ -52,6 +53,7 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
       composerSlots={{ discoveryGroups: discovery, onDiscoverySelect: selectContext, footerLeadingAccessory:
         <IconButton label="Attach files" icon="attachment-2" onClick={showAttachmentNotice} /> }}
       footer={<div className="difm-chat-notices">
+        <ChatQueueFooter busy={busy} />
         <ChatNotices notices={[inventory.error, session.error, picker.saveError ? 'Could not save your agent selection.' : null]} />
         {attachmentNotice && <div className="difm-chat-attachment-notice" role="status">
           File attachments are unavailable in desktop chat.
@@ -66,14 +68,24 @@ function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridg
   const transport = useMemo(() => createChatTransport({ bridge }), [bridge]);
   const picker = useAgentPicker({ bridge });
   const session = useSessionChats({ history: bridge.history });
+  const [held, setHeld] = useState<ReadonlyMap<string, readonly HeldMessage[]>>(() => new Map());
   const [activity, setActivity] = useState<ChatPaneActivity>('ready');
   const busy = activity === 'queued' || activity === 'streaming';
+  const chatId = session.active?.id;
   const header = <AssistantHeader dock={dock} session={session} busy={busy} history={dock ? undefined : history} />;
   return <>
     <div className="difm-chat-conversation">
-      {picker.selection && session.active
-        ? <AssistantPane key={session.active.id} session={session} inventory={inventory} picker={picker}
-          transport={transport} header={header} onActivityChange={setActivity} />
+      {picker.selection && chatId
+        ? <ChatQueueBoundary key={chatId} messages={held.get(chatId) ?? []} update={(apply) => setHeld((current) => {
+          const next = new Map(current);
+          const messages = apply(current.get(chatId) ?? []);
+          if (messages.length) next.set(chatId, messages);
+          else next.delete(chatId);
+          return next;
+        })}>
+          <AssistantPane session={session} inventory={inventory} picker={picker} busy={busy}
+            transport={transport} header={header} onActivityChange={setActivity} />
+        </ChatQueueBoundary>
         : <>{header}<div className="difm-chat-notices">
           <ChatNotices notices={[session.error, session.loading ? 'Loading chats…' : null,
             !picker.selection ? 'Loading agent selection…' : null]} />

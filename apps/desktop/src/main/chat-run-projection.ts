@@ -1,0 +1,63 @@
+import type { RunEndPayload, RunProtocolEvent } from '@jini-ai/protocol';
+import type { ChatEvent, ChatReplyEvent } from '../contracts/bridge.ts';
+
+type Status = NonNullable<RunEndPayload['status']>;
+export type Reply = { content: string; events: ChatReplyEvent[]; status: Status };
+type Event = Pick<Extract<RunProtocolEvent, { kind: 'agent' }>, 'kind' | 'payload'>
+  | Pick<Extract<RunProtocolEvent, { kind: 'error' }>, 'kind' | 'payload'>;
+type Publish = (event: ChatEvent) => void;
+
+const textAuthStarts = ['not logged in', 'please run /login', 'authentication required'];
+const authError = /\b(?:not logged in|please run \/login|unauthorized|authentication (?:failed|required|error)|(?:invalid|missing) api key|incorrect api key|(?:status(?: code)?[ :]+|http\s+)401)\b/i;
+const authCodes = new Set(['UNAUTHORIZED', 'AUTH_REQUIRED', 'AGENT_AUTH_REQUIRED', 'AUTHENTICATION_FAILED']);
+const signIn: Readonly<Record<string, string>> = {
+  claude: 'Sign in to Claude Code. Run claude in your terminal and enter /login, then send your message again.',
+  codex: 'Sign in to Codex. Run codex login in your terminal, then send your message again.',
+  opencode: 'Sign in to your OpenCode provider. Run opencode auth login in your terminal, then send your message again.',
+};
+
+function possibleAuthText({ text }: { text: string }) {
+  const start = text.trimStart().toLowerCase();
+  return start.length <= 512 && textAuthStarts.some((prefix) => prefix.startsWith(start) || start.startsWith(prefix));
+}
+
+export function createChatRunProjection({ agentId, requestId, push }: { agentId: string; requestId: string; push?: Publish }) {
+  let content = '';
+  let held = '';
+  let error = '';
+  let needsSignIn = false;
+  const events: ChatReplyEvent[] = [];
+  const text = ({ delta }: { delta: string }) => {
+    if (!content) {
+      held += delta;
+      if (possibleAuthText({ text: held })) return;
+      delta = held;
+      held = '';
+    }
+    content += delta;
+    push?.({ requestId, kind: 'text', text: delta });
+  };
+  const accept = ({ kind, payload }: Event) => {
+    if (kind === 'error') {
+      error ||= payload.message;
+      needsSignIn ||= authCodes.has(payload.error?.code ?? '') || authError.test(payload.message);
+    } else if (payload.type === 'text_delta') text({ delta: payload.delta });
+    else if (payload.type === 'a2ui') {
+      const surface = { kind: 'ext', name: 'a2ui', data: payload.message } as const;
+      events.push(surface);
+      push?.({ requestId, ...surface });
+    }
+  };
+  const finish = ({ status }: { status?: Status }): Reply => {
+    const auth = status === 'failed' && (needsSignIn || authError.test(held));
+    if (held && !auth) {
+      content += held;
+      push?.({ requestId, kind: 'text', text: held });
+    }
+    if (!status) content += `${content ? '\n\n' : ''}This reply was interrupted when DoItForMe closed.`;
+    const message = auth ? signIn[agentId] ?? 'Sign in to the selected CLI in your terminal, then send your message again.' : error;
+    if (status === 'failed' && message) events.push({ kind: 'status', code: 'run_terminal', label: message });
+    return { content, events, status: status ?? 'failed' };
+  };
+  return { accept, finish };
+}

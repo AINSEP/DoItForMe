@@ -3,14 +3,13 @@ import { it } from 'node:test';
 import { MessageRow } from '@jini-ai/chat/react';
 import type { AgentEvent } from '@jini-ai/core/contracts/site/chat-core';
 import { createLabCatalog } from '@jini-ai/protocol/a2ui';
-import type { RunEvent } from '@jini-ai/protocol';
 import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { ChatBridge, ChatEvent } from '../contracts/bridge.ts';
 import { pieChartComponentId } from '../contracts/chat-chart.ts';
 import { chartRenderTool } from '../main/chat-render-tool.ts';
-import { toChatEvent } from '../main/chat-run-stream.ts';
+import { createChatRunProjection } from '../main/chat-run-projection.ts';
 import { createChatTransport } from './chat-transport.ts';
 import { DesktopChatSurfaces } from './components/ChatSurfaces.tsx';
 
@@ -37,15 +36,8 @@ function fakeRunTransport({ messages }: { messages: unknown[] }) {
       return () => { receive = undefined; };
     },
     start: async ({ requestId }) => {
-      messages.forEach((message, index) => {
-        const event: RunEvent<'agent', { type: 'a2ui'; message: unknown }> = {
-          runId: 'run-1', eventId: `run-1:${index}`, opaqueCursor: String(index), protocolVersion: 1,
-          durability: 'durable', ts: index, kind: 'agent', payload: { type: 'a2ui', message },
-        };
-        const delivery = toChatEvent({ requestId, event });
-        assert.ok(delivery);
-        receive?.(delivery);
-      });
+      const { accept } = createChatRunProjection({ agentId: 'claude', requestId, push: (event) => receive?.(event) });
+      for (const message of messages) accept({ kind: 'agent', payload: { type: 'a2ui', message } });
       receive?.({ requestId, kind: 'end', status: 'succeeded' });
       return { runId: 'run-1' };
     },

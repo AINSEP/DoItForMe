@@ -57,7 +57,7 @@ function setup({ refuseStream = false, replayEnd = false, past = [] }: {
   return { handlers, frame, sender, calls, pushed, emit: (event: RunProtocolEvent) => emit(event) };
 }
 
-function endEvent({ status = 'succeeded' }: { status?: 'succeeded' | 'canceled' }): RunProtocolEvent {
+function endEvent({ status = 'succeeded' }: { status?: 'succeeded' | 'canceled' | 'failed' }): RunProtocolEvent {
   return { kind: 'end', payload: { status, code: 0 } } as RunProtocolEvent;
 }
 
@@ -137,6 +137,26 @@ describe('desktop chat IPC', () => {
     assert.equal(calls.unsubscribed, 1);
   });
 
+  it('reports Claude sign-in once, after the failed run releases the active turn', async () => {
+    const { handlers, frame, sender, emit, pushed, calls } = setup();
+    const start = handlers.get(CHAT_CHANNELS.start)!;
+    const event = { sender, senderFrame: frame };
+    await start(event, startInput);
+    for (const delta of ['Not logged ', 'in · Please run /login']) {
+      emit({ kind: 'agent', payload: { type: 'text_delta', delta } } as RunProtocolEvent);
+    }
+    emit({ kind: 'error', payload: { message: 'Not logged in · Please run /login' } } as RunProtocolEvent);
+    assert.equal(pushed.length, 0);
+    emit(endEvent({ status: 'failed' }));
+    assert.deepEqual(pushed.map(({ message }) => message.kind), ['error', 'end']);
+    const failure = pushed[0]?.message;
+    assert.ok(failure?.kind === 'error');
+    assert.match(failure.message, /Sign in to Claude Code.*\/login/);
+    await Promise.resolve();
+    assert.match(JSON.stringify(calls.saved[1]), /run_terminal/);
+    await start(event, startInput);
+  });
+
   it('allows Stop only for the current run and blocks a second active run', async () => {
     const { handlers, frame, sender, calls, emit } = setup();
     const event = { sender, senderFrame: frame };
@@ -144,9 +164,11 @@ describe('desktop chat IPC', () => {
     await assert.rejects(handlers.get(CHAT_CHANNELS.start)!(event, startInput), /previous reply/);
     await handlers.get(CHAT_CHANNELS.stop)!(event, { runId: 'other' });
     assert.equal(calls.canceled.length, 0);
-    await handlers.get(CHAT_CHANNELS.stop)!(event, { runId: 'run-1' });
+    const stopping = handlers.get(CHAT_CHANNELS.stop)!(event, { runId: 'run-1' });
+    await Promise.resolve();
     assert.deepEqual(calls.canceled, [{ runId: 'run-1', reason: 'Stopped by the user.' }]);
     emit(endEvent({ status: 'canceled' }));
+    await stopping;
     await handlers.get(CHAT_CHANNELS.start)!(event, startInput);
   });
 

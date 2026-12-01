@@ -1,0 +1,76 @@
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
+import { useChatPane, type UseChatPaneOptions, type UseChatPaneResult } from '@jini-ai/chat/react/chat-pane';
+import { MAX_CHAT_PROMPT_LENGTH } from '../../contracts/bridge.ts';
+
+export type HeldMessage = { id: string; text: string };
+type Update = (change: (messages: readonly HeldMessage[]) => readonly HeldMessage[]) => void;
+
+function useQueueControls({ messages, update }: { messages: readonly HeldMessage[]; update: Update }) {
+  const pane = useRef<UseChatPaneResult | null>(null);
+  const submitting = useRef(false);
+  const [sending, setSending] = useState(false);
+  const discard = ({ id }: { id: string }) => update((current) => current.filter((message) => message.id !== id));
+  async function send(message: HeldMessage) {
+    const current = pane.current;
+    if (!current || current.sendBlocker !== null || submitting.current) return;
+    submitting.current = true;
+    setSending(true);
+    const { agentId, model, reasoning } = current.selection;
+    try {
+      await current.conversation.sendMessage(message.text, { agentId, context: { model, reasoning },
+        onAccepted: () => discard(message) });
+    } finally {
+      submitting.current = false;
+      setSending(false);
+    }
+  }
+  return { pane, messages, update, discard, send, sending };
+}
+
+const QueueContext = createContext<ReturnType<typeof useQueueControls> | null>(null);
+
+export function ChatQueueBoundary({ messages, update, children }: { messages: readonly HeldMessage[]; update: Update; children: ReactNode }) {
+  const controls = useQueueControls({ messages, update });
+  return <QueueContext.Provider value={controls}>{children}</QueueContext.Provider>;
+}
+
+function overLimit({ pane }: { pane: UseChatPaneResult }) {
+  const draft = pane.composer.draft.trim();
+  const joined = pane.queuedPrompt && draft ? `${pane.queuedPrompt}\n\n${draft}` : draft;
+  return joined.length > MAX_CHAT_PROMPT_LENGTH;
+}
+
+export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResult {
+  const queue = useContext(QueueContext);
+  const pane = useChatPane(options);
+  if (!queue) return pane;
+  queue.pane.current = pane;
+  const blocked = overLimit({ pane }) || queue.sending;
+  const send = async () => { if (!blocked) await pane.send(); };
+  return { ...pane, send, interruptSend: () => void send(), canSend: pane.canSend && !blocked,
+    sendBlocker: blocked ? null : pane.sendBlocker,
+    conversation: { ...pane.conversation, cancel: () => {
+      const held = pane.queuedMessages.map(({ id, text }) => ({ id, text }));
+      if (held.length) {
+        queue.update((current) => [...current, ...held]);
+        pane.cancelQueued();
+      }
+      pane.conversation.cancel();
+    } },
+  };
+}
+
+export function ChatQueueFooter({ busy }: { busy: boolean }) {
+  const queue = useContext(QueueContext);
+  const locked = busy || queue?.sending;
+  return <>
+    {queue?.messages.map((message) => <div className="difm-chat-held" key={message.id}>
+      <div><strong role="status">Queued message held after Stop</strong><p>{message.text}</p></div>
+      <div className="difm-chat-held-actions">
+        <button className="difm-button" type="button" disabled={locked} onClick={() => void queue.send(message)}>Send</button>
+        <button className="difm-button" type="button" disabled={queue.sending} onClick={() => queue.discard(message)}>Discard</button>
+      </div>
+    </div>)}
+    <p className="difm-chat-input-limit">Up to {MAX_CHAT_PROMPT_LENGTH.toLocaleString('en-US')} characters per turn, including queued messages.</p>
+  </>;
+}

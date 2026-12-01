@@ -1,15 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
-import { CHAT_CHANNELS, type ChatEvent, type ChatStart } from '../contracts/bridge.ts';
+import { CHAT_CHANNELS, MAX_CHAT_PROMPT_LENGTH, type ChatEvent, type ChatStart } from '../contracts/bridge.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import { sessionFromEvent, type ChatRunStore } from './chat-runs.ts';
 import type { DesktopChat } from './desktop-chat-main.ts';
 import { readAgentSelection, type createAgentSelectionStore } from './desktop-agent-selection.ts';
 import type { startDesktopInventory } from './desktop-inventory-cache.ts';
 import { streamChatRun } from './chat-run-stream.ts';
-
-const maxPromptLength = 32_000;
 
 interface ChatIpcPorts {
   ipcMain: Pick<IpcMain, 'handle'>;
@@ -26,6 +24,7 @@ interface ChatIpcPorts {
 interface ActiveTurn {
   sender: WebContents;
   runId?: string;
+  settled: Promise<void>;
 }
 
 export function assertChatSender({ event, ports }: { event: IpcMainInvokeEvent; ports: Pick<ChatIpcPorts, 'ownContents' | 'isTrustedFrame'> }): void {
@@ -42,8 +41,9 @@ function readId({ value }: { value: unknown }): string {
 
 function readStart({ input }: { input: Partial<ChatStart> | null }): ChatStart {
   const requestId = readId({ value: input?.requestId });
-  const prompt = typeof input?.prompt === 'string' ? input.prompt.trim() : '';
-  if (!prompt || prompt.length > maxPromptLength) {
+  const rawPrompt = input?.prompt;
+  const prompt = typeof rawPrompt === 'string' ? rawPrompt.trim() : '';
+  if (!prompt || prompt.length > MAX_CHAT_PROMPT_LENGTH) {
     throw new Error('A chat message must contain 1 to 32,000 characters.');
   }
   const selection = readAgentSelection({ input });
@@ -58,7 +58,7 @@ function readStart({ input }: { input: Partial<ChatStart> | null }): ChatStart {
 function promptWithHistory({ prompt, history }: { prompt: string; history: Awaited<ReturnType<ChatIpcPorts['conversations']['loadMessages']>> }) {
   const intro = 'Continue the conversation below. Respond to the latest user message.\n\n';
   const heading = '\n\n## Latest user message\n';
-  const budget = maxPromptLength - prompt.length - intro.length - heading.length;
+  const budget = MAX_CHAT_PROMPT_LENGTH - prompt.length - intro.length - heading.length;
   if (budget <= 0 || !history.length) return prompt;
   const transcript = buildTranscript({ history: history.slice(-12) }, { maxMessageChars: 2000 });
   return `${intro}${transcript.slice(-budget)}${heading}${prompt}`;
@@ -99,15 +99,15 @@ async function startChat({ chat, conversations, runs, event, input, turn, clear,
     const link = { runId, conversationId, messageId: id, agentId };
     runs?.start(link);
     await streamChatRun({
-      lifecycle: host.lifecycle, runId, requestId: input.requestId, push,
+      lifecycle: host.lifecycle, runId, requestId: input.requestId, agentId, push,
       ...(runs ? { observe: (event) => {
         const sessionId = sessionFromEvent({ event });
         if (sessionId) void runs.reportSession({ conversationId, agentId, sessionId }).catch(logChatWriteError);
       } } : {}),
-      finish: ({ content, surfaces, status }) => {
+      finish: ({ content, events, status }) => {
         release();
-        const message = { id, role: 'assistant', content, runStatus: status, agentId, ...(surfaces.length ? { events: surfaces } : {}) } as const;
-        const write = runs ? runs.finish({ link, reply: { content, surfaces, status } })
+        const message = { id, role: 'assistant', content, runStatus: status, agentId, ...(events.length ? { events } : {}) } as const;
+        const write = runs ? runs.finish({ link, reply: { content, events, status } })
           : Promise.resolve().then(() => conversations.saveMessage({ conversationId, message }));
         void write.catch(logChatWriteError);
       },
@@ -136,9 +136,14 @@ export function registerChatIpc(ports: ChatIpcPorts): void {
     assertChatSender({ event, ports });
     const input = readStart({ input: raw });
     if (active) throw new Error('The assistant is still finishing the previous reply.');
-    const turn = { sender: event.sender };
+    let settle!: () => void;
+    const settled = new Promise<void>((resolve) => { settle = resolve; });
+    const turn = { sender: event.sender, settled };
     active = turn;
-    const clear = () => { if (active === turn) active = undefined; };
+    const clear = () => {
+      if (active === turn) active = undefined;
+      settle();
+    };
     try {
       const chat = await ports.ready;
       return await startChat({ chat, conversations: ports.conversations, event, input, turn, clear,
@@ -153,6 +158,7 @@ export function registerChatIpc(ports: ChatIpcPorts): void {
     const turn = active;
     if (!turn?.runId || turn.sender !== event.sender || turn.runId !== input?.runId) return;
     await (await ports.ready).host.lifecycle.cancel({ runId: turn.runId, reason: 'Stopped by the user.' });
+    await turn.settled;
   });
   registerAgentPickerIpc(ports);
   registerConversationIpc(ports);

@@ -49,6 +49,8 @@ export interface DesktopAgentSummary extends AgentInventorySummary {
   readonly fullCliAccessNote?: string;
 }
 
+export const MAX_CHAT_PROMPT_LENGTH = 32_000;
+
 export type ChatStart = AgentSelection & {
   readonly requestId: string;
   readonly prompt: string;
@@ -56,6 +58,8 @@ export type ChatStart = AgentSelection & {
   readonly messageId?: string;
 };
 export type ChatSurfaceEvent = { readonly kind: 'ext'; readonly name: 'a2ui'; readonly data: unknown };
+
+export type ChatReplyEvent = ChatSurfaceEvent | { readonly kind: 'status'; readonly code: 'run_terminal'; readonly label: string };
 
 export type ChatEvent = { readonly requestId: string } & (
   | { readonly kind: 'text'; readonly text: string }
