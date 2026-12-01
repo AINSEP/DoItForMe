@@ -10,15 +10,21 @@ import { bindLocalPluginMcp } from './plugins/local-mcp.ts';
 import { withPluginOAuthProxy } from './plugins/oauth-proxy.ts';
 import { bindMcpOAuth } from './external-mcp-oauth.ts';
 import type { PluginPackages } from './plugins/packages.ts';
+import type { PluginSecretRefs } from './secret-refs.ts';
 
-export function bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch, credentials, store }: {
+export function bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch, credentials, pluginRefs, store }: {
   db: DatabaseSync; userData: string; appVersion: string; packages: PluginPackages; dialog: Pick<Dialog, 'showMessageBox'>;
   window: () => BrowserWindow | undefined; shell: Pick<Shell, 'openExternal'>; env: NodeJS.ProcessEnv; fetch: typeof globalThis.fetch; credentials: ConnectionSecrets; store: ReturnType<typeof createExternalMcpStore>;
+  pluginRefs: PluginSecretRefs;
 }) {
   const declarations = () => packages.list().flatMap((plugin) =>
     plugin.bundled ? plugin.mcpServers.flatMap(({ config, oauth }) => config?.transport === 'http' && oauth
       ? [{ ...oauth, endpoint: config.url, pluginId: plugin.id }] : []) : []);
   const adapter = bindMcpOAuth({ vault: bindDesktopMcpVault({ db, userData, env }), fetch, openBrowser: ({ url }) => shell.openExternal(url),
+    resolveClientField: async (input) => {
+      const id = pluginRefs.get(input);
+      return id ? credentials.secrets.resolve({ id }) : undefined;
+    },
     confirmCall: bindMcpConfirmation({ dialog, window }), declarations });
   const call = bindLocalPluginMcp({ packages, appVersion });
   const connect = withPluginOAuthProxy({ connect: bindMcpConnection({ appVersion, credentials, bearerFor: adapter.bearerFor }),

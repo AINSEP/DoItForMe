@@ -96,7 +96,7 @@ function createDesktopIntegrations({ env, ...ports }: ServicePorts) {
   const pluginRefs = bindPluginSecretRefs({ db });
   const cards = createSecretCards();
   const mcp = bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch,
-    credentials: { refs: mcpRefs, secrets }, store: mcpStore });
+    credentials: { refs: mcpRefs, secrets }, pluginRefs, store: mcpStore });
   return { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs };
 }
 
