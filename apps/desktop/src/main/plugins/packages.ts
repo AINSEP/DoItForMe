@@ -35,7 +35,10 @@ export function createPluginPackages({ registry, userData, bundledDir, layers, t
     ready: seedBundledAgentCatalog({ registry, agent, bundledDir, warn: ({ id }) => console.warn(`[difm] Could not seed bundled agent plugin ${id}.`) }),
     ...bindPackageInstall({ registry, agent, regular, taskData, bundledDir, exclusive }),
     ...bindPluginLayers({ layers, get, read: readPackageFile, data: taskData.data }),
-    list: () => registry.list().map(({ root: _root, digest: _digest, ...record }) => record),
+    list: () => registry.list().map(({ root: _root, digest: _digest, mcpServers, ...record }) => ({
+      ...record, mcpServers: mcpServers.map(({ managedStdio: _managed, ...server }) => server),
+    })),
+    listBundled: () => registry.list().filter(({ bundled }) => bundled),
     toggle: ({ id, enabled }: Id & { enabled: boolean }) => exclusive({ work: async () => {
       const record = get({ id });
       if (enabled && !(await lstat(record.root)).isDirectory()) throw new Error('The plugin folder is missing.');

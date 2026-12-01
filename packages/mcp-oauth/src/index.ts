@@ -6,7 +6,7 @@ import type { McpOAuthPorts } from './ports.js';
 export type { McpOAuthCredentials, McpOAuthPorts, McpOAuthVault } from './ports.js';
 
 async function refresh({ ports, signal }: { ports: McpOAuthPorts; signal: AbortSignal }) {
-  const binding = ports.resourceUrl;
+  const binding = 'binding' in ports ? ports.binding : ports.resourceUrl;
   const row = await ports.vault.read({ binding });
   signal.throwIfAborted();
   if (!row) return;
@@ -23,6 +23,7 @@ async function refresh({ ports, signal }: { ports: McpOAuthPorts; signal: AbortS
 }
 
 export function createMcpOAuth(ports: McpOAuthPorts) {
+  const binding = 'binding' in ports ? ports.binding : ports.resourceUrl;
   let closed = false;
   let signIn: Promise<void> | undefined;
   let refreshing: Promise<string | undefined> | undefined;
@@ -38,7 +39,6 @@ export function createMcpOAuth(ports: McpOAuthPorts) {
       cancel();
       const current = attempt;
       signIn = (async () => {
-        const binding = ports.resourceUrl;
         const existing = await ports.vault.read({ binding });
         const credentials = await authorizeMcp({ ports, signal: current.signal });
         await ports.vault.save({ binding, credentials, expectedRevision: existing?.revision ?? null, signal: current.signal });
@@ -50,7 +50,7 @@ export function createMcpOAuth(ports: McpOAuthPorts) {
       if (!refreshing) refreshing = refresh({ ports, signal: attempt.signal }).finally(() => { refreshing = undefined; });
       return refreshing;
     },
-    forget: () => { cancel(); ports.vault.clear({ binding: ports.resourceUrl }); },
+    forget: () => { cancel(); ports.vault.clear({ binding }); },
     cancel,
     close: async () => { closed = true; cancel(); await Promise.allSettled([signIn, refreshing]); },
   };

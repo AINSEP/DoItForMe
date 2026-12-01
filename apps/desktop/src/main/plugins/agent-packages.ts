@@ -7,6 +7,7 @@ import { readBootIdentity, withFileLock } from '@jini-ai/platform/fs/file-lock';
 import { readPluginArchive } from '@jini-ai/plugins/host/node';
 import { mcpSourceInput } from '../../contracts/external-mcp.ts';
 import { archiveReader } from './archive.ts';
+import { readBundledStdio, type PluginServerRecord } from './bundled-stdio.ts';
 import { higgsfieldConnectCard } from './higgsfield-package.ts';
 
 const workspaceId = 'difm';
@@ -49,7 +50,17 @@ function httpSource({ label, config }: { label: string; config: Exclude<McpServe
   return { label, transport: 'http', url: config.url };
 }
 
-export function readAgentPackageServers({ files, id }: { files: ReadonlyMap<string, Buffer>; id: string }, { namespace = 'difm' } = {}) {
+function readUnmanagedServer({ id, name, config, manifest, namespace }: {
+  id: string; name: string; config: McpServerConfig; manifest: unknown; namespace: string;
+}): PluginServerRecord {
+  const card = namespace === 'jini' ? higgsfieldConnectCard({ id, name, config, manifest }) : undefined;
+  if (card) return card;
+  const source = toSource({ label: `${id} / ${name}`.slice(0, 80), config });
+  return { name, config: source, ...(source?.transport === 'http' && config.type === 'streamable-http' && config.tokenAuth ? { bearer: true } : {}) };
+}
+
+export function readAgentPackageServers({ files, id }: { files: ReadonlyMap<string, Buffer>; id: string },
+  { namespace = 'difm', localDirectory }: { namespace?: string; localDirectory?: string } = {}): PluginServerRecord[] {
   const configFile = files.get('mcp.json');
   if (!configFile) return [];
   let value: unknown;
@@ -63,8 +74,7 @@ export function readAgentPackageServers({ files, id }: { files: ReadonlyMap<stri
   return parsed.config.serverIds.map((name) => {
     const config = Object.hasOwn(parsed.config.servers, name) ? parsed.config.servers[name] : undefined;
     if (!config || name.length > 128) throw new Error(`Invalid MCP server declaration: ${name.slice(0, 128)}.`);
-    const card = namespace === 'jini' ? higgsfieldConnectCard({ id, name, config, manifest: pluginManifest }) : undefined;
-    const source = toSource({ label: `${id} / ${name}`.slice(0, 80), config });
-    return card ?? { name, config: source, ...(source?.transport === 'http' && config.type === 'streamable-http' && config.tokenAuth ? { bearer: true } : {}) };
+    return readBundledStdio({ id, name, config, manifest: pluginManifest, files, directory: localDirectory }) ??
+      readUnmanagedServer({ id, name, config, manifest: pluginManifest, namespace });
   });
 }

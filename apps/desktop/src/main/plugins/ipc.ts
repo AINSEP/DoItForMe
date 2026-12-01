@@ -39,9 +39,10 @@ export function registerPluginIpc({ ipcMain, packages, mcp, assertSender, change
   } });
   handle({ channel: PLUGIN_CHANNELS.connect, action: (input) => {
     const { id, server } = packageServer.parse(input);
-    const config = packages.get({ id }).mcpServers.find(({ name }) => name === server)?.config;
+    const declaration = packages.get({ id }).mcpServers.find(({ name }) => name === server);
+    const config = declaration?.config;
     if (!config) throw new Error('This server configuration is unavailable in Do It For Me.');
-    return mcp.connectPlugin({ pluginId: id, server, config });
+    return mcp.connectPlugin({ pluginId: id, server, config, managedStdio: declaration.managedStdio });
   } });
   handle({ channel: PLUGIN_CHANNELS.file, action: (input) => packages.file(packageFile.parse(input)) });
   handle({ channel: PLUGIN_CHANNELS.layers, action: (input) => packages.layers(packageId.parse(input)) });

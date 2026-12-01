@@ -8,7 +8,7 @@ const credentialsSchema = z.object({
   client: z.object({ clientId: z.string(), clientSecret: z.string().optional(),
     authMethod: z.enum(['none', 'client_secret_basic', 'client_secret_post']) }),
   tokenEndpoint: z.url(),
-  resource: z.url(),
+  resource: z.url().optional(),
   tokens: z.object({ accessToken: z.string(), expiresAt: z.iso.datetime({ offset: true }).nullable(),
     refreshToken: z.string().nullable(), scopes: z.array(z.string()), tokenType: z.string() }),
 });
