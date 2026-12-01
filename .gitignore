@@ -3,3 +3,5 @@ AI-Dev-Shop/
 
 node_modules/
 /packages/pdf/dist/
+
+/packages/library/dist/
