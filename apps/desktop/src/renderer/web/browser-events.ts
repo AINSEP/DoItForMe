@@ -1,6 +1,8 @@
 import { decode, encode } from '@msgpack/msgpack';
 import { webBridge, type BrowserAction, type BrowserEvent, type BrowserReply } from '../../contracts/web-transport.ts';
 
+import { showBrowserConfirmation } from './browser-confirmation.ts';
+
 type Subscriber = (...args: unknown[]) => void;
 
 function showNotification({ action, send }: { action: Extract<BrowserAction, { type: 'notify' }>; send: (reply: BrowserReply) => void }) {
@@ -16,10 +18,19 @@ function showNotification({ action, send }: { action: Extract<BrowserAction, { t
   } catch { return false; }
 }
 
-function handleAction({ id, action, socket }: Extract<BrowserEvent, { kind: 'action' }> & { socket: WebSocket }) {
+function handleAction({ id, action, socket, modals }: Extract<BrowserEvent, { kind: 'action' }> & {
+  socket: WebSocket; modals: Map<string, () => void>;
+}) {
   const send = (message: BrowserReply) => {
     if (socket.readyState === WebSocket.OPEN) socket.send(encode(message));
   };
+  if (action.type === 'confirm' && action.presentation === 'dialog') {
+    modals.set(id, showBrowserConfirmation({ id, question: action, answer: (accepted) => {
+      modals.delete(id);
+      send({ kind: 'answer', id, accepted });
+    } }));
+    return;
+  }
   const accepted = action.type === 'notify' ? showNotification({ action, send })
     : window.confirm([action.title, action.message, action.detail, `Select OK to ${action.accept.toLowerCase()}.`].filter(Boolean).join('\n\n'));
   send({ kind: 'answer', id, accepted });
@@ -30,16 +41,20 @@ function openSocket({ token, dispatch, onClose }: { token: string; dispatch: (ev
   url.protocol = 'ws:';
   const socket = new WebSocket(url, webBridge.socketProtocol + token);
   socket.binaryType = 'arraybuffer';
+  const modals = new Map<string, () => void>();
   const tab = new Promise<string>((resolve, reject) => {
     const timer = window.setTimeout(() => socket.close(), 8000);
     socket.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => {
       const message = decode(data) as BrowserEvent;
       if (message.kind === 'ready') { window.clearTimeout(timer); resolve(message.tab); }
-      if (message.kind === 'action') handleAction({ ...message, socket });
+      if (message.kind === 'action') handleAction({ ...message, socket, modals });
+      if (message.kind === 'cancel-action') modals.get(message.id)?.();
       if (message.kind === 'event') dispatch(message);
     };
     socket.onclose = () => {
       window.clearTimeout(timer);
+      for (const close of modals.values()) close();
+      modals.clear();
       reject(new Error('The local DIFM connection closed. Reload if the browser host restarted.'));
       onClose();
     };

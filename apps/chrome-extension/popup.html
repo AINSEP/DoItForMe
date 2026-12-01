@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do It For Me Chrome Companion</title>
+<link rel="stylesheet" href="popup.css">
+<main>
+  <h1>Chrome Companion</h1>
+  <p id="site"></p>
+  <p id="status" role="status"></p>
+  <p id="message" role="alert" hidden></p>
+  <div class="actions">
+    <button id="share" type="button" hidden>Share this tab</button>
+    <button id="resume" type="button" hidden>Resume AI</button>
+    <button id="stop" type="button" hidden>Stop</button>
+  </div>
+</main>
+<script type="module" src="popup.mjs"></script>
+</html>

@@ -1,0 +1,6 @@
+/* Chrome applies this at the user origin only during capture. */
+input, textarea, select, option, [contenteditable], [role="textbox"],
+iframe, frame, object, embed, canvas, video, svg foreignObject, [data-difm-mask-capture] {
+  visibility: hidden !important;
+  opacity: 0 !important;
+}

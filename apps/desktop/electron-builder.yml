@@ -11,9 +11,12 @@ files:
   - "!**/*.map"
   - "!dist/agent-plugins/**"
   - "!dist/web/**"
+  - "!dist/browser-companion/**"
 extraResources:
   - from: dist/agent-plugins
     to: agent-plugins
+  - from: dist/browser-companion
+    to: browser-companion
 asar: true
 asarUnpack:
   - "**/node_modules/@duckdb/node-bindings-*/**"
