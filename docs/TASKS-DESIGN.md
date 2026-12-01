@@ -1,0 +1,65 @@
+# Tasks: one general pattern for "do it for me"
+
+2026-11-30 · Draft for owner review. Based on how the owner applies to jobs today with Claude Code and Claude in Chrome (session `applying-to-jobs-be`, files in `~/Desktop/Applying to Jobs/`).
+
+## The pattern
+
+Job applying is one example of a general loop:
+
+```
+Intake → Screen → Draft → Approve → Do (browser/tools) → STOP before anything irreversible → Human finishes → Log status + proof
+```
+
+What carries over to any task:
+
+- **Rules:** hard rules the agent must follow (e.g. "never click Submit").
+- **Facts:** the only trusted source about the user (the résumé, for jobs).
+- **Saved answers:** reusable answers to common questions (contact, work authorization).
+- **Site notes:** quirks per website (iCIMS iframes, Workday needs an account).
+- **Human-only steps:** passwords, CAPTCHAs, legal "I accept", trick questions, and the final Submit/Pay/Send.
+- **A durable record:** state that survives restarts and context resets (today that's a markdown handoff file).
+
+## Two ideas
+
+- A **task type** (a "playbook") describes one kind of work. It holds the intake fields, screening criteria, steps, drafts it produces, human gates and status list. Job Application is the first. Task types come from plugins, so "Apply to Jobs" is an agent plugin that ships a task type, its skills (e.g. cover-letter voice) and its site notes.
+- A **task** is one instance: "Apply to UCLA Program Analyst, req 12345".
+
+## Storage (all tables in `app.db`, none per task)
+
+| Table | Holds |
+|---|---|
+| `task_types` | id, name, plugin id, field schema (JSON), status list, gate rules |
+| `tasks` | id, type, title, status, fields (JSON, validated against the type), source URL, created/updated |
+| `task_steps` | task id, step, state (todo/doing/waiting-on-you/done/failed), attempt, notes |
+| `task_artifacts` | task id, kind (cover letter, answer, PDF), draft or approved, file reference |
+| `task_events` | task id, time, what happened, evidence (screenshot or confirmation URL) |
+| `saved_answers` | question key, answer, scope (global or per task type) |
+| `site_notes` | domain, notes, last updated |
+| `facts` | profile facts with their source (e.g. résumé), user-editable |
+
+Secrets (logins) never go here. The agent never types passwords: the user logs in.
+
+## Statuses (shared by every task type)
+
+`new → screening → skipped(reason) | drafting → waiting on you → in progress → ready for you to submit → submitted (confirmed) → follow-up/interview → done`
+
+A task type may rename these (e.g. "Applied") but maps them onto this shared list, so the Work views can show every task together.
+
+## Nav
+
+- **Work:** an inbox of everything waiting on you, across all task types.
+- **Tasks:** a list or board of every task, filterable by type and status.
+- One nav item per task type, added through the dynamic nav, e.g. Tasks → Job Applications.
+
+## Lessons from job applying built in
+
+- A hard stop before any submitting button, enforced by the app, not only the prompt. The WorkOS accident is the reason.
+- Confirm "submitted" from proof (a dashboard screenshot or confirmation page), never "likely submitted".
+- Screen in bulk before opening any form.
+- Drafts appear in chat for approval and are saved as artifacts, so they survive context resets.
+- Per-site quirks are saved and reused.
+
+## Open questions
+
+1. Should "Work" and "Tasks" be separate nav sections, or one section with an inbox view?
+2. Should job tracking import the current markdown handoff table as the first data?
