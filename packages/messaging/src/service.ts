@@ -1,6 +1,7 @@
 import { bindInbound, type Challenge } from './inbound.js';
 import { bindOutbound, type Outbound, type SendResult, type Session } from './outbound.js';
-import type { Account, MessagingPorts } from './ports.js';
+import type { Account, Delivery, MessagingPorts } from './ports.js';
+import { bindWebhook } from './webhook.js';
 
 const challengeTtl = 5 * 60_000;
 export type MessagingStatus = {
@@ -9,12 +10,12 @@ export type MessagingStatus = {
   challenge: Pick<Challenge, 'code' | 'expiresAt'> | null;
 };
 
-function bindSession({ vault, store, now, newCode, signal }: MessagingPorts) {
+function bindSession({ vault, store, now, newCode, signal, enabled = () => true }: MessagingPorts) {
   let controller = new AbortController();
   let challenge: Challenge | undefined;
   let paused = false;
   const read = (): Session | undefined => {
-    if (paused || signal.aborted) return undefined;
+    if (paused || signal.aborted || !enabled()) return undefined;
     const account = vault.account({});
     if (!account) return undefined;
     return { account, pairing: store.pairing({ accountId: account.id }), signal: AbortSignal.any([signal, controller.signal]) };
@@ -32,7 +33,8 @@ function bindSession({ vault, store, now, newCode, signal }: MessagingPorts) {
     pair: () => {
       const session = read();
       if (!session || session.pairing) throw new Error('Connect an unpaired account first.');
-      challenge = { accountId: session.account.id, code: newCode(), expiresAt: now() + challengeTtl };
+      const createdAt = now();
+      challenge = { accountId: session.account.id, code: newCode(), createdAt, expiresAt: createdAt + challengeTtl };
     },
     unpair: () => {
       const session = read();
@@ -77,7 +79,7 @@ function bindPolling({ channel, vault, store, now, sessions, sending, ...ports }
   const handle = bindInbound({ store, now, ...ports });
   return async () => {
     const session = sessions.read();
-    if (!session || (!session.pairing && !sessions.activeChallenge())) return;
+    if (!channel.poll || !session || (!session.pairing && !sessions.activeChallenge())) return;
     const { account, signal } = session;
     const credential = await vault.open({ account }).catch(() => undefined);
     if (signal.aborted) return;
@@ -98,7 +100,16 @@ export function createMessaging(ports: MessagingPorts) {
   const sending = new Set<Promise<SendResult>>();
   const deliver = bindOutbound({ ...ports, read: sessions.read });
   const receive = bindPolling({ ...ports, sessions, sending });
+  const webhook = bindWebhook({ ...ports, sessions, sending });
   let polling: Promise<void> | undefined;
+  const sendWithReceipt = (input: Outbound, record?: (receipt: Extract<Delivery, { kind: 'delivered' }>) => void) => {
+    const pending = deliver(input).then((delivery) => {
+      if (delivery.kind === 'delivered') record?.(delivery);
+      return delivery;
+    }).finally(() => { sending.delete(pending); });
+    sending.add(pending);
+    return pending;
+  };
   return {
     ...bindConfiguration({ ...ports, sessions }),
     pairing: () => sessions.read()?.pairing,
@@ -114,10 +125,9 @@ export function createMessaging(ports: MessagingPorts) {
       };
     },
     poll: () => polling ??= receive().finally(() => { polling = undefined; }),
-    send: (input: Outbound) => {
-      const pending = deliver(input).finally(() => { sending.delete(pending); });
-      sending.add(pending);
-      return pending;
-    },
+    webhook,
+    drainSends: () => Promise.allSettled(sending),
+    send: async (input: Outbound) => ({ kind: (await sendWithReceipt(input)).kind }),
+    sendWithReceipt,
   };
 }
