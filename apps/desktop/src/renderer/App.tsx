@@ -35,15 +35,18 @@ export function App({ model, bridge }: AppProps) {
     matchMedia: (query) => window.matchMedia(query), root: document.documentElement,
   });
   const presentation = useInterfacePreferences();
-  const [chatOpen, setChatOpen] = useState(false);
-  const openChat = () => setChatOpen(true);
+  const [assistant, setAssistant] = useState<'idle' | 'open' | 'closed'>('idle');
+  const chatOpen = assistant === 'open';
+  const openChat = () => setAssistant('open');
+  const closeChat = () => setAssistant('closed');
+  const toggleChat = chatOpen ? closeChat : openChat;
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
       <a href="#main-content" className="difm-skip" onClick={(event) => {
         event.preventDefault(); document.getElementById('main-content')?.focus();
       }}>Skip to content</a>
       <Toolbar panels={model.panels} activeId={activeId} version={version} chatOpen={chatOpen}
-        onToggleChat={() => setChatOpen(!chatOpen)} theme={theme} onThemeChange={setTheme} />
+        onToggleChat={toggleChat} theme={theme} onThemeChange={setTheme} />
       <AppTabs panels={tabs} activeId={activeId} homeId={model.defaultPanelId} onClose={closeTab} />
       <div className="difm-workspace">
         <AppSidebar groups={model.groups} activeId={activeId} />
@@ -52,9 +55,9 @@ export function App({ model, bridge }: AppProps) {
             ? <Dashboard onOpenChat={openChat} />
             : <WorkspacePage panel={panel} context={{ ...presentation, chatBridge: bridge?.chat, version, theme, onThemeChange: setTheme }} />}
         </main>
-        <ChatPanel bridge={bridge?.chat} hidden={!chatOpen} onClose={() => setChatOpen(false)} />
+        {assistant !== 'idle' && <ChatPanel bridge={bridge?.chat} hidden={!chatOpen} onClose={closeChat} />}
         <AssistantButton open={chatOpen} hideWhileOpen={presentation.preferences.hideAssistantButton}
-          onToggle={() => setChatOpen(!chatOpen)} />
+          onToggle={toggleChat} />
       </div>
     </div>
   );
