@@ -43,7 +43,7 @@ function scheduledTurn({ prompt, workDir, path }: { prompt: string; workDir: str
   };
 }
 
-const pdfGuidance = ' For an attached or shared PDF, pass the UUID without the reference prefix to the PDF tools. If the required PDF is unavailable, ask the user to attach it or supply its shared reference. Send draft copies to Work → PDFs for review.';
+const pdfGuidance = ' For an attached or shared PDF, pass the UUID without the reference prefix to the PDF tools. If the required PDF is unavailable, ask the user to attach it or supply its shared reference. Tell the user that draft copies are in Library → Documents for review.';
 
 type TurnPolicy = AssistantHostRequired<DesktopRunScope, null, never>['turn'];
 type ChatPlan = Pick<Parameters<TurnPolicy['plan']>[0], 'input' | 'workDir' | 'scope'> & { path?: string };

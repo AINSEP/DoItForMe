@@ -4,6 +4,7 @@ import type { LibraryKind } from '../ports.js';
 
 const byExtension: Readonly<Record<string, string>> = {
   '.txt': 'text/plain', '.md': 'text/markdown', '.csv': 'text/csv', '.tsv': 'text/tab-separated-values',
+  '.vtt': 'text/vtt', '.srt': 'application/x-subrip',
   '.json': 'application/json', '.rtf': 'application/rtf', '.html': 'text/html',
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

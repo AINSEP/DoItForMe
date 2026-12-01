@@ -11,6 +11,9 @@
 }
 .difm-library-filters { margin: 1rem 0; }
 .difm-library-filters input { flex: 1 1 12rem; }
+.difm-library-tabs { display: flex; flex-wrap: wrap; gap: .35rem; border-bottom: 1px solid var(--border); }
+.difm-library-tabs .difm-button { border-color: transparent; border-radius: .45rem .45rem 0 0; }
+.difm-library-tabs [aria-selected='true'] { border-color: var(--border-strong); background: var(--surface-3); }
 .difm-library-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
   gap: .85rem; padding: 0; list-style: none;
@@ -29,13 +32,14 @@
   background: color-mix(in srgb, currentColor 6%, transparent); width: 100%; aspect-ratio: 4 / 3;
 }
 .difm-library-thumbnail img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.difm-library-file-icon { color: var(--muted); font-size: 2rem; }
 .difm-library-preview-note { display: grid; justify-items: center; gap: .3rem; text-align: center; padding: .6rem; font-size: .85rem; }
 .difm-library-preview-note .ri { font-size: 1.35em; }
 .difm-library-duration { position: absolute; bottom: .4rem; right: .4rem; padding: .12rem .36rem; background: #15171be6; color: white; border-radius: .25rem; }
-.difm-library-table { width: 100%; margin: 1rem 0; border-collapse: collapse; table-layout: fixed; }
-.difm-library-table :is(td, th) { padding: .7rem; text-align: left; border-bottom: 1px solid var(--border-strong); overflow-wrap: anywhere; }
-.difm-library-table th:first-child { width: 50%; }
-.difm-library-table th:last-child { width: 6.5rem; }
+.difm-library-text {
+  margin: 0; max-height: 36rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  padding: .85rem; border: 1px solid var(--border-strong); border-radius: .5rem;
+}
 .difm-library-document {
   border: 0; background: none; color: inherit; font: inherit; padding: 0; cursor: pointer;
   font-weight: 600; text-align: left; overflow-wrap: anywhere;
@@ -51,6 +55,9 @@
 .difm-library-dialog h2 { margin: 0; overflow-wrap: anywhere; }
 .difm-library-dialog header p { margin: .3rem 0 .8rem; }
 .difm-library-dialog .difm-library-controls { margin-top: .9rem; }
+.difm-library-dialog.difm-pdf-dialog { width: min(62rem, calc(100% - 2rem)); }
+.difm-library-used-in { margin-top: 1rem; }
+.difm-library-used-in h3, .difm-library-used-in p { margin: .25rem 0; }
 .difm-library-dialog .difm-library-thumbnail { max-width: 30rem; margin: auto; }
 .difm-library-video { display: block; width: 100%; max-height: 53vh; margin: auto; background: #12151b; border-radius: .45rem; }
 .difm-library-delete { margin-inline-start: auto; color: var(--difm-danger); }

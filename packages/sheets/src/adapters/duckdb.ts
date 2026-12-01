@@ -3,10 +3,11 @@ import { sheetLimits } from '../limits.js';
 import type { SheetAnalysis, SheetResult, SheetTable, SheetValue } from '../ports.js';
 
 const databaseOptions = {
-  enable_external_access: 'false', autoinstall_known_extensions: 'false', autoload_known_extensions: 'false',
-  allow_unsigned_extensions: 'false', allow_persistent_secrets: 'false', lock_configuration: 'true',
+  // Configure the empty temp directory before DuckDB disallows changes to filesystem settings.
   temp_directory: '', max_temp_directory_size: '0B', threads: '1', memory_limit: '128MB',
-  max_execution_time: '4000',
+  max_execution_time: '4000', allow_unsigned_extensions: 'false', allow_persistent_secrets: 'false',
+  autoinstall_known_extensions: 'false', autoload_known_extensions: 'false',
+  enable_external_access: 'false', lock_configuration: 'true',
 };
 const deadlineMs = 5_000;
 const allowed = /^\s*(?:SELECT|WITH|FROM|PIVOT|SUMMARIZE|VALUES)\b/iu;

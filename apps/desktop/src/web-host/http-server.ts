@@ -51,6 +51,8 @@ function upgrade({ req, socket, head, access, clients }: Pick<Ports, 'access' | 
   req: IncomingMessage; socket: Duplex; head: Buffer;
 }) {
   if (!access.upgrade({ req }) || clients.full()) {
+    // A reloading tab can reset a rejected upgrade while the response is being written.
+    socket.once('error', () => socket.destroy());
     socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
     return;
   }
