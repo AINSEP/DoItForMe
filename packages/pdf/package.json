@@ -1,0 +1,55 @@
+{
+  "name": "@difm/pdf",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PDF inspection, editing, text extraction and viewer ports",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/adapters/node.d.ts",
+      "default": "./dist/adapters/node.js"
+    },
+    "./browser": {
+      "types": "./dist/adapters/browser.d.ts",
+      "default": "./dist/adapters/browser.js"
+    },
+    "./worker": {
+      "default": "./dist/adapters/worker.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "fixtures": "node fixtures/generate.mjs",
+    "test": "npm run build && node --test fixtures/pdf.test.mjs",
+    "prepack": "npm run build",
+    "lint": "eslint src fixtures"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "1.1.1",
+    "dejavu-fonts-ttf": "2.37.3",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "6.5.438"
+  },
+  "devDependencies": {
+    "@neslinesli93/qpdf-wasm": "0.3.1",
+    "@signpdf/placeholder-pdf-lib": "4.1.0",
+    "@signpdf/signer-p12": "4.1.0",
+    "@signpdf/signpdf": "4.1.0",
+    "@types/node": "24.13.3",
+    "@typescript-eslint/parser": "8.65.0",
+    "eslint": "10.8.0",
+    "node-forge": "1.4.4",
+    "typescript": "5.9.3"
+  }
+}

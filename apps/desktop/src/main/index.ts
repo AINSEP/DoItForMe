@@ -4,10 +4,13 @@
  * This is only the composition root. Behavior lives in the modules it wires, which take their
  * Electron dependencies as arguments.
  */
+import { randomUUID } from 'node:crypto';
+import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { app, BrowserWindow, ipcMain, type Event, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, type Event, type IpcMainInvokeEvent } from 'electron';
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
+import { PDF_CHANNELS } from '../contracts/pdf.ts';
 import { TASK_CHANNELS } from '../contracts/tasks.ts';
 import { createTaskService } from './tasks/service.ts';
 import { registerTaskIpc } from './tasks/ipc.ts';
@@ -37,6 +40,9 @@ import { createAgentSelectionStore } from './desktop-agent-selection.ts';
 import { startDesktopInventory } from './desktop-inventory-cache.ts';
 import { isTrustedFrameUrl, resolveRendererTarget } from './renderer-target.ts';
 import { createMainWindow } from './window.ts';
+import { createPdfLibrary } from './pdf/library.ts';
+import { registerPdfIpc } from './pdf/ipc.ts';
+import { bindPdfDialogs } from './pdf/dialogs.ts';
 
 const distDir = path.resolve(import.meta.dirname, '..');
 const target = resolveRendererTarget({
@@ -84,16 +90,16 @@ function publishInventory({ agents }: { agents: DesktopAgentSummary[] }): void {
   if (frame && !frame.detached && isTrustedFrame({ frameUrl: frame.url })) contents.send(CHAT_CHANNELS.inventoryChanged, agents);
 }
 
-function publishTasksChanged(): void {
+function publishChange({ channel }: { channel: string }): void {
   const contents = mainWindow?.webContents;
   if (!contents || contents.isDestroyed()) return;
   const frame = contents.mainFrame;
-  if (frame && !frame.detached && isTrustedFrame({ frameUrl: frame.url })) contents.send(TASK_CHANNELS.changed);
+  if (frame && !frame.detached && isTrustedFrame({ frameUrl: frame.url })) contents.send(channel);
 }
 
 function startTaskPlugins({ db, userData }: { db: ReturnType<typeof openDesktopDatabase>['db']; userData: string }) {
   const registry = createPluginRegistry({ db });
-  const tasks = createTaskService({ db, pluginState: registry.get, changed: publishTasksChanged });
+  const tasks = createTaskService({ db, pluginState: registry.get, changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
   const packages = createPluginPackages({ userData, registry, layers: createPluginLayers({ db }),
     bundledDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'agent-plugins'),
     taskData: bindPluginTaskData({ db, tasks, registry }),
@@ -133,7 +139,8 @@ function startDesktopServices(): void {
     await runs.recover({ eventLog });
     return eventLog;
   });
-  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks,
+  const pdf = { api: createNodePdf(), library: createPdfLibrary({ db, newId: randomUUID, changed: () => publishChange({ channel: PDF_CHANNELS.changed }) }) };
+  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf,
     credentialTools: { cards, secrets, pluginRefs },
   });
   const sender = { ownContents: () => mainWindow?.webContents, isTrustedFrame };
@@ -142,7 +149,8 @@ function startDesktopServices(): void {
   registerSecretsIpc({ ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp });
   registerAppDataIpc({ db, ipcMain, assertSender, values });
   registerTaskIpc({ ipcMain, tasks, assertSender });
-  registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: publishTasksChanged });
+  registerPdfIpc({ ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window: () => mainWindow }) });
+  registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
   void ready.catch((error: unknown) => console.error('[difm] Chat initialization failed', error));
   registerChatIpc({
     ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection: createAgentSelectionStore({ userData, values }),
