@@ -23,7 +23,9 @@ const scheduleUpgrade = z.object({
 
 export const pluginContributions = z.object({
   displayName: text.optional(), desktopGuidance: z.string().max(3000).optional(),
-  chatTools: z.record(name, text).optional(), channel: pluginChannel.optional(),
+  chatTools: z.record(name, text).optional(),
+  chatToolCredentials: z.record(name, z.object({ target: name, argument: name, value: text })).optional(),
+  channel: pluginChannel.optional(),
   feeds: z.record(name, z.object({ server: name, tool: name, label: text, origin: httpsOrigin })).optional(),
   surfaceUpgrades: z.array(z.object({ blockType: name, rows: name, unitField: name.optional(), unitPrefix: z.string().max(5).optional(),
     columns: z.array(z.object({ field: name, label: text, showUnit: z.boolean().optional() })).min(1).max(8),

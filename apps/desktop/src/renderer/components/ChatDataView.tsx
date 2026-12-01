@@ -54,10 +54,16 @@ function LibraryImage({ reference, alt }: Extract<Block, { type: 'image' }>) {
   return preview ? <img className="difm-data-image" src={preview} alt={alt} /> : <p>{alt} · Preview unavailable</p>;
 }
 
-function DataTable({ columns, rows }: Extract<Block, { type: 'table' }>) {
+type TableBlock = Extract<Block, { type: 'table' }>;
+
+function TableCell({ value }: { value?: TableBlock['rows'][number][number] }) {
+  return <td>{value && typeof value === 'object' ? <ExternalLink key={value.url} {...value} /> : value ?? '—'}</td>;
+}
+
+function DataTable({ columns, rows }: TableBlock) {
   return <div className="difm-data-table"><table><thead><tr>{columns.map((column, index) =>
     <th key={index} scope="col">{column}</th>)}</tr></thead><tbody>{rows.map((row, index) =>
-    <tr key={index}>{columns.map((_, column) => <td key={column}>{row[column] ?? '—'}</td>)}</tr>)}</tbody></table></div>;
+    <tr key={index}>{columns.map((_, column) => <TableCell key={column} value={row[column]} />)}</tr>)}</tbody></table></div>;
 }
 
 function DataBlock({ block }: { block: Block }) {
