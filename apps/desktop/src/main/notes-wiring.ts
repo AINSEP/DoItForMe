@@ -22,7 +22,7 @@ import type { TaskService } from './tasks/service.ts';
 
 type Ports = {
   db: DatabaseSync; file: string; pdf: { api: PdfApi; library: PdfLibrary }; packages: PluginPackages;
-  tasks: TaskService; dialog: Dialog; word: WordProcess; window: () => BrowserWindow | undefined;
+  tasks: TaskService; dialog: Pick<Dialog, 'showOpenDialog'>; word: WordProcess; window: () => BrowserWindow | undefined;
   now: () => number; newId: () => string; changed: () => void;
 };
 
