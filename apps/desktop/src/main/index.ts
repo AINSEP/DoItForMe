@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { app, BrowserWindow, dialog, ipcMain, shell, utilityProcess, type Event, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, protocol, shell, utilityProcess, type Event, type IpcMainInvokeEvent } from 'electron';
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
 import { PDF_CHANNELS } from '../contracts/pdf.ts';
 import { TASK_CHANNELS } from '../contracts/tasks.ts';
@@ -45,7 +45,10 @@ import { createAgentSelectionStore } from './desktop-agent-selection.ts';
 import { startDesktopInventory } from './desktop-inventory-cache.ts';
 import { isTrustedFrameUrl, resolveRendererTarget } from './renderer-target.ts';
 import { createMainWindow } from './window.ts';
-import { createPdfLibrary } from './pdf/library.ts';
+import { LIBRARY_CHANNELS } from '../contracts/library.ts';
+import { startDesktopLibrary, registerDesktopLibrary } from './library-wiring.ts';
+import { registerLibraryScheme } from './library/video-protocol.ts';
+import { registerSheetsIpc } from './sheets/ipc.ts';
 import { registerPdfIpc } from './pdf/ipc.ts';
 import { bindPdfDialogs } from './pdf/dialogs.ts';
 
@@ -57,6 +60,7 @@ const target = resolveRendererTarget({
 });
 const isTrustedFrame = ({ frameUrl }: { frameUrl: string }): boolean => isTrustedFrameUrl({ target, frameUrl });
 let mainWindow: BrowserWindow | undefined;
+let desktopServicesReady = false;
 
 function openMainWindow(): void {
   mainWindow = createMainWindow({ BrowserWindow, preloadPath: path.join(distDir, 'preload', 'preload.cjs'), target, isTrustedFrame });
@@ -65,7 +69,10 @@ function openMainWindow(): void {
 
 function focusExistingWindow(): void {
   const [window] = BrowserWindow.getAllWindows();
-  if (!window) return openMainWindow();
+  if (!window) {
+    if (desktopServicesReady) openMainWindow();
+    return;
+  }
   if (window.isMinimized()) window.restore();
   window.focus();
 }
@@ -125,17 +132,7 @@ function createDesktopIntegrations({ userData, appVersion, env }: { userData: st
   return { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs };
 }
 
-function startDesktopServices(): void {
-  const userData = app.getPath('userData');
-  const appVersion = app.getVersion();
-  const env = { ...process.env };
-  delete process.env[masterKeyEnv];
-  const { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs } = createDesktopIntegrations({ userData, appVersion, env });
-  const values = createAppValues({ db });
-  const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: process.env }) });
-  const inventory = startDesktopInventory({
-    userData, values, scan: async (input) => (await readyRuntime).scanAgents(input), publish: (agents) => publishInventory({ agents }),
-  });
+function openChatHistory({ userData }: { userData: string }) {
   const chats = createChatDatabase({ userData });
   const { conversations } = chats;
   const runs = createChatRunStore({ db: chats.db, saveMessage: conversations.saveMessage, setSessionId: chats.sessions.setSessionId });
@@ -144,10 +141,28 @@ function startDesktopServices(): void {
     await runs.recover({ eventLog });
     return eventLog;
   });
-  const pdf = { api: createNodePdf(), library: createPdfLibrary({ db, newId: randomUUID, changed: () => publishChange({ channel: PDF_CHANNELS.changed }) }) };
+  return { chats, conversations, runs, historyReady };
+}
+
+async function startDesktopServices(): Promise<void> {
+  const userData = app.getPath('userData');
+  const appVersion = app.getVersion();
+  const env = { ...process.env };
+  delete process.env[masterKeyEnv];
+  const { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs } = createDesktopIntegrations({ userData, appVersion, env });
+  const library = await startDesktopLibrary({ db, file, userData, changed: () => {
+    publishChange({ channel: LIBRARY_CHANNELS.changed }); publishChange({ channel: PDF_CHANNELS.changed });
+  } });
+  const values = createAppValues({ db });
+  const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: process.env }) });
+  const inventory = startDesktopInventory({
+    userData, values, scan: async (input) => (await readyRuntime).scanAgents(input), publish: (agents) => publishInventory({ agents }),
+  });
+  const { chats, conversations, runs, historyReady } = openChatHistory({ userData });
+  const pdf = { api: createNodePdf(), library: library.pdf };
   const memory = wireDesktopMemory({ db, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
   const notes = wireDesktopNotes({ db, file, pdf, packages, tasks, dialog, word: utilityProcess, window: () => mainWindow, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
-  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes,
+  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library,
     credentialTools: { cards, secrets, pluginRefs },
   });
   const sender = { ownContents: () => mainWindow?.webContents, isTrustedFrame };
@@ -158,6 +173,8 @@ function startDesktopServices(): void {
   registerTaskIpc({ ipcMain, tasks, assertSender });
   memory.registerIpc({ ipcMain, assertSender });
   notes.registerIpc({ ipcMain, assertSender });
+  const libraryIpc = registerDesktopLibrary({ ...library, ipcMain, assertSender, tasks, dialog, protocol, getWindow: () => mainWindow, env: process.env, platform: process.platform });
+  registerSheetsIpc({ ipcMain, assertSender, sheets: library.sheets });
   registerPdfIpc({ ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window: () => mainWindow }) });
   registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
   void ready.catch((error: unknown) => console.error('[difm] Chat initialization failed', error));
@@ -166,14 +183,14 @@ function startDesktopServices(): void {
     ...sender,
   });
   closeChatOnQuit({ ready, drainServices: async () => {
-    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), packages.ready]);
+    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), packages.ready, libraryIpc.close()]);
     db.close();
     chats.db.close();
   } });
 }
 
 function configureDesktopProfile(): void {
-  const userDataOverride = app.commandLine.getSwitchValue('user-data-dir');
+  const userDataOverride = (!app.isPackaged && process.env['DIFM_USER_DATA_DIR']) || app.commandLine.getSwitchValue('user-data-dir');
   if (path.isAbsolute(userDataOverride)) {
     app.setPath('userData', userDataOverride);
     app.setPath('sessionData', userDataOverride);
@@ -185,6 +202,7 @@ function configureDesktopProfile(): void {
   if (current === path.join(appData, app.getName()) && !existsSync(current) && existsSync(legacy)) app.setPath('userData', legacy);
 }
 
+registerLibraryScheme({ protocol });
 configureDesktopProfile();
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -194,11 +212,12 @@ if (!app.requestSingleInstanceLock()) {
     if (process.platform !== 'darwin') app.quit();
   });
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) openMainWindow();
+    if (desktopServicesReady && BrowserWindow.getAllWindows().length === 0) openMainWindow();
   });
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     registerAppVersionIpc({ ipcMain, app, isTrustedFrame });
-    startDesktopServices();
+    await startDesktopServices();
+    desktopServicesReady = true;
     openMainWindow();
   });
 }

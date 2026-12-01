@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { LIBRARY_CHANNELS } from '../contracts/library.ts';
 import { TASK_CHANNELS } from '../contracts/tasks.ts';
 import { PLUGIN_CHANNELS } from '../contracts/plugins.ts';
 import { APP_DATA_CHANNELS } from '../contracts/app-data.ts';
@@ -66,7 +67,7 @@ describe('registerAppVersionIpc', () => {
 describe('preload bridge contract', () => {
   it('uses the same channel and global as src/contracts/bridge.ts', () => {
     const preload = fs.readFileSync(path.join(import.meta.dirname, '..', 'preload', 'preload.cts'), 'utf8');
-    const channels = [CHAT_CHANNELS, MCP_CHANNELS, APP_DATA_CHANNELS, PLUGIN_CHANNELS, TASK_CHANNELS, SECRET_CHANNELS];
+    const channels = [CHAT_CHANNELS, MCP_CHANNELS, APP_DATA_CHANNELS, PLUGIN_CHANNELS, TASK_CHANNELS, SECRET_CHANNELS, LIBRARY_CHANNELS];
     for (const channel of [APP_VERSION_CHANNEL, ...channels.flatMap((group) => Object.values(group))]) {
       assert.ok(preload.includes(`'${channel}'`), `channel literal drifted for ${channel}`);
     }

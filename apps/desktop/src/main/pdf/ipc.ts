@@ -28,26 +28,26 @@ function bindPdfIpc({ ipcMain, assertSender }: Pick<PdfIpcPorts, 'ipcMain' | 'as
 }
 
 function pdfMethods({ library, api, importPdfs, exportPdf, loadAsset }: PdfIpcPorts): Omit<PdfBridge, 'onChanged'> {
-  const file = ({ id }: { id: string }) => {
-    const entry = library.read({ id });
+  const file = async ({ id }: { id: string }) => {
+    const entry = await library.read({ id });
     if (!entry) throw new Error('PDF library item is unavailable.');
     return entry;
   };
   const preview: PdfBridge['preview'] = async ({ id, values }) => {
-    const { bytes } = file({ id });
+    const { bytes } = await file({ id });
     return values && Object.keys(values).length ? api.fillForm({ bytes, values }) : { kind: 'ok', value: bytes };
   };
   return {
     list: async () => library.list(),
     import: async () => library.add({ files: await importPdfs(), status: 'local' }),
     read: async ({ id }) => {
-      const { bytes } = file({ id });
+      const { bytes } = await file({ id });
       return { bytes, inspection: await api.inspect({ bytes }) };
     },
     share: async (input) => library.share(input),
     preview,
     save: async (input) => {
-      const { name } = file(input);
+      const { name } = await file(input);
       const result = await preview(input);
       if (result.kind !== 'ok') return result;
       const saved = await exportPdf({ name: `${name.replace(/\.pdf$/iu, '')}-copy.pdf`, bytes: result.value });

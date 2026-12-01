@@ -1,48 +1,59 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { Library, LibraryItem } from '@difm/library';
 import type { PdfLibraryEntry } from '../../contracts/pdf.ts';
+import type { LibraryFileStore } from '../library/files.ts';
 
 export type PdfLibraryFile = PdfLibraryEntry & { bytes: Uint8Array };
 export const maxPdfFileBytes = 64 * 1024 * 1024;
+export const pdfMime = 'application/pdf';
+export const pdfDraftSource = 'pdf-draft';
 type NewFile = Pick<PdfLibraryFile, 'name' | 'bytes'>;
 
-function checkSize({ bytes }: Pick<NewFile, 'bytes'>) {
-  if (bytes.byteLength > maxPdfFileBytes) throw new Error('PDF library files can be up to 64 MB.');
+function pdfEntry({ id, name, shared, source }: LibraryItem): PdfLibraryEntry {
+  const status = shared ? 'shared' : source === pdfDraftSource ? 'draft' : 'local';
+  return { id, name, status };
 }
 
-export function createPdfLibrary({ db, newId, changed }: { db: DatabaseSync; newId: () => string; changed: () => void }) {
-  db.exec(`CREATE TABLE IF NOT EXISTS desktop_pdf_library (
-    id TEXT PRIMARY KEY, name TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('local', 'shared', 'draft')),
-    bytes BLOB NOT NULL
-  ) STRICT`);
-  const list = db.prepare('SELECT id, name, status FROM desktop_pdf_library ORDER BY rowid DESC');
-  const read = db.prepare('SELECT id, name, status, bytes FROM desktop_pdf_library WHERE id = ?');
-  const status = db.prepare('SELECT status FROM desktop_pdf_library WHERE id = ?');
-  const share = db.prepare('UPDATE desktop_pdf_library SET status = ? WHERE id = ?');
-  const insert = db.prepare('INSERT INTO desktop_pdf_library (id, name, status, bytes) VALUES (?, ?, ?, ?)');
+function listPdfs({ library }: { library: Library }) {
+  const entries: PdfLibraryEntry[] = [];
+  let offset = 0;
+  for (;;) {
+    const { items, more } = library.list({ mime: pdfMime, offset, limit: 200 });
+    entries.push(...items.map(pdfEntry));
+    if (!more) return entries;
+    offset += items.length;
+  }
+}
+
+export function createPdfLibrary({ library, files }: { library: Library; files: LibraryFileStore }) {
+  const get = ({ id }: { id: string }) => {
+    const item = library.get({ id });
+    return item?.mime === pdfMime ? item : undefined;
+  };
   return {
-    list: () => list.all() as unknown as PdfLibraryEntry[],
-    read: ({ id }: { id: string }) => read.get(id) as PdfLibraryFile | undefined,
-    share: ({ id, shared }: { id: string; shared: boolean }) => {
-      if (!share.run(shared ? 'shared' : 'local', id).changes) throw new Error('PDF library item is unavailable.');
-      changed();
+    list: () => listPdfs({ library }),
+    read: async (input: { id: string }): Promise<PdfLibraryFile | undefined> => {
+      const item = get(input);
+      if (!item) return;
+      if (item.size > maxPdfFileBytes) throw new Error('The PDF viewer supports files up to 64 MB.');
+      const bytes = await files.read({ sha256: item.sha256, limit: item.size }).catch(() => undefined);
+      if (!bytes || bytes.length !== item.size) throw new Error('The stored PDF is unavailable.');
+      return { ...pdfEntry(item), bytes };
     },
-    isShared: ({ id }: { id: string }) => status.get(id)?.status === 'shared',
-    add: ({ files, status }: { files: readonly NewFile[]; status: 'local' | 'draft' }) => {
-      if (!files.length) return [];
-      const entries = files.map(({ name, bytes }) => {
-        checkSize({ bytes });
-        return { id: newId(), name, status, bytes };
-      });
-      db.exec('BEGIN');
-      try {
-        for (const { id, name, status, bytes } of entries) insert.run(id, name, status, bytes);
-        db.exec('COMMIT');
-      } catch (error) {
-        db.exec('ROLLBACK');
-        throw error;
-      }
-      changed();
-      return entries.map(({ id, name, status }) => ({ id, name, status }));
+    share: (input: { id: string; shared: boolean }) => {
+      if (!get(input)) throw new Error('PDF library item is unavailable.');
+      return library.share(input);
+    },
+    isShared: (input: { id: string }) => get(input)?.shared === true,
+    add: async ({ files: incoming, status }: { files: readonly NewFile[]; status: 'local' | 'draft' }) => {
+      const source = status === 'draft' ? pdfDraftSource : 'import';
+      const items = await library.saveBatch({ inputs: incoming.map(({ name, bytes }) => ({
+        name, source,
+        stage: ({ name }) => files.stageBytes({ name, bytes, limit: maxPdfFileBytes }),
+        validate: ({ item }) => {
+          if (item.mime !== pdfMime) throw new Error('Choose a valid PDF document.');
+        },
+      })) });
+      return items.map(pdfEntry);
     },
   };
 }

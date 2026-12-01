@@ -118,7 +118,8 @@ it('Desktop chat IPC forwards parsed deltas once, persists the reply and discard
   assert.deepEqual(await handlers.get(CHAT_CHANNELS.start)!(event, startInput), { runId: 'run-1' });
   assert.deepEqual(calls.started, [{
     input: { prompt: 'hello', agentId: 'claude' },
-    options: { conversationId: 'chat-1', model: 'opus', reasoning: 'high' },
+    options: { conversationId: 'chat-1', model: 'opus', reasoning: 'high',
+      scope: { externalWritesAllowed: false, libraryChatId: 'chat-1' } },
   }]);
   emit({ kind: 'stdout', payload: { chunk: 'hello from claude' } } as RunProtocolEvent);
   for (const delta of ['hello', ' from claude']) {
@@ -181,7 +182,8 @@ it('Desktop chat IPC continues a stored conversation with prior context, preserv
   await handlers.get(CHAT_CHANNELS.start)!(event, { ...startInput, conversationId: 'existing-chat', messageId: 'next' });
   assert.deepEqual(calls.started, [{
     input: { prompt: 'Continue the conversation below. Respond to the latest user message.\n\n## user\nMy favorite color is blue.\n\n## Latest user message\nhello', agentId: 'claude' },
-    options: { conversationId: 'existing-chat', model: 'opus', reasoning: 'high' },
+    options: { conversationId: 'existing-chat', model: 'opus', reasoning: 'high',
+      scope: { externalWritesAllowed: false, libraryChatId: 'existing-chat' } },
   }]);
   emit(endEvent({}));
   await Promise.resolve();

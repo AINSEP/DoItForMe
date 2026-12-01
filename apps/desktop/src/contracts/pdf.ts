@@ -34,6 +34,6 @@ export interface PdfBridge {
 export const pdfFileIdPattern = '[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}';
 
 export function pdfIdsInMessage({ prompt }: { prompt: string }): string[] {
-  const references = prompt.matchAll(new RegExp(`\\bPDF:(${pdfFileIdPattern})\\b`, 'gu'));
+  const references = prompt.matchAll(new RegExp(`\\b(?:PDF|LIB):(${pdfFileIdPattern})\\b`, 'gu'));
   return [...new Set(Array.from(references, (match) => match[1]!))];
 }

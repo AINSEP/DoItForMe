@@ -7,7 +7,22 @@
  */
 import type { ChatEvent, DesktopAgentSummary, DifmBridge } from '../contracts/bridge.ts';
 
-const { contextBridge, ipcRenderer } = require('electron') as typeof import('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron') as typeof import('electron');
+
+const library: DifmBridge['library'] = {
+  request: (input) => ipcRenderer.invoke('difm:library:request', input),
+  drop: async ({ files, taskId }) => {
+    if (!files.length || files.length > 20) throw new Error('Drop up to 20 local files at a time.');
+    const filePaths = files.map((file) => webUtils.getPathForFile(file));
+    if (filePaths.some((path) => !path)) throw new Error('Drop files from your computer.');
+    return ipcRenderer.invoke('difm:library:drop', { filePaths, taskId });
+  },
+  onChanged: ({ listener }) => {
+    const receive = () => listener();
+    ipcRenderer.on('difm:library:changed', receive);
+    return () => { ipcRenderer.removeListener('difm:library:changed', receive); };
+  },
+};
 
 const notes: DifmBridge['notes'] = {
   search: (input) => ipcRenderer.invoke('difm:notes:search', input),
@@ -32,6 +47,8 @@ const notes: DifmBridge['notes'] = {
 
 const bridge: DifmBridge = {
   notes,
+  library,
+  sheets: { request: (input) => ipcRenderer.invoke('difm:sheets:request', input) },
   getAppVersion: () => ipcRenderer.invoke('difm:app:get-version') as Promise<string>,
   appData: {
     readDisplay: (legacy) => ipcRenderer.invoke('difm:app:read-display', legacy),

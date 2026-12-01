@@ -1,0 +1,116 @@
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { sheetFormat } from '@difm/sheets';
+import type { SheetsBridge } from '../../../contracts/sheets.ts';
+import type { LibraryItem } from '@difm/library';
+import { libraryReference } from '../../../contracts/library.ts';
+import type { TasksBridge } from '../../../contracts/tasks.ts';
+import { useTaskQuery } from '../tasks/task-query.ts';
+import { formatSize, useLibraryAction, useLibraryQuery, type LibrarySurface } from './library-state.ts';
+import { LibraryVideo, MediaThumbnail } from './MediaPreview.tsx';
+
+const SheetEditor = lazy(() => import('../sheets/SheetEditor.tsx'));
+const PdfPreview = lazy(() => import('./LibraryPdfPreview.tsx'));
+
+type ItemPorts = LibrarySurface & { item: LibraryItem; sheets?: SheetsBridge };
+type ItemDialog = ItemPorts & { tasks?: TasksBridge; onClose: () => void };
+
+function ItemPreview({ item, library, pdf, sheets }: ItemPorts) {
+  if (sheets && sheetFormat(item)) return <Suspense fallback={<p role="status">Loading spreadsheet editor…</p>}>
+    <SheetEditor item={item} sheets={sheets} />
+  </Suspense>;
+  if (item.mime === 'application/pdf') {
+    return <Suspense fallback={<p role="status">Loading PDF viewer…</p>}><PdfPreview id={item.id} pdf={pdf} /></Suspense>;
+  }
+  if (item.kind === 'video') return <LibraryVideo id={item.id} library={library} />;
+  if (item.kind === 'image') return <MediaThumbnail item={item} library={library} />;
+  return <p className="difm-library-preview-note">Preview unavailable. Save a copy to open this file.</p>;
+}
+
+function TagEditor({ item, library, action }: Pick<ItemPorts, 'item' | 'library'> & { action: ReturnType<typeof useLibraryAction> }) {
+  const [input, setInput] = useState(item.tags.join(', '));
+  const submit = () => action.run({ work: async () => {
+    const tags = input.split(',').map((tag) => tag.trim()).filter(Boolean);
+    if (tags.length > 20 || tags.some((tag) => tag.length > 48)) throw new Error('Use up to 20 tags with up to 48 characters each.');
+    await library.request({ type: 'tags', id: item.id, tags });
+    return 'Tags saved.';
+  } });
+  return <form className="difm-library-controls" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+    <label>Tags <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Separate tags with commas" maxLength={1000} /></label>
+    <button className="difm-button" disabled={action.busy}>Save tags</button>
+  </form>;
+}
+
+function useAttachChoices({ library, item, tasks }: Pick<ItemDialog, 'library' | 'item'> & { tasks: TasksBridge }) {
+  const readTasks = useCallback(() => tasks.list({}), [tasks]);
+  const readLinks = useCallback(() => library.request({ type: 'links', id: item.id }), [library, item.id]);
+  const { data: taskList, error: taskError } = useTaskQuery({ bridge: tasks, read: readTasks });
+  const linked = useLibraryQuery({ bridge: library, read: readLinks });
+  const attached = new Set(linked?.data?.filter(({ kind }) => kind === 'task').map(({ targetId }) => targetId));
+  return { choices: taskList?.filter(({ id }) => !attached.has(id)) ?? [], error: linked?.error || taskError };
+}
+
+function AttachTask({ library, item, tasks, action }: Pick<ItemDialog, 'library' | 'item'> & {
+  tasks: TasksBridge; action: ReturnType<typeof useLibraryAction>;
+}) {
+  const [taskId, setTaskId] = useState('');
+  const { choices, error } = useAttachChoices({ library, item, tasks });
+  const attach = () => action.run({ work: async () => {
+    await library.request({ type: 'link', id: item.id, link: { kind: 'task', targetId: taskId } });
+    setTaskId('');
+    return 'Attached to task.';
+  } });
+  return <form className="difm-library-controls" onSubmit={(event) => { event.preventDefault(); void attach(); }}>
+    <label>Task <select value={taskId} onChange={(event) => setTaskId(event.target.value)} disabled={!choices.length}>
+      <option value="">{choices.length ? 'Choose a task' : 'No available tasks'}</option>
+      {choices.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
+    </select></label>
+    <button className="difm-button" disabled={action.busy || !taskId}>Attach to task</button>
+    {error && <p role="alert">{error}</p>}
+  </form>;
+}
+
+function ItemActions({ item, library, sheets, action, onClose }: Pick<ItemDialog, 'item' | 'library' | 'sheets' | 'onClose'> & {
+  action: ReturnType<typeof useLibraryAction>;
+}) {
+  const { id, shared } = item;
+  const share = () => action.run({ work: async () => {
+    await library.request({ type: 'share', id, shared: !shared });
+    return shared ? 'Sharing stopped.' : 'Available to the assistant.';
+  } });
+  const copy = () => action.run({ work: async () => {
+    const reference = libraryReference(item);
+    try { await navigator.clipboard.writeText(reference); return 'Reference copied.'; }
+    catch { return reference; }
+  } });
+  const save = () => action.run({ work: async () => {
+    if (await library.request({ type: 'export', id })) return 'Copy saved.';
+  } });
+  const remove = () => action.run({ work: async () => {
+    if (await library.request({ type: 'delete', id })) onClose();
+  } });
+  return <div className="difm-library-controls">
+    <button className="difm-button" disabled={action.busy} onClick={() => void save()}>{sheets && sheetFormat(item) ? 'Export original' : 'Save a copy'}</button>
+    <button className="difm-button" disabled={action.busy} onClick={() => void share()}>{shared ? 'Stop sharing' : 'Share with assistant'}</button>
+    {shared && <button className="difm-button" disabled={action.busy} onClick={() => void copy()}>Copy reference</button>}
+    <button className="difm-button difm-library-delete" disabled={action.busy} onClick={() => void remove()}>Delete</button>
+  </div>;
+}
+
+export function LibraryItemDialog({ item, library, pdf, sheets, tasks, onClose }: ItemDialog) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const title = useId();
+  const action = useLibraryAction();
+  useEffect(() => { dialog.current?.showModal(); }, []);
+  return <dialog className={sheets && sheetFormat(item) ? 'difm-library-dialog difm-sheet-dialog' : 'difm-library-dialog'} ref={dialog} onClose={onClose} aria-labelledby={title}>
+    <header>
+      <div><h2 id={title}>{item.name}</h2><p>{item.mime} · {formatSize(item)}</p></div>
+      <button className="difm-button" onClick={onClose}>Close</button>
+    </header>
+    <ItemPreview item={item} library={library} pdf={pdf} sheets={sheets} />
+    <ItemActions item={item} library={library} sheets={sheets} action={action} onClose={onClose} />
+    <TagEditor item={item} library={library} action={action} />
+    {tasks && <AttachTask item={item} library={library} tasks={tasks} action={action} />}
+    {action.status && <p role="status">{action.status}</p>}
+    {action.error && <p role="alert">{action.error}</p>}
+  </dialog>;
+}

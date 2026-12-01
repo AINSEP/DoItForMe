@@ -1,3 +1,4 @@
+import type { LibrarySurface } from '../library/library-state.ts';
 import { useCallback, useState } from 'react';
 import { taskStatus, type ListedTaskType, type TasksBridge } from '../../../contracts/tasks.ts';
 import { jobApplicationTypeId } from '../../../contracts/tracker.ts';
@@ -12,7 +13,7 @@ import { TrackerImport } from './TrackerImport.tsx';
 import { useTaskQuery } from './task-query.ts';
 import './tasks.css';
 
-type Props = { bridge: TasksBridge; types: readonly ListedTaskType[]; inbox: boolean; typeId: string | undefined };
+type Props = { bridge: TasksBridge; library?: LibrarySurface; types: readonly ListedTaskType[]; inbox: boolean; typeId: string | undefined };
 
 function useTasksView({ bridge, inbox, typeId }: Props) {
   const [status, setStatus] = useState('');
@@ -54,14 +55,14 @@ function TaskTypeNotice({ types, type, inbox }: { types: readonly ListedTaskType
     {' '}<a href="#/agent-plugins">Agent Plugins</a></p>;
 }
 
-function TaskView({ bridge, types, inbox, typeId }: Props) {
+function TaskView({ bridge, types, inbox, typeId, library }: Props) {
   const view = useTasksView({ bridge, types, inbox, typeId });
   const type = types.find(({ id }) => id === typeId);
   const filterType = types.find(({ id }) => id === view.selectedType);
   const available = types.filter(({ id, enabled }) => enabled && (!typeId || id === typeId));
   const createTypes = filterType?.enabled ? [filterType] : available;
   const closeMode = () => view.setMode(undefined);
-  if (view.selected) return <TaskDetails key={view.selected} id={view.selected} types={types} bridge={bridge} onClose={() => view.setSelected(undefined)} />;
+  if (view.selected) return <TaskDetails library={library} key={view.selected} id={view.selected} types={types} bridge={bridge} onClose={() => view.setSelected(undefined)} />;
   if (view.mode === 'new') return <TaskEditor bridge={bridge} types={createTypes} onClose={closeMode} onSave={(id) => {
     closeMode();
     view.setSelected(id);

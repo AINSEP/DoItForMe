@@ -17,7 +17,7 @@ export function mayReadActionSource({ source, runId, scopeOf, pdfs }: {
 }
 
 async function readPdf({ source, page, api, pdfs }: { source: SourceRef; page: number | null } & Pick<SourcePorts, 'api' | 'pdfs'>) {
-  const file = pdfs.read(source);
+  const file = await pdfs.read(source);
   if (!file) throw new Error('This PDF is unavailable.');
   if (page === null) {
     const result = await api.inspect(file);

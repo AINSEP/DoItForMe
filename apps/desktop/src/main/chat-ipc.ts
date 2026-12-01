@@ -84,7 +84,7 @@ function chatTurnOptions({ input, conversationId }: { input: ChatStart; conversa
   const { model, reasoning } = input;
   const pdfFileIds = pdfIdsInMessage({ prompt: input.prompt });
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    scope: { externalWritesAllowed: false, pdfFileIds, documentRefs: documentReferences({ prompt: input.prompt }), memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
+    scope: { externalWritesAllowed: false, libraryChatId: conversationId, pdfFileIds, documentRefs: documentReferences({ prompt: input.prompt }), memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
 }
 
 async function startChat({ chat, conversations, runs, event, input, turn, clear, push }: {

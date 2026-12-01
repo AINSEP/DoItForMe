@@ -3,3 +3,10 @@ AI-Dev-Shop/
 
 node_modules/
 /packages/pdf/dist/
+
+/packages/library/dist/
+
+/.difm-dev-data/
+/.difm-integration/
+/development/handcheck-2026-12-01/
+/packages/pdf/fixtures/real/

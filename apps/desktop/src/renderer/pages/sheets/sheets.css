@@ -1,0 +1,16 @@
+.difm-library-dialog.difm-sheet-dialog { width: min(76rem, calc(100% - 2rem)); }
+.difm-sheet-editor { min-width: 0; }
+.difm-sheet-grid {
+  position: relative;
+  width: 100%;
+  height: clamp(17rem, 55vh, 38rem);
+  margin-top: .75rem;
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+}
+.difm-sheet-hint { margin: .5rem 0 0; font-size: .85rem; }
+.difm-sheet-files { list-style: none; padding: 0; }
+.difm-sheet-files li {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  border-bottom: 1px solid var(--border-strong); padding: .7rem 0;
+}

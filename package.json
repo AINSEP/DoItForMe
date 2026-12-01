@@ -9,7 +9,8 @@
     "test": "npm --prefix apps/desktop test",
     "gates": "npm --prefix apps/desktop run gates",
     "typecheck": "npm --prefix apps/desktop run typecheck",
-    "build": "npm --prefix apps/desktop run build"
+    "build": "npm --prefix apps/desktop run build",
+    "gates": "npm --prefix apps/desktop run gates"
   },
   "workspaces": [
     "apps/desktop",

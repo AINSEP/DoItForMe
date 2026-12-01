@@ -5,6 +5,10 @@ import type { NotesBridge } from '../contracts/notes.ts';
 import { renderNoteWorkspace } from './pages/notes/workspace-routes.tsx';
 import type { MemoryBridge } from '../contracts/memory.ts';
 import { MEMORY_PANEL_ID } from './pages/memory/panel.ts';
+import type { SheetsBridge } from '../contracts/sheets.ts';
+import { sheetsPanel } from './pages/sheets/panel.ts';
+import type { LibraryBridge } from '../contracts/library.ts';
+import { isLibraryPanel, MEDIA_PANEL_ID } from './pages/library/panels.ts';
 import type { DifmBridge } from '../contracts/bridge.ts';
 import { AppSidebar } from './components/AppSidebar.tsx';
 import { AdminPresentation } from './components/AdminPresentation.tsx';
@@ -46,7 +50,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const activeId = useHashRoute({ model });
   const panel = findPanel({ model, id: activeId });
   const version = useAppVersion({ bridge });
-  const { chat, appData, pdf, memory, notes } = bridge ?? {};
+  const { chat, appData, pdf, memory, notes, library, sheets } = bridge ?? {};
   const inventory = useAgentInventory({ bridge: chat });
   const presentation = useInterfacePreferences({ bridge: appData });
   const { theme, onThemeChange } = presentation;
@@ -66,7 +70,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-content" key={activeId}>
-            <WorkspacePage panel={panel} pdf={pdf} memory={memory} notes={notes} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, theme, onThemeChange }} />
+            <WorkspacePage panel={panel} pdf={pdf} library={library} sheets={sheets} memory={memory} notes={notes} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, theme, onThemeChange }} />
           </div>}
           <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
@@ -84,21 +88,40 @@ const pages = { plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills,
 const PdfPage = lazy(() => import('./pages/pdf/PdfPage.tsx'));
 const MemoryPage = lazy(() => import('./pages/memory/MemoryPage.tsx'));
 
-function WorkspacePage({ panel, context, tasks, pdf, memory, notes }: {
-  panel: DifmPanel; context: SettingsProps; pdf?: PdfBridge; memory?: MemoryBridge; notes?: NotesBridge; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };
+const LibraryPage = lazy(() => import('./pages/library/LibraryPage.tsx'));
+
+const SheetsPage = lazy(() => import('./pages/sheets/SheetsPage.tsx'));
+
+function LocalFilePage({ panel, pdf, library, sheets, tasks }: {
+  panel: DifmPanel; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; tasks?: TasksBridge;
+}) {
+  if (panel.id === PDF_PANEL_ID && pdf) return <AdminPresentation>
+    <Suspense fallback={<p role="status">Loading PDF library…</p>}><PdfPage bridge={pdf} /></Suspense>
+  </AdminPresentation>;
+  if (panel.id === sheetsPanel.id && library && pdf && sheets) return <AdminPresentation>
+    <Suspense fallback={<p role="status">Loading Sheets…</p>}><SheetsPage library={library} pdf={pdf} sheets={sheets} /></Suspense>
+  </AdminPresentation>;
+  if (isLibraryPanel(panel) && library && pdf) return <AdminPresentation>
+    <Suspense fallback={<p role="status">Loading Library…</p>}>
+      <LibraryPage library={library} pdf={pdf} media={panel.id === MEDIA_PANEL_ID} tasks={tasks} sheets={sheets} />
+    </Suspense>
+  </AdminPresentation>;
+}
+
+function WorkspacePage({ panel, context, tasks, pdf, library, sheets, memory, notes }: {
+  panel: DifmPanel; context: SettingsProps; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; memory?: MemoryBridge; notes?: NotesBridge; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };
 }) {
   const notesPage = renderNoteWorkspace({ id: panel.id, bridge: notes });
   if (notesPage) return notesPage;
   if (panel.id === MEMORY_PANEL_ID) return <AdminPresentation>
     <Suspense fallback={<p role="status">Loading memory…</p>}><MemoryPage bridge={memory} /></Suspense>
   </AdminPresentation>;
-  if (panel.id === PDF_PANEL_ID && pdf) return <AdminPresentation>
-    <Suspense fallback={<p role="status">Loading PDF library…</p>}><PdfPage bridge={pdf} /></Suspense>
-  </AdminPresentation>;
+  const filePage = LocalFilePage({ panel, pdf, library, sheets, tasks: tasks.bridge });
+  if (filePage) return filePage;
   const view = panel.render.taskView;
   if (view) return <AdminPresentation>
     {tasks.error && <p role="alert">{tasks.error}</p>}
-    <TasksPage bridge={tasks.bridge} types={tasks.types} inbox={view.inbox} typeId={view.typeId} />
+    <TasksPage library={library && pdf ? { library, pdf } : undefined} bridge={tasks.bridge} types={tasks.types} inbox={view.inbox} typeId={view.typeId} />
   </AdminPresentation>;
   const Page = Object.hasOwn(pages, panel.id) ? pages[panel.id as keyof typeof pages] : undefined;
   return Page ? <AdminPresentation><Page {...context} /></AdminPresentation> : <PagePlaceholder content={panel.render} description={panel.description} />;

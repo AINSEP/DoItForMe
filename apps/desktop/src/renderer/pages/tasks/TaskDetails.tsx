@@ -4,6 +4,8 @@ import { Glyph } from '../../components/ShellChrome.tsx';
 import { displayStatus } from './TaskBoard.tsx';
 import { RecordBacklinks, TaskArtifactContent, TaskFieldValue } from '../notes/task-links.tsx';
 import { TaskEditor } from './TaskEditor.tsx';
+import { TaskFiles } from '../library/TaskFiles.tsx';
+import type { LibrarySurface } from '../library/library-state.ts';
 import { useTaskAction, useTaskQuery } from './task-query.ts';
 
 type DetailPorts = { detail: TaskDetail; type: ListedTaskType; bridge: TasksBridge };
@@ -64,7 +66,7 @@ function TaskMetadata({ task, type }: { task: Task; type: ListedTaskType }) {
   </dl>;
 }
 
-export function TaskDetails({ id, bridge, types, onClose }: { id: string; bridge: TasksBridge; types: readonly ListedTaskType[]; onClose: () => void }) {
+export function TaskDetails({ id, bridge, types, onClose, library }: { library?: LibrarySurface; id: string; bridge: TasksBridge; types: readonly ListedTaskType[]; onClose: () => void }) {
   const read = useCallback(() => bridge.detail({ id }), [bridge, id]);
   const { data: detail, error } = useTaskQuery({ bridge, read });
   const [editing, setEditing] = useState(false);
@@ -80,6 +82,7 @@ export function TaskDetails({ id, bridge, types, onClose }: { id: string; bridge
     </div>
     <TaskMetadata task={detail.task} type={type} />
     <RecordBacklinks kind="task" id={detail.task.id} />
+    {library && <TaskFiles {...library} taskId={id} />}
     <TaskActivity detail={detail} type={type} bridge={bridge} />
   </section>;
 }
