@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
@@ -62,14 +63,17 @@ function validatedAttachmentRefs({ values }: { values: unknown }) {
 }
 
 function readStart({ input }: { input: Partial<ChatStart> | null }): ChatStart {
-  const requestId = readId({ value: input?.requestId });
-  const prompt = readPrompt({ value: input?.prompt });
+  if (!input) throw new Error('Enter a chat message.');
+  const requestId = readId({ value: input.requestId });
+  const prompt = readPrompt({ value: input.prompt });
   const selection = readAgentSelection({ input });
   if (!selection) throw new Error('Choose a supported agent and model.');
+  const activeViewId = z.uuid().optional().parse(input.activeViewId);
   return {
-    requestId, prompt, ...selection, attachmentRefs: validatedAttachmentRefs({ values: input?.attachmentRefs }),
-    ...(input?.conversationId === undefined ? {} : { conversationId: readId({ value: input.conversationId }) }),
-    ...(input?.messageId === undefined ? {} : { messageId: readId({ value: input.messageId }) }),
+    requestId, prompt, ...selection, attachmentRefs: validatedAttachmentRefs({ values: input.attachmentRefs }),
+    ...(activeViewId === undefined ? {} : { activeViewId }),
+    ...(input.conversationId === undefined ? {} : { conversationId: readId({ value: input.conversationId }) }),
+    ...(input.messageId === undefined ? {} : { messageId: readId({ value: input.messageId }) }),
   };
 }
 
@@ -139,7 +143,7 @@ function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttac
   const pdfFileIds = [...pdfIdsInMessage({ prompt: input.prompt }),
     ...(prepared?.details.filter(({ mime }) => mime === 'application/pdf').map(({ reference }) => reference.slice(4)) ?? [])];
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, libraryChatId: conversationId, pdfFileIds, attachedFileIds, surfaces, documentRefs: documentReferences({ prompt: input.prompt }), memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
+    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, surfaces, documentRefs: documentReferences({ prompt: input.prompt }), memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
 }
 
 async function launchChatTurn({ chat, input, conversations, runs, files }: {
@@ -148,7 +152,8 @@ async function launchChatTurn({ chat, input, conversations, runs, files }: {
   const turn = await prepareConversationTurn({ input, conversations, runs, files });
   const { conversationId, prompt, prepared } = turn;
   try {
-    const { runId } = await chat.host.startTurn({ prompt, agentId: input.agentId }, chatTurnOptions({ input, ...turn }));
+    const active = input.activeViewId ? '\n\nActive saved view ID for this turn (inspect with view.get before editing): ' + input.activeViewId : '';
+    const { runId } = await chat.host.startTurn({ prompt: prompt + active, agentId: input.agentId }, chatTurnOptions({ input, ...turn }));
     return { runId, conversationId, dispose: prepared?.dispose };
   } catch (error) {
     await prepared?.dispose();

@@ -25,6 +25,8 @@ import { Secrets } from './pages/Secrets.tsx';
 import { TasksPage } from './pages/tasks/TasksPage.tsx';
 import { useTaskQuery } from './pages/tasks/task-query.ts';
 import { Playground } from './pages/Playground.tsx';
+import { ViewsPage, useSavedViews } from './views/ViewsPage.tsx';
+import { viewPanels, viewsPanel, viewsPanelId } from './views/routes.ts';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useAgentInventory } from './hooks/use-agent-inventory.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
@@ -46,18 +48,28 @@ function useTaskNav({ model, bridge }: { model: NavModel<PageContent>; bridge: T
   return { model: expanded, types: data ?? [], error };
 }
 
+function useWorkspaceNav({ model: base, bridge }: AppProps) {
+  const saved = useSavedViews(bridge?.views);
+  const { model: taskModel, types, error } = useTaskNav({ model: base, bridge: bridge?.tasks });
+  const model = useMemo(() => bridge?.views ? createNavModel({
+    panels: [...taskModel.panels, viewsPanel, ...viewPanels(saved.views)], defaultPanelId: taskModel.defaultPanelId,
+  }) : taskModel, [bridge?.views, taskModel, saved.views]);
+  return { model, types, error, saved };
+}
+
 export function App({ model: baseModel, bridge }: AppProps) {
-  const { model, types, error: taskNavError } = useTaskNav({ model: baseModel, bridge: bridge?.tasks });
+  const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
   const activeId = useHashRoute({ model, aliases: libraryRouteAliases });
   const panel = findPanel({ model, id: activeId });
   const version = useAppVersion({ bridge });
-  const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging } = bridge ?? {};
+  const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views } = bridge ?? {};
   const inventory = useAgentInventory({ bridge: chat });
   const presentation = useInterfacePreferences({ bridge: appData });
   const t = useT();
   const assistantButton = useRef<HTMLButtonElement>(null);
   const [dockOpen, setDockOpen] = useState(false);
   const chatPage = activeId === HOME_PANEL_ID;
+  const viewPage = renderViewsPage({ panel, bridge: views, saved });
   const closeChat = useCallback(() => {
     setDockOpen(false);
     assistantButton.current?.focus();
@@ -85,7 +97,8 @@ export function App({ model: baseModel, bridge }: AppProps) {
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-content" key={activeId}>
-            <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />
+            {viewPage ??
+              <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />}
           </div>}
           <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
@@ -94,6 +107,11 @@ export function App({ model: baseModel, bridge }: AppProps) {
       </div>
     </div>
   );
+}
+
+function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: DifmBridge['views']; saved: ReturnType<typeof useSavedViews> }) {
+  if (panel.id !== viewsPanelId && !panel.render.savedViewId) return;
+  return <AdminPresentation><ViewsPage bridge={bridge} saved={saved} pinnedId={panel.render.savedViewId} /></AdminPresentation>;
 }
 
 const pages = { plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, settings: Settings, secrets: Secrets, playground: Playground } as const;

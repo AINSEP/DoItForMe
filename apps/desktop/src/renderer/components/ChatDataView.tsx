@@ -3,6 +3,7 @@ import { z as catalog } from 'zod/v3';
 import type { z } from 'zod';
 import { dataViewComponentId, dataViewProps, type uiBlock } from '../../contracts/chat-ui.ts';
 import { readBridge } from '../bridge.ts';
+import { ViewTable } from '../views/ViewTable.tsx';
 import { NumericChart } from './ChatCharts.tsx';
 import './chat-data-view.css';
 
@@ -38,7 +39,7 @@ function DataForm({ fields }: Extract<Block, { type: 'form' }>) {
   </form>;
 }
 
-function LibraryImage({ reference, alt }: Extract<Block, { type: 'image' }>) {
+export function LibraryImage({ reference, alt }: Pick<Extract<Block, { type: 'image' }>, 'reference' | 'alt'>) {
   const [preview, setPreview] = useState<string>();
   useEffect(() => {
     let current = true;
@@ -54,18 +55,12 @@ function LibraryImage({ reference, alt }: Extract<Block, { type: 'image' }>) {
   return preview ? <img className="difm-data-image" src={preview} alt={alt} /> : <p>{alt} · Preview unavailable</p>;
 }
 
-function DataTable({ columns, rows }: Extract<Block, { type: 'table' }>) {
-  return <div className="difm-data-table"><table><thead><tr>{columns.map((column, index) =>
-    <th key={index} scope="col">{column}</th>)}</tr></thead><tbody>{rows.map((row, index) =>
-    <tr key={index}>{columns.map((_, column) => <td key={column}>{row[column] ?? '—'}</td>)}</tr>)}</tbody></table></div>;
-}
-
 function DataBlock({ block }: { block: Block }) {
   switch (block.type) {
     case 'card': return <p>{block.text}</p>;
     case 'chart': return <NumericChart {...block} />;
     case 'list': return <ul>{block.items.map((item, index) => <li key={index}>{item}</li>)}</ul>;
-    case 'table': return <DataTable {...block} />;
+    case 'table': return <ViewTable columns={block.columns} rows={block.rows} />;
     case 'image': return <LibraryImage {...block} />;
     case 'form': return <DataForm {...block} />;
     case 'link':

@@ -1,0 +1,65 @@
+import { useEffect, useRef, useState } from 'react';
+import { z } from 'zod/v3';
+import { editableViewComponentId, type PersistedView, type ViewsBridge } from '../../contracts/views.ts';
+import { readBridge } from '../bridge.ts';
+import { ViewCanvas } from './ViewCanvas.tsx';
+import { describeError, useView } from './live-data.ts';
+import { viewHash } from './routes.ts';
+import './views.css';
+
+function useVisible() {
+  const element = useRef<HTMLElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') { setVisible(true); return; }
+    const view = element.current;
+    if (!view) return;
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry?.isIntersecting ?? false));
+    observer.observe(view);
+    return () => observer.disconnect();
+  }, []);
+  return { element, visible };
+}
+
+function ChatViewControls({ bridge, view }: { bridge: ViewsBridge; view: PersistedView }) {
+  const [status, report] = useState('');
+  const [working, setWorking] = useState(false);
+  const target = { id: view.id, revision: view.revision };
+  const apply = async (type: 'save' | 'undo' | 'pin') => {
+    setWorking(true);
+    report('');
+    try {
+      if (type === 'pin') await bridge.request({ type, ...target, pinned: true });
+      else await bridge.request({ type, ...target });
+    } catch (error) { report(describeError(error, 'Could not update this view.')); }
+    finally { setWorking(false); }
+  };
+  return <>
+    <div className="difm-view-controls">
+      {view.saved ? <a className="difm-button" href={viewHash(view.id, view.pinned)}>Open view</a>
+        : <button className="difm-button" type="button" disabled={working} onClick={() => void apply('save')}>Save view</button>}
+      {!view.pinned && <button className="difm-button" type="button" disabled={working} onClick={() => void apply('pin')}>Pin to sidebar</button>}
+      {view.canUndo && <button className="difm-button" type="button" disabled={working} onClick={() => void apply('undo')}>Undo edit</button>}
+    </div>
+    {status && <p role="alert">{status}</p>}
+  </>;
+}
+
+function ChatView({ viewId, title }: { viewId: string; title: string }) {
+  const bridge = readBridge({ win: window })?.views;
+  const { view, error } = useView(bridge, viewId);
+  const { element, visible } = useVisible();
+  return <section className="difm-data-view difm-chat-view" ref={element}>
+    <h3>{view?.spec.title ?? title}</h3>
+    {view && bridge ? <>
+      <ViewCanvas view={view} bridge={bridge} visible={visible} />
+      <ChatViewControls view={view} bridge={bridge} />
+    </> : <p role="status">{error || (bridge ? 'Opening view…' : 'Views are unavailable.')}</p>}
+  </section>;
+}
+
+const propsSchema = z.object({ viewId: z.string().uuid(), title: z.string() });
+export const chatViewEntry = {
+  id: editableViewComponentId, provider: 'desktop', capabilities: ['editable views'], propsSchema,
+  Component: (props: Record<string, unknown>) => <ChatView {...propsSchema.parse(props)} />,
+};

@@ -11,6 +11,7 @@ import { useSessionChats } from '../hooks/use-session-chats.ts';
 import { AssistantHeader, ChatHistory, type DockControls } from './AssistantHeader.tsx';
 import { ChatQueueBoundary, ChatQueueFooter, useDesktopChatPane, type HeldMessage } from './ChatQueue.tsx';
 import { DesktopChatSurfaces } from './ChatSurfaces.tsx';
+import { currentViewId } from '../views/routes.ts';
 import { LIBRARY_PANEL_ID } from '../pages/library/panels.ts';
 import { usePageHash } from '../pages/notes/shared.ts';
 import { assistantId, IconButton } from './ShellChrome.tsx';
@@ -27,7 +28,7 @@ type Session = ReturnType<typeof useSessionChats>;
 type History = { open: boolean; toggle: () => void };
 
 function agentRunContext({ selection }: ChatPaneRunContextInput) {
-  return { model: selection.model, reasoning: selection.reasoning };
+  return { model: selection.model, reasoning: selection.reasoning, activeViewId: currentViewId() };
 }
 
 function ChatNotices({ notices }: { notices: (string | null)[] }) {
