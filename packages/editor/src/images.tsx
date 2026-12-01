@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { EditorTranslate } from './toolbar.js';
 import { Image } from '@tiptap/extension-image';
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react';
 
@@ -7,6 +8,8 @@ export type EditorImageSource = {
   images: readonly EditorImage[];
   resolve(input: { id: string }): Promise<string | undefined>;
 };
+
+export const EditorTranslation = createContext<EditorTranslate>((key) => key);
 
 const scheme = 'library-image:';
 export const imageReference = ({ id }: { id: string }) => scheme + id;
@@ -17,6 +20,7 @@ function readReference({ value }: { value: unknown }) {
 }
 
 function ImageView({ node, resolve }: NodeViewProps & { resolve: EditorImageSource['resolve'] }) {
+  const t = useContext(EditorTranslation);
   const id = readReference({ value: node.attrs['src'] });
   const label = String(node.attrs['alt'] ?? '');
   const [asset, setAsset] = useState<{ id: string; src: string | undefined }>();
@@ -29,7 +33,7 @@ function ImageView({ node, resolve }: NodeViewProps & { resolve: EditorImageSour
   }, [id, resolve]);
   return <NodeViewWrapper className="difm-editor-image">
     {id && asset?.id === id && asset.src ? <img alt={label} src={asset.src} draggable={false} />
-      : <span>{label || 'Image'} — {id && asset?.id !== id ? 'loading' : 'unavailable in the Library'}</span>}
+      : <span>{t(id && asset?.id !== id ? 'Loading {label}…' : '{label} is unavailable in the Library.', { label: label || t('Image') })}</span>}
   </NodeViewWrapper>;
 }
 

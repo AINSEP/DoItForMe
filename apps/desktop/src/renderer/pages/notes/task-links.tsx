@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { lazy, Suspense, useState } from 'react';
 import { noteId } from '@difm/notes';
 import type { SourceRef } from '../../../contracts/notes.ts';
@@ -24,8 +25,9 @@ export function RecordBacklinks({ kind, id }: SourceRef | { kind: 'task'; id: st
 
 export function TaskArtifactContent({ artifact }: { artifact: TaskArtifact }) {
   const bridge = readBridge({ win: window })?.notes;
+  const t = useT();
   const [draft, setDraft] = useState<TaskArtifact>();
-  if (draft && bridge) return <Suspense fallback={<p role="status">Loading editor…</p>}>
+  if (draft && bridge) return <Suspense fallback={<p role="status">{t('Loading editor…')}</p>}>
     <DraftEditor artifact={draft} bridge={bridge} close={() => setDraft(undefined)} />
   </Suspense>;
   return <>

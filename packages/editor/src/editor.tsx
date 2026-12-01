@@ -1,20 +1,22 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { TableKit } from '@tiptap/extension-table';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Markdown } from '@tiptap/markdown';
 import StarterKit from '@tiptap/starter-kit';
-import { libraryImage, type EditorImageSource } from './images.js';
-import { FormattingToolbar, safeLink } from './toolbar.js';
+import { EditorTranslation, libraryImage, type EditorImageSource } from './images.js';
+import { english, FormatButton, FormattingToolbar, safeLink, type EditorIcon, type EditorTranslate } from './toolbar.js';
 
 export type RichTextEditorProps = {
   initialMarkdown: string;
   onChange(input: { markdown: string }): void;
   label?: string;
   imageSource?: EditorImageSource;
+  translate?: EditorTranslate;
+  icon?: EditorIcon;
 };
 
-export function RichTextEditor({ initialMarkdown, onChange, label = 'Document content', imageSource }: RichTextEditorProps) {
+export function RichTextEditor({ initialMarkdown, onChange, label = 'Document content', imageSource, translate: t = english, icon: Icon }: RichTextEditorProps) {
   const [markdownMode, setMarkdownMode] = useState(false);
   const [markdown, setMarkdown] = useState(initialMarkdown);
   const source = useRef(imageSource);
@@ -31,6 +33,12 @@ export function RichTextEditor({ initialMarkdown, onChange, label = 'Document co
     editorProps: { attributes: { role: 'textbox', 'aria-label': label, 'aria-multiline': 'true' } },
     onUpdate: ({ editor: live }) => onChange({ markdown: live.getMarkdown() }),
   });
+  useEffect(() => {
+    if (editor) editor.setOptions({ editorProps: {
+      ...editor.options.editorProps,
+      attributes: { role: 'textbox', 'aria-label': label, 'aria-multiline': 'true' },
+    } });
+  }, [editor, label]);
   const toggle = () => {
     if (!editor) return;
     if (markdownMode) editor.commands.setContent(markdown, { contentType: 'markdown', emitUpdate: false });
@@ -38,10 +46,17 @@ export function RichTextEditor({ initialMarkdown, onChange, label = 'Document co
     setMarkdownMode(!markdownMode);
   };
   return <div className="difm-editor">
-    <button type="button" disabled={!editor} aria-pressed={markdownMode} onClick={toggle}>Markdown source</button>
-    {editor && !markdownMode && <FormattingToolbar editor={editor} images={imageSource?.images ?? []} />}
-    <div hidden={markdownMode}><EditorContent editor={editor} /></div>
-    {markdownMode && <textarea className="difm-editor-markdown" aria-label={`${label} (Markdown)`} value={markdown}
+    <div className="difm-editor-toolbar" role="group" aria-label={t('Formatting')}>
+      {editor && !markdownMode && <FormattingToolbar editor={editor} images={imageSource?.images ?? []} t={t} Icon={Icon} />}
+      <div className="difm-editor-group">
+        <FormatButton label={t('Markdown source')} glyph="markdown-line" Icon={Icon} disabled={!editor}
+          aria-pressed={markdownMode} onClick={toggle} />
+      </div>
+    </div>
+    <div hidden={markdownMode}>
+      <EditorTranslation.Provider value={t}><EditorContent editor={editor} /></EditorTranslation.Provider>
+    </div>
+    {markdownMode && <textarea className="difm-editor-markdown" aria-label={t('{label} (Markdown)', { label })} value={markdown}
       onChange={(event) => { setMarkdown(event.target.value); onChange({ markdown: event.target.value }); }} />}
   </div>;
 }

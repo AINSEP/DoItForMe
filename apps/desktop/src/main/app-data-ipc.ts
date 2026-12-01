@@ -21,7 +21,7 @@ export function registerAppDataIpc({ db, ipcMain, assertSender, values }: {
     });
   };
   handle({ channel: APP_DATA_CHANNELS.readDisplay, action: (input) => {
-    const legacy = displaySettings.parse(input);
+    const legacy = displaySettings.extend({ locale: displaySettings.shape.locale.default('system') }).parse(input);
     const missing: [string, unknown][] = [];
     const display = Object.fromEntries(Object.entries(legacy).map(([key, fallback]) => {
       const value = values.read({ key });

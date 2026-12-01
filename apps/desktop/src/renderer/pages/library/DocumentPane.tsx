@@ -1,9 +1,11 @@
+import { useT } from '@jini-ai/ui';
+import { IconButton } from '../../components/IconButton.tsx';
 import { useCallback, useState } from 'react';
 import type { NoteDraft } from '@difm/notes';
 import type { LibraryEntry, LibraryPreview, NotesBridge } from '../../../contracts/notes.ts';
 import { Backlinks } from '../notes/Backlinks.tsx';
 import { NoteEditor, openSavedNote } from '../notes/NoteEditor.tsx';
-import { copySource, useNotesRead } from '../notes/shared.ts';
+import { copySource, type CopySourceOutcome, useNotesRead } from '../notes/shared.ts';
 
 function ImagePreview({ bridge, entry }: { bridge: NotesBridge; entry: LibraryEntry }) {
   const read = useCallback(() => bridge.image({ id: entry.id }), [bridge, entry.id]);
@@ -18,10 +20,11 @@ function draftFromDocument({ source, entry }: { source: LibraryPreview; entry: L
 }
 
 function DocumentText({ bridge, entry, copy }: { bridge: NotesBridge; entry: LibraryEntry; copy: typeof copySource }) {
+  const t = useT();
   const read = useCallback(() => bridge.preview({ id: entry.id, kind: entry.kind }), [bridge, entry.id, entry.kind]);
   const result = useNotesRead({ bridge, read, live: false });
   const [draft, setDraft] = useState<NoteDraft>();
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState<CopySourceOutcome>();
   if (result?.error) return <p role="alert">{result.error}</p>;
   const source = result?.value;
   if (!source) return <p role="status">Reading document…</p>;
@@ -31,12 +34,13 @@ function DocumentText({ bridge, entry, copy }: { bridge: NotesBridge; entry: Lib
   </>;
   return <>
     <div className="difm-page-actions">
-      <button className="difm-button" type="button" onClick={() => void copy({ source: entry }).then(setStatus)}>Copy chat reference</button>
+      <IconButton label={t('Copy chat reference')} icon="file-copy-line" onClick={() => void copy({ source: entry }).then(setStatus)} />
       <button className="difm-button" type="button" onClick={() => setDraft(draftFromDocument({ source, entry }))}>
         {source.truncated ? 'Edit excerpt as note' : 'Edit as linked note'}
       </button>
     </div>
-    {status && <p role="status">{status}</p>}
+    {status && <p role="status">{t(status.copied ? 'Reference copied. Paste it into your chat message.'
+      : 'Paste this reference into chat: {reference}', { reference: status.reference })}</p>}
     {source.truncated && <p role="status">Showing the first 120,000 characters. The assistant can read further by requesting more excerpts.</p>}
     <pre className="difm-library-document">{source.text}</pre>
   </>;

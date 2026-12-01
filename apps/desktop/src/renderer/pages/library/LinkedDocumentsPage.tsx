@@ -19,7 +19,7 @@ function LibraryList({ bridge }: { bridge: NotesBridge }) {
 
 function LibraryRows({ entries }: { entries: LibraryEntry[] }) {
   if (!entries.length) return <EmptyState title="No Library items found" hint="Import a document or image, open a PDF, or create a note." />;
-  return <ul className="difm-note-list">{entries.map((entry) =>
+  return <ul className="difm-card-list difm-note-list">{entries.map((entry) =>
     <li key={`${entry.kind}:${entry.id}`} className="difm-card">
       <a href={linkHref(entry)}>{entry.title}</a><small>{entry.format}{entry.shared ? ' · Shared' : ''}</small>
     </li>)}</ul>;

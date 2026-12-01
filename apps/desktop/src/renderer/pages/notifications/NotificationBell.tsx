@@ -1,3 +1,5 @@
+import { useI18n, useT } from '@jini-ai/ui';
+import { IconButton } from '../../components/IconButton.tsx';
 import { useId, useRef, useState } from 'react';
 import type { DeliveryStatus, NotificationEntry } from '@difm/notifications';
 import type { DesktopNotification, NotificationInbox, NotificationsBridge } from '../../../contracts/notifications.ts';
@@ -20,17 +22,19 @@ const deliveryLabels: Record<DeliveryStatus, string> = {
 function InboxItem({ entry, act, dismiss }: {
   entry: NotificationEntry<DesktopNotification>; act: (request: Action) => void; dismiss: () => void;
 }) {
+  const { locale, t } = useI18n();
+  const number = new Intl.NumberFormat(locale);
   const { event, status, attempts, readAt } = entry;
   const date = new Date(event.at);
   return <li className="difm-notification-item" data-unread={readAt === null}>
     <a href={notificationHash({ target: event.target })} onClick={() => { act({ action: 'read', id: event.id }); dismiss(); }}>
       <strong>{event.title}</strong><span>{event.body}</span>
-      {event.approval && <small>Expires {new Date(event.approval.expiresAt).toLocaleString()}</small>}
+      {event.approval && <small>{t('Expires {date}', { date: new Date(event.approval.expiresAt).toLocaleString(locale) })}</small>}
     </a>
     <div className="difm-notification-meta">
-      <time dateTime={date.toISOString()}>{date.toLocaleString()}</time>
-      <span>{deliveryLabels[status]}{attempts > 1 && ` · ${attempts} attempts`}</span>
-      {status === 'failed' && <button type="button" className="difm-button" onClick={() => act({ action: 'retry', id: event.id })}>Retry delivery</button>}
+      <time dateTime={date.toISOString()}>{date.toLocaleString(locale)}</time>
+      <span>{t(deliveryLabels[status])}{attempts > 1 && <> · {t('{count} attempts', { count: number.format(attempts) })}</>}</span>
+      {status === 'failed' && <button type="button" className="difm-button" onClick={() => act({ action: 'retry', id: event.id })}>{t('Retry delivery')}</button>}
     </div>
   </li>;
 }
@@ -38,23 +42,28 @@ function InboxItem({ entry, act, dismiss }: {
 function InboxPanel({ id, snapshot, error, act, dismiss }: {
   id: string; snapshot: NotificationInbox | undefined; error: string; act: (request: Action) => void; dismiss: () => void;
 }) {
-  return <section className="difm-notification-inbox" id={id} aria-label="Notification inbox">
-    <header><h2>Recent notifications</h2>{Boolean(snapshot?.unread) && <button type="button" className="difm-button"
-      onClick={() => act({ action: 'read' })}>Mark all read</button>}</header>
+  const t = useT();
+  return <section className="difm-notification-inbox" id={id} aria-label={t('Notification inbox')}>
+    <header><h2>{t('Recent notifications')}</h2>{Boolean(snapshot?.unread) && <button type="button" className="difm-button"
+      onClick={() => act({ action: 'read' })}>{t('Mark all read')}</button>}</header>
     {error && <p role="alert">{error}</p>}
     {snapshot ? <ul>{snapshot.entries.map((entry) => <InboxItem key={entry.event.id} entry={entry} act={act} dismiss={dismiss} />)}</ul>
-      : !error && <p role="status">Loading notifications…</p>}
-    {snapshot?.entries.length === 0 && <p>No notifications yet.</p>}
+      : !error && <p role="status">{t('Loading notifications…')}</p>}
+    {snapshot?.entries.length === 0 && <p>{t('No notifications yet.')}</p>}
   </section>;
 }
 
 export function NotificationBell({ bridge }: { bridge: NotificationsBridge }) {
+  const { locale, t } = useI18n();
   const [open, setOpen] = useState(false);
   const { snapshot, error, report } = useNotificationInbox({ bridge });
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const unread = snapshot?.unread ?? 0;
-  const label = unread ? `Notifications, ${unread} unread` : 'Notifications';
+  const number = new Intl.NumberFormat(locale);
+  const label = unread ? t(new Intl.PluralRules(locale).select(unread) === 'one'
+    ? 'Notifications, {count} unread notification'
+    : 'Notifications, {count} unread notifications', { count: number.format(unread) }) : t('Notifications');
   const act = (request: Action) => {
     void bridge.request(request).catch((error: unknown) => report(taskError({ error })));
   };
@@ -62,11 +71,12 @@ export function NotificationBell({ bridge }: { bridge: NotificationsBridge }) {
   return <div className="difm-notification-bell" onBlur={(event) => {
     if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
   }} onKeyDown={(event) => { if (event.key === 'Escape' && open) { event.stopPropagation(); dismiss(); } }}>
-    <button ref={trigger} type="button" className="difm-icon-button" aria-label={label} title={label}
+    <IconButton ref={trigger} label={label} icon="notification-3-line"
       aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setOpen(!open)}>
-      <i className="ri-notification-3-line" aria-hidden="true" />
-      {unread > 0 && <span className="difm-notification-badge" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
-    </button>
+      {unread > 0 && <span className="difm-notification-badge" aria-hidden="true">
+        {unread > 99 ? t('{count}+', { count: number.format(99) }) : number.format(unread)}
+      </span>}
+    </IconButton>
     {open && <InboxPanel id={panelId} snapshot={snapshot} error={error} act={act} dismiss={dismiss} />}
   </div>;
 }
