@@ -20,23 +20,45 @@ function useSheetDocument({ item, sheets }: EditorInput) {
   return result;
 }
 
-function SheetGrid({ item, sheets, data }: EditorInput & { data: SheetDocument }) {
-  const container = useRef<HTMLDivElement>(null);
+function useSheetGrid({ item, data }: Pick<EditorInput, 'item'> & { data: SheetDocument }) {
+  const host = useRef<HTMLDivElement>(null);
   const grid = useRef<ReturnType<typeof mountSheetGrid> | undefined>(undefined);
-  const [sheet, setSheet] = useState(0);
   const [loadError, setLoadError] = useState('');
   const [ready, setReady] = useState(false);
-  const action = useLibraryAction();
   useEffect(() => {
-    if (!container.current) return;
-    try {
-      grid.current = mountSheetGrid({ container: container.current, name: item.name, document: data });
-      setReady(true);
-    } catch (error) {
-      setLoadError(libraryError({ error }));
-    }
-    return () => { grid.current?.dispose({}); grid.current = undefined; };
+    const target = host.current;
+    if (!target) return;
+    const surface = target.ownerDocument.createElement('div');
+    surface.style.height = '100%';
+    target.append(surface);
+    let mounted = true;
+    let instance: ReturnType<typeof mountSheetGrid> | undefined;
+    queueMicrotask(() => {
+      if (!mounted) return;
+      try {
+        instance = mountSheetGrid({ container: surface, name: item.name, document: data });
+        grid.current = instance;
+        setLoadError('');
+        setReady(true);
+      } catch (error) {
+        setLoadError(libraryError({ error }));
+      }
+    });
+    return () => {
+      mounted = false;
+      setReady(false);
+      if (grid.current === instance) grid.current = undefined;
+      // Univer owns a React root inside this surface. Release it after the parent commit.
+      queueMicrotask(() => { instance?.dispose({}); surface.remove(); });
+    };
   }, [data, item.name]);
+  return { container: host, grid, loadError, ready };
+}
+
+function SheetGrid({ item, sheets, data }: EditorInput & { data: SheetDocument }) {
+  const { container, grid, loadError, ready } = useSheetGrid({ item, data });
+  const [sheet, setSheet] = useState(0);
+  const action = useLibraryAction();
   const save = () => action.run({ work: async () => {
     const edits = await grid.current?.edits({});
     if (!edits) return;

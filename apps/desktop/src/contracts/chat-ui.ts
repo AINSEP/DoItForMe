@@ -4,7 +4,7 @@ export const dataViewComponentId = 'difm.data-view';
 
 const label = z.string().trim().min(1).max(120);
 const body = z.string().trim().min(1).max(1200);
-const url = z.url({ protocol: /^https?:$/u }).max(2048);
+const url = z.url({ protocol: /^https?$/u }).max(2048);
 const title = label.optional();
 const chartRow = z.strictObject({ name: label, value: z.number(), comparison: z.number().optional() });
 const weatherDay = z.strictObject({
