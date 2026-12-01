@@ -134,6 +134,10 @@ const bridge: DifmBridge = {
   },
   plugins: {
     list: () => ipcRenderer.invoke('difm:plugins:list'),
+    onChanged: ({ listener }) => {
+      ipcRenderer.on('difm:plugins:changed', listener);
+      return () => ipcRenderer.removeListener('difm:plugins:changed', listener);
+    },
     preview: (input) => ipcRenderer.invoke('difm:plugins:preview', input),
     layers: (input) => ipcRenderer.invoke('difm:plugins:layers', input),
     saveNotes: (input) => ipcRenderer.invoke('difm:plugins:save-notes', input),

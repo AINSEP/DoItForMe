@@ -39,7 +39,7 @@ export type PluginLayers = {
 };
 
 export const PLUGIN_CHANNELS = {
-  list: 'difm:plugins:list',
+  list: 'difm:plugins:list', changed: 'difm:plugins:changed',
   preview: 'difm:plugins:preview',
   install: 'difm:plugins:install',
   toggle: 'difm:plugins:toggle',
@@ -53,6 +53,7 @@ export const PLUGIN_CHANNELS = {
 
 export interface PluginBridge {
   list: () => Promise<InstalledPackage[]>;
+  onChanged?: (input: { listener: () => void }) => () => void;
   layers: (input: z.infer<typeof packageId>) => Promise<PluginLayers>;
   saveNotes: (input: z.infer<typeof pluginNotes>) => Promise<void>;
   saveImprovement: (input: z.infer<typeof pluginImprovement>) => Promise<void>;

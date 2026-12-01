@@ -66,6 +66,7 @@ function buildIntegrations({ call }: BrowserTransport): Pick<DifmBridge, 'plugin
   return {
     plugins: {
       list: () => call({ channel: PLUGIN_CHANNELS.list }),
+      onChanged: ({ listener }) => subscribe({ channel: PLUGIN_CHANNELS.changed, listener }),
       preview: (input) => call({ channel: PLUGIN_CHANNELS.preview, input }),
       layers: (input) => call({ channel: PLUGIN_CHANNELS.layers, input }),
       saveNotes: (input) => call({ channel: PLUGIN_CHANNELS.saveNotes, input }),

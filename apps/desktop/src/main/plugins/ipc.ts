@@ -12,6 +12,16 @@ function readPackageUpload({ input }: { input: unknown }) {
   return { family: pluginFamily.parse(family), bytes };
 }
 
+export function bindTogglePlugin({ packages, mcp, changed }: {
+  packages: PluginPackages; mcp: ExternalMcp; changed: () => void;
+}) {
+  return async (toggle: { id: string; enabled: boolean }) => {
+    await packages.toggle(toggle);
+    if (!toggle.enabled) mcp.disconnectPlugin({ id: toggle.id });
+    changed();
+  };
+}
+
 export function registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed }: {
   ipcMain: Pick<IpcMain, 'handle'>; packages: PluginPackages; mcp: ExternalMcp; changed: () => void;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void;
@@ -30,12 +40,7 @@ export function registerPluginIpc({ ipcMain, packages, mcp, assertSender, change
     if (updated) mcp.reconcilePlugin({ id, servers: packages.get({ id }).mcpServers });
     changed();
   } });
-  handle({ channel: PLUGIN_CHANNELS.toggle, action: async (input) => {
-    const toggle = packageToggle.parse(input);
-    await packages.toggle(toggle);
-    if (!toggle.enabled) mcp.disconnectPlugin({ id: toggle.id });
-    changed();
-  } });
+  handle({ channel: PLUGIN_CHANNELS.toggle, action: (input) => bindTogglePlugin({ packages, mcp, changed })(packageToggle.parse(input)) });
   handle({ channel: PLUGIN_CHANNELS.connect, action: (input) => {
     const { id, server } = packageServer.parse(input);
     const config = packages.get({ id }).mcpServers.find(({ name }) => name === server)?.config;
