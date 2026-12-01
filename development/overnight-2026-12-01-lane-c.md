@@ -34,3 +34,43 @@
 - Publish the fenced task lifecycle, SQLite migration, and typed evidence checks with host-injected task and artifact ports.
 - Add durable approval proposals with a transaction that can redeem an exact plan and reserve its receipt together. Let effect adapters reconcile unknown outcomes by a stable destination key.
 - Apply per-run tool visibility to the assistant catalog as well as startup tools. Publish isolation capabilities for additional engines so desktop can admit them to task runs.
+
+## Job 4 · Scheduler and cron jobs
+
+### What shipped
+
+- **Work → Schedules** shows the next occurrence, last result, pause state, and paged history. Create or edit an hourly, daily, weekday, weekly, or five-field cron schedule in a named timezone. Run a schedule now, pause or resume it, or delete it and retain its history.
+- `@difm/scheduler` claims an occurrence and advances its pointer in one transaction in `app.db`. Four workers process due jobs and fence overlapping runs of the same schedule. Launch can run one missed occurrence or record a skip. Recovery marks abandoned claims interrupted and preserves their occurrence records.
+- Chat retention defaults to **2 GB occupied** and deletes up to 25 eligible chats per run, starting with the least recently updated. It protects pinned chats and active turns, removes the selected chats' local transcript and run data, and records the attempted and completed deletions. **Protect chats from retention** uses the chat store's existing pin operation.
+- A scheduled agent copies an existing task into the same enabled task type and saves a local draft in **Work → Inbox**. The optional Greenhouse source reads a public board by name and remembers the postings included in successful drafts. The model runs on local Ollama with a deadline, a token reservation, and a $0 hosted spend limit. Its available output is a local draft. [Ollama local API](https://github.com/ollama/ollama/blob/main/docs/api/introduction.mdx), [Greenhouse Job Board API](https://docs.greenhouse.io/job-board.html)
+- The assistant can call `schedule_create`, `schedule_list`, and `schedule_pause`. Creation stores a pending proposal. **Confirm and create** in Schedules commits the proposal shown on screen.
+
+### Files and commits
+
+- `packages/scheduler/` contains the public API, cron adapter, runner, retention policy, SQLite migration, and fake-clock stress tests.
+- `apps/desktop/src/main/scheduler-wiring.ts`, `apps/desktop/src/main/scheduler/`, and `apps/desktop/src/contracts/schedules.ts` wire trusted IPC, assistant tools, task templates, and the retention and provider adapters.
+- `apps/desktop/src/renderer/pages/schedules/` contains the editor, proposals, pinning controls, schedule list, and history.
+- `ca18467` · Add durable scheduler and cron stress cases
+- `832e7bb` · Wire schedules into desktop Work and assistant tools
+
+### Try it
+
+1. Open **Work → Schedules → New schedule**. Choose **Chat retention**, leave the threshold at **2 GB**, set a time and timezone, and click **Create schedule → Run now → History**. Below the threshold, the result shows zero removals. Use **Protect chats from retention** to pin a chat before trying removals in a disposable profile.
+2. Ask the assistant to propose a weekday chat retention schedule at 8 a.m. Open **Work → Schedules → Assistant proposals**. Review the timezone, threshold, and launch behavior, then click **Confirm and create**. Try listing and pausing it from Chat.
+3. Enable a task plugin such as **Apply to Jobs** and create a task to use as a template. With a recent Ollama server running locally and cloud features disabled, choose **Run from a task template** and select the task and an installed model. Enter the instructions and optionally a public Greenhouse board name. Click **Create schedule → Run now**, then open the resulting draft in **Work → Inbox**.
+4. Try **Advanced cron** with `0 8 * * 1-5`. For catch-up, schedule an upcoming occurrence, quit the app through its Quit command, and reopen after it passes. The history shows **Launch catch-up** or a skip, according to the schedule setting.
+
+### Gaps and verification
+
+- Maintenance frees reusable SQLite pages. Reducing the physical file size requires SQLite compaction. The deadline is checked between chat deletions, and a synchronous SQLite operation can finish after the deadline.
+- The scheduled agent executes one local drafting turn. Use the regular task runner for the full interactive playbook. The optional feed processes up to 10 unseen postings per run from the selected board. Assistant proposals expire after one hour or when the process exits.
+- Root `npm run gates`, `npm run typecheck`, and `npm run build` passed. These scripts also ran the scheduler package's typecheck and build. The overnight rules left tests and app launches unrun.
+- `packages/scheduler/test/cron.test.mjs` covers all five fields, lists, ranges and steps, invalid inputs, both DST transitions in Los Angeles and London, leap day, and month end.
+- `packages/scheduler/test/scheduler.test.mjs` covers timezone edits, catch-up once and skip on launch, slow-run overlap, 1,000 schedules due together, pause and resume, deletion mid-run, time/token/cost limits, and interrupted occurrence recovery without replay.
+- `apps/desktop/src/main/scheduler/chat-retention.test.ts` covers oldest-first removal, pinned and active chat protection, deletion receipts, and a fresh size check after concurrent maintenance. After building, the owner can run `node --test packages/scheduler/test/*.test.mjs` and `node --import tsx --disable-warning=ExperimentalWarning --test apps/desktop/src/main/scheduler/chat-retention.test.ts` from the repository root.
+
+### Jini requests
+
+- Publish five-field cron and explicit missed-slot policy as portable routine primitives, with a typed job outcome that can omit project, conversation, and agent IDs.
+- Offer a size-based retention adapter over the published chat store with a host-supplied active-chat fence, event-log cleanup, and deletion receipts.
+- Expose a local-only provider mode with context and output caps, a pre-dispatch usage reservation, and a forced local model selector. Add an independently settled delivery outbox if scheduled notifications are added later.
