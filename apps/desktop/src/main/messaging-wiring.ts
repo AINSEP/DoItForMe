@@ -1,3 +1,5 @@
+import { registerAction } from './commands/actions.ts';
+import { userCall, type DesktopRegistry } from './commands/service.ts';
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
@@ -18,7 +20,7 @@ import type { TaskService } from './tasks/service.ts';
 
 type Messaging = ReturnType<typeof createMessaging>;
 type IpcPorts = { ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void };
-type Ports = IpcPorts & { userData: string; db: DatabaseSync; tasks: TaskService; packages: PluginPackages; call: LocalPluginMcp;
+type Ports = IpcPorts & { registry: DesktopRegistry; userData: string; db: DatabaseSync; tasks: TaskService; packages: PluginPackages; call: LocalPluginMcp;
   receive: (input: { channel: string; text: string; signal: AbortSignal }) => Promise<void> };
 type Channel = { id: string; name: string; config: PluginChannel };
 
@@ -80,8 +82,8 @@ function openChannel({ db, userData, tasks, packages, call, receive, channel, si
     notifications: bindMessagingNotifications({ db, messaging, now, channel: id, legacyEvents: legacyAccounts, enabled }) };
 }
 
-function registerMessagingIpc({ ipcMain, assertSender, channels, signal }: IpcPorts & {
-  channels: ReturnType<typeof openChannel>[]; signal: AbortSignal;
+function registerMessagingIpc({ ipcMain, assertSender, channels, signal, registry }: IpcPorts & {
+  channels: ReturnType<typeof openChannel>[]; signal: AbortSignal; registry: DesktopRegistry;
 }) {
   const pending = new Set<Promise<unknown>>();
   const handle = async (input: unknown) => {
@@ -93,9 +95,16 @@ function registerMessagingIpc({ ipcMain, assertSender, channels, signal }: IpcPo
     await applyMessagingAction({ messaging: channel.messaging, request });
     return { ...channel.messaging.status(), pollingProblem: request.action === 'status' ? channel.receiver.problem() : null };
   };
+  for (const input of messagingRequest.options) {
+    const action = input.shape.action.value;
+    registerAction(registry, { id: 'messaging.' + action, input, uiOnly: true,
+      risk: action === 'list' || action === 'status' ? 'read' : action === 'connect' ? 'secret' : 'local-reversible',
+      apply: handle });
+  }
   ipcMain.handle(messagingChannel, async (event, input: unknown) => {
     assertSender({ event });
-    const work = handle(input);
+    const request = messagingRequest.parse(input);
+    const work = registry.invoke('messaging.' + request.action, request, userCall());
     pending.add(work);
     try { return await work; }
     finally { pending.delete(work); }

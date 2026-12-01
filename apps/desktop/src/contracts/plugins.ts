@@ -11,6 +11,18 @@ export const packageFile = packageId.extend({ file: z.string().min(1).max(512) }
 export const pluginImprovement = packageFile.extend({ content: z.string().min(1).max(16_000), expectedUpstream: z.string().max(256 * 1024).optional() });
 export const packageServer = packageId.extend({ server: z.string().min(1).max(128) });
 export const packageInstall = z.strictObject({ token: z.uuid() });
+export const catalogInstall = packageInstall.extend({
+  id: pluginId, name: z.string().min(1), version: z.string().min(1), family: pluginFamily, digest: z.string().regex(/^[a-f0-9]{64}$/u),
+});
+export const pluginCatalogQuery = z.strictObject({ query: z.string().max(240), limit: z.number().int().min(1).max(30).optional() });
+export const catalogPlugin = z.strictObject({
+  id: pluginId, name: z.string(), description: z.string(), version: z.string(), family: pluginFamily,
+  status: z.enum(['available', 'installed', 'enabled']), available: z.boolean(),
+  skills: z.array(z.strictObject({ name: z.string(), description: z.string() })),
+  toolKeywords: z.record(z.string(), z.string()), keywords: z.array(z.string()), questions: z.array(z.string()),
+  score: z.number().optional(),
+});
+export type CatalogPlugin = z.infer<typeof catalogPlugin>;
 export const maxPackageBytes = 32 * 1024 * 1024;
 
 export type PluginFamily = z.infer<typeof pluginFamily>;
@@ -39,8 +51,8 @@ export type PluginLayers = {
 };
 
 export const PLUGIN_CHANNELS = {
-  list: 'difm:plugins:list', changed: 'difm:plugins:changed',
-  preview: 'difm:plugins:preview',
+  list: 'difm:plugins:list', search: 'difm:plugins:search', changed: 'difm:plugins:changed',
+  preview: 'difm:plugins:preview', bundled: 'difm:plugins:preview-bundled',
   install: 'difm:plugins:install',
   toggle: 'difm:plugins:toggle',
   file: 'difm:plugins:file',
@@ -52,8 +64,10 @@ export const PLUGIN_CHANNELS = {
 } as const;
 
 export interface PluginBridge {
+  searchCatalog?: (input: z.infer<typeof pluginCatalogQuery>) => Promise<CatalogPlugin[]>;
   list: () => Promise<InstalledPackage[]>;
   onChanged?: (input: { listener: () => void }) => () => void;
+  previewBundled: (input: z.infer<typeof packageId>) => Promise<PackagePreview>;
   layers: (input: z.infer<typeof packageId>) => Promise<PluginLayers>;
   saveNotes: (input: z.infer<typeof pluginNotes>) => Promise<void>;
   saveImprovement: (input: z.infer<typeof pluginImprovement>) => Promise<void>;

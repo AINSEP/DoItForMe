@@ -1,3 +1,4 @@
+import type { DesktopRegistry } from './commands/service.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { createMemory, createSqliteMemoryStorage, memorySchemaV1 } from '@difm/memory';
@@ -13,7 +14,7 @@ export function wireDesktopMemory({ db, now, newId, changed }: {
   return {
     digest: memory.digest,
     tools: buildMemoryTools({ memory, changed }),
-    registerIpc: (ports: { ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void }) =>
+    registerIpc: (ports: { registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void }) =>
       registerMemoryIpc({ ...ports, memory, changed }),
   };
 }

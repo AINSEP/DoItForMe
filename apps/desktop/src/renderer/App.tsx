@@ -13,6 +13,7 @@ import type { SchedulesBridge } from '../contracts/schedules.ts';
 import type { ChatBridge, DifmBridge } from '../contracts/bridge.ts';
 import { AppSidebar } from './components/AppSidebar.tsx';
 import { AdminPresentation } from './components/AdminPresentation.tsx';
+import { CommandPrompts } from './components/CommandPrompts.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
 import { assistantId, Toolbar } from './components/ShellChrome.tsx';
 import { PagePlaceholder } from './components/PagePlaceholder.tsx';
@@ -57,12 +58,18 @@ function useWorkspaceNav({ model: base, bridge }: AppProps) {
   return { model, types, error, saved };
 }
 
+function showChat(bridge: DifmBridge['commands']) {
+  const fallback = () => { location.hash = '/' + HOME_PANEL_ID; };
+  if (bridge) void bridge.navigate({ page: HOME_PANEL_ID }).catch(fallback);
+  else fallback();
+}
+
 export function App({ model: baseModel, bridge }: AppProps) {
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
   const activeId = useHashRoute({ model, aliases: libraryRouteAliases });
   const panel = findPanel({ model, id: activeId });
   const version = useAppVersion({ bridge });
-  const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views } = bridge ?? {};
+  const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views, commands } = bridge ?? {};
   const inventory = useAgentInventory({ bridge: chat });
   const presentation = useInterfacePreferences({ bridge: appData });
   const t = useT();
@@ -84,9 +91,10 @@ export function App({ model: baseModel, bridge }: AppProps) {
     document.addEventListener('keydown', onEscape);
     return () => document.removeEventListener('keydown', onEscape);
   }, [chatPage, dockOpen, closeChat]);
-  const expandChat = () => { setDockOpen(false); location.hash = `/${HOME_PANEL_ID}`; };
+  const expandChat = () => { setDockOpen(false); showChat(commands); };
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
+      <CommandPrompts bridge={commands} />
       <a href="#main-content" className="difm-skip" onClick={(event) => {
         event.preventDefault(); document.getElementById('main-content')?.focus();
       }}>{t('Skip to content')}</a>

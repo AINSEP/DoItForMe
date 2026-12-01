@@ -1,3 +1,5 @@
+import { registerAction } from './commands/actions.ts';
+import { userCall, type DesktopRegistry } from './commands/service.ts';
 import type { Claim } from '@difm/tasks';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import type { AgentSelection } from '../contracts/bridge.ts';
@@ -59,19 +61,28 @@ function bindStart({ tasks, packages, ready, selected }: Ports) {
   return { start, drain };
 }
 
-export function registerTaskRunnerIpc({ ipcMain, assertSender, ...ports }: Ports & {
-  ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+export function registerTaskRunnerIpc({ ipcMain, assertSender, registry, ...ports }: Ports & {
+  registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
   const { runner } = ports.tasks;
   const { start, drain } = bindStart(ports);
+  const [runInput, refreshInput, ...decisions] = taskExecutionInput.options;
+  registerAction(registry, { id: 'task.run', description: 'Run the next task step with the selected assistant.',
+    input: runInput, risk: 'external', uiOnly: true, revision: ({ id }) => JSON.stringify(ports.tasks.detail({ id })), apply: start });
+  registerAction(registry, { id: 'taskRun.refresh', description: 'Refresh a task review awaiting the user.',
+    input: refreshInput, risk: 'local-reversible', uiOnly: true, apply: runner.refresh });
+  for (const input of decisions) {
+    const action = input.shape.action.value;
+    registerAction(registry, { id: 'taskRun.' + action, description: 'Record the user’s decision on a reviewed task step.',
+      input, risk: 'local-reversible', uiOnly: true, apply: async (request) => {
+        runner.decide({ ...request, decision: action });
+        if (action !== 'reject') await start({ id: request.id });
+      } });
+  }
   ipcMain.handle(taskExecutionChannel, async (event, input: unknown) => {
     assertSender({ event });
     const request = taskExecutionInput.parse(input);
-    const { action, id } = request;
-    if (action === 'run') return start({ id });
-    if (action === 'refresh') return runner.refresh(request);
-    runner.decide({ ...request, decision: action });
-    if (action !== 'reject') await start({ id });
+    await registry.invoke(request.action === 'run' ? 'task.run' : 'taskRun.' + request.action, request, userCall());
   });
   return drain;
 }

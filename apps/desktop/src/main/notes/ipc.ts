@@ -5,10 +5,13 @@ import { NOTES_CHANNELS, editTaskDraftInput, sourceRef } from '../../contracts/n
 import type { ActionReview } from '../action-items/review-store.ts';
 import type { TaskService } from '../tasks/service.ts';
 import type { bindDocumentImport } from './adapters/file-import.ts';
+import { registerAction, registerNativeAction, emptyInput } from '../commands/actions.ts';
+import { registerNoteEdits } from '../commands/edits.ts';
+import { userCall, type DesktopRegistry } from '../commands/service.ts';
 import type { DesktopNotes } from './service.ts';
 
 type Ipc = { ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void };
-type Ports = Ipc & { service: DesktopNotes; tasks: TaskService; review: ActionReview; importDocument: ReturnType<typeof bindDocumentImport> };
+type Ports = Ipc & { registry: DesktopRegistry; service: DesktopNotes; tasks: TaskService; review: ActionReview; importDocument: ReturnType<typeof bindDocumentImport> };
 const id = z.strictObject({ id: noteId });
 const revision = z.number().int().positive();
 const mutation = z.discriminatedUnion('operation', [
@@ -17,42 +20,67 @@ const mutation = z.discriminatedUnion('operation', [
   id.extend({ operation: z.literal('remove'), revision }),
 ]);
 
-function bindIpc({ ipcMain, assertSender }: Ipc) {
-  return <S extends z.ZodType>({ channel, schema, run }: { channel: string; schema: S; run: (input: z.output<S>) => unknown }) => {
-    ipcMain.handle(channel, (event, input: unknown) => {
-      assertSender({ event });
-      const data = schema.safeParse(input);
-      if (!data.success) throw new Error(data.error.issues[0]?.message ?? 'Invalid Notes or Library request.');
-      return run(data.data);
-    });
-  };
+function registerNoteReads({ registry, service }: Ports) {
+  const { notes, documents } = service;
+  registerAction(registry, { id: 'note.list', description: 'Search local notes by words.', input: noteQuery, risk: 'read', apply: notes.find });
+  registerAction(registry, { id: 'note.get', description: 'Read a note and its revision by UUID.', input: id, risk: 'read',
+    apply: (input, { actor }) => {
+      const note = notes.get(input);
+      return actor === 'user' ? note : { ...note, body: note.body.slice(0, 12_000), truncated: note.body.length > 12_000 };
+    } });
+  registerAction(registry, { id: 'note.links', description: 'Search possible note links.', input: noteQuery, risk: 'read',
+    uiOnly: true, apply: service.links });
+  registerAction(registry, { id: 'note.backlinks', description: 'List notes linking to a provided target.', input: noteLink, risk: 'read', apply: notes.backlinks });
+  registerAction(registry, { id: 'document.list', description: 'Search the linked documents workspace.', input: noteQuery, risk: 'read',
+    uiOnly: true, apply: service.library });
+  registerAction(registry, { id: 'document.preview', description: 'Preview a linked document in the renderer.', input: sourceRef, risk: 'read',
+    uiOnly: true, apply: service.preview });
+  registerNativeAction(registry, { id: 'document.image', description: 'Read an image for the notes viewer.', input: id, risk: 'read', apply: documents.image });
+  registerAction(registry, { id: 'document.get', description: 'Read linked document metadata for the workspace.', input: id, risk: 'read',
+    uiOnly: true, apply: (input) => {
+      const entry = documents.get(input);
+      if (!entry) throw new Error('This Library item is unavailable.');
+      return entry;
+    } });
 }
 
-export function registerNotesIpc({ service, tasks, review, importDocument, ...ipc }: Ports) {
-  const bind = bindIpc(ipc);
-  const { notes, documents, changed } = service;
-  const empty = z.undefined();
-  bind({ channel: NOTES_CHANNELS.search, schema: noteQuery, run: notes.find });
-  bind({ channel: NOTES_CHANNELS.get, schema: id, run: notes.get });
-  bind({ channel: NOTES_CHANNELS.mutate, schema: mutation, run: service.mutate });
-  bind({ channel: NOTES_CHANNELS.links, schema: noteQuery, run: service.links });
-  bind({ channel: NOTES_CHANNELS.backlinks, schema: noteLink, run: notes.backlinks });
-  bind({ channel: NOTES_CHANNELS.library, schema: noteQuery, run: service.library });
-  bind({ channel: NOTES_CHANNELS.preview, schema: sourceRef, run: service.preview });
-  bind({ channel: NOTES_CHANNELS.image, schema: id, run: documents.image });
-  bind({ channel: NOTES_CHANNELS.getDocument, schema: id, run: (input) => {
-    const entry = documents.get(input);
-    if (!entry) throw new Error('This Library item is unavailable.');
-    return entry;
-  } });
-  bind({ channel: NOTES_CHANNELS.editTaskDraft, schema: editTaskDraftInput, run: tasks.editDraft });
-  bind({ channel: NOTES_CHANNELS.import, schema: empty, run: async () => {
-    const document = await importDocument();
-    if (!document) return null;
-    const entry = documents.add({ document });
-    changed();
-    return entry;
-  } });
-  bind({ channel: NOTES_CHANNELS.review, schema: empty, run: review.list });
-  bind({ channel: NOTES_CHANNELS.decide, schema: id.extend({ approve: z.boolean() }), run: review.decide });
+function registerDocumentActions({ registry, tasks, service, review, importDocument }: Ports) {
+  registerAction(registry, { id: 'task.editDraft', description: 'Edit a saved task draft.', input: editTaskDraftInput, risk: 'local-reversible',
+    uiOnly: true, apply: tasks.editDraft });
+  registerAction(registry, { id: 'document.import', description: 'Import a document chosen by the user.', input: emptyInput, risk: 'bulk',
+    uiOnly: true, apply: async () => {
+      const document = await importDocument();
+      if (!document) return null;
+      const entry = service.documents.add({ document });
+      service.changed();
+      return entry;
+    } });
+  registerAction(registry, { id: 'actionItems.list', description: 'List action items waiting for user review.', input: emptyInput,
+    risk: 'read', uiOnly: true, apply: review.list });
+  registerAction(registry, { id: 'actionItems.decide', description: 'Accept or dismiss an action item proposal.', input: id.extend({ approve: z.boolean() }),
+    risk: 'local-reversible', uiOnly: true, apply: review.decide });
+}
+
+const noteCommands = {
+  search: 'note.list', get: 'note.get', links: 'note.links', backlinks: 'note.backlinks',
+  library: 'document.list', preview: 'document.preview', image: 'document.image', getDocument: 'document.get',
+  editTaskDraft: 'task.editDraft', import: 'document.import', review: 'actionItems.list', decide: 'actionItems.decide',
+} as const;
+
+export function registerNotesIpc(ports: Ports) {
+  const { registry, ipcMain, assertSender, service } = ports;
+  registerNoteEdits({ registry, service });
+  registerNoteReads(ports);
+  registerDocumentActions(ports);
+  for (const [key, name] of Object.entries(noteCommands)) {
+    ipcMain.handle(NOTES_CHANNELS[key as keyof typeof noteCommands], (event, input: unknown) => {
+      assertSender({ event });
+      return registry.invoke(name, input ?? {}, userCall());
+    });
+  }
+  ipcMain.handle(NOTES_CHANNELS.mutate, (event, raw: unknown) => {
+    assertSender({ event });
+    const { operation, ...input } = mutation.parse(raw);
+    return registry.invoke('note.' + operation, input, userCall());
+  });
 }

@@ -45,16 +45,6 @@ export function buildPluginTool({ packages }: { packages: PluginPackages }): Too
 
 export function buildPluginLayerTools({ packages }: { packages: PluginPackages }): ToolRegistration[] {
   return [{
-    descriptor: { id: 'save_plugin_improvement', description: 'When the user requests an improvement, save a replacement for an installed skill or prompt as a local overlay.',
-      inputSchema: z.toJSONSchema(pluginImprovement) },
-    policy,
-    handler: async ({ input }) => {
-      const edit = pluginImprovement.parse(input);
-      enabledPlugin({ packages, id: edit.id });
-      await packages.saveImprovement({ ...edit, agent: true });
-      return { saved: true };
-    },
-  }, {
     descriptor: { id: 'read_plugin_notes', description: 'Read notes for an enabled plugin.',
       readOnly: true, inputSchema: z.toJSONSchema(parameters.pick({ id: true })) },
     policy,
@@ -62,16 +52,6 @@ export function buildPluginLayerTools({ packages }: { packages: PluginPackages }
       const { id } = parameters.pick({ id: true }).parse(input);
       enabledPlugin({ packages, id });
       return { notes: packages.notes({ id }) };
-    },
-  }, {
-    descriptor: { id: 'save_plugin_notes', description: 'With the user’s direction, save the full notes text for an enabled plugin. Read existing notes before editing.',
-      inputSchema: z.toJSONSchema(pluginNotes) },
-    policy,
-    handler: async ({ input }) => {
-      const notes = pluginNotes.parse(input);
-      enabledPlugin({ packages, id: notes.id });
-      packages.saveNotes(notes);
-      return { saved: true };
     },
   }];
 }

@@ -1,3 +1,4 @@
+import type { CommandBridge } from './commands.ts';
 /**
  * @file The renderer <-> main contract: the only things the preload exposes.
  *
@@ -113,6 +114,7 @@ export interface DifmBridge {
   readonly mcp: ExternalMcpBridge;
   readonly plugins: PluginBridge;
   readonly tasks: TasksBridge;
+  readonly commands?: CommandBridge;
   readonly appData: AppDataBridge;
   readonly views?: ViewsBridge;
   readonly secrets: SecretsBridge;

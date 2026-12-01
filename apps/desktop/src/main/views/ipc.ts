@@ -1,5 +1,7 @@
 import type { IpcMain, IpcMainInvokeEvent, Shell } from 'electron';
 import { z } from 'zod';
+import { registerNativeAction } from '../commands/actions.ts';
+import { userCall, type DesktopRegistry } from '../commands/service.ts';
 import { publicViewLink, viewAction, viewKey } from '../../contracts/view-catalog.ts';
 import { draftOf, viewChannels, viewRequest, type ViewRequest } from '../../contracts/views.ts';
 import { viewArguments } from './arguments.ts';
@@ -48,11 +50,19 @@ function interactWithView(ports: Ports, input: Extract<ViewRequest, { type: 'res
   }
 }
 
-export function registerViewsIpc({ ipcMain, assertSender, ...ports }: Ports & {
-  ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: Ports & {
+  registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
+  const viewerCommand = { get: 'readLocal', list: 'listLocal' } as const;
+  const nameFor = (type: ViewRequest['type']) => 'view.' + (type in viewerCommand ? viewerCommand[type as keyof typeof viewerCommand] : type);
+  for (const input of viewRequest.options) {
+    const type = input.shape.type.value;
+    registerNativeAction(registry, { id: nameFor(type), input, description: 'View workspace action: ' + type,
+      risk: ['get', 'list', 'resolve'].includes(type) ? 'read' : 'local-reversible', apply: (request) => handleView(ports, request) });
+  }
   ipcMain.handle(viewChannels.request, (event, raw: unknown) => {
     assertSender({ event });
-    return handleView(ports, viewRequest.parse(raw));
+    const request = viewRequest.parse(raw);
+    return registry.invoke(nameFor(request.type), request, userCall());
   });
 }

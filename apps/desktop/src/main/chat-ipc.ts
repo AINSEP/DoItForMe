@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { emptyInput, registerAction } from './commands/actions.ts';
+import { userCall, type DesktopRegistry } from './commands/service.ts';
 import { randomUUID } from 'node:crypto';
 import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
@@ -19,6 +21,7 @@ import { workspaceContext } from '../contracts/workspace-context.ts';
 
 interface ChatIpcPorts {
   ipcMain: Pick<IpcMain, 'handle'>;
+  registry?: DesktopRegistry;
   ready: Promise<DesktopChat>;
   files?: ChatFiles;
   conversations: ChatDatabasePorts['conversations'];
@@ -262,28 +265,39 @@ export function registerChatIpc(ports: ChatIpcPorts): void {
 
 function registerConversationIpc(ports: ChatIpcPorts): void {
   const { ipcMain, conversations } = ports;
-  ipcMain.handle(CHAT_CHANNELS.listConversations, async (event) => {
+  const list = async () => { await ports.historyReady; return conversations.list({}); };
+  const create = async () => { await ports.historyReady; return conversations.create({}); };
+  const load = async (input: { conversationId: string }) => { await ports.historyReady; return conversations.loadMessages(input); };
+  const rename = async (input: { id: string; title: string }) => { await ports.historyReady; return conversations.rename(input); };
+  const chatId = z.string().regex(/^[\w-]{1,80}$/u);
+  const conversation = z.strictObject({ conversationId: chatId });
+  const title = z.strictObject({ id: chatId, title: z.string().trim().min(1).max(MAX_CONVERSATION_TITLE_LENGTH) });
+  const { registry } = ports;
+  if (registry) {
+    registerAction(registry, { id: 'chat.list', input: emptyInput, risk: 'read', description: 'List chat conversation titles and IDs.', apply: list });
+    registerAction(registry, { id: 'chat.create', input: emptyInput, risk: 'local-reversible', description: 'Create an empty conversation.', apply: create });
+    registerAction(registry, { id: 'chat.history', input: conversation, risk: 'read', description: 'Read conversation messages. Chat can read its current conversation.',
+      apply: (input, { actor, scope }) => {
+        if (actor === 'agent' && input.conversationId !== scope) throw new Error('Only the current chat is available.');
+        return load(input);
+      } });
+    registerAction(registry, { id: 'chat.rename', input: title, risk: 'local-reversible', description: 'Rename a chat conversation.', apply: rename });
+  }
+  ipcMain.handle(CHAT_CHANNELS.listConversations, (event) => {
     assertChatSender({ event, ports });
-    await ports.historyReady;
-    return conversations.list({});
+    return registry ? registry.invoke('chat.list', {}, userCall()) : list();
   });
-  ipcMain.handle(CHAT_CHANNELS.createConversation, async (event) => {
+  ipcMain.handle(CHAT_CHANNELS.createConversation, (event) => {
     assertChatSender({ event, ports });
-    await ports.historyReady;
-    return conversations.create({});
+    return registry ? registry.invoke('chat.create', {}, userCall()) : create();
   });
-  ipcMain.handle(CHAT_CHANNELS.loadConversation, async (event, input: { conversationId?: unknown } | null) => {
+  ipcMain.handle(CHAT_CHANNELS.loadConversation, (event, input: unknown) => {
     assertChatSender({ event, ports });
-    await ports.historyReady;
-    return conversations.loadMessages({ conversationId: readId({ value: input?.conversationId }) });
+    return registry ? registry.invoke('chat.history', input, userCall()) : load(conversation.parse(input));
   });
-  ipcMain.handle(CHAT_CHANNELS.renameConversation, async (event, input: { id?: unknown; title?: unknown } | null) => {
+  ipcMain.handle(CHAT_CHANNELS.renameConversation, (event, input: unknown) => {
     assertChatSender({ event, ports });
-    const id = readId({ value: input?.id });
-    const title = typeof input?.title === 'string' ? input.title.trim() : '';
-    if (!title || title.length > MAX_CONVERSATION_TITLE_LENGTH) throw new Error('Invalid conversation title.');
-    await ports.historyReady;
-    return conversations.rename({ id, title });
+    return registry ? registry.invoke('chat.rename', input, userCall()) : rename(title.parse(input));
   });
 }
 

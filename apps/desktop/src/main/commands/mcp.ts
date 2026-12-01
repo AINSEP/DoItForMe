@@ -1,0 +1,101 @@
+import type { CommandInfo } from '@difm/commands';
+import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions, type ToolRegistration } from '@jini-ai/core';
+import { mergeKeywordMaps } from '@jini-ai/registry/tool-catalog-builder';
+import { z } from 'zod';
+import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
+import { desktopCatalog } from './catalog.ts';
+import { legacyAliases, legacyKeywords } from './legacy.ts';
+import type { CommandCaller, DesktopRegistry } from './service.ts';
+
+export const commandToolIds = ['find', 'get', 'search_commands', 'describe_command', 'invoke', 'undo'] as const;
+type ToolId = typeof commandToolIds[number];
+type Scope = (input: { runId: string }) => DesktopRunScope | null;
+const identifier = z.string().min(1).max(100);
+const target = z.strictObject({ command: identifier });
+const operation = target.extend({ input: z.record(z.string(), z.unknown()) });
+const search = z.strictObject({ query: z.string().max(240), limit: z.number().int().min(1).max(40).optional() });
+const empty = z.strictObject({});
+const aliases = new Map(Object.entries({ ...legacyAliases, update_task: 'task.update', note_create: 'note.create' }));
+
+function surfaceTool<S extends z.ZodType>(id: ToolId, description: string, input: S, run: (
+  data: z.output<S>, context: ToolExecutionContext, options?: ToolExecutionOptions,
+) => unknown): ToolRegistration {
+  return {
+    descriptor: { id, description, inputSchema: z.toJSONSchema(input), readOnly: id !== 'invoke' && id !== 'undo' },
+    policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
+    handler: async (context, options) => {
+      try { return await run(input.parse(context.input), context, options); }
+      catch (error) { throw new ToolInputError({ message: error instanceof Error ? error.message : 'The command failed.' }); }
+    },
+  };
+}
+
+function allowed(scope: DesktopRunScope | null, id: string, uiOnly: boolean) {
+  if (!scope || uiOnly) return false;
+  if (scope.task) return /^(taskRun\.|integration\.(call|listTools)$)/u.test(id);
+  if (id.startsWith('taskRun.')) return false;
+  if (scope.toolProfile === 'memory') return /^(memory|library|pdf|sheet|web|weather)\./u.test(id) && !uiOnly;
+  return scope.toolProfile === 'full';
+}
+
+function session({ scopeOf, registry, context, options }: {
+  scopeOf: Scope; registry: DesktopRegistry;
+  context: ToolExecutionContext; options?: ToolExecutionOptions;
+}) {
+  const scope = scopeOf({ runId: context.run.id });
+  const caller: CommandCaller = {
+    actor: 'agent', scope: scope?.libraryChatId ?? context.run.id, turn: context.run.id,
+    signal: context.signal, tool: { context, options },
+  };
+  const permitted = (id: string) => allowed(scopeOf({ runId: context.run.id }), id, registry.describe(id)?.uiOnly === true);
+  return {
+    permitted,
+    invoke: ({ command, input }: z.infer<typeof operation>, readOnly: boolean) => {
+      const id = aliases.get(command) ?? command;
+      const info = registry.describe(id);
+      if (!info || !permitted(id) || (readOnly && info.risk !== 'read')) throw new Error('This command is unavailable in the current run.');
+      return registry.invoke(id, input, caller);
+    },
+    undo: () => {
+      if (!scope?.libraryChatId || scope.toolProfile !== 'full' || scope.task) throw new Error('Undo is available in a full chat.');
+      return registry.undo(caller, permitted);
+    },
+  };
+}
+
+export function buildCommandTools({ registry, scopeOf, installedKeywords }: {
+  registry: DesktopRegistry; scopeOf: Scope; installedKeywords: () => Record<string, string>[];
+}) {
+  const catalog = desktopCatalog({ list: () => registry.list().map((info) => ({ ...info, readOnly: info.risk === 'read' })),
+    keywords: () => mergeKeywordMaps({ maps: [
+      { ...legacyKeywords, 'task.update': 'update task set status', 'note.update': 'edit save replace note' },
+      ...installedKeywords().map((declaration) => Object.fromEntries(Object.entries(declaration).flatMap(([raw, words]) => {
+        const id = aliases.get(raw) ?? raw;
+        return registry.describe(id) ? [[id, words]] : [];
+      }))),
+    ] }) });
+  const access = (context: ToolExecutionContext, options?: ToolExecutionOptions) => session({ registry, scopeOf, context, options });
+  const read = (data: z.infer<typeof operation>, context: ToolExecutionContext, options?: ToolExecutionOptions) => access(context, options).invoke(data, true);
+  const summary = ({ id, description, risk, undoable }: CommandInfo) => ({ id, description, risk, undoable });
+  return [
+    surfaceTool('find', 'Find records using a read command such as task.list, library.search or note.search.', operation, read),
+    surfaceTool('get', 'Read a record by ID using a read command such as task.get or library.get.', operation, read),
+    surfaceTool('search_commands', 'Search available commands by action or domain. An empty query lists commands.', search, ({ query, limit = 15 }, context) => {
+      const { permitted } = access(context);
+      const all = registry.list().filter(({ id }) => permitted(id));
+      if (!query.trim()) return all.slice(0, limit).map(summary);
+      const byId = new Map(all.map((info) => [info.id, info]));
+      return catalog.search({ query }, { limit: registry.list().length }).flatMap(({ id }) => {
+        const info = byId.get(id);
+        return info ? [summary(info)] : [];
+      }).slice(0, limit);
+    }),
+    surfaceTool('describe_command', 'Get the input schema, output schema and risk of a command.', target, ({ command }, context) => {
+      const id = aliases.get(command) ?? command;
+      return access(context).permitted(id) ? registry.describe(id) : null;
+    }),
+    surfaceTool('invoke', 'Apply one command by ID. External writes and destructive changes require user approval.', operation,
+      (data, context, options) => access(context, options).invoke(data, false)),
+    surfaceTool('undo', 'Undo reversible changes from the latest mutating turn in this chat.', empty, (_, context) => access(context).undo()),
+  ];
+}

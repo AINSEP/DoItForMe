@@ -57,7 +57,8 @@ export const referenceWriteInput = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('fact'), key: label, value: text, source: label }),
 ]);
 
-export type Task = z.infer<typeof taskValues> & { id: string; typeId: string; createdAt: string; updatedAt: string };
+export const taskRecord = taskValues.extend({ id: z.uuid(), typeId: pluginId, createdAt: z.string(), updatedAt: z.string() });
+export type Task = z.infer<typeof taskRecord>;
 export type TaskStep = { key: string; state: z.infer<typeof stepState>; attempt: number; notes: string | null };
 export type TaskArtifact = { id: string; kind: string; state: 'draft' | 'approved'; content: string; fileRef: string | null; createdAt: string };
 export type TaskEvent = { id: string; at: string; actor: 'user' | 'agent'; message: string; evidence: string | null };

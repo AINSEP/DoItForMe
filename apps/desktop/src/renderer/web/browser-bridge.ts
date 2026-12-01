@@ -1,3 +1,4 @@
+import { COMMAND_CHANNELS } from '../../contracts/commands.ts';
 import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS, type DifmBridge } from '../../contracts/bridge.ts';
 import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
 import { chatFileChannels } from '../../contracts/chat-files.ts';
@@ -65,8 +66,10 @@ function buildTasksBridge({ call, subscribe }: BrowserTransport): DifmBridge['ta
 function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBridge, 'plugins' | 'mcp' | 'secrets'> {
   return {
     plugins: {
-      list: () => call({ channel: PLUGIN_CHANNELS.list }),
+      previewBundled: (input) => call({ channel: PLUGIN_CHANNELS.bundled, input }),
+      searchCatalog: (input) => call({ channel: PLUGIN_CHANNELS.search, input }),
       onChanged: ({ listener }) => subscribe({ channel: PLUGIN_CHANNELS.changed, listener }),
+      list: () => call({ channel: PLUGIN_CHANNELS.list }),
       preview: (input) => call({ channel: PLUGIN_CHANNELS.preview, input }),
       layers: (input) => call({ channel: PLUGIN_CHANNELS.layers, input }),
       saveNotes: (input) => call({ channel: PLUGIN_CHANNELS.saveNotes, input }),
@@ -110,7 +113,14 @@ function buildBrowserBridge(transport: BrowserTransport): DifmBridge {
     sheets: { request: (input) => call({ channel: SHEETS_CHANNEL, input }) },
     messaging: { list: () => call({ channel: messagingChannel, input: { action: 'list' } }), request: (input) => call({ channel: messagingChannel, input }) },
     views: { request: (input) => call({ channel: viewChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: viewChannels.changed, listener }) },
+    commands: {
+      state: () => call({ channel: COMMAND_CHANNELS.state }),
+      answer: (input) => call({ channel: COMMAND_CHANNELS.answer, input }),
+      navigate: (input) => call({ channel: COMMAND_CHANNELS.navigate, input }),
+      onChanged: ({ listener }) => subscribe({ channel: COMMAND_CHANNELS.changed, listener }),
+    },
     appData: {
+      onDisplayChanged: ({ listener }) => subscribe({ channel: APP_DATA_CHANNELS.changed, listener }),
       readDisplay: (input) => call({ channel: APP_DATA_CHANNELS.readDisplay, input }),
       saveDisplay: (input) => call({ channel: APP_DATA_CHANNELS.saveDisplay, input }),
       listCharts: () => call({ channel: APP_DATA_CHANNELS.listCharts }),

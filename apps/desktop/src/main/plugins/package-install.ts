@@ -6,18 +6,20 @@ import { pluginId, type InstalledPackage, type PackagePreview, type PackageUploa
 import { readAgentPackageServers, type bindAgentPackages } from './agent-packages.ts';
 import type { bindRegularPackages } from './regular-packages.ts';
 import type { PluginRecord, PluginRegistry } from './registry.ts';
+import { catalogSources } from './search-index.ts';
 import { taskDefinitions, type bindPluginTaskData } from './task-contributions.ts';
 
-type Draft = PackageUpload & Omit<PackagePreview, 'token'> & { digest: string; mcpServers: InstalledPackage['mcpServers'];
+type CatalogUpload = PackageUpload & { namespace?: string };
+type Draft = CatalogUpload & Omit<PackagePreview, 'token'> & { digest: string; mcpServers: InstalledPackage['mcpServers'];
   definitions: ReturnType<typeof taskDefinitions> };
 type Package = Omit<PluginRecord, 'enabled'>;
 type Installers = { agent: ReturnType<typeof bindAgentPackages>; regular: ReturnType<typeof bindRegularPackages> };
 type Ports = Installers & {
-  registry: PluginRegistry; taskData: ReturnType<typeof bindPluginTaskData>;
+  bundledDir: string; registry: PluginRegistry; taskData: ReturnType<typeof bindPluginTaskData>;
   exclusive: <T>(input: { work: () => Promise<T> }) => Promise<T>;
 };
 
-async function previewPackage({ agent, regular, input }: Installers & { input: PackageUpload }): Promise<Draft> {
+async function previewPackage({ agent, regular, input }: Installers & { input: CatalogUpload }): Promise<Draft> {
   if (input.family === 'agent') {
     const archive = { bytes: input.bytes, bundled: false };
     const info = await agent.load({ ...archive, previewOnly: true });
@@ -25,7 +27,7 @@ async function previewPackage({ agent, regular, input }: Installers & { input: P
     const files = await agent.files(archive);
     const definitions = taskDefinitions({ content: files.get('plugin.json')?.toString('utf8') });
     return { ...input, id, name: info.displayName ?? id, version: info.version ?? 'Unversioned', digest: info.archiveDigest,
-      mcpServers: readAgentPackageServers({ files, id }), definitions };
+      mcpServers: readAgentPackageServers({ files, id }, { namespace: input.namespace }), definitions };
   }
   const { id, name, version, digest } = await regular.preview({ bytes: input.bytes });
   return { ...input, id: pluginId.parse(id), name, version, digest, mcpServers: [], definitions: [] };
@@ -57,9 +59,9 @@ function validateReplacement({ draft, installed }: { draft: Draft; installed: Pl
   if (draft.family === 'regular' && installed.version === draft.version) throw new Error('App plugin updates require a new version.');
 }
 
-export function bindPackageInstall({ registry, agent, regular, taskData, exclusive }: Ports, { newId = randomUUID } = {}) {
+export function bindPackageInstall({ registry, agent, regular, taskData, bundledDir, exclusive }: Ports, { newId = randomUUID } = {}) {
   let selected: (Draft & { token: string; currentRoot: string | undefined }) | undefined;
-  const preview = ({ input }: { input: () => PackageUpload | Promise<PackageUpload> }) => exclusive({ work: async () => {
+  const preview = ({ input }: { input: () => CatalogUpload | Promise<CatalogUpload> }) => exclusive({ work: async () => {
     selected = undefined;
     const draft = await previewPackage({ agent, regular, input: await input() });
     const installed = registry.get({ id: draft.id });
@@ -67,10 +69,22 @@ export function bindPackageInstall({ registry, agent, regular, taskData, exclusi
     const { id, name, version, family } = draft;
     const token = newId();
     selected = { ...draft, currentRoot: installed?.root, token };
-    return { id, name, version, family, token, update: Boolean(installed) };
+    return { id, name, version, family, digest: draft.digest, token, update: Boolean(installed) };
   } });
   return {
     preview: (input: PackageUpload) => preview({ input: () => input }),
+    previewBundled: ({ id }: { id: string }) => preview({ input: async () => {
+      const source = catalogSources(bundledDir).get(id);
+      if (!source) throw new Error('This catalog plugin is unavailable.');
+      const { bytes } = await agent.pack({ sourceDir: source.root }, { excludeNames: ['__tests__', 'node_modules', '.DS_Store'] });
+      return { family: 'agent', bytes, namespace: source.namespace };
+    } }),
+    installDetails: ({ token }: { token: string }) => {
+      if (!selected || selected.token !== token) throw new Error('Choose and preview the package again.');
+      const { id, name, version, family, digest, currentRoot } = selected;
+      const installed = registry.get({ id });
+      return { id, name, version, family, digest, token, revision: JSON.stringify([currentRoot, installed?.root, installed?.digest, installed?.enabled]) };
+    },
     install: ({ token }: { token: string }) => exclusive({ work: async () => {
       const draft = selected;
       if (!draft || draft.token !== token) throw new Error('Choose and preview the package again.');
