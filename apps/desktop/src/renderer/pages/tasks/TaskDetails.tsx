@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { stepState, type ListedTaskType, type Task, type TaskDetail, type TaskStep, type TasksBridge } from '../../../contracts/tasks.ts';
 import { Glyph } from '../../components/ShellChrome.tsx';
+import { TaskRunControls } from '../task-runner/TaskRunControls.tsx';
 import { displayStatus } from './TaskBoard.tsx';
 import { TaskEditor } from './TaskEditor.tsx';
 import { useTaskAction, useTaskQuery } from './task-query.ts';
@@ -30,6 +31,9 @@ function visibleSteps({ steps, type }: { steps: TaskStep[]; type: ListedTaskType
 
 function TaskActivity({ detail, type, bridge }: DetailPorts) {
   const { task, artifacts, events } = detail;
+  const runnerState = detail.execution?.attempt?.state;
+  const locked = runnerState === 'running' || runnerState === 'waiting';
+  const canApprove = !runnerState || ['ready', 'done', 'skipped'].includes(runnerState);
   const steps = visibleSteps({ steps: detail.steps, type });
   const { busy, error, run } = useTaskAction();
   const onChange: UpdateStep = ({ step, state }) => run({ work: async () => {
@@ -38,13 +42,13 @@ function TaskActivity({ detail, type, bridge }: DetailPorts) {
   return <div className="difm-task-activity">
     {error && <p role="alert">{error}</p>}
     {!!steps.length && <section><h3>Steps</h3><ol>
-      {steps.map((step) => <StepRow key={step.key} step={step} type={type} busy={busy} onChange={onChange} />)}
+      {steps.map((step) => <StepRow key={step.key} step={step} type={type} busy={busy || locked} onChange={onChange} />)}
     </ol></section>}
     {!!artifacts.length && <section><h3>Artifacts</h3>{artifacts.map((artifact) => <details key={artifact.id}>
       <summary>{artifact.kind} · {artifact.state === 'approved' ? 'Approved' : 'Draft'}</summary>
       <p className="difm-task-prose">{artifact.content}</p>
       {artifact.fileRef && <p className="difm-task-prose">{artifact.fileRef}</p>}
-      {artifact.state === 'draft' && <button type="button" className="difm-button" disabled={busy}
+      {artifact.state === 'draft' && canApprove && <button type="button" className="difm-button" disabled={busy}
         onClick={() => run({ work: () => bridge.approve({ id: artifact.id }) })}>Approve draft</button>}
     </details>)}</section>}
     {!!events.length && <section><h3>Activity</h3><ul>{events.map((event) => <li key={event.id}>
@@ -73,11 +77,12 @@ export function TaskDetails({ id, bridge, types, onClose }: { id: string; bridge
   if (!detail || !type) return <div>{back}<p role="status">Loading task…</p></div>;
   if (editing) return <TaskEditor bridge={bridge} task={detail.task} types={[type]} onClose={() => setEditing(false)} onSave={() => setEditing(false)} />;
   return <section className="difm-card difm-task-section">
-    <div className="difm-page-actions">{back}<button type="button" className="difm-button" onClick={() => setEditing(true)}>Edit task</button></div>
+    <div className="difm-page-actions">{back}<button type="button" className="difm-button" disabled={detail.execution?.attempt?.state === 'running'} onClick={() => setEditing(true)}>Edit task</button></div>
     <div><p className="difm-task-type">{type.name}</p><h2>{detail.task.title}</h2>
       <span className="difm-task-status" data-status={detail.task.status}>{displayStatus({ status: detail.task.status, type })}</span>
     </div>
     <TaskMetadata task={detail.task} type={type} />
+    <TaskRunControls detail={detail} type={type} bridge={bridge} />
     <TaskActivity detail={detail} type={type} bridge={bridge} />
   </section>;
 }

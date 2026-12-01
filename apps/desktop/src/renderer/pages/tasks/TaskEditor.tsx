@@ -15,6 +15,14 @@ function readForm({ form, type, status }: { form: FormData; type: ListedTaskType
   };
 }
 
+function CustomField({ field, task }: { field: ListedTaskType['fields'][number]; task: Task | undefined }) {
+  const { key, label, required, multiline } = field;
+  const attributes = { name: `field-${key}`, maxLength: 4000, required, defaultValue: task?.fields[key] };
+  return <label className={multiline ? 'difm-task-wide' : undefined}>
+    {label}{multiline ? <textarea {...attributes} rows={6} /> : <input {...attributes} />}
+  </label>;
+}
+
 function TaskEditorFields({ type, task, status, onStatus }: {
   type: ListedTaskType; task: Task | undefined; status: TaskStatus; onStatus: (status: TaskStatus) => void;
 }) {
@@ -24,9 +32,7 @@ function TaskEditorFields({ type, task, status, onStatus }: {
       {taskStatuses.map((status) => <option key={status} value={status}>{displayStatus({ status, type })}</option>)}
     </select></label>
     <label>Source URL<input name="url" type="url" maxLength={4000} defaultValue={task?.sourceUrl ?? ''} /></label>
-    {type.fields.map(({ key, label, required }) => <label key={key}>
-      {label}<input name={`field-${key}`} maxLength={4000} required={required} defaultValue={task?.fields[key]} />
-    </label>)}
+    {type.fields.map((field) => <CustomField key={field.key} field={field} task={task} />)}
     {status === 'skipped' && <label className="difm-task-wide">Reason for skipping
       <textarea name="reason" required maxLength={16000} rows={3} defaultValue={task?.reason ?? ''} />
     </label>}
