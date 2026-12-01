@@ -53,9 +53,11 @@ const pdfGuidance = ' For an attached or shared PDF, pass the UUID without the r
 
 function workspaceGuidance(scope: Pick<DesktopRunScope, 'workspace'> | null, tools: boolean) {
   if (!scope?.workspace) return '';
+  const { workspace } = scope;
   return [
-    describeWorkspace(scope.workspace),
+    describeWorkspace(workspace),
     tools && 'If asked to switch tabs, call workspace_select_section. Its result acknowledges the request.',
+    workspace.page === 'secrets' && 'The Secrets page shows masked summaries only. A saved value cannot be revealed through chat or the page. For a change, direct the user to Rotate and have them enter the replacement in the app form.',
   ].filter(Boolean).join(' ');
 }
 
