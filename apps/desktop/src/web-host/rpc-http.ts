@@ -3,7 +3,9 @@ import { mkdtemp, stat } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import type { ReadableStream } from 'node:stream/web';
 import { encode } from '@msgpack/msgpack';
 import { redactSecrets } from '@jini-ai/core';
 import { LIBRARY_CHANNELS } from '../contracts/library.ts';
@@ -41,7 +43,7 @@ async function sendVideo({ res, value, media }: Reply & { media: Ports['media'] 
     if (!stream?.ok || !stream.body) throw new Error('Video is unavailable.');
     res.setHeader('Content-Type', stream.headers.get('Content-Type') ?? 'application/octet-stream');
     res.setHeader('Content-Length', stream.headers.get('Content-Length') ?? '0');
-    await pipeline(stream.body, res);
+    await pipeline(Readable.fromWeb(stream.body as ReadableStream<Uint8Array>), res);
   } finally { res.removeListener('close', close); }
 }
 

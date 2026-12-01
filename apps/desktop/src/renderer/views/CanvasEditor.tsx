@@ -1,3 +1,4 @@
+import { EmbeddedSource } from './EmbeddedSource.tsx';
 import { useState, type FormEvent } from 'react';
 import { componentName, componentSlots, viewContainers, type ViewComponent } from '../../contracts/view-catalog.ts';
 import { checkViewDraft, draftOf, type PersistedView, type ViewDraft, type ViewNode, type ViewsBridge } from '../../contracts/views.ts';
@@ -23,6 +24,7 @@ function BlockSettings({ draft, node, close, apply, validation }: {
   draft: ViewDraft; node: ViewNode; validation: string; close: () => void; apply: (edit: (next: ViewDraft) => void) => boolean;
 }) {
   const bindings = draft.bindings.filter((binding) => binding.node === node.id).map(({ node: _node, ...binding }) => binding);
+  const embedded = editorComponent(node.component);
   const [error, report] = useState('');
   const excluded = blockTree(draft, node.id);
   const containers = draft.spec.nodes.filter(({ id, component }) => !excluded.has(id) && viewContainers.has(component));
@@ -32,8 +34,8 @@ function BlockSettings({ draft, node, close, apply, validation }: {
     const inputs = new FormData(event.currentTarget);
     const label = String(inputs.get('label') ?? '').trim() || undefined;
     try {
-      const props = JSON.parse(String(inputs.get('props')));
-      const sources = JSON.parse(String(inputs.get('bindings')));
+      const props = embedded ? editorProperties(inputs) : JSON.parse(String(inputs.get('props')));
+      const sources = embedded ? bindings : JSON.parse(String(inputs.get('bindings')));
       if (!Array.isArray(sources)) throw new Error('Enter a JSON array of bindings.');
       if (apply((next) => changeBlock(next, { ...node, label, props }, sources.map((source) => ({ ...source, node: node.id })),
         String(inputs.get('parent') ?? '')))) close();
@@ -45,13 +47,25 @@ function BlockSettings({ draft, node, close, apply, validation }: {
       {parent && <label>Container <select name="parent" defaultValue={parent}>
         {containers.map(({ id, label, component }) => <option key={id} value={id}>{label ?? id} ({component})</option>)}
       </select></label>}
+      {embedded ? <><label>Editor title <input name="editorTitle" defaultValue={String(node.props['title'] ?? '')} maxLength={120} /></label>
+        <EmbeddedSource kind={embedded} initial={String(node.props['reference'] ?? '')} /></> : <>
       <label>Properties <textarea name="props" rows={7} spellCheck={false} defaultValue={JSON.stringify(node.props, null, 2)} /></label>
-      <BindingsInput node={node} value={JSON.stringify(bindings, null, 2)} />
+      <BindingsInput node={node} value={JSON.stringify(bindings, null, 2)} /></>}
       {(error || validation) && <p role="alert">{error || validation}</p>}
       <div className="difm-view-controls"><button className="difm-button" type="submit">Apply component changes</button>
         <button className="difm-button" type="button" onClick={close}>Cancel</button></div>
     </form>
   </PageDialog>;
+}
+
+function editorComponent(component: ViewComponent) {
+  return component === 'Spreadsheet' || component === 'Document' ? component : undefined;
+}
+
+function editorProperties(inputs: FormData) {
+  const title = String(inputs.get('editorTitle') ?? '').trim();
+  const reference = String(inputs.get('reference') ?? '').trim();
+  return { ...(title ? { title } : {}), ...(reference ? { reference } : {}) };
 }
 
 function AddBlock({ add }: { add: (component: ViewComponent) => void }) {

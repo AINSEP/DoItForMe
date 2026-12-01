@@ -1,3 +1,5 @@
+import type { EmbeddedEditors } from './embedded.ts';
+import type { embeddedCommand } from '../../contracts/embedded-editors.ts';
 import type { IpcMain, IpcMainInvokeEvent, Shell } from 'electron';
 import { z } from 'zod';
 import { recordValues } from '../../contracts/records.ts';
@@ -27,9 +29,14 @@ function writeRecord({ store, records }: Ports, input: RecordWrite) {
   return completed;
 }
 
-type PageRequest = Exclude<ViewRequest, PluginRuntimeRequest>;
+type EmbeddedRequest = z.infer<typeof embeddedCommand>;
+type PageRequest = Exclude<ViewRequest, PluginRuntimeRequest | EmbeddedRequest>;
+
+function isEditorRequest(input: ViewRequest): input is EmbeddedRequest {
+  return input.type.startsWith('editor');
+}
 type Action = Extract<ViewRequest, { type: 'action' }>;
-type Ports = { pages: ReturnType<typeof bindPluginPageRuntime>; effects: ReturnType<typeof bindPageEffects>; bundles: ReturnType<typeof bindPageBundles>; records: RecordsService; store: ViewStore; catalog: ContributionCatalog; templates: TemplateService; widgets: ReturnType<typeof bindWidgets>; resolve: ReturnType<typeof bindViewResolution>; shell: Pick<Shell, 'openExternal'> };
+type Ports = { editors: EmbeddedEditors; pages: ReturnType<typeof bindPluginPageRuntime>; effects: ReturnType<typeof bindPageEffects>; bundles: ReturnType<typeof bindPageBundles>; records: RecordsService; store: ViewStore; catalog: ContributionCatalog; templates: TemplateService; widgets: ReturnType<typeof bindWidgets>; resolve: ReturnType<typeof bindViewResolution>; shell: Pick<Shell, 'openExternal'> };
 
 async function runViewAction({ store, shell, records, effects }: Ports, input: Action) {
   const { view } = store.current(input);
@@ -125,6 +132,7 @@ export function registerViewsIpc({ ipcMain, assertSender, ...ports }: Ports & {
     assertSender({ event });
     await ports.catalog.ready;
     const input = viewRequest.parse(raw);
+    if (isEditorRequest(input)) return ports.editors.request(input);
     return isRuntimeRequest(input) ? ports.pages.request(input) : handleView(ports, input);
   });
 }

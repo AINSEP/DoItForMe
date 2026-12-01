@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import type { EffectReceipt } from '../../contracts/plugin-pages.ts';
 import { EffectApproval } from './EffectApproval.tsx';
 import { useId, useState, type ReactNode } from 'react';
@@ -14,6 +15,8 @@ import type { RecordMutation } from '../../contracts/records.ts';
 import { ViewForm } from './ViewForm.tsx';
 import { ViewTable } from './ViewTable.tsx';
 import { describeError, useLiveData } from './live-data.ts';
+
+const EmbeddedEditor = lazy(() => import('./EmbeddedEditor.tsx'));
 
 type Props = ViewDraft['params'];
 type Action = (slot: 'action' | 'onChange', values?: Props) => void;
@@ -182,7 +185,9 @@ const isFixtureResource = (ports: NodePorts, node: ViewNode) => ports.fixture &&
 function CanvasNode({ id, ports }: { id: string; ports: NodePorts }) {
   const node = ports.nodes.get(id);
   if (!node) return null;
-  return <>{ports.decorate?.(node)}<CanvasBlock node={node} ports={ports} /></>;
+  const block = node.component === 'Spreadsheet' || node.component === 'Document' ? <EmbeddedBlock node={node} ports={ports} />
+    : <CanvasBlock node={node} ports={ports} />;
+  return <>{ports.decorate?.(node)}{block}</>;
 }
 
 function CanvasBlock({ node, ports }: { node: ViewNode; ports: NodePorts }) {
@@ -198,6 +203,15 @@ function CanvasBlock({ node, ports }: { node: ViewNode; ports: NodePorts }) {
       : <p role="status">{hasBindings ? 'Waiting for bound data.' : 'This component has invalid properties.'}</p>}
     {failures.map((error) => <p key={error} role="status">{error}</p>)}
   </div>;
+}
+
+function EmbeddedBlock({ node, ports }: { node: ViewNode; ports: NodePorts }) {
+  const title = String(node.props['title'] ?? node.label ?? node.component);
+  if (ports.fixture) return <div className="difm-view-card">{title} · {node.component}</div>;
+  const id = ports.view.id;
+  return <Suspense fallback={<p role="status">Opening {title}…</p>}><EmbeddedEditor
+    key={JSON.stringify([id, node.id, node.component, node.props['reference']])} bridge={ports.bridge} id={id} node={node.id} title={title} readOnly={ports.preview} />
+  </Suspense>;
 }
 
 function WidgetNode({ node, ports }: { node: ViewNode; ports: NodePorts }) {

@@ -13,7 +13,7 @@ import { activeWidget } from './contribution-catalog.ts';
 import { type ViewStore } from './store.ts';
 
 type Ports = { records: RecordsService; store: ViewStore; catalog: ContributionCatalog; templates: TemplateService; chatForRun: (runId: string) => string | undefined;
-  activeViewForRun: (runId: string) => string | undefined; allowedImage: (runId: string, reference: string) => boolean };
+  activeViewForRun: (runId: string) => string | undefined; allowedImage: (runId: string, reference: string) => boolean; allowedSource?: (runId: string, reference: string) => boolean };
 const catalogId = createLabCatalog({}).catalogId;
 
 function tool<S extends z.ZodType>({ id, description, schema, readOnly = false, keywords, run }: {
@@ -49,14 +49,26 @@ function assertAgentImage(ports: Ports, input: ReturnType<typeof imageInput>, ru
   }
 }
 
-function checkAgentImages(ports: Ports, draft: ViewDraft, runId: string, previous?: ViewDraft) {
+function checkAgentSources(ports: Ports, draft: ViewDraft, runId: string, previous?: ViewDraft) {
   for (const node of draft.spec.nodes) {
+    if (node.component === 'Spreadsheet' || node.component === 'Document') {
+      checkEditorSource(ports, node, runId, previous);
+      continue;
+    }
     if (node.component !== 'Image') continue;
     const input = imageInput(draft, node);
     const existing = previous?.spec.nodes.find(({ id, component }) => id === node.id && component === 'Image');
     if (previous && existing && JSON.stringify(imageInput(previous, existing)) === JSON.stringify(input)) continue;
     assertAgentImage(ports, input, runId);
   }
+}
+
+function checkEditorSource(ports: Ports, node: ViewDraft['spec']['nodes'][number], runId: string, previous?: ViewDraft) {
+  const reference = node.props['reference'];
+  if (typeof reference !== 'string' || reference.startsWith('NOTE:')) return;
+  const existing = previous?.spec.nodes.find(({ id, component }) => id === node.id && component === node.component);
+  if (existing?.props['reference'] === reference) return;
+  if (!ports.allowedSource?.(runId, reference)) throw new Error('Use a shared Library file or a document attached to the current chat.');
 }
 
 async function emitPlacement(emit: SurfaceEmitter, { id, spec }: PersistedView, preview = false) {
@@ -94,7 +106,7 @@ function viewTools(ports: Ports) {
         const conversationId = conversationFor(ports, runId);
         if (!emit) throw new Error('This run has no A2UI surface channel.');
         const draft = checkViewDraft(input);
-        checkAgentImages(ports, draft, runId);
+        checkAgentSources(ports, draft, runId);
         const view = store.create({ draft, conversationId, saved: false });
         try { return { id: view.id, revision: view.revision, surfaceId: await emitPlacement(emit, view) }; }
         catch (error) { store.discardPlacement(view); throw error; }
@@ -117,7 +129,7 @@ function pageResult({ id, revision, spec, source, pinned }: PersistedView) {
 function updatePage(ports: Ports, { patches, ...target }: z.output<typeof viewUpdate>, runId: string) {
   const conversationId = conversationFor(ports, runId, target.id);
   return pageResult(ports.store.patch(target, patches, conversationId,
-    (draft, view) => checkAgentImages(ports, draft, runId, view)));
+    (draft, view) => checkAgentSources(ports, draft, runId, view)));
 }
 
 function pageTools(ports: Ports) {
@@ -127,7 +139,7 @@ function pageTools(ports: Ports) {
       keywords: ports.catalog.keywords('page.create'), schema: viewDraft, run: (input, runId) => {
         const conversationId = conversationFor(ports, runId);
         const draft = checkViewDraft(input);
-        checkAgentImages(ports, draft, runId);
+        checkAgentSources(ports, draft, runId);
         return pageResult(store.create({ draft, conversationId, saved: false }));
       } }),
     tool({ id: 'page.update', description: 'Customize a page in the current chat or the active saved page by applying patches against its current revision. Use view.get for its full spec.',

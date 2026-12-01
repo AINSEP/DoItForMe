@@ -28,7 +28,7 @@ type Ports = {
 
 export function wireDesktopNotes({ db, file, pdf, packages, tasks, dialog, word, window, now, newId, changed }: Ports) {
   const { api, library: pdfs } = pdf;
-  const transaction = ({ work }: { work: () => void }) => sqliteTransaction({ db, work });
+  const transaction = ({ work }: { work: () => void }) => db.isTransaction ? work() : sqliteTransaction({ db, work });
   transaction({ work: () => db.exec(notesSchemaV1 + documentLibrarySchemaV1 + actionItemsSchemaV1) });
   const notes = createNotes({ storage: createSqliteNotesStorage({ db: sqliteClient({ db, file }), transaction }), now, newId });
   const documents = createDocuments({ db, newId });
@@ -39,6 +39,7 @@ export function wireDesktopNotes({ db, file, pdf, packages, tasks, dialog, word,
   const enabled = () => packages.enabled({ id: actionItemsPluginId }) && packages.get({ id: actionItemsPluginId }).bundled === true;
   const weekly = bindWeeklyTasks({ db, now });
   return {
+    service,
     buildTools: ({ scopeOf }: { scopeOf: ScopeLookup }) => [
       ...buildNotesTools({ service }),
       ...buildActionTools({ read, review, enabled, weekly,

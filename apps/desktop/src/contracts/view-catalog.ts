@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { documentReference, embeddedTitle, spreadsheetReference } from './embedded-editors.ts';
 import { collectionReference, collectionSnapshot } from './records.ts';
 import { contributionId, uiVersion, widgetAction } from './plugin-ui.ts';
 
@@ -52,6 +53,8 @@ export const viewCatalog = {
   Checklist: z.strictObject({ items: z.array(z.strictObject({ label: viewLabel, checked: z.boolean() })).max(100),
     onChange: viewAction.optional() }),
   Collection: z.strictObject({ collection: collectionReference, data: collectionSnapshot.optional(), title }),
+  Spreadsheet: z.strictObject({ title: embeddedTitle, reference: spreadsheetReference.optional() }),
+  Document: z.strictObject({ title: embeddedTitle, reference: documentReference.optional() }),
   Form: z.strictObject({ fields: formFields, submitLabel: title, action: viewAction }),
   DateTime: z.strictObject({ value: z.union([calendarDay, z.iso.datetime({ offset: true }), z.iso.time()]),
     format: z.enum(['date', 'time', 'datetime']).optional(), label: title }),

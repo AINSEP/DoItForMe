@@ -32,3 +32,14 @@
 .difm-editor .tiptap .selectedCell { background: color-mix(in srgb, currentColor 16%, transparent); }
 .difm-editor .tiptap [data-type="taskList"] { list-style: none; padding-inline-start: 0.5rem; }
 .difm-editor .tiptap [data-type="taskItem"] { display: flex; align-items: baseline; gap: 0.5rem; }
+
+.difm-word-processor[data-paged='true'] .tiptap {
+  box-sizing: border-box;
+  width: min(100%, 794px);
+  min-height: 900px;
+  margin: 16px auto;
+  padding: clamp(20px, 7%, 72px);
+  background: white;
+  color: #222;
+  border: 1px solid #d1d5db;
+}

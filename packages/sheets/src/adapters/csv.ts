@@ -46,3 +46,9 @@ export function encodeResult({ result }: { result: SheetResult }) {
   if (result.truncated) throw new Error('Add a SQL LIMIT or narrow the columns before saving this result.');
   return csvBytes({ rows: [result.columns, ...result.rows], escape: true });
 }
+
+export function exportCsv(sheet: ReturnType<typeof readCsv>) {
+  const rows = Array.from({ length: sheet.rows }, () => Array<SheetValue>(sheet.columns).fill(null));
+  for (const { row, column, value } of sheet.cells) rows[row]![column] = value;
+  return csvBytes({ rows, escape: true });
+}

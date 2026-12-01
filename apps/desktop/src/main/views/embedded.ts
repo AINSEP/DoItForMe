@@ -1,0 +1,208 @@
+import type { DatabaseSync } from 'node:sqlite';
+import type { Library } from '@difm/library';
+import type { ViewStore } from './store.ts';
+import type { DesktopSheets } from '../sheets-wiring.ts';
+import type { DesktopNotes } from '../notes/service.ts';
+import type { LibraryFileStore } from '../library/files.ts';
+import { libraryItem } from '../library/files.ts';
+import { viewCatalog } from '../../contracts/view-catalog.ts';
+import type { EditorAddress, EditorDownload, EditorSelection, EmbeddedContent, EmbeddedPatch, embeddedCommand } from '../../contracts/embedded-editors.ts';
+import type { ViewNode } from '../../contracts/views.ts';
+import type { z } from 'zod';
+import { bindEditorStore } from './embedded-store.ts';
+import { emptyWorksheet, exportWorkbook, patchWorkbook } from './embedded-sheets.ts';
+import { cleanDocument, fromMarkdown, importDocx, patchDocument, toMarkdown } from './embedded-documents.ts';
+import { exportDocument } from './embedded-exports.ts';
+
+export type EmbeddedSources = { library: Library; files: LibraryFileStore; sheets: DesktopSheets; notes: DesktopNotes };
+type Ports = EmbeddedSources & { db: DatabaseSync; store: ViewStore; changed: () => void };
+type Request = z.infer<typeof embeddedCommand>;
+type Block = { key: string; title: string; reference?: string; component: 'Spreadsheet' | 'Document' };
+
+function location(node: ViewNode, address: EditorAddress): Block {
+  if (node.component !== 'Spreadsheet' && node.component !== 'Document') throw new Error('Choose a Spreadsheet or Document component.');
+  const component = node.component;
+  const props = viewCatalog[component].parse(node.props);
+  const reference = props.reference;
+  return { component, reference, title: props.title ?? node.label ?? component,
+    key: reference ? `${component}:${reference}` : `${address.id}/${address.node}` };
+}
+
+function loadBlock(sources: EmbeddedSources, block: Block): Promise<EmbeddedContent> {
+  return block.component === 'Spreadsheet'
+    ? loadWorkbook(sources, block)
+    : loadDocument(sources, block);
+}
+
+async function loadWorkbook({ sheets }: EmbeddedSources, { reference }: Block): Promise<EmbeddedContent> {
+  const workbook = reference ? await sheets.open({ id: reference.slice(4) }) : { format: 'xlsx' as const, worksheets: [emptyWorksheet()] };
+  return { kind: 'Spreadsheet', workbook, charts: [] };
+}
+
+async function loadDocument({ notes, library, files }: EmbeddedSources, { reference }: Block): Promise<EmbeddedContent> {
+  if (!reference) return { kind: 'Document', html: '<p></p>' };
+  const id = reference.slice(reference.indexOf(':') + 1);
+  if (reference.startsWith('NOTE:')) return { kind: 'Document', html: fromMarkdown(notes.notes.get({ id }).body) };
+  if (reference.startsWith('DOC:')) {
+    const { body, format } = notes.documents.text({ id });
+    return { kind: 'Document', html: format === 'md' ? fromMarkdown(body) : literalDocument(body) };
+  }
+  const item = libraryItem({ library, id });
+  if (!/\.docx$/iu.test(item.name) || item.size > 5 * 1024 * 1024) throw new Error('Choose a DOCX file up to 5 MB.');
+  return { kind: 'Document', html: await importDocx(Buffer.from(await files.read({ ...item, limit: item.size }))) };
+}
+
+function literalDocument(text: string) {
+  const safe = text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  return cleanDocument(`<p>${safe.replaceAll(/\r?\n/gu, '<br>')}</p>`);
+}
+
+function noteSource({ notes }: EmbeddedSources, { reference }: Block) {
+  if (reference?.startsWith('NOTE:')) return notes.notes.get({ id: reference.slice(5) });
+}
+
+function boundBlock(store: ViewStore, address: EditorAddress) {
+  const { view } = store.get(address);
+  const node = view.spec.nodes.find(({ id }) => id === address.node);
+  if (!node) throw new Error('This embedded component is no longer on the page.');
+  return location(node, address);
+}
+
+function downloads(ports: EmbeddedSources) {
+  return async (block: Block, content: EmbeddedContent, format: 'csv' | 'xlsx' | 'docx' | 'pdf', sheet?: string): Promise<EditorDownload> => {
+    const name = `${block.title.replaceAll(/[\\/:*?"<>|]/gu, '-')}.${format}`;
+    if (content.kind === 'Document' && (format === 'docx' || format === 'pdf')) {
+      return { name, ...await exportDocument(content.html, block.title, format, ports) };
+    }
+    if (content.kind !== 'Spreadsheet' || format === 'docx' || format === 'pdf') throw new Error('Choose an export format for this editor.');
+    const original = format === 'xlsx' ? await originalWorkbook(ports, block.reference) : undefined;
+    return { name, ...await exportWorkbook(content, format, sheet, original) };
+  };
+}
+
+async function originalWorkbook(ports: EmbeddedSources, reference?: string) {
+  if (!reference) return;
+  const item = ports.library.get({ id: reference.slice(4) });
+  if (!item) return;
+  const original = await ports.sheets.load({ item });
+  return original.format === 'xlsx' ? original.bytes : undefined;
+}
+
+type Write = { address: EditorAddress; revision: number; patch: EmbeddedPatch; ai?: boolean; validate?: () => void };
+
+export function bindEmbeddedEditors(ports: Ports) {
+  const engine = bindEditorStore(ports.db, ports.changed);
+  const select = new Map<string, { revision: number; selection: EditorSelection }>();
+  const open = openEditor(ports, engine);
+  const execute = executeEdit(ports, engine, open, select);
+  const download = downloads(ports);
+  const request = async (input: Request) => {
+    if (input.type === 'editorPatch') return execute({ address: input, revision: input.revision, patch: input.patch });
+    const { block, state, snapshot } = await open(input);
+    if (input.type === 'editorOpen') return snapshot;
+    if (state.revision !== input.revision) throw staleEditor();
+    if (input.type === 'editorExport') {
+      if (state.pending) throw new Error('Accept or undo the suggestions before exporting.');
+      return download(block, state.content, input.format, input.sheet);
+    }
+    const key = selectionKey(input);
+    if (input.selection && input.selection.from < input.selection.to) select.set(key, { revision: input.revision, selection: input.selection });
+    else select.delete(key);
+    return { complete: true } as const;
+  };
+  return { open, execute, request, selection: (address: EditorAddress, revision: number) => selected(select, address, revision) };
+}
+
+const selectionKey = ({ id, node }: EditorAddress) => `${id}/${node}`;
+type Selections = Map<string, { revision: number; selection: EditorSelection }>;
+const selected = (map: Selections, address: EditorAddress, revision: number) => {
+  const entry = map.get(selectionKey(address));
+  return entry?.revision === revision ? entry.selection : undefined;
+};
+const staleEditor = () => new Error('The editor changed. Open the current revision and retry.');
+
+function openEditor(ports: Ports, engine: ReturnType<typeof bindEditorStore>) {
+  return async (address: EditorAddress) => {
+    const block = boundBlock(ports.store, address);
+    const note = noteSource(ports, block);
+    let state = engine.get(block.key);
+    if (!state) {
+      const content = await loadBlock(ports, block);
+      assertTarget(ports, address, block);
+      state = engine.open(block.key, content, note?.revision ?? null);
+    }
+    if (note && state.sourceRevision !== note.revision) {
+      state = engine.commit({ key: block.key, state, next: { kind: 'Document', html: fromMarkdown(note.body) }, pending: 0,
+        label: 'Note changed', sync: () => note.revision, reset: true });
+    }
+    return { block, state, snapshot: engine.snapshot(block.key, block.title, state) };
+  };
+}
+
+function assertTarget(ports: Ports, address: EditorAddress, block: Block) {
+  if (boundBlock(ports.store, address).key !== block.key) throw staleEditor();
+}
+
+function syncNote(ports: Ports, block: Block, state: { sourceRevision: number | null }, content: EmbeddedContent) {
+  if (content.kind !== 'Document' || !block.reference?.startsWith('NOTE:')) return undefined;
+  return () => {
+    const note = noteSource(ports, block)!;
+    if (note.revision !== state.sourceRevision) throw staleEditor();
+    const body = toMarkdown(content.html);
+    if (note.body === body) return note.revision;
+    const { updatedAt: _updatedAt, ...draft } = note;
+    return ports.notes.notes.update({ ...draft, body }).revision;
+  };
+}
+
+function executeEdit(ports: Ports, engine: ReturnType<typeof bindEditorStore>, open: ReturnType<typeof openEditor>, select: Selections) {
+  return async ({ address, revision, patch, ai = false, validate }: Write) => {
+    const { block, state, snapshot } = await open(address);
+    if (state.revision !== revision) throw staleEditor();
+    const edit = await nextEdit(engine, block, state, patch, ai, selected(select, address, revision));
+    assertTarget(ports, address, block);
+    validate?.();
+    if (!edit) return snapshot;
+    const { next, pending } = edit;
+    const sync = pending === 0 && !(state.pending && patch.op === 'undo') ? syncNote(ports, block, state, next) : undefined;
+    const saved = engine.commit({ ...edit, key: block.key, state, label: ai ? `AI · ${patch.op}` : patch.op, sync });
+    select.delete(selectionKey(address));
+    if (sync) ports.notes.changed();
+    return engine.snapshot(block.key, block.title, saved);
+  };
+}
+
+type State = NonNullable<ReturnType<ReturnType<typeof bindEditorStore>['get']>>;
+async function nextEdit(engine: ReturnType<typeof bindEditorStore>, block: Block, state: State, patch: EmbeddedPatch, ai: boolean, selection?: EditorSelection) {
+  if (patch.op === 'undo') {
+    const undo = engine.latest(block.key);
+    if (!undo) throw new Error('There are no edits to undo.');
+    return { next: JSON.parse(undo.before) as EmbeddedContent, pending: state.pending ? undo.before_pending : 0, undo };
+  }
+  if (patch.op === 'accept') {
+    if (!state.pending) throw new Error('There are no suggestions to accept.');
+    return { next: state.content, pending: 0, log: false };
+  }
+  return applyContentEdit(state, patch, ai, selection);
+}
+
+async function applyContentEdit(state: State, patch: Exclude<EmbeddedPatch, { op: 'accept' | 'undo' }>, ai: boolean, selection?: EditorSelection) {
+  if (!ai && state.pending) throw new Error('Accept or undo the suggestions before editing.');
+  const next = await patchContent(state.content, patch, selection);
+  if (JSON.stringify(state.content) === JSON.stringify(next) && patch.op !== 'sheet.recalc') return;
+  const pending = ai && state.content.kind === 'Document' ? state.pending + 1 : 0;
+  return { next, pending };
+}
+
+function patchContent(content: EmbeddedContent, patch: Exclude<EmbeddedPatch, { op: 'accept' | 'undo' }>, selection?: EditorSelection) {
+  switch (patch.op) {
+    case 'sheet.edit': case 'sheet.set_range': case 'sheet.add_rows': case 'sheet.add_sheet': case 'sheet.add_chart': case 'sheet.recalc':
+      if (content.kind === 'Spreadsheet') return patchWorkbook(content, patch);
+      break;
+    default:
+      if (content.kind === 'Document') return patchDocument(content, patch, selection);
+  }
+  throw new Error('This command is for a different editor.');
+}
+
+export type EmbeddedEditors = ReturnType<typeof bindEmbeddedEditors>;

@@ -4,13 +4,27 @@
   "private": true,
   "type": "module",
   "description": "Portable workbook, file codec and spreadsheet analysis ports",
-  "engines": { "node": ">=22.18" },
-  "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-    "./node": { "types": "./dist/adapters/node.d.ts", "default": "./dist/adapters/node.js" },
-    "./univer": { "types": "./dist/adapters/univer.d.ts", "default": "./dist/adapters/univer.js" }
+  "engines": {
+    "node": ">=22.18"
   },
-  "files": ["dist", "README.md"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/adapters/node.d.ts",
+      "default": "./dist/adapters/node.js"
+    },
+    "./univer": {
+      "types": "./dist/adapters/univer.d.ts",
+      "default": "./dist/adapters/univer.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "eslint src && tsc -p tsconfig.json --noEmit",
@@ -18,6 +32,10 @@
   },
   "dependencies": {
     "@duckdb/node-api": "2.0.1-r.1",
+    "@univerjs/core": "^1.6.2",
+    "@univerjs/engine-formula": "^1.6.2",
+    "@univerjs/sheets": "^1.6.2",
+    "@univerjs/sheets-formula": "^1.6.2",
     "csv-parse": "7.0.3",
     "csv-stringify": "6.9.0",
     "exceljs": "4.4.0",
@@ -28,8 +46,12 @@
     "@univerjs/presets": "1.6.2"
   },
   "peerDependenciesMeta": {
-    "@univerjs/preset-sheets-core": { "optional": true },
-    "@univerjs/presets": { "optional": true }
+    "@univerjs/preset-sheets-core": {
+      "optional": true
+    },
+    "@univerjs/presets": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/yauzl": "3.4.0"

@@ -1,42 +1,10 @@
 import { UniverSheetsCorePreset } from '@univerjs/preset-sheets-core';
 import enUS from '@univerjs/preset-sheets-core/locales/en-US';
-import { CellValueType, createUniver, LocaleType, mergeLocales, type ICellData, type IWorkbookData, type IWorksheetData } from '@univerjs/presets';
+import { createUniver, LocaleType, mergeLocales, type IWorksheetData } from '@univerjs/presets';
+import { idFor, initialWorkbook, readGridCell } from './workbook.js';
 import { sheetLimits } from '../limits.js';
 import type { SheetCell, SheetDocument, SheetEdit, Worksheet } from '../ports.js';
 import '@univerjs/preset-sheets-core/lib/index.css';
-
-function idFor({ index }: { index: number }) { return `sheet-${index}`; }
-
-function toGridCell({ formula, value }: SheetCell): ICellData {
-  if (formula) return { f: formula, v: value };
-  if (typeof value === 'string') return { v: value, t: CellValueType.FORCE_STRING };
-  return { v: value };
-}
-
-function gridSheet({ id, sheet }: { id: string; sheet: Worksheet }): Partial<IWorksheetData> {
-  const cellData: IWorksheetData['cellData'] = {};
-  for (const cell of sheet.cells) (cellData[cell.row] ??= {})[cell.column] = toGridCell(cell);
-  return {
-    id, name: sheet.name, cellData,
-    rowCount: Math.min(sheetLimits.rows, Math.max(60, sheet.rows + 20)),
-    columnCount: Math.min(sheetLimits.columns, Math.max(26, sheet.columns + 6)),
-  };
-}
-
-function initialWorkbook({ name, worksheets }: { name: string; worksheets: Worksheet[] }): Partial<IWorkbookData> {
-  const sheetOrder = worksheets.map((_sheet, index) => idFor({ index }));
-  const sheets = Object.fromEntries(worksheets.map((sheet, index) => {
-    const id = idFor({ index });
-    return [id, gridSheet({ id, sheet })];
-  }));
-  return { name, sheets, sheetOrder };
-}
-
-function readGridCell({ row, column, cell }: { row: number; column: number; cell: ICellData }): SheetCell {
-  const value = cell.p?.body?.dataStream?.replace(/\r\n$/u, '') ?? cell.v ?? null;
-  return { row, column, value: cell.t === CellValueType.BOOLEAN ? value === true || value === 1 : value,
-    formula: cell.f || undefined };
-}
 
 function cellKey({ row, column }: Pick<SheetCell, 'row' | 'column'>) { return row * sheetLimits.columns + column; }
 
@@ -73,7 +41,7 @@ function collectEdits({ grid, sheet }: { grid: Partial<IWorksheetData>; sheet: W
   return edits;
 }
 
-export function mountSheetGrid({ container, name, document }: { container: HTMLElement; name: string; document: SheetDocument }) {
+export function mountSheetGrid({ container, name, document, onChange }: { container: HTMLElement; name: string; document: SheetDocument; onChange?: () => void }) {
   const { univer, univerAPI } = createUniver({
     locale: LocaleType.EN_US, locales: { [LocaleType.EN_US]: mergeLocales(enUS) },
     presets: [UniverSheetsCorePreset({ container, header: false, toolbar: false, contextMenu: false, footer: false,
@@ -81,6 +49,7 @@ export function mountSheetGrid({ container, name, document }: { container: HTMLE
   });
   try {
     const workbook = univerAPI.createWorkbook(initialWorkbook({ name, worksheets: document.worksheets }));
+    const changes = onChange && univerAPI.addEvent(univerAPI.Event.SheetValueChanged, onChange);
     return {
       choose: ({ index }: { index: number }) => { workbook.setActiveSheet(idFor({ index })); },
       edits: async (_input: Record<string, never>) => {
@@ -92,7 +61,7 @@ export function mountSheetGrid({ container, name, document }: { container: HTMLE
           return collectEdits({ grid, sheet });
         });
       },
-      dispose: (_input: Record<string, never>) => univer.dispose(),
+      dispose: (_input: Record<string, never>) => { changes?.dispose(); univer.dispose(); },
     };
   } catch (error) {
     univer.dispose();

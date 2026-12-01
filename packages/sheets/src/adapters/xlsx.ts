@@ -118,3 +118,30 @@ export async function saveXlsx({ bytes, edits }: { bytes: Uint8Array; edits: She
   readSheets({ workbook });
   return new Uint8Array(await workbook.xlsx.writeBuffer());
 }
+
+export async function exportXlsx(sheets: ReturnType<typeof readSheets>, original?: Uint8Array) {
+  const workbook = original ? await workbookFrom({ bytes: original }) : new ExcelJS.Workbook();
+  for (const sheet of sheets) putWorksheet(workbook, sheet);
+  workbook.calcProperties.fullCalcOnLoad = true;
+  const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
+  if (bytes.length > sheetLimits.bytes) throw new Error('The XLSX export exceeds the file size limit.');
+  return bytes;
+}
+
+function putWorksheet(workbook: ExcelJS.Workbook, sheet: ReturnType<typeof readSheet>) {
+  const target = workbook.getWorksheet(sheet.name) ?? workbook.addWorksheet(sheet.name);
+  const next = new Map(sheet.cells.map((cell) => [cell.row * sheetLimits.columns + cell.column, cell]));
+  for (const previous of readSheet({ sheet: target }).cells) {
+    if (!next.has(previous.row * sheetLimits.columns + previous.column)) target.getCell(previous.row + 1, previous.column + 1).value = null;
+  }
+  for (const source of sheet.cells) putCell(target, source);
+}
+
+function putCell(target: ExcelSheet, { row, column, value, formula }: SheetCell) {
+  const cell = target.getCell(row + 1, column + 1);
+  if (cell.isMerged && cell.master !== cell) throw new Error('Edit the top-left cell of a merged range.');
+  if (formula) {
+    const result = value === null ? undefined : value;
+    cell.value = { ...formulaForCopy({ value: cell.value, formula: formula.slice(1) }), result };
+  } else if (cell.formula || scalar({ value: cell.value }) !== value) cell.value = value;
+}

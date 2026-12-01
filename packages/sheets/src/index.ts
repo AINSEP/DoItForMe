@@ -1,3 +1,3 @@
-export { sheetFormat, sheetLimits } from './limits.js';
+export { checkSheetSize, sheetFormat, sheetLimits } from './limits.js';
 export { createSheets, type Sheets } from './service.js';
 export type { SheetAnalysis, SheetCell, SheetCodec, SheetDocument, SheetEdit, SheetFormat, SheetResult, SheetValue, Worksheet } from './ports.js';

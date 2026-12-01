@@ -1,3 +1,5 @@
+import { buildEmbeddedTools, embeddedGuidance } from './views/embedded-tools.ts';
+import type { EmbeddedEditors } from './views/embedded.ts';
 import type { PdfApi } from '@difm/pdf';
 import { randomBytes } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
@@ -40,7 +42,7 @@ import type { DesktopMemory } from './memory-wiring.ts';
 import { buildViewTools } from './views/tools.ts';
 import { desktopToolsForRun } from './memory/run.ts';
 
-type PageServices = Pick<Parameters<typeof buildViewTools>[0], 'store' | 'catalog' | 'templates' | 'records'>;
+type PageServices = Pick<Parameters<typeof buildViewTools>[0], 'store' | 'catalog' | 'templates' | 'records'> & { editors?: EmbeddedEditors };
 
 function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   return createErrorReporter({
@@ -115,10 +117,18 @@ function chatEffectTools({ scopeOf, library, views }: {
 }) {
   const read = bindPublicWeb({});
   const chatForRun = (runId: string) => scopeOf({ runId })?.libraryChatId;
+  const activeViewForRun = (runId: string) => scopeOf({ runId })?.activeViewId;
   const allowedImage = (runId: string, reference: string) => {
     const chatId = chatForRun(runId);
     if (!chatId || !library) return false;
     try { return visibleItem({ library: library.library, chatId, reference }).kind === 'image'; }
+    catch { return false; }
+  };
+  const allowedSource = (runId: string, reference: string) => {
+    if (reference.startsWith('DOC:')) return scopeOf({ runId })?.documentRefs?.includes(reference) === true;
+    const chatId = chatForRun(runId);
+    if (!chatId || !library) return false;
+    try { return Boolean(visibleItem({ library: library.library, chatId, reference })); }
     catch { return false; }
   };
   return [
@@ -126,8 +136,8 @@ function chatEffectTools({ scopeOf, library, views }: {
       surfaces: ({ runId }) => chatForRun(runId) ? scopeOf({ runId })?.surfaces ?? [] : undefined,
       allowedImage: ({ runId, reference }) => allowedImage(runId, reference),
     }),
-    ...(views ? buildViewTools({ ...views, chatForRun, allowedImage,
-      activeViewForRun: (runId) => scopeOf({ runId })?.activeViewId }) : []),
+    ...(views ? buildViewTools({ ...views, chatForRun, allowedImage, allowedSource, activeViewForRun }) : []),
+    ...(views?.editors ? buildEmbeddedTools({ ...views, editors: views.editors, chatForRun, activeViewForRun }) : []),
     ...buildWebTools({ read, active: (input) => Boolean(scopeOf(input)?.libraryChatId),
       log: ({ runId, origin, status }) => console.info('[difm] public GET', { runId, origin, status }) }),
   ];
@@ -211,7 +221,7 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
       prepare: () => {},
     },
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
-      isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + taskGuidance(scope) + (library ? libraryGuidance + sheetGuidance : '') }),
+      isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + taskGuidance(scope) + embeddedGuidance + (library ? libraryGuidance + sheetGuidance : '') }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.3-next.3' },
       createReporter: desktopReporter,

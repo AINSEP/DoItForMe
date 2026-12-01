@@ -1,3 +1,4 @@
+import { bindEmbeddedEditors, type EmbeddedSources } from './views/embedded.ts';
 import { createRecords } from './records/store.ts';
 /** Composition root shared by Electron and the loopback web host. */
 import type { BrowserWindow, IpcMain, IpcMainInvokeEvent, Shell } from 'electron';
@@ -159,8 +160,8 @@ function libraryChange({ publishChange }: Pick<ServicePorts, 'publishChange'>) {
   };
 }
 
-function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, packages, protocol, browserWidgets, image }: Pick<ServicePorts, 'publishChange' | 'ipcMain' | 'sender' | 'shell' | 'protocol' | 'browserWidgets'> &
-  Pick<ReturnType<typeof createDesktopIntegrations>, 'db' | 'mcp' | 'tasks' | 'packages'> & { image: (reference: string) => boolean }) {
+function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, packages, protocol, browserWidgets, image, sources }: Pick<ServicePorts, 'publishChange' | 'ipcMain' | 'sender' | 'shell' | 'protocol' | 'browserWidgets'> &
+  Pick<ReturnType<typeof createDesktopIntegrations>, 'db' | 'mcp' | 'tasks' | 'packages'> & { image: (reference: string) => boolean; sources: EmbeddedSources }) {
   const grants = bindPageGrants(db);
   const catalog = bindContributionCatalog(packages, { allows: grants.allows, commands: supportedPageCommands });
   const changed = () => queueMicrotask(() => publishChange({ channel: viewChannels.changed }));
@@ -181,8 +182,9 @@ function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, pack
       return true;
     } catch { return false; }
   } });
-  registerViewsIpc({ pages, effects, bundles, store, records, catalog, templates, widgets, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
-  return { store, records, catalog, templates, widgetFrame, refreshPageAccess: pages.revokeUnavailable };
+  const editors = bindEmbeddedEditors({ ...sources, db, store, changed });
+  registerViewsIpc({ editors, pages, effects, bundles, store, records, catalog, templates, widgets, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
+  return { store, records, catalog, templates, editors, widgetFrame, refreshPageAccess: pages.revokeUnavailable };
 }
 
 function sharedImages(library: Awaited<ReturnType<typeof startDesktopLibrary>>['library']) {
@@ -199,7 +201,6 @@ export async function startServices(ports: ServicePorts) {
   const library = await startDesktopLibrary({ db, file, userData, changed: libraryChange({ publishChange }), readWord: bindWordReader({ process: word }) });
   const values = createAppValues({ db });
   const { callPlugin } = mcp;
-  const views = wireViews({ ...ports, db, tasks, packages, mcp, image: sharedImages(library.library) });
   const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: runtimeEnv }) });
   const inventory = startDesktopInventory({
     userData, values, scan: async (input) => (await readyRuntime).scanAgents(input), publish: (agents) => publishInventory({ agents }),
@@ -208,6 +209,7 @@ export async function startServices(ports: ServicePorts) {
   const pdf = { api: createNodePdf(), library: library.pdf };
   const memory = wireDesktopMemory({ db, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
   const notes = wireDesktopNotes({ db, file, pdf, packages, tasks, dialog, word, window, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
+  const views = wireViews({ ...ports, db, tasks, packages, mcp, image: sharedImages(library.library), sources: { ...library, notes: notes.service } });
   await packages.ready;
   const schedules = createDesktopSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
     packages, call: callPlugin, engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
