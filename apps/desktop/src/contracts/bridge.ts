@@ -23,6 +23,7 @@ import type { PluginBridge } from './plugins.ts';
 import type { ExternalMcpBridge } from './external-mcp.ts';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { ConversationSummary } from '@jini-ai/daemon/host';
+import type { WorkspaceContext } from './workspace-context.ts';
 
 /** IPC channel answering with the app's version string. */
 export const APP_VERSION_CHANNEL = 'difm:app:get-version';
@@ -70,6 +71,7 @@ export type ChatStart = AgentSelection & {
   readonly messageId?: string;
   readonly attachmentRefs?: string[];
   readonly activeViewId?: string;
+  readonly workspace?: WorkspaceContext;
 };
 export type ChatSurfaceEvent = { readonly kind: 'ext'; readonly name: 'a2ui' | 'mcp-ui'; readonly data: unknown };
 

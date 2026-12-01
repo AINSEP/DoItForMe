@@ -1,0 +1,61 @@
+import { z } from 'zod';
+
+const pageNames = {
+  'work-inbox': 'Inbox', library: 'Library', notes: 'Notes', 'action-items': 'Action Items',
+  schedules: 'Schedules', memory: 'Memory', tasks: 'All Tasks',
+  'tasks-job-application': 'Job Applications', 'tasks-to-do': 'To-dos',
+  playground: 'Playground', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
+  'agent-plugins': 'Agent Plugins', skills: 'Skills', integrations: 'Integrations', settings: 'Settings', secrets: 'Secrets',
+} as const;
+
+const packageSections = ['installed', 'downloaded', 'add', 'marketplace'] as const;
+const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> = {
+  library: ['all', 'images', 'videos', 'documents'],
+  plugins: packageSections, 'agent-plugins': packageSections,
+  skills: ['skills', 'add'],
+  integrations: ['external-mcp', 'always-allow', 'mcp-server', 'webhooks'],
+  settings: ['execution', 'instructions', 'notifications', 'messaging', 'privacy', 'language', 'interface', 'memory', 'workspace', 'about'],
+};
+
+const pageId = z.enum(Object.keys(pageNames) as [keyof typeof pageNames, ...(keyof typeof pageNames)[]]);
+const routes = new Map([['pdfs', 'library'], ['sheets', 'library'], ['library-media', 'library'], ['library-documents', 'library']]);
+const uuid = z.uuid();
+
+export const workspaceContext = z.strictObject({
+  page: pageId, section: z.string().max(24).optional(), recordId: uuid.optional(),
+}).refine(({ page, section }) => section === undefined || sectionsFor(page).includes(section));
+
+export type WorkspaceContext = z.infer<typeof workspaceContext>;
+
+export function sectionsFor(page: WorkspaceContext['page']): readonly string[] {
+  return pageSections[page] ?? [];
+}
+
+export function readWorkspaceContext(hash: string): WorkspaceContext | undefined {
+  const [path = '', query] = hash.replace(/^#\/?/u, '').split('?', 2);
+  const [route = '', record] = path.split('/', 2);
+  const page = pageId.safeParse(route.startsWith('view-') ? 'view' : routes.get(route) ?? route);
+  if (!page.success) return;
+  const params = new URLSearchParams(query);
+  const sections = sectionsFor(page.data);
+  const tab = params.get('tab');
+  const section = tab && sections.includes(tab) ? tab : defaultSection(route, sections);
+  const recordId = uuid.safeParse(recordFor(route, record, params)).data;
+  return { page: page.data, section, recordId };
+}
+
+function defaultSection(route: string, sections: readonly string[]) {
+  return route === 'pdfs' || route === 'sheets' || route === 'library-documents' ? 'documents' : sections[0];
+}
+
+function recordFor(route: string, record: string | undefined, query: URLSearchParams) {
+  if (route.startsWith('view-')) return route.slice(5);
+  if (route === 'views') return query.get('view');
+  if (route.startsWith('tasks') || route === 'work-inbox') return query.get('task');
+  return route === 'notes' || route === 'library' || routes.has(route) ? record : undefined;
+}
+
+export function describeWorkspace({ page, section, recordId }: WorkspaceContext) {
+  const location = section ? `${pageNames[page]} (section: ${section})` : pageNames[page];
+  return `Workspace page at the time this turn started: ${location}.${recordId ? ` Open record ID: ${recordId}.` : ''}`;
+}

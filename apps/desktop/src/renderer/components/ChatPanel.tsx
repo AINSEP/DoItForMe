@@ -14,6 +14,7 @@ import { DesktopChatSurfaces } from './ChatSurfaces.tsx';
 import { currentViewId } from '../views/routes.ts';
 import { LIBRARY_PANEL_ID } from '../pages/library/panels.ts';
 import { usePageHash } from '../pages/notes/shared.ts';
+import { readWorkspaceContext } from '../../contracts/workspace-context.ts';
 import { assistantId, IconButton } from './ShellChrome.tsx';
 import './chat-agent-picker.css';
 
@@ -28,7 +29,7 @@ type Session = ReturnType<typeof useSessionChats>;
 type History = { open: boolean; toggle: () => void };
 
 function agentRunContext({ selection }: ChatPaneRunContextInput) {
-  return { model: selection.model, reasoning: selection.reasoning, activeViewId: currentViewId() };
+  return { model: selection.model, reasoning: selection.reasoning, activeViewId: currentViewId(), workspace: readWorkspaceContext(location.hash) };
 }
 
 function ChatNotices({ notices }: { notices: (string | null)[] }) {

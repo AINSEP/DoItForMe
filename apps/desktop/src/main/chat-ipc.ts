@@ -15,6 +15,7 @@ import { desktopToolProfile } from './desktop-agent-turn-policy.ts';
 import { readAgentSelection, type createAgentSelectionStore } from './desktop-agent-selection.ts';
 import type { startDesktopInventory } from './desktop-inventory-cache.ts';
 import { streamChatRun } from './chat-run-stream.ts';
+import { workspaceContext } from '../contracts/workspace-context.ts';
 
 interface ChatIpcPorts {
   ipcMain: Pick<IpcMain, 'handle'>;
@@ -71,6 +72,7 @@ function readStart({ input }: { input: Partial<ChatStart> | null }): ChatStart {
   const activeViewId = z.uuid().optional().parse(input.activeViewId);
   return {
     requestId, prompt, ...selection, attachmentRefs: validatedAttachmentRefs({ values: input.attachmentRefs }),
+    workspace: workspaceContext.optional().parse(input.workspace),
     ...(activeViewId === undefined ? {} : { activeViewId }),
     ...(input.conversationId === undefined ? {} : { conversationId: readId({ value: input.conversationId }) }),
     ...(input.messageId === undefined ? {} : { messageId: readId({ value: input.messageId }) }),
@@ -143,7 +145,7 @@ function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttac
   const pdfFileIds = [...pdfIdsInMessage({ prompt: input.prompt }),
     ...(prepared?.details.filter(({ mime }) => mime === 'application/pdf').map(({ reference }) => reference.slice(4)) ?? [])];
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, surfaces, documentRefs: documentReferences({ prompt: input.prompt }), memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
+    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, workspace: input.workspace, ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, surfaces, documentRefs: documentReferences({ prompt: input.prompt }), memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
 }
 
 async function launchChatTurn({ chat, input, conversations, runs, files }: {

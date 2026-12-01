@@ -1,6 +1,7 @@
 import type { ChatTransport, RunHandlers, StartRunInput } from '@jini-ai/chat';
 import type { AgentEvent } from '@jini-ai/core/contracts/site/chat-core';
 import { MAX_CHAT_PROMPT_LENGTH, type ChatBridge, type ChatEvent, type ChatStart } from '../contracts/bridge.ts';
+import { workspaceContext } from '../contracts/workspace-context.ts';
 
 function subscribe({ bridge, requestId, handlers, signal }: {
   bridge: ChatBridge; requestId: string; handlers: RunHandlers; signal: AbortSignal;
@@ -40,11 +41,12 @@ function attachmentAwareUser({ history }: Pick<StartRunInput, 'history'>) {
 }
 
 function selectedModel({ context }: Pick<StartRunInput, 'context'>) {
-  const { model, reasoning, activeViewId } = context ?? {};
+  const { model, reasoning, activeViewId, workspace } = context ?? {};
   return {
     ...(typeof model === 'string' ? { model } : {}),
     ...(typeof reasoning === 'string' ? { reasoning } : {}),
     ...(typeof activeViewId === 'string' ? { activeViewId } : {}),
+    workspace: workspaceContext.safeParse(workspace).data,
   };
 }
 
