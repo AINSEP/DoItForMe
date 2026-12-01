@@ -28,8 +28,8 @@ export function bindDesktopTurnPolicy({ readPath, toolIds = [renderUiToolId], pl
             nativeToolAccess: false,
             nativeCapabilities: { userMcp: false, userSettings: false, web: false, workflows: false },
           } : {}),
-          ...(input.agentId === 'claude' ? { allowedTools: [...toolIds.map((id) => `mcp__jini__${id}`), 'mcp__jini__execute_delegated_tool'] } : {}),
-          systemPromptOverlay: `You are the DoItForMe chat assistant. ${scopedMcp ? `${chartPrompt} Use list_external_mcp_tools to discover granted external MCP capabilities.${pluginGuidance()}` : 'Reply with text only.'}`,
+          ...(input.agentId === 'claude' ? { allowedTools: [...toolIds.map((id) => `mcp__jini__${id}`), 'mcp__jini__execute_delegated_tool', 'mcp__jini__read_tool_result'] } : {}),
+          systemPromptOverlay: `You are the Do It For Me chat assistant. ${scopedMcp ? `${chartPrompt} Use list_external_mcp_tools to discover granted external MCP capabilities.${pluginGuidance()}` : 'Reply with text only.'}`,
         },
       };
     },

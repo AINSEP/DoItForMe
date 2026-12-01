@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { taskTypeDefinition, type ListedTaskType, type Task, type TaskType, type TaskTypeDefinition } from '../../contracts/tasks.ts';
 
 type Row = { pluginId: string; definition: string };
-type PluginState = (input: { id: string }) => { enabled: boolean } | undefined;
+type PluginState = (input: { id: string }) => { enabled: boolean; taskTypeIds?: readonly string[] } | undefined;
 
 function decodeType({ row }: { row: Row }): TaskType {
   return { ...taskTypeDefinition.parse(JSON.parse(row.definition)), pluginId: row.pluginId };
@@ -14,8 +14,12 @@ export function validateFields({ type, fields }: { type: TaskTypeDefinition; fie
     if (!known.has(key)) throw new Error(`Unknown field: ${key}.`);
   }
   for (const { key, label, required } of type.fields) {
-    if (required && !fields[key]) throw new Error(`${label} is required.`);
+    if (required && (!Object.hasOwn(fields, key) || !fields[key])) throw new Error(`${label} is required.`);
   }
+}
+
+function enabledFor({ state, typeId }: { state: ReturnType<PluginState>; typeId: string }) {
+  return state?.enabled === true && state.taskTypeIds?.includes(typeId) === true;
 }
 
 export function createTaskTypes({ db, pluginState }: { db: DatabaseSync; pluginState: PluginState }) {
@@ -33,12 +37,13 @@ export function createTaskTypes({ db, pluginState }: { db: DatabaseSync; pluginS
     get,
     requireEnabled: ({ id }: { id: string }) => {
       const type = get({ id });
-      if (!pluginState({ id: type.pluginId })?.enabled) throw new Error('Enable the task type’s plugin to use it.');
+      if (!enabledFor({ state: pluginState({ id: type.pluginId }), typeId: id })) throw new Error('Enable the task type’s plugin to use it.');
       return type;
     },
     list: (): ListedTaskType[] => (list.all() as Row[]).map((row) => {
       const state = pluginState({ id: row.pluginId });
-      return { ...decodeType({ row }), installed: Boolean(state), enabled: state?.enabled === true };
+      const type = decodeType({ row });
+      return { ...type, installed: state?.taskTypeIds?.includes(type.id) === true, enabled: enabledFor({ state, typeId: type.id }) };
     }),
     register: ({ pluginId, definitions }: { pluginId: string; definitions: readonly TaskTypeDefinition[] }) => {
       for (const definition of definitions) {

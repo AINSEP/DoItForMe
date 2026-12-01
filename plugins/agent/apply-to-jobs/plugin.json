@@ -1,0 +1,43 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "apply-to-jobs",
+  "version": "1.0.0",
+  "description": "Screen opportunities, draft application materials, and track submissions you confirm.",
+  "extensions": {
+    "difm": {
+      "displayName": "Apply to Jobs",
+      "taskTypes": [{
+        "id": "job-application",
+        "name": "Job Application",
+        "plural": "Job Applications",
+        "fields": [
+          { "key": "company", "label": "Company", "required": true },
+          { "key": "role", "label": "Role", "required": true },
+          { "key": "req-id", "label": "Job / req ID" },
+          { "key": "ats", "label": "ATS" },
+          { "key": "deadline", "label": "Deadline" },
+          { "key": "pay", "label": "Pay" },
+          { "key": "location-schedule", "label": "Location / schedule" },
+          { "key": "key-terms", "label": "Key terms" }
+        ],
+        "statuses": { "follow-up": "Interview" },
+        "readOnlyExternalTools": true,
+        "humanStatuses": ["submitted", "follow-up", "done"],
+        "steps": [
+          { "key": "intake", "label": "Record the opportunity" },
+          { "key": "screen", "label": "Screen for fit" },
+          { "key": "draft", "label": "Draft application materials" },
+          { "key": "review", "label": "Review drafts and handle protected questions", "humanOnly": true },
+          { "key": "submit", "label": "Submit and record confirmation", "humanOnly": true }
+        ],
+        "artifacts": ["Screening", "Cover letter", "Application answer", "PDF"],
+        "rules": [
+          "Never submit an application or advance a control that might submit it. Stop at Ready for you to submit.",
+          "Ask the user to handle sign-ins, passwords, CAPTCHAs, legal attestations, consent, and AI-detection or trick questions.",
+          "Use only confirmed facts and saved answers. Show drafts in chat for review and save them as task artifacts.",
+          "Leave optional LinkedIn Follow controls unchecked. The user confirms submission with evidence."
+        ]
+      }]
+    }
+  }
+}

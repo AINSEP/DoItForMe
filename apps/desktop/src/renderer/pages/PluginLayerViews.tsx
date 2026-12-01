@@ -1,0 +1,172 @@
+import { useEffect, useState } from 'react';
+import type { InstalledPackage, PluginBridge, PluginLayers, PluginOverlay } from '../../contracts/plugins.ts';
+import { packageError } from './PackageInstall.tsx';
+
+type Ports = { bridge: PluginBridge; plugin: InstalledPackage };
+type Change = (input: { operation: () => Promise<void> }) => void;
+
+export function usePluginLayers({ bridge, plugin }: Ports) {
+  const [layers, setLayers] = useState<PluginLayers>();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const load = () => bridge.layers({ id: plugin.id });
+  useEffect(() => {
+    let active = true;
+    void load().then((value) => { if (active) setLayers(value); }).catch((error: unknown) => {
+      if (active) setError(packageError({ error }));
+    });
+    return () => { active = false; };
+  }, [bridge, plugin.id, plugin.version]);
+  const change: Change = ({ operation }) => {
+    setBusy(true);
+    setError('');
+    void operation().then(load).then(setLayers).catch((error: unknown) => setError(packageError({ error }))).finally(() => setBusy(false));
+  };
+  return { layers, busy, error, change };
+}
+
+function LayerStatus({ error, layers }: Pick<ReturnType<typeof usePluginLayers>, 'error' | 'layers'>) {
+  if (error) return <p role="alert">{error}</p>;
+  if (!layers) return <p role="status">Reading plugin layers…</p>;
+  return null;
+}
+
+function OverlaySources({ overlay }: { overlay: PluginOverlay }) {
+  if (!overlay.conflict) return null;
+  return <div className="difm-overlay-conflict">
+    <p role="status">{overlay.upstream === null ? 'This file was removed upstream. Your local copy is retained.' : 'The upstream file changed. Your local improvement is still active.'}</p>
+    <details><summary>Original package</summary><pre>{overlay.base}</pre></details>
+    {overlay.upstream !== null && <details><summary>Current package</summary><pre>{overlay.upstream}</pre></details>}
+  </div>;
+}
+
+function OverlayEditor({ bridge, plugin, file, overlay, change, busy }: Ports & {
+  file: string; overlay: PluginOverlay | undefined; change: Change; busy: boolean;
+}) {
+  const [upstream, setUpstream] = useState<string>();
+  const [content, setContent] = useState<string>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (overlay?.upstream === null) return;
+    let active = true;
+    void bridge.file({ id: plugin.id, file }).then((value) => { if (active) setUpstream(value); })
+      .catch((error: unknown) => { if (active) setError(packageError({ error })); });
+    return () => { active = false; };
+  }, [bridge, file, overlay?.upstream, plugin.id]);
+  const value = content ?? overlay?.content ?? upstream ?? '';
+  return <>
+    {error && <p role="alert">{error}</p>}
+    {overlay && <OverlaySources overlay={overlay} />}
+    <label>Local text<textarea rows={12} maxLength={16000} value={value} onChange={(event) => setContent(event.target.value)} /></label>
+    <OverlayActions value={value} upstream={upstream} overlay={overlay} busy={busy}
+      onSave={(expectedUpstream) => change({ operation: async () => {
+        await bridge.saveImprovement({ id: plugin.id, file, content: value, expectedUpstream });
+        setContent(undefined);
+      } })}
+      onRemove={() => change({ operation: async () => {
+        await bridge.removeImprovement({ id: plugin.id, file });
+        setContent(undefined);
+      } })} />
+  </>;
+}
+
+function OverlayActions({ value, upstream, overlay, busy, onSave, onRemove }: {
+  value: string; upstream: string | undefined; overlay: PluginOverlay | undefined; busy: boolean;
+  onSave: (upstream: string) => void; onRemove: () => void;
+}) {
+  const canSave = upstream !== undefined && !!value.trim() && value.length <= 16000;
+  return <div className="difm-page-actions">
+    <button type="button" className="difm-button is-primary" disabled={busy || !canSave}
+      onClick={() => { if (upstream !== undefined) onSave(upstream); }}>Save improvement</button>
+    {overlay && <button type="button" className="difm-button" disabled={busy} onClick={onRemove}>
+      {overlay.upstream === null ? 'Delete local copy' : 'Use package version'}
+    </button>}
+  </div>;
+}
+
+type LayerState = ReturnType<typeof usePluginLayers>;
+type LayerProps = Ports & LayerState;
+
+export function PluginImprovements({ bridge, plugin, layers, error, change, busy }: LayerProps) {
+  const [selected, select] = useState('');
+  const files = new Set([
+    ...plugin.skills.map(({ file }) => file),
+    ...plugin.files.filter((file) => /^(?:prompts|skills)\/.+\.(?:md|txt)$/i.test(file)),
+    ...(layers?.overrides.map(({ file }) => file) ?? []),
+  ]);
+  const file = files.has(selected) ? selected : [...files][0];
+  const overlay = layers?.overrides.find((entry) => entry.file === file);
+  return <div className="difm-plugin-layer">
+    <LayerStatus error={error} layers={layers} />
+    {layers && (file ? <>
+      <label>Skill or prompt<select value={file} onChange={(event) => select(event.target.value)}>
+        {[...files].map((path) => <option key={path} value={path}>{path}{layers.overrides.some((entry) => entry.file === path && entry.conflict) ? ' (conflict)' : ''}</option>)}
+      </select></label>
+      <OverlayEditor key={file} bridge={bridge} plugin={plugin} file={file} overlay={overlay} change={change} busy={busy} />
+    </> : <p>This package has no editable skills or prompts.</p>)}
+  </div>;
+}
+
+export function PluginNotes({ bridge, plugin, layers, error, change, busy }: LayerProps) {
+  const [content, setContent] = useState<string>();
+  const value = content ?? layers?.notes ?? '';
+  return <div className="difm-plugin-layer">
+    <LayerStatus error={error} layers={layers} />
+    {layers && <>
+      <label>Plugin notes<textarea rows={12} maxLength={16000} value={value} onChange={(event) => setContent(event.target.value)} /></label>
+      <button type="button" className="difm-button is-primary" disabled={busy || value === layers.notes}
+        onClick={() => change({ operation: async () => { await bridge.saveNotes({ id: plugin.id, content: value }); setContent(undefined); } })}>Save notes</button>
+    </>}
+  </div>;
+}
+
+export function PluginData({ bridge, plugin, layers, error, change, busy, onClose, onRemoved }: LayerProps & {
+  onClose: () => void; onRemoved: () => void;
+}) {
+  const [confirm, setConfirm] = useState<'purge' | 'remove'>();
+  const [removeError, setRemoveError] = useState('');
+  const [removing, setRemoving] = useState(false);
+  const remove = () => {
+    setRemoving(true);
+    void bridge.remove({ id: plugin.id }).then(onRemoved).catch((error: unknown) => setRemoveError(packageError({ error })))
+      .finally(() => setRemoving(false));
+  };
+  return <div className="difm-plugin-layer">
+    <LayerStatus error={error} layers={layers} />
+    {layers && <DataRecords counts={layers.data} onClose={onClose} />}
+    {removeError && <p role="alert">{removeError}</p>}
+    <div className="difm-page-actions">
+      <button type="button" className="difm-button" disabled={busy || removing} onClick={() => setConfirm('remove')}>Uninstall plugin</button>
+      {!!layers?.data.some(({ count }) => count > 0) && <button type="button" className="difm-button" disabled={busy || removing}
+        onClick={() => setConfirm('purge')}>Purge task data</button>}
+    </div>
+    {confirm && <ConfirmDataAction action={confirm} busy={busy || removing} onCancel={() => setConfirm(undefined)}
+      onConfirm={confirm === 'remove' ? remove : () => change({ operation: async () => {
+        await bridge.purge({ id: plugin.id });
+        setConfirm(undefined);
+      } })} />}
+  </div>;
+}
+
+function ConfirmDataAction({ action, busy, onCancel, onConfirm }: {
+  action: 'remove' | 'purge'; busy: boolean; onCancel: () => void; onConfirm: () => void;
+}) {
+  const remove = action === 'remove';
+  return <div className="difm-overlay-conflict">
+    <p>{remove ? 'Uninstall this package? Your tasks, notes, and local improvements will be kept.'
+      : 'Permanently delete this plugin’s tasks, drafts, activity, and scoped saved answers?'}</p>
+    <div className="difm-page-actions">
+      <button type="button" className="difm-button" disabled={busy} onClick={onCancel}>Cancel</button>
+      <button type="button" className="difm-button" disabled={busy} onClick={onConfirm}>
+        {remove ? 'Confirm uninstall' : 'Confirm permanent deletion'}
+      </button>
+    </div>
+  </div>;
+}
+
+function DataRecords({ counts, onClose }: { counts: PluginLayers['data']; onClose: () => void }) {
+  if (!counts.length) return <p>This plugin has no task data.</p>;
+  return <ul>{counts.map(({ typeId, label, count, installed }) => <li key={typeId}>
+    {installed ? <a href={`#/tasks-${typeId}`} onClick={onClose}>{label}</a> : label} · {count} {count === 1 ? 'task' : 'tasks'}
+  </li>)}</ul>;
+}

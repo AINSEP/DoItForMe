@@ -4,6 +4,7 @@
  * This is only the composition root. Behavior lives in the modules it wires, which take their
  * Electron dependencies as arguments.
  */
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, ipcMain, type Event, type IpcMainInvokeEvent } from 'electron';
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
@@ -11,6 +12,8 @@ import { TASK_CHANNELS } from '../contracts/tasks.ts';
 import { createTaskService } from './tasks/service.ts';
 import { registerTaskIpc } from './tasks/ipc.ts';
 import { registerAppVersionIpc } from './app-version-ipc.ts';
+import { createPluginLayers } from './plugins/layers.ts';
+import { bindPluginTaskData } from './plugins/task-contributions.ts';
 import { createPluginRegistry } from './plugins/registry.ts';
 import { createPluginPackages } from './plugins/packages.ts';
 import { registerPluginIpc } from './plugins/ipc.ts';
@@ -84,6 +87,16 @@ function publishTasksChanged(): void {
   if (frame && !frame.detached && isTrustedFrame({ frameUrl: frame.url })) contents.send(TASK_CHANNELS.changed);
 }
 
+function startTaskPlugins({ db, userData }: { db: ReturnType<typeof openDesktopDatabase>['db']; userData: string }) {
+  const registry = createPluginRegistry({ db });
+  const tasks = createTaskService({ db, pluginState: registry.get, changed: publishTasksChanged });
+  const packages = createPluginPackages({ userData, registry, layers: createPluginLayers({ db }),
+    bundledDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'agent-plugins'),
+    taskData: bindPluginTaskData({ db, tasks, registry }),
+  });
+  return { tasks, packages };
+}
+
 function startDesktopServices(): void {
   const userData = app.getPath('userData');
   const { db } = openDesktopDatabase({ userData, name: 'app.db' });
@@ -100,9 +113,7 @@ function startDesktopServices(): void {
     await runs.recover({ eventLog });
     return eventLog;
   });
-  const registry = createPluginRegistry({ db });
-  const tasks = createTaskService({ db, pluginState: registry.get, changed: publishTasksChanged });
-  const packages = createPluginPackages({ userData, registry });
+  const { tasks, packages } = startTaskPlugins({ db, userData });
   const appVersion = app.getVersion();
   const mcp = createExternalMcp({ store: createExternalMcpStore({ db }), connect: bindMcpConnection({ appVersion }), pluginEnabled: packages.enabled });
   const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks });
@@ -111,7 +122,7 @@ function startDesktopServices(): void {
   registerExternalMcpIpc({ ipcMain, mcp, assertSender });
   registerAppDataIpc({ db, ipcMain, assertSender, values });
   registerTaskIpc({ ipcMain, tasks, assertSender });
-  registerPluginIpc({ ipcMain, packages, mcp, assertSender });
+  registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: publishTasksChanged });
   void ready.catch((error: unknown) => console.error('[difm] Chat initialization failed', error));
   registerChatIpc({
     ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection: createAgentSelectionStore({ userData, values }),
@@ -124,6 +135,14 @@ function startDesktopServices(): void {
   } });
 }
 
+function useExistingDesktopProfile(): void {
+  const appData = app.getPath('appData');
+  const legacy = path.join(appData, 'DoItForMe');
+  const current = app.getPath('userData');
+  if (current === path.join(appData, app.getName()) && !existsSync(current) && existsSync(legacy)) app.setPath('userData', legacy);
+}
+
+useExistingDesktopProfile();
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {

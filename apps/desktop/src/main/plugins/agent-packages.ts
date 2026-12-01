@@ -9,22 +9,27 @@ import { mcpSourceInput } from '../../contracts/external-mcp.ts';
 import { archiveReader } from './archive.ts';
 
 const workspaceId = 'difm';
-const unbound = async (): Promise<never> => { throw new Error('This plugin operation is unavailable in DoItForMe.'); };
+const unbound = async (): Promise<never> => { throw new Error('This plugin operation is unavailable in Do It For Me.'); };
 
 export function bindAgentPackages({ userData }: { userData: string }) {
   const layout = createAgentPluginLayout({ root: path.join(userData, 'agent-plugins') });
   const lifecycle = createAgentPluginLifecycle({
     ...createNodeAgentPluginEffects({ withFileLock, writeJsonFileAtomicAsync, readBootIdentity }),
-    layout, productName: 'DoItForMe', extensionNamespace: 'difm', bundledArchiveMagic: 'DIFMPKG1\n',
+    layout, productName: 'Do It For Me', extensionNamespace: 'difm', bundledArchiveMagic: 'DIFMPKG1\n',
     seededEnabledPluginIds: new Set(), retiredBundledPlugins: new Map(), deliveryMode: 'pointer',
     formatPluginToolPointer: ({ pluginId, skill }) => `Use read_installed_plugin with id ${pluginId}${skill ? ` and skill ${skill}` : ''}.`,
     fetch: unbound, outboundGuard: { assertAllowed: unbound },
     mcpProvisioning: { provision: unbound, setEnabled: unbound, remove: unbound, notifyRosterChanged: unbound },
   });
-  const load = ({ bytes, previewOnly }: { bytes: Uint8Array; previewOnly: boolean }) => lifecycle.installAgentPlugin({
-    archive: bytes, expectedSha256: createHash('sha256').update(bytes).digest('hex'), archiveReader, layout, workspaceId,
-  }, { previewOnly, pruneSupersededRevisions: false });
-  return { load };
+  const reader = ({ bundled }: { bundled: boolean }) => bundled ? lifecycle.createBundledSourceArchiveReader({}) : archiveReader;
+  return {
+    pack: ({ sourceDir }: { sourceDir: string }) => lifecycle.packAgentPluginDirectory({ sourceDir }, { allowPaths: ['plugin.json', 'skills'] }),
+    files: ({ bytes, bundled }: { bytes: Uint8Array; bundled: boolean }) => readPluginArchive({ archive: bytes, reader: reader({ bundled }) }),
+    load: ({ bytes, bundled, previewOnly }: { bytes: Uint8Array; bundled: boolean; previewOnly: boolean }) => lifecycle.installAgentPlugin({
+      archive: bytes, expectedSha256: createHash('sha256').update(bytes).digest('hex'), archiveReader: reader({ bundled }), layout, workspaceId,
+    }, { previewOnly, pruneSupersededRevisions: false }),
+    remove: ({ id }: { id: string }) => lifecycle.uninstallAgentPlugin({ layout, workspaceId, pluginId: id }),
+  };
 }
 
 function toSource({ label, config }: { label: string; config: McpServerConfig }) {
@@ -42,8 +47,7 @@ function httpSource({ label, config }: { label: string; config: Exclude<McpServe
   return { label, transport: 'http', url: config.url };
 }
 
-export async function readAgentPackageServers({ bytes, id }: { bytes: Uint8Array; id: string }) {
-  const files = await readPluginArchive({ archive: bytes, reader: archiveReader });
+export function readAgentPackageServers({ files, id }: { files: ReadonlyMap<string, Buffer>; id: string }) {
   const configFile = files.get('mcp.json');
   if (!configFile) return [];
   let value: unknown;

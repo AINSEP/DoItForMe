@@ -24,7 +24,8 @@ export const taskTypeDefinition = z.strictObject({
   steps: z.array(z.strictObject({ key: pluginId, label, humanOnly: z.boolean().optional() })).max(30).default([]),
   humanStatuses: z.array(taskStatus).max(taskStatuses.length).default([]),
   artifacts: z.array(label).max(30).default([]),
-  rules: z.array(label.max(400)).max(30).default([]),
+  readOnlyExternalTools: z.boolean().default(false),
+  rules: z.array(z.string().trim().min(1).max(400)).max(30).default([]),
 }).refine(({ fields, steps }) => [fields, steps].every((entries) => new Set(entries.map(({ key }) => key)).size === entries.length),
   'Field and step keys must be unique.');
 export type TaskTypeDefinition = z.infer<typeof taskTypeDefinition>;

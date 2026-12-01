@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PackageFilesModal } from '@jini-ai/admin/screens/plugins/PackageFilesModal';
 import type { InstalledPackage, PluginBridge } from '../../contracts/plugins.ts';
+import { PluginData, PluginImprovements, PluginNotes, usePluginLayers } from './PluginLayerViews.tsx';
 import { packageError } from './PackageInstall.tsx';
 import './package-inspector.css';
 
@@ -21,10 +22,11 @@ function useInspectorFocus() {
   return wrapper;
 }
 
-export function PackageInspector({ bridge, plugin, onClose }: {
-  bridge: PluginBridge; plugin: InstalledPackage; onClose: () => void;
+export function PackageInspector({ bridge, plugin, onClose, onRemoved }: {
+  bridge: PluginBridge; plugin: InstalledPackage; onClose: () => void; onRemoved: () => void;
 }) {
   const wrapper = useInspectorFocus();
+  const layerProps = { bridge, plugin, ...usePluginLayers({ bridge, plugin }) };
   const [file, setFile] = useState(() => plugin.files.includes('plugin.json') ? 'plugin.json' : plugin.files[0]);
   const [result, setResult] = useState<{ file: string; content: string | null; unavailableReason?: string }>();
   useEffect(() => {
@@ -39,6 +41,11 @@ export function PackageInspector({ bridge, plugin, onClose }: {
   }, [bridge, file, plugin.id]);
   const selected = result?.file === file ? result : undefined;
   return createPortal(<div ref={wrapper}><PackageFilesModal title={plugin.name} subtitle={`${plugin.id} · ${plugin.version}`} onClose={onClose}
+    additionalViews={[
+      { id: 'improvements', label: 'Local improvements', custom: <PluginImprovements {...layerProps} /> },
+      { id: 'notes', label: 'Notes', custom: <PluginNotes {...layerProps} /> },
+      { id: 'data', label: 'Data', custom: <PluginData {...layerProps} onClose={onClose} onRemoved={onRemoved} /> },
+    ]}
     handlePrefix={`${plugin.family}-plugin-file`} t={(key) => key} onSelectFile={setFile}
     files={plugin.files.map((relativePath) => ({ relativePath, content: null }))}
     selectedFile={selected ? { ...selected, relativePath: selected.file } : null}

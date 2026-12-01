@@ -36,6 +36,13 @@ const bridge: DifmBridge = {
   plugins: {
     list: () => ipcRenderer.invoke('difm:plugins:list'),
     preview: (input) => ipcRenderer.invoke('difm:plugins:preview', input),
+    previewBundled: (input) => ipcRenderer.invoke('difm:plugins:preview-bundled', input),
+    layers: (input) => ipcRenderer.invoke('difm:plugins:layers', input),
+    saveNotes: (input) => ipcRenderer.invoke('difm:plugins:save-notes', input),
+    saveImprovement: (input) => ipcRenderer.invoke('difm:plugins:save-improvement', input),
+    removeImprovement: (input) => ipcRenderer.invoke('difm:plugins:remove-improvement', input),
+    remove: (input) => ipcRenderer.invoke('difm:plugins:remove', input),
+    purge: (input) => ipcRenderer.invoke('difm:plugins:purge', input),
     install: (input) => ipcRenderer.invoke('difm:plugins:install', input),
     toggle: (input) => ipcRenderer.invoke('difm:plugins:toggle', input),
     file: (input) => ipcRenderer.invoke('difm:plugins:file', input),

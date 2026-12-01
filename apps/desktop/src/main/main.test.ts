@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { TASK_CHANNELS } from '../contracts/tasks.ts';
 import { PLUGIN_CHANNELS } from '../contracts/plugins.ts';
 import { APP_DATA_CHANNELS } from '../contracts/app-data.ts';
 import { MCP_CHANNELS } from '../contracts/external-mcp.ts';
@@ -64,7 +65,7 @@ describe('registerAppVersionIpc', () => {
 describe('preload bridge contract', () => {
   it('uses the same channel and global as src/contracts/bridge.ts', () => {
     const preload = fs.readFileSync(path.join(import.meta.dirname, '..', 'preload', 'preload.cts'), 'utf8');
-    for (const channel of [APP_VERSION_CHANNEL, ...Object.values(CHAT_CHANNELS), ...Object.values(MCP_CHANNELS), ...Object.values(APP_DATA_CHANNELS), ...Object.values(PLUGIN_CHANNELS)]) {
+    for (const channel of [APP_VERSION_CHANNEL, ...Object.values(CHAT_CHANNELS), ...Object.values(MCP_CHANNELS), ...Object.values(APP_DATA_CHANNELS), ...Object.values(PLUGIN_CHANNELS), ...Object.values(TASK_CHANNELS)]) {
       assert.ok(preload.includes(`'${channel}'`), `channel literal drifted for ${channel}`);
     }
     assert.ok(preload.includes(`exposeInMainWorld('${BRIDGE_GLOBAL}'`), 'global name drifted');

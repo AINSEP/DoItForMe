@@ -1,9 +1,12 @@
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
-import { pluginId } from '../../contracts/plugins.ts';
+import { pluginId, pluginImprovement, pluginNotes } from '../../contracts/plugins.ts';
 import type { PluginPackages } from './packages.ts';
 
-const parameters = z.strictObject({ id: pluginId, skill: z.string().max(80).optional() });
+const parameters = z.strictObject({ id: pluginId, skill: z.string().max(80).optional(), file: z.string().min(1).max(512).optional() });
+const policy: ToolRegistration['policy'] = {
+  authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny',
+};
 const toolId = 'read_installed_plugin';
 
 function enabledPlugin({ packages, id }: { packages: PluginPackages; id: string }) {
@@ -22,20 +25,55 @@ function readFileName({ plugin, name }: { plugin: ReturnType<typeof enabledPlugi
 
 export function buildPluginTool({ packages }: { packages: PluginPackages }): ToolRegistration {
   return {
-    descriptor: { id: toolId, description: 'Read an enabled DoItForMe plugin manifest or an enabled plugin skill by its name.',
+    descriptor: { id: toolId, description: 'Read an enabled Do It For Me plugin manifest or its effective skill, prompt, or supporting text file.',
       readOnly: true, inputSchema: z.toJSONSchema(parameters) },
-    policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
+    policy,
     handler: async ({ input }) => {
       const parsed = parameters.safeParse(input);
       if (!parsed.success) throw new ToolInputError({ message: 'Specify the plugin ID and optional skill name.' });
-      const { id, skill } = parsed.data;
+      const { id, skill, file: requested } = parsed.data;
       const plugin = enabledPlugin({ packages, id });
-      const file = readFileName({ plugin, name: skill });
-      const content = await packages.file({ id, file });
+      if (skill && requested) throw new ToolInputError({ message: 'Choose either a skill or a package-relative file.' });
+      const file = requested ?? readFileName({ plugin, name: skill });
+      if (!/\.(?:md|txt|json)$/i.test(file)) throw new ToolInputError({ message: 'Choose an installed text file.' });
+      const content = await packages.effectiveFile({ id, file });
       enabledPlugin({ packages, id });
-      return { id, skill, content: content.slice(0, 16_000) };
+      return { id, skill, file, content: content.slice(0, 16_000), truncated: content.length > 16_000 };
     },
   };
+}
+
+export function buildPluginLayerTools({ packages }: { packages: PluginPackages }): ToolRegistration[] {
+  return [{
+    descriptor: { id: 'save_plugin_improvement', description: 'When the user requests an improvement, save a replacement for an installed skill or prompt as a local overlay.',
+      inputSchema: z.toJSONSchema(pluginImprovement) },
+    policy,
+    handler: async ({ input }) => {
+      const edit = pluginImprovement.parse(input);
+      enabledPlugin({ packages, id: edit.id });
+      await packages.saveImprovement({ ...edit, agent: true });
+      return { saved: true };
+    },
+  }, {
+    descriptor: { id: 'read_plugin_notes', description: 'Read notes for an enabled plugin.',
+      readOnly: true, inputSchema: z.toJSONSchema(parameters.pick({ id: true })) },
+    policy,
+    handler: async ({ input }) => {
+      const { id } = parameters.pick({ id: true }).parse(input);
+      enabledPlugin({ packages, id });
+      return { notes: packages.notes({ id }) };
+    },
+  }, {
+    descriptor: { id: 'save_plugin_notes', description: 'With the user’s direction, save the full notes text for an enabled plugin. Read existing notes before editing.',
+      inputSchema: z.toJSONSchema(pluginNotes) },
+    policy,
+    handler: async ({ input }) => {
+      const notes = pluginNotes.parse(input);
+      enabledPlugin({ packages, id: notes.id });
+      packages.saveNotes(notes);
+      return { saved: true };
+    },
+  }];
 }
 
 export function describePluginGuidance({ packages }: { packages: PluginPackages }) {

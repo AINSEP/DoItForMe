@@ -10,10 +10,11 @@ import { createAgentExecutor, type EventLog } from '@jini-ai/daemon';
 import { createAssistantHost } from '@jini-ai/daemon/host';
 import { createNodeCredentialCrypto } from '@jini-ai/daemon/run-credentials';
 import { createSystemClock } from '@jini-ai/platform/system';
+import { applyToJobsPluginId } from '../contracts/plugins.ts';
 import type { ChatMessage } from '@jini-ai/chat';
 import { buildTaskTools } from './tasks/tools.ts';
 import type { TaskService } from './tasks/service.ts';
-import { buildPluginTool, describePluginGuidance } from './plugins/tools.ts';
+import { buildPluginLayerTools, buildPluginTool, describePluginGuidance } from './plugins/tools.ts';
 import type { PluginPackages } from './plugins/packages.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import type { ExternalMcp } from './external-mcp.ts';
@@ -52,10 +53,28 @@ function bindDesktopExecutor({ toolIds }: { toolIds: readonly string[] }): typeo
 
 type DesktopRuntime = Awaited<ReturnType<typeof createDesktopAgentRuntime>>;
 
+function taskGuidance({ externalWritesAllowed }: { externalWritesAllowed: () => boolean }) {
+  const basics = ' For task work, start with list_task_types. Read the relevant skills and use typed task tools to save records and drafts.';
+  return externalWritesAllowed() ? basics : basics + ' External tools are read-only. Never submit an application. Leave submission and confirmation to the user.';
+}
+
+function allowExternalWrites({ packages, tasks }: { packages: PluginPackages; tasks: TaskService }) {
+  return !packages.enabled({ id: applyToJobsPluginId })
+    && !tasks.types.list().some(({ enabled, readOnlyExternalTools }) => enabled && readOnlyExternalTools);
+}
+
+function desktopRegistrations({ packages, tasks, mcp, externalWritesAllowed }: {
+  packages: PluginPackages; tasks: TaskService; mcp: ExternalMcp; externalWritesAllowed: () => boolean;
+}) {
+  return [chartRenderTool, ...buildExternalMcpTools({ mcp, externalWritesAllowed }),
+    buildPluginTool({ packages }), ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks })];
+}
+
 function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks }: {
   tasks: TaskService; mcp: ExternalMcp; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
 }) {
-  const registrations = [chartRenderTool, ...buildExternalMcpTools({ mcp }), buildPluginTool({ packages }), ...buildTaskTools({ tasks })];
+  const externalWritesAllowed = () => allowExternalWrites({ packages, tasks });
+  const registrations = desktopRegistrations({ mcp, externalWritesAllowed, packages, tasks });
   const toolIds = registrations.map(({ descriptor }) => descriptor.id);
   const externalDescriptors = registrations.slice(1).map(({ descriptor }) => ({ ...descriptor, description: descriptor.description ?? descriptor.id, source: 'desktop' }));
   return createAssistantHost<never, null, ChatMessage>({
@@ -91,7 +110,7 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
       },
       prepare: () => {},
     },
-    turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, pluginGuidance: () => describePluginGuidance({ packages }) + ' For task work, start with list_task_types. Use typed task tools to save records and drafts.' }),
+    turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, pluginGuidance: () => describePluginGuidance({ packages }) + taskGuidance({ externalWritesAllowed }) }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.3-next.3' },
       createReporter: desktopReporter,

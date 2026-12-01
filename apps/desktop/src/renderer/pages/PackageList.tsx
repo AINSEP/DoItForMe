@@ -63,7 +63,7 @@ function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void 
         </div>
       </div>
       <div className="jini-plugin-row-actions">
-        <button type="button" className="jini-plugin-icon-btn" aria-label={`Inspect package files for ${plugin.name}`} title="Inspect package files"
+        <button type="button" className="jini-plugin-icon-btn" aria-label={`Details for ${plugin.name}`} title="Plugin details"
           onClick={onInspect}><Glyph name="eye-line" /></button>
         <button type="button" className="difm-button" role="switch" aria-label={`Enable ${plugin.name}`} aria-checked={plugin.enabled}
           disabled={busy} onClick={() => run(() => bridge.toggle({ id: plugin.id, enabled: !plugin.enabled }))}>
@@ -93,6 +93,9 @@ export function PackageList({ bridge, family, downloaded }: { bridge: PluginBrid
     {!!rows?.length && <ul className="difm-package-list">
       {rows.map((plugin) => <PackageRow key={plugin.id} plugin={plugin} bridge={bridge} busy={busy} run={run} onInspect={() => setInspected(plugin)} />)}
     </ul>}
-    {inspected && <PackageInspector key={inspected.id} bridge={bridge} plugin={inspected} onClose={() => setInspected(undefined)} />}
+    {inspected && <PackageInspector key={inspected.id} bridge={bridge} plugin={inspected} onClose={() => setInspected(undefined)} onRemoved={() => {
+      setInspected(undefined);
+      run(async () => {});
+    }} />}
   </div>;
 }

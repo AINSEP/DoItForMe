@@ -57,6 +57,24 @@ function bindGrant({ read, store, find }: { read: ReadConnection; store: Externa
   };
 }
 
+function pluginConnectionId({ pluginId, server }: { pluginId: string; server: string }) {
+  return createHash('sha256').update(JSON.stringify([pluginId, server])).digest('hex').slice(0, 28);
+}
+
+function reconcilePluginSources({ store, disconnect, id, servers }: {
+  store: ExternalMcpStore; disconnect: (id: string) => void; id: string;
+  servers: readonly { name: string; config: McpSourceInput | null }[];
+}) {
+  const current = new Map(servers.map(({ name, config }) => [pluginConnectionId({ pluginId: id, server: name }), config]));
+  for (const source of store.list()) {
+    if (source.pluginId !== id) continue;
+    const next = current.get(source.id);
+    if (JSON.stringify(next) === JSON.stringify(source.config)) continue;
+    store.remove({ id: source.id });
+    disconnect(source.id);
+  }
+}
+
 type McpPorts = { store: ExternalMcpStore; connect: Connect; pluginEnabled?: (input: { id: string }) => boolean };
 
 function bindConnections({ store, connect, pluginEnabled }: McpPorts) {
@@ -100,9 +118,11 @@ export function createExternalMcp(ports: McpPorts, { newId = randomUUID } = {}) 
     disconnectPlugin: ({ id }: { id: string }) => {
       for (const source of store.list()) if (source.pluginId === id) disconnect(source.id);
     },
+    reconcilePlugin: ({ id, servers }: Pick<Parameters<typeof reconcilePluginSources>[0], 'id' | 'servers'>) =>
+      reconcilePluginSources({ store, disconnect, id, servers }),
     connectPlugin: async ({ pluginId, server, config }: { pluginId: string; server: string; config: McpSourceInput }) => {
       if (!ports.pluginEnabled?.({ id: pluginId })) throw new Error('Enable the agent plugin before connecting.');
-      const id = createHash('sha256').update(JSON.stringify([pluginId, server])).digest('hex').slice(0, 28);
+      const id = pluginConnectionId({ pluginId, server });
       if (!find(id)) store.add({ id, config, pluginId });
       await check({ id });
     },

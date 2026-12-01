@@ -95,3 +95,15 @@
   .jini-agent-plugin-source-files { border-right: 0; border-bottom: 1px solid var(--border); }
   .jini-agent-plugin-source-modal [data-preview-modal-stage-fullscreen] { top: calc(9rem + 9px); }
 }
+
+.difm-plugin-layer { display: grid; gap: 14px; padding: 20px; overflow: auto; align-content: start; }
+.difm-plugin-layer > :is(p, ul), .difm-overlay-conflict p { margin: 0; }
+.difm-plugin-layer label { display: grid; gap: 6px; font-weight: 600; }
+.difm-plugin-layer :is(select, textarea) {
+  border: 1px solid var(--border-strong); border-radius: var(--r-sm); padding: 8px 10px;
+  background: var(--surface); color: var(--fg); width: 100%; font: inherit;
+}
+.difm-plugin-layer textarea { resize: vertical; font-family: var(--font-mono); }
+.difm-plugin-layer > .difm-button { justify-self: start; }
+.difm-overlay-conflict { display: grid; gap: 8px; background: var(--surface-2); padding: 12px; border-radius: var(--r-sm); }
+.difm-overlay-conflict pre { white-space: pre-wrap; overflow-wrap: anywhere; }

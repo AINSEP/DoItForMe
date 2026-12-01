@@ -13,6 +13,7 @@ const policy: ToolRegistration['policy'] = {
   authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny',
 };
 
+type McpToolPorts = { mcp: ExternalMcp; externalWritesAllowed?: () => boolean };
 type Connection = NonNullable<ReturnType<ExternalMcp['lookup']>>;
 
 function assertGrant({ mcp, connection, tool }: { mcp: ExternalMcp; connection: Connection; tool: string }) {
@@ -25,11 +26,21 @@ function assertGrant({ mcp, connection, tool }: { mcp: ExternalMcp; connection: 
   }
 }
 
-function resolveExternalTool({ mcp, input }: { mcp: ExternalMcp; input: z.infer<typeof callInput> }) {
+function assertWriteAllowed({ connection, tool, externalWritesAllowed }: {
+  connection: Connection; tool: string; externalWritesAllowed: NonNullable<McpToolPorts['externalWritesAllowed']>;
+}) {
+  const descriptor = connection.tools.find(({ name }) => name === tool);
+  if (descriptor && connection.grantFor(descriptor) === 'write' && !externalWritesAllowed()) {
+    throw new ToolInputError({ message: 'An enabled task plugin requires external tools to stay read-only.' });
+  }
+}
+
+function resolveExternalTool({ mcp, input, externalWritesAllowed }: Required<McpToolPorts> & { input: z.infer<typeof callInput> }) {
   const { id, tool } = input;
   const connection = mcp.lookup({ id });
   if (!connection) throw new ToolInputError({ message: 'This MCP server is unavailable. Check Integrations.' });
   assertGrant({ mcp, connection, tool });
+  assertWriteAllowed({ connection, tool, externalWritesAllowed });
   const { session, tools, source, grantFor } = connection;
   const config = { ...mcpLimits, connectionId: id, label: source.config.label,
     allowedToolNames: tools.filter((tool) => grantFor(tool)).map(({ name }) => name),
@@ -40,6 +51,7 @@ function resolveExternalTool({ mcp, input }: { mcp: ExternalMcp; input: z.infer<
       ...session, listTools: () => session.listTools(), close: () => session.close({}),
       callTool: (required, options) => {
         assertGrant({ mcp, connection, tool: required.name });
+        assertWriteAllowed({ connection, tool: required.name, externalWritesAllowed });
         return session.callTool(required, options);
       },
     },
@@ -53,16 +65,20 @@ function resolveExternalTool({ mcp, input }: { mcp: ExternalMcp; input: z.infer<
   return registration;
 }
 
-export function buildExternalMcpTools({ mcp }: { mcp: ExternalMcp }): readonly ToolRegistration[] {
+export function buildExternalMcpTools({ mcp, externalWritesAllowed = () => true }: McpToolPorts): readonly ToolRegistration[] {
   return [{
-    descriptor: { id: listId, description: 'List the external MCP tools the user has granted in DoItForMe.', readOnly: true,
+    descriptor: { id: listId, description: 'List the external MCP tools the user has granted in Do It For Me.', readOnly: true,
       inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
     policy,
     handler: async () => ({
       sources: mcp.list().flatMap(({ label, id }) => {
         const connection = mcp.lookup({ id });
         if (!connection) return [];
-        const tools = connection.tools.filter((tool) => connection.grantFor(tool))
+        const writes = externalWritesAllowed();
+        const tools = connection.tools.filter((tool) => {
+          const grant = connection.grantFor(tool);
+          return grant === 'read' || (writes && grant === 'write');
+        })
           .map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
         return tools.length ? [{ id, label, tools }] : [];
       }),
@@ -74,7 +90,7 @@ export function buildExternalMcpTools({ mcp }: { mcp: ExternalMcp }): readonly T
     handler: async (context, options) => {
       const checked = callInput.safeParse(context.input);
       if (!checked.success) throw new ToolInputError({ message: 'Provide an MCP server id, tool name, and arguments object.' });
-      const registration = resolveExternalTool({ mcp, input: checked.data });
+      const registration = resolveExternalTool({ mcp, input: checked.data, externalWritesAllowed });
       return registration.handler({ ...context, input: checked.data.arguments }, options);
     },
   }];
