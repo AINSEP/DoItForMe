@@ -12,5 +12,5 @@ const hooks = { useAgentPluginFileTree, useCodeWrap } satisfies Pick<AdminKit['h
 /** The published rows and canvas use these slots. Keep the binding scoped to presentational screens. */
 export function AdminPresentation({ children }: { children: ReactNode }) {
   // The provider's contract is the entire admin kit, even when a consumer only renders primitives.
-  return <AdminKitProvider kit={{ components, hooks } as AdminKit}>{children}</AdminKitProvider>;
+  return <AdminKitProvider kit={{ components, hooks } as unknown as AdminKit}>{children}</AdminKitProvider>;
 }
