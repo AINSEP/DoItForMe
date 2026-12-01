@@ -1,0 +1,6 @@
+.difm-page-integrations { gap: 22px; }
+.difm-page-integrations .difm-page-description { line-height: 1.28; }
+.difm-page-integrations .jini-ui-external-mcp-head > div > h3 { display: none; }
+.difm-page-integrations .jini-ui-external-mcp-tab { margin-top: 14px; }
+.difm-page-integrations .jini-ui-external-mcp-empty { background: color-mix(in srgb, var(--fg) 3.5%, var(--surface)); }
+.difm-page-integrations .jini-ui-external-mcp-add-button { background: var(--accent); color: white; border-color: var(--accent); }

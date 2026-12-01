@@ -9,6 +9,7 @@ import { PagePlaceholder } from './components/PagePlaceholder.tsx';
 import { AgentPlugins } from './pages/AgentPlugins.tsx';
 import { Plugins } from './pages/Plugins.tsx';
 import { Skills } from './pages/Skills.tsx';
+import { Integrations } from './pages/Integrations.tsx';
 import { Dashboard } from './pages/Dashboard.tsx';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
@@ -55,7 +56,7 @@ export function App({ model, bridge }: AppProps) {
   );
 }
 
-const pages = { plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills } as const;
+const pages = { plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations } as const;
 
 function WorkspacePage({ panel }: { panel: DifmPanel }) {
   const Page = Object.hasOwn(pages, panel.id) ? pages[panel.id as keyof typeof pages] : undefined;
