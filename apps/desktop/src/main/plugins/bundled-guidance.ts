@@ -1,3 +1,4 @@
+import { actionItemsPluginId } from '../../contracts/notes.ts';
 import { higgsfieldPluginId } from './higgsfield-package.ts';
 
 const chartGuidance = 'Do It For Me currently renders pie charts through render_ui. Use its desktop schema from the tool catalog. For other chart types, offer an output supported by the current tools.';
@@ -8,6 +9,7 @@ const mediaGuidance = 'In Do It For Me, open Agent Plugins, enable Higgsfield, a
   'Use the desktop tools above for this workflow. Keep credentials in the browser sign-in and host vault.';
 
 const guidance: ReadonlyMap<string, string> = new Map([
+  [actionItemsPluginId, 'Use read_action_source and propose_action_items with the Library reference in the latest user message. The user approves each To-do under Work → Action Items. For a weekly review use read_weekly_tasks and note_create.'],
   ['charts-echarts', chartGuidance],
   ['charts-recharts', chartGuidance],
   [higgsfieldPluginId, mediaGuidance],

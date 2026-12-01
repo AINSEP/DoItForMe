@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
 import { CHAT_CHANNELS, MAX_CHAT_PROMPT_LENGTH, type ChatEvent, type ChatStart } from '../contracts/bridge.ts';
+import { documentReferences } from '../contracts/notes.ts';
 import { pdfIdsInMessage } from '../contracts/pdf.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import { sessionFromEvent, type ChatRunStore } from './chat-runs.ts';
@@ -83,7 +84,7 @@ function chatTurnOptions({ input, conversationId }: { input: ChatStart; conversa
   const { model, reasoning } = input;
   const pdfFileIds = pdfIdsInMessage({ prompt: input.prompt });
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    scope: { externalWritesAllowed: false, pdfFileIds, memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
+    scope: { externalWritesAllowed: false, pdfFileIds, documentRefs: documentReferences({ prompt: input.prompt }), memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
 }
 
 async function startChat({ chat, conversations, runs, event, input, turn, clear, push }: {

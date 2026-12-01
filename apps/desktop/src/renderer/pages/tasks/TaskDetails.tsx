@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { stepState, type ListedTaskType, type Task, type TaskDetail, type TaskStep, type TasksBridge } from '../../../contracts/tasks.ts';
 import { Glyph } from '../../components/ShellChrome.tsx';
 import { displayStatus } from './TaskBoard.tsx';
+import { RecordBacklinks, TaskArtifactContent, TaskFieldValue } from '../notes/task-links.tsx';
 import { TaskEditor } from './TaskEditor.tsx';
 import { useTaskAction, useTaskQuery } from './task-query.ts';
 
@@ -42,7 +43,7 @@ function TaskActivity({ detail, type, bridge }: DetailPorts) {
     </ol></section>}
     {!!artifacts.length && <section><h3>Artifacts</h3>{artifacts.map((artifact) => <details key={artifact.id}>
       <summary>{artifact.kind} · {artifact.state === 'approved' ? 'Approved' : 'Draft'}</summary>
-      <p className="difm-task-prose">{artifact.content}</p>
+      <TaskArtifactContent artifact={artifact} />
       {artifact.fileRef && <p className="difm-task-prose">{artifact.fileRef}</p>}
       {artifact.state === 'draft' && <button type="button" className="difm-button" disabled={busy}
         onClick={() => run({ work: () => bridge.approve({ id: artifact.id }) })}>Approve draft</button>}
@@ -56,7 +57,7 @@ function TaskActivity({ detail, type, bridge }: DetailPorts) {
 
 function TaskMetadata({ task, type }: { task: Task; type: ListedTaskType }) {
   return <dl className="difm-task-metadata">
-    {type.fields.map(({ key, label }) => task.fields[key] && <div key={key}><dt>{label}</dt><dd>{task.fields[key]}</dd></div>)}
+    {type.fields.map(({ key, label }) => task.fields[key] && <div key={key}><dt>{label}</dt><dd><TaskFieldValue field={key} value={task.fields[key]} /></dd></div>)}
     {task.sourceUrl && <div><dt>Source URL</dt><dd>{task.sourceUrl}</dd></div>}
     {task.reason && <div><dt>Reason</dt><dd>{task.reason}</dd></div>}
     {task.evidence && <div><dt>Confirmation</dt><dd>{task.evidence}</dd></div>}
@@ -78,6 +79,7 @@ export function TaskDetails({ id, bridge, types, onClose }: { id: string; bridge
       <span className="difm-task-status" data-status={detail.task.status}>{displayStatus({ status: detail.task.status, type })}</span>
     </div>
     <TaskMetadata task={detail.task} type={type} />
+    <RecordBacklinks kind="task" id={detail.task.id} />
     <TaskActivity detail={detail} type={type} bridge={bridge} />
   </section>;
 }

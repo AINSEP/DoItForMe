@@ -9,7 +9,29 @@ import type { ChatEvent, DesktopAgentSummary, DifmBridge } from '../contracts/br
 
 const { contextBridge, ipcRenderer } = require('electron') as typeof import('electron');
 
+const notes: DifmBridge['notes'] = {
+  search: (input) => ipcRenderer.invoke('difm:notes:search', input),
+  get: (input) => ipcRenderer.invoke('difm:notes:get', input),
+  mutate: (input) => ipcRenderer.invoke('difm:notes:mutate', input),
+  links: (input) => ipcRenderer.invoke('difm:notes:links', input),
+  backlinks: (input) => ipcRenderer.invoke('difm:notes:backlinks', input),
+  listLibrary: (input) => ipcRenderer.invoke('difm:library:list', input),
+  getDocument: (input) => ipcRenderer.invoke('difm:library:get-document', input),
+  importFile: () => ipcRenderer.invoke('difm:library:import'),
+  preview: (input) => ipcRenderer.invoke('difm:library:preview', input),
+  image: (input) => ipcRenderer.invoke('difm:library:image', input),
+  editTaskDraft: (input) => ipcRenderer.invoke('difm:notes:edit-task-draft', input),
+  listReview: () => ipcRenderer.invoke('difm:action-items:list'),
+  decide: (input) => ipcRenderer.invoke('difm:action-items:decide', input),
+  onChanged: ({ listener }) => {
+    const receive = () => listener();
+    ipcRenderer.on('difm:notes:changed', receive);
+    return () => { ipcRenderer.removeListener('difm:notes:changed', receive); };
+  },
+};
+
 const bridge: DifmBridge = {
+  notes,
   getAppVersion: () => ipcRenderer.invoke('difm:app:get-version') as Promise<string>,
   appData: {
     readDisplay: (legacy) => ipcRenderer.invoke('difm:app:read-display', legacy),

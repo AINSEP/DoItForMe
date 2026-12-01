@@ -1,0 +1,9 @@
+.difm-action-item { display: grid; gap: 0.75rem; }
+.difm-action-item h2 { margin: 0; }
+.difm-action-item dl { margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.difm-action-item dt { font-weight: 600; }
+.difm-action-item dd { margin: 0; overflow-wrap: anywhere; }
+.difm-action-item blockquote {
+  margin: 0; padding: 0.25rem 0.8rem; white-space: pre-wrap; overflow-wrap: anywhere;
+  border-inline-start: 3px solid color-mix(in srgb, currentColor 35%, transparent);
+}

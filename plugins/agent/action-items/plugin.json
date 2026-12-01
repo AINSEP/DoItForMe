@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "action-items",
+  "version": "1.0.0",
+  "description": "Prepare cited To-dos from Library documents and meeting notes, and write weekly review notes.",
+  "extensions": {
+    "difm": { "displayName": "Action Items" }
+  }
+}

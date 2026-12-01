@@ -2,6 +2,7 @@ import { lstat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { planAgentPluginUpdate } from '@jini-ai/agent-plugins/lifecycle';
+import { actionItemsPluginId } from '../../contracts/notes.ts';
 import { readAgentPackageServers, type bindAgentPackages } from './agent-packages.ts';
 import { higgsfieldPluginId } from './higgsfield-package.ts';
 import type { PluginRecord, PluginRegistry } from './registry.ts';
@@ -31,19 +32,20 @@ const catalog = {
 
 type Ports = { registry: PluginRegistry; agent: ReturnType<typeof bindAgentPackages> };
 
-export async function seedBundledAgentCatalog({ registry, agent, warn }: Ports & {
+export async function seedBundledAgentCatalog({ registry, agent, warn, bundledDir }: Ports & {
+  bundledDir: string;
   warn: (input: { id: string }) => void;
 }) {
-  for (const [id, name] of Object.entries(catalog)) {
-    try { await seedOne({ registry, agent, id, name }); }
+  for (const [id, name] of [[actionItemsPluginId, 'Action Items'] as const, ...Object.entries(catalog)]) {
+    try { await seedOne({ registry, agent, id, name, bundledDir }); }
     catch { warn({ id }); }
   }
 }
 
-async function seedOne({ registry, agent, id, name }: Ports & { id: string; name: string }) {
+async function seedOne({ registry, agent, id, name, bundledDir }: Ports & { id: string; name: string; bundledDir: string }) {
   const installed = registry.get({ id });
   if (installed && !installed.bundled) return;
-  const sourceDir = path.dirname(fileURLToPath(import.meta.resolve(`@jini-ai/agent-plugins/${id}`)));
+  const sourceDir = id === actionItemsPluginId ? path.join(bundledDir, id) : path.dirname(fileURLToPath(import.meta.resolve(`@jini-ai/agent-plugins/${id}`)));
   const { bytes, sha256 } = await agent.pack({ sourceDir }, { excludeNames: ['__tests__', 'node_modules', '.DS_Store'] });
   if (installed && await isCurrent({ installed, digest: sha256 })) return;
   const archive = { bytes, bundled: true } as const;

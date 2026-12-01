@@ -8,10 +8,13 @@ import { randomUUID } from 'node:crypto';
 import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { app, BrowserWindow, dialog, ipcMain, shell, type Event, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, shell, utilityProcess, type Event, type IpcMainInvokeEvent } from 'electron';
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
 import { PDF_CHANNELS } from '../contracts/pdf.ts';
 import { TASK_CHANNELS } from '../contracts/tasks.ts';
+import { NOTES_CHANNELS } from '../contracts/notes.ts';
+import { wireDesktopNotes } from './notes-wiring.ts';
+import { desktopTaskPluginId, desktopTaskState, todoDefinition } from './action-items/todo.ts';
 import { MEMORY_CHANNELS } from '../contracts/memory.ts';
 import { wireDesktopMemory } from './memory-wiring.ts';
 import { createTaskService } from './tasks/service.ts';
@@ -96,7 +99,8 @@ function publishChange({ channel }: { channel: string }): void {
 
 function startTaskPlugins({ db, userData }: { db: ReturnType<typeof openDesktopDatabase>['db']; userData: string }) {
   const registry = createPluginRegistry({ db });
-  const tasks = createTaskService({ db, pluginState: registry.get, changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
+  const tasks = createTaskService({ db, pluginState: (input) => input.id === desktopTaskPluginId ? desktopTaskState : registry.get(input), changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
+  tasks.types.register({ pluginId: desktopTaskPluginId, definitions: [todoDefinition] });
   const packages = createPluginPackages({ userData, registry, layers: createPluginLayers({ db }),
     bundledDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'agent-plugins'),
     taskData: bindPluginTaskData({ db, tasks, registry }),
@@ -106,7 +110,7 @@ function startTaskPlugins({ db, userData }: { db: ReturnType<typeof openDesktopD
 
 function startDesktopServices(): void {
   const userData = app.getPath('userData');
-  const { db } = openDesktopDatabase({ userData, name: 'app.db' });
+  const { db, file } = openDesktopDatabase({ userData, name: 'app.db' });
   const values = createAppValues({ db });
   const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: process.env }) });
   const inventory = startDesktopInventory({
@@ -125,13 +129,15 @@ function startDesktopServices(): void {
   const mcp = bindDesktopMcp({ db, userData, appVersion, packages, dialog, window: () => mainWindow, shell, env: process.env, fetch });
   const pdf = { api: createNodePdf(), library: createPdfLibrary({ db, newId: randomUUID, changed: () => publishChange({ channel: PDF_CHANNELS.changed }) }) };
   const memory = wireDesktopMemory({ db, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
-  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory });
+  const notes = wireDesktopNotes({ db, file, pdf, packages, tasks, dialog, word: utilityProcess, window: () => mainWindow, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
+  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes });
   const sender = { ownContents: () => mainWindow?.webContents, isTrustedFrame };
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   registerExternalMcpIpc({ ipcMain, mcp, assertSender });
   registerAppDataIpc({ db, ipcMain, assertSender, values });
   registerTaskIpc({ ipcMain, tasks, assertSender });
   memory.registerIpc({ ipcMain, assertSender });
+  notes.registerIpc({ ipcMain, assertSender });
   registerPdfIpc({ ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window: () => mainWindow }) });
   registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
   void ready.catch((error: unknown) => console.error('[difm] Chat initialization failed', error));

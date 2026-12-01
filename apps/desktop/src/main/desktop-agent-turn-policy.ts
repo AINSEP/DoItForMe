@@ -15,7 +15,7 @@ const chartPrompt = `When asked for a pie chart, call ${renderUiToolId} with ` +
   `{"components":[{"id":"root","component":"${pieChartComponentId}","data":[{"name":"Example","value":1}]}]}. ` +
   `Use the user's data. If needed, call execute_delegated_tool with toolId ${renderUiToolId} and the same input.`;
 
-export type DesktopRunScope = { externalWritesAllowed: boolean; pdfFileIds?: readonly string[]; toolProfile?: DesktopToolProfile; memoryQuery?: string };
+export type DesktopRunScope = { externalWritesAllowed: boolean; pdfFileIds?: readonly string[]; documentRefs?: readonly string[]; toolProfile?: DesktopToolProfile; memoryQuery?: string };
 
 function pdfGuidance({ scope }: { scope: DesktopRunScope | null }) {
   if (!scope?.pdfFileIds?.length) return ' For PDF tools, ask the user to share a PDF in the PDFs library and paste its PDF reference in the current message.';
@@ -40,7 +40,7 @@ export function bindDesktopTurnPolicy({ readPath, toolIds = [renderUiToolId], is
       const scopedMcp = usesScopedChatMcp({ id: input.agentId });
       const memoryGuidance = desktopToolProfile({ id: input.agentId }) === 'none' ? '' : memoryToolGuidance;
       const digest = memoryDigest({ query: scope?.memoryQuery ?? input.prompt });
-      const guidance = scopedMcp ? `${chartPrompt} Use list_external_mcp_tools to discover granted external MCP capabilities.${pluginGuidance(scope ?? { externalWritesAllowed: false })}${pdfGuidance({ scope })}` : 'Reply with text only.';
+      const guidance = scopedMcp ? `${chartPrompt} Use list_external_mcp_tools to discover granted external MCP capabilities. Use note_search, note_create, and note_append when the user asks to work with local notes.${pluginGuidance(scope ?? { externalWritesAllowed: false })}${pdfGuidance({ scope })}` : 'Reply with text only.';
       return {
         prompt: input.prompt,
         cwd: workDir,

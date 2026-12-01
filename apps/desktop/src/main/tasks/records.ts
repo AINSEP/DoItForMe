@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
+import { todoTypeId } from '../../contracts/notes.ts';
 import { inboxStatuses, type Task, type TaskDetail, type TaskStep, type TaskType, type taskCreateInput,
   type taskListInput, type taskUpdateInput } from '../../contracts/tasks.ts';
 import type { createTaskTypes } from './types.ts';
@@ -71,6 +72,7 @@ type WritePorts = {
 export function bindTaskWrites({ types, records, now, newId, readSteps, initializeSteps, log }: WritePorts) {
   return {
     create: ({ input, actor }: { input: Create; actor: Actor }) => {
+      if (actor === 'agent' && input.typeId === todoTypeId) throw new Error('Queue document-derived To-dos in Action Items for user approval.');
       const type = types.requireEnabled({ id: input.typeId });
       const at = now();
       const { typeId, title, fields = {}, status = 'new', sourceUrl = null, reason = null, evidence = null } = input;
