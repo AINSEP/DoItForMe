@@ -24,7 +24,7 @@ interface ActiveTurn {
   runId?: string;
 }
 
-function assertChatSender({ event, ports }: { event: IpcMainInvokeEvent; ports: ChatIpcPorts }): void {
+export function assertChatSender({ event, ports }: { event: IpcMainInvokeEvent; ports: Pick<ChatIpcPorts, 'ownContents' | 'isTrustedFrame'> }): void {
   const frame = event.senderFrame;
   if (event.sender !== ports.ownContents() || !frame || frame !== event.sender.mainFrame || frame.detached || frame.parent !== null || !ports.isTrustedFrame({ frameUrl: frame.url })) {
     throw new Error('Rejected chat request from an untrusted frame.');

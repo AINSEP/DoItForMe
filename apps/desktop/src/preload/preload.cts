@@ -11,6 +11,13 @@ const { contextBridge, ipcRenderer } = require('electron') as typeof import('ele
 
 const bridge: DifmBridge = {
   getAppVersion: () => ipcRenderer.invoke('difm:app:get-version') as Promise<string>,
+  mcp: {
+    list: () => ipcRenderer.invoke('difm:mcp:list'),
+    add: (input) => ipcRenderer.invoke('difm:mcp:add', input),
+    check: (input) => ipcRenderer.invoke('difm:mcp:check', input),
+    grant: (input) => ipcRenderer.invoke('difm:mcp:grant', input),
+    remove: (input) => ipcRenderer.invoke('difm:mcp:remove', input),
+  },
   chat: {
     start: (input) => ipcRenderer.invoke('difm:chat:start', input),
     stop: (input) => ipcRenderer.invoke('difm:chat:stop', input),

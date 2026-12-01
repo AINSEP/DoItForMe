@@ -5,10 +5,15 @@
  * Electron dependencies as arguments.
  */
 import path from 'node:path';
-import { app, BrowserWindow, ipcMain, type Event } from 'electron';
+import { app, BrowserWindow, ipcMain, type Event, type IpcMainInvokeEvent } from 'electron';
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
 import { registerAppVersionIpc } from './app-version-ipc.ts';
-import { registerChatIpc } from './chat-ipc.ts';
+import { openAppDatabase } from './app-database.ts';
+import { createExternalMcp } from './external-mcp.ts';
+import { bindMcpConnection } from './external-mcp-connection.ts';
+import { registerExternalMcpIpc } from './external-mcp-ipc.ts';
+import { createExternalMcpStore } from './external-mcp-store.ts';
+import { assertChatSender, registerChatIpc } from './chat-ipc.ts';
 import { createConversations, createDesktopChat, type DesktopChat } from './desktop-chat-main.ts';
 import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { createAgentSelectionStore } from './desktop-agent-selection.ts';
@@ -37,13 +42,13 @@ function focusExistingWindow(): void {
   window.focus();
 }
 
-function closeChatOnQuit({ ready, drainInventory }: { ready: Promise<DesktopChat>; drainInventory: () => Promise<void> }): void {
+function closeChatOnQuit({ ready, drainServices }: { ready: Promise<DesktopChat>; drainServices: () => Promise<void> }): void {
   let closing = false;
   const drain = (event: Event) => {
     event.preventDefault();
     if (closing) return;
     closing = true;
-    void drainInventory().then(() => ready).then((chat) => chat.close()).catch((error: unknown) => {
+    void drainServices().then(() => ready).then((chat) => chat.close()).catch((error: unknown) => {
       console.error('[difm] Chat shutdown failed', error);
     }).finally(() => {
       app.removeListener('before-quit', drain);
@@ -67,13 +72,22 @@ function startDesktopServices(): void {
     userData, scan: async (input) => (await readyRuntime).scanAgents(input), publish: (agents) => publishInventory({ agents }),
   });
   const conversations = createConversations({ userData });
-  const ready = createDesktopChat({ userData, appVersion: app.getVersion(), readyRuntime, conversations });
+  const appVersion = app.getVersion();
+  const db = openAppDatabase({ userData });
+  const mcp = createExternalMcp({ store: createExternalMcpStore({ db }), connect: bindMcpConnection({ appVersion }) });
+  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, mcp });
+  const sender = { ownContents: () => mainWindow?.webContents, isTrustedFrame };
+  const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
+  registerExternalMcpIpc({ ipcMain, mcp, assertSender });
   void ready.catch((error: unknown) => console.error('[difm] Chat initialization failed', error));
   registerChatIpc({
     ipcMain, ready, conversations, listAgents: inventory.listAgents, selection: createAgentSelectionStore({ userData }),
-    ownContents: () => mainWindow?.webContents, isTrustedFrame,
+    ...sender,
   });
-  closeChatOnQuit({ ready, drainInventory: inventory.drain });
+  closeChatOnQuit({ ready, drainServices: async () => {
+    await Promise.all([inventory.drain(), mcp.close()]);
+    db.close();
+  } });
 }
 
 if (!app.requestSingleInstanceLock()) {

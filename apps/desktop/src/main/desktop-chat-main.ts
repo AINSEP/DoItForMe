@@ -13,7 +13,8 @@ import { createNodeCredentialCrypto } from '@jini-ai/daemon/run-credentials';
 import { createDurableJsonFile, createNodeDurableJsonPorts } from '@jini-ai/platform/fs/durable-json';
 import { createSystemClock } from '@jini-ai/platform/system';
 import type { ChatMessage } from '@jini-ai/chat';
-import { renderUiToolId } from '../contracts/chat-chart.ts';
+import type { ExternalMcp } from './external-mcp.ts';
+import { buildExternalMcpTools } from './external-mcp-tools.ts';
 import { assistantBridge } from './assistant-bridge.ts';
 import { chartRenderTool, chartToolCatalog } from './chat-render-tool.ts';
 import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
@@ -39,25 +40,30 @@ export function createConversations({ userData }: { userData: string }) {
   return createJsonConversationStore<ChatMessage>({ file, now: Date.now, newId: randomUUID });
 }
 
-const makeDesktopExecutor: typeof createAgentExecutor = (required, options = {}) => {
-  const { mcpJsonInjection, ...unbridgedOptions } = options;
-  if (!mcpJsonInjection) throw new Error('The assistant requires staged CLI configuration.');
-  const unbridged = createAgentExecutor(required, unbridgedOptions);
-  const isolated = createAgentExecutor(required, {
-    ...unbridgedOptions,
-    mcpJsonInjection: { ...mcpJsonInjection, startupToolIds: () => [renderUiToolId] },
-  });
-  return {
-    ...isolated,
-    run: (input, optional) => (usesScopedChatMcp({ id: input.agentId }) ? isolated : unbridged).run(input, optional),
+function bindDesktopExecutor({ toolIds }: { toolIds: readonly string[] }): typeof createAgentExecutor {
+  return (required, options = {}) => {
+    const { mcpJsonInjection, ...unbridgedOptions } = options;
+    if (!mcpJsonInjection) throw new Error('The assistant requires staged CLI configuration.');
+    const unbridged = createAgentExecutor(required, unbridgedOptions);
+    const isolated = createAgentExecutor(required, {
+      ...unbridgedOptions,
+      mcpJsonInjection: { ...mcpJsonInjection, startupToolIds: () => toolIds },
+    });
+    return {
+      ...isolated,
+      run: (input, optional) => (usesScopedChatMcp({ id: input.agentId }) ? isolated : unbridged).run(input, optional),
+    };
   };
-};
+}
 
 type DesktopRuntime = Awaited<ReturnType<typeof createDesktopAgentRuntime>>;
 
-function startHost({ runtime, userData, appVersion, conversations }: {
-  runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ReturnType<typeof createConversations>;
+function startHost({ runtime, userData, appVersion, conversations, mcp }: {
+  mcp: ExternalMcp; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ReturnType<typeof createConversations>;
 }) {
+  const registrations = [chartRenderTool, ...buildExternalMcpTools({ mcp })];
+  const toolIds = registrations.map(({ descriptor }) => descriptor.id);
+  const externalDescriptors = registrations.slice(1).map(({ descriptor }) => ({ ...descriptor, description: descriptor.description ?? descriptor.id, source: 'desktop' }));
   return createAssistantHost<never, null, ChatMessage>({
     app: assistantBridge,
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
@@ -72,9 +78,14 @@ function startHost({ runtime, userData, appVersion, conversations }: {
       executorOptions: {},
     },
     tools: {
-      build: () => [chartRenderTool],
-      catalog: () => chartToolCatalog,
-      executorOptions: { delegate: { onAuthorize: ({ tool }) => tool.id === renderUiToolId ? 'allow' : 'deny' } },
+      build: () => registrations,
+      catalog: () => ({
+        describe: ({ id }) => chartToolCatalog.describe({ id }) ?? externalDescriptors.find((tool) => tool.id === id) ?? null,
+        search: ({ query }) => [...chartToolCatalog.search({ query }), ...externalDescriptors
+          .filter(({ description, id }) => `${id} ${description}`.toLowerCase().includes(query.toLowerCase()))
+          .map((tool) => ({ ...tool, score: 1 }))],
+      }),
+      executorOptions: { delegate: { onAuthorize: ({ tool }) => toolIds.includes(tool.id) ? 'allow' : 'deny' } },
       auditListDescription: 'Desktop tool audit (not exposed over IPC or HTTP).',
     },
     conversations,
@@ -86,7 +97,7 @@ function startHost({ runtime, userData, appVersion, conversations }: {
       },
       prepare: () => {},
     },
-    turn: bindDesktopTurnPolicy({ readPath: runtime.readPath }),
+    turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.3-next.3' },
       createReporter: desktopReporter,
@@ -94,16 +105,16 @@ function startHost({ runtime, userData, appVersion, conversations }: {
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
     },
     shutdown: { deadline: () => ({ signal: AbortSignal.timeout(10_000), dispose: () => {} }) },
-  }, { makeAgentExecutor: makeDesktopExecutor });
+  }, { makeAgentExecutor: bindDesktopExecutor({ toolIds }) });
 }
 
-export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations }: {
-  userData: string; appVersion: string; readyRuntime: Promise<DesktopRuntime>;
+export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, mcp }: {
+  userData: string; appVersion: string; readyRuntime: Promise<DesktopRuntime>; mcp: ExternalMcp;
   conversations: ReturnType<typeof createConversations>;
 }) {
   const runtime = await readyRuntime;
   try {
-    const host = await startHost({ runtime, userData, appVersion, conversations });
+    const host = await startHost({ runtime, userData, appVersion, conversations, mcp });
     return {
       host,
       isAgentInstalled: runtime.isAgentInstalled,

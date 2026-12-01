@@ -4,6 +4,8 @@ import { TabBar } from '@jini-ai/ui/tab-strip';
 import { Glyph } from '../components/ShellChrome.tsx';
 import { usePageTab } from '../hooks/use-page-tab.ts';
 import { EmptyState, PageHeading } from './PageLayout.tsx';
+import { readBridge } from '../bridge.ts';
+import { ExternalMcpPanel } from './ExternalMcpPanel.tsx';
 import './integrations.css';
 
 const tabs = [
@@ -19,8 +21,6 @@ function IntegrationPreview({ title, hint }: { title: string; hint: string }) {
 }
 
 const panels: Readonly<Record<string, ReactNode>> = {
-  'external-mcp': <IntegrationPreview title="No MCP servers configured" hint="Adding MCP servers is currently unavailable." />,
-  'always-allow': <IntegrationPreview title="No tools are always allowed" hint="Tool grants are currently unavailable." />,
   'mcp-server': <IntegrationPreview title="MCP Server is coming soon" hint="Connect compatible apps to this workspace." />,
   webhooks: <IntegrationPreview title="Webhooks are coming soon" hint="Send workspace events to another application." />,
 };
@@ -32,7 +32,7 @@ export function Integrations() {
       <PageHeading kicker="Add-ons" title="Integrations"
         description="Outside connections in both directions — external MCP tool servers, this workspace’s MCP server, and outbound webhooks." />
       <TabBar ariaLabel="Integrations" tabs={tabs} activeId={tab} onChange={onTabChange} />
-      <section role="tabpanel" aria-label={tabs.find(({ id }) => id === tab)?.label}>{panels[tab]}</section>
+      <section role="tabpanel" aria-label={tabs.find(({ id }) => id === tab)?.label}>{panels[tab] ?? <ExternalMcpPanel key={tab} bridge={readBridge({ win: window })?.mcp} grantsOnly={tab === 'always-allow'} />}</section>
     </section>
   );
 }

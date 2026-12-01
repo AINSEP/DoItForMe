@@ -1,0 +1,81 @@
+import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
+import { buildFederatedMcpRegistrations, defaultFederationMessages, federatedToolId } from '@jini-ai/mcp/federation';
+import { z } from 'zod';
+import { mcpGrantInput } from '../contracts/external-mcp.ts';
+import { mcpLimits } from './external-mcp-connection.ts';
+import type { ExternalMcp } from './external-mcp.ts';
+
+const listId = 'list_external_mcp_tools';
+const callId = 'call_external_mcp_tool';
+
+const callInput = mcpGrantInput.omit({ grant: true }).extend({ arguments: z.record(z.string(), z.unknown()) });
+const policy: ToolRegistration['policy'] = {
+  authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny',
+};
+
+type Connection = NonNullable<ReturnType<ExternalMcp['lookup']>>;
+
+function assertGrant({ mcp, connection, tool }: { mcp: ExternalMcp; connection: Connection; tool: string }) {
+  const current = mcp.lookup({ id: connection.source.id });
+  const advertised = current?.tools.find(({ name }) => name === tool);
+  const original = connection.tools.find(({ name }) => name === tool);
+  const grant = advertised && current?.grantFor(advertised);
+  if (!original || !grant || grant !== connection.grantFor(original) || current?.session !== connection.session) {
+    throw new ToolInputError({ message: 'This tool is unavailable or has no current grant. Check Integrations.' });
+  }
+}
+
+function resolveExternalTool({ mcp, input }: { mcp: ExternalMcp; input: z.infer<typeof callInput> }) {
+  const { id, tool } = input;
+  const connection = mcp.lookup({ id });
+  if (!connection) throw new ToolInputError({ message: 'This MCP server is unavailable. Check Integrations.' });
+  assertGrant({ mcp, connection, tool });
+  const { session, tools, source, grantFor } = connection;
+  const config = { ...mcpLimits, connectionId: id, label: source.config.label,
+    allowedToolNames: tools.filter((tool) => grantFor(tool)).map(({ name }) => name),
+    writeAllowedToolNames: tools.filter((tool) => grantFor(tool) === 'write').map(({ name }) => name),
+    readOnlyRemoteNames: new Set(tools.filter((tool) => grantFor(tool) === 'read').map(({ name }) => name)) };
+  const { registrations } = buildFederatedMcpRegistrations({
+    session: {
+      ...session, listTools: () => session.listTools(), close: () => session.close({}),
+      callTool: (required, options) => {
+        assertGrant({ mcp, connection, tool: required.name });
+        return session.callTool(required, options);
+      },
+    },
+    tools, config, nativeToolIds: new Set(),
+    deps: { permissionGate: ({ context }) => {
+      if (context.principal.id !== 'desktop-operator') throw new ToolInputError({ message: 'This run cannot use desktop MCP tools.' });
+    }, messages: defaultFederationMessages, errorCode: 'EXTERNAL_MCP_REFUSED' },
+  });
+  const registration = registrations.find(({ descriptor }) => descriptor.id === federatedToolId({ connectionId: id, remoteName: tool }));
+  if (!registration) throw new ToolInputError({ message: 'This MCP tool could not be admitted with its current grant.' });
+  return registration;
+}
+
+export function buildExternalMcpTools({ mcp }: { mcp: ExternalMcp }): readonly ToolRegistration[] {
+  return [{
+    descriptor: { id: listId, description: 'List the external MCP tools the user has granted in DoItForMe.', readOnly: true,
+      inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
+    policy,
+    handler: async () => ({
+      sources: mcp.list().flatMap(({ label, id }) => {
+        const connection = mcp.lookup({ id });
+        if (!connection) return [];
+        const tools = connection.tools.filter((tool) => connection.grantFor(tool))
+          .map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
+        return tools.length ? [{ id, label, tools }] : [];
+      }),
+    }),
+  }, {
+    descriptor: { id: callId, description: 'Call one granted external MCP tool. Use the server id, tool name and arguments from list_external_mcp_tools.',
+      inputSchema: z.toJSONSchema(callInput) },
+    policy,
+    handler: async (context, options) => {
+      const checked = callInput.safeParse(context.input);
+      if (!checked.success) throw new ToolInputError({ message: 'Provide an MCP server id, tool name, and arguments object.' });
+      const registration = resolveExternalTool({ mcp, input: checked.data });
+      return registration.handler({ ...context, input: checked.data.arguments }, options);
+    },
+  }];
+}

@@ -48,16 +48,27 @@ function selectChart(body, context) {
   return names.find((name) => name?.includes('render_ui')) && /pie chart|malformed surface/i.test(context);
 }
 
+function selectMcp(body, context) {
+  const request = context.match(/FIXTURE_MCP ([a-z0-9-]+) (fixture_[a-z_]+)/);
+  const name = body.tools?.find((tool) => tool.name?.endsWith('call_external_mcp_tool'))?.name;
+  if (!request || !name) return null;
+  return { name, input: { id: request[1], tool: request[2], arguments: {} } };
+}
+
 async function anthropic(response, body) {
   const context = JSON.stringify(body.messages ?? []);
   const priorTool = context.includes('"type":"tool_result"');
   const chartTool = !priorTool && selectChart(body, context);
+  const mcpTool = !priorTool && selectMcp(body, context);
   const malformed = /malformed surface/i.test(context);
   const payload = malformed ? invalidChart : validChart;
   const returnedError = /"is_error":true|Invalid pie chart|positive total|Tool input|INVALID_INPUT/i.test(context);
   if (chartTool) console.log('chart fixture tool request', malformed ? 'invalid all-zero total' : 'valid 30/50/20');
   if (priorTool) console.log('chart fixture tool returned', returnedError ? 'error' : 'result');
-  const sentence = priorTool ? (returnedError ? 'Fixture received chart validation error.' : 'Fixture received tool response.') : 'CLAUDE_FIXTURE_REPLY streamed through the local provider.';
+  const mcpReply = /FIXTURE_MCP /.test(context) && priorTool
+    ? (context.includes('FIXTURE_READ_OK') ? 'Fixture MCP read succeeded.' : 'Fixture MCP call was refused.')
+    : null;
+  const sentence = mcpReply ?? (priorTool ? (returnedError ? 'Fixture received chart validation error.' : 'Fixture received tool response.') : 'CLAUDE_FIXTURE_REPLY streamed through the local provider.');
   const message = { id: 'msg_fixture', type: 'message', role: 'assistant', model: body.model, content: [],
     stop_reason: null, stop_sequence: null, usage: { input_tokens: 24, output_tokens: 0 } };
   if (!body.stream) {
@@ -67,10 +78,10 @@ async function anthropic(response, body) {
   const send = (type, value = {}) => response.write('event: '+type+'\ndata: '+JSON.stringify({ type, ...value })+'\n\n');
   response.writeHead(200, { 'content-type': 'text/event-stream' });
   send('message_start', { message });
-  if (chartTool) {
-    const name = body.tools.find((tool) => tool.name?.includes('render_ui')).name;
+  if (chartTool || mcpTool) {
+    const name = mcpTool?.name ?? body.tools.find((tool) => tool.name?.includes('render_ui')).name;
     send('content_block_start', { index: 0, content_block: { type: 'tool_use', id: 'toolu_fixture', name, input: {} } });
-    send('content_block_delta', { index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify(payload) } });
+    send('content_block_delta', { index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify(mcpTool?.input ?? payload) } });
   } else {
     send('content_block_start', { index: 0, content_block: { type: 'text', text: '' } });
     for (const text of sentence.match(/.{1,13}/g)) {
@@ -80,7 +91,7 @@ async function anthropic(response, body) {
     }
   }
   send('content_block_stop', { index: 0 });
-  send('message_delta', { delta: { stop_reason: chartTool ? 'tool_use' : 'end_turn', stop_sequence: null }, usage: { output_tokens: 15 } });
+  send('message_delta', { delta: { stop_reason: chartTool || mcpTool ? 'tool_use' : 'end_turn', stop_sequence: null }, usage: { output_tokens: 15 } });
   send('message_stop');
   response.end();
 }

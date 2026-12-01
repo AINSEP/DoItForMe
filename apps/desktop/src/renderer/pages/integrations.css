@@ -4,3 +4,58 @@
 .difm-page-integrations .jini-ui-external-mcp-tab { margin-top: 14px; }
 .difm-page-integrations .jini-ui-external-mcp-empty { background: color-mix(in srgb, var(--fg) 3.5%, var(--surface)); }
 .difm-page-integrations .jini-ui-external-mcp-add-button { background: var(--accent); color: white; border-color: var(--accent); }
+
+.difm-mcp-layout {
+  display: grid;
+  gap: 16px;
+}
+
+.difm-mcp-source,
+.difm-mcp-form {
+  display: grid;
+  gap: 12px;
+}
+
+.difm-mcp-source h3,
+.difm-mcp-source p,
+.difm-mcp-form p {
+  margin: 0;
+}
+
+.difm-mcp-form label {
+  display: grid;
+  gap: 5px;
+}
+
+.difm-mcp-form input,
+.difm-mcp-form select,
+.difm-mcp-grant select {
+  color: inherit;
+  font: inherit;
+  background: var(--difm-surface);
+  border: 1px solid var(--difm-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.difm-mcp-form button {
+  justify-self: start;
+}
+
+.difm-mcp-actions,
+.difm-mcp-grant {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.difm-mcp-grant {
+  justify-content: space-between;
+  border-top: 1px solid var(--difm-border);
+  padding-top: 10px;
+}
+
+.difm-mcp-grant small {
+  display: block;
+}

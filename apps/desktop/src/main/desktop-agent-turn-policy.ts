@@ -9,7 +9,7 @@ const chartPrompt = `When asked for a pie chart, call ${renderUiToolId} with ` +
   `{"components":[{"id":"root","component":"${pieChartComponentId}","data":[{"name":"Example","value":1}]}]}. ` +
   `Use the user's data. If needed, call execute_delegated_tool with toolId ${renderUiToolId} and the same input.`;
 
-export function bindDesktopTurnPolicy({ readPath }: { readPath: () => string | undefined }): AssistantHostRequired<never, null, never>['turn'] {
+export function bindDesktopTurnPolicy({ readPath, toolIds = [renderUiToolId] }: { readPath: () => string | undefined; toolIds?: readonly string[] }): AssistantHostRequired<never, null, never>['turn'] {
   return {
     snapshotScope: () => null,
     readSignals: () => null,
@@ -28,8 +28,8 @@ export function bindDesktopTurnPolicy({ readPath }: { readPath: () => string | u
             nativeToolAccess: false,
             nativeCapabilities: { userMcp: false, userSettings: false, web: false, workflows: false },
           } : {}),
-          ...(input.agentId === 'claude' ? { allowedTools: [`mcp__jini__${renderUiToolId}`, 'mcp__jini__execute_delegated_tool'] } : {}),
-          systemPromptOverlay: `You are the DoItForMe chat assistant. ${scopedMcp ? chartPrompt : 'Reply with text only.'}`,
+          ...(input.agentId === 'claude' ? { allowedTools: [...toolIds.map((id) => `mcp__jini__${id}`), 'mcp__jini__execute_delegated_tool'] } : {}),
+          systemPromptOverlay: `You are the DoItForMe chat assistant. ${scopedMcp ? `${chartPrompt} Use list_external_mcp_tools to discover granted external MCP capabilities.` : 'Reply with text only.'}`,
         },
       };
     },

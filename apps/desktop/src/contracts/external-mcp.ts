@@ -1,0 +1,43 @@
+import { z } from 'zod';
+
+const identifier = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
+const label = z.string().trim().min(1).max(80);
+const common = { label };
+export const mcpSourceInput = z.discriminatedUnion('transport', [
+  z.strictObject({ ...common, transport: z.literal('http'), url: z.url().max(2048).refine((value) => {
+    const url = new URL(value);
+    if (url.username || url.password || url.search || url.hash) return false;
+    return url.protocol === 'https:' || (url.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname));
+  }, 'Use HTTPS or a loopback HTTP URL without credentials, a query, or a fragment.') }),
+  z.strictObject({ ...common, transport: z.literal('stdio'), command: z.string().trim().min(1).max(1024).regex(/^[^\0\r\n]+$/),
+    args: z.array(z.string().max(4096).regex(/^[^\0]*$/)).max(32) }),
+]);
+
+export const mcpSourceId = z.strictObject({ id: identifier });
+export const mcpGrantInput = mcpSourceId.extend({ tool: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/), grant: z.enum(['read', 'write']).nullable() });
+export type McpSourceInput = z.infer<typeof mcpSourceInput>;
+export type McpGrantInput = z.infer<typeof mcpGrantInput>;
+
+export type McpSourceView = {
+  readonly id: string;
+  readonly label: string;
+  readonly transport: McpSourceInput['transport'];
+  readonly status: 'ready' | 'checking' | 'offline' | 'sign-in-required';
+  readonly tools: readonly { name: string; description: string; readEligible: boolean; grant: McpGrantInput['grant'] }[];
+};
+
+export const MCP_CHANNELS = {
+  list: 'difm:mcp:list',
+  add: 'difm:mcp:add',
+  check: 'difm:mcp:check',
+  grant: 'difm:mcp:grant',
+  remove: 'difm:mcp:remove',
+} as const;
+
+export interface ExternalMcpBridge {
+  list: () => Promise<readonly McpSourceView[]>;
+  add: (input: McpSourceInput) => Promise<void>;
+  check: (input: { id: string }) => Promise<void>;
+  grant: (input: McpGrantInput) => Promise<void>;
+  remove: (input: { id: string }) => Promise<void>;
+}
