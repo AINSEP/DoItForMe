@@ -3,6 +3,10 @@ import { z } from 'zod';
 const text = z.string().trim().min(1).max(120);
 const name = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/u);
 const httpsOrigin = z.url({ protocol: /^https$/u }).refine((value) => new URL(value).origin === value);
+const oauthEndpoint = z.url({ protocol: /^https$/u }).refine((value) => {
+  const { username, password, hash } = new URL(value);
+  return !username && !password && !hash;
+});
 
 export const pluginChannel = z.object({
   server: name, binding: httpsOrigin, legacyAccounts: z.boolean().optional(), description: z.string().max(500), credentialInstructions: z.string().max(500),
@@ -13,7 +17,14 @@ export const pluginChannel = z.object({
 export const pluginOAuth = z.object({
   proxyServer: name.optional(), origins: z.array(httpsOrigin).max(8), readTools: z.array(name).max(128),
   confirmation: text, title: text, description: z.string().max(500), label: text,
-});
+  registration: z.object({
+    authorizationEndpoint: oauthEndpoint, tokenEndpoint: oauthEndpoint,
+    scopes: z.array(z.string().regex(/^\S{1,256}$/u)).min(1).max(16),
+    clientIdTarget: name, clientSecretTarget: name.optional(),
+    authMethod: z.enum(['none', 'client_secret_basic', 'client_secret_post']),
+  }).refine(({ clientSecretTarget, authMethod }) => (authMethod !== 'none') === Boolean(clientSecretTarget)).optional(),
+}).refine(({ registration, origins }) => !registration || [registration.authorizationEndpoint, registration.tokenEndpoint]
+  .every((endpoint) => origins.includes(new URL(endpoint).origin)));
 
 const sqlIdentifier = z.string().regex(/^[a-z][a-z0-9_]{0,63}$/u);
 const scheduleUpgrade = z.object({

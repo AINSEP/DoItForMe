@@ -10,13 +10,14 @@ export type OAuthDeclaration = PluginOAuth & { endpoint: string; pluginId: strin
 type Ports = {
   vault: McpOAuthVault; fetch: typeof globalThis.fetch; openBrowser: (input: { url: string }) => Promise<void>;
   declarations: () => OAuthDeclaration[];
+  resolveClientField: (input: { pluginId: string; target: string }) => Promise<string | undefined>;
   confirmCall: (config: PluginOAuth) => NonNullable<ReturnType<McpConnectionAdapter['policy']>['confirmCall']>;
 };
 
-function bindOAuthSessions({ vault, fetch, openBrowser }: Ports) {
+function bindOAuthSessions({ vault, fetch, openBrowser, resolveClientField }: Ports) {
   const sessions = new Map<string, { pluginId: string; oauth: ReturnType<typeof createMcpOAuth> }>();
-  const get = ({ endpoint, pluginId, origins }: OAuthDeclaration) => {
-    const key = JSON.stringify([endpoint, pluginId, origins]);
+  const get = ({ endpoint, pluginId, origins, registration }: OAuthDeclaration) => {
+    const key = JSON.stringify([endpoint, pluginId, origins, registration]);
     const existing = sessions.get(key);
     if (existing) return existing.oauth;
     const guard = createOAuthUrlGuard({ assertAllowed: ({ url }) => {
@@ -27,6 +28,16 @@ function bindOAuthSessions({ vault, fetch, openBrowser }: Ports) {
       fetchFn: ({ url }, options) => fetch(url, { ...options, redirect: 'error' }),
       clock: createSystemClock(), randomBytesFn: ({ byteLength }) => randomBytes(byteLength),
       listen: startLoopbackAuthorizationReceiver, vault, openBrowser,
+      ...(registration && { registration: {
+        authorizationEndpoint: registration.authorizationEndpoint, tokenEndpoint: registration.tokenEndpoint, scopes: registration.scopes,
+        client: async () => {
+          const { clientIdTarget, clientSecretTarget, authMethod } = registration;
+          const clientId = (await resolveClientField({ pluginId, target: clientIdTarget }))?.trim();
+          const clientSecret = clientSecretTarget && (await resolveClientField({ pluginId, target: clientSecretTarget }))?.trim();
+          if (!clientId || (clientSecretTarget && !clientSecret)) throw new Error('Set up the OAuth client credentials first.');
+          return { clientId, clientSecret, authMethod };
+        },
+      } }),
     });
     sessions.set(key, { pluginId, oauth });
     return oauth;
