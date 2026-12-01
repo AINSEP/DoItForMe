@@ -15,6 +15,9 @@ import type { ChatMessage } from '@jini-ai/chat';
 import { buildTaskTools } from './tasks/tools.ts';
 import type { TaskService } from './tasks/service.ts';
 import { buildPluginLayerTools, buildPluginTool, describePluginGuidance } from './plugins/tools.ts';
+import { buildPluginCredentialTool } from './plugins/credential-tool.ts';
+import type { PluginSecretRefs } from './secret-refs.ts';
+import type { CredentialTools } from './external-mcp-elicitation.ts';
 import type { PluginPackages } from './plugins/packages.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import type { ExternalMcp } from './external-mcp.ts';
@@ -63,12 +66,17 @@ function allowExternalWrites({ packages, tasks }: { packages: PluginPackages; ta
     && !tasks.types.list().some(({ enabled, readOnlyExternalTools }) => enabled && readOnlyExternalTools);
 }
 
-function desktopRegistrations({ packages, tasks, mcp }: {
-  packages: PluginPackages; tasks: TaskService; mcp: ExternalMcp;
+type DesktopCredentialTools = CredentialTools & { pluginRefs: PluginSecretRefs };
+
+function desktopRegistrations({ packages, tasks, mcp, credentialTools }: {
+  packages: PluginPackages; tasks: TaskService; mcp: ExternalMcp; credentialTools: DesktopCredentialTools;
 }) {
-  const builtIns = [buildPluginTool({ packages }), ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks })];
+  const builtIns = [
+    buildPluginTool({ packages }), buildPluginCredentialTool({ packages, mcp, ...credentialTools }),
+    ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks }),
+  ];
   return ({ externalWritesAllowed }: { externalWritesAllowed: ExternalWriteGate }) =>
-    [chartRenderTool, ...buildExternalMcpTools({ mcp, externalWritesAllowed }), ...builtIns];
+    [chartRenderTool, ...buildExternalMcpTools({ mcp, externalWritesAllowed, credentials: credentialTools }), ...builtIns];
 }
 
 function bindDesktopTools({ registrations, externalWritesAllowed }: {
@@ -93,11 +101,11 @@ function bindDesktopTools({ registrations, externalWritesAllowed }: {
   return { tools, toolIds };
 }
 
-function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks }: {
-  tasks: TaskService; mcp: ExternalMcp; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
+function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, credentialTools }: {
+  tasks: TaskService; credentialTools: DesktopCredentialTools; mcp: ExternalMcp; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ packages, tasks });
-  const registrations = desktopRegistrations({ mcp, packages, tasks });
+  const registrations = desktopRegistrations({ mcp, packages, tasks, credentialTools });
   const { tools, toolIds } = bindDesktopTools({ registrations, externalWritesAllowed });
   return createAssistantHost<DesktopRunScope, null, ChatMessage>({
     app: assistantBridge,
@@ -134,13 +142,13 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
   }, { makeAgentExecutor: bindDesktopExecutor({ toolIds }) });
 }
 
-export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks }: {
+export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, credentialTools }: {
   userData: string; appVersion: string; readyRuntime: Promise<DesktopRuntime>; mcp: ExternalMcp; packages: PluginPackages; tasks: TaskService;
-  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>;
+  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; credentialTools: DesktopCredentialTools;
 }) {
   const runtime = await readyRuntime;
   try {
-    const host = await startHost({ runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks });
+    const host = await startHost({ runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, credentialTools });
     return {
       host,
       isAgentInstalled: runtime.isAgentInstalled,

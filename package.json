@@ -6,6 +6,7 @@
     "postinstall": "npm --prefix apps/desktop install",
     "dev": "npm --prefix apps/desktop run dev",
     "start": "npm --prefix apps/desktop start",
+    "gates": "npm --prefix apps/desktop run gates",
     "test": "npm --prefix apps/desktop test",
     "typecheck": "npm --prefix apps/desktop run typecheck",
     "build": "npm --prefix apps/desktop run build"

@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { InstallTabCard, InstallTabOption } from '@jini-ai/admin/shell/components/InstallTabCard/InstallTabCard';
 import '@jini-ai/admin/shell/components/InstallTabCard/install-tab-card.css';
 import { mcpSourceInput, type ExternalMcpBridge, type McpSourceInput, type McpSourceView } from '../../contracts/external-mcp.ts';
+import { readBridge } from '../bridge.ts';
+import type { SecretSummary } from '../../contracts/secrets.ts';
 import { EmptyState } from './PageLayout.tsx';
 
 type Operation = () => Promise<void>;
@@ -37,7 +39,7 @@ function AddMcpSource({ bridge, busy, run }: { bridge: ExternalMcpBridge; busy: 
           : <><label>Command<input name="command" maxLength={1024} required /></label>
             <label>Arguments<input name="args" placeholder='["/path/to/server.js"]' /></label>
             <p>Adding a stdio server runs the command on this computer. Use a command you trust.</p></>}
-        <p>Credential storage and OAuth are currently unavailable.</p>
+        <p>Assign a saved secret after adding the server.</p>
         <button className="difm-button is-primary" disabled={busy} type="submit">Add server</button>
       </form>
     </InstallTabOption>
@@ -46,7 +48,39 @@ function AddMcpSource({ bridge, busy, run }: { bridge: ExternalMcpBridge; busy: 
 
 const readiness = { ready: 'Ready', disabled: 'Plugin disabled', offline: 'Offline', checking: 'Checking', 'sign-in-required': 'Sign-in required' };
 
-function McpSource({ source, bridge, busy, run }: { source: McpSourceView; bridge: ExternalMcpBridge; busy: boolean; run: Run }) {
+function McpCredentialForm({ source, bridge, busy, run }: { source: McpSourceView; bridge: ExternalMcpBridge; busy: boolean; run: Run }) {
+  const [rows, setRows] = useState<SecretSummary[]>();
+  const [error, setError] = useState(false);
+  const secrets = readBridge({ win: window })?.secrets;
+  useEffect(() => {
+    let current = true;
+    void secrets?.list().then((value) => { if (current) setRows(value); }).catch(() => { if (current) setError(true); });
+    return () => { current = false; };
+  }, [secrets]);
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const credentialId = String(fields.get('credentialId') ?? '') || null;
+    const envName = String(fields.get('envName') ?? '') || undefined;
+    run(async () => {
+      await bridge.credential({ id: source.id, credentialId, envName });
+      await bridge.check({ id: source.id });
+    });
+  };
+  if (error) return <p role="alert">Could not list saved secrets.</p>;
+  if (!rows) return null;
+  const stdio = source.transport === 'stdio';
+  return <form className="difm-mcp-form" onSubmit={submit}>
+    <label>{stdio ? 'Environment secret' : 'Bearer token'}<select name="credentialId" defaultValue={source.credential?.id ?? ''}>
+      <option value="">None</option>
+      {rows.map(({ id, label }) => <option value={id} key={id}>{label}</option>)}
+    </select></label>
+    {stdio && <label>Environment variable<input name="envName" maxLength={80} defaultValue={source.credential?.envName ?? ''} /></label>}
+    <button type="submit" className="difm-button" disabled={busy}>Save credential</button>
+  </form>;
+}
+
+function McpSource({ source, bridge, busy, run, grantsOnly }: { source: McpSourceView; bridge: ExternalMcpBridge; busy: boolean; run: Run; grantsOnly: boolean }) {
   const { id, label, status, tools } = source;
   return <article className="difm-card difm-mcp-source">
     <h3>{label}</h3>
@@ -55,6 +89,8 @@ function McpSource({ source, bridge, busy, run }: { source: McpSourceView; bridg
       <button className="difm-button" type="button" disabled={busy || status === 'disabled'} onClick={() => run(() => bridge.check({ id }))}>Check connection</button>
       <button className="difm-button" type="button" disabled={busy} onClick={() => run(() => bridge.remove({ id }))}>Remove server</button>
     </div>
+    {!grantsOnly && status !== 'disabled' && <McpCredentialForm
+      key={JSON.stringify(source.credential)} source={source} bridge={bridge} busy={busy} run={run} />}
     {status === 'ready' && !tools.length && <p>No tools advertised.</p>}
     {tools.map(({ name, description, grant, readEligible }) => <label className="difm-mcp-grant" key={name}>
       <span><strong>{name}</strong>{description && <small>{description}</small>}</span>
@@ -111,7 +147,7 @@ export function ExternalMcpPanel({ bridge, grantsOnly }: { bridge: ExternalMcpBr
     {notice && <p role="alert">{notice}</p>}
     {busy && <p role="status">Updating MCP connections…</p>}
     {rows?.length === 0 && <NoMcpSources grantsOnly={grantsOnly} />}
-    {rows?.map((source) => <McpSource key={source.id} source={source} bridge={bridge} run={run} busy={busy} />)}
+    {rows?.map((source) => <McpSource key={source.id} source={source} bridge={bridge} run={run} busy={busy} grantsOnly={grantsOnly} />)}
     {!grantsOnly && <AddMcpSource bridge={bridge} run={run} busy={busy} />}
   </div>;
 }

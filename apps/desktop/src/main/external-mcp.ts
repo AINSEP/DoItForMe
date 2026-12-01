@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { McpAuthFailedError, admitRemoteTools, type McpSessionPort, type RemoteToolDescriptor } from '@jini-ai/mcp/federation';
-import type { McpGrantInput, McpSourceInput, McpSourceView } from '../contracts/external-mcp.ts';
+import type { McpCredentialInput, McpGrantInput, McpSourceInput, McpSourceView } from '../contracts/external-mcp.ts';
 import { fingerprintTool, mcpLimits, readEligible, type bindMcpConnection } from './external-mcp-connection.ts';
-import type { ExternalMcpStore } from './external-mcp-store.ts';
+import type { ExternalMcpStore, McpCredentials } from './external-mcp-store.ts';
 
 type Source = ReturnType<ExternalMcpStore['list']>[number];
 type Connection = { session?: McpSessionPort; tools: readonly RemoteToolDescriptor[]; status: McpSourceView['status'] };
@@ -57,34 +57,18 @@ function bindGrant({ read, store, find }: { read: ReadConnection; store: Externa
   };
 }
 
-function pluginConnectionId({ pluginId, server }: { pluginId: string; server: string }) {
-  return createHash('sha256').update(JSON.stringify([pluginId, server])).digest('hex').slice(0, 28);
-}
+type McpPorts = { store: ExternalMcpStore; connect: Connect; credentials?: McpCredentials; pluginEnabled?: (input: { id: string }) => boolean };
 
-function reconcilePluginSources({ store, disconnect, id, servers }: {
-  store: ExternalMcpStore; disconnect: (id: string) => void; id: string;
-  servers: readonly { name: string; config: McpSourceInput | null }[];
-}) {
-  const current = new Map(servers.map(({ name, config }) => [pluginConnectionId({ pluginId: id, server: name }), config]));
-  for (const source of store.list()) {
-    if (source.pluginId !== id) continue;
-    const next = current.get(source.id);
-    if (JSON.stringify(next) === JSON.stringify(source.config)) continue;
-    store.remove({ id: source.id });
-    disconnect(source.id);
-  }
-}
-
-type McpPorts = { store: ExternalMcpStore; connect: Connect; pluginEnabled?: (input: { id: string }) => boolean };
-
-function bindConnections({ store, connect, pluginEnabled }: McpPorts) {
+function bindConnections({ store, connect, credentials, pluginEnabled }: McpPorts) {
   const connections = new Map<string, Connection>();
   const find = (id: string) => store.list().find((source) => source.id === id);
   const read: ReadConnection = ({ id, pluginId }) => {
     if (pluginId && !pluginEnabled?.({ id: pluginId })) return disabled;
     return connections.get(id) ?? empty;
   };
-  const list = () => store.list().map((source) => toView({ source, read, store }));
+  const list = () => store.list().map((source) => ({
+    ...toView({ source, read, store }), credential: credentials?.get({ id: source.id }),
+  }));
   const checks = new Set<Promise<void>>();
   const check = async ({ id }: { id: string }) => {
     const source = find(id);
@@ -110,22 +94,77 @@ function bindConnections({ store, connect, pluginEnabled }: McpPorts) {
   } };
 }
 
+function validCredentialTransport({ input, source }: { input: McpCredentialInput; source: Source }) {
+  return input.credentialId === null || (source.config.transport === 'stdio') === Boolean(input.envName);
+}
+
+type PluginServer = { pluginId: string; server: string };
+function pluginServerId({ pluginId, server }: PluginServer) {
+  return createHash('sha256').update(JSON.stringify([pluginId, server])).digest('hex').slice(0, 28);
+}
+
+function reconcilePluginSources({ store, disconnect, id, servers }: {
+  store: ExternalMcpStore; disconnect: (id: string) => void; id: string;
+  servers: readonly { name: string; config: McpSourceInput | null }[];
+}) {
+  const current = new Map(servers.map(({ name, config }) => [pluginServerId({ pluginId: id, server: name }), config]));
+  for (const source of store.list()) {
+    if (source.pluginId !== id) continue;
+    const next = current.get(source.id);
+    if (JSON.stringify(next) === JSON.stringify(source.config)) continue;
+    store.remove({ id: source.id });
+    disconnect(source.id);
+  }
+}
+
+function bindPluginConnection({ store, pluginEnabled, find, check }: Pick<McpPorts, 'store' | 'pluginEnabled'> &
+  Pick<ReturnType<typeof bindConnections>, 'find' | 'check'>) {
+  const stagePluginServer = (input: PluginServer & { config: McpSourceInput }) => {
+    const { pluginId, config } = input;
+    if (!pluginEnabled?.({ id: pluginId })) throw new Error('Enable the agent plugin before connecting.');
+    const id = pluginServerId(input);
+    const existing = find(id);
+    if (!existing) store.add({ id, config, pluginId });
+    else if (JSON.stringify(existing.config) !== JSON.stringify(config)) throw new Error('Remove the old MCP connection before reconnecting.');
+    return id;
+  };
+  return {
+    pluginServerId,
+    stagePluginServer,
+    connectPlugin: async (input: Parameters<typeof stagePluginServer>[0]) => {
+      await check({ id: stagePluginServer(input) });
+    },
+  };
+}
+
 export function createExternalMcp(ports: McpPorts, { newId = randomUUID } = {}) {
   const { store } = ports;
   const { check, disconnect, find, read, list, close } = bindConnections(ports);
-  return { list, check, close, grant: bindGrant({ read, store, find }),
+  const { credentials } = ports;
+  return { list, check, close,
+    disconnectServer: ({ id }: { id: string }) => disconnect(id),
+    credentialRef: ({ id }: { id: string }) => credentials?.get({ id })?.id,
+    attachCredential: (input: McpCredentialInput, { onlyIfEmpty = false } = {}) => {
+      const source = find(input.id);
+      if (!source || !credentials || read(source).status === 'disabled') throw new Error('This MCP server is unavailable.');
+      if (onlyIfEmpty && credentials.get(input)) throw new Error('This MCP server already has a credential.');
+      if (!validCredentialTransport({ input, source })) {
+        throw new Error('Stdio credentials require an environment variable name.');
+      }
+      credentials.set(input);
+      if (!onlyIfEmpty) disconnect(input.id);
+    },
+    disconnectSecret: ({ id }: { id: string }) => {
+      for (const user of credentials?.users({ id }) ?? []) disconnect(user.id);
+    },
+    grant: bindGrant({ read, store, find }),
     remove: ({ id }: { id: string }) => { store.remove({ id }); disconnect(id); },
     disconnectPlugin: ({ id }: { id: string }) => {
       for (const source of store.list()) if (source.pluginId === id) disconnect(source.id);
     },
     reconcilePlugin: ({ id, servers }: Pick<Parameters<typeof reconcilePluginSources>[0], 'id' | 'servers'>) =>
       reconcilePluginSources({ store, disconnect, id, servers }),
-    connectPlugin: async ({ pluginId, server, config }: { pluginId: string; server: string; config: McpSourceInput }) => {
-      if (!ports.pluginEnabled?.({ id: pluginId })) throw new Error('Enable the agent plugin before connecting.');
-      const id = pluginConnectionId({ pluginId, server });
-      if (!find(id)) store.add({ id, config, pluginId });
-      await check({ id });
-    },
+    ...bindPluginConnection({ ...ports, find, check }),
     add: async (config: McpSourceInput) => {
       const id = newId();
       store.add({ id, config });

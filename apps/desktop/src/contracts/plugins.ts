@@ -24,7 +24,7 @@ export type InstalledPackage = {
   files: readonly string[];
   skills: readonly { name: string; file: string }[];
   taskTypeIds?: readonly string[];
-  mcpServers: readonly { name: string; config: McpSourceInput | null }[];
+  mcpServers: readonly { name: string; config: McpSourceInput | null; bearer?: boolean }[];
 };
 export type PackagePreview = Pick<InstalledPackage, 'id' | 'name' | 'version' | 'family'> & { token: string; update?: boolean };
 export type PackageUpload = { family: PluginFamily; bytes: Uint8Array };

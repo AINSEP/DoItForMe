@@ -7,6 +7,7 @@
 import type { DefaultModelResolution, DiscoveredModel, ModelCatalogSnapshot } from '@jini-ai/core/contracts/agents';
 import type { AgentInventoryOption, AgentInventorySummary } from '@jini-ai/core/contracts/agents/inventory';
 import type { TasksBridge } from './tasks.ts';
+import type { SecretsBridge } from './secrets.ts';
 import type { AppDataBridge } from './app-data.ts';
 import type { PluginBridge } from './plugins.ts';
 import type { ExternalMcpBridge } from './external-mcp.ts';
@@ -58,7 +59,7 @@ export type ChatStart = AgentSelection & {
   readonly conversationId?: string;
   readonly messageId?: string;
 };
-export type ChatSurfaceEvent = { readonly kind: 'ext'; readonly name: 'a2ui'; readonly data: unknown };
+export type ChatSurfaceEvent = { readonly kind: 'ext'; readonly name: 'a2ui' | 'mcp-ui'; readonly data: unknown };
 
 export type ChatReplyEvent = ChatSurfaceEvent | { readonly kind: 'status'; readonly code: 'run_terminal'; readonly label: string };
 
@@ -96,4 +97,5 @@ export interface DifmBridge {
   readonly plugins: PluginBridge;
   readonly tasks: TasksBridge;
   readonly appData: AppDataBridge;
+  readonly secrets: SecretsBridge;
 }

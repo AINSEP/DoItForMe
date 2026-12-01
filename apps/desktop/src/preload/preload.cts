@@ -35,6 +35,13 @@ const bridge: DifmBridge = {
       return () => { ipcRenderer.removeListener('difm:tasks:changed', receive); };
     },
   },
+  secrets: {
+    list: () => ipcRenderer.invoke('difm:secrets:list'),
+    create: (input) => ipcRenderer.invoke('difm:secrets:create', input),
+    rotate: (input) => ipcRenderer.invoke('difm:secrets:rotate', input),
+    delete: (input) => ipcRenderer.invoke('difm:secrets:delete', input),
+    answer: (input) => ipcRenderer.invoke('difm:secrets:answer', input),
+  },
   plugins: {
     list: () => ipcRenderer.invoke('difm:plugins:list'),
     preview: (input) => ipcRenderer.invoke('difm:plugins:preview', input),
@@ -54,6 +61,7 @@ const bridge: DifmBridge = {
     list: () => ipcRenderer.invoke('difm:mcp:list'),
     add: (input) => ipcRenderer.invoke('difm:mcp:add', input),
     check: (input) => ipcRenderer.invoke('difm:mcp:check', input),
+    credential: (input) => ipcRenderer.invoke('difm:mcp:credential', input),
     grant: (input) => ipcRenderer.invoke('difm:mcp:grant', input),
     remove: (input) => ipcRenderer.invoke('difm:mcp:remove', input),
   },

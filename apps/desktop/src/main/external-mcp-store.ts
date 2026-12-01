@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { mcpSourceInput, type McpGrantInput, type McpSourceInput } from '../contracts/external-mcp.ts';
+import { mcpSourceInput, type McpCredentialInput, type McpGrantInput, type McpSourceInput } from '../contracts/external-mcp.ts';
 
 type Grant = NonNullable<McpGrantInput['grant']>;
 type StoredGrant = { mode: Grant; fingerprint: string };
@@ -47,3 +47,36 @@ export function createExternalMcpStore({ db }: { db: DatabaseSync }) {
 }
 
 export type ExternalMcpStore = ReturnType<typeof createExternalMcpStore>;
+
+export function bindMcpCredentials({ db }: { db: DatabaseSync }) {
+  db.exec(`CREATE TABLE IF NOT EXISTS mcp_secret_refs (
+    server_id TEXT PRIMARY KEY REFERENCES mcp_servers(id) ON DELETE CASCADE,
+    secret_id TEXT NOT NULL REFERENCES secrets_vault(id) ON DELETE CASCADE,
+    env_name TEXT
+  ) STRICT;
+  CREATE INDEX IF NOT EXISTS mcp_secret_refs_secret ON mcp_secret_refs(secret_id);`);
+  const select = db.prepare('SELECT secret_id AS id, env_name AS envName FROM mcp_secret_refs WHERE server_id = ?');
+  const remove = db.prepare('DELETE FROM mcp_secret_refs WHERE server_id = ?');
+  const insert = db.prepare(`
+    INSERT INTO mcp_secret_refs (server_id, secret_id, env_name) VALUES (?, ?, ?)
+    ON CONFLICT(server_id) DO UPDATE SET secret_id = excluded.secret_id, env_name = excluded.env_name
+  `);
+  const users = db.prepare(`
+    SELECT source.id, json_extract(source.config, '$.label') AS label
+    FROM mcp_secret_refs AS ref JOIN mcp_servers AS source ON source.id = ref.server_id
+    WHERE ref.secret_id = ? ORDER BY source.id
+  `);
+  return {
+    get: ({ id }: { id: string }) => {
+      const row = select.get(id) as { id: string; envName: string | null } | undefined;
+      return row && { id: row.id, ...(row.envName === null ? {} : { envName: row.envName }) };
+    },
+    set: ({ id, credentialId, envName }: McpCredentialInput) => {
+      if (credentialId === null) remove.run(id);
+      else insert.run(id, credentialId, envName ?? null);
+    },
+    users: ({ id }: { id: string }) => users.all(id) as { id: string; label: string }[],
+  };
+}
+
+export type McpCredentials = ReturnType<typeof bindMcpCredentials>;

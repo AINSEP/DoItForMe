@@ -25,7 +25,11 @@ import { createChatRunStore } from './chat-runs.ts';
 import { createExternalMcp } from './external-mcp.ts';
 import { bindMcpConnection } from './external-mcp-connection.ts';
 import { registerExternalMcpIpc } from './external-mcp-ipc.ts';
-import { createExternalMcpStore } from './external-mcp-store.ts';
+import { createDesktopSecrets, masterKeyEnv } from './secrets.ts';
+import { registerSecretsIpc } from './secrets-ipc.ts';
+import { createSecretCards } from './secret-cards.ts';
+import { bindPluginSecretRefs } from './secret-refs.ts';
+import { bindMcpCredentials, createExternalMcpStore } from './external-mcp-store.ts';
 import { assertChatSender, registerChatIpc } from './chat-ipc.ts';
 import { createDesktopChat, type DesktopChat } from './desktop-chat-main.ts';
 import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
@@ -97,9 +101,25 @@ function startTaskPlugins({ db, userData }: { db: ReturnType<typeof openDesktopD
   return { tasks, packages };
 }
 
+function createDesktopIntegrations({ userData, appVersion, env }: { userData: string; appVersion: string; env: NodeJS.ProcessEnv }) {
+  const { db, file } = openDesktopDatabase({ userData, name: 'app.db' });
+  const { tasks, packages } = startTaskPlugins({ db, userData });
+  const secrets = createDesktopSecrets({ db, file, userData, env });
+  const store = createExternalMcpStore({ db });
+  const mcpRefs = bindMcpCredentials({ db });
+  const pluginRefs = bindPluginSecretRefs({ db });
+  const cards = createSecretCards();
+  const connect = bindMcpConnection({ appVersion, credentials: { refs: mcpRefs, secrets } });
+  const mcp = createExternalMcp({ store, connect, credentials: mcpRefs, pluginEnabled: packages.enabled });
+  return { db, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs };
+}
+
 function startDesktopServices(): void {
   const userData = app.getPath('userData');
-  const { db } = openDesktopDatabase({ userData, name: 'app.db' });
+  const appVersion = app.getVersion();
+  const env = { [masterKeyEnv]: process.env[masterKeyEnv] };
+  delete process.env[masterKeyEnv];
+  const { db, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs } = createDesktopIntegrations({ userData, appVersion, env });
   const values = createAppValues({ db });
   const readyRuntime = createDesktopAgentRuntime({ baseEnv: process.env });
   const inventory = startDesktopInventory({
@@ -113,13 +133,13 @@ function startDesktopServices(): void {
     await runs.recover({ eventLog });
     return eventLog;
   });
-  const { tasks, packages } = startTaskPlugins({ db, userData });
-  const appVersion = app.getVersion();
-  const mcp = createExternalMcp({ store: createExternalMcpStore({ db }), connect: bindMcpConnection({ appVersion }), pluginEnabled: packages.enabled });
-  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks });
+  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks,
+    credentialTools: { cards, secrets, pluginRefs },
+  });
   const sender = { ownContents: () => mainWindow?.webContents, isTrustedFrame };
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   registerExternalMcpIpc({ ipcMain, mcp, assertSender });
+  registerSecretsIpc({ ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp });
   registerAppDataIpc({ db, ipcMain, assertSender, values });
   registerTaskIpc({ ipcMain, tasks, assertSender });
   registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: publishTasksChanged });
@@ -135,14 +155,20 @@ function startDesktopServices(): void {
   } });
 }
 
-function useExistingDesktopProfile(): void {
+function configureDesktopProfile(): void {
+  const userDataOverride = app.commandLine.getSwitchValue('user-data-dir');
+  if (path.isAbsolute(userDataOverride)) {
+    app.setPath('userData', userDataOverride);
+    app.setPath('sessionData', userDataOverride);
+    return;
+  }
   const appData = app.getPath('appData');
   const legacy = path.join(appData, 'DoItForMe');
   const current = app.getPath('userData');
   if (current === path.join(appData, app.getName()) && !existsSync(current) && existsSync(legacy)) app.setPath('userData', legacy);
 }
 
-useExistingDesktopProfile();
+configureDesktopProfile();
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {

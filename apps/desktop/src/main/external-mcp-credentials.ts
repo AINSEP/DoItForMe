@@ -1,0 +1,72 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { redactSecrets } from '@jini-ai/core';
+import type { Logger } from '@jini-ai/core/primitives';
+import type { McpSessionPort } from '@jini-ai/mcp/federation';
+import type { McpCredentials } from './external-mcp-store.ts';
+import type { DesktopSecrets } from './secrets.ts';
+
+export type ConnectionSecrets = {
+  refs: McpCredentials;
+  secrets: Pick<DesktopSecrets, 'resolve'>;
+};
+
+export async function readMcpToken({ credentials, id, env }: {
+  credentials?: ConnectionSecrets; id: string; env: boolean;
+}) {
+  if (!credentials) return undefined;
+  const reference = credentials.refs.get({ id });
+  if (!reference) return undefined;
+  try {
+    const value = await credentials.secrets.resolve({ id: reference.id });
+    if (!value || (!env && !/^[\x21-\x7e]+$/.test(value))) throw new Error();
+    const current = credentials.refs.get({ id });
+    if (!current || current.id !== reference.id || current.envName !== reference.envName) throw new Error();
+    return { value, envName: reference.envName };
+  } catch {
+    throw new Error('Could not unlock the MCP credential.');
+  }
+}
+
+function scrubDiscovery<T>({ result, exactSecrets }: { result: T; exactSecrets: string[] }): T {
+  if (!exactSecrets.length) return result;
+  const serialized = JSON.stringify(result);
+  return JSON.parse(serialized.replace(/"(?:[^"\\]|\\.)*"/g, (literal) =>
+    JSON.stringify(redactSecrets({ input: JSON.parse(literal) as string }, { exactSecrets, policy: 'exact-only' })))) as T;
+}
+
+type McpCall = McpSessionPort['callTool'];
+
+function guardToolCall({ session, token }: { session: McpSessionPort; token?: string }): McpCall {
+  return async (input, options) => {
+    try { return await session.callTool(input, options); }
+    catch (error) {
+      if (token === undefined) throw error;
+      const detail = error instanceof Error ? error.message : 'The MCP tool call failed.';
+      throw new Error(redactSecrets({ input: detail }, { exactSecrets: [token], policy: 'exact-only' }));
+    }
+  };
+}
+
+export function createMcpResponseGuard() {
+  const active = new AsyncLocalStorage<string[]>();
+  const readBearer = ({ credentials, id }: { credentials?: ConnectionSecrets; id: string }) => readMcpToken({ credentials, id, env: false }).then((token) => {
+    if (token) active.getStore()?.push(token.value);
+    return token?.value;
+  });
+  const guard = ({ session, token }: { session: McpSessionPort; token?: string }): McpSessionPort => ({
+    listTools: () => {
+      const exactSecrets = token === undefined ? [] : [token];
+      return active.run(exactSecrets, async () => scrubDiscovery({ result: await session.listTools(), exactSecrets }));
+    },
+    callTool: guardToolCall({ session, token }),
+    close: (input) => session.close(input),
+  });
+  return { readBearer, guard };
+}
+
+// Transport diagnostics can include provider-controlled protocol details.
+export const mcpLogger: Logger = {
+  info: () => {},
+  warn: () => console.warn('[difm] External MCP transport warning. Secret values omitted.'),
+  error: () => console.error('[difm] External MCP transport error. Secret values omitted.'),
+};

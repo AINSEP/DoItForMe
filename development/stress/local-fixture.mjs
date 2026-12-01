@@ -55,19 +55,36 @@ function selectMcp(body, context) {
   return { name, input: { id: request[1], tool: request[2], arguments: {} } };
 }
 
+function selectPluginCredential({ body, context }) {
+  const request = context.match(/FIXTURE_PLUGIN ([a-z0-9-]+) ([a-z0-9-]+)/);
+  const name = body.tools?.find((tool) => tool.name?.endsWith('__credential_save'))?.name;
+  return request && name ? { name, input: { pluginId: request[1], target: request[2] } } : null;
+}
+
+function fixtureMcpReply({ context }) {
+  if (!context.includes('FIXTURE_MCP ')) return null;
+  const credentialCheck = context.match(/FIXTURE_CREDENTIAL_OK_([12])/);
+  if (credentialCheck) {
+    const redacted = context.includes('[REDACTED:exact_secret]');
+    console.log(`MCP credential check ${credentialCheck[1]}, echo redacted: ${redacted}`);
+    return redacted ? `Fixture MCP credential check ${credentialCheck[1]} succeeded.` : 'Fixture MCP credential echo was exposed.';
+  }
+  return context.includes('FIXTURE_READ_OK') ? 'Fixture MCP read succeeded.' : 'Fixture MCP call was refused.';
+}
+
 async function anthropic(response, body) {
   const context = JSON.stringify(body.messages ?? []);
   const priorTool = context.includes('"type":"tool_result"');
   const chartTool = !priorTool && selectChart(body, context);
-  const mcpTool = !priorTool && selectMcp(body, context);
+  const mcpTool = !priorTool && (selectPluginCredential({ body, context }) ?? selectMcp(body, context));
   const malformed = /malformed surface/i.test(context);
   const payload = malformed ? invalidChart : validChart;
   const returnedError = /"is_error":true|Invalid pie chart|positive total|Tool input|INVALID_INPUT/i.test(context);
   if (chartTool) console.log('chart fixture tool request', malformed ? 'invalid all-zero total' : 'valid 30/50/20');
-  if (priorTool) console.log('chart fixture tool returned', returnedError ? 'error' : 'result');
-  const mcpReply = /FIXTURE_MCP /.test(context) && priorTool
-    ? (context.includes('FIXTURE_READ_OK') ? 'Fixture MCP read succeeded.' : 'Fixture MCP call was refused.')
-    : null;
+  const pluginReply = priorTool && context.includes('FIXTURE_PLUGIN ') && context.includes('credentialId')
+    ? 'Fixture plugin credential reference saved.' : null;
+  const mcpReply = pluginReply ?? (priorTool ? fixtureMcpReply({ context }) : null);
+  if (priorTool && !mcpReply) console.log('chart fixture tool returned', returnedError ? 'error' : 'result');
   const sentence = mcpReply ?? (priorTool ? (returnedError ? 'Fixture received chart validation error.' : 'Fixture received tool response.') : 'CLAUDE_FIXTURE_REPLY streamed through the local provider.');
   const message = { id: 'msg_fixture', type: 'message', role: 'assistant', model: body.model, content: [],
     stop_reason: null, stop_sequence: null, usage: { input_tokens: 24, output_tokens: 0 } };

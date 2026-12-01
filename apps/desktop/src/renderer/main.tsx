@@ -9,6 +9,7 @@ import { DIFM_PANELS, HOME_PANEL_ID } from './nav/panels.ts';
 import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/space-grotesk';
 import remixIcons from '@jini-ai/ui/remixicon.css?inline';
+import './pages/secrets.css';
 import './styles.css';
 
 const iconStyle = document.createElement('style');

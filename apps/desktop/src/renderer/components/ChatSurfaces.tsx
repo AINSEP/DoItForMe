@@ -5,6 +5,7 @@ import { a2uiSurfaceIdOf } from '@jini-ai/protocol/a2ui';
 import { buildA2uiCatalogFromRegistry } from '@jini-ai/ui/a2ui';
 import { Pie, PieChart, Sector } from 'recharts';
 import type { z } from 'zod/v3';
+import { ChatSecretCard, secretCardSlot } from './ChatSecretCard.tsx';
 import { readBridge } from '../bridge.ts';
 import { pieChartComponentId, pieChartProps } from '../../contracts/chat-chart.ts';
 
@@ -66,6 +67,8 @@ const extensions = createExtEventRendererRegistry({});
 extensions.register({ name: 'a2ui', renderer: (props) => <A2uiSurfaceCard {...props} clock={clock} /> }, {
   slotKey: ({ data }) => a2uiSurfaceIdOf({ message: data }),
 });
+
+extensions.register({ name: 'mcp-ui', renderer: (props) => <ChatSecretCard {...props} /> }, { slotKey: secretCardSlot });
 
 export function DesktopChatSurfaces({ transport, children }: { transport: ChatTransport; children: ReactNode }) {
   return <ChatSurfacesProvider surfaces={surfaces}>

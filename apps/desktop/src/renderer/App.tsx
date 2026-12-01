@@ -11,6 +11,7 @@ import { Plugins } from './pages/Plugins.tsx';
 import { Skills } from './pages/Skills.tsx';
 import { Integrations } from './pages/Integrations.tsx';
 import { Settings, type SettingsProps } from './pages/Settings.tsx';
+import { Secrets } from './pages/Secrets.tsx';
 import { TasksPage } from './pages/tasks/TasksPage.tsx';
 import { useTaskQuery } from './pages/tasks/task-query.ts';
 import { Playground } from './pages/Playground.tsx';
@@ -73,7 +74,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
   );
 }
 
-const pages = { plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, settings: Settings, playground: Playground } as const;
+const pages = { plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, settings: Settings, secrets: Secrets, playground: Playground } as const;
 
 function WorkspacePage({ panel, context, tasks }: {
   panel: DifmPanel; context: SettingsProps; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };

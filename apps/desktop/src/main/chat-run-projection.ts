@@ -1,5 +1,6 @@
+import { secretCard } from '../contracts/secrets.ts';
 import type { RunEndPayload, RunProtocolEvent } from '@jini-ai/protocol';
-import type { ChatEvent, ChatReplyEvent } from '../contracts/bridge.ts';
+import type { ChatEvent, ChatReplyEvent, ChatSurfaceEvent } from '../contracts/bridge.ts';
 
 type Status = NonNullable<RunEndPayload['status']>;
 export type Reply = { content: string; events: ChatReplyEvent[]; status: Status };
@@ -25,6 +26,14 @@ function signInRequired({ status, explicit, text }: { status?: Status; explicit:
   return status === 'failed' && (explicit || authError.test(text));
 }
 
+function projectSurface({ payload }: { payload: Extract<Event, { kind: 'agent' }>['payload'] }): ChatSurfaceEvent | undefined {
+  if (payload.type === 'a2ui') return { kind: 'ext', name: 'a2ui', data: payload.message };
+  if (payload.type !== 'mcp-ui') return;
+  const data = (payload.resource as { difmSecretCard?: unknown } | null)?.difmSecretCard;
+  const parsed = secretCard.safeParse(data);
+  if (parsed.success) return { kind: 'ext', name: 'mcp-ui', data: parsed.data };
+}
+
 export function createChatRunProjection({ agentId, requestId, push }: { agentId: string; requestId: string; push?: Publish }) {
   let content = '';
   let held = '';
@@ -46,8 +55,9 @@ export function createChatRunProjection({ agentId, requestId, push }: { agentId:
       error ||= payload.message;
       needsSignIn ||= authCodes.has(payload.error?.code ?? '') || authError.test(payload.message);
     } else if (payload.type === 'text_delta') text({ delta: payload.delta });
-    else if (payload.type === 'a2ui') {
-      const surface = { kind: 'ext', name: 'a2ui', data: payload.message } as const;
+    else {
+      const surface = projectSurface({ payload });
+      if (!surface) return;
       events.push(surface);
       push?.({ requestId, ...surface });
     }

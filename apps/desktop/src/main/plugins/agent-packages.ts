@@ -43,7 +43,7 @@ function stdioSource({ label, config }: { label: string; config: Extract<McpServ
 }
 
 function httpSource({ label, config }: { label: string; config: Exclude<McpServerConfig, { type: 'stdio' }> }) {
-  if (config.type !== 'streamable-http' || config.authMode === 'oauth' || config.tokenAuth || Object.keys(config.headers ?? {}).length) return null;
+  if (config.type !== 'streamable-http' || (config.authMode === 'oauth' && !config.tokenAuth) || Object.keys(config.headers ?? {}).length) return null;
   return { label, transport: 'http', url: config.url };
 }
 
@@ -61,6 +61,7 @@ export function readAgentPackageServers({ files, id }: { files: ReadonlyMap<stri
   return parsed.config.serverIds.map((name) => {
     const config = Object.hasOwn(parsed.config.servers, name) ? parsed.config.servers[name] : undefined;
     if (!config || name.length > 128) throw new Error(`Invalid MCP server declaration: ${name.slice(0, 128)}.`);
-    return { name, config: toSource({ label: `${id} / ${name}`.slice(0, 80), config }) };
+    const source = toSource({ label: `${id} / ${name}`.slice(0, 80), config });
+    return { name, config: source, ...(source?.transport === 'http' && config.type === 'streamable-http' && config.tokenAuth ? { bearer: true } : {}) };
   });
 }
