@@ -9,6 +9,7 @@ import { useAgentPicker } from '../hooks/use-agent-picker.ts';
 import { useSessionChats } from '../hooks/use-session-chats.ts';
 import { AssistantHeader, ChatHistory, type DockControls } from './AssistantHeader.tsx';
 import { ChatQueueBoundary, ChatQueueFooter, useDesktopChatPane, type HeldMessage } from './ChatQueue.tsx';
+import { ChatApproval } from './ChatApproval.tsx';
 import { DesktopChatSurfaces } from './ChatSurfaces.tsx';
 import { PDF_PANEL_ID } from '../nav/panels.ts';
 import { IconButton } from './ShellChrome.tsx';
@@ -42,6 +43,7 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
   }
 
   return <DesktopChatSurfaces transport={transport}>
+    <ChatApproval approval={transport.approval} />
     <ChatPane useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={session.active?.id ?? null}
       initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
       agents={inventory.agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
@@ -60,13 +62,13 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
 }
 
 function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridge; inventory: Inventory; dock?: DockControls; history: History }) {
-  const transport = useMemo(() => createChatTransport({ bridge }), [bridge]);
   const picker = useAgentPicker({ bridge });
   const session = useSessionChats({ history: bridge.history });
   const [held, setHeld] = useState<ReadonlyMap<string, readonly HeldMessage[]>>(() => new Map());
   const [activity, setActivity] = useState<ChatPaneActivity>('ready');
   const busy = activity === 'queued' || activity === 'streaming';
   const chatId = session.active?.id;
+  const transport = useMemo(() => createChatTransport({ bridge, threadId: chatId ?? '' }), [bridge, chatId]);
   const header = <AssistantHeader dock={dock} session={session} busy={busy} history={dock ? undefined : history} />;
   return <>
     <div className="difm-chat-conversation">

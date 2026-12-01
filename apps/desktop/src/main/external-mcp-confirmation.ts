@@ -1,32 +1,39 @@
 import type { FederationDeps } from '@jini-ai/mcp/federation';
 import type { BrowserWindow, Dialog } from 'electron';
+import type { ChatAgUi } from './chat-ipc.ts';
 
-export function bindMcpConfirmation({ dialog, window }: {
-  dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined;
+export function bindMcpConfirmation({ dialog, window, approve }: {
+  dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined; approve: ChatAgUi['approve'];
 }) {
   let busy = false;
-  return ({ label, confirmation }: { label: string; confirmation: string }): NonNullable<FederationDeps['confirmCall']> => async ({ context, request }) => {
+  async function reviewInWindow({ title, message, detail, signal }: { title: string; message: string; detail: string; signal: AbortSignal }) {
     const parent = window();
-    if (!parent || parent.isDestroyed() || busy || context.signal.aborted) {
-      return { confirmed: false, result: { reason: 'No desktop confirmation was available.' } };
-    }
+    if (!parent || parent.isDestroyed() || busy || signal.aborted) return false;
+    busy = true;
+    try {
+      const { response } = await dialog.showMessageBox(parent, {
+        title, message, detail, type: 'warning',
+        buttons: ['Cancel', 'Confirm this request'], defaultId: 0, cancelId: 0, signal,
+      });
+      return response === 1 && !signal.aborted;
+    } finally { busy = false; }
+  }
+
+  return ({ label, confirmation }: { label: string; confirmation: string }): NonNullable<FederationDeps['confirmCall']> => async ({ context, request }) => {
     const review = formatArguments({ args: request.arguments });
     if (review.length > 3_000) return { confirmed: false, result: { reason: 'Use a shorter request so the arguments fit in the confirmation.' } };
-    const signal = AbortSignal.any([context.signal, AbortSignal.timeout(120_000)]);
+    if (context.signal.aborted) return { confirmed: false, result: { cancelled: true } };
     const report = context.onApprovalStateChange ?? (() => {});
-    busy = true;
+    const detail = `${request.remoteName}\n\n${review}`;
+    const title = `Confirm ${label} request`;
     let approved = false;
     try {
       report({ pending: true });
-      const { response } = await dialog.showMessageBox(parent, {
-        title: `Confirm ${label} request`, message: confirmation,
-        detail: `${request.remoteName}\n\n${review}`, type: 'warning',
-        buttons: ['Cancel', 'Confirm this request'], defaultId: 0, cancelId: 0, signal,
-      });
-      approved = response === 1 && !signal.aborted;
-      return approved ? { confirmed: true } : { confirmed: false, result: { cancelled: true } };
+      const local = approve({ daemonRunId: context.run.id, title, message: confirmation, detail, signal: context.signal });
+      approved = await (local ?? reviewInWindow({ title, message: confirmation, detail,
+        signal: AbortSignal.any([context.signal, AbortSignal.timeout(120_000)]) }));
+      return approved && !context.signal.aborted ? { confirmed: true } : { confirmed: false, result: { cancelled: true } };
     } finally {
-      busy = false;
       report({ pending: false, decision: approved ? 'approved' : 'declined' });
     }
   };

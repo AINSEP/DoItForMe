@@ -1,5 +1,8 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
+import { agUiPath } from '../contracts/chat-ag-ui.ts';
+import type { ChatAgUi } from '../main/chat-ipc.ts';
+import { serveChat } from './chat-http.ts';
 import { webBridge } from '../contracts/web-transport.ts';
 import type { createBrowserClients } from './browser-clients.ts';
 import type { createIpcAdapter } from './ipc-adapter.ts';
@@ -13,6 +16,7 @@ type Ports = {
   clients: ReturnType<typeof createBrowserClients>;
   ipc: ReturnType<typeof createIpcAdapter>;
   rpc: ReturnType<typeof createRpcHandler>['serve'];
+  chat?: () => ChatAgUi | undefined;
   renderer: ReturnType<typeof createWebRenderer> extends Promise<infer T> ? T : never;
 };
 
@@ -37,6 +41,13 @@ function serve({ req, res, ...ports }: Request & Ports) {
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('Referrer-Policy', 'no-referrer');
   if (!ports.access.local({ req })) return reject({ res, code: 403 });
+  if (req.url === agUiPath || req.url === agUiPath + '/stop') {
+    const owner = ports.access.chatOwner({ req });
+    if (!owner) return reject({ res, code: 403 });
+    const chat = ports.chat?.();
+    if (!chat) return reject({ res, code: 503 });
+    return serveChat({ req, res, chat, owner });
+  }
   if (req.url?.startsWith(webBridge.rpc + '/')) return handleRpc({ req, res, ...ports });
   const route = req.url?.split('?')[0];
   if (route === '/' || route === '/index.html') {

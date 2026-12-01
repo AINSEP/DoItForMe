@@ -20,6 +20,8 @@ import type { SecretsBridge } from './secrets.ts';
 import type { AppDataBridge } from './app-data.ts';
 import type { PluginBridge } from './plugins.ts';
 import type { ExternalMcpBridge } from './external-mcp.ts';
+import type { RunAgentInput } from '@ag-ui/core';
+import type { ChatAgUiFrame, ChatAgUiRequest } from './chat-ag-ui.ts';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { ConversationSummary } from '@jini-ai/daemon/host';
 
@@ -32,6 +34,7 @@ export const BRIDGE_GLOBAL = 'difm';
 export const CHAT_CHANNELS = {
   start: 'difm:chat:start',
   stop: 'difm:chat:stop',
+  detach: 'difm:chat:detach',
   event: 'difm:chat:event',
   inventory: 'difm:chat:inventory',
   inventoryChanged: 'difm:chat:inventory-changed',
@@ -88,9 +91,13 @@ export interface ConversationBridge {
 }
 
 export interface ChatBridge {
-  start: (input: ChatStart) => Promise<{ runId: string }>;
+  agUiIpc?: {
+    start: (input: ChatAgUiRequest) => Promise<void>;
+    detach: (input: { deliveryId: string }) => Promise<void>;
+    onEvent: (input: { listener: (frame: ChatAgUiFrame) => void }) => () => void;
+  };
+  agUiHttp?: (input: { input: RunAgentInput; signal: AbortSignal }) => Promise<Response>;
   stop: (input: { runId: string }) => Promise<void>;
-  onEvent: (input: { listener: (event: ChatEvent) => void }) => () => void;
   listAgents: () => Promise<DesktopAgentSummary[]>;
   rescanAgents: () => Promise<DesktopAgentSummary[]>;
   onAgentsChanged?: (input: { listener: (agents: DesktopAgentSummary[]) => void }) => () => void;

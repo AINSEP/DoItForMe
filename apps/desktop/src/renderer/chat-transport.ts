@@ -1,103 +1,192 @@
+import { EventType, type AGUIEvent, type RunAgentInput } from '@ag-ui/core';
 import type { ChatTransport, RunHandlers, StartRunInput } from '@jini-ai/chat';
+import { createAgUiToAgentTranslationState, translateAgUiEventToAgentEvent } from '@jini-ai/chat/core/ag-ui/reduction';
+import { createAgUiApprovalRelay } from '@jini-ai/chat/core/assistant-client/ag-ui-approval-relay';
+import { createAgUiFetchAgent } from '@jini-ai/chat/transports/ag-ui';
 import type { AgentEvent } from '@jini-ai/core/contracts/site/chat-core';
-import { MAX_CHAT_PROMPT_LENGTH, type ChatBridge, type ChatEvent, type ChatStart } from '../contracts/bridge.ts';
+import { approvalEventName, chatEventNames, isAgUiTerminal, viewEvents } from '../contracts/chat-ag-ui.ts';
+import { MAX_CHAT_PROMPT_LENGTH, type ChatBridge } from '../contracts/bridge.ts';
 
-function subscribe({ bridge, requestId, handlers, signal }: {
-  bridge: ChatBridge; requestId: string; handlers: RunHandlers; signal: AbortSignal;
-}): () => void {
-  const events: AgentEvent[] = [];
-  let failure: string | undefined;
-  const close = () => { unsubscribe(); signal.removeEventListener('abort', close); };
-  const receive = (message: ChatEvent) => {
-    if (message.requestId !== requestId) return;
-    if (message.kind === 'text' || message.kind === 'ext') {
-      const { requestId: _, ...event } = message;
-      events.push(event);
-      handlers.onEvent(event);
-      return;
-    }
-    if (message.kind === 'error') {
-      failure ??= message.message;
-      return;
-    }
-    close();
-    if (message.status === 'failed') handlers.onError(new Error(failure ?? 'The assistant reply failed.'));
-    if (message.status === 'canceled') handlers.onCheckpoint?.({ id: requestId, role: 'assistant', content: '', runStatus: 'canceled', events });
-    handlers.onDone(events);
-  };
-  const unsubscribe = bridge.onEvent({ listener: receive });
-  signal.addEventListener('abort', close, { once: true });
-  return close;
+type Approval = { exchangeId: string; title: string; message: string; detail: string; expiresAtMs: number };
+type Reader = (input: { wire: RunAgentInput; signal: AbortSignal; receive: (event: AGUIEvent) => void }) => Promise<void>;
+
+function readOverIpc({ bridge, wire, signal, receive }: Parameters<Reader>[0] & { bridge: NonNullable<ChatBridge['agUiIpc']> }) {
+  signal.throwIfAborted();
+  return new Promise<void>((resolve, reject) => {
+    const deliveryId = crypto.randomUUID();
+    const close = () => {
+      unsubscribe();
+      signal.removeEventListener('abort', abort);
+      resolve();
+    };
+    const abort = () => { close(); void bridge.detach({ deliveryId }).catch(() => {}); };
+    const unsubscribe = bridge.onEvent({ listener: (frame) => {
+      if (frame.deliveryId !== deliveryId || signal.aborted) return;
+      receive(frame.event);
+      if (isAgUiTerminal({ event: frame.event })) close();
+    } });
+    signal.addEventListener('abort', abort, { once: true });
+    void bridge.start({ input: wire, deliveryId }).catch((error: unknown) => { reject(error); close(); });
+  });
 }
 
-function attachmentAwareUser({ history }: Pick<StartRunInput, 'history'>) {
-  const user = history.findLast((message) => message.role === 'user');
-  if (!user) throw new Error('Enter a message first.');
-  const attachmentRefs = user.attachments?.map(({ path }) => path) ?? [];
-  if (!user.content && !attachmentRefs.length) throw new Error('Enter a message first.');
+function streamReader({ bridge }: { bridge: ChatBridge }): Reader {
+  if (bridge.agUiHttp) {
+    const request = bridge.agUiHttp;
+    return ({ wire, signal, receive }) => new Promise((resolve, reject) => {
+      const agent = createAgUiFetchAgent({ request: async ({ input }) => {
+        const response = await request({ input, signal });
+        if (!response.ok) {
+          const body = await response.json().catch(() => null) as { error?: string } | null;
+          throw Object.assign(new Error(body?.error ?? 'The chat endpoint is unavailable.'), { status: response.status });
+        }
+        return response;
+      } });
+      void agent.run(wire).subscribe({ next: receive, error: reject, complete: resolve });
+    });
+  }
+  const ipc = bridge.agUiIpc;
+  return (input) => ipc ? readOverIpc({ ...input, bridge: ipc }) : Promise.reject(new Error('Chat is unavailable.'));
+}
+
+function emptyInput({ threadId, runId }: { threadId: string; runId: string }): RunAgentInput {
+  return { threadId, runId, state: null, messages: [], tools: [], context: [], forwardedProps: {} };
+}
+
+function startInput({ input, threadId }: { input: StartRunInput; threadId: string }): RunAgentInput {
+  const user = input.history.findLast((message) => message.role === 'user');
+  const attachmentRefs = user?.attachments?.map(({ path }) => path) ?? [];
+  if (!user || (!user.content && !attachmentRefs.length)) throw new Error('Enter a message first.');
   if (user.content.trim().length > MAX_CHAT_PROMPT_LENGTH) throw new Error('Messages are limited to 32,000 characters.');
-  return { id: user.id, prompt: user.content || 'Review the attached files.', attachmentRefs };
-}
-
-function selectedModel({ context }: Pick<StartRunInput, 'context'>) {
-  const { model, reasoning } = context ?? {};
-  return {
-    ...(typeof model === 'string' ? { model } : {}),
-    ...(typeof reasoning === 'string' ? { reasoning } : {}),
+  if (!input.agentId) throw new Error('Choose an installed agent.');
+  const { model, reasoning } = input.context ?? {};
+  return { ...emptyInput({ threadId, runId: crypto.randomUUID() }),
+    messages: [{ id: user.id, role: 'user', content: user.content || 'Review the attached files.' }],
+    forwardedProps: { agentId: input.agentId, model, reasoning, attachmentRefs },
   };
 }
 
-function readChatStart({ bridge, input, requestId }: { bridge: ChatBridge; input: StartRunInput; requestId: string }): ChatStart {
-  const { id: messageId, prompt, attachmentRefs } = attachmentAwareUser({ history: input.history });
-  const { agentId, conversationId } = input;
-  if (!agentId) throw new Error('Choose an installed agent.');
-  return {
-    requestId, prompt, agentId, attachmentRefs,
-    ...(conversationId && bridge.history ? { conversationId, messageId } : {}),
-    ...selectedModel({ context: input.context }),
-  };
-}
-
-async function startRun({ bridge, input, handlers }: { bridge: ChatBridge; input: StartRunInput; handlers: RunHandlers }) {
-  input.signal.throwIfAborted();
-  const requestId = globalThis.crypto.randomUUID();
-  const turn = readChatStart({ bridge, input, requestId });
-  const close = subscribe({ bridge, requestId, handlers, signal: input.signal });
-  try {
-    return await bridge.start(turn);
-  } catch (error) {
-    close();
-    throw error;
+function emitChatEvent({ event, state, handlers, collected }: {
+  event: AGUIEvent; state: ReturnType<typeof createAgUiToAgentTranslationState>; handlers: RunHandlers; collected: AgentEvent[];
+}) {
+  const frame = event.type === EventType.CUSTOM && (event.name === viewEvents.place || event.name === viewEvents.update)
+    ? { ...event, name: chatEventNames.extensionPrefix + 'a2ui' } : event;
+  for (const entry of translateAgUiEventToAgentEvent({ event: frame, state }, {})) {
+    collected.push(entry);
+    handlers.onEvent(entry);
   }
 }
 
-// The published bridged hook requires attachment and directory ports. Bind ChatTransport
-// directly to keep those ports outside the desktop preload.
-export function createChatTransport({ bridge }: { bridge: ChatBridge }): ChatTransport {
-  let pendingStop: Promise<void> | undefined;
-  const holdStop = ({ stop }: { stop: () => Promise<void> }) => {
-    if (pendingStop) return pendingStop;
-    const work = stop();
-    pendingStop = work;
-    const release = () => { if (pendingStop === work) pendingStop = undefined; };
-    void work.then(release, release);
-    return work;
+function approvalState() {
+  let pending: Approval | null = null;
+  const listeners = new Set<() => void>();
+  const set = (value: Approval | null) => {
+    if (value === pending) return;
+    pending = value;
+    for (const listener of listeners) listener();
   };
-  const stopRun = (runId: string) => holdStop({ stop: () => bridge.stop({ runId }) });
-  return {
+  return { set, get: () => pending, subscribe: (listener: () => void) => {
+    listeners.add(listener);
+    return () => { listeners.delete(listener); };
+  } };
+}
+
+function observeSegment({ read, relay, approval, wire, signal, handlers }: {
+  read: Reader; relay: ReturnType<typeof createAgUiApprovalRelay>; approval: ReturnType<typeof approvalState>;
+  wire: RunAgentInput; signal: AbortSignal; handlers: RunHandlers;
+}) {
+  const state = createAgUiToAgentTranslationState({ customEventNames: chatEventNames }, {});
+  const collected: AgentEvent[] = [];
+  const started = Promise.withResolvers<{ runId: string }>();
+  let began = false;
+  let terminal = false;
+  let relayInput = wire;
+  function receive(event: AGUIEvent) {
+    if (signal.aborted || terminal) return;
+    if (event.type === EventType.RUN_STARTED) {
+      began = true;
+      if (!wire.resume?.length) relayInput = emptyInput({ threadId: wire.threadId, runId: event.runId });
+      started.resolve({ runId: event.runId });
+    }
+    relay.observe({ threadId: wire.threadId, input: relayInput, event });
+    if (event.type === EventType.CUSTOM && event.name === approvalEventName) {
+      approval.set(event.value as Approval);
+    } else if (isAgUiTerminal({ event })) {
+      terminal = true;
+      if (event.type === EventType.RUN_ERROR && event.code !== 'abort') handlers.onError(new Error(event.message));
+      if (event.type === EventType.RUN_ERROR && event.code === 'abort') {
+        handlers.onCheckpoint?.({ id: wire.runId, role: 'assistant', content: '', runStatus: 'canceled' });
+      }
+      handlers.onDone(collected);
+    } else emitChatEvent({ event, state, handlers, collected });
+  }
+  void read({ wire, signal, receive }).then(() => {
+    if (!terminal) throw new Error('The chat event stream closed early.');
+  }).catch((error: unknown) => {
+    const failure = error instanceof Error ? error : new Error(String(error));
+    if (!began) started.reject(failure);
+    else if (!signal.aborted && !terminal) { handlers.onError(failure); handlers.onDone(collected); }
+  });
+  return started.promise;
+}
+
+export function createChatTransport({ bridge, threadId }: { bridge: ChatBridge; threadId: string }) {
+  const read = streamReader({ bridge });
+  const approval = approvalState();
+  let stopWork: Promise<void> | undefined;
+  const segment = (params: Pick<Parameters<typeof observeSegment>[0], 'wire' | 'signal' | 'handlers'>): Promise<{ runId: string }> =>
+    observeSegment({ read, relay, approval, ...params });
+  const relay: ReturnType<typeof createAgUiApprovalRelay> = createAgUiApprovalRelay({ ports: {
+    isAccepted: () => false,
+    copy: { expired: 'This approval expired.', unsent: 'Could not send your approval.' },
+    resume: ({ input, handlers, threadId, parentRunId, resume }) => {
+      const wire = { ...emptyInput({ threadId, runId: crypto.randomUUID() }), parentRunId, resume };
+      relay.bindResume({ input: wire });
+      return segment({ wire, signal: input.signal, handlers });
+    },
+  } });
+  const stopRun = (runId: string) => {
+    relay.release({ runId });
+    approval.set(null);
+    stopWork ??= bridge.stop({ runId }).finally(() => { stopWork = undefined; });
+    return stopWork;
+  };
+
+  async function attach({ wire, runId, signal, handlers }: { wire: RunAgentInput; runId: string; signal: AbortSignal; handlers: RunHandlers }) {
+    signal.throwIfAborted();
+    const relayed = relay.beginTurn({ threadId: wire.threadId, signal, handlers: {
+      ...handlers, onDone: (events) => { approval.set(null); handlers.onDone(events); },
+    } });
+    relay.bindRun({ threadId: wire.threadId, runId });
+    try { await segment({ wire, signal, handlers: relayed }); }
+    catch (error) { relay.discard({ runId }); throw error; }
+  }
+
+  const transport: ChatTransport = {
     startRun: async (input, handlers) => {
-      await pendingStop;
-      const request = startRun({ bridge, input, handlers });
-      const stopOnAccept = () => {
-        void holdStop({ stop: () => request.then(({ runId }) => bridge.stop({ runId }), () => {}) })
-          .catch((error: unknown) => console.error('Could not stop the assistant reply.', error));
-      };
-      input.cancelSignal?.addEventListener('abort', stopOnAccept, { once: true });
-      try { return await request; }
-      finally { input.cancelSignal?.removeEventListener('abort', stopOnAccept); }
+      await stopWork;
+      const wire = startInput({ input, threadId: input.conversationId ?? threadId });
+      const stop = () => { void stopRun(wire.runId).catch(() => {}); };
+      const cancel = input.cancelSignal;
+      cancel?.addEventListener('abort', stop, { once: true });
+      try {
+        await attach({ wire, runId: wire.runId, signal: input.signal, handlers });
+        return { runId: wire.runId };
+      } finally { cancel?.removeEventListener('abort', stop); }
     },
     stopRun,
-    reattachRun: async () => { throw new Error('Reconnecting to a previous reply is not available.'); },
+    reattachRun: (runId, handlers, options) => attach({
+      wire: { ...emptyInput({ threadId, runId: crypto.randomUUID() }), parentRunId: runId },
+      runId, signal: options?.signal ?? new AbortController().signal, handlers,
+    }),
     fetchRunStatus: async () => null,
   };
+
+  return Object.assign(transport, {
+    approval: { ...approval, answer: async (value: Approval, allow: boolean) => {
+      const sent = await relay.answer({ exchangeId: value.exchangeId, allow });
+      if (approval.get() === value) approval.set(null);
+      return sent;
+    } },
+  });
 }

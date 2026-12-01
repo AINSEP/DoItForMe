@@ -40,7 +40,8 @@ import { registerSecretsIpc } from './secrets-ipc.ts';
 import { createSecretCards } from './secret-cards.ts';
 import { bindPluginSecretRefs } from './secret-refs.ts';
 import { bindMcpCredentials, createExternalMcpStore } from './external-mcp-store.ts';
-import { assertChatSender, registerChatIpc } from './chat-ipc.ts';
+import { createChatAgUiApprovals } from './chat-ag-ui-approvals.ts';
+import { assertChatSender, createChatAgUi, registerChatIpc, type ChatAgUi } from './chat-ipc.ts';
 import { createDesktopChat, type DesktopChat } from './desktop-chat-main.ts';
 import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { createAgentSelectionStore } from './desktop-agent-selection.ts';
@@ -86,7 +87,7 @@ function startTaskPlugins({ db, userData, bundledDir, publishChange }: Pick<Serv
   return { tasks, packages };
 }
 
-function createDesktopIntegrations({ env, ...ports }: ServicePorts) {
+function createDesktopIntegrations({ env, approve, ...ports }: ServicePorts & { approve: ChatAgUi['approve'] }) {
   const { userData, appVersion, dialog, shell, window, fetch } = ports;
   const { db, file } = openDesktopDatabase({ userData, name: 'app.db' });
   const { tasks, packages } = startTaskPlugins({ db, ...ports });
@@ -96,7 +97,7 @@ function createDesktopIntegrations({ env, ...ports }: ServicePorts) {
   const pluginRefs = bindPluginSecretRefs({ db });
   const cards = createSecretCards();
   const mcp = bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch,
-    credentials: { refs: mcpRefs, secrets }, store: mcpStore });
+    credentials: { refs: mcpRefs, secrets }, store: mcpStore, approve });
   return { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs };
 }
 
@@ -147,7 +148,9 @@ function libraryChange({ publishChange }: Pick<ServicePorts, 'publishChange'>) {
 export async function startServices(ports: ServicePorts) {
   const { userData, appVersion, publishChange, publishInventory, dialog, window, word, ipcMain, protocol, sender, runtimeEnv, logger } = ports;
   registerAppVersionIpc({ ipcMain, app: { getVersion: () => appVersion }, isTrustedFrame: sender.isTrustedFrame });
-  const { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs } = createDesktopIntegrations(ports);
+  let chat: ChatAgUi | undefined;
+  const { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs } =
+    createDesktopIntegrations({ ...ports, approve: (request) => chat?.approve(request) });
   const library = await startDesktopLibrary({ db, file, userData, changed: libraryChange({ publishChange }), readWord: bindWordReader({ process: word }) });
   const values = createAppValues({ db });
   const { callPlugin } = mcp;
@@ -186,11 +189,13 @@ export async function startServices(ports: ServicePorts) {
   registerPdfIpc({ ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }) });
   registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
   void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', error));
-  registerChatIpc({
+  const chatPorts = {
     ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection, files: chatFiles,
     ...sender,
-  });
-  return { close: bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, stopTracker: tracker.stop, logger }) };
+  };
+  chat = createChatAgUi({ ports: chatPorts, approvals: createChatAgUiApprovals() });
+  registerChatIpc(chatPorts, chat);
+  return { chat, close: bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, stopTracker: tracker.stop, logger }) };
 }
 
 function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, stopTracker, logger }: {
