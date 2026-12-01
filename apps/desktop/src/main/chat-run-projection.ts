@@ -33,6 +33,17 @@ function projectSurface({ payload }: { payload: Extract<Event, { kind: 'agent' }
   if (parsed.success) return { kind: 'ext', name: 'mcp-ui', data: parsed.data };
 }
 
+function forcedFailure({ forced, status, error, text, eventCount }: {
+  forced: boolean; status?: Status; error: string; text: string; eventCount: number;
+}) {
+  return forced && status === 'succeeded' && (Boolean(error) || (!text.trim() && eventCount === 0));
+}
+
+function replyFailure({ agentId, auth, error, forced }: { agentId: string; auth: boolean; error: string; forced: boolean }) {
+  if (auth) return signIn[agentId] ?? 'Sign in to the selected CLI in your terminal, then send your message again.';
+  return error || (forced ? 'The assistant could not finish the reply. You can retry your message.' : '');
+}
+
 export function createChatRunProjection({ agentId, requestId, push }: { agentId: string; requestId: string; push?: Publish }) {
   let content = '';
   let held = '';
@@ -61,15 +72,16 @@ export function createChatRunProjection({ agentId, requestId, push }: { agentId:
       push?.({ requestId, ...surface });
     }
   };
-  const finish = ({ status }: { status?: Status }): Reply => {
+  const finish = ({ status, forced = false }: { status?: Status; forced?: boolean }): Reply => {
+    if (forcedFailure({ forced, status, error, text: content + held, eventCount: events.length })) status = 'failed';
     const auth = signInRequired({ status, explicit: needsSignIn, text: held });
     if (held && !auth) {
       content += held;
       push?.({ requestId, kind: 'text', text: held });
     }
     if (!status) content = [content, 'This reply was interrupted when Do It For Me closed.'].filter(Boolean).join('\n\n');
-    const message = auth ? signIn[agentId] ?? 'Sign in to the selected CLI in your terminal, then send your message again.' : error;
-    if (status === 'failed' && message) events.push({ kind: 'status', code: 'run_terminal', label: message });
+    const failure = replyFailure({ agentId, auth, error, forced });
+    if (status === 'failed' && failure) events.push({ kind: 'status', code: 'run_terminal', label: failure });
     return { content, events, status: status ?? 'failed' };
   };
   return { accept, finish };

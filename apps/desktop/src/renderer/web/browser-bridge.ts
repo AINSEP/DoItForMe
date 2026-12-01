@@ -17,8 +17,11 @@ import { buildLibraryBridge, buildNotesBridge, buildPdfBridge } from './browser-
 import { createBrowserEvents } from './browser-events.ts';
 import { createBrowserRpc, type BrowserTransport } from './browser-rpc.ts';
 
-function buildChatBridge({ call, subscribe }: BrowserTransport): DifmBridge['chat'] {
+type ChatBrowserTransport = BrowserTransport & Pick<ReturnType<typeof createBrowserEvents>, 'onDisconnect'>;
+
+function buildChatBridge({ call, subscribe, onDisconnect }: ChatBrowserTransport): DifmBridge['chat'] {
   return {
+    onDisconnect,
     start: (input) => call({ channel: CHAT_CHANNELS.start, input }),
     stop: (input) => call({ channel: CHAT_CHANNELS.stop, input }),
     listAgents: () => call({ channel: CHAT_CHANNELS.inventory }),
@@ -38,6 +41,8 @@ function buildChatBridge({ call, subscribe }: BrowserTransport): DifmBridge['cha
         input: { conversationId, files: files.map(({ name, bytes }) => ({ name, bytes: new Uint8Array(bytes) })) },
       }),
       resolve: (input) => call({ channel: chatFileChannels.resolve, input }),
+      references: (input) => call({ channel: chatFileChannels.references, input }),
+      saveReferences: (input) => call({ channel: chatFileChannels.saveReferences, input }),
     },
     openPublicLink: (input) => call({ channel: chatFileChannels.openPublicLink, input }),
     onEvent: ({ listener }) => subscribe({ channel: CHAT_CHANNELS.event, listener }),
@@ -97,7 +102,7 @@ function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBrid
   };
 }
 
-function buildBrowserBridge(transport: BrowserTransport): DifmBridge {
+function buildBrowserBridge(transport: ChatBrowserTransport): DifmBridge {
   const { call, subscribe } = transport;
   return {
     ...buildIntegrations(transport),
@@ -145,6 +150,6 @@ export function installBrowserBridge({ win }: { win: Window }) {
   const token = metadata.content;
   metadata.remove();
   const events = createBrowserEvents({ token });
-  const bridge = buildBrowserBridge({ call: createBrowserRpc({ token, events }), subscribe: events.subscribe });
+  const bridge = buildBrowserBridge({ call: createBrowserRpc({ token, events }), subscribe: events.subscribe, onDisconnect: events.onDisconnect });
   Object.defineProperty(win, BRIDGE_GLOBAL, { value: bridge });
 }

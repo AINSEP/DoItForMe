@@ -47,7 +47,7 @@ function AddMcpSource({ bridge, busy, run }: { bridge: ExternalMcpBridge; busy: 
   </InstallTabCard>;
 }
 
-const readiness = { ready: 'Ready', disabled: 'Plugin disabled', offline: 'Offline', checking: 'Checking', 'sign-in-required': 'Sign-in required' };
+const readiness = { ready: 'Ready', disabled: 'Plugin disabled', offline: 'Offline', stale: 'Stale', checking: 'Checking', 'sign-in-required': 'Sign-in required' };
 
 function McpCredentialForm({ source, bridge, busy, run }: { source: McpSourceView; bridge: ExternalMcpBridge; busy: boolean; run: Run }) {
   const [rows, setRows] = useState<SecretSummary[]>();
@@ -86,6 +86,7 @@ function McpSource({ source, bridge, busy, run, grantsOnly }: { source: McpSourc
   return <article className="difm-card difm-mcp-source">
     <h3>{label}</h3>
     <p>{source.transport === 'http' ? 'Streamable HTTP' : 'Stdio'} · {readiness[status]}</p>
+    {source.toolsStale && source.verifiedAt && <p>Saved tool catalog · Last verified {new Date(source.verifiedAt).toLocaleString()}</p>}
     <div className="difm-mcp-actions">
       <button className="difm-button" type="button" disabled={busy || status === 'disabled'} onClick={() => run(() => bridge.check({ id }))}>Check connection</button>
       <button className="difm-button" type="button" disabled={busy} onClick={() => run(() => bridge.remove({ id }))}>Remove server</button>
@@ -100,8 +101,8 @@ function McpSource({ source, bridge, busy, run, grantsOnly }: { source: McpSourc
         run(() => bridge.grant({ id, tool: name, grant: mode === 'read' || mode === 'write' ? mode : null }));
       }}>
         <option value="">No access</option>
-        {readEligible && <option value="read">Allow read</option>}
-        <option value="write">Allow writes</option>
+        {(readEligible || grant === 'read') && <option value="read" disabled={status !== 'ready'}>Allow read</option>}
+        <option value="write" disabled={status !== 'ready'}>Allow writes</option>
       </select>
     </label>)}
   </article>;

@@ -163,6 +163,8 @@ const bridge: DifmBridge = {
     files: {
       upload: (input) => ipcRenderer.invoke('difm:chat:upload-files', input),
       resolve: (input) => ipcRenderer.invoke('difm:chat:resolve-files', input),
+      references: (input) => ipcRenderer.invoke('difm:chat:references', input),
+      saveReferences: (input) => ipcRenderer.invoke('difm:chat:save-references', input),
     },
     start: (input) => ipcRenderer.invoke('difm:chat:start', input),
     stop: (input) => ipcRenderer.invoke('difm:chat:stop', input),

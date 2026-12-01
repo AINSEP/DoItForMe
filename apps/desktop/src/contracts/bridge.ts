@@ -96,6 +96,7 @@ export interface ChatBridge {
   start: (input: ChatStart) => Promise<{ runId: string }>;
   stop: (input: { runId: string }) => Promise<void>;
   onEvent: (input: { listener: (event: ChatEvent) => void }) => () => void;
+  onDisconnect?: (listener: () => void) => () => void;
   listAgents: () => Promise<DesktopAgentSummary[]>;
   rescanAgents: () => Promise<DesktopAgentSummary[]>;
   onAgentsChanged?: (input: { listener: (agents: DesktopAgentSummary[]) => void }) => () => void;
