@@ -37,13 +37,25 @@ The `McpUi` slot accepts a `ui://` resource with inline `text/html` or an HTTPS 
 
 ## Verification
 
-Ran `npm run gates` once. The workspace package checks completed. Desktop lint stopped the run on two complexity limits in the app and view renderer. Both functions were simplified after that result. Desktop lint after the fixes, desktop typechecking, and the build remain unverified. No automated test suite was run.
+The follow-up `npm run gates` passed in full, including desktop lint, typechecking, and the production build. The gate includes `npm run typecheck` and `npm run build`. No automated test suite ran.
 
-## Owner hand-check
+## Browser hand-check
 
-Use an isolated local profile and an unused port if opening the loopback client. No application was launched during this task. Agent tool discovery, runtime connector behavior, rendering, and persistence across relaunch need hand-checking.
+Passed in Chrome on macOS with disposable browser and application profiles. The browser host listened on loopback port 5182. Codex CLI with GPT-6.2 Sol used file-based sign-in.
 
-1. In a supported scoped chat, request a three-day forecast, then ask for Celsius. Confirm the same card updates, the source opens in the browser, nulls remain null, and Undo restores Fahrenheit. If available, reopen an older forecast and confirm it still renders.
-2. Save the new card, reopen it under Studio → Views, edit the JSON, and pin it. Relaunch in the same isolated profile, verify the sidebar page and Undo, then unpin it. Open the assistant dock on the saved page and ask for an edit. With an editor open in another tab, confirm a stale save preserves the draft and offers to load the latest revision.
-3. Create a view with a sortable table, checklist, and form action. Edit a sorted row and confirm the original row changes. Save form values into params and bind a Stat or Markdown slot to a value from the `view.params` query. Check manual, on-open, and interval refresh as well as a failed slot selection with a literal fallback.
-4. Try the plugin binding above and a read-granted external connector, including revoking the grant while the view is open. Load a scriptless MCP-UI resource and an HTTPS widget that permits framing. Check the calendar grid, all chart styles, and nested layouts in both the workspace and chat.
+| Step | Result | Screenshot |
+| --- | --- | --- |
+| Enable Weather and ask “Show me the 5-day LA forecast.” | Pass. The live plugin returned five Fahrenheit rows. The editable card showed a high/low chart and the National Weather Service source link. | [Fahrenheit in chat](views-v1-2026-12-01/01-chat-fahrenheit.png) |
+| Ask “Make it Celsius.” | Pass. `view.update` changed the existing A2UI surface in place. The first high and low went from 64°F and 53°F to 18°C and 12°C. All five dates, conditions, and precipitation values carried through. | [Celsius in chat](views-v1-2026-12-01/02-chat-celsius.png) |
+| Save and reopen | Pass. The saved forecast appeared in Studio → Views and reopened in Celsius. | [Saved view list](views-v1-2026-12-01/03-saved-in-studio.png) |
+| Pin and reload | Pass. The sidebar entry and pinned route reopened in Celsius with all five rows, the chart, and the source link. | [Pinned view after reload](views-v1-2026-12-01/04-pinned-after-reload.png) |
+| Undo one edit | Pass. One click restored the original five Fahrenheit rows and chart on the same pinned page. | [Pinned view after undo](views-v1-2026-12-01/05-pinned-after-undo.png) |
+
+The run recorded `invoke_plugin_tool`, `view.place`, `view.get`, and `view.update`. After the walkthrough, browser host PID 47555 and Chrome PID 47558 were stopped by PID. The tracked descendants exited and both listeners cleared.
+
+## Remaining owner checks
+
+1. Relaunch the host with the same isolated profile and check that the pinned view reopens. Reopen an older forecast to check the legacy renderer, and open the source link from the new card.
+2. Open the assistant dock on a saved view and ask for an edit. With the JSON editor open in another browser tab, confirm a stale save preserves the draft and offers to load the latest revision.
+3. Create a view with a sortable table, a checklist, and a form action. Edit a sorted row, then bind a Stat or Markdown slot to a form value through `view.params`. Check manual, on-open, and interval refresh and a failed selection with a literal fallback.
+4. Try the plugin binding above, revoke a read grant while an external connector view is open, and load both supported MCP-UI resource types. Check the calendar, remaining chart styles, and nested layouts.
