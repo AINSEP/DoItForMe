@@ -24,7 +24,11 @@ import { bindPluginTaskData } from './plugins/task-contributions.ts';
 import { createPluginRegistry } from './plugins/registry.ts';
 import { createPluginPackages } from './plugins/packages.ts';
 import type { bindLocalPluginMcp } from './plugins/local-mcp.ts';
-import { buildInvokePluginTool } from './plugins/invoke-tool.ts';
+import { registerViewsIpc } from './views/ipc.ts';
+import { bindViewResolution } from './views/resolve.ts';
+import { createViewStore } from './views/store.ts';
+import { viewChannels } from '../contracts/views.ts';
+import { bindPluginToolRead, buildInvokePluginTool } from './plugins/invoke-tool.ts';
 import { registerPluginIpc } from './plugins/ipc.ts';
 import { registerAppDataIpc } from './app-data-ipc.ts';
 import { createAppValues } from './app-values.ts';
@@ -144,6 +148,14 @@ function libraryChange({ publishChange }: Pick<ServicePorts, 'publishChange'>) {
   };
 }
 
+function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, packages }: Pick<ServicePorts, 'publishChange' | 'ipcMain' | 'sender' | 'shell'> &
+  Pick<ReturnType<typeof createDesktopIntegrations>, 'db' | 'mcp' | 'tasks' | 'packages'>) {
+  const store = createViewStore({ db, changed: () => publishChange({ channel: viewChannels.changed }) });
+  const resolve = bindViewResolution({ store, tasks, mcp, pluginRead: bindPluginToolRead({ packages, call: mcp.callPlugin }) });
+  registerViewsIpc({ store, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
+  return store;
+}
+
 export async function startServices(ports: ServicePorts) {
   const { userData, appVersion, publishChange, publishInventory, dialog, window, word, ipcMain, protocol, sender, runtimeEnv, logger } = ports;
   registerAppVersionIpc({ ipcMain, app: { getVersion: () => appVersion }, isTrustedFrame: sender.isTrustedFrame });
@@ -151,6 +163,7 @@ export async function startServices(ports: ServicePorts) {
   const library = await startDesktopLibrary({ db, file, userData, changed: libraryChange({ publishChange }), readWord: bindWordReader({ process: word }) });
   const values = createAppValues({ db });
   const { callPlugin } = mcp;
+  const views = wireViews({ ...ports, db, tasks, packages, mcp });
   const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: runtimeEnv }) });
   const inventory = startDesktopInventory({
     userData, values, scan: async (input) => (await readyRuntime).scanAgents(input), publish: (agents) => publishInventory({ agents }),
@@ -163,7 +176,7 @@ export async function startServices(ports: ServicePorts) {
   const schedules = createDesktopSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
     packages, call: callPlugin, engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
-  const ready: Promise<DesktopChat> = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library,
+  const ready: Promise<DesktopChat> = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, views,
     credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool({ packages, call: callPlugin })],
   });
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });

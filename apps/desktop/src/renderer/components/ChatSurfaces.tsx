@@ -3,6 +3,7 @@ import type { ChatTransport } from '@jini-ai/chat';
 import { A2uiSurfaceCard, ChatSurfacesProvider, createExtEventRendererRegistry, JiniChatProvider, type ChatSurfaces } from '@jini-ai/chat/react';
 import { a2uiSurfaceIdOf } from '@jini-ai/protocol/a2ui';
 import { buildA2uiCatalogFromRegistry } from '@jini-ai/ui/a2ui';
+import { chatViewEntry } from '../views/ChatView.tsx';
 import { dataViewEntry } from './ChatDataView.tsx';
 import { PieChartFigure } from './ChatPieChart.tsx';
 export { PieChartFigure } from './ChatPieChart.tsx';
@@ -36,11 +37,12 @@ const pieChartEntry = {
   Component: ({ title, data }: Record<string, unknown>) => <ChatPieChart {...pieChartProps.parse({ title, data })} />,
 };
 
+const entries = [pieChartEntry, dataViewEntry, chatViewEntry];
 const surfaces: ChatSurfaces = {
   mcpUi: { Host: () => null },
   interactiveUi: { defaultRegistry: {
-    list: () => [pieChartEntry, dataViewEntry],
-    resolveById: ({ id }) => [pieChartEntry, dataViewEntry].find((entry) => entry.id === id) ?? null,
+    list: () => entries,
+    resolveById: ({ id }) => entries.find((entry) => entry.id === id) ?? null,
   } },
   a2ui: { catalogFromRegistry: buildA2uiCatalogFromRegistry },
   page: { getModelContext: () => undefined },

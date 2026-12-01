@@ -10,6 +10,7 @@ import { useSessionChats } from '../hooks/use-session-chats.ts';
 import { AssistantHeader, ChatHistory, type DockControls } from './AssistantHeader.tsx';
 import { ChatQueueBoundary, ChatQueueFooter, useDesktopChatPane, type HeldMessage } from './ChatQueue.tsx';
 import { DesktopChatSurfaces } from './ChatSurfaces.tsx';
+import { currentViewId } from '../views/routes.ts';
 import { PDF_PANEL_ID } from '../nav/panels.ts';
 import { IconButton } from './ShellChrome.tsx';
 import './chat-agent-picker.css';
@@ -25,7 +26,7 @@ type Session = ReturnType<typeof useSessionChats>;
 type History = { open: boolean; toggle: () => void };
 
 function agentRunContext({ selection }: ChatPaneRunContextInput) {
-  return { model: selection.model, reasoning: selection.reasoning };
+  return { model: selection.model, reasoning: selection.reasoning, activeViewId: currentViewId() };
 }
 
 function ChatNotices({ notices }: { notices: (string | null)[] }) {
