@@ -7,6 +7,9 @@
 import path from 'node:path';
 import { app, BrowserWindow, ipcMain, type Event, type IpcMainInvokeEvent } from 'electron';
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
+import { TASK_CHANNELS } from '../contracts/tasks.ts';
+import { createTaskService } from './tasks/service.ts';
+import { registerTaskIpc } from './tasks/ipc.ts';
 import { registerAppVersionIpc } from './app-version-ipc.ts';
 import { createPluginRegistry } from './plugins/registry.ts';
 import { createPluginPackages } from './plugins/packages.ts';
@@ -74,6 +77,13 @@ function publishInventory({ agents }: { agents: DesktopAgentSummary[] }): void {
   if (frame && !frame.detached && isTrustedFrame({ frameUrl: frame.url })) contents.send(CHAT_CHANNELS.inventoryChanged, agents);
 }
 
+function publishTasksChanged(): void {
+  const contents = mainWindow?.webContents;
+  if (!contents || contents.isDestroyed()) return;
+  const frame = contents.mainFrame;
+  if (frame && !frame.detached && isTrustedFrame({ frameUrl: frame.url })) contents.send(TASK_CHANNELS.changed);
+}
+
 function startDesktopServices(): void {
   const userData = app.getPath('userData');
   const { db } = openDesktopDatabase({ userData, name: 'app.db' });
@@ -90,14 +100,17 @@ function startDesktopServices(): void {
     await runs.recover({ eventLog });
     return eventLog;
   });
-  const packages = createPluginPackages({ userData, registry: createPluginRegistry({ db }) });
+  const registry = createPluginRegistry({ db });
+  const tasks = createTaskService({ db, pluginState: registry.get, changed: publishTasksChanged });
+  const packages = createPluginPackages({ userData, registry });
   const appVersion = app.getVersion();
   const mcp = createExternalMcp({ store: createExternalMcpStore({ db }), connect: bindMcpConnection({ appVersion }), pluginEnabled: packages.enabled });
-  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages });
+  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks });
   const sender = { ownContents: () => mainWindow?.webContents, isTrustedFrame };
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   registerExternalMcpIpc({ ipcMain, mcp, assertSender });
   registerAppDataIpc({ db, ipcMain, assertSender, values });
+  registerTaskIpc({ ipcMain, tasks, assertSender });
   registerPluginIpc({ ipcMain, packages, mcp, assertSender });
   void ready.catch((error: unknown) => console.error('[difm] Chat initialization failed', error));
   registerChatIpc({

@@ -17,6 +17,22 @@ const bridge: DifmBridge = {
     listCharts: () => ipcRenderer.invoke('difm:app:list-charts'),
     saveChart: (spec) => ipcRenderer.invoke('difm:app:save-chart', spec),
   },
+  tasks: {
+    list: (input) => ipcRenderer.invoke('difm:tasks:list', input),
+    types: () => ipcRenderer.invoke('difm:tasks:types'),
+    detail: (input) => ipcRenderer.invoke('difm:tasks:detail', input),
+    create: (input) => ipcRenderer.invoke('difm:tasks:create', input),
+    update: (input) => ipcRenderer.invoke('difm:tasks:update', input),
+    step: (input) => ipcRenderer.invoke('difm:tasks:step', input),
+    approve: (input) => ipcRenderer.invoke('difm:tasks:approve', input),
+    references: (input) => ipcRenderer.invoke('difm:tasks:references', input),
+    saveReference: (input) => ipcRenderer.invoke('difm:tasks:save-reference', input),
+    onChanged: ({ listener }) => {
+      const receive = () => listener();
+      ipcRenderer.on('difm:tasks:changed', receive);
+      return () => { ipcRenderer.removeListener('difm:tasks:changed', receive); };
+    },
+  },
   plugins: {
     list: () => ipcRenderer.invoke('difm:plugins:list'),
     preview: (input) => ipcRenderer.invoke('difm:plugins:preview', input),
