@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Icon, ExternalMcpTab } from '@jini-ai/ui';
+import { Icon } from '@jini-ai/ui';
 import { TabBar } from '@jini-ai/ui/tab-strip';
 import { Glyph } from '../components/ShellChrome.tsx';
 import { usePageTab } from '../hooks/use-page-tab.ts';
@@ -14,20 +14,13 @@ const tabs = [
 ];
 const ids = tabs.map(({ id }) => id);
 
-const previewDependencies = {
-  port: {
-    fetchSources: async () => [],
-    addSource: async () => ({ ok: false, message: 'Server connections are unavailable in this preview.' }),
-    removeSource: async () => false,
-  },
-};
 function IntegrationPreview({ title, hint }: { title: string; hint: string }) {
   return <div className="difm-card"><EmptyState title={title} hint={hint} /></div>;
 }
 
 const panels: Readonly<Record<string, ReactNode>> = {
-  'external-mcp': <ExternalMcpTab dependencies={previewDependencies} />,
-  'always-allow': <IntegrationPreview title="No tools are always allowed" hint="Tools from configured MCP servers will appear here." />,
+  'external-mcp': <IntegrationPreview title="No MCP servers configured" hint="Adding MCP servers is currently unavailable." />,
+  'always-allow': <IntegrationPreview title="No tools are always allowed" hint="Tool grants are currently unavailable." />,
   'mcp-server': <IntegrationPreview title="MCP Server is coming soon" hint="Connect compatible apps to this workspace." />,
   webhooks: <IntegrationPreview title="Webhooks are coming soon" hint="Send workspace events to another application." />,
 };
