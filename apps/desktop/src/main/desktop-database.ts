@@ -8,7 +8,7 @@ export function openDesktopDatabase({ userData, name }: { userData: string; name
   const db = new Database(file);
   try {
     if (process.platform !== 'win32') chmodSync(file, 0o600);
-    db.exec('PRAGMA foreign_keys = ON');
+    db.exec('PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON');
     return { db, file };
   } catch (error) {
     db.close();

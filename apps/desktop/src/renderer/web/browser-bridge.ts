@@ -1,0 +1,148 @@
+import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS, type DifmBridge } from '../../contracts/bridge.ts';
+import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
+import { chatFileChannels } from '../../contracts/chat-files.ts';
+import { MCP_CHANNELS } from '../../contracts/external-mcp.ts';
+import { MEMORY_CHANNELS } from '../../contracts/memory.ts';
+import { messagingChannel } from '../../contracts/messaging.ts';
+import { notificationChannel, notificationsChangedChannel } from '../../contracts/notifications.ts';
+import { PLUGIN_CHANNELS } from '../../contracts/plugins.ts';
+import { scheduleChangedChannel, scheduleChannel } from '../../contracts/schedules.ts';
+import { SECRET_CHANNELS } from '../../contracts/secrets.ts';
+import { SHEETS_CHANNEL } from '../../contracts/sheets.ts';
+import { taskExecutionChannel } from '../../contracts/task-execution.ts';
+import { TASK_CHANNELS } from '../../contracts/tasks.ts';
+import { webBridge } from '../../contracts/web-transport.ts';
+import { buildLibraryBridge, buildNotesBridge, buildPdfBridge } from './browser-bridge-files.ts';
+import { createBrowserEvents } from './browser-events.ts';
+import { createBrowserRpc, type BrowserTransport } from './browser-rpc.ts';
+
+function buildChatBridge({ call, subscribe }: BrowserTransport): DifmBridge['chat'] {
+  return {
+    start: (input) => call({ channel: CHAT_CHANNELS.start, input }),
+    stop: (input) => call({ channel: CHAT_CHANNELS.stop, input }),
+    listAgents: () => call({ channel: CHAT_CHANNELS.inventory }),
+    rescanAgents: () => call({ channel: CHAT_CHANNELS.rescan }),
+    onAgentsChanged: ({ listener }) => subscribe({ channel: CHAT_CHANNELS.inventoryChanged, listener }),
+    readSelection: () => call({ channel: CHAT_CHANNELS.readSelection }),
+    saveSelection: (input) => call({ channel: CHAT_CHANNELS.saveSelection, input }),
+    history: {
+      list: () => call({ channel: CHAT_CHANNELS.listConversations }),
+      create: () => call({ channel: CHAT_CHANNELS.createConversation }),
+      load: (input) => call({ channel: CHAT_CHANNELS.loadConversation, input }),
+      rename: (input) => call({ channel: CHAT_CHANNELS.renameConversation, input }),
+    },
+    files: {
+      upload: ({ conversationId, files }) => call({
+        channel: chatFileChannels.upload,
+        input: { conversationId, files: files.map(({ name, bytes }) => ({ name, bytes: new Uint8Array(bytes) })) },
+      }),
+      resolve: (input) => call({ channel: chatFileChannels.resolve, input }),
+    },
+    openPublicLink: (input) => call({ channel: chatFileChannels.openPublicLink, input }),
+    onEvent: ({ listener }) => subscribe({ channel: CHAT_CHANNELS.event, listener }),
+  };
+}
+
+function buildTasksBridge({ call, subscribe }: BrowserTransport): DifmBridge['tasks'] {
+  return {
+    list: (input) => call({ channel: TASK_CHANNELS.list, input }),
+    types: () => call({ channel: TASK_CHANNELS.types }),
+    detail: (input) => call({ channel: TASK_CHANNELS.detail, input }),
+    create: (input) => call({ channel: TASK_CHANNELS.create, input }),
+    update: (input) => call({ channel: TASK_CHANNELS.update, input }),
+    step: (input) => call({ channel: TASK_CHANNELS.step, input }),
+    approve: (input) => call({ channel: TASK_CHANNELS.approve, input }),
+    execute: (input) => call({ channel: taskExecutionChannel, input }),
+    references: (input) => call({ channel: TASK_CHANNELS.references, input }),
+    saveReference: (input) => call({ channel: TASK_CHANNELS.saveReference, input }),
+    previewTracker: (input) => call({ channel: TASK_CHANNELS.previewTracker, input }),
+    confirmTracker: (input) => call({ channel: TASK_CHANNELS.confirmTracker, input }),
+    onChanged: ({ listener }) => subscribe({ channel: TASK_CHANNELS.changed, listener }),
+  };
+}
+
+function buildIntegrations({ call }: BrowserTransport): Pick<DifmBridge, 'plugins' | 'mcp' | 'secrets'> {
+  return {
+    plugins: {
+      list: () => call({ channel: PLUGIN_CHANNELS.list }),
+      preview: (input) => call({ channel: PLUGIN_CHANNELS.preview, input }),
+      previewBundled: (input) => call({ channel: PLUGIN_CHANNELS.bundled, input }),
+      layers: (input) => call({ channel: PLUGIN_CHANNELS.layers, input }),
+      saveNotes: (input) => call({ channel: PLUGIN_CHANNELS.saveNotes, input }),
+      saveImprovement: (input) => call({ channel: PLUGIN_CHANNELS.improvement, input }),
+      removeImprovement: (input) => call({ channel: PLUGIN_CHANNELS.removeImprovement, input }),
+      remove: (input) => call({ channel: PLUGIN_CHANNELS.remove, input }),
+      purge: (input) => call({ channel: PLUGIN_CHANNELS.purge, input }),
+      install: (input) => call({ channel: PLUGIN_CHANNELS.install, input }),
+      toggle: (input) => call({ channel: PLUGIN_CHANNELS.toggle, input }),
+      file: (input) => call({ channel: PLUGIN_CHANNELS.file, input }),
+      connect: (input) => call({ channel: PLUGIN_CHANNELS.connect, input }),
+    },
+    mcp: {
+      list: () => call({ channel: MCP_CHANNELS.list }),
+      add: (input) => call({ channel: MCP_CHANNELS.add, input }),
+      check: (input) => call({ channel: MCP_CHANNELS.check, input }),
+      credential: (input) => call({ channel: MCP_CHANNELS.credential, input }),
+      grant: (input) => call({ channel: MCP_CHANNELS.grant, input }),
+      remove: (input) => call({ channel: MCP_CHANNELS.remove, input }),
+    },
+    secrets: {
+      list: () => call({ channel: SECRET_CHANNELS.list }),
+      create: (input) => call({ channel: SECRET_CHANNELS.create, input }),
+      rotate: (input) => call({ channel: SECRET_CHANNELS.rotate, input }),
+      delete: (input) => call({ channel: SECRET_CHANNELS.delete, input }),
+      answer: (input) => call({ channel: SECRET_CHANNELS.answer, input }),
+    },
+  };
+}
+
+function buildBrowserBridge(transport: BrowserTransport): DifmBridge {
+  const { call, subscribe } = transport;
+  return {
+    ...buildIntegrations(transport),
+    chat: buildChatBridge(transport),
+    tasks: buildTasksBridge(transport),
+    notes: buildNotesBridge(transport),
+    library: buildLibraryBridge(transport),
+    pdf: buildPdfBridge(transport),
+    getAppVersion: () => call({ channel: APP_VERSION_CHANNEL }),
+    sheets: { request: (input) => call({ channel: SHEETS_CHANNEL, input }) },
+    messaging: { request: (input) => call({ channel: messagingChannel, input }) },
+    appData: {
+      readDisplay: (input) => call({ channel: APP_DATA_CHANNELS.readDisplay, input }),
+      saveDisplay: (input) => call({ channel: APP_DATA_CHANNELS.saveDisplay, input }),
+      listCharts: () => call({ channel: APP_DATA_CHANNELS.listCharts }),
+      saveChart: (input) => call({ channel: APP_DATA_CHANNELS.saveChart, input }),
+    },
+    memory: {
+      list: (input) => call({ channel: MEMORY_CHANNELS.list, input }),
+      mutate: (input) => call({ channel: MEMORY_CHANNELS.mutate, input }),
+      onChanged: ({ listener }) => subscribe({ channel: MEMORY_CHANNELS.changed, listener }),
+    },
+    schedules: {
+      request: (input) => call({ channel: scheduleChannel, input }),
+      onChanged: ({ listener }) => subscribe({ channel: scheduleChangedChannel, listener }),
+    },
+    notifications: {
+      request: (input) => {
+        if (input.action === 'save' && 'Notification' in window && Notification.permission === 'default') {
+          void Notification.requestPermission().catch(() => {});
+        }
+        return call({ channel: notificationChannel, input });
+      },
+      onChanged: ({ listener }) => subscribe({ channel: notificationsChangedChannel, listener }),
+    },
+  };
+}
+
+export function installBrowserBridge({ win }: { win: Window }) {
+  const target = win as Window & { difm?: DifmBridge };
+  if (target[BRIDGE_GLOBAL]) return;
+  const metadata = win.document.querySelector<HTMLMetaElement>(`meta[name="${webBridge.token}"]`);
+  if (!metadata?.content) return;
+  const token = metadata.content;
+  metadata.remove();
+  const events = createBrowserEvents({ token });
+  const bridge = buildBrowserBridge({ call: createBrowserRpc({ token, events }), subscribe: events.subscribe });
+  Object.defineProperty(win, BRIDGE_GLOBAL, { value: bridge });
+}

@@ -77,17 +77,22 @@ function bindNativeOpen({ service, changed, focus, isClosed, now }: {
   };
 }
 
-type DesktopPorts = {
-  db: DatabaseSync; native: NativeNotificationPorts; changed: () => void; focus: () => void; extra?: SupplementalNotificationChannel;
+export type NotificationHost =
+  | { native: NativeNotificationPorts }
+  | { bindNative: (input: Pick<Parameters<typeof bindDesktopNotificationChannel>[0], 'open'>) => ReturnType<typeof bindDesktopNotificationChannel> };
+
+type DesktopPorts = NotificationHost & {
+  db: DatabaseSync; changed: () => void; focus: () => void; extra?: SupplementalNotificationChannel;
 };
 
-export function createDesktopNotifications({ db, native, changed, focus, extra }: DesktopPorts) {
+export function createDesktopNotifications({ db, changed, focus, extra, ...host }: DesktopPorts) {
   migrateNotifications({ db });
   migrateDesktopNotificationSources({ db });
   const sources = bindNotificationSources({ db });
   const store = createSqliteNotificationStore<DesktopNotification>({ db, newId: () => randomUUID().replaceAll('-', '') });
   const clock = createSystemClock();
-  const adapter = bindDesktopNotificationChannel({ ...native, open: (input) => navigation.open(input) });
+  const open = (input: { deliveryId: string }) => navigation.open(input);
+  const adapter = 'native' in host ? bindDesktopNotificationChannel({ ...host.native, open }) : host.bindNative({ open });
   const channels = new Map([[channel, adapter.channel]]);
   if (extra) channels.set(extra.id, extra.adapter);
   const service = createNotifications<DesktopNotification>({

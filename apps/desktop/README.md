@@ -1,15 +1,16 @@
 # Desktop
 
-The Electron app, its restricted preload bridge, the React shell, and packaging. This is where DIFM wires Jini, local stores, agent adapters, and the sidebar. No website-making, vendor SDKs, plugin schemas, or unrestricted filesystem and process access in the renderer.
+DIFM's React shell, Electron app, and local browser host. Both modes wire the same Jini services, local stores, and agent adapters.
 
 ## Run it
 
-Needs Node 22.18 or newer (tests and scripts use Node's built-in TypeScript support). Works on macOS and Windows. Install dependencies at the repository root, then run desktop commands from `apps/desktop`.
+Needs Node 22.18 or newer (tests and scripts use Node's built-in TypeScript support). Works on macOS and Windows. Install dependencies at the repository root. The repository root and this directory both provide the development commands.
 
 ```
 npm install
-cd apps/desktop
-npm run dev        # Vite dev server + Electron window with hot reload
+npm run dev        # Node host + Vite at http://localhost:5176/
+npm run desktop    # Electron + Vite hot reload on port 5178
+cd apps/desktop    # for the remaining app-specific commands
 npm start          # build, then run the built app
 npm run typecheck  # ESLint limits and TypeScript
 npm run gates      # typecheck and build
@@ -18,14 +19,18 @@ npm run build      # dist/main, dist/preload, dist/renderer
 npm run package    # installer via electron-builder (dmg on macOS, NSIS on Windows)
 ```
 
+Browser mode listens on IPv4 loopback and opens the default browser once. Set `DIFM_DEV_PORT` to choose another port or `DIFM_DEV_OPEN=0` to print the URL without opening it. Set `DIFM_DESKTOP_DEV_PORT` to override the Electron renderer port. Reload the browser tab after changing renderer code.
+
+Both modes default to the Electron user-data folder for **Do It For Me**. The profile lease allows one database owner per directory. Give one mode a different `DIFM_USER_DATA_DIR` to run both together. Browser file imports use the browser picker, exports use browser downloads, and system notifications use browser permission. To request that permission, save the notification preferences in Settings.
+
 The Assistant panel detects local coding CLIs on the login-shell PATH. Sign in through the CLI,
 then choose it in the Local CLI picker. Use **Rescan PATH** after installing an engine. The
 assistant starts a fresh text turn and saves the agent and model selection between launches.
 
-- `src/main` creates the sandboxed window and owns the Jini assistant host and local CLI runs.
-  Electron's `userData` directory holds `chats.db` for transcripts and run state, and `app.db` for local settings, MCP grants, saved charts, plugin layers, and task records. The app preserves legacy JSON chat files after import.
-- `src/preload/preload.cts` exposes the app version and the narrow chat bridge in
-  `src/contracts/bridge.ts`. The chat IPC accepts calls only from the app window's trusted main frame.
+- `src/main/local-services.ts` starts the shared Jini assistant host and local services.
+  The user-data directory holds `chats.db` for transcripts and run state, and `app.db` for local settings, MCP grants, saved charts, plugin layers, and task records. The app preserves legacy JSON chat files after import.
+- `src/preload/preload.cts` exposes the bridge in `src/contracts/bridge.ts` over Electron IPC.
+  `src/web-host` serves the same registered handlers over authenticated loopback HTTP and WebSocket.
 - `src/renderer/nav/panels.ts`: the pages as data. `buildNav` from `@jini-ai/admin/core` turns them into sidebar groups, which `Sidebar` from `@jini-ai/admin/react` renders. Installed task types contribute panels from `app.db`.
 
 Vite bundles the renderer. Electron Builder packages `dist/` and the production dependencies

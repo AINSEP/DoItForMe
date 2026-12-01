@@ -4,6 +4,7 @@
   "description": "Do It For Me. Not ready for release.",
   "scripts": {
     "dev": "npm --prefix apps/desktop run dev",
+    "desktop": "npm --prefix apps/desktop run desktop",
     "start": "npm --prefix apps/desktop start",
     "gates": "npm --prefix apps/desktop run gates",
     "test": "npm --prefix apps/desktop test",

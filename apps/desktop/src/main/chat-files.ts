@@ -6,7 +6,7 @@ import type { ChatAttachment } from '@jini-ai/chat';
 import type { ApprovedAttachments } from '@jini-ai/daemon/host';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
-import { type ChatFilesBridge, chatAttachmentSource, chatFileReference, maxChatFiles, maxChatFilesBytes } from '../contracts/chat-files.ts';
+import { type ChatFilesBridge, chatAttachmentSource, chatFileChannels, chatFileReference, maxChatFiles, maxChatFilesBytes } from '../contracts/chat-files.ts';
 import { libraryReference } from '../contracts/library.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import type { LibraryFileStore } from './library/files.ts';
@@ -96,8 +96,8 @@ export function createChatFiles(ports: ChatFilePorts) {
   const images = bindImages({ ...ports, image: createImageThumbnail({ width: 1800, height: 1800, quality: 86 }) });
   return {
     register: ({ ipcMain, assertSender }: { ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void }) => {
-      ipcMain.handle('difm:chat:upload-files', (event, input) => { assertSender({ event }); return bridge.upload(input); });
-      ipcMain.handle('difm:chat:resolve-files', (event, input) => { assertSender({ event }); return bridge.resolve(input); });
+      ipcMain.handle(chatFileChannels.upload, (event, input) => { assertSender({ event }); return bridge.upload(input); });
+      ipcMain.handle(chatFileChannels.resolve, (event, input) => { assertSender({ event }); return bridge.resolve(input); });
     },
     prepare: async ({ conversationId, references, agentId }: { conversationId: string; references: readonly string[]; agentId: string }) => {
       const items = references.map((reference) => chatItem({ ...ports, reference, conversationId }));

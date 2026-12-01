@@ -3,6 +3,11 @@ import type { ChatAttachment } from '@jini-ai/chat';
 export const maxChatFiles = 12;
 export const maxChatFilesBytes = 48 * 1024 * 1024;
 export const chatAttachmentSource = 'chat-attachment';
+export const chatFileChannels = {
+  upload: 'difm:chat:upload-files',
+  resolve: 'difm:chat:resolve-files',
+  openPublicLink: 'difm:chat:open-public-link',
+} as const;
 
 export type ChatFile = { name: string; bytes: ArrayBuffer };
 

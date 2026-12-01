@@ -1,0 +1,28 @@
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import type { IncomingMessage } from 'node:http';
+import { webBridge } from '../contracts/web-transport.ts';
+
+type Request = { req: IncomingMessage };
+
+export function createLocalAccess({ origin, token = randomBytes(32).toString('hex') }: { origin: URL; token?: string }) {
+  const protocol = webBridge.socketProtocol + token;
+  const local = ({ req }: Request) => {
+    if (req.socket.localAddress !== '127.0.0.1' || req.socket.remoteAddress !== '127.0.0.1') return false;
+    if (req.headers.host !== origin.host) return false;
+    if (Object.keys(req.headers).some((key) => key === 'forwarded' || key.startsWith('x-forwarded-'))) return false;
+    return req.headers.origin === undefined || req.headers.origin === origin.origin;
+  };
+  const matches = ({ actual, expected }: { actual: string | string[] | undefined; expected: string }) =>
+    typeof actual === 'string' && Buffer.byteLength(actual) === expected.length
+    && timingSafeEqual(Buffer.from(actual), Buffer.from(expected));
+  const sameOrigin = (req: IncomingMessage) => req.headers.origin === origin.origin;
+  return {
+    token, protocol, local,
+    document: ({ req }: Request) => req.method === 'GET' && req.headers['sec-fetch-mode'] === 'navigate'
+      && req.headers['sec-fetch-dest'] === 'document' && ['none', 'same-origin'].includes(req.headers['sec-fetch-site'] ?? ''),
+    rpc: ({ req }: Request) => req.method === 'POST' && sameOrigin(req)
+      && matches({ actual: req.headers[webBridge.authHeader], expected: token }),
+    upgrade: ({ req }: Request) => local({ req }) && sameOrigin(req) && req.url === webBridge.events
+      && matches({ actual: req.headers['sec-websocket-protocol'], expected: protocol }),
+  };
+}
