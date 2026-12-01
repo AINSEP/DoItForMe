@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ColorSchemePreference } from '@jini-ai/ui/theme';
-import type { ChatBridge, DesktopAgentSummary } from '../../contracts/bridge.ts';
+import type { DesktopAgentSummary } from '../../contracts/bridge.ts';
+import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
 import { Glyph, THEME_CHOICES } from '../components/ShellChrome.tsx';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
 import { InlinePageTabs } from './InlinePageTabs.tsx';
@@ -8,28 +9,15 @@ import { EmptyState } from './PageLayout.tsx';
 import './settings.css';
 
 export interface SettingsProps extends ReturnType<typeof useInterfacePreferences> {
-  chatBridge: ChatBridge | undefined;
+  inventory: AgentInventory;
+  canScan: boolean;
   version: string | null;
   theme: ColorSchemePreference;
   onThemeChange: (choice: ColorSchemePreference) => void;
 }
 
-type InventoryResult = { request: number; agents: DesktopAgentSummary[]; error: string | null };
-
-function useAgentInventory({ bridge }: { bridge: ChatBridge | undefined }) {
-  const [request, setRequest] = useState(0);
-  const [result, setResult] = useState<InventoryResult | null>(null);
-  useEffect(() => {
-    if (!bridge) return;
-    let active = true;
-    void (request > 0 ? bridge.rescanAgents() : bridge.listAgents()).then(
-      (agents) => { if (active) setResult({ request, agents, error: null }); },
-      () => { if (active) setResult({ request, agents: [], error: 'Unable to scan for local agent CLIs.' }); },
-    );
-    return () => { active = false; };
-  }, [bridge, request]);
-  return { result, pending: Boolean(bridge) && result?.request !== request, rescan: () => setRequest(request + 1) };
-}
+type AgentInventory = ReturnType<typeof useAgentInventory>;
+type AgentSettingsProps = Pick<SettingsProps, 'inventory' | 'canScan'>;
 
 function AgentCard({ agent }: { agent: DesktopAgentSummary }) {
   return (
@@ -46,27 +34,25 @@ function AgentCard({ agent }: { agent: DesktopAgentSummary }) {
   );
 }
 
-function CliInventory({ bridge }: { bridge: ChatBridge | undefined }) {
-  const { result, pending, rescan } = useAgentInventory({ bridge });
-  const agents = result?.agents ?? [];
-  const notice = result?.error ?? (!pending && agents.length === 0 ? 'No local agent CLIs detected.' : null);
+function CliInventory({ inventory: { agents, loading, error, rescan }, canScan }: AgentSettingsProps) {
+  const notice = error ?? (!loading && agents.length === 0 ? 'No local agent CLIs detected.' : null);
   return (
     <div className="jini-settings-section difm-cli-inventory">
       <div className="jini-section-head">
         <div><h3>Your CLIs ({agents.length})</h3><p>Local agents available for your prompts.</p></div>
-        <button className="difm-button" type="button" onClick={rescan} disabled={pending || !bridge}>
-          <Glyph name="refresh-line" /> Rescan
+        <button className="difm-button" type="button" onClick={rescan} disabled={loading || !canScan}>
+          <Glyph name="refresh-line" /> Rescan PATH
         </button>
       </div>
       <p className="difm-cli-scope">Detected on this computer.</p>
-      {pending && <p role="status">Scanning for local CLIs…</p>}
+      {loading && <p role="status">Scanning for local CLIs…</p>}
       {notice && <p role="status" className="difm-settings-note">{notice}</p>}
       <div className="jini-agent-grid">{agents.map((agent) => <AgentCard key={agent.id} agent={agent} />)}</div>
     </div>
   );
 }
 
-function AgentSettings({ bridge }: { bridge: ChatBridge | undefined }) {
+function AgentSettings(props: AgentSettingsProps) {
   const [local, setLocal] = useState(true);
   return (
     <div>
@@ -74,7 +60,7 @@ function AgentSettings({ bridge }: { bridge: ChatBridge | undefined }) {
         <button type="button" className={`jini-seg-btn${local ? ' active' : ''}`} aria-pressed={local} onClick={() => setLocal(true)}>Local CLI</button>
         <button type="button" className={`jini-seg-btn${local ? '' : ' active'}`} aria-pressed={!local} onClick={() => setLocal(false)}>BYOK</button>
       </div>
-      {local ? <CliInventory bridge={bridge} /> : <SettingsEmpty title="BYOK is unavailable in this preview" />}
+      {local ? <CliInventory {...props} /> : <SettingsEmpty title="BYOK is unavailable in this preview" />}
     </div>
   );
 }
@@ -88,7 +74,7 @@ const interfaceControls = [
   { name: 'wrapTabs', label: 'Wrap tabs instead of scrolling', hint: 'On narrow screens, tabs wrap to stay visible.' },
 ] as const;
 
-function InterfaceSettings({ preferences, changePreference, theme, onThemeChange }: Omit<SettingsProps, 'chatBridge' | 'version'>) {
+function InterfaceSettings({ preferences, changePreference, theme, onThemeChange }: Omit<SettingsProps, keyof AgentSettingsProps | 'version'>) {
   return (
     <div className="difm-interface-settings">
       <section className="difm-card difm-interface-row" aria-label="Appearance">
@@ -110,9 +96,9 @@ function InterfaceSettings({ preferences, changePreference, theme, onThemeChange
   );
 }
 
-export function Settings({ chatBridge, version, ...appearance }: SettingsProps) {
+export function Settings({ inventory, canScan, version, ...appearance }: SettingsProps) {
   return <InlinePageTabs route="settings" label="Settings sections" kicker="Settings" tabs={[
-    { id: 'execution', label: 'AI agent', subtitle: 'Choose Local CLI or BYOK.', icon: <Glyph name="robot-2-line" />, panel: <AgentSettings bridge={chatBridge} /> },
+    { id: 'execution', label: 'AI agent', subtitle: 'Choose Local CLI or BYOK.', icon: <Glyph name="robot-2-line" />, panel: <AgentSettings inventory={inventory} canScan={canScan} /> },
     { id: 'instructions', label: 'Instructions', icon: <Glyph name="file-list-3-line" />, panel: <SettingsEmpty title="No custom instructions" /> },
     { id: 'notifications', label: 'Notifications', icon: <Glyph name="notification-3-line" />, panel: <SettingsEmpty title="No notification preferences configured" /> },
     { id: 'privacy', label: 'Privacy', icon: <Glyph name="shield-check-line" />,

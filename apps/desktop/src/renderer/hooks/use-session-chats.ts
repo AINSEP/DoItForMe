@@ -1,34 +1,96 @@
-import { useCallback, useState } from 'react';
-import type { ChatMessage } from '@jini-ai/chat/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ChatMessage } from '@jini-ai/chat';
+import type { ConversationBridge } from '../../contracts/bridge.ts';
 
-interface SessionChat {
-  id: string;
-  title: string | null;
-  messages: ChatMessage[];
+type ChatSummary = Pick<Awaited<ReturnType<ConversationBridge['create']>>, 'id' | 'title' | 'messageCount'>;
+interface Session {
+  chats: readonly ChatSummary[];
+  activeId: string | null;
+  transcripts: Readonly<Partial<Record<string, ChatMessage[]>>>;
 }
 
-function newChat(): SessionChat {
-  return { id: crypto.randomUUID(), title: null, messages: [] };
+const emptyMessages: ChatMessage[] = [];
+const emptySession: Session = { chats: [], activeId: null, transcripts: {} };
+const localChat = (): ChatSummary => ({ id: crypto.randomUUID(), title: null, messageCount: 0 });
+
+function withMessages({ session, id, messages }: { session: Session; id: string; messages: ChatMessage[] }): Session {
+  if (session.transcripts[id] === messages) return session;
+  const title = messages.find((message) => message.role === 'user')?.content.trim().split('\n', 1)[0]?.slice(0, 60);
+  return {
+    ...session,
+    transcripts: { ...session.transcripts, [id]: messages },
+    chats: session.chats.map((chat) => chat.id === id ? { ...chat, messageCount: messages.length, title: chat.title ?? (title || null) } : chat),
+  };
 }
 
-/** Keeps the rendered transcripts in this window while switching between chats. */
-export function useSessionChats() {
-  const [chats, setChats] = useState(() => [newChat()]);
-  const [activeId, setActiveId] = useState(() => chats[0]!.id);
-  const active = chats.find(({ id }) => id === activeId) ?? chats[0]!;
-  const setMessages = useCallback((messages: ChatMessage[]) => {
-    setChats((current) => current.map((chat) => chat.id === activeId ? { ...chat, messages } : chat));
-  }, [activeId]);
+function useInitialChats({ history }: { history: ConversationBridge | undefined }) {
+  const [session, setSession] = useState<Session>(() => {
+    if (history) return emptySession;
+    const chat = localChat();
+    return { ...emptySession, chats: [chat], activeId: chat.id };
+  });
+  const [loading, setLoading] = useState(Boolean(history));
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!history) return;
+    let current = true;
+    async function loadInitial({ store }: { store: ConversationBridge }) {
+      const list = await store.list();
+      if (!current) return;
+      const first = list[0] ?? await store.create();
+      const messages = first.messageCount ? await store.load({ conversationId: first.id }) : emptyMessages;
+      if (current) setSession({ chats: list.length ? list : [first], activeId: first.id, transcripts: { [first.id]: messages } });
+    }
+    void loadInitial({ store: history })
+      .catch(() => { if (current) setError('Could not load your chats.'); })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [history]);
+  return { session, setSession, loading, setLoading, error, setError };
+}
 
+function useChatActions({ history, state }: { history: ConversationBridge | undefined; state: ReturnType<typeof useInitialChats> }) {
+  const { session, setSession, loading, setLoading, setError } = state;
+  const changing = useRef(false);
+  async function change({ work }: { work: () => Promise<void> }) {
+    if (loading || changing.current) return;
+    changing.current = true;
+    setLoading(true);
+    setError(null);
+    try { await work(); }
+    catch { setError('Could not open the conversation.'); }
+    finally { changing.current = false; setLoading(false); }
+  }
+  function select({ id }: { id: string }) {
+    if (id === session.activeId) return;
+    void change({ work: async () => {
+      const messages = session.transcripts[id] ?? await history?.load({ conversationId: id }) ?? emptyMessages;
+      setSession((current) => ({ ...current, activeId: id, transcripts: { ...current.transcripts, [id]: messages } }));
+    } });
+  }
   function create() {
-    const chat = newChat();
-    setChats((current) => [chat, ...current]);
-    setActiveId(chat.id);
+    void change({ work: async () => {
+      const chat = await history?.create() ?? localChat();
+      setSession((current) => ({ ...current, chats: [chat, ...current.chats], activeId: chat.id }));
+    } });
   }
-
-  function rename({ id, title }: { id: string; title: string }) {
-    setChats((current) => current.map((chat) => chat.id === id ? { ...chat, title } : chat));
+  async function rename({ id, title }: { id: string; title: string }) {
+    try {
+      await history?.rename({ id, title });
+      setSession((current) => ({ ...current, chats: current.chats.map((chat) => chat.id === id ? { ...chat, title } : chat) }));
+      setError(null);
+    } catch { setError('Could not rename the conversation.'); }
   }
+  return { select, create, rename };
+}
 
-  return { chats, active, setMessages, select: setActiveId, create, rename };
+export function useSessionChats({ history }: { history: ConversationBridge | undefined }) {
+  const state = useInitialChats({ history });
+  const { session: { chats, activeId, transcripts }, setSession, loading, error } = state;
+  const actions = useChatActions({ history, state });
+  const active = chats.find(({ id }) => id === activeId);
+  const setMessages = useCallback((messages: ChatMessage[]) => {
+    if (activeId) setSession((current) => withMessages({ session: current, id: activeId, messages }));
+  }, [activeId, setSession]);
+  return { chats, active, messages: activeId ? transcripts[activeId] ?? emptyMessages : emptyMessages, setMessages, loading, error, ...actions };
 }

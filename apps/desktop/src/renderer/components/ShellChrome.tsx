@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useScrollableTabStrip } from '@jini-ai/ui/tab-strip';
 import type { ColorSchemePreference } from '@jini-ai/ui/theme';
 import type { DifmPanel } from '../nav/panels.ts';
 
@@ -51,7 +50,7 @@ function ToolbarLink({ panel, active }: { panel: DifmPanel; active: boolean }) {
 
 export function Toolbar({ panels, activeId, version, chatOpen, onToggleChat, theme, onThemeChange }: {
   panels: readonly DifmPanel[]; activeId: string; version: string | null; chatOpen: boolean;
-  onToggleChat: () => void; theme: ColorSchemePreference; onThemeChange: (choice: ColorSchemePreference) => void;
+  onToggleChat?: () => void; theme: ColorSchemePreference; onThemeChange: (choice: ColorSchemePreference) => void;
 }) {
   const sections = panels.filter((panel) => panel.render.toolbarIcon);
   return (
@@ -64,36 +63,9 @@ export function Toolbar({ panels, activeId, version, chatOpen, onToggleChat, the
         {sections.map((panel) => <ToolbarLink key={panel.id} panel={panel} active={activeId === panel.id} />)}
       </div>
       <div className="difm-toolbar-links">
-        <IconButton label="Assistant" icon="sparkling-2-line" pressed={chatOpen} onClick={onToggleChat} />
+        {onToggleChat && <IconButton label="Assistant" icon="sparkling-2-line" pressed={chatOpen} onClick={onToggleChat} />}
         <AppearanceMenu theme={theme} onThemeChange={onThemeChange} />
       </div>
     </nav>
-  );
-}
-
-function AppTab({ tab, active, tabIndex, onClose }: {
-  tab: { id: string; label: string }; active: boolean; tabIndex: number; onClose?: () => void;
-}) {
-  return (
-    <div className={`difm-app-tab${active ? ' is-active' : ''}`}>
-      <a href={`#/${tab.id}`} role="tab" aria-selected={active} aria-controls="main-content" tabIndex={tabIndex}>
-        {tab.label}
-      </a>
-      {onClose && <IconButton label={`Close ${tab.label} tab`} icon="close-line" onClick={onClose} />}
-    </div>
-  );
-}
-
-export function AppTabs({ panels, activeId, homeId, onClose }: {
-  panels: readonly DifmPanel[]; activeId: string; homeId: string; onClose: (input: { id: string }) => void;
-}) {
-  const tabs = panels.map(({ id, render }) => ({ id, label: render.title }));
-  const strip = useScrollableTabStrip({ activeTab: activeId, tabs }, { activeSelector: '[aria-selected=true]' });
-  return (
-    <div className="difm-app-tabs" role="tablist" aria-label="Open pages" ref={strip.stripRef}
-      onKeyDown={strip.onKeyDown}>
-      {tabs.map((tab) => <AppTab key={tab.id} tab={tab} active={tab.id === activeId}
-        tabIndex={strip.tabIndex({ tabId: tab.id })} onClose={tab.id === homeId ? undefined : () => onClose({ id: tab.id })} />)}
-    </div>
   );
 }

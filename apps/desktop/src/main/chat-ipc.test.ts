@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import type { ChatMessage } from '@jini-ai/chat';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import { CHAT_CHANNELS, type ChatEvent } from '../contracts/bridge.ts';
 import { registerChatIpc } from './chat-ipc.ts';
@@ -7,7 +8,9 @@ import { registerChatIpc } from './chat-ipc.ts';
 type Handler = (event: unknown, input?: unknown) => Promise<unknown>;
 type Emit = (event: RunProtocolEvent) => void;
 
-function setup({ refuseStream = false, replayEnd = false } = {}) {
+function setup({ refuseStream = false, replayEnd = false, past = [] }: {
+  refuseStream?: boolean; replayEnd?: boolean; past?: ChatMessage[];
+} = {}) {
   const handlers = new Map<string, Handler>();
   const frame = { url: 'file:///ok', parent: null, detached: false };
   const pushed: { channel: string; message: ChatEvent }[] = [];
@@ -33,20 +36,21 @@ function setup({ refuseStream = false, replayEnd = false } = {}) {
         },
       },
     },
-    conversations: {
-      create: () => ({ id: 'chat-1' }),
-      saveMessage: ({ message }: { message: unknown }) => { calls.saved.push(message); },
-    },
-    listAgents: async (input: unknown) => { calls.scanned.push(input); return []; },
     isAgentInstalled: ({ id }: { id: string }) => id !== 'opencode',
-    selection: {
-      read: () => calls.selections.at(-1) ?? null,
-      save: ({ selection }: { selection: unknown }) => { calls.selections.push(selection); },
-    },
   };
   registerChatIpc({
     ipcMain: { handle: (channel: string, handler: Handler) => handlers.set(channel, handler) } as never,
     ready: Promise.resolve(chat) as never,
+    conversations: {
+      create: () => ({ id: 'chat-1' }),
+      loadMessages: () => past,
+      saveMessage: ({ message }: { message: unknown }) => { calls.saved.push(message); },
+    } as never,
+    listAgents: async (input) => { calls.scanned.push(input); return []; },
+    selection: {
+      read: () => calls.selections.at(-1) ?? null,
+      save: ({ selection }: { selection: unknown }) => { calls.selections.push(selection); },
+    } as never,
     ownContents: () => sender as never,
     isTrustedFrame: ({ frameUrl }) => frameUrl === frame.url,
   });
@@ -70,7 +74,8 @@ describe('desktop chat IPC', () => {
       { sender: { ...sender }, senderFrame: frame },
     ];
     const invocations = [CHAT_CHANNELS.start, CHAT_CHANNELS.stop, CHAT_CHANNELS.inventory,
-      CHAT_CHANNELS.rescan, CHAT_CHANNELS.readSelection, CHAT_CHANNELS.saveSelection];
+      CHAT_CHANNELS.rescan, CHAT_CHANNELS.readSelection, CHAT_CHANNELS.saveSelection, CHAT_CHANNELS.listConversations,
+      CHAT_CHANNELS.createConversation, CHAT_CHANNELS.loadConversation, CHAT_CHANNELS.renameConversation];
     for (const channel of invocations) {
       for (const event of invalid) await assert.rejects(handlers.get(channel)!(event, startInput), /untrusted frame/);
       for (const senderFrame of [detachedFrame, foreignFrame]) {
@@ -143,6 +148,26 @@ describe('desktop chat IPC', () => {
     assert.deepEqual(calls.canceled, [{ runId: 'run-1', reason: 'Stopped by the user.' }]);
     emit(endEvent({ status: 'canceled' }));
     await handlers.get(CHAT_CHANNELS.start)!(event, startInput);
+  });
+
+  it('continues a stored conversation with prior context, preserving the user message ID', async () => {
+    const { handlers, frame, sender, calls, emit } = setup({ past: [
+      { id: 'previous', role: 'user', content: 'My favorite color is blue.' },
+      { id: 'next', role: 'user', content: 'Old version' },
+      { id: 'reply-next', role: 'assistant', content: 'Previous attempt' },
+    ] });
+    const event = { sender, senderFrame: frame };
+    await handlers.get(CHAT_CHANNELS.start)!(event, { ...startInput, conversationId: 'existing-chat', messageId: 'next' });
+    assert.deepEqual(calls.started, [{
+      input: { prompt: 'Continue the conversation below. Respond to the latest user message.\n\n## user\nMy favorite color is blue.\n\n## Latest user message\nhello', agentId: 'claude' },
+      options: { conversationId: 'existing-chat', model: 'opus', reasoning: 'high' },
+    }]);
+    emit(endEvent({}));
+    await Promise.resolve();
+    assert.deepEqual(calls.saved, [
+      { id: 'next', role: 'user', content: 'hello' },
+      { id: 'reply-next', role: 'assistant', content: '', runStatus: 'succeeded', agentId: 'claude' },
+    ]);
   });
 
   it('cancels a run when stream attachment fails and releases a replayed terminal subscription', async () => {

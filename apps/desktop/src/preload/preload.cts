@@ -5,7 +5,7 @@
  * here as literals rather than imported. `src/main/main.test.ts` fails if they drift from
  * `src/contracts/bridge.ts`. The type import is erased at compile time.
  */
-import type { ChatEvent, DifmBridge } from '../contracts/bridge.ts';
+import type { ChatEvent, DesktopAgentSummary, DifmBridge } from '../contracts/bridge.ts';
 
 const { contextBridge, ipcRenderer } = require('electron') as typeof import('electron');
 
@@ -16,8 +16,19 @@ const bridge: DifmBridge = {
     stop: (input) => ipcRenderer.invoke('difm:chat:stop', input),
     listAgents: () => ipcRenderer.invoke('difm:chat:inventory'),
     rescanAgents: () => ipcRenderer.invoke('difm:chat:rescan-agents'),
+    onAgentsChanged: ({ listener }) => {
+      const receive = (_event: Electron.IpcRendererEvent, agents: DesktopAgentSummary[]) => listener(agents);
+      ipcRenderer.on('difm:chat:inventory-changed', receive);
+      return () => { ipcRenderer.removeListener('difm:chat:inventory-changed', receive); };
+    },
     readSelection: () => ipcRenderer.invoke('difm:chat:read-selection'),
     saveSelection: (input) => ipcRenderer.invoke('difm:chat:save-selection', input),
+    history: {
+      list: () => ipcRenderer.invoke('difm:chat:list-conversations'),
+      create: () => ipcRenderer.invoke('difm:chat:create-conversation'),
+      load: (input) => ipcRenderer.invoke('difm:chat:load-conversation', input),
+      rename: (input) => ipcRenderer.invoke('difm:chat:rename-conversation', input),
+    },
     onEvent: ({ listener }) => {
       const receive = (_event: Electron.IpcRendererEvent, message: ChatEvent) => listener(message);
       ipcRenderer.on('difm:chat:event', receive);

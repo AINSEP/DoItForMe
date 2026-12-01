@@ -31,17 +31,18 @@ function subscribe({ bridge, requestId, handlers, signal }: {
 }
 
 async function startRun({ bridge, input, handlers }: { bridge: ChatBridge; input: StartRunInput; handlers: RunHandlers }) {
-  const prompt = input.history.findLast((message) => message.role === 'user')?.content;
+  const user = input.history.findLast((message) => message.role === 'user');
   const { agentId, context } = input;
   if (!agentId) throw new Error('Choose an installed agent.');
-  if (!prompt) throw new Error('Enter a message first.');
+  if (!user?.content) throw new Error('Enter a message first.');
   input.signal.throwIfAborted();
   const requestId = globalThis.crypto.randomUUID();
   const close = subscribe({ bridge, requestId, handlers, signal: input.signal });
   try {
     const { model, reasoning } = context ?? {};
     return await bridge.start({
-      requestId, prompt, agentId,
+      requestId, prompt: user.content, agentId,
+      ...(input.conversationId && bridge.history ? { conversationId: input.conversationId, messageId: user.id } : {}),
       ...(typeof model === 'string' ? { model } : {}),
       ...(typeof reasoning === 'string' ? { reasoning } : {}),
     });

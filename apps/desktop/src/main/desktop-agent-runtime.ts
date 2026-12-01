@@ -4,8 +4,7 @@ import { createProcessControlPort, nodeCommandShell, nodeSpawnPort } from '@jini
 import { backupOriginalOnce, withFileLock, writeFileAtomicAsync, writeJsonFileAtomicAsync } from '@jini-ai/platform/fs';
 import { readLoginShellEnvironment } from '@jini-ai/platform/child-environment';
 import { listProcessSnapshots, stopProcesses, waitForProcessExit } from '@jini-ai/platform/process';
-import type { DesktopAgentSummary } from '../contracts/bridge.ts';
-import { createDesktopInventory, desktopAgentDef } from './desktop-agent-inventory.ts';
+import { bindAgentScan, desktopAgentDef, type ScanAgents } from './desktop-agent-inventory.ts';
 import { usesEmptyMcpConfig } from './desktop-agent-turn-policy.ts';
 
 type NativeRuntime = ReturnType<typeof createNativeAgentRuntime>;
@@ -76,26 +75,17 @@ async function readAgentEnv({ baseEnv, readLogin }: { baseEnv: NodeJS.ProcessEnv
 
 function bindInventory({ runtime, readEnv }: { runtime: NativeRuntime; readEnv: () => Promise<NodeJS.ProcessEnv> }) {
   let env = runtime.hostEnv;
-  let refresh: Promise<DesktopAgentSummary[]> | undefined;
-  const inventory = createDesktopInventory({
+  const scan = bindAgentScan({
     resolveLaunch: (required) => resolveAgentLaunch(required, { env, state: runtime.state }),
     probeModels: (required, optional) => probeAgentModels(required, { env, state: runtime.state, force: optional?.force }),
   });
+  const scanAgents: ScanAgents = async (input) => {
+    if (input.rescan) env = await readEnv();
+    return scan(input);
+  };
   return {
     readEnv: () => env,
-    listAgents: ({ rescan }: { rescan: boolean }) => {
-      if (refresh) return refresh;
-      if (!rescan) return inventory({ rescan: false });
-      refresh = readEnv().then((nextEnv) => {
-        env = nextEnv;
-        return inventory({ rescan: true });
-      }).finally(() => { refresh = undefined; });
-      return refresh;
-    },
-    dispose: async () => {
-      await Promise.allSettled(refresh ? [refresh] : []);
-      await runtime.dispose({});
-    },
+    scanAgents,
   };
 }
 
@@ -105,10 +95,10 @@ export async function createDesktopAgentRuntime({ baseEnv }: { baseEnv: NodeJS.P
   const loginEnv = () => readAgentEnv({ baseEnv, readLogin });
   const hostEnv = await loginEnv();
   const runtime = createNativeAgentRuntime({ env: hostEnv }, { codex: { disablePlugins: true } });
-  const { readEnv, listAgents, dispose } = bindInventory({ runtime, readEnv: loginEnv });
+  const { readEnv, scanAgents } = bindInventory({ runtime, readEnv: loginEnv });
   const bindings = bindDesktopRuntime({ runtime, readEnv });
   return {
-    hostEnv, bindings, listAgents, dispose,
+    hostEnv, bindings, scanAgents, dispose: () => runtime.dispose({}),
     execution: bindDesktopExecution({ env: hostEnv }),
     readPath: () => readEnv().PATH,
     isAgentInstalled: ({ id }: { id: string }) => {

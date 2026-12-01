@@ -31,7 +31,7 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
   {
     id: HOME_PANEL_ID,
     description: 'Ask for an outcome, drop in files, and follow each run.',
-    render: { title: 'Chat', toolbarIcon: 'home-4-line', summary: 'Open the assistant to start a conversation.' },
+    render: { title: 'Chat', toolbarIcon: 'home-4-line', summary: 'Start a chat or continue a conversation.' },
     nav: { label: 'Chat', order: 10, icon: '<rect x="2" y="2" width="6" height="6" rx="1.5"/><rect x="10" y="2" width="6" height="9" rx="1.5"/><rect x="2" y="10" width="6" height="6" rx="1.5"/><rect x="10" y="13" width="6" height="3" rx="1.5"/>' },
   },
   {

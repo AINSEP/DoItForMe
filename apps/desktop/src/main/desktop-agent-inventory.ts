@@ -1,5 +1,5 @@
 import { AGENT_DEFS, runtimeSupportsExternalTools, type ProbedAgentModels } from '@jini-ai/agent-runtime';
-import { createAgentInventory, type AgentRuntimePorts } from '@jini-ai/agent-runtime/inventory';
+import { summarizeAgent, type AgentRuntimePorts } from '@jini-ai/agent-runtime/inventory';
 import { concreteModelOptions } from '@jini-ai/agent-runtime/model-selection';
 import type { RuntimeAgentDef } from '@jini-ai/core/contracts/agents';
 import type { AgentInventorySummary } from '@jini-ai/core/contracts/agents/inventory';
@@ -14,6 +14,7 @@ type ModelProbe = Pick<ProbedAgentModels, 'models' | 'catalog' | 'defaultModelRe
 type InventoryPorts = Pick<AgentRuntimePorts, 'resolveLaunch'> & {
   probeModels: (input: { def: RuntimeAgentDef }, options?: { force: boolean }) => Promise<ModelProbe>;
 };
+export type ScanAgents = (input: { rescan: boolean; onDetected?: (agents: DesktopAgentSummary[]) => void }) => Promise<DesktopAgentSummary[]>;
 
 function pickerRank({ id }: { id: string }) {
   const rank = mainAgents.indexOf(id);
@@ -35,8 +36,9 @@ function pickerCatalog({ catalog }: { catalog: NonNullable<ModelProbe['catalog']
 function pickerModels({ row, def, probe }: { row: AgentInventorySummary; def: RuntimeAgentDef; probe?: ModelProbe }) {
   if (def.supportsConcreteModelSelection === false) return { models: [], reasoningOptions: [] };
   const { catalog, defaultModelResolution } = probe ?? {};
-  const models = catalog?.models.map(({ id, label, reasoning, identityKind, resolvedId }) => ({
-    id, label, identityKind,
+  const models = (catalog?.models ?? probe?.models)?.map(({ id, label, reasoning, identityKind, resolvedId }) => ({
+    id, label,
+    ...(identityKind === undefined ? {} : { identityKind }),
     ...(reasoning === undefined ? {} : { reasoning }),
     ...(resolvedId === undefined ? {} : { resolvedId }),
   })) ?? row.models;
@@ -48,39 +50,37 @@ function pickerModels({ row, def, probe }: { row: AgentInventorySummary; def: Ru
   };
 }
 
-async function scanDesktopInventory({ ports, rescan }: { ports: InventoryPorts; rescan: boolean }) {
-  const models = new Map<string, ModelProbe>();
-  const inventory = createAgentInventory({
-    defs: desktopDefs,
-    resolveLaunch: ports.resolveLaunch,
-    probeModels: async ({ def }) => {
-      const result = await ports.probeModels({ def }, { force: rescan });
-      models.set(def.id, result);
-      return result;
-    },
-    // Jini uses this port to filter the catalog. DIFM also offers text-only engines.
-    supportsTools: () => true,
-    orFallback,
-  });
-  const rows = await inventory({ rescan });
-  return rows.flatMap((row) => {
-    const def = desktopAgentDef({ id: row.id });
-    if (!row.available || !def) return [];
-    return [{
-      ...row, ...pickerModels({ row, def, probe: models.get(row.id) }),
-      supportsTools: runtimeSupportsExternalTools({ def }),
-      ...(def.fullCliAccessNote ? { fullCliAccessNote: def.fullCliAccessNote } : {}),
-    }];
-  }).sort((a, b) => pickerRank(a) - pickerRank(b) || a.name.localeCompare(b.name));
+function pickerAgent({ row, def, probe }: { row: AgentInventorySummary; def: RuntimeAgentDef; probe?: ModelProbe }): DesktopAgentSummary {
+  return {
+    ...row, ...pickerModels({ row, def, probe }),
+    supportsTools: runtimeSupportsExternalTools({ def }),
+    ...(def.fullCliAccessNote ? { fullCliAccessNote: def.fullCliAccessNote } : {}),
+  };
 }
 
-export function createDesktopInventory(ports: InventoryPorts) {
-  let cached: Promise<DesktopAgentSummary[]> | undefined;
-  return ({ rescan }: { rescan: boolean }) => {
-    if (!rescan && cached) return cached;
-    const pending = scanDesktopInventory({ ports, rescan });
-    cached = pending;
-    void pending.catch(() => { if (cached === pending) cached = undefined; });
-    return pending;
+async function detectDesktopAgents({ ports }: { ports: InventoryPorts }) {
+  const detectionPorts = {
+    defs: desktopDefs,
+    resolveLaunch: ports.resolveLaunch,
+    probeModels: async ({ def }: { def: RuntimeAgentDef }) => ({ models: def.fallbackModels }),
+    supportsTools: () => true,
+    orFallback,
+  };
+  const detected = await Promise.all(desktopDefs.map(async (def) => ({ def, row: await summarizeAgent({ def, ports: detectionPorts }) })));
+  return detected.filter(({ row }) => row.available)
+    .sort((a, b) => pickerRank(a.row) - pickerRank(b.row) || a.row.name.localeCompare(b.row.name));
+}
+
+export function bindAgentScan(ports: InventoryPorts): ScanAgents {
+  return async ({ rescan, onDetected }) => {
+    const detected = await detectDesktopAgents({ ports });
+    onDetected?.(detected.map(({ row, def }) => pickerAgent({ row, def })));
+    return Promise.all(detected.map(async ({ row, def }) => {
+      const probe = await orFallback({
+        work: () => ports.probeModels({ def }, { force: rescan }),
+        fallback: undefined, step: 'Probe inventory agent models',
+      });
+      return pickerAgent({ row, def, probe });
+    }));
   };
 }

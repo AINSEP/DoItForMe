@@ -12,18 +12,24 @@ it('uses refreshed login-shell PATH for both inventory and launch', { skip: proc
   await writeFile(cli, '#!/bin/sh\nexit 0\n', { mode: 0o700 });
 
   let loginPath = '/usr/bin:/bin';
+  let loginReads = 0;
   const runtime = await createDesktopAgentRuntime({ baseEnv: { PATH: loginPath, HOME: binDir, AGENT_RUNTIME_HOME: binDir } }, {
-    readLogin: async () => ({ PATH: '/usr/bin:/bin', Path: loginPath, ANTHROPIC_API_KEY: 'shell-only' }),
+    readLogin: async () => {
+      loginReads++;
+      return { PATH: '/usr/bin:/bin', Path: loginPath, ANTHROPIC_API_KEY: 'shell-only' };
+    },
   });
   test.after(async () => runtime.dispose());
   assert.equal(runtime.hostEnv['ANTHROPIC_API_KEY'], undefined);
 
   loginPath = binDir + path.delimiter + loginPath;
   assert.notEqual(runtime.readPath(), loginPath);
-  const agents = await runtime.listAgents({ rescan: true });
+  const agents = await runtime.scanAgents({ rescan: true });
   assert.ok(agents.some(({ id }) => id === 'aider'));
   assert.equal(runtime.readPath(), loginPath);
   const def = runtime.bindings.defs.get({ id: 'aider' });
   assert.ok(def);
   assert.equal(runtime.bindings.launch.resolve({ def }).launchPath, cli);
+  await runtime.scanAgents({ rescan: false });
+  assert.equal(loginReads, 2);
 });

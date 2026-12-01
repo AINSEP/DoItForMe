@@ -6,6 +6,8 @@
  */
 import type { DefaultModelResolution, DiscoveredModel, ModelCatalogSnapshot } from '@jini-ai/core/contracts/agents';
 import type { AgentInventoryOption, AgentInventorySummary } from '@jini-ai/core/contracts/agents/inventory';
+import type { ChatMessage } from '@jini-ai/chat';
+import type { ConversationSummary } from '@jini-ai/daemon/host';
 
 /** IPC channel answering with the app's version string. */
 export const APP_VERSION_CHANNEL = 'difm:app:get-version';
@@ -18,9 +20,14 @@ export const CHAT_CHANNELS = {
   stop: 'difm:chat:stop',
   event: 'difm:chat:event',
   inventory: 'difm:chat:inventory',
+  inventoryChanged: 'difm:chat:inventory-changed',
   rescan: 'difm:chat:rescan-agents',
   readSelection: 'difm:chat:read-selection',
   saveSelection: 'difm:chat:save-selection',
+  listConversations: 'difm:chat:list-conversations',
+  createConversation: 'difm:chat:create-conversation',
+  loadConversation: 'difm:chat:load-conversation',
+  renameConversation: 'difm:chat:rename-conversation',
 } as const;
 
 export interface AgentSelection {
@@ -39,12 +46,24 @@ export interface DesktopAgentSummary extends AgentInventorySummary {
   readonly fullCliAccessNote?: string;
 }
 
-export type ChatStart = AgentSelection & { readonly requestId: string; readonly prompt: string };
+export type ChatStart = AgentSelection & {
+  readonly requestId: string;
+  readonly prompt: string;
+  readonly conversationId?: string;
+  readonly messageId?: string;
+};
 export type ChatEvent = { readonly requestId: string } & (
   | { readonly kind: 'text'; readonly text: string }
   | { readonly kind: 'error'; readonly message: string }
   | { readonly kind: 'end'; readonly status: 'succeeded' | 'failed' | 'canceled' }
 );
+
+export interface ConversationBridge {
+  list: () => Promise<readonly ConversationSummary[]>;
+  create: () => Promise<ConversationSummary>;
+  load: (input: { conversationId: string }) => Promise<ChatMessage[]>;
+  rename: (input: { id: string; title: string }) => Promise<void>;
+}
 
 export interface ChatBridge {
   start: (input: ChatStart) => Promise<{ runId: string }>;
@@ -52,8 +71,10 @@ export interface ChatBridge {
   onEvent: (input: { listener: (event: ChatEvent) => void }) => () => void;
   listAgents: () => Promise<DesktopAgentSummary[]>;
   rescanAgents: () => Promise<DesktopAgentSummary[]>;
+  onAgentsChanged?: (input: { listener: (agents: DesktopAgentSummary[]) => void }) => () => void;
   readSelection: () => Promise<AgentSelection | null>;
   saveSelection: (input: AgentSelection) => Promise<void>;
+  history?: ConversationBridge;
 }
 
 /** What the renderer may ask main for. */

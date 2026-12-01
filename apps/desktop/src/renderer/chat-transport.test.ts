@@ -12,7 +12,8 @@ it('listens before start resolves and delivers only the matching reply, once', a
       return () => { receive = undefined; };
     },
     start: async ({ requestId, ...input }) => {
-      assert.deepEqual(input, { prompt: 'hello', agentId: 'opencode', model: 'test/model', reasoning: 'high' });
+      assert.deepEqual(input, { prompt: 'hello', agentId: 'opencode', model: 'test/model', reasoning: 'high',
+        conversationId: 'chat-1', messageId: 'prompt-1' });
       receive?.({ requestId: 'unrelated', kind: 'text', text: 'ignore this' });
       receive?.({ requestId, kind: 'text', text: 'one reply' });
       receive?.({ requestId, kind: 'end', status: 'succeeded' });
@@ -23,12 +24,13 @@ it('listens before start resolves and delivers only the matching reply, once', a
     rescanAgents: async () => [],
     readSelection: async () => null,
     saveSelection: async () => {},
+    history: {} as NonNullable<ChatBridge['history']>,
   };
   const transport = createChatTransport({ bridge });
   const input = {
     signal: new AbortController().signal,
     history: [{ id: 'prompt-1', role: 'user' as const, content: 'hello' }],
-    agentId: 'opencode', context: { model: 'test/model', reasoning: 'high', cwd: '/foreign' },
+    agentId: 'opencode', conversationId: 'chat-1', context: { model: 'test/model', reasoning: 'high', cwd: '/foreign' },
   };
   assert.deepEqual(await transport.startRun(input, {
     onEvent: (event) => seen.push(event),

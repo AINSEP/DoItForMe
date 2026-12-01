@@ -3,9 +3,10 @@ import { ChatSurfacesProvider, type ChatSurfaces, type ComposerDiscoverySelectio
 import { ChatPane, type ChatPaneActivity, type ChatPaneRunContextInput } from '@jini-ai/chat/react/chat-pane';
 import type { ChatBridge } from '../../contracts/bridge.ts';
 import { createChatTransport } from '../chat-transport.ts';
+import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
 import { useAgentPicker } from '../hooks/use-agent-picker.ts';
 import { useSessionChats } from '../hooks/use-session-chats.ts';
-import { AssistantHeader, type DockControls } from './AssistantHeader.tsx';
+import { AssistantHeader, ChatHistory, type DockControls } from './AssistantHeader.tsx';
 import { IconButton } from './ShellChrome.tsx';
 import './chat-agent-picker.css';
 
@@ -21,60 +22,80 @@ const discovery = [
   { id: 'addons', label: 'Add-ons', items: [{ id: 'skills', label: 'Browse skills' }, { id: 'integrations', label: 'Browse integrations' }] },
 ];
 
+type Inventory = ReturnType<typeof useAgentInventory>;
+type Picker = ReturnType<typeof useAgentPicker>;
+type Session = ReturnType<typeof useSessionChats>;
+
 function agentRunContext({ selection }: ChatPaneRunContextInput) {
   return { model: selection.model, reasoning: selection.reasoning };
 }
 
-function AssistantChat({ bridge, dock }: { bridge: ChatBridge; dock: DockControls }) {
-  const transport = useMemo(() => createChatTransport({ bridge }), [bridge]);
-  const { selection, changeSelection, runtimeAccess, saveError } = useAgentPicker({ bridge });
-  const session = useSessionChats();
-  const [activity, setActivity] = useState<ChatPaneActivity>('ready');
-  const [attachmentNotice, setAttachmentNotice] = useState(false);
-  const busy = activity === 'queued' || activity === 'streaming';
-  const showAttachmentNotice = () => setAttachmentNotice(true);
+function ChatNotices({ notices }: { notices: (string | null)[] }) {
+  return notices.filter(Boolean).map((notice) => <p key={notice} className="difm-chat-note" role="status">{notice}</p>);
+}
 
+function AssistantPane({ session, inventory, picker, transport, header, onActivityChange }: {
+  session: Session; inventory: Inventory; picker: Picker; transport: ReturnType<typeof createChatTransport>;
+  header: React.ReactNode; onActivityChange: (activity: ChatPaneActivity) => void;
+}) {
+  const [attachmentNotice, setAttachmentNotice] = useState(false);
+  const showAttachmentNotice = () => setAttachmentNotice(true);
   function selectContext({ item }: ComposerDiscoverySelection) {
     if (item.id === 'attach') showAttachmentNotice();
     else location.hash = `/${item.id}`;
   }
 
-  if (!selection) return <p className="difm-chat-note" role="status">Loading agent selection…</p>;
-
-  return (
-    <ChatSurfacesProvider surfaces={textOnlySurfaces}>
-      <ChatPane key={session.active.id} transport={transport} runtimeAccess={runtimeAccess}
-        initialMessages={session.active.messages} onMessagesChange={session.setMessages} onActivityChange={setActivity}
-        agentHandle="difm-assistant" selection={selection} onSelectionChange={changeSelection} runContext={agentRunContext}
-        workingDirectoryControlPlacement="none"
-        agentPluginsMode="off" toolCallDisplay="hidden" showUsageLine={false}
-        header={<AssistantHeader {...dock} session={session} busy={busy} />}
-        placeholder="Ask the assistant to do something…"
-        emptyState={<p className="difm-chat-note">Hello! Ask me to help with a task.</p>}
-        composerSlots={{ discoveryGroups: discovery, onDiscoverySelect: selectContext, footerLeadingAccessory:
-          <IconButton label="Attach files" icon="attachment-2" onClick={showAttachmentNotice} /> }}
-        footer={<>
-          {saveError && <p className="difm-chat-note" role="status">Could not save your agent selection.</p>}
-          {attachmentNotice && <div className="difm-chat-attachment-notice" role="status">
-            This assistant accepts text only.
-            <IconButton label="Dismiss attachment notice" icon="close-line" onClick={() => setAttachmentNotice(false)} />
-          </div>}
-        </>}
-      />
-    </ChatSurfacesProvider>
-  );
+  return <ChatSurfacesProvider surfaces={textOnlySurfaces}>
+    <ChatPane transport={transport} conversationId={session.active?.id ?? null}
+      initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
+      agents={inventory.agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
+      selection={picker.selection} onSelectionChange={picker.changeSelection} runContext={agentRunContext}
+      agentHandle="difm-assistant" workingDirectoryControlPlacement="none" disabled={session.loading}
+      agentPluginsMode="off" toolCallDisplay="hidden" showUsageLine={false} header={header}
+      placeholder="Ask the assistant to do something…"
+      emptyState={<h1 className="difm-chat-welcome">What can I help you with?</h1>}
+      composerSlots={{ discoveryGroups: discovery, onDiscoverySelect: selectContext, footerLeadingAccessory:
+        <IconButton label="Attach files" icon="attachment-2" onClick={showAttachmentNotice} /> }}
+      footer={<div className="difm-chat-notices">
+        <ChatNotices notices={[inventory.error, session.error, picker.saveError ? 'Could not save your agent selection.' : null]} />
+        {attachmentNotice && <div className="difm-chat-attachment-notice" role="status">
+          This assistant accepts text only.
+          <IconButton label="Dismiss attachment notice" icon="close-line" onClick={() => setAttachmentNotice(false)} />
+        </div>}
+      </div>}
+    />
+  </ChatSurfacesProvider>;
 }
 
-export function ChatPanel({ bridge, hidden, onClose }: { bridge: ChatBridge | undefined; hidden: boolean; onClose: () => void }) {
-  const [expanded, setExpanded] = useState(false);
-  const dock = { expanded, onClose, onExpand: () => setExpanded(!expanded) };
-  return (
-    <aside className="difm-chat" aria-label="Assistant" hidden={hidden} data-expanded={expanded}>
-      {bridge ? <AssistantChat bridge={bridge} dock={dock} /> : <>
-        <header className="difm-chat-head"><strong>Assistant</strong>
-          <IconButton label="Close assistant" icon="close-line" onClick={onClose} /></header>
-        <p className="difm-chat-note">Open DoItForMe in Electron to chat.</p>
-      </>}
-    </aside>
-  );
+function AssistantChat({ bridge, inventory, dock }: { bridge: ChatBridge; inventory: Inventory; dock?: DockControls }) {
+  const transport = useMemo(() => createChatTransport({ bridge }), [bridge]);
+  const picker = useAgentPicker({ bridge });
+  const session = useSessionChats({ history: bridge.history });
+  const [activity, setActivity] = useState<ChatPaneActivity>('ready');
+  const busy = activity === 'queued' || activity === 'streaming';
+  const header = <AssistantHeader dock={dock} session={session} busy={busy} />;
+  return <>
+    {!dock && <ChatHistory session={session} busy={busy} />}
+    <div className="difm-chat-conversation">
+      {picker.selection && session.active
+        ? <AssistantPane key={session.active.id} session={session} inventory={inventory} picker={picker}
+          transport={transport} header={header} onActivityChange={setActivity} />
+        : <>{header}<div className="difm-chat-notices">
+          <ChatNotices notices={[session.error, session.loading ? 'Loading chats…' : null,
+            !picker.selection ? 'Loading agent selection…' : null]} />
+        </div></>}
+    </div>
+  </>;
+}
+
+export function ChatPanel({ bridge, inventory, hidden, dock }: {
+  bridge: ChatBridge | undefined; inventory: Inventory; hidden: boolean; dock?: DockControls;
+}) {
+  return <section className="difm-chat" aria-label={dock ? 'Assistant' : 'Chat'} hidden={hidden} data-view={dock ? 'dock' : 'page'}>
+    {bridge ? <AssistantChat bridge={bridge} inventory={inventory} dock={dock} /> : <div className="difm-chat-conversation">
+      {dock && <header className="difm-chat-head"><strong>Assistant</strong>
+        <IconButton label="Close assistant" icon="close-line" onClick={dock.onClose} /></header>}
+      <p className="difm-chat-note">Open DoItForMe in Electron to chat.</p>
+    </div>}
+  </section>;
 }

@@ -6,9 +6,13 @@
  */
 import path from 'node:path';
 import { app, BrowserWindow, ipcMain, type Event } from 'electron';
+import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
 import { registerAppVersionIpc } from './app-version-ipc.ts';
 import { registerChatIpc } from './chat-ipc.ts';
-import { createDesktopChat, type DesktopChat } from './desktop-chat-main.ts';
+import { createConversations, createDesktopChat, type DesktopChat } from './desktop-chat-main.ts';
+import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
+import { createAgentSelectionStore } from './desktop-agent-selection.ts';
+import { startDesktopInventory } from './desktop-inventory-cache.ts';
 import { isTrustedFrameUrl, resolveRendererTarget } from './renderer-target.ts';
 import { createMainWindow } from './window.ts';
 
@@ -33,13 +37,13 @@ function focusExistingWindow(): void {
   window.focus();
 }
 
-function closeChatOnQuit({ ready }: { ready: Promise<DesktopChat> }): void {
+function closeChatOnQuit({ ready, drainInventory }: { ready: Promise<DesktopChat>; drainInventory: () => Promise<void> }): void {
   let closing = false;
   const drain = (event: Event) => {
     event.preventDefault();
     if (closing) return;
     closing = true;
-    void ready.then((chat) => chat.close()).catch((error: unknown) => {
+    void drainInventory().then(() => ready).then((chat) => chat.close()).catch((error: unknown) => {
       console.error('[difm] Chat shutdown failed', error);
     }).finally(() => {
       app.removeListener('before-quit', drain);
@@ -47,6 +51,29 @@ function closeChatOnQuit({ ready }: { ready: Promise<DesktopChat> }): void {
     });
   };
   app.on('before-quit', drain);
+}
+
+function publishInventory({ agents }: { agents: DesktopAgentSummary[] }): void {
+  const contents = mainWindow?.webContents;
+  if (!contents || contents.isDestroyed()) return;
+  const frame = contents.mainFrame;
+  if (frame && !frame.detached && isTrustedFrame({ frameUrl: frame.url })) contents.send(CHAT_CHANNELS.inventoryChanged, agents);
+}
+
+function startDesktopServices(): void {
+  const userData = app.getPath('userData');
+  const readyRuntime = createDesktopAgentRuntime({ baseEnv: process.env });
+  const inventory = startDesktopInventory({
+    userData, scan: async (input) => (await readyRuntime).scanAgents(input), publish: (agents) => publishInventory({ agents }),
+  });
+  const conversations = createConversations({ userData });
+  const ready = createDesktopChat({ userData, appVersion: app.getVersion(), readyRuntime, conversations });
+  void ready.catch((error: unknown) => console.error('[difm] Chat initialization failed', error));
+  registerChatIpc({
+    ipcMain, ready, conversations, listAgents: inventory.listAgents, selection: createAgentSelectionStore({ userData }),
+    ownContents: () => mainWindow?.webContents, isTrustedFrame,
+  });
+  closeChatOnQuit({ ready, drainInventory: inventory.drain });
 }
 
 if (!app.requestSingleInstanceLock()) {
@@ -61,10 +88,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   void app.whenReady().then(() => {
     registerAppVersionIpc({ ipcMain, app, isTrustedFrame });
-    const ready = createDesktopChat({ userData: app.getPath('userData'), appVersion: app.getVersion() });
-    void ready.catch((error: unknown) => console.error('[difm] Chat initialization failed', error));
-    registerChatIpc({ ipcMain, ready, ownContents: () => mainWindow?.webContents, isTrustedFrame });
-    closeChatOnQuit({ ready });
+    startDesktopServices();
     openMainWindow();
   });
 }

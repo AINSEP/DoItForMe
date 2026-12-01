@@ -13,9 +13,8 @@ import { createDurableJsonFile, createNodeDurableJsonPorts } from '@jini-ai/plat
 import { createSystemClock } from '@jini-ai/platform/system';
 import type { ChatMessage } from '@jini-ai/chat';
 import { assistantBridgeLease } from './assistant-bridge-lease.ts';
-import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
+import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { bindDesktopTurnPolicy, usesEmptyMcpConfig } from './desktop-agent-turn-policy.ts';
-import { createAgentSelectionStore } from './desktop-agent-selection.ts';
 
 function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   return createErrorReporter({
@@ -28,7 +27,7 @@ function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   });
 }
 
-function createConversations({ userData }: { userData: string }) {
+export function createConversations({ userData }: { userData: string }) {
   const file = createDurableJsonFile({
     ...createNodeDurableJsonPorts({}),
     filePath: path.join(userData, 'chats', 'conversations.json'),
@@ -93,16 +92,16 @@ function startHost({ runtime, userData, appVersion, conversations }: {
   }, { makeAgentExecutor: makeTextOnlyExecutor });
 }
 
-export async function createDesktopChat({ userData, appVersion }: { userData: string; appVersion: string }) {
-  const runtime = await createDesktopAgentRuntime({ baseEnv: process.env });
-  const conversations = createConversations({ userData });
+export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations }: {
+  userData: string; appVersion: string; readyRuntime: Promise<DesktopRuntime>;
+  conversations: ReturnType<typeof createConversations>;
+}) {
+  const runtime = await readyRuntime;
   try {
     const host = await startHost({ runtime, userData, appVersion, conversations });
     return {
-      host, conversations,
-      listAgents: runtime.listAgents,
+      host,
       isAgentInstalled: runtime.isAgentInstalled,
-      selection: createAgentSelectionStore({ userData }),
       close: async () => {
         try { await host.close({}); } finally { await runtime.dispose(); }
       },
