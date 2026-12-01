@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useThemePreference } from '@jini-ai/ui/app-shell';
 import type { DifmBridge } from '../contracts/bridge.ts';
 import { AppSidebar } from './components/AppSidebar.tsx';
 import { AdminPresentation } from './components/AdminPresentation.tsx';
@@ -29,11 +28,8 @@ export function App({ model, bridge }: AppProps) {
   const panel = findPanel({ model, id: activeId });
   const version = useAppVersion({ bridge });
   const inventory = useAgentInventory({ bridge: bridge?.chat });
-  const [theme, setTheme] = useThemePreference({
-    storage: localStorage, storageKey: 'difm.theme', defaultPreference: 'system',
-    matchMedia: (query) => window.matchMedia(query), root: document.documentElement,
-  });
-  const presentation = useInterfacePreferences();
+  const presentation = useInterfacePreferences({ bridge: bridge?.appData });
+  const { theme, onThemeChange } = presentation;
   const [dockOpen, setDockOpen] = useState(false);
   const chatPage = activeId === HOME_PANEL_ID;
   const toggleChat = () => setDockOpen(!dockOpen);
@@ -45,16 +41,17 @@ export function App({ model, bridge }: AppProps) {
         event.preventDefault(); document.getElementById('main-content')?.focus();
       }}>Skip to content</a>
       <Toolbar panels={model.panels} activeId={activeId} version={version} chatOpen={dockOpen}
-        onToggleChat={chatPage ? undefined : toggleChat} theme={theme} onThemeChange={setTheme} />
+        onToggleChat={chatPage ? undefined : toggleChat} theme={theme} onThemeChange={onThemeChange} />
       <div className="difm-workspace">
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-content" key={activeId}>
-            <WorkspacePage panel={panel} context={{ ...presentation, inventory, canScan: Boolean(bridge?.chat), version, theme, onThemeChange: setTheme }} />
+            <WorkspacePage panel={panel} context={{ ...presentation, inventory, canScan: Boolean(bridge?.chat), version, theme, onThemeChange }} />
           </div>}
-          <ChatPanel bridge={bridge?.chat} inventory={inventory} hidden={!chatPage && !dockOpen}
+          <ChatPanel bridge={bridge?.chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
         </main>
+        {presentation.saveError && <p role="status" className="difm-chat-note">{presentation.saveError}</p>}
         {!chatPage && <AssistantButton open={dockOpen} hideWhileOpen={presentation.preferences.hideAssistantButton}
           onToggle={toggleChat} />}
       </div>

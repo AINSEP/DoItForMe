@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
 import { CHAT_CHANNELS, type ChatEvent, type ChatStart } from '../contracts/bridge.ts';
-import type { createConversations, DesktopChat } from './desktop-chat-main.ts';
+import type { ChatDatabasePorts } from './chat-database.ts';
+import { sessionFromEvent, type ChatRunStore } from './chat-runs.ts';
+import type { DesktopChat } from './desktop-chat-main.ts';
 import { readAgentSelection, type createAgentSelectionStore } from './desktop-agent-selection.ts';
 import type { startDesktopInventory } from './desktop-inventory-cache.ts';
 import { streamChatRun } from './chat-run-stream.ts';
@@ -12,7 +14,9 @@ const maxPromptLength = 32_000;
 interface ChatIpcPorts {
   ipcMain: Pick<IpcMain, 'handle'>;
   ready: Promise<DesktopChat>;
-  conversations: ReturnType<typeof createConversations>;
+  conversations: ChatDatabasePorts['conversations'];
+  runs?: ChatRunStore;
+  historyReady?: Promise<unknown>;
   selection: ReturnType<typeof createAgentSelectionStore>;
   listAgents: ReturnType<typeof startDesktopInventory>['listAgents'];
   ownContents: () => WebContents | undefined;
@@ -71,8 +75,8 @@ async function prepareConversationTurn({ input, conversations }: { input: ChatSt
   return { conversationId, prompt };
 }
 
-async function startChat({ chat, conversations, event, input, turn, clear, push }: {
-  chat: DesktopChat; conversations: ChatIpcPorts['conversations']; event: IpcMainInvokeEvent; input: ChatStart; turn: ActiveTurn;
+async function startChat({ chat, conversations, runs, event, input, turn, clear, push }: {
+  chat: DesktopChat; conversations: ChatIpcPorts['conversations']; runs?: ChatRunStore; event: IpcMainInvokeEvent; input: ChatStart; turn: ActiveTurn;
   clear: () => void; push: (message: ChatEvent) => void;
 }): Promise<{ runId: string }> {
   const { host } = chat;
@@ -91,15 +95,21 @@ async function startChat({ chat, conversations, event, input, turn, clear, push 
   else sender.once('destroyed', destroyed);
   const release = () => { sender.removeListener('destroyed', destroyed); clear(); };
   try {
+    const id = input.messageId ? `reply-${input.messageId}` : runId;
+    const link = { runId, conversationId, messageId: id, agentId };
+    runs?.start(link);
     await streamChatRun({
       lifecycle: host.lifecycle, runId, requestId: input.requestId, push,
+      ...(runs ? { observe: (event) => {
+        const sessionId = sessionFromEvent({ event });
+        if (sessionId) void runs.reportSession({ conversationId, agentId, sessionId }).catch(logChatWriteError);
+      } } : {}),
       finish: ({ content, surfaces, status }) => {
         release();
-        const id = input.messageId ? `reply-${input.messageId}` : runId;
         const message = { id, role: 'assistant', content, runStatus: status, agentId, ...(surfaces.length ? { events: surfaces } : {}) } as const;
-        void Promise.resolve().then(() => conversations.saveMessage({ conversationId, message })).catch((error: unknown) => {
-          console.error('[difm] Could not save the assistant reply', error);
-        });
+        const write = runs ? runs.finish({ link, reply: { content, surfaces, status } })
+          : Promise.resolve().then(() => conversations.saveMessage({ conversationId, message }));
+        void write.catch(logChatWriteError);
       },
     });
   } catch (error) {
@@ -108,6 +118,10 @@ async function startChat({ chat, conversations, event, input, turn, clear, push 
     throw error;
   }
   return { runId };
+}
+
+function logChatWriteError(error: unknown) {
+  console.error('[difm] Could not save the assistant reply', error);
 }
 
 function pushToFrame({ event, ports, message }: { event: IpcMainInvokeEvent; ports: ChatIpcPorts; message: ChatEvent }): void {
@@ -128,7 +142,7 @@ export function registerChatIpc(ports: ChatIpcPorts): void {
     try {
       const chat = await ports.ready;
       return await startChat({ chat, conversations: ports.conversations, event, input, turn, clear,
-        push: (message) => pushToFrame({ event, ports, message }) });
+        ...(ports.runs ? { runs: ports.runs } : {}), push: (message) => pushToFrame({ event, ports, message }) });
     } catch (error) {
       clear();
       throw error;
@@ -148,14 +162,17 @@ function registerConversationIpc(ports: ChatIpcPorts): void {
   const { ipcMain, conversations } = ports;
   ipcMain.handle(CHAT_CHANNELS.listConversations, async (event) => {
     assertChatSender({ event, ports });
+    await ports.historyReady;
     return conversations.list({});
   });
   ipcMain.handle(CHAT_CHANNELS.createConversation, async (event) => {
     assertChatSender({ event, ports });
+    await ports.historyReady;
     return conversations.create({});
   });
   ipcMain.handle(CHAT_CHANNELS.loadConversation, async (event, input: { conversationId?: unknown } | null) => {
     assertChatSender({ event, ports });
+    await ports.historyReady;
     return conversations.loadMessages({ conversationId: readId({ value: input?.conversationId }) });
   });
   ipcMain.handle(CHAT_CHANNELS.renameConversation, async (event, input: { id?: unknown; title?: unknown } | null) => {
@@ -163,6 +180,7 @@ function registerConversationIpc(ports: ChatIpcPorts): void {
     const id = readId({ value: input?.id });
     const title = typeof input?.title === 'string' ? input.title.trim() : '';
     if (!title || title.length > MAX_CONVERSATION_TITLE_LENGTH) throw new Error('Invalid conversation title.');
+    await ports.historyReady;
     return conversations.rename({ id, title });
   });
 }

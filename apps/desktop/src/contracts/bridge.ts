@@ -6,6 +6,7 @@
  */
 import type { DefaultModelResolution, DiscoveredModel, ModelCatalogSnapshot } from '@jini-ai/core/contracts/agents';
 import type { AgentInventoryOption, AgentInventorySummary } from '@jini-ai/core/contracts/agents/inventory';
+import type { AppDataBridge } from './app-data.ts';
 import type { ExternalMcpBridge } from './external-mcp.ts';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { ConversationSummary } from '@jini-ai/daemon/host';
@@ -86,4 +87,5 @@ export interface DifmBridge {
   readonly getAppVersion: () => Promise<string>;
   readonly chat: ChatBridge;
   readonly mcp: ExternalMcpBridge;
+  readonly appData: AppDataBridge;
 }

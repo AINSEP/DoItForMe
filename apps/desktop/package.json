@@ -42,6 +42,7 @@
     "@jini-ai/chat": "0.7.3-next.4",
     "@jini-ai/core": "0.7.3-next.3",
     "@jini-ai/daemon": "0.7.3-next.3",
+    "@jini-ai/db": "0.7.3-next.3",
     "@jini-ai/mcp": "0.7.3-next.3",
     "@jini-ai/node-adapters": "0.7.3-next.3",
     "@jini-ai/platform": "0.7.3-next.3",

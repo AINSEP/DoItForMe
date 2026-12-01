@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,13 +6,12 @@ import { redactSecrets } from '@jini-ai/core';
 import { createErrorCatalog } from '@jini-ai/core/errors/catalog';
 import { mintToolErrorId } from '@jini-ai/core/errors/error-id';
 import { createErrorReporter, type ErrorReporterPorts } from '@jini-ai/core/errors/reporter';
-import { createAgentExecutor, createInMemoryEventLog } from '@jini-ai/daemon';
+import { createAgentExecutor, type EventLog } from '@jini-ai/daemon';
 import { createAssistantHost } from '@jini-ai/daemon/host';
-import { createJsonConversationStore } from '@jini-ai/daemon/host/store/json';
 import { createNodeCredentialCrypto } from '@jini-ai/daemon/run-credentials';
-import { createDurableJsonFile, createNodeDurableJsonPorts } from '@jini-ai/platform/fs/durable-json';
 import { createSystemClock } from '@jini-ai/platform/system';
 import type { ChatMessage } from '@jini-ai/chat';
+import type { ChatDatabasePorts } from './chat-database.ts';
 import type { ExternalMcp } from './external-mcp.ts';
 import { buildExternalMcpTools } from './external-mcp-tools.ts';
 import { assistantBridge } from './assistant-bridge.ts';
@@ -29,15 +28,6 @@ function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
     observability: { reportError: () => {} },
     catalog: createErrorCatalog({ sentences: [], scopes: [] }),
   });
-}
-
-export function createConversations({ userData }: { userData: string }) {
-  const file = createDurableJsonFile({
-    ...createNodeDurableJsonPorts({}),
-    filePath: path.join(userData, 'chats', 'conversations.json'),
-    notices: { prefix: 'difm-chat', lockTimeout: () => 'Could not lock the chat history file.' },
-  });
-  return createJsonConversationStore<ChatMessage>({ file, now: Date.now, newId: randomUUID });
 }
 
 function bindDesktopExecutor({ toolIds }: { toolIds: readonly string[] }): typeof createAgentExecutor {
@@ -58,8 +48,8 @@ function bindDesktopExecutor({ toolIds }: { toolIds: readonly string[] }): typeo
 
 type DesktopRuntime = Awaited<ReturnType<typeof createDesktopAgentRuntime>>;
 
-function startHost({ runtime, userData, appVersion, conversations, mcp }: {
-  mcp: ExternalMcp; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ReturnType<typeof createConversations>;
+function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp }: {
+  mcp: ExternalMcp; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
 }) {
   const registrations = [chartRenderTool, ...buildExternalMcpTools({ mcp })];
   const toolIds = registrations.map(({ descriptor }) => descriptor.id);
@@ -70,7 +60,7 @@ function startHost({ runtime, userData, appVersion, conversations, mcp }: {
     run: {
       workDir: path.join(userData, 'chat-work'),
       ensureDirectory: async ({ path }) => { await mkdir(path, { recursive: true }); },
-      eventLog: createInMemoryEventLog({}),
+      eventLog,
       lifecycleOptions: {},
       hostEnv: runtime.hostEnv,
       runtime: runtime.execution,
@@ -108,13 +98,13 @@ function startHost({ runtime, userData, appVersion, conversations, mcp }: {
   }, { makeAgentExecutor: bindDesktopExecutor({ toolIds }) });
 }
 
-export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, mcp }: {
+export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog, mcp }: {
   userData: string; appVersion: string; readyRuntime: Promise<DesktopRuntime>; mcp: ExternalMcp;
-  conversations: ReturnType<typeof createConversations>;
+  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>;
 }) {
   const runtime = await readyRuntime;
   try {
-    const host = await startHost({ runtime, userData, appVersion, conversations, mcp });
+    const host = await startHost({ runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp });
     return {
       host,
       isAgentInstalled: runtime.isAgentInstalled,

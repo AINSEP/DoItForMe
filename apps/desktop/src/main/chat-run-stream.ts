@@ -16,9 +16,10 @@ export function toChatEvent({ requestId, event }: { requestId: string; event: Ru
   if (event.kind === 'end') return { requestId, kind: 'end', status: event.payload.status ?? 'failed' };
 }
 
-export async function streamChatRun({ lifecycle, runId, requestId, push, finish }: {
+export async function streamChatRun({ lifecycle, runId, requestId, push, finish, observe }: {
   lifecycle: Lifecycle; runId: string; requestId: string;
   push: (event: ChatEvent) => void;
+  observe?: (event: RunProtocolEvent) => void;
   finish: (reply: { content: string; surfaces: ChatSurfaceEvent[]; status: 'succeeded' | 'failed' | 'canceled' }) => void;
 }): Promise<void> {
   let unsubscribe: (() => void) | undefined;
@@ -27,6 +28,7 @@ export async function streamChatRun({ lifecycle, runId, requestId, push, finish 
   const surfaces: ChatSurfaceEvent[] = [];
   const result = await lifecycle.stream({ runId, onEvent: (event) => {
     if (ended) return;
+    observe?.(event);
     const message = toChatEvent({ requestId, event });
     if (!message) return;
     if (message.kind === 'text') content += message.text;

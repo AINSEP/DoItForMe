@@ -1,15 +1,16 @@
-import React, { type ReactNode } from 'react';
+import React, { useState, type ReactNode } from 'react';
 import type { ChatTransport } from '@jini-ai/chat';
 import { A2uiSurfaceCard, ChatSurfacesProvider, createExtEventRendererRegistry, JiniChatProvider, type ChatSurfaces } from '@jini-ai/chat/react';
 import { a2uiSurfaceIdOf } from '@jini-ai/protocol/a2ui';
 import { buildA2uiCatalogFromRegistry } from '@jini-ai/ui/a2ui';
 import { Pie, PieChart, Sector } from 'recharts';
 import type { z } from 'zod/v3';
+import { readBridge } from '../bridge.ts';
 import { pieChartComponentId, pieChartProps } from '../../contracts/chat-chart.ts';
 
 const colors = ['#3865ce', '#d36c31', '#168573', '#9652b6', '#b8900b', '#c64e6a'];
 
-function ChatPieChart({ title, data }: z.infer<typeof pieChartProps>) {
+export function PieChartFigure({ title, data }: z.infer<typeof pieChartProps>) {
   return <figure className="difm-chat-pie" aria-label={title ?? 'Pie chart'}>
     {title && <figcaption>{title}</figcaption>}
     <PieChart width={200} height={200} style={{ maxWidth: '100%' }}>
@@ -23,6 +24,26 @@ function ChatPieChart({ title, data }: z.infer<typeof pieChartProps>) {
       </li>)}
     </ul>
   </figure>;
+}
+
+function ChatPieChart(props: z.infer<typeof pieChartProps>) {
+  const bridge = readBridge({ win: window })?.appData;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const openChart = () => {
+    if (!bridge || busy) return;
+    setBusy(true);
+    setError('');
+    void bridge.saveChart({ components: [{ id: 'root', component: pieChartComponentId, ...props }] })
+      .then(({ id }) => { window.location.hash = `/playground?chart=${id}`; })
+      .catch(() => setError('Could not save this chart.'))
+      .finally(() => setBusy(false));
+  };
+  return <div>
+    <PieChartFigure {...props} />
+    {bridge && <button className="difm-button" type="button" disabled={busy} onClick={openChart}>Open in Playground</button>}
+    {error && <p role="alert">{error}</p>}
+  </div>;
 }
 
 const pieChartEntry = {

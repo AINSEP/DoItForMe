@@ -21,7 +21,7 @@ then choose it in the Local CLI picker. Use **Rescan PATH** after installing an 
 assistant starts a fresh text turn and saves the agent and model selection between launches.
 
 - `src/main` creates the sandboxed window and owns the Jini assistant host and local CLI runs.
-  Transcripts and picker preferences live in `chats/` under Electron's `userData` directory.
+  Electron's `userData` directory holds `chats.db` for transcripts and run state, and `app.db` for local settings, MCP grants and saved charts. The app preserves legacy JSON chat files after import.
 - `src/preload/preload.cts` exposes the app version and the narrow chat bridge in
   `src/contracts/bridge.ts`. The chat IPC accepts calls only from the app window's trusted main frame.
 - `src/renderer/nav/panels.ts`: the pages as data. `buildNav` from `@jini-ai/admin/core` turns them into sidebar groups, which `Sidebar` from `@jini-ai/admin/react` renders. Later the panel list will come from `app.db`, so plugins can add pages.

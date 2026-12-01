@@ -1,5 +1,4 @@
-import path from 'node:path';
-import { createDurableJsonFile, createNodeDurableJsonPorts } from '@jini-ai/platform/fs/durable-json';
+import { readLegacySetting, type AppValues } from './app-values.ts';
 import type { DesktopAgentSummary } from '../contracts/bridge.ts';
 import { desktopAgentDef, type ScanAgents } from './desktop-agent-inventory.ts';
 
@@ -12,16 +11,11 @@ function cachedAgents({ value }: { value: unknown }): Agents | undefined {
     && Array.isArray(agent.reasoningOptions));
 }
 
-export function startDesktopInventory({ userData, scan, publish }: {
-  userData: string; scan: ScanAgents; publish?: (agents: Agents) => void;
+export function startDesktopInventory({ userData, values, scan, publish }: {
+  userData: string; values: AppValues; scan: ScanAgents; publish?: (agents: Agents) => void;
 }) {
-  const file = createDurableJsonFile({
-    ...createNodeDurableJsonPorts({}),
-    filePath: path.join(userData, 'chats', 'agent-inventory.json'),
-    notices: { prefix: 'difm-chat', lockTimeout: () => 'Could not lock the agent inventory file.' },
-  });
-  const stored = file.read({});
-  let latest = stored.state === 'ok' ? cachedAgents({ value: stored.value }) : undefined;
+  const key = 'agent-inventory';
+  let latest = cachedAgents({ value: readLegacySetting({ values, userData, key }) });
   let resolveDetected!: (agents: Agents) => void;
   const detected = new Promise<Agents>((resolve) => { resolveDetected = resolve; });
   let forced: Promise<Agents> | undefined;
@@ -35,7 +29,7 @@ export function startDesktopInventory({ userData, scan, publish }: {
   async function refresh({ rescan }: { rescan: boolean }) {
     const agents = await scan({ rescan, ...(!latest?.length ? { onDetected: (agents: Agents) => update({ agents }) } : {}) });
     update({ agents });
-    try { file.write({ value: agents }); } catch (error) {
+    try { values.set({ key, value: agents }); } catch (error) {
       console.error('[difm] Could not cache the agent inventory', error);
     }
     return agents;

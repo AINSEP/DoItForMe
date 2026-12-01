@@ -1,0 +1,83 @@
+import { randomUUID } from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
+import type { ChatMessage } from '@jini-ai/chat';
+import { createSqliteChatStore, ensureChatHistoryTables, type ChatDatabase } from '@jini-ai/chat/store/sqlite';
+import type { ToolGapEntry } from '@jini-ai/core/contracts/site/daemon-tool-audit';
+import type { ConversationStorePort } from '@jini-ai/daemon/host';
+import { createSqliteAgentSessionStore, type AgentSessionDatabase } from '@jini-ai/daemon/store/agent-sessions/sqlite';
+import { createKernelSqliteEventLog, type SqliteEventLogDatabase } from '@jini-ai/daemon/store/event-log/sqlite';
+import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
+import { createSystemClock } from '@jini-ai/platform/system';
+import { openDesktopDatabase } from './desktop-database.ts';
+import { chatOwner, migrateLegacyChats } from './chat-migration.ts';
+import { sqliteClient } from './sqlite-client.ts';
+
+const schema = `
+  CREATE TABLE IF NOT EXISTS desktop_chat_migrations (id TEXT PRIMARY KEY) STRICT;
+  CREATE TABLE IF NOT EXISTS desktop_tool_gaps (id TEXT UNIQUE NOT NULL, payload TEXT NOT NULL) STRICT;
+  CREATE TABLE IF NOT EXISTS assistant_agent_sessions (
+    conversation_id TEXT NOT NULL REFERENCES ai_chats(id) ON DELETE CASCADE,
+    agent_id TEXT NOT NULL, session_id TEXT NOT NULL, updated_at INTEGER NOT NULL,
+    PRIMARY KEY (conversation_id, agent_id)
+  ) STRICT;
+`;
+
+function titleFrom({ message }: { message: ChatMessage }) {
+  return message.role === 'user' ? message.content.trim().split('\n', 1)[0]?.slice(0, 60) : undefined;
+}
+
+function gapStore({ db }: { db: DatabaseSync }): Pick<ConversationStorePort<ChatMessage>, 'appendToolGap' | 'listToolGaps'> {
+  const insert = db.prepare('INSERT OR REPLACE INTO desktop_tool_gaps (id, payload) VALUES (?, ?)');
+  const list = db.prepare('SELECT payload FROM desktop_tool_gaps ORDER BY rowid DESC LIMIT ?');
+  const prune = db.prepare('DELETE FROM desktop_tool_gaps WHERE rowid NOT IN (SELECT rowid FROM desktop_tool_gaps ORDER BY rowid DESC LIMIT 1000)');
+  return {
+    appendToolGap: ({ entry }) => { insert.run(entry.id, JSON.stringify(entry)); prune.run(); },
+    listToolGaps: (_, { limit = 100 } = {}) => (list.all(Math.max(1, Math.min(200, Math.trunc(limit)))) as { payload: string }[])
+      .map(({ payload }) => JSON.parse(payload) as ToolGapEntry),
+  };
+}
+
+function bindConversations({ db, store, migrationError }: {
+  db: DatabaseSync; store: ReturnType<typeof createSqliteChatStore>; migrationError: unknown;
+}, { newId = randomUUID } = {}): ConversationStorePort<ChatMessage> {
+  const requireHistory = () => { if (migrationError) throw migrationError; };
+  return {
+    ...gapStore({ db }),
+    list: () => { requireHistory(); return store.list(); },
+    create: () => { requireHistory(); return store.create({ id: newId() }); },
+    loadMessages: (input) => { requireHistory(); return store.messages(input); },
+    rename: async (input) => { requireHistory(); await store.rename(input); },
+    remove: (input) => { requireHistory(); return store.delete(input); },
+    saveMessage: async ({ conversationId, message }) => {
+      requireHistory();
+      const row = await store.appendMessage({ conversationId, message });
+      if (!row) throw new Error('This conversation is unavailable.');
+      const title = titleFrom({ message });
+      if (title && (await store.get({ id: conversationId }))?.title === null) {
+        await store.rename({ id: conversationId, title }, { source: 'generated' });
+      }
+    },
+  };
+}
+
+export function createChatDatabase({ userData }: { userData: string }) {
+  const { db, file } = openDesktopDatabase({ userData, name: 'chats.db' });
+  const clock = createSystemClock();
+  const client = sqliteClient({ db, file });
+  try {
+    ensureChatHistoryTables({ db: client });
+    db.exec(schema);
+    let migrationError: unknown;
+    try { migrateLegacyChats({ db, userData }); } catch (error) { migrationError = error; }
+    const kernel = sqliteKernel<ChatDatabase & AgentSessionDatabase & SqliteEventLogDatabase>({ source: client });
+    const store = createSqliteChatStore({ kernel, clock, scope: chatOwner });
+    const conversations = bindConversations({ db, store, migrationError });
+    const sessions = createSqliteAgentSessionStore({ kernel, clock });
+    const eventLog = createKernelSqliteEventLog({ kernel, clock });
+    return { db, conversations, sessions, eventLog, migrationError };
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+}
+export type ChatDatabasePorts = ReturnType<typeof createChatDatabase>;

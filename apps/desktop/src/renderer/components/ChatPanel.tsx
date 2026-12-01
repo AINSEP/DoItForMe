@@ -19,21 +19,7 @@ const discovery = [
 type Inventory = ReturnType<typeof useAgentInventory>;
 type Picker = ReturnType<typeof useAgentPicker>;
 type Session = ReturnType<typeof useSessionChats>;
-const historyPreference = 'difm-chat-history-open';
-
-function useChatHistoryPreference() {
-  const [open, setOpen] = useState(() => {
-    try { return localStorage.getItem(historyPreference) !== 'false'; }
-    catch { return true; }
-  });
-  function toggle() {
-    const next = !open;
-    setOpen(next);
-    try { localStorage.setItem(historyPreference, String(next)); }
-    catch { /* Keep the current window's preference if storage is unavailable. */ }
-  }
-  return { open, toggle };
-}
+type History = { open: boolean; toggle: () => void };
 
 function agentRunContext({ selection }: ChatPaneRunContextInput) {
   return { model: selection.model, reasoning: selection.reasoning };
@@ -76,13 +62,12 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
   </DesktopChatSurfaces>;
 }
 
-function AssistantChat({ bridge, inventory, dock }: { bridge: ChatBridge; inventory: Inventory; dock?: DockControls }) {
+function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridge; inventory: Inventory; dock?: DockControls; history: History }) {
   const transport = useMemo(() => createChatTransport({ bridge }), [bridge]);
   const picker = useAgentPicker({ bridge });
   const session = useSessionChats({ history: bridge.history });
   const [activity, setActivity] = useState<ChatPaneActivity>('ready');
   const busy = activity === 'queued' || activity === 'streaming';
-  const history = useChatHistoryPreference();
   const header = <AssistantHeader dock={dock} session={session} busy={busy} history={dock ? undefined : history} />;
   return <>
     <div className="difm-chat-conversation">
@@ -98,11 +83,11 @@ function AssistantChat({ bridge, inventory, dock }: { bridge: ChatBridge; invent
   </>;
 }
 
-export function ChatPanel({ bridge, inventory, hidden, dock }: {
-  bridge: ChatBridge | undefined; inventory: Inventory; hidden: boolean; dock?: DockControls;
+export function ChatPanel({ bridge, inventory, hidden, dock, history }: {
+  bridge: ChatBridge | undefined; inventory: Inventory; hidden: boolean; dock?: DockControls; history: History;
 }) {
   return <section className="difm-chat" aria-label={dock ? 'Assistant' : 'Chat'} hidden={hidden} data-view={dock ? 'dock' : 'page'}>
-    {bridge ? <AssistantChat bridge={bridge} inventory={inventory} dock={dock} /> : <div className="difm-chat-conversation">
+    {bridge ? <AssistantChat bridge={bridge} inventory={inventory} dock={dock} history={history} /> : <div className="difm-chat-conversation">
       {dock && <header className="difm-chat-head"><strong>Assistant</strong>
         <IconButton label="Close assistant" icon="close-line" onClick={dock.onClose} /></header>}
       <p className="difm-chat-note">Open DoItForMe in Electron to chat.</p>

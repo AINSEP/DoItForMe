@@ -11,6 +11,12 @@ const { contextBridge, ipcRenderer } = require('electron') as typeof import('ele
 
 const bridge: DifmBridge = {
   getAppVersion: () => ipcRenderer.invoke('difm:app:get-version') as Promise<string>,
+  appData: {
+    readDisplay: (legacy) => ipcRenderer.invoke('difm:app:read-display', legacy),
+    saveDisplay: (settings) => ipcRenderer.invoke('difm:app:save-display', settings),
+    listCharts: () => ipcRenderer.invoke('difm:app:list-charts'),
+    saveChart: (spec) => ipcRenderer.invoke('difm:app:save-chart', spec),
+  },
   mcp: {
     list: () => ipcRenderer.invoke('difm:mcp:list'),
     add: (input) => ipcRenderer.invoke('difm:mcp:add', input),

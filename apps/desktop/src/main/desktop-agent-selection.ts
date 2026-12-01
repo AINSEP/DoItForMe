@@ -1,5 +1,4 @@
-import path from 'node:path';
-import { createDurableJsonFile, createNodeDurableJsonPorts } from '@jini-ai/platform/fs/durable-json';
+import { readLegacySetting, type AppValues } from './app-values.ts';
 import type { AgentSelection } from '../contracts/bridge.ts';
 import { desktopAgentDef } from './desktop-agent-inventory.ts';
 
@@ -20,19 +19,10 @@ export function readAgentSelection({ input }: { input: unknown }): AgentSelectio
   return { agentId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }) };
 }
 
-export function createAgentSelectionStore({ userData }: { userData: string }) {
-  const file = createDurableJsonFile({
-    ...createNodeDurableJsonPorts({}),
-    filePath: path.join(userData, 'chats', 'agent-selection.json'),
-    notices: { prefix: 'difm-chat', lockTimeout: () => 'Could not lock the agent preference file.' },
-  });
+export function createAgentSelectionStore({ userData, values }: { userData: string; values: AppValues }) {
+  const key = 'agent-selection';
   return {
-    read: () => {
-      const result = file.read({});
-      return result.state === 'ok' ? readAgentSelection({ input: result.value }) : null;
-    },
-    save: ({ selection }: { selection: AgentSelection }) => file.withLock({
-      critical: () => file.write({ value: selection }),
-    }),
+    read: () => readAgentSelection({ input: readLegacySetting({ values, userData, key }) }),
+    save: ({ selection }: { selection: AgentSelection }) => values.set({ key, value: selection }),
   };
 }
