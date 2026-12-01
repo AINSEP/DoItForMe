@@ -21,10 +21,11 @@ export type InstalledPackage = {
   description: string;
   family: PluginFamily;
   enabled: boolean;
+  bundled?: true;
   files: readonly string[];
   skills: readonly { name: string; file: string }[];
   taskTypeIds?: readonly string[];
-  mcpServers: readonly { name: string; config: McpSourceInput | null; bearer?: boolean }[];
+  mcpServers: readonly { name: string; config: McpSourceInput | null; bearer?: boolean; connectCard?: { title: string; description: string } }[];
 };
 export type PackagePreview = Pick<InstalledPackage, 'id' | 'name' | 'version' | 'family'> & { token: string; update?: boolean };
 export type PackageUpload = { family: PluginFamily; bytes: Uint8Array };

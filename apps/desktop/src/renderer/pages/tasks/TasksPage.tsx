@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { taskStatus, type ListedTaskType, type TasksBridge } from '../../../contracts/tasks.ts';
 import { jobApplicationTypeId } from '../../../contracts/tracker.ts';
 import { Glyph } from '../../components/ShellChrome.tsx';
+import { useRecordId } from '../notes/shared.ts';
 import { EmptyState, PageHeading } from '../PageLayout.tsx';
 import { TaskControls, TaskResults } from './TaskBoard.tsx';
 import { TaskDetails } from './TaskDetails.tsx';
@@ -17,7 +18,13 @@ function useTasksView({ bridge, inbox, typeId }: Props) {
   const [status, setStatus] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [board, setBoard] = useState(false);
-  const [selected, setSelected] = useState<string>();
+  const linked = useRecordId({ route: 'tasks' });
+  const [local, selectLocal] = useState<string>();
+  const selected = linked ?? local;
+  const setSelected = (id: string | undefined) => {
+    if (!id && linked) location.hash = '#/tasks';
+    selectLocal(id);
+  };
   const [mode, setMode] = useState<'new' | 'references'>();
   const selectedType = typeId ?? typeFilter;
   const read = useCallback(() => {

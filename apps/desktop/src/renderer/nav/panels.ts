@@ -11,6 +11,8 @@
  */
 import type { ListedTaskType } from '../../contracts/tasks.ts';
 import type { AdminPanel } from '@jini-ai/admin/core';
+import { notesPanels } from '../pages/notes/panels.ts';
+import { memoryPanel } from '../pages/memory/panel.ts';
 
 /** Page metadata used by the toolbar and fallback view. */
 export interface PageContent {
@@ -51,6 +53,8 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
     render: { title: 'PDFs', toolbarIcon: 'file-pdf-2-line', summary: 'Your PDF library.' },
     nav: { label: 'PDFs', group: GROUP_WORK, order: 20, icon: '<path d="M4 2h7l3 3v11H4z M11 2v4h3 M6 9h6 M6 12h6"/>' },
   },
+  memoryPanel,
+  ...notesPanels,
   {
     id: 'tasks',
     description: 'Browse tasks across all types.',

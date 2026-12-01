@@ -1,0 +1,51 @@
+import { useCallback, useState } from 'react';
+import type { NoteDraft } from '@difm/notes';
+import type { LibraryEntry, LibraryPreview, NotesBridge } from '../../../contracts/notes.ts';
+import { Backlinks } from '../notes/Backlinks.tsx';
+import { NoteEditor, openSavedNote } from '../notes/NoteEditor.tsx';
+import { copySource, useNotesRead } from '../notes/shared.ts';
+
+function ImagePreview({ bridge, entry }: { bridge: NotesBridge; entry: LibraryEntry }) {
+  const read = useCallback(() => bridge.image({ id: entry.id }), [bridge, entry.id]);
+  const result = useNotesRead({ bridge, read, live: false });
+  if (result?.error) return <p role="alert">{result.error}</p>;
+  return result?.value ? <img className="difm-library-image" src={result.value} alt={entry.title} /> : <p role="status">Loading image…</p>;
+}
+
+function draftFromDocument({ source, entry }: { source: LibraryPreview; entry: LibraryEntry }): NoteDraft {
+  const body = source.markdown ? source.text : source.text.replace(/[\\`*_[\]<>#|]/gu, '\\$&');
+  return { body: body.slice(0, 120_000), title: source.title.slice(0, 160), tags: [], links: [{ kind: entry.kind, id: entry.id }] };
+}
+
+function DocumentText({ bridge, entry, copy }: { bridge: NotesBridge; entry: LibraryEntry; copy: typeof copySource }) {
+  const read = useCallback(() => bridge.preview({ id: entry.id, kind: entry.kind }), [bridge, entry.id, entry.kind]);
+  const result = useNotesRead({ bridge, read, live: false });
+  const [draft, setDraft] = useState<NoteDraft>();
+  const [status, setStatus] = useState('');
+  if (result?.error) return <p role="alert">{result.error}</p>;
+  const source = result?.value;
+  if (!source) return <p role="status">Reading document…</p>;
+  if (draft) return <>
+    <button type="button" className="difm-button" onClick={() => setDraft(undefined)}>Back to source</button>
+    <NoteEditor bridge={bridge} initial={draft} onSaved={openSavedNote} onRemoved={() => setDraft(undefined)} />
+  </>;
+  return <>
+    <div className="difm-page-actions">
+      <button className="difm-button" type="button" onClick={() => void copy({ source: entry }).then(setStatus)}>Copy chat reference</button>
+      <button className="difm-button" type="button" onClick={() => setDraft(draftFromDocument({ source, entry }))}>
+        {source.truncated ? 'Edit excerpt as note' : 'Edit as linked note'}
+      </button>
+    </div>
+    {status && <p role="status">{status}</p>}
+    {source.truncated && <p role="status">Showing the first 120,000 characters. The assistant can read further by requesting more excerpts.</p>}
+    <pre className="difm-library-document">{source.text}</pre>
+  </>;
+}
+
+export function DocumentPane({ bridge, entry, copy }: { bridge: NotesBridge; entry: LibraryEntry; copy: typeof copySource }) {
+  return <section className="difm-card difm-library-item">
+    <h2>{entry.title}</h2>
+    {entry.image ? <ImagePreview bridge={bridge} entry={entry} /> : <DocumentText bridge={bridge} entry={entry} copy={copy} />}
+    <Backlinks bridge={bridge} link={entry} />
+  </section>;
+}

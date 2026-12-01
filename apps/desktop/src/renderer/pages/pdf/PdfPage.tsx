@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { PdfInspection, PdfResult, PdfValue } from '@difm/pdf';
 import type { PdfBridge, PdfLibraryEntry } from '../../../contracts/pdf.ts';
+import { useRecordId, linkHref } from '../notes/shared.ts';
+import { RecordBacklinks } from '../notes/task-links.tsx';
 import { EmptyState, PageHeading } from '../PageLayout.tsx';
 import { bindPdfViewer } from './adapter.ts';
 import { PdfFields } from './PdfFields.tsx';
@@ -15,7 +17,8 @@ function displayError({ error }: { error: unknown }) {
 
 function useLibrary({ bridge }: { bridge: PdfBridge }) {
   const [entries, setEntries] = useState<PdfLibraryEntry[]>([]);
-  const [selected, setSelected] = useState('');
+  const selected = useRecordId({ route: 'pdfs' });
+  const setSelected = (id: string) => { location.hash = linkHref({ kind: 'pdf', id }); };
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -158,6 +161,7 @@ function PdfFile({ entry, bridge }: { entry: PdfLibraryEntry; bridge: PdfBridge 
       </div>
     </div>
     <SharePdf entry={entry} bridge={bridge} />
+    <RecordBacklinks kind="pdf" id={entry.id} />
     <PdfDocumentContent file={file} edits={edits} viewer={viewer} />
   </section>;
 }

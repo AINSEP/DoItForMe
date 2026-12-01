@@ -1,0 +1,18 @@
+import { memoryKinds, memoryQueryLimit, memoryTextLimit } from '@difm/memory/model';
+import { z } from 'zod';
+
+const id = z.uuid();
+const query = z.string().max(memoryQueryLimit);
+export const memoryDraftInput = z.strictObject({ text: z.string().min(1).max(memoryTextLimit), kind: z.enum(memoryKinds) });
+export const memorySearchInput = z.strictObject({ query: query.trim().min(1) });
+export const memoryListInput = z.strictObject({
+  state: z.enum(['accepted', 'candidate']), query, offset: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+});
+
+export const memoryMutationInput = z.discriminatedUnion('action', [
+  memoryDraftInput.extend({ action: z.literal('create') }),
+  memoryDraftInput.extend({ action: z.literal('edit'), id }),
+  z.strictObject({ action: z.literal('delete'), id }),
+  z.strictObject({ action: z.literal('pin'), id, pinned: z.boolean() }),
+  z.strictObject({ action: z.literal('decide'), id, accept: z.boolean() }),
+]);

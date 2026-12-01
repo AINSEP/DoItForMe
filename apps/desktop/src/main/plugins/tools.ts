@@ -1,6 +1,7 @@
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
 import { pluginId, pluginImprovement, pluginNotes } from '../../contracts/plugins.ts';
+import { bundledPluginGuidance } from './bundled-guidance.ts';
 import type { PluginPackages } from './packages.ts';
 
 const parameters = z.strictObject({ id: pluginId, skill: z.string().max(80).optional(), file: z.string().min(1).max(512).optional() });
@@ -38,7 +39,7 @@ export function buildPluginTool({ packages }: { packages: PluginPackages }): Too
       if (!/\.(?:md|txt|json)$/i.test(file)) throw new ToolInputError({ message: 'Choose an installed text file.' });
       const content = await packages.effectiveFile({ id, file });
       enabledPlugin({ packages, id });
-      return { id, skill, file, content: content.slice(0, 16_000), truncated: content.length > 16_000 };
+      return { id, skill, file, desktopGuidance: bundledPluginGuidance(plugin), content: content.slice(0, 16_000), truncated: content.length > 16_000 };
     },
   };
 }

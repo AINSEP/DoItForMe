@@ -40,6 +40,7 @@ function AddMcpSource({ bridge, busy, run }: { bridge: ExternalMcpBridge; busy: 
             <label>Arguments<input name="args" placeholder='["/path/to/server.js"]' /></label>
             <p>Adding a stdio server runs the command on this computer. Use a command you trust.</p></>}
         <p>Assign a saved secret after adding the server.</p>
+        <p>For bundled plugins that ask you to sign in, use the connect card in Agent Plugins.</p>
         <button className="difm-button is-primary" disabled={busy} type="submit">Add server</button>
       </form>
     </InstallTabOption>

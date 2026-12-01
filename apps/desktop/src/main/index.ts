@@ -8,10 +8,15 @@ import { randomUUID } from 'node:crypto';
 import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { app, BrowserWindow, dialog, ipcMain, type Event, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, shell, utilityProcess, type Event, type IpcMainInvokeEvent } from 'electron';
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
 import { PDF_CHANNELS } from '../contracts/pdf.ts';
 import { TASK_CHANNELS } from '../contracts/tasks.ts';
+import { NOTES_CHANNELS } from '../contracts/notes.ts';
+import { wireDesktopNotes } from './notes-wiring.ts';
+import { desktopTaskPluginId, desktopTaskState, todoDefinition } from './action-items/todo.ts';
+import { MEMORY_CHANNELS } from '../contracts/memory.ts';
+import { wireDesktopMemory } from './memory-wiring.ts';
 import { createTaskService } from './tasks/service.ts';
 import { registerTaskIpc } from './tasks/ipc.ts';
 import { registerAppVersionIpc } from './app-version-ipc.ts';
@@ -25,14 +30,14 @@ import { createAppValues } from './app-values.ts';
 import { openDesktopDatabase } from './desktop-database.ts';
 import { createChatDatabase } from './chat-database.ts';
 import { createChatRunStore } from './chat-runs.ts';
-import { createExternalMcp } from './external-mcp.ts';
-import { bindMcpConnection } from './external-mcp-connection.ts';
+import { bindDesktopMcp } from './desktop-mcp-wiring.ts';
+import { omitDesktopVaultKey } from './desktop-vault-wiring.ts';
 import { registerExternalMcpIpc } from './external-mcp-ipc.ts';
 import { createDesktopSecrets, masterKeyEnv } from './secrets.ts';
 import { registerSecretsIpc } from './secrets-ipc.ts';
 import { createSecretCards } from './secret-cards.ts';
 import { bindPluginSecretRefs } from './secret-refs.ts';
-import { bindMcpCredentials, createExternalMcpStore } from './external-mcp-store.ts';
+import { bindMcpCredentials } from './external-mcp-store.ts';
 import { assertChatSender, registerChatIpc } from './chat-ipc.ts';
 import { createDesktopChat, type DesktopChat } from './desktop-chat-main.ts';
 import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
@@ -99,7 +104,8 @@ function publishChange({ channel }: { channel: string }): void {
 
 function startTaskPlugins({ db, userData }: { db: ReturnType<typeof openDesktopDatabase>['db']; userData: string }) {
   const registry = createPluginRegistry({ db });
-  const tasks = createTaskService({ db, pluginState: registry.get, changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
+  const tasks = createTaskService({ db, pluginState: (input) => input.id === desktopTaskPluginId ? desktopTaskState : registry.get(input), changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
+  tasks.types.register({ pluginId: desktopTaskPluginId, definitions: [todoDefinition] });
   const packages = createPluginPackages({ userData, registry, layers: createPluginLayers({ db }),
     bundledDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'agent-plugins'),
     taskData: bindPluginTaskData({ db, tasks, registry }),
@@ -111,23 +117,22 @@ function createDesktopIntegrations({ userData, appVersion, env }: { userData: st
   const { db, file } = openDesktopDatabase({ userData, name: 'app.db' });
   const { tasks, packages } = startTaskPlugins({ db, userData });
   const secrets = createDesktopSecrets({ db, file, userData, env });
-  const store = createExternalMcpStore({ db });
   const mcpRefs = bindMcpCredentials({ db });
   const pluginRefs = bindPluginSecretRefs({ db });
   const cards = createSecretCards();
-  const connect = bindMcpConnection({ appVersion, credentials: { refs: mcpRefs, secrets } });
-  const mcp = createExternalMcp({ store, connect, credentials: mcpRefs, pluginEnabled: packages.enabled });
-  return { db, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs };
+  const mcp = bindDesktopMcp({ db, userData, appVersion, packages, dialog, window: () => mainWindow, shell, env, fetch,
+    credentials: { refs: mcpRefs, secrets } });
+  return { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs };
 }
 
 function startDesktopServices(): void {
   const userData = app.getPath('userData');
   const appVersion = app.getVersion();
-  const env = { [masterKeyEnv]: process.env[masterKeyEnv] };
+  const env = { ...process.env };
   delete process.env[masterKeyEnv];
-  const { db, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs } = createDesktopIntegrations({ userData, appVersion, env });
+  const { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs } = createDesktopIntegrations({ userData, appVersion, env });
   const values = createAppValues({ db });
-  const readyRuntime = createDesktopAgentRuntime({ baseEnv: process.env });
+  const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: process.env }) });
   const inventory = startDesktopInventory({
     userData, values, scan: async (input) => (await readyRuntime).scanAgents(input), publish: (agents) => publishInventory({ agents }),
   });
@@ -140,7 +145,9 @@ function startDesktopServices(): void {
     return eventLog;
   });
   const pdf = { api: createNodePdf(), library: createPdfLibrary({ db, newId: randomUUID, changed: () => publishChange({ channel: PDF_CHANNELS.changed }) }) };
-  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf,
+  const memory = wireDesktopMemory({ db, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
+  const notes = wireDesktopNotes({ db, file, pdf, packages, tasks, dialog, word: utilityProcess, window: () => mainWindow, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
+  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes,
     credentialTools: { cards, secrets, pluginRefs },
   });
   const sender = { ownContents: () => mainWindow?.webContents, isTrustedFrame };
@@ -149,6 +156,8 @@ function startDesktopServices(): void {
   registerSecretsIpc({ ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp });
   registerAppDataIpc({ db, ipcMain, assertSender, values });
   registerTaskIpc({ ipcMain, tasks, assertSender });
+  memory.registerIpc({ ipcMain, assertSender });
+  notes.registerIpc({ ipcMain, assertSender });
   registerPdfIpc({ ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window: () => mainWindow }) });
   registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
   void ready.catch((error: unknown) => console.error('[difm] Chat initialization failed', error));
@@ -157,7 +166,7 @@ function startDesktopServices(): void {
     ...sender,
   });
   closeChatOnQuit({ ready, drainServices: async () => {
-    await Promise.all([inventory.drain(), mcp.close(), runs.drain()]);
+    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), packages.ready]);
     db.close();
     chats.db.close();
   } });

@@ -77,6 +77,12 @@ export function createTaskService({ db, pluginState, changed }: Ports, { newId =
     typeFor,
     create: (input: Parameters<typeof writes.create>[0]) => write({ work: () => writes.create(input) }),
     update: (input: Parameters<typeof writes.update>[0]) => write({ work: () => writes.update(input) }),
+    createReviewed: ({ input, record }: { input: Parameters<typeof writes.create>[0]['input']; record: (input: { task: ReturnType<typeof writes.create> }) => void }) =>
+      write({ work: () => { const task = writes.create({ input, actor: 'user' }); record({ task }); return task; } }),
+    editDraft: (input: Parameters<typeof activity.artifacts.edit>[0]) => write({ work: () => {
+      const taskId = activity.artifacts.edit(input);
+      activity.log({ id: taskId, actor: 'user', message: 'Cover letter draft edited.' });
+    } }),
     ...bindActivityWrites({ activity, typeFor, write }),
   };
 }

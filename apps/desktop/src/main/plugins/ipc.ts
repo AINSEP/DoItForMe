@@ -17,8 +17,9 @@ export function registerPluginIpc({ ipcMain, packages, mcp, assertSender, change
   assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
   const handle = ({ channel, action }: { channel: string; action: (input: unknown) => unknown }) => {
-    ipcMain.handle(channel, (event, input: unknown) => {
+    ipcMain.handle(channel, async (event, input: unknown) => {
       assertSender({ event });
+      await packages.ready;
       return action(input);
     });
   };

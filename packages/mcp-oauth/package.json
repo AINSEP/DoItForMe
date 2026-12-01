@@ -1,0 +1,30 @@
+{
+  "name": "@difm/mcp-oauth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Desktop browser OAuth for a trusted hosted MCP connection",
+  "engines": { "node": ">=22.18" },
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./sqlite": { "types": "./dist/adapters/sqlite.d.ts", "default": "./dist/adapters/sqlite.js" }
+  },
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "eslint src && tsc -p tsconfig.json --noEmit",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@jini-ai/core": "0.7.3-next.3",
+    "@jini-ai/oauth": "0.7.3-next.3",
+    "@jini-ai/platform": "0.7.3-next.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.3",
+    "@typescript-eslint/parser": "8.65.0",
+    "eslint": "10.8.0",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,22 +1,23 @@
 import { createHash } from 'node:crypto';
-import { defaultFederationMessages, type McpSessionPort, type RemoteToolDescriptor } from '@jini-ai/mcp/federation';
+import { defaultFederationMessages, type McpBearerTokenSupplier, type McpSessionPort, type RemoteToolDescriptor } from '@jini-ai/mcp/federation';
 import { createDefaultConnect, IDENTITY_STDIO_LAUNCH_RESOLVER } from '@jini-ai/mcp/federation/stdio';
-import type { McpSourceInput } from '../contracts/external-mcp.ts';
+import type { McpSource } from './external-mcp-store.ts';
 import { createMcpResponseGuard, mcpLogger, readMcpToken, type ConnectionSecrets } from './external-mcp-credentials.ts';
 
 export const mcpLimits = { connectTimeoutMs: 5000, callTimeoutMs: 30_000, maxTools: 128, maxResultBytes: 16_384 };
 
-export function bindMcpConnection({ appVersion, credentials }: { appVersion: string; credentials?: ConnectionSecrets }, { connect = createDefaultConnect } = {}) {
+export function bindMcpConnection({ appVersion, credentials, bearerFor }: { appVersion: string; credentials?: ConnectionSecrets; bearerFor?: (source: McpSource) => McpBearerTokenSupplier | undefined }, { connect = createDefaultConnect } = {}) {
   const { readBearer, guard } = createMcpResponseGuard();
   const open = connect({ resolver: IDENTITY_STDIO_LAUNCH_RESOLVER, clientInfo: { name: 'Do It For Me', version: appVersion },
     messages: defaultFederationMessages, bearerToken: async () => undefined }, { logger: mcpLogger,
     fetch: (url, init) => fetch(url, { ...init, redirect: 'error' }),
   });
-  return async ({ id, config }: { id: string; config: McpSourceInput }): Promise<McpSessionPort> => {
+  return async (source: McpSource): Promise<McpSessionPort> => {
+    const { id, config } = source;
     const common = { ...mcpLimits, connectionId: id, label: config.label, allowedToolNames: [], writeAllowedToolNames: [] };
     if (config.transport === 'http') {
       const session = await open({ connection: { launch: { url: config.url, headers: {} }, config: common,
-        bearerToken: () => readBearer({ credentials, id }),
+        bearerToken: bearerFor?.(source) ?? (() => readBearer({ credentials, id })),
       } });
       return guard({ session });
     }
