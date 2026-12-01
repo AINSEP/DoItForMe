@@ -51,6 +51,14 @@ const viewGuidance = 'Use view.place for new interactive data views and view.upd
 
 const pdfGuidance = ' For an attached or shared PDF, pass the UUID without the reference prefix to the PDF tools. If the required PDF is unavailable, ask the user to attach it or supply its shared reference. Tell the user that draft copies are in Library → Documents for review.';
 
+function workspaceGuidance(workspace: WorkspaceContext | undefined, tools: boolean) {
+  if (!workspace) return '';
+  return [
+    describeWorkspace(workspace),
+    tools && 'If asked to switch tabs, call workspace_select_section. Its result acknowledges the request.',
+  ].filter(Boolean).join(' ');
+}
+
 type TurnPolicy = AssistantHostRequired<DesktopRunScope, null, never>['turn'];
 type ChatPlan = Pick<Parameters<TurnPolicy['plan']>[0], 'input' | 'workDir' | 'scope'> & { path?: string };
 type ChatPlanPorts = { toolIds: readonly string[]; pluginGuidance: (scope: DesktopRunScope) => string; memoryDigest: (input: { query: string }) => string };
@@ -72,8 +80,7 @@ function bindChatPlan({ toolIds, pluginGuidance, memoryDigest }: ChatPlanPorts) 
         ...(scopedMcp ? { nativeToolAccess: false, nativeCapabilities: { userMcp: false, userSettings: false, web: true, workflows: false } } : {}),
         ...(input.agentId === 'claude' ? { disallowedTools: ['WebFetch'], allowedTools: approvedTools } : {}),
         systemPromptOverlay: [`You are the Do It For Me chat assistant. ${guidance}${scopedMcp ? pluginGuidance(scope ?? { externalWritesAllowed: false }) : ''}`,
-          scope?.workspace && describeWorkspace(scope.workspace),
-          scopedMcp && scope?.workspace ? 'If asked to switch tabs, call workspace_select_section. Its result acknowledges the request.' : '',
+          workspaceGuidance(scope?.workspace, scopedMcp),
           dataGuidance, scopedMcp ? viewGuidance : '', memoryGuidance, digest].filter(Boolean).join('\n\n'),
       },
     };

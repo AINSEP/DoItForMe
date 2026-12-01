@@ -20,6 +20,12 @@ function subscribe({ bridge, requestId, handlers, signal }: {
   const originalHash = location.hash;
   let failure: string | undefined;
   const close = () => { unsubscribe(); signal.removeEventListener('abort', close); };
+  const finish = (status: Extract<ChatEvent, { kind: 'end' }>['status']) => {
+    close();
+    if (status === 'failed') handlers.onError(new Error(failure ?? 'The assistant reply failed.'));
+    if (status === 'canceled') handlers.onCheckpoint?.({ id: requestId, role: 'assistant', content: '', runStatus: 'canceled', events });
+    handlers.onDone(events);
+  };
   const receive = (message: ChatEvent) => {
     if (message.requestId !== requestId) return;
     if (message.kind === 'workspace-section') {
@@ -36,10 +42,7 @@ function subscribe({ bridge, requestId, handlers, signal }: {
       failure ??= message.message;
       return;
     }
-    close();
-    if (message.status === 'failed') handlers.onError(new Error(failure ?? 'The assistant reply failed.'));
-    if (message.status === 'canceled') handlers.onCheckpoint?.({ id: requestId, role: 'assistant', content: '', runStatus: 'canceled', events });
-    handlers.onDone(events);
+    finish(message.status);
   };
   const unsubscribe = bridge.onEvent({ listener: receive });
   signal.addEventListener('abort', close, { once: true });
