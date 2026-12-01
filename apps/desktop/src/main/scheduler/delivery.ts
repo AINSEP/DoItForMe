@@ -1,0 +1,59 @@
+import type { DatabaseSync } from 'node:sqlite';
+import type { Run } from '@difm/scheduler';
+import { redactSecrets } from '@jini-ai/core';
+import type { DesktopNotification } from '../../contracts/notifications.ts';
+import type { DesktopSchedule, ScheduleHistory } from '../../contracts/schedules.ts';
+import type { createDesktopNotifications } from '../notifications-wiring.ts';
+
+type Delivery = NonNullable<ScheduleHistory['delivery']>;
+type Notifications = ReturnType<typeof createDesktopNotifications>;
+const eventId = ({ id }: { id: string }) => 'schedule-delivery:' + id;
+
+export function bindScheduleDelivery({ db, notifications }: { db: DatabaseSync; notifications: Notifications }) {
+  // The profile lease guarantees the previous process cannot still be sending.
+  db.exec(`
+    UPDATE notifications_outbox SET status = CASE status WHEN 'dispatching' THEN 'uncertain' ELSE 'pending' END,
+      claim_token = NULL, lease_expires_at = NULL
+    WHERE status IN ('leased','dispatching') AND event_id LIKE 'schedule-delivery:%';
+  `);
+  const cursor = db.prepare('SELECT sequence AS cursor FROM scheduler_runs WHERE id = ?');
+  const suppressSummary = db.prepare('DELETE FROM notifications_desktop_events WHERE run_sequence = ?');
+  const status = db.prepare(`
+    SELECT json_extract(e.event, '$.scheduleDelivery.label') AS label, d.status, d.attempts
+    FROM notifications_outbox d JOIN notifications_events e ON e.id = d.event_id WHERE e.id = ?
+  `);
+  const deny = db.prepare("UPDATE notifications_outbox SET status = 'denied' WHERE event_id = ? AND status = 'pending'");
+  const route = db.prepare('SELECT channel FROM notifications_outbox WHERE event_id = ?');
+  const retry = db.prepare(`
+    UPDATE notifications_outbox SET status = 'pending', next_at = ?, attempts_at_retry = attempts
+    WHERE event_id = ? AND status IN ('failed','denied')
+  `);
+  return {
+    record: ({ run, schedule, text, label }: { run: Run; schedule: DesktopSchedule; text?: string; label: string }) => {
+      const { delivery } = schedule;
+      if (!delivery || run.status !== 'succeeded') return;
+      const target = cursor.get(run.id) as { cursor: number };
+      suppressSummary.run(target.cursor);
+      if (!text) return;
+      const event: DesktopNotification = {
+        id: eventId(run), name: 'schedule-finished', at: run.finishedAt!,
+        title: redactSecrets({ input: schedule.name }), body: redactSecrets({ input: text }).slice(0, 16_000),
+        target: { kind: 'schedule-run', ...target }, scheduleDelivery: { label },
+        ...(delivery.kind === 'channel' ? { messagingPairingIds: { [delivery.id]: delivery.pairingId } } : {}),
+      };
+      const channel = delivery.kind === 'desktop' ? 'desktop' : delivery.id;
+      notifications.service.enqueue({ event, channels: [channel] });
+      if (!notifications.hasChannel(channel)) deny.run(event.id);
+      notifications.wake();
+    },
+    status: (run: Run) => status.get(eventId(run)) as Delivery | undefined,
+    retry: ({ id }: { id: string }) => {
+      const event = eventId({ id });
+      const channel = route.get(event)?.['channel'];
+      if (typeof channel !== 'string' || !notifications.hasChannel(channel)) throw new Error('The original delivery channel is unavailable.');
+      if (!retry.run(Date.now(), event).changes) throw new Error('This delivery cannot be retried.');
+      notifications.changed();
+      notifications.wake();
+    },
+  };
+}

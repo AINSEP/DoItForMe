@@ -63,17 +63,16 @@ function workspaceGuidance(scope: Pick<DesktopRunScope, 'workspace'> | null, too
 
 type TurnPolicy = AssistantHostRequired<DesktopRunScope, null, never>['turn'];
 type ChatPlan = Pick<Parameters<TurnPolicy['plan']>[0], 'input' | 'workDir' | 'scope'> & { path?: string };
-type ChatPlanPorts = { toolIds: readonly string[]; pluginGuidance: (scope: DesktopRunScope) => string; memoryDigest: (input: { query: string }) => string };
+type ChatPlanPorts = { toolIds: readonly string[]; pluginGuidance: (scope: DesktopRunScope) => string };
 
-function bindChatPlan({ toolIds, pluginGuidance, memoryDigest }: ChatPlanPorts) {
+function bindChatPlan({ toolIds, pluginGuidance }: ChatPlanPorts) {
   const toolNames = createToolNameMap({ toolIds });
   const approvedTools = ['WebSearch', ...toolIds.map((toolId) => `mcp__jini__${toolNames.wireNameFor({ toolId }) ?? toolId}`), 'mcp__jini__execute_delegated_tool', 'mcp__jini__read_tool_result'];
   return ({ input, workDir, scope, path }: ChatPlan): TurnPlan => {
     const scopedMcp = usesScopedChatMcp({ id: input.agentId });
     const memoryGuidance = memoryGuidanceFor({ id: input.agentId });
-    const digest = memoryDigest({ query: scope?.memoryQuery ?? input.prompt });
     const guidance = scopedMcp
-      ? `Use list_external_mcp_tools to discover granted external MCP capabilities. Use note_search, note_create, and note_append when the user asks to work with local notes.${pdfGuidance}`
+      ? `Use list_external_mcp_tools to discover granted external MCP capabilities. Use chat.search to find exact messages in chat history. Use note_search, note_create, and note_append when the user asks to work with local notes.${pdfGuidance}`
       : 'Use Library, PDF, and Sheets tools for attached files, using the approved references in the message.';
     return {
       prompt: input.prompt, cwd: workDir, auditLocation: 'desktop-chat', allowPersonalMcpSetup: false,
@@ -83,7 +82,7 @@ function bindChatPlan({ toolIds, pluginGuidance, memoryDigest }: ChatPlanPorts) 
         ...(input.agentId === 'claude' ? { disallowedTools: ['WebFetch'], allowedTools: approvedTools } : {}),
         systemPromptOverlay: [`You are the Do It For Me chat assistant. ${guidance}${scopedMcp ? pluginGuidance(scope ?? { externalWritesAllowed: false }) : ''}`,
           workspaceGuidance(scope, scopedMcp),
-          dataGuidance, scopedMcp ? viewGuidance : '', memoryGuidance, digest].filter(Boolean).join('\n\n'),
+          dataGuidance, scopedMcp ? viewGuidance : '', memoryGuidance].filter(Boolean).join('\n\n'),
       },
     };
   };
@@ -93,9 +92,9 @@ export function bindDesktopTurnPolicy({ readPath, toolIds = [renderUiToolId], is
   readPath: () => string | undefined; toolIds?: readonly string[];
   isPdfShared?: (input: { id: string }) => boolean;
   pluginGuidance?: (scope: DesktopRunScope) => string; allowExternalWrites?: () => boolean;
-  memoryDigest?: (input: { query: string }) => string;
+  memoryDigest?: (input: { query: string; conversationId?: string }) => string;
 }): TurnPolicy {
-  const chatPlan = bindChatPlan({ toolIds, pluginGuidance, memoryDigest });
+  const chatPlan = bindChatPlan({ toolIds, pluginGuidance });
   return {
     snapshotScope: ({ scope }) => scope?.task || scope?.scheduled || scope?.channelMessage ? { ...scope, externalWritesAllowed: false } : ({
       ...scope,
@@ -105,9 +104,14 @@ export function bindDesktopTurnPolicy({ readPath, toolIds = [renderUiToolId], is
     readSignals: () => null,
     plan: ({ input, workDir, scope }) => {
       const path = readPath();
-      if (scope?.scheduled || scope?.channelMessage) return textTurn({ prompt: input.prompt, workDir, path, channelMessage: scope.channelMessage });
-      if (scope?.task) return taskTurnPlan({ input, workDir, path });
-      return chatPlan({ input, workDir, scope, path });
+      const { scheduled, channelMessage, task, memoryQuery, libraryChatId } = scope ?? {};
+      const plan = scheduled || channelMessage
+        ? textTurn({ prompt: input.prompt, workDir, path, channelMessage })
+        : task ? taskTurnPlan({ input, workDir, path }) : chatPlan({ input, workDir, scope, path });
+      const digest = memoryDigest({ query: memoryQuery ?? input.prompt, conversationId: libraryChatId });
+      if (!digest) return plan;
+      return { ...plan, runOptions: { ...plan.runOptions,
+        systemPromptOverlay: [plan.runOptions?.systemPromptOverlay, digest].filter(Boolean).join('\n\n') } };
     },
   };
 }

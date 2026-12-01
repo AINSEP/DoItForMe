@@ -21,6 +21,7 @@ import type { ViewsBridge } from './views.ts';
 import type { AppDataBridge } from './app-data.ts';
 import type { PluginBridge } from './plugins.ts';
 import type { ExternalMcpBridge } from './external-mcp.ts';
+import type { ChatSearchHit } from './chat-search.ts';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { ConversationSummary } from '@jini-ai/daemon/host';
 import type { WorkspaceContext } from './workspace-context.ts';
@@ -86,6 +87,7 @@ export type ChatEvent = { readonly requestId: string } & (
 );
 
 export interface ConversationBridge {
+  search?: (input: { query: string }) => Promise<ChatSearchHit[]>;
   list: () => Promise<readonly ConversationSummary[]>;
   create: () => Promise<ConversationSummary>;
   load: (input: { conversationId: string }) => Promise<ChatMessage[]>;

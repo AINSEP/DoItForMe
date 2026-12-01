@@ -1,4 +1,4 @@
-import type { JobContext } from '@difm/scheduler';
+import type { JobContext, JobResult } from '@difm/scheduler';
 import { redactSecrets } from '@jini-ai/core';
 import type { z } from 'zod';
 import type { scheduledPromptInput } from '../../contracts/schedules.ts';
@@ -39,26 +39,28 @@ function recordDraft({ tasks, context, template, text, commit }: { tasks: TaskSe
     const templateId = template.task.id;
     const { id } = tasks.createDraftFromTemplate({ templateId, kind: template.kind, content: text, commit });
     context.record({ text: `Created task ${id} from template ${templateId}.` });
-    return 'Draft saved for review in Work → Inbox.';
+    return;
   }
   for (let offset = 0; offset < text.length; offset += 500) context.record({ text: text.slice(offset, offset + 500) });
   commit?.();
-  return 'Prompt output saved in the run log.';
 }
 
 export function bindScheduledPrompt({ tasks, watch, runEngine }: { tasks: TaskService; watch: ReturnType<typeof bindScheduleWatch>; runEngine: ScheduledEngine }) {
-  return async ({ input, context }: { input: Input; context: JobContext }) => {
+  return async ({ input, context }: { input: Input; context: JobContext }): Promise<JobResult> => {
     const { engine, model, prompt, templateId, artifactKind } = input;
     if (!engine) throw new Error('Edit this schedule and choose an engine.');
     const template = templateFor({ tasks, templateId, artifactKind });
     const source = input.watch && { ...await watch.read({ input: input.watch, context }), url: input.watch.url };
-    if (source && !source.items.length) return { summary: 'No new entries or changes.' };
+    if (source && !source.items.length) return { summary: source.baseline ? 'Watch baseline saved.' : 'No new entries or changes.', commit: source.commit };
     context.check();
     const result = await runEngine({ engine, model, prompt: promptFor({ prompt, template, records: source?.items ?? [] }), context });
     context.check();
     const text = draftText({ result, source });
     if (!text) throw new Error('The engine returned no draft.');
-    const summary = recordDraft({ tasks, context, template, text, commit: source?.commit });
-    return { summary };
+    return {
+      summary: template ? 'Draft saved for review in Work → Inbox.' : 'Prompt output saved in the run log.',
+      deliveryText: text,
+      commit: () => { recordDraft({ tasks, context, template, text, commit: source?.commit }); },
+    };
   };
 }

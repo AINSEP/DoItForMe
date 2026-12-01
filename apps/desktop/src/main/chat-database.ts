@@ -12,6 +12,7 @@ import { openDesktopDatabase } from './desktop-database.ts';
 import { chatOwner, migrateLegacyChats } from './chat-migration.ts';
 import type { PluginPackages } from './plugins/packages.ts';
 import { upgradeChatSurfaces } from './surface-upgrades.ts';
+import { bindChatSearch } from './chat-search.ts';
 import { sqliteClient } from './sqlite-client.ts';
 
 const schema = `
@@ -81,7 +82,7 @@ export function createChatDatabase({ userData, packages }: { userData: string; p
     const conversations = bindConversations({ db, store, migrationError, packages });
     const sessions = createSqliteAgentSessionStore({ kernel, clock });
     const eventLog = createKernelSqliteEventLog({ kernel, clock });
-    return { db, conversations, sessions, eventLog, migrationError, pinning: { list: store.list, setPinned: store.setPinned } };
+    return { db, conversations, sessions, eventLog, migrationError, search: bindChatSearch({ db }), pinning: { list: store.list, setPinned: store.setPinned } };
   } catch (error) {
     db.close();
     throw error;

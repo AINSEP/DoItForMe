@@ -1,5 +1,7 @@
 /** Composition root shared by Electron and the loopback web host. */
 import type { BrowserWindow, IpcMain, IpcMainInvokeEvent, Shell } from 'electron';
+import { migrateScheduler } from '@difm/scheduler/sqlite';
+import { buildChatSearchTool } from './chat-search.ts';
 import { randomUUID } from 'node:crypto';
 import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
 import { notificationsChangedChannel } from '../contracts/notifications.ts';
@@ -36,6 +38,7 @@ import { PLUGIN_CHANNELS } from '../contracts/plugins.ts';
 import { buildPluginToggleTool } from './plugins/toggle-tool.ts';
 import { bindTogglePlugin, registerPluginIpc } from './plugins/ipc.ts';
 import { registerAppDataIpc } from './app-data-ipc.ts';
+import type { bindBackgroundResidency } from './background-residency.ts';
 import { createAppValues } from './app-values.ts';
 import { openDesktopDatabase } from './desktop-database.ts';
 import { createChatFiles } from './chat-files.ts';
@@ -77,6 +80,7 @@ type ServicePorts = {
   word: Parameters<typeof wireDesktopNotes>[0]['word'];
   protocol: Parameters<typeof registerDesktopLibrary>[0]['protocol'];
   notification: NotificationHost;
+  background?: ReturnType<typeof bindBackgroundResidency>['attach'];
   focus: () => void;
   publishChange: (input: { channel: string }) => void;
   publishInventory: (input: { agents: DesktopAgentSummary[] }) => void;
@@ -134,7 +138,7 @@ function wireDesktopNotifications({ db, messaging, assertSender, ...ports }: Ser
 }) {
   const { ipcMain, publishChange, focus, notification } = ports;
   const notifications = createDesktopNotifications({ db, extra: messaging.notifications, focus,
-    changed: () => publishChange({ channel: notificationsChangedChannel }), ...notification });
+    changed: () => { publishChange({ channel: notificationsChangedChannel }); publishChange({ channel: scheduleChangedChannel }); }, ...notification });
   registerNotificationIpc({ ipcMain, notifications, assertSender });
   return notifications;
 }
@@ -194,15 +198,16 @@ export async function startServices(ports: ServicePorts) {
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   const incoming = bindIncomingChat({ conversations, selection, chat: () => ready });
   const messaging = startDesktopMessaging({ db, userData, tasks, ipcMain, assertSender, packages, call: mcp.callPlugin, receive: incoming.receive });
+  migrateScheduler({ db });
+  const notifications = wireDesktopNotifications({ ...ports, db, messaging, assertSender });
   const schedules = createDesktopSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
-    packages, call: mcp.callPlugin, engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
+    packages, call: mcp.callPlugin, notifications, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
   const ready: Promise<DesktopChat> = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, views,
-    credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool(pluginTools), pluginToggle],
+    credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), buildChatSearchTool({ search: chats.search, historyReady }), buildInvokePluginTool(pluginTools), pluginToggle],
     messageTools: ({ externalWritesAllowed }) => bindMessageTools({ messaging, confirm, externalWritesAllowed }),
   });
   const chatFiles = wireChatFiles({ ...ports, library, conversations, assertSender });
-  const notifications = wireDesktopNotifications({ ...ports, db, messaging, assertSender });
   registerExternalMcpIpc({ ipcMain, mcp, assertSender });
   registerSecretsIpc({ ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp });
   registerAppDataIpc({ db, ipcMain, assertSender, values });
@@ -218,7 +223,7 @@ export async function startServices(ports: ServicePorts) {
   registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: pluginsChanged });
   void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', error));
   registerChatIpc({
-    ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection, files: chatFiles,
+    ipcMain, ready, conversations, search: chats.search, runs, historyReady, listAgents: inventory.listAgents, selection, files: chatFiles,
     ...sender,
   });
   return { close: bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, stopTracker: tracker.stop, logger }) };

@@ -8,6 +8,7 @@ type Ports<E extends NotificationEvent> = WorkerPorts<E> & {
   defaults: NotificationPreferences<E['name']>;
   channels: ReadonlyMap<string, NotificationChannel<E>>;
   localMinute: (input: { at: number }) => number;
+  explicit?: (event: E) => boolean;
   eligible: (input: { event: E; channel: string; at: number }) => boolean;
 };
 
@@ -44,7 +45,7 @@ function bindDrain<E extends NotificationEvent>({ store, channels, eligible, loc
         },
         claimReady: async (input) => isQuietNow() ? [] : store.outbox.claimReady(input),
       },
-      authorize: async ({ claim }) => isEnabled({ name: claim.event.name, triggers: preferences().triggers })
+      authorize: async ({ claim }) => (ports.explicit?.(claim.event) || isEnabled({ name: claim.event.name, triggers: preferences().triggers }))
         && eligible({ event: claim.event, channel, at: clock.nowMs() }),
       dispatch: ({ claim }) => transport.send({ deliveryId: claim.id, event: claim.event }),
     }, { batchSize: 1, deliveryTimeoutMs: 8_000, claimLeaseMs: 120_000 });
@@ -62,9 +63,10 @@ export function createNotifications<E extends NotificationEvent>(ports: Ports<E>
     preferences,
     savePreferences: store.putPreferences,
     enqueue: ({ event, channels: selected }: { event: E; channels?: readonly string[] }) => {
-      if (!isEnabled({ name: event.name, triggers: preferences().triggers })) return false;
+      const explicit = ports.explicit?.(event);
+      if (!explicit && !isEnabled({ name: event.name, triggers: preferences().triggers })) return false;
       const registered = [...channels.keys()];
-      const targets = selected ? registered.filter((channel) => selected.includes(channel)) : registered;
+      const targets = explicit && selected ? selected : registered.filter((channel) => !selected || selected.includes(channel));
       if (selected && !targets.length) return false;
       return store.record({ event, channels: targets, now: clock.nowMs() });
     },

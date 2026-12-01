@@ -28,6 +28,7 @@ export type NotificationTarget = { kind: 'task'; id: string } | { kind: 'schedul
 export type DesktopNotification = NotificationEvent & {
   name: NotificationTrigger;
   target: NotificationTarget;
+  scheduleDelivery?: { label: string };
   approval?: { id: string; expiresAt: number };
   messagingPairingId?: string;
   messagingPairingIds?: Record<string, string>;

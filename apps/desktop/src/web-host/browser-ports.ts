@@ -48,7 +48,7 @@ function bindNotifications({ clients }: { clients: Clients }): NotificationHost 
         send: async ({ deliveryId, event }) => {
           const client = clients.latest();
           if (!client) return { kind: 'confirmed-no-effect' };
-          const accepted = await client.action({ action: { type: 'notify', id: deliveryId, title: event.title },
+          const accepted = await client.action({ action: { type: 'notify', id: deliveryId, title: event.title, ...(event.scheduleDelivery ? { body: event.body.slice(0, 240) } : {}) },
             signal: AbortSignal.timeout(6000) });
           if (accepted === undefined) return { kind: 'uncertain' };
           return { kind: accepted ? 'delivered' : 'confirmed-no-effect' };

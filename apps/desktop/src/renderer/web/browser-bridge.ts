@@ -1,3 +1,4 @@
+import { chatSearchChannel } from '../../contracts/chat-search.ts';
 import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS, type DifmBridge } from '../../contracts/bridge.ts';
 import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
 import { chatFileChannels } from '../../contracts/chat-files.ts';
@@ -27,6 +28,7 @@ function buildChatBridge({ call, subscribe }: BrowserTransport): DifmBridge['cha
     readSelection: () => call({ channel: CHAT_CHANNELS.readSelection }),
     saveSelection: (input) => call({ channel: CHAT_CHANNELS.saveSelection, input }),
     history: {
+      search: (input) => call({ channel: chatSearchChannel, input }),
       list: () => call({ channel: CHAT_CHANNELS.listConversations }),
       create: () => call({ channel: CHAT_CHANNELS.createConversation }),
       load: (input) => call({ channel: CHAT_CHANNELS.loadConversation, input }),

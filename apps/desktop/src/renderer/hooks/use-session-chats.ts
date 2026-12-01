@@ -6,6 +6,7 @@ type ChatSummary = Pick<Awaited<ReturnType<ConversationBridge['create']>>, 'id' 
 interface Session {
   chats: readonly ChatSummary[];
   activeId: string | null;
+  transcriptRevision?: number;
   transcripts: Readonly<Partial<Record<string, ChatMessage[]>>>;
 }
 
@@ -61,11 +62,16 @@ function useChatActions({ history, state }: { history: ConversationBridge | unde
     catch { setError('Could not open the conversation.'); }
     finally { changing.current = false; setLoading(false); }
   }
-  function select({ id }: { id: string }) {
-    if (id === session.activeId) return;
+  function select({ id, refresh = false }: { id: string; refresh?: boolean }) {
+    if (id === session.activeId && !refresh) return;
     void change({ work: async () => {
-      const messages = session.transcripts[id] ?? await history?.load({ conversationId: id }) ?? emptyMessages;
-      setSession((current) => ({ ...current, activeId: id, transcripts: { ...current.transcripts, [id]: messages } }));
+      const known = session.chats.some((chat) => chat.id === id);
+      const chats = known ? undefined : await history?.list();
+      if (!known && !chats?.some((chat) => chat.id === id)) throw new Error('This chat is unavailable.');
+      const cached = refresh ? undefined : session.transcripts[id];
+      const messages = cached ?? await history?.load({ conversationId: id }) ?? emptyMessages;
+      setSession((current) => withMessages({ session: { ...current, chats: chats ?? current.chats, activeId: id,
+        transcriptRevision: (current.transcriptRevision ?? 0) + Number(refresh) }, id, messages }));
     } });
   }
   function create() {
@@ -86,11 +92,11 @@ function useChatActions({ history, state }: { history: ConversationBridge | unde
 
 export function useSessionChats({ history }: { history: ConversationBridge | undefined }) {
   const state = useInitialChats({ history });
-  const { session: { chats, activeId, transcripts }, setSession, loading, error } = state;
+  const { session: { chats, activeId, transcripts, transcriptRevision }, setSession, loading, error } = state;
   const actions = useChatActions({ history, state });
   const active = chats.find(({ id }) => id === activeId);
   const setMessages = useCallback((messages: ChatMessage[]) => {
     if (activeId) setSession((current) => withMessages({ session: current, id: activeId, messages }));
   }, [activeId, setSession]);
-  return { chats, active, messages: activeId ? transcripts[activeId] ?? emptyMessages : emptyMessages, setMessages, loading, error, ...actions };
+  return { chats, active, transcriptRevision: transcriptRevision ?? 0, messages: activeId ? transcripts[activeId] ?? emptyMessages : emptyMessages, setMessages, loading, error, ...actions };
 }

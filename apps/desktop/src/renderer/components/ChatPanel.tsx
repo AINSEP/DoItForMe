@@ -8,6 +8,7 @@ import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
 import { useAttachmentAccess } from '../hooks/use-attachment-access.ts';
 import { useAgentPicker } from '../hooks/use-agent-picker.ts';
 import { useSessionChats } from '../hooks/use-session-chats.ts';
+import { focusMessage } from './ChatHistorySearch.tsx';
 import { AssistantHeader, ChatHistory, type DockControls } from './AssistantHeader.tsx';
 import { ChatQueueBoundary, ChatQueueFooter, useDesktopChatPane, type HeldMessage } from './ChatQueue.tsx';
 import { DesktopChatSurfaces } from './ChatSurfaces.tsx';
@@ -65,21 +66,31 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
     />;
 }
 
-function useLinkedChat({ session, busy }: { session: Session; busy: boolean }) {
+function useLinkedChat({ session, busy, dock, transcript, ready }: {
+  session: Session; busy: boolean; dock?: DockControls; transcript: React.RefObject<HTMLDivElement | null>; ready: boolean;
+}) {
   const hash = usePageHash();
-  const id = new URLSearchParams(hash.split('?')[1]).get('conversation');
+  const params = new URLSearchParams(hash.split('?')[1]);
+  const id = params.get('conversation');
+  const message = params.get('message');
   const handled = useRef<string | null>(null);
   useEffect(() => {
-    if (!hash.startsWith('#/chat?') || !id) {
+    if (dock || !hash.startsWith('#/chat?') || !id) {
       handled.current = null;
       return;
     }
-    if (busy || session.loading || handled.current === id) return;
-    if (session.chats.some((chat) => chat.id === id)) {
-      handled.current = id;
-      session.select({ id });
-    }
-  }, [busy, hash, id, session]);
+    if (busy || session.loading || handled.current === hash) return;
+    handled.current = hash;
+    session.select({ id, refresh: Boolean(message) });
+  }, [busy, dock, hash, id, message, session]);
+
+  useEffect(() => {
+    if (dock || !hash.startsWith('#/chat?') || !message || session.active?.id !== id || session.loading || !ready) return;
+    const frame = requestAnimationFrame(() => {
+      focusMessage({ root: transcript.current, message });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [dock, hash, id, message, ready, session.active?.id, session.loading, session.messages, transcript]);
 }
 
 function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridge; inventory: Inventory; dock?: DockControls; history: History }) {
@@ -90,13 +101,14 @@ function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridg
   const [held, setHeld] = useState<ReadonlyMap<string, readonly HeldMessage[]>>(() => new Map());
   const [activity, setActivity] = useState<ChatPaneActivity>('ready');
   const busy = activity === 'queued' || activity === 'streaming';
-  useLinkedChat({ session, busy });
+  const transcript = useRef<HTMLDivElement>(null);
+  useLinkedChat({ session, busy, dock, transcript, ready: Boolean(picker.selection) });
   const chatId = session.active?.id;
   const header = <AssistantHeader dock={dock} session={session} busy={busy} history={dock ? undefined : history} />;
   return <DesktopChatSurfaces transport={transport}>
-    <div className="difm-chat-conversation">
+    <div className="difm-chat-conversation" ref={transcript}>
       {picker.selection && chatId
-        ? <ChatQueueBoundary key={chatId} messages={held.get(chatId) ?? []} update={(apply) => setHeld((current) => {
+        ? <ChatQueueBoundary key={chatId + '/' + session.transcriptRevision} messages={held.get(chatId) ?? []} update={(apply) => setHeld((current) => {
           const next = new Map(current);
           const messages = apply(current.get(chatId) ?? []);
           if (messages.length) next.set(chatId, messages);
@@ -111,7 +123,7 @@ function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridg
             !picker.selection ? t('Loading agent selection…') : null]} />
         </div></>}
     </div>
-    {!dock && <ChatHistory session={session} busy={busy} open={history.open} />}
+    {!dock && <ChatHistory session={session} busy={busy} open={history.open} history={bridge.history} />}
   </DesktopChatSurfaces>;
 }
 

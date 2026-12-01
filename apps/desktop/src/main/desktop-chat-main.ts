@@ -94,11 +94,11 @@ function desktopRegistrations({ packages, tasks, mcp, credentialTools, memory, e
 }) {
   const builtIns = [
     buildPluginTool({ packages }), buildPluginCredentialTool({ packages, mcp, ...credentialTools }),
-    ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks }), ...memory.tools, ...extraTools,
+    ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks }), ...extraTools,
   ];
-  return (ports: Pick<Parameters<typeof buildExternalMcpTools>[0], 'externalWritesAllowed' | 'taskRead'>) =>
+  return (ports: Pick<Parameters<typeof buildExternalMcpTools>[0], 'externalWritesAllowed' | 'taskRead'> & { conversationForRun?: (id: string) => string | undefined }) =>
     [...buildExternalMcpTools({ mcp, ...ports, credentials: credentialTools }),
-      ...(messageTools?.({ externalWritesAllowed: ports.externalWritesAllowed ?? (() => false) }) ?? []), ...builtIns];
+      ...(messageTools?.({ externalWritesAllowed: ports.externalWritesAllowed ?? (() => false) }) ?? []), ...memory.tools(ports.conversationForRun), ...builtIns];
 }
 
 function allowChatPdf({ scope, id, pdf, library }: { scope: DesktopRunScope | null; id: string; pdf: DesktopPdf; library?: DesktopLibrary }) {
@@ -160,7 +160,8 @@ function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, li
       return [...scopeDesktopTools({ scopeOf, tools: [
         ...chatEffectTools({ scopeOf, library, views }),
         ...registrations({ externalWritesAllowed: ({ runId }) => scopeOf({ runId })?.externalWritesAllowed === true && externalWritesAllowed(),
-          taskRead: bindTaskExternalReads({ scopeOf, runner: tasks.runner }) }),
+          taskRead: bindTaskExternalReads({ scopeOf, runner: tasks.runner }),
+          conversationForRun: (runId) => scopeOf({ runId })?.libraryChatId }),
         ...libraryTools({ chatForRun }),
         ...(notes?.buildTools({ scopeOf }) ?? []),
         ...(pdf ? buildPdfTools({ ...pdf, chatForRun, allowed: ({ runId, id }) => allowChatPdf({ scope: scopeOf({ runId }), id, pdf, library }) }) : []),

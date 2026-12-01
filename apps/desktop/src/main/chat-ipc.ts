@@ -1,3 +1,5 @@
+import { chatSearchChannel } from '../contracts/chat-search.ts';
+import { chatSearchInput } from './chat-search.ts';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
@@ -22,6 +24,7 @@ interface ChatIpcPorts {
   ready: Promise<DesktopChat>;
   files?: ChatFiles;
   conversations: ChatDatabasePorts['conversations'];
+  search?: ChatDatabasePorts['search'];
   runs?: ChatRunStore;
   historyReady?: Promise<unknown>;
   selection: ReturnType<typeof createAgentSelectionStore>;
@@ -262,6 +265,11 @@ export function registerChatIpc(ports: ChatIpcPorts): void {
 
 function registerConversationIpc(ports: ChatIpcPorts): void {
   const { ipcMain, conversations } = ports;
+  ipcMain.handle(chatSearchChannel, async (event, input: unknown) => {
+    assertChatSender({ event, ports });
+    await ports.historyReady;
+    return ports.search?.(chatSearchInput.parse(input)) ?? [];
+  });
   ipcMain.handle(CHAT_CHANNELS.listConversations, async (event) => {
     assertChatSender({ event, ports });
     await ports.historyReady;

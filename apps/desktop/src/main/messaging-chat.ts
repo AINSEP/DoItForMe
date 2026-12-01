@@ -21,7 +21,7 @@ function bindAnswer({ conversations, selection, chat }: Ports) {
     const { host, isAgentInstalled } = await chat();
     if (!isAgentInstalled({ id: agentId }) || signal.aborted) return;
     const { runId } = await host.startTurn({ prompt: text, agentId }, {
-      conversationId, model, reasoning, scope: { externalWritesAllowed: false, channelMessage: true },
+      conversationId, model, reasoning, scope: { externalWritesAllowed: false, channelMessage: true, libraryChatId: conversationId },
     });
     const cancel = () => { void host.lifecycle.cancel({ runId, reason: 'The messaging turn stopped.' }).catch(() => {}); };
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(90_000)]);

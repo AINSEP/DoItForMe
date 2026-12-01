@@ -1,4 +1,5 @@
 export type Timing =
+  | { kind: 'once'; at: number }
   | { kind: 'cron'; expression: string }
   | { kind: 'hourly'; minute: number }
   | { kind: 'daily' | 'weekdays'; time: string }
@@ -27,10 +28,13 @@ export type JobContext = {
   record: (entry: { text: string }) => void;
 };
 
+export type JobResult = { summary: string; deliveryText?: string; commit?: () => void };
+
 export type RuntimePorts = {
   store: SchedulerStore; now: () => number; newId: () => string;
   after: (input: { ms: number; fire: () => void }) => () => void;
-  run: (input: { job: Job; context: JobContext }) => Promise<{ summary: string }>;
+  run: (input: { job: Job; context: JobContext }) => Promise<JobResult>;
+  settle?: (input: { run: Run; schedule: Schedule; result: JobResult | undefined }) => void;
   changed: () => void;
   reportError: (input: { error: unknown }) => void;
 };

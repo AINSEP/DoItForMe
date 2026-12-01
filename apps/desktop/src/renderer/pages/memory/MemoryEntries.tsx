@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { memoryPageSize, type MemoryEntry } from '@difm/memory/model';
 import type { MemoryMutation } from '../../../contracts/memory.ts';
 import { EmptyState } from '../PageLayout.tsx';
-import { kindLabels } from './MemoryEditor.tsx';
+import { kindLabels, type MemoryChats } from './MemoryEditor.tsx';
 import type { MemoryView } from './memory-view.ts';
 
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -16,32 +16,37 @@ function MemoryActions({ entry, busy, onEdit, onMutate }: EntryActions) {
     <button className="difm-button is-primary" type="button" disabled={busy}
       onClick={() => onMutate({ action: 'decide', id, accept: true })}>Accept</button>
     <button className="difm-button" type="button" disabled={busy}
-      onClick={() => onMutate({ action: 'decide', id, accept: false })}>Reject</button>
+      onClick={() => onEdit({ entry })}>Edit or change scope</button>
+    <button className="difm-button" type="button" disabled={busy}
+      onClick={() => onMutate({ action: 'decide', id, accept: false })}>Forget</button>
   </div>;
   if (confirming) return <div className="difm-memory-actions">
     <button className="difm-button" type="button" disabled={busy}
-      onClick={() => onMutate({ action: 'delete', id })}>Confirm delete</button>
+      onClick={() => onMutate({ action: 'delete', id })}>Confirm forget</button>
     <button className="difm-button" type="button" disabled={busy} onClick={() => setConfirming(false)}>Cancel</button>
   </div>;
   return <div className="difm-memory-actions">
     <button className="difm-button" type="button" disabled={busy} onClick={() => onEdit({ entry })}>Edit</button>
     <button className="difm-button" type="button" disabled={busy}
       onClick={() => onMutate({ action: 'pin', id, pinned: !entry.pinned })}>{entry.pinned ? 'Unpin' : 'Pin'}</button>
-    <button className="difm-button" type="button" disabled={busy} onClick={() => setConfirming(true)}>Delete</button>
+    <button className="difm-button" type="button" disabled={busy} onClick={() => setConfirming(true)}>Forget</button>
   </div>;
 }
 
-function MemoryItem({ entry, ...actions }: EntryActions) {
+function MemoryItem({ entry, chats, ...actions }: EntryActions & { chats: MemoryChats }) {
   const created = date.format(entry.createdAt);
+  const chat = chats.find(({ id }) => id === entry.conversationId);
+  const scope = entry.conversationId ? chat ? chat.title ?? 'Untitled chat' : 'Unavailable chat' : 'All runs';
   return <li className="difm-card difm-memory-item">
     <p className="difm-memory-meta">{kindLabels[entry.kind]}{entry.pinned && ' · Pinned'} · {entry.source === 'user' ? 'Added by you' : 'Proposed by assistant'}</p>
+    <p className="difm-memory-meta">Scope · {scope}</p>
     <p className="difm-memory-text">{entry.text}</p>
     <p className="difm-memory-meta">Created {created}{entry.usedAt !== null && ` · Last used ${date.format(entry.usedAt)}`}</p>
     <MemoryActions entry={entry} {...actions} />
   </li>;
 }
 
-export function MemoryEntries({ view, onEdit }: { view: MemoryView; onEdit: EntryActions['onEdit'] }) {
+export function MemoryEntries({ view, onEdit, chats }: { view: MemoryView; onEdit: EntryActions['onEdit']; chats: MemoryChats }) {
   if (view.readError) return <p role="alert">{view.readError}</p>;
   if (!view.data) return <p role="status">Loading memory…</p>;
   const { entries, nextOffset } = view.data;
@@ -50,7 +55,7 @@ export function MemoryEntries({ view, onEdit }: { view: MemoryView; onEdit: Entr
   const page = ({ offset }: { offset: number }) => setFilter({ ...filter, offset });
   return <>
     {entries.length ? <ul className="difm-card-list">
-      {entries.map((entry) => <MemoryItem key={entry.id} entry={entry} busy={view.busy}
+      {entries.map((entry) => <MemoryItem key={entry.id} entry={entry} chats={chats} busy={view.busy}
         onEdit={onEdit} onMutate={(input) => { void view.mutate({ input }); }} />)}
     </ul> : <div className="difm-card"><EmptyState title={filter.query ? 'No matching entries' :
       filter.state === 'candidate' ? 'No candidates to review' : 'No saved memory here'} /></div>}

@@ -12,7 +12,7 @@ export const webBridge = {
 
 export type BrowserAction =
   | { type: 'confirm'; title?: string; message: string; detail?: string; accept: string }
-  | { type: 'notify'; id: string; title: string };
+  | { type: 'notify'; id: string; title: string; body?: string };
 
 export type BrowserEvent =
   | { kind: 'ready'; tab: string }

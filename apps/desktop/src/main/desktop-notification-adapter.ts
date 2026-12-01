@@ -16,9 +16,9 @@ function escapedXml({ value }: { value: string }) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
-function windowsToast({ id, title }: { id: string; title: string }) {
+function windowsToast({ id, title, body }: { id: string; title: string; body: string }) {
   return `<toast launch="type=click&amp;tag=${id}"><visual><binding template="ToastGeneric">
-    <text>${escapedXml({ value: title })}</text><text>${nativeBody}</text></binding></visual></toast>`;
+    <text>${escapedXml({ value: title })}</text><text>${escapedXml({ value: body })}</text></binding></visual></toast>`;
 }
 
 function showNative({ toast, release }: { toast: Notification; release: () => void }): Promise<Dispatch> {
@@ -58,8 +58,9 @@ export function bindDesktopNotificationChannel({ Notification, platform, setWind
   const channel: NotificationChannel<DesktopNotification> = {
     send: async ({ deliveryId, event }) => {
       if (!Notification.isSupported()) return { kind: 'permanent-failure' };
-      const toast = new Notification({ id: deliveryId, title: event.title, body: nativeBody,
-        ...(windows ? { toastXml: windowsToast({ id: deliveryId, title: event.title }) } : {}) });
+      const body = event.scheduleDelivery ? event.body.slice(0, 240) : nativeBody;
+      const toast = new Notification({ id: deliveryId, title: event.title, body,
+        ...(windows ? { toastXml: windowsToast({ id: deliveryId, title: event.title, body }) } : {}) });
       const release = keepClickable({ toast, live, open: () => open({ deliveryId }) });
       return showNative({ toast, release });
     },

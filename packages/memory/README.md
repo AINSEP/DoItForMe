@@ -1,6 +1,6 @@
 # @difm/memory
 
-Curated local memory for hosts that share one library across assistant engines. A host supplies its existing SQLite handle, clock, and ID source. Apply `memorySchemaV1` in a host migration transaction, then pass `createSqliteMemoryStorage({ db })` to `createMemory`. Other hosts can implement the storage port.
+Curated local memory for hosts that share one library across assistant engines. A host supplies its existing SQLite handle, clock, and ID source. Call `migrateMemory({ db })` in a host migration transaction, then pass `createSqliteMemoryStorage({ db })` to `createMemory`. Other hosts can implement the storage port.
 
 Manual entries are immediately available to assistants. Assistant proposals stay in Candidates until accepted. Rejection deletes the pending row. The store limits pending candidates to eight per run and 200 overall, and deduplicates exact kind and text pairs. Writes are limited to 500 UTF-16 code units and screened with published Jini validation and secret scanners plus local heuristics for instruction overrides, exfiltration, and invisible Unicode. Screening is heuristic. Review candidate text before accepting it.
 
