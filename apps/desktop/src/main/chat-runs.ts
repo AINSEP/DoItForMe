@@ -14,7 +14,7 @@ export function sessionFromEvent({ event }: { event: RunProtocolEvent }): string
 }
 
 function recoveredRun({ entries, agentId }: { entries: Extract<Awaited<ReturnType<EventLog['replay']>>, { kind: 'ok' }>['entries']; agentId: string }) {
-  const projection = createChatRunProjection({ agentId, requestId: '' });
+  const projection = createChatRunProjection({ agentId });
   let status: Status | undefined;
   let sessionId: string | undefined;
   for (const { event, data } of entries) {

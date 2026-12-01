@@ -37,8 +37,9 @@ function useInitialChats({ history }: { history: ConversationBridge | undefined 
     async function loadInitial({ store }: { store: ConversationBridge }) {
       const list = await store.list();
       if (!current) return;
-      const first = list[0] ?? await store.create();
-      const messages = first.messageCount ? await store.load({ conversationId: first.id }) : emptyMessages;
+      const selectedId = sessionStorage.getItem('difm-active-chat');
+      const first = list.find(({ id }) => id === selectedId) ?? list[0] ?? await store.create();
+      const messages = await store.load({ conversationId: first.id });
       if (current) setSession({ chats: list.length ? list : [first], activeId: first.id, transcripts: { [first.id]: messages } });
     }
     void loadInitial({ store: history })
@@ -64,7 +65,7 @@ function useChatActions({ history, state }: { history: ConversationBridge | unde
   function select({ id }: { id: string }) {
     if (id === session.activeId) return;
     void change({ work: async () => {
-      const messages = session.transcripts[id] ?? await history?.load({ conversationId: id }) ?? emptyMessages;
+      const messages = await history?.load({ conversationId: id }) ?? session.transcripts[id] ?? emptyMessages;
       setSession((current) => ({ ...current, activeId: id, transcripts: { ...current.transcripts, [id]: messages } }));
     } });
   }
@@ -89,6 +90,7 @@ export function useSessionChats({ history }: { history: ConversationBridge | und
   const { session: { chats, activeId, transcripts }, setSession, loading, error } = state;
   const actions = useChatActions({ history, state });
   const active = chats.find(({ id }) => id === activeId);
+  useEffect(() => { if (history && activeId) sessionStorage.setItem('difm-active-chat', activeId); }, [history, activeId]);
   const setMessages = useCallback((messages: ChatMessage[]) => {
     if (activeId) setSession((current) => withMessages({ session: current, id: activeId, messages }));
   }, [activeId, setSession]);

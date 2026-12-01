@@ -56,7 +56,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env }: {
     services = await startServices({
       ...browser, ipcMain: ipc.ipcMain, sender: ipc.sender, word: createWordProcess({}),
       userData, appVersion: version, bundledDir: path.resolve(appRoot, '../../plugins/agent'),
-      env, runtimeEnv: runtimeEnvironment({ env: process.env }), platform: process.platform, fetch, logger: console, focus: () => {},
+      env: runtimeEnvironment({ env }), runtimeEnv: runtimeEnvironment({ env: process.env }), platform: process.platform, fetch, logger: console, focus: () => {},
       publishChange: clients.broadcast,
       publishInventory: ({ agents }) => clients.broadcast({ channel: CHAT_CHANNELS.inventoryChanged, args: [agents] }),
     });
@@ -97,6 +97,7 @@ async function main({ env, appRoot }: { env: NodeJS.ProcessEnv; appRoot: string 
   const { productName, version } = JSON.parse(readFileSync(path.join(appRoot, 'package.json'), 'utf8')) as { productName: string; version: string };
   const userData = resolveWebUserData({ appName: productName, env, platform: process.platform });
   delete process.env[masterKeyEnv];
+  delete process.env['DIFM_AG_UI_EXTERNAL_TOKEN'];
   try {
     const lease = claimProfile({ mode: 'Browser', userData });
     const host = await startWebHost({ appRoot, origin, port, userData: realpathSync(userData), version, env });

@@ -45,7 +45,7 @@ import { createSecretCards } from './secret-cards.ts';
 import { bindPluginSecretRefs } from './secret-refs.ts';
 import { bindMcpCredentials, createExternalMcpStore } from './external-mcp-store.ts';
 import { createChatAgUiApprovals } from './chat-ag-ui-approvals.ts';
-import { assertChatSender, createChatAgUi, registerChatIpc, type ChatAgUi } from './chat-ipc.ts';
+import { assertChatSender, ChatAgUi, registerChatIpc } from './chat-ipc.ts';
 import { createDesktopChat, type DesktopChat } from './desktop-chat-main.ts';
 import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { createAgentSelectionStore } from './desktop-agent-selection.ts';
@@ -157,6 +157,12 @@ function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, pack
   return store;
 }
 
+function wireChat(ports: ConstructorParameters<typeof ChatAgUi>[0]['ports']) {
+  const chat = new ChatAgUi({ ports, approvals: createChatAgUiApprovals() });
+  registerChatIpc(ports, chat);
+  return chat;
+}
+
 export async function startServices(ports: ServicePorts) {
   const { userData, appVersion, publishChange, publishInventory, dialog, window, word, ipcMain, protocol, sender, runtimeEnv, logger } = ports;
   registerAppVersionIpc({ ipcMain, app: { getVersion: () => appVersion }, isTrustedFrame: sender.isTrustedFrame });
@@ -202,12 +208,8 @@ export async function startServices(ports: ServicePorts) {
   registerPdfIpc({ ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }) });
   registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
   void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', error));
-  const chatPorts = {
-    ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection, files: chatFiles,
-    ...sender,
-  };
-  chat = createChatAgUi({ ports: chatPorts, approvals: createChatAgUiApprovals() });
-  registerChatIpc(chatPorts, chat);
+  chat = wireChat({ ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents,
+    selection, files: chatFiles, ...sender });
   return { chat, close: bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, stopTracker: tracker.stop, logger }) };
 }
 

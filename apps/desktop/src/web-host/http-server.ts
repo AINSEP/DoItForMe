@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
+import { CHAT_CHANNELS } from '../contracts/bridge.ts';
 import { agUiPath } from '../contracts/chat-ag-ui.ts';
 import type { ChatAgUi } from '../main/chat-ipc.ts';
 import { serveChat } from './chat-http.ts';
@@ -25,13 +26,23 @@ function reject({ res, code }: { res: ServerResponse; code: number }) {
   res.end();
 }
 
+const ipcChatDelivery = new Set<string>([CHAT_CHANNELS.start, CHAT_CHANNELS.stop, CHAT_CHANNELS.detach]);
+
 function handleRpc({ req, res, ...ports }: Request & Omit<Ports, 'renderer'>) {
   if (!ports.access.rpc({ req })) return reject({ res, code: 403 });
   const client = ports.clients.get({ id: req.headers[webBridge.tabHeader] });
   if (!client) return reject({ res, code: 409 });
   const channel = req.url?.slice(webBridge.rpc.length + 1) ?? '';
-  if (!ports.ipc.has({ channel })) return reject({ res, code: 404 });
+  if (ipcChatDelivery.has(channel) || !ports.ipc.has({ channel })) return reject({ res, code: 404 });
   return ports.rpc({ req, res, channel, client });
+}
+
+function handleChat({ req, res, access, chat }: Request & Pick<Ports, 'access' | 'chat'>) {
+  const owner = access.chatOwner({ req });
+  if (!owner) return reject({ res, code: 403 });
+  const service = chat?.();
+  if (!service) return reject({ res, code: 503 });
+  return serveChat({ req, res, chat: service, owner });
 }
 
 function serve({ req, res, ...ports }: Request & Ports) {
@@ -41,21 +52,19 @@ function serve({ req, res, ...ports }: Request & Ports) {
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('Referrer-Policy', 'no-referrer');
   if (!ports.access.local({ req })) return reject({ res, code: 403 });
-  if (req.url === agUiPath || req.url === agUiPath + '/stop') {
-    const owner = ports.access.chatOwner({ req });
-    if (!owner) return reject({ res, code: 403 });
-    const chat = ports.chat?.();
-    if (!chat) return reject({ res, code: 503 });
-    return serveChat({ req, res, chat, owner });
-  }
+  if (req.url === agUiPath || req.url === agUiPath + '/stop') return handleChat({ req, res, ...ports });
   if (req.url?.startsWith(webBridge.rpc + '/')) return handleRpc({ req, res, ...ports });
+  return serveRenderer({ req, res, access: ports.access, renderer: ports.renderer });
+}
+
+function serveRenderer({ req, res, access, renderer }: Request & Pick<Ports, 'access' | 'renderer'>) {
   const route = req.url?.split('?')[0];
   if (route === '/' || route === '/index.html') {
-    if (!ports.access.document({ req })) return reject({ res, code: 403 });
-    return ports.renderer.document({ req, res });
+    if (!access.document({ req })) return reject({ res, code: 403 });
+    return renderer.document({ req, res });
   }
   if (req.method !== 'GET' || req.headers['sec-fetch-site'] !== 'same-origin') return reject({ res, code: 403 });
-  return ports.renderer.assets(req, res);
+  return renderer.assets(req, res);
 }
 
 function upgrade({ req, socket, head, access, clients }: Pick<Ports, 'access' | 'clients'> & {

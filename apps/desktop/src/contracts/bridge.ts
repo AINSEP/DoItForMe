@@ -66,24 +66,9 @@ export interface DesktopAgentSummary extends AgentInventorySummary {
 
 export const MAX_CHAT_PROMPT_LENGTH = 32_000;
 
-export type ChatStart = AgentSelection & {
-  readonly requestId: string;
-  readonly prompt: string;
-  readonly conversationId?: string;
-  readonly messageId?: string;
-  readonly attachmentRefs?: string[];
-  readonly activeViewId?: string;
-};
 export type ChatSurfaceEvent = { readonly kind: 'ext'; readonly name: 'a2ui' | 'mcp-ui'; readonly data: unknown };
 
 export type ChatReplyEvent = ChatSurfaceEvent | { readonly kind: 'status'; readonly code: 'run_terminal'; readonly label: string };
-
-export type ChatEvent = { readonly requestId: string } & (
-  | { readonly kind: 'text'; readonly text: string }
-  | ChatSurfaceEvent
-  | { readonly kind: 'error'; readonly message: string }
-  | { readonly kind: 'end'; readonly status: 'succeeded' | 'failed' | 'canceled' }
-);
 
 export interface ConversationBridge {
   list: () => Promise<readonly ConversationSummary[]>;

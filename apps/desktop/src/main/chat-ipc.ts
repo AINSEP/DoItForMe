@@ -1,12 +1,14 @@
 import { z } from 'zod';
-import { randomUUID } from 'node:crypto';
-import { type AGUIEvent, type RunAgentInput } from '@ag-ui/core';
+import { createHash, randomUUID } from 'node:crypto';
+import type { AGUIEvent, RunAgentInput } from '@ag-ui/core';
 import { RunAgentInputSchema } from '@ag-ui/core/schemas';
 import { resolveAgUiRunInput } from '@jini-ai/chat/server/ag-ui/run-input';
+import { redactSecrets } from '@jini-ai/core';
+import type { RunProtocolEvent } from '@jini-ai/protocol';
 import { translateRunAgentPayload } from '@jini-ai/chat/core/run-events';
-import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
+import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH, type ChatMessage } from '@jini-ai/chat';
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
-import { CHAT_CHANNELS, MAX_CHAT_PROMPT_LENGTH, type ChatStart } from '../contracts/bridge.ts';
+import { CHAT_CHANNELS, MAX_CHAT_PROMPT_LENGTH, type AgentSelection } from '../contracts/bridge.ts';
 import { documentReferences } from '../contracts/notes.ts';
 import { chatFileReference, maxChatFiles } from '../contracts/chat-files.ts';
 import type { ChatFiles } from './chat-files.ts';
@@ -18,10 +20,12 @@ import type { DesktopChat } from './desktop-chat-main.ts';
 import { desktopToolProfile } from './desktop-agent-turn-policy.ts';
 import { readAgentSelection, type createAgentSelectionStore } from './desktop-agent-selection.ts';
 import type { startDesktopInventory } from './desktop-inventory-cache.ts';
-import { createChatRunProjection } from './chat-run-projection.ts';
+import { streamChatRun } from './chat-run-stream.ts';
 import { type ChatAgUiRequest, isAgUiTerminal } from '../contracts/chat-ag-ui.ts';
 import { ChatAgUiTurn } from './chat-ag-ui-turn.ts';
 import { type ChatAgUiApprovals, type ChatApproval } from './chat-ag-ui-approvals.ts';
+
+type ChatStart = AgentSelection & { requestId: string; conversationId: string; messageId: string; prompt: string; attachmentRefs?: string[]; activeViewId?: string };
 
 interface ChatIpcPorts {
   ipcMain: Pick<IpcMain, 'handle'>;
@@ -65,7 +69,8 @@ function validatedAttachmentRefs({ values }: { values: unknown }) {
 
 function readStart({ input, selection }: { input: RunAgentInput; selection: ChatIpcPorts['selection'] }): ChatStart {
   const run = resolveAgUiRunInput({ body: input, maxHistoryMessages: 1, ids: { newId: randomUUID } });
-  if (!run) throw new Error('Send a user message.');
+  const user = input.messages.at(-1);
+  if (!run || user?.role !== 'user') throw new Error('Send a user message.');
   const props = input.forwardedProps as Record<string, unknown> | undefined | null;
   const selected = run.agentId === undefined ? selection.read() : readAgentSelection({ input: props });
   if (!selected) throw new Error('Choose a supported agent and model.');
@@ -73,7 +78,7 @@ function readStart({ input, selection }: { input: RunAgentInput; selection: Chat
   return {
     ...(activeViewId === undefined ? {} : { activeViewId }),
     requestId: readId({ value: input.runId }), conversationId: readId({ value: input.threadId }),
-    messageId: readId({ value: input.messages.at(-1)?.id }), prompt: readPrompt({ value: run.messages.at(-1)?.content }),
+    messageId: readId({ value: user.id }), prompt: readPrompt({ value: run.messages.at(-1)?.content }),
     ...selected, attachmentRefs: validatedAttachmentRefs({ values: props?.attachmentRefs }),
   };
 }
@@ -99,9 +104,8 @@ async function prepareChatAttachments({ input, conversationId, files }: {
 async function prepareConversationTurn({ input, conversations, runs, files }: {
   input: ChatStart; conversations: ChatIpcPorts['conversations']; runs?: ChatRunStore; files?: ChatFiles;
 }) {
-  const conversationId = input.conversationId ?? (await conversations.create({})).id;
+  const { conversationId, messageId } = input;
   runs?.protect?.({ requestId: input.requestId, id: conversationId });
-  const messageId = input.messageId ?? randomUUID();
   const messages = await conversations.loadMessages({ conversationId });
   const retryIndex = messages.findIndex(({ id }) => id === messageId);
   const history = retryIndex === -1 ? messages : messages.slice(0, retryIndex);
@@ -162,10 +166,10 @@ async function launchChatTurn({ chat, input, conversations, runs, files }: {
   }
 }
 
-function projectChatRun({ input, turn }: { input: ChatStart; turn: ChatAgUiTurn }) {
-  return createChatRunProjection({ agentId: input.agentId, requestId: input.requestId, push: (event) => {
-    if (event.kind === 'text' || event.kind === 'ext') turn.project(event);
-  } });
+function deliverAgentEvent({ event, turn }: { event: RunProtocolEvent; turn: ChatAgUiTurn }) {
+  if (event.kind !== 'agent' || ['text_delta', 'a2ui', 'mcp-ui'].includes(event.payload.type)) return;
+  const translated = translateRunAgentPayload({ payload: event.payload });
+  if (translated && translated.kind !== 'raw') turn.project(translated);
 }
 
 async function streamChat({ chat, turn, input, ports, runId, conversationId }: {
@@ -174,31 +178,27 @@ async function streamChat({ chat, turn, input, ports, runId, conversationId }: {
   const { runs, conversations } = ports;
   const link = { runId, conversationId, messageId: turn.messageId!, agentId: input.agentId };
   runs?.start(link);
-  const projection = projectChatRun({ input, turn });
-  let unsubscribe: (() => void) | undefined;
-  const { promise, resolve, reject } = Promise.withResolvers<void>();
-  const subscription = await chat.host.lifecycle.stream({ runId, onEvent: (event) => {
-    const sessionId = sessionFromEvent({ event });
-    if (sessionId) void runs?.reportSession({ conversationId, agentId: input.agentId, sessionId }).catch(logChatWriteError);
-    if (event.kind === 'agent' || event.kind === 'error') projection.accept(event);
-    if (event.kind === 'agent' && event.payload.type !== 'text_delta' && event.payload.type !== 'a2ui' && event.payload.type !== 'mcp-ui') {
-      const translated = translateRunAgentPayload({ payload: event.payload });
-      if (translated) turn.project(translated);
-    }
-    if (event.kind !== 'end') return;
-    const reply = projection.finish({ status: event.payload.status ?? 'failed' });
-    const saved = runs ? runs.finish({ link, reply }) : conversations.saveMessage({ conversationId, message: {
-      id: link.messageId, role: 'assistant', content: reply.content, agentId: input.agentId, runStatus: reply.status, events: reply.events,
-    } });
-    void Promise.resolve(saved).then(() => {
-      const notice = reply.events.find((entry) => entry.kind === 'status');
-      turn.finish({ status: reply.status, ...(notice ? { message: notice.label } : {}) });
-      resolve();
-    }, reject);
-  } });
-  if (subscription.kind !== 'ok') throw new Error('Could not subscribe to the assistant reply.');
-  unsubscribe = subscription.unsubscribe;
-  try { await promise; } finally { unsubscribe(); }
+  let resolve!: (outcome: Parameters<ChatAgUiTurn['finish']>[0]) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<Parameters<ChatAgUiTurn['finish']>[0]>((done, fail) => { resolve = done; reject = fail; });
+  await streamChatRun({ lifecycle: chat.host.lifecycle, runId, agentId: input.agentId,
+    push: (event) => turn.project(event),
+    observe: (event) => {
+      const sessionId = sessionFromEvent({ event });
+      if (sessionId) void runs?.reportSession({ conversationId, agentId: input.agentId, sessionId }).catch(logChatWriteError);
+      deliverAgentEvent({ event, turn });
+    },
+    finish: (reply) => {
+      const saved = runs ? runs.finish({ link, reply }) : conversations.saveMessage({ conversationId, message: {
+        id: link.messageId, role: 'assistant', content: reply.content, agentId: input.agentId, runStatus: reply.status, events: reply.events,
+      } });
+      void Promise.resolve(saved).then(() => {
+        const notice = reply.events.find((entry) => entry.kind === 'status');
+        resolve({ status: reply.status, ...(notice ? { message: notice.label } : {}) });
+      }, reject);
+    },
+  });
+  return promise;
 }
 
 function logChatWriteError(error: unknown) {
@@ -210,6 +210,7 @@ async function executeChat({ ports, input, turn, signal }: { ports: ChatIpcPorts
   if (!chat.isAgentInstalled({ id: input.agentId })) throw new Error('The selected agent is no longer installed. Rescan PATH.');
   await ports.runs?.drain();
   signal.throwIfAborted();
+  if (turn.owner === 'external') await ports.conversations.ensure({ id: input.conversationId });
   const { runId, conversationId, dispose } = await launchChatTurn({ chat, ...ports, input });
   turn.daemonRunId = runId;
   const cancel = () => chat.host.lifecycle.cancel({ runId, reason: 'Stopped by the user.' });
@@ -217,7 +218,7 @@ async function executeChat({ ports, input, turn, signal }: { ports: ChatIpcPorts
   signal.addEventListener('abort', abort, { once: true });
   if (signal.aborted) abort();
   try {
-    await streamChat({ chat, turn, input, ports, runId, conversationId });
+    return await streamChat({ chat, turn, input, ports, runId, conversationId });
   } catch (error) {
     await cancel();
     throw error;
@@ -227,64 +228,96 @@ async function executeChat({ ports, input, turn, signal }: { ports: ChatIpcPorts
   }
 }
 
-export function createChatAgUi({ ports, approvals }: { ports: ChatIpcPorts; approvals: ChatAgUiApprovals }) {
-  let active: { turn: ChatAgUiTurn; cancel: AbortController } | undefined;
-  let last: ChatAgUiTurn | undefined;
-  const find = ({ runId, owner }: { runId: string; owner: string }) => [active?.turn, last].find((turn) => turn?.runId === runId && turn.owner === owner);
-  function start({ input, owner }: { input: RunAgentInput; owner: string }) {
-    if (active) throw new Error('The assistant is still finishing the previous reply.');
+type ActiveRun = { turn: ChatAgUiTurn; cancel: AbortController };
+type Address = { runId: string; owner: string };
+
+export class ChatAgUi {
+  readonly #ports: ChatIpcPorts;
+  readonly #approvals: ChatAgUiApprovals;
+  readonly #stopped = new Set<string>();
+  #active?: ActiveRun;
+  #last?: ChatAgUiTurn;
+
+  constructor({ ports, approvals }: { ports: ChatIpcPorts; approvals: ChatAgUiApprovals }) {
+    this.#ports = ports;
+    this.#approvals = approvals;
+  }
+
+  #find({ runId, owner }: Address) {
+    return [this.#active?.turn, this.#last].find((turn) => turn?.runId === runId && turn.owner === owner);
+  }
+
+  #start({ input, owner }: { input: RunAgentInput; owner: string }) {
+    if (this.#active) throw new Error('The assistant is still finishing the previous reply.');
+    if (this.#stopped.delete(owner + ':' + input.runId)) throw new Error('Stopped by the user.');
+    const ports = this.#ports;
     const launch = readStart({ input, selection: ports.selection });
-    const turn = new ChatAgUiTurn(launch.requestId, launch.conversationId!, owner);
+    const turn = new ChatAgUiTurn({ runId: launch.requestId, threadId: launch.conversationId, owner });
+    const scopedLaunch = owner === 'external'
+      ? { ...launch, conversationId: 'ag-ui-' + createHash('sha256').update(launch.conversationId).digest('hex'), activeViewId: undefined }
+      : launch;
     turn.messageId = `reply-${launch.messageId}`;
     const cancel = new AbortController();
-    active = { turn, cancel };
-    ports.runs?.protect?.({ requestId: launch.requestId, id: launch.conversationId });
-    turn.settled = executeChat({ ports, input: launch, turn, signal: cancel.signal }).catch((error: unknown) => {
-      turn.finish({ status: cancel.signal.aborted ? 'canceled' : 'failed',
-        ...(error instanceof Error ? { message: error.message } : {}) });
-    }).finally(() => {
+    this.#active = { turn, cancel };
+    ports.runs?.protect?.({ requestId: launch.requestId, id: scopedLaunch.conversationId });
+    turn.settled = executeChat({ ports, input: scopedLaunch, turn, signal: cancel.signal }).catch((error: unknown) => ({
+      status: cancel.signal.aborted ? 'canceled' as const : 'failed' as const,
+      ...(error instanceof Error ? { message: redactSecrets({ input: error.message }) } : {}),
+    })).then((result) => {
       ports.runs?.unprotect?.({ requestId: launch.requestId });
-      last = turn;
-      active = undefined;
+      this.#last = turn;
+      this.#active = undefined;
+      turn.finish(result);
     });
     return turn;
   }
 
-  return {
-    open: ({ raw, owner, sink }: { raw: unknown; owner: string; sink: (event: AGUIEvent) => void }) => {
-      const parsed = RunAgentInputSchema.parse(raw) as RunAgentInput;
-      if (parsed.resume?.length) return approvals.resume({ input: parsed, owner }).follow({ sink, replay: false });
-      if (parsed.parentRunId) {
-        const found = find({ runId: parsed.parentRunId, owner });
-        if (!found || found.threadId !== parsed.threadId) throw new Error('This reply is no longer available.');
-        return found.follow({ sink, replay: true });
-      }
-      const turn = find({ runId: parsed.runId, owner }) ?? start({ input: parsed, owner });
-      if (turn.threadId !== parsed.threadId) throw new Error('The run belongs to another conversation.');
-      return turn.follow({ sink, replay: true });
-    },
-    stop: async ({ runId, owner }: { runId: string; owner: string }) => {
-      if (active?.turn !== find({ runId, owner }) || !active) return;
-      active.cancel.abort();
-      await active.turn.settled;
-    },
-    pending: ({ conversationId }: { conversationId: string }) => {
-      const turn = active?.turn;
-      if (turn?.threadId === conversationId && turn.messageId && !turn.terminal) return turn;
-    },
-    approve: ({ daemonRunId, ...request }: ChatApproval & { daemonRunId: string }) => {
-      const turn = active?.turn;
-      if (turn?.daemonRunId === daemonRunId) return approvals.request({ ...request, turn });
-    },
-  };
-}
+  open({ raw, owner, sink }: { raw: unknown; owner: string; sink: (event: AGUIEvent) => void }) {
+    const parsed = RunAgentInputSchema.parse(raw) as RunAgentInput;
+    if (parsed.resume?.length) return this.#approvals.resume({ input: parsed, owner }).follow({ sink, replay: false });
+    if (parsed.parentRunId) {
+      const found = this.#find({ runId: parsed.parentRunId, owner });
+      if (!found || found.threadId !== parsed.threadId) throw new Error('This reply is no longer available.');
+      return found.follow({ sink, replay: true });
+    }
+    const turn = this.#find({ runId: parsed.runId, owner }) ?? this.#start({ input: parsed, owner });
+    if (turn.threadId !== parsed.threadId) throw new Error('The run belongs to another conversation.');
+    return turn.follow({ sink, replay: true });
+  }
 
-export type ChatAgUi = ReturnType<typeof createChatAgUi>;
+  async stop({ runId, owner }: Address) {
+    const turn = this.#find({ runId, owner });
+    const active = this.#active;
+    if (active && active.turn === turn) {
+      active.cancel.abort();
+      return active.turn.settled;
+    }
+    if (!turn) {
+      if (this.#stopped.size >= 32) this.#stopped.delete(this.#stopped.values().next().value!);
+      this.#stopped.add(owner + ':' + runId);
+    }
+  }
+
+  async load({ conversationId }: { conversationId: string }): Promise<ChatMessage[]> {
+    const turn = this.#active?.turn;
+    const messages = [...await this.#ports.conversations.loadMessages({ conversationId })];
+    if (turn?.owner === 'app' && turn.threadId === conversationId && turn.messageId &&
+      !messages.some(({ id }) => id === turn.messageId)) {
+      messages.push({ id: turn.messageId, role: 'assistant', content: '', runId: turn.runId, runStatus: 'running' });
+    }
+    return messages;
+  }
+
+  approve({ daemonRunId, ...request }: ChatApproval & { daemonRunId: string }) {
+    const turn = this.#active?.turn;
+    if (turn?.daemonRunId === daemonRunId) return this.#approvals.request({ ...request, turn });
+  }
+}
 
 export function registerChatIpc(ports: ChatIpcPorts, agUi: ChatAgUi): void {
   const readers = new Map<string, { sender: WebContents; detach: () => void }>();
   const owner = 'app';
-  ports.ipcMain.handle(CHAT_CHANNELS.start, (event, request: ChatAgUiRequest) => {
+  ports.ipcMain.handle(CHAT_CHANNELS.start, async (event, request: ChatAgUiRequest) => {
     assertChatSender({ event, ports });
     const deliveryId = readId({ value: request?.deliveryId });
     if (readers.has(deliveryId)) throw new Error('This chat reader already exists.');
@@ -301,7 +334,7 @@ export function registerChatIpc(ports: ChatIpcPorts, agUi: ChatAgUi): void {
       if (!sender.isDestroyed() && senderFrame === sender.mainFrame && !senderFrame?.detached) {
         sender.send(CHAT_CHANNELS.event, { deliveryId, event: frame });
       }
-      if (isAgUiTerminal({ event: frame })) close();
+      if (isAgUiTerminal(frame)) close();
     } });
     if (ended) detach();
     else {
@@ -309,12 +342,12 @@ export function registerChatIpc(ports: ChatIpcPorts, agUi: ChatAgUi): void {
       sender.once('destroyed', close);
     }
   });
-  ports.ipcMain.handle(CHAT_CHANNELS.detach, (event, input: { deliveryId?: unknown } | null) => {
+  ports.ipcMain.handle(CHAT_CHANNELS.detach, async (event, input: { deliveryId?: unknown } | null) => {
     assertChatSender({ event, ports });
     const reader = readers.get(readId({ value: input?.deliveryId }));
     if (reader?.sender === event.sender) reader.detach();
   });
-  ports.ipcMain.handle(CHAT_CHANNELS.stop, (event, input: { runId?: unknown } | null) => {
+  ports.ipcMain.handle(CHAT_CHANNELS.stop, async (event, input: { runId?: unknown } | null) => {
     assertChatSender({ event, ports });
     return agUi.stop({ runId: readId({ value: input?.runId }), owner });
   });
@@ -338,12 +371,7 @@ function registerConversationIpc(ports: ChatIpcPorts, agUi: ChatAgUi): void {
     assertChatSender({ event, ports });
     await ports.historyReady;
     const conversationId = readId({ value: input?.conversationId });
-    const messages = await conversations.loadMessages({ conversationId });
-    const pending = agUi.pending({ conversationId });
-    if (pending && !messages.some(({ id }) => id === pending.messageId)) {
-      messages.push({ id: pending.messageId!, role: 'assistant', content: '', runId: pending.runId, runStatus: 'running' });
-    }
-    return messages;
+    return agUi.load({ conversationId });
   });
   ipcMain.handle(CHAT_CHANNELS.renameConversation, async (event, input: { id?: unknown; title?: unknown } | null) => {
     assertChatSender({ event, ports });

@@ -1,10 +1,11 @@
 import { EventType, type AGUIEvent, type RunAgentInput } from '@ag-ui/core';
+import type { AgUiEvent } from '@jini-ai/chat/core/ag-ui';
 import type { ChatTransport, RunHandlers, StartRunInput } from '@jini-ai/chat';
 import { createAgUiToAgentTranslationState, translateAgUiEventToAgentEvent } from '@jini-ai/chat/core/ag-ui/reduction';
 import { createAgUiApprovalRelay } from '@jini-ai/chat/core/assistant-client/ag-ui-approval-relay';
 import { createAgUiFetchAgent } from '@jini-ai/chat/transports/ag-ui';
 import type { AgentEvent } from '@jini-ai/core/contracts/site/chat-core';
-import { approvalEventName, chatEventNames, isAgUiTerminal, viewEvents } from '../contracts/chat-ag-ui.ts';
+import { approvalEventName, chatEventNames, isAgUiTerminal, viewEvents, viewRevisionChanged } from '../contracts/chat-ag-ui.ts';
 import { MAX_CHAT_PROMPT_LENGTH, type ChatBridge } from '../contracts/bridge.ts';
 
 type Approval = { exchangeId: string; title: string; message: string; detail: string; expiresAtMs: number };
@@ -23,7 +24,7 @@ function readOverIpc({ bridge, wire, signal, receive }: Parameters<Reader>[0] & 
     const unsubscribe = bridge.onEvent({ listener: (frame) => {
       if (frame.deliveryId !== deliveryId || signal.aborted) return;
       receive(frame.event);
-      if (isAgUiTerminal({ event: frame.event })) close();
+      if (isAgUiTerminal(frame.event)) close();
     } });
     signal.addEventListener('abort', abort, { once: true });
     void bridge.start({ input: wire, deliveryId }).catch((error: unknown) => { reject(error); close(); });
@@ -53,15 +54,20 @@ function emptyInput({ threadId, runId }: { threadId: string; runId: string }): R
   return { threadId, runId, state: null, messages: [], tools: [], context: [], forwardedProps: {} };
 }
 
-function startInput({ input, threadId }: { input: StartRunInput; threadId: string }): RunAgentInput {
-  const user = input.history.findLast((message) => message.role === 'user');
+function attachmentAwareUser(history: StartRunInput['history']) {
+  const user = history.findLast((message) => message.role === 'user');
   const attachmentRefs = user?.attachments?.map(({ path }) => path) ?? [];
   if (!user || (!user.content && !attachmentRefs.length)) throw new Error('Enter a message first.');
   if (user.content.trim().length > MAX_CHAT_PROMPT_LENGTH) throw new Error('Messages are limited to 32,000 characters.');
+  return { id: user.id, content: user.content || 'Review the attached files.', attachmentRefs };
+}
+
+function startInput({ input, threadId }: { input: StartRunInput; threadId: string }): RunAgentInput {
+  const { id, content, attachmentRefs } = attachmentAwareUser(input.history);
   if (!input.agentId) throw new Error('Choose an installed agent.');
   const { model, reasoning, activeViewId } = input.context ?? {};
   return { ...emptyInput({ threadId, runId: crypto.randomUUID() }),
-    messages: [{ id: user.id, role: 'user', content: user.content || 'Review the attached files.' }],
+    messages: [{ id, role: 'user', content }],
     forwardedProps: { agentId: input.agentId, model, reasoning, activeViewId, attachmentRefs },
   };
 }
@@ -69,9 +75,13 @@ function startInput({ input, threadId }: { input: StartRunInput; threadId: strin
 function emitChatEvent({ event, state, handlers, collected }: {
   event: AGUIEvent; state: ReturnType<typeof createAgUiToAgentTranslationState>; handlers: RunHandlers; collected: AgentEvent[];
 }) {
-  const frame = event.type === EventType.CUSTOM && (event.name === viewEvents.place || event.name === viewEvents.update)
+  if (event.type === EventType.CUSTOM && event.name === viewEvents.update) {
+    window.dispatchEvent(new CustomEvent(viewRevisionChanged, { detail: event.value }));
+    return;
+  }
+  const frame = event.type === EventType.CUSTOM && event.name === viewEvents.place
     ? { ...event, name: chatEventNames.extensionPrefix + 'a2ui' } : event;
-  for (const entry of translateAgUiEventToAgentEvent({ event: frame, state }, {})) {
+  for (const entry of translateAgUiEventToAgentEvent({ event: frame as AgUiEvent, state }, {})) {
     collected.push(entry);
     handlers.onEvent(entry);
   }
@@ -91,13 +101,26 @@ function approvalState() {
   } };
 }
 
+function finishSegment({ event, runId, handlers, collected }: {
+  event: Extract<AGUIEvent, { type: EventType.RUN_FINISHED | EventType.RUN_ERROR }>;
+  runId: string; handlers: RunHandlers; collected: AgentEvent[];
+}) {
+  if (event.type === EventType.RUN_ERROR) {
+    if (event.code === 'abort') handlers.onCheckpoint?.({ id: runId, role: 'assistant', content: '', runStatus: 'canceled' });
+    else handlers.onError(new Error(event.message));
+  }
+  handlers.onDone(collected);
+}
+
 function observeSegment({ read, relay, approval, wire, signal, handlers }: {
   read: Reader; relay: ReturnType<typeof createAgUiApprovalRelay>; approval: ReturnType<typeof approvalState>;
   wire: RunAgentInput; signal: AbortSignal; handlers: RunHandlers;
 }) {
   const state = createAgUiToAgentTranslationState({ customEventNames: chatEventNames }, {});
   const collected: AgentEvent[] = [];
-  const started = Promise.withResolvers<{ runId: string }>();
+  let started!: (value: { runId: string }) => void;
+  let failed!: (error: Error) => void;
+  const accepted = new Promise<{ runId: string }>((resolve, reject) => { started = resolve; failed = reject; });
   let began = false;
   let terminal = false;
   let relayInput = wire;
@@ -106,35 +129,52 @@ function observeSegment({ read, relay, approval, wire, signal, handlers }: {
     if (event.type === EventType.RUN_STARTED) {
       began = true;
       if (!wire.resume?.length) relayInput = emptyInput({ threadId: wire.threadId, runId: event.runId });
-      started.resolve({ runId: event.runId });
+      started({ runId: event.runId });
     }
     relay.observe({ threadId: wire.threadId, input: relayInput, event });
     if (event.type === EventType.CUSTOM && event.name === approvalEventName) {
       approval.set(event.value as Approval);
-    } else if (isAgUiTerminal({ event })) {
+    } else if (isAgUiTerminal(event)) {
       terminal = true;
-      if (event.type === EventType.RUN_ERROR && event.code !== 'abort') handlers.onError(new Error(event.message));
-      if (event.type === EventType.RUN_ERROR && event.code === 'abort') {
-        handlers.onCheckpoint?.({ id: wire.runId, role: 'assistant', content: '', runStatus: 'canceled' });
-      }
-      handlers.onDone(collected);
+      finishSegment({ event, runId: wire.runId, handlers, collected });
     } else emitChatEvent({ event, state, handlers, collected });
   }
   void read({ wire, signal, receive }).then(() => {
     if (!terminal) throw new Error('The chat event stream closed early.');
   }).catch((error: unknown) => {
     const failure = error instanceof Error ? error : new Error(String(error));
-    if (!began) started.reject(failure);
+    if (!began) failed(failure);
     else if (!signal.aborted && !terminal) { handlers.onError(failure); handlers.onDone(collected); }
   });
-  return started.promise;
+  return accepted;
+}
+
+type SegmentInput = Pick<Parameters<typeof observeSegment>[0], 'wire' | 'signal' | 'handlers'>;
+
+function attachReader({ relay, approval, segment }: {
+  relay: ReturnType<typeof createAgUiApprovalRelay>; approval: ReturnType<typeof approvalState>;
+  segment: (input: SegmentInput) => Promise<{ runId: string }>;
+}) {
+  return async ({ wire, runId, signal, handlers }: SegmentInput & { runId: string }) => {
+    signal.throwIfAborted();
+    const relayed = relay.beginTurn({ threadId: wire.threadId, signal, handlers: {
+      ...handlers, onDone: (events) => { approval.set(null); handlers.onDone(events); },
+    } });
+    relay.bindRun({ threadId: wire.threadId, runId });
+    try { await segment({ wire, signal, handlers: relayed }); }
+    catch (error) {
+      // A remount already detached this reader and may have registered a new reader for the same run.
+      if (!signal.aborted) relay.discard({ runId });
+      throw error;
+    }
+  };
 }
 
 export function createChatTransport({ bridge, threadId }: { bridge: ChatBridge; threadId: string }) {
   const read = streamReader({ bridge });
   const approval = approvalState();
   let stopWork: Promise<void> | undefined;
-  const segment = (params: Pick<Parameters<typeof observeSegment>[0], 'wire' | 'signal' | 'handlers'>): Promise<{ runId: string }> =>
+  const segment = (params: SegmentInput): Promise<{ runId: string }> =>
     observeSegment({ read, relay, approval, ...params });
   const relay: ReturnType<typeof createAgUiApprovalRelay> = createAgUiApprovalRelay({ ports: {
     isAccepted: () => false,
@@ -152,16 +192,7 @@ export function createChatTransport({ bridge, threadId }: { bridge: ChatBridge; 
     return stopWork;
   };
 
-  async function attach({ wire, runId, signal, handlers }: { wire: RunAgentInput; runId: string; signal: AbortSignal; handlers: RunHandlers }) {
-    signal.throwIfAborted();
-    const relayed = relay.beginTurn({ threadId: wire.threadId, signal, handlers: {
-      ...handlers, onDone: (events) => { approval.set(null); handlers.onDone(events); },
-    } });
-    relay.bindRun({ threadId: wire.threadId, runId });
-    try { await segment({ wire, signal, handlers: relayed }); }
-    catch (error) { relay.discard({ runId }); throw error; }
-  }
-
+  const attach = attachReader({ relay, approval, segment });
   const transport: ChatTransport = {
     startRun: async (input, handlers) => {
       await stopWork;
@@ -182,11 +213,15 @@ export function createChatTransport({ bridge, threadId }: { bridge: ChatBridge; 
     fetchRunStatus: async () => null,
   };
 
-  return Object.assign(transport, {
-    approval: { ...approval, answer: async (value: Approval, allow: boolean) => {
-      const sent = await relay.answer({ exchangeId: value.exchangeId, allow });
-      if (approval.get() === value) approval.set(null);
-      return sent;
-    } },
-  });
+  return Object.assign(transport, { approval: bindApprovalControls({ approval, relay }) });
+}
+
+function bindApprovalControls({ approval, relay }: {
+  approval: ReturnType<typeof approvalState>; relay: ReturnType<typeof createAgUiApprovalRelay>;
+}) {
+  return { ...approval, answer: async (value: Approval, allow: boolean) => {
+    const sent = await relay.answer({ exchangeId: value.exchangeId, allow });
+    if (approval.get() === value) approval.set(null);
+    return sent;
+  } };
 }

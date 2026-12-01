@@ -3,6 +3,7 @@ import { validatedA2uiMessage } from '@jini-ai/agentic/render-surface';
 import { ToolInputError, type SurfaceEmitter, type ToolRegistration } from '@jini-ai/core';
 import { A2UI_DISPLAY_ONLY_PROPERTY, createLabCatalog, parseAgentToRendererMessage } from '@jini-ai/protocol/a2ui';
 import { z } from 'zod';
+import { viewRevisionPath } from '../../contracts/chat-ag-ui.ts';
 import { viewCatalog, viewContainers } from '../../contracts/view-catalog.ts';
 import { checkViewDraft, editableViewComponentId, lookupBinding, viewDraft, viewUpdate, type PersistedView, type ViewDraft } from '../../contracts/views.ts';
 import { applyViewPatches, type ViewStore } from './store.ts';
@@ -96,12 +97,18 @@ export function buildViewTools(ports: Ports) {
     tool({ id: 'view.get', description: 'Read the current spec, bindings, params and revision of an editable view in this chat or the active view page.', readOnly: true,
       schema: z.strictObject({ id: z.uuid() }), run: ({ id }, runId) => store.get({ id, conversationId: conversationFor(ports, runId, id) }).view }),
     tool({ id: 'view.update', description: 'Apply patches atomically to a view by id and current revision. The live surface updates in place.',
-      schema: viewUpdate, run: ({ patches, ...target }, runId) => {
+      schema: viewUpdate, run: async ({ patches, ...target }, runId, emit) => {
         const conversationId = conversationFor(ports, runId, target.id);
         const { view } = store.current(target, conversationId);
         const draft = applyViewPatches(view, patches);
         checkAgentImages(ports, draft, runId, view);
         const updated = store.edit(target, draft, conversationId);
+        const updateDataModel = { surfaceId: updated.id, path: viewRevisionPath, value: updated.revision };
+        const message = validatedA2uiMessage({ message: { version: 'v1.0', updateDataModel },
+          label: 'view.update', parseAgentMessage: parseAgentToRendererMessage });
+        await emit?.({ channel: 'a2ui', payload: { message } }).catch(() => {
+          console.warn('[difm] Could not deliver the saved View revision to chat.');
+        });
         return { id: updated.id, revision: updated.revision };
       } }),
   ];

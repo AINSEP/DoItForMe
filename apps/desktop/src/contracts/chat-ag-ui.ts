@@ -8,6 +8,9 @@ export const viewEvents = { place: 'view.place', update: 'view.update' } as cons
 export type ChatAgUiRequest = { input: RunAgentInput; deliveryId: string };
 export type ChatAgUiFrame = { deliveryId: string; event: AGUIEvent };
 
-export function isAgUiTerminal({ event }: { event: AGUIEvent }): boolean {
+export function isAgUiTerminal(event: AGUIEvent): event is Extract<AGUIEvent, { type: EventType.RUN_FINISHED | EventType.RUN_ERROR }> {
   return event.type === EventType.RUN_FINISHED || event.type === EventType.RUN_ERROR;
 }
+
+export const viewRevisionPath = '/difmViewRevision';
+export const viewRevisionChanged = 'difm:view-revision';

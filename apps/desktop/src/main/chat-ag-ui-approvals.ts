@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { EventType, type RunAgentInput } from '@ag-ui/core';
-import { confirmationInterrupt, createAgUiResumeRegistry } from '@jini-ai/chat/server/ag-ui/resume';
+import { confirmationInterrupt, createAgUiResumeRegistry, type AgUiResumeRegistry } from '@jini-ai/chat/server/ag-ui/resume';
 import { approvalEventName } from '../contracts/chat-ag-ui.ts';
 import type { ChatAgUiTurn } from './chat-ag-ui-turn.ts';
 
@@ -15,7 +15,7 @@ export function createChatAgUiApprovals() {
       return () => clearTimeout(timer);
     },
     onAbandon: ({ entry }) => {
-      entry.state.turn.beginSegment({ runId: randomUUID() });
+      if (!entry.state.turn.terminal) entry.state.turn.beginSegment({ runId: randomUUID() });
       entry.state.finish(false);
     },
   });
@@ -37,6 +37,7 @@ export function createChatAgUiApprovals() {
       }
       signal.addEventListener('abort', abort, { once: true });
       turn.closeMessage();
+      turn.emit({ type: EventType.STATE_DELTA, delta: [{ op: 'replace', path: '/status', value: 'awaiting-approval' }] });
       turn.emit({ type: EventType.CUSTOM, name: approvalEventName, value: { exchangeId: interruptId, title, message, detail, expiresAtMs } });
       turn.emit(confirmationInterrupt({ threadId, runId: parentRunId, interrupt: {
         id: interruptId, reason: 'confirmation', message, metadata: { exchangeId: interruptId },
@@ -44,16 +45,22 @@ export function createChatAgUiApprovals() {
     });
   }
 
-  function resume({ input, owner }: { input: RunAgentInput; owner: string }) {
-    const claimed = registry.claim({ input, ownerKey: owner });
-    if (!claimed) throw new Error('This approval is no longer available.');
-    const { turn, finish } = claimed.entry.state;
-    turn.beginSegment({ runId: claimed.runId });
-    finish(claimed.decision === 'allow');
-    return turn;
-  }
+  return { request, resume: (input: ApprovalResume) => resumeApproval({ ...input, registry }) };
+}
 
-  return { request, resume };
+type ApprovalResume = { input: RunAgentInput; owner: string };
+
+function resumeApproval({ input, owner, registry }: ApprovalResume & { registry: AgUiResumeRegistry<Pause> }) {
+  const claimed = registry.claim({ input, ownerKey: owner });
+  if (!claimed) throw new Error('This approval is no longer available.');
+  const { turn, finish } = claimed.entry.state;
+  if (turn.terminal) {
+    finish(false);
+    throw new Error('This run has already ended.');
+  }
+  turn.beginSegment({ runId: claimed.runId });
+  finish(claimed.decision === 'allow');
+  return turn;
 }
 
 export type ChatAgUiApprovals = ReturnType<typeof createChatAgUiApprovals>;

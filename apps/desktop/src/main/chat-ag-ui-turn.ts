@@ -1,24 +1,33 @@
+import { randomUUID } from 'node:crypto';
 import { EventType, type AGUIEvent } from '@ag-ui/core';
 import { closeAgUiRun, createAgUiTranslationState, translateAgentEventToAgUi } from '@jini-ai/chat/core/ag-ui';
 import type { AgentEvent } from '@jini-ai/core/contracts/site/chat-core';
+import { editableViewComponentId } from '../contracts/views.ts';
 import type { RunEndPayload } from '@jini-ai/protocol';
-import { approvalEventName, chatEventNames, isAgUiTerminal, viewEvents } from '../contracts/chat-ag-ui.ts';
+import { approvalEventName, chatEventNames, isAgUiTerminal, viewEvents, viewRevisionPath } from '../contracts/chat-ag-ui.ts';
 
 type Sink = (event: AGUIEvent) => void;
 type Status = NonNullable<RunEndPayload['status']>;
 
 export class ChatAgUiTurn {
+  readonly runId: string;
+  readonly threadId: string;
+  readonly owner: string;
   readonly #events: AGUIEvent[] = [];
   readonly #sinks = new Set<Sink>();
   readonly #projection;
   #segmentOffset = 0;
   #segmentId: string;
   #terminal = false;
+  #pausedEvents: AGUIEvent[] | undefined;
   daemonRunId?: string;
   messageId?: string;
   settled: Promise<void> = Promise.resolve();
 
-  constructor(readonly runId: string, readonly threadId: string, readonly owner: string) {
+  constructor({ runId, threadId, owner }: { runId: string; threadId: string; owner: string }) {
+    this.runId = runId;
+    this.threadId = threadId;
+    this.owner = owner;
     this.#segmentId = runId;
     this.#projection = createAgUiTranslationState({
       ids: { next: ({ prefix, ordinal }) => `${runId}-${prefix}-${ordinal}` },
@@ -32,9 +41,14 @@ export class ChatAgUiTurn {
   get terminal() { return this.#terminal; }
 
   emit(event: AGUIEvent) {
+    if (this.#pausedEvents) {
+      this.#pausedEvents.push(event);
+      return;
+    }
     this.#events.push(event);
+    if (event.type === EventType.RUN_FINISHED && event.outcome?.type === 'interrupt') this.#pausedEvents = [];
     for (const sink of this.#sinks) sink(event);
-    if (isAgUiTerminal({ event })) this.#sinks.clear();
+    if (isAgUiTerminal(event)) this.#sinks.clear();
   }
 
   follow({ sink, replay }: { sink: Sink; replay: boolean }) {
@@ -42,34 +56,39 @@ export class ChatAgUiTurn {
     sink(start);
     if (replay && this.#segmentOffset) {
       for (const event of this.#events.slice(1, this.#segmentOffset)) {
-        // Approval payloads belong to their original segment and only the current one can be answered.
-        if (event.type !== EventType.RUN_STARTED && !isAgUiTerminal({ event }) &&
-          !(event.type === EventType.CUSTOM && event.name === approvalEventName)) sink(event);
+        if (canReplay(event)) sink(event);
       }
     }
     for (const event of this.#events.slice(this.#segmentOffset + 1)) sink(event);
-    if (!isAgUiTerminal({ event: this.#events.at(-1)! })) this.#sinks.add(sink);
+    if (!isAgUiTerminal(this.#events.at(-1)!)) this.#sinks.add(sink);
     return () => { this.#sinks.delete(sink); };
   }
 
   beginSegment({ runId }: { runId: string }) {
     const parentRunId = this.#segmentId;
+    const queued = this.#pausedEvents ?? [];
+    this.#pausedEvents = undefined;
+    const approval = this.#events.findLastIndex((event) => event.type === EventType.CUSTOM && event.name === approvalEventName);
+    if (approval !== -1) this.#events.splice(approval, 1);
     this.#segmentOffset = this.#events.length;
     this.#segmentId = runId;
     this.emit({ type: EventType.RUN_STARTED, threadId: this.threadId, runId, parentRunId });
+    this.emit({ type: EventType.STATE_SNAPSHOT, snapshot: { status: 'running' } });
+    for (const event of queued) this.emit(event);
   }
 
   project(event: AgentEvent) {
-    for (const frame of translateAgentEventToAgUi({ event, state: this.#projection }, {})) {
+    for (const frame of translateAgentEventToAgUi({ event, state: this.#projection })) {
       this.emit(event.kind === 'ext' && event.name === 'a2ui' ? viewFrame({ frame, data: event.data }) : frame);
     }
   }
 
   closeMessage() {
-    for (const event of closeAgUiRun({ state: this.#projection }, {})) this.emit(event);
+    for (const event of closeAgUiRun({ state: this.#projection })) this.emit(event);
   }
 
   finish({ status, message }: { status: Status; message?: string }) {
+    if (this.#pausedEvents) this.beginSegment({ runId: randomUUID() });
     this.#terminal = true;
     this.closeMessage();
     this.emit({ type: EventType.STATE_DELTA, delta: [{ op: 'replace', path: '/status', value: status }] });
@@ -85,5 +104,18 @@ export class ChatAgUiTurn {
 
 function viewFrame({ frame, data }: { frame: AGUIEvent; data: unknown }): AGUIEvent {
   if (frame.type !== EventType.CUSTOM || !data || typeof data !== 'object') return frame;
-  return { ...frame, name: 'createSurface' in data ? viewEvents.place : viewEvents.update };
+  const { updateDataModel, updateComponents } = data as {
+    updateDataModel?: { path?: string; surfaceId: string; value?: unknown };
+    updateComponents?: { components?: { component?: string }[] };
+  };
+  if (updateDataModel?.path === viewRevisionPath) {
+    return { ...frame, name: viewEvents.update, value: { id: updateDataModel.surfaceId, revision: updateDataModel.value } };
+  }
+  if (updateComponents?.components?.[0]?.component === editableViewComponentId) return { ...frame, name: viewEvents.place };
+  return frame;
+}
+
+function canReplay(event: AGUIEvent) {
+  if (isAgUiTerminal(event) || event.type === EventType.RUN_STARTED) return false;
+  return event.type !== EventType.CUSTOM || event.name !== approvalEventName;
 }

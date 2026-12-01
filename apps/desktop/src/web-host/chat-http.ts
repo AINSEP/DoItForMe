@@ -30,10 +30,11 @@ function stream({ res, raw, chat, owner }: Pick<Request, 'res'> & { raw: unknown
     },
   });
   res.setHeader('Content-Type', wire.contentType);
+  res.on('error', () => { res.destroy(); });
   const detach = chat.open({ raw, owner, sink: (event) => {
-    if (res.destroyed) return;
+    if (res.destroyed || res.writableEnded) return;
     wire.writeEvent({ event });
-    if (isAgUiTerminal({ event })) res.end();
+    if (isAgUiTerminal(event)) res.end();
   } });
   res.once('close', detach);
   if (res.destroyed) detach();
