@@ -57,7 +57,7 @@ function OpenNote({ bridge, id }: { bridge: NotesBridge; id: string }) {
     </p>}
     <NoteEditor key={editorKey} bridge={bridge} note={note}
       onEdit={() => setEdit({ note, dirty: true, editorKey })}
-      onSaved={(saved) => setEdit({ note: saved, dirty: false, editorKey })}
+      onSaved={(saved, { dirty }) => setEdit({ note: saved, dirty, editorKey })}
       onRemoved={() => { location.hash = '#/notes'; }} />
   </>;
 }
