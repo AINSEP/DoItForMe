@@ -1,0 +1,115 @@
+import { readFileSync, realpathSync } from 'node:fs';
+import type { Server } from 'node:http';
+import path from 'node:path';
+import open from 'open';
+import { CHAT_CHANNELS } from '../contracts/bridge.ts';
+import { startServices } from '../main/local-services.ts';
+import { claimProfile, ProfileInUse } from '../main/profile-lease.ts';
+import { masterKeyEnv } from '../main/secrets.ts';
+import { createBrowserClients } from './browser-clients.ts';
+import { createBrowserPorts } from './browser-ports.ts';
+import { createHttpServer } from './http-server.ts';
+import { createIpcAdapter } from './ipc-adapter.ts';
+import { createLocalAccess } from './local-access.ts';
+import { createRpcHandler } from './rpc-http.ts';
+import { resolveWebUserData } from './user-data.ts';
+import { createWebRenderer } from './vite-renderer.ts';
+import { createWordProcess } from './word-process.ts';
+
+function listen({ server, port }: { server: Server; port: number }) {
+  return new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, '127.0.0.1', () => { server.removeListener('error', reject); resolve(); });
+  });
+}
+
+async function closeServer({ server }: { server: Server }) {
+  await new Promise<void>((resolve) => {
+    server.close(() => resolve());
+    server.closeAllConnections();
+  });
+}
+
+async function startWebHost({ appRoot, origin, port, userData, version, env }: {
+  appRoot: string; origin: URL; port: number; userData: string; version: string; env: NodeJS.ProcessEnv;
+}) {
+  const access = createLocalAccess({ origin });
+  const url = origin.href;
+  const ipc = createIpcAdapter({ url });
+  const clients = createBrowserClients({ url, protocol: access.protocol });
+  const browser = createBrowserPorts({ ipc, clients });
+  const renderer = await createWebRenderer({ appRoot, userData, token: access.token, port: String(port) });
+  let services: Awaited<ReturnType<typeof startServices>> | undefined;
+  const rpc = createRpcHandler({ ipc, media: browser.media });
+  const server = createHttpServer({ access, clients, ipc, renderer, rpc: (input) => {
+    if (!services) { input.res.statusCode = 503; input.res.end(); return Promise.resolve(); }
+    return rpc.serve(input);
+  } });
+  const close = async () => {
+    clients.close();
+    await closeServer({ server });
+    await rpc.drain();
+    await Promise.all([services?.close(), renderer.close()]);
+  };
+  try {
+    await listen({ server, port });
+    services = await startServices({
+      ...browser, ipcMain: ipc.ipcMain, sender: ipc.sender, word: createWordProcess({}),
+      userData, appVersion: version, bundledDir: path.resolve(appRoot, '../../plugins/agent'),
+      env, runtimeEnv: process.env, platform: process.platform, fetch, logger: console, focus: () => {},
+      publishChange: clients.broadcast,
+      publishInventory: ({ agents }) => clients.broadcast({ channel: CHAT_CHANNELS.inventoryChanged, args: [agents] }),
+    });
+    return { close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+function handleShutdown({ close }: Awaited<ReturnType<typeof startWebHost>>) {
+  let closing = false;
+  const stop = () => {
+    if (closing) return;
+    closing = true;
+    void close().then(() => process.exit(0), (error: unknown) => {
+      console.error('[difm] Browser shutdown failed', error);
+      process.exit(1);
+    });
+  };
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
+}
+
+function openBrowser({ url, env }: { url: string; env: NodeJS.ProcessEnv }, { launch = open } = {}) {
+  if (env['DIFM_DEV_OPEN'] !== '0') void launch(url).catch(() => console.warn('[difm] Open the printed URL in your browser.'));
+}
+
+async function main({ env, appRoot }: { env: NodeJS.ProcessEnv; appRoot: string }) {
+  const port = Number(env['DIFM_DEV_PORT'] ?? 5176);
+  const origin = new URL(`http://localhost:${port}/`);
+  const { productName, version } = JSON.parse(readFileSync(path.join(appRoot, 'package.json'), 'utf8')) as { productName: string; version: string };
+  const userData = resolveWebUserData({ appName: productName, env, platform: process.platform });
+  delete process.env[masterKeyEnv];
+  try {
+    const lease = claimProfile({ mode: 'Browser', userData });
+    const host = await startWebHost({ appRoot, origin, port, userData: realpathSync(userData), version, env });
+    lease.ready({ port });
+    handleShutdown(host);
+    console.info(`DIFM browser listening at ${origin.href} (PID ${process.pid})`);
+    openBrowser({ url: origin.href, env });
+  } catch (error) {
+    if (error instanceof ProfileInUse && error.record.app === 'Browser' && error.record.port > 0) {
+      const url = `http://localhost:${error.record.port}/`;
+      console.info(`DIFM browser already running at ${url} (PID ${error.record.pid}) with ${userData}`);
+      openBrowser({ url, env });
+    } else if ((error as NodeJS.ErrnoException).code === 'EADDRINUSE') {
+      console.info(`DIFM already running at ${origin.href}`);
+    } else throw error;
+  }
+}
+
+await main({ env: { ...process.env }, appRoot: process.cwd() }).catch((error: unknown) => {
+  console.error('[difm]', error instanceof Error ? error.message : 'Could not start browser mode.');
+  process.exit(1);
+});

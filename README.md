@@ -18,4 +18,6 @@ DIFM reuses the published `@jini-ai/*` 0.x stack that powers Tovu, including its
 | [development](development/) | Engineering notes and future cloud verification handoffs |
 | [docs](docs/) | Product decisions and the plan for review |
 
-Only a bare desktop shell exists (`apps/desktop`). Start with the [plan for confirmation](docs/PLAN.md) and the [decision log](docs/DECISIONS.md). To run it: `npm install && npm run dev` from the repo root (needs `codex login` for chat).
+Install dependencies with `npm install` at the repository root. Run `npm run dev` to open [DIFM in your browser](http://localhost:5176/), or `npm run desktop` to launch Electron. The desktop development renderer uses port 5178. Sign in with `codex login` to use Codex in Chat.
+
+Both modes use the same local data folder by default. To run both at once, set `DIFM_USER_DATA_DIR` to a separate folder for one of them. See the [app README](apps/desktop/README.md) for port overrides and development commands.
