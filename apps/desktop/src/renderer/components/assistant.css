@@ -1,12 +1,22 @@
-.difm-chat { flex: 0 0 380px; width: 380px; display: flex; flex-direction: column; border-left: 1px solid var(--border); background: var(--surface); }
+:root { --difm-chat-border: var(--border); --difm-chat-border-strong: var(--border-strong); }
+.difm-chat { position: relative; flex: 0 0 380px; width: 380px; min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--border); background: var(--surface); }
+.difm-chat[data-expanded='true'] { width: min(680px, 60vw); flex-basis: min(680px, 60vw); }
 .difm-chat[hidden] { display: none; }
-.difm-chat-head { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 0 12px 0 16px; height: 48px; border-bottom: 1px solid var(--border); font-weight: 650; }
-.difm-chat-note { margin: 0; padding: 0 16px; color: var(--muted); }
+.difm-chat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; padding: 6px 12px 6px 22px; min-height: 71px; border-bottom: 1px solid var(--border); }
+.difm-chat-title { min-width: 0; }
+.difm-chat-head-actions { display: flex; align-items: center; gap: 6px; }
+.difm-chat-head-actions .difm-icon-button, .difm-chat-head-actions .jini-conv-trigger { width: 30px; height: 30px; padding: 0; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; }
+.difm-chat-head-actions .difm-icon-button:last-child { border-color: transparent; }
+.difm-chat-head .jini-conv-title-button { display: block; max-width: 100%; padding: 4px 10px; color: var(--muted); background: var(--surface-3); border: 0; border-radius: 8px; font-size: 16px; font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.difm-chat-head .jini-conv-title-button:hover { color: var(--fg); }
+.difm-chat-note { margin: 0; color: var(--muted); font-size: 13px; }
+.difm-chat > .difm-chat-note { margin: 16px; }
+.difm-chat-attachment-notice { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 16px 8px; padding: 4px 8px; border: 1px solid var(--difm-chat-border); border-radius: var(--r-sm); color: var(--muted); }
 .difm-chat-fab { position: absolute; z-index: 2; bottom: 20px; right: 20px; width: 56px; height: 56px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--accent); color: white; box-shadow: var(--shadow-md); cursor: pointer; font-size: 19px; }
 .difm-chat-fab:hover { filter: brightness(.94); }
-.difm-chat > .jini-chat-pane {
-  --jini-chat-bg: var(--surface);
-  --jini-chat-panel: var(--surface-2);
+
+.difm-chat .jini-chat-pane, .jini-runtime-popover.jini-runtime-popover {
+  --jini-chat-panel: var(--surface);
   --jini-chat-text: var(--fg);
   --jini-chat-text-strong: var(--fg);
   --jini-chat-muted: var(--muted);
@@ -19,8 +29,20 @@
   --jini-chat-accent-soft: var(--accent-dim);
   --jini-chat-font-body: var(--font-ui);
   --jini-chat-font-mono: var(--font-mono);
-  flex: 1;
-  min-height: 0;
-  grid-template-rows: minmax(0, 1fr);
 }
-:root { --difm-chat-border: var(--border); --difm-chat-border-strong: var(--border-strong); }
+.difm-chat .jini-chat-pane { --jini-chat-bg: var(--surface); display: flex; flex: 1; flex-direction: column; min-height: 0; }
+:root[data-theme='dark'] .difm-chat .jini-chat-pane { --jini-chat-user-bubble: var(--surface-3); --jini-chat-user-bubble-ink: var(--fg); }
+.difm-chat .jini-chat-pane__body { display: flex; flex: 1; flex-direction: column; }
+.difm-chat .jini-chat-pane .jini-message-list { flex: 1; height: auto; min-height: 0; padding: 16px 16px 8px; }
+.difm-chat .jini-chat-pane .jini-chat-pane__controls { position: static; display: block; flex: none; padding: 0 16px 14px; background: transparent; }
+.difm-chat .jini-chat-pane .jini-message-list__jump { right: 16px; bottom: calc(var(--jini-chat-controls-height, 160px) + 8px); }
+.difm-chat .jini-chat-pane .jini-composer { padding: 0; background: var(--surface-2); border: 1px solid var(--difm-chat-border-strong); border-radius: 12px; }
+.difm-chat .jini-chat-pane .jini-composer:focus-within { border-color: var(--faint); }
+.difm-chat .jini-chat-pane .jini-composer-input { min-height: 106px; padding: 20px 14px 10px; background: transparent; }
+.difm-chat .jini-chat-pane .jini-composer-input:focus { outline: none; }
+.difm-chat .jini-chat-pane .jini-composer-footer { min-height: 46px; padding: 5px 9px; gap: 4px; }
+.difm-chat .jini-chat-pane .jini-composer-footer-trailing { gap: 4px; }
+.difm-chat .jini-chat-pane .jini-composer-footer .difm-icon-button { width: 28px; height: 28px; }
+.difm-chat .jini-chat-pane .jini-composer-attach { width: 28px; height: 28px; padding: 0; }
+.difm-chat .jini-chat-pane .jini-runtime-trigger--icon-only { padding: 3px 2px; }
+.difm-chat .jini-chat-pane .jini-runtime-dropup-trigger { gap: 2px; padding: 3px 4px; }

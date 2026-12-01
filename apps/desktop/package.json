@@ -42,6 +42,7 @@
     "@jini-ai/platform": "0.7.3-next.3",
     "@jini-ai/protocol": "0.7.3-next.3",
     "@jini-ai/ui": "0.7.3-next.3",
+    "@jini-ai/ui-kit": "0.7.3-next.2",
     "@mcp-ui/client": "7.1.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
