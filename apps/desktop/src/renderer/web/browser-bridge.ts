@@ -62,7 +62,7 @@ function buildTasksBridge({ call, subscribe }: BrowserTransport): DifmBridge['ta
   };
 }
 
-function buildIntegrations({ call }: BrowserTransport): Pick<DifmBridge, 'plugins' | 'mcp' | 'secrets'> {
+function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBridge, 'plugins' | 'mcp' | 'secrets'> {
   return {
     plugins: {
       list: () => call({ channel: PLUGIN_CHANNELS.list }),
