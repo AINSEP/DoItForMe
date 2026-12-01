@@ -15,7 +15,9 @@
     "typecheck": "eslint src scripts vite.config.mts && tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.preload.json --noEmit && tsc -p tsconfig.renderer.json && tsc -p tsconfig.scripts.json",
     "test": "node --import tsx --disable-warning=ExperimentalWarning --test \"src/**/*.test.ts\"",
     "package": "npm run build && electron-builder",
-    "gates": "npm run typecheck && npm run build"
+    "gates": "npm run typecheck && npm run build",
+    "prebuild:main": "npm run build --workspace @difm/pdf",
+    "pretypecheck": "npm run lint --workspace @difm/pdf && npm run build --workspace @difm/pdf"
   },
   "engines": {
     "node": ">=22.18"
@@ -39,6 +41,7 @@
   },
   "dependencies": {
     "@ag-ui/core": "1.0.4",
+    "@difm/pdf": "*",
     "@fontsource-variable/dm-sans": "5.3.0",
     "@fontsource-variable/space-grotesk": "5.3.0",
     "@jini-ai/agent-plugins": "0.7.3-next.3",

@@ -30,6 +30,7 @@ export const GROUP_SYSTEM = 'Administration';
 
 /** The home page id; also where an empty or unknown route lands. */
 export const HOME_PANEL_ID = 'chat';
+export const PDF_PANEL_ID = 'pdfs';
 
 export const DIFM_PANELS: readonly DifmPanel[] = [
   {
@@ -43,6 +44,12 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
     description: 'Tasks that need your attention.',
     render: { title: 'Inbox', summary: 'Tasks that need your attention.', taskView: { inbox: true } },
     nav: { label: 'Inbox', group: GROUP_WORK, order: 10, icon: '<path d="M2 10l3-6h8l3 6v4H2zM2 10h4l1 2h4l1-2h4"/>' },
+  },
+  {
+    id: PDF_PANEL_ID,
+    description: 'View PDFs, fill forms, and review assistant drafts.',
+    render: { title: 'PDFs', toolbarIcon: 'file-pdf-2-line', summary: 'Your PDF library.' },
+    nav: { label: 'PDFs', group: GROUP_WORK, order: 20, icon: '<path d="M4 2h7l3 3v11H4z M11 2v4h3 M6 9h6 M6 12h6"/>' },
   },
   {
     id: 'tasks',

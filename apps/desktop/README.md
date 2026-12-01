@@ -4,10 +4,11 @@ The Electron app, its restricted preload bridge, the React shell, and packaging.
 
 ## Run it
 
-Needs Node 22.18 or newer (tests and scripts use Node's built-in TypeScript support). Works on macOS and Windows.
+Needs Node 22.18 or newer (tests and scripts use Node's built-in TypeScript support). Works on macOS and Windows. Install dependencies at the repository root, then run desktop commands from `apps/desktop`.
 
 ```
 npm install
+cd apps/desktop
 npm run dev        # Vite dev server + Electron window with hot reload
 npm start          # build, then run the built app
 npm run typecheck  # ESLint limits and TypeScript
@@ -29,6 +30,13 @@ assistant starts a fresh text turn and saves the agent and model selection betwe
 
 Vite bundles the renderer. Electron Builder packages `dist/` and the production dependencies
 needed by the main process and Jini's required peers.
+
+## PDFs
+
+Open **Work → PDFs** to open, search, and fill a PDF and save a copy. To give the assistant access,
+select **Share with assistant**, copy the reference, and paste it into the message that requests the
+work. The assistant reads only shared references in that message. Fill, merge, and split results
+appear in the library as drafts for review and export.
 
 ## Apply to Jobs demo
 

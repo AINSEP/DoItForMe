@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
 import { CHAT_CHANNELS, MAX_CHAT_PROMPT_LENGTH, type ChatEvent, type ChatStart } from '../contracts/bridge.ts';
+import { pdfIdsInMessage } from '../contracts/pdf.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import { sessionFromEvent, type ChatRunStore } from './chat-runs.ts';
 import type { DesktopChat } from './desktop-chat-main.ts';
@@ -77,19 +78,24 @@ async function prepareConversationTurn({ input, conversations }: { input: ChatSt
   return { conversationId, prompt };
 }
 
+function chatTurnOptions({ input, conversationId }: { input: ChatStart; conversationId: string }) {
+  const { model, reasoning } = input;
+  const pdfFileIds = pdfIdsInMessage({ prompt: input.prompt });
+  return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
+    ...(pdfFileIds.length ? { scope: { externalWritesAllowed: false, pdfFileIds } } : {}) };
+}
+
 async function startChat({ chat, conversations, runs, event, input, turn, clear, push }: {
   chat: DesktopChat; conversations: ChatIpcPorts['conversations']; runs?: ChatRunStore; event: IpcMainInvokeEvent; input: ChatStart; turn: ActiveTurn;
   clear: () => void; push: (message: ChatEvent) => void;
 }): Promise<{ runId: string }> {
   const { host } = chat;
   const { sender } = event;
-  const { agentId, model, reasoning } = input;
+  const { agentId } = input;
   if (!chat.isAgentInstalled({ id: agentId })) throw new Error('The selected agent is no longer installed. Rescan PATH.');
   if (sender.isDestroyed()) throw new Error('The assistant window closed.');
   const { conversationId, prompt } = await prepareConversationTurn({ input, conversations });
-  const { runId } = await host.startTurn({ prompt, agentId }, {
-    conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-  });
+  const { runId } = await host.startTurn({ prompt, agentId }, chatTurnOptions({ input, conversationId }));
   turn.runId = runId;
   const cancel = () => host.lifecycle.cancel({ runId, reason: 'The assistant window closed.' });
   const destroyed = () => { void cancel().catch((error: unknown) => console.error('[difm] Could not stop the agent', error)); };

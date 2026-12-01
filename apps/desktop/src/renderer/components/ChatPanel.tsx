@@ -9,11 +9,12 @@ import { useSessionChats } from '../hooks/use-session-chats.ts';
 import { AssistantHeader, ChatHistory, type DockControls } from './AssistantHeader.tsx';
 import { ChatQueueBoundary, ChatQueueFooter, useDesktopChatPane, type HeldMessage } from './ChatQueue.tsx';
 import { DesktopChatSurfaces } from './ChatSurfaces.tsx';
+import { PDF_PANEL_ID } from '../nav/panels.ts';
 import { IconButton } from './ShellChrome.tsx';
 import './chat-agent-picker.css';
 
 const discovery = [
-  { id: 'files', label: 'Files', items: [{ id: 'attach', label: 'Attach files' }] },
+  { id: 'files', label: 'Files', items: [{ id: PDF_PANEL_ID, label: 'Open PDF library' }] },
   { id: 'addons', label: 'Add-ons', items: [{ id: 'skills', label: 'Browse skills' }, { id: 'integrations', label: 'Browse integrations' }] },
 ];
 
@@ -34,11 +35,8 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
   session: Session; inventory: Inventory; picker: Picker; transport: ReturnType<typeof createChatTransport>;
   header: React.ReactNode; busy: boolean; onActivityChange: (activity: ChatPaneActivity) => void;
 }) {
-  const [attachmentNotice, setAttachmentNotice] = useState(false);
-  const showAttachmentNotice = () => setAttachmentNotice(true);
   function selectContext({ item }: ComposerDiscoverySelection) {
-    if (item.id === 'attach') showAttachmentNotice();
-    else location.hash = `/${item.id}`;
+    location.hash = `/${item.id}`;
   }
 
   return <DesktopChatSurfaces transport={transport}>
@@ -51,14 +49,10 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
       placeholder="Ask the assistant to do something…"
       emptyState={<h1 className="difm-chat-welcome">What can I help you with?</h1>}
       composerSlots={{ discoveryGroups: discovery, onDiscoverySelect: selectContext, footerLeadingAccessory:
-        <IconButton label="Attach files" icon="attachment-2" onClick={showAttachmentNotice} /> }}
+        <IconButton label="Open PDF library" icon="attachment-2" onClick={() => { location.hash = `/${PDF_PANEL_ID}`; }} /> }}
       footer={<div className="difm-chat-notices">
         <ChatQueueFooter busy={busy} />
         <ChatNotices notices={[inventory.error, session.error, picker.saveError ? 'Could not save your agent selection.' : null]} />
-        {attachmentNotice && <div className="difm-chat-attachment-notice" role="status">
-          File attachments are unavailable in desktop chat.
-          <IconButton label="Dismiss attachment notice" icon="close-line" onClick={() => setAttachmentNotice(false)} />
-        </div>}
       </div>}
     />
   </DesktopChatSurfaces>;

@@ -10,15 +10,14 @@ export const DEV_SERVER = { host: '127.0.0.1', port: Number(process.env['DIFM_DE
 
 /**
  * Content-Security-Policy for the renderer, injected per mode. The production page loads only its
- * own bundle. Dev additionally allows the React refresh preamble (inline), Vite's HMR socket, and
- * its ping worker.
+ * own bundle and the bundled PDF worker. Dev also allows React refresh and Vite's HMR socket.
  */
 function contentSecurityPolicy(): Plugin {
   const base = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'";
   const policies = {
-    build: `${base}; script-src 'self'`,
+    build: `${base}; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:`,
     // `worker-src blob:`: Vite's dev client pings the server from a blob SharedWorker.
-    serve: `${base}; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' ws://${DEV_SERVER.host}:${DEV_SERVER.port}`,
+    serve: `${base}; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' ws://${DEV_SERVER.host}:${DEV_SERVER.port}`,
   };
   let command: 'build' | 'serve' = 'build';
   return {
@@ -36,6 +35,7 @@ export default defineConfig({
   base: './',
   resolve: { dedupe: ['react', 'react-dom'] },
   plugins: [react(), contentSecurityPolicy()],
+  worker: { format: 'es' },
   build: {
     outDir: path.join(here, 'dist/renderer'),
     emptyOutDir: true,
@@ -44,6 +44,6 @@ export default defineConfig({
     host: DEV_SERVER.host,
     port: DEV_SERVER.port,
     strictPort: true,
-    fs: { allow: [here] },
+    fs: { allow: [path.resolve(here, '../..')] },
   },
 });
