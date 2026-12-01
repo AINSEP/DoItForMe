@@ -1,6 +1,6 @@
 import type { ChatTransport, RunHandlers, StartRunInput } from '@jini-ai/chat';
 import type { AgentEvent } from '@jini-ai/core/contracts/site/chat-core';
-import { MAX_CHAT_PROMPT_LENGTH, type ChatBridge, type ChatEvent } from '../contracts/bridge.ts';
+import { MAX_CHAT_PROMPT_LENGTH, type ChatBridge, type ChatEvent, type ChatStart } from '../contracts/bridge.ts';
 
 function subscribe({ bridge, requestId, handlers, signal }: {
   bridge: ChatBridge; requestId: string; handlers: RunHandlers; signal: AbortSignal;
@@ -30,23 +30,28 @@ function subscribe({ bridge, requestId, handlers, signal }: {
   return close;
 }
 
-async function startRun({ bridge, input, handlers }: { bridge: ChatBridge; input: StartRunInput; handlers: RunHandlers }) {
+function readChatStart({ bridge, input, requestId }: { bridge: ChatBridge; input: StartRunInput; requestId: string }): ChatStart {
   const user = input.history.findLast((message) => message.role === 'user');
-  const { agentId, context } = input;
+  const { agentId, context, conversationId } = input;
   if (!agentId) throw new Error('Choose an installed agent.');
   if (!user?.content) throw new Error('Enter a message first.');
   if (user.content.trim().length > MAX_CHAT_PROMPT_LENGTH) throw new Error('Messages are limited to 32,000 characters.');
+  const { model, reasoning } = context ?? {};
+  return {
+    requestId, prompt: user.content, agentId,
+    ...(conversationId && bridge.history ? { conversationId, messageId: user.id } : {}),
+    ...(typeof model === 'string' ? { model } : {}),
+    ...(typeof reasoning === 'string' ? { reasoning } : {}),
+  };
+}
+
+async function startRun({ bridge, input, handlers }: { bridge: ChatBridge; input: StartRunInput; handlers: RunHandlers }) {
   input.signal.throwIfAborted();
   const requestId = globalThis.crypto.randomUUID();
+  const turn = readChatStart({ bridge, input, requestId });
   const close = subscribe({ bridge, requestId, handlers, signal: input.signal });
   try {
-    const { model, reasoning } = context ?? {};
-    return await bridge.start({
-      requestId, prompt: user.content, agentId,
-      ...(input.conversationId && bridge.history ? { conversationId: input.conversationId, messageId: user.id } : {}),
-      ...(typeof model === 'string' ? { model } : {}),
-      ...(typeof reasoning === 'string' ? { reasoning } : {}),
-    });
+    return await bridge.start(turn);
   } catch (error) {
     close();
     throw error;

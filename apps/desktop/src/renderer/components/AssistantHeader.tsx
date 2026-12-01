@@ -29,29 +29,35 @@ function ChatPageActions({ create, disabled, history }: { create: () => void; di
   </div>;
 }
 
+function DockChatActions({ dock, session, blocked, createDisabled }: {
+  dock: DockControls; session: Session; blocked: boolean; createDisabled: boolean;
+}) {
+  const { active, chats, create, rename, select } = session;
+  return <div className="difm-chat-head-actions">
+    <ConversationList hooks={defaultConversationListHooks} triggerLabel="Chats" nativeTitle={false}
+      conversations={chats.map((chat) => ({ ...chat, title: chat.title ?? untitled }))}
+      activeConversationId={active?.id ?? null} onSelect={(id) => { if (!blocked) select({ id }); }} onCreate={create}
+      onRename={(id, title) => rename({ id, title })} createDisabled={createDisabled} />
+    <a className="difm-icon-button" href="#/settings" aria-label="Assistant settings" title="Assistant settings">
+      <Glyph name="settings-3-line" />
+    </a>
+    <IconButton label="Expand to Chat" icon="expand-diagonal-line" onClick={dock.onExpand} />
+    <IconButton label="Close assistant" icon="close-line" onClick={dock.onClose} />
+  </div>;
+}
+
 export function AssistantHeader({ session, busy, dock, history }: {
   session: Session; busy: boolean; dock?: DockControls; history?: HistoryControls;
 }) {
-  const { active, chats, create, rename, select } = session;
+  const { active, create, rename } = session;
   const blocked = busy || session.loading;
-  return (
-    <header className="difm-chat-head">
-      <div className="difm-chat-title">{active && <ConversationTitle title={active.title} displayTitle={active.title ?? untitled}
-        onRename={(title) => rename({ id: active.id, title })} />}</div>
-      {history && <ChatPageActions history={history} create={create} disabled={blocked || active?.messageCount === 0} />}
-      {dock && <div className="difm-chat-head-actions">
-        <ConversationList hooks={defaultConversationListHooks} triggerLabel="Chats" nativeTitle={false}
-          conversations={chats.map((chat) => ({ ...chat, title: chat.title ?? untitled }))}
-          activeConversationId={active?.id ?? null} onSelect={(id) => { if (!blocked) select({ id }); }} onCreate={create}
-          onRename={(id, title) => rename({ id, title })} createDisabled={blocked || active?.messageCount === 0} />
-        <a className="difm-icon-button" href="#/settings" aria-label="Assistant settings" title="Assistant settings">
-          <Glyph name="settings-3-line" />
-        </a>
-        <IconButton label="Expand to Chat" icon="expand-diagonal-line" onClick={dock.onExpand} />
-        <IconButton label="Close assistant" icon="close-line" onClick={dock.onClose} />
-      </div>}
-    </header>
-  );
+  const createDisabled = blocked || active?.messageCount === 0;
+  return <header className="difm-chat-head">
+    <div className="difm-chat-title">{active && <ConversationTitle title={active.title} displayTitle={active.title ?? untitled}
+      onRename={(title) => rename({ id: active.id, title })} />}</div>
+    {history && <ChatPageActions history={history} create={create} disabled={createDisabled} />}
+    {dock && <DockChatActions dock={dock} session={session} blocked={blocked} createDisabled={createDisabled} />}
+  </header>;
 }
 
 export function ChatHistory({ session, busy, open }: { session: Session; busy: boolean; open: boolean }) {

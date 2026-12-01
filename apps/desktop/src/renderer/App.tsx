@@ -27,8 +27,9 @@ export function App({ model, bridge }: AppProps) {
   const activeId = useHashRoute({ model });
   const panel = findPanel({ model, id: activeId });
   const version = useAppVersion({ bridge });
-  const inventory = useAgentInventory({ bridge: bridge?.chat });
-  const presentation = useInterfacePreferences({ bridge: bridge?.appData });
+  const { chat, appData } = bridge ?? {};
+  const inventory = useAgentInventory({ bridge: chat });
+  const presentation = useInterfacePreferences({ bridge: appData });
   const { theme, onThemeChange } = presentation;
   const [dockOpen, setDockOpen] = useState(false);
   const chatPage = activeId === HOME_PANEL_ID;
@@ -46,9 +47,9 @@ export function App({ model, bridge }: AppProps) {
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-content" key={activeId}>
-            <WorkspacePage panel={panel} context={{ ...presentation, inventory, canScan: Boolean(bridge?.chat), version, theme, onThemeChange }} />
+            <WorkspacePage panel={panel} context={{ ...presentation, inventory, canScan: Boolean(chat), version, theme, onThemeChange }} />
           </div>}
-          <ChatPanel bridge={bridge?.chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
+          <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
         </main>
         {presentation.saveError && <p role="status" className="difm-chat-note">{presentation.saveError}</p>}

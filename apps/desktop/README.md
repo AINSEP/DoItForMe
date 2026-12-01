@@ -10,7 +10,8 @@ Needs Node 22.18 or newer (tests and scripts use Node's built-in TypeScript supp
 npm install
 npm run dev        # Vite dev server + Electron window with hot reload
 npm start          # build, then run the built app
-npm run typecheck
+npm run typecheck  # ESLint limits and TypeScript
+npm run gates      # typecheck and build
 npm test
 npm run build      # dist/main, dist/preload, dist/renderer
 npm run package    # installer via electron-builder (dmg on macOS, NSIS on Windows)

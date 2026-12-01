@@ -1,9 +1,5 @@
 .difm-page-integrations { gap: 22px; }
 .difm-page-integrations .difm-page-description { line-height: 1.28; }
-.difm-page-integrations .jini-ui-external-mcp-head > div > h3 { display: none; }
-.difm-page-integrations .jini-ui-external-mcp-tab { margin-top: 14px; }
-.difm-page-integrations .jini-ui-external-mcp-empty { background: color-mix(in srgb, var(--fg) 3.5%, var(--surface)); }
-.difm-page-integrations .jini-ui-external-mcp-add-button { background: var(--accent); color: white; border-color: var(--accent); }
 
 .difm-mcp-layout {
   display: grid;
@@ -25,6 +21,8 @@
 .difm-mcp-form label {
   display: grid;
   gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .difm-mcp-form input,
@@ -32,9 +30,10 @@
 .difm-mcp-grant select {
   color: inherit;
   font: inherit;
-  background: var(--difm-surface);
-  border: 1px solid var(--difm-border);
-  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  min-height: 38px;
   padding: 8px 10px;
 }
 
@@ -52,10 +51,16 @@
 
 .difm-mcp-grant {
   justify-content: space-between;
-  border-top: 1px solid var(--difm-border);
+  border-top: 1px solid var(--border);
   padding-top: 10px;
 }
 
 .difm-mcp-grant small {
   display: block;
 }
+
+.difm-mcp-source { padding: 18px; }
+.difm-mcp-source p, .difm-mcp-form p, .difm-mcp-grant small { color: var(--muted); font-size: 13px; }
+.difm-mcp-form :is(input, select) { width: 100%; }
+.difm-mcp-form :is(input, select):focus-visible, .difm-mcp-grant select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.difm-mcp-grant select { max-width: 100%; }

@@ -15,6 +15,7 @@
   --selected-text: var(--accent);
   --selected-text-on-tint: color-mix(in oklab, var(--selected-text) 88%, var(--fg));
   --link: #005eb9;
+  --difm-danger: #a72c2c;
   --r-sm: 7px;
   --r-md: 11px;
   --r-lg: 16px;
@@ -64,6 +65,7 @@
   --accent-dim: #ffffff1a;
   --selected-text: #c3876d;
   --link: #8fc4ff;
+  --difm-danger: #f58b86;
   --shadow-sm: 0 1px 2px #0004;
   --shadow-md: 0 4px 14px #0005, 0 2px 5px #0002;
 }

@@ -5,7 +5,7 @@
 .difm-page-description { margin: 2px 0 0; color: var(--muted); font-size: 15px; max-width: 60ch; }
 .difm-page-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .difm-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); }
-.difm-empty-state { display: grid; justify-items: center; gap: 8px; padding: 40px 16px; color: var(--muted); font-size: 13px; text-align: center; }
+.difm-empty-state { display: grid; justify-items: center; gap: 8px; padding: 32px 16px; color: var(--muted); font-size: 13px; text-align: center; }
 .difm-empty-state p { margin: 0; }
 .difm-empty-state p:first-child { color: var(--fg); font-weight: 600; }
 .difm-empty-state .difm-button { margin-top: 10px; }
@@ -17,3 +17,28 @@
 .jini-ui-tab-bar-icon svg { width: 100%; height: 100%; }
 .jini-tab-bar-tag { margin-left: 7px; border: 1px solid var(--border); border-radius: 5px; color: var(--faint); font-size: 9px; font-weight: 700; letter-spacing: .05em; line-height: 1.35; padding: 1px 5px; text-transform: uppercase; }
 .jini-ui-tab-bar-item:disabled { color: var(--faint); cursor: default; }
+
+.jini-install-tab-card {
+  --jini-admin-space-2: 8px;
+  --jini-admin-space-3: 12px;
+  --jini-admin-space-4: 16px;
+  --jini-admin-border: var(--border);
+  --jini-admin-border-strong: var(--border-strong);
+  --jini-admin-r-md: var(--r-md);
+  --jini-admin-r-sm: var(--r-sm);
+  --jini-admin-surface-2: var(--surface-2);
+  --jini-admin-surface-3: var(--surface-3);
+  --jini-admin-fg: var(--fg);
+  --jini-admin-fg-2: var(--fg-2);
+  --jini-admin-muted: var(--muted);
+  --jini-admin-accent: var(--accent);
+  --jini-admin-text-sm: 13px;
+  --jini-admin-danger: var(--difm-danger);
+  --jini-admin-danger-bg: color-mix(in srgb, var(--difm-danger) 8%, var(--surface));
+  --jini-admin-ok: #4b9968;
+  --jini-admin-ok-bg: color-mix(in srgb, var(--jini-admin-ok) 10%, var(--surface));
+}
+.jini-install-tab-card.card { width: min(100%, 42rem); margin-inline: auto; padding-top: 8px; }
+.jini-install-tab-card .card-title { font: 650 18px/1.2 var(--font-display); }
+.jini-install-tab-card :is(.card-lead, .field-hint) { margin: 0; color: var(--muted); font-size: 13px; }
+.jini-install-tab-card .difm-package-review { flex-direction: row; padding: 12px 16px; }

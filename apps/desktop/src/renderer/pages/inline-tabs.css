@@ -18,11 +18,6 @@
 .difm-inline-skills .jini-tabbed-dialog-head { padding-bottom: 10px; }
 .difm-inline-skills .jini-tabbed-dialog-sidebar { padding-inline: 24px; }
 .difm-inline-skills .jini-tabbed-dialog-nav-item { grid-auto-flow: column; }
-.difm-skills-empty .difm-empty-state { align-content: center; min-height: 255px; gap: 16px; }
-.difm-skills-empty .difm-empty-state > p:first-child { margin-bottom: 14px; color: var(--muted); font-weight: 400; }
-.difm-skills-empty .difm-empty-state .difm-button { margin-top: 2px; }
-.difm-skills-hint { margin-top: 42px; }
-.difm-skill-uploads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
 .difm-shell[data-wrap-tabs='false'] :is(.jini-tabbed-dialog-sidebar, .jini-ui-tab-bar) { flex-wrap: nowrap; overflow-x: auto; }
 .difm-shell[data-wrap-tabs='false'] :is(.jini-tabbed-dialog-nav-item, .jini-ui-tab-bar-item) { flex-shrink: 0; }

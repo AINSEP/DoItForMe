@@ -51,7 +51,7 @@ export function PackageInstall({ bridge, family }: { bridge: PluginBridge; famil
     <InstallTabOption>
       <ZipDropZone drop={drop} glyph={<Glyph name="upload-cloud-2-line" />} title="Drop a .zip package here"
         hint="Up to 32 MiB" busy={busy} chooseLabel="Choose a file" inputLabel="Upload a .zip"
-        onChoose={() => inputRef.current?.click()} inputRef={inputRef} onFileChange={({ currentTarget }) => {
+        chooseProps={{ className: 'difm-button' }} onChoose={() => inputRef.current?.click()} inputRef={inputRef} onFileChange={({ currentTarget }) => {
           const files = Array.from(currentTarget.files ?? []);
           currentTarget.value = '';
           if (files.length) preview({ files });
@@ -60,7 +60,8 @@ export function PackageInstall({ bridge, family }: { bridge: PluginBridge; famil
       {state.phase === 'review' ? <div className="jini-install-tab-review difm-package-review">
         <div><strong>{state.preview.name}</strong><p>{state.preview.id} · {state.preview.version}</p></div>
         <button type="button" className="difm-button is-primary" onClick={() => install({ preview: state.preview })}>Install plugin</button>
-      </div> : state.message && <p role={state.phase === 'error' ? 'alert' : 'status'}>{state.message}</p>}
+      </div> : state.message && <p className={state.phase === 'error' ? 'jini-install-tab-alert' : 'jini-install-tab-success'}
+        role={state.phase === 'error' ? 'alert' : 'status'}>{state.message}</p>}
     </InstallTabOption>
   </InstallTabCard>;
 }

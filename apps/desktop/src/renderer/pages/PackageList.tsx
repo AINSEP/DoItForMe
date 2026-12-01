@@ -75,16 +75,21 @@ function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void 
   </li>;
 }
 
+function NoPackages({ family, downloaded }: { family: PluginFamily; downloaded: boolean }) {
+  const type = family === 'agent' ? 'agent plugins' : 'plugins';
+  const status = downloaded ? 'downloaded' : 'installed';
+  return <div className="difm-card"><EmptyState title={`No ${type} ${status} yet`}
+    hint="Choose a ZIP package in Add a plugin." /></div>;
+}
+
 export function PackageList({ bridge, family, downloaded }: { bridge: PluginBridge; family: PluginFamily; downloaded: boolean }) {
   const { packages, error, busy, run } = useInstalledPackages({ bridge });
   const [inspected, setInspected] = useState<InstalledPackage>();
   const rows = packages?.filter((plugin) => plugin.family === family);
-  const type = family === 'agent' ? 'agent plugins' : 'plugins';
   return <div className="difm-package-panel" aria-busy={busy}>
     {error && <p role="alert">{error}</p>}
     {!packages && !error && <p role="status">Loading packages…</p>}
-    {rows?.length === 0 && <div className="difm-card"><EmptyState title={`No ${type} ${downloaded ? 'downloaded' : 'installed'} yet`}
-      hint="Choose a ZIP package in Add a plugin." /></div>}
+    {rows?.length === 0 && <NoPackages family={family} downloaded={downloaded} />}
     {!!rows?.length && <ul className="difm-package-list">
       {rows.map((plugin) => <PackageRow key={plugin.id} plugin={plugin} bridge={bridge} busy={busy} run={run} onInspect={() => setInspected(plugin)} />)}
     </ul>}

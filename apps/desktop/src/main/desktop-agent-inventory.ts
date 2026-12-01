@@ -33,15 +33,23 @@ function pickerCatalog({ catalog }: { catalog: NonNullable<ModelProbe['catalog']
   return { source, freshness, fetchedAt, expiresAt, coverage, launchFingerprint };
 }
 
-function pickerModels({ row, def, probe }: { row: AgentInventorySummary; def: RuntimeAgentDef; probe?: ModelProbe }) {
-  if (def.supportsConcreteModelSelection === false) return { models: [], reasoningOptions: [] };
-  const { catalog, defaultModelResolution } = probe ?? {};
-  const models = (catalog?.models ?? probe?.models)?.map(({ id, label, reasoning, identityKind, resolvedId }) => ({
-    id, label,
+function pickerModel({ id, label, reasoning, identityKind, resolvedId }: ModelProbe['models'][number]) {
+  return { id, label,
     ...(identityKind === undefined ? {} : { identityKind }),
     ...(reasoning === undefined ? {} : { reasoning }),
     ...(resolvedId === undefined ? {} : { resolvedId }),
-  })) ?? row.models;
+  };
+}
+
+function inventoryModels({ row, probe }: { row: AgentInventorySummary; probe?: ModelProbe }) {
+  const discovered = probe?.catalog?.models ?? probe?.models;
+  return discovered ? discovered.map(pickerModel) : row.models;
+}
+
+function pickerModels({ row, def, probe }: { row: AgentInventorySummary; def: RuntimeAgentDef; probe?: ModelProbe }) {
+  if (def.supportsConcreteModelSelection === false) return { models: [], reasoningOptions: [] };
+  const { catalog, defaultModelResolution } = probe ?? {};
+  const models = inventoryModels({ row, probe });
   const hasChoices = concreteModelOptions({ models, defaultModelResolution }).length > 0;
   return {
     models,

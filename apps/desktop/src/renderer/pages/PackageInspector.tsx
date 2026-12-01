@@ -1,11 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { PackageFilesModal } from '@jini-ai/admin/screens/plugins/PackageFilesModal';
 import type { InstalledPackage, PluginBridge } from '../../contracts/plugins.ts';
 import { packageError } from './PackageInstall.tsx';
+import './package-inspector.css';
+
+function useInspectorFocus() {
+  const wrapper = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const app = document.getElementById('root');
+    const opener = document.activeElement;
+    const previouslyInert = app?.inert ?? false;
+    if (app) app.inert = true;
+    wrapper.current?.querySelector<HTMLElement>('[data-preview-modal-close]')?.focus();
+    return () => {
+      if (app) app.inert = previouslyInert;
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, []);
+  return wrapper;
+}
 
 export function PackageInspector({ bridge, plugin, onClose }: {
   bridge: PluginBridge; plugin: InstalledPackage; onClose: () => void;
 }) {
+  const wrapper = useInspectorFocus();
   const [file, setFile] = useState(() => plugin.files.includes('plugin.json') ? 'plugin.json' : plugin.files[0]);
   const [result, setResult] = useState<{ file: string; content: string | null; unavailableReason?: string }>();
   useEffect(() => {
@@ -19,9 +38,9 @@ export function PackageInspector({ bridge, plugin, onClose }: {
     return () => { current = false; };
   }, [bridge, file, plugin.id]);
   const selected = result?.file === file ? result : undefined;
-  return <PackageFilesModal title={plugin.name} subtitle={`${plugin.id} · ${plugin.version}`} onClose={onClose}
+  return createPortal(<div ref={wrapper}><PackageFilesModal title={plugin.name} subtitle={`${plugin.id} · ${plugin.version}`} onClose={onClose}
     handlePrefix={`${plugin.family}-plugin-file`} t={(key) => key} onSelectFile={setFile}
     files={plugin.files.map((relativePath) => ({ relativePath, content: null }))}
     selectedFile={selected ? { ...selected, relativePath: selected.file } : null}
-    status={{ role: 'status', text: file ? 'Reading file…' : 'This package contains no files.' }} />;
+    status={{ role: 'status', text: file ? 'Reading file…' : 'This package contains no files.' }} /></div>, document.body);
 }

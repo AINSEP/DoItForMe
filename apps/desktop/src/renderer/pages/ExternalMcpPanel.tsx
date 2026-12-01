@@ -92,16 +92,25 @@ function useMcpSources({ bridge }: { bridge: ExternalMcpBridge | undefined }) {
   return { sources, busy, notice, run };
 }
 
+function visibleSources({ sources, grantsOnly }: { sources: readonly McpSourceView[] | undefined; grantsOnly: boolean }) {
+  if (!grantsOnly) return sources;
+  return sources?.map((source) => ({ ...source, tools: source.tools.filter(({ grant }) => grant !== null) }))
+    .filter(({ tools }) => tools.length);
+}
+
+function NoMcpSources({ grantsOnly }: { grantsOnly: boolean }) {
+  return <div className="difm-card"><EmptyState title={grantsOnly ? 'No tools are always allowed' : 'No MCP servers configured'}
+    hint={grantsOnly ? 'Use External MCP to manage connections and choose which tools to grant.' : undefined} /></div>;
+}
+
 export function ExternalMcpPanel({ bridge, grantsOnly }: { bridge: ExternalMcpBridge | undefined; grantsOnly: boolean }) {
   const { sources, busy, notice, run } = useMcpSources({ bridge });
   if (!bridge) return <div className="difm-card"><EmptyState title="Open DoItForMe in Electron to manage MCP servers" /></div>;
-  const rows = grantsOnly ? sources?.map((source) => ({ ...source, tools: source.tools.filter(({ grant }) => grant !== null) }))
-    .filter(({ tools }) => tools.length) : sources;
+  const rows = visibleSources({ sources, grantsOnly });
   return <div className="difm-mcp-layout" aria-busy={busy}>
     {notice && <p role="alert">{notice}</p>}
     {busy && <p role="status">Updating MCP connections…</p>}
-    {rows?.length === 0 && <div className="difm-card"><EmptyState title={grantsOnly ? 'No tools are always allowed' : 'No MCP servers configured'}
-      hint={grantsOnly ? 'Use External MCP to manage connections and choose which tools to grant.' : undefined} /></div>}
+    {rows?.length === 0 && <NoMcpSources grantsOnly={grantsOnly} />}
     {rows?.map((source) => <McpSource key={source.id} source={source} bridge={bridge} run={run} busy={busy} />)}
     {!grantsOnly && <AddMcpSource bridge={bridge} run={run} busy={busy} />}
   </div>;

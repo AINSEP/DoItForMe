@@ -39,13 +39,15 @@ function readId({ value }: { value: unknown }): string {
   return value;
 }
 
+function readPrompt({ value }: { value: unknown }): string {
+  const prompt = typeof value === 'string' ? value.trim() : '';
+  if (!prompt || prompt.length > MAX_CHAT_PROMPT_LENGTH) throw new Error('A chat message must contain 1 to 32,000 characters.');
+  return prompt;
+}
+
 function readStart({ input }: { input: Partial<ChatStart> | null }): ChatStart {
   const requestId = readId({ value: input?.requestId });
-  const rawPrompt = input?.prompt;
-  const prompt = typeof rawPrompt === 'string' ? rawPrompt.trim() : '';
-  if (!prompt || prompt.length > MAX_CHAT_PROMPT_LENGTH) {
-    throw new Error('A chat message must contain 1 to 32,000 characters.');
-  }
+  const prompt = readPrompt({ value: input?.prompt });
   const selection = readAgentSelection({ input });
   if (!selection) throw new Error('Choose a supported agent and model.');
   return {

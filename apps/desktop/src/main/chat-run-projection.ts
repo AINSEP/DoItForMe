@@ -21,6 +21,10 @@ function possibleAuthText({ text }: { text: string }) {
   return start.length <= 512 && textAuthStarts.some((prefix) => prefix.startsWith(start) || start.startsWith(prefix));
 }
 
+function signInRequired({ status, explicit, text }: { status?: Status; explicit: boolean; text: string }) {
+  return status === 'failed' && (explicit || authError.test(text));
+}
+
 export function createChatRunProjection({ agentId, requestId, push }: { agentId: string; requestId: string; push?: Publish }) {
   let content = '';
   let held = '';
@@ -49,12 +53,12 @@ export function createChatRunProjection({ agentId, requestId, push }: { agentId:
     }
   };
   const finish = ({ status }: { status?: Status }): Reply => {
-    const auth = status === 'failed' && (needsSignIn || authError.test(held));
+    const auth = signInRequired({ status, explicit: needsSignIn, text: held });
     if (held && !auth) {
       content += held;
       push?.({ requestId, kind: 'text', text: held });
     }
-    if (!status) content += `${content ? '\n\n' : ''}This reply was interrupted when DoItForMe closed.`;
+    if (!status) content = [content, 'This reply was interrupted when DoItForMe closed.'].filter(Boolean).join('\n\n');
     const message = auth ? signIn[agentId] ?? 'Sign in to the selected CLI in your terminal, then send your message again.' : error;
     if (status === 'failed' && message) events.push({ kind: 'status', code: 'run_terminal', label: message });
     return { content, events, status: status ?? 'failed' };
