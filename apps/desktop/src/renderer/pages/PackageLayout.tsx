@@ -14,7 +14,7 @@ export const packageTabs = [
   { id: 'downloaded', label: 'Downloaded', icon: <DownloadedTabIcon /> },
   { id: 'add', label: 'Add a plugin', icon: <UploadIcon /> },
   { id: 'marketplace', label: 'Marketplace', icon: <MarketplaceTabIcon />, tag: 'Soon' },
-];
+] as const;
 export const packageTabIds = packageTabs.map(({ id }) => id);
 export const english = (key: string) => key;
 export const useEnglish = () => 'en';

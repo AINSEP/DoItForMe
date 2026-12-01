@@ -46,6 +46,12 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #171717;
+  --jini-bg: var(--bg);
+  --jini-surface: var(--surface);
+  --jini-text: var(--fg);
+  --jini-muted: var(--muted);
+  --jini-border: var(--border);
+  --jini-primary: var(--accent);
   --surface-2: #1b1b1b;
   --surface-3: #242424;
   --fg: oklch(96% .004 250);
