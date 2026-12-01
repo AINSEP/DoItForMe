@@ -137,7 +137,7 @@ function startDesktopServices(): void {
     ...sender,
   });
   closeChatOnQuit({ ready, drainServices: async () => {
-    await Promise.all([inventory.drain(), mcp.close(), runs.drain()]);
+    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), packages.ready]);
     db.close();
     chats.db.close();
   } });

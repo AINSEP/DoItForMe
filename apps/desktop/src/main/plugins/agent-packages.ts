@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { createAgentPluginLayout, createAgentPluginLifecycle, parseAgentPluginMcpConfig, type McpServerConfig } from '@jini-ai/agent-plugins/lifecycle';
+import { createAgentPluginLayout, createAgentPluginLifecycle, parseAgentPluginMcpConfig, type McpServerConfig, type PackAgentPluginDirectoryOptional } from '@jini-ai/agent-plugins/lifecycle';
 import { createNodeAgentPluginEffects } from '@jini-ai/node-adapters/agent-plugins';
 import { writeJsonFileAtomicAsync } from '@jini-ai/platform/fs';
 import { readBootIdentity, withFileLock } from '@jini-ai/platform/fs/file-lock';
@@ -23,7 +23,8 @@ export function bindAgentPackages({ userData }: { userData: string }) {
   });
   const reader = ({ bundled }: { bundled: boolean }) => bundled ? lifecycle.createBundledSourceArchiveReader({}) : archiveReader;
   return {
-    pack: ({ sourceDir }: { sourceDir: string }) => lifecycle.packAgentPluginDirectory({ sourceDir }, { allowPaths: ['plugin.json', 'skills'] }),
+    pack: ({ sourceDir }: { sourceDir: string }, options: PackAgentPluginDirectoryOptional = { allowPaths: ['plugin.json', 'skills'] }) =>
+      lifecycle.packAgentPluginDirectory({ sourceDir }, options),
     files: ({ bytes, bundled }: { bytes: Uint8Array; bundled: boolean }) => readPluginArchive({ archive: bytes, reader: reader({ bundled }) }),
     load: ({ bytes, bundled, previewOnly }: { bytes: Uint8Array; bundled: boolean; previewOnly: boolean }) => lifecycle.installAgentPlugin({
       archive: bytes, expectedSha256: createHash('sha256').update(bytes).digest('hex'), archiveReader: reader({ bundled }), layout, workspaceId,
@@ -47,7 +48,7 @@ function httpSource({ label, config }: { label: string; config: Exclude<McpServe
   return { label, transport: 'http', url: config.url };
 }
 
-export function readAgentPackageServers({ files, id }: { files: ReadonlyMap<string, Buffer>; id: string }) {
+export function readAgentPackageServers({ files, id }: { files: ReadonlyMap<string, Buffer>; id: string }, { namespace = 'difm' } = {}) {
   const configFile = files.get('mcp.json');
   if (!configFile) return [];
   let value: unknown;
@@ -56,7 +57,7 @@ export function readAgentPackageServers({ files, id }: { files: ReadonlyMap<stri
   const manifestFile = files.get('plugin.json');
   if (!manifestFile) throw new Error('Put plugin.json and mcp.json at the root of the ZIP.');
   const pluginManifest: unknown = JSON.parse(manifestFile.toString('utf8'));
-  const parsed = parseAgentPluginMcpConfig({ value, extensionNamespace: 'difm' }, { pluginManifest });
+  const parsed = parseAgentPluginMcpConfig({ value, extensionNamespace: namespace }, { pluginManifest });
   if (!parsed.ok) throw new Error(`Invalid mcp.json: ${parsed.errors.join(' ')}`);
   return parsed.config.serverIds.map((name) => {
     const config = Object.hasOwn(parsed.config.servers, name) ? parsed.config.servers[name] : undefined;

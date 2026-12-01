@@ -1,6 +1,7 @@
 import { lstat } from 'node:fs/promises';
 import { AgentPluginNotFoundError } from '@jini-ai/agent-plugins/lifecycle';
 import { bindAgentPackages } from './agent-packages.ts';
+import { seedBundledAgentCatalog } from './bundled-catalog.ts';
 import { bindRegularPackages } from './regular-packages.ts';
 import { bindPluginLayers, type createPluginLayers } from './layers.ts';
 import { bindPackageInstall } from './package-install.ts';
@@ -31,6 +32,7 @@ export function createPluginPackages({ registry, userData, bundledDir, layers, t
     return record;
   };
   return {
+    ready: seedBundledAgentCatalog({ registry, agent, warn: ({ id }) => console.warn(`[difm] Could not seed bundled agent plugin ${id}.`) }),
     ...bindPackageInstall({ registry, agent, regular, taskData, bundledDir, exclusive }),
     ...bindPluginLayers({ layers, get, read: readPackageFile, data: taskData.data }),
     list: () => registry.list().map(({ root: _root, digest: _digest, ...record }) => record),
@@ -41,6 +43,7 @@ export function createPluginPackages({ registry, userData, bundledDir, layers, t
     } }),
     remove: ({ id }: Id) => exclusive({ work: async () => {
       const record = get({ id });
+      if (record.bundled) throw new Error('Use the switch to disable this bundled plugin.');
       registry.toggle({ id, enabled: false });
       try { await (record.family === 'agent' ? agent : regular).remove({ id }); }
       catch (error) { if (!(error instanceof AgentPluginNotFoundError)) throw error; }

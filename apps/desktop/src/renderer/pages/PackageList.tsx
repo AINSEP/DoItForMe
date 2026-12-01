@@ -58,7 +58,7 @@ function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void 
         <span className="jini-plugin-row-glyph"><Glyph name="archive-line" /></span>
         <div className="jini-plugin-row-text">
           <div className="jini-plugin-row-heading"><strong className="jini-plugin-row-name">{plugin.name}</strong>
-            <span className="jini-plugin-row-version">{plugin.version}</span></div>
+            <span className="jini-plugin-row-version">{plugin.version}{plugin.bundled && ' · Bundled'}</span></div>
           <span className="jini-plugin-row-subline">{plugin.description || plugin.id}</span>
         </div>
       </div>

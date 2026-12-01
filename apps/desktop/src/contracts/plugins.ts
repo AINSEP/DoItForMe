@@ -21,6 +21,7 @@ export type InstalledPackage = {
   description: string;
   family: PluginFamily;
   enabled: boolean;
+  bundled?: true;
   files: readonly string[];
   skills: readonly { name: string; file: string }[];
   taskTypeIds?: readonly string[];

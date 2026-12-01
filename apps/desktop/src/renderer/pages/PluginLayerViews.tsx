@@ -126,6 +126,7 @@ export function PluginData({ bridge, plugin, layers, error, change, busy, onClos
   const [confirm, setConfirm] = useState<'purge' | 'remove'>();
   const [removeError, setRemoveError] = useState('');
   const [removing, setRemoving] = useState(false);
+  const pending = busy || removing;
   const remove = () => {
     setRemoving(true);
     void bridge.remove({ id: plugin.id }).then(onRemoved).catch((error: unknown) => setRemoveError(packageError({ error })))
@@ -136,11 +137,11 @@ export function PluginData({ bridge, plugin, layers, error, change, busy, onClos
     {layers && <DataRecords counts={layers.data} onClose={onClose} />}
     {removeError && <p role="alert">{removeError}</p>}
     <div className="difm-page-actions">
-      <button type="button" className="difm-button" disabled={busy || removing} onClick={() => setConfirm('remove')}>Uninstall plugin</button>
-      {!!layers?.data.some(({ count }) => count > 0) && <button type="button" className="difm-button" disabled={busy || removing}
+      {!plugin.bundled && <button type="button" className="difm-button" disabled={pending} onClick={() => setConfirm('remove')}>Uninstall plugin</button>}
+      {!!layers?.data.some(({ count }) => count > 0) && <button type="button" className="difm-button" disabled={pending}
         onClick={() => setConfirm('purge')}>Purge task data</button>}
     </div>
-    {confirm && <ConfirmDataAction action={confirm} busy={busy || removing} onCancel={() => setConfirm(undefined)}
+    {confirm && <ConfirmDataAction action={confirm} busy={pending} onCancel={() => setConfirm(undefined)}
       onConfirm={confirm === 'remove' ? remove : () => change({ operation: async () => {
         await bridge.purge({ id: plugin.id });
         setConfirm(undefined);

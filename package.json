@@ -6,6 +6,7 @@
     "dev": "npm --prefix apps/desktop run dev",
     "start": "npm --prefix apps/desktop start",
     "test": "npm --prefix apps/desktop test",
+    "gates": "npm --prefix apps/desktop run gates",
     "typecheck": "npm --prefix apps/desktop run typecheck",
     "build": "npm --prefix apps/desktop run build"
   },

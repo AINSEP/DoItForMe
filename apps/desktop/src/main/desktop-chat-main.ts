@@ -147,6 +147,7 @@ export async function createDesktopChat({ userData, appVersion, readyRuntime, co
 }) {
   const runtime = await readyRuntime;
   try {
+    await packages.ready;
     const host = await startHost({ runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf });
     return {
       host,
