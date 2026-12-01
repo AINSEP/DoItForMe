@@ -1,0 +1,47 @@
+import type { LibraryItem, LibraryLink, LibraryPage, LibraryQuery } from '@difm/library';
+
+export const LIBRARY_CHANNELS = {
+  changed: 'difm:library:changed',
+  request: 'difm:library:request',
+  drop: 'difm:library:drop',
+} as const;
+
+export type LibraryImport = { imported: number; failed: { name: string; message: string }[] };
+export type LibraryPreview = { thumbnail?: Uint8Array; seconds?: number };
+type Id = { id: string };
+type TaskId = { taskId?: string };
+type Link = Id & { link: LibraryLink };
+
+export type LibraryCommand =
+  | { type: 'list'; filter: Omit<LibraryQuery, 'visibleToChat' | 'mime'> }
+  | ({ type: 'pick' } & TaskId)
+  | ({ type: 'delete' | 'export' } & Id)
+  | ({ type: 'preview' | 'play' } & Id)
+  | ({ type: 'links' } & Id)
+  | ({ type: 'link' | 'unlink' } & Link)
+  | ({ type: 'tags'; tags: string[] } & Id)
+  | ({ type: 'share'; shared: boolean } & Id);
+
+export interface LibraryReplies {
+  list: LibraryPage;
+  pick: LibraryImport;
+  delete: boolean;
+  export: boolean;
+  preview: LibraryPreview;
+  play: string;
+  links: LibraryLink[];
+  link: void;
+  unlink: void;
+  tags: void;
+  share: void;
+}
+
+export interface LibraryBridge {
+  request: <C extends LibraryCommand>(input: C) => Promise<LibraryReplies[C['type']]>;
+  drop: (input: { files: File[] } & TaskId) => Promise<LibraryImport>;
+  onChanged: (input: { listener: () => void }) => () => void;
+}
+
+export function libraryReference({ id }: Pick<LibraryItem, 'id'>) {
+  return `LIB:${id}`;
+}

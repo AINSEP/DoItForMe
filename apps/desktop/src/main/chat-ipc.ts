@@ -82,7 +82,7 @@ function chatTurnOptions({ input, conversationId }: { input: ChatStart; conversa
   const { model, reasoning } = input;
   const pdfFileIds = pdfIdsInMessage({ prompt: input.prompt });
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    ...(pdfFileIds.length ? { scope: { externalWritesAllowed: false, pdfFileIds } } : {}) };
+    scope: { externalWritesAllowed: false, libraryChatId: conversationId, ...(pdfFileIds.length ? { pdfFileIds } : {}) } };
 }
 
 async function startChat({ chat, conversations, runs, event, input, turn, clear, push }: {
