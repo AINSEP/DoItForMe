@@ -12,6 +12,8 @@ import { app, BrowserWindow, dialog, ipcMain, shell, type Event, type IpcMainInv
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
 import { PDF_CHANNELS } from '../contracts/pdf.ts';
 import { TASK_CHANNELS } from '../contracts/tasks.ts';
+import { MEMORY_CHANNELS } from '../contracts/memory.ts';
+import { wireDesktopMemory } from './memory-wiring.ts';
 import { createTaskService } from './tasks/service.ts';
 import { registerTaskIpc } from './tasks/ipc.ts';
 import { registerAppVersionIpc } from './app-version-ipc.ts';
@@ -122,12 +124,14 @@ function startDesktopServices(): void {
   const appVersion = app.getVersion();
   const mcp = bindDesktopMcp({ db, userData, appVersion, packages, dialog, window: () => mainWindow, shell, env: process.env, fetch });
   const pdf = { api: createNodePdf(), library: createPdfLibrary({ db, newId: randomUUID, changed: () => publishChange({ channel: PDF_CHANNELS.changed }) }) };
-  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf });
+  const memory = wireDesktopMemory({ db, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
+  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory });
   const sender = { ownContents: () => mainWindow?.webContents, isTrustedFrame };
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   registerExternalMcpIpc({ ipcMain, mcp, assertSender });
   registerAppDataIpc({ db, ipcMain, assertSender, values });
   registerTaskIpc({ ipcMain, tasks, assertSender });
+  memory.registerIpc({ ipcMain, assertSender });
   registerPdfIpc({ ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window: () => mainWindow }) });
   registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
   void ready.catch((error: unknown) => console.error('[difm] Chat initialization failed', error));

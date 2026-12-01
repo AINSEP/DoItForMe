@@ -16,8 +16,8 @@
     "test": "node --import tsx --disable-warning=ExperimentalWarning --test \"src/**/*.test.ts\"",
     "package": "npm run build && electron-builder",
     "gates": "npm run typecheck && npm run build",
-    "prebuild:main": "npm run build --workspace @difm/pdf && npm run build --workspace @difm/mcp-oauth",
-    "pretypecheck": "npm run lint --workspace @difm/pdf && npm run build --workspace @difm/pdf && npm run build --workspace @difm/mcp-oauth"
+    "prebuild:main": "npm run build --workspace @difm/pdf && npm run build --workspace @difm/mcp-oauth && npm run build --workspace @difm/memory",
+    "pretypecheck": "npm run lint --workspace @difm/pdf && npm run build --workspace @difm/pdf && npm run build --workspace @difm/mcp-oauth && npm run build --workspace @difm/memory"
   },
   "engines": {
     "node": ">=22.18"
@@ -42,6 +42,7 @@
   "dependencies": {
     "@ag-ui/core": "1.0.4",
     "@difm/mcp-oauth": "*",
+    "@difm/memory": "*",
     "@difm/pdf": "*",
     "@fontsource-variable/dm-sans": "5.3.0",
     "@fontsource-variable/space-grotesk": "5.3.0",

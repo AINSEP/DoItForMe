@@ -6,6 +6,7 @@ import { pdfIdsInMessage } from '../contracts/pdf.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import { sessionFromEvent, type ChatRunStore } from './chat-runs.ts';
 import type { DesktopChat } from './desktop-chat-main.ts';
+import { desktopToolProfile } from './desktop-agent-turn-policy.ts';
 import { readAgentSelection, type createAgentSelectionStore } from './desktop-agent-selection.ts';
 import type { startDesktopInventory } from './desktop-inventory-cache.ts';
 import { streamChatRun } from './chat-run-stream.ts';
@@ -82,7 +83,7 @@ function chatTurnOptions({ input, conversationId }: { input: ChatStart; conversa
   const { model, reasoning } = input;
   const pdfFileIds = pdfIdsInMessage({ prompt: input.prompt });
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    ...(pdfFileIds.length ? { scope: { externalWritesAllowed: false, pdfFileIds } } : {}) };
+    scope: { externalWritesAllowed: false, pdfFileIds, memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
 }
 
 async function startChat({ chat, conversations, runs, event, input, turn, clear, push }: {
