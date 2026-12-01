@@ -52,8 +52,11 @@ export type ChatStart = AgentSelection & {
   readonly conversationId?: string;
   readonly messageId?: string;
 };
+export type ChatSurfaceEvent = { readonly kind: 'ext'; readonly name: 'a2ui'; readonly data: unknown };
+
 export type ChatEvent = { readonly requestId: string } & (
   | { readonly kind: 'text'; readonly text: string }
+  | ChatSurfaceEvent
   | { readonly kind: 'error'; readonly message: string }
   | { readonly kind: 'end'; readonly status: 'succeeded' | 'failed' | 'canceled' }
 );

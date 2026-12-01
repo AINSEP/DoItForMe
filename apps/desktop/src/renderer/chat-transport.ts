@@ -10,8 +10,8 @@ function subscribe({ bridge, requestId, handlers, signal }: {
   const close = () => { unsubscribe(); signal.removeEventListener('abort', close); };
   const receive = (message: ChatEvent) => {
     if (message.requestId !== requestId) return;
-    if (message.kind === 'text') {
-      const event = { kind: 'text', text: message.text } as const;
+    if (message.kind === 'text' || message.kind === 'ext') {
+      const { requestId: _, ...event } = message;
       events.push(event);
       handlers.onEvent(event);
       return;
@@ -52,8 +52,8 @@ async function startRun({ bridge, input, handlers }: { bridge: ChatBridge; input
   }
 }
 
-// The published bridged hook requires attachment and directory ports. The text-only
-// surface binds the same ChatTransport directly so those ports never enter the preload.
+// The published bridged hook requires attachment and directory ports. Bind ChatTransport
+// directly to keep those ports outside the desktop preload.
 export function createChatTransport({ bridge }: { bridge: ChatBridge }): ChatTransport {
   return {
     startRun: (input, handlers) => startRun({ bridge, input, handlers }),

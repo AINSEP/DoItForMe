@@ -5,7 +5,7 @@ import { backupOriginalOnce, withFileLock, writeFileAtomicAsync, writeJsonFileAt
 import { readLoginShellEnvironment } from '@jini-ai/platform/child-environment';
 import { listProcessSnapshots, stopProcesses, waitForProcessExit } from '@jini-ai/platform/process';
 import { bindAgentScan, desktopAgentDef, type ScanAgents } from './desktop-agent-inventory.ts';
-import { usesEmptyMcpConfig } from './desktop-agent-turn-policy.ts';
+import { usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
 
 type NativeRuntime = ReturnType<typeof createNativeAgentRuntime>;
 type ReadLogin = typeof readLoginShellEnvironment;
@@ -46,8 +46,8 @@ function bindDesktopRuntime({ runtime, readEnv }: { runtime: NativeRuntime; read
         if (!desktopAgentDef({ id })) return null;
         const def = bindings.defs.get({ id });
         // The pinned Jini definitions omit the per-run MCP isolation declaration.
-        return def && usesEmptyMcpConfig({ id })
-          ? { ...def, mcpHttp: false, mcpIsolation: { perRun: 'DIFM empty per-run MCP configuration' } }
+        return def && usesScopedChatMcp({ id })
+          ? { ...def, mcpHttp: false, mcpIsolation: { perRun: 'DIFM run-scoped stdio MCP configuration' } }
           : def;
       },
     },

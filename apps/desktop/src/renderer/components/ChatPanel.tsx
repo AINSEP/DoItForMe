@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChatSurfacesProvider, type ChatSurfaces, type ComposerDiscoverySelection } from '@jini-ai/chat/react';
+import type { ComposerDiscoverySelection } from '@jini-ai/chat/react';
 import { ChatPane, type ChatPaneActivity, type ChatPaneRunContextInput } from '@jini-ai/chat/react/chat-pane';
 import type { ChatBridge } from '../../contracts/bridge.ts';
 import { createChatTransport } from '../chat-transport.ts';
@@ -7,15 +7,9 @@ import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
 import { useAgentPicker } from '../hooks/use-agent-picker.ts';
 import { useSessionChats } from '../hooks/use-session-chats.ts';
 import { AssistantHeader, ChatHistory, type DockControls } from './AssistantHeader.tsx';
+import { DesktopChatSurfaces } from './ChatSurfaces.tsx';
 import { IconButton } from './ShellChrome.tsx';
 import './chat-agent-picker.css';
-
-const textOnlySurfaces: ChatSurfaces = {
-  mcpUi: { Host: () => null },
-  interactiveUi: { defaultRegistry: { list: () => [], resolveById: () => null } },
-  a2ui: { catalogFromRegistry: ({ catalogId }) => ({ catalogId, components: new Map(), functions: new Map() }) },
-  page: { getModelContext: () => undefined },
-};
 
 const discovery = [
   { id: 'files', label: 'Files', items: [{ id: 'attach', label: 'Attach files' }] },
@@ -25,6 +19,21 @@ const discovery = [
 type Inventory = ReturnType<typeof useAgentInventory>;
 type Picker = ReturnType<typeof useAgentPicker>;
 type Session = ReturnType<typeof useSessionChats>;
+const historyPreference = 'difm-chat-history-open';
+
+function useChatHistoryPreference() {
+  const [open, setOpen] = useState(() => {
+    try { return localStorage.getItem(historyPreference) !== 'false'; }
+    catch { return true; }
+  });
+  function toggle() {
+    const next = !open;
+    setOpen(next);
+    try { localStorage.setItem(historyPreference, String(next)); }
+    catch { /* Keep the current window's preference if storage is unavailable. */ }
+  }
+  return { open, toggle };
+}
 
 function agentRunContext({ selection }: ChatPaneRunContextInput) {
   return { model: selection.model, reasoning: selection.reasoning };
@@ -45,7 +54,7 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
     else location.hash = `/${item.id}`;
   }
 
-  return <ChatSurfacesProvider surfaces={textOnlySurfaces}>
+  return <DesktopChatSurfaces transport={transport}>
     <ChatPane transport={transport} conversationId={session.active?.id ?? null}
       initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
       agents={inventory.agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
@@ -59,12 +68,12 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
       footer={<div className="difm-chat-notices">
         <ChatNotices notices={[inventory.error, session.error, picker.saveError ? 'Could not save your agent selection.' : null]} />
         {attachmentNotice && <div className="difm-chat-attachment-notice" role="status">
-          This assistant accepts text only.
+          File attachments are unavailable in desktop chat.
           <IconButton label="Dismiss attachment notice" icon="close-line" onClick={() => setAttachmentNotice(false)} />
         </div>}
       </div>}
     />
-  </ChatSurfacesProvider>;
+  </DesktopChatSurfaces>;
 }
 
 function AssistantChat({ bridge, inventory, dock }: { bridge: ChatBridge; inventory: Inventory; dock?: DockControls }) {
@@ -73,9 +82,9 @@ function AssistantChat({ bridge, inventory, dock }: { bridge: ChatBridge; invent
   const session = useSessionChats({ history: bridge.history });
   const [activity, setActivity] = useState<ChatPaneActivity>('ready');
   const busy = activity === 'queued' || activity === 'streaming';
-  const header = <AssistantHeader dock={dock} session={session} busy={busy} />;
+  const history = useChatHistoryPreference();
+  const header = <AssistantHeader dock={dock} session={session} busy={busy} history={dock ? undefined : history} />;
   return <>
-    {!dock && <ChatHistory session={session} busy={busy} />}
     <div className="difm-chat-conversation">
       {picker.selection && session.active
         ? <AssistantPane key={session.active.id} session={session} inventory={inventory} picker={picker}
@@ -85,6 +94,7 @@ function AssistantChat({ bridge, inventory, dock }: { bridge: ChatBridge; invent
             !picker.selection ? 'Loading agent selection…' : null]} />
         </div></>}
     </div>
+    {!dock && <ChatHistory session={session} busy={busy} open={history.open} />}
   </>;
 }
 

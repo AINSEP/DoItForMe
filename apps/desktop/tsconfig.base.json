@@ -1,6 +1,5 @@
 {
-  // Shared strict settings. Every source file is erasable TypeScript so Node's built-in type
-  // stripping can run tests and scripts directly, with no extra test runner or loader.
+  // Shared strict settings, including erasable TypeScript for Node-run scripts.
   "compilerOptions": {
     "target": "ES2023",
     "strict": true,

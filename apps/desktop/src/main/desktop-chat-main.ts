@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { redactSecrets } from '@jini-ai/core';
 import { createErrorCatalog } from '@jini-ai/core/errors/catalog';
 import { mintToolErrorId } from '@jini-ai/core/errors/error-id';
@@ -12,9 +13,11 @@ import { createNodeCredentialCrypto } from '@jini-ai/daemon/run-credentials';
 import { createDurableJsonFile, createNodeDurableJsonPorts } from '@jini-ai/platform/fs/durable-json';
 import { createSystemClock } from '@jini-ai/platform/system';
 import type { ChatMessage } from '@jini-ai/chat';
-import { assistantBridgeLease } from './assistant-bridge-lease.ts';
+import { renderUiToolId } from '../contracts/chat-chart.ts';
+import { assistantBridge } from './assistant-bridge.ts';
+import { chartRenderTool, chartToolCatalog } from './chat-render-tool.ts';
 import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
-import { bindDesktopTurnPolicy, usesEmptyMcpConfig } from './desktop-agent-turn-policy.ts';
+import { bindDesktopTurnPolicy, usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
 
 function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   return createErrorReporter({
@@ -36,21 +39,17 @@ export function createConversations({ userData }: { userData: string }) {
   return createJsonConversationStore<ChatMessage>({ file, now: Date.now, newId: randomUUID });
 }
 
-const makeTextOnlyExecutor: typeof createAgentExecutor = (required, options = {}) => {
+const makeDesktopExecutor: typeof createAgentExecutor = (required, options = {}) => {
   const { mcpJsonInjection, ...unbridgedOptions } = options;
   if (!mcpJsonInjection) throw new Error('The assistant requires staged CLI configuration.');
   const unbridged = createAgentExecutor(required, unbridgedOptions);
-  // Codex and Claude use Jini's staging and cleanup with an empty TOML or JSON config.
   const isolated = createAgentExecutor(required, {
     ...unbridgedOptions,
-    mcpJsonInjection: {
-      ...mcpJsonInjection, probeOnFailure: false,
-      writeFile: ({ path: configPath }) => writeFile(configPath, configPath.endsWith('.json') ? '{"mcpServers":{}}' : '', { mode: 0o600 }),
-    },
+    mcpJsonInjection: { ...mcpJsonInjection, startupToolIds: () => [renderUiToolId] },
   });
   return {
     ...isolated,
-    run: (input, optional) => (usesEmptyMcpConfig({ id: input.agentId }) ? isolated : unbridged).run(input, optional),
+    run: (input, optional) => (usesScopedChatMcp({ id: input.agentId }) ? isolated : unbridged).run(input, optional),
   };
 };
 
@@ -60,7 +59,7 @@ function startHost({ runtime, userData, appVersion, conversations }: {
   runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ReturnType<typeof createConversations>;
 }) {
   return createAssistantHost<never, null, ChatMessage>({
-    app: assistantBridgeLease,
+    app: assistantBridge,
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
     run: {
       workDir: path.join(userData, 'chat-work'),
@@ -73,14 +72,20 @@ function startHost({ runtime, userData, appVersion, conversations }: {
       executorOptions: {},
     },
     tools: {
-      build: () => [],
-      catalog: () => ({ search: () => [], describe: () => null }),
-      executorOptions: {},
+      build: () => [chartRenderTool],
+      catalog: () => chartToolCatalog,
+      executorOptions: { delegate: { onAuthorize: ({ tool }) => tool.id === renderUiToolId ? 'allow' : 'deny' } },
       auditListDescription: 'Desktop tool audit (not exposed over IPC or HTTP).',
     },
     conversations,
     credentials: createNodeCredentialCrypto({}),
-    mcp: { launch: { command: process.execPath }, prepare: () => {} },
+    mcp: {
+      launch: {
+        command: process.execPath, args: [fileURLToPath(import.meta.resolve('@jini-ai/mcp/bin'))],
+        env: { ELECTRON_RUN_AS_NODE: '1' },
+      },
+      prepare: () => {},
+    },
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.3-next.3' },
@@ -89,7 +94,7 @@ function startHost({ runtime, userData, appVersion, conversations }: {
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
     },
     shutdown: { deadline: () => ({ signal: AbortSignal.timeout(10_000), dispose: () => {} }) },
-  }, { makeAgentExecutor: makeTextOnlyExecutor });
+  }, { makeAgentExecutor: makeDesktopExecutor });
 }
 
 export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations }: {

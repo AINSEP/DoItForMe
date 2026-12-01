@@ -1,8 +1,13 @@
 import type { AssistantHostRequired } from '@jini-ai/daemon/host';
+import { pieChartComponentId, renderUiToolId } from '../contracts/chat-chart.ts';
 
-export function usesEmptyMcpConfig({ id }: { id: string }) {
+export function usesScopedChatMcp({ id }: { id: string }) {
   return id === 'codex' || id === 'claude';
 }
+
+const chartPrompt = `When asked for a pie chart, call ${renderUiToolId} with ` +
+  `{"components":[{"id":"root","component":"${pieChartComponentId}","data":[{"name":"Example","value":1}]}]}. ` +
+  `Use the user's data. If needed, call execute_delegated_tool with toolId ${renderUiToolId} and the same input.`;
 
 export function bindDesktopTurnPolicy({ readPath }: { readPath: () => string | undefined }): AssistantHostRequired<never, null, never>['turn'] {
   return {
@@ -10,7 +15,7 @@ export function bindDesktopTurnPolicy({ readPath }: { readPath: () => string | u
     readSignals: () => null,
     plan: ({ input, workDir }) => {
       const path = readPath();
-      const emptyMcpConfig = usesEmptyMcpConfig({ id: input.agentId });
+      const scopedMcp = usesScopedChatMcp({ id: input.agentId });
       return {
         prompt: input.prompt,
         cwd: workDir,
@@ -19,11 +24,12 @@ export function bindDesktopTurnPolicy({ readPath }: { readPath: () => string | u
         runOptions: {
           permissionMode: 'restricted',
           ...(path === undefined ? {} : { credentialEnv: { PATH: path } }),
-          ...(emptyMcpConfig ? {
+          ...(scopedMcp ? {
             nativeToolAccess: false,
             nativeCapabilities: { userMcp: false, userSettings: false, web: false, workflows: false },
           } : {}),
-          systemPromptOverlay: 'You are the DoItForMe chat assistant. Reply with text only.',
+          ...(input.agentId === 'claude' ? { allowedTools: [`mcp__jini__${renderUiToolId}`, 'mcp__jini__execute_delegated_tool'] } : {}),
+          systemPromptOverlay: `You are the DoItForMe chat assistant. ${scopedMcp ? chartPrompt : 'Reply with text only.'}`,
         },
       };
     },

@@ -7,16 +7,38 @@ export interface DockControls {
   onClose: () => void;
 }
 
+export interface HistoryControls {
+  open: boolean;
+  toggle: () => void;
+}
+
 type Session = ReturnType<typeof useSessionChats>;
 const untitled = 'New chat';
+const historyId = 'difm-chat-history';
 
-export function AssistantHeader({ session, busy, dock }: { session: Session; busy: boolean; dock?: DockControls }) {
+function ChatPageActions({ create, disabled, history }: { create: () => void; disabled: boolean; history: HistoryControls }) {
+  const label = history.open ? 'Hide conversations' : 'Show conversations';
+  return <div className="difm-chat-head-actions">
+    <button type="button" className="difm-icon-button" aria-label="New chat" title="New chat" onClick={create} disabled={disabled}>
+      <Glyph name="edit-box-line" />
+    </button>
+    <button type="button" className="difm-icon-button" aria-label={label} title={label} aria-expanded={history.open}
+      aria-controls={historyId} onClick={history.toggle}>
+      <Glyph name="layout-right-line" />
+    </button>
+  </div>;
+}
+
+export function AssistantHeader({ session, busy, dock, history }: {
+  session: Session; busy: boolean; dock?: DockControls; history?: HistoryControls;
+}) {
   const { active, chats, create, rename, select } = session;
   const blocked = busy || session.loading;
   return (
     <header className="difm-chat-head">
       <div className="difm-chat-title">{active && <ConversationTitle title={active.title} displayTitle={active.title ?? untitled}
         onRename={(title) => rename({ id: active.id, title })} />}</div>
+      {history && <ChatPageActions history={history} create={create} disabled={blocked || active?.messageCount === 0} />}
       {dock && <div className="difm-chat-head-actions">
         <ConversationList hooks={defaultConversationListHooks} triggerLabel="Chats" nativeTitle={false}
           conversations={chats.map((chat) => ({ ...chat, title: chat.title ?? untitled }))}
@@ -32,11 +54,11 @@ export function AssistantHeader({ session, busy, dock }: { session: Session; bus
   );
 }
 
-export function ChatHistory({ session, busy }: { session: Session; busy: boolean }) {
+export function ChatHistory({ session, busy, open }: { session: Session; busy: boolean; open: boolean }) {
   const { active, chats, create, select, loading } = session;
   const blocked = busy || loading;
   return (
-    <aside className="difm-chat-history" aria-label="Conversations">
+    <aside className="difm-chat-history" id={historyId} aria-label="Conversations" hidden={!open}>
       <button type="button" className="difm-button" onClick={create} disabled={blocked || active?.messageCount === 0}>
         <Glyph name="add-line" /> New chat
       </button>

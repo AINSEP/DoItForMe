@@ -93,10 +93,10 @@ async function startChat({ chat, conversations, event, input, turn, clear, push 
   try {
     await streamChatRun({
       lifecycle: host.lifecycle, runId, requestId: input.requestId, push,
-      finish: ({ content, status }) => {
+      finish: ({ content, surfaces, status }) => {
         release();
         const id = input.messageId ? `reply-${input.messageId}` : runId;
-        const message = { id, role: 'assistant', content, runStatus: status, agentId } as const;
+        const message = { id, role: 'assistant', content, runStatus: status, agentId, ...(surfaces.length ? { events: surfaces } : {}) } as const;
         void Promise.resolve().then(() => conversations.saveMessage({ conversationId, message })).catch((error: unknown) => {
           console.error('[difm] Could not save the assistant reply', error);
         });

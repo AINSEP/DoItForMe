@@ -1,0 +1,97 @@
+import { timingSafeEqual } from 'node:crypto';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { Readable } from 'node:stream';
+import { createRouteTable } from '@jini-ai/core/contracts/server';
+import type { AssistantBridgeAppPort } from '@jini-ai/daemon/host';
+
+type PreparedBridge = Awaited<ReturnType<AssistantBridgeAppPort['prepare']>>;
+type Dispatch = (input: { incoming: IncomingMessage; origin: string; signal: AbortSignal }) => Promise<Response>;
+
+function toRequest({ incoming, url, signal }: { incoming: IncomingMessage; url: string; signal: AbortSignal }) {
+  const headers = new Headers();
+  for (const [key, value] of Object.entries(incoming.headers)) {
+    for (const item of Array.isArray(value) ? value : [value]) {
+      if (item !== undefined) headers.append(key, item);
+    }
+  }
+  // Node returns a WHATWG stream, but its declarations differ from the DOM stream types used by renderer tests.
+  const body = incoming.method === 'POST' ? Readable.toWeb(incoming) as unknown as ReadableStream<Uint8Array> : undefined;
+  const init = { method: incoming.method, headers, signal, body, duplex: 'half' as const };
+  return new Request(url, init);
+}
+
+async function serve({ incoming, outgoing, origin, dispatch }: {
+  incoming: IncomingMessage; outgoing: ServerResponse; origin: string; dispatch: Dispatch;
+}) {
+  const controller = new AbortController();
+  outgoing.once('close', () => { if (!outgoing.writableEnded) controller.abort(); });
+  try {
+    const response = await dispatch({ incoming, origin, signal: controller.signal });
+    if (controller.signal.aborted) return;
+    outgoing.writeHead(response.status, Object.fromEntries(response.headers));
+    outgoing.end(await response.text());
+  } catch {
+    if (!outgoing.headersSent) outgoing.writeHead(500);
+    outgoing.end();
+  }
+}
+
+function listenForRoutes({ host, port, dispatch }: Parameters<PreparedBridge['listen']>[0] & { dispatch: Dispatch }): ReturnType<PreparedBridge['listen']> {
+  let origin = '';
+  const server = createServer((incoming, outgoing) => { void serve({ incoming, outgoing, origin, dispatch }); });
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen({ host, port }, () => {
+      server.removeListener('error', reject);
+      const address = server.address();
+      if (!address || typeof address === 'string') {
+        server.close();
+        reject(new Error('Could not bind the assistant host.'));
+        return;
+      }
+      origin = `http://${host}:${address.port}`;
+      resolve({
+        url: origin,
+        close: () => new Promise<void>((done, fail) => {
+          server.close((error) => error ? fail(error) : done());
+          server.closeAllConnections();
+        }),
+      });
+    });
+  });
+}
+
+/** Jini's run-bearer callback listener, reachable by its local stdio MCP child. */
+export const assistantBridge: AssistantBridgeAppPort = {
+  prepare: ({ authenticate, reporter }) => {
+    const table = createRouteTable({});
+    const dispatch: Dispatch = async ({ incoming, origin, signal }) => {
+      const { host, authorization } = incoming.headers;
+      const { url, method = '' } = incoming;
+      if (`http://${host}` !== origin || !url?.startsWith('/')) return new Response(null, { status: 403 });
+      const decision = authenticate({ authorization });
+      if (!decision.allowed) return Response.json({ error: decision.error }, { status: decision.status });
+      const target = `${origin}${url}`;
+      const matched = table.match({ method, pathname: new URL(target).pathname });
+      if (matched.kind !== 'route') return new Response(null, { status: 404 });
+      return matched.route.handler({ request: toRequest({ incoming, url: target, signal }), params: matched.params });
+    };
+    return {
+      routeHost: {
+        context: { originPolicy: { isSameOrigin: ({ req }) => !req.headers?.origin && !req.headers?.['sec-fetch-site'] } },
+        reportInternalError: ({ report, logSource, message }) => {
+          reporter.record({ error: report.error, step: logSource, operation: 'assistant-host.bridge' });
+          return { code: 'INTERNAL_ERROR', message };
+        },
+        scheduler: {
+          every: ({ callback, intervalMs }) => setInterval(callback, intervalMs),
+          cancel: ({ handle }) => clearInterval(handle as NodeJS.Timeout),
+        },
+        timingSafeEqual: ({ left, right }) => timingSafeEqual(left, right),
+        jsonBodyMaxBytes: 64 * 1024,
+      },
+      mount: ({ routes }) => { for (const route of routes) table.route(route); },
+      listen: (input) => listenForRoutes({ ...input, dispatch }),
+    };
+  },
+};
