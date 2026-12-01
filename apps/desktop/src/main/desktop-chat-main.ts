@@ -117,7 +117,7 @@ function chatEffectTools({ scopeOf, library }: {
     buildChatRenderTool({
       surfaces: (input) => {
         const scope = scopeOf(input);
-        return scope?.libraryChatId ? scope.surfaceIds ?? [] : undefined;
+        return scope?.libraryChatId ? scope.surfaces ?? [] : undefined;
       },
       allowedImage: ({ runId, reference }) => {
         const chatId = scopeOf({ runId })?.libraryChatId;

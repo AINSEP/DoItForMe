@@ -108,7 +108,7 @@ async function prepareConversationTurn({ input, conversations, runs, files }: {
     const surfaces = existingSurfaceContext({ history });
     const priorAttachments = recentAttachmentRefs({ history });
     return { conversationId, prompt: prompt + priorAttachments.prompt + referenceText + surfaces.prompt,
-      prepared, priorAttachments, surfaceIds: surfaces.ids };
+      prepared, priorAttachments, surfaces: surfaces.snapshots };
   } catch (error) {
     await prepared?.dispose();
     throw error;
@@ -120,7 +120,7 @@ function existingSurfaceContext({ history }: { history: Awaited<ReturnType<ChatI
   const recent = surfaces.slice(-4).map(({ surfaceId, components }) =>
     JSON.stringify(components).length <= 8_000 ? { surfaceId, components } : { surfaceId });
   const prompt = recent.length ? '\n\nExisting A2UI surfaces (reuse the surfaceId for edits):\n' + JSON.stringify(recent) : '';
-  return { prompt, ids: surfaces.map(({ surfaceId }) => surfaceId) };
+  return { prompt, snapshots: surfaces };
 }
 
 function recentAttachmentRefs({ history }: { history: Awaited<ReturnType<ChatIpcPorts['conversations']['loadMessages']>> }) {
@@ -133,13 +133,13 @@ function recentAttachmentRefs({ history }: { history: Awaited<ReturnType<ChatIpc
 
 type PreparedTurn = Awaited<ReturnType<typeof prepareConversationTurn>>;
 
-function chatTurnOptions({ input, conversationId, prepared, surfaceIds, priorAttachments }: { input: ChatStart } & PreparedTurn) {
+function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttachments }: { input: ChatStart } & PreparedTurn) {
   const { model, reasoning } = input;
   const attachedFileIds = [...priorAttachments.ids, ...(prepared?.details.map(({ reference }) => reference.slice(4)) ?? [])];
   const pdfFileIds = [...pdfIdsInMessage({ prompt: input.prompt }),
     ...(prepared?.details.filter(({ mime }) => mime === 'application/pdf').map(({ reference }) => reference.slice(4)) ?? [])];
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, libraryChatId: conversationId, pdfFileIds, attachedFileIds, surfaceIds, documentRefs: documentReferences({ prompt: input.prompt }), memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
+    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, libraryChatId: conversationId, pdfFileIds, attachedFileIds, surfaces, documentRefs: documentReferences({ prompt: input.prompt }), memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
 }
 
 async function launchChatTurn({ chat, input, conversations, runs, files }: {

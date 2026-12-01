@@ -53,3 +53,5 @@ export function groupSurfaceUpdates({ messages }: { messages: ChatMessage[] }) {
     return additions ? { ...message, events: [...message.events ?? [], ...additions] } : message;
   });
 }
+
+export type SurfaceSnapshot = ReturnType<typeof surfaceSnapshots>[number];

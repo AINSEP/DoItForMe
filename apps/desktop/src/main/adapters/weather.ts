@@ -39,9 +39,13 @@ function forecastUrl({ value }: { value: string }) {
   return url.href;
 }
 
-function displayTemp({ period, units }: { period: Period; units: 'F' | 'C' }) {
-  if (period.temperatureUnit === units) return period.temperature;
-  return Math.round(units === 'C' ? (period.temperature - 32) * 5 / 9 : period.temperature * 9 / 5 + 32);
+export function convertTemperature({ value, from, to }: { value: number; from: 'F' | 'C'; to: 'F' | 'C' }) {
+  if (from === to) return value;
+  return to === 'C' ? (value - 32) * 5 / 9 : value * 9 / 5 + 32;
+}
+
+function periodTemperature({ period, units }: { period: Period; units: 'F' | 'C' }) {
+  return convertTemperature({ value: period.temperature, from: period.temperatureUnit, to: units });
 }
 
 function forecastDays({ periods, days, units }: { periods: Period[]; days: number; units: 'F' | 'C' }) {
@@ -49,9 +53,9 @@ function forecastDays({ periods, days, units }: { periods: Period[]; days: numbe
     if (!period.isDaytime) return [];
     const night = periods[index + 1];
     const date = period.startTime.slice(0, 10);
-    const low = night && !night.isDaytime ? displayTemp({ period: night, units }) : null;
+    const low = night && !night.isDaytime ? periodTemperature({ period: night, units }) : null;
     const rain = [period, night?.isDaytime ? undefined : night].flatMap((part) => part?.probabilityOfPrecipitation?.value ?? []);
-    return [{ date, name: period.name, high: displayTemp({ period, units }), low, conditions: period.shortForecast,
+    return [{ date, name: period.name, high: periodTemperature({ period, units }), low, conditions: period.shortForecast,
       rain: rain.length ? Math.max(...rain) : null }];
   }).slice(0, days);
 }

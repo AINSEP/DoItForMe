@@ -33,14 +33,14 @@ function weatherIcon({ conditions }: { conditions: string }) {
 
 function WeatherCard({ days, units, source }: Weather) {
   const unit = `°${units}`;
-  const rows = days.map(({ name, high, low }) => ({ name, value: high, comparison: low ?? undefined }));
+  const rows = days.map(({ name, high, low }) => ({ name, value: Math.round(high), comparison: low === null ? undefined : Math.round(low) }));
   return <>
     <ol className="difm-weather-days">{days.map(({ date, name, high, low, conditions, rain }) =>
       <li key={date}>
         <strong>{name}</strong>
         <span className="difm-weather-icon" aria-hidden="true">{weatherIcon({ conditions })}</span>
         <span>{conditions}</span>
-        <span className="difm-weather-temperatures">High {high}{unit}<span>Low {low === null ? '—' : `${low}${unit}`}</span></span>
+        <span className="difm-weather-temperatures">High {Math.round(high)}{unit}<span>Low {low === null ? '—' : `${Math.round(low)}${unit}`}</span></span>
         <small>{rain === null ? 'Rain chance unavailable' : `${rain}% chance of precipitation`}</small>
       </li>)}</ol>
     <NumericChart type="chart" style="line" series="High" comparisonSeries="Low" rows={rows} unit={unit} />
