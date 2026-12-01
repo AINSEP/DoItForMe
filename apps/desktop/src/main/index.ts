@@ -171,9 +171,20 @@ function wireDesktopNotifications({ db, tasks, userData, assertSender }: {
   return { messaging, notifications };
 }
 
+function registerChatLink({ assertSender }: { assertSender: (input: { event: IpcMainInvokeEvent }) => void }) {
+  ipcMain.handle('difm:chat:open-public-link', async (event, input: { url?: unknown } | null) => {
+    assertSender({ event });
+    if (typeof input?.url !== 'string' || !URL.canParse(input.url) || input.url.length > 2048) throw new Error('Invalid link.');
+    const url = new URL(input.url);
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('Invalid link.');
+    await shell.openExternal(url.href);
+  });
+}
+
 function wireChatFiles({ assertSender, ...ports }: Parameters<typeof createChatFiles>[0] & {
   assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
+  registerChatLink({ assertSender });
   const files = createChatFiles(ports);
   files.register({ ipcMain, assertSender });
   return files;

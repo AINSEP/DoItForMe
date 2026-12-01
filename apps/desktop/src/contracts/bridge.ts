@@ -98,6 +98,7 @@ export interface ChatBridge {
   saveSelection: (input: AgentSelection) => Promise<void>;
   history?: ConversationBridge;
   files?: ChatFilesBridge;
+  openPublicLink?: (input: { url: string }) => Promise<void>;
 }
 
 /** What the renderer may ask main for. */

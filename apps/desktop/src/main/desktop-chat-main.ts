@@ -31,7 +31,9 @@ import type { ChatDatabasePorts } from './chat-database.ts';
 import type { ExternalMcp } from './external-mcp.ts';
 import { buildExternalMcpTools } from './external-mcp-tools.ts';
 import { assistantBridge } from './assistant-bridge.ts';
-import { chartRenderTool, chartToolCatalog } from './chat-render-tool.ts';
+import { buildChatRenderTool, chartToolCatalog } from './chat-render-tool.ts';
+import { bindPublicWeb } from './adapters/public-web.ts';
+import { buildWebTools } from './web-tools.ts';
 import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { bindDesktopTurnPolicy, usesScopedChatMcp, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
 import type { DesktopNotesWiring } from './notes-wiring.ts';
@@ -92,7 +94,7 @@ function desktopRegistrations({ packages, tasks, mcp, credentialTools, memory, e
     ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks }), ...memory.tools, ...extraTools,
   ];
   return (ports: Pick<Parameters<typeof buildExternalMcpTools>[0], 'externalWritesAllowed' | 'taskRead'>) =>
-    [chartRenderTool, ...buildExternalMcpTools({ mcp, ...ports, credentials: credentialTools }), ...builtIns];
+    [...buildExternalMcpTools({ mcp, ...ports, credentials: credentialTools }), ...builtIns];
 }
 
 function allowChatPdf({ scope, id, pdf, library }: { scope: DesktopRunScope | null; id: string; pdf: DesktopPdf; library?: DesktopLibrary }) {
@@ -107,6 +109,28 @@ function allowChatPdf({ scope, id, pdf, library }: { scope: DesktopRunScope | nu
   } catch { return false; }
 }
 
+function chatEffectTools({ scopeOf, library }: {
+  scopeOf: (input: { runId: string }) => DesktopRunScope | null; library?: DesktopLibrary;
+}) {
+  const read = bindPublicWeb({});
+  return [
+    buildChatRenderTool({
+      surfaces: (input) => {
+        const scope = scopeOf(input);
+        return scope?.libraryChatId ? scope.surfaceIds ?? [] : undefined;
+      },
+      allowedImage: ({ runId, reference }) => {
+        const chatId = scopeOf({ runId })?.libraryChatId;
+        if (!chatId || !library) return false;
+        try { return visibleItem({ library: library.library, chatId, reference }).kind === 'image'; }
+        catch { return false; }
+      },
+    }),
+    ...buildWebTools({ read, active: (input) => Boolean(scopeOf(input)?.libraryChatId),
+      log: ({ runId, origin, status }) => console.info('[difm] public GET', { runId, origin, status }) }),
+  ];
+}
+
 function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library }: {
   registrations: ReturnType<typeof desktopRegistrations>; externalWritesAllowed: () => boolean; pdf?: DesktopPdf; notes?: DesktopNotesWiring;
   tasks: TaskService; packages: PluginPackages; stop: ReturnType<typeof bindTaskRunStop>; library?: DesktopLibrary;
@@ -114,7 +138,7 @@ function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, li
 }) {
   const pdfDescriptors = pdf ? buildPdfTools({ ...pdf, allowed: () => false }) : [];
   const taskDescriptors = buildTaskRunTools({ tasks, packages, taskScope: () => undefined, stop });
-  const descriptors = [...registrations({ externalWritesAllowed }), ...pdfDescriptors, ...taskDescriptors, ...libraryTools({ chatForRun: () => undefined }), ...(notes?.buildTools({ scopeOf: () => null }) ?? [])].map(({ descriptor }) => descriptor);
+  const descriptors = [...chatEffectTools({ scopeOf: () => null, library }), ...registrations({ externalWritesAllowed }), ...pdfDescriptors, ...taskDescriptors, ...libraryTools({ chatForRun: () => undefined }), ...(notes?.buildTools({ scopeOf: () => null }) ?? [])].map(({ descriptor }) => descriptor);
   const toolIds = descriptors.map(({ id }) => id);
   const externalDescriptors = descriptors.slice(1).map((descriptor) => ({ ...descriptor, description: descriptor.description ?? descriptor.id, source: 'desktop' }));
   let lookupScope: (input: { runId: string }) => DesktopRunScope | null = () => null;
@@ -128,6 +152,7 @@ function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, li
       lookupScope = scopeOf;
       const chatForRun = ({ runId }: { runId: string }) => scopeOf({ runId })?.libraryChatId;
       return [...scopeDesktopTools({ scopeOf, tools: [
+        ...chatEffectTools({ scopeOf, library }),
         ...registrations({ externalWritesAllowed: ({ runId }) => scopeOf({ runId })?.externalWritesAllowed === true && externalWritesAllowed(),
           taskRead: bindTaskExternalReads({ scopeOf, runner: tasks.runner }) }),
         ...libraryTools({ chatForRun }),
@@ -180,7 +205,7 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
       },
       prepare: () => {},
     },
-    turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
+    turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, readOpenCodeProfile: runtime.readOpenCodeProfile, toolIds, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
       isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + taskGuidance(scope) + (library ? libraryGuidance + sheetGuidance : '') }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.3-next.3' },

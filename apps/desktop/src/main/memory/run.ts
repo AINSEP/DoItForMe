@@ -12,5 +12,5 @@ export function desktopToolsForRun({ profile, toolIds }: {
   profile: DesktopToolProfile | undefined; toolIds: readonly string[];
 }): readonly string[] {
   if (profile === 'full') return toolIds;
-  return profile === 'memory' ? toolIds.filter((id) => /^(memory_|library_|pdf_|sheet_)/u.test(id)) : [];
+  return profile === 'memory' ? toolIds.filter((id) => (/^(memory_|library_|pdf_|sheet_)/u.test(id) || ['assistant_render_ui', 'web_fetch', 'weather_forecast'].includes(id))) : [];
 }

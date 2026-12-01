@@ -26,11 +26,11 @@ function validateMasterKey({ raw }: { raw: string }): string {
 function makeKeyring({ db, userData, env }: { db: DatabaseSync; userData: string; env: NodeJS.ProcessEnv }) {
   const keyFilePath = path.join(userData, 'secrets-master.hex');
   const override = env[masterKeyEnv];
-  const hasRows = db.prepare('SELECT 1 FROM secrets_vault LIMIT 1');
+  const hasRows = db.prepare('SELECT 1 FROM secrets_vault WHERE workspace_id = ? AND owner_key = ? LIMIT 1');
   const read = () => {
     if (override !== undefined) return validateMasterKey({ raw: override });
     if (!existsSync(keyFilePath)) {
-      if (hasRows.get()) throw new Error('The DoItForMe master key is missing.');
+      if (hasRows.get(scope.workspaceId, scope.ownerKey)) throw new Error('The DoItForMe master key is missing.');
       return undefined;
     }
     if (!lstatSync(keyFilePath).isFile()) throw new Error('Invalid DoItForMe master key file.');

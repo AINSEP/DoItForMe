@@ -148,6 +148,7 @@ const bridge: DifmBridge = {
     remove: (input) => ipcRenderer.invoke('difm:mcp:remove', input),
   },
   chat: {
+    openPublicLink: (input) => ipcRenderer.invoke('difm:chat:open-public-link', input),
     files: {
       upload: (input) => ipcRenderer.invoke('difm:chat:upload-files', input),
       resolve: (input) => ipcRenderer.invoke('difm:chat:resolve-files', input),

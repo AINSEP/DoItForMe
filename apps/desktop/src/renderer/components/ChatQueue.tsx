@@ -1,5 +1,6 @@
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useChatPane, type UseChatPaneOptions, type UseChatPaneResult } from '@jini-ai/chat/react/chat-pane';
+import { groupSurfaceUpdates } from '../../contracts/chat-ui-events.ts';
 import { MAX_CHAT_PROMPT_LENGTH } from '../../contracts/bridge.ts';
 
 export type HeldMessage = { id: string; text: string };
@@ -43,13 +44,14 @@ function overLimit({ pane }: { pane: UseChatPaneResult }) {
 export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResult {
   const queue = useContext(QueueContext);
   const pane = useChatPane(options);
-  if (!queue) return pane;
+  const messages = useMemo(() => groupSurfaceUpdates({ messages: pane.conversation.messages }), [pane.conversation.messages]);
+  if (!queue) return { ...pane, conversation: { ...pane.conversation, messages } };
   queue.pane.current = pane;
   const blocked = overLimit({ pane }) || queue.sending;
   const send = async () => { if (!blocked) await pane.send(); };
   return { ...pane, send, interruptSend: () => void send(), canSend: pane.canSend && !blocked,
     sendBlocker: blocked ? null : pane.sendBlocker,
-    conversation: { ...pane.conversation, cancel: () => {
+    conversation: { ...pane.conversation, messages, cancel: () => {
       const held = pane.queuedMessages.map(({ id, text }) => ({ id, text }));
       if (held.length) {
         queue.update((current) => [...current, ...held]);

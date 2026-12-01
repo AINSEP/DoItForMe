@@ -5,6 +5,7 @@ import { CHAT_CHANNELS, MAX_CHAT_PROMPT_LENGTH, type ChatEvent, type ChatStart }
 import { documentReferences } from '../contracts/notes.ts';
 import { chatFileReference, maxChatFiles } from '../contracts/chat-files.ts';
 import type { ChatFiles } from './chat-files.ts';
+import { surfaceSnapshots } from '../contracts/chat-ui-events.ts';
 import { pdfIdsInMessage } from '../contracts/pdf.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import { sessionFromEvent, type ChatRunStore } from './chat-runs.ts';
@@ -104,22 +105,41 @@ async function prepareConversationTurn({ input, conversations, runs, files }: {
   try {
     await conversations.saveMessage({ conversationId, message: { id: messageId, role: 'user', content: input.prompt, attachments: prepared?.files } });
     const referenceText = prepared ? '\n\nFiles attached by the user (names and references):\n' + JSON.stringify(prepared.details) : '';
-    return { conversationId, prompt: prompt + referenceText, prepared };
+    const surfaces = existingSurfaceContext({ history });
+    const priorAttachments = recentAttachmentRefs({ history });
+    return { conversationId, prompt: prompt + priorAttachments.prompt + referenceText + surfaces.prompt,
+      prepared, priorAttachments, surfaceIds: surfaces.ids };
   } catch (error) {
     await prepared?.dispose();
     throw error;
   }
 }
 
+function existingSurfaceContext({ history }: { history: Awaited<ReturnType<ChatIpcPorts['conversations']['loadMessages']>> }) {
+  const surfaces = surfaceSnapshots({ messages: history });
+  const recent = surfaces.slice(-4).map(({ surfaceId, components }) =>
+    JSON.stringify(components).length <= 8_000 ? { surfaceId, components } : { surfaceId });
+  const prompt = recent.length ? '\n\nExisting A2UI surfaces (reuse the surfaceId for edits):\n' + JSON.stringify(recent) : '';
+  return { prompt, ids: surfaces.map(({ surfaceId }) => surfaceId) };
+}
+
+function recentAttachmentRefs({ history }: { history: Awaited<ReturnType<ChatIpcPorts['conversations']['loadMessages']>> }) {
+  const attachments = history.slice(-16).flatMap((message) => message.role === 'user' ? message.attachments ?? [] : [])
+    .filter(({ path }) => chatFileReference.test(path)).slice(-24);
+  const prompt = attachments.length ? '\n\nFiles previously attached in this conversation:\n' +
+    JSON.stringify(attachments.map(({ path, name }) => ({ reference: path, name }))) : '';
+  return { prompt, ids: attachments.map(({ path }) => path.slice(4)) };
+}
+
 type PreparedTurn = Awaited<ReturnType<typeof prepareConversationTurn>>;
 
-function chatTurnOptions({ input, conversationId, prepared }: { input: ChatStart } & PreparedTurn) {
+function chatTurnOptions({ input, conversationId, prepared, surfaceIds, priorAttachments }: { input: ChatStart } & PreparedTurn) {
   const { model, reasoning } = input;
-  const attachedFileIds = prepared?.details.map(({ reference }) => reference.slice(4));
+  const attachedFileIds = [...priorAttachments.ids, ...(prepared?.details.map(({ reference }) => reference.slice(4)) ?? [])];
   const pdfFileIds = [...pdfIdsInMessage({ prompt: input.prompt }),
     ...(prepared?.details.filter(({ mime }) => mime === 'application/pdf').map(({ reference }) => reference.slice(4)) ?? [])];
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, libraryChatId: conversationId, pdfFileIds, attachedFileIds, documentRefs: documentReferences({ prompt: input.prompt }), memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
+    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, libraryChatId: conversationId, pdfFileIds, attachedFileIds, surfaceIds, documentRefs: documentReferences({ prompt: input.prompt }), memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
 }
 
 async function launchChatTurn({ chat, input, conversations, runs, files }: {
@@ -145,6 +165,7 @@ async function startChat({ chat, conversations, runs, files, event, input, turn,
   const { agentId } = input;
   if (!chat.isAgentInstalled({ id: agentId })) throw new Error('The selected agent is no longer installed. Rescan PATH.');
   if (sender.isDestroyed()) throw new Error('The assistant window closed.');
+  await runs?.drain();
   const { runId, conversationId, dispose } = await launchChatTurn({ chat, conversations, runs, input, files });
   turn.runId = runId;
   const cancel = () => host.lifecycle.cancel({ runId, reason: 'The assistant window closed.' });

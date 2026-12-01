@@ -16,3 +16,20 @@ export function bindDesktopCliCapabilities({ def }: { def: Def }): Def {
     },
   };
 }
+
+const openCodeProfileNames = ['XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME'] as const;
+
+export function openCodeProfileEnv({ env }: { env: NodeJS.ProcessEnv }) {
+  const paths: Record<string, string> = {};
+  for (const name of openCodeProfileNames) {
+    const value = env[name];
+    if (value) paths[name] = value;
+  }
+  return paths;
+}
+
+export function openCodeRunEnv({ profile }: { profile: Record<string, string> }) {
+  const permission = { bash: 'deny', edit: 'deny', read: 'deny', glob: 'deny', grep: 'deny', task: 'deny',
+    external_directory: 'deny', webfetch: 'deny', websearch: 'allow' };
+  return { ...profile, OPENCODE_ENABLE_EXA: '1', OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission }) };
+}
