@@ -11,8 +11,8 @@ import { redactSecrets, type ToolRegistration } from '@jini-ai/core';
 import { createErrorCatalog } from '@jini-ai/core/errors/catalog';
 import { mintToolErrorId } from '@jini-ai/core/errors/error-id';
 import { createErrorReporter, type ErrorReporterPorts } from '@jini-ai/core/errors/reporter';
-import { createAgentExecutor, type EventLog } from '@jini-ai/daemon';
-import { createAssistantHost, type AssistantHost, type AssistantHostRequired } from '@jini-ai/daemon/host';
+import { createAgentExecutor, type EventLog, type RunLifecycle } from '@jini-ai/daemon';
+import { createAssistantHost, type AssistantHostRequired } from '@jini-ai/daemon/host';
 import { createNodeCredentialCrypto } from '@jini-ai/daemon/run-credentials';
 import { createSystemClock } from '@jini-ai/platform/system';
 import type { ChatMessage } from '@jini-ai/chat';
@@ -58,8 +58,11 @@ function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   });
 }
 
-function bindDesktopExecutor({ startupToolIds }: { startupToolIds: (input: { runId: string }) => readonly string[] }): typeof createAgentExecutor {
+function bindDesktopExecutor({ startupToolIds, onLifecycle }: {
+  startupToolIds: (input: { runId: string }) => readonly string[]; onLifecycle: (lifecycle: RunLifecycle) => void;
+}): typeof createAgentExecutor {
   return (required, options = {}) => {
+    onLifecycle(required.lifecycle);
     const { mcpJsonInjection, ...unbridgedOptions } = options;
     if (!mcpJsonInjection) throw new Error('The assistant requires staged CLI configuration.');
     const unbridged = createAgentExecutor(required, unbridgedOptions);
@@ -106,14 +109,18 @@ function desktopRegistrations({ packages, tasks, mcp, credentialTools, memory, e
 }
 
 function allowChatPdf({ scope, id, pdf, library }: { scope: DesktopRunScope | null; id: string; pdf: DesktopPdf; library?: DesktopLibrary }) {
-  if (!scope) return false;
-  if (scope.pdfFileIds?.includes(id) && pdf.library.isShared({ id })) return true;
-  const { libraryChatId: chatId, attachedFileIds } = scope;
+  if (scope?.pdfFileIds?.includes(id) && pdf.library.isShared({ id })) return true;
+  const approved = scope?.approvedFileIds;
+  if (approved?.includes(id)) return true;
+  return allowLinkedPdf({ scope, id, library });
+}
+
+function allowLinkedPdf({ scope, id, library }: { scope: DesktopRunScope | null; id: string; library?: DesktopLibrary }) {
+  const chatId = scope?.libraryChatId;
   if (!chatId || !library) return false;
   try {
     const item = visibleItem({ library: library.library, chatId, reference: `LIB:${id}` });
-    const attachedOrDraft = attachedFileIds?.includes(id) || item.source === 'pdf-draft';
-    return Boolean(attachedOrDraft);
+    return Boolean(item.source === 'pdf-draft' || scope.attachedFileIds?.includes(id));
   } catch { return false; }
 }
 
@@ -125,7 +132,7 @@ function chatEffectTools({ scopeOf, library, views }: {
   const allowedImage = (runId: string, reference: string) => {
     const chatId = chatForRun(runId);
     if (!chatId || !library) return false;
-    try { return visibleItem({ library: library.library, chatId, reference }).kind === 'image'; }
+    try { return visibleItem({ library: library.library, chatId, reference, approved: scopeOf({ runId })?.approvedFileIds }).kind === 'image'; }
     catch { return false; }
   };
   return [
@@ -145,7 +152,7 @@ type ToolPorts = {
   registry: DesktopRegistry; mcp: ExternalMcp;
   registrations: ReturnType<typeof desktopRegistrations>; externalWritesAllowed: () => boolean; pdf?: DesktopPdf; notes?: DesktopNotesWiring;
   tasks: TaskService; packages: PluginPackages; stop: ReturnType<typeof bindTaskRunStop>; library?: DesktopLibrary; views?: ViewStore;
-  libraryTools: (input: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun'>) => ReturnType<typeof buildLibraryTools>;
+  libraryTools: (input: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun' | 'approvedFiles'>) => ReturnType<typeof buildLibraryTools>;
 };
 
 function domainTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views, scopeOf }: ToolPorts & {
@@ -156,7 +163,7 @@ function domainTools({ registrations, externalWritesAllowed, pdf, notes, library
     ...chatEffectTools({ scopeOf, library, views }),
     ...registrations({ externalWritesAllowed: ({ runId }) => scopeOf({ runId })?.externalWritesAllowed === true && externalWritesAllowed(),
       taskRead: bindTaskExternalReads({ scopeOf, runner: tasks.runner }) }),
-    ...libraryTools({ chatForRun }),
+    ...libraryTools({ chatForRun, approvedFiles: (input) => scopeOf(input)?.approvedFileIds }),
     ...(notes?.buildTools({ scopeOf }) ?? []),
     ...(pdf ? buildPdfTools({ ...pdf, chatForRun, allowed: ({ runId, id }) => allowChatPdf({ scope: scopeOf({ runId }), id, pdf, library }) }) : []),
     ...buildTaskRunTools({ tasks, packages, taskScope: (input) => scopeOf(input)?.task, stop }),
@@ -203,9 +210,9 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ tasks });
   const registrations = desktopRegistrations({ mcp, packages, tasks, memory, credentialTools, extraTools, messageTools });
-  const libraryTools = ({ chatForRun }: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun'>) =>
-    library ? [...buildLibraryTools({ ...library, tasks, packages, chatForRun }), ...buildSheetTools({ ...library, chatForRun })] : [];
-  let lifecycle: AssistantHost<DesktopRunScope>['lifecycle'] | undefined;
+  const libraryTools = (access: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun' | 'approvedFiles'>) =>
+    library ? [...buildLibraryTools({ ...library, tasks, packages, ...access }), ...buildSheetTools({ ...library, ...access })] : [];
+  let lifecycle: RunLifecycle | undefined;
   const stop = bindTaskRunStop({ lifecycle: () => lifecycle });
   const { tools, toolIds, startupToolIds } = bindDesktopTools({ registry, mcp, registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views });
   return createAssistantHost<DesktopRunScope, null, ChatMessage>({
@@ -240,7 +247,11 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
     },
     shutdown: { deadline: () => ({ signal: AbortSignal.timeout(10_000), dispose: () => {} }) },
-  }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds }) }).then((host) => { lifecycle = host.lifecycle; return host; });
+  }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds, onLifecycle: (value) => { lifecycle = value; } }) })
+    .then((host) => {
+      if (!lifecycle) throw new Error('The assistant run lifecycle is unavailable.');
+      return { host, finishRun: lifecycle.finish };
+    });
 }
 
 export async function createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, views, extraTools = [], messageTools }: {
@@ -250,9 +261,9 @@ export async function createDesktopChat({ registry, userData, appVersion, readyR
   const runtime = await readyRuntime;
   try {
     await packages.ready;
-    const host = await startHost({ registry, runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools });
+    const { host, finishRun } = await startHost({ registry, runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools });
     return {
-      host,
+      host, finishRun,
       isAgentInstalled: runtime.isAgentInstalled,
       close: async () => {
         try { await host.close({}); } finally { await runtime.dispose(); }

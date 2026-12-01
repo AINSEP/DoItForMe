@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { McpConnectionAdapter } from '../external-mcp-adapter.ts';
 import type { bindMcpConnection } from '../external-mcp-connection.ts';
 import type { OAuthDeclaration } from '../external-mcp-oauth.ts';
+import { scrubDiscovery } from '../external-mcp-credentials.ts';
 import type { McpSource } from '../external-mcp-store.ts';
 import type { LocalPluginMcp } from './local-mcp.ts';
 
@@ -25,7 +26,7 @@ function bindProxySession({ call, adapter, source, proxy }: {
     if (!credential) throw new McpAuthFailedError({ message: 'Connect the plugin account first.' });
     const parsed = result.parse(await call({ id, server, tool, args: { ...args, credential }, signal: combined }));
     if (parsed.signInRequired) throw new McpAuthFailedError({ message: 'Reconnect the plugin account.' });
-    return parsed.value;
+    return tool === 'proxy_list' ? scrubDiscovery({ result: parsed.value, exactSecrets: [credential] }) : parsed.value;
   };
   return {
     listTools: async () => tools.parse(await run('proxy_list', {})),

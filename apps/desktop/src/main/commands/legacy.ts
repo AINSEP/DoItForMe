@@ -61,13 +61,13 @@ const externalInput = z.object({ id: z.string(), tool: z.string() });
 
 function target(mcp: ExternalMcp, raw: unknown) {
   const { id, tool } = externalInput.parse(raw);
-  const connection = mcp.lookup({ id });
+  const connection = mcp.catalog({ id });
   const descriptor = connection?.tools.find(({ name }) => name === tool);
   const grant = descriptor && connection?.grantFor(descriptor);
-  if (!connection || !grant) throw new ToolInputError({ message: 'This MCP tool has no current grant.' });
+  if (!connection || !grant || (grant === 'write' && !connection.session)) throw new ToolInputError({ message: 'This MCP tool has no current grant.' });
   const { session } = connection;
-  if (!sessionIds.has(session)) sessionIds.set(session, ++sessionCount);
-  return { grant, revision: JSON.stringify([sessionIds.get(session), grant, descriptor, mcp.credentialRef({ id })]) };
+  if (session && !sessionIds.has(session)) sessionIds.set(session, ++sessionCount);
+  return { grant, revision: JSON.stringify([session && sessionIds.get(session), grant, descriptor, mcp.credentialRef({ id })]) };
 }
 
 export function jsonResult(value: unknown): z.infer<ReturnType<typeof z.json>> {

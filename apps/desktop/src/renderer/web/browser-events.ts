@@ -50,6 +50,7 @@ function openSocket({ token, dispatch, onClose }: { token: string; dispatch: (ev
 
 export function createBrowserEvents({ token }: { token: string }) {
   const listeners = new Map<string, Set<Subscriber>>();
+  const disconnectListeners = new Set<() => void>();
   let connection: ReturnType<typeof openSocket> | undefined;
   let stopped = false;
   const connect = () => connection ??= openSocket({
@@ -58,6 +59,7 @@ export function createBrowserEvents({ token }: { token: string }) {
     },
     onClose: () => {
       connection = undefined;
+      for (const listener of disconnectListeners) listener();
       window.setTimeout(() => { if (!stopped) connect(); }, 1500);
     },
   });
@@ -66,6 +68,10 @@ export function createBrowserEvents({ token }: { token: string }) {
   connect();
   return {
     tab: () => connect().tab,
+    onDisconnect: (listener: () => void) => {
+      disconnectListeners.add(listener);
+      return () => { disconnectListeners.delete(listener); };
+    },
     subscribe: <T>({ channel, listener }: { channel: string; listener: (message: T) => void }) => {
       const entries = listeners.get(channel) ?? new Set<Subscriber>();
       const receive: Subscriber = (value) => listener(value as T);

@@ -10,7 +10,7 @@ export function bindMcpConnection({ appVersion, credentials, bearerFor, stdioBea
   appVersion: string; credentials?: ConnectionSecrets; bearerFor?: (source: McpSource) => McpBearerTokenSupplier | undefined;
   stdioBearer?: (source: McpSource) => Promise<string | undefined>;
 }, { connect = createDefaultConnect } = {}) {
-  const { readBearer, guard } = createMcpResponseGuard();
+  const { readBearer, trackBearer, guard } = createMcpResponseGuard();
   const open = connect({ resolver: IDENTITY_STDIO_LAUNCH_RESOLVER, clientInfo: { name: 'Do It For Me', version: appVersion },
     messages: defaultFederationMessages, bearerToken: async () => undefined }, { logger: mcpLogger,
     fetch: (url, init) => fetch(url, { ...init, redirect: 'error' }),
@@ -19,8 +19,9 @@ export function bindMcpConnection({ appVersion, credentials, bearerFor, stdioBea
     const { id, config } = source;
     const common = { ...mcpLimits, connectionId: id, label: config.label, allowedToolNames: [], writeAllowedToolNames: [] };
     if (config.transport === 'http') {
+      const bearer = bearerFor?.(source);
       const session = await open({ connection: { launch: { url: config.url, headers: {} }, config: common,
-        bearerToken: bearerFor?.(source) ?? (() => readBearer({ credentials, id })),
+        bearerToken: bearer ? async (input, options) => trackBearer(await bearer(input, options)) : () => readBearer({ credentials, id }),
       } });
       return guard({ session });
     }

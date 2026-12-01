@@ -1,5 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
+import { actionItemPath, actionItemsPath, sourcePath, type ActionCandidate } from '../../contracts/notes.ts';
+import type { ActionReview } from './review-store.ts';
 
 export const weeklyInput = z.strictObject({ since: z.iso.date().optional(), until: z.iso.date().optional() });
 type ReportInput = z.infer<typeof weeklyInput>;
@@ -14,7 +16,12 @@ function dateRange({ since, until, now }: ReportInput & { now: () => number }) {
   return { since: start.toISOString().slice(0, 10), until: end.toISOString().slice(0, 10) };
 }
 
-export function bindWeeklyTasks({ db, now }: { db: DatabaseSync; now: () => number }) {
+function weeklyActionItem({ id, title, owner, dueDate, source, sourceTitle }: ActionCandidate) {
+  return { id, title, status: 'pending-review', owner, dueDate, path: actionItemPath({ id }),
+    source: { ...source, title: sourceTitle, path: sourcePath(source) } };
+}
+
+export function bindWeeklyTasks({ db, now, review }: { db: DatabaseSync; now: () => number; review: ActionReview }) {
   const done = db.prepare(`SELECT t.id, t.title, t.type_id AS typeId, t.status, max(e.at) AS completedAt
     FROM tasks t JOIN task_events e ON e.task_id=t.id
     WHERE t.status='done' AND (e.message LIKE 'Status changed from % to done.' OR e.message='Task created (done).')
@@ -30,6 +37,9 @@ export function bindWeeklyTasks({ db, now }: { db: DatabaseSync; now: () => numb
     end.setUTCDate(end.getUTCDate() + 1);
     const completed = done.all(start.toISOString(), end.toISOString()) as ReviewRow[];
     const pending = waiting.all() as ReviewRow[];
-    return { since, until, done: completed.slice(0, 100), waiting: pending.slice(0, 100), truncated: completed.length > 100 || pending.length > 100 };
+    const queue = review.pendingPage();
+    return { since, until, done: completed.slice(0, 100), waiting: pending.slice(0, 100),
+      actionItems: queue.items.map(weeklyActionItem), actionItemsPath,
+      truncated: completed.length > 100 || pending.length > 100 || queue.truncated };
   };
 }

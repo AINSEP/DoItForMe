@@ -1,3 +1,4 @@
+import type { RemoteToolDescriptor } from '@jini-ai/mcp/federation';
 import type { DatabaseSync } from 'node:sqlite';
 import { mcpSourceInput, type McpCredentialInput, type McpGrantInput, type McpSourceInput } from '../contracts/external-mcp.ts';
 import type { ManagedStdio } from './plugins/bundled-stdio.ts';
@@ -19,6 +20,10 @@ export function createExternalMcpStore({ db }: { db: DatabaseSync }) {
     CREATE TABLE IF NOT EXISTS mcp_servers (
       id TEXT PRIMARY KEY, config TEXT NOT NULL
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS mcp_tool_catalogs (
+      server_id TEXT PRIMARY KEY REFERENCES mcp_servers(id) ON DELETE CASCADE,
+      tools_json TEXT NOT NULL, verified_at TEXT NOT NULL
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS mcp_grants (
       server_id TEXT NOT NULL REFERENCES mcp_servers(id) ON DELETE CASCADE,
       tool TEXT NOT NULL, mode TEXT NOT NULL CHECK (mode IN ('read', 'write')), fingerprint TEXT NOT NULL,
@@ -33,11 +38,23 @@ export function createExternalMcpStore({ db }: { db: DatabaseSync }) {
     INSERT INTO mcp_grants (server_id, tool, mode, fingerprint) VALUES (?, ?, ?, ?)
     ON CONFLICT (server_id, tool) DO UPDATE SET mode = excluded.mode, fingerprint = excluded.fingerprint
   `);
+  const catalog = db.prepare('SELECT tools_json AS tools, verified_at AS verifiedAt FROM mcp_tool_catalogs WHERE server_id = ?');
+  const saveCatalog = db.prepare(`
+    INSERT INTO mcp_tool_catalogs (server_id, tools_json, verified_at) VALUES (?, ?, ?)
+    ON CONFLICT (server_id) DO UPDATE SET tools_json = excluded.tools_json, verified_at = excluded.verified_at
+  `);
   const revoke = db.prepare('DELETE FROM mcp_grants WHERE server_id = ? AND tool = ?');
   return {
     list: () => (rows.all() as SourceRow[]).map(decodeSource),
     add: ({ id, config, pluginId, managedStdio }: McpSource) => { insert.run(id, JSON.stringify({ ...config, pluginId, managedStdio })); },
     remove: ({ id }: { id: string }) => { remove.run(id); },
+    catalog: ({ id }: { id: string }) => {
+      const row = catalog.get(id) as { tools: string; verifiedAt: string } | undefined;
+      return row && { tools: JSON.parse(row.tools) as RemoteToolDescriptor[], verifiedAt: row.verifiedAt };
+    },
+    saveCatalog: ({ id, tools, verifiedAt }: { id: string; tools: readonly RemoteToolDescriptor[]; verifiedAt: string }) => {
+      saveCatalog.run(id, JSON.stringify(tools), verifiedAt);
+    },
     grants: ({ id }: { id: string }) => new Map<string, StoredGrant>(
       (grants.all(id) as GrantRow[]).map(({ tool, mode, fingerprint }) => [tool, { mode, fingerprint }])),
     setGrant: ({ id, tool, grant, fingerprint }: McpGrantInput & { fingerprint: string }) => {

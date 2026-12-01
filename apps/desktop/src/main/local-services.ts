@@ -45,6 +45,7 @@ import { bindTogglePlugin, registerPluginIpc } from './plugins/ipc.ts';
 import { registerAppDataIpc } from './app-data-ipc.ts';
 import { createAppValues } from './app-values.ts';
 import { openDesktopDatabase } from './desktop-database.ts';
+import { createChatReferences } from './chat-references.ts';
 import { createChatFiles } from './chat-files.ts';
 import { createChatDatabase } from './chat-database.ts';
 import { createChatRunStore } from './chat-runs.ts';
@@ -197,10 +198,11 @@ function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, regi
   return store;
 }
 
-function wireChatFiles({ library, conversations, userData, ipcMain, assertSender, shell }: Parameters<typeof registerChatLink>[0] & { library: Awaited<ReturnType<typeof startDesktopLibrary>>;
-  conversations: ReturnType<typeof createChatDatabase>['conversations']; userData: string }) {
+function wireChatFiles({ library, conversations, references, userData, ipcMain, assertSender, shell }: Parameters<typeof registerChatLink>[0] & { library: Awaited<ReturnType<typeof startDesktopLibrary>>;
+  conversations: ReturnType<typeof createChatDatabase>['conversations']; references: ReturnType<typeof createChatReferences>; userData: string }) {
   const files = createChatFiles({ ...library, conversations, userData });
   files.register({ ipcMain, assertSender });
+  references.register({ ipcMain, assertSender });
   registerChatLink({ ipcMain, shell, assertSender });
   return files;
 }
@@ -220,7 +222,7 @@ export async function startServices(ports: ServicePorts) {
   const { chats, conversations, runs, historyReady } = openChatHistory({ userData, packages });
   const pdf = { api: createNodePdf(), library: library.pdf };
   const memory = wireDesktopMemory({ db, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
-  const notes = wireDesktopNotes({ db, file, pdf, packages, tasks, dialog, word, window, confirm, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
+  const notes = wireDesktopNotes({ db, file, library, pdf, packages, tasks, dialog, word, window, confirm, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
   await packages.ready;
   const selection = createAgentSelectionStore({ userData, values });
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
@@ -234,7 +236,8 @@ export async function startServices(ports: ServicePorts) {
     credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool(pluginTools), pluginToggle],
     messageTools: ({ externalWritesAllowed }) => bindMessageTools({ messaging, confirm, externalWritesAllowed }),
   });
-  const chatFiles = wireChatFiles({ ...ports, library, conversations, assertSender });
+  const references = createChatReferences({ db: chats.db, library: library.library, notes: notes.notes });
+  const chatFiles = wireChatFiles({ ...ports, library, conversations, references, assertSender });
   const notifications = wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry });
   registerExternalMcpIpc({ registry, ipcMain, mcp, assertSender });
   registerSecretsIpc({ registry, ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp });
@@ -251,7 +254,7 @@ export async function startServices(ports: ServicePorts) {
   registerPluginIpc({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged });
   void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', error));
   registerChatIpc({
-    ipcMain, ready, registry, conversations, runs, historyReady, listAgents: inventory.listAgents, selection, files: chatFiles,
+    ipcMain, ready, registry, conversations, runs, historyReady, listAgents: inventory.listAgents, modelsReady: inventory.modelsReady, selection, files: chatFiles, references,
     ...sender,
   });
   const close = bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, stopTracker: tracker.stop, logger });

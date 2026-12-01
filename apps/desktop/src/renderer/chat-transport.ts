@@ -19,7 +19,11 @@ function subscribe({ bridge, requestId, handlers, signal }: {
   const events: AgentEvent[] = [];
   const originalHash = location.hash;
   let failure: string | undefined;
-  const close = () => { unsubscribe(); signal.removeEventListener('abort', close); };
+  const close = () => {
+    unsubscribe();
+    disconnect?.();
+    signal.removeEventListener('abort', close);
+  };
   const finish = (status: Extract<ChatEvent, { kind: 'end' }>['status']) => {
     close();
     if (status === 'failed') handlers.onError(new Error(failure ?? 'The assistant reply failed.'));
@@ -45,6 +49,10 @@ function subscribe({ bridge, requestId, handlers, signal }: {
     finish(message.status);
   };
   const unsubscribe = bridge.onEvent({ listener: receive });
+  const disconnect = bridge.onDisconnect?.(() => {
+    failure = 'The connection closed during the reply. Reload to see the saved outcome.';
+    finish('failed');
+  });
   signal.addEventListener('abort', close, { once: true });
   return close;
 }

@@ -31,7 +31,7 @@ function chatItem({ library, reference, conversationId }: { library: Library; re
   if (library.links(item).some(({ kind, targetId }) => kind === 'chat' && targetId === conversationId)) return item;
 }
 
-function bindChatFiles({ library, files, conversations }: ChatFilePorts): ChatFilesBridge {
+function bindChatFiles({ library, files, conversations }: ChatFilePorts): Pick<ChatFilesBridge, 'upload' | 'resolve'> {
   return {
     upload: async (raw) => {
       const { conversationId, files: input } = upload.parse(raw);
@@ -99,12 +99,16 @@ export function createChatFiles(ports: ChatFilePorts) {
       ipcMain.handle(chatFileChannels.upload, (event, input) => { assertSender({ event }); return bridge.upload(input); });
       ipcMain.handle(chatFileChannels.resolve, (event, input) => { assertSender({ event }); return bridge.resolve(input); });
     },
-    prepare: async ({ conversationId, references, agentId }: { conversationId: string; references: readonly string[]; agentId: string }) => {
+    prepare: async ({ conversationId, references, approved = [], agentId }: { conversationId: string; references: readonly string[]; approved?: readonly string[]; agentId: string }) => {
       const items = references.map((reference) => chatItem({ ...ports, reference, conversationId }));
       if (!items.every((item) => item !== undefined)) throw new Error('One or more chat attachments are no longer available.');
-      if (items.filter(({ kind }) => kind === 'image').length > 6) throw new Error('Attach up to six images per turn.');
       const attachments = items.map((item, order) => chatAttachment({ item, order }));
-      return { files: attachments, details: describeAttachments({ items }), ...await images({ items, agentId }) };
+      const uploads = new Set(references);
+      const granted = approved.filter((reference) => !uploads.has(reference))
+        .flatMap((reference) => ports.library.get({ id: reference.slice(4) }) ?? []);
+      const available = [...items, ...granted];
+      if (available.filter(({ kind }) => kind === 'image').length > 6) throw new Error('Use up to six images across chat references and attachments.');
+      return { files: attachments, details: describeAttachments({ items }), ...await images({ items: available, agentId }) };
     },
   };
 }

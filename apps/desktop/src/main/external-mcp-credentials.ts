@@ -27,7 +27,7 @@ export async function readMcpToken({ credentials, id, env }: {
   }
 }
 
-function scrubDiscovery<T>({ result, exactSecrets }: { result: T; exactSecrets: string[] }): T {
+export function scrubDiscovery<T>({ result, exactSecrets }: { result: T; exactSecrets: string[] }): T {
   if (!exactSecrets.length) return result;
   const serialized = JSON.stringify(result);
   return JSON.parse(serialized.replace(/"(?:[^"\\]|\\.)*"/g, (literal) =>
@@ -49,10 +49,12 @@ function guardToolCall({ session, token }: { session: McpSessionPort; token?: st
 
 export function createMcpResponseGuard() {
   const active = new AsyncLocalStorage<string[]>();
-  const readBearer = ({ credentials, id }: { credentials?: ConnectionSecrets; id: string }) => readMcpToken({ credentials, id, env: false }).then((token) => {
-    if (token) active.getStore()?.push(token.value);
-    return token?.value;
-  });
+  const trackBearer = (value: string | undefined) => {
+    if (value) active.getStore()?.push(value);
+    return value;
+  };
+  const readBearer = ({ credentials, id }: { credentials?: ConnectionSecrets; id: string }) =>
+    readMcpToken({ credentials, id, env: false }).then((token) => trackBearer(token?.value));
   const guard = ({ session, token }: { session: McpSessionPort; token?: string }): McpSessionPort => ({
     listTools: () => {
       const exactSecrets = token === undefined ? [] : [token];
@@ -61,7 +63,7 @@ export function createMcpResponseGuard() {
     callTool: guardToolCall({ session, token }),
     close: (input) => session.close(input),
   });
-  return { readBearer, guard };
+  return { readBearer, trackBearer, guard };
 }
 
 // Transport diagnostics can include provider-controlled protocol details.

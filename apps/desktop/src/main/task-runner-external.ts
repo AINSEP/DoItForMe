@@ -10,7 +10,7 @@ export type TaskRead = (input: { runId: string }) => ObservedRead | undefined;
 type Connection = NonNullable<ReturnType<ExternalMcp['lookup']>>;
 type Call = Parameters<Connection['session']['callTool']>;
 
-export function taskReadAllowed({ connection, tool }: { connection: Connection; tool: Connection['tools'][number] }) {
+export function taskReadAllowed({ connection, tool }: { connection: Pick<Connection, 'grantFor'>; tool: Connection['tools'][number] }) {
   return connection.grantFor(tool) === 'read' && tool.annotations?.readOnlyHint === true;
 }
 
