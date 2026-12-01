@@ -1,22 +1,21 @@
 import type { RunProtocolEvent } from '@jini-ai/protocol';
-import type { ChatEvent } from '../contracts/bridge.ts';
 import type { DesktopChat } from './desktop-chat-main.ts';
 import { createChatRunProjection, type Reply } from './chat-run-projection.ts';
 import { watchChatRun } from './chat-run-watchdog.ts';
 
 type Lifecycle = DesktopChat['host']['lifecycle'];
 type StreamPorts = {
-  lifecycle: Lifecycle; runId: string; requestId: string; agentId: string;
-  push: (event: ChatEvent) => void;
+  lifecycle: Lifecycle; runId: string; agentId: string;
+  push?: Parameters<typeof createChatRunProjection>[0]['push'];
   observe?: (event: RunProtocolEvent) => void;
   stopSignal?: AbortSignal;
   finish: (reply: Reply, forced: boolean) => void | Promise<void>;
 };
 
-function projectChatStream({ agentId, requestId, push, finish, observe, stopSignal }: StreamPorts) {
+function projectChatStream({ agentId, push, finish, observe, stopSignal }: StreamPorts) {
   let ended: Promise<void> | undefined;
   let unsubscribe: (() => void) | undefined;
-  const projection = createChatRunProjection({ agentId, requestId, push });
+  const projection = createChatRunProjection({ agentId, push });
   const settle = async (status: Reply['status'], forced = false) => {
     const reply = projection.finish({ status, forced });
     try {

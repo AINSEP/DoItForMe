@@ -1,6 +1,7 @@
 import { COMMAND_CHANNELS } from '../../contracts/commands.ts';
 import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS, type DifmBridge } from '../../contracts/bridge.ts';
 import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
+import { agUiAccept, agUiPath } from '../../contracts/chat-ag-ui.ts';
 import { chatFileChannels } from '../../contracts/chat-files.ts';
 import { MCP_CHANNELS } from '../../contracts/external-mcp.ts';
 import { MEMORY_CHANNELS } from '../../contracts/memory.ts';
@@ -18,13 +19,19 @@ import { buildLibraryBridge, buildNotesBridge, buildPdfBridge } from './browser-
 import { createBrowserEvents } from './browser-events.ts';
 import { createBrowserRpc, type BrowserTransport } from './browser-rpc.ts';
 
-type ChatBrowserTransport = BrowserTransport & Pick<ReturnType<typeof createBrowserEvents>, 'onDisconnect'>;
-
-function buildChatBridge({ call, subscribe, onDisconnect }: ChatBrowserTransport): DifmBridge['chat'] {
+function buildChatBridge({ call, subscribe, token }: BrowserTransport & { token: string }): DifmBridge['chat'] {
   return {
-    onDisconnect,
-    start: (input) => call({ channel: CHAT_CHANNELS.start, input }),
-    stop: (input) => call({ channel: CHAT_CHANNELS.stop, input }),
+    agUiHttp: ({ input, signal }) => fetch(agUiPath, {
+      method: 'POST', headers: { Accept: agUiAccept, 'Content-Type': 'application/json', [webBridge.authHeader]: token },
+      body: JSON.stringify(input), signal,
+    }),
+    stop: async (input) => {
+      const response = await fetch(agUiPath + '/stop', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', [webBridge.authHeader]: token },
+        body: JSON.stringify(input),
+      });
+      if (!response.ok) throw new Error('Could not stop the assistant reply.');
+    },
     listAgents: () => call({ channel: CHAT_CHANNELS.inventory }),
     rescanAgents: () => call({ channel: CHAT_CHANNELS.rescan }),
     onAgentsChanged: ({ listener }) => subscribe({ channel: CHAT_CHANNELS.inventoryChanged, listener }),
@@ -46,7 +53,6 @@ function buildChatBridge({ call, subscribe, onDisconnect }: ChatBrowserTransport
       saveReferences: (input) => call({ channel: chatFileChannels.saveReferences, input }),
     },
     openPublicLink: (input) => call({ channel: chatFileChannels.openPublicLink, input }),
-    onEvent: ({ listener }) => subscribe({ channel: CHAT_CHANNELS.event, listener }),
   };
 }
 
@@ -105,7 +111,7 @@ function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBrid
   };
 }
 
-function buildBrowserBridge(transport: ChatBrowserTransport): DifmBridge {
+function buildBrowserBridge(transport: BrowserTransport & { token: string }): DifmBridge {
   const { call, subscribe } = transport;
   return {
     ...buildIntegrations(transport),
@@ -160,6 +166,6 @@ export function installBrowserBridge({ win }: { win: Window }) {
   const token = metadata.content;
   metadata.remove();
   const events = createBrowserEvents({ token });
-  const bridge = buildBrowserBridge({ call: createBrowserRpc({ token, events }), subscribe: events.subscribe, onDisconnect: events.onDisconnect });
+  const bridge = buildBrowserBridge({ call: createBrowserRpc({ token, events }), subscribe: events.subscribe, token });
   Object.defineProperty(win, BRIDGE_GLOBAL, { value: bridge });
 }

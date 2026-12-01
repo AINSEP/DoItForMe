@@ -5,6 +5,7 @@ import type { ConnectionSecrets } from './external-mcp-credentials.ts';
 import { bindMcpConnection } from './external-mcp-connection.ts';
 import { createExternalMcpStore } from './external-mcp-store.ts';
 import { createExternalMcp } from './external-mcp.ts';
+import type { ChatAgUi } from './chat-ipc.ts';
 import { bindMcpConfirmation } from './external-mcp-confirmation.ts';
 import { bindLocalPluginMcp } from './plugins/local-mcp.ts';
 import { withPluginOAuthProxy } from './plugins/oauth-proxy.ts';
@@ -15,17 +16,17 @@ import type { McpConnectionAdapter } from './external-mcp-adapter.ts';
 import { bindBundledStdioOAuth, isManagedStdio } from './plugins/bundled-stdio-oauth.ts';
 import type { DesktopSecrets } from './secrets.ts';
 
-export function bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch, credentials, pluginRefs, store }: {
+export function bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch, credentials, pluginRefs, store, approve }: {
   db: DatabaseSync; userData: string; appVersion: string; packages: PluginPackages; dialog: Pick<Dialog, 'showMessageBox'>;
   window: () => BrowserWindow | undefined; shell: Pick<Shell, 'openExternal'>; env: NodeJS.ProcessEnv; fetch: typeof globalThis.fetch; credentials: ConnectionSecrets & { secrets: Pick<DesktopSecrets, 'list'> }; store: ReturnType<typeof createExternalMcpStore>;
-  pluginRefs: PluginSecretRefs;
+  pluginRefs: PluginSecretRefs; approve: ChatAgUi['approve'];
 }) {
   const declarations = () => packages.list().flatMap((plugin) =>
     plugin.bundled ? plugin.mcpServers.flatMap(({ config, oauth }) => config?.transport === 'http' && oauth
       ? [{ ...oauth, endpoint: config.url, pluginId: plugin.id }] : []) : []);
   const vault = bindDesktopMcpVault({ db, userData, env });
   const openBrowser = ({ url }: { url: string }) => shell.openExternal(url);
-  const confirm = bindMcpConfirmation({ dialog, window });
+  const confirm = bindMcpConfirmation({ dialog, window, approve });
   const hosted = bindMcpOAuth({ vault, fetch, openBrowser,
     resolveClientField: async (input) => {
       const id = pluginRefs.get(input);

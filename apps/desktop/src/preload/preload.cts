@@ -5,7 +5,8 @@
  * here as literals rather than imported. `src/main/main.test.ts` fails if they drift from
  * `src/contracts/bridge.ts`. The type import is erased at compile time.
  */
-import type { ChatEvent, DesktopAgentSummary, DifmBridge } from '../contracts/bridge.ts';
+import type { ChatAgUiFrame } from '../contracts/chat-ag-ui.ts';
+import type { DesktopAgentSummary, DifmBridge } from '../contracts/bridge.ts';
 
 const { contextBridge, ipcRenderer, webUtils } = require('electron') as typeof import('electron');
 
@@ -184,7 +185,15 @@ const bridge: DifmBridge = {
       references: (input) => ipcRenderer.invoke('difm:chat:references', input),
       saveReferences: (input) => ipcRenderer.invoke('difm:chat:save-references', input),
     },
-    start: (input) => ipcRenderer.invoke('difm:chat:start', input),
+    agUiIpc: {
+      start: (input) => ipcRenderer.invoke('difm:chat:start', input),
+      detach: (input) => ipcRenderer.invoke('difm:chat:detach', input),
+      onEvent: ({ listener }) => {
+        const receive = (_event: Electron.IpcRendererEvent, frame: ChatAgUiFrame) => listener(frame);
+        ipcRenderer.on('difm:chat:event', receive);
+        return () => { ipcRenderer.removeListener('difm:chat:event', receive); };
+      },
+    },
     stop: (input) => ipcRenderer.invoke('difm:chat:stop', input),
     listAgents: () => ipcRenderer.invoke('difm:chat:inventory'),
     rescanAgents: () => ipcRenderer.invoke('difm:chat:rescan-agents'),
@@ -200,11 +209,6 @@ const bridge: DifmBridge = {
       create: () => ipcRenderer.invoke('difm:chat:create-conversation'),
       load: (input) => ipcRenderer.invoke('difm:chat:load-conversation', input),
       rename: (input) => ipcRenderer.invoke('difm:chat:rename-conversation', input),
-    },
-    onEvent: ({ listener }) => {
-      const receive = (_event: Electron.IpcRendererEvent, message: ChatEvent) => listener(message);
-      ipcRenderer.on('difm:chat:event', receive);
-      return () => { ipcRenderer.removeListener('difm:chat:event', receive); };
     },
   },
 };

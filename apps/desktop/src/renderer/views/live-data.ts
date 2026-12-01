@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { viewRevisionChanged } from '../../contracts/chat-ag-ui.ts';
 import type { PersistedView, ViewBinding, ViewJson, ViewsBridge } from '../../contracts/views.ts';
 
 type SlotState = { value?: ViewJson; error?: string };
@@ -65,8 +66,10 @@ export function useView(bridge: ViewsBridge | undefined, id: string) {
       }).catch((problem: unknown) => { if (active) setError(describeError(problem, 'Could not open the view.')); });
     };
     const off = bridge.onChanged({ listener: read });
+    const onRevision = (event: Event) => { if ((event as CustomEvent<{ id: string }>).detail?.id === id) read(); };
+    window.addEventListener(viewRevisionChanged, onRevision);
     read();
-    return () => { active = false; off(); };
+    return () => { active = false; off(); window.removeEventListener(viewRevisionChanged, onRevision); };
   }, [bridge, id]);
   return { view: view?.id === id ? view : undefined, error, setView };
 }

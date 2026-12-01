@@ -11,6 +11,7 @@ import { useSessionChats } from '../hooks/use-session-chats.ts';
 import { AssistantHeader, ChatHistory, type DockControls } from './AssistantHeader.tsx';
 import { ChatQueueBoundary, ChatQueueFooter, useDesktopChatPane, type HeldMessage } from './ChatQueue.tsx';
 import { ChatReferencePicker } from './ChatReferencePicker.tsx';
+import { ChatApproval } from './ChatApproval.tsx';
 import { DesktopChatSurfaces } from './ChatSurfaces.tsx';
 import { currentViewId } from '../views/routes.ts';
 import { LIBRARY_PANEL_ID } from '../pages/library/panels.ts';
@@ -56,7 +57,9 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
     location.hash = `/${item.id}`;
   }
 
-  return <><ChatPane useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={session.active?.id ?? null}
+  return <>
+    <ChatApproval approval={transport.approval} />
+    <ChatPane useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={session.active?.id ?? null}
       initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
       agents={inventory.agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
       selection={picker.selection} onSelectionChange={picker.changeSelection} runContext={agentRunContext}
@@ -94,7 +97,6 @@ function useLinkedChat({ session, busy }: { session: Session; busy: boolean }) {
 
 function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridge; inventory: Inventory; dock?: DockControls; history: History }) {
   const t = useT();
-  const transport = useMemo(() => createChatTransport({ bridge }), [bridge]);
   const picker = useAgentPicker({ bridge });
   const session = useSessionChats({ history: bridge.history });
   const [held, setHeld] = useState<ReadonlyMap<string, readonly HeldMessage[]>>(() => new Map());
@@ -102,6 +104,7 @@ function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridg
   const busy = activity === 'queued' || activity === 'streaming';
   useLinkedChat({ session, busy });
   const chatId = session.active?.id;
+  const transport = useMemo(() => createChatTransport({ bridge, threadId: chatId ?? '' }), [bridge, chatId]);
   const header = <AssistantHeader dock={dock} session={session} busy={busy} history={dock ? undefined : history} />;
   return <DesktopChatSurfaces transport={transport}>
     <div className="difm-chat-conversation">

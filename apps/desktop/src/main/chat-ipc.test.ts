@@ -1,9 +1,15 @@
+import { EventType, type AGUIEvent, type RunAgentInput } from '@ag-ui/core';
+import { setImmediate as tick } from 'node:timers/promises';
+import type { ChatAgUiFrame } from '../contracts/chat-ag-ui.ts';
+import { confirmationInterrupt } from '@jini-ai/chat/server/ag-ui/resume';
+import { ChatAgUiTurn } from './chat-ag-ui-turn.ts';
+import { createChatAgUiApprovals } from './chat-ag-ui-approvals.ts';
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
-import { CHAT_CHANNELS, type ChatEvent } from '../contracts/bridge.ts';
-import { registerChatIpc } from './chat-ipc.ts';
+import { CHAT_CHANNELS } from '../contracts/bridge.ts';
+import { ChatAgUi, registerChatIpc } from './chat-ipc.ts';
 
 type Handler = (event: unknown, input?: unknown) => Promise<unknown>;
 type Emit = (event: RunProtocolEvent) => void;
@@ -13,10 +19,10 @@ function setup({ refuseStream = false, replayEnd = false, past = [] }: {
 } = {}) {
   const handlers = new Map<string, Handler>();
   const frame = { url: 'file:///ok', parent: null, detached: false };
-  const pushed: { channel: string; message: ChatEvent }[] = [];
+  const pushed: { channel: string; message: ChatAgUiFrame }[] = [];
   const sender = {
     mainFrame: frame, isDestroyed: () => false, once: () => {}, removeListener: () => {},
-    send: (channel: string, message: ChatEvent) => pushed.push({ channel, message }),
+    send: (channel: string, message: ChatAgUiFrame) => pushed.push({ channel, message }),
   };
   const calls = { started: [] as unknown[], canceled: [] as unknown[], saved: [] as unknown[], scanned: [] as unknown[], selections: [] as unknown[], unsubscribed: 0 };
   let emit: Emit = () => assert.fail('The stream has not been attached.');
@@ -38,7 +44,7 @@ function setup({ refuseStream = false, replayEnd = false, past = [] }: {
     },
     isAgentInstalled: ({ id }: { id: string }) => id !== 'antigravity',
   };
-  registerChatIpc({
+  const ports: ConstructorParameters<typeof ChatAgUi>[0]['ports'] = {
     ipcMain: { handle: (channel: string, handler: Handler) => handlers.set(channel, handler) } as never,
     ready: Promise.resolve(chat) as never,
     conversations: {
@@ -53,7 +59,9 @@ function setup({ refuseStream = false, replayEnd = false, past = [] }: {
     } as never,
     ownContents: () => sender as never,
     isTrustedFrame: ({ frameUrl }) => frameUrl === frame.url,
-  });
+  };
+  const agUi = new ChatAgUi({ ports, approvals: createChatAgUiApprovals() });
+  registerChatIpc(ports, agUi);
   return { handlers, frame, sender, calls, pushed, emit: (event: RunProtocolEvent) => emit(event) };
 }
 
@@ -61,7 +69,13 @@ function endEvent({ status = 'succeeded' }: { status?: 'succeeded' | 'canceled' 
   return { kind: 'end', payload: { status, code: 0 } } as RunProtocolEvent;
 }
 
-const startInput = { requestId: 'turn-1', prompt: ' hello ', agentId: 'claude', model: 'opus', reasoning: 'high', attachmentPaths: ['/foreign'] };
+const runInput: RunAgentInput = {
+  threadId: 'chat-1', runId: 'turn-1', state: null, tools: [], context: [],
+  messages: [{ id: 'next', role: 'user', content: ' hello ' }],
+  forwardedProps: { agentId: 'claude', model: 'opus', reasoning: 'high' },
+};
+const startInput = { deliveryId: 'reader-1', input: runInput };
+const request = (input: Partial<RunAgentInput>) => ({ ...startInput, input: { ...runInput, ...input } });
 
 it('Desktop chat IPC rejects missing frames, subframes, foreign pages and even trusted pages in other windows', async () => {
   const { handlers, frame, sender, calls } = setup();
@@ -72,7 +86,7 @@ it('Desktop chat IPC rejects missing frames, subframes, foreign pages and even t
     { sender, senderFrame: { ...frame, parent: {} } },
     { sender: { ...sender }, senderFrame: frame },
   ];
-  const invocations = [CHAT_CHANNELS.start, CHAT_CHANNELS.stop, CHAT_CHANNELS.inventory,
+  const invocations = [CHAT_CHANNELS.start, CHAT_CHANNELS.stop, CHAT_CHANNELS.detach, CHAT_CHANNELS.inventory,
     CHAT_CHANNELS.rescan, CHAT_CHANNELS.readSelection, CHAT_CHANNELS.saveSelection, CHAT_CHANNELS.listConversations,
     CHAT_CHANNELS.createConversation, CHAT_CHANNELS.loadConversation, CHAT_CHANNELS.renameConversation];
   for (const channel of invocations) {
@@ -105,100 +119,109 @@ it('Desktop chat IPC rejects excluded agents, invalid model fields and uninstall
   const { handlers, frame, sender, calls } = setup();
   const start = handlers.get(CHAT_CHANNELS.start)!;
   const event = { sender, senderFrame: frame };
-  await assert.rejects(start(event, { ...startInput, agentId: 'hermes' }), /supported agent/);
-  await assert.rejects(start(event, { ...startInput, model: ['opus'] }), /supported agent/);
-  await assert.rejects(start(event, { ...startInput, agentId: 'antigravity' }), /no longer installed/);
+  await assert.rejects(start(event, request({ forwardedProps: { agentId: 'hermes' } })), /supported agent/);
+  await assert.rejects(start(event, request({ forwardedProps: { agentId: 'claude', model: ['opus'] } })), /supported agent/);
+  await start(event, request({ forwardedProps: { agentId: 'antigravity' } }));
+  await tick();
   assert.deepEqual(calls.started, []);
   assert.deepEqual(calls.saved, []);
 });
 
-it('Desktop chat IPC forwards parsed deltas once, persists the reply and discards raw output and late events', async () => {
+it('Desktop chat IPC forwards AG-UI text once and persists the reply', async () => {
   const { handlers, frame, sender, emit, pushed, calls } = setup();
-  const event = { sender, senderFrame: frame };
-  assert.deepEqual(await handlers.get(CHAT_CHANNELS.start)!(event, startInput), { runId: 'run-1' });
-  assert.deepEqual(calls.started, [{
-    input: { prompt: 'hello', agentId: 'claude' },
-    options: { conversationId: 'chat-1', model: 'opus', reasoning: 'high',
-      scope: { externalWritesAllowed: false, libraryChatId: 'chat-1' } },
-  }]);
-  emit({ kind: 'stdout', payload: { chunk: 'hello from claude' } } as RunProtocolEvent);
+  await handlers.get(CHAT_CHANNELS.start)!({ sender, senderFrame: frame }, startInput);
+  await tick();
+  emit({ kind: 'stdout', payload: { chunk: 'ignored raw output' } } as RunProtocolEvent);
   for (const delta of ['hello', ' from claude']) {
     emit({ kind: 'agent', payload: { type: 'text_delta', delta } } as RunProtocolEvent);
   }
   emit(endEvent({}));
   emit(endEvent({}));
-  assert.deepEqual(pushed, [
-    { channel: CHAT_CHANNELS.event, message: { requestId: 'turn-1', kind: 'text', text: 'hello' } },
-    { channel: CHAT_CHANNELS.event, message: { requestId: 'turn-1', kind: 'text', text: ' from claude' } },
-    { channel: CHAT_CHANNELS.event, message: { requestId: 'turn-1', kind: 'end', status: 'succeeded' } },
+  await tick();
+  assert.deepEqual(pushed.map(({ message }) => message.event.type), [
+    EventType.RUN_STARTED, EventType.STATE_SNAPSHOT, EventType.TEXT_MESSAGE_START,
+    EventType.TEXT_MESSAGE_CONTENT, EventType.TEXT_MESSAGE_CONTENT, EventType.TEXT_MESSAGE_END,
+    EventType.STATE_DELTA, EventType.RUN_FINISHED,
   ]);
-  await Promise.resolve();
-  assert.deepEqual(calls.saved[1], { id: 'run-1', role: 'assistant', content: 'hello from claude', runStatus: 'succeeded', agentId: 'claude' });
+  assert.deepEqual(calls.saved[1], { id: 'reply-next', role: 'assistant', content: 'hello from claude',
+    runStatus: 'succeeded', agentId: 'claude', events: [] });
   assert.equal(calls.unsubscribed, 1);
 });
 
-it('Desktop chat IPC reports Claude sign-in once, after the failed run releases the active turn', async () => {
+it('Desktop chat IPC reports Claude sign-in once and releases the run', async () => {
   const { handlers, frame, sender, emit, pushed, calls } = setup();
   const start = handlers.get(CHAT_CHANNELS.start)!;
   const event = { sender, senderFrame: frame };
   await start(event, startInput);
+  await tick();
   for (const delta of ['Not logged ', 'in · Please run /login']) {
     emit({ kind: 'agent', payload: { type: 'text_delta', delta } } as RunProtocolEvent);
   }
   emit({ kind: 'error', payload: { message: 'Not logged in · Please run /login' } } as RunProtocolEvent);
-  assert.equal(pushed.length, 0);
   emit(endEvent({ status: 'failed' }));
-  assert.deepEqual(pushed.map(({ message }) => message.kind), ['error', 'end']);
-  const failure = pushed[0]?.message;
-  assert.ok(failure?.kind === 'error');
+  await tick();
+  const failure = pushed.at(-1)?.message.event;
+  assert.ok(failure?.type === EventType.RUN_ERROR);
   assert.match(failure.message, /Sign in to Claude Code.*\/login/);
-  await Promise.resolve();
   assert.match(JSON.stringify(calls.saved[1]), /run_terminal/);
-  await start(event, startInput);
+  await start(event, request({ runId: 'next-run' }));
 });
 
-it('Desktop chat IPC allows Stop only for the current run and blocks a second active run', async () => {
+it('Desktop chat IPC allows Stop for the logical run ID and blocks a second active run', async () => {
   const { handlers, frame, sender, calls, emit } = setup();
   const event = { sender, senderFrame: frame };
   await handlers.get(CHAT_CHANNELS.start)!(event, startInput);
-  await assert.rejects(handlers.get(CHAT_CHANNELS.start)!(event, startInput), /previous reply/);
+  await tick();
+  await assert.rejects(handlers.get(CHAT_CHANNELS.start)!(event, request({ runId: 'second' })), /already exists|previous reply/);
   await handlers.get(CHAT_CHANNELS.stop)!(event, { runId: 'other' });
   assert.equal(calls.canceled.length, 0);
-  const stopping = handlers.get(CHAT_CHANNELS.stop)!(event, { runId: 'run-1' });
-  await Promise.resolve();
+  const stopping = handlers.get(CHAT_CHANNELS.stop)!(event, { runId: 'turn-1' });
   assert.deepEqual(calls.canceled, [{ runId: 'run-1', reason: 'Stopped by the user.' }]);
   emit(endEvent({ status: 'canceled' }));
   await stopping;
-  await handlers.get(CHAT_CHANNELS.start)!(event, startInput);
 });
 
-it('Desktop chat IPC continues a stored conversation with prior context, preserving the user message ID', async () => {
+it('Desktop chat IPC continues from persisted context and preserves the user message ID', async () => {
   const { handlers, frame, sender, calls, emit } = setup({ past: [
     { id: 'previous', role: 'user', content: 'My favorite color is blue.' },
     { id: 'next', role: 'user', content: 'Old version' },
     { id: 'reply-next', role: 'assistant', content: 'Previous attempt' },
   ] });
-  const event = { sender, senderFrame: frame };
-  await handlers.get(CHAT_CHANNELS.start)!(event, { ...startInput, conversationId: 'existing-chat', messageId: 'next' });
-  assert.deepEqual(calls.started, [{
-    input: { prompt: 'Continue the conversation below. Respond to the latest user message.\n\n## user\nMy favorite color is blue.\n\n## Latest user message\nhello', agentId: 'claude' },
-    options: { conversationId: 'existing-chat', model: 'opus', reasoning: 'high',
-      scope: { externalWritesAllowed: false, libraryChatId: 'existing-chat' } },
-  }]);
+  await handlers.get(CHAT_CHANNELS.start)!({ sender, senderFrame: frame }, request({ threadId: 'existing-chat' }));
+  await tick();
+  assert.match(JSON.stringify(calls.started[0]), /My favorite color is blue/);
+  assert.doesNotMatch(JSON.stringify(calls.started[0]), /Old version|Previous attempt/);
   emit(endEvent({}));
-  await Promise.resolve();
-  assert.deepEqual(calls.saved, [
-    { id: 'next', role: 'user', content: 'hello' },
-    { id: 'reply-next', role: 'assistant', content: '', runStatus: 'succeeded', agentId: 'claude' },
-  ]);
+  await tick();
+  assert.deepEqual(calls.saved[0], { id: 'next', role: 'user', content: 'hello', attachments: undefined });
 });
 
-it('Desktop chat IPC cancels a run when stream attachment fails and releases a replayed terminal subscription', async () => {
+it('Desktop chat IPC cancels on stream failure and releases a replayed subscription', async () => {
   const refused = setup({ refuseStream: true });
   const replayed = setup({ replayEnd: true });
-  await assert.rejects(refused.handlers.get(CHAT_CHANNELS.start)!({ sender: refused.sender, senderFrame: refused.frame }, startInput), /subscribe/);
+  await refused.handlers.get(CHAT_CHANNELS.start)!({ sender: refused.sender, senderFrame: refused.frame }, startInput);
+  await replayed.handlers.get(CHAT_CHANNELS.start)!({ sender: replayed.sender, senderFrame: replayed.frame }, startInput);
+  await tick();
+  assert.equal(refused.pushed.at(-1)?.message.event.type, EventType.RUN_ERROR);
   assert.equal(refused.calls.canceled.length, 1);
-  const event = { sender: replayed.sender, senderFrame: replayed.frame };
-  await replayed.handlers.get(CHAT_CHANNELS.start)!(event, startInput);
   assert.equal(replayed.calls.unsubscribed, 1);
+});
+
+it('keeps events arriving during approval in the continuation segment', () => {
+  const turn = new ChatAgUiTurn({ runId: 'turn-1', threadId: 'chat-1', owner: 'app' });
+  turn.emit(confirmationInterrupt({ threadId: 'chat-1', runId: 'turn-1',
+    interrupt: { id: 'confirm-1', reason: 'confirmation' } }));
+  turn.project({ kind: 'text', text: 'waiting event' });
+
+  const paused: AGUIEvent[] = [];
+  turn.follow({ replay: true, sink: (event) => paused.push(event) });
+  assert.deepEqual(paused.map(({ type }) => type), [EventType.RUN_STARTED, EventType.STATE_SNAPSHOT, EventType.RUN_FINISHED]);
+
+  const resumed: AGUIEvent[] = [];
+  turn.beginSegment({ runId: 'turn-2' });
+  turn.follow({ replay: false, sink: (event) => resumed.push(event) });
+  assert.deepEqual(resumed.map(({ type }) => type), [
+    EventType.RUN_STARTED, EventType.STATE_SNAPSHOT, EventType.TEXT_MESSAGE_START, EventType.TEXT_MESSAGE_CONTENT,
+  ]);
+  assert.equal(paused.length, 3);
 });

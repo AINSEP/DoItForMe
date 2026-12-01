@@ -4,7 +4,7 @@ import { webBridge } from '../contracts/web-transport.ts';
 
 type Request = { req: IncomingMessage };
 
-export function createLocalAccess({ origin, token = randomBytes(32).toString('hex') }: { origin: URL; token?: string }) {
+export function createLocalAccess({ origin, token = randomBytes(32).toString('hex'), externalToken }: { origin: URL; token?: string; externalToken?: string | undefined }) {
   const protocol = webBridge.socketProtocol + token;
   const local = ({ req }: Request) => {
     if (req.socket.localAddress !== '127.0.0.1' || req.socket.remoteAddress !== '127.0.0.1') return false;
@@ -22,6 +22,12 @@ export function createLocalAccess({ origin, token = randomBytes(32).toString('he
       && req.headers['sec-fetch-dest'] === 'document' && ['none', 'same-origin'].includes(req.headers['sec-fetch-site'] ?? ''),
     rpc: ({ req }: Request) => req.method === 'POST' && sameOrigin(req)
       && matches({ actual: req.headers[webBridge.authHeader], expected: token }),
+    chatOwner: ({ req }: Request) => {
+      if (req.method !== 'POST') return;
+      if (sameOrigin(req) && matches({ actual: req.headers[webBridge.authHeader], expected: token })) return 'app';
+      if (externalToken && req.headers.origin === undefined &&
+        matches({ actual: req.headers.authorization, expected: 'Bearer ' + externalToken })) return 'external';
+    },
     upgrade: ({ req }: Request) => local({ req }) && sameOrigin(req) && req.url === webBridge.events
       && matches({ actual: req.headers['sec-websocket-protocol'], expected: protocol }),
   };
