@@ -57,7 +57,7 @@ function resolveExternalTool({ mcp, input, externalWritesAllowed }: { mcp: Exter
       },
     },
     tools, config, nativeToolIds: new Set(),
-    deps: { permissionGate: ({ context }) => {
+    deps: { ...mcp.policy(source), permissionGate: ({ context }) => {
       if (context.principal.id !== 'desktop-operator') throw new ToolInputError({ message: 'This run cannot use desktop MCP tools.' });
     }, messages: defaultFederationMessages, errorCode: 'EXTERNAL_MCP_REFUSED' },
   });

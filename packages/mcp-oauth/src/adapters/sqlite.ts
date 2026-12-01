@@ -1,0 +1,49 @@
+import type { DatabaseSync } from 'node:sqlite';
+import type { KeyringPort, SealedSecret, SecretSealerPort } from '@jini-ai/core/contracts/vault';
+import { buildVaultAad } from '@jini-ai/platform/secrets/credential-sets';
+import { z } from 'zod';
+import type { McpOAuthVault } from '../ports.js';
+
+const credentialsSchema = z.object({
+  client: z.object({ clientId: z.string(), clientSecret: z.string().optional(),
+    authMethod: z.enum(['none', 'client_secret_basic', 'client_secret_post']) }),
+  tokenEndpoint: z.url(),
+  resource: z.url(),
+  tokens: z.object({ accessToken: z.string(), expiresAt: z.iso.datetime({ offset: true }).nullable(),
+    refreshToken: z.string().nullable(), scopes: z.array(z.string()), tokenType: z.string() }),
+});
+
+export function createSqliteMcpOAuthVault({ db, sealer, keyring, workspaceId }: {
+  db: Pick<DatabaseSync, 'exec' | 'prepare'>; sealer: SecretSealerPort; keyring: Pick<KeyringPort, 'activeKey'>; workspaceId: string;
+}): McpOAuthVault {
+  db.exec(`CREATE TABLE IF NOT EXISTS mcp_oauth_vault (
+    binding TEXT PRIMARY KEY, envelope TEXT NOT NULL, revision INTEGER NOT NULL CHECK (revision > 0)
+  ) STRICT`);
+  const read = db.prepare('SELECT envelope, revision FROM mcp_oauth_vault WHERE binding = ?');
+  const insert = db.prepare('INSERT INTO mcp_oauth_vault (binding, envelope, revision) VALUES (?, ?, 1) ON CONFLICT DO NOTHING');
+  const update = db.prepare('UPDATE mcp_oauth_vault SET envelope = ?, revision = revision + 1 WHERE binding = ? AND revision = ?');
+  const remove = db.prepare('DELETE FROM mcp_oauth_vault WHERE binding = ?');
+  const aad = ({ binding }: { binding: string }) =>
+    buildVaultAad({ workspaceId, kind: 'mcp-auth', ownerKey: 'desktop-mcp-oauth', principalId: null, id: binding, binding });
+  return {
+    read: async ({ binding }) => {
+      const row = read.get(binding) as { revision: number; envelope: string } | undefined;
+      if (!row) return;
+      const sealed = JSON.parse(row.envelope) as SealedSecret;
+      const plaintext = await sealer.open({ sealed }, { aad: aad({ binding }) });
+      return { revision: row.revision, credentials: credentialsSchema.parse(JSON.parse(plaintext)) };
+    },
+    save: async ({ binding, expectedRevision, credentials, signal }) => {
+      const key = await keyring.activeKey({});
+      const plaintext = JSON.stringify(credentialsSchema.parse(credentials));
+      const associatedData = aad({ binding });
+      const sealed = await sealer.seal({ plaintext, key, aad: associatedData });
+      if (await sealer.open({ sealed }, { aad: associatedData }) !== plaintext) throw new Error('OAuth credentials could not be verified.');
+      const envelope = JSON.stringify(sealed);
+      signal.throwIfAborted();
+      const write = expectedRevision === null ? insert.run(binding, envelope) : update.run(envelope, binding, expectedRevision);
+      if (!write.changes) throw new Error('OAuth credentials changed during the operation.');
+    },
+    clear: ({ binding }) => { remove.run(binding); },
+  };
+}

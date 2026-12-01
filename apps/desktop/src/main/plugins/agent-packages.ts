@@ -7,6 +7,7 @@ import { readBootIdentity, withFileLock } from '@jini-ai/platform/fs/file-lock';
 import { readPluginArchive } from '@jini-ai/plugins/host/node';
 import { mcpSourceInput } from '../../contracts/external-mcp.ts';
 import { archiveReader } from './archive.ts';
+import { higgsfieldConnectCard } from './higgsfield-package.ts';
 
 const workspaceId = 'difm';
 const unbound = async (): Promise<never> => { throw new Error('This plugin operation is unavailable in Do It For Me.'); };
@@ -62,6 +63,7 @@ export function readAgentPackageServers({ files, id }: { files: ReadonlyMap<stri
   return parsed.config.serverIds.map((name) => {
     const config = Object.hasOwn(parsed.config.servers, name) ? parsed.config.servers[name] : undefined;
     if (!config || name.length > 128) throw new Error(`Invalid MCP server declaration: ${name.slice(0, 128)}.`);
-    return { name, config: toSource({ label: `${id} / ${name}`.slice(0, 80), config }) };
+    const card = namespace === 'jini' ? higgsfieldConnectCard({ id, name, config, manifest: pluginManifest }) : undefined;
+    return card ?? { name, config: toSource({ label: `${id} / ${name}`.slice(0, 80), config }) };
   });
 }

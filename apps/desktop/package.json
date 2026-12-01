@@ -16,8 +16,8 @@
     "test": "node --import tsx --disable-warning=ExperimentalWarning --test \"src/**/*.test.ts\"",
     "package": "npm run build && electron-builder",
     "gates": "npm run typecheck && npm run build",
-    "prebuild:main": "npm run build --workspace @difm/pdf",
-    "pretypecheck": "npm run lint --workspace @difm/pdf && npm run build --workspace @difm/pdf"
+    "prebuild:main": "npm run build --workspace @difm/pdf && npm run build --workspace @difm/mcp-oauth",
+    "pretypecheck": "npm run lint --workspace @difm/pdf && npm run build --workspace @difm/pdf && npm run build --workspace @difm/mcp-oauth"
   },
   "engines": {
     "node": ">=22.18"
@@ -41,6 +41,7 @@
   },
   "dependencies": {
     "@ag-ui/core": "1.0.4",
+    "@difm/mcp-oauth": "*",
     "@difm/pdf": "*",
     "@fontsource-variable/dm-sans": "5.3.0",
     "@fontsource-variable/space-grotesk": "5.3.0",
@@ -53,6 +54,7 @@
     "@jini-ai/db": "0.7.3-next.3",
     "@jini-ai/mcp": "0.7.3-next.3",
     "@jini-ai/node-adapters": "0.7.3-next.3",
+    "@jini-ai/oauth": "0.7.3-next.3",
     "@jini-ai/platform": "0.7.3-next.3",
     "@jini-ai/plugins": "0.7.3-next.3",
     "@jini-ai/protocol": "0.7.3-next.3",

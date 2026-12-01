@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { app, BrowserWindow, dialog, ipcMain, type Event, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, shell, type Event, type IpcMainInvokeEvent } from 'electron';
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
 import { PDF_CHANNELS } from '../contracts/pdf.ts';
 import { TASK_CHANNELS } from '../contracts/tasks.ts';
@@ -25,10 +25,9 @@ import { createAppValues } from './app-values.ts';
 import { openDesktopDatabase } from './desktop-database.ts';
 import { createChatDatabase } from './chat-database.ts';
 import { createChatRunStore } from './chat-runs.ts';
-import { createExternalMcp } from './external-mcp.ts';
-import { bindMcpConnection } from './external-mcp-connection.ts';
+import { bindDesktopMcp } from './desktop-mcp-wiring.ts';
+import { omitDesktopVaultKey } from './desktop-vault-wiring.ts';
 import { registerExternalMcpIpc } from './external-mcp-ipc.ts';
-import { createExternalMcpStore } from './external-mcp-store.ts';
 import { assertChatSender, registerChatIpc } from './chat-ipc.ts';
 import { createDesktopChat, type DesktopChat } from './desktop-chat-main.ts';
 import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
@@ -107,7 +106,7 @@ function startDesktopServices(): void {
   const userData = app.getPath('userData');
   const { db } = openDesktopDatabase({ userData, name: 'app.db' });
   const values = createAppValues({ db });
-  const readyRuntime = createDesktopAgentRuntime({ baseEnv: process.env });
+  const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: process.env }) });
   const inventory = startDesktopInventory({
     userData, values, scan: async (input) => (await readyRuntime).scanAgents(input), publish: (agents) => publishInventory({ agents }),
   });
@@ -121,7 +120,7 @@ function startDesktopServices(): void {
   });
   const { tasks, packages } = startTaskPlugins({ db, userData });
   const appVersion = app.getVersion();
-  const mcp = createExternalMcp({ store: createExternalMcpStore({ db }), connect: bindMcpConnection({ appVersion }), pluginEnabled: packages.enabled });
+  const mcp = bindDesktopMcp({ db, userData, appVersion, packages, dialog, window: () => mainWindow, shell, env: process.env, fetch });
   const pdf = { api: createNodePdf(), library: createPdfLibrary({ db, newId: randomUUID, changed: () => publishChange({ channel: PDF_CHANNELS.changed }) }) };
   const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf });
   const sender = { ownContents: () => mainWindow?.webContents, isTrustedFrame };

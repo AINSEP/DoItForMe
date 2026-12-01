@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { planAgentPluginUpdate } from '@jini-ai/agent-plugins/lifecycle';
 import { readAgentPackageServers, type bindAgentPackages } from './agent-packages.ts';
+import { higgsfieldPluginId } from './higgsfield-package.ts';
 import type { PluginRecord, PluginRegistry } from './registry.ts';
 
 const catalog = {
@@ -64,6 +65,7 @@ async function publishBundled({ registry, agent, archive, id, name, version, dig
 }
 
 async function isCurrent({ installed, digest }: { installed: PluginRecord; digest: string }) {
+  if (installed.id === higgsfieldPluginId && !installed.mcpServers.some(({ connectCard }) => connectCard)) return false;
   return installed.digest === digest && (await lstat(installed.root).catch(() => undefined))?.isDirectory() === true;
 }
 

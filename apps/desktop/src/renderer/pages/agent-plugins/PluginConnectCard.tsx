@@ -1,0 +1,13 @@
+import { InstallTabCard, InstallTabOption } from '@jini-ai/admin/shell/components/InstallTabCard/InstallTabCard';
+import '@jini-ai/admin/shell/components/InstallTabCard/install-tab-card.css';
+
+export function PluginConnectCard({ id, title, description, busy, enabled, connect }: {
+  id: string; title: string; description: string; busy: boolean; enabled: boolean; connect: () => void;
+}) {
+  return <InstallTabCard titleId={id} title={title}>
+    <InstallTabOption>
+      <p>{description}</p>
+      <button type="button" className="difm-button" disabled={busy || !enabled} onClick={connect}>Sign in with browser</button>
+    </InstallTabOption>
+  </InstallTabCard>;
+}

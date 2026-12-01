@@ -4,6 +4,7 @@ import { Glyph } from '../components/ShellChrome.tsx';
 import { EmptyState } from './PageLayout.tsx';
 import { PackageInspector } from './PackageInspector.tsx';
 import { packageError } from './PackageInstall.tsx';
+import { PluginConnectCard } from './agent-plugins/PluginConnectCard.tsx';
 
 export function useInstalledPackages({ bridge }: { bridge: PluginBridge | undefined }) {
   const [packages, setPackages] = useState<InstalledPackage[]>();
@@ -35,16 +36,24 @@ function PluginMcpServers({ plugin, bridge, run, busy }: RowPorts) {
   if (!plugin.mcpServers.length) return null;
   return <div className="difm-plugin-servers">
     <strong>MCP servers</strong>
-    {plugin.mcpServers.map(({ name, config }) => <div key={name} className="difm-plugin-server">
-      <span>{name}{config && <code>{config.transport === 'stdio' ? JSON.stringify([config.command, ...config.args]) : config.url}</code>}</span>
-      {config ? <button type="button" className="difm-button" disabled={busy || !plugin.enabled}
-        onClick={() => run(async () => {
-          await bridge.connect({ id: plugin.id, server: name });
-          location.hash = '/integrations';
-        })}>{config.transport === 'stdio' ? 'Run and connect' : 'Connect'}</button>
-        : <small>Connection setup is unavailable for this configuration.</small>}
-    </div>)}
+    {plugin.mcpServers.map((server) => <PluginServer key={server.name} server={server} plugin={plugin} busy={busy} run={run} bridge={bridge} />)}
     <small>{plugin.enabled ? 'Manage per-tool grants in Integrations after connecting.' : 'Enable this plugin to connect its servers.'}</small>
+  </div>;
+}
+
+function PluginServer({ server, plugin, busy, run, bridge }: RowPorts & { server: InstalledPackage['mcpServers'][number] }) {
+  const { name, config, connectCard } = server;
+  const connect = () => run(async () => {
+    await bridge.connect({ id: plugin.id, server: name });
+    location.hash = '/integrations';
+  });
+  if (connectCard) return <PluginConnectCard {...connectCard} id={`${plugin.id}-${name}-connect`} enabled={plugin.enabled}
+    busy={busy} connect={connect} />;
+  return <div className="difm-plugin-server">
+    <span>{name}{config && <code>{config.transport === 'stdio' ? JSON.stringify([config.command, ...config.args]) : config.url}</code>}</span>
+    {config ? <button type="button" className="difm-button" disabled={busy || !plugin.enabled} onClick={connect}>
+      {config.transport === 'stdio' ? 'Run and connect' : 'Connect'}</button>
+      : <small>Connection setup is unavailable for this configuration.</small>}
   </div>;
 }
 
