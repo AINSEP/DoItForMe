@@ -16,8 +16,8 @@
     "test": "node --import tsx --disable-warning=ExperimentalWarning --test \"src/**/*.test.ts\"",
     "package": "npm run build && electron-builder",
     "gates": "npm run typecheck && npm run build",
-    "prebuild:main": "npm run build --workspace @difm/pdf && npm run build --workspace @difm/library",
-    "pretypecheck": "npm run lint --workspace @difm/pdf && npm run build --workspace @difm/pdf && npm run typecheck --workspace @difm/library && npm run build --workspace @difm/library"
+    "prebuild:main": "npm run build --workspace @difm/pdf && npm run build --workspace @difm/library && npm run build --workspace @difm/sheets",
+    "pretypecheck": "npm run lint --workspace @difm/pdf && npm run build --workspace @difm/pdf && npm run typecheck --workspace @difm/library && npm run build --workspace @difm/library && npm run typecheck --workspace @difm/sheets && npm run build --workspace @difm/sheets"
   },
   "engines": {
     "node": ">=22.18"
@@ -30,11 +30,14 @@
     "@types/react-dom": "^19.2.4",
     "@types/yauzl": "3.4.0",
     "@typescript-eslint/parser": "8.65.0",
+    "@univerjs/preset-sheets-core": "1.6.2",
+    "@univerjs/presets": "1.6.2",
     "@vitejs/plugin-react": "^6.0.5",
     "electron": "^43.8.6",
     "electron-builder": "^26.15.3",
     "eslint": "10.8.0",
     "jsdom": "29.1.1",
+    "rxjs": "7.8.2",
     "tsx": "4.23.0",
     "typescript": "^5.9.0",
     "vite": "^8.2.0"
@@ -43,6 +46,7 @@
     "@ag-ui/core": "1.0.4",
     "@difm/library": "*",
     "@difm/pdf": "*",
+    "@difm/sheets": "*",
     "@fontsource-variable/dm-sans": "5.3.0",
     "@fontsource-variable/space-grotesk": "5.3.0",
     "@jini-ai/agent-plugins": "0.7.3-next.3",
