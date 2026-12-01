@@ -1,0 +1,41 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "web-search",
+  "version": "1.0.0",
+  "description": "Search the public web for sources, research with citations, and compare products in a table.",
+  "extensions": {
+    "jini": {
+      "toolKeywords": {
+        "web.search": "web search, research, sources, citations, product comparisons"
+      },
+      "credentialCards": [
+        {
+          "target": "brave-search",
+          "title": "Connect Brave Search",
+          "label": "Brave Search",
+          "category": "general",
+          "intro": "Use your Brave Search API subscription for web results.",
+          "keyHint": "Create a key for the Search API in your Brave Search API dashboard.",
+          "baseUrl": "https://api.search.brave.com",
+          "helpUrl": "https://api-dashboard.search.brave.com/documentation/guides/authentication",
+          "helpLabel": "Get a Brave Search API key",
+          "saveKind": "api"
+        }
+      ]
+    },
+    "difm": {
+      "displayName": "Web Search",
+      "desktopGuidance": "For public web research, current information, or finding sources, read research-with-citations and use its search tool. For comparing products or prices, read compare-products as well.",
+      "chatTools": {
+        "web.search": "Search the public web for source links and snippets"
+      },
+      "chatToolCredentials": {
+        "web.search": {
+          "target": "brave-search",
+          "argument": "provider",
+          "value": "brave"
+        }
+      }
+    }
+  }
+}

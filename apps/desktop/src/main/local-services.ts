@@ -177,7 +177,8 @@ export async function startServices(ports: ServicePorts) {
     packages, call: callPlugin, engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
   const ready: Promise<DesktopChat> = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, views,
-    credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool({ packages, call: callPlugin })],
+    credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }),
+      buildInvokePluginTool({ packages, call: callPlugin, credentials: { secrets, pluginRefs } })],
   });
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   const chatFiles = createChatFiles({ ...library, conversations, userData });
