@@ -136,6 +136,9 @@ function buildBrowserBridge(transport: BrowserTransport): DifmBridge {
   };
 }
 
+const browserWindows = new WeakSet<Window>();
+export const hasBrowserBridge = (win: Window) => browserWindows.has(win);
+
 export function installBrowserBridge({ win }: { win: Window }) {
   const target = win as Window & { difm?: DifmBridge };
   if (target[BRIDGE_GLOBAL]) return;
@@ -146,4 +149,5 @@ export function installBrowserBridge({ win }: { win: Window }) {
   const events = createBrowserEvents({ token });
   const bridge = buildBrowserBridge({ call: createBrowserRpc({ token, events }), subscribe: events.subscribe });
   Object.defineProperty(win, BRIDGE_GLOBAL, { value: bridge });
+  browserWindows.add(win);
 }

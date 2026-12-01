@@ -24,6 +24,10 @@ import { bindPluginTaskData } from './plugins/task-contributions.ts';
 import { createPluginRegistry } from './plugins/registry.ts';
 import { createPluginPackages } from './plugins/packages.ts';
 import type { bindLocalPluginMcp } from './plugins/local-mcp.ts';
+import { bindContributionCatalog } from './views/contribution-catalog.ts';
+import { bindTemplates } from './views/templates.ts';
+import { bindDesktopWidgetFrames } from './views/widget-frame.ts';
+import { bindWidgets, validateWidgets } from './views/widgets.ts';
 import { registerViewsIpc } from './views/ipc.ts';
 import { bindViewResolution } from './views/resolve.ts';
 import { createViewStore } from './views/store.ts';
@@ -70,6 +74,7 @@ type ServicePorts = {
   window: () => BrowserWindow | undefined;
   shell: Pick<Shell, 'openExternal'>;
   word: Parameters<typeof wireDesktopNotes>[0]['word'];
+  browserWidgets?: boolean;
   protocol: Parameters<typeof registerDesktopLibrary>[0]['protocol'];
   notification: NotificationHost;
   focus: () => void;
@@ -148,12 +153,17 @@ function libraryChange({ publishChange }: Pick<ServicePorts, 'publishChange'>) {
   };
 }
 
-function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, packages }: Pick<ServicePorts, 'publishChange' | 'ipcMain' | 'sender' | 'shell'> &
+function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, packages, protocol, browserWidgets }: Pick<ServicePorts, 'publishChange' | 'ipcMain' | 'sender' | 'shell' | 'protocol' | 'browserWidgets'> &
   Pick<ReturnType<typeof createDesktopIntegrations>, 'db' | 'mcp' | 'tasks' | 'packages'>) {
-  const store = createViewStore({ db, changed: () => publishChange({ channel: viewChannels.changed }) });
-  const resolve = bindViewResolution({ store, tasks, mcp, pluginRead: bindPluginToolRead({ packages, call: mcp.callPlugin }) });
-  registerViewsIpc({ store, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
-  return store;
+  const catalog = bindContributionCatalog(packages);
+  const store = createViewStore({ db, changed: () => publishChange({ channel: viewChannels.changed }),
+    validateWidgets: (draft) => validateWidgets(catalog, draft) });
+  const templates = bindTemplates(catalog, store);
+  const widgets = bindWidgets(catalog, store);
+  if (!browserWidgets) bindDesktopWidgetFrames(protocol, widgets.frame);
+  const resolve = bindViewResolution({ store, widgets, tasks, mcp, pluginRead: bindPluginToolRead({ packages, call: mcp.callPlugin }) });
+  registerViewsIpc({ store, catalog, templates, widgets, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
+  return { store, catalog, templates, widgetFrame: widgets.frame };
 }
 
 export async function startServices(ports: ServicePorts) {
@@ -197,13 +207,12 @@ export async function startServices(ports: ServicePorts) {
   registerSheetsIpc({ ipcMain, assertSender, sheets: library.sheets });
   registerScheduleIpc({ ipcMain, schedules, assertSender });
   registerPdfIpc({ ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }) });
-  registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
+  registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: () => {
+    for (const channel of [TASK_CHANNELS.changed, viewChannels.changed]) publishChange({ channel });
+  } });
   void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', error));
-  registerChatIpc({
-    ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection, files: chatFiles,
-    ...sender,
-  });
-  return { close: bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, stopTracker: tracker.stop, logger }) };
+  registerChatIpc({ ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection, files: chatFiles, ...sender });
+  return { widgetFrame: views.widgetFrame, close: bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, stopTracker: tracker.stop, logger }) };
 }
 
 function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, stopTracker, logger }: {

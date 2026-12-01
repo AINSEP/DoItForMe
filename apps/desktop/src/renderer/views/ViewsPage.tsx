@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import type { PluginPageEntry } from '../../contracts/plugin-ui.ts';
 import type { PersistedView, ViewSummary, ViewsBridge } from '../../contracts/views.ts';
 import { PageHeading } from '../pages/PageLayout.tsx';
 import { ViewCanvas } from './ViewCanvas.tsx';
+import { TemplateUpgrade } from './TemplateUpgrade.tsx';
 import { ViewEditor } from './ViewEditor.tsx';
 import { describeError, useView } from './live-data.ts';
 import { currentViewId, viewHash } from './routes.ts';
@@ -31,6 +33,25 @@ export function useSavedViews(bridge?: ViewsBridge) {
   return { views, error };
 }
 
+export function usePluginPages(bridge?: ViewsBridge) {
+  const [pages, setPages] = useState<PluginPageEntry[]>([]);
+  useEffect(() => {
+    if (!bridge) return;
+    let active = true;
+    let sequence = 0;
+    const read = () => {
+      const request = ++sequence;
+      void bridge.request({ type: 'pluginPages' }).then((entries) => {
+        if (active && request === sequence) setPages(entries);
+      }).catch(() => { if (active && request === sequence) setPages([]); });
+    };
+    const off = bridge.onChanged({ listener: read });
+    read();
+    return () => { active = false; off(); };
+  }, [bridge]);
+  return pages;
+}
+
 function useViewRoute() {
   const [id, setId] = useState(currentViewId);
   useEffect(() => {
@@ -49,6 +70,7 @@ function ViewWorkspace({ bridge, id }: { bridge: ViewsBridge; id: string }) {
   if (error) return <p role="alert">{error}</p>;
   if (!view) return <p role="status">Loading view…</p>;
   const target = { id, revision: view.revision };
+  const disabled = editing || working;
   const pin = async (current: PersistedView) => {
     const updated = await bridge.request({ type: 'pin', ...target, pinned: !current.pinned });
     location.hash = viewHash(id, updated.pinned);
@@ -62,15 +84,16 @@ function ViewWorkspace({ bridge, id }: { bridge: ViewsBridge; id: string }) {
     finally { setWorking(false); }
   };
   return <section className="difm-views-page">
-    <a href="#/views">All views</a>
+    <a href="#/custom">All saved pages</a>
     <PageHeading title={view.spec.title} actions={<div className="difm-view-controls">
-      <button type="button" className="difm-button" disabled={editing || working} onClick={() => edit(true)}>Edit view</button>
-      <button type="button" className="difm-button" disabled={editing || working || !view.canUndo} onClick={() =>
+      <button type="button" className="difm-button" disabled={disabled} onClick={() => edit(true)}>Edit view</button>
+      <button type="button" className="difm-button" disabled={disabled || !view.canUndo} onClick={() =>
         void change(() => bridge.request({ type: 'undo', ...target }))}>Undo edit</button>
-      <button type="button" className="difm-button" disabled={editing || working} onClick={() =>
-        void change(() => pin(view))}>{view.pinned ? 'Unpin' : 'Pin to sidebar'}</button>
+      <button type="button" className="difm-button" disabled={disabled} onClick={() =>
+        void change(() => pin(view))}>{view.pinned ? 'Unpin' : 'Pin to Custom'}</button>
     </div>} />
     {status && <p role="alert">{status}</p>}
+    {view.template && !editing && <TemplateUpgrade bridge={bridge} view={view} onUpdate={setView} />}
     {editing ? <ViewEditor view={view} onClose={() => edit(false)} onSave={async (draft, revision) => {
       if (!revision) throw new Error('Reopen the view before saving.');
       setView(await bridge.request({ type: 'edit', id, revision, draft }));

@@ -44,6 +44,7 @@ function scheduledTurn({ prompt, workDir, path }: { prompt: string; workDir: str
   };
 }
 
+const pageGuidance = 'For a saved page, tracker, dashboard, or widget request, search template.search before composing. Use the Page Builder skill when enabled. If a template fits, template.install prepares a review for Add to Custom. For a new composition, use widget.search and view.catalog, then page.create, page.preview and page.pin when requested. For edits to the open saved page call view.get with empty input, then page.update with the returned ID and revision.';
 const viewGuidance = 'Use view.place for new interactive data views and view.update for changes to those views. Discover components and slot schemas with view.catalog. To edit an existing editable view, read its id with view.get, then call view.update with its current revision and patches. Use execute_delegated_tool with these exact tool IDs if needed. Keep unchanged data and sources. The view can be saved, reopened and pinned by the user.';
 
 const pdfGuidance = ' For an attached or shared PDF, pass the UUID without the reference prefix to the PDF tools. If the required PDF is unavailable, ask the user to attach it or supply its shared reference. Send draft copies to Work → PDFs for review.';
@@ -69,7 +70,7 @@ function bindChatPlan({ toolIds, pluginGuidance, memoryDigest }: ChatPlanPorts) 
         ...(scopedMcp ? { nativeToolAccess: false, nativeCapabilities: { userMcp: false, userSettings: false, web: true, workflows: false } } : {}),
         ...(input.agentId === 'claude' ? { disallowedTools: ['WebFetch'], allowedTools: approvedTools } : {}),
         systemPromptOverlay: [`You are the Do It For Me chat assistant. ${guidance}${scopedMcp ? pluginGuidance(scope ?? { externalWritesAllowed: false }) : ''}`,
-          dataGuidance, scopedMcp ? viewGuidance : '', memoryGuidance, digest].filter(Boolean).join('\n\n'),
+          dataGuidance, ...(scopedMcp ? [viewGuidance, pageGuidance] : []), memoryGuidance, digest].filter(Boolean).join('\n\n'),
       },
     };
   };

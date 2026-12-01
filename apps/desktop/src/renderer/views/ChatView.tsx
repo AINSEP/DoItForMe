@@ -38,27 +38,27 @@ function ChatViewControls({ bridge, view }: { bridge: ViewsBridge; view: Persist
     <div className="difm-view-controls">
       {view.saved ? <a className="difm-button" href={viewHash(view.id, view.pinned)}>Open view</a>
         : <button className="difm-button" type="button" disabled={working} onClick={() => void apply('save')}>Save view</button>}
-      {!view.pinned && <button className="difm-button" type="button" disabled={working} onClick={() => void apply('pin')}>Pin to sidebar</button>}
+      {!view.pinned && <button className="difm-button" type="button" disabled={working} onClick={() => void apply('pin')}>Pin to Custom</button>}
       {view.canUndo && <button className="difm-button" type="button" disabled={working} onClick={() => void apply('undo')}>Undo edit</button>}
     </div>
     {status && <p role="alert">{status}</p>}
   </>;
 }
 
-function ChatView({ viewId, title }: { viewId: string; title: string }) {
+function ChatView({ viewId, title, preview = false }: { viewId: string; title: string; preview?: boolean }) {
   const bridge = readBridge({ win: window })?.views;
   const { view, error } = useView(bridge, viewId);
   const { element, visible } = useVisible();
   return <section className="difm-data-view difm-chat-view" ref={element}>
     <h3>{view?.spec.title ?? title}</h3>
     {view && bridge ? <>
-      <ViewCanvas view={view} bridge={bridge} visible={visible} />
+      <ViewCanvas view={view} bridge={bridge} visible={visible} context="chat" preview={preview} />
       <ChatViewControls view={view} bridge={bridge} />
     </> : <p role="status">{error || (bridge ? 'Opening view…' : 'Views are unavailable.')}</p>}
   </section>;
 }
 
-const propsSchema = z.object({ viewId: z.string().uuid(), title: z.string() });
+const propsSchema = z.object({ viewId: z.string().uuid(), title: z.string(), preview: z.boolean().optional() });
 export const chatViewEntry = {
   id: editableViewComponentId, provider: 'desktop', capabilities: ['editable views'], propsSchema,
   Component: (props: Record<string, unknown>) => <ChatView {...propsSchema.parse(props)} />,

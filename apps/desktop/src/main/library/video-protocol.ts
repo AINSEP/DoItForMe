@@ -3,12 +3,14 @@ import { open } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import type { Library, LibraryItem } from '@difm/library';
 import type { protocol as electronProtocol } from 'electron';
+import { widgetFrameScheme } from '../../contracts/plugin-ui.ts';
 import type { LibraryFileStore } from './files.ts';
 
 const scheme = 'difm-media';
 
 export function registerLibraryScheme({ protocol }: { protocol: Pick<typeof electronProtocol, 'registerSchemesAsPrivileged'> }) {
-  protocol.registerSchemesAsPrivileged([{ scheme, privileges: { standard: true, secure: true, stream: true } }]);
+  protocol.registerSchemesAsPrivileged([{ scheme, privileges: { standard: true, secure: true, stream: true } },
+    { scheme: widgetFrameScheme, privileges: { standard: true, secure: true } }]);
 }
 
 function videoRange({ header, size }: { header: string | null; size: number }) {

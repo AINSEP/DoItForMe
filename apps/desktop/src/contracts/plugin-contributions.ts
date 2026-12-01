@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { pluginUi } from './plugin-ui.ts';
 
 const text = z.string().trim().min(1).max(120);
 const name = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/u);
@@ -22,6 +23,7 @@ const scheduleUpgrade = z.object({
 });
 
 export const pluginContributions = z.object({
+  ui: pluginUi.optional(), toolKeywords: z.record(name, z.string().max(240)).optional(),
   displayName: text.optional(), desktopGuidance: z.string().max(3000).optional(),
   chatTools: z.record(name, text).optional(), channel: pluginChannel.optional(),
   feeds: z.record(name, z.object({ server: name, tool: name, label: text, origin: httpsOrigin })).optional(),

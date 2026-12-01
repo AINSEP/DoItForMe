@@ -28,12 +28,20 @@ function otherDefaults(component: ViewComponent, day: string): ViewDraft['params
     case 'Checklist': return { items: [{ label: 'First item', checked: false }] };
     case 'Form': return { fields: [{ name: 'text', label: 'Text', kind: 'text' }],
       action: { command: 'view.setParams', args: { text: { $value: 'text' } } } };
+
+    case 'Badge': return { label: 'Label' };
+    case 'Diff': return { before: 'Before', after: 'After' };
+    case 'Widget': return { widget: 'plugin/widget', version: '1.0.0', config: {} };
+    case 'McpUi': return { title: 'Widget', resource: { uri: 'ui://example/widget', mimeType: 'text/html', text: '<p>Widget content</p>' } };
+    default: return dateDefaults(component, day);
+  }
+}
+
+function dateDefaults(component: ViewComponent, day: string): ViewDraft['params'] {
+  switch (component) {
     case 'DateTime': return { value: day };
     case 'Timeline': return { entries: [{ date: day, label: 'Event' }] };
     case 'Calendar': return { month: day.slice(0, 7), entries: [] };
-    case 'Badge': return { label: 'Label' };
-    case 'Diff': return { before: 'Before', after: 'After' };
-    case 'McpUi': return { title: 'Widget', resource: { uri: 'ui://example/widget', mimeType: 'text/html', text: '<p>Widget content</p>' } };
     default: return {};
   }
 }

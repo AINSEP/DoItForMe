@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
+import { widgetFramePath } from '../contracts/plugin-ui.ts';
 import { webBridge } from '../contracts/web-transport.ts';
 import type { createBrowserClients } from './browser-clients.ts';
 import type { createIpcAdapter } from './ipc-adapter.ts';
@@ -13,6 +14,7 @@ type Ports = {
   clients: ReturnType<typeof createBrowserClients>;
   ipc: ReturnType<typeof createIpcAdapter>;
   rpc: ReturnType<typeof createRpcHandler>['serve'];
+  widgetFrame?: (token: string) => Promise<{ html: string; policy: string } | undefined>;
   renderer: ReturnType<typeof createWebRenderer> extends Promise<infer T> ? T : never;
 };
 
@@ -30,6 +32,18 @@ function handleRpc({ req, res, ...ports }: Request & Omit<Ports, 'renderer'>) {
   return ports.rpc({ req, res, channel, client });
 }
 
+async function serveWidget({ req, res, widgetFrame }: Request & Pick<Ports, 'widgetFrame'>, token: string) {
+  if (req.method !== 'GET' || req.headers['sec-fetch-dest'] !== 'iframe' || req.headers['sec-fetch-site'] !== 'same-origin') {
+    return reject({ res, code: 403 });
+  }
+  const frame = await widgetFrame?.(token).catch(() => undefined);
+  if (!frame) return reject({ res, code: 404 });
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Content-Security-Policy', `${frame.policy}; frame-ancestors 'self'`);
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.end(frame.html);
+}
+
 function serve({ req, res, ...ports }: Request & Ports) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -38,7 +52,12 @@ function serve({ req, res, ...ports }: Request & Ports) {
   res.setHeader('Referrer-Policy', 'no-referrer');
   if (!ports.access.local({ req })) return reject({ res, code: 403 });
   if (req.url?.startsWith(webBridge.rpc + '/')) return handleRpc({ req, res, ...ports });
+  return serveDocument({ req, res, ...ports });
+}
+
+function serveDocument({ req, res, ...ports }: Request & Ports) {
   const route = req.url?.split('?')[0];
+  if (route?.startsWith(widgetFramePath)) return serveWidget({ req, res, widgetFrame: ports.widgetFrame }, route.slice(widgetFramePath.length));
   if (route === '/' || route === '/index.html') {
     if (!ports.access.document({ req })) return reject({ res, code: 403 });
     return ports.renderer.document({ req, res });

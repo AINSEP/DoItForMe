@@ -41,7 +41,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env }: {
   const renderer = await createWebRenderer({ appRoot, userData, token: access.token, port: String(port) });
   let services: Awaited<ReturnType<typeof startServices>> | undefined;
   const rpc = createRpcHandler({ ipc, media: browser.media });
-  const server = createHttpServer({ access, clients, ipc, renderer, rpc: (input) => {
+  const server = createHttpServer({ access, clients, ipc, renderer, widgetFrame: async (token) => services?.widgetFrame(token), rpc: (input) => {
     if (!services) { input.res.statusCode = 503; input.res.end(); return Promise.resolve(); }
     return rpc.serve(input);
   } });
@@ -55,7 +55,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env }: {
     await listen({ server, port });
     services = await startServices({
       ...browser, ipcMain: ipc.ipcMain, sender: ipc.sender, word: createWordProcess({}),
-      userData, appVersion: version, bundledDir: path.resolve(appRoot, '../../plugins/agent'),
+      userData, appVersion: version, bundledDir: path.join(appRoot, 'dist/agent-plugins'), browserWidgets: true,
       env, runtimeEnv: process.env, platform: process.platform, fetch, logger: console, focus: () => {},
       publishChange: clients.broadcast,
       publishInventory: ({ agents }) => clients.broadcast({ channel: CHAT_CHANNELS.inventoryChanged, args: [agents] }),

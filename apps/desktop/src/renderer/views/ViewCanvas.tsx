@@ -6,6 +6,7 @@ import { readBridge } from '../bridge.ts';
 import { NumericChart } from '../components/ChatCharts.tsx';
 import { LibraryImage } from '../components/ChatDataView.tsx';
 import { Calendar, DateTime, Diff, McpWidget, Timeline } from './ViewDisplay.tsx';
+import { PluginWidget } from './PluginWidget.tsx';
 import { ViewForm } from './ViewForm.tsx';
 import { ViewTable } from './ViewTable.tsx';
 import { describeError, useLiveData } from './live-data.ts';
@@ -131,9 +132,9 @@ function interactive(component: ViewNode['component'], props: Props, { act, writ
 }
 
 type Data = ReturnType<typeof useLiveData>['slots'];
-type NodePorts = { bridge: ViewsBridge; view: PersistedView; slots: Data; nodes: Map<string, ViewNode>; report: (message: string) => void };
+type NodePorts = { context: 'chat' | 'page'; preview: boolean; fixture: boolean; bridge: ViewsBridge; view: PersistedView; slots: Data; nodes: Map<string, ViewNode>; report: (message: string) => void };
 
-function bindNode({ node, view, slots, bridge, report }: NodePorts & { node: ViewNode }) {
+function bindNode({ node, view, slots, bridge, report, preview }: NodePorts & { node: ViewNode }) {
   const { id } = node;
   const bindings = view.bindings.filter(({ node }) => node === id);
   const props = { ...node.props };
@@ -145,6 +146,7 @@ function bindNode({ node, view, slots, bridge, report }: NodePorts & { node: Vie
     if (state?.error) failures.push(`${binding.slot} · ${state.error}`);
   }
   const run = <R extends ViewRequest>(request: R, message = '') => {
+    if (preview) { report('Change simulated in preview.'); return; }
     report('');
     void bridge.request(request).then(() => report(message)).catch((error: unknown) => report(describeError(error, 'Could not apply the change.')));
   };
@@ -157,9 +159,13 @@ function bindNode({ node, view, slots, bridge, report }: NodePorts & { node: Vie
   return { props, failures, controls, hasBindings: bindings.length > 0 };
 }
 
+const isFixtureResource = (ports: NodePorts, node: ViewNode) => ports.fixture && ['Image', 'McpUi'].includes(node.component);
+
 function CanvasNode({ id, ports }: { id: string; ports: NodePorts }) {
   const node = ports.nodes.get(id);
   if (!node) return null;
+  if (node.component === 'Widget') return <WidgetNode node={node} ports={ports} />;
+  if (isFixtureResource(ports, node)) return <div className="difm-view-card">{node.component} resource</div>;
   const { props, failures, controls, hasBindings } = bindNode({ ...ports, node });
   const ready = viewCatalog[node.component].safeParse(props).success;
   const children = (node.children ?? []).map((child) => ({
@@ -172,15 +178,28 @@ function CanvasNode({ id, ports }: { id: string; ports: NodePorts }) {
   </div>;
 }
 
-export function ViewCanvas({ bridge, view, visible }: { bridge: ViewsBridge; view: PersistedView; visible: boolean }) {
-  const { slots, hasBindings, refresh } = useLiveData({ bridge, view, visible });
+function WidgetNode({ node, ports }: { node: ViewNode; ports: NodePorts }) {
+  if (ports.fixture) return <div className="difm-view-card">Widget · {String(node.props['widget'])}</div>;
+  const slots = Object.fromEntries(ports.view.bindings.filter((binding) => binding.node === node.id).flatMap((binding) => {
+    const value = binding.source.kind === 'literal' ? binding.source.value : ports.slots[`${node.id}.${binding.slot}`]?.value;
+    return value === undefined ? [] : [[binding.slot, value]];
+  }));
+  const { id, revision } = ports.view;
+  return <PluginWidget node={node} bridge={ports.bridge} target={{ id, revision, node: node.id, context: ports.context }}
+    bindings={slots} preview={ports.preview} report={ports.report} />;
+}
+
+export function ViewCanvas({ bridge, view, visible, context = 'page', preview = false, fixture = false }: {
+  bridge: ViewsBridge; view: PersistedView; visible: boolean; context?: 'chat' | 'page'; preview?: boolean; fixture?: boolean;
+}) {
+  const { slots, hasBindings, refresh } = useLiveData({ bridge, view, visible: visible && !fixture });
   const [status, report] = useState('');
   const nodes = new Map(view.spec.nodes.map((node) => [node.id, node]));
   return <div className="difm-view-canvas">
-    {hasBindings && <button type="button" className="difm-button" onClick={refresh}>
+    {hasBindings && !fixture && <button type="button" className="difm-button" onClick={refresh}>
       Refresh data
     </button>}
-    <CanvasNode id={view.spec.root} ports={{ bridge, view, nodes, slots, report }} />
+    <CanvasNode id={view.spec.root} ports={{ bridge, view, nodes, slots, report, context, preview, fixture }} />
     {status && <p role="status">{status}</p>}
   </div>;
 }

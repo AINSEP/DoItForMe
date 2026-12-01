@@ -5,7 +5,7 @@ import { planAgentPluginUpdate } from '@jini-ai/agent-plugins/lifecycle';
 import { z } from 'zod';
 import { pluginId } from '../../contracts/plugins.ts';
 import { readAgentPackageServers, type bindAgentPackages } from './agent-packages.ts';
-import { readPluginContributions } from './contributions.ts';
+import { hashUiFiles, readPluginContributions } from './contributions.ts';
 import type { PluginRecord, PluginRegistry } from './registry.ts';
 import { taskDefinitions, type bindPluginTaskData } from './task-contributions.ts';
 
@@ -44,13 +44,20 @@ async function seedOne({ registry, agent, taskData, entry }: Ports & { entry: En
   const files = await agent.files(archive);
   const contributions = readPluginContributions({ files });
   if (installed && !canReplace({ installed, version, digest: sha256, replaces: contributions?.replacesDigests })) return;
+  const uiFiles = hashUiFiles(files, contributions?.ui);
   const mcpServers = readAgentPackageServers({ files, id }, { bundled: true, namespace: entry.namespace });
   const result = await agent.load({ ...archive, previewOnly: false });
-  taskData.publish({ record: { id, name: displayName({ entry, declared: contributions?.displayName, preview: preview.displayName, id }),
-    version, digest: sha256, root: result.packageRoot, family: 'agent', bundled: true, contributions,
+  const name = displayName({ entry, declared: contributions?.displayName, preview: preview.displayName, id });
+  const record = bundledRecord({ result, id, name, version, sha256, contributions, uiFiles, mcpServers });
+  taskData.publish({ record, definitions: taskDefinitions({ content: files.get('plugin.json')?.toString('utf8') }) });
+}
+
+function bundledRecord({ result, id, name, version, sha256, contributions, uiFiles, mcpServers }: {
+  result: Awaited<ReturnType<Ports['agent']['load']>>; id: string; name: string; version: string; sha256: string;
+} & Pick<PluginRecord, 'contributions' | 'uiFiles' | 'mcpServers'>): Omit<PluginRecord, 'enabled'> {
+  return { id, name, version, digest: sha256, root: result.packageRoot, family: 'agent', bundled: true, contributions, uiFiles,
     description: result.summary ?? result.description ?? '', files: result.files, mcpServers,
-    skills: result.skills.map(({ name, skillPath }) => ({ name, file: skillPath })) },
-  definitions: taskDefinitions({ content: files.get('plugin.json')?.toString('utf8') }) });
+    skills: result.skills.map(({ name, skillPath }) => ({ name, file: skillPath })) };
 }
 
 function displayName({ entry, declared, preview, id }: { entry: Entry; declared?: string; preview?: string; id: string }) {

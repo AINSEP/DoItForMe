@@ -11,6 +11,7 @@
  */
 import { sheetsPanel } from '../pages/sheets/panel.ts';
 import { libraryPanels } from '../pages/library/panels.ts';
+import type { PluginPageEntry } from '../../contracts/plugin-ui.ts';
 import type { ListedTaskType } from '../../contracts/tasks.ts';
 import type { AdminPanel } from '@jini-ai/admin/core';
 import { notesPanels } from '../pages/notes/panels.ts';
@@ -22,6 +23,7 @@ export interface PageContent {
   readonly summary: string;
   readonly toolbarIcon?: string;
   readonly savedViewId?: string;
+  readonly pluginPage?: PluginPageEntry;
   readonly taskView?: { inbox: boolean; typeId?: string };
 }
 

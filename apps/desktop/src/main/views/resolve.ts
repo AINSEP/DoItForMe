@@ -9,12 +9,13 @@ import { taskReadAllowed } from '../task-runner-external.ts';
 import type { bindPluginToolRead } from '../plugins/invoke-tool.ts';
 import type { TaskService } from '../tasks/service.ts';
 import { selectViewData, viewArguments } from './arguments.ts';
+import type { bindWidgets } from './widgets.ts';
 import type { ViewStore } from './store.ts';
 
 type Args = ViewDraft['params'];
 type Connector = Extract<ViewBinding['source'], { kind: 'connector' }>;
 type Source = Exclude<ViewBinding['source'], { kind: 'literal' }>;
-type Ports = { store: ViewStore; tasks: TaskService; mcp: ExternalMcp; pluginRead: ReturnType<typeof bindPluginToolRead> };
+type Ports = { widgets?: ReturnType<typeof bindWidgets>; store: ViewStore; tasks: TaskService; mcp: ExternalMcp; pluginRead: ReturnType<typeof bindPluginToolRead> };
 type Read = Extract<ViewRequest, { type: 'resolve' }>;
 
 function grantedRead(mcp: ExternalMcp, { id, tool }: Connector) {
@@ -58,7 +59,14 @@ function readSlot(ports: Ports, input: Read) {
   const node = view.spec.nodes.find(({ id }) => id === input.node);
   const binding = lookupBinding(view.bindings, input.node, input.slot);
   if (!node || !binding || binding.source.kind === 'literal') throw new Error('This slot has no live binding.');
-  return { binding, schema: componentSlots(node.component)[input.slot]!, params: view.params };
+  const schema = node.component === 'Widget' ? widgetSlot(ports, node, input.slot) : componentSlots(node.component)[input.slot];
+  if (!schema) throw new Error('This binding is unavailable.');
+  return { binding, schema, params: view.params };
+}
+
+function widgetSlot(ports: Ports, node: ViewDraft['spec']['nodes'][number], slot: string) {
+  const accepts = ports.widgets?.binding(node, slot);
+  return accepts ? z.json().refine(accepts) : undefined;
 }
 
 export function bindViewResolution(ports: Ports) {
@@ -76,7 +84,7 @@ export function bindViewResolution(ports: Ports) {
     }
     try {
       const selected = selectViewData(await work, binding.select);
-      ports.store.current(input);
+      readSlot(ports, input);
       const value = schema.safeParse(selected);
       if (!value.success) throw new Error('The binding result does not match this component slot.');
       return { value: z.json().parse(value.data) };

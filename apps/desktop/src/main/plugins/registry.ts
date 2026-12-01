@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { InstalledPackage } from '../../contracts/plugins.ts';
 
-export type PluginRecord = Omit<InstalledPackage, 'enabled'> & { root: string; enabled: boolean; digest?: string };
+export type PluginRecord = Omit<InstalledPackage, 'enabled'> & { root: string; enabled: boolean; digest?: string; uiFiles?: Record<string, string> };
 type Row = { payload: string; enabled: number };
 
 function decode({ row }: { row: Row }): PluginRecord {

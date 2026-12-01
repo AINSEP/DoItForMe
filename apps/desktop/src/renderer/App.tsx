@@ -25,8 +25,9 @@ import { Secrets } from './pages/Secrets.tsx';
 import { TasksPage } from './pages/tasks/TasksPage.tsx';
 import { useTaskQuery } from './pages/tasks/task-query.ts';
 import { Playground } from './pages/Playground.tsx';
-import { ViewsPage, useSavedViews } from './views/ViewsPage.tsx';
-import { viewPanels, viewsPanel, viewsPanelId } from './views/routes.ts';
+import { CustomPage } from './views/CustomPage.tsx';
+import { ViewsPage, usePluginPages, useSavedViews } from './views/ViewsPage.tsx';
+import { customPanel, customPanelId, pluginPagePanels, viewPanels, viewsPanel, viewsPanelId } from './views/routes.ts';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useAgentInventory } from './hooks/use-agent-inventory.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
@@ -50,10 +51,11 @@ function useTaskNav({ model, bridge }: { model: NavModel<PageContent>; bridge: T
 
 function useWorkspaceNav({ model: base, bridge }: AppProps) {
   const saved = useSavedViews(bridge?.views);
+  const pluginPages = usePluginPages(bridge?.views);
   const { model: taskModel, types, error } = useTaskNav({ model: base, bridge: bridge?.tasks });
   const model = useMemo(() => bridge?.views ? createNavModel({
-    panels: [...taskModel.panels, viewsPanel, ...viewPanels(saved.views)], defaultPanelId: taskModel.defaultPanelId,
-  }) : taskModel, [bridge?.views, taskModel, saved.views]);
+    panels: [...taskModel.panels, viewsPanel, customPanel, ...viewPanels(saved.views), ...pluginPagePanels(pluginPages)], defaultPanelId: taskModel.defaultPanelId,
+  }) : taskModel, [bridge?.views, taskModel, saved.views, pluginPages]);
   return { model, types, error, saved };
 }
 
@@ -98,6 +100,8 @@ export function App({ model: baseModel, bridge }: AppProps) {
 }
 
 function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: DifmBridge['views']; saved: ReturnType<typeof useSavedViews> }) {
+  if (panel.id === customPanelId && bridge) return <AdminPresentation><CustomPage bridge={bridge} pages={saved.views} error={saved.error} /></AdminPresentation>;
+  if (panel.render.pluginPage) return <AdminPresentation><PagePlaceholder content={panel.render} description="This plugin page registers its route and panel metadata." /></AdminPresentation>;
   if (panel.id !== viewsPanelId && !panel.render.savedViewId) return;
   return <AdminPresentation><ViewsPage bridge={bridge} saved={saved} pinnedId={panel.render.savedViewId} /></AdminPresentation>;
 }

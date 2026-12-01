@@ -1,8 +1,11 @@
 import { z } from 'zod';
+import type { PluginPageEntry } from '../../contracts/plugin-ui.ts';
 import type { ViewSummary } from '../../contracts/views.ts';
 import type { DifmPanel } from '../nav/panels.ts';
 
 export const viewsPanelId = 'views';
+export const customPanelId = 'custom';
+const customGroup = 'Custom';
 const viewPrefix = 'view-';
 const viewIcon = '<rect x="2" y="3" width="14" height="12" rx="2"/><path d="M2 7h14M7 7v8"/>';
 export const viewsPanel: DifmPanel = {
@@ -11,10 +14,24 @@ export const viewsPanel: DifmPanel = {
   nav: { label: 'Views', group: 'Studio', order: 15, icon: viewIcon },
 };
 
+export const customPanel: DifmPanel = {
+  id: customPanelId, description: 'Manage saved pages and browse templates.',
+  render: { title: 'Custom', summary: 'Saved pages and templates' },
+  nav: { label: 'Manage pages', group: customGroup, order: 0, icon: viewIcon },
+};
+
+export function pluginPagePanels(pages: PluginPageEntry[]): DifmPanel[] {
+  return pages.map((page) => ({
+    id: `plugin/${page.pluginId}/${page.routeKey}`, description: page.description,
+    render: { title: page.title, summary: page.description, pluginPage: page },
+    nav: { label: page.nav.label, group: customGroup, order: 10_000 + page.nav.order, icon: viewIcon },
+  }));
+}
+
 export function viewPanels(views: ViewSummary[]): DifmPanel[] {
-  return views.filter(({ pinned }) => pinned).map(({ id, title }) => ({
+  return views.map(({ id, title, pinOrder, pinned }) => ({
     id: viewPrefix + id, description: title, render: { title, summary: title, savedViewId: id },
-    nav: { label: title, group: 'Pinned views', order: 10, icon: viewIcon },
+    ...(pinned ? { nav: { label: title, group: customGroup, order: pinOrder, icon: viewIcon } } : {}),
   }));
 }
 

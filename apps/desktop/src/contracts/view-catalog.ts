@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { contributionId, uiVersion, widgetAction } from './plugin-ui.ts';
 
 export const viewLabel = z.string().trim().min(1).max(120);
 export const viewKey = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/u);
@@ -57,6 +58,8 @@ export const viewCatalog = {
   Badge: z.strictObject({ label: viewLabel, tone: tone.optional() }),
   Button: z.strictObject({ label: viewLabel, action: viewAction }),
   Diff: z.strictObject({ before: body, after: body, title }),
+  Widget: z.strictObject({ widget: contributionId, version: uiVersion, config: jsonRecord,
+    events: z.record(viewKey, widgetAction).optional() }),
   McpUi: z.strictObject({ title: viewLabel, resource: widgetResource, height: z.number().int().min(120).max(650).optional() }),
 };
 
