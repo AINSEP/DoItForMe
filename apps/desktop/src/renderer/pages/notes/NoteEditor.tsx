@@ -9,7 +9,7 @@ import { NoteLinks } from './NoteLinks.tsx';
 import { copySource, type CopySourceOutcome, linkHref, notesError, useImageSource } from './shared.ts';
 import '@difm/editor/style.css';
 
-type EditorProps = { bridge: NotesBridge; note?: Note; initial?: NoteDraft; onSaved(input: Note): void; onRemoved(): void };
+type EditorProps = { bridge: NotesBridge; note?: Note; initial?: NoteDraft; onSaved(input: Note): void; onRemoved(): void; onEdit?(): void };
 
 const empty: NoteDraft = { title: '', body: '', tags: [], links: [] };
 
@@ -19,7 +19,7 @@ function buildMutation({ draft, note, remove }: { draft: NoteDraft; note?: Note;
   return remove ? { operation: 'remove', id, revision } : { ...draft, operation: 'update', id, revision };
 }
 
-function useNoteDraft({ bridge, note, initial, onSaved, onRemoved }: EditorProps) {
+function useNoteDraft({ bridge, note, initial, onSaved, onRemoved, onEdit }: EditorProps) {
   const seed = note ?? initial ?? empty;
   const [title, setTitle] = useState(seed.title);
   const [body, setBody] = useState(seed.body);
@@ -28,6 +28,7 @@ function useNoteDraft({ bridge, note, initial, onSaved, onRemoved }: EditorProps
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | CopySourceOutcome>('');
   const save = async ({ remove = false }: { remove?: boolean }) => {
+    onEdit?.();
     setBusy(true);
     setStatus('');
     const draft = { title, body, tags: tags.split(',').map((tag) => tag.trim()).filter(Boolean), links };
@@ -59,16 +60,16 @@ function NoteActions({ view, note }: { view: ReturnType<typeof useNoteDraft>; no
 
 export function NoteEditor(props: EditorProps) {
   const t = useT();
-  const { bridge, note, initial } = props;
+  const { bridge, note, initial, onEdit } = props;
   const view = useNoteDraft(props);
   const imageSource = useImageSource({ bridge });
   return <form className="difm-card difm-note-editor" onSubmit={(event) => { event.preventDefault(); void view.save({}); }}>
     <div className="difm-note-fields">
-      <label>{t('Title')}<input value={view.title} maxLength={160} onChange={(event) => view.setTitle(event.target.value)} /></label>
-      <label>{t('Tags')}<input placeholder={t('Separate tags with commas')} value={view.tags} onChange={(event) => view.setTags(event.target.value)} /></label>
+      <label>{t('Title')}<input value={view.title} maxLength={160} onChange={(event) => { onEdit?.(); view.setTitle(event.target.value); }} /></label>
+      <label>{t('Tags')}<input placeholder={t('Separate tags with commas')} value={view.tags} onChange={(event) => { onEdit?.(); view.setTags(event.target.value); }} /></label>
     </div>
-    <RichTextEditor translate={t} icon={Glyph} label={t('Document content')} initialMarkdown={note?.body ?? initial?.body ?? ''} onChange={({ markdown }) => view.setBody(markdown)} imageSource={imageSource} />
-    <NoteLinks bridge={bridge} links={view.links} exclude={note?.id} onChange={({ links }) => view.setLinks(links)} />
+    <RichTextEditor translate={t} icon={Glyph} label={t('Document content')} initialMarkdown={note?.body ?? initial?.body ?? ''} onChange={({ markdown }) => { onEdit?.(); view.setBody(markdown); }} imageSource={imageSource} />
+    <NoteLinks bridge={bridge} links={view.links} exclude={note?.id} onChange={({ links }) => { onEdit?.(); view.setLinks(links); }} />
     <NoteActions note={note} view={view} />
     {view.status && <p role="status">{typeof view.status === 'string' ? t(view.status)
       : t(view.status.copied ? 'Reference copied. Paste it into your chat message.' : 'Paste this reference into chat: {reference}',

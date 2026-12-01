@@ -25,6 +25,7 @@ const createInput = noteDraft.extend({
   links: noteDraft.shape.links.optional(),
 });
 const searchInput = z.strictObject({ query: noteQuery.shape.query.optional(), id: noteId.optional() });
+const renameInput = z.strictObject({ id: noteId, revision: z.number().int().positive(), title: noteDraft.shape.title });
 const appendInput = z.strictObject({ id: noteId, revision: z.number().int().positive(), markdown: z.string().trim().min(1).max(20_000) });
 
 export function buildNotesTools({ service }: { service: DesktopNotes }) {
@@ -42,6 +43,15 @@ export function buildNotesTools({ service }: { service: DesktopNotes }) {
         if (!data.id) return notes.find({ query: data.query ?? '' });
         const { body, ...note } = notes.get({ id: data.id });
         return { ...note, body: body.slice(0, 12_000), truncated: body.length > 12_000 };
+      } }),
+    desktopNoteTool({ id: 'note_rename', schema: renameInput, readOnly: false,
+      description: 'Rename a local note at the user’s request. Use the open record ID if supplied and read its current revision with note_search first.',
+      run: ({ data }) => {
+        const note = notes.get({ id: data.id });
+        const saved = notes.update({ id: note.id, revision: data.revision, title: data.title,
+          body: note.body, tags: note.tags, links: note.links });
+        changed();
+        return { id: saved.id, title: saved.title, revision: saved.revision };
       } }),
     desktopNoteTool({ id: 'note_append', schema: appendInput, readOnly: false,
       description: 'Append Markdown to a note at the user’s request. Read the current note and revision with note_search first.',
