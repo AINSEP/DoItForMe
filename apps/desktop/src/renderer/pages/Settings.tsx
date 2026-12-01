@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import type { ColorSchemePreference } from '@jini-ai/ui/theme';
+import { useT } from '@jini-ai/ui';
+import { locales } from '../i18n/locales.ts';
 import type { DesktopAgentSummary } from '../../contracts/bridge.ts';
 import type { MessagingBridge } from '../../contracts/messaging.ts';
 import { MessagingSettings } from './messaging/MessagingSettings.tsx';
 import type { NotificationsBridge } from '../../contracts/notifications.ts';
 import { NotificationSettings } from './notifications/NotificationSettings.tsx';
 import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
-import { Glyph, THEME_CHOICES } from '../components/ShellChrome.tsx';
+import { Glyph } from '../components/ShellChrome.tsx';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
 import { InlinePageTabs } from './InlinePageTabs.tsx';
 import { EmptyState } from './PageLayout.tsx';
@@ -16,8 +17,6 @@ export interface SettingsProps extends ReturnType<typeof useInterfacePreferences
   inventory: AgentInventory;
   canScan: boolean;
   version: string | null;
-  theme: ColorSchemePreference;
-  onThemeChange: (choice: ColorSchemePreference) => void;
   notifications?: NotificationsBridge;
   messaging?: MessagingBridge;
 }
@@ -26,6 +25,7 @@ type AgentInventory = ReturnType<typeof useAgentInventory>;
 type AgentSettingsProps = Pick<SettingsProps, 'inventory' | 'canScan'>;
 
 function AgentCard({ agent }: { agent: DesktopAgentSummary }) {
+  const t = useT();
   return (
     <article className="jini-agent-card difm-cli-card">
       <span className="jini-agent-card-icon" aria-hidden="true">{agent.name[0]}</span>
@@ -34,24 +34,25 @@ function AgentCard({ agent }: { agent: DesktopAgentSummary }) {
           <strong className="jini-agent-card-title">{agent.name}</strong>
         </span>
         {agent.version && <span className="jini-agent-card-meta">{agent.version}</span>}
-        {!agent.supportsTools && <span className="jini-agent-card-meta">No tools</span>}
+        {!agent.supportsTools && <span className="jini-agent-card-meta">{t('No tools')}</span>}
       </div>
     </article>
   );
 }
 
 function CliInventory({ inventory: { agents, loading, error, rescan }, canScan }: AgentSettingsProps) {
-  const notice = error ?? (!loading && agents.length === 0 ? 'No local agent CLIs detected.' : null);
+  const t = useT();
+  const notice = error ?? (!loading && agents.length === 0 ? t('No local agent CLIs detected.') : null);
   return (
     <div className="jini-settings-section difm-cli-inventory">
       <div className="jini-section-head">
-        <div><h3>Your CLIs ({agents.length})</h3><p>Local agents available for your prompts.</p></div>
+        <div><h3>{t('Your CLIs ({count})', { count: agents.length })}</h3><p>{t('Local agents available for your prompts.')}</p></div>
         <button className="difm-button" type="button" onClick={rescan} disabled={loading || !canScan}>
-          <Glyph name="refresh-line" /> Rescan PATH
+          <Glyph name="refresh-line" /> {t('Rescan PATH')}
         </button>
       </div>
-      <p className="difm-cli-scope">Detected on this computer.</p>
-      {loading && <p role="status">Scanning for local CLIs…</p>}
+      <p className="difm-cli-scope">{t('Detected on this computer.')}</p>
+      {loading && <p role="status">{t('Scanning for local CLIs…')}</p>}
       {notice && <p role="status" className="difm-settings-note">{notice}</p>}
       <div className="jini-agent-grid">{agents.map((agent) => <AgentCard key={agent.id} agent={agent} />)}</div>
     </div>
@@ -59,14 +60,15 @@ function CliInventory({ inventory: { agents, loading, error, rescan }, canScan }
 }
 
 function AgentSettings(props: AgentSettingsProps) {
+  const t = useT();
   const [local, setLocal] = useState(true);
   return (
     <div>
-      <div className="jini-seg-control" role="group" aria-label="Execution mode">
-        <button type="button" className={`jini-seg-btn${local ? ' active' : ''}`} aria-pressed={local} onClick={() => setLocal(true)}>Local CLI</button>
+      <div className="jini-seg-control" role="group" aria-label={t('Execution mode')}>
+        <button type="button" className={`jini-seg-btn${local ? ' active' : ''}`} aria-pressed={local} onClick={() => setLocal(true)}>{t('Local CLI')}</button>
         <button type="button" className={`jini-seg-btn${local ? '' : ' active'}`} aria-pressed={!local} onClick={() => setLocal(false)}>BYOK</button>
       </div>
-      {local ? <CliInventory {...props} /> : <SettingsEmpty title="BYOK is unavailable in this preview" />}
+      {local ? <CliInventory {...props} /> : <SettingsEmpty title={t('BYOK is unavailable in this preview')} />}
     </div>
   );
 }
@@ -75,46 +77,72 @@ function SettingsEmpty({ title, hint }: { title: string; hint?: string }) {
   return <div className="difm-card difm-settings-empty"><EmptyState title={title} {...(hint ? { hint } : {})} /></div>;
 }
 
-const interfaceControls = [
-  { name: 'hideAssistantButton', label: 'Hide the chat button while the chat is open', hint: 'Use the × in the assistant header to close the panel.' },
-  { name: 'wrapTabs', label: 'Wrap tabs instead of scrolling', hint: 'On narrow screens, tabs wrap to stay visible.' },
+const themeChoices = [
+  { id: 'system', label: 'System', icon: 'computer-line' },
+  { id: 'light', label: 'Light', icon: 'sun-line' },
+  { id: 'dark', label: 'Dark', icon: 'moon-line' },
 ] as const;
 
-function InterfaceSettings({ preferences, changePreference, theme, onThemeChange }: Omit<SettingsProps, keyof AgentSettingsProps | 'version'>) {
+function InterfaceSettings({ preferences, changePreference, theme, onThemeChange }: Pick<SettingsProps,
+  'preferences' | 'changePreference' | 'theme' | 'onThemeChange'>) {
+  const t = useT();
   return (
     <div className="difm-interface-settings">
-      <section className="difm-card difm-interface-row" aria-label="Appearance">
-        <div><h3>Color scheme</h3><p>Choose how Do It For Me looks on this computer.</p></div>
-        <div className="jini-seg-control" role="group" aria-label="Color scheme">
-          {THEME_CHOICES.map(({ id, label }) => <button type="button" key={id}
+      <section className="difm-card difm-interface-row" aria-label={t('Appearance')}>
+        <div><h3>{t('Color scheme')}</h3><p>{t('Choose how Do It For Me looks on this computer.')}</p></div>
+        <div className="jini-seg-control" role="group" aria-label={t('Color scheme')}>
+          {themeChoices.map(({ id, label, icon }) => <button type="button" key={id}
             className={`jini-seg-btn${theme === id ? ' active' : ''}`} aria-pressed={theme === id}
-            onClick={() => onThemeChange(id)}>{label}</button>)}
+            onClick={() => onThemeChange(id)}><Glyph name={icon} />{t(label)}</button>)}
         </div>
       </section>
-      {interfaceControls.map(({ name, label, hint }) => (
-        <label className="difm-card difm-interface-row" key={name}>
-          <span><strong>{label}</strong><span className="difm-interface-hint">{hint}</span></span>
-          <input type="checkbox" role="switch" checked={preferences[name]}
-            onChange={(event) => changePreference({ name, value: event.currentTarget.checked })} />
-        </label>
-      ))}
+      <label className="difm-card difm-interface-row">
+        <span><strong>{t('Wrap tabs instead of scrolling')}</strong>
+          <span className="difm-interface-hint">{t('On narrow screens, tabs wrap to stay visible.')}</span></span>
+        <input type="checkbox" role="switch" checked={preferences.wrapTabs}
+          onChange={(event) => changePreference({ name: 'wrapTabs', value: event.currentTarget.checked })} />
+      </label>
     </div>
   );
 }
 
+function LanguageSettings({ selected, onSelect }: {
+  selected: SettingsProps['preferences']['locale']; onSelect: SettingsProps['onLocaleChange'];
+}) {
+  const t = useT();
+  const choices = { system: t('System language'), ...locales };
+  return <fieldset className="difm-card difm-language-settings">
+    <legend>{t('Interface language')}</legend>
+    <p>{t('The app shell, Action Items, and Notes are available in English and Spanish.')}</p>
+    <div className="jini-settings-language-grid">
+      {(Object.keys(choices) as (keyof typeof choices)[]).map((code) => <label key={code}
+        className={`jini-settings-language-tile${selected === code ? ' active' : ''}`}>
+        <input type="radio" name="difm-language" value={code} checked={selected === code} onChange={() => onSelect(code)} />
+        <span className="jini-settings-language-tile-text" lang={code === 'system' ? undefined : code}>
+          <span className="jini-settings-language-tile-title">{choices[code]}</span>
+          {code !== 'system' && <span className="jini-settings-language-tile-code">{code}</span>}
+        </span>
+        {selected === code && <Glyph name="check-line" />}
+      </label>)}
+    </div>
+  </fieldset>;
+}
+
 export function Settings({ inventory, canScan, version, notifications, messaging, ...appearance }: SettingsProps) {
-  return <InlinePageTabs route="settings" label="Settings sections" kicker="Settings" tabs={[
-    { id: 'execution', label: 'AI agent', subtitle: 'Choose Local CLI or BYOK.', icon: <Glyph name="robot-2-line" />, panel: <AgentSettings inventory={inventory} canScan={canScan} /> },
-    { id: 'instructions', label: 'Instructions', icon: <Glyph name="file-list-3-line" />, panel: <SettingsEmpty title="No custom instructions" /> },
-    { id: 'notifications', label: 'Notifications', icon: <Glyph name="notification-3-line" />, panel: <NotificationSettings bridge={notifications} /> },
-    { id: 'messaging', label: 'Messaging', icon: <Glyph name="chat-3-line" />, panel: <MessagingSettings bridge={messaging} /> },
-    { id: 'privacy', label: 'Privacy', icon: <Glyph name="shield-check-line" />,
-      panel: <SettingsEmpty title="Local transcripts" hint="Do It For Me saves your chat transcripts on this computer." /> },
-    { id: 'language', label: 'Language', icon: <Glyph name="global-line" />, panel: <SettingsEmpty title="English" hint="Do It For Me’s interface language." /> },
-    { id: 'interface', label: 'User Interface', subtitle: 'How controls behave for you.', icon: <Glyph name="window-line" />, panel: <InterfaceSettings {...appearance} /> },
-    { id: 'memory', label: 'Memory', icon: <Glyph name="time-line" />, panel: <SettingsEmpty title="No saved memories" /> },
-    { id: 'workspace', label: 'Workspace', icon: <Glyph name="layout-top-line" />, panel: <SettingsEmpty title="Local workspace" /> },
-    { id: 'about', label: 'Info', icon: <Glyph name="information-line" />,
-      panel: <SettingsEmpty title="Do It For Me" {...(version ? { hint: `Version ${version}` } : {})} /> },
+  const t = useT();
+  return <InlinePageTabs route="settings" label={t('Settings sections')} kicker={t('Settings')} tabs={[
+    { id: 'execution', label: t('AI agent'), subtitle: t('Choose Local CLI or BYOK.'), icon: <Glyph name="robot-2-line" />, panel: <AgentSettings inventory={inventory} canScan={canScan} /> },
+    { id: 'instructions', label: t('Instructions'), icon: <Glyph name="file-list-3-line" />, panel: <SettingsEmpty title={t('No custom instructions')} /> },
+    { id: 'notifications', label: t('Notifications'), icon: <Glyph name="notification-3-line" />, panel: <NotificationSettings bridge={notifications} /> },
+    { id: 'messaging', label: t('Messaging'), icon: <Glyph name="chat-3-line" />, panel: <MessagingSettings bridge={messaging} /> },
+    { id: 'privacy', label: t('Privacy'), icon: <Glyph name="shield-check-line" />,
+      panel: <SettingsEmpty title={t('Local transcripts')} hint={t('Do It For Me saves your chat transcripts on this computer.')} /> },
+    { id: 'language', label: t('Language'), icon: <Glyph name="global-line" />,
+      panel: <LanguageSettings selected={appearance.preferences.locale} onSelect={appearance.onLocaleChange} /> },
+    { id: 'interface', label: t('User Interface'), subtitle: t('How controls behave for you.'), icon: <Glyph name="window-line" />, panel: <InterfaceSettings {...appearance} /> },
+    { id: 'memory', label: t('Memory'), icon: <Glyph name="time-line" />, panel: <SettingsEmpty title={t('No saved memories')} /> },
+    { id: 'workspace', label: t('Workspace'), icon: <Glyph name="layout-top-line" />, panel: <SettingsEmpty title={t('Local workspace')} /> },
+    { id: 'about', label: t('Info'), icon: <Glyph name="information-line" />,
+      panel: <SettingsEmpty title="Do It For Me" hint={version ? t('Version {version}', { version }) : undefined} /> },
   ]} />;
 }

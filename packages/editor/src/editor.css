@@ -1,16 +1,50 @@
-.difm-editor { display: grid; gap: 0.6rem; min-width: 0; }
-.difm-editor > button { justify-self: start; }
+.difm-editor { display: grid; gap: var(--space-2, 8px); min-width: 0; }
 .difm-editor :is(button, select, input, textarea) { font: inherit; color: inherit; }
 .difm-editor :is(button, select, input) {
-  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
-  border-radius: 0.4rem;
-  background: transparent;
-  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--border-strong, color-mix(in srgb, currentColor 22%, transparent));
+  border-radius: var(--r-sm, 6px);
+  background: var(--surface, transparent);
+  padding: 4px 8px;
 }
-.difm-editor button[aria-pressed="true"] { background: color-mix(in srgb, currentColor 12%, transparent); }
-.difm-editor button:disabled { opacity: 0.5; }
-.difm-editor-toolbar, .difm-editor-link { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
-.difm-editor-link { flex-basis: 100%; }
+.difm-editor :is(button, select):enabled { cursor: pointer; }
+.difm-editor :is(button, select, input, textarea, .tiptap):focus-visible {
+  outline: 2px solid var(--accent, currentColor); outline-offset: 2px;
+}
+.difm-editor button:hover:not(:disabled) { background: var(--surface-2, color-mix(in srgb, currentColor 7%, transparent)); }
+.difm-editor button:is([aria-pressed="true"], [aria-expanded="true"]) {
+  background: var(--accent-dim, color-mix(in srgb, currentColor 12%, transparent));
+  color: var(--selected-text-on-tint, inherit);
+}
+.difm-editor button:disabled { opacity: .45; }
+.difm-editor-toolbar {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 8px;
+  border: 1px solid var(--border, color-mix(in srgb, currentColor 18%, transparent));
+  border-radius: var(--r-md, 8px); background: var(--surface-2, color-mix(in srgb, currentColor 4%, transparent));
+}
+.difm-editor-group { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; }
+.difm-editor-group + .difm-editor-group {
+  border-inline-start: 1px solid var(--border-strong, color-mix(in srgb, currentColor 22%, transparent));
+  padding-inline-start: 8px;
+}
+.difm-editor-group select { min-height: 30px; max-width: min(100%, 14rem); }
+.difm-editor button.difm-editor-icon {
+  display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
+  border-color: transparent; background: transparent; font-size: 16px; line-height: 1;
+}
+.difm-editor button.difm-editor-icon:enabled:hover { background: var(--surface, color-mix(in srgb, currentColor 7%, transparent)); }
+.difm-editor button.difm-editor-icon:is([aria-pressed="true"], [aria-expanded="true"]) {
+  background: var(--accent-dim, color-mix(in srgb, currentColor 12%, transparent));
+  border-color: var(--border-strong, color-mix(in srgb, currentColor 22%, transparent));
+}
+.difm-editor-link {
+  position: absolute; z-index: 1; inset: calc(100% + 4px) 0 auto;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px;
+  border: 1px solid var(--border-strong, currentColor); border-radius: var(--r-md, 8px);
+  background: var(--surface, Canvas); box-shadow: var(--shadow-md, 0 4px 12px #0002);
+}
+.difm-editor-link[hidden] { display: none; }
+.difm-editor-link input { flex: 1 1 12rem; min-width: 0; }
+.difm-editor-link [role="alert"] { flex-basis: 100%; color: var(--difm-danger, inherit); }
 .difm-editor :is(.tiptap, .difm-editor-markdown) {
   box-sizing: border-box;
   min-height: 15rem;

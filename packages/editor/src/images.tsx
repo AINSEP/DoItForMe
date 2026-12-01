@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { EditorTranslate } from './toolbar.js';
 import { Image } from '@tiptap/extension-image';
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react';
 
@@ -7,6 +8,8 @@ export type EditorImageSource = {
   images: readonly EditorImage[];
   resolve(input: { id: string }): Promise<string | undefined>;
 };
+
+export const EditorTranslation = createContext<EditorTranslate>((key) => key);
 
 const scheme = 'library-image:';
 export const imageReference = ({ id }: { id: string }) => scheme + id;
@@ -19,6 +22,7 @@ function readReference({ value }: { value: unknown }) {
 const raster = /^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/iu;
 
 function ImageView({ node, resolve, embedded }: NodeViewProps & { resolve: EditorImageSource['resolve']; embedded: boolean }) {
+  const t = useContext(EditorTranslation);
   const id = readReference({ value: node.attrs['src'] });
   const label = String(node.attrs['alt'] ?? '');
   const [asset, setAsset] = useState<{ id: string; src: string | undefined }>();
@@ -32,7 +36,7 @@ function ImageView({ node, resolve, embedded }: NodeViewProps & { resolve: Edito
   const inline = embedded && typeof node.attrs['src'] === 'string' && raster.test(node.attrs['src']) ? node.attrs['src'] : undefined;
   return <NodeViewWrapper className="difm-editor-image">
     {inline ? <img alt={label} src={inline} draggable={false} /> : id && asset?.id === id && asset.src ? <img alt={label} src={asset.src} draggable={false} />
-      : <span>{label || 'Image'} — {id && asset?.id !== id ? 'loading' : 'unavailable in the Library'}</span>}
+      : <span>{t(id && asset?.id !== id ? 'Loading {label}…' : '{label} is unavailable in the Library.', { label: label || t('Image') })}</span>}
   </NodeViewWrapper>;
 }
 

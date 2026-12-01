@@ -1,10 +1,12 @@
+import { useT } from '@jini-ai/ui';
+import { Glyph, IconButton } from '../../components/IconButton.tsx';
 import { useState } from 'react';
 import { RichTextEditor } from '@difm/editor';
 import type { Note, NoteDraft, NoteLink } from '@difm/notes';
 import type { NotesBridge, NotesMutation } from '../../../contracts/notes.ts';
 import { Backlinks } from './Backlinks.tsx';
 import { NoteLinks } from './NoteLinks.tsx';
-import { copySource, linkHref, notesError, useImageSource } from './shared.ts';
+import { copySource, type CopySourceOutcome, linkHref, notesError, useImageSource } from './shared.ts';
 import '@difm/editor/style.css';
 
 type EditorProps = { bridge: NotesBridge; note?: Note; initial?: NoteDraft; onSaved(input: Note): void; onRemoved(): void };
@@ -24,7 +26,7 @@ function useNoteDraft({ bridge, note, initial, onSaved, onRemoved }: EditorProps
   const [tags, setTags] = useState(seed.tags.join(', '));
   const [links, setLinks] = useState<NoteLink[]>(seed.links);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState<string | CopySourceOutcome>('');
   const save = async ({ remove = false }: { remove?: boolean }) => {
     setBusy(true);
     setStatus('');
@@ -40,33 +42,37 @@ function useNoteDraft({ bridge, note, initial, onSaved, onRemoved }: EditorProps
 }
 
 function NoteActions({ view, note }: { view: ReturnType<typeof useNoteDraft>; note?: Note }) {
+  const t = useT();
   const [confirm, setConfirm] = useState(false);
   return <div className="difm-page-actions">
-    <button type="submit" className="difm-button is-primary" disabled={view.busy || !view.title.trim()}>Save note</button>
-    {note && <button className="difm-button" type="button" onClick={() => {
+    <button type="submit" className="difm-button is-primary" disabled={view.busy || !view.title.trim()}><Glyph name="save-line" />{t('Save note')}</button>
+    {note && <IconButton label={t('Copy chat reference')} icon="file-copy-line" onClick={() => {
       void copySource({ source: { kind: 'note', id: note.id } }).then(view.setStatus);
-    }}>Copy chat reference</button>}
+    }} />}
     {note && <button className="difm-button" type="button" disabled={view.busy} onClick={() => {
       if (confirm) void view.save({ remove: true });
       else setConfirm(true);
-    }}>{confirm ? 'Confirm deletion' : 'Delete note'}</button>}
-    {confirm && <button className="difm-button" type="button" onClick={() => setConfirm(false)}>Keep note</button>}
+    }}><Glyph name="delete-bin-line" />{t(confirm ? 'Confirm deletion' : 'Delete note')}</button>}
+    {confirm && <button className="difm-button" type="button" onClick={() => setConfirm(false)}>{t('Keep note')}</button>}
   </div>;
 }
 
 export function NoteEditor(props: EditorProps) {
+  const t = useT();
   const { bridge, note, initial } = props;
   const view = useNoteDraft(props);
   const imageSource = useImageSource({ bridge });
   return <form className="difm-card difm-note-editor" onSubmit={(event) => { event.preventDefault(); void view.save({}); }}>
     <div className="difm-note-fields">
-      <label>Title<input value={view.title} maxLength={160} onChange={(event) => view.setTitle(event.target.value)} /></label>
-      <label>Tags <input placeholder="Separate tags with commas" value={view.tags} onChange={(event) => view.setTags(event.target.value)} /></label>
+      <label>{t('Title')}<input value={view.title} maxLength={160} onChange={(event) => view.setTitle(event.target.value)} /></label>
+      <label>{t('Tags')}<input placeholder={t('Separate tags with commas')} value={view.tags} onChange={(event) => view.setTags(event.target.value)} /></label>
     </div>
-    <RichTextEditor initialMarkdown={note?.body ?? initial?.body ?? ''} onChange={({ markdown }) => view.setBody(markdown)} imageSource={imageSource} />
+    <RichTextEditor translate={t} icon={Glyph} label={t('Document content')} initialMarkdown={note?.body ?? initial?.body ?? ''} onChange={({ markdown }) => view.setBody(markdown)} imageSource={imageSource} />
     <NoteLinks bridge={bridge} links={view.links} exclude={note?.id} onChange={({ links }) => view.setLinks(links)} />
     <NoteActions note={note} view={view} />
-    {view.status && <p role="status">{view.status}</p>}
+    {view.status && <p role="status">{typeof view.status === 'string' ? t(view.status)
+      : t(view.status.copied ? 'Reference copied. Paste it into your chat message.' : 'Paste this reference into chat: {reference}',
+        { reference: view.status.reference })}</p>}
     {note && <Backlinks bridge={bridge} link={{ kind: 'note', id: note.id }} />}
   </form>;
 }

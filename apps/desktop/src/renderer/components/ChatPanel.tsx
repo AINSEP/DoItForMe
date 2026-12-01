@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useMemo, useState } from 'react';
 import type { ComposerDiscoverySelection } from '@jini-ai/chat/react';
 import { ChatPane, type ChatPaneActivity, type ChatPaneRunContextInput } from '@jini-ai/chat/react/chat-pane';
@@ -12,7 +13,7 @@ import { ChatQueueBoundary, ChatQueueFooter, useDesktopChatPane, type HeldMessag
 import { DesktopChatSurfaces } from './ChatSurfaces.tsx';
 import { currentViewId } from '../views/routes.ts';
 import { PDF_PANEL_ID } from '../nav/panels.ts';
-import { IconButton } from './ShellChrome.tsx';
+import { assistantId, IconButton } from './ShellChrome.tsx';
 import './chat-agent-picker.css';
 
 const discovery = [
@@ -37,30 +38,33 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
   session: Session; inventory: Inventory; picker: Picker; transport: ReturnType<typeof createChatTransport>;
   files?: ChatBridge['files']; header: React.ReactNode; busy: boolean; onActivityChange: (activity: ChatPaneActivity) => void;
 }) {
+  const t = useT();
+  const groups = discovery.map((group) => ({
+    ...group, label: t(group.label), items: group.items.map((item) => ({ ...item, label: t(item.label) })),
+  }));
   const fileAccess = useAttachmentAccess({ bridge: files, conversationId: session.active?.id });
   function selectContext({ item }: ComposerDiscoverySelection) {
     location.hash = `/${item.id}`;
   }
 
-  return <DesktopChatSurfaces transport={transport}>
-    <ChatPane useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={session.active?.id ?? null}
+  return <ChatPane useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={session.active?.id ?? null}
       initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
       agents={inventory.agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
       selection={picker.selection} onSelectionChange={picker.changeSelection} runContext={agentRunContext}
       agentHandle="difm-assistant" workingDirectoryControlPlacement="none" disabled={session.loading}
       agentPluginsMode="off" toolCallDisplay="hidden" showUsageLine={false} header={header}
-      placeholder="Ask the assistant to do something…"
-      emptyState={<h1 className="difm-chat-welcome">What can I help you with?</h1>}
-      {...fileAccess} composerSlots={{ discoveryGroups: discovery, onDiscoverySelect: selectContext }}
+      placeholder={t('Ask the assistant to do something…')}
+      emptyState={<h1 className="difm-chat-welcome">{t('What can I help you with?')}</h1>}
+      {...fileAccess} composerSlots={{ discoveryGroups: groups, onDiscoverySelect: selectContext }}
       footer={<div className="difm-chat-notices">
         <ChatQueueFooter busy={busy} />
-        <ChatNotices notices={[inventory.error, session.error, picker.saveError ? 'Could not save your agent selection.' : null]} />
+        <ChatNotices notices={[inventory.error, session.error, picker.saveError ? t('Could not save your agent selection.') : null]} />
       </div>}
-    />
-  </DesktopChatSurfaces>;
+    />;
 }
 
 function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridge; inventory: Inventory; dock?: DockControls; history: History }) {
+  const t = useT();
   const transport = useMemo(() => createChatTransport({ bridge }), [bridge]);
   const picker = useAgentPicker({ bridge });
   const session = useSessionChats({ history: bridge.history });
@@ -69,7 +73,7 @@ function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridg
   const busy = activity === 'queued' || activity === 'streaming';
   const chatId = session.active?.id;
   const header = <AssistantHeader dock={dock} session={session} busy={busy} history={dock ? undefined : history} />;
-  return <>
+  return <DesktopChatSurfaces transport={transport}>
     <div className="difm-chat-conversation">
       {picker.selection && chatId
         ? <ChatQueueBoundary key={chatId} messages={held.get(chatId) ?? []} update={(apply) => setHeld((current) => {
@@ -83,22 +87,23 @@ function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridg
             transport={transport} header={header} onActivityChange={setActivity} files={bridge.files} />
         </ChatQueueBoundary>
         : <>{header}<div className="difm-chat-notices">
-          <ChatNotices notices={[session.error, session.loading ? 'Loading chats…' : null,
-            !picker.selection ? 'Loading agent selection…' : null]} />
+          <ChatNotices notices={[session.error, session.loading ? t('Loading chats…') : null,
+            !picker.selection ? t('Loading agent selection…') : null]} />
         </div></>}
     </div>
     {!dock && <ChatHistory session={session} busy={busy} open={history.open} />}
-  </>;
+  </DesktopChatSurfaces>;
 }
 
 export function ChatPanel({ bridge, inventory, hidden, dock, history }: {
   bridge: ChatBridge | undefined; inventory: Inventory; hidden: boolean; dock?: DockControls; history: History;
 }) {
-  return <section className="difm-chat" aria-label={dock ? 'Assistant' : 'Chat'} hidden={hidden} data-view={dock ? 'dock' : 'page'}>
+  const t = useT();
+  return <section id={dock ? assistantId : undefined} tabIndex={dock ? -1 : undefined} className="difm-chat" aria-label={t(dock ? 'Assistant' : 'Chat')} hidden={hidden} data-view={dock ? 'dock' : 'page'}>
     {bridge ? <AssistantChat bridge={bridge} inventory={inventory} dock={dock} history={history} /> : <div className="difm-chat-conversation">
-      {dock && <header className="difm-chat-head"><strong>Assistant</strong>
-        <IconButton label="Close assistant" icon="close-line" onClick={dock.onClose} /></header>}
-      <p className="difm-chat-note">Open Do It For Me in Electron to chat.</p>
+      {dock && <header className="difm-chat-head"><strong>{t('Assistant')}</strong>
+        <IconButton label={t('Close assistant')} icon="close-line" onClick={dock.onClose} /></header>}
+      <p className="difm-chat-note">{t('Open Do It For Me in Electron to chat.')}</p>
     </div>}
   </section>;
 }

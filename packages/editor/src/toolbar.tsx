@@ -1,14 +1,27 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { useEditorState, type Editor } from '@tiptap/react';
 import { imageReference, type EditorImage } from './images.js';
 
+export type EditorTranslate = (key: string, vars?: Record<string, string | number>) => string;
+export type EditorIcon = (props: { name: string }) => ReactNode;
+
+export const english: EditorTranslate = (key, vars) =>
+  key.replace(/\{(\w+)\}/gu, (match, name: string) => String(vars?.[name] ?? match));
+
+type Presentation = { t: EditorTranslate; Icon?: EditorIcon };
+
 const formats = [
-  { name: 'Bold', mark: 'bold' }, { name: 'Italic', mark: 'italic' }, { name: 'Strike', mark: 'strike' },
-  { name: 'Inline code', mark: 'code' },
+  { name: 'Bold', mark: 'bold', icon: 'bold' },
+  { name: 'Italic', mark: 'italic', icon: 'italic' },
+  { name: 'Strikethrough', mark: 'strike', icon: 'strikethrough' },
+  { name: 'Inline code', mark: 'code', icon: 'code-s-slash-line' },
 ] as const;
 const blocks = [
-  { name: 'Bullets', node: 'bulletList' }, { name: 'Numbered list', node: 'orderedList' },
-  { name: 'Checklist', node: 'taskList' }, { name: 'Quote', node: 'blockquote' }, { name: 'Code block', node: 'codeBlock' },
+  { name: 'Bullet list', node: 'bulletList', icon: 'list-unordered' },
+  { name: 'Numbered list', node: 'orderedList', icon: 'list-ordered' },
+  { name: 'Checklist', node: 'taskList', icon: 'list-check-2' },
+  { name: 'Quote', node: 'blockquote', icon: 'double-quotes-l' },
+  { name: 'Code block', node: 'codeBlock', icon: 'code-box-line' },
 ] as const;
 
 export function safeLink({ href }: { href: string }) {
@@ -16,8 +29,17 @@ export function safeLink({ href }: { href: string }) {
   catch { return false; }
 }
 
-function LinkControl({ editor }: { editor: Editor }) {
-  const label = useId();
+export function FormatButton({ label, glyph, Icon, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & {
+  label: string; glyph: string; Icon?: EditorIcon;
+}) {
+  return <button {...props} type="button" className={Icon ? 'difm-editor-icon' : undefined} aria-label={label} title={label}>
+    {Icon ? <span aria-hidden="true"><Icon name={glyph} /></span> : label}
+  </button>;
+}
+
+function LinkControl({ editor, t, Icon }: { editor: Editor } & Presentation) {
+  const inputId = useId();
+  const panelId = useId();
   const [open, setOpen] = useState(false);
   const [href, setHref] = useState('');
   const [error, setError] = useState(false);
@@ -34,36 +56,39 @@ function LinkControl({ editor }: { editor: Editor }) {
     else chain.unsetLink().run();
     setOpen(false);
   };
-  return <>
-    <button type="button" aria-expanded={open} onClick={toggle}>Link</button>
-    {open && <div className="difm-editor-link">
-      <label htmlFor={label}>Link URL</label><input id={label} value={href} onChange={(event) => setHref(event.target.value)} />
-      <button type="button" onClick={apply}>{href.trim() ? 'Apply link' : 'Remove link'}</button>
-      {error && <span role="alert">Enter an HTTPS, HTTP, or mailto URL.</span>}
-    </div>}
-  </>;
+  return <div className="difm-editor-link-control">
+    <FormatButton label={t('Edit link')} glyph="link" Icon={Icon} aria-expanded={open} aria-controls={panelId} onClick={toggle} />
+    <div className="difm-editor-link" id={panelId} hidden={!open}>
+      <label htmlFor={inputId}>{t('Link URL')}</label>
+      <input id={inputId} value={href} aria-invalid={error || undefined} onChange={(event) => setHref(event.target.value)} />
+      <button type="button" onClick={apply}>{t(href.trim() ? 'Apply link' : 'Remove link')}</button>
+      {error && <span role="alert">{t('Enter an HTTPS, HTTP, or mailto URL.')}</span>}
+    </div>
+  </div>;
 }
 
-function ImageControl({ editor, images }: { editor: Editor; images: readonly EditorImage[] }) {
+function ImageControl({ editor, images, t }: { editor: Editor; images: readonly EditorImage[]; t: EditorTranslate }) {
   if (!images.length) return null;
-  return <select value="" aria-label="Insert Library image" onChange={(event) => {
+  const label = t('Insert Library image');
+  return <select value="" aria-label={label} onChange={(event) => {
     const image = images.find(({ id }) => id === event.target.value);
     if (image) editor.chain().focus().setImage({ src: imageReference(image), alt: image.label }).run();
   }}>
-    <option value="">Insert Library image</option>
+    <option value="">{label}</option>
     {images.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
   </select>;
 }
 
-function TableControls({ editor, active }: { editor: Editor; active: boolean }) {
+function TableControls({ editor, active, t, Icon }: { editor: Editor; active: boolean } & Presentation) {
   return active ? <>
-    <button type="button" onClick={() => editor.chain().focus().addRowAfter().run()}>Add row</button>
-    <button type="button" onClick={() => editor.chain().focus().addColumnAfter().run()}>Add column</button>
-    <button type="button" onClick={() => editor.chain().focus().deleteTable().run()}>Delete table</button>
-  </> : <button type="button" onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}>Table</button>;
+    <FormatButton label={t('Add row')} glyph="insert-row-bottom" Icon={Icon} onClick={() => editor.chain().focus().addRowAfter().run()} />
+    <FormatButton label={t('Add column')} glyph="insert-column-right" Icon={Icon} onClick={() => editor.chain().focus().addColumnAfter().run()} />
+    <FormatButton label={t('Delete table')} glyph="delete-bin-line" Icon={Icon} onClick={() => editor.chain().focus().deleteTable().run()} />
+  </> : <FormatButton label={t('Insert table')} glyph="table-line" Icon={Icon}
+    onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} />;
 }
 
-export function FormattingToolbar({ editor, images }: { editor: Editor; images: readonly EditorImage[] }) {
+export function FormattingToolbar({ editor, images, t, Icon }: { editor: Editor; images: readonly EditorImage[] } & Presentation) {
   const state = useEditorState({ editor, selector: ({ editor: current }) => ({
     heading: Number(current.getAttributes('heading')['level'] ?? 0),
     marks: formats.map(({ mark }) => current.isActive(mark)),
@@ -72,26 +97,36 @@ export function FormattingToolbar({ editor, images }: { editor: Editor; images: 
     undo: current.can().undo(),
     redo: current.can().redo(),
   }) });
-  return <div className="difm-editor-toolbar" role="group" aria-label="Formatting">
-    <select aria-label="Heading style" value={state.heading} onChange={(event) => {
-      const level = Number(event.target.value) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
-      const chain = editor.chain().focus();
-      if (level) chain.setHeading({ level }).run();
-      else chain.setParagraph().run();
-    }}>
-      <option value={0}>Paragraph</option>
-      {[1, 2, 3, 4, 5, 6].map((level) => <option key={level} value={level}>Heading {level}</option>)}
-    </select>
-    {formats.map(({ name, mark }, i) => <button key={mark} type="button" aria-pressed={state.marks[i]}
-      onClick={() => editor.chain().focus().toggleMark(mark).run()}>{name}</button>)}
-    {blocks.map(({ name, node }, i) => <button key={node} type="button" aria-pressed={state.nodes[i]}
-      onClick={() => toggleBlock({ editor, node })}>{name}</button>)}
-    <LinkControl editor={editor} />
-    <TableControls editor={editor} active={state.table} />
-    <ImageControl editor={editor} images={images} />
-    <button type="button" disabled={!state.undo} onClick={() => editor.chain().focus().undo().run()}>Undo</button>
-    <button type="button" disabled={!state.redo} onClick={() => editor.chain().focus().redo().run()}>Redo</button>
-  </div>;
+  return <>
+    <div className="difm-editor-group">
+      <select aria-label={t('Heading style')} value={state.heading} onChange={(event) => {
+        const level = Number(event.target.value) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
+        const chain = editor.chain().focus();
+        if (level) chain.setHeading({ level }).run();
+        else chain.setParagraph().run();
+      }}>
+        <option value={0}>{t('Paragraph')}</option>
+        {[1, 2, 3, 4, 5, 6].map((level) => <option key={level} value={level}>{t('Heading {level}', { level })}</option>)}
+      </select>
+    </div>
+    <div className="difm-editor-group" role="group" aria-label={t('Text styles')}>
+      {formats.map(({ name, mark, icon }, i) => <FormatButton key={mark} label={t(name)} glyph={icon} Icon={Icon}
+        aria-pressed={state.marks[i]} onClick={() => editor.chain().focus().toggleMark(mark).run()} />)}
+    </div>
+    <div className="difm-editor-group" role="group" aria-label={t('Block styles')}>
+      {blocks.map(({ name, node, icon }, i) => <FormatButton key={node} label={t(name)} glyph={icon} Icon={Icon}
+        aria-pressed={state.nodes[i]} onClick={() => toggleBlock({ editor, node })} />)}
+    </div>
+    <div className="difm-editor-group" role="group" aria-label={t('Insert')}>
+      <LinkControl editor={editor} t={t} Icon={Icon} />
+      <TableControls editor={editor} active={state.table} t={t} Icon={Icon} />
+      <ImageControl editor={editor} images={images} t={t} />
+    </div>
+    <div className="difm-editor-group" role="group" aria-label={t('History')}>
+      <FormatButton label={t('Undo')} glyph="arrow-go-back-line" Icon={Icon} disabled={!state.undo} onClick={() => editor.chain().focus().undo().run()} />
+      <FormatButton label={t('Redo')} glyph="arrow-go-forward-line" Icon={Icon} disabled={!state.redo} onClick={() => editor.chain().focus().redo().run()} />
+    </div>
+  </>;
 }
 
 function toggleBlock({ editor, node }: { editor: Editor; node: typeof blocks[number]['node'] }) {

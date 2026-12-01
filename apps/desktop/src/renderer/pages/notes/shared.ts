@@ -65,12 +65,14 @@ export function useImageSource({ bridge }: { bridge: NotesBridge | undefined }):
   return useMemo(() => bridge ? { images: entries, resolve: bridge.image } : undefined, [bridge, entries]);
 }
 
-export async function copySource({ source }: { source: SourceRef }) {
-  const ref = sourceReference(source);
+export type CopySourceOutcome = { copied: boolean; reference: string };
+
+export async function copySource({ source }: { source: SourceRef }): Promise<CopySourceOutcome> {
+  const reference = sourceReference(source);
   try {
-    await navigator.clipboard.writeText(ref);
-    return 'Reference copied. Paste it into your chat message.';
+    await navigator.clipboard.writeText(reference);
+    return { copied: true, reference };
   } catch {
-    return `Paste this reference into chat: ${ref}`;
+    return { copied: false, reference };
   }
 }

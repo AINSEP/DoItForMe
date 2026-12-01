@@ -1,14 +1,32 @@
-.difm-page { display: flex; flex-direction: column; gap: 24px; }
-.difm-page-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
-.difm-page-heading h1 { margin: 0; font: 700 26px/1.2 var(--font-display); letter-spacing: -.01em; }
-.difm-page-kicker { margin: 0 0 2px; color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
-.difm-page-description { margin: 2px 0 0; color: var(--muted); font-size: 15px; max-width: 60ch; }
-.difm-page-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-.difm-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); }
-.difm-empty-state { display: grid; justify-items: center; gap: 8px; padding: 32px 16px; color: var(--muted); font-size: 13px; text-align: center; }
-.difm-empty-state p { margin: 0; }
-.difm-empty-state p:first-child { color: var(--fg); font-weight: 600; }
-.difm-empty-state .difm-button { margin-top: 10px; }
+.difm-page { display: flex; flex-direction: column; gap: var(--space-6); }
+.difm-page-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); }
+.difm-page-heading h1 { margin: 0; font: 700 clamp(23px, 3vw, 28px)/1.2 var(--font-display); letter-spacing: -.025em; }
+.difm-page-kicker { margin: 0 0 var(--space-1); color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+.difm-page-description { margin: var(--space-2) 0 0; color: var(--muted); max-width: 60ch; }
+.difm-page-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.difm-card {
+  min-width: 0; padding: var(--card-inset); background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-lg); box-shadow: var(--shadow-sm);
+}
+.difm-card > :is(h2, h3), .difm-card-title { margin: 0; font: var(--card-title); overflow-wrap: anywhere; }
+.difm-card-list { display: grid; gap: var(--card-gap); padding: 0; margin: 0; list-style: none; }
+.difm-card-details { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); margin: 0; }
+.difm-card-details > div { display: grid; gap: var(--space-1); min-inline-size: min(100%, 6rem); }
+.difm-card-details dt { color: var(--muted); font-size: var(--text-xs); font-weight: 600; }
+.difm-card-details dd { margin: 0; overflow-wrap: anywhere; font-size: var(--text-sm); }
+.difm-empty-state {
+  display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-8) var(--space-4);
+  border: 1px dashed var(--border-strong); border-radius: var(--r-lg); background: var(--surface);
+  color: var(--muted); font-size: var(--text-sm); text-align: center;
+}
+.difm-card > .difm-empty-state { padding: var(--space-4); border: 0; }
+.difm-empty-state p { margin: 0; max-width: 52ch; }
+.difm-empty-state .difm-empty-title { color: var(--fg); font: var(--card-title); }
+.difm-empty-icon {
+  display: grid; place-items: center; inline-size: 36px; block-size: 36px;
+  margin-block-end: var(--space-1); border-radius: var(--r-md); background: var(--surface-2); font-size: 19px;
+}
+.difm-empty-state .difm-button { margin-block-start: var(--space-2); }
 .jini-ui-tab-bar { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--border); }
 .jini-ui-tab-bar-item { display: inline-flex; align-items: center; padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; color: var(--muted); background: transparent; font-size: 13px; font-weight: 600; cursor: pointer; }
 .jini-ui-tab-bar-item:hover { color: var(--fg); }

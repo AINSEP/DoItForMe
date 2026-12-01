@@ -49,7 +49,7 @@ export function MemoryEntries({ view, onEdit }: { view: MemoryView; onEdit: Entr
   const prev = filter.offset > 0;
   const page = ({ offset }: { offset: number }) => setFilter({ ...filter, offset });
   return <>
-    {entries.length ? <ul className="difm-memory-list">
+    {entries.length ? <ul className="difm-card-list">
       {entries.map((entry) => <MemoryItem key={entry.id} entry={entry} busy={view.busy}
         onEdit={onEdit} onMutate={(input) => { void view.mutate({ input }); }} />)}
     </ul> : <div className="difm-card"><EmptyState title={filter.query ? 'No matching entries' :

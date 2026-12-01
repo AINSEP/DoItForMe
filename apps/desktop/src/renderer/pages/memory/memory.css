@@ -11,9 +11,7 @@
 .difm-memory-actions [aria-pressed='true'] {
   background: var(--accent-dim); color: var(--selected-text); border-color: var(--border-strong);
 }
-.difm-memory-list { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
-.difm-memory-item, .difm-memory-editor { display: grid; gap: 10px; padding: 16px; min-width: 0; }
+.difm-memory-item, .difm-memory-editor { display: grid; gap: var(--space-3); }
 .difm-memory-editor { max-width: 680px; }
-.difm-memory-editor h2 { margin: 0; font: 650 19px/1.2 var(--font-display); }
 .difm-memory-meta { margin: 0; color: var(--muted); font-size: 12px; }
 .difm-memory-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
