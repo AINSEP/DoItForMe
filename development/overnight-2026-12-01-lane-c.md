@@ -74,3 +74,37 @@
 - Publish five-field cron and explicit missed-slot policy as portable routine primitives, with a typed job outcome that can omit project, conversation, and agent IDs.
 - Offer a size-based retention adapter over the published chat store with a host-supplied active-chat fence, event-log cleanup, and deletion receipts.
 - Expose a local-only provider mode with context and output caps, a pre-dispatch usage reservation, and a forced local model selector. Add an independently settled delivery outbox if scheduled notifications are added later.
+
+## Job 6 · Notifications
+
+### What shipped
+
+- `@difm/notifications` records each event once and tracks its desktop delivery status and attempts in `app.db`. The published Jini fenced outbox worker retries confirmed send failures. Ambiguous sends stay marked **Desktop delivery unknown**. **Retry delivery** on a failed item queues another desktop send and preserves the task or schedule result.
+- Desktop SQLite triggers journal task and schedule transitions with their source writes. Alerts cover tasks waiting for you, task completion and failure, and schedule runs that succeed, fail, reach a limit, or are interrupted. Open task approvals get one reminder in their final hour. A delayed alert for a resolved wait or expired approval stays in the inbox and skips desktop delivery.
+- **Settings → Notifications** controls the five triggers and local-time quiet hours. All triggers start enabled, with quiet hours off. During quiet hours, events still arrive in the bell inbox while desktop delivery waits. Native alerts show the outcome category. The in-app inbox shows the task or schedule name.
+- The toolbar bell shows the unread total, the 30 most recent notifications, and **Mark all read**. Clicking an inbox or native notification opens the task or the exact schedule run.
+
+### Files and commits
+
+- `packages/notifications/` owns the public API, queue policy integration, SQLite migration and adapter.
+- `apps/desktop/src/main/notifications-wiring.ts`, `notification-sources.ts`, `notifications-migration.ts`, and `desktop-notification-adapter.ts` connect durable outcomes, approval deadlines, Electron, and trusted IPC.
+- `apps/desktop/src/contracts/notifications.ts` and `apps/desktop/src/renderer/pages/notifications/` hold the bridge contract, bell, and preferences. The Tasks and Schedules pages resolve notification links.
+- `010adcb` · Add durable notification delivery outbox
+- `34b822f` · Wire desktop notifications and notification preferences
+
+### Try it
+
+1. Open **Settings → Notifications**. Leave the task triggers on. In **All Tasks**, open an existing task you can safely edit and change its status to **Waiting on you**. Click the bell and then the new item to reopen the task. Mark the task **Done** to see the separate completion alert.
+2. Open **Work → Schedules** and click **Run now** on a safe schedule in the current profile. When it finishes, click the native alert or the bell entry to open that run’s history. With quiet hours spanning the current local time, the bell entry should arrive while native delivery is queued. Turn quiet hours off and save to release the queue.
+3. Leave a task review pending and keep the app open as it enters the final hour before its displayed expiry. The approval reminder should open that task’s review. If the bell displays **Desktop delivery failed**, click **Retry delivery** and check that the task or schedule history still has the original run.
+
+### Gaps and verification
+
+- Desktop is the first channel. Email and Telegram remain future adapters. The database migration starts recording new task and schedule transitions and collects still-open approvals in their final hour.
+- macOS native delivery requires a code-signed Electron app. macOS click routing uses the running process. Windows uses the packaged app identity and Start Menu registration. Native presentation and click routing on both platforms, including Windows cold activation, remain unverified. [Electron notification API](https://www.electronjs.org/docs/latest/api/notification), [Electron Windows setup](https://www.electronjs.org/docs/latest/tutorial/notifications#platform-considerations)
+- Root gates, typecheck, and build passed, along with the notification workspace’s typecheck and build. Overnight verification was limited to those commands.
+
+### Jini requests
+
+- Publish a fenced SQL adapter over the storage kernel with transactional enqueue and per-recipient delivery identity. The published `@jini-ai/infra/events/outbox` worker already owns dispatch fencing and retry.
+- Expose typed task, approval, and routine outcome events that hosts can capture in the originating transaction. Provide a reconciliation port for channels with reliable delivery receipts.
