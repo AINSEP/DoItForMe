@@ -2,15 +2,17 @@ import { useState } from 'react';
 import { useThemePreference } from '@jini-ai/ui/app-shell';
 import type { DifmBridge } from '../contracts/bridge.ts';
 import { AppSidebar } from './components/AppSidebar.tsx';
+import { AdminPresentation } from './components/AdminPresentation.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
 import { AppTabs, Glyph, Toolbar } from './components/ShellChrome.tsx';
 import { PagePlaceholder } from './components/PagePlaceholder.tsx';
+import { Plugins } from './pages/Plugins.tsx';
 import { Dashboard } from './pages/Dashboard.tsx';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
 import { usePageTabs } from './hooks/use-page-tabs.ts';
 import { findPanel, type NavModel } from './nav/nav-model.ts';
-import type { PageContent } from './nav/panels.ts';
+import type { DifmPanel, PageContent } from './nav/panels.ts';
 
 export interface AppProps {
   readonly model: NavModel<PageContent>;
@@ -41,7 +43,7 @@ export function App({ model, bridge }: AppProps) {
         <main className="difm-main" id="main-content" tabIndex={-1} key={activeId}>
           {activeId === model.defaultPanelId
             ? <Dashboard onOpenChat={openChat} />
-            : <PagePlaceholder content={panel.render} description={panel.description} />}
+            : <WorkspacePage panel={panel} />}
         </main>
         <ChatPanel bridge={bridge?.chat} hidden={!chatOpen} onClose={() => setChatOpen(false)} />
         {!chatOpen && <button className="difm-chat-fab" type="button" title="Open assistant"
@@ -49,4 +51,11 @@ export function App({ model, bridge }: AppProps) {
       </div>
     </div>
   );
+}
+
+const pages = { plugins: Plugins } as const;
+
+function WorkspacePage({ panel }: { panel: DifmPanel }) {
+  const Page = Object.hasOwn(pages, panel.id) ? pages[panel.id as keyof typeof pages] : undefined;
+  return Page ? <AdminPresentation><Page /></AdminPresentation> : <PagePlaceholder content={panel.render} description={panel.description} />;
 }
