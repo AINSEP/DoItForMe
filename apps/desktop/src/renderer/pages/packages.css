@@ -43,3 +43,12 @@
 .jini-agent-plugin-row-manage:empty { display: none; }
 .jini-agent-plugin-switch--locked:disabled { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 .jini-agent-plugin-linked-lock { width: 38px; display: inline-flex; justify-content: center; color: var(--accent); }
+.difm-package-panel { display: grid; gap: 12px; }
+.difm-package-review, .difm-plugin-server { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.difm-package-review p { margin: 4px 0 0; color: var(--muted); }
+.difm-installed-package .jini-plugin-row-summary { cursor: default; }
+.difm-installed-package .jini-plugin-row-summary:hover { background: transparent; }
+.difm-plugin-servers { display: grid; gap: 8px; padding: 0 17px 14px; font-size: 13px; }
+.difm-plugin-server code { display: block; overflow-wrap: anywhere; color: var(--muted); }
+.difm-plugin-servers small, .difm-skill-row small { color: var(--muted); }
+.difm-skill-row { display: flex; align-items: baseline; gap: 8px; padding: 12px 16px; }

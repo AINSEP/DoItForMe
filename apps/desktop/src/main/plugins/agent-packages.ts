@@ -1,0 +1,62 @@
+import { createHash } from 'node:crypto';
+import path from 'node:path';
+import { createAgentPluginLayout, createAgentPluginLifecycle, parseAgentPluginMcpConfig, type McpServerConfig } from '@jini-ai/agent-plugins/lifecycle';
+import { createNodeAgentPluginEffects } from '@jini-ai/node-adapters/agent-plugins';
+import { writeJsonFileAtomicAsync } from '@jini-ai/platform/fs';
+import { readBootIdentity, withFileLock } from '@jini-ai/platform/fs/file-lock';
+import { readPluginArchive } from '@jini-ai/plugins/host/node';
+import { mcpSourceInput } from '../../contracts/external-mcp.ts';
+import { archiveReader } from './archive.ts';
+
+const workspaceId = 'difm';
+const unbound = async (): Promise<never> => { throw new Error('This plugin operation is unavailable in DoItForMe.'); };
+
+export function bindAgentPackages({ userData }: { userData: string }) {
+  const layout = createAgentPluginLayout({ root: path.join(userData, 'agent-plugins') });
+  const lifecycle = createAgentPluginLifecycle({
+    ...createNodeAgentPluginEffects({ withFileLock, writeJsonFileAtomicAsync, readBootIdentity }),
+    layout, productName: 'DoItForMe', extensionNamespace: 'difm', bundledArchiveMagic: 'DIFMPKG1\n',
+    seededEnabledPluginIds: new Set(), retiredBundledPlugins: new Map(), deliveryMode: 'pointer',
+    formatPluginToolPointer: ({ pluginId, skill }) => `Use read_installed_plugin with id ${pluginId}${skill ? ` and skill ${skill}` : ''}.`,
+    fetch: unbound, outboundGuard: { assertAllowed: unbound },
+    mcpProvisioning: { provision: unbound, setEnabled: unbound, remove: unbound, notifyRosterChanged: unbound },
+  });
+  const load = ({ bytes, previewOnly }: { bytes: Uint8Array; previewOnly: boolean }) => lifecycle.installAgentPlugin({
+    archive: bytes, expectedSha256: createHash('sha256').update(bytes).digest('hex'), archiveReader, layout, workspaceId,
+  }, { previewOnly, pruneSupersededRevisions: false });
+  return { load };
+}
+
+function toSource({ label, config }: { label: string; config: McpServerConfig }) {
+  const input = config.type === 'stdio' ? stdioSource({ label, config }) : httpSource({ label, config });
+  return mcpSourceInput.safeParse(input).data ?? null;
+}
+
+function stdioSource({ label, config }: { label: string; config: Extract<McpServerConfig, { type: 'stdio' }> }) {
+  if (config.cwd || Object.keys(config.env ?? {}).length) return null;
+  return { label, transport: 'stdio', command: config.command, args: config.args ?? [] };
+}
+
+function httpSource({ label, config }: { label: string; config: Exclude<McpServerConfig, { type: 'stdio' }> }) {
+  if (config.type !== 'streamable-http' || config.authMode === 'oauth' || config.tokenAuth || Object.keys(config.headers ?? {}).length) return null;
+  return { label, transport: 'http', url: config.url };
+}
+
+export async function readAgentPackageServers({ bytes, id }: { bytes: Uint8Array; id: string }) {
+  const files = await readPluginArchive({ archive: bytes, reader: archiveReader });
+  const configFile = files.get('mcp.json');
+  if (!configFile) return [];
+  let value: unknown;
+  try { value = JSON.parse(configFile.toString('utf8')); }
+  catch { throw new Error('mcp.json must contain valid JSON.'); }
+  const manifestFile = files.get('plugin.json');
+  if (!manifestFile) throw new Error('Put plugin.json and mcp.json at the root of the ZIP.');
+  const pluginManifest: unknown = JSON.parse(manifestFile.toString('utf8'));
+  const parsed = parseAgentPluginMcpConfig({ value, extensionNamespace: 'difm' }, { pluginManifest });
+  if (!parsed.ok) throw new Error(`Invalid mcp.json: ${parsed.errors.join(' ')}`);
+  return parsed.config.serverIds.map((name) => {
+    const config = Object.hasOwn(parsed.config.servers, name) ? parsed.config.servers[name] : undefined;
+    if (!config || name.length > 128) throw new Error(`Invalid MCP server declaration: ${name.slice(0, 128)}.`);
+    return { name, config: toSource({ label: `${id} / ${name}`.slice(0, 80), config }) };
+  });
+}

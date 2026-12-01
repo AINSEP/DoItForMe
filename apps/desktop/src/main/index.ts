@@ -8,6 +8,9 @@ import path from 'node:path';
 import { app, BrowserWindow, ipcMain, type Event, type IpcMainInvokeEvent } from 'electron';
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
 import { registerAppVersionIpc } from './app-version-ipc.ts';
+import { createPluginRegistry } from './plugins/registry.ts';
+import { createPluginPackages } from './plugins/packages.ts';
+import { registerPluginIpc } from './plugins/ipc.ts';
 import { registerAppDataIpc } from './app-data-ipc.ts';
 import { createAppValues } from './app-values.ts';
 import { openDesktopDatabase } from './desktop-database.ts';
@@ -87,13 +90,15 @@ function startDesktopServices(): void {
     await runs.recover({ eventLog });
     return eventLog;
   });
+  const packages = createPluginPackages({ userData, registry: createPluginRegistry({ db }) });
   const appVersion = app.getVersion();
-  const mcp = createExternalMcp({ store: createExternalMcpStore({ db }), connect: bindMcpConnection({ appVersion }) });
-  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp });
+  const mcp = createExternalMcp({ store: createExternalMcpStore({ db }), connect: bindMcpConnection({ appVersion }), pluginEnabled: packages.enabled });
+  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages });
   const sender = { ownContents: () => mainWindow?.webContents, isTrustedFrame };
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   registerExternalMcpIpc({ ipcMain, mcp, assertSender });
   registerAppDataIpc({ db, ipcMain, assertSender, values });
+  registerPluginIpc({ ipcMain, packages, mcp, assertSender });
   void ready.catch((error: unknown) => console.error('[difm] Chat initialization failed', error));
   registerChatIpc({
     ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection: createAgentSelectionStore({ userData, values }),

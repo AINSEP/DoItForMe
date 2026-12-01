@@ -17,6 +17,14 @@ const bridge: DifmBridge = {
     listCharts: () => ipcRenderer.invoke('difm:app:list-charts'),
     saveChart: (spec) => ipcRenderer.invoke('difm:app:save-chart', spec),
   },
+  plugins: {
+    list: () => ipcRenderer.invoke('difm:plugins:list'),
+    preview: (input) => ipcRenderer.invoke('difm:plugins:preview', input),
+    install: (input) => ipcRenderer.invoke('difm:plugins:install', input),
+    toggle: (input) => ipcRenderer.invoke('difm:plugins:toggle', input),
+    file: (input) => ipcRenderer.invoke('difm:plugins:file', input),
+    connect: (input) => ipcRenderer.invoke('difm:plugins:connect', input),
+  },
   mcp: {
     list: () => ipcRenderer.invoke('difm:mcp:list'),
     add: (input) => ipcRenderer.invoke('difm:mcp:add', input),

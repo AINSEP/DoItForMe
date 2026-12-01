@@ -11,6 +11,8 @@ import { createAssistantHost } from '@jini-ai/daemon/host';
 import { createNodeCredentialCrypto } from '@jini-ai/daemon/run-credentials';
 import { createSystemClock } from '@jini-ai/platform/system';
 import type { ChatMessage } from '@jini-ai/chat';
+import { buildPluginTool, describePluginGuidance } from './plugins/tools.ts';
+import type { PluginPackages } from './plugins/packages.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import type { ExternalMcp } from './external-mcp.ts';
 import { buildExternalMcpTools } from './external-mcp-tools.ts';
@@ -48,10 +50,10 @@ function bindDesktopExecutor({ toolIds }: { toolIds: readonly string[] }): typeo
 
 type DesktopRuntime = Awaited<ReturnType<typeof createDesktopAgentRuntime>>;
 
-function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp }: {
-  mcp: ExternalMcp; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
+function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages }: {
+  mcp: ExternalMcp; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
 }) {
-  const registrations = [chartRenderTool, ...buildExternalMcpTools({ mcp })];
+  const registrations = [chartRenderTool, ...buildExternalMcpTools({ mcp }), buildPluginTool({ packages })];
   const toolIds = registrations.map(({ descriptor }) => descriptor.id);
   const externalDescriptors = registrations.slice(1).map(({ descriptor }) => ({ ...descriptor, description: descriptor.description ?? descriptor.id, source: 'desktop' }));
   return createAssistantHost<never, null, ChatMessage>({
@@ -87,7 +89,7 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
       },
       prepare: () => {},
     },
-    turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds }),
+    turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, pluginGuidance: () => describePluginGuidance({ packages }) }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.3-next.3' },
       createReporter: desktopReporter,
@@ -98,13 +100,13 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
   }, { makeAgentExecutor: bindDesktopExecutor({ toolIds }) });
 }
 
-export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog, mcp }: {
-  userData: string; appVersion: string; readyRuntime: Promise<DesktopRuntime>; mcp: ExternalMcp;
+export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages }: {
+  userData: string; appVersion: string; readyRuntime: Promise<DesktopRuntime>; mcp: ExternalMcp; packages: PluginPackages;
   conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>;
 }) {
   const runtime = await readyRuntime;
   try {
-    const host = await startHost({ runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp });
+    const host = await startHost({ runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages });
     return {
       host,
       isAgentInstalled: runtime.isAgentInstalled,

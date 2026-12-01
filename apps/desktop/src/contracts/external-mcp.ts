@@ -22,7 +22,7 @@ export type McpSourceView = {
   readonly id: string;
   readonly label: string;
   readonly transport: McpSourceInput['transport'];
-  readonly status: 'ready' | 'checking' | 'offline' | 'sign-in-required';
+  readonly status: 'ready' | 'checking' | 'disabled' | 'offline' | 'sign-in-required';
   readonly tools: readonly { name: string; description: string; readEligible: boolean; grant: McpGrantInput['grant'] }[];
 };
 

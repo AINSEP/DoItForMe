@@ -3,8 +3,15 @@ import { mcpSourceInput, type McpGrantInput, type McpSourceInput } from '../cont
 
 type Grant = NonNullable<McpGrantInput['grant']>;
 type StoredGrant = { mode: Grant; fingerprint: string };
+type Source = { id: string; config: McpSourceInput; pluginId?: string };
+
 type SourceRow = { id: string; config: string };
 type GrantRow = { tool: string; mode: Grant; fingerprint: string };
+
+function decodeSource({ id, config }: SourceRow): Source {
+  const { pluginId, ...input } = JSON.parse(config) as McpSourceInput & { pluginId?: string };
+  return { id, config: mcpSourceInput.parse(input), pluginId };
+}
 
 export function createExternalMcpStore({ db }: { db: DatabaseSync }) {
   db.exec(`
@@ -27,8 +34,8 @@ export function createExternalMcpStore({ db }: { db: DatabaseSync }) {
   `);
   const revoke = db.prepare('DELETE FROM mcp_grants WHERE server_id = ? AND tool = ?');
   return {
-    list: () => (rows.all() as SourceRow[]).map(({ id, config }) => ({ id, config: mcpSourceInput.parse(JSON.parse(config)) })),
-    add: ({ id, config }: { id: string; config: McpSourceInput }) => { insert.run(id, JSON.stringify(config)); },
+    list: () => (rows.all() as SourceRow[]).map(decodeSource),
+    add: ({ id, config, pluginId }: Source) => { insert.run(id, JSON.stringify({ ...config, pluginId })); },
     remove: ({ id }: { id: string }) => { remove.run(id); },
     grants: ({ id }: { id: string }) => new Map<string, StoredGrant>(
       (grants.all(id) as GrantRow[]).map(({ tool, mode, fingerprint }) => [tool, { mode, fingerprint }])),

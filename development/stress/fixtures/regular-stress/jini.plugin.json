@@ -1,0 +1,13 @@
+{
+  "id": "difm-stress-regular",
+  "name": "DIFM stress regular",
+  "version": "1.0.0",
+  "sdkRange": "*",
+  "engine": 1,
+  "tier": "tier-1",
+  "capabilities": [],
+  "hooks": [],
+  "fields": [],
+  "contentTypes": [],
+  "integrity": {}
+}

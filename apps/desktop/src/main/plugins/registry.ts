@@ -1,0 +1,29 @@
+import type { DatabaseSync } from 'node:sqlite';
+import type { InstalledPackage } from '../../contracts/plugins.ts';
+
+export type PluginRecord = Omit<InstalledPackage, 'enabled'> & { root: string; enabled: boolean };
+type Row = { payload: string; enabled: number };
+
+function decode({ row }: { row: Row }): PluginRecord {
+  return { ...JSON.parse(row.payload) as Omit<PluginRecord, 'enabled'>, enabled: row.enabled === 1 };
+}
+
+export function createPluginRegistry({ db }: { db: DatabaseSync }) {
+  db.exec(`CREATE TABLE IF NOT EXISTS plugin_installs (
+    id TEXT PRIMARY KEY, payload TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0 CHECK (enabled IN (0, 1))
+  ) STRICT`);
+  const list = db.prepare('SELECT payload, enabled FROM plugin_installs ORDER BY rowid');
+  const select = db.prepare('SELECT payload, enabled FROM plugin_installs WHERE id = ?');
+  const insert = db.prepare('INSERT INTO plugin_installs (id, payload) VALUES (?, ?)');
+  const toggle = db.prepare('UPDATE plugin_installs SET enabled = ? WHERE id = ?');
+  return {
+    list: () => (list.all() as Row[]).map((row) => decode({ row })),
+    get: ({ id }: { id: string }) => {
+      const row = select.get(id) as Row | undefined;
+      return row && decode({ row });
+    },
+    install: (record: Omit<PluginRecord, 'enabled'>) => { insert.run(record.id, JSON.stringify(record)); },
+    toggle: ({ id, enabled }: { id: string; enabled: boolean }) => { toggle.run(Number(enabled), id); },
+  };
+}
+export type PluginRegistry = ReturnType<typeof createPluginRegistry>;

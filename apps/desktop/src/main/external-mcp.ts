@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { McpAuthFailedError, admitRemoteTools, type McpSessionPort, type RemoteToolDescriptor } from '@jini-ai/mcp/federation';
 import type { McpGrantInput, McpSourceInput, McpSourceView } from '../contracts/external-mcp.ts';
 import { fingerprintTool, mcpLimits, readEligible, type bindMcpConnection } from './external-mcp-connection.ts';
@@ -7,6 +7,8 @@ import type { ExternalMcpStore } from './external-mcp-store.ts';
 type Source = ReturnType<ExternalMcpStore['list']>[number];
 type Connection = { session?: McpSessionPort; tools: readonly RemoteToolDescriptor[]; status: McpSourceView['status'] };
 type Connect = ReturnType<typeof bindMcpConnection>;
+type ReadConnection = (source: Source) => Connection;
+const disabled: Connection = { tools: [], status: 'disabled' };
 const empty: Connection = { tools: [], status: 'offline' };
 
 async function probe({ source, connect, check }: { source: Source; connect: Connect; check: Connection }) {
@@ -33,19 +35,21 @@ function grantFor({ tool, grants }: { tool: RemoteToolDescriptor; grants: Return
 }
 
 function toView({ source, read, store }: {
-  source: Source; read: (id: string) => Connection; store: ExternalMcpStore;
+  source: Source; read: ReadConnection; store: ExternalMcpStore;
 }): McpSourceView {
   const { id, config } = source;
-  const connection = read(id);
+  const connection = read(source);
   const grants = store.grants({ id });
   return { id, label: config.label, transport: config.transport, status: connection.status,
     tools: connection.tools.map((tool) => ({ name: tool.name, description: tool.description?.slice(0, 300) ?? '',
       readEligible: readEligible({ tool }), grant: grantFor({ tool, grants }) })) };
 }
 
-function bindGrant({ read, store }: { read: (id: string) => Connection; store: ExternalMcpStore }) {
+function bindGrant({ read, store, find }: { read: ReadConnection; store: ExternalMcpStore; find: (id: string) => Source | undefined }) {
   return (input: McpGrantInput) => {
-    const tool = read(input.id).tools.find(({ name }) => name === input.tool);
+    const source = find(input.id);
+    if (!source) throw new Error('MCP server was removed.');
+    const tool = read(source).tools.find(({ name }) => name === input.tool);
     if (input.grant && !tool) throw new Error('Check the connection before granting access.');
     if (tool && input.grant === 'read' && !readEligible({ tool })) throw new Error('This tool requires a write grant.');
     const fingerprint = tool ? fingerprintTool({ tool }) : '';
@@ -53,14 +57,21 @@ function bindGrant({ read, store }: { read: (id: string) => Connection; store: E
   };
 }
 
-export function createExternalMcp({ store, connect }: { store: ExternalMcpStore; connect: Connect }, { newId = randomUUID } = {}) {
+type McpPorts = { store: ExternalMcpStore; connect: Connect; pluginEnabled?: (input: { id: string }) => boolean };
+
+function bindConnections({ store, connect, pluginEnabled }: McpPorts) {
   const connections = new Map<string, Connection>();
-  const read = (id: string) => connections.get(id) ?? empty;
+  const find = (id: string) => store.list().find((source) => source.id === id);
+  const read: ReadConnection = ({ id, pluginId }) => {
+    if (pluginId && !pluginEnabled?.({ id: pluginId })) return disabled;
+    return connections.get(id) ?? empty;
+  };
   const list = () => store.list().map((source) => toView({ source, read, store }));
   const checks = new Set<Promise<void>>();
   const check = async ({ id }: { id: string }) => {
-    const source = store.list().find((source) => source.id === id);
+    const source = find(id);
     if (!source) throw new Error('MCP server was removed.');
+    if (read(source) === disabled) throw new Error('Enable the agent plugin before connecting.');
     connections.get(id)?.session?.close({});
     const pending: Connection = { status: 'checking', tools: [] };
     connections.set(id, pending);
@@ -71,28 +82,42 @@ export function createExternalMcp({ store, connect }: { store: ExternalMcpStore;
       if (connections.get(id) !== pending) pending.session?.close({});
     }
   };
-  const remove = ({ id }: { id: string }) => {
-    store.remove({ id });
+  const disconnect = (id: string) => {
     connections.get(id)?.session?.close({});
     connections.delete(id);
   };
-  return { list, check, remove, grant: bindGrant({ read, store }),
+  return { list, check, disconnect, read, find, close: async () => {
+    for (const id of connections.keys()) disconnect(id);
+    await Promise.allSettled(checks);
+  } };
+}
+
+export function createExternalMcp(ports: McpPorts, { newId = randomUUID } = {}) {
+  const { store } = ports;
+  const { check, disconnect, find, read, list, close } = bindConnections(ports);
+  return { list, check, close, grant: bindGrant({ read, store, find }),
+    remove: ({ id }: { id: string }) => { store.remove({ id }); disconnect(id); },
+    disconnectPlugin: ({ id }: { id: string }) => {
+      for (const source of store.list()) if (source.pluginId === id) disconnect(source.id);
+    },
+    connectPlugin: async ({ pluginId, server, config }: { pluginId: string; server: string; config: McpSourceInput }) => {
+      if (!ports.pluginEnabled?.({ id: pluginId })) throw new Error('Enable the agent plugin before connecting.');
+      const id = createHash('sha256').update(JSON.stringify([pluginId, server])).digest('hex').slice(0, 28);
+      if (!find(id)) store.add({ id, config, pluginId });
+      await check({ id });
+    },
     add: async (config: McpSourceInput) => {
       const id = newId();
       store.add({ id, config });
       await check({ id });
     },
     lookup: ({ id }: { id: string }) => {
-      const source = store.list().find((entry) => entry.id === id);
-      const connection = read(id);
-      if (!source || connection.status !== 'ready' || !connection.session) return null;
+      const source = find(id);
+      if (!source) return null;
+      const connection = read(source);
+      if (connection.status !== 'ready' || !connection.session) return null;
       const grants = store.grants({ id });
       return { source, session: connection.session, tools: connection.tools, grantFor: (tool: RemoteToolDescriptor) => grantFor({ tool, grants }) };
-    },
-    close: async () => {
-      for (const { session } of connections.values()) session?.close({});
-      connections.clear();
-      await Promise.allSettled(checks);
     },
   };
 }

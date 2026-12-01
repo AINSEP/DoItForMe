@@ -1,0 +1,93 @@
+import { useEffect, useRef, useState } from 'react';
+import type { InstalledPackage, PluginBridge, PluginFamily } from '../../contracts/plugins.ts';
+import { Glyph } from '../components/ShellChrome.tsx';
+import { EmptyState } from './PageLayout.tsx';
+import { PackageInspector } from './PackageInspector.tsx';
+import { packageError } from './PackageInstall.tsx';
+
+export function useInstalledPackages({ bridge }: { bridge: PluginBridge | undefined }) {
+  const [packages, setPackages] = useState<InstalledPackage[]>();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  useEffect(() => {
+    let current = true;
+    void bridge?.list().then((rows) => { if (current) setPackages(rows); }).catch((error: unknown) => {
+      if (current) setError(packageError({ error }));
+    });
+    return () => { current = false; };
+  }, [bridge]);
+  const run = (operation: () => Promise<void>) => {
+    if (!bridge || pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setError('');
+    void operation().then(() => bridge.list()).then(setPackages)
+      .catch((error: unknown) => setError(packageError({ error }))).finally(() => {
+        pending.current = false;
+        setBusy(false);
+      });
+  };
+  return { packages, error, busy, run };
+}
+
+function PluginMcpServers({ plugin, bridge, run, busy }: RowPorts) {
+  if (!plugin.mcpServers.length) return null;
+  return <div className="difm-plugin-servers">
+    <strong>MCP servers</strong>
+    {plugin.mcpServers.map(({ name, config }) => <div key={name} className="difm-plugin-server">
+      <span>{name}{config && <code>{config.transport === 'stdio' ? JSON.stringify([config.command, ...config.args]) : config.url}</code>}</span>
+      {config ? <button type="button" className="difm-button" disabled={busy || !plugin.enabled}
+        onClick={() => run(async () => {
+          await bridge.connect({ id: plugin.id, server: name });
+          location.hash = '/integrations';
+        })}>{config.transport === 'stdio' ? 'Run and connect' : 'Connect'}</button>
+        : <small>Connection setup is unavailable for this configuration.</small>}
+    </div>)}
+    <small>{plugin.enabled ? 'Manage per-tool grants in Integrations after connecting.' : 'Enable this plugin to connect its servers.'}</small>
+  </div>;
+}
+
+type RowPorts = { plugin: InstalledPackage; bridge: PluginBridge; busy: boolean; run: ReturnType<typeof useInstalledPackages>['run'] };
+
+function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void }) {
+  const { plugin, bridge, busy, run } = ports;
+  return <li className="jini-plugin-row difm-installed-package" data-enabled={plugin.enabled}>
+    <div className="jini-plugin-row-main">
+      <div className="jini-plugin-row-summary">
+        <span className="jini-plugin-row-glyph"><Glyph name="archive-line" /></span>
+        <div className="jini-plugin-row-text">
+          <div className="jini-plugin-row-heading"><strong className="jini-plugin-row-name">{plugin.name}</strong>
+            <span className="jini-plugin-row-version">{plugin.version}</span></div>
+          <span className="jini-plugin-row-subline">{plugin.description || plugin.id}</span>
+        </div>
+      </div>
+      <div className="jini-plugin-row-actions">
+        <button type="button" className="jini-plugin-icon-btn" aria-label={`Inspect package files for ${plugin.name}`} title="Inspect package files"
+          onClick={onInspect}><Glyph name="eye-line" /></button>
+        <button type="button" className="difm-button" role="switch" aria-label={`Enable ${plugin.name}`} aria-checked={plugin.enabled}
+          disabled={busy} onClick={() => run(() => bridge.toggle({ id: plugin.id, enabled: !plugin.enabled }))}>
+          {plugin.enabled ? 'Enabled' : 'Disabled'}
+        </button>
+      </div>
+    </div>
+    <PluginMcpServers {...ports} />
+  </li>;
+}
+
+export function PackageList({ bridge, family, downloaded }: { bridge: PluginBridge; family: PluginFamily; downloaded: boolean }) {
+  const { packages, error, busy, run } = useInstalledPackages({ bridge });
+  const [inspected, setInspected] = useState<InstalledPackage>();
+  const rows = packages?.filter((plugin) => plugin.family === family);
+  const type = family === 'agent' ? 'agent plugins' : 'plugins';
+  return <div className="difm-package-panel" aria-busy={busy}>
+    {error && <p role="alert">{error}</p>}
+    {!packages && !error && <p role="status">Loading packages…</p>}
+    {rows?.length === 0 && <div className="difm-card"><EmptyState title={`No ${type} ${downloaded ? 'downloaded' : 'installed'} yet`}
+      hint="Choose a ZIP package in Add a plugin." /></div>}
+    {!!rows?.length && <ul className="difm-package-list">
+      {rows.map((plugin) => <PackageRow key={plugin.id} plugin={plugin} bridge={bridge} busy={busy} run={run} onInspect={() => setInspected(plugin)} />)}
+    </ul>}
+    {inspected && <PackageInspector key={inspected.id} bridge={bridge} plugin={inspected} onClose={() => setInspected(undefined)} />}
+  </div>;
+}

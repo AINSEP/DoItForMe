@@ -44,7 +44,7 @@ function AddMcpSource({ bridge, busy, run }: { bridge: ExternalMcpBridge; busy: 
   </InstallTabCard>;
 }
 
-const readiness = { ready: 'Ready', offline: 'Offline', checking: 'Checking', 'sign-in-required': 'Sign-in required' };
+const readiness = { ready: 'Ready', disabled: 'Plugin disabled', offline: 'Offline', checking: 'Checking', 'sign-in-required': 'Sign-in required' };
 
 function McpSource({ source, bridge, busy, run }: { source: McpSourceView; bridge: ExternalMcpBridge; busy: boolean; run: Run }) {
   const { id, label, status, tools } = source;
@@ -52,7 +52,7 @@ function McpSource({ source, bridge, busy, run }: { source: McpSourceView; bridg
     <h3>{label}</h3>
     <p>{source.transport === 'http' ? 'Streamable HTTP' : 'Stdio'} · {readiness[status]}</p>
     <div className="difm-mcp-actions">
-      <button className="difm-button" type="button" disabled={busy} onClick={() => run(() => bridge.check({ id }))}>Check connection</button>
+      <button className="difm-button" type="button" disabled={busy || status === 'disabled'} onClick={() => run(() => bridge.check({ id }))}>Check connection</button>
       <button className="difm-button" type="button" disabled={busy} onClick={() => run(() => bridge.remove({ id }))}>Remove server</button>
     </div>
     {status === 'ready' && !tools.length && <p>No tools advertised.</p>}

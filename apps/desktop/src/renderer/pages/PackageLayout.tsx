@@ -1,5 +1,9 @@
 import { InstalledTabIcon, DownloadedTabIcon, MarketplaceTabIcon } from '@jini-ai/admin/screens/plugins/plugins-visuals';
 import { UploadIcon } from '@jini-ai/admin/screens/plugins/agent-plugins-visuals';
+import type { PluginFamily } from '../../contracts/plugins.ts';
+import { readBridge } from '../bridge.ts';
+import { PackageInstall } from './PackageInstall.tsx';
+import { PackageList } from './PackageList.tsx';
 import { EmptyState } from './PageLayout.tsx';
 import './packages.css';
 
@@ -11,16 +15,10 @@ export const packageTabs = [
 ] as const;
 export const packageTabIds = packageTabs.map(({ id }) => id);
 
-export function PackageEmpty({ agent, downloaded }: { agent?: boolean; downloaded?: boolean }) {
-  const type = agent ? 'agent plugins' : 'plugins';
-  const status = downloaded ? 'downloaded' : 'installed';
-  return <div className="difm-card"><EmptyState title={`No ${type} ${status} yet`} hint="Plugin installation is currently unavailable." /></div>;
-}
-
-export function PackageUnavailable() {
-  return <div className="difm-card"><EmptyState title="Plugin installation is currently unavailable" /></div>;
-}
-
-export function MarketplacePreview() {
-  return <div className="difm-card"><EmptyState title="Marketplace is coming soon" /></div>;
+export function PackagePanel({ family, tab }: { family: PluginFamily; tab: string }) {
+  const bridge = readBridge({ win: window })?.plugins;
+  if (tab === 'marketplace') return <div className="difm-card"><EmptyState title="Marketplace is coming soon" /></div>;
+  if (!bridge) return <div className="difm-card"><EmptyState title="Open DoItForMe in Electron to manage plugins" /></div>;
+  if (tab === 'add') return <PackageInstall bridge={bridge} family={family} />;
+  return <PackageList bridge={bridge} family={family} downloaded={tab === 'downloaded'} />;
 }

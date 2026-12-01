@@ -1,0 +1,27 @@
+import { useEffect, useState } from 'react';
+import { PackageFilesModal } from '@jini-ai/admin/screens/plugins/PackageFilesModal';
+import type { InstalledPackage, PluginBridge } from '../../contracts/plugins.ts';
+import { packageError } from './PackageInstall.tsx';
+
+export function PackageInspector({ bridge, plugin, onClose }: {
+  bridge: PluginBridge; plugin: InstalledPackage; onClose: () => void;
+}) {
+  const [file, setFile] = useState(() => plugin.files.includes('plugin.json') ? 'plugin.json' : plugin.files[0]);
+  const [result, setResult] = useState<{ file: string; content: string | null; unavailableReason?: string }>();
+  useEffect(() => {
+    if (!file) return;
+    let current = true;
+    void bridge.file({ id: plugin.id, file }).then((content) => {
+      if (current) setResult({ file, content });
+    }).catch((error: unknown) => {
+      if (current) setResult({ file, content: null, unavailableReason: packageError({ error }) });
+    });
+    return () => { current = false; };
+  }, [bridge, file, plugin.id]);
+  const selected = result?.file === file ? result : undefined;
+  return <PackageFilesModal title={plugin.name} subtitle={`${plugin.id} · ${plugin.version}`} onClose={onClose}
+    handlePrefix={`${plugin.family}-plugin-file`} t={(key) => key} onSelectFile={setFile}
+    files={plugin.files.map((relativePath) => ({ relativePath, content: null }))}
+    selectedFile={selected ? { ...selected, relativePath: selected.file } : null}
+    status={{ role: 'status', text: file ? 'Reading file…' : 'This package contains no files.' }} />;
+}
