@@ -17,6 +17,15 @@ const bridge: DifmBridge = {
     listCharts: () => ipcRenderer.invoke('difm:app:list-charts'),
     saveChart: (spec) => ipcRenderer.invoke('difm:app:save-chart', spec),
   },
+  schedules: {
+    request: (input) => ipcRenderer.invoke('difm:schedules:request', input),
+    onChanged: ({ listener }) => {
+      const channel = 'difm:schedules:changed';
+      const receive = () => listener();
+      ipcRenderer.on(channel, receive);
+      return () => { ipcRenderer.removeListener(channel, receive); };
+    },
+  },
   pdf: {
     list: (input) => ipcRenderer.invoke('difm:pdf:list', input),
     onChanged: ({ listener }) => {

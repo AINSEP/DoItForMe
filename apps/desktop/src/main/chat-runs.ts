@@ -42,6 +42,7 @@ export function createChatRunStore({ db, saveMessage, setSessionId }: { db: Data
   const insert = db.prepare('INSERT INTO desktop_chat_runs (runId, conversationId, messageId, agentId) VALUES (?, ?, ?, ?)');
   const saved = db.prepare('UPDATE desktop_chat_runs SET saved = 1 WHERE runId = ?');
   const writes = new Set<Promise<unknown>>();
+  let preparing: { requestId: string; id?: string } | undefined;
   const finish = async ({ link, reply }: { link: RunLink; reply: Reply }) => {
     const { conversationId, agentId, runId, messageId } = link;
     const { content, events, status } = reply;
@@ -55,6 +56,9 @@ export function createChatRunStore({ db, saveMessage, setSessionId }: { db: Data
     return work;
   };
   return {
+    protect: (input: { requestId: string; id?: string }) => { preparing = input; },
+    unprotect: ({ requestId }: { requestId: string }) => { if (preparing?.requestId === requestId) preparing = undefined; },
+    protectedChat: () => preparing?.id,
     start: ({ runId, conversationId, messageId, agentId }: RunLink) => { insert.run(runId, conversationId, messageId, agentId); },
     reportSession: ({ conversationId, agentId, sessionId }: Parameters<SetSession>[0]) =>
       track(setSessionId({ conversationId, agentId, sessionId })),

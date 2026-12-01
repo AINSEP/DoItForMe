@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { redactSecrets } from '@jini-ai/core';
+import { redactSecrets, type ToolRegistration } from '@jini-ai/core';
 import { createErrorCatalog } from '@jini-ai/core/errors/catalog';
 import { mintToolErrorId } from '@jini-ai/core/errors/error-id';
 import { createErrorReporter, type ErrorReporterPorts } from '@jini-ai/core/errors/reporter';
@@ -70,10 +70,10 @@ function allowExternalWrites({ packages, tasks }: { packages: PluginPackages; ta
     && !tasks.types.list().some(({ enabled, readOnlyExternalTools }) => enabled && readOnlyExternalTools);
 }
 
-function desktopRegistrations({ packages, tasks, mcp }: {
-  packages: PluginPackages; tasks: TaskService; mcp: ExternalMcp;
+function desktopRegistrations({ packages, tasks, mcp, extraTools }: {
+  packages: PluginPackages; tasks: TaskService; mcp: ExternalMcp; extraTools: ToolRegistration[];
 }) {
-  const builtIns = [buildPluginTool({ packages }), ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks })];
+  const builtIns = [buildPluginTool({ packages }), ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks }), ...extraTools];
   return (ports: Omit<Parameters<typeof buildExternalMcpTools>[0], 'mcp'>) =>
     [chartRenderTool, ...buildExternalMcpTools({ mcp, ...ports }), ...builtIns];
 }
@@ -108,11 +108,11 @@ function bindDesktopTools({ registrations, externalWritesAllowed, pdf, tasks, pa
   return { tools, toolIds };
 }
 
-async function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf }: {
-  tasks: TaskService; mcp: ExternalMcp; pdf?: DesktopPdf; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
+async function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, extraTools }: {
+  tasks: TaskService; mcp: ExternalMcp; pdf?: DesktopPdf; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog; extraTools: ToolRegistration[];
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ packages, tasks });
-  const registrations = desktopRegistrations({ mcp, packages, tasks });
+  const registrations = desktopRegistrations({ mcp, packages, tasks, extraTools });
   let host: AssistantHost<DesktopRunScope> | undefined;
   const stop = bindTaskRunStop({ lifecycle: () => host?.lifecycle });
   const { tools, toolIds } = bindDesktopTools({ registrations, externalWritesAllowed, pdf, tasks, packages, stop });
@@ -154,13 +154,13 @@ async function startHost({ runtime, userData, appVersion, conversations, eventLo
   return host;
 }
 
-export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf }: {
+export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, extraTools = [] }: {
   userData: string; appVersion: string; readyRuntime: Promise<DesktopRuntime>; mcp: ExternalMcp; packages: PluginPackages; tasks: TaskService; pdf?: DesktopPdf;
-  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>;
+  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; extraTools?: ToolRegistration[];
 }) {
   const runtime = await readyRuntime;
   try {
-    const host = await startHost({ runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf });
+    const host = await startHost({ runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, extraTools });
     return {
       host,
       isAgentInstalled: runtime.isAgentInstalled,

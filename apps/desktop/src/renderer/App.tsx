@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import type { ListedTaskType, TasksBridge } from '../contracts/tasks.ts';
 import type { PdfBridge } from '../contracts/pdf.ts';
+import type { SchedulesBridge } from '../contracts/schedules.ts';
 import type { DifmBridge } from '../contracts/bridge.ts';
 import { AppSidebar } from './components/AppSidebar.tsx';
 import { AdminPresentation } from './components/AdminPresentation.tsx';
@@ -20,7 +21,7 @@ import { useAgentInventory } from './hooks/use-agent-inventory.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
 import { useInterfacePreferences } from './hooks/use-interface-preferences.ts';
 import { createNavModel, findPanel, type NavModel } from './nav/nav-model.ts';
-import { HOME_PANEL_ID, PDF_PANEL_ID, taskTypePanels, type DifmPanel, type PageContent } from './nav/panels.ts';
+import { HOME_PANEL_ID, PDF_PANEL_ID, SCHEDULES_PANEL_ID, taskTypePanels, type DifmPanel, type PageContent } from './nav/panels.ts';
 
 export interface AppProps {
   readonly model: NavModel<PageContent>;
@@ -41,7 +42,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const activeId = useHashRoute({ model });
   const panel = findPanel({ model, id: activeId });
   const version = useAppVersion({ bridge });
-  const { chat, appData, pdf } = bridge ?? {};
+  const { chat, appData, pdf, schedules } = bridge ?? {};
   const inventory = useAgentInventory({ bridge: chat });
   const presentation = useInterfacePreferences({ bridge: appData });
   const { theme, onThemeChange } = presentation;
@@ -61,7 +62,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-content" key={activeId}>
-            <WorkspacePage panel={panel} pdf={pdf} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, theme, onThemeChange }} />
+            <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, theme, onThemeChange }} />
           </div>}
           <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
@@ -76,14 +77,16 @@ export function App({ model: baseModel, bridge }: AppProps) {
 
 const pages = { plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, settings: Settings, playground: Playground } as const;
 
+const SchedulesPage = lazy(() => import('./pages/schedules/SchedulesPage.tsx'));
 const PdfPage = lazy(() => import('./pages/pdf/PdfPage.tsx'));
 
-function WorkspacePage({ panel, context, tasks, pdf }: {
-  panel: DifmPanel; context: SettingsProps; pdf?: PdfBridge; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };
+function WorkspacePage({ panel, context, tasks, pdf, schedules }: {
+  panel: DifmPanel; context: SettingsProps; pdf?: PdfBridge; schedules?: SchedulesBridge; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };
 }) {
   if (panel.id === PDF_PANEL_ID && pdf) return <AdminPresentation>
     <Suspense fallback={<p role="status">Loading PDF library…</p>}><PdfPage bridge={pdf} /></Suspense>
   </AdminPresentation>;
+  if (panel.id === SCHEDULES_PANEL_ID && schedules) return <AdminPresentation><Suspense fallback={<p role="status">Loading schedules…</p>}><SchedulesPage bridge={schedules} /></Suspense></AdminPresentation>;
   const view = panel.render.taskView;
   if (view) return <AdminPresentation>
     {tasks.error && <p role="alert">{tasks.error}</p>}

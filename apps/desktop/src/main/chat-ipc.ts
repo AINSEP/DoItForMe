@@ -67,8 +67,9 @@ function promptWithHistory({ prompt, history }: { prompt: string; history: Await
   return `${intro}${transcript.slice(-budget)}${heading}${prompt}`;
 }
 
-async function prepareConversationTurn({ input, conversations }: { input: ChatStart; conversations: ChatIpcPorts['conversations'] }) {
+async function prepareConversationTurn({ input, conversations, runs }: { input: ChatStart; conversations: ChatIpcPorts['conversations']; runs?: ChatRunStore }) {
   const conversationId = input.conversationId ?? (await conversations.create({})).id;
+  runs?.protect?.({ requestId: input.requestId, id: conversationId });
   const messageId = input.messageId ?? randomUUID();
   const messages = await conversations.loadMessages({ conversationId });
   const retryIndex = messages.findIndex(({ id }) => id === messageId);
@@ -94,7 +95,7 @@ async function startChat({ chat, conversations, runs, event, input, turn, clear,
   const { agentId } = input;
   if (!chat.isAgentInstalled({ id: agentId })) throw new Error('The selected agent is no longer installed. Rescan PATH.');
   if (sender.isDestroyed()) throw new Error('The assistant window closed.');
-  const { conversationId, prompt } = await prepareConversationTurn({ input, conversations });
+  const { conversationId, prompt } = await prepareConversationTurn({ input, conversations, runs });
   const { runId } = await host.startTurn({ prompt, agentId }, chatTurnOptions({ input, conversationId }));
   turn.runId = runId;
   const cancel = () => host.lifecycle.cancel({ runId, reason: 'The assistant window closed.' });
@@ -148,6 +149,7 @@ export function registerChatIpc(ports: ChatIpcPorts): void {
     const settled = new Promise<void>((resolve) => { settle = resolve; });
     const turn = { sender: event.sender, settled };
     active = turn;
+    ports.runs?.protect?.({ requestId: input.requestId, id: input.conversationId });
     const clear = () => {
       if (active === turn) active = undefined;
       settle();
@@ -159,6 +161,8 @@ export function registerChatIpc(ports: ChatIpcPorts): void {
     } catch (error) {
       clear();
       throw error;
+    } finally {
+      ports.runs?.unprotect?.({ requestId: input.requestId });
     }
   });
   ports.ipcMain.handle(CHAT_CHANNELS.stop, async (event, input: { runId?: unknown } | null) => {

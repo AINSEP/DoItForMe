@@ -40,6 +40,9 @@ import { createMainWindow } from './window.ts';
 import { createPdfLibrary } from './pdf/library.ts';
 import { registerPdfIpc } from './pdf/ipc.ts';
 import { bindPdfDialogs } from './pdf/dialogs.ts';
+import { scheduleChangedChannel } from '../contracts/schedules.ts';
+import { createDesktopSchedules, registerScheduleIpc } from './scheduler-wiring.ts';
+import { bindScheduleTools } from './scheduler/tools.ts';
 
 const distDir = path.resolve(import.meta.dirname, '..');
 const target = resolveRendererTarget({
@@ -124,7 +127,8 @@ function startDesktopServices(): void {
   const appVersion = app.getVersion();
   const mcp = createExternalMcp({ store: createExternalMcpStore({ db }), connect: bindMcpConnection({ appVersion }), pluginEnabled: packages.enabled });
   const pdf = { api: createNodePdf(), library: createPdfLibrary({ db, newId: randomUUID, changed: () => publishChange({ channel: PDF_CHANNELS.changed }) }) };
-  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf });
+  const schedules = createDesktopSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat, changed: () => publishChange({ channel: scheduleChangedChannel }) });
+  const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, extraTools: bindScheduleTools({ schedules }) });
   const sender = { ownContents: () => mainWindow?.webContents, isTrustedFrame };
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   registerExternalMcpIpc({ ipcMain, mcp, assertSender });
@@ -132,6 +136,7 @@ function startDesktopServices(): void {
   const selection = createAgentSelectionStore({ userData, values });
   const drainTasks = registerTaskRunnerIpc({ ipcMain, tasks, packages, ready, selected: selection.read, assertSender });
   registerTaskIpc({ ipcMain, tasks, assertSender });
+  registerScheduleIpc({ ipcMain, schedules, assertSender });
   registerPdfIpc({ ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window: () => mainWindow }) });
   registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
   void ready.catch((error: unknown) => console.error('[difm] Chat initialization failed', error));
@@ -139,8 +144,9 @@ function startDesktopServices(): void {
     ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection,
     ...sender,
   });
+  app.once('before-quit', () => { void schedules.close(); });
   closeChatOnQuit({ ready, drainServices: async () => {
-    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), drainTasks()]);
+    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), drainTasks(), schedules.close()]);
     db.close();
     chats.db.close();
   } });
