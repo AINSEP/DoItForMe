@@ -17,7 +17,7 @@ export const pluginChannel = z.object({
 
 export const pluginOAuth = z.object({
   proxyServer: name.optional(), origins: z.array(httpsOrigin).max(8), readTools: z.array(name).max(128),
-  confirmation: text, title: text, description: z.string().max(500), label: text,
+  confirmation: z.string().trim().min(1).max(500), title: text, description: z.string().max(500), label: text,
   registration: z.object({
     authorizationEndpoint: oauthEndpoint, tokenEndpoint: oauthEndpoint,
     scopes: z.array(z.string().regex(/^\S{1,256}$/u)).min(1).max(16),
