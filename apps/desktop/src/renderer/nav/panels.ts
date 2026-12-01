@@ -21,6 +21,7 @@ export interface PageContent {
   readonly title: string;
   readonly summary: string;
   readonly toolbarIcon?: string;
+  readonly savedViewId?: string;
   readonly taskView?: { inbox: boolean; typeId?: string };
 }
 

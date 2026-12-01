@@ -1,0 +1,88 @@
+import { z } from 'zod';
+import { redactSecrets } from '@jini-ai/core';
+import { componentSlots } from '../../contracts/view-catalog.ts';
+import { lookupBinding, type ViewBinding, type ViewDraft, type ViewRequest } from '../../contracts/views.ts';
+import { taskListInput } from '../../contracts/tasks.ts';
+import { mcpLimits } from '../external-mcp-connection.ts';
+import type { ExternalMcp } from '../external-mcp.ts';
+import { taskReadAllowed } from '../task-runner-external.ts';
+import type { bindPluginToolRead } from '../plugins/invoke-tool.ts';
+import type { TaskService } from '../tasks/service.ts';
+import { selectViewData, viewArguments } from './arguments.ts';
+import type { ViewStore } from './store.ts';
+
+type Args = ViewDraft['params'];
+type Connector = Extract<ViewBinding['source'], { kind: 'connector' }>;
+type Source = Exclude<ViewBinding['source'], { kind: 'literal' }>;
+type Ports = { store: ViewStore; tasks: TaskService; mcp: ExternalMcp; pluginRead: ReturnType<typeof bindPluginToolRead> };
+type Read = Extract<ViewRequest, { type: 'resolve' }>;
+
+function grantedRead(mcp: ExternalMcp, { id, tool }: Connector) {
+  const connection = mcp.lookup({ id });
+  const descriptor = connection?.tools.find(({ name }) => name === tool);
+  if (!connection || !descriptor || !taskReadAllowed({ connection, tool: descriptor })) {
+    throw new Error('Give this explicitly read-only MCP tool a read grant in Integrations.');
+  }
+  return { connection, descriptor };
+}
+
+async function readExternal(mcp: ExternalMcp, source: Connector, args: Args, signal: AbortSignal) {
+  const { connection, descriptor } = grantedRead(mcp, source);
+  const result = await connection.session.callTool({ name: source.tool, arguments: args }, { signal }).catch(() => {
+    throw new Error('The MCP read is unavailable. Check the connection in Integrations.');
+  });
+  if (result.isError) throw new Error('The MCP tool could not complete the read.');
+  const current = mcp.lookup({ id: source.id });
+  if (!current || current.session !== connection.session || current.grantFor(descriptor) !== 'read') {
+    throw new Error('The MCP tool grant changed during refresh.');
+  }
+  const data = result.structuredContent ?? result.content;
+  if (Buffer.byteLength(JSON.stringify(data)) > mcpLimits.maxResultBytes) throw new Error('The MCP result is too large.');
+  return data;
+}
+
+function readSource({ tasks, mcp, pluginRead }: Ports, source: Source, args: Args, params: Args) {
+  if (source.kind === 'query') {
+    if (source.command === 'view.params') return params;
+    const filter = taskListInput.parse(args);
+    if (filter.typeId) tasks.types.requireEnabled({ id: filter.typeId });
+    return tasks.list(filter);
+  }
+  const signal = AbortSignal.timeout(30_000);
+  return source.target === 'plugin' ? pluginRead({ id: source.id, tool: source.tool, arguments: args }, signal)
+    : readExternal(mcp, source, args, signal);
+}
+
+function readSlot(ports: Ports, input: Read) {
+  const { view } = ports.store.current(input);
+  const node = view.spec.nodes.find(({ id }) => id === input.node);
+  const binding = lookupBinding(view.bindings, input.node, input.slot);
+  if (!node || !binding || binding.source.kind === 'literal') throw new Error('This slot has no live binding.');
+  return { binding, schema: componentSlots(node.component)[input.slot]!, params: view.params };
+}
+
+export function bindViewResolution(ports: Ports) {
+  const pending = new Map<string, Promise<unknown>>();
+  return async (input: Read) => {
+    const { binding, schema, params } = readSlot(ports, input);
+    const { source } = binding;
+    if (source.kind === 'literal') throw new Error('Expected a live binding.');
+    const args = viewArguments(source.args, params);
+    const key = JSON.stringify([input.id, input.revision, source.kind, source.kind === 'query' ? source.command : [source.target, source.id, source.tool], args]);
+    let work = pending.get(key);
+    if (!work) {
+      work = Promise.resolve().then(() => readSource(ports, source, args, params)).finally(() => { pending.delete(key); });
+      pending.set(key, work);
+    }
+    try {
+      const selected = selectViewData(await work, binding.select);
+      ports.store.current(input);
+      const value = schema.safeParse(selected);
+      if (!value.success) throw new Error('The binding result does not match this component slot.');
+      return { value: z.json().parse(value.data) };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'The view could not refresh.';
+      throw new Error(redactSecrets({ input: message }).slice(0, 300));
+    }
+  };
+}

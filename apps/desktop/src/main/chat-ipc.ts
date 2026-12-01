@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { type AGUIEvent, type RunAgentInput } from '@ag-ui/core';
 import { RunAgentInputSchema } from '@ag-ui/core/schemas';
@@ -68,7 +69,9 @@ function readStart({ input, selection }: { input: RunAgentInput; selection: Chat
   const props = input.forwardedProps as Record<string, unknown> | undefined | null;
   const selected = run.agentId === undefined ? selection.read() : readAgentSelection({ input: props });
   if (!selected) throw new Error('Choose a supported agent and model.');
+  const activeViewId = z.uuid().optional().parse(props?.activeViewId);
   return {
+    ...(activeViewId === undefined ? {} : { activeViewId }),
     requestId: readId({ value: input.runId }), conversationId: readId({ value: input.threadId }),
     messageId: readId({ value: input.messages.at(-1)?.id }), prompt: readPrompt({ value: run.messages.at(-1)?.content }),
     ...selected, attachmentRefs: validatedAttachmentRefs({ values: props?.attachmentRefs }),
@@ -141,7 +144,7 @@ function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttac
   const pdfFileIds = [...pdfIdsInMessage({ prompt: input.prompt }),
     ...(prepared?.details.filter(({ mime }) => mime === 'application/pdf').map(({ reference }) => reference.slice(4)) ?? [])];
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, libraryChatId: conversationId, pdfFileIds, attachedFileIds, surfaces, documentRefs: documentReferences({ prompt: input.prompt }), memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
+    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, surfaces, documentRefs: documentReferences({ prompt: input.prompt }), memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
 }
 
 async function launchChatTurn({ chat, input, conversations, runs, files }: {
@@ -150,7 +153,8 @@ async function launchChatTurn({ chat, input, conversations, runs, files }: {
   const turn = await prepareConversationTurn({ input, conversations, runs, files });
   const { conversationId, prompt, prepared } = turn;
   try {
-    const { runId } = await chat.host.startTurn({ prompt, agentId: input.agentId }, chatTurnOptions({ input, ...turn }));
+    const active = input.activeViewId ? '\n\nActive saved view ID for this turn (inspect with view.get before editing): ' + input.activeViewId : '';
+    const { runId } = await chat.host.startTurn({ prompt: prompt + active, agentId: input.agentId }, chatTurnOptions({ input, ...turn }));
     return { runId, conversationId, dispose: prepared?.dispose };
   } catch (error) {
     await prepared?.dispose();

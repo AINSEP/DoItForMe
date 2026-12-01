@@ -1,0 +1,72 @@
+import { useEffect, useRef, useState } from 'react';
+import type { PersistedView, ViewBinding, ViewJson, ViewsBridge } from '../../contracts/views.ts';
+
+type SlotState = { value?: ViewJson; error?: string };
+const keyOf = ({ node, slot }: ViewBinding) => `${node}.${slot}`;
+export const describeError = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback;
+
+export function useLiveData({ bridge, view, visible }: { bridge: ViewsBridge; view: PersistedView; visible: boolean }) {
+  const [state, setState] = useState<{ revision: number; slots: Record<string, SlotState> }>();
+  const [refreshes, refresh] = useState(0);
+  const lastRefresh = useRef(0);
+  const openedRevision = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!visible) return;
+    const manual = lastRefresh.current !== refreshes;
+    const firstOpen = openedRevision.current !== view.revision;
+    openedRevision.current = view.revision;
+    lastRefresh.current = refreshes;
+    const timers: number[] = [];
+    const busy = new Set<string>();
+    const read = async (binding: ViewBinding) => {
+      const key = keyOf(binding);
+      if (busy.has(key)) return;
+      busy.add(key);
+      const update = (slot: SlotState) => {
+        setState((previous) => {
+          if (previous && previous.revision > view.revision) return previous;
+          const slots = previous?.revision === view.revision ? previous.slots : {};
+          return { revision: view.revision, slots: { ...slots, [key]: { ...slots[key], ...slot } } };
+        });
+      };
+      try {
+        const { value } = await bridge.request({ type: 'resolve', id: view.id, revision: view.revision, node: binding.node, slot: binding.slot });
+        update({ value, error: undefined });
+      } catch (error) { update({ error: describeError(error, 'Could not refresh this slot.') }); }
+      finally { busy.delete(key); }
+    };
+    for (const binding of view.bindings) {
+      if (binding.source.kind === 'literal') continue;
+      if (manual || (firstOpen && binding.refresh.mode !== 'manual')) void read(binding);
+      if (binding.refresh.mode === 'interval') {
+        timers.push(window.setInterval(() => { if (!document.hidden) void read(binding); }, binding.refresh.seconds * 1000));
+      }
+    }
+    return () => { timers.forEach((timer) => window.clearInterval(timer)); };
+  }, [bridge, view, visible, refreshes]);
+  return {
+    slots: state?.revision === view.revision ? state.slots : {},
+    hasBindings: view.bindings.some(({ source }) => source.kind !== 'literal'),
+    refresh: () => refresh((count) => count + 1),
+  };
+}
+
+export function useView(bridge: ViewsBridge | undefined, id: string) {
+  const [view, setView] = useState<PersistedView>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!bridge) return;
+    let active = true;
+    const read = () => {
+      void bridge.request({ type: 'get', id }).then((newView) => {
+        if (!active) return;
+        setView((oldView) => oldView?.id === id && oldView.revision >= newView.revision ? oldView : newView);
+        setError('');
+      }).catch((problem: unknown) => { if (active) setError(describeError(problem, 'Could not open the view.')); });
+    };
+    const off = bridge.onChanged({ listener: read });
+    read();
+    return () => { active = false; off(); };
+  }, [bridge, id]);
+  return { view: view?.id === id ? view : undefined, error, setView };
+}

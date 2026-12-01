@@ -17,6 +17,7 @@ import type { MessagingBridge } from './messaging.ts';
 import type { NotificationsBridge } from './notifications.ts';
 import type { TasksBridge } from './tasks.ts';
 import type { SecretsBridge } from './secrets.ts';
+import type { ViewsBridge } from './views.ts';
 import type { AppDataBridge } from './app-data.ts';
 import type { PluginBridge } from './plugins.ts';
 import type { ExternalMcpBridge } from './external-mcp.ts';
@@ -71,6 +72,7 @@ export type ChatStart = AgentSelection & {
   readonly conversationId?: string;
   readonly messageId?: string;
   readonly attachmentRefs?: string[];
+  readonly activeViewId?: string;
 };
 export type ChatSurfaceEvent = { readonly kind: 'ext'; readonly name: 'a2ui' | 'mcp-ui'; readonly data: unknown };
 
@@ -116,6 +118,7 @@ export interface DifmBridge {
   readonly plugins: PluginBridge;
   readonly tasks: TasksBridge;
   readonly appData: AppDataBridge;
+  readonly views?: ViewsBridge;
   readonly secrets: SecretsBridge;
   readonly pdf: PdfBridge;
   readonly memory: MemoryBridge;

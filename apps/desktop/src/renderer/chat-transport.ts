@@ -59,10 +59,10 @@ function startInput({ input, threadId }: { input: StartRunInput; threadId: strin
   if (!user || (!user.content && !attachmentRefs.length)) throw new Error('Enter a message first.');
   if (user.content.trim().length > MAX_CHAT_PROMPT_LENGTH) throw new Error('Messages are limited to 32,000 characters.');
   if (!input.agentId) throw new Error('Choose an installed agent.');
-  const { model, reasoning } = input.context ?? {};
+  const { model, reasoning, activeViewId } = input.context ?? {};
   return { ...emptyInput({ threadId, runId: crypto.randomUUID() }),
     messages: [{ id: user.id, role: 'user', content: user.content || 'Review the attached files.' }],
-    forwardedProps: { agentId: input.agentId, model, reasoning, attachmentRefs },
+    forwardedProps: { agentId: input.agentId, model, reasoning, activeViewId, attachmentRefs },
   };
 }
 

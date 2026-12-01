@@ -37,6 +37,8 @@ import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { bindDesktopTurnPolicy, usesScopedChatMcp, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
 import type { DesktopNotesWiring } from './notes-wiring.ts';
 import type { DesktopMemory } from './memory-wiring.ts';
+import { buildViewTools } from './views/tools.ts';
+import type { ViewStore } from './views/store.ts';
 import { desktopToolsForRun } from './memory/run.ts';
 
 function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
@@ -107,36 +109,37 @@ function allowChatPdf({ scope, id, pdf, library }: { scope: DesktopRunScope | nu
   } catch { return false; }
 }
 
-function chatEffectTools({ scopeOf, library }: {
-  scopeOf: (input: { runId: string }) => DesktopRunScope | null; library?: DesktopLibrary;
+function chatEffectTools({ scopeOf, library, views }: {
+  scopeOf: (input: { runId: string }) => DesktopRunScope | null; library?: DesktopLibrary; views?: ViewStore;
 }) {
   const read = bindPublicWeb({});
+  const chatForRun = (runId: string) => scopeOf({ runId })?.libraryChatId;
+  const allowedImage = (runId: string, reference: string) => {
+    const chatId = chatForRun(runId);
+    if (!chatId || !library) return false;
+    try { return visibleItem({ library: library.library, chatId, reference }).kind === 'image'; }
+    catch { return false; }
+  };
   return [
     buildChatRenderTool({
-      surfaces: (input) => {
-        const scope = scopeOf(input);
-        return scope?.libraryChatId ? scope.surfaces ?? [] : undefined;
-      },
-      allowedImage: ({ runId, reference }) => {
-        const chatId = scopeOf({ runId })?.libraryChatId;
-        if (!chatId || !library) return false;
-        try { return visibleItem({ library: library.library, chatId, reference }).kind === 'image'; }
-        catch { return false; }
-      },
+      surfaces: ({ runId }) => chatForRun(runId) ? scopeOf({ runId })?.surfaces ?? [] : undefined,
+      allowedImage: ({ runId, reference }) => allowedImage(runId, reference),
     }),
+    ...(views ? buildViewTools({ store: views, chatForRun, allowedImage,
+      activeViewForRun: (runId) => scopeOf({ runId })?.activeViewId }) : []),
     ...buildWebTools({ read, active: (input) => Boolean(scopeOf(input)?.libraryChatId),
       log: ({ runId, origin, status }) => console.info('[difm] public GET', { runId, origin, status }) }),
   ];
 }
 
-function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library }: {
+function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views }: {
   registrations: ReturnType<typeof desktopRegistrations>; externalWritesAllowed: () => boolean; pdf?: DesktopPdf; notes?: DesktopNotesWiring;
-  tasks: TaskService; packages: PluginPackages; stop: ReturnType<typeof bindTaskRunStop>; library?: DesktopLibrary;
+  tasks: TaskService; packages: PluginPackages; stop: ReturnType<typeof bindTaskRunStop>; library?: DesktopLibrary; views?: ViewStore;
   libraryTools: (input: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun'>) => ReturnType<typeof buildLibraryTools>;
 }) {
   const pdfDescriptors = pdf ? buildPdfTools({ ...pdf, allowed: () => false }) : [];
   const taskDescriptors = buildTaskRunTools({ tasks, packages, taskScope: () => undefined, stop });
-  const descriptors = [...chatEffectTools({ scopeOf: () => null, library }), ...registrations({ externalWritesAllowed }), ...pdfDescriptors, ...taskDescriptors, ...libraryTools({ chatForRun: () => undefined }), ...(notes?.buildTools({ scopeOf: () => null }) ?? [])].map(({ descriptor }) => descriptor);
+  const descriptors = [...chatEffectTools({ scopeOf: () => null, library, views }), ...registrations({ externalWritesAllowed }), ...pdfDescriptors, ...taskDescriptors, ...libraryTools({ chatForRun: () => undefined }), ...(notes?.buildTools({ scopeOf: () => null }) ?? [])].map(({ descriptor }) => descriptor);
   const toolIds = descriptors.map(({ id }) => id);
   const externalDescriptors = descriptors.slice(1).map((descriptor) => ({ ...descriptor, description: descriptor.description ?? descriptor.id, source: 'desktop' }));
   let lookupScope: (input: { runId: string }) => DesktopRunScope | null = () => null;
@@ -150,7 +153,7 @@ function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, li
       lookupScope = scopeOf;
       const chatForRun = ({ runId }: { runId: string }) => scopeOf({ runId })?.libraryChatId;
       return [...scopeDesktopTools({ scopeOf, tools: [
-        ...chatEffectTools({ scopeOf, library }),
+        ...chatEffectTools({ scopeOf, library, views }),
         ...registrations({ externalWritesAllowed: ({ runId }) => scopeOf({ runId })?.externalWritesAllowed === true && externalWritesAllowed(),
           taskRead: bindTaskExternalReads({ scopeOf, runner: tasks.runner }) }),
         ...libraryTools({ chatForRun }),
@@ -170,8 +173,8 @@ function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, li
   return { tools, toolIds, startupToolIds };
 }
 
-function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools }: {
-  tasks: TaskService; credentialTools: DesktopCredentialTools; mcp: ExternalMcp; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary; extraTools: ToolRegistration[]; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
+function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views }: {
+  tasks: TaskService; credentialTools: DesktopCredentialTools; mcp: ExternalMcp; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary; views?: ViewStore; extraTools: ToolRegistration[]; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ tasks });
   const registrations = desktopRegistrations({ mcp, packages, tasks, memory, credentialTools, extraTools });
@@ -179,7 +182,7 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
     library ? [...buildLibraryTools({ ...library, tasks, packages, chatForRun }), ...buildSheetTools({ ...library, chatForRun })] : [];
   let lifecycle: AssistantHost<DesktopRunScope>['lifecycle'] | undefined;
   const stop = bindTaskRunStop({ lifecycle: () => lifecycle });
-  const { tools, toolIds, startupToolIds } = bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library });
+  const { tools, toolIds, startupToolIds } = bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views });
   return createAssistantHost<DesktopRunScope, null, ChatMessage>({
     app: assistantBridge,
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
@@ -215,14 +218,14 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
   }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds }) }).then((host) => { lifecycle = host.lifecycle; return host; });
 }
 
-export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools = [] }: {
+export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, views, extraTools = [] }: {
   userData: string; appVersion: string; readyRuntime: Promise<DesktopRuntime>; mcp: ExternalMcp; packages: PluginPackages; tasks: TaskService; credentialTools: DesktopCredentialTools; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary;
-  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; extraTools?: ToolRegistration[];
+  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; views?: ViewStore; extraTools?: ToolRegistration[];
 }) {
   const runtime = await readyRuntime;
   try {
     await packages.ready;
-    const host = await startHost({ runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools });
+    const host = await startHost({ runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views });
     return {
       host,
       isAgentInstalled: runtime.isAgentInstalled,
