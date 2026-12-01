@@ -51,10 +51,10 @@ const viewGuidance = 'Use view.place for new interactive data views and view.upd
 
 const pdfGuidance = ' For an attached or shared PDF, pass the UUID without the reference prefix to the PDF tools. If the required PDF is unavailable, ask the user to attach it or supply its shared reference. Tell the user that draft copies are in Library → Documents for review.';
 
-function workspaceGuidance(workspace: WorkspaceContext | undefined, tools: boolean) {
-  if (!workspace) return '';
+function workspaceGuidance(scope: Pick<DesktopRunScope, 'workspace'> | null, tools: boolean) {
+  if (!scope?.workspace) return '';
   return [
-    describeWorkspace(workspace),
+    describeWorkspace(scope.workspace),
     tools && 'If asked to switch tabs, call workspace_select_section. Its result acknowledges the request.',
   ].filter(Boolean).join(' ');
 }
@@ -80,7 +80,7 @@ function bindChatPlan({ toolIds, pluginGuidance, memoryDigest }: ChatPlanPorts) 
         ...(scopedMcp ? { nativeToolAccess: false, nativeCapabilities: { userMcp: false, userSettings: false, web: true, workflows: false } } : {}),
         ...(input.agentId === 'claude' ? { disallowedTools: ['WebFetch'], allowedTools: approvedTools } : {}),
         systemPromptOverlay: [`You are the Do It For Me chat assistant. ${guidance}${scopedMcp ? pluginGuidance(scope ?? { externalWritesAllowed: false }) : ''}`,
-          workspaceGuidance(scope?.workspace, scopedMcp),
+          workspaceGuidance(scope, scopedMcp),
           dataGuidance, scopedMcp ? viewGuidance : '', memoryGuidance, digest].filter(Boolean).join('\n\n'),
       },
     };
