@@ -30,9 +30,9 @@ function registerPackageWrites({ registry, packages, mcp, changed }: Ports) {
   registerAction(registry, { id: 'plugin.connect', input: packageServer, risk: 'external', revision, uiOnly: true,
     description: 'Connect a plugin server selected by the user.', apply: (input) => {
       const { id, server } = input;
-      const config = packages.get(input).mcpServers.find(({ name }) => name === server)?.config;
+      const { config, managedStdio } = packages.get(input).mcpServers.find(({ name }) => name === server) ?? {};
       if (!config) throw new Error('This server configuration is unavailable in Do It For Me.');
-      return mcp.connectPlugin({ pluginId: id, server, config });
+      return mcp.connectPlugin({ pluginId: id, server, config, managedStdio });
     } });
   registerAction(registry, { id: 'plugin.remove', input: packageId, risk: 'destructive', revision,
     description: 'Uninstall an installed plugin.', apply: async (input) => {

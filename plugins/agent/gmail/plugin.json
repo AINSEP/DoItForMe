@@ -1,0 +1,30 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "gmail",
+  "version": "1.0.0",
+  "description": "Search and triage Gmail, read threads, and prepare or send replies through Do It For Me.",
+  "extensions": {
+    "difm": {
+      "displayName": "Gmail",
+      "managedStdio": {
+        "gmail": {
+          "oauth": {
+            "authorizationEndpoint": "https://accounts.google.com/o/oauth2/v2/auth",
+            "tokenEndpoint": "https://oauth2.googleapis.com/token",
+            "scopes": [
+              "https://www.googleapis.com/auth/gmail.readonly",
+              "https://www.googleapis.com/auth/gmail.compose"
+            ],
+            "authorizationParameters": { "access_type": "offline", "prompt": "consent" },
+            "clientSecretLabel": "Gmail OAuth client"
+          },
+          "connectCard": {
+            "title": "Connect Gmail",
+            "description": "Add your Google Desktop OAuth client under Gmail OAuth client in Secrets, then sign in to the Gmail account you want to use. Sending requires approval."
+          },
+          "externalRiskTools": ["mail.send_draft"]
+        }
+      }
+    }
+  }
+}

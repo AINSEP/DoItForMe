@@ -1,4 +1,5 @@
-import { cpSync, mkdirSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
 const desktop = path.resolve(import.meta.dirname, '..');
@@ -6,7 +7,14 @@ const source = path.resolve(desktop, '../../plugins/agent');
 const output = path.join(desktop, 'dist', 'agent-plugins');
 mkdirSync(output, { recursive: true });
 for (const entry of readdirSync(source, { withFileTypes: true })) {
-  if (entry.isDirectory() || entry.name === 'catalog.json') {
-    cpSync(path.join(source, entry.name), path.join(output, entry.name), { recursive: true });
+  const directory = path.join(source, entry.name);
+  if (entry.name === 'catalog.json') cpSync(directory, path.join(output, entry.name));
+  if (entry.isDirectory() && existsSync(path.join(directory, 'plugin.json'))) {
+    for (const script of readdirSync(directory, { recursive: true, withFileTypes: true })) {
+      if (script.isFile() && script.name.endsWith('.mjs')) {
+        execFileSync(process.execPath, ['--check', path.join(script.parentPath, script.name)], { stdio: 'inherit' });
+      }
+    }
+    cpSync(directory, path.join(output, entry.name), { recursive: true });
   }
 }

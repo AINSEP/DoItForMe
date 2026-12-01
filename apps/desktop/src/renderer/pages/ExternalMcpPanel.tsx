@@ -90,7 +90,7 @@ function McpSource({ source, bridge, busy, run, grantsOnly }: { source: McpSourc
       <button className="difm-button" type="button" disabled={busy || status === 'disabled'} onClick={() => run(() => bridge.check({ id }))}>Check connection</button>
       <button className="difm-button" type="button" disabled={busy} onClick={() => run(() => bridge.remove({ id }))}>Remove server</button>
     </div>
-    {!grantsOnly && status !== 'disabled' && <McpCredentialForm
+    {!grantsOnly && status !== 'disabled' && !source.pluginOAuth && <McpCredentialForm
       key={JSON.stringify(source.credential)} source={source} bridge={bridge} busy={busy} run={run} />}
     {status === 'ready' && !tools.length && <p>No tools advertised.</p>}
     {tools.map(({ name, description, grant, readEligible }) => <label className="difm-mcp-grant" key={name}>
