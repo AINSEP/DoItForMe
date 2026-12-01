@@ -1,0 +1,169 @@
+{
+  "spec": {
+    "title": "Budget Tracker",
+    "root": "budget",
+    "nodes": [
+      {
+        "id": "budget",
+        "component": "Stack",
+        "props": {},
+        "children": [
+          "intro",
+          "sections"
+        ]
+      },
+      {
+        "id": "intro",
+        "component": "Markdown",
+        "props": {
+          "text": "## Expenses\nLog a planned or paid expense, then review it in your ledger."
+        }
+      },
+      {
+        "id": "sections",
+        "component": "Tabs",
+        "props": {},
+        "children": [
+          "log",
+          "ledger",
+          "paid"
+        ]
+      },
+      {
+        "id": "log",
+        "component": "Form",
+        "props": {
+          "fields": [
+            {
+              "name": "description",
+              "label": "Description",
+              "kind": "text",
+              "required": true
+            },
+            {
+              "name": "amount",
+              "label": "Amount",
+              "kind": "number",
+              "required": true
+            },
+            {
+              "name": "spent-on",
+              "label": "Date",
+              "kind": "date",
+              "required": true
+            },
+            {
+              "name": "status",
+              "label": "Status",
+              "kind": "select",
+              "required": true,
+              "options": [
+                "Planned",
+                "Paid"
+              ],
+              "value": "Planned"
+            },
+            {
+              "name": "essential",
+              "label": "Essential",
+              "kind": "checkbox"
+            }
+          ],
+          "submitLabel": "Add expense",
+          "action": {
+            "command": "record.create",
+            "args": {
+              "collection": "@expenses",
+              "description": {
+                "$value": "description"
+              },
+              "amount": {
+                "$value": "amount"
+              },
+              "spent-on": {
+                "$value": "spent-on"
+              },
+              "status": {
+                "$value": "status"
+              },
+              "essential": {
+                "$value": "essential"
+              }
+            }
+          }
+        },
+        "label": "Log expense"
+      },
+      {
+        "id": "ledger",
+        "component": "Collection",
+        "props": {
+          "collection": "@expenses"
+        },
+        "label": "Ledger"
+      },
+      {
+        "id": "paid",
+        "component": "DataTable",
+        "props": {
+          "title": "Paid expenses",
+          "columns": [
+            "Description",
+            "Amount",
+            "Date"
+          ],
+          "rows": []
+        },
+        "label": "Paid expenses"
+      }
+    ]
+  },
+  "bindings": [
+    {
+      "node": "ledger",
+      "slot": "data",
+      "source": {
+        "kind": "query",
+        "command": "record.query",
+        "args": {
+          "collection": "@expenses",
+          "sort": {
+            "field": "spent-on",
+            "direction": "desc"
+          }
+        }
+      },
+      "refresh": {
+        "mode": "onOpen"
+      }
+    },
+    {
+      "node": "paid",
+      "slot": "rows",
+      "source": {
+        "kind": "query",
+        "command": "record.query",
+        "args": {
+          "collection": "@expenses",
+          "format": "table",
+          "filter": {
+            "status": "Paid"
+          },
+          "fields": [
+            "description",
+            "amount",
+            "spent-on"
+          ],
+          "sort": {
+            "field": "spent-on",
+            "direction": "desc"
+          }
+        }
+      },
+      "refresh": {
+        "mode": "onOpen"
+      }
+    }
+  ],
+  "params": {}
+}

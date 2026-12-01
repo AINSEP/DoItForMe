@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { recordMutation } from './records.ts';
 import { componentName, componentSlots, jsonRecord, viewAction, viewContainers, viewKey, viewLabel } from './view-catalog.ts';
 
 import { catalogSearch, contributionId, templateSelection, uiVersion, type CatalogMatch,
@@ -8,7 +9,7 @@ export const editableViewComponentId = 'difm.editable-view';
 const args = jsonRecord.optional();
 export const viewSource = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('literal'), value: z.json() }),
-  z.strictObject({ kind: z.literal('query'), command: z.enum(['view.params', 'tasks.list']), args }),
+  z.strictObject({ kind: z.literal('query'), command: z.enum(['view.params', 'tasks.list', 'record.query']), args }),
   z.strictObject({ kind: z.literal('connector'), target: z.enum(['plugin', 'external']),
     id: z.string().min(1).max(128), tool: z.string().min(1).max(128), args }),
 ]);
@@ -77,6 +78,7 @@ export const viewRequest = z.discriminatedUnion('type', [
   viewTarget.extend({ type: z.literal('pin'), pinned: z.boolean() }),
   viewTarget.extend({ type: z.literal('undo') }),
   viewTarget.extend({ type: z.literal('resolve'), node: viewKey, slot: viewKey }),
+  viewTarget.extend({ type: z.literal('recordWrite'), node: viewKey, mutation: recordMutation }),
   viewTarget.extend({ type: z.literal('action'), node: viewKey, slot: z.enum(['action', 'onChange']), values: jsonRecord.optional() }),
   viewTarget.extend({ type: z.literal('writeSlot'), node: viewKey, slot: z.enum(['rows', 'items']), value: z.json() }),
 ]);
@@ -104,7 +106,7 @@ export type ViewReply<R extends ViewRequest> =
   R extends { type: 'widgetMount' } ? WidgetMount :
   R extends { type: 'widgetEvent' | 'widgetRelease' } ? { complete: true } :
   R extends { type: 'resolve' } ? { value: ViewJson } :
-  R extends { type: 'action' } ? { complete: true } : PersistedView;
+  R extends { type: 'action' | 'recordWrite' } ? { complete: true } : PersistedView;
 
 export interface ViewsBridge {
   request: <R extends ViewRequest>(input: R) => Promise<ViewReply<R>>;
@@ -158,7 +160,7 @@ function validateBindings({ spec, bindings }: ViewDraft) {
     const component = nodes.get(node);
     const key = `${node}.${slot}`;
     if (!component || seen.has(key) || !isBindableSlot(component, slot)) throw new Error(`Invalid or duplicate binding for ${key}.`);
-    if (slot === 'action' || slot === 'onChange') throw new Error('Configure actions in the component properties.');
+    if (slot === 'action' || slot === 'onChange' || (component === 'Collection' && slot === 'collection')) throw new Error('Configure actions in the component properties.');
     seen.add(key);
   }
 }

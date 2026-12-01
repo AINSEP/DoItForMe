@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { TemplateReview } from '../../contracts/plugin-ui.ts';
 import { draftOf, type TemplateUpgrade, type ViewTarget } from '../../contracts/views.ts';
 import { activeWidget, type ContributionCatalog } from './contribution-catalog.ts';
+import type { RecordsService } from '../records/store.ts';
+import { mapTemplateCollections } from './collection-references.ts';
 import type { ViewStore } from './store.ts';
 import { mergeTemplateDraft } from './template-merge.ts';
 
@@ -16,6 +18,7 @@ async function readTemplate(catalog: ContributionCatalog, store: ViewStore, id: 
   const record = catalog.packageOf(entry.pluginId);
   const { content } = await catalog.resource(record, entry.viewSpec);
   const draft = store.validate(JSON.parse(content));
+  mapTemplateCollections(draft, Object.fromEntries(entry.collections.map(({ id }) => [id, `@${id}`])));
   return { entry, record, draft };
 }
 
@@ -28,7 +31,6 @@ function templateBlockers(catalog: ContributionCatalog, candidate: Candidate) {
   const blockers: string[] = [];
   if (!entry.compatible) blockers.push('This template needs a newer host API or a verified package.');
   if (!entry.enabled && !canEnable(candidate)) blockers.push('Enable the owning plugin in Add-ons before installing this template.');
-  if (entry.collections.length) blockers.push('Review these collection schemas. A Records schema provider is needed to install them.');
   if (draft.bindings.some(({ source }) => source.kind === 'connector')) blockers.push('This template needs a reviewed connection mapping.');
   if (draft.spec.nodes.some(({ component }) => component === 'Image')) blockers.push('This template needs a workspace image mapping.');
   return [...blockers, ...missingRequirements(catalog, candidate)];
@@ -69,30 +71,53 @@ function checkUpgradeDigest(target: { apply: boolean; digest?: string }, digest:
   if (target.apply && target.digest !== digest) throw new Error('The template package changed. Check for updates again.');
 }
 
-function bindUpgrade(catalog: ContributionCatalog, store: ViewStore) {
+function upgradeCollections(records: RecordsService, { entry }: Candidate, installed: Record<string, string>) {
+  const conflicts: string[] = [];
+  for (const schema of entry.collections) {
+    const id = installed[schema.id];
+    if (!id) conflicts.push(`Collection ${schema.title} is new. Review its schema by installing a new copy.`);
+    else if (JSON.stringify(records.get(id)) !== JSON.stringify(schema)) {
+      conflicts.push(`Collection ${schema.title} has a changed schema. Install a new copy to review it and keep the existing records.`);
+    }
+  }
+  return conflicts;
+}
+
+function bindUpgrade(catalog: ContributionCatalog, store: ViewStore, records: RecordsService) {
   return async (target: ViewTarget & { apply: boolean; keepEdits?: boolean; digest?: string }): Promise<TemplateUpgrade> => {
     const { view } = store.current(target);
     const old = view.template;
     if (!old) throw new Error('This page has no template provenance.');
     const candidate = await readTemplate(catalog, store, old.contribution);
-    const { entry, draft } = candidate;
+    const { entry } = candidate;
     const { version } = entry;
     if (!newer(version, old.version)) return { version, conflicts: [] };
     const digest = candidate.record.digest;
     checkUpgradeDigest(target, digest);
-    const blockers = templateBlockers(catalog, candidate);
+    const blockers = [...templateBlockers(catalog, candidate), ...upgradeCollections(records, candidate, old.collections)];
     if (blockers.length) return { version, digest, conflicts: blockers };
+    const draft = mapTemplateCollections(candidate.draft, old.collections);
     const merged = mergeTemplateDraft(old.base, draftOf(view), draft);
     try { store.validate(merged.draft); }
     catch { return { version, digest, conflicts: [...merged.conflicts, 'The merged layout needs manual repair.'] }; }
     if (!target.apply || (merged.conflicts.length && !target.keepEdits)) return { version, digest, ...merged };
     if (!catalog.packageOf(entry.pluginId).enabled) throw new Error('Enable the template plugin before applying the update.');
-    const applied = store.edit(target, merged.draft, undefined, templateOrigin(candidate, old.collections));
+    const applied = store.edit(target, merged.draft, undefined, templateOrigin({ ...candidate, draft }, old.collections));
     return { version, digest, ...merged, applied };
   };
 }
 
-export function bindTemplates(catalog: ContributionCatalog, store: ViewStore) {
+function installCandidate(store: ViewStore, records: RecordsService, candidate: Candidate, intent: string) {
+  return records.transaction(() => {
+    const existing = store.byIntent(intent);
+    if (existing) return existing;
+    const collections = Object.fromEntries(candidate.entry.collections.map((schema) => [schema.id, records.create(schema)]));
+    const draft = mapTemplateCollections(candidate.draft, collections);
+    return store.create({ draft, origin: templateOrigin({ ...candidate, draft }, collections), pinned: true, saved: true, intent });
+  });
+}
+
+export function bindTemplates(catalog: ContributionCatalog, store: ViewStore, records: RecordsService) {
   const intents = new Map<string, Intent>();
   const review = async (id: string): Promise<TemplateReview> => {
     const candidate = await readTemplate(catalog, store, id);
@@ -118,13 +143,11 @@ export function bindTemplates(catalog: ContributionCatalog, store: ViewStore) {
       candidate = await readTemplate(catalog, store, intent.contribution);
     }
     checkIntent(catalog, candidate, intent);
-    const retry = store.byIntent(token);
-    if (retry) return retry;
-    const page = store.create({ draft: candidate.draft, origin: templateOrigin(candidate), pinned: true, saved: true, intent: token });
+    const page = installCandidate(store, records, candidate, token);
     intents.delete(token);
     return page;
   };
-  return { review, install: singleInstall(apply), upgrade: bindUpgrade(catalog, store) };
+  return { review, install: singleInstall(apply), upgrade: bindUpgrade(catalog, store, records) };
 }
 
 function checkIntent(catalog: ContributionCatalog, candidate: Candidate, intent: Intent) {

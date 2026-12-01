@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { collectionSchema } from './records.ts';
 import type { ViewDraft } from './views.ts';
 
 const key = z.string().regex(/^[a-z][a-z0-9-]{0,63}$/u);
@@ -40,13 +41,8 @@ const widget = contribution.extend({
   capabilities: z.array(key).max(8).default([]),
 });
 
-const collection = z.strictObject({
-  id: key, title: text, fields: z.array(z.strictObject({
-    id: key, title: text, type: z.enum(['text', 'number', 'boolean', 'date']), required: z.boolean().optional(), default: z.json().optional(),
-  })).min(1).max(64),
-});
 const template = contribution.extend({
-  viewSpec: file, collections: z.array(collection).max(8).default([]), skills: z.array(file).max(8).default([]),
+  viewSpec: file, collections: z.array(collectionSchema).max(8).default([]).refine((items) => new Set(items.map(({ id }) => id)).size === items.length, 'Collection IDs must be unique.'), skills: z.array(file).max(8).default([]),
 });
 
 const page = contribution.extend({

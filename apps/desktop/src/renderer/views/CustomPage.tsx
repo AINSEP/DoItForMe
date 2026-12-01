@@ -124,6 +124,7 @@ function ReviewContents({ review, bridge }: { review: TemplateReview; bridge: Vi
     {review.entry.collections.map(({ id, title, fields }) => <section key={id}>
       <h3>Collection proposal · {title}</h3>
       <ul>{fields.map((field) => <li key={field.id}>{field.title} · {field.type}{field.required && ' · Required'}
+        {field.options && ` · ${field.options.join(', ')}`}
         {field.default !== undefined && ` · Default ${JSON.stringify(field.default)}`}</li>)}</ul>
     </section>)}
     {review.blockers.map((blocker) => <p role="status" key={blocker}>{blocker}</p>)}

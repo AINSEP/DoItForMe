@@ -1,3 +1,4 @@
+import { createRecords } from './records/store.ts';
 /** Composition root shared by Electron and the loopback web host. */
 import type { BrowserWindow, IpcMain, IpcMainInvokeEvent, Shell } from 'electron';
 import { randomUUID } from 'node:crypto';
@@ -156,14 +157,16 @@ function libraryChange({ publishChange }: Pick<ServicePorts, 'publishChange'>) {
 function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, packages, protocol, browserWidgets }: Pick<ServicePorts, 'publishChange' | 'ipcMain' | 'sender' | 'shell' | 'protocol' | 'browserWidgets'> &
   Pick<ReturnType<typeof createDesktopIntegrations>, 'db' | 'mcp' | 'tasks' | 'packages'>) {
   const catalog = bindContributionCatalog(packages);
-  const store = createViewStore({ db, changed: () => publishChange({ channel: viewChannels.changed }),
+  const changed = () => queueMicrotask(() => publishChange({ channel: viewChannels.changed }));
+  const records = createRecords(db, changed);
+  const store = createViewStore({ db, changed,
     validateWidgets: (draft) => validateWidgets(catalog, draft) });
-  const templates = bindTemplates(catalog, store);
+  const templates = bindTemplates(catalog, store, records);
   const widgets = bindWidgets(catalog, store);
   if (!browserWidgets) bindDesktopWidgetFrames(protocol, widgets.frame);
-  const resolve = bindViewResolution({ store, widgets, tasks, mcp, pluginRead: bindPluginToolRead({ packages, call: mcp.callPlugin }) });
-  registerViewsIpc({ store, catalog, templates, widgets, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
-  return { store, catalog, templates, widgetFrame: widgets.frame };
+  const resolve = bindViewResolution({ store, records, widgets, tasks, mcp, pluginRead: bindPluginToolRead({ packages, call: mcp.callPlugin }) });
+  registerViewsIpc({ store, records, catalog, templates, widgets, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
+  return { store, records, catalog, templates, widgetFrame: widgets.frame };
 }
 
 export async function startServices(ports: ServicePorts) {

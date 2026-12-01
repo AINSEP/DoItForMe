@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { collectionReference, collectionSnapshot } from './records.ts';
 import { contributionId, uiVersion, widgetAction } from './plugin-ui.ts';
 
 export const viewLabel = z.string().trim().min(1).max(120);
@@ -17,7 +18,7 @@ const calendarDay = z.iso.date();
 const alignment = z.enum(['start', 'center', 'stretch']);
 const tone = z.enum(['neutral', 'positive', 'warning', 'negative']);
 const title = viewLabel.optional();
-export const viewAction = z.strictObject({ command: z.enum(['view.setParams', 'link.open']), args: jsonRecord });
+export const viewAction = z.strictObject({ command: z.enum(['view.setParams', 'link.open', 'record.create']), args: jsonRecord });
 export const viewCell = z.union([shortText, z.number(), z.boolean(), z.null()]);
 export const viewChart = z.strictObject({
   style: z.enum(['line', 'bar', 'area', 'pie']), title, series: title, comparisonSeries: title,
@@ -50,6 +51,7 @@ export const viewCatalog = {
   List: z.strictObject({ items: z.array(shortText).max(100), ordered: z.boolean().optional() }),
   Checklist: z.strictObject({ items: z.array(z.strictObject({ label: viewLabel, checked: z.boolean() })).max(100),
     onChange: viewAction.optional() }),
+  Collection: z.strictObject({ collection: collectionReference, data: collectionSnapshot.optional(), title }),
   Form: z.strictObject({ fields: formFields, submitLabel: title, action: viewAction }),
   DateTime: z.strictObject({ value: z.union([calendarDay, z.iso.datetime({ offset: true }), z.iso.time()]),
     format: z.enum(['date', 'time', 'datetime']).optional(), label: title }),

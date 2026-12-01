@@ -24,6 +24,7 @@ function defaultProps(component: ViewComponent): ViewDraft['params'] {
 
 function otherDefaults(component: ViewComponent, day: string): ViewDraft['params'] {
   switch (component) {
+    case 'Collection': return { collection: '00000000-0000-4000-8000-000000000000' };
     case 'List': return { items: ['First item'] };
     case 'Checklist': return { items: [{ label: 'First item', checked: false }] };
     case 'Form': return { fields: [{ name: 'text', label: 'Text', kind: 'text' }],

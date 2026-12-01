@@ -7,6 +7,8 @@ import { NumericChart } from '../components/ChatCharts.tsx';
 import { LibraryImage } from '../components/ChatDataView.tsx';
 import { Calendar, DateTime, Diff, McpWidget, Timeline } from './ViewDisplay.tsx';
 import { PluginWidget } from './PluginWidget.tsx';
+import { CollectionView } from './CollectionView.tsx';
+import type { RecordMutation } from '../../contracts/records.ts';
 import { ViewForm } from './ViewForm.tsx';
 import { ViewTable } from './ViewTable.tsx';
 import { describeError, useLiveData } from './live-data.ts';
@@ -14,7 +16,7 @@ import { describeError, useLiveData } from './live-data.ts';
 type Props = ViewDraft['params'];
 type Action = (slot: 'action' | 'onChange', values?: Props) => void;
 type Write = (slot: 'rows' | 'items', value: ViewJson) => void;
-type Controls = { act: Action; write: Write; writable: (slot: 'rows' | 'items') => boolean };
+type Controls = { record: (mutation: RecordMutation) => Promise<boolean>; act: Action; write: Write; writable: (slot: 'rows' | 'items') => boolean };
 type Children = { id: string; label?: string; content: ReactNode }[];
 
 function ViewTabs({ children }: { children: Children }) {
@@ -108,7 +110,7 @@ function detail(component: ViewNode['component'], props: Props) {
   }
 }
 
-function interactive(component: ViewNode['component'], props: Props, { act, write, writable }: Controls) {
+function interactive(component: ViewNode['component'], props: Props, { act, write, writable, record }: Controls) {
   const save = (slot: 'rows' | 'items', hasAction: boolean) => {
     if (hasAction) return (value: ViewJson) => act('onChange', { [slot]: value });
     return writable(slot) ? (value: ViewJson) => write(slot, value) : undefined;
@@ -119,6 +121,7 @@ function interactive(component: ViewNode['component'], props: Props, { act, writ
       return <button type="button" role={action.command === 'link.open' ? 'link' : undefined}
         className="difm-button" onClick={() => act('action')}>{label}</button>;
     }
+    case 'Collection': return <CollectionView {...viewCatalog.Collection.parse(props)} write={record} />;
     case 'Form': return <ViewForm {...viewCatalog.Form.parse(props)} submit={(values) => act('action', values)} />;
     case 'DataTable': {
       const table = viewCatalog.DataTable.parse(props);
@@ -152,6 +155,12 @@ function bindNode({ node, view, slots, bridge, report, preview }: NodePorts & { 
   };
   const target = { id: view.id, revision: view.revision, node: id };
   const controls: Controls = {
+    record: async (mutation) => {
+      if (preview) { report('Change simulated in preview.'); return true; }
+      await bridge.request({ type: 'recordWrite', ...target, mutation });
+      report('Record updated.');
+      return true;
+    },
     act: (slot, values) => run({ type: 'action', ...target, slot, values }, 'Action completed.'),
     write: (slot, value) => run({ type: 'writeSlot', ...target, slot, value }),
     writable: (slot) => !bindings.some((binding) => binding.slot === slot && binding.source.kind !== 'literal'),

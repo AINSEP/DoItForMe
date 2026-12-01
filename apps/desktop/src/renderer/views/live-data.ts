@@ -5,6 +5,8 @@ type SlotState = { value?: ViewJson; error?: string };
 const keyOf = ({ node, slot }: ViewBinding) => `${node}.${slot}`;
 export const describeError = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback;
 
+const isRecordsBinding = ({ source }: ViewBinding) => source.kind === 'query' && source.command === 'record.query';
+
 export function useLiveData({ bridge, view, visible }: { bridge: ViewsBridge; view: PersistedView; visible: boolean }) {
   const [state, setState] = useState<{ revision: number; slots: Record<string, SlotState> }>();
   const [refreshes, refresh] = useState(0);
@@ -16,6 +18,7 @@ export function useLiveData({ bridge, view, visible }: { bridge: ViewsBridge; vi
     const firstOpen = openedRevision.current !== view.revision;
     openedRevision.current = view.revision;
     lastRefresh.current = refreshes;
+    let active = true;
     const timers: number[] = [];
     const busy = new Set<string>();
     const read = async (binding: ViewBinding) => {
@@ -23,6 +26,7 @@ export function useLiveData({ bridge, view, visible }: { bridge: ViewsBridge; vi
       if (busy.has(key)) return;
       busy.add(key);
       const update = (slot: SlotState) => {
+        if (!active) return;
         setState((previous) => {
           if (previous && previous.revision > view.revision) return previous;
           const slots = previous?.revision === view.revision ? previous.slots : {};
@@ -32,17 +36,19 @@ export function useLiveData({ bridge, view, visible }: { bridge: ViewsBridge; vi
       try {
         const { value } = await bridge.request({ type: 'resolve', id: view.id, revision: view.revision, node: binding.node, slot: binding.slot });
         update({ value, error: undefined });
-      } catch (error) { update({ error: describeError(error, 'Could not refresh this slot.') }); }
+      } catch (error) { update({ value: undefined, error: describeError(error, 'Could not refresh this slot.') }); }
       finally { busy.delete(key); }
     };
-    for (const binding of view.bindings) {
-      if (binding.source.kind === 'literal') continue;
+    for (const binding of view.bindings.filter(({ source }) => source.kind !== 'literal')) {
       if (manual || (firstOpen && binding.refresh.mode !== 'manual')) void read(binding);
       if (binding.refresh.mode === 'interval') {
         timers.push(window.setInterval(() => { if (!document.hidden) void read(binding); }, binding.refresh.seconds * 1000));
       }
     }
-    return () => { timers.forEach((timer) => window.clearInterval(timer)); };
+    const off = bridge.onChanged({ listener: () => {
+      view.bindings.filter(isRecordsBinding).forEach((binding) => void read(binding));
+    } });
+    return () => { active = false; off(); timers.forEach((timer) => window.clearInterval(timer)); };
   }, [bridge, view, visible, refreshes]);
   return {
     slots: state?.revision === view.revision ? state.slots : {},
