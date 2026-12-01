@@ -47,3 +47,38 @@ Included packages are `calendly`, `charts-echarts`, `charts-recharts`, `composio
 - `7d114ed` Connect Higgsfield with encrypted OAuth and call approval.
 
 The root gates, typecheck, and build passed. The `@difm/mcp-oauth` workspace typecheck and build passed as well.
+
+## Job 5 · Shared memory
+
+### What landed
+
+**Work → Memory** manages entries in `app.db`. Saved entries carry a fact, preference, or instruction kind, pin state, source, creation time, and last use. FTS5 powers word search. Manual entries are saved immediately. `memory_propose` stages an assistant suggestion with its originating run ID. Accept makes it available for recall, and Reject removes the candidate. Exact duplicates are detected, and pending suggestions are capped at eight per run and 200 total. The write guard limits entries to 500 UTF-16 code units and checks for prompt injection, credential patterns, and invisible characters.
+
+Each run gets one digest assembled from accepted entries. It selects pinned entries first, then full-text matches from the current user message, then recent entries. The digest stays fixed for the run and fits within eight entries and 2,200 UTF-16 code units. `memory_search` can additionally retrieve up to six current saved entries. Codex and Claude Code use their existing DIFM tool bridge. OpenCode uses the published Jini CLI adapter and receives the two memory operations through a run-scoped bridge with host-side execution checks.
+
+### Where to look
+
+- `packages/memory/` owns the storage port, FTS5 migration and adapter, write policy, and digest. `packages/memory/README.md` describes the Jini lift.
+- `apps/desktop/src/main/memory-wiring.ts` binds the existing database handle. `apps/desktop/src/main/memory/` owns IPC validation, tool registration, and memory tool scope.
+- `apps/desktop/src/contracts/memory.ts` defines the preload contract. `apps/desktop/src/renderer/pages/memory/` owns the Work navigation contribution and editor, search, and candidate views.
+
+### Owner walkthrough
+
+1. Open **Work → Memory → Add memory**, choose **Preference**, and save a harmless preference such as “I prefer ISO dates.” Search for “ISO,” open **Edit**, then click **Pin**.
+2. Start a fresh Codex chat and ask what date format you prefer. Repeat in new Claude Code and OpenCode chats. Ask the assistant to call `memory_search` for “ISO” to check live lookup.
+3. In Chat, ask the assistant to remember a new, non-sensitive preference. In **Work → Memory → Candidates**, verify that the suggestion is pending. Ask about it in a fresh chat before accepting it. Then click **Accept**, switch to **Saved**, and look it up. Ask for a second suggestion and use **Reject**.
+4. In **Saved**, unpin and delete the walkthrough entry. Use a new chat to check recall after deletion. Reload the desktop and revisit **Work → Memory** to check persistence.
+
+### Gaps and Jini requests
+
+- The build checks cover TypeScript, ESLint, and bundling. The owner walkthrough still needs to verify live CLI delivery, tool calls, and packaged startup on macOS and Windows. OpenCode currently uses DIFM’s installed CLI route. ACP parity remains separate.
+- Suggestion extraction uses the selected assistant and `memory_propose`. The published Jini `extractFacts` helper requires a provider HTTP configuration. DIFM reuses the published note validator and credential scanners. For Jini, expose a transport-independent extraction prompt and response validator that hosts can reuse with existing CLI authentication.
+- Promote the curated storage and digest API to `@jini-ai/memory/curated`. Add a run-scoped catalog view alongside execution authorization, so an engine can discover only the tools its run can call.
+- Credential and injection checks use patterns. Prior chats may contain text the assistant has already echoed from memory.
+
+### Commits
+
+- `7bc8304` Add reusable SQLite memory and bounded recall.
+- `8b8f9c7` Wire shared memory into desktop chat and Work.
+
+The prescribed root gates, typecheck, and build and the memory workspace typecheck and build passed. Verification followed the overnight restriction on tests and app launches.
