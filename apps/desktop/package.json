@@ -16,8 +16,8 @@
     "test": "node --import tsx --disable-warning=ExperimentalWarning --test \"src/**/*.test.ts\"",
     "package": "npm run build && electron-builder",
     "gates": "npm run typecheck && npm run build",
-    "prebuild:main": "npm run build --workspace @difm/pdf && npm run build --workspace @difm/mcp-oauth && npm run build --workspace @difm/memory",
-    "pretypecheck": "npm run lint --workspace @difm/pdf && npm run build --workspace @difm/pdf && npm run build --workspace @difm/mcp-oauth && npm run build --workspace @difm/memory"
+    "prebuild:main": "npm run build --workspace @difm/pdf && npm run build --workspace @difm/mcp-oauth && npm run build --workspace @difm/memory && npm run build --workspace @difm/editor && npm run build --workspace @difm/notes",
+    "pretypecheck": "npm run lint --workspace @difm/pdf && npm run build --workspace @difm/pdf && npm run build --workspace @difm/mcp-oauth && npm run build --workspace @difm/memory && npm run build --workspace @difm/editor && npm run build --workspace @difm/notes"
   },
   "engines": {
     "node": ">=22.18"
@@ -41,8 +41,10 @@
   },
   "dependencies": {
     "@ag-ui/core": "1.0.4",
+    "@difm/editor": "*",
     "@difm/mcp-oauth": "*",
     "@difm/memory": "*",
+    "@difm/notes": "*",
     "@difm/pdf": "*",
     "@fontsource-variable/dm-sans": "5.3.0",
     "@fontsource-variable/space-grotesk": "5.3.0",
@@ -65,6 +67,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "recharts": "3.8.1",
+    "word-extractor": "1.0.4",
     "yauzl": "3.4.0",
     "zod": "4.6.7"
   }
