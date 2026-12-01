@@ -20,7 +20,7 @@ export function buildActionReviewTools({ review, confirm, scopeOf }: {
     descriptor: { id: 'list_pending_action_items', description: 'List the items in the open Action Items review queue in display order.',
       readOnly: true, inputSchema: z.toJSONSchema(z.strictObject({})) },
     policy,
-    handler: ({ run }) => pending(run.id).map(({ id, title, owner, dueDate }) => ({ id, title, owner, dueDate })),
+    handler: async ({ run }) => pending(run.id).map(({ id, title, owner, dueDate }) => ({ id, title, owner, dueDate })),
   }, {
     descriptor: { id: 'review_action_item', description: 'Approve or dismiss a pending Action Item by ID. The user must confirm. List the pending queue before choosing an item.',
       readOnly: false, inputSchema: z.toJSONSchema(decision) },
