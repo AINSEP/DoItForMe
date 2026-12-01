@@ -4,6 +4,8 @@ import { createNotes, createSqliteNotesStorage, notesSchemaV1 } from '@difm/note
 import type { BrowserWindow, Dialog } from 'electron';
 import { actionItemsPluginId, type SourceRef } from '../contracts/notes.ts';
 import { actionItemsSchemaV1 } from './action-items/migration.ts';
+import { buildActionReviewTools } from './action-items/review-tools.ts';
+import type { bindDesktopConfirmation } from './external-mcp-confirmation.ts';
 import { createActionReview } from './action-items/review-store.ts';
 import { bindActionSources, mayReadActionSource, type ScopeLookup } from './action-items/source.ts';
 import { buildActionTools } from './action-items/tools.ts';
@@ -23,10 +25,10 @@ import type { TaskService } from './tasks/service.ts';
 type Ports = {
   db: DatabaseSync; file: string; pdf: { api: PdfApi; library: PdfLibrary }; packages: PluginPackages;
   tasks: TaskService; dialog: Pick<Dialog, 'showOpenDialog'>; word: WordProcess; window: () => BrowserWindow | undefined;
-  now: () => number; newId: () => string; changed: () => void;
+  now: () => number; newId: () => string; changed: () => void; confirm?: ReturnType<typeof bindDesktopConfirmation>;
 };
 
-export function wireDesktopNotes({ db, file, pdf, packages, tasks, dialog, word, window, now, newId, changed }: Ports) {
+export function wireDesktopNotes({ db, file, pdf, packages, tasks, dialog, word, window, now, newId, changed, confirm }: Ports) {
   const { api, library: pdfs } = pdf;
   const transaction = ({ work }: { work: () => void }) => sqliteTransaction({ db, work });
   transaction({ work: () => db.exec(notesSchemaV1 + documentLibrarySchemaV1 + actionItemsSchemaV1) });
@@ -41,6 +43,7 @@ export function wireDesktopNotes({ db, file, pdf, packages, tasks, dialog, word,
   return {
     buildTools: ({ scopeOf }: { scopeOf: ScopeLookup }) => [
       ...buildNotesTools({ service }),
+      ...(confirm ? buildActionReviewTools({ review, confirm, scopeOf }) : []),
       ...buildActionTools({ read, review, enabled, weekly,
         allowed: (input: { runId: string; source: SourceRef }) => enabled() && mayReadActionSource({ ...input, scopeOf, pdfs }) }),
     ],
