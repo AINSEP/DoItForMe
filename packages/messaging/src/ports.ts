@@ -5,16 +5,22 @@ export type ApprovalTarget = { id: string; expiresAt: number };
 export type Decision = 'approve' | 'reject';
 
 export type Delivery =
-  | { kind: 'delivered'; messageId: string }
+  | { kind: 'delivered'; messageId: string; confirmation?: 'accepted' }
   | { kind: 'permanent-failure' | 'confirmed-no-effect' | 'uncertain' };
 
 export type Incoming = { cursor: number; message?: Peer & {
   text: string; replyTo?: { messageId: string; userId: string };
 } };
+export type WebhookMessage = NonNullable<Incoming['message']> & { id: string; at: number };
+export type WebhookReceipt = { messageId: string; chatId: string; state: 'sent' | 'delivered' | 'read' | 'failed'; at: number };
+export type WebhookRequest = { method: 'GET'; query: string } | { method: 'POST'; signature: string; body: string };
+export type WebhookResponse = { status: 200 | 400 | 403 | 413 | 503; body?: string };
+export type WebhookResult = WebhookResponse & { messages?: WebhookMessage[]; receipts?: WebhookReceipt[] };
 
 export interface ChannelAdapter {
   inspect(input: { credential: string; signal: AbortSignal }): Promise<Account>;
-  poll(input: { credential: string; cursor?: number; signal: AbortSignal }): Promise<readonly Incoming[]>;
+  poll?(input: { credential: string; cursor?: number; signal: AbortSignal }): Promise<readonly Incoming[]>;
+  webhook?(input: { credential: string; request: WebhookRequest; signal: AbortSignal }): Promise<WebhookResult>;
   send(input: {
     credential: string; peer: Peer; text: string; requestReply: boolean; signal: AbortSignal;
   }): Promise<Delivery>;
@@ -57,4 +63,11 @@ export type MessagingPorts = {
   newCode: () => string;
   logIgnored: (input: { reason: IgnoredMessage }) => void;
   signal: AbortSignal;
+  enabled?: () => boolean;
+  events?: {
+    claim: (input: { accountId: string; id: string; at: number }) => boolean;
+    release: (input: { accountId: string; id: string }) => void;
+    receive: (input: { pairing: Pairing; text: string; signal: AbortSignal }) => Promise<void>;
+    receipt: (input: WebhookReceipt & { pairingId: string }) => void;
+  };
 };

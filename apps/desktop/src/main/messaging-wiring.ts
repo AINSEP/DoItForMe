@@ -7,8 +7,10 @@ import { messagingChannel, messagingRequest, type MessagingRequest } from '../co
 import type { PluginChannel } from '../contracts/plugin-contributions.ts';
 import { bindMessagingApprovals } from './messaging-approvals.ts';
 import { bindPluginChannel } from './messaging-channel-mcp.ts';
+import { createMessagingEvents } from './messaging-events.ts';
 import { bindMessagingNotifications } from './messaging-notifications.ts';
 import { bindMessagingVault } from './messaging-vault-adapter.ts';
+import { bindWebhookListener } from './messaging-webhook.ts';
 import type { LocalPluginMcp } from './plugins/local-mcp.ts';
 import type { PluginPackages } from './plugins/packages.ts';
 import { sqliteTransaction } from './sqlite-client.ts';
@@ -16,7 +18,8 @@ import type { TaskService } from './tasks/service.ts';
 
 type Messaging = ReturnType<typeof createMessaging>;
 type IpcPorts = { ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void };
-type Ports = IpcPorts & { userData: string; db: DatabaseSync; tasks: TaskService; packages: PluginPackages; call: LocalPluginMcp };
+type Ports = IpcPorts & { userData: string; db: DatabaseSync; tasks: TaskService; packages: PluginPackages; call: LocalPluginMcp;
+  receive: (input: { channel: string; text: string; signal: AbortSignal }) => Promise<void> };
 type Channel = { id: string; name: string; config: PluginChannel };
 
 function bindPolling({ messaging, enabled, signal }: { messaging: Messaging; enabled: () => boolean; signal: AbortSignal }) {
@@ -52,25 +55,28 @@ function restoreLegacyChannel({ db, channel, hasAccount }: { db: DatabaseSync; c
   } });
 }
 
-function openChannel({ db, userData, tasks, packages, call, channel, signal }: Omit<Ports, keyof IpcPorts> & {
+function openChannel({ db, userData, tasks, packages, call, receive, channel, signal }: Omit<Ports, keyof IpcPorts> & {
   channel: Channel; signal: AbortSignal;
 }) {
   const { id, name, config } = channel;
-  const { server, binding, legacyAccounts, ...labels } = config;
+  const { server, binding, legacyAccounts, webhook, ...labels } = config;
   const vault = bindMessagingVault({ userData, id, binding });
   restoreLegacyChannel({ db, channel, hasAccount: Boolean(vault.account({})) });
   const enabled = () => packages.enabled({ id });
   const now = Date.now;
+  const events = createMessagingEvents({ db, channel: id });
   const messaging = createMessaging({
-    channel: bindPluginChannel({ call, id, server, enabled }), vault,
+    channel: bindPluginChannel({ call, id, server, enabled, useWebhook: Boolean(webhook) }), vault,
     store: createSqliteMessagingStore({ db, ...(legacyAccounts ? {} : { namespace: id }) }),
     approvals: bindMessagingApprovals({ db, tasks, now }), now, newId: randomUUID,
     pairingCommand: (code) => config.pairingCommand.replace('{code}', code),
-    newCode: () => randomBytes(16).toString('hex'), signal,
+    newCode: () => randomBytes(16).toString('hex'), signal, enabled,
     logIgnored: ({ reason }) => console.info('[difm] Ignored messaging update', reason),
+    events: { ...events, receive: (input) => receive({ ...input, channel: name }) },
   });
-  const polling = bindPolling({ messaging, enabled, signal });
-  return { view: { id, name, ...labels }, enabled, polling, messaging, close: vault.close,
+  const receiver = webhook ? bindWebhookListener({ id, config: webhook, active: () => enabled() && Boolean(vault.account({})),
+    receive: messaging.webhook, signal }) : bindPolling({ messaging, enabled, signal });
+  return { view: { id, name, ...labels }, enabled, receiver, messaging, events, close: vault.close,
     notifications: bindMessagingNotifications({ db, messaging, now, channel: id, legacyEvents: legacyAccounts, enabled }) };
 }
 
@@ -85,7 +91,7 @@ function registerMessagingIpc({ ipcMain, assertSender, channels, signal }: IpcPo
     const channel = channels.find(({ view, enabled }) => view.id === request.id && enabled());
     if (!channel) throw new Error('Enable the channel plugin to manage its settings.');
     await applyMessagingAction({ messaging: channel.messaging, request });
-    return { ...channel.messaging.status(), pollingProblem: request.action === 'status' ? channel.polling.problem() : null };
+    return { ...channel.messaging.status(), pollingProblem: request.action === 'status' ? channel.receiver.problem() : null };
   };
   ipcMain.handle(messagingChannel, async (event, input: unknown) => {
     assertSender({ event });
@@ -105,10 +111,36 @@ export function startDesktopMessaging(ports: Ports) {
   const channels = packages.list().flatMap(({ id, name, bundled, contributions }) => bundled && contributions?.channel
     ? [openChannel({ ...ports, channel: { id, name, config: contributions.channel }, signal: controller.signal })] : []);
   const drainIpc = registerMessagingIpc({ ...ports, channels, signal: controller.signal });
+  const find = (id: string) => channels.find((channel) => channel.view.id === id && channel.enabled());
   return {
     notifications: channels.map(({ notifications }) => notifications),
-    stop: () => { controller.abort(); for (const { polling } of channels) polling.stop(); },
-    drain: () => Promise.all([drainIpc(), ...channels.map(({ polling }) => polling.drain())]),
+    target: ({ id }: { id: string }) => {
+      const channel = find(id);
+      const peer = channel?.messaging.pairing();
+      const account = channel?.messaging.status().account;
+      if (channel && peer && account) return { name: channel.view.name, peer, account: account.label };
+    },
+    send: async ({ id, pairingId, text, signal }: { id: string; pairingId: string; text: string; signal: AbortSignal }) => {
+      const channel = find(id);
+      if (!channel) return { status: 'not_sent' };
+      const result = await channel.messaging.sendWithReceipt({ pairingId, text, signal }, ({ messageId, confirmation }) => {
+        try { channel.events.record({ pairingId, messageId, state: confirmation ?? 'sent', at: Date.now() }); }
+        catch { console.warn('[difm] Could not save the message receipt.'); }
+      });
+      switch (result.kind) {
+        case 'delivered': return { status: result.confirmation ?? 'sent', messageId: result.messageId };
+        case 'uncertain': return { status: 'unknown' };
+        case 'confirmed-no-effect': return { status: 'rate_limited' };
+        case 'permanent-failure': return { status: 'not_sent' };
+      }
+    },
+    receipt: ({ id, messageId }: { id: string; messageId: string }) => {
+      const channel = find(id);
+      const peer = channel?.messaging.pairing();
+      return channel && peer && channel.events.lookup({ pairingId: peer.id, messageId, at: Date.now() }) || { state: 'unavailable' };
+    },
+    stop: () => { controller.abort(); for (const { receiver } of channels) receiver.stop(); },
+    drain: () => Promise.all([drainIpc(), ...channels.flatMap(({ receiver, messaging }) => [receiver.drain(), messaging.drainSends()])]),
     close: () => { for (const channel of channels) channel.close(); },
   };
 }

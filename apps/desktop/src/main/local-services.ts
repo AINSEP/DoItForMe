@@ -4,6 +4,9 @@ import { randomUUID } from 'node:crypto';
 import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
 import { notificationsChangedChannel } from '../contracts/notifications.ts';
 import { startDesktopMessaging } from './messaging-wiring.ts';
+import { bindIncomingChat } from './messaging-chat.ts';
+import { bindMessageTools } from './messaging-tools.ts';
+import { bindDesktopConfirmation } from './external-mcp-confirmation.ts';
 import { createDesktopNotifications, registerNotificationIpc, type NotificationHost } from './notifications-wiring.ts';
 import { type DesktopAgentSummary } from '../contracts/bridge.ts';
 import { chatFileChannels } from '../contracts/chat-files.ts';
@@ -23,7 +26,6 @@ import { createPluginLayers } from './plugins/layers.ts';
 import { bindPluginTaskData } from './plugins/task-contributions.ts';
 import { createPluginRegistry } from './plugins/registry.ts';
 import { createPluginPackages } from './plugins/packages.ts';
-import type { bindLocalPluginMcp } from './plugins/local-mcp.ts';
 import { buildInvokePluginTool } from './plugins/invoke-tool.ts';
 import { registerPluginIpc } from './plugins/ipc.ts';
 import { registerAppDataIpc } from './app-data-ipc.ts';
@@ -112,17 +114,15 @@ function openChatHistory({ userData, packages }: Parameters<typeof createChatDat
   return { chats, conversations, runs, historyReady };
 }
 
-function wireDesktopNotifications({ db, tasks, packages, callPlugin, assertSender, ...ports }: ServicePorts & {
-  db: ReturnType<typeof openDesktopDatabase>['db']; tasks: ReturnType<typeof createTaskService>;
-  packages: ReturnType<typeof createPluginPackages>; callPlugin: ReturnType<typeof bindLocalPluginMcp>;
+function wireDesktopNotifications({ db, messaging, assertSender, ...ports }: ServicePorts & {
+  db: ReturnType<typeof openDesktopDatabase>['db']; messaging: ReturnType<typeof startDesktopMessaging>;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
-  const { userData, ipcMain, publishChange, focus, notification } = ports;
-  const messaging = startDesktopMessaging({ db, userData, tasks, ipcMain, assertSender, packages, call: callPlugin });
+  const { ipcMain, publishChange, focus, notification } = ports;
   const notifications = createDesktopNotifications({ db, extra: messaging.notifications, focus,
     changed: () => publishChange({ channel: notificationsChangedChannel }), ...notification });
   registerNotificationIpc({ ipcMain, notifications, assertSender });
-  return { messaging, notifications };
+  return notifications;
 }
 
 function registerChatLink({ ipcMain, shell, assertSender }: Pick<ServicePorts, 'ipcMain' | 'shell'> & {
@@ -144,6 +144,14 @@ function libraryChange({ publishChange }: Pick<ServicePorts, 'publishChange'>) {
   };
 }
 
+function wireChatFiles({ library, conversations, userData, ipcMain, assertSender, shell }: Parameters<typeof registerChatLink>[0] & { library: Awaited<ReturnType<typeof startDesktopLibrary>>;
+  conversations: ReturnType<typeof createChatDatabase>['conversations']; userData: string }) {
+  const files = createChatFiles({ ...library, conversations, userData });
+  files.register({ ipcMain, assertSender });
+  registerChatLink({ ipcMain, shell, assertSender });
+  return files;
+}
+
 export async function startServices(ports: ServicePorts) {
   const { userData, appVersion, publishChange, publishInventory, dialog, window, word, ipcMain, protocol, sender, runtimeEnv, logger } = ports;
   registerAppVersionIpc({ ipcMain, app: { getVersion: () => appVersion }, isTrustedFrame: sender.isTrustedFrame });
@@ -160,21 +168,23 @@ export async function startServices(ports: ServicePorts) {
   const memory = wireDesktopMemory({ db, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
   const notes = wireDesktopNotes({ db, file, pdf, packages, tasks, dialog, word, window, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
   await packages.ready;
+  const selection = createAgentSelectionStore({ userData, values });
+  const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
+  const incoming = bindIncomingChat({ conversations, selection, chat: () => ready });
+  const messaging = startDesktopMessaging({ db, userData, tasks, ipcMain, assertSender, packages, call: callPlugin, receive: incoming.receive });
+  const confirm = bindDesktopConfirmation({ dialog, window });
   const schedules = createDesktopSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
     packages, call: callPlugin, engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
   const ready: Promise<DesktopChat> = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library,
     credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool({ packages, call: callPlugin })],
+    messageTools: ({ externalWritesAllowed }) => bindMessageTools({ messaging, confirm, externalWritesAllowed }),
   });
-  const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
-  const chatFiles = createChatFiles({ ...library, conversations, userData });
-  chatFiles.register({ ipcMain, assertSender });
-  registerChatLink({ ...ports, assertSender });
-  const { messaging, notifications } = wireDesktopNotifications({ ...ports, db, tasks, packages, callPlugin, assertSender });
+  const chatFiles = wireChatFiles({ ...ports, library, conversations, assertSender });
+  const notifications = wireDesktopNotifications({ ...ports, db, messaging, assertSender });
   registerExternalMcpIpc({ ipcMain, mcp, assertSender });
   registerSecretsIpc({ ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp });
   registerAppDataIpc({ db, ipcMain, assertSender, values });
-  const selection = createAgentSelectionStore({ userData, values });
   const drainTasks = registerTaskRunnerIpc({ ipcMain, tasks, packages, ready, selected: selection.read, assertSender });
   const tracker = bindTrackerImport({ tasks, packages, call: callPlugin });
   registerTaskIpc({ ipcMain, tasks, tracker, assertSender });
@@ -190,23 +200,25 @@ export async function startServices(ports: ServicePorts) {
     ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection, files: chatFiles,
     ...sender,
   });
-  return { close: bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, stopTracker: tracker.stop, logger }) };
+  return { close: bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, stopTracker: tracker.stop, logger }) };
 }
 
-function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, stopTracker, logger }: {
+function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, stopTracker, logger }: {
   ready: Promise<DesktopChat>; db: ReturnType<typeof openDesktopDatabase>['db']; chats: ReturnType<typeof createChatDatabase>;
   inventory: ReturnType<typeof startDesktopInventory>; mcp: ReturnType<typeof bindDesktopMcp>; runs: ReturnType<typeof createChatRunStore>;
   packages: ReturnType<typeof createPluginPackages>; libraryIpc: ReturnType<typeof registerDesktopLibrary>;
   drainTasks: () => Promise<void>; schedules: ReturnType<typeof createDesktopSchedules>;
   notifications: ReturnType<typeof createDesktopNotifications>; messaging: ReturnType<typeof startDesktopMessaging>; stopTracker: () => void; logger: ServicePorts['logger'];
+  incoming: ReturnType<typeof bindIncomingChat>;
 }) {
   return async () => {
     stopTracker();
     messaging.stop();
+    incoming.stop();
     const schedulesClosed = schedules.close();
     const notificationsClosed = notifications.close();
     await ready.then((chat) => chat.close()).catch((error: unknown) => logger.error('[difm] Chat shutdown failed', error));
-    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), packages.ready, libraryIpc.close(), drainTasks(), schedulesClosed, notificationsClosed, messaging.drain()]);
+    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), packages.ready, libraryIpc.close(), drainTasks(), schedulesClosed, notificationsClosed, messaging.drain(), incoming.drain()]);
     messaging.close();
     db.close();
     chats.db.close();

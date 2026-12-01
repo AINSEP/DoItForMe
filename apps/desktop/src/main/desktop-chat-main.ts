@@ -38,6 +38,7 @@ import { bindDesktopTurnPolicy, usesScopedChatMcp, type DesktopRunScope } from '
 import type { DesktopNotesWiring } from './notes-wiring.ts';
 import type { DesktopMemory } from './memory-wiring.ts';
 import { desktopToolsForRun } from './memory/run.ts';
+import type { bindMessageTools } from './messaging-tools.ts';
 
 function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   return createErrorReporter({
@@ -84,15 +85,17 @@ function allowExternalWrites({ tasks }: { tasks: TaskService }) {
 
 type DesktopCredentialTools = CredentialTools & { pluginRefs: PluginSecretRefs };
 
-function desktopRegistrations({ packages, tasks, mcp, credentialTools, memory, extraTools }: {
+function desktopRegistrations({ packages, tasks, mcp, credentialTools, memory, extraTools, messageTools }: {
   packages: PluginPackages; tasks: TaskService; mcp: ExternalMcp; credentialTools: DesktopCredentialTools; memory: DesktopMemory; extraTools: ToolRegistration[];
+  messageTools?: (ports: Pick<Parameters<typeof bindMessageTools>[0], 'externalWritesAllowed'>) => ToolRegistration[];
 }) {
   const builtIns = [
     buildPluginTool({ packages }), buildPluginCredentialTool({ packages, mcp, ...credentialTools }),
     ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks }), ...memory.tools, ...extraTools,
   ];
   return (ports: Pick<Parameters<typeof buildExternalMcpTools>[0], 'externalWritesAllowed' | 'taskRead'>) =>
-    [...buildExternalMcpTools({ mcp, ...ports, credentials: credentialTools }), ...builtIns];
+    [...buildExternalMcpTools({ mcp, ...ports, credentials: credentialTools }),
+      ...(messageTools?.({ externalWritesAllowed: ports.externalWritesAllowed ?? (() => false) }) ?? []), ...builtIns];
 }
 
 function allowChatPdf({ scope, id, pdf, library }: { scope: DesktopRunScope | null; id: string; pdf: DesktopPdf; library?: DesktopLibrary }) {
@@ -170,11 +173,14 @@ function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, li
   return { tools, toolIds, startupToolIds };
 }
 
-function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools }: {
+type MessageTools = Parameters<typeof desktopRegistrations>[0]['messageTools'];
+
+function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, messageTools }: {
   tasks: TaskService; credentialTools: DesktopCredentialTools; mcp: ExternalMcp; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary; extraTools: ToolRegistration[]; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
+  messageTools?: MessageTools;
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ tasks });
-  const registrations = desktopRegistrations({ mcp, packages, tasks, memory, credentialTools, extraTools });
+  const registrations = desktopRegistrations({ mcp, packages, tasks, memory, credentialTools, extraTools, messageTools });
   const libraryTools = ({ chatForRun }: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun'>) =>
     library ? [...buildLibraryTools({ ...library, tasks, packages, chatForRun }), ...buildSheetTools({ ...library, chatForRun })] : [];
   let lifecycle: AssistantHost<DesktopRunScope>['lifecycle'] | undefined;
@@ -215,14 +221,14 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
   }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds }) }).then((host) => { lifecycle = host.lifecycle; return host; });
 }
 
-export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools = [] }: {
+export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools = [], messageTools }: {
   userData: string; appVersion: string; readyRuntime: Promise<DesktopRuntime>; mcp: ExternalMcp; packages: PluginPackages; tasks: TaskService; credentialTools: DesktopCredentialTools; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary;
-  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; extraTools?: ToolRegistration[];
+  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; extraTools?: ToolRegistration[]; messageTools?: MessageTools;
 }) {
   const runtime = await readyRuntime;
   try {
     await packages.ready;
-    const host = await startHost({ runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools });
+    const host = await startHost({ runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, messageTools });
     return {
       host,
       isAgentInstalled: runtime.isAgentInstalled,

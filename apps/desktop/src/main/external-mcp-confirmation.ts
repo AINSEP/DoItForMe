@@ -1,11 +1,17 @@
 import type { FederationDeps } from '@jini-ai/mcp/federation';
 import type { BrowserWindow, Dialog } from 'electron';
 
-export function bindMcpConfirmation({ dialog, window }: {
+type Confirmation = NonNullable<FederationDeps['confirmCall']>;
+type Review = Parameters<Confirmation>[0];
+
+export function bindDesktopConfirmation({ dialog, window }: {
   dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined;
 }) {
   let busy = false;
-  return ({ label, confirmation }: { label: string; confirmation: string }): NonNullable<FederationDeps['confirmCall']> => async ({ context, request }) => {
+  return ({ label, confirmation }: { label: string; confirmation: string }) => async ({ context, request }: {
+    context: Pick<Review['context'], 'signal' | 'onApprovalStateChange'>;
+    request: Pick<Review['request'], 'arguments' | 'remoteName'>;
+  }): ReturnType<Confirmation> => {
     const parent = window();
     if (!parent || parent.isDestroyed() || busy || context.signal.aborted) {
       return { confirmed: false, result: { reason: 'No desktop confirmation was available.' } };
@@ -31,6 +37,8 @@ export function bindMcpConfirmation({ dialog, window }: {
     }
   };
 }
+
+export const bindMcpConfirmation = bindDesktopConfirmation;
 
 function formatArguments({ args }: { args: Readonly<Record<string, unknown>> }) {
   return JSON.stringify(args, null, 2).replace(/[\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,

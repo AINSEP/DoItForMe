@@ -1,7 +1,7 @@
 import type { Account, ApprovalTarget, Delivery, MessagingPorts, Pairing } from './ports.js';
 
-export type Outbound = { pairingId: string; text: string; approval?: ApprovalTarget };
-export type SendResult = { kind: Delivery['kind'] };
+export type Outbound = { pairingId: string; text: string; approval?: ApprovalTarget; signal?: AbortSignal };
+export type SendResult = Delivery;
 export type Session = { account: Account; pairing: Pairing | undefined; signal: AbortSignal };
 
 function isCurrent({ previous, read, pairingId }: { previous: Session; read: () => Session | undefined; pairingId: string }) {
@@ -21,17 +21,18 @@ function bindReplyRecording({ store, now }: Pick<MessagingPorts, 'store' | 'now'
 
 export function bindOutbound({ channel, vault, store, approvals, now, read }: MessagingPorts & { read: () => Session | undefined }) {
   const record = bindReplyRecording({ store, now });
-  return async ({ pairingId, text, approval }: Outbound): Promise<SendResult> => {
+  return async ({ pairingId, text, approval, signal: requestSignal }: Outbound): Promise<SendResult> => {
     const session = read();
     const peer = session?.pairing;
     if (!session || peer?.id !== pairingId) return { kind: 'permanent-failure' };
-    const { signal, account } = session;
+    const { account } = session;
+    const signal = requestSignal ? AbortSignal.any([session.signal, requestSignal]) : session.signal;
     const credential = await vault.open({ account }).catch(() => undefined);
     const current = () => isCurrent({ previous: session, read, pairingId });
-    if (!credential || !current()) return { kind: 'permanent-failure' };
+    if (!credential || signal.aborted || !current()) return { kind: 'permanent-failure' };
     if (approval && !approvals.pending(approval)) return { kind: 'permanent-failure' };
     const delivery = await channel.send({ credential, peer, text, requestReply: Boolean(approval), signal });
     record({ delivery, approval, pairingId, current });
-    return { kind: delivery.kind };
+    return delivery;
   };
 }

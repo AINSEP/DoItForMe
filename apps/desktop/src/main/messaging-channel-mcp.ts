@@ -5,17 +5,29 @@ import type { LocalPluginMcp } from './plugins/local-mcp.ts';
 const identifier = z.string().min(1).max(128);
 const identity = z.object({ id: identifier, label: identifier });
 const peer = { chatId: identifier, userId: identifier };
+const message = z.object({ ...peer, text: z.string().max(512),
+  replyTo: z.object({ messageId: identifier, userId: identifier }).optional() });
 const received = z.object({ updates: z.array(z.object({ cursor: z.number().int().nonnegative(),
-  message: z.object({ ...peer, text: z.string().max(512),
-    replyTo: z.object({ messageId: identifier, userId: identifier }).optional() }).optional() })).max(50) });
+  message: message.optional() })).max(50) });
+const at = z.number().int().nonnegative();
+const webhookResult = z.object({
+  status: z.union([z.literal(200), z.literal(400), z.literal(403), z.literal(413), z.literal(503)]),
+  body: z.string().max(128).optional(),
+  messages: z.array(message.extend({ id: identifier, at })).max(50).optional(),
+  receipts: z.array(z.object({ messageId: identifier, chatId: identifier, at,
+    state: z.enum(['sent', 'delivered', 'read', 'failed']) })).max(100).optional(),
+});
 const delivery = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('delivered'), messageId: identifier }),
+  z.object({ kind: z.literal('delivered'), messageId: identifier, confirmation: z.literal('accepted').optional() }),
   z.object({ kind: z.enum(['permanent-failure', 'confirmed-no-effect', 'uncertain']) }),
 ]);
 
-export function bindPluginChannel({ call, id, server, enabled }: { call: LocalPluginMcp; id: string; server: string; enabled: () => boolean }): ChannelAdapter {
+export function bindPluginChannel({ call, id, server, enabled, useWebhook }: {
+  call: LocalPluginMcp; id: string; server: string; enabled: () => boolean; useWebhook?: boolean;
+}): ChannelAdapter {
   const invoke = async (tool: string, { signal, ...args }: Record<string, unknown> & { signal: AbortSignal }) => {
-    const result = await call({ id, server, tool, args, signal });
+    if (!enabled()) throw new Error('This channel is disabled.');
+    const result = await call({ id, server, tool, args, signal, ...(tool === 'channel_webhook' ? { maxResultBytes: 128_000 } : {}) });
     if (!enabled()) throw new Error('This channel is disabled.');
     return result;
   };
@@ -27,10 +39,10 @@ export function bindPluginChannel({ call, id, server, enabled }: { call: LocalPl
         return account;
       } catch { throw new Error('Could not connect the channel. Check the credential and connection.'); }
     },
-    poll: async (args) => {
+    ...(useWebhook ? { webhook: async (args) => webhookResult.parse(await invoke('channel_webhook', args)) } : { poll: async (args) => {
       try { return received.parse(await invoke('channel_receive', args)).updates; }
       catch { throw new Error('Could not receive messages. Check the channel connection and vault.'); }
-    },
+    } }),
     send: async (args) => {
       try { return delivery.parse(await invoke('channel_deliver', args)); }
       catch { return { kind: 'uncertain' }; }

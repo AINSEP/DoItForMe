@@ -6,6 +6,7 @@ const httpsOrigin = z.url({ protocol: /^https$/u }).refine((value) => new URL(va
 
 export const pluginChannel = z.object({
   server: name, binding: httpsOrigin, legacyAccounts: z.boolean().optional(), description: z.string().max(500), credentialInstructions: z.string().max(500),
+  webhook: z.object({ port: z.number().int().min(1024).max(65535), signatureHeader: z.string().regex(/^[a-z0-9-]{1,64}$/u) }).optional(),
   credentialLabel: text, accountLabel: text, addressPrefix: z.string().max(10).default(''),
   pairingMessage: text, pairingCommand: text,
 }).refine(({ pairingCommand }) => pairingCommand.includes('{code}'));
