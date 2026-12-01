@@ -10,6 +10,10 @@ const resultText = z.array(z.object({ type: z.literal('text'), text: z.string().
 type Call = { id: string; server: string; tool: string; args: Record<string, unknown>; signal: AbortSignal; maxResultChars?: number; maxResultBytes?: number };
 type LaunchOptions = { credential?: string; expectedRoot?: string };
 
+function pluginEnvironment(credential?: string): Record<string, string> {
+  return credential ? { DIFM_PLUGIN_API_KEY: credential } : {};
+}
+
 async function callLocalTool({ session, tool, args, signal, maxResultChars = 64_000 }: Omit<Call, 'id' | 'server'> & { session: McpSessionPort }) {
   signal.throwIfAborted();
   const result = await session.callTool({ name: tool, arguments: args }, { signal });
@@ -37,9 +41,8 @@ export function bindLocalPluginMcp({ packages, appVersion }: { packages: PluginP
     const entry = plugin.mcpServers.find(({ name }) => name === server)?.localEntry;
     if (!plugin.enabled || !plugin.bundled || !entry) throw new Error('Enable the plugin to use this tool.');
     if (expectedRoot && expectedRoot !== plugin.root) throw new Error('The plugin changed before the request started.');
-    const env: Record<string, string> = credential ? { DIFM_PLUGIN_API_KEY: credential } : {};
     const session = await open({ connection: {
-      launch: { command: process.execPath, args: [path.join(plugin.root, entry)], cwd: plugin.root, env },
+      launch: { command: process.execPath, args: [path.join(plugin.root, entry)], cwd: plugin.root, env: pluginEnvironment(credential) },
       config: { ...mcpLimits, maxResultBytes, connectionId: id, label: plugin.name, allowedToolNames: [request.tool], writeAllowedToolNames: [] },
     } });
     try {
