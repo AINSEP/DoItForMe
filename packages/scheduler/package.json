@@ -1,0 +1,25 @@
+{
+  "name": "@difm/scheduler",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Durable cron schedules for bounded local jobs",
+  "engines": { "node": ">=22.18" },
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./sqlite": { "types": "./dist/sqlite.d.ts", "default": "./dist/sqlite.js" }
+  },
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "eslint src && tsc -p tsconfig.json --noEmit",
+    "prepack": "npm run build"
+  },
+  "dependencies": { "croner": "11.0.1" },
+  "devDependencies": {
+    "@types/node": "24.13.3",
+    "@typescript-eslint/parser": "8.65.0",
+    "eslint": "10.8.0",
+    "typescript": "5.9.3"
+  }
+}
