@@ -1,0 +1,18 @@
+/* Jini sorts the built-in rows by name. Prioritize DIFM's engines using its public agent handles. */
+.jini-runtime-popover [role="radiogroup"]:has([data-agent-element^="difm-assistant-runtime-agent-"]) {
+  display: flex;
+  flex-direction: column;
+  reading-flow: flex-visual;
+}
+
+.jini-runtime-agent-row:has(> [data-agent-element="difm-assistant-runtime-agent-claude"]) {
+  order: -3;
+}
+
+.jini-runtime-agent-row:has(> [data-agent-element="difm-assistant-runtime-agent-codex"]) {
+  order: -2;
+}
+
+.jini-runtime-agent-row:has(> [data-agent-element="difm-assistant-runtime-agent-opencode"]) {
+  order: -1;
+}

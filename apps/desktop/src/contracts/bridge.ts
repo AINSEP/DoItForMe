@@ -4,7 +4,8 @@
  * Pure constants and types, with no Electron or Node import, so main, the preload, and the
  * renderer all name one shape. Grow this deliberately: every addition is new reachable surface.
  */
-import type { AgentInventorySummary } from '@jini-ai/core/contracts/agents/inventory';
+import type { DefaultModelResolution, DiscoveredModel, ModelCatalogSnapshot } from '@jini-ai/core/contracts/agents';
+import type { AgentInventoryOption, AgentInventorySummary } from '@jini-ai/core/contracts/agents/inventory';
 
 /** IPC channel answering with the app's version string. */
 export const APP_VERSION_CHANNEL = 'difm:app:get-version';
@@ -12,15 +13,33 @@ export const APP_VERSION_CHANNEL = 'difm:app:get-version';
 /** Global the preload installs on `window` (via `contextBridge.exposeInMainWorld`). */
 export const BRIDGE_GLOBAL = 'difm';
 
-export const CODEX_AGENT_ID = 'codex';
 export const CHAT_CHANNELS = {
   start: 'difm:chat:start',
   stop: 'difm:chat:stop',
   event: 'difm:chat:event',
   inventory: 'difm:chat:inventory',
+  rescan: 'difm:chat:rescan-agents',
+  readSelection: 'difm:chat:read-selection',
+  saveSelection: 'difm:chat:save-selection',
 } as const;
 
-export type ChatStart = { readonly requestId: string; readonly prompt: string };
+export interface AgentSelection {
+  readonly agentId: string;
+  readonly model?: string;
+  readonly reasoning?: string;
+}
+
+type DesktopModel = AgentInventoryOption & Pick<DiscoveredModel, 'resolvedId'> & Partial<Pick<DiscoveredModel, 'identityKind'>>;
+
+export interface DesktopAgentSummary extends AgentInventorySummary {
+  readonly supportsTools: boolean;
+  readonly models: readonly DesktopModel[];
+  readonly modelCatalog?: Omit<ModelCatalogSnapshot, 'models' | 'diagnostics' | 'defaultSelectionId'>;
+  readonly defaultModelResolution?: Extract<DefaultModelResolution, { status: 'resolved' }>;
+  readonly fullCliAccessNote?: string;
+}
+
+export type ChatStart = AgentSelection & { readonly requestId: string; readonly prompt: string };
 export type ChatEvent = { readonly requestId: string } & (
   | { readonly kind: 'text'; readonly text: string }
   | { readonly kind: 'error'; readonly message: string }
@@ -31,7 +50,10 @@ export interface ChatBridge {
   start: (input: ChatStart) => Promise<{ runId: string }>;
   stop: (input: { runId: string }) => Promise<void>;
   onEvent: (input: { listener: (event: ChatEvent) => void }) => () => void;
-  listAgents: (input: { rescan: boolean }) => Promise<AgentInventorySummary[]>;
+  listAgents: () => Promise<DesktopAgentSummary[]>;
+  rescanAgents: () => Promise<DesktopAgentSummary[]>;
+  readSelection: () => Promise<AgentSelection | null>;
+  saveSelection: (input: AgentSelection) => Promise<void>;
 }
 
 /** What the renderer may ask main for. */

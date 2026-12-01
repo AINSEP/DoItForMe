@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ColorSchemePreference } from '@jini-ai/ui/theme';
-import type { AgentInventorySummary } from '@jini-ai/core/contracts/agents/inventory';
-import type { ChatBridge } from '../../contracts/bridge.ts';
+import type { ChatBridge, DesktopAgentSummary } from '../../contracts/bridge.ts';
 import { Glyph, THEME_CHOICES } from '../components/ShellChrome.tsx';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
 import { InlinePageTabs } from './InlinePageTabs.tsx';
@@ -15,7 +14,7 @@ export interface SettingsProps extends ReturnType<typeof useInterfacePreferences
   onThemeChange: (choice: ColorSchemePreference) => void;
 }
 
-type InventoryResult = { request: number; agents: AgentInventorySummary[]; error: string | null };
+type InventoryResult = { request: number; agents: DesktopAgentSummary[]; error: string | null };
 
 function useAgentInventory({ bridge }: { bridge: ChatBridge | undefined }) {
   const [request, setRequest] = useState(0);
@@ -23,26 +22,25 @@ function useAgentInventory({ bridge }: { bridge: ChatBridge | undefined }) {
   useEffect(() => {
     if (!bridge) return;
     let active = true;
-    void bridge.listAgents({ rescan: request > 0 }).then(
+    void (request > 0 ? bridge.rescanAgents() : bridge.listAgents()).then(
       (agents) => { if (active) setResult({ request, agents, error: null }); },
-      () => { if (active) setResult({ request, agents: [], error: 'Unable to scan for Codex CLI.' }); },
+      () => { if (active) setResult({ request, agents: [], error: 'Unable to scan for local agent CLIs.' }); },
     );
     return () => { active = false; };
   }, [bridge, request]);
   return { result, pending: Boolean(bridge) && result?.request !== request, rescan: () => setRequest(request + 1) };
 }
 
-function AgentCard({ agent }: { agent: AgentInventorySummary }) {
+function AgentCard({ agent }: { agent: DesktopAgentSummary }) {
   return (
     <article className="jini-agent-card difm-cli-card">
       <span className="jini-agent-card-icon" aria-hidden="true">{agent.name[0]}</span>
       <div className="jini-agent-card-body">
         <span className="jini-agent-card-name">
           <strong className="jini-agent-card-title">{agent.name}</strong>
-          <span className="jini-agent-card-tagline">· OpenAI official CLI</span>
         </span>
         {agent.version && <span className="jini-agent-card-meta">{agent.version}</span>}
-        <span className="jini-agent-card-model-summary">Model <strong>CLI default</strong></span>
+        {!agent.supportsTools && <span className="jini-agent-card-meta">No tools</span>}
       </div>
     </article>
   );
@@ -50,8 +48,8 @@ function AgentCard({ agent }: { agent: AgentInventorySummary }) {
 
 function CliInventory({ bridge }: { bridge: ChatBridge | undefined }) {
   const { result, pending, rescan } = useAgentInventory({ bridge });
-  const agents = result?.agents.filter(({ available }) => available) ?? [];
-  const notice = result?.error ?? (!pending && agents.length === 0 ? 'No local Codex CLI detected.' : null);
+  const agents = result?.agents ?? [];
+  const notice = result?.error ?? (!pending && agents.length === 0 ? 'No local agent CLIs detected.' : null);
   return (
     <div className="jini-settings-section difm-cli-inventory">
       <div className="jini-section-head">

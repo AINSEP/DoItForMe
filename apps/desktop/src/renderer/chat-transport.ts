@@ -22,7 +22,7 @@ function subscribe({ bridge, requestId, handlers, signal }: {
       return;
     }
     close();
-    if (message.status === 'failed' && !reportedError) handlers.onError(new Error('The Codex reply failed.'));
+    if (message.status === 'failed' && !reportedError) handlers.onError(new Error('The assistant reply failed.'));
     handlers.onDone(events);
   };
   const unsubscribe = bridge.onEvent({ listener: receive });
@@ -32,12 +32,19 @@ function subscribe({ bridge, requestId, handlers, signal }: {
 
 async function startRun({ bridge, input, handlers }: { bridge: ChatBridge; input: StartRunInput; handlers: RunHandlers }) {
   const prompt = input.history.findLast((message) => message.role === 'user')?.content;
+  const { agentId, context } = input;
+  if (!agentId) throw new Error('Choose an installed agent.');
   if (!prompt) throw new Error('Enter a message first.');
   input.signal.throwIfAborted();
   const requestId = globalThis.crypto.randomUUID();
   const close = subscribe({ bridge, requestId, handlers, signal: input.signal });
   try {
-    return await bridge.start({ requestId, prompt });
+    const { model, reasoning } = context ?? {};
+    return await bridge.start({
+      requestId, prompt, agentId,
+      ...(typeof model === 'string' ? { model } : {}),
+      ...(typeof reasoning === 'string' ? { reasoning } : {}),
+    });
   } catch (error) {
     close();
     throw error;

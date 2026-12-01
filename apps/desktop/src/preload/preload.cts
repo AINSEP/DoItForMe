@@ -14,7 +14,10 @@ const bridge: DifmBridge = {
   chat: {
     start: (input) => ipcRenderer.invoke('difm:chat:start', input),
     stop: (input) => ipcRenderer.invoke('difm:chat:stop', input),
-    listAgents: (input) => ipcRenderer.invoke('difm:chat:inventory', input),
+    listAgents: () => ipcRenderer.invoke('difm:chat:inventory'),
+    rescanAgents: () => ipcRenderer.invoke('difm:chat:rescan-agents'),
+    readSelection: () => ipcRenderer.invoke('difm:chat:read-selection'),
+    saveSelection: (input) => ipcRenderer.invoke('difm:chat:save-selection', input),
     onEvent: ({ listener }) => {
       const receive = (_event: Electron.IpcRendererEvent, message: ChatEvent) => listener(message);
       ipcRenderer.on('difm:chat:event', receive);

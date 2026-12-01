@@ -33,7 +33,7 @@ export async function streamChatRun({ lifecycle, runId, requestId, push, finish 
     }
     push(message);
   } });
-  if (result.kind !== 'ok') throw new Error('Could not subscribe to the Codex reply.');
+  if (result.kind !== 'ok') throw new Error('Could not subscribe to the assistant reply.');
   unsubscribe = result.unsubscribe;
   // A short run may already have ended during the replay inside stream().
   if (ended) unsubscribe();

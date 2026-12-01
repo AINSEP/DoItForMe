@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
-import { CHAT_CHANNELS, CODEX_AGENT_ID, type ChatEvent, type ChatStart } from '../contracts/bridge.ts';
+import { CHAT_CHANNELS, type ChatEvent, type ChatStart } from '../contracts/bridge.ts';
 import type { DesktopChat } from './desktop-chat-main.ts';
+import { readAgentSelection } from './desktop-agent-selection.ts';
 import { streamChatRun } from './chat-run-stream.ts';
 
 interface ChatIpcPorts {
@@ -18,7 +19,7 @@ interface ActiveTurn {
 
 function assertChatSender({ event, ports }: { event: IpcMainInvokeEvent; ports: ChatIpcPorts }): void {
   const frame = event.senderFrame;
-  if (event.sender !== ports.ownContents() || !frame || frame.parent !== null || !ports.isTrustedFrame({ frameUrl: frame.url })) {
+  if (event.sender !== ports.ownContents() || !frame || frame !== event.sender.mainFrame || frame.detached || frame.parent !== null || !ports.isTrustedFrame({ frameUrl: frame.url })) {
     throw new Error('Rejected chat request from an untrusted frame.');
   }
 }
@@ -29,7 +30,9 @@ function readStart({ input }: { input: Partial<ChatStart> | null }): ChatStart {
   if (typeof requestId !== 'string' || requestId.length === 0 || requestId.length > 80 || !prompt || prompt.length > 32_000) {
     throw new Error('A chat message must contain 1 to 32,000 characters.');
   }
-  return { requestId, prompt };
+  const selection = readAgentSelection({ input });
+  if (!selection) throw new Error('Choose a supported agent and model.');
+  return { requestId, prompt, ...selection };
 }
 
 async function startChat({ chat, event, input, turn, clear, push }: {
@@ -38,13 +41,17 @@ async function startChat({ chat, event, input, turn, clear, push }: {
 }): Promise<{ runId: string }> {
   const { host, conversations } = chat;
   const { sender } = event;
+  const { agentId, model, reasoning } = input;
+  if (!chat.isAgentInstalled({ id: agentId })) throw new Error('The selected agent is no longer installed. Rescan PATH.');
   if (sender.isDestroyed()) throw new Error('The assistant window closed.');
   const { id: conversationId } = await conversations.create({});
   await conversations.saveMessage({ conversationId, message: { id: randomUUID(), role: 'user', content: input.prompt } });
-  const { runId } = await host.startTurn({ prompt: input.prompt, agentId: CODEX_AGENT_ID }, { conversationId });
+  const { runId } = await host.startTurn({ prompt: input.prompt, agentId }, {
+    conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
+  });
   turn.runId = runId;
   const cancel = () => host.lifecycle.cancel({ runId, reason: 'The assistant window closed.' });
-  const destroyed = () => { void cancel().catch((error: unknown) => console.error('[difm] Could not stop Codex', error)); };
+  const destroyed = () => { void cancel().catch((error: unknown) => console.error('[difm] Could not stop the agent', error)); };
   if (sender.isDestroyed()) destroyed();
   else sender.once('destroyed', destroyed);
   const release = () => { sender.removeListener('destroyed', destroyed); clear(); };
@@ -53,9 +60,9 @@ async function startChat({ chat, event, input, turn, clear, push }: {
       lifecycle: host.lifecycle, runId, requestId: input.requestId, push,
       finish: ({ content, status }) => {
         release();
-        const message = { id: runId, role: 'assistant', content, runStatus: status, agentId: CODEX_AGENT_ID } as const;
+        const message = { id: runId, role: 'assistant', content, runStatus: status, agentId } as const;
         void Promise.resolve().then(() => conversations.saveMessage({ conversationId, message })).catch((error: unknown) => {
-          console.error('[difm] Could not save the Codex reply', error);
+          console.error('[difm] Could not save the assistant reply', error);
         });
       },
     });
@@ -78,7 +85,7 @@ export function registerChatIpc(ports: ChatIpcPorts): void {
   ports.ipcMain.handle(CHAT_CHANNELS.start, async (event, raw: Partial<ChatStart> | null) => {
     assertChatSender({ event, ports });
     const input = readStart({ input: raw });
-    if (active) throw new Error('Codex is still finishing the previous reply.');
+    if (active) throw new Error('The assistant is still finishing the previous reply.');
     const turn = { sender: event.sender };
     active = turn;
     const clear = () => { if (active === turn) active = undefined; };
@@ -96,8 +103,24 @@ export function registerChatIpc(ports: ChatIpcPorts): void {
     if (!turn?.runId || turn.sender !== event.sender || turn.runId !== input?.runId) return;
     await (await ports.ready).host.lifecycle.cancel({ runId: turn.runId, reason: 'Stopped by the user.' });
   });
-  ports.ipcMain.handle(CHAT_CHANNELS.inventory, async (event, input: { rescan?: unknown } | null) => {
+  registerAgentPickerIpc(ports);
+}
+
+function registerAgentPickerIpc(ports: ChatIpcPorts): void {
+  const list = ({ rescan }: { rescan: boolean }) => async (event: IpcMainInvokeEvent) => {
     assertChatSender({ event, ports });
-    return (await ports.ready).listAgents({ rescan: input?.rescan === true });
+    return (await ports.ready).listAgents({ rescan });
+  };
+  ports.ipcMain.handle(CHAT_CHANNELS.inventory, list({ rescan: false }));
+  ports.ipcMain.handle(CHAT_CHANNELS.rescan, list({ rescan: true }));
+  ports.ipcMain.handle(CHAT_CHANNELS.readSelection, async (event) => {
+    assertChatSender({ event, ports });
+    return (await ports.ready).selection.read();
+  });
+  ports.ipcMain.handle(CHAT_CHANNELS.saveSelection, async (event, input: unknown) => {
+    assertChatSender({ event, ports });
+    const selection = readAgentSelection({ input });
+    if (!selection) throw new Error('Choose a supported agent and model.');
+    (await ports.ready).selection.save({ selection });
   });
 }

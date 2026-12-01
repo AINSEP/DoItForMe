@@ -16,13 +16,12 @@ npm run build      # dist/main, dist/preload, dist/renderer
 npm run package    # installer via electron-builder (dmg on macOS, NSIS on Windows)
 ```
 
-The Assistant panel runs a Codex CLI smoke test. Install `codex` on your login-shell PATH and run
-`codex login` before launching the app. Send a message to start one text-only turn, or use Stop to
-cancel it. Each turn starts fresh with no tools, plugins, file attachments, or prior chat context.
-The UI does not reopen saved turns yet.
+The Assistant panel detects local coding CLIs on the login-shell PATH. Sign in through the CLI,
+then choose it in the Local CLI picker. Use **Rescan PATH** after installing an engine. The
+assistant starts a fresh text turn and saves the agent and model selection between launches.
 
-- `src/main` creates the sandboxed window and owns the Jini assistant host, Codex runs, and JSON
-  transcripts at `chats/conversations.json` under Electron's `userData` directory.
+- `src/main` creates the sandboxed window and owns the Jini assistant host and local CLI runs.
+  Transcripts and picker preferences live in `chats/` under Electron's `userData` directory.
 - `src/preload/preload.cts` exposes the app version and the narrow chat bridge in
   `src/contracts/bridge.ts`. The chat IPC accepts calls only from the app window's trusted main frame.
 - `src/renderer/nav/panels.ts`: the pages as data. `buildNav` from `@jini-ai/admin/core` turns them into sidebar groups, which `Sidebar` from `@jini-ai/admin/react` renders. Later the panel list will come from `app.db`, so plugins can add pages.

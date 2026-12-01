@@ -28,7 +28,7 @@ export function Dashboard({ onOpenChat }: { onOpenChat: () => void }) {
         <OverviewStats />
         <section className="difm-card difm-dashboard-assistant">
           <header><h2>Assistant</h2><button className="difm-link" onClick={onOpenChat}>Open</button></header>
-          <div><small>Local agent</small><strong>Codex</strong><p>Ask your assistant to help with a task.</p></div>
+          <div><strong>Local CLI</strong><p>Ask your assistant to help with a task.</p></div>
         </section>
         <details className="difm-card difm-dashboard-recent">
           <summary><Glyph name="arrow-right-s-line" /> <strong>Recently updated</strong></summary>

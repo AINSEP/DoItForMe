@@ -14,7 +14,8 @@ import { createSystemClock } from '@jini-ai/platform/system';
 import type { ChatMessage } from '@jini-ai/chat';
 import { assistantBridgeLease } from './assistant-bridge-lease.ts';
 import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
-import { bindDesktopTurnPolicy } from './desktop-agent-turn-policy.ts';
+import { bindDesktopTurnPolicy, usesEmptyMcpConfig } from './desktop-agent-turn-policy.ts';
+import { createAgentSelectionStore } from './desktop-agent-selection.ts';
 
 function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   return createErrorReporter({
@@ -36,15 +37,22 @@ function createConversations({ userData }: { userData: string }) {
   return createJsonConversationStore<ChatMessage>({ file, now: Date.now, newId: randomUUID });
 }
 
-const makeTextOnlyExecutor: typeof createAgentExecutor = (required, options) => {
-  const injection = options?.mcpJsonInjection;
-  if (!injection) throw new Error('Codex requires a staged home to isolate user configuration.');
-  // Jini stages the existing CLI login only via its MCP setup. Keep that staging and cleanup,
-  // but give Codex an empty config, so it never sees or starts an MCP server.
-  return createAgentExecutor(required, {
-    ...options,
-    mcpJsonInjection: { ...injection, probeOnFailure: false, writeFile: ({ path }) => writeFile(path, '', { mode: 0o600 }) },
+const makeTextOnlyExecutor: typeof createAgentExecutor = (required, options = {}) => {
+  const { mcpJsonInjection, ...unbridgedOptions } = options;
+  if (!mcpJsonInjection) throw new Error('The assistant requires staged CLI configuration.');
+  const unbridged = createAgentExecutor(required, unbridgedOptions);
+  // Codex and Claude use Jini's staging and cleanup with an empty TOML or JSON config.
+  const isolated = createAgentExecutor(required, {
+    ...unbridgedOptions,
+    mcpJsonInjection: {
+      ...mcpJsonInjection, probeOnFailure: false,
+      writeFile: ({ path: configPath }) => writeFile(configPath, configPath.endsWith('.json') ? '{"mcpServers":{}}' : '', { mode: 0o600 }),
+    },
   });
+  return {
+    ...isolated,
+    run: (input, optional) => (usesEmptyMcpConfig({ id: input.agentId }) ? isolated : unbridged).run(input, optional),
+  };
 };
 
 type DesktopRuntime = Awaited<ReturnType<typeof createDesktopAgentRuntime>>;
@@ -74,12 +82,12 @@ function startHost({ runtime, userData, appVersion, conversations }: {
     conversations,
     credentials: createNodeCredentialCrypto({}),
     mcp: { launch: { command: process.execPath }, prepare: () => {} },
-    turn: bindDesktopTurnPolicy(),
+    turn: bindDesktopTurnPolicy({ readPath: runtime.readPath }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.3-next.3' },
       createReporter: desktopReporter,
       redact: ({ text }) => redactSecrets({ input: text }),
-      startFailureMessage: 'Codex could not start. Check your Codex CLI installation and login.',
+      startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
     },
     shutdown: { deadline: () => ({ signal: AbortSignal.timeout(10_000), dispose: () => {} }) },
   }, { makeAgentExecutor: makeTextOnlyExecutor });
@@ -91,7 +99,10 @@ export async function createDesktopChat({ userData, appVersion }: { userData: st
   try {
     const host = await startHost({ runtime, userData, appVersion, conversations });
     return {
-      host, conversations, listAgents: runtime.listAgents,
+      host, conversations,
+      listAgents: runtime.listAgents,
+      isAgentInstalled: runtime.isAgentInstalled,
+      selection: createAgentSelectionStore({ userData }),
       close: async () => {
         try { await host.close({}); } finally { await runtime.dispose(); }
       },

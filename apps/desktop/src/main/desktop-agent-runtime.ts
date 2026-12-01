@@ -1,12 +1,15 @@
-import { AGENT_DEFS, createAgentRuntimeBindings, createNativeAgentRuntime, runtimeSupportsExternalTools } from '@jini-ai/agent-runtime';
-import { createAgentInventory } from '@jini-ai/agent-runtime/inventory';
-import { orFallback } from '@jini-ai/core/errors/idioms';
+import { createAgentRuntimeBindings, createNativeAgentRuntime, getRuntimeModelDiscoveryDeps, modelDiscoveryForDef, probeAgentModels, resolveAgentLaunch } from '@jini-ai/agent-runtime';
 import { createAtomicWriterPort, createFileLockPort } from '@jini-ai/node-adapters/fs';
 import { createProcessControlPort, nodeCommandShell, nodeSpawnPort } from '@jini-ai/node-adapters/process';
 import { backupOriginalOnce, withFileLock, writeFileAtomicAsync, writeJsonFileAtomicAsync } from '@jini-ai/platform/fs';
 import { readLoginShellEnvironment } from '@jini-ai/platform/child-environment';
 import { listProcessSnapshots, stopProcesses, waitForProcessExit } from '@jini-ai/platform/process';
-import { CODEX_AGENT_ID } from '../contracts/bridge.ts';
+import type { DesktopAgentSummary } from '../contracts/bridge.ts';
+import { createDesktopInventory, desktopAgentDef } from './desktop-agent-inventory.ts';
+import { usesEmptyMcpConfig } from './desktop-agent-turn-policy.ts';
+
+type NativeRuntime = ReturnType<typeof createNativeAgentRuntime>;
+type ReadLogin = typeof readLoginShellEnvironment;
 
 function bindDesktopExecution({ env }: { env: NodeJS.ProcessEnv }) {
   return {
@@ -18,43 +21,99 @@ function bindDesktopExecution({ env }: { env: NodeJS.ProcessEnv }) {
   };
 }
 
-function bindCodexRuntime({ runtime }: { runtime: ReturnType<typeof createNativeAgentRuntime> }) {
+function bindDesktopModels({ runtime, models }: {
+  runtime: NativeRuntime; models: ReturnType<typeof createAgentRuntimeBindings>['models'];
+}) {
+  const deps = getRuntimeModelDiscoveryDeps({ state: runtime.state });
+  return {
+    ...models,
+    resolveForLaunch: async (input: Parameters<typeof models.resolveForLaunch>[0], options?: Parameters<typeof models.resolveForLaunch>[1]) => {
+      const { def, context, effort } = input;
+      if (context.model || (effort && effort !== 'default')) return models.resolveForLaunch(input, options);
+      // Some adapters publish no concrete model. Their argv/ACP adapters accept "default" as a request to keep the CLI's choice.
+      const catalog = await modelDiscoveryForDef(def).discoverModels({ context }, { ...options, deps, staleWhileRevalidate: true });
+      return { model: 'default', catalog, resolution: { status: 'unresolved' as const, reason: 'Using the CLI default.' } };
+    },
+  };
+}
+
+function bindDesktopRuntime({ runtime, readEnv }: { runtime: NativeRuntime; readEnv: () => NodeJS.ProcessEnv }) {
   const bindings = createAgentRuntimeBindings({ runtime });
   return {
     ...bindings,
     defs: {
       ...bindings.defs,
       get: ({ id }: { id: string }) => {
-        if (id !== CODEX_AGENT_ID) return null;
+        if (!desktopAgentDef({ id })) return null;
         const def = bindings.defs.get({ id });
-        // next.3 omits the isolation declaration even though Codex has a staged-home adapter.
-        if (def?.externalMcpInjection !== 'codex-toml') return null;
-        return { ...def, mcpIsolation: { perRun: 'DIFM staged home, verified with Codex CLI 0.169.0 on 2026-11-29' } };
+        // The pinned Jini definitions omit the per-run MCP isolation declaration.
+        return def && usesEmptyMcpConfig({ id })
+          ? { ...def, mcpHttp: false, mcpIsolation: { perRun: 'DIFM empty per-run MCP configuration' } }
+          : def;
       },
+    },
+    launch: {
+      ...bindings.launch,
+      resolve: (required: Parameters<typeof resolveAgentLaunch>[0], optional?: Parameters<typeof resolveAgentLaunch>[1]) => {
+        const env = readEnv();
+        const resolvedEnv = { ...env, PATH: optional?.configuredEnv?.PATH ?? env.PATH };
+        return resolveAgentLaunch(required, { ...optional, env: resolvedEnv, state: runtime.state });
+      },
+    },
+    models: bindDesktopModels({ runtime, models: bindings.models }),
+  };
+}
+
+async function readAgentEnv({ baseEnv, readLogin }: { baseEnv: NodeJS.ProcessEnv; readLogin: ReadLogin }): Promise<NodeJS.ProcessEnv> {
+  const login = await readLogin({ baseEnv, excludedPrefixes: ['DIFM_', 'JINI_'], excludedKeys: ['DATABASE_URL'] });
+  // Import PATH from the shell without inheriting credentials or other settings from it.
+  const baseEntries = Object.entries(baseEnv);
+  const isPath = ([key]: [string, string | undefined]) => key.toUpperCase() === 'PATH';
+  const pathEntry = Object.entries(login).findLast(isPath) ?? baseEntries.findLast(isPath);
+  const env = Object.fromEntries(baseEntries.filter((entry) => !isPath(entry)));
+  return { ...env, PATH: pathEntry?.[1] };
+}
+
+function bindInventory({ runtime, readEnv }: { runtime: NativeRuntime; readEnv: () => Promise<NodeJS.ProcessEnv> }) {
+  let env = runtime.hostEnv;
+  let refresh: Promise<DesktopAgentSummary[]> | undefined;
+  const inventory = createDesktopInventory({
+    resolveLaunch: (required) => resolveAgentLaunch(required, { env, state: runtime.state }),
+    probeModels: (required, optional) => probeAgentModels(required, { env, state: runtime.state, force: optional?.force }),
+  });
+  return {
+    readEnv: () => env,
+    listAgents: ({ rescan }: { rescan: boolean }) => {
+      if (refresh) return refresh;
+      if (!rescan) return inventory({ rescan: false });
+      refresh = readEnv().then((nextEnv) => {
+        env = nextEnv;
+        return inventory({ rescan: true });
+      }).finally(() => { refresh = undefined; });
+      return refresh;
+    },
+    dispose: async () => {
+      await Promise.allSettled(refresh ? [refresh] : []);
+      await runtime.dispose({});
     },
   };
 }
 
-export async function createDesktopAgentRuntime({ baseEnv }: { baseEnv: NodeJS.ProcessEnv }) {
-  const login = await readLoginShellEnvironment({
-    baseEnv,
-    excludedPrefixes: ['DIFM_', 'JINI_'],
-    excludedKeys: ['DATABASE_URL'],
-  });
-  // Keep launch discovery and the child on the same PATH without passing through login-shell secrets.
-  const env = { ...baseEnv, PATH: login['PATH'] ?? baseEnv['PATH'] };
-  const runtime = createNativeAgentRuntime({ env }, { codex: { disablePlugins: true } });
+export async function createDesktopAgentRuntime({ baseEnv }: { baseEnv: NodeJS.ProcessEnv }, {
+  readLogin = readLoginShellEnvironment,
+}: { readLogin?: ReadLogin } = {}) {
+  const loginEnv = () => readAgentEnv({ baseEnv, readLogin });
+  const hostEnv = await loginEnv();
+  const runtime = createNativeAgentRuntime({ env: hostEnv }, { codex: { disablePlugins: true } });
+  const { readEnv, listAgents, dispose } = bindInventory({ runtime, readEnv: loginEnv });
+  const bindings = bindDesktopRuntime({ runtime, readEnv });
   return {
-    hostEnv: env,
-    execution: bindDesktopExecution({ env }),
-    bindings: bindCodexRuntime({ runtime }),
-    listAgents: createAgentInventory({
-      defs: AGENT_DEFS.filter(({ id }) => id === CODEX_AGENT_ID),
-      resolveLaunch: runtime.resolveAgentLaunch,
-      probeModels: runtime.probeAgentModels,
-      supportsTools: ({ def }) => runtimeSupportsExternalTools({ def }),
-      orFallback,
-    }),
-    dispose: () => runtime.dispose({}),
+    hostEnv, bindings, listAgents, dispose,
+    execution: bindDesktopExecution({ env: hostEnv }),
+    readPath: () => readEnv().PATH,
+    isAgentInstalled: ({ id }: { id: string }) => {
+      const def = bindings.defs.get({ id });
+      return def !== null && Boolean(bindings.launch.resolve({ def }).launchPath);
+    },
   };
 }
