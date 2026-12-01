@@ -5,6 +5,7 @@ import { mcpGrantInput } from '../contracts/external-mcp.ts';
 import { mcpLimits } from './external-mcp-connection.ts';
 import { callWithCredential, type CredentialTools } from './external-mcp-elicitation.ts';
 import type { ExternalMcp } from './external-mcp.ts';
+import { callTaskExternalRead, taskReadAllowed, type ObservedRead, type TaskRead } from './task-runner-external.ts';
 
 const listId = 'list_external_mcp_tools';
 const callId = 'call_external_mcp_tool';
@@ -15,7 +16,7 @@ const policy: ToolRegistration['policy'] = {
 };
 
 export type ExternalWriteGate = (input: { runId: string }) => boolean;
-type McpToolPorts = { mcp: ExternalMcp; externalWritesAllowed?: ExternalWriteGate; credentials?: CredentialTools };
+type McpToolPorts = { mcp: ExternalMcp; externalWritesAllowed?: ExternalWriteGate; credentials?: CredentialTools; taskRead?: TaskRead };
 type Connection = NonNullable<ReturnType<ExternalMcp['lookup']>>;
 
 function assertGrant({ mcp, connection, tool }: { mcp: ExternalMcp; connection: Connection; tool: string }) {
@@ -37,9 +38,9 @@ function assertWriteAllowed({ connection, tool, externalWritesAllowed }: {
   }
 }
 
-function resolveExternalTool({ mcp, input, externalWritesAllowed, context, options: executionOptions, credentials }: {
+function resolveExternalTool({ mcp, input, externalWritesAllowed, context, options: executionOptions, credentials, receipt }: {
   mcp: ExternalMcp; externalWritesAllowed: () => boolean; input: z.infer<typeof callInput>;
-  context: ToolExecutionContext; options?: ToolExecutionOptions; credentials?: CredentialTools;
+  context: ToolExecutionContext; options?: ToolExecutionOptions; credentials?: CredentialTools; receipt?: ObservedRead;
 }) {
   const { id, tool } = input;
   const connection = mcp.lookup({ id });
@@ -59,6 +60,7 @@ function resolveExternalTool({ mcp, input, externalWritesAllowed, context, optio
           assertGrant({ mcp, connection, tool: required.name });
           assertWriteAllowed({ connection, tool: required.name, externalWritesAllowed });
         };
+        if (receipt) { check(); return callTaskExternalRead({ connection, required, receipt }, options); }
         const descriptor = tools.find(({ name }) => name === required.name);
         const send = (call: typeof required) => { check(); return session.callTool(call, options); };
         return callWithCredential({ call: required, source, schema: descriptor?.inputSchema,
@@ -75,24 +77,26 @@ function resolveExternalTool({ mcp, input, externalWritesAllowed, context, optio
   return registration;
 }
 
-export function buildExternalMcpTools({ mcp, externalWritesAllowed = () => true, credentials }: McpToolPorts): readonly ToolRegistration[] {
+export function buildExternalMcpTools({ mcp, externalWritesAllowed = () => true, credentials, taskRead }: McpToolPorts): readonly ToolRegistration[] {
   return [{
     descriptor: { id: listId, description: 'List the external MCP tools the user has granted in Do It For Me.', readOnly: true,
       inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
     policy,
-    handler: async ({ run }) => ({
-      sources: mcp.list().flatMap(({ label, id }) => {
+    handler: async ({ run }) => {
+      const observed = taskRead?.({ runId: run.id });
+      return { sources: mcp.list().flatMap(({ label, id }) => {
         const connection = mcp.lookup({ id });
         if (!connection) return [];
         const writes = externalWritesAllowed({ runId: run.id });
         const tools = connection.tools.filter((tool) => {
+          if (observed) return taskReadAllowed({ connection, tool });
           const grant = connection.grantFor(tool);
           return grant === 'read' || (writes && grant === 'write');
         })
           .map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
         return tools.length ? [{ id, label, tools }] : [];
-      }),
-    }),
+      }) };
+    },
   }, {
     descriptor: { id: callId, description: 'Call one granted external MCP tool. Use the server id, tool name and arguments from list_external_mcp_tools.',
       inputSchema: z.toJSONSchema(callInput) },
@@ -101,7 +105,7 @@ export function buildExternalMcpTools({ mcp, externalWritesAllowed = () => true,
       const checked = callInput.safeParse(context.input);
       if (!checked.success) throw new ToolInputError({ message: 'Provide an MCP server id, tool name, and arguments object.' });
       const registration = resolveExternalTool({ mcp, input: checked.data, context, options, credentials,
-        externalWritesAllowed: () => externalWritesAllowed({ runId: context.run.id }) });
+        externalWritesAllowed: () => externalWritesAllowed({ runId: context.run.id }), receipt: taskRead?.({ runId: context.run.id }) });
       return registration.handler({ ...context, input: checked.data.arguments }, options);
     },
   }];

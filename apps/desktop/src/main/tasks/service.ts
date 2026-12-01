@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { TrackerTask } from '../../contracts/tracker.ts';
 import type { draftInput, eventInput, stepInput } from '../../contracts/tasks.ts';
+import { initializeTaskExecution } from '../task-runner-storage.ts';
+import { bindTaskWorkspace } from '../task-runner-workspace.ts';
 import { sqliteTransaction } from '../sqlite-client.ts';
 import { createTaskActivity } from './activity.ts';
 import { bindTaskWrites, createTaskRecords, type Actor } from './records.ts';
@@ -13,31 +15,55 @@ import { createTaskTypes } from './types.ts';
 type Id = { id: string };
 type Ports = Parameters<typeof createTaskTypes>[0] & { changed: () => void };
 
-function bindActivityWrites({ activity, typeFor, write }: {
+function bindActivityWrites({ activity, typeFor, write, guard }: {
   activity: ReturnType<typeof createTaskActivity>;
   typeFor: (input: Id & { actor: Actor }) => ReturnType<ReturnType<typeof createTaskTypes>['get']>;
+  guard: ReturnType<typeof initializeTaskExecution>['guard'];
   write: <T>(input: { work: () => T }) => T;
 }) {
   return {
     step: ({ input, actor }: { input: z.infer<typeof stepInput>; actor: Actor }) => write({ work: () => {
+      guard.write({ id: input.id, actor, step: true });
       const type = typeFor({ id: input.id, actor });
       const step = activity.steps.update({ input, actor, type });
       activity.log({ id: input.id, actor, message: `Step ${step.key}: ${step.state}.` });
       return step;
     } }),
     draft: ({ input }: { input: z.infer<typeof draftInput> }) => write({ work: () => {
+      guard.write({ id: input.id, actor: 'agent' });
       const type = typeFor({ id: input.id, actor: 'agent' });
       const draft = activity.artifacts.add({ input, type });
       activity.log({ id: input.id, actor: 'agent', message: `Draft saved: ${draft.kind}.` });
       return draft;
     } }),
     approve: ({ id }: Id) => write({ work: () => {
+      guard.draft({ id });
       const taskId = activity.artifacts.approve({ id });
       activity.log({ id: taskId, actor: 'user', message: 'Draft approved.' });
     } }),
     log: ({ input }: { input: z.infer<typeof eventInput> }) => write({ work: () => {
+      guard.write({ id: input.id, actor: 'agent' });
       typeFor({ id: input.id, actor: 'agent' });
       return activity.log({ ...input, actor: 'agent' });
+    } }),
+  };
+}
+
+function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<typeof bindActivityWrites>[0], 'write' | 'activity' | 'guard'> & {
+  writes: ReturnType<typeof bindTaskWrites>;
+}) {
+  return {
+    create: (input: Parameters<typeof writes.create>[0]) => write({ work: () => writes.create(input) }),
+    update: (input: Parameters<typeof writes.update>[0]) => write({ work: () => {
+      guard.write({ id: input.input.id, actor: input.actor, status: input.input.status });
+      return writes.update(input);
+    } }),
+    createReviewed: ({ input, record }: { input: Parameters<typeof writes.create>[0]['input']; record: (input: { task: ReturnType<typeof writes.create> }) => void }) =>
+      write({ work: () => { const task = writes.create({ input, actor: 'user' }); record({ task }); return task; } }),
+    editDraft: (input: Parameters<typeof activity.artifacts.edit>[0]) => write({ work: () => {
+      guard.draft({ id: input.id });
+      const taskId = activity.artifacts.edit(input);
+      activity.log({ id: taskId, actor: 'user', message: 'Cover letter draft edited.' });
     } }),
   };
 }
@@ -47,6 +73,8 @@ export function createTaskService({ db, pluginState, changed }: Ports, { newId =
   const types = createTaskTypes({ db, pluginState });
   const records = createTaskRecords({ db });
   const activity = createTaskActivity({ db, newId, now });
+  const workspace = bindTaskWorkspace({ db, activity, records, types, now, pluginState });
+  const { runner, guard } = initializeTaskExecution({ db, workspace, changed, now: () => Date.parse(now()), newId });
   const references = createTaskReferences({ db, now });
   const writes = bindTaskWrites({ types, records, newId, now, readSteps: activity.steps.list,
     initializeSteps: activity.steps.initialize, log: activity.log });
@@ -66,24 +94,17 @@ export function createTaskService({ db, pluginState, changed }: Ports, { newId =
     importRows: ({ rows }) => write({ work: () => importTrackerRows({ records, writes, activity, rows }) }),
   }, { newId });
   return {
-    tracker,
+    tracker, runner,
     types,
     references,
     list: records.list,
     detail: ({ id }: Id) => ({
-      task: records.get({ id }), steps: activity.steps.list({ id }),
+      task: records.get({ id }), execution: runner.view({ id }), steps: activity.steps.list({ id }),
       artifacts: activity.artifacts.list({ id }), events: activity.events({ id }),
     }),
     typeFor,
-    create: (input: Parameters<typeof writes.create>[0]) => write({ work: () => writes.create(input) }),
-    update: (input: Parameters<typeof writes.update>[0]) => write({ work: () => writes.update(input) }),
-    createReviewed: ({ input, record }: { input: Parameters<typeof writes.create>[0]['input']; record: (input: { task: ReturnType<typeof writes.create> }) => void }) =>
-      write({ work: () => { const task = writes.create({ input, actor: 'user' }); record({ task }); return task; } }),
-    editDraft: (input: Parameters<typeof activity.artifacts.edit>[0]) => write({ work: () => {
-      const taskId = activity.artifacts.edit(input);
-      activity.log({ id: taskId, actor: 'user', message: 'Cover letter draft edited.' });
-    } }),
-    ...bindActivityWrites({ activity, typeFor, write }),
+    ...bindReviewedWrites({ writes, write, activity, guard }),
+    ...bindActivityWrites({ activity, typeFor, write, guard }),
   };
 }
 

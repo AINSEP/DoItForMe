@@ -74,7 +74,7 @@ export function createChatDatabase({ userData }: { userData: string }) {
     const conversations = bindConversations({ db, store, migrationError });
     const sessions = createSqliteAgentSessionStore({ kernel, clock });
     const eventLog = createKernelSqliteEventLog({ kernel, clock });
-    return { db, conversations, sessions, eventLog, migrationError };
+    return { db, conversations, sessions, eventLog, migrationError, pinning: { list: store.list, setPinned: store.setPinned } };
   } catch (error) {
     db.close();
     throw error;

@@ -35,6 +35,7 @@ export const GROUP_SYSTEM = 'Administration';
 /** The home page id; also where an empty or unknown route lands. */
 export const HOME_PANEL_ID = 'chat';
 export const PDF_PANEL_ID = 'pdfs';
+export const SCHEDULES_PANEL_ID = 'schedules';
 
 export const DIFM_PANELS: readonly DifmPanel[] = [
   {
@@ -57,6 +58,7 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
   },
   memoryPanel,
   ...notesPanels,
+  { id: SCHEDULES_PANEL_ID, description: 'Create schedules and review their runs.', render: { title: 'Schedules', summary: 'Schedules run while Do It For Me is open.' }, nav: { label: 'Schedules', group: GROUP_WORK, order: 30, icon: '<circle cx="9" cy="9" r="6"/><path d="M9 5v4l3 2"/>' } },
   {
     id: 'tasks',
     description: 'Browse tasks across all types.',

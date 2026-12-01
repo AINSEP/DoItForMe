@@ -9,13 +9,12 @@ import { bindHiggsfieldConfirmation } from './plugins/higgsfield-confirmation.ts
 import { bindHiggsfieldMcp } from './plugins/higgsfield-oauth.ts';
 import type { PluginPackages } from './plugins/packages.ts';
 
-export function bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch, credentials }: {
+export function bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch, credentials, store }: {
   db: DatabaseSync; userData: string; appVersion: string; packages: PluginPackages; dialog: Pick<Dialog, 'showMessageBox'>;
-  window: () => BrowserWindow | undefined; shell: Pick<Shell, 'openExternal'>; env: NodeJS.ProcessEnv; fetch: typeof globalThis.fetch; credentials: ConnectionSecrets;
+  window: () => BrowserWindow | undefined; shell: Pick<Shell, 'openExternal'>; env: NodeJS.ProcessEnv; fetch: typeof globalThis.fetch; credentials: ConnectionSecrets; store: ReturnType<typeof createExternalMcpStore>;
 }) {
   const adapter = bindHiggsfieldMcp({ vault: bindDesktopMcpVault({ db, userData, env }), fetch, openBrowser: ({ url }) => shell.openExternal(url),
     confirmCall: bindHiggsfieldConfirmation({ dialog, window }) });
-  const store = createExternalMcpStore({ db });
   const mcp = createExternalMcp({ store, adapter, credentials: credentials.refs, connect: bindMcpConnection({ appVersion, credentials, bearerFor: adapter.bearerFor }),
     pluginEnabled: packages.enabled });
   const ready = packages.ready.then(() => {

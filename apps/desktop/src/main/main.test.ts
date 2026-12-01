@@ -4,12 +4,14 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { LIBRARY_CHANNELS } from '../contracts/library.ts';
+import { taskExecutionChannel } from '../contracts/task-execution.ts';
 import { TASK_CHANNELS } from '../contracts/tasks.ts';
 import { PLUGIN_CHANNELS } from '../contracts/plugins.ts';
 import { APP_DATA_CHANNELS } from '../contracts/app-data.ts';
 import { SECRET_CHANNELS } from '../contracts/secrets.ts';
 import { MCP_CHANNELS } from '../contracts/external-mcp.ts';
 import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS } from '../contracts/bridge.ts';
+import { scheduleChangedChannel, scheduleChannel } from '../contracts/schedules.ts';
 import { registerAppVersionIpc } from './app-version-ipc.ts';
 import { isTrustedFrameUrl, resolveRendererTarget } from './renderer-target.ts';
 
@@ -68,7 +70,7 @@ describe('preload bridge contract', () => {
   it('uses the same channel and global as src/contracts/bridge.ts', () => {
     const preload = fs.readFileSync(path.join(import.meta.dirname, '..', 'preload', 'preload.cts'), 'utf8');
     const channels = [CHAT_CHANNELS, MCP_CHANNELS, APP_DATA_CHANNELS, PLUGIN_CHANNELS, TASK_CHANNELS, SECRET_CHANNELS, LIBRARY_CHANNELS];
-    for (const channel of [APP_VERSION_CHANNEL, ...channels.flatMap((group) => Object.values(group))]) {
+    for (const channel of [APP_VERSION_CHANNEL, taskExecutionChannel, scheduleChannel, scheduleChangedChannel, ...channels.flatMap((group) => Object.values(group))]) {
       assert.ok(preload.includes(`'${channel}'`), `channel literal drifted for ${channel}`);
     }
     assert.ok(preload.includes(`exposeInMainWorld('${BRIDGE_GLOBAL}'`), 'global name drifted');

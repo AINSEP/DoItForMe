@@ -3,12 +3,12 @@ import { randomBytes } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { redactSecrets } from '@jini-ai/core';
+import { redactSecrets, type ToolRegistration } from '@jini-ai/core';
 import { createErrorCatalog } from '@jini-ai/core/errors/catalog';
 import { mintToolErrorId } from '@jini-ai/core/errors/error-id';
 import { createErrorReporter, type ErrorReporterPorts } from '@jini-ai/core/errors/reporter';
 import { createAgentExecutor, type EventLog } from '@jini-ai/daemon';
-import { createAssistantHost, type AssistantHostRequired } from '@jini-ai/daemon/host';
+import { createAssistantHost, type AssistantHost, type AssistantHostRequired } from '@jini-ai/daemon/host';
 import { createNodeCredentialCrypto } from '@jini-ai/daemon/run-credentials';
 import { createSystemClock } from '@jini-ai/platform/system';
 import { applyToJobsPluginId } from '../contracts/plugins.ts';
@@ -18,6 +18,8 @@ import { buildSheetTools, sheetGuidance } from './sheets/tools.ts';
 import { buildLibraryTools, libraryGuidance } from './library/tools.ts';
 import type { DesktopLibrary } from './library-wiring.ts';
 import type { PdfLibrary } from './pdf/library.ts';
+import { bindTaskExternalReads, bindTaskRunStop, scopeDesktopTools, visibleDesktopTools } from './task-runner-host.ts';
+import { buildTaskRunTools } from './task-runner-tools.ts';
 import { buildTaskTools } from './tasks/tools.ts';
 import type { TaskService } from './tasks/service.ts';
 import { buildPluginLayerTools, buildPluginTool, describePluginGuidance } from './plugins/tools.ts';
@@ -27,7 +29,7 @@ import type { CredentialTools } from './external-mcp-elicitation.ts';
 import type { PluginPackages } from './plugins/packages.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import type { ExternalMcp } from './external-mcp.ts';
-import { buildExternalMcpTools, type ExternalWriteGate } from './external-mcp-tools.ts';
+import { buildExternalMcpTools } from './external-mcp-tools.ts';
 import { assistantBridge } from './assistant-bridge.ts';
 import { chartRenderTool, chartToolCatalog } from './chat-render-tool.ts';
 import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
@@ -82,36 +84,43 @@ function allowExternalWrites({ packages, tasks }: { packages: PluginPackages; ta
 
 type DesktopCredentialTools = CredentialTools & { pluginRefs: PluginSecretRefs };
 
-function desktopRegistrations({ packages, tasks, mcp, credentialTools, memory }: {
-  packages: PluginPackages; tasks: TaskService; mcp: ExternalMcp; credentialTools: DesktopCredentialTools; memory: DesktopMemory;
+function desktopRegistrations({ packages, tasks, mcp, credentialTools, memory, extraTools }: {
+  packages: PluginPackages; tasks: TaskService; mcp: ExternalMcp; credentialTools: DesktopCredentialTools; memory: DesktopMemory; extraTools: ToolRegistration[];
 }) {
   const builtIns = [
     buildPluginTool({ packages }), buildPluginCredentialTool({ packages, mcp, ...credentialTools }),
-    ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks }), ...memory.tools,
+    ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks }), ...memory.tools, ...extraTools,
   ];
-  return ({ externalWritesAllowed }: { externalWritesAllowed: ExternalWriteGate }) =>
-    [chartRenderTool, ...buildExternalMcpTools({ mcp, externalWritesAllowed, credentials: credentialTools }), ...builtIns];
+  return (ports: Pick<Parameters<typeof buildExternalMcpTools>[0], 'externalWritesAllowed' | 'taskRead'>) =>
+    [chartRenderTool, ...buildExternalMcpTools({ mcp, ...ports, credentials: credentialTools }), ...builtIns];
 }
 
-function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools }: {
+function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop }: {
   registrations: ReturnType<typeof desktopRegistrations>; externalWritesAllowed: () => boolean; pdf?: DesktopPdf; notes?: DesktopNotesWiring;
+  tasks: TaskService; packages: PluginPackages; stop: ReturnType<typeof bindTaskRunStop>;
   libraryTools: (input: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun'>) => ReturnType<typeof buildLibraryTools>;
 }) {
   const pdfDescriptors = pdf ? buildPdfTools({ ...pdf, allowed: () => false }) : [];
-  const descriptors = [...registrations({ externalWritesAllowed }), ...pdfDescriptors, ...libraryTools({ chatForRun: () => undefined }), ...(notes?.buildTools({ scopeOf: () => null }) ?? [])].map(({ descriptor }) => descriptor);
+  const taskDescriptors = buildTaskRunTools({ tasks, packages, taskScope: () => undefined, stop });
+  const descriptors = [...registrations({ externalWritesAllowed }), ...pdfDescriptors, ...taskDescriptors, ...libraryTools({ chatForRun: () => undefined }), ...(notes?.buildTools({ scopeOf: () => null }) ?? [])].map(({ descriptor }) => descriptor);
   const toolIds = descriptors.map(({ id }) => id);
   const externalDescriptors = descriptors.slice(1).map((descriptor) => ({ ...descriptor, description: descriptor.description ?? descriptor.id, source: 'desktop' }));
   let lookupScope: (input: { runId: string }) => DesktopRunScope | null = () => null;
-  const startupToolIds = ({ runId }: { runId: string }) => desktopToolsForRun({ profile: lookupScope({ runId })?.toolProfile, toolIds });
+  const startupToolIds = ({ runId }: { runId: string }) => {
+    const scope = lookupScope({ runId });
+    const visible = visibleDesktopTools({ scope, toolIds });
+    return scope?.task ? visible : desktopToolsForRun({ profile: scope?.toolProfile, toolIds: visible });
+  };
   const tools: AssistantHostRequired<DesktopRunScope, null, ChatMessage>['tools'] = {
     build: ({ scopeOf }) => {
       lookupScope = scopeOf;
-      return [
-        ...registrations({ externalWritesAllowed: ({ runId }) => scopeOf({ runId })?.externalWritesAllowed === true && externalWritesAllowed() }),
+      return [...scopeDesktopTools({ scopeOf, tools: [
+        ...registrations({ externalWritesAllowed: ({ runId }) => scopeOf({ runId })?.externalWritesAllowed === true && externalWritesAllowed(),
+          taskRead: bindTaskExternalReads({ scopeOf, runner: tasks.runner }) }),
         ...libraryTools({ chatForRun: ({ runId }) => scopeOf({ runId })?.libraryChatId }),
         ...(notes?.buildTools({ scopeOf }) ?? []),
         ...(pdf ? buildPdfTools({ ...pdf, allowed: ({ runId, id }) => scopeOf({ runId })?.pdfFileIds?.includes(id) === true }) : []),
-      ];
+      ] }), ...buildTaskRunTools({ tasks, packages, taskScope: (input) => scopeOf(input)?.task, stop })];
     },
     catalog: () => ({
       describe: ({ id }) => chartToolCatalog.describe({ id }) ?? externalDescriptors.find((tool) => tool.id === id) ?? null,
@@ -125,14 +134,16 @@ function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, li
   return { tools, toolIds, startupToolIds };
 }
 
-function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library }: {
-  tasks: TaskService; credentialTools: DesktopCredentialTools; mcp: ExternalMcp; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
+function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools }: {
+  tasks: TaskService; credentialTools: DesktopCredentialTools; mcp: ExternalMcp; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary; extraTools: ToolRegistration[]; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ packages, tasks });
-  const registrations = desktopRegistrations({ mcp, packages, tasks, memory, credentialTools });
+  const registrations = desktopRegistrations({ mcp, packages, tasks, memory, credentialTools, extraTools });
   const libraryTools = ({ chatForRun }: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun'>) =>
     library ? [...buildLibraryTools({ ...library, tasks, packages, chatForRun }), ...buildSheetTools({ ...library, chatForRun })] : [];
-  const { tools, toolIds, startupToolIds } = bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools });
+  let lifecycle: AssistantHost<DesktopRunScope>['lifecycle'] | undefined;
+  const stop = bindTaskRunStop({ lifecycle: () => lifecycle });
+  const { tools, toolIds, startupToolIds } = bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop });
   return createAssistantHost<DesktopRunScope, null, ChatMessage>({
     app: assistantBridge,
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
@@ -165,17 +176,17 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
     },
     shutdown: { deadline: () => ({ signal: AbortSignal.timeout(10_000), dispose: () => {} }) },
-  }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds }) });
+  }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds }) }).then((host) => { lifecycle = host.lifecycle; return host; });
 }
 
-export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library }: {
+export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools = [] }: {
   userData: string; appVersion: string; readyRuntime: Promise<DesktopRuntime>; mcp: ExternalMcp; packages: PluginPackages; tasks: TaskService; credentialTools: DesktopCredentialTools; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary;
-  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>;
+  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; extraTools?: ToolRegistration[];
 }) {
   const runtime = await readyRuntime;
   try {
     await packages.ready;
-    const host = await startHost({ runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library });
+    const host = await startHost({ runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools });
     return {
       host,
       isAgentInstalled: runtime.isAgentInstalled,

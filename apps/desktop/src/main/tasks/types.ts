@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { taskTypeDefinition, type ListedTaskType, type Task, type TaskType, type TaskTypeDefinition } from '../../contracts/tasks.ts';
 
 type Row = { pluginId: string; definition: string };
-type PluginState = (input: { id: string }) => { enabled: boolean; taskTypeIds?: readonly string[] } | undefined;
+type PluginState = (input: { id: string }) => { enabled: boolean; digest?: string; taskTypeIds?: readonly string[] } | undefined;
 
 function decodeType({ row }: { row: Row }): TaskType {
   return { ...taskTypeDefinition.parse(JSON.parse(row.definition)), pluginId: row.pluginId };

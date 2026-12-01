@@ -65,6 +65,25 @@ const bridge: DifmBridge = {
       return () => { ipcRenderer.removeListener('difm:memory:changed', receive); };
     },
   },
+  schedules: {
+    request: (input) => ipcRenderer.invoke('difm:schedules:request', input),
+    onChanged: ({ listener }) => {
+      const channel = 'difm:schedules:changed';
+      const receive = () => listener();
+      ipcRenderer.on(channel, receive);
+      return () => { ipcRenderer.removeListener(channel, receive); };
+    },
+  },
+  messaging: { request: (input) => ipcRenderer.invoke('difm:messaging:request', input) },
+  notifications: {
+    request: (input) => ipcRenderer.invoke('difm:notifications:request', input),
+    onChanged: ({ listener }) => {
+      const channel = 'difm:notifications:changed';
+      const receive = () => listener();
+      ipcRenderer.on(channel, receive);
+      return () => { ipcRenderer.removeListener(channel, receive); };
+    },
+  },
   pdf: {
     list: (input) => ipcRenderer.invoke('difm:pdf:list', input),
     onChanged: ({ listener }) => {
@@ -87,6 +106,7 @@ const bridge: DifmBridge = {
     update: (input) => ipcRenderer.invoke('difm:tasks:update', input),
     step: (input) => ipcRenderer.invoke('difm:tasks:step', input),
     approve: (input) => ipcRenderer.invoke('difm:tasks:approve', input),
+    execute: (input) => ipcRenderer.invoke('difm:tasks:execute', input),
     references: (input) => ipcRenderer.invoke('difm:tasks:references', input),
     saveReference: (input) => ipcRenderer.invoke('difm:tasks:save-reference', input),
     previewTracker: (input) => ipcRenderer.invoke('difm:tasks:preview-tracker', input),

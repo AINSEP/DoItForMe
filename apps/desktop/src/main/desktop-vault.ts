@@ -1,0 +1,27 @@
+import { randomUUID } from 'node:crypto';
+import path from 'node:path';
+import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
+import { SqlSecretsVaultRepo, type SecretsVaultDatabase } from '@jini-ai/db/secrets-vault';
+import { AesGcmSecretSealer, EnvOrFileKeyring } from '@jini-ai/platform/secrets';
+import { createVaultMetaParsers, SecretsVaultService, type VaultServiceDeps } from '@jini-ai/platform/secrets/credential-sets';
+import type { openDesktopDatabase } from './desktop-database.ts';
+import { migrateDesktopVault } from './desktop-vault-migration.ts';
+import { sqliteClient } from './sqlite-client.ts';
+
+type Ports = ReturnType<typeof openDesktopDatabase> & { userData: string; authorize: VaultServiceDeps['authorize'] };
+
+export function createDesktopVault({ db, file, userData, authorize }: Ports) {
+  migrateDesktopVault({ db });
+  const initialized = db.prepare("SELECT 1 FROM secrets_vault WHERE workspace_id = 'desktop' AND owner_key = 'messaging:telegram' AND sealed_key_id IS NOT NULL LIMIT 1").get();
+  // The HKDF salt is part of the vault format. Changing it prevents existing credentials from opening.
+  const keyring = new EnvOrFileKeyring({
+    env: { read: () => undefined }, envVarName: 'DIFM_VAULT_KEY', keyFilePath: path.join(userData, 'app-vault-key.hex'),
+    allowFileFallback: true, allowFileAutoGenerate: !initialized, hkdfSalt: 'ai.difm.desktop.vault.v1',
+  });
+  const kernel = sqliteKernel<SecretsVaultDatabase>({ source: sqliteClient({ db, file }) });
+  const repo = new SqlSecretsVaultRepo({ kernel });
+  return new SecretsVaultService({
+    repo, keyring, sealer: new AesGcmSecretSealer({ keyring }), authorize,
+    metaParsers: createVaultMetaParsers({}), now: () => new Date().toISOString(), newId: randomUUID,
+  });
+}

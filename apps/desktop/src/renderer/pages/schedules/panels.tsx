@@ -1,0 +1,92 @@
+import { useState } from 'react';
+import type { Timing } from '@difm/scheduler';
+import type { ScheduleContext, ScheduleHistory, ScheduleProposal } from '../../../contracts/schedules.ts';
+
+export function when({ at, timezone }: { at: number | null; timezone?: string }) {
+  if (at === null) return '—';
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: timezone }).format(at);
+}
+
+export function repeat({ timing }: { timing: Timing }) {
+  if (timing.kind === 'cron') return timing.expression;
+  if (timing.kind === 'hourly') return `Hourly at minute ${timing.minute}`;
+  if (timing.kind === 'weekly') {
+    const day = new Intl.DateTimeFormat(undefined, { weekday: 'long', timeZone: 'UTC' }).format(Date.UTC(2026, 0, 4 + timing.weekday));
+    return `${day} at ${timing.time}`;
+  }
+  return `${timing.kind === 'daily' ? 'Daily' : 'Weekdays'} at ${timing.time}`;
+}
+
+export function Proposals({ proposals, templates, busy, act }: {
+  proposals: ScheduleProposal[]; templates: ScheduleContext['templates']; busy: boolean;
+  act: (input: { id: string; action: 'confirm' | 'dismiss' }) => void;
+}) {
+  if (!proposals.length) return null;
+  return <section className="difm-schedule-section"><h2>Assistant proposals</h2>
+    {proposals.map(({ id, input }) => <article className="difm-schedule-card" key={id}>
+      <h3>{input.name}</h3>
+      <p>{repeat(input)} · {input.timezone} · {input.enabled ? 'Enabled' : 'Paused'} · {input.catchUp ? 'Catch up once on launch' : 'Skip missed runs'}</p>
+      {input.job.kind === 'model-free' ? <p>Permanently removes the oldest unpinned, inactive chats above {input.job.input.thresholdBytes / 1_000_000_000} GB occupied.</p>
+        : <AgentProposal input={input.job.input} templates={templates} />}
+      <p>Time limit {input.limits.timeMs / 1000}s · Token budget {input.limits.tokens} · Hosted spend $0</p>
+      <div className="difm-schedule-actions">
+        <button disabled={busy} onClick={() => act({ id, action: 'confirm' })}>Confirm and create</button>
+        <button disabled={busy} onClick={() => act({ id, action: 'dismiss' })}>Dismiss</button>
+      </div>
+    </article>)}
+  </section>;
+}
+
+function AgentProposal({ input, templates }: {
+  input: { templateId: string; prompt: string; model: string; board?: string }; templates: ScheduleContext['templates'];
+}) {
+  const template = templates.find(({ id }) => id === input.templateId);
+  return <div>
+    <p>Copy {template ? `${template.title} (${template.type})` : input.templateId} and save a draft using local Ollama model {input.model}.</p>
+    {input.board && <p>Read the public Greenhouse board named {input.board}.</p>}
+    <p className="difm-schedule-prompt">{input.prompt}</p>
+  </div>;
+}
+
+export function ChatPins({ chats, busy, pin }: {
+  chats: ScheduleContext['chats']; busy: boolean; pin: (input: { id: string; pinned: boolean }) => void;
+}) {
+  const [filter, setFilter] = useState('');
+  const [limit, setLimit] = useState(20);
+  const matches = chats.filter(({ id, title }) => `${title ?? ''} ${id}`.toLowerCase().includes(filter.toLowerCase()));
+  return <details className="difm-schedule-card">
+    <summary>Protect chats from retention</summary>
+    <label className="difm-schedule-filter">Find a chat<input type="search" value={filter} onChange={(event) => {
+      setFilter(event.currentTarget.value); setLimit(20);
+    }} /></label>
+    {!matches.length && <p>No chats found.</p>}
+    <ul className="difm-schedule-plain">{matches.slice(0, limit).map(({ id, title, pinned }) => <li key={id}>
+      <span>{title ?? 'Untitled chat'}</span>
+      <button disabled={busy} onClick={() => pin({ id, pinned: !pinned })} aria-label={`${pinned ? 'Unpin' : 'Pin'} ${title ?? id}`}>
+        {pinned ? 'Unpin' : 'Pin'}
+      </button>
+    </li>)}</ul>
+    {matches.length > limit && <button onClick={() => setLimit(limit + 20)}>Show more chats</button>}
+  </details>;
+}
+
+export function History({ items, title, more, busy }: {
+  items: ScheduleHistory[] | undefined; title: string; more?: () => void; busy: boolean;
+}) {
+  return <section className="difm-schedule-section" aria-label="Schedule history">
+    <h2>{title}</h2>
+    {items?.length === 0 && <p>No runs recorded.</p>}
+    <ol className="difm-schedule-history">
+      {items?.map((run) => <li className="difm-schedule-card" key={run.id}>
+        <strong>{run.scheduleName}</strong>
+        <p>{when({ at: run.startedAt })} · {run.trigger === 'catch-up' ? 'Launch catch-up' : run.trigger === 'cron' ? 'Scheduled' : 'Run now'} · {run.status}</p>
+        {run.slotAt !== null && <p>Scheduled for {when({ at: run.slotAt })}</p>}
+        {run.summary && <p>{run.summary}</p>}
+        {run.usage.tokens > 0 && <p>{run.usage.tokens.toLocaleString()} tokens reserved</p>}
+        {!!run.entries.length && <details><summary>Run log ({run.entries.length})</summary>
+          <ul>{run.entries.map((entry, index) => <li key={index}>{entry}</li>)}</ul></details>}
+      </li>)}
+    </ol>
+    {more && <button disabled={busy} onClick={more}>Load older runs</button>}
+  </section>;
+}

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "apply-to-jobs",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Screen opportunities, draft application materials, and track submissions you confirm.",
   "extensions": {
     "difm": {
@@ -18,15 +18,16 @@
           { "key": "deadline", "label": "Deadline" },
           { "key": "pay", "label": "Pay" },
           { "key": "location-schedule", "label": "Location / schedule" },
-          { "key": "key-terms", "label": "Key terms" }
+          { "key": "key-terms", "label": "Key terms" },
+          { "key": "posting-text", "label": "Posting text", "multiline": true }
         ],
         "statuses": { "follow-up": "Interview" },
         "readOnlyExternalTools": true,
         "humanStatuses": ["submitted", "follow-up", "done"],
         "steps": [
           { "key": "intake", "label": "Record the opportunity" },
-          { "key": "screen", "label": "Screen for fit" },
-          { "key": "draft", "label": "Draft application materials" },
+          { "key": "screen", "label": "Screen for fit", "draftKinds": ["Screening"] },
+          { "key": "draft", "label": "Draft application materials", "draftKinds": ["Cover letter", "Application answer"] },
           { "key": "review", "label": "Review drafts and handle protected questions", "humanOnly": true, "requiredBeforeReady": true },
           { "key": "submit", "label": "Submit and record confirmation", "humanOnly": true }
         ],

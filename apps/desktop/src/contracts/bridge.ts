@@ -11,6 +11,9 @@ import type { PdfBridge } from './pdf.ts';
 import type { MemoryBridge } from './memory.ts';
 import type { SheetsBridge } from './sheets.ts';
 import type { LibraryBridge } from './library.ts';
+import type { SchedulesBridge } from './schedules.ts';
+import type { MessagingBridge } from './messaging.ts';
+import type { NotificationsBridge } from './notifications.ts';
 import type { TasksBridge } from './tasks.ts';
 import type { SecretsBridge } from './secrets.ts';
 import type { AppDataBridge } from './app-data.ts';
@@ -108,4 +111,7 @@ export interface DifmBridge {
   readonly notes: NotesBridge;
   readonly library: LibraryBridge;
   readonly sheets?: SheetsBridge;
+  readonly schedules?: SchedulesBridge;
+  readonly notifications?: NotificationsBridge;
+  readonly messaging?: MessagingBridge;
 }
