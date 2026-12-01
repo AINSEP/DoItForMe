@@ -43,7 +43,7 @@ The production source scan covered `apps/desktop/src` and `packages/*` for the n
 - Generalize per-run configurable CLI isolation and a text-only engine output and usage port. The desktop currently composes those features from the existing host lifecycle, stream and CLI bindings.
 - Provide a generic reviewed-record contribution for a plugin-owned queue, links and typed artifacts if Action Items is to move out of the host.
 
-## Verification
+## Initial verification
 
 The walkthrough used a copy of the built Electron app under `/private/tmp/difm-extract-handcheck.zax81l`, with new application data and a separate, file-only Codex profile. The DevTools port was `9347` and the assistant bridge selected `59952`. Codex attempted both submitted turns. The walkthrough used one UI interaction at a time through DevTools.
 
@@ -54,10 +54,28 @@ The walkthrough used a copy of the built Electron app under `/private/tmp/difm-e
 | `npm run build` | Pass | Exit 0. Vite reported its large-chunk warning. |
 | Agent Plugins roster | Pass | Weather, Higgsfield, Telegram and Apply to Jobs appeared as bundled agent plugins. Weather switched on. [Screenshot](extract-plugins-2026-12-01/01-agent-plugins.png) |
 | “5-day LA forecast” | Blocked | The prompt ran through Codex with Weather enabled. The isolated Codex profile requested sign-in before any forecast could render. [Screenshot](extract-plugins-2026-12-01/04-forecast-sign-in.png) |
-| “make it Celsius” | Blocked | The follow-up also reached Codex and requested sign-in. The live surface edit remains unverified. [Screenshot](extract-plugins-2026-12-01/04-forecast-sign-in.png) |
+| “make it Celsius” | Blocked | The follow-up also reached Codex and requested sign-in. The initial run could not verify the live surface edit. [Screenshot](extract-plugins-2026-12-01/04-forecast-sign-in.png) |
 | Schedules editor | Pass | The job picker showed Chat retention, Run a prompt and Watch a URL or feed. Run a prompt exposed generic engine, prompt, template and URL fields. [Screenshot](extract-plugins-2026-12-01/02-schedules.png) |
 | Telegram settings | Pass | Messaging initially asked for a channel plugin. After enabling Telegram, Messaging rendered its manifest-provided description, BotFather instructions and empty credential field. [Screenshot](extract-plugins-2026-12-01/03-telegram-settings.png) |
 | Live Telegram pairing and Higgsfield OAuth | Outside walkthrough | Existing credential and pairing compatibility was reviewed from the migrations. No live bot or media account was connected to the isolated profile. |
 | Shutdown | Pass | Sent SIGTERM, then SIGKILL, to Electron PID `45090` after the window closed and the process remained. Tracked helpers `45371`, `45372`, `45586` and CLI/bridge children `46715`, `46716`, `47526`, `47527` exited. The two isolated ports cleared. |
 
 The isolation profile had no engine credentials. The walkthrough did not use the owner’s DIFM profile or port `5176`. No automated test suites ran.
+
+## Weather-only recheck
+
+Claude Code with Opus completed the walkthrough using its existing sign-in. The two Electron copies used separate application profiles under `/private/tmp/difm-weather-recheck.ia4V79`. The first used DevTools port `9357` and assistant port `63052`. The rebuilt copy used DevTools port `9358` and assistant port `63921`. No fallback engine was needed. The temporary Codex sign-in copy prepared for the fallback was removed unused.
+
+The first run rendered and edited the card, but its tool result had a masked digit in the NWS source URL. The bundled MCP launcher passed `ELECTRON_RUN_AS_NODE=1` as connection environment data, which the transport scrubs as literal secrets. The launcher now puts the Electron flag and module path in the resolver's `launchEnv`. The Weather skill in version 1.0.1 also tells the assistant to use the returned source URL verbatim and omit it if it is unavailable.
+
+| Weather check | Result | Observation |
+| --- | --- | --- |
+| Enable Weather and ask “5-day LA forecast” | Pass | Version 1.0.1 returned the live NWS forecast. One `difm.data-view` surface rendered five rows, a high/low line chart in Fahrenheit, and the source link. The link matched the complete URL in the plugin result. [Fahrenheit screenshot](extract-plugins-2026-12-01/05-weather-fahrenheit.png) |
+| Ask “make it Celsius” | Pass | The chat recorded one create event and two updates for surface `e55e4863-f326-4b57-8036-154eb46ccacf`. The first high and low converted from 64°F/53°F to 18°C/12°C. Conditions, precipitation chances and source URL carried through the edit. [Celsius screenshot](extract-plugins-2026-12-01/06-weather-celsius.png) |
+| Reload the renderer | Pass | The same conversation reopened with one Celsius surface, five rows, the Celsius chart and the NWS link. [Reload screenshot](extract-plugins-2026-12-01/07-weather-after-reload.png) |
+| `npm run build` | Pass | Exit 0. Vite reported its existing large-chunk warning. |
+| `npm run typecheck` | Pass | Exit 0. |
+| `npm run gates` | Pass | Exit 0. Typecheck and build passed. |
+| Shutdown | Pass | Stopped Electron PIDs `57806` and `61138` by exact PID. Their tracked helpers and Claude processes exited, and all four isolated ports cleared. |
+
+The recheck covered only the weather flow. No automated test suites ran.

@@ -22,17 +22,21 @@ async function callLocalTool({ session, tool, args, signal, maxResultChars = 64_
 }
 
 export function bindLocalPluginMcp({ packages, appVersion }: { packages: PluginPackages; appVersion: string }) {
-  const open = createDefaultConnect({ resolver: IDENTITY_STDIO_LAUNCH_RESOLVER, clientInfo: { name: 'Do It For Me', version: appVersion },
-    messages: defaultFederationMessages, bearerToken: async () => undefined }, { logger: mcpLogger });
-  const env = { DIFM_MCP_CLIENT_MODULE: import.meta.resolve('@jini-ai/mcp/federation'),
+  const launchEnv = { DIFM_MCP_CLIENT_MODULE: import.meta.resolve('@jini-ai/mcp/federation'),
     ...(process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {}) };
+  // The transport uses connection env values as literal secrets when scrubbing results.
+  const resolver = { resolve: (input: Parameters<typeof IDENTITY_STDIO_LAUNCH_RESOLVER.resolve>[0]) => ({
+    ...IDENTITY_STDIO_LAUNCH_RESOLVER.resolve(input), launchEnv,
+  }) };
+  const open = createDefaultConnect({ resolver, clientInfo: { name: 'Do It For Me', version: appVersion },
+    messages: defaultFederationMessages, bearerToken: async () => undefined }, { logger: mcpLogger });
   return async ({ id, server, ...request }: Call) => {
     request.signal.throwIfAborted();
     const plugin = packages.get({ id });
     const entry = plugin.mcpServers.find(({ name }) => name === server)?.localEntry;
     if (!plugin.enabled || !plugin.bundled || !entry) throw new Error('Enable the plugin to use this tool.');
     const session = await open({ connection: {
-      launch: { command: process.execPath, args: [path.join(plugin.root, entry)], cwd: plugin.root, env },
+      launch: { command: process.execPath, args: [path.join(plugin.root, entry)], cwd: plugin.root, env: {} },
       config: { ...mcpLimits, connectionId: id, label: plugin.name, allowedToolNames: [request.tool], writeAllowedToolNames: [] },
     } });
     try {
