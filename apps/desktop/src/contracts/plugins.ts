@@ -26,7 +26,7 @@ export type InstalledPackage = {
   skills: readonly { name: string; file: string }[];
   taskTypeIds?: readonly string[];
   contributions?: PluginContributions;
-  mcpServers: readonly { name: string; config: McpSourceInput | null; bearer?: boolean; localEntry?: string; oauth?: PluginOAuth;
+  mcpServers: readonly { name: string; config: McpSourceInput | null; bearer?: boolean; tokenAuth?: { helpUrl: string; probeUrl: string }; localEntry?: string; oauth?: PluginOAuth;
     connectCard?: { title: string; description: string } }[];
 };
 export type PackagePreview = Pick<InstalledPackage, 'id' | 'name' | 'version' | 'family'> & { token: string; update?: boolean };

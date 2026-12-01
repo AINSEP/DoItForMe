@@ -9,6 +9,7 @@ import { SqlSecretsVaultRepo, type SecretsVaultDatabase } from '@jini-ai/db/secr
 import { AesGcmSecretSealer, EnvOrFileKeyring, parseSiteKeyHex } from '@jini-ai/platform/secrets';
 import { createVaultMetaParsers, SecretsVaultService } from '@jini-ai/platform/secrets/credential-sets';
 import { secretValue } from '../contracts/secrets.ts';
+import { apiKeysVaultScope, createDesktopVaultStore } from './desktop-vault.ts';
 import { secretsSchema } from './secrets-schema.ts';
 import { sqliteClient } from './sqlite-client.ts';
 
@@ -55,9 +56,9 @@ function verifiedSealer({ keyring }: { keyring: EnvOrFileKeyring }): SecretSeale
   };
 }
 
-function authorize({ context }: { context: Pick<VaultContext, 'workspaceId' | 'kind' | 'ownerKey' | 'principalId'> }) {
+function authorize({ context, expected }: { context: Pick<VaultContext, 'workspaceId' | 'kind' | 'ownerKey' | 'principalId'>; expected: VaultContext }) {
   const { workspaceId, kind, ownerKey, principalId } = context;
-  if (workspaceId !== scope.workspaceId || kind !== scope.kind || ownerKey !== scope.ownerKey || principalId !== null) {
+  if (workspaceId !== expected.workspaceId || kind !== expected.kind || ownerKey !== expected.ownerKey || principalId !== null) {
     throw new Error('Invalid desktop vault scope.');
   }
   return Promise.resolve();
@@ -71,14 +72,57 @@ function checkedValue({ value, label }: { value: string; label: string }) {
   return value;
 }
 
-type Write = { label: string; value: string; id?: string; expectedRevision: number | null };
+type Write = { label: string; value: string; id?: string; expectedRevision: number | null;
+  provider?: string | null; category?: string; worksFor?: readonly string[]; fields?: Record<string, string> };
+type Attach = (input: { id: string }) => void;
+type VaultWrite = Pick<ReturnType<typeof createDesktopVaultStore>, 'repo' | 'kernel'> & { vault: SecretsVaultService };
 
-function tokenInput({ id, expectedRevision, label, value }: Write) {
+function validateCredentialFields(fields: Write['fields']) {
+  for (const field of Object.values(fields ?? {})) {
+    if (field && !secretValue.safeParse(field).success) throw new Error('Invalid credential field.');
+  }
+}
+
+function tokenInput({ id, expectedRevision, label, value, provider = null, category, worksFor = [], fields }: Write, context: VaultContext) {
   const token = checkedValue({ value, label });
+  validateCredentialFields(fields);
   return {
-    ...scope, ...(id === undefined ? {} : { id }), expectedRevision, label, provider: null,
-    isDefault: false, meta: { credentialType: 'custom', worksFor: [] }, payload: { token }, hintToken: token,
+    ...context, ...(id === undefined ? {} : { id }), expectedRevision, label, provider,
+    isDefault: false, meta: { credentialType: provider ? 'vendor' : 'custom', worksFor: [...worksFor], ...(category ? { category } : {}) },
+    payload: { token, ...(fields ? { fields } : {}) }, hintToken: token,
   };
+}
+
+function bindStore({ vault, kernel, repo }: VaultWrite, context: VaultContext) {
+  const write = async (change: Write, attach?: Attach) => {
+    const input = tokenInput(change, context);
+    if (!attach) return (await vault.put(input)).id;
+    const record = await vault.prepare(input);
+    return kernel.transaction(async () => {
+      await repo.put({ record, expectedRevision: null });
+      attach({ id: record.id });
+      return record.id;
+    });
+  };
+  return {
+    write, list: () => vault.list(context),
+    delete: (input: { id: string; expectedRevision: number }) => vault.delete({ ...context, ...input }),
+    read: ({ id }: { id: string }) => vault.get({ ...context, id }),
+  };
+}
+
+type SecretStore = ReturnType<typeof bindStore>;
+function rotateValue({ store, current, expectedRevision, value, fields }: {
+  store: SecretStore; current: VaultSummary; expectedRevision: number; value: string; fields?: Record<string, string>;
+}) {
+  return store.write({ id: current.id, expectedRevision, label: current.label, provider: current.provider,
+    value, fields, worksFor: credentialWorksFor(current),
+    category: typeof current.meta['category'] === 'string' ? current.meta['category'] : undefined });
+}
+
+export function credentialWorksFor({ meta }: VaultSummary): string[] {
+  const value = meta['worksFor'];
+  return Array.isArray(value) ? value as string[] : [];
 }
 
 export function createDesktopSecrets({ db, file, userData, env }: {
@@ -88,39 +132,57 @@ export function createDesktopSecrets({ db, file, userData, env }: {
   const kernel = sqliteKernel<SecretsVaultDatabase>({ source: sqliteClient({ db, file }) });
   const keyring = makeKeyring({ db, userData, env });
   const repo = new SqlSecretsVaultRepo({ kernel });
-  const service = new SecretsVaultService({
+  const legacy = bindStore({ kernel, repo, vault: new SecretsVaultService({
     repo, keyring, sealer: verifiedSealer({ keyring }), metaParsers: createVaultMetaParsers({}),
-    authorize, now: () => new Date().toISOString(), newId: randomUUID,
-  });
-  const list = () => service.list(scope);
-  const create = async ({ label, value, attach }: { label: string; value: string; attach?: (input: { id: string }) => void }) => {
-    const input = tokenInput({ label, value, expectedRevision: null });
-    if (!attach) return (await service.put(input)).id;
-    const record = await service.prepare(input);
-    return kernel.transaction(async () => {
-      await repo.put({ record, expectedRevision: null });
-      attach({ id: record.id });
-      return record.id;
-    });
+    authorize: (input) => authorize({ ...input, expected: scope }), now: () => new Date().toISOString(), newId: randomUUID,
+  }) }, scope);
+  const keys = bindStore(createDesktopVaultStore({ db, file, userData,
+    authorize: (input) => authorize({ ...input, expected: apiKeysVaultScope }),
+  }), apiKeysVaultScope);
+  return bindSecrets({ legacy, keys, db });
+}
+
+function bindSecrets({ legacy, keys, db }: { legacy: SecretStore; keys: SecretStore; db: DatabaseSync }) {
+  const lookup = db.prepare(`SELECT owner_key AS owner FROM secrets_vault WHERE id = ? AND kind = 'vendor'
+    AND principal_id IS NULL AND binding IS NULL AND ((workspace_id = ? AND owner_key = ?) OR (workspace_id = ? AND owner_key = ?))`);
+  const locate = ({ id }: { id: string }) => {
+    const row = lookup.get(id, apiKeysVaultScope.workspaceId, apiKeysVaultScope.ownerKey, scope.workspaceId, scope.ownerKey) as
+      { owner: string } | undefined;
+    return row && (row.owner === apiKeysVaultScope.ownerKey ? keys : legacy);
   };
-  const rotate = async ({ id, expectedRevision, value }: { id: string; expectedRevision: number; value: string }) => {
-    const current = (await list()).find((row) => row.id === id);
-    if (!current) throw new Error('Secret was removed.');
-    await service.put(tokenInput({ id, expectedRevision, label: current.label, value }));
-  };
-  return { create, list, rotate,
-    delete: ({ id, expectedRevision }: { id: string; expectedRevision: number }) => service.delete({ ...scope, id, expectedRevision }),
-    resolve: async ({ id }: { id: string }) => {
-      const row = await service.get({ ...scope, id });
-      const token = row?.payload?.['token'];
+  return {
+    create: ({ label, value, attach }: { label: string; value: string; attach?: Attach }) =>
+      legacy.write({ label, value, expectedRevision: null }, attach),
+    saveKey: (input: Omit<Write, 'expectedRevision' | 'id'> & { attach?: Attach }) =>
+      keys.write({ ...input, expectedRevision: null }, input.attach),
+    list: async () => (await legacy.list()).concat(await keys.list()),
+    rotate: async (input: { id: string; expectedRevision: number; value: string; fields?: Record<string, string> }) => {
+      const store = locate(input);
+      const current = (await store?.list())?.find(({ id }) => id === input.id);
+      if (!store || !current) throw new Error('Secret was removed.');
+      const fields = input.fields ?? (store === keys ? await readFields({ store, id: input.id }) : undefined);
+      await rotateValue({ store, current, ...input, fields });
+    },
+    delete: async (input: { id: string; expectedRevision: number }) => {
+      return await locate(input)?.delete(input) ?? false;
+    },
+    resolve: async (input: { id: string; expectedRevision?: number }): Promise<string | undefined> => {
+      const opened = await locate(input)?.read(input);
+      if (input.expectedRevision !== undefined && opened?.summary.revision !== input.expectedRevision) return;
+      const token = opened?.payload?.['token'];
       return typeof token === 'string' ? token : undefined;
     },
   };
 }
 
+async function readFields({ store, id }: { store: SecretStore; id: string }) {
+  return (await store.read({ id }))?.payload?.['fields'] as Record<string, string> | undefined;
+}
+
 export function publicSecret({ row, usedBy }: { row: VaultSummary; usedBy: string[] }) {
   const { id, label, last4, revision } = row;
-  return { id, label, last4, revision, usedBy };
+  const worksFor = credentialWorksFor(row);
+  return { id, label, last4, revision, usedBy, ...(worksFor.length ? { worksFor } : {}) };
 }
 
 export type DesktopSecrets = ReturnType<typeof createDesktopSecrets>;

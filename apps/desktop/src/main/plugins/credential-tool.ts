@@ -1,4 +1,3 @@
-import { parsePluginCredentialCards } from '@jini-ai/agent-plugins/connect';
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { buildPluginCredentialForm } from '@jini-ai/ui/mcp-ui/credential-card';
 import { z } from 'zod';
@@ -8,18 +7,15 @@ import { requestPluginServerCredential } from './server-credential.ts';
 import { credentialSaveId, secretCardApp, type SecretCards } from '../secret-cards.ts';
 import type { PluginSecretRefs } from '../secret-refs.ts';
 import type { DesktopSecrets } from '../secrets.ts';
+import { readPluginCredentialCards } from './credential-declarations.ts';
 import type { PluginPackages } from './packages.ts';
 
 const parameters = z.strictObject({ pluginId, target: z.string().regex(/^[\w.-]{1,120}$/u) });
 
 async function pluginCard({ packages, pluginId, target }: { packages: PluginPackages; pluginId: string; target: string }) {
-  const raw = await packages.file({ id: pluginId, file: 'plugin.json' });
-  const portable = parsePluginCredentialCards({ raw }, { onWarning: () => {} });
-  if (!portable.ok) throw new ToolInputError({ message: 'The plugin credential cards are invalid.' });
-  const declarations = portable.descriptors.length ? portable
-    : parsePluginCredentialCards({ raw }, { identityNamespace: 'difm', onWarning: () => {} });
-  if (!declarations.ok) throw new ToolInputError({ message: 'The plugin credential cards are invalid.' });
-  return declarations.descriptors.find(({ providerId }) => providerId === target);
+  try {
+    return (await readPluginCredentialCards({ packages, pluginId })).find(({ providerId }) => providerId === target);
+  } catch { throw new ToolInputError({ message: 'The plugin credential cards are invalid.' }); }
 }
 
 function declaredServer({ packages, pluginId, target, card }: {

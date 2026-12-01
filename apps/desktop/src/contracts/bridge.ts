@@ -1,3 +1,4 @@
+import type { ApiKeysBridge } from './api-keys.ts';
 /**
  * @file The renderer <-> main contract: the only things the preload exposes.
  *
@@ -110,6 +111,7 @@ export interface DifmBridge {
   readonly tasks: TasksBridge;
   readonly appData: AppDataBridge;
   readonly secrets: SecretsBridge;
+  readonly apiKeys?: ApiKeysBridge;
   readonly pdf: PdfBridge;
   readonly memory: MemoryBridge;
   readonly notes: NotesBridge;

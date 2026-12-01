@@ -1,5 +1,8 @@
 /** Composition root shared by Electron and the loopback web host. */
 import type { BrowserWindow, IpcMain, IpcMainInvokeEvent, Shell } from 'electron';
+import { API_KEY_CHANNELS } from '../contracts/api-keys.ts';
+import { bindApiKeys } from './api-keys.ts';
+import { buildOpenKeysTool, registerApiKeysIpc } from './api-keys-ipc.ts';
 import { randomUUID } from 'node:crypto';
 import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
 import { notificationsChangedChannel } from '../contracts/notifications.ts';
@@ -137,6 +140,13 @@ function registerChatLink({ ipcMain, shell, assertSender }: Pick<ServicePorts, '
   });
 }
 
+function registerChatPorts(ports: ServicePorts & {
+  assertSender: (input: { event: IpcMainInvokeEvent }) => void; chatFiles: ReturnType<typeof createChatFiles>;
+}) {
+  ports.chatFiles.register(ports);
+  registerChatLink(ports);
+}
+
 function libraryChange({ publishChange }: Pick<ServicePorts, 'publishChange'>) {
   return () => {
     publishChange({ channel: LIBRARY_CHANNELS.changed });
@@ -164,15 +174,17 @@ export async function startServices(ports: ServicePorts) {
     packages, call: callPlugin, engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
   const ready: Promise<DesktopChat> = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library,
-    credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool({ packages, call: callPlugin })],
+    credentialTools: { cards, secrets, pluginRefs },
+    extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool({ packages, call: callPlugin }),
+      buildOpenKeysTool({ open: () => publishChange({ channel: API_KEY_CHANNELS.open }) })],
   });
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   const chatFiles = createChatFiles({ ...library, conversations, userData });
-  chatFiles.register({ ipcMain, assertSender });
-  registerChatLink({ ...ports, assertSender });
+  registerChatPorts({ ...ports, assertSender, chatFiles });
   const { messaging, notifications } = wireDesktopNotifications({ ...ports, db, tasks, packages, callPlugin, assertSender });
   registerExternalMcpIpc({ ipcMain, mcp, assertSender });
   registerSecretsIpc({ ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp });
+  registerApiKeysIpc({ ipcMain, assertSender, request: bindApiKeys({ db, packages, mcp, secrets, pluginRefs, messaging }) });
   registerAppDataIpc({ db, ipcMain, assertSender, values });
   const selection = createAgentSelectionStore({ userData, values });
   const drainTasks = registerTaskRunnerIpc({ ipcMain, tasks, packages, ready, selected: selection.read, assertSender });

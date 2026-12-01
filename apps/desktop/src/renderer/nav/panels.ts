@@ -106,7 +106,7 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
   {
     id: 'secrets',
     description: 'Manage encrypted API keys and credentials.',
-    render: { title: 'Secrets', toolbarIcon: 'key-2-line', summary: 'View and update saved secrets.' },
+    render: { title: 'Secrets', summary: 'View and update saved secrets.' },
     nav: { label: 'Secrets', group: GROUP_SYSTEM, order: 20, icon: '<circle cx="6" cy="7" r="3"/><path d="M8.5 9.5l5 5m-2-2 2-2"/>' },
   },
 ];

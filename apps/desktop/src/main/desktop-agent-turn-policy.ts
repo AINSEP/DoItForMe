@@ -1,3 +1,4 @@
+import { openKeysToolId } from '../contracts/api-keys.ts';
 import type { Claim } from '@difm/tasks';
 import { taskTurnPlan } from './task-runner-host.ts';
 import type { AssistantHostRequired, TurnPlan } from '@jini-ai/daemon/host';
@@ -65,7 +66,8 @@ function bindChatPlan({ toolIds, pluginGuidance, memoryDigest }: ChatPlanPorts) 
         ...(scopedMcp ? { nativeToolAccess: false, nativeCapabilities: { userMcp: false, userSettings: false, web: true, workflows: false } } : {}),
         ...(input.agentId === 'claude' ? { disallowedTools: ['WebFetch'], allowedTools: approvedTools } : {}),
         systemPromptOverlay: [`You are the Do It For Me chat assistant. ${guidance}${scopedMcp ? pluginGuidance(scope ?? { externalWritesAllowed: false }) : ''}`,
-          dataGuidance, memoryGuidance, digest].filter(Boolean).join('\n\n'),
+          dataGuidance, scopedMcp ? `When the user asks to add API keys, call ${openKeysToolId} with an empty object. Direct the user to paste credentials in the dialog. Keep key values out of messages and tool arguments.` : '',
+          memoryGuidance, digest].filter(Boolean).join('\n\n'),
       },
     };
   };

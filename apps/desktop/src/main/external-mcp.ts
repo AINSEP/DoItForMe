@@ -173,7 +173,12 @@ export function createExternalMcp(ports: McpPorts, { newId = randomUUID } = {}) 
     store.remove({ id });
     disconnect(id);
   };
-  return { list, check, close, remove, policy: (source: Source) => adapter?.policy(source),
+  return { list, check, close, remove,
+    oauthConfigured: ({ id }: { id: string }) => {
+      const source = find(id);
+      return Boolean(source && adapter?.configured?.(source));
+    },
+    policy: (source: Source) => adapter?.policy(source),
     ...bindCredentialControls({ credentials, find, read, disconnect }),
     grant: bindGrant({ read, store, find, canRead }),
     disconnectPlugin: ({ id }: { id: string }) => {

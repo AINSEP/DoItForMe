@@ -11,6 +11,7 @@ import type { LibraryBridge } from '../contracts/library.ts';
 import { isLibraryPanel, MEDIA_PANEL_ID } from './pages/library/panels.ts';
 import type { SchedulesBridge } from '../contracts/schedules.ts';
 import type { DifmBridge } from '../contracts/bridge.ts';
+import { ApiKeysLauncher } from './components/api-keys/ApiKeysLauncher.tsx';
 import { AppSidebar } from './components/AppSidebar.tsx';
 import { AdminPresentation } from './components/AdminPresentation.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
@@ -55,8 +56,10 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const inventory = useAgentInventory({ bridge: chat });
   const presentation = useInterfacePreferences({ bridge: appData });
   const { theme, onThemeChange } = presentation;
+  const [secretsVersion, refreshSecrets] = useState(0);
   const [dockOpen, setDockOpen] = useState(false);
   const chatPage = activeId === HOME_PANEL_ID;
+  const manageSecrets = () => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); };
   const toggleChat = () => setDockOpen(!dockOpen);
   const closeChat = () => setDockOpen(false);
   const expandChat = () => { closeChat(); location.hash = `/${HOME_PANEL_ID}`; };
@@ -66,11 +69,12 @@ export function App({ model: baseModel, bridge }: AppProps) {
         event.preventDefault(); document.getElementById('main-content')?.focus();
       }}>Skip to content</a>
       <Toolbar panels={model.panels} activeId={activeId} version={version} chatOpen={dockOpen}
-        onToggleChat={chatPage ? undefined : toggleChat} theme={theme} onThemeChange={onThemeChange} notifications={notifications} />
+        onToggleChat={chatPage ? undefined : toggleChat} theme={theme} onThemeChange={onThemeChange} notifications={notifications}
+        keys={<ToolbarKeys bridge={bridge} managed={manageSecrets} />} />
       <div className="difm-workspace">
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" id="main-content" tabIndex={-1}>
-          {!chatPage && <div className="difm-page-content" key={activeId}>
+          {!chatPage && <div className="difm-page-content" key={`${activeId}-${secretsVersion}`}>
             <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, theme, onThemeChange, notifications, messaging }} />
           </div>}
           <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
@@ -82,6 +86,11 @@ export function App({ model: baseModel, bridge }: AppProps) {
       </div>
     </div>
   );
+}
+
+function ToolbarKeys({ bridge, managed }: { bridge?: DifmBridge; managed: () => void }) {
+  return bridge?.apiKeys
+    ? <ApiKeysLauncher bridge={bridge.apiKeys} openLink={bridge.chat.openPublicLink} managed={managed} /> : null;
 }
 
 const pages = { plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, settings: Settings, secrets: Secrets, playground: Playground } as const;

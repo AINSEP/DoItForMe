@@ -70,7 +70,7 @@ function openChannel({ db, userData, tasks, packages, call, channel, signal }: O
     logIgnored: ({ reason }) => console.info('[difm] Ignored messaging update', reason),
   });
   const polling = bindPolling({ messaging, enabled, signal });
-  return { view: { id, name, ...labels }, enabled, polling, messaging, close: vault.close,
+  return { view: { id, name, ...labels }, enabled, polling, messaging, last4: vault.last4, close: vault.close,
     notifications: bindMessagingNotifications({ db, messaging, now, channel: id, legacyEvents: legacyAccounts, enabled }) };
 }
 
@@ -82,19 +82,22 @@ function registerMessagingIpc({ ipcMain, assertSender, channels, signal }: IpcPo
     signal.throwIfAborted();
     const request = messagingRequest.parse(input);
     if (request.action === 'list') return channels.filter((channel) => channel.enabled()).map(({ view }) => view);
-    const channel = channels.find(({ view, enabled }) => view.id === request.id && enabled());
+    const channel = channels.find(({ view, enabled }) => view.id === request.id && (enabled() || request.action === 'disconnect'));
     if (!channel) throw new Error('Enable the channel plugin to manage its settings.');
     await applyMessagingAction({ messaging: channel.messaging, request });
     return { ...channel.messaging.status(), pollingProblem: request.action === 'status' ? channel.polling.problem() : null };
   };
-  ipcMain.handle(messagingChannel, async (event, input: unknown) => {
-    assertSender({ event });
+  const request = async (input: unknown) => {
     const work = handle(input);
     pending.add(work);
     try { return await work; }
     finally { pending.delete(work); }
+  };
+  ipcMain.handle(messagingChannel, (event, input: unknown) => {
+    assertSender({ event });
+    return request(input);
   });
-  return () => Promise.allSettled(pending);
+  return { request, drain: () => Promise.allSettled(pending) };
 }
 
 export function startDesktopMessaging(ports: Ports) {
@@ -104,11 +107,16 @@ export function startDesktopMessaging(ports: Ports) {
   const controller = new AbortController();
   const channels = packages.list().flatMap(({ id, name, bundled, contributions }) => bundled && contributions?.channel
     ? [openChannel({ ...ports, channel: { id, name, config: contributions.channel }, signal: controller.signal })] : []);
-  const drainIpc = registerMessagingIpc({ ...ports, channels, signal: controller.signal });
+  const ipc = registerMessagingIpc({ ...ports, channels, signal: controller.signal });
   return {
+    request: ipc.request,
+    credential: ({ id }: { id: string }) => {
+      const channel = channels.find(({ view }) => view.id === id);
+      return { connected: Boolean(channel?.messaging.status().account), last4: channel?.last4() ?? null };
+    },
     notifications: channels.map(({ notifications }) => notifications),
     stop: () => { controller.abort(); for (const { polling } of channels) polling.stop(); },
-    drain: () => Promise.all([drainIpc(), ...channels.map(({ polling }) => polling.drain())]),
+    drain: () => Promise.all([ipc.drain(), ...channels.map(({ polling }) => polling.drain())]),
     close: () => { for (const channel of channels) channel.close(); },
   };
 }

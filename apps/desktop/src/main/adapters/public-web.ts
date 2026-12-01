@@ -48,14 +48,14 @@ async function publicAddresses({ url, resolve, signal }: { url: URL; resolve: ty
   return answers;
 }
 
-function openResponse({ url, addresses, signal, request }: {
+function openResponse({ url, addresses, signal, request, headers }: {
   url: URL; addresses: Awaited<ReturnType<typeof publicAddresses>>; signal: AbortSignal;
-  request: typeof httpRequest;
+  request: typeof httpRequest; headers?: Record<string, string>;
 }) {
   return new Promise<IncomingMessage>((done, fail) => {
     request(url, {
       method: 'GET', signal, agent: false,
-      headers: { 'User-Agent': 'DoItForMe/0.0.1 (https://github.com/AINSEP/DoItForMe)', Accept: 'application/geo+json, application/json, text/plain, text/html, */*' },
+      headers: { 'User-Agent': 'DoItForMe/0.0.1 (https://github.com/AINSEP/DoItForMe)', Accept: 'application/geo+json, application/json, text/plain, text/html, */*', ...headers },
       lookup: (_hostname, options, callback) => {
         const preferred = addresses.find(({ family }) => family === 4) ?? addresses[0]!;
         if (options.all) callback(null, addresses);
@@ -111,3 +111,15 @@ export function bindPublicWeb({ resolve = lookup, http = httpRequest, https = ht
 }
 
 export type PublicWeb = ReturnType<typeof bindPublicWeb>;
+
+/** A single read-only probe with pinned public DNS. The response body is discarded. */
+export async function probePublicHttps({ url: input, headers, signal }: {
+  url: string; headers: Record<string, string>; signal: AbortSignal;
+}) {
+  const url = publicUrl({ value: input });
+  if (url.protocol !== 'https:') throw new Error('Credential checks require HTTPS.');
+  const addresses = await publicAddresses({ url, resolve: lookup, signal });
+  const response = await openResponse({ url, addresses, signal, request: httpsRequest, headers });
+  response.destroy();
+  return response.statusCode ?? 0;
+}

@@ -1,3 +1,4 @@
+import { API_KEY_CHANNELS } from '../../contracts/api-keys.ts';
 import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS, type DifmBridge } from '../../contracts/bridge.ts';
 import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
 import { chatFileChannels } from '../../contracts/chat-files.ts';
@@ -61,7 +62,7 @@ function buildTasksBridge({ call, subscribe }: BrowserTransport): DifmBridge['ta
   };
 }
 
-function buildIntegrations({ call }: BrowserTransport): Pick<DifmBridge, 'plugins' | 'mcp' | 'secrets'> {
+function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBridge, 'plugins' | 'mcp' | 'secrets' | 'apiKeys'> {
   return {
     plugins: {
       list: () => call({ channel: PLUGIN_CHANNELS.list }),
@@ -84,6 +85,12 @@ function buildIntegrations({ call }: BrowserTransport): Pick<DifmBridge, 'plugin
       credential: (input) => call({ channel: MCP_CHANNELS.credential, input }),
       grant: (input) => call({ channel: MCP_CHANNELS.grant, input }),
       remove: (input) => call({ channel: MCP_CHANNELS.remove, input }),
+    },
+    apiKeys: {
+      list: () => call({ channel: API_KEY_CHANNELS.request, input: { action: 'list' } }),
+      update: (input) => call({ channel: API_KEY_CHANNELS.request, input }),
+      test: (input) => call({ channel: API_KEY_CHANNELS.request, input: { ...input, action: 'test' } }),
+      onOpen: ({ listener }) => subscribe({ channel: API_KEY_CHANNELS.open, listener }),
     },
     secrets: {
       list: () => call({ channel: SECRET_CHANNELS.list }),

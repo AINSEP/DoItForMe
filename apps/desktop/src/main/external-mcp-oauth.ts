@@ -8,7 +8,7 @@ import type { McpSource } from './external-mcp-store.ts';
 
 export type OAuthDeclaration = PluginOAuth & { endpoint: string; pluginId: string };
 type Ports = {
-  vault: McpOAuthVault; fetch: typeof globalThis.fetch; openBrowser: (input: { url: string }) => Promise<void>;
+  vault: McpOAuthVault & { configured: (input: { binding: string }) => boolean }; fetch: typeof globalThis.fetch; openBrowser: (input: { url: string }) => Promise<void>;
   declarations: () => OAuthDeclaration[];
   confirmCall: (config: PluginOAuth) => NonNullable<ReturnType<McpConnectionAdapter['policy']>['confirmCall']>;
 };
@@ -61,6 +61,8 @@ export function bindMcpOAuth(ports: Ports): McpConnectionAdapter {
         return signal?.aborted ? undefined : token;
       } : undefined;
     },
+    configured: (source) => source.config.transport === 'http' && Boolean(find(source)) &&
+      ports.vault.configured({ binding: source.config.url }),
     forget: (source) => { find(source)?.forget(); },
     cancel: ({ pluginId }) => {
       for (const session of sessions.values()) if (session.pluginId === pluginId) session.oauth.cancel();

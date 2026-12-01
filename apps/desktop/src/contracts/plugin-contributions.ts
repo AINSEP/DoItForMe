@@ -2,17 +2,21 @@ import { z } from 'zod';
 
 const text = z.string().trim().min(1).max(120);
 const name = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/u);
-const httpsOrigin = z.url({ protocol: /^https$/u }).refine((value) => new URL(value).origin === value);
+const httpsUrl = z.url({ protocol: /^https$/u }).max(2048).refine((value) => {
+  const url = new URL(value);
+  return !url.username && !url.password;
+});
+const httpsOrigin = httpsUrl.refine((value) => new URL(value).origin === value);
 
 export const pluginChannel = z.object({
   server: name, binding: httpsOrigin, legacyAccounts: z.boolean().optional(), description: z.string().max(500), credentialInstructions: z.string().max(500),
-  credentialLabel: text, accountLabel: text, addressPrefix: z.string().max(10).default(''),
+  credentialLabel: text, helpUrl: httpsUrl.optional(), accountLabel: text, addressPrefix: z.string().max(10).default(''),
   pairingMessage: text, pairingCommand: text,
 }).refine(({ pairingCommand }) => pairingCommand.includes('{code}'));
 
 export const pluginOAuth = z.object({
   proxyServer: name.optional(), origins: z.array(httpsOrigin).max(8), readTools: z.array(name).max(128),
-  confirmation: text, title: text, description: z.string().max(500), label: text,
+  confirmation: text, title: text, description: z.string().max(500), label: text, helpUrl: httpsUrl.optional(),
 });
 
 const sqlIdentifier = z.string().regex(/^[a-z][a-z0-9_]{0,63}$/u);

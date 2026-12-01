@@ -60,7 +60,12 @@ export function readAgentPackageServers({ files, id }: { files: ReadonlyMap<stri
   const manifestFile = files.get('plugin.json');
   if (!manifestFile) throw new Error('Put plugin.json and mcp.json at the root of the ZIP.');
   const pluginManifest: unknown = JSON.parse(manifestFile.toString('utf8'));
-  const parsed = parseAgentPluginMcpConfig({ value, extensionNamespace: namespace }, { pluginManifest });
+  const parsed = parseAgentPluginMcpConfig({ value, extensionNamespace: namespace }, {
+    pluginManifest,
+    readServerMetadata: ({ value, server }) => ({
+      ...value, ...(Object.hasOwn(value, 'tokenAuth') || !Object.hasOwn(server, 'tokenAuth') ? {} : { tokenAuth: server['tokenAuth'] }),
+    }),
+  });
   if (!parsed.ok) throw new Error(`Invalid mcp.json: ${parsed.errors.join(' ')}`);
   const contributions = bundled ? readPluginContributions({ files }) : undefined;
   return parsed.config.serverIds.map((name) => {
@@ -85,7 +90,7 @@ function describeServer({ id, name, config, oauth, localEntry }: {
   if (connected) return connected;
   if (localEntry) return { name, config: null, localEntry };
   const source = toSource({ label: `${id} / ${name}`.slice(0, 80), config });
-  return { name, config: source, ...(source?.transport === 'http' && config.type === 'streamable-http' && config.tokenAuth ? { bearer: true } : {}) };
+  return { name, config: source, ...(source?.transport === 'http' && config.type === 'streamable-http' && config.tokenAuth ? { bearer: true, tokenAuth: { helpUrl: config.tokenAuth.helpUrl, probeUrl: config.tokenAuth.probeUrl } } : {}) };
 }
 
 function bundledEntry({ config, files }: { config: McpServerConfig; files: ReadonlyMap<string, Buffer> }) {
