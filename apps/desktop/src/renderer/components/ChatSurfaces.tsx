@@ -1,4 +1,5 @@
 import React, { useState, type ReactNode } from 'react';
+import { useI18n } from '@jini-ai/ui';
 import type { ChatTransport } from '@jini-ai/chat';
 import { A2uiSurfaceCard, ChatSurfacesProvider, createExtEventRendererRegistry, JiniChatProvider, type ChatSurfaces } from '@jini-ai/chat/react';
 import { a2uiSurfaceIdOf } from '@jini-ai/protocol/a2ui';
@@ -55,7 +56,8 @@ extensions.register({ name: 'a2ui', renderer: (props) => <A2uiSurfaceCard {...pr
 extensions.register({ name: 'mcp-ui', renderer: (props) => <ChatSecretCard {...props} /> }, { slotKey: secretCardSlot });
 
 export function DesktopChatSurfaces({ transport, children }: { transport: ChatTransport; children: ReactNode }) {
+  const { locale, t } = useI18n();
   return <ChatSurfacesProvider surfaces={surfaces}>
-    <JiniChatProvider transport={transport} extEventRendererRegistry={extensions}>{children}</JiniChatProvider>
+    <JiniChatProvider transport={transport} i18n={{ locale, t }} extEventRendererRegistry={extensions}>{children}</JiniChatProvider>
   </ChatSurfacesProvider>;
 }

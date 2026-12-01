@@ -1,3 +1,4 @@
+import { useI18n } from '@jini-ai/ui';
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useChatPane, type UseChatPaneOptions, type UseChatPaneResult } from '@jini-ai/chat/react/chat-pane';
 import { groupSurfaceUpdates } from '../../contracts/chat-ui-events.ts';
@@ -63,16 +64,17 @@ export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResu
 }
 
 export function ChatQueueFooter({ busy }: { busy: boolean }) {
+  const { t, locale } = useI18n();
   const queue = useContext(QueueContext);
   const locked = busy || queue?.sending;
   return <>
     {queue?.messages.map((message) => <div className="difm-chat-held" key={message.id}>
-      <div><strong role="status">Queued message held after Stop</strong><p>{message.text}</p></div>
+      <div><strong role="status">{t('Queued message held after Stop')}</strong><p>{message.text}</p></div>
       <div className="difm-chat-held-actions">
-        <button className="difm-button" type="button" disabled={locked} onClick={() => void queue.send(message)}>Send</button>
-        <button className="difm-button" type="button" disabled={queue.sending} onClick={() => queue.discard(message)}>Discard</button>
+        <button className="difm-button" type="button" disabled={locked} onClick={() => void queue.send(message)}>{t('Send')}</button>
+        <button className="difm-button" type="button" disabled={queue.sending} onClick={() => queue.discard(message)}>{t('Discard')}</button>
       </div>
     </div>)}
-    <p className="difm-chat-input-limit">Up to {MAX_CHAT_PROMPT_LENGTH.toLocaleString('en-US')} characters per turn, including queued messages.</p>
+    <p className="difm-chat-input-limit">{t('Up to {count} characters per turn, including queued messages.', { count: MAX_CHAT_PROMPT_LENGTH.toLocaleString(locale) })}</p>
   </>;
 }

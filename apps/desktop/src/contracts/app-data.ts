@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { pieChartSurface } from './chat-chart.ts';
 
 export const displaySettings = z.object({
+  locale: z.enum(['system', 'en', 'es']),
   theme: z.enum(['light', 'dark', 'system']),
   wrapTabs: z.boolean(),
   hideAssistantButton: z.boolean(),
@@ -19,7 +20,7 @@ export const APP_DATA_CHANNELS = {
 } as const;
 
 export interface AppDataBridge {
-  readDisplay: (legacy: DisplaySettings) => Promise<DisplaySettings>;
+  readDisplay: (legacy: Omit<DisplaySettings, 'locale'> & Partial<Pick<DisplaySettings, 'locale'>>) => Promise<DisplaySettings>;
   saveDisplay: (settings: Partial<DisplaySettings>) => Promise<void>;
   listCharts: () => Promise<SavedChart[]>;
   saveChart: (spec: ChartSpec) => Promise<{ id: string }>;

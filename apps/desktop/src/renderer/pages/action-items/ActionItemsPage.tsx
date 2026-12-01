@@ -1,3 +1,5 @@
+import { useI18n, useT } from '@jini-ai/ui';
+import { Glyph } from '../../components/ShellChrome.tsx';
 import { useState } from 'react';
 import type { ActionCandidate, NotesBridge } from '../../../contracts/notes.ts';
 import { EmptyState, PageHeading } from '../PageLayout.tsx';
@@ -7,16 +9,18 @@ import './action-items.css';
 function Candidate({ item, busy, decide }: {
   item: ActionCandidate; busy: boolean; decide(input: { id: string; approve: boolean }): void;
 }) {
+  const { t, locale } = useI18n();
+  const due = item.dueDate && new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(item.dueDate));
   return <li className="difm-card difm-action-item">
     <h2>{item.title}</h2>
-    <dl><div><dt>Owner</dt><dd>{item.owner ?? 'Unresolved'}</dd></div>
-      <div><dt>Due date</dt><dd>{item.dueDate ? <time dateTime={item.dueDate}>{item.dueDate}</time> : 'Unresolved'}</dd></div>
-      <div><dt>Source</dt><dd><a href={linkHref(item.source)}>{item.sourceTitle}</a> · {item.location}</dd></div></dl>
+    <dl className="difm-card-details"><div><dt>{t('Owner')}</dt><dd>{item.owner ?? t('Unresolved')}</dd></div>
+      <div><dt>{t('Due date')}</dt><dd>{item.dueDate ? <time dateTime={item.dueDate}>{due}</time> : t('Unresolved')}</dd></div>
+      <div><dt>{t('Source')}</dt><dd><a href={linkHref(item.source)}>{item.sourceTitle}</a> · {item.location}</dd></div></dl>
     <blockquote>{item.quote}</blockquote>
     <div className="difm-page-actions">
-      <button type="button" className="difm-button is-primary" disabled={busy}
-        onClick={() => decide({ id: item.id, approve: true })}>Approve and create To-do</button>
-      <button type="button" className="difm-button" disabled={busy} onClick={() => decide({ id: item.id, approve: false })}>Dismiss</button>
+      <button type="button" className="difm-button is-tonal" disabled={busy}
+        onClick={() => decide({ id: item.id, approve: true })}><Glyph name="check-line" />{t('Approve and create To-do')}</button>
+      <button type="button" className="difm-button" disabled={busy} onClick={() => decide({ id: item.id, approve: false })}>{t('Dismiss')}</button>
     </div>
   </li>;
 }
@@ -36,10 +40,11 @@ function useDecisions({ bridge }: { bridge: NotesBridge }) {
 }
 
 function ActionReview({ bridge }: { bridge: NotesBridge }) {
+  const t = useT();
   const result = useNotesRead({ bridge, read: bridge.listReview });
   const { busy, error, last, decide } = useDecisions({ bridge });
   return <>
-    {last && <p role="status">{last.taskId ? <>To-do created. <a href={linkHref({ kind: 'task', id: last.taskId })}>Open task</a></> : 'Proposal dismissed.'}</p>}
+    {last && <p role="status">{last.taskId ? <>{t('To-do created.')} <a href={linkHref({ kind: 'task', id: last.taskId })}>{t('Open task')}</a></> : t('Proposal dismissed.')}</p>}
     {error && <p role="alert">{error}</p>}
     {result?.error ? <p role="alert">{result.error}</p>
       : <CandidateList items={result?.value} busy={busy} decide={(input) => void decide(input)} />}
@@ -49,16 +54,18 @@ function ActionReview({ bridge }: { bridge: NotesBridge }) {
 function CandidateList({ items, busy, decide }: {
   items?: ActionCandidate[]; busy: boolean; decide(input: { id: string; approve: boolean }): void;
 }) {
-  if (!items) return <p role="status">Loading action items…</p>;
-  if (!items.length) return <EmptyState title="No action items to review"
-    hint="Copy a document reference from Library and ask the assistant to extract action items." />;
-  return <ul className="difm-action-list">{items.map((item) => <Candidate key={item.id} item={item} busy={busy} decide={decide} />)}</ul>;
+  const t = useT();
+  if (!items) return <p role="status">{t('Loading action items…')}</p>;
+  if (!items.length) return <EmptyState title={t('No action items to review')}
+    hint={t('Copy a document reference from Library and ask the assistant to extract action items.')} />;
+  return <ul className="difm-card-list">{items.map((item) => <Candidate key={item.id} item={item} busy={busy} decide={decide} />)}</ul>;
 }
 
 export default function ActionItemsPage({ bridge }: { bridge?: NotesBridge }) {
-  if (!bridge) return <EmptyState title="Open Do It For Me in Electron to review action items" />;
+  const t = useT();
+  if (!bridge) return <EmptyState title={t('Open Do It For Me in Electron to review action items')} />;
   return <div className="difm-page difm-action-page">
-    <PageHeading title="Action Items" actions={<a className="difm-button" href="#/agent-plugins">Agent Plugins</a>} />
+    <PageHeading title={t('Action Items')} actions={<a className="difm-button" href="#/agent-plugins">{t('Agent Plugins')}</a>} />
     <ActionReview bridge={bridge} />
   </div>;
 }

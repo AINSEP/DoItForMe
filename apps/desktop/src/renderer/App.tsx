@@ -1,4 +1,5 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useT } from '@jini-ai/ui';
 import type { ListedTaskType, TasksBridge } from '../contracts/tasks.ts';
 import type { PdfBridge } from '../contracts/pdf.ts';
 import type { NotesBridge } from '../contracts/notes.ts';
@@ -13,7 +14,7 @@ import type { ChatBridge, DifmBridge } from '../contracts/bridge.ts';
 import { AppSidebar } from './components/AppSidebar.tsx';
 import { AdminPresentation } from './components/AdminPresentation.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
-import { Glyph, Toolbar } from './components/ShellChrome.tsx';
+import { assistantId, Toolbar } from './components/ShellChrome.tsx';
 import { PagePlaceholder } from './components/PagePlaceholder.tsx';
 import { AgentPlugins } from './pages/AgentPlugins.tsx';
 import { Plugins } from './pages/Plugins.tsx';
@@ -53,31 +54,43 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging } = bridge ?? {};
   const inventory = useAgentInventory({ bridge: chat });
   const presentation = useInterfacePreferences({ bridge: appData });
-  const { theme, onThemeChange } = presentation;
+  const t = useT();
+  const assistantButton = useRef<HTMLButtonElement>(null);
   const [dockOpen, setDockOpen] = useState(false);
   const chatPage = activeId === HOME_PANEL_ID;
-  const toggleChat = () => setDockOpen(!dockOpen);
-  const closeChat = () => setDockOpen(false);
-  const expandChat = () => { closeChat(); location.hash = `/${HOME_PANEL_ID}`; };
+  const closeChat = useCallback(() => {
+    setDockOpen(false);
+    assistantButton.current?.focus();
+  }, []);
+  useEffect(() => {
+    if (chatPage) setDockOpen(false);
+    if (chatPage || !dockOpen) return;
+    document.getElementById(assistantId)?.focus();
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) closeChat();
+    };
+    document.addEventListener('keydown', onEscape);
+    return () => document.removeEventListener('keydown', onEscape);
+  }, [chatPage, dockOpen, closeChat]);
+  const expandChat = () => { setDockOpen(false); location.hash = `/${HOME_PANEL_ID}`; };
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
       <a href="#main-content" className="difm-skip" onClick={(event) => {
         event.preventDefault(); document.getElementById('main-content')?.focus();
-      }}>Skip to content</a>
-      <Toolbar panels={model.panels} activeId={activeId} version={version} chatOpen={dockOpen}
-        onToggleChat={chatPage ? undefined : toggleChat} theme={theme} onThemeChange={onThemeChange} notifications={notifications} />
+      }}>{t('Skip to content')}</a>
+      <Toolbar version={version} notifications={notifications} assistant={chatPage ? undefined : {
+        open: dockOpen, buttonRef: assistantButton, onToggle: () => setDockOpen((open) => !open),
+      }} />
       <div className="difm-workspace">
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-content" key={activeId}>
-            <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, theme, onThemeChange, notifications, messaging }} />
+            <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />
           </div>}
           <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
         </main>
-        {presentation.saveError && <p role="status" className="difm-chat-note">{presentation.saveError}</p>}
-        {!chatPage && <AssistantButton open={dockOpen} hideWhileOpen={presentation.preferences.hideAssistantButton}
-          onToggle={toggleChat} />}
+        {presentation.saveError && <p role="status" className="difm-preference-status">{presentation.saveError}</p>}
       </div>
     </div>
   );
@@ -90,35 +103,36 @@ const MemoryPage = lazy(() => import('./pages/memory/MemoryPage.tsx'));
 
 const LibraryPage = lazy(() => import('./pages/library/LibraryPage.tsx'));
 
-function FilePage({ panel, library, pdf, sheets, notes, chat, tasks }: {
+function renderLocalFilePage({ panel, library, pdf, sheets, notes, chat, tasks, t }: {
   panel: DifmPanel; library?: LibraryBridge; pdf?: PdfBridge; sheets?: SheetsBridge;
-  notes?: NotesBridge; chat?: ChatBridge; tasks?: TasksBridge;
+  notes?: NotesBridge; chat?: ChatBridge; tasks?: TasksBridge; t: ReturnType<typeof useT>;
 }) {
   if (panel.id !== LIBRARY_PANEL_ID || !library || !pdf) return undefined;
   return <AdminPresentation>
-    <Suspense fallback={<p role="status">Loading Library…</p>}>
+    <Suspense fallback={<p role="status">{t('Loading Library…')}</p>}>
       <LibraryPage library={library} pdf={pdf} tasks={tasks} sheets={sheets} notes={notes} conversations={chat?.history} />
     </Suspense>
   </AdminPresentation>;
 }
 
-function WorkPage({ panel, notes, memory, schedules }: {
-  panel: DifmPanel; notes?: NotesBridge; memory?: MemoryBridge; schedules?: SchedulesBridge;
+function renderWorkPage({ panel, notes, memory, schedules, t }: {
+  panel: DifmPanel; notes?: NotesBridge; memory?: MemoryBridge; schedules?: SchedulesBridge; t: ReturnType<typeof useT>;
 }) {
   const notesPage = renderNoteWorkspace({ id: panel.id, bridge: notes });
   if (notesPage) return notesPage;
   if (panel.id === MEMORY_PANEL_ID) return <AdminPresentation>
-    <Suspense fallback={<p role="status">Loading memory…</p>}><MemoryPage bridge={memory} /></Suspense>
+    <Suspense fallback={<p role="status">{t('Loading memory…')}</p>}><MemoryPage bridge={memory} /></Suspense>
   </AdminPresentation>;
-  if (panel.id === SCHEDULES_PANEL_ID && schedules) return <AdminPresentation><Suspense fallback={<p role="status">Loading schedules…</p>}><SchedulesPage bridge={schedules} /></Suspense></AdminPresentation>;
+  if (panel.id === SCHEDULES_PANEL_ID && schedules) return <AdminPresentation><Suspense fallback={<p role="status">{t('Loading schedules…')}</p>}><SchedulesPage bridge={schedules} /></Suspense></AdminPresentation>;
 }
 
 function WorkspacePage({ panel, context, tasks, pdf, library, sheets, memory, notes, schedules, chat }: {
   panel: DifmPanel; context: SettingsProps; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; memory?: MemoryBridge; notes?: NotesBridge; schedules?: SchedulesBridge; chat?: ChatBridge; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };
 }) {
-  const workPage = WorkPage({ panel, notes, memory, schedules });
+  const t = useT();
+  const workPage = renderWorkPage({ panel, notes, memory, schedules, t });
   if (workPage) return workPage;
-  const filePage = FilePage({ panel, library, pdf, sheets, notes, chat, tasks: tasks.bridge });
+  const filePage = renderLocalFilePage({ panel, library, pdf, sheets, notes, chat, tasks: tasks.bridge, t });
   if (filePage) return filePage;
   const view = panel.render.taskView;
   if (view) return <AdminPresentation>
@@ -127,11 +141,4 @@ function WorkspacePage({ panel, context, tasks, pdf, library, sheets, memory, no
   </AdminPresentation>;
   const Page = Object.hasOwn(pages, panel.id) ? pages[panel.id as keyof typeof pages] : undefined;
   return Page ? <AdminPresentation><Page {...context} /></AdminPresentation> : <PagePlaceholder content={panel.render} description={panel.description} />;
-}
-
-function AssistantButton({ open, hideWhileOpen, onToggle }: { open: boolean; hideWhileOpen: boolean; onToggle: () => void }) {
-  if (open && hideWhileOpen) return null;
-  const label = open ? 'Close assistant' : 'Open assistant';
-  return <button className="difm-chat-fab" type="button" title={label} aria-label={label}
-    aria-expanded={open} onClick={onToggle}><Glyph name={open ? 'close-line' : 'sparkling-2-fill'} /></button>;
 }

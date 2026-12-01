@@ -1,4 +1,7 @@
 import { StrictMode } from 'react';
+import { I18nProvider } from '@jini-ai/ui';
+import { dictionaries } from './i18n/dictionaries.ts';
+import { fallbackLocale } from './i18n/locales.ts';
 import { createRoot } from 'react-dom/client';
 import { createKit, KitProvider, SecretInput, useOverlayContainer, useSecretReveal } from '@jini-ai/ui-kit/react';
 import { UiKitProvider, type UiKit } from '@jini-ai/ui/react-kit';
@@ -32,7 +35,9 @@ createRoot(root).render(
   <StrictMode>
     <KitProvider kit={componentKit}>
       <UiKitProvider kit={uiKit}>
-        <App model={model} bridge={readBridge({ win: window })} />
+        <I18nProvider dictionaries={dictionaries} fallbackLocale={fallbackLocale}>
+          <App model={model} bridge={readBridge({ win: window })} />
+        </I18nProvider>
       </UiKitProvider>
     </KitProvider>
   </StrictMode>,
