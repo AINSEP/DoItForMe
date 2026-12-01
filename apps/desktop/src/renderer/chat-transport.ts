@@ -1,3 +1,4 @@
+import { redactError } from '../contracts/redaction.ts';
 import type { ChatTransport, RunHandlers, StartRunInput } from '@jini-ai/chat';
 import type { AgentEvent } from '@jini-ai/core/contracts/site/chat-core';
 import { MAX_CHAT_PROMPT_LENGTH, type ChatBridge, type ChatEvent, type ChatStart } from '../contracts/bridge.ts';
@@ -111,7 +112,7 @@ export function createChatTransport({ bridge }: { bridge: ChatBridge }): ChatTra
       const request = startRun({ bridge, input, handlers });
       const stopOnAccept = () => {
         void holdStop({ stop: () => request.then(({ runId }) => bridge.stop({ runId }), () => {}) })
-          .catch((error: unknown) => console.error('Could not stop the assistant reply.', error));
+          .catch((error: unknown) => console.error('Could not stop the assistant reply.', redactError(error)));
       };
       input.cancelSignal?.addEventListener('abort', stopOnAccept, { once: true });
       try { return await request; }

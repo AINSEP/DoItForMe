@@ -10,6 +10,7 @@ import type { SheetsBridge } from '../contracts/sheets.ts';
 import type { LibraryBridge } from '../contracts/library.ts';
 import { LIBRARY_PANEL_ID, libraryRouteAliases } from './pages/library/panels.ts';
 import type { SchedulesBridge } from '../contracts/schedules.ts';
+import type { ActivityBridge } from '../contracts/activity.ts';
 import type { ChatBridge, DifmBridge } from '../contracts/bridge.ts';
 import { AppSidebar } from './components/AppSidebar.tsx';
 import { AdminPresentation } from './components/AdminPresentation.tsx';
@@ -21,6 +22,7 @@ import { Plugins } from './pages/Plugins.tsx';
 import { Skills } from './pages/Skills.tsx';
 import { Integrations } from './pages/Integrations.tsx';
 import { Settings, type SettingsProps } from './pages/Settings.tsx';
+import { Activity } from './pages/Activity.tsx';
 import { Secrets } from './pages/Secrets.tsx';
 import { TasksPage } from './pages/tasks/TasksPage.tsx';
 import { useTaskQuery } from './pages/tasks/task-query.ts';
@@ -97,7 +99,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-content" key={activeId}>
-            {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />}
+            {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, activity: bridge?.activity }} />}
           </div>}
           <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
@@ -113,7 +115,7 @@ function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: D
   return <AdminPresentation><ViewsPage bridge={bridge} saved={saved} pinnedId={panel.render.savedViewId} /></AdminPresentation>;
 }
 
-const pages = { plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, settings: Settings, secrets: Secrets, playground: Playground } as const;
+const pages = { activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, settings: Settings, secrets: Secrets, playground: Playground } as const;
 
 const SchedulesPage = lazy(() => import('./pages/schedules/SchedulesPage.tsx'));
 const MemoryPage = lazy(() => import('./pages/memory/MemoryPage.tsx'));
@@ -144,7 +146,7 @@ function renderWorkPage({ panel, notes, memory, schedules, t }: {
 }
 
 function WorkspacePage({ panel, context, tasks, pdf, library, sheets, memory, notes, schedules, chat }: {
-  panel: DifmPanel; context: SettingsProps; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; memory?: MemoryBridge; notes?: NotesBridge; schedules?: SchedulesBridge; chat?: ChatBridge; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };
+  panel: DifmPanel; context: SettingsProps & { activity?: ActivityBridge }; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; memory?: MemoryBridge; notes?: NotesBridge; schedules?: SchedulesBridge; chat?: ChatBridge; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };
 }) {
   const t = useT();
   const workPage = renderWorkPage({ panel, notes, memory, schedules, t });

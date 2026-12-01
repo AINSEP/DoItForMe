@@ -1,3 +1,4 @@
+import { rememberSecret } from '../contracts/redaction.ts';
 import type { Account, ChannelVault } from '@difm/messaging';
 import type { VaultContext } from '@jini-ai/core/contracts/vault';
 import { openDesktopDatabase } from './desktop-database.ts';
@@ -34,13 +35,16 @@ export function bindMessagingVault({ userData, id: provider, binding }: { userDa
       return row && { id: row.id.slice(provider.length + 1), label: row.label };
     },
     save: async ({ account, credential }) => {
+      rememberSecret(credential);
       await vault.put({ ...scope, id: vaultId(account), label: account.label, provider, expectedRevision: null,
         meta: { credentialType: 'vendor', worksFor: [provider] }, payload: { token: credential } });
     },
     open: async ({ account }) => {
       const result = await vault.get({ ...scope, id: vaultId(account) }, { provider });
       const token = result?.payload?.['token'];
-      return typeof token === 'string' ? token : undefined;
+      if (typeof token !== 'string') return undefined;
+      rememberSecret(token);
+      return token;
     },
     remove: async ({ account }) => {
       const row = current();

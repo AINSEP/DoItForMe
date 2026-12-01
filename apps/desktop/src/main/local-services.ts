@@ -1,6 +1,9 @@
 /** Composition root shared by Electron and the loopback web host. */
 import type { BrowserWindow, IpcMain, IpcMainInvokeEvent, Shell } from 'electron';
 import { randomUUID } from 'node:crypto';
+import { activityChannel, activityQuery } from '../contracts/activity.ts';
+import { redactError, redactSecrets } from '../contracts/redaction.ts';
+import { createToolActivity } from './tool-activity.ts';
 import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
 import { notificationsChangedChannel } from '../contracts/notifications.ts';
 import { startDesktopMessaging } from './messaging-wiring.ts';
@@ -95,12 +98,13 @@ function startTaskPlugins({ db, userData, bundledDir, publishChange }: Pick<Serv
   return { tasks, packages };
 }
 
-function createDesktopIntegrations({ env, ...ports }: ServicePorts) {
+async function createDesktopIntegrations({ env, ...ports }: ServicePorts) {
   const { userData, appVersion, dialog, shell, window, fetch } = ports;
   registerAppVersionIpc({ ipcMain: ports.ipcMain, app: { getVersion: () => appVersion }, isTrustedFrame: ports.sender.isTrustedFrame });
   const { db, file } = openDesktopDatabase({ userData, name: 'app.db' });
   const { tasks, packages } = startTaskPlugins({ db, ...ports });
   const secrets = createDesktopSecrets({ db, file, userData, env });
+  await secrets.loadRedactionSecrets();
   const mcpStore = createExternalMcpStore({ db });
   const mcpRefs = bindMcpCredentials({ db });
   const pluginRefs = bindPluginSecretRefs({ db });
@@ -159,7 +163,7 @@ function libraryChange({ publishChange }: Pick<ServicePorts, 'publishChange'>) {
 }
 
 function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, pluginTools }: Pick<ServicePorts, 'publishChange' | 'ipcMain' | 'sender' | 'shell'> &
-  Pick<ReturnType<typeof createDesktopIntegrations>, 'db' | 'mcp' | 'tasks'> & { pluginTools: Parameters<typeof bindPluginToolRead>[0] }) {
+  Pick<Awaited<ReturnType<typeof createDesktopIntegrations>>, 'db' | 'mcp' | 'tasks'> & { pluginTools: Parameters<typeof bindPluginToolRead>[0] }) {
   const store = createViewStore({ db, changed: () => publishChange({ channel: viewChannels.changed }) });
   const resolve = bindViewResolution({ store, tasks, mcp, pluginRead: bindPluginToolRead(pluginTools) });
   registerViewsIpc({ store, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
@@ -174,9 +178,33 @@ function wireChatFiles({ library, conversations, userData, ipcMain, assertSender
   return files;
 }
 
-export async function startServices(ports: ServicePorts) {
+function activityBridge({ db, ipcMain, assertSender }: { db: ReturnType<typeof openDesktopDatabase>['db'];
+  ipcMain: ServicePorts['ipcMain']; assertSender: (input: { event: IpcMainInvokeEvent }) => void }) {
+  const activity = createToolActivity(db);
+  ipcMain.handle(activityChannel, (event, input: unknown) => {
+    assertSender({ event });
+    return activity.list(activityQuery.parse(input));
+  });
+  return activity;
+}
+
+function redactedIpc(ipcMain: ServicePorts['ipcMain']): ServicePorts['ipcMain'] {
+  return { handle: (channel, handler) => ipcMain.handle(channel, async (event, ...args) => {
+    try { return await handler(event, ...args); }
+    catch (error) {
+      const message = error instanceof Error ? error.message : 'The local DIFM request failed.';
+      throw new Error(redactSecrets({ input: message }));
+    }
+  }) };
+}
+
+export function startServices(ports: ServicePorts) {
+  return startLocalServices({ ...ports, ipcMain: redactedIpc(ports.ipcMain) });
+}
+
+async function startLocalServices(ports: ServicePorts) {
   const { userData, appVersion, publishChange, publishInventory, dialog, window, word, ipcMain, protocol, sender, runtimeEnv, logger } = ports;
-  const { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs, pluginsChanged, pluginToggle, confirm } = createDesktopIntegrations(ports);
+  const { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs, pluginsChanged, pluginToggle, confirm } = await createDesktopIntegrations(ports);
   const library = await startDesktopLibrary({ db, file, userData, changed: libraryChange({ publishChange }), readWord: bindWordReader({ process: word }) });
   const values = createAppValues({ db });
   const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets, pluginRefs } };
@@ -192,12 +220,13 @@ export async function startServices(ports: ServicePorts) {
   await packages.ready;
   const selection = createAgentSelectionStore({ userData, values });
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
+  const activity = activityBridge({ db, ipcMain, assertSender });
   const incoming = bindIncomingChat({ conversations, selection, chat: () => ready });
   const messaging = startDesktopMessaging({ db, userData, tasks, ipcMain, assertSender, packages, call: mcp.callPlugin, receive: incoming.receive });
   const schedules = createDesktopSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
     packages, call: mcp.callPlugin, engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
-  const ready: Promise<DesktopChat> = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, views,
+  const ready: Promise<DesktopChat> = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, views, activity,
     credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool(pluginTools), pluginToggle],
     messageTools: ({ externalWritesAllowed }) => bindMessageTools({ messaging, confirm, externalWritesAllowed }),
   });
@@ -216,7 +245,7 @@ export async function startServices(ports: ServicePorts) {
   registerScheduleIpc({ ipcMain, schedules, assertSender });
   registerPdfIpc({ ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }) });
   registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: pluginsChanged });
-  void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', error));
+  void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', redactError(error)));
   registerChatIpc({
     ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection, files: chatFiles,
     ...sender,
@@ -238,7 +267,7 @@ function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages,
     incoming.stop();
     const schedulesClosed = schedules.close();
     const notificationsClosed = notifications.close();
-    await ready.then((chat) => chat.close()).catch((error: unknown) => logger.error('[difm] Chat shutdown failed', error));
+    await ready.then((chat) => chat.close()).catch((error: unknown) => logger.error('[difm] Chat shutdown failed', redactError(error)));
     await Promise.all([inventory.drain(), mcp.close(), runs.drain(), packages.ready, libraryIpc.close(), drainTasks(), schedulesClosed, notificationsClosed, messaging.drain(), incoming.drain()]);
     messaging.close();
     db.close();

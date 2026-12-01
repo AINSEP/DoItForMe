@@ -1,6 +1,7 @@
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import type { ChatEvent } from '../contracts/bridge.ts';
 import type { DesktopChat } from './desktop-chat-main.ts';
+import { terminalReplyText } from './run-activity.ts';
 import { createChatRunProjection, type Reply } from './chat-run-projection.ts';
 
 type Lifecycle = DesktopChat['host']['lifecycle'];
@@ -21,6 +22,8 @@ export async function streamChatRun({ lifecycle, runId, requestId, agentId, push
     if (event.kind !== 'end') return;
     ended = true;
     unsubscribe?.();
+    const text = terminalReplyText(event.payload);
+    if (text) projection.accept({ kind: 'agent', payload: { type: 'text_delta', delta: text } });
     const reply = projection.finish({ status: event.payload.status ?? 'failed' });
     finish(reply);
     const notice = reply.events.find((entry) => entry.kind === 'status');

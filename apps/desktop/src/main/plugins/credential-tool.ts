@@ -48,7 +48,8 @@ export function buildPluginCredentialTool({ packages, cards, secrets, pluginRefs
   packages: PluginPackages; cards: SecretCards; secrets: DesktopSecrets; pluginRefs: PluginSecretRefs; mcp: ExternalMcp;
 }): ToolRegistration {
   return {
-    descriptor: { id: credentialSaveId, inputSchema: z.toJSONSchema(parameters),
+    descriptor: { id: credentialSaveId, sideEffects: 'mints-token', metadata: { approval: { class: 'replace-secret', confirmation: 'direct', input: 'human-form' } },
+      inputSchema: z.toJSONSchema(parameters),
       description: 'Open an installed agent plugin’s declared API-key or MCP bearer-token card. Pass only the plugin ID and credential target or MCP server name. The person enters the key directly in the card.' },
     policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
     handler: async (context, options) => {

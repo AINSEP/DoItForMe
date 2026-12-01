@@ -40,6 +40,7 @@ export function createChatRunProjection({ agentId, requestId, push }: { agentId:
   let needsSignIn = false;
   const events: ChatReplyEvent[] = [];
   const text = ({ delta }: { delta: string }) => {
+    if (!delta) return;
     if (!content) {
       held += delta;
       if (possibleAuthText({ text: held })) return;

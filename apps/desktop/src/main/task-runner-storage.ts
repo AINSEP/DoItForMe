@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { createTaskRunner, type RunnerStore, type TaskWorkspace } from '@difm/tasks';
 import { createSqliteTaskRunnerStore, migrateTaskRunner } from '@difm/tasks/sqlite';
-import { redactSecrets } from '@jini-ai/core';
+import { redactSecrets } from '../contracts/redaction.ts';
 import { taskDigest } from './task-runner-workspace.ts';
 
 export function initializeTaskExecution({ db, workspace, changed, now, newId }: {

@@ -3,7 +3,8 @@ import { randomBytes } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { redactSecrets, type ToolRegistration } from '@jini-ai/core';
+import type { ToolRegistration } from '@jini-ai/core';
+import { redactError, redactSecrets, rememberSecret } from '../contracts/redaction.ts';
 import { createErrorCatalog } from '@jini-ai/core/errors/catalog';
 import { mintToolErrorId } from '@jini-ai/core/errors/error-id';
 import { createErrorReporter, type ErrorReporterPorts } from '@jini-ai/core/errors/reporter';
@@ -29,7 +30,10 @@ import type { PluginPackages } from './plugins/packages.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import type { ExternalMcp } from './external-mcp.ts';
 import { buildExternalMcpTools } from './external-mcp-tools.ts';
-import { assistantBridge } from './assistant-bridge.ts';
+import { bindAssistantBridge } from './assistant-bridge.ts';
+import { bindCommandActivity, gapListDescriptor, type CommandActivity } from './command-activity.ts';
+import { bindRunActivity } from './run-activity.ts';
+import type { ToolActivity } from './tool-activity.ts';
 import { buildChatRenderTool, chartToolCatalog } from './chat-render-tool.ts';
 import { bindPublicWeb } from './adapters/public-web.ts';
 import { buildWebTools } from './web-tools.ts';
@@ -48,7 +52,7 @@ function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
     versions,
     ids: { newId: () => mintToolErrorId({ randomHex: ({ bytes }) => randomBytes(bytes).toString('hex') }) },
     clock: createSystemClock(),
-    logger: console,
+    logger: { error: (error) => console.error(redactError(error)), warn: (error) => console.warn(redactError(error)) },
     observability: { reportError: () => {} },
     catalog: createErrorCatalog({ sentences: [], scopes: [] }),
   });
@@ -67,10 +71,19 @@ function bindDesktopExecutor({ startupToolIds }: { startupToolIds: (input: { run
       ...isolated,
       run: (input, optional) => {
         const agent = { id: input.agentId };
-        return (usesScopedChatMcp(agent) ? isolated : unbridged).run(input, optional);
+        return (usesScopedChatMcp(agent) ? isolated : unbridged).run({ ...input, prompt: redactSecrets({ input: input.prompt }) }, optional);
       },
     };
   };
+}
+
+function desktopCredentials() {
+  const crypto = createNodeCredentialCrypto({});
+  return { ...crypto, mintToken: () => {
+    const token = crypto.mintToken({});
+    rememberSecret(token);
+    return token;
+  } };
 }
 
 type DesktopPdf = { api: PdfApi; library: PdfLibrary };
@@ -137,15 +150,15 @@ function chatEffectTools({ scopeOf, library, views }: {
   ];
 }
 
-function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views }: {
+function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views, audit }: {
   registrations: ReturnType<typeof desktopRegistrations>; externalWritesAllowed: () => boolean; pdf?: DesktopPdf; notes?: DesktopNotesWiring;
-  tasks: TaskService; packages: PluginPackages; stop: ReturnType<typeof bindTaskRunStop>; library?: DesktopLibrary; views?: ViewStore;
+  tasks: TaskService; packages: PluginPackages; audit: CommandActivity; stop: ReturnType<typeof bindTaskRunStop>; library?: DesktopLibrary; views?: ViewStore;
   libraryTools: (input: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun'>) => ReturnType<typeof buildLibraryTools>;
 }) {
   const pdfDescriptors = pdf ? buildPdfTools({ ...pdf, allowed: () => false }) : [];
   const taskDescriptors = buildTaskRunTools({ tasks, packages, taskScope: () => undefined, stop });
   const descriptors = [...chatEffectTools({ scopeOf: () => null, library, views }), ...registrations({ externalWritesAllowed }), ...pdfDescriptors, ...taskDescriptors, ...libraryTools({ chatForRun: () => undefined }), ...(notes?.buildTools({ scopeOf: () => null }) ?? [])].map(({ descriptor }) => descriptor);
-  const toolIds = descriptors.map(({ id }) => id);
+  const toolIds = [...descriptors.map(({ id }) => id), gapListDescriptor.id];
   const externalDescriptors = descriptors.slice(1).map((descriptor) => ({ ...descriptor, description: descriptor.description ?? descriptor.id, source: 'desktop' }));
   let lookupScope: (input: { runId: string }) => DesktopRunScope | null = () => null;
   const startupToolIds = ({ runId }: { runId: string }) => {
@@ -157,32 +170,33 @@ function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, li
     build: ({ scopeOf }) => {
       lookupScope = scopeOf;
       const chatForRun = ({ runId }: { runId: string }) => scopeOf({ runId })?.libraryChatId;
-      return [...scopeDesktopTools({ scopeOf, tools: [
+      return audit.wrap([...scopeDesktopTools({ scopeOf, tools: [
         ...chatEffectTools({ scopeOf, library, views }),
         ...registrations({ externalWritesAllowed: ({ runId }) => scopeOf({ runId })?.externalWritesAllowed === true && externalWritesAllowed(),
           taskRead: bindTaskExternalReads({ scopeOf, runner: tasks.runner }) }),
         ...libraryTools({ chatForRun }),
         ...(notes?.buildTools({ scopeOf }) ?? []),
         ...(pdf ? buildPdfTools({ ...pdf, chatForRun, allowed: ({ runId, id }) => allowChatPdf({ scope: scopeOf({ runId }), id, pdf, library }) }) : []),
-      ] }), ...buildTaskRunTools({ tasks, packages, taskScope: (input) => scopeOf(input)?.task, stop })];
+      ] }), ...buildTaskRunTools({ tasks, packages, taskScope: (input) => scopeOf(input)?.task, stop })]);
     },
     catalog: () => ({
-      describe: ({ id }) => chartToolCatalog.describe({ id }) ?? externalDescriptors.find((tool) => tool.id === id) ?? null,
+      describe: ({ id }) => chartToolCatalog.describe({ id }) ?? externalDescriptors.find((tool) => tool.id === id) ?? (id === gapListDescriptor.id
+        ? { ...gapListDescriptor, description: 'List recent browser and native tool gaps.', source: 'desktop' } : null),
       search: ({ query }) => [...chartToolCatalog.search({ query }), ...externalDescriptors
         .filter(({ description, id }) => `${id} ${description}`.toLowerCase().includes(query.toLowerCase()))
         .map((tool) => ({ ...tool, score: 1 }))],
     }),
     executorOptions: { delegate: { onAuthorize: ({ tool, run }) => startupToolIds({ runId: run.id }).includes(tool.id) ? 'allow' : 'deny' } },
-    auditListDescription: 'Desktop tool audit (not exposed over IPC or HTTP).',
+    auditListDescription: 'List recent browser and native tool gaps in this desktop profile.',
   };
   return { tools, toolIds, startupToolIds };
 }
 
 type MessageTools = Parameters<typeof desktopRegistrations>[0]['messageTools'];
 
-function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools }: {
+function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity }: {
   tasks: TaskService; credentialTools: DesktopCredentialTools; mcp: ExternalMcp; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary; views?: ViewStore; extraTools: ToolRegistration[]; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
-  messageTools?: MessageTools;
+  messageTools?: MessageTools; activity: ToolActivity;
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ tasks });
   const registrations = desktopRegistrations({ mcp, packages, tasks, memory, credentialTools, extraTools, messageTools });
@@ -190,14 +204,16 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
     library ? [...buildLibraryTools({ ...library, tasks, packages, chatForRun }), ...buildSheetTools({ ...library, chatForRun })] : [];
   let lifecycle: AssistantHost<DesktopRunScope>['lifecycle'] | undefined;
   const stop = bindTaskRunStop({ lifecycle: () => lifecycle });
-  const { tools, toolIds, startupToolIds } = bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views });
+  const audit = bindCommandActivity({ activity, agentForRun: (id) => activityLog.agentForRun(id) });
+  const activityLog = bindRunActivity({ eventLog, activity, observeResult: audit.observeResult });
+  const { tools, toolIds, startupToolIds } = bindDesktopTools({ audit, registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views });
   return createAssistantHost<DesktopRunScope, null, ChatMessage>({
-    app: assistantBridge,
+    app: bindAssistantBridge(audit),
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
     run: {
       workDir: path.join(userData, 'chat-work'),
       ensureDirectory: async ({ path }) => { await mkdir(path, { recursive: true }); },
-      eventLog,
+      eventLog: activityLog.log,
       lifecycleOptions: {},
       hostEnv: runtime.hostEnv,
       runtime: runtime.execution,
@@ -206,7 +222,7 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
     },
     tools,
     conversations,
-    credentials: createNodeCredentialCrypto({}),
+    credentials: desktopCredentials(),
     mcp: {
       launch: {
         command: process.execPath, args: [fileURLToPath(import.meta.resolve('@jini-ai/mcp/bin'))],
@@ -226,14 +242,14 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
   }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds }) }).then((host) => { lifecycle = host.lifecycle; return host; });
 }
 
-export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, views, extraTools = [], messageTools }: {
+export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, views, extraTools = [], messageTools, activity }: {
   userData: string; appVersion: string; readyRuntime: Promise<DesktopRuntime>; mcp: ExternalMcp; packages: PluginPackages; tasks: TaskService; credentialTools: DesktopCredentialTools; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary;
-  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; views?: ViewStore; extraTools?: ToolRegistration[]; messageTools?: MessageTools;
+  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; activity: ToolActivity; views?: ViewStore; extraTools?: ToolRegistration[]; messageTools?: MessageTools;
 }) {
   const runtime = await readyRuntime;
   try {
     await packages.ready;
-    const host = await startHost({ runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools });
+    const host = await startHost({ runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity });
     return {
       host,
       isAgentInstalled: runtime.isAgentInstalled,

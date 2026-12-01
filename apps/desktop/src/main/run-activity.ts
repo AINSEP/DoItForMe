@@ -1,0 +1,114 @@
+import { createHash } from 'node:crypto';
+import type { EventLog, RunAgentPayload, RunStartPayload } from '@jini-ai/protocol';
+import { redactData, redactSecrets } from '../contracts/redaction.ts';
+import type { CommandActivity } from './command-activity.ts';
+import { isBrowserTool, localOperator, type AttemptIdentity, type ToolActivity } from './tool-activity.ts';
+
+const rawEvents = new Set(['stdout', 'stderr']);
+const omitted = '[REDACTED:raw output]';
+
+function nativeId(runId: string, toolUseId: string) {
+  return createHash('sha256').update(JSON.stringify([runId, toolUseId])).digest('hex');
+}
+
+const jiniReadTools = new Set(['search_tools', 'describe_tool', 'read_tool_result', 'search_components', 'describe_component',
+  'wait_for', 'get_run', 'get_active_context', 'list_agents', 'check_messages']);
+const jiniWriteTools = new Set(['start_run', 'cancel_run']);
+
+function providerTool(tool: Extract<RunAgentPayload, { type: 'tool_use' }>) {
+  if (tool.toolOrigin === 'bridge') return;
+  const wireName = tool.bridgeCall?.name ?? tool.name;
+  const localName = wireName.replace(/^(?:functions\.)?mcp__jini__/i, '');
+  if (jiniReadTools.has(localName)) return { source: 'command' as const, descriptor: { id: localName, readOnly: true } };
+  if (jiniWriteTools.has(localName)) return { source: 'command' as const, descriptor: { id: localName, readOnly: false } };
+  if (tool.bridgeCall || localName !== wireName) return;
+  return { source: isBrowserTool(tool.name) ? 'browser' as const : 'native' as const, descriptor: undefined };
+}
+
+function observeNative({ activity, runId, agent, data, pending }: {
+  activity: ToolActivity; runId: string; agent: string; data: RunAgentPayload; pending: Map<string, number>;
+}) {
+  if (data.type === 'tool_use') {
+    const classification = providerTool(data);
+    if (!classification) return;
+    const id = nativeId(runId, data.id);
+    if (pending.has(id)) return;
+    // Match Jini's attempt lifecycle while keeping provider input out of the row.
+    const request: AttemptIdentity = { attemptId: id, executionId: null, workspaceId: 'difm', runId, principalId: localOperator,
+      toolId: data.name, phase: 'requested', at: new Date().toISOString() };
+    activity.begin({ id: request.attemptId, runId: request.runId, principal: request.principalId, agent,
+      tool: request.toolId, input: data.input, ...classification });
+    pending.set(id, performance.now());
+  }
+  if (data.type === 'tool_result' && !data.delegatedToolUseId) {
+    const id = nativeId(runId, data.toolUseId);
+    const started = pending.get(id);
+    if (started === undefined) return;
+    activity.finish(id, data.outcome === 'unknown' ? 'unknown' : data.isError ? 'failed' : 'completed', performance.now() - started);
+    pending.delete(id);
+  }
+}
+
+type LiveRun = { agent: string; text: string; overflow: boolean; pending: Map<string, number> };
+const maxReplyChars = 1_000_000;
+
+function scrubAgent(data: RunAgentPayload, run: LiveRun | undefined): RunAgentPayload {
+  if (data.type === 'tool_use') return redactData({ ...data, input: null, ...(data.bridgeCall ? { bridgeCall: { ...data.bridgeCall, input: null } } : {}) });
+  if (data.type === 'text_delta') {
+    if (run && !run.overflow) {
+      run.overflow = run.text.length + data.delta.length > maxReplyChars;
+      run.text = run.overflow ? '' : run.text + data.delta;
+    }
+    return { ...data, delta: '' };
+  }
+  if (data.type === 'raw') return { ...data, line: omitted };
+  if ('delta' in data) return redactData({ ...data, delta: '' });
+  if (data.type === 'tool_result') return redactData({ ...data, content: omitted, media: undefined });
+  return redactData(data);
+}
+
+export function terminalReplyText(payload: unknown): string {
+  const text = (payload as { difmReply?: unknown } | undefined)?.difmReply;
+  return typeof text === 'string' ? text : '';
+}
+
+function observeAgent({ payload, run, runId, activity, observeResult }: {
+  payload: RunAgentPayload; run?: LiveRun; runId: string; activity: ToolActivity; observeResult: CommandActivity['observeResult'];
+}) {
+  try {
+    if (payload.type === 'tool_result') observeResult(payload);
+    if (run) observeNative({ activity, runId, agent: run.agent, data: payload, pending: run.pending });
+  } catch { console.error('[difm] Could not record native tool activity.'); }
+}
+
+/** The event log returns its persisted projection to both live subscribers and replay consumers. */
+export function bindRunActivity({ eventLog, activity, observeResult }: { eventLog: EventLog; activity: ToolActivity; observeResult: CommandActivity['observeResult'] }) {
+  const runs = new Map<string, LiveRun>();
+  const scrub = ({ runId, event, data }: { runId: string; event: string; data: unknown }) => {
+    if (event === 'start') {
+      runs.set(runId, { agent: (data as RunStartPayload).agentId ?? '', text: '', overflow: false, pending: new Map() });
+    }
+    const run = runs.get(runId);
+    if (event === 'agent') {
+      const payload = data as RunAgentPayload;
+      observeAgent({ payload, run, runId, activity, observeResult });
+      return scrubAgent(payload, run);
+    }
+    if (rawEvents.has(event)) return { chunk: omitted };
+    if (event === 'end' && run) {
+      const text = run.overflow ? 'The reply exceeded the display limit.' : redactSecrets({ input: run.text });
+      return { ...redactData(data as object), difmReply: text };
+    }
+    return redactData(data);
+  };
+  const log: EventLog = {
+    ...eventLog,
+    append: async (input, options) => {
+      const saved = await eventLog.append({ ...input, data: scrub(input) as typeof input.data }, options);
+      if (input.event === 'end') runs.delete(input.runId);
+      return saved;
+    },
+    drop: (input) => { runs.delete(input.runId); return eventLog.drop(input); },
+  };
+  return { log, agentForRun: (id: string) => runs.get(id)?.agent ?? '' };
+}

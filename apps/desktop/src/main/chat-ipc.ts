@@ -1,3 +1,4 @@
+import { redactError, redactSecrets } from '../contracts/redaction.ts';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
@@ -66,7 +67,7 @@ function validatedAttachmentRefs({ values }: { values: unknown }) {
 function readStart({ input }: { input: Partial<ChatStart> | null }): ChatStart {
   if (!input) throw new Error('Enter a chat message.');
   const requestId = readId({ value: input.requestId });
-  const prompt = readPrompt({ value: input.prompt });
+  const prompt = redactSecrets({ input: readPrompt({ value: input.prompt }) });
   const selection = readAgentSelection({ input });
   if (!selection) throw new Error('Choose a supported agent and model.');
   const activeViewId = z.uuid().optional().parse(input.activeViewId);
@@ -179,7 +180,7 @@ async function startChat({ chat, conversations, runs, files, event, input, turn,
   const { runId, conversationId, dispose } = await launchChatTurn({ chat, conversations, runs, input, files, push });
   turn.runId = runId;
   const cancel = () => host.lifecycle.cancel({ runId, reason: 'The assistant window closed.' });
-  const destroyed = () => { void cancel().catch((error: unknown) => console.error('[difm] Could not stop the agent', error)); };
+  const destroyed = () => { void cancel().catch((error: unknown) => console.error('[difm] Could not stop the agent', redactError(error))); };
   if (sender.isDestroyed()) destroyed();
   else sender.once('destroyed', destroyed);
   const release = () => {
@@ -214,7 +215,7 @@ async function startChat({ chat, conversations, runs, files, event, input, turn,
 }
 
 function logChatWriteError(error: unknown) {
-  console.error('[difm] Could not save the assistant reply', error);
+  console.error('[difm] Could not save the assistant reply', redactError(error));
 }
 
 function pushToFrame({ event, ports, message }: { event: IpcMainInvokeEvent; ports: ChatIpcPorts; message: ChatEvent }): void {
@@ -225,6 +226,10 @@ function pushToFrame({ event, ports, message }: { event: IpcMainInvokeEvent; por
 
 export function registerChatIpc(ports: ChatIpcPorts): void {
   let active: ActiveTurn | undefined;
+  ports.ipcMain.handle(CHAT_CHANNELS.redact, (event, text: unknown) => {
+    assertChatSender({ event, ports });
+    return redactSecrets({ input: z.string().max(MAX_CHAT_PROMPT_LENGTH).parse(text) });
+  });
   ports.ipcMain.handle(CHAT_CHANNELS.start, async (event, raw: Partial<ChatStart> | null) => {
     assertChatSender({ event, ports });
     const input = readStart({ input: raw });

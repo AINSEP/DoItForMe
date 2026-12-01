@@ -2,6 +2,7 @@ import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions, t
 import { buildFederatedMcpRegistrations, defaultFederationMessages, federatedToolId } from '@jini-ai/mcp/federation';
 import { z } from 'zod';
 import { mcpGrantInput } from '../contracts/external-mcp.ts';
+import { observeExternalRisk } from './command-activity.ts';
 import { mcpLimits } from './external-mcp-connection.ts';
 import { callWithCredential, type CredentialTools } from './external-mcp-elicitation.ts';
 import type { ExternalMcp } from './external-mcp.ts';
@@ -46,6 +47,9 @@ function resolveExternalTool({ mcp, input, externalWritesAllowed, context, optio
   const connection = mcp.lookup({ id });
   if (!connection) throw new ToolInputError({ message: 'This MCP server is unavailable. Check Integrations.' });
   assertGrant({ mcp, connection, tool });
+  const remote = connection.tools.find(({ name }) => name === tool);
+  const risk = remote && connection.grantFor(remote);
+  if (risk) observeExternalRisk(risk);
   assertWriteAllowed({ connection, tool, externalWritesAllowed });
   const { session, tools, source, grantFor } = connection;
   const config = { ...mcpLimits, connectionId: id, label: source.config.label,

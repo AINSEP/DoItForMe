@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { redactSecrets } from '@jini-ai/core';
+import { redactData, redactSecrets, rememberSecret } from '../contracts/redaction.ts';
 import type { Logger } from '@jini-ai/core/primitives';
 import type { McpSessionPort } from '@jini-ai/mcp/federation';
 import type { McpCredentials } from './external-mcp-store.ts';
@@ -21,24 +21,18 @@ export async function readMcpToken({ credentials, id, env }: {
     if (!value || (!env && !/^[\x21-\x7e]+$/.test(value))) throw new Error();
     const current = credentials.refs.get({ id });
     if (!current || current.id !== reference.id || current.envName !== reference.envName) throw new Error();
+    rememberSecret(value);
     return { value, envName: reference.envName };
   } catch {
     throw new Error('Could not unlock the MCP credential.');
   }
 }
 
-function scrubDiscovery<T>({ result, exactSecrets }: { result: T; exactSecrets: string[] }): T {
-  if (!exactSecrets.length) return result;
-  const serialized = JSON.stringify(result);
-  return JSON.parse(serialized.replace(/"(?:[^"\\]|\\.)*"/g, (literal) =>
-    JSON.stringify(redactSecrets({ input: JSON.parse(literal) as string }, { exactSecrets, policy: 'exact-only' })))) as T;
-}
-
 type McpCall = McpSessionPort['callTool'];
 
 function guardToolCall({ session, token }: { session: McpSessionPort; token?: string }): McpCall {
   return async (input, options) => {
-    try { return await session.callTool(input, options); }
+    try { return redactData(await session.callTool(input, options), { exactSecrets: token ? [token] : [], policy: 'exact-only' }); }
     catch (error) {
       if (token === undefined) throw error;
       const detail = error instanceof Error ? error.message : 'The MCP tool call failed.';
@@ -56,7 +50,7 @@ export function createMcpResponseGuard() {
   const guard = ({ session, token }: { session: McpSessionPort; token?: string }): McpSessionPort => ({
     listTools: () => {
       const exactSecrets = token === undefined ? [] : [token];
-      return active.run(exactSecrets, async () => scrubDiscovery({ result: await session.listTools(), exactSecrets }));
+      return active.run(exactSecrets, async () => redactData(await session.listTools(), { exactSecrets, policy: 'exact-only' }));
     },
     callTool: guardToolCall({ session, token }),
     close: (input) => session.close(input),

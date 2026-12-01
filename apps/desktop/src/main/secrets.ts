@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { chmodSync, existsSync, lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import { redactSecrets } from '@jini-ai/core';
+import { redactSecrets, rememberSecret } from '../contracts/redaction.ts';
 import type { SecretSealerPort, VaultContext, VaultSummary } from '@jini-ai/core/contracts/vault';
 import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { SqlSecretsVaultRepo, type SecretsVaultDatabase } from '@jini-ai/db/secrets-vault';
@@ -26,6 +26,7 @@ function validateMasterKey({ raw }: { raw: string }): string {
 function makeKeyring({ db, userData, env }: { db: DatabaseSync; userData: string; env: NodeJS.ProcessEnv }) {
   const keyFilePath = path.join(userData, 'secrets-master.hex');
   const override = env[masterKeyEnv];
+  rememberSecret(override?.trim());
   const hasRows = db.prepare('SELECT 1 FROM secrets_vault WHERE workspace_id = ? AND owner_key = ? LIMIT 1');
   const read = () => {
     if (override !== undefined) return validateMasterKey({ raw: override });
@@ -35,7 +36,7 @@ function makeKeyring({ db, userData, env }: { db: DatabaseSync; userData: string
     }
     if (!lstatSync(keyFilePath).isFile()) throw new Error('Invalid DoItForMe master key file.');
     if (process.platform !== 'win32') chmodSync(keyFilePath, 0o600);
-    validateMasterKey({ raw: readFileSync(keyFilePath, 'utf8') });
+    rememberSecret(validateMasterKey({ raw: readFileSync(keyFilePath, 'utf8') }));
   };
   return new EnvOrFileKeyring({
     env: { read }, envVarName: masterKeyEnv, keyFilePath, hkdfSalt,
@@ -95,6 +96,7 @@ export function createDesktopSecrets({ db, file, userData, env }: {
   const list = () => service.list(scope);
   const create = async ({ label, value, attach }: { label: string; value: string; attach?: (input: { id: string }) => void }) => {
     const input = tokenInput({ label, value, expectedRevision: null });
+    rememberSecret(value);
     if (!attach) return (await service.put(input)).id;
     const record = await service.prepare(input);
     return kernel.transaction(async () => {
@@ -106,15 +108,24 @@ export function createDesktopSecrets({ db, file, userData, env }: {
   const rotate = async ({ id, expectedRevision, value }: { id: string; expectedRevision: number; value: string }) => {
     const current = (await list()).find((row) => row.id === id);
     if (!current) throw new Error('Secret was removed.');
-    await service.put(tokenInput({ id, expectedRevision, label: current.label, value }));
+    const input = tokenInput({ id, expectedRevision, label: current.label, value });
+    rememberSecret(value);
+    await service.put(input);
   };
-  return { create, list, rotate,
+  const resolve = async ({ id }: { id: string }) => {
+    const row = await service.get({ ...scope, id });
+    const token = row?.payload?.['token'];
+    if (typeof token !== 'string') return undefined;
+    rememberSecret(token);
+    return token;
+  };
+  const loadRedactionSecrets = async () => {
+    try {
+      for (const { id } of await list()) await resolve({ id }).catch(() => {});
+    } catch { console.warn('[difm] Could not load saved credential redactions.'); }
+  };
+  return { create, list, rotate, resolve, loadRedactionSecrets,
     delete: ({ id, expectedRevision }: { id: string; expectedRevision: number }) => service.delete({ ...scope, id, expectedRevision }),
-    resolve: async ({ id }: { id: string }) => {
-      const row = await service.get({ ...scope, id });
-      const token = row?.payload?.['token'];
-      return typeof token === 'string' ? token : undefined;
-    },
   };
 }
 

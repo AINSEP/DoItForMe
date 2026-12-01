@@ -1,5 +1,5 @@
 import type { JobContext } from '@difm/scheduler';
-import { redactSecrets } from '@jini-ai/core';
+import { redactSecrets } from '../../contracts/redaction.ts';
 import type { z } from 'zod';
 import type { scheduledPromptInput } from '../../contracts/schedules.ts';
 import type { TaskService } from '../tasks/service.ts';

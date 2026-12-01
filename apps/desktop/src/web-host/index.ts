@@ -1,3 +1,4 @@
+import { redactError } from '../contracts/redaction.ts';
 import { readFileSync, realpathSync } from 'node:fs';
 import type { Server } from 'node:http';
 import path from 'node:path';
@@ -73,7 +74,7 @@ function handleShutdown({ close }: Awaited<ReturnType<typeof startWebHost>>) {
     if (closing) return;
     closing = true;
     void close().then(() => process.exit(0), (error: unknown) => {
-      console.error('[difm] Browser shutdown failed', error);
+      console.error('[difm] Browser shutdown failed', redactError(error));
       process.exit(1);
     });
   };
@@ -110,6 +111,6 @@ async function main({ env, appRoot }: { env: NodeJS.ProcessEnv; appRoot: string 
 }
 
 await main({ env: { ...process.env }, appRoot: process.cwd() }).catch((error: unknown) => {
-  console.error('[difm]', error instanceof Error ? error.message : 'Could not start browser mode.');
+  console.error('[difm]', redactError(error));
   process.exit(1);
 });

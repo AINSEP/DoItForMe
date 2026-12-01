@@ -47,6 +47,7 @@ const notes: DifmBridge['notes'] = {
 
 const bridge: DifmBridge = {
   notes,
+  activity: { list: (input) => ipcRenderer.invoke('difm:activity:list', input) },
   library,
   sheets: { request: (input) => ipcRenderer.invoke('difm:sheets:request', input) },
   getAppVersion: () => ipcRenderer.invoke('difm:app:get-version') as Promise<string>,
@@ -159,6 +160,7 @@ const bridge: DifmBridge = {
     remove: (input) => ipcRenderer.invoke('difm:mcp:remove', input),
   },
   chat: {
+    redact: (text) => ipcRenderer.invoke('difm:chat:redact', text),
     openPublicLink: (input) => ipcRenderer.invoke('difm:chat:open-public-link', input),
     files: {
       upload: (input) => ipcRenderer.invoke('difm:chat:upload-files', input),

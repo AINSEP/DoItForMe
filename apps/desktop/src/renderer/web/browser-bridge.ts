@@ -1,3 +1,4 @@
+import { activityChannel } from '../../contracts/activity.ts';
 import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS, type DifmBridge } from '../../contracts/bridge.ts';
 import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
 import { chatFileChannels } from '../../contracts/chat-files.ts';
@@ -19,6 +20,7 @@ import { createBrowserRpc, type BrowserTransport } from './browser-rpc.ts';
 
 function buildChatBridge({ call, subscribe }: BrowserTransport): DifmBridge['chat'] {
   return {
+    redact: (text) => call({ channel: CHAT_CHANNELS.redact, input: text }),
     start: (input) => call({ channel: CHAT_CHANNELS.start, input }),
     stop: (input) => call({ channel: CHAT_CHANNELS.stop, input }),
     listAgents: () => call({ channel: CHAT_CHANNELS.inventory }),
@@ -102,6 +104,7 @@ function buildBrowserBridge(transport: BrowserTransport): DifmBridge {
   return {
     ...buildIntegrations(transport),
     chat: buildChatBridge(transport),
+    activity: { list: (input) => call({ channel: activityChannel, input }) },
     tasks: buildTasksBridge(transport),
     notes: buildNotesBridge(transport),
     library: buildLibraryBridge(transport),

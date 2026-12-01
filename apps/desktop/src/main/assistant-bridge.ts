@@ -4,6 +4,8 @@ import { Readable } from 'node:stream';
 import { createRouteTable } from '@jini-ai/core/contracts/server';
 import type { AssistantBridgeAppPort } from '@jini-ai/daemon/host';
 
+import { commandBodyLimit, type CommandActivity } from './command-activity.ts';
+
 type PreparedBridge = Awaited<ReturnType<AssistantBridgeAppPort['prepare']>>;
 type Dispatch = (input: { incoming: IncomingMessage; origin: string; signal: AbortSignal }) => Promise<Response>;
 
@@ -62,36 +64,39 @@ function listenForRoutes({ host, port, dispatch }: Parameters<PreparedBridge['li
 }
 
 /** Jini's run-bearer callback listener, reachable by its local stdio MCP child. */
-export const assistantBridge: AssistantBridgeAppPort = {
-  prepare: ({ authenticate, reporter }) => {
-    const table = createRouteTable({});
-    const dispatch: Dispatch = async ({ incoming, origin, signal }) => {
-      const { host, authorization } = incoming.headers;
-      const { url, method = '' } = incoming;
-      if (`http://${host}` !== origin || !url?.startsWith('/')) return new Response(null, { status: 403 });
-      const decision = authenticate({ authorization });
-      if (!decision.allowed) return Response.json({ error: decision.error }, { status: decision.status });
-      const target = `${origin}${url}`;
-      const matched = table.match({ method, pathname: new URL(target).pathname });
-      if (matched.kind !== 'route') return new Response(null, { status: 404 });
-      return matched.route.handler({ request: toRequest({ incoming, url: target, signal }), params: matched.params });
-    };
-    return {
-      routeHost: {
-        context: { originPolicy: { isSameOrigin: ({ req }) => !req.headers?.origin && !req.headers?.['sec-fetch-site'] } },
-        reportInternalError: ({ report, logSource, message }) => {
-          reporter.record({ error: report.error, step: logSource, operation: 'assistant-host.bridge' });
-          return { code: 'INTERNAL_ERROR', message };
+export function bindAssistantBridge({ dispatch: observe }: CommandActivity): AssistantBridgeAppPort {
+  return {
+    prepare: ({ authenticate, reporter }) => {
+      const table = createRouteTable({});
+      const dispatch: Dispatch = async ({ incoming, origin, signal }) => {
+        const { host, authorization } = incoming.headers;
+        const { url, method = '' } = incoming;
+        if (`http://${host}` !== origin || !url?.startsWith('/')) return new Response(null, { status: 403 });
+        const decision = authenticate({ authorization });
+        if (!decision.allowed) return Response.json({ error: decision.error }, { status: decision.status });
+        const target = `${origin}${url}`;
+        const matched = table.match({ method, pathname: new URL(target).pathname });
+        if (matched.kind !== 'route') return new Response(null, { status: 404 });
+        const request = toRequest({ incoming, url: target, signal });
+        return observe({ request, caller: decision.caller, handle: async () => matched.route.handler({ request, params: matched.params }) });
+      };
+      return {
+        routeHost: {
+          context: { originPolicy: { isSameOrigin: ({ req }) => !req.headers?.origin && !req.headers?.['sec-fetch-site'] } },
+          reportInternalError: ({ report, logSource, message }) => {
+            reporter.record({ error: report.error, step: logSource, operation: 'assistant-host.bridge' });
+            return { code: 'INTERNAL_ERROR', message };
+          },
+          scheduler: {
+            every: ({ callback, intervalMs }) => setInterval(callback, intervalMs),
+            cancel: ({ handle }) => clearInterval(handle as NodeJS.Timeout),
+          },
+          timingSafeEqual: ({ left, right }) => timingSafeEqual(left, right),
+          jsonBodyMaxBytes: commandBodyLimit,
         },
-        scheduler: {
-          every: ({ callback, intervalMs }) => setInterval(callback, intervalMs),
-          cancel: ({ handle }) => clearInterval(handle as NodeJS.Timeout),
-        },
-        timingSafeEqual: ({ left, right }) => timingSafeEqual(left, right),
-        jsonBodyMaxBytes: 64 * 1024,
-      },
-      mount: ({ routes }) => { for (const route of routes) table.route(route); },
-      listen: (input) => listenForRoutes({ ...input, dispatch }),
-    };
-  },
-};
+        mount: ({ routes }) => { for (const route of routes) table.route(route); },
+        listen: (input) => listenForRoutes({ ...input, dispatch }),
+      };
+    },
+  };
+}

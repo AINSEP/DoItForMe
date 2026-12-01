@@ -1,3 +1,4 @@
+import { redactError } from '../contracts/redaction.ts';
 import { readLegacySetting, type AppValues } from './app-values.ts';
 import type { DesktopAgentSummary } from '../contracts/bridge.ts';
 import { desktopAgentDef, type ScanAgents } from './desktop-agent-inventory.ts';
@@ -30,14 +31,14 @@ export function startDesktopInventory({ userData, values, scan, publish }: {
     const agents = await scan({ rescan, ...(!latest?.length ? { onDetected: (agents: Agents) => update({ agents }) } : {}) });
     update({ agents });
     try { values.set({ key, value: agents }); } catch (error) {
-      console.error('[difm] Could not cache the agent inventory', error);
+      console.error('[difm] Could not cache the agent inventory', redactError(error));
     }
     return agents;
   }
 
   const startup = refresh({ rescan: false });
   const first = Promise.race([detected, startup]);
-  void startup.catch((error: unknown) => console.error('[difm] Could not scan for local agents', error));
+  void startup.catch((error: unknown) => console.error('[difm] Could not scan for local agents', redactError(error)));
   void first.catch(() => {});
   return {
     listAgents: ({ rescan }: { rescan: boolean }) => {
