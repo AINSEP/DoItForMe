@@ -1,0 +1,82 @@
+import { memoryMatch, renderDigest } from './recall.js';
+import { memoryPageSize, type MemoryDraft, type MemoryEntry, type MemoryPage, type MemoryPageInput, type MemoryStorage } from './model.js';
+import { MemoryInputError, validateDraft } from './write-policy.js';
+
+const candidatePool = 24;
+const searchLimit = 6;
+const deletedMessage = 'This memory entry is no longer available.';
+const duplicateMessage = 'This memory already exists. Check Saved and Candidates.';
+
+function requireChange({ changed }: { changed: boolean }) {
+  if (!changed) throw new MemoryInputError(deletedMessage);
+}
+
+function readPage({ storage, state, query, offset }: MemoryPageInput & { storage: MemoryStorage }): MemoryPage {
+  const match = memoryMatch({ query, mode: 'search' });
+  if (!match && query.trim()) return { entries: [], nextOffset: null };
+  const rows = storage.list({ state, match, offset, limit: memoryPageSize + 1 });
+  return { entries: rows.slice(0, memoryPageSize), nextOffset: rows.length > memoryPageSize ? offset + memoryPageSize : null };
+}
+
+function recall({ storage, query, at }: { storage: MemoryStorage; query: string; at: number }) {
+  const match = memoryMatch({ query, mode: 'recall' });
+  const pinned = storage.pinned({ limit: candidatePool });
+  const relevant = match ? storage.unpinned({ limit: candidatePool, match }) : [];
+  const recent = storage.unpinned({ limit: candidatePool, match: '' });
+  const ranked = new Map([...pinned, ...relevant, ...recent].map((entry) => [entry.id, entry]));
+  const digest = renderDigest({ entries: [...ranked.values()] });
+  storage.touch({ ids: digest.ids, at });
+  return digest.text;
+}
+
+type MemoryPorts = { storage: MemoryStorage; now: () => number; newId: () => string };
+
+function bindWrites({ storage, now, newId }: MemoryPorts) {
+  function add({ draft, runId }: { draft: MemoryDraft; runId?: string }) {
+    const entry: MemoryEntry = {
+      ...validateDraft(draft), id: newId(), pinned: false, createdAt: now(), usedAt: null,
+      state: runId ? 'candidate' : 'accepted', source: runId ? 'assistant' : 'user', sourceRunId: runId ?? null,
+    };
+    const result = storage.insert(entry);
+    if (result === 'full') throw new MemoryInputError('The candidate limit was reached. Review pending candidates in Memory.');
+    return { id: entry.id, result };
+  }
+
+  return {
+    create: (draft: MemoryDraft) => {
+      const { id, result } = add({ draft });
+      if (result === 'duplicate') throw new MemoryInputError(duplicateMessage);
+      return { id };
+    },
+    edit: ({ id, ...draft }: MemoryDraft & { id: string }) => {
+      const result = storage.edit({ id, ...validateDraft(draft) });
+      if (result === 'duplicate') throw new MemoryInputError(duplicateMessage);
+      requireChange({ changed: result === 'saved' });
+    },
+    propose: ({ runId, draft }: { runId: string; draft: MemoryDraft }) => {
+      if (!runId) throw new MemoryInputError('A live run is required to propose memory.');
+      const { id, result } = add({ draft, runId });
+      return result === 'duplicate' ? { status: 'duplicate' as const } : { status: 'pending' as const, id };
+    },
+    decide: (input: { id: string; accept: boolean }) => requireChange({ changed: storage.decide(input) }),
+    pin: (input: { id: string; pinned: boolean }) => requireChange({ changed: storage.pin(input) }),
+    delete: (input: { id: string }) => requireChange({ changed: storage.delete(input) }),
+  };
+}
+
+export function createMemory({ storage, now, newId }: MemoryPorts) {
+  return {
+    ...bindWrites({ storage, now, newId }),
+    list: (input: MemoryPageInput) => readPage({ storage, ...input }),
+    search: ({ query }: { query: string }) => {
+      const match = memoryMatch({ query, mode: 'search' });
+      if (!match) return [];
+      const entries = storage.list({ state: 'accepted', match, offset: 0, limit: searchLimit });
+      storage.touch({ ids: entries.map(({ id }) => id), at: now() });
+      return entries;
+    },
+    digest: ({ query }: { query: string }) => recall({ storage, query, at: now() }),
+  };
+}
+
+export type Memory = ReturnType<typeof createMemory>;
