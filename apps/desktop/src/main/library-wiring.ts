@@ -8,13 +8,14 @@ import type { protocol as electronProtocol } from 'electron';
 import { createPdfLibrary } from './pdf/library.ts';
 import { createDesktopSheets } from './sheets-wiring.ts';
 import { sqliteClient } from './sqlite-client.ts';
+import type { bindWordReader } from './notes/adapters/word.ts';
 import { registerLibraryIpc } from './library/ipc.ts';
 import { migratePdfLibrary } from './library/pdf-migration.ts';
 import { createLibraryPreviews } from './library/previews.ts';
 import { bindLibraryVideo } from './library/video-protocol.ts';
 
-export async function startDesktopLibrary({ db, file, userData, changed }: {
-  db: DatabaseSync; file: string; userData: string; changed: () => void;
+export async function startDesktopLibrary({ db, file, userData, changed, readWord }: {
+  db: DatabaseSync; file: string; userData: string; changed: () => void; readWord?: ReturnType<typeof bindWordReader>;
 }) {
   const repository = createSqliteLibraryRepository({ db: sqliteClient({ db, file }) });
   const files = createLibraryFiles({ root: path.join(userData, 'library') });
@@ -23,7 +24,7 @@ export async function startDesktopLibrary({ db, file, userData, changed }: {
   const library = createLibrary({ repository, blobs: files, newId: randomUUID,
     now: () => new Date().toISOString(), changed, cleanupFailed });
   await migratePdfLibrary({ db, library, files });
-  return { library, files, pdf: createPdfLibrary({ library, files }), sheets: createDesktopSheets({ library, files }) };
+  return { library, files, readWord, pdf: createPdfLibrary({ library, files }), sheets: createDesktopSheets({ library, files }) };
 }
 
 export function registerDesktopLibrary({

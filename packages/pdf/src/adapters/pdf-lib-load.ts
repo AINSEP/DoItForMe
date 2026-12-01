@@ -1,4 +1,4 @@
-import { EncryptedPDFError, PDFDict, PDFDocument, PDFForm, PDFName, PDFSignature } from 'pdf-lib';
+import { EncryptedPDFError, PDFBool, PDFDict, PDFDocument, PDFForm, PDFName, PDFSignature } from 'pdf-lib';
 import { unsupported, type PdfBytes, type PdfResult, type PdfStructure } from '../index.js';
 import { describeField } from './pdf-lib-fields.js';
 
@@ -46,15 +46,48 @@ function isSignature({ object }: { object: unknown }) {
   return object instanceof PDFDict && object.has(PDFName.of('ByteRange')) && object.has(PDFName.of('Contents'));
 }
 
+const usageRightsKeys = ['UR', 'UR3'].map(PDFName.of);
+const permissionsKey = PDFName.of('Perms');
+const xfaKey = PDFName.of('XFA');
+
+function permissions({ doc }: { doc: PDFDocument }) {
+  const dict = doc.catalog.lookup(permissionsKey);
+  return dict instanceof PDFDict ? dict : undefined;
+}
+
+function hasAcroFormWidgets({ doc }: { doc: PDFDocument }) {
+  if (doc.catalog.lookup(PDFName.of('NeedsRendering')) === PDFBool.True) return false;
+  return doc.getPages().some(({ node }) => node.Annots()?.asArray().some((ref) => {
+    const annotation = doc.context.lookup(ref);
+    return annotation instanceof PDFDict && annotation.get(PDFName.of('Subtype')) === PDFName.of('Widget');
+  }));
+}
+
 export function protection({ doc }: { doc: PDFDocument }) {
   const form = documentForm({ doc });
   const xfa = form?.hasXFA() ?? false;
-  const perms = doc.catalog.lookup(PDFName.of('Perms'));
-  const certified = perms instanceof PDFDict && ['DocMDP', 'UR', 'UR3'].some((name) => perms.has(PDFName.of(name)));
+  const perms = permissions({ doc });
+  const rights = new Set(usageRightsKeys.map((key) => perms?.lookup(key)));
+  const certified = perms?.has(PDFName.of('DocMDP')) ?? false;
   const signed = certified || form?.getFields().some((field) =>
     field instanceof PDFSignature && isSignature({ object: field.acroField.V() }))
-    || doc.context.enumerateIndirectObjects().some(([, object]) => isSignature({ object }));
-  return { signed, xfa };
+    || doc.context.enumerateIndirectObjects().some(([, object]) => !rights.has(object) && isSignature({ object }));
+  return { signed, xfa, acroFormFallback: xfa && hasAcroFormWidgets({ doc }) };
+}
+
+export function prepareEditableCopy({ doc, acroFormFallback }: { doc: PDFDocument; acroFormFallback: boolean }) {
+  if (acroFormFallback) doc.catalog.getAcroForm()?.dict.delete(xfaKey);
+  const perms = permissions({ doc });
+  if (!perms) return;
+  // Adobe usage-rights signatures apply to the original bytes. Remove their permissions and
+  // signature objects from a derived copy. Approval and certification signatures stay protected.
+  for (const key of usageRightsKeys) {
+    const target = perms.lookup(key);
+    const ref = target && doc.context.getObjectRef(target);
+    if (ref) doc.context.delete(ref);
+    perms.delete(key);
+  }
+  if (!perms.keys().length) doc.catalog.delete(permissionsKey);
 }
 
 function dateValue({ read }: { read: () => Date | undefined }) {

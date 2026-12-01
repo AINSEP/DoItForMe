@@ -12,7 +12,7 @@ export function mayReadActionSource({ source, runId, scopeOf, pdfs }: {
   source: SourceRef; runId: string; scopeOf: ScopeLookup; pdfs: PdfLibrary;
 }) {
   const scope = scopeOf({ runId });
-  if (source.kind === 'pdf') return scope?.pdfFileIds?.includes(source.id) === true && pdfs.isShared(source);
+  if (source.kind === 'pdf') return scope?.pdfFileIds?.includes(source.id) === true && (pdfs.isShared(source) || scope.attachedFileIds?.includes(source.id) === true);
   return scope?.documentRefs?.includes(sourceReference(source)) === true;
 }
 

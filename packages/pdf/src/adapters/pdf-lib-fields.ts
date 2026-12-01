@@ -31,7 +31,7 @@ function describeChoice({ field }: { field: Choice }) {
 
 export function describeField({ field }: { field: PDFField }): PdfField {
   const base = { name: field.getName(), required: field.isRequired(), readOnly: field.isReadOnly(), options: [] };
-  if (field instanceof PDFTextField) return { ...base, type: 'text', value: field.getText() ?? null };
+  if (field instanceof PDFTextField) return { ...base, type: 'text', value: field.getText() ?? null, maxLength: field.getMaxLength() };
   if (field instanceof PDFCheckBox) return { ...base, type: 'checkbox', value: field.isChecked() };
   if (field instanceof PDFRadioGroup) return { ...base, type: 'radio', options: field.getOptions(), value: field.getSelected() ?? null };
   if (field instanceof PDFDropdown || field instanceof PDFOptionList) return { ...base, ...describeChoice({ field }) };
@@ -47,7 +47,9 @@ function invalidValue({ field }: { field: PDFField }) {
 function fillText({ field, value }: { field: PDFTextField; value: PdfValue }) {
   if (value !== null && typeof value !== 'string') return invalidValue({ field });
   const max = field.getMaxLength();
-  if (max !== undefined && value !== null && value.length > max) return invalidValue({ field });
+  if (max !== undefined && value !== null && value.length > max) {
+    return invalid({ message: `Text for form field "${field.getName()}" must fit within ${max} characters.` });
+  }
   field.setText(value ?? undefined);
 }
 

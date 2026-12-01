@@ -3,6 +3,8 @@ import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
 import { CHAT_CHANNELS, MAX_CHAT_PROMPT_LENGTH, type ChatEvent, type ChatStart } from '../contracts/bridge.ts';
 import { documentReferences } from '../contracts/notes.ts';
+import { chatFileReference, maxChatFiles } from '../contracts/chat-files.ts';
+import type { ChatFiles } from './chat-files.ts';
 import { pdfIdsInMessage } from '../contracts/pdf.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import { sessionFromEvent, type ChatRunStore } from './chat-runs.ts';
@@ -15,6 +17,7 @@ import { streamChatRun } from './chat-run-stream.ts';
 interface ChatIpcPorts {
   ipcMain: Pick<IpcMain, 'handle'>;
   ready: Promise<DesktopChat>;
+  files?: ChatFiles;
   conversations: ChatDatabasePorts['conversations'];
   runs?: ChatRunStore;
   historyReady?: Promise<unknown>;
@@ -48,13 +51,22 @@ function readPrompt({ value }: { value: unknown }): string {
   return prompt;
 }
 
+function validatedAttachmentRefs({ values }: { values: unknown }) {
+  if (values === undefined) return undefined;
+  if (!Array.isArray(values) || values.length > maxChatFiles ||
+    values.some((value) => typeof value !== 'string' || !chatFileReference.test(value))) {
+    throw new Error('Invalid chat attachment references.');
+  }
+  return [...new Set<string>(values)];
+}
+
 function readStart({ input }: { input: Partial<ChatStart> | null }): ChatStart {
   const requestId = readId({ value: input?.requestId });
   const prompt = readPrompt({ value: input?.prompt });
   const selection = readAgentSelection({ input });
   if (!selection) throw new Error('Choose a supported agent and model.');
   return {
-    requestId, prompt, ...selection,
+    requestId, prompt, ...selection, attachmentRefs: validatedAttachmentRefs({ values: input?.attachmentRefs }),
     ...(input?.conversationId === undefined ? {} : { conversationId: readId({ value: input.conversationId }) }),
     ...(input?.messageId === undefined ? {} : { messageId: readId({ value: input.messageId }) }),
   };
@@ -69,7 +81,18 @@ function promptWithHistory({ prompt, history }: { prompt: string; history: Await
   return `${intro}${transcript.slice(-budget)}${heading}${prompt}`;
 }
 
-async function prepareConversationTurn({ input, conversations, runs }: { input: ChatStart; conversations: ChatIpcPorts['conversations']; runs?: ChatRunStore }) {
+async function prepareChatAttachments({ input, conversationId, files }: {
+  input: ChatStart; conversationId: string; files?: ChatFiles;
+}) {
+  const references = input.attachmentRefs ?? [];
+  if (!references.length) return;
+  if (!files) throw new Error('The Library is unavailable.');
+  return files.prepare({ conversationId, references, agentId: input.agentId });
+}
+
+async function prepareConversationTurn({ input, conversations, runs, files }: {
+  input: ChatStart; conversations: ChatIpcPorts['conversations']; runs?: ChatRunStore; files?: ChatFiles;
+}) {
   const conversationId = input.conversationId ?? (await conversations.create({})).id;
   runs?.protect?.({ requestId: input.requestId, id: conversationId });
   const messageId = input.messageId ?? randomUUID();
@@ -77,19 +100,44 @@ async function prepareConversationTurn({ input, conversations, runs }: { input: 
   const retryIndex = messages.findIndex(({ id }) => id === messageId);
   const history = retryIndex === -1 ? messages : messages.slice(0, retryIndex);
   const prompt = promptWithHistory({ prompt: input.prompt, history });
-  await conversations.saveMessage({ conversationId, message: { id: messageId, role: 'user', content: input.prompt } });
-  return { conversationId, prompt };
+  const prepared = await prepareChatAttachments({ input, conversationId, files });
+  try {
+    await conversations.saveMessage({ conversationId, message: { id: messageId, role: 'user', content: input.prompt, attachments: prepared?.files } });
+    const referenceText = prepared ? '\n\nFiles attached by the user (names and references):\n' + JSON.stringify(prepared.details) : '';
+    return { conversationId, prompt: prompt + referenceText, prepared };
+  } catch (error) {
+    await prepared?.dispose();
+    throw error;
+  }
 }
 
-function chatTurnOptions({ input, conversationId }: { input: ChatStart; conversationId: string }) {
+type PreparedTurn = Awaited<ReturnType<typeof prepareConversationTurn>>;
+
+function chatTurnOptions({ input, conversationId, prepared }: { input: ChatStart } & PreparedTurn) {
   const { model, reasoning } = input;
-  const pdfFileIds = pdfIdsInMessage({ prompt: input.prompt });
+  const attachedFileIds = prepared?.details.map(({ reference }) => reference.slice(4));
+  const pdfFileIds = [...pdfIdsInMessage({ prompt: input.prompt }),
+    ...(prepared?.details.filter(({ mime }) => mime === 'application/pdf').map(({ reference }) => reference.slice(4)) ?? [])];
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    scope: { externalWritesAllowed: false, libraryChatId: conversationId, pdfFileIds, documentRefs: documentReferences({ prompt: input.prompt }), memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
+    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, libraryChatId: conversationId, pdfFileIds, attachedFileIds, documentRefs: documentReferences({ prompt: input.prompt }), memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
 }
 
-async function startChat({ chat, conversations, runs, event, input, turn, clear, push }: {
-  chat: DesktopChat; conversations: ChatIpcPorts['conversations']; runs?: ChatRunStore; event: IpcMainInvokeEvent; input: ChatStart; turn: ActiveTurn;
+async function launchChatTurn({ chat, input, conversations, runs, files }: {
+  chat: DesktopChat; input: ChatStart; conversations: ChatIpcPorts['conversations']; runs?: ChatRunStore; files?: ChatFiles;
+}) {
+  const turn = await prepareConversationTurn({ input, conversations, runs, files });
+  const { conversationId, prompt, prepared } = turn;
+  try {
+    const { runId } = await chat.host.startTurn({ prompt, agentId: input.agentId }, chatTurnOptions({ input, ...turn }));
+    return { runId, conversationId, dispose: prepared?.dispose };
+  } catch (error) {
+    await prepared?.dispose();
+    throw error;
+  }
+}
+
+async function startChat({ chat, conversations, runs, files, event, input, turn, clear, push }: {
+  chat: DesktopChat; conversations: ChatIpcPorts['conversations']; runs?: ChatRunStore; files?: ChatFiles; event: IpcMainInvokeEvent; input: ChatStart; turn: ActiveTurn;
   clear: () => void; push: (message: ChatEvent) => void;
 }): Promise<{ runId: string }> {
   const { host } = chat;
@@ -97,14 +145,17 @@ async function startChat({ chat, conversations, runs, event, input, turn, clear,
   const { agentId } = input;
   if (!chat.isAgentInstalled({ id: agentId })) throw new Error('The selected agent is no longer installed. Rescan PATH.');
   if (sender.isDestroyed()) throw new Error('The assistant window closed.');
-  const { conversationId, prompt } = await prepareConversationTurn({ input, conversations, runs });
-  const { runId } = await host.startTurn({ prompt, agentId }, chatTurnOptions({ input, conversationId }));
+  const { runId, conversationId, dispose } = await launchChatTurn({ chat, conversations, runs, input, files });
   turn.runId = runId;
   const cancel = () => host.lifecycle.cancel({ runId, reason: 'The assistant window closed.' });
   const destroyed = () => { void cancel().catch((error: unknown) => console.error('[difm] Could not stop the agent', error)); };
   if (sender.isDestroyed()) destroyed();
   else sender.once('destroyed', destroyed);
-  const release = () => { sender.removeListener('destroyed', destroyed); clear(); };
+  const release = () => {
+    sender.removeListener('destroyed', destroyed);
+    void dispose?.().catch(logChatWriteError);
+    clear();
+  };
   try {
     const id = input.messageId ? `reply-${input.messageId}` : runId;
     const link = { runId, conversationId, messageId: id, agentId };
@@ -158,7 +209,7 @@ export function registerChatIpc(ports: ChatIpcPorts): void {
     };
     try {
       const chat = await ports.ready;
-      return await startChat({ chat, conversations: ports.conversations, event, input, turn, clear,
+      return await startChat({ chat, conversations: ports.conversations, files: ports.files, event, input, turn, clear,
         ...(ports.runs ? { runs: ports.runs } : {}), push: (message) => pushToFrame({ event, ports, message }) });
     } catch (error) {
       clear();

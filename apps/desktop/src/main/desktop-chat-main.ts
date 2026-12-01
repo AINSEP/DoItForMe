@@ -15,7 +15,7 @@ import { applyToJobsPluginId } from '../contracts/plugins.ts';
 import type { ChatMessage } from '@jini-ai/chat';
 import { buildPdfTools } from './pdf/tools.ts';
 import { buildSheetTools, sheetGuidance } from './sheets/tools.ts';
-import { buildLibraryTools, libraryGuidance } from './library/tools.ts';
+import { buildLibraryTools, libraryGuidance, visibleItem } from './library/tools.ts';
 import type { DesktopLibrary } from './library-wiring.ts';
 import type { PdfLibrary } from './pdf/library.ts';
 import { bindTaskExternalReads, bindTaskRunStop, scopeDesktopTools, visibleDesktopTools } from './task-runner-host.ts';
@@ -95,9 +95,21 @@ function desktopRegistrations({ packages, tasks, mcp, credentialTools, memory, e
     [chartRenderTool, ...buildExternalMcpTools({ mcp, ...ports, credentials: credentialTools }), ...builtIns];
 }
 
-function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop }: {
+function allowChatPdf({ scope, id, pdf, library }: { scope: DesktopRunScope | null; id: string; pdf: DesktopPdf; library?: DesktopLibrary }) {
+  if (!scope) return false;
+  if (scope.pdfFileIds?.includes(id) && pdf.library.isShared({ id })) return true;
+  const { libraryChatId: chatId, attachedFileIds } = scope;
+  if (!chatId || !library) return false;
+  try {
+    const item = visibleItem({ library: library.library, chatId, reference: `LIB:${id}` });
+    const attachedOrDraft = attachedFileIds?.includes(id) || item.source === 'pdf-draft';
+    return Boolean(attachedOrDraft);
+  } catch { return false; }
+}
+
+function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library }: {
   registrations: ReturnType<typeof desktopRegistrations>; externalWritesAllowed: () => boolean; pdf?: DesktopPdf; notes?: DesktopNotesWiring;
-  tasks: TaskService; packages: PluginPackages; stop: ReturnType<typeof bindTaskRunStop>;
+  tasks: TaskService; packages: PluginPackages; stop: ReturnType<typeof bindTaskRunStop>; library?: DesktopLibrary;
   libraryTools: (input: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun'>) => ReturnType<typeof buildLibraryTools>;
 }) {
   const pdfDescriptors = pdf ? buildPdfTools({ ...pdf, allowed: () => false }) : [];
@@ -114,12 +126,13 @@ function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, li
   const tools: AssistantHostRequired<DesktopRunScope, null, ChatMessage>['tools'] = {
     build: ({ scopeOf }) => {
       lookupScope = scopeOf;
+      const chatForRun = ({ runId }: { runId: string }) => scopeOf({ runId })?.libraryChatId;
       return [...scopeDesktopTools({ scopeOf, tools: [
         ...registrations({ externalWritesAllowed: ({ runId }) => scopeOf({ runId })?.externalWritesAllowed === true && externalWritesAllowed(),
           taskRead: bindTaskExternalReads({ scopeOf, runner: tasks.runner }) }),
-        ...libraryTools({ chatForRun: ({ runId }) => scopeOf({ runId })?.libraryChatId }),
+        ...libraryTools({ chatForRun }),
         ...(notes?.buildTools({ scopeOf }) ?? []),
-        ...(pdf ? buildPdfTools({ ...pdf, allowed: ({ runId, id }) => scopeOf({ runId })?.pdfFileIds?.includes(id) === true }) : []),
+        ...(pdf ? buildPdfTools({ ...pdf, chatForRun, allowed: ({ runId, id }) => allowChatPdf({ scope: scopeOf({ runId }), id, pdf, library }) }) : []),
       ] }), ...buildTaskRunTools({ tasks, packages, taskScope: (input) => scopeOf(input)?.task, stop })];
     },
     catalog: () => ({
@@ -143,7 +156,7 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
     library ? [...buildLibraryTools({ ...library, tasks, packages, chatForRun }), ...buildSheetTools({ ...library, chatForRun })] : [];
   let lifecycle: AssistantHost<DesktopRunScope>['lifecycle'] | undefined;
   const stop = bindTaskRunStop({ lifecycle: () => lifecycle });
-  const { tools, toolIds, startupToolIds } = bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop });
+  const { tools, toolIds, startupToolIds } = bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library });
   return createAssistantHost<DesktopRunScope, null, ChatMessage>({
     app: assistantBridge,
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },

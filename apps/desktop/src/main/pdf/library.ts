@@ -1,4 +1,4 @@
-import type { Library, LibraryItem } from '@difm/library';
+import type { Library, LibraryItem, LibraryLink } from '@difm/library';
 import type { PdfLibraryEntry } from '../../contracts/pdf.ts';
 import type { LibraryFileStore } from '../library/files.ts';
 
@@ -44,10 +44,10 @@ export function createPdfLibrary({ library, files }: { library: Library; files: 
       return library.share(input);
     },
     isShared: (input: { id: string }) => get(input)?.shared === true,
-    add: async ({ files: incoming, status }: { files: readonly NewFile[]; status: 'local' | 'draft' }) => {
+    add: async ({ files: incoming, status, link }: { files: readonly NewFile[]; status: 'local' | 'draft'; link?: LibraryLink }) => {
       const source = status === 'draft' ? pdfDraftSource : 'import';
       const items = await library.saveBatch({ inputs: incoming.map(({ name, bytes }) => ({
-        name, source,
+        name, source, link,
         stage: ({ name }) => files.stageBytes({ name, bytes, limit: maxPdfFileBytes }),
         validate: ({ item }) => {
           if (item.mime !== pdfMime) throw new Error('Choose a valid PDF document.');

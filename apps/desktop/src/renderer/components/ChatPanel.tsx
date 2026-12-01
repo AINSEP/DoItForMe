@@ -4,6 +4,7 @@ import { ChatPane, type ChatPaneActivity, type ChatPaneRunContextInput } from '@
 import type { ChatBridge } from '../../contracts/bridge.ts';
 import { createChatTransport } from '../chat-transport.ts';
 import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
+import { useAttachmentAccess } from '../hooks/use-attachment-access.ts';
 import { useAgentPicker } from '../hooks/use-agent-picker.ts';
 import { useSessionChats } from '../hooks/use-session-chats.ts';
 import { AssistantHeader, ChatHistory, type DockControls } from './AssistantHeader.tsx';
@@ -31,10 +32,11 @@ function ChatNotices({ notices }: { notices: (string | null)[] }) {
   return notices.filter(Boolean).map((notice) => <p key={notice} className="difm-chat-note" role="status">{notice}</p>);
 }
 
-function AssistantPane({ session, inventory, picker, transport, header, onActivityChange, busy }: {
+function AssistantPane({ session, inventory, picker, transport, header, onActivityChange, busy, files }: {
   session: Session; inventory: Inventory; picker: Picker; transport: ReturnType<typeof createChatTransport>;
-  header: React.ReactNode; busy: boolean; onActivityChange: (activity: ChatPaneActivity) => void;
+  files?: ChatBridge['files']; header: React.ReactNode; busy: boolean; onActivityChange: (activity: ChatPaneActivity) => void;
 }) {
+  const fileAccess = useAttachmentAccess({ bridge: files, conversationId: session.active?.id });
   function selectContext({ item }: ComposerDiscoverySelection) {
     location.hash = `/${item.id}`;
   }
@@ -48,8 +50,7 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
       agentPluginsMode="off" toolCallDisplay="hidden" showUsageLine={false} header={header}
       placeholder="Ask the assistant to do something…"
       emptyState={<h1 className="difm-chat-welcome">What can I help you with?</h1>}
-      composerSlots={{ discoveryGroups: discovery, onDiscoverySelect: selectContext, footerLeadingAccessory:
-        <IconButton label="Open PDF library" icon="attachment-2" onClick={() => { location.hash = `/${PDF_PANEL_ID}`; }} /> }}
+      {...fileAccess} composerSlots={{ discoveryGroups: discovery, onDiscoverySelect: selectContext }}
       footer={<div className="difm-chat-notices">
         <ChatQueueFooter busy={busy} />
         <ChatNotices notices={[inventory.error, session.error, picker.saveError ? 'Could not save your agent selection.' : null]} />
@@ -78,7 +79,7 @@ function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridg
           return next;
         })}>
           <AssistantPane session={session} inventory={inventory} picker={picker} busy={busy}
-            transport={transport} header={header} onActivityChange={setActivity} />
+            transport={transport} header={header} onActivityChange={setActivity} files={bridge.files} />
         </ChatQueueBoundary>
         : <>{header}<div className="difm-chat-notices">
           <ChatNotices notices={[session.error, session.loading ? 'Loading chats…' : null,

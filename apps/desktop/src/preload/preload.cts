@@ -148,6 +148,10 @@ const bridge: DifmBridge = {
     remove: (input) => ipcRenderer.invoke('difm:mcp:remove', input),
   },
   chat: {
+    files: {
+      upload: (input) => ipcRenderer.invoke('difm:chat:upload-files', input),
+      resolve: (input) => ipcRenderer.invoke('difm:chat:resolve-files', input),
+    },
     start: (input) => ipcRenderer.invoke('difm:chat:start', input),
     stop: (input) => ipcRenderer.invoke('difm:chat:stop', input),
     listAgents: () => ipcRenderer.invoke('difm:chat:inventory'),

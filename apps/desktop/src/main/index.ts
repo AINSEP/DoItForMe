@@ -32,6 +32,8 @@ import { registerPluginIpc } from './plugins/ipc.ts';
 import { registerAppDataIpc } from './app-data-ipc.ts';
 import { createAppValues } from './app-values.ts';
 import { openDesktopDatabase } from './desktop-database.ts';
+import { createChatFiles } from './chat-files.ts';
+import { bindWordReader } from './notes/adapters/word.ts';
 import { createChatDatabase } from './chat-database.ts';
 import { createChatRunStore } from './chat-runs.ts';
 import { bindDesktopMcp } from './desktop-mcp-wiring.ts';
@@ -169,13 +171,21 @@ function wireDesktopNotifications({ db, tasks, userData, assertSender }: {
   return { messaging, notifications };
 }
 
+function wireChatFiles({ assertSender, ...ports }: Parameters<typeof createChatFiles>[0] & {
+  assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+}) {
+  const files = createChatFiles(ports);
+  files.register({ ipcMain, assertSender });
+  return files;
+}
+
 async function startDesktopServices(): Promise<void> {
   const userData = app.getPath('userData');
   const appVersion = app.getVersion();
   const env = { ...process.env };
   delete process.env[masterKeyEnv];
   const { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs } = createDesktopIntegrations({ userData, appVersion, env });
-  const library = await startDesktopLibrary({ db, file, userData, changed: publishLibraryChange });
+  const library = await startDesktopLibrary({ db, file, userData, changed: publishLibraryChange, readWord: bindWordReader({ process: utilityProcess }) });
   const values = createAppValues({ db });
   const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: process.env }) });
   const inventory = startDesktopInventory({
@@ -198,6 +208,7 @@ async function startDesktopServices(): Promise<void> {
   const selection = createAgentSelectionStore({ userData, values });
   const drainTasks = registerTaskRunnerIpc({ ipcMain, tasks, packages, ready, selected: selection.read, assertSender });
   registerTaskIpc({ ipcMain, tasks, assertSender });
+  const chatFiles = wireChatFiles({ ...library, conversations, userData, assertSender });
   memory.registerIpc({ ipcMain, assertSender });
   notes.registerIpc({ ipcMain, assertSender });
   const libraryIpc = registerDesktopLibrary({ ...library, ipcMain, assertSender, tasks, dialog, protocol, getWindow: () => mainWindow, env: process.env, platform: process.platform });
@@ -207,7 +218,7 @@ async function startDesktopServices(): Promise<void> {
   registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
   void ready.catch((error: unknown) => console.error('[difm] Chat initialization failed', error));
   registerChatIpc({
-    ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection,
+    ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection, files: chatFiles,
     ...sender,
   });
   app.once('before-quit', () => { messaging.stop(); void schedules.close(); void notifications.close(); });

@@ -18,6 +18,7 @@ export interface PdfField {
   readonly required: boolean;
   readonly readOnly: boolean;
   readonly multiple?: boolean;
+  readonly maxLength?: number;
   readonly editable?: boolean;
 }
 
@@ -38,6 +39,7 @@ export interface PdfStructure {
   /** Presence of an applied signature, without validation of its trust or integrity. */
   readonly signed: boolean | null;
   readonly xfa: boolean | null;
+  readonly acroFormFallback?: boolean;
 }
 
 export interface PdfInspection extends PdfStructure {
@@ -106,7 +108,7 @@ export function createPdf({ edits, text }: { edits: PdfEditPort; text: PdfTextPo
     inspect: async (input) => {
       const structure = await edits.inspectStructure(input);
       if (structure.kind !== 'ok') return structure;
-      if (structure.value.encrypted || structure.value.xfa) {
+      if (structure.value.encrypted || (structure.value.xfa && !structure.value.acroFormFallback)) {
         return { kind: 'ok', value: { ...structure.value, scanned: null, hasTextLayer: null } };
       }
       const profile = await text.profile(input);
@@ -117,7 +119,7 @@ export function createPdf({ edits, text }: { edits: PdfEditPort; text: PdfTextPo
       const structure = await edits.inspectStructure(input);
       if (structure.kind !== 'ok') return structure;
       if (structure.value.encrypted) return unsupported({ reason: 'encrypted' });
-      if (structure.value.xfa) return unsupported({ reason: 'xfa' });
+      if (structure.value.xfa && !structure.value.acroFormFallback) return unsupported({ reason: 'xfa' });
       return text.extractText(input);
     },
     fillForm: (input) => edits.fillForm(input),

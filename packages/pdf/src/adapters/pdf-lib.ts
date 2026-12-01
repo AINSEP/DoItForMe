@@ -4,7 +4,7 @@ import { unsupported, type PdfBytes, type PdfEditPort, type PdfFailure, type Pdf
   type PdfImageInput, type PdfPageInput, type PdfResult, type PdfSplitInput } from '../index.js';
 import { allPages, invalid, pageSelection, validRange } from './pages.js';
 import { appearanceText, setField, writeChoiceExports, type ChoiceWrite } from './pdf-lib-fields.js';
-import { documentForm, inspectStructure, loadPdf, protection } from './pdf-lib-load.js';
+import { documentForm, inspectStructure, loadPdf, prepareEditableCopy, protection } from './pdf-lib-load.js';
 
 type FontLoader = () => Promise<Uint8Array>;
 type Edit<T> = (input: { doc: PDFDocument }) => Promise<PdfResult<T>>;
@@ -18,9 +18,10 @@ async function withEdit<T>({ input, edit }: { input: PdfBytes; edit: Edit<T> }):
   if (opened.kind !== 'ok') return opened;
   const doc = opened.value;
   try {
-    const { signed, xfa } = protection({ doc });
+    const { signed, xfa, acroFormFallback } = protection({ doc });
     if (signed) return unsupported({ reason: 'signed' });
-    if (xfa) return unsupported({ reason: 'xfa' });
+    if (xfa && !acroFormFallback) return unsupported({ reason: 'xfa' });
+    prepareEditableCopy({ doc, acroFormFallback });
     return await edit({ doc });
   } catch {
     return unsupported({ reason: 'malformed' });

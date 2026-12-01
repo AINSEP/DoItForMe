@@ -21,7 +21,7 @@ const chartPrompt = `When asked for a pie chart, call ${renderUiToolId} with ` +
   `{"components":[{"id":"root","component":"${pieChartComponentId}","data":[{"name":"Example","value":1}]}]}. ` +
   `Use the user's data. If needed, call execute_delegated_tool with toolId ${renderUiToolId} and the same input.`;
 
-export type DesktopRunScope = { externalWritesAllowed: boolean; pdfFileIds?: readonly string[]; documentRefs?: readonly string[]; toolProfile?: DesktopToolProfile; memoryQuery?: string; libraryChatId?: string; task?: Claim };
+export type DesktopRunScope = { externalWritesAllowed: boolean; pdfFileIds?: readonly string[]; attachedFileIds?: readonly string[]; documentRefs?: readonly string[]; toolProfile?: DesktopToolProfile; memoryQuery?: string; libraryChatId?: string; task?: Claim };
 
 function pdfGuidance({ scope }: { scope: DesktopRunScope | null }) {
   if (!scope?.pdfFileIds?.length) return ' For PDF tools, ask the user to share a PDF and paste its PDF or LIB reference in the current message.';
@@ -38,7 +38,7 @@ export function bindDesktopTurnPolicy({ readPath, toolIds = [renderUiToolId], is
     snapshotScope: ({ scope }) => scope?.task ? { externalWritesAllowed: false, task: scope.task } : ({
       ...scope,
       externalWritesAllowed: allowExternalWrites(),
-      ...(scope?.pdfFileIds ? { pdfFileIds: scope.pdfFileIds.filter((id) => isPdfShared?.({ id })) } : {}),
+      ...(scope?.pdfFileIds ? { pdfFileIds: scope.pdfFileIds.filter((id) => scope.attachedFileIds?.includes(id) || isPdfShared?.({ id })) } : {}),
     }),
     readSignals: () => null,
     plan: ({ input, workDir, scope }) => {
@@ -47,7 +47,7 @@ export function bindDesktopTurnPolicy({ readPath, toolIds = [renderUiToolId], is
       const scopedMcp = usesScopedChatMcp({ id: input.agentId });
       const memoryGuidance = memoryGuidanceFor({ id: input.agentId });
       const digest = memoryDigest({ query: scope?.memoryQuery ?? input.prompt });
-      const guidance = scopedMcp ? `${chartPrompt} Use list_external_mcp_tools to discover granted external MCP capabilities. Use note_search, note_create, and note_append when the user asks to work with local notes.${pluginGuidance(scope ?? { externalWritesAllowed: false })}${pdfGuidance({ scope })}` : 'Reply with text only.';
+      const guidance = scopedMcp ? `${chartPrompt} Use list_external_mcp_tools to discover granted external MCP capabilities. Use note_search, note_create, and note_append when the user asks to work with local notes.${pluginGuidance(scope ?? { externalWritesAllowed: false })}${pdfGuidance({ scope })}` : 'Use Library, PDF, and Sheets tools for attached files, using the approved references in the message.';
       return {
         prompt: input.prompt,
         cwd: workDir,

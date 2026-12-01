@@ -6,6 +6,7 @@
  */
 import type { DefaultModelResolution, DiscoveredModel, ModelCatalogSnapshot } from '@jini-ai/core/contracts/agents';
 import type { AgentInventoryOption, AgentInventorySummary } from '@jini-ai/core/contracts/agents/inventory';
+import type { ChatFilesBridge } from './chat-files.ts';
 import type { NotesBridge } from './notes.ts';
 import type { PdfBridge } from './pdf.ts';
 import type { MemoryBridge } from './memory.ts';
@@ -66,6 +67,7 @@ export type ChatStart = AgentSelection & {
   readonly prompt: string;
   readonly conversationId?: string;
   readonly messageId?: string;
+  readonly attachmentRefs?: string[];
 };
 export type ChatSurfaceEvent = { readonly kind: 'ext'; readonly name: 'a2ui' | 'mcp-ui'; readonly data: unknown };
 
@@ -95,6 +97,7 @@ export interface ChatBridge {
   readSelection: () => Promise<AgentSelection | null>;
   saveSelection: (input: AgentSelection) => Promise<void>;
   history?: ConversationBridge;
+  files?: ChatFilesBridge;
 }
 
 /** What the renderer may ask main for. */

@@ -30,18 +30,31 @@ function subscribe({ bridge, requestId, handlers, signal }: {
   return close;
 }
 
-function readChatStart({ bridge, input, requestId }: { bridge: ChatBridge; input: StartRunInput; requestId: string }): ChatStart {
-  const user = input.history.findLast((message) => message.role === 'user');
-  const { agentId, context, conversationId } = input;
-  if (!agentId) throw new Error('Choose an installed agent.');
-  if (!user?.content) throw new Error('Enter a message first.');
+function attachmentAwareUser({ history }: Pick<StartRunInput, 'history'>) {
+  const user = history.findLast((message) => message.role === 'user');
+  if (!user) throw new Error('Enter a message first.');
+  const attachmentRefs = user.attachments?.map(({ path }) => path) ?? [];
+  if (!user.content && !attachmentRefs.length) throw new Error('Enter a message first.');
   if (user.content.trim().length > MAX_CHAT_PROMPT_LENGTH) throw new Error('Messages are limited to 32,000 characters.');
+  return { id: user.id, prompt: user.content || 'Review the attached files.', attachmentRefs };
+}
+
+function selectedModel({ context }: Pick<StartRunInput, 'context'>) {
   const { model, reasoning } = context ?? {};
   return {
-    requestId, prompt: user.content, agentId,
-    ...(conversationId && bridge.history ? { conversationId, messageId: user.id } : {}),
     ...(typeof model === 'string' ? { model } : {}),
     ...(typeof reasoning === 'string' ? { reasoning } : {}),
+  };
+}
+
+function readChatStart({ bridge, input, requestId }: { bridge: ChatBridge; input: StartRunInput; requestId: string }): ChatStart {
+  const { id: messageId, prompt, attachmentRefs } = attachmentAwareUser({ history: input.history });
+  const { agentId, conversationId } = input;
+  if (!agentId) throw new Error('Choose an installed agent.');
+  return {
+    requestId, prompt, agentId, attachmentRefs,
+    ...(conversationId && bridge.history ? { conversationId, messageId } : {}),
+    ...selectedModel({ context: input.context }),
   };
 }
 
