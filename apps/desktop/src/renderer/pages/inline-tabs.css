@@ -13,3 +13,12 @@
 .difm-inline-tabs .jini-tabbed-dialog-nav-text small { display: inline-block; color: var(--faint); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; font-size: 9px; font-weight: 700; letter-spacing: .05em; line-height: 1.1; text-transform: uppercase; }
 .difm-inline-tabs .jini-tabbed-dialog-sidebar-toggle { display: none; }
 .difm-inline-tabs .jini-tabbed-dialog-content { padding: 16px 0 22px; overflow: visible; }
+
+.difm-inline-skills .jini-tabbed-dialog-head-line { display: grid; gap: 0; }
+.difm-inline-skills .jini-tabbed-dialog-head { padding-bottom: 10px; }
+.difm-inline-skills .jini-tabbed-dialog-nav-item { grid-auto-flow: column; }
+.difm-skills-empty .difm-empty-state { align-content: center; min-height: 255px; gap: 16px; }
+.difm-skills-empty .difm-empty-state > p:first-child { margin-bottom: 14px; color: var(--muted); font-weight: 400; }
+.difm-skills-empty .difm-empty-state .difm-button { margin-top: 2px; }
+.difm-skills-hint { margin-top: 22px; }
+.difm-skill-uploads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
