@@ -102,7 +102,7 @@ export function ChatPanel({ bridge, inventory, hidden, dock, history }: {
     {bridge ? <AssistantChat bridge={bridge} inventory={inventory} dock={dock} history={history} /> : <div className="difm-chat-conversation">
       {dock && <header className="difm-chat-head"><strong>Assistant</strong>
         <IconButton label="Close assistant" icon="close-line" onClick={dock.onClose} /></header>}
-      <p className="difm-chat-note">Open DoItForMe in Electron to chat.</p>
+      <p className="difm-chat-note">Open Do It For Me in Electron to chat.</p>
     </div>}
   </section>;
 }

@@ -5,7 +5,7 @@ export function AppSidebar({ groups, activeId }: { groups: readonly AdminNavGrou
   const [top, ...sections] = groups;
   const collapsibleGroups = sections.flatMap(({ label }) => label ? [label] : []);
   return (
-    <Sidebar activeId={activeId} base="#" label="DoItForMe" id="difm-sidebar" railStorageKey="difm.sidebar.rail">
+    <Sidebar activeId={activeId} base="#" label="Do It For Me" id="difm-sidebar" railStorageKey="difm.sidebar.rail">
       {top && <Sidebar.Nav groups={[top]} />}
       <Sidebar.RailToggle />
       <Sidebar.Nav groups={sections} collapsibleGroups={collapsibleGroups} />

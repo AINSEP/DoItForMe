@@ -21,7 +21,7 @@ const uiKit = { components: { SecretInput }, hooks: { useOverlayContainer, useSe
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element.');
 
-// Built-in panels today; later this list is read from app.db and merged with plugin pages.
+// App extends the built-in panels with task types from the local database.
 const model = createNavModel({ panels: DIFM_PANELS, defaultPanelId: HOME_PANEL_ID });
 
 createRoot(root).render(

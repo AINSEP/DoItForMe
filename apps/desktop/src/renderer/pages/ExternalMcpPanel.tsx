@@ -105,7 +105,7 @@ function NoMcpSources({ grantsOnly }: { grantsOnly: boolean }) {
 
 export function ExternalMcpPanel({ bridge, grantsOnly }: { bridge: ExternalMcpBridge | undefined; grantsOnly: boolean }) {
   const { sources, busy, notice, run } = useMcpSources({ bridge });
-  if (!bridge) return <div className="difm-card"><EmptyState title="Open DoItForMe in Electron to manage MCP servers" /></div>;
+  if (!bridge) return <div className="difm-card"><EmptyState title="Open Do It For Me in Electron to manage MCP servers" /></div>;
   const rows = visibleSources({ sources, grantsOnly });
   return <div className="difm-mcp-layout" aria-busy={busy}>
     {notice && <p role="alert">{notice}</p>}

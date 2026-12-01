@@ -58,7 +58,7 @@ export function createChatRunProjection({ agentId, requestId, push }: { agentId:
       content += held;
       push?.({ requestId, kind: 'text', text: held });
     }
-    if (!status) content = [content, 'This reply was interrupted when DoItForMe closed.'].filter(Boolean).join('\n\n');
+    if (!status) content = [content, 'This reply was interrupted when Do It For Me closed.'].filter(Boolean).join('\n\n');
     const message = auth ? signIn[agentId] ?? 'Sign in to the selected CLI in your terminal, then send your message again.' : error;
     if (status === 'failed' && message) events.push({ kind: 'status', code: 'run_terminal', label: message });
     return { content, events, status: status ?? 'failed' };

@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { parseTracker } from './tracker-parser.ts';
+
+test('keeps uncertain tracker submissions in the inbox', () => {
+  const { rows } = parseTracker({ markdown: [
+    '| Company | Role | Status |',
+    '| --- | --- | --- |',
+    '| Sample Company | Analyst | **Submitted**. Reference CF-001. |',
+    '| Sample Company | Designer | Filled earlier, likely submitted. |',
+    '| Sample Company | Coordinator | Submitted (unverified) |',
+    '| Sample Company | Engineer | Not ready to submit. |',
+    '| Sample Company | Editor | Skipped because the role is part-time. |',
+  ].join('\n') });
+  assert.deepEqual(rows.map(({ input }) => input.status), ['submitted', 'waiting-on-you', 'waiting-on-you', 'waiting-on-you', 'skipped']);
+  assert.equal(rows[0]?.input.evidence, 'Markdown tracker: Submitted. Reference CF-001.');
+  assert.equal(rows[1]?.input.evidence, undefined);
+  assert.equal(rows[4]?.input.reason, 'Skipped because the role is part-time.');
+});

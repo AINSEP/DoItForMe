@@ -57,7 +57,7 @@ export function Toolbar({ panels, activeId, version, chatOpen, onToggleChat, the
     <nav className="difm-toolbar" aria-label="App toolbar">
       <span className="difm-toolbar-brand">
         <span className="difm-toolbar-mark" aria-hidden="true">D</span>
-        <span><strong>DoItForMe</strong>{version && <small>{version}</small>}</span>
+        <span><strong>Do It For Me</strong>{version && <small>{version}</small>}</span>
       </span>
       <div className="difm-toolbar-links">
         {sections.map((panel) => <ToolbarLink key={panel.id} panel={panel} active={activeId === panel.id} />)}

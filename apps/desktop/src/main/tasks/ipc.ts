@@ -1,6 +1,7 @@
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { TASK_CHANNELS, referenceScope, referenceWriteInput, stepInput, taskCreateInput,
   taskIdInput, taskListInput, taskUpdateInput } from '../../contracts/tasks.ts';
+import { trackerConfirmInput, trackerPreviewInput } from '../../contracts/tracker.ts';
 import type { TaskService } from './service.ts';
 
 export function registerTaskIpc({ ipcMain, tasks, assertSender }: {
@@ -12,6 +13,8 @@ export function registerTaskIpc({ ipcMain, tasks, assertSender }: {
       return action(input);
     });
   };
+  handle({ channel: TASK_CHANNELS.previewTracker, action: (input) => tasks.tracker.preview(trackerPreviewInput.parse(input)) });
+  handle({ channel: TASK_CHANNELS.confirmTracker, action: (input) => tasks.tracker.confirm(trackerConfirmInput.parse(input)) });
   handle({ channel: TASK_CHANNELS.types, action: () => tasks.types.list() });
   handle({ channel: TASK_CHANNELS.list, action: (input) => tasks.list(taskListInput.parse(input)) });
   handle({ channel: TASK_CHANNELS.detail, action: (input) => tasks.detail(taskIdInput.parse(input)) });

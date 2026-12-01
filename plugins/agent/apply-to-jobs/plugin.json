@@ -27,7 +27,7 @@
           { "key": "intake", "label": "Record the opportunity" },
           { "key": "screen", "label": "Screen for fit" },
           { "key": "draft", "label": "Draft application materials" },
-          { "key": "review", "label": "Review drafts and handle protected questions", "humanOnly": true },
+          { "key": "review", "label": "Review drafts and handle protected questions", "humanOnly": true, "requiredBeforeReady": true },
           { "key": "submit", "label": "Submit and record confirmation", "humanOnly": true }
         ],
         "artifacts": ["Screening", "Cover letter", "Application answer", "PDF"],

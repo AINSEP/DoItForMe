@@ -78,7 +78,7 @@ function InterfaceSettings({ preferences, changePreference, theme, onThemeChange
   return (
     <div className="difm-interface-settings">
       <section className="difm-card difm-interface-row" aria-label="Appearance">
-        <div><h3>Color scheme</h3><p>Choose how DoItForMe looks on this computer.</p></div>
+        <div><h3>Color scheme</h3><p>Choose how Do It For Me looks on this computer.</p></div>
         <div className="jini-seg-control" role="group" aria-label="Color scheme">
           {THEME_CHOICES.map(({ id, label }) => <button type="button" key={id}
             className={`jini-seg-btn${theme === id ? ' active' : ''}`} aria-pressed={theme === id}
@@ -102,12 +102,12 @@ export function Settings({ inventory, canScan, version, ...appearance }: Setting
     { id: 'instructions', label: 'Instructions', icon: <Glyph name="file-list-3-line" />, panel: <SettingsEmpty title="No custom instructions" /> },
     { id: 'notifications', label: 'Notifications', icon: <Glyph name="notification-3-line" />, panel: <SettingsEmpty title="No notification preferences configured" /> },
     { id: 'privacy', label: 'Privacy', icon: <Glyph name="shield-check-line" />,
-      panel: <SettingsEmpty title="Local transcripts" hint="DoItForMe saves your chat transcripts on this computer." /> },
-    { id: 'language', label: 'Language', icon: <Glyph name="global-line" />, panel: <SettingsEmpty title="English" hint="DoItForMe’s interface language." /> },
+      panel: <SettingsEmpty title="Local transcripts" hint="Do It For Me saves your chat transcripts on this computer." /> },
+    { id: 'language', label: 'Language', icon: <Glyph name="global-line" />, panel: <SettingsEmpty title="English" hint="Do It For Me’s interface language." /> },
     { id: 'interface', label: 'User Interface', subtitle: 'How controls behave for you.', icon: <Glyph name="window-line" />, panel: <InterfaceSettings {...appearance} /> },
     { id: 'memory', label: 'Memory', icon: <Glyph name="time-line" />, panel: <SettingsEmpty title="No saved memories" /> },
     { id: 'workspace', label: 'Workspace', icon: <Glyph name="layout-top-line" />, panel: <SettingsEmpty title="Local workspace" /> },
     { id: 'about', label: 'Info', icon: <Glyph name="information-line" />,
-      panel: <SettingsEmpty title="DoItForMe" {...(version ? { hint: `Version ${version}` } : {})} /> },
+      panel: <SettingsEmpty title="Do It For Me" {...(version ? { hint: `Version ${version}` } : {})} /> },
   ]} />;
 }

@@ -13,7 +13,8 @@ const policy: ToolRegistration['policy'] = {
   authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny',
 };
 
-type McpToolPorts = { mcp: ExternalMcp; externalWritesAllowed?: () => boolean };
+export type ExternalWriteGate = (input: { runId: string }) => boolean;
+type McpToolPorts = { mcp: ExternalMcp; externalWritesAllowed?: ExternalWriteGate };
 type Connection = NonNullable<ReturnType<ExternalMcp['lookup']>>;
 
 function assertGrant({ mcp, connection, tool }: { mcp: ExternalMcp; connection: Connection; tool: string }) {
@@ -27,7 +28,7 @@ function assertGrant({ mcp, connection, tool }: { mcp: ExternalMcp; connection: 
 }
 
 function assertWriteAllowed({ connection, tool, externalWritesAllowed }: {
-  connection: Connection; tool: string; externalWritesAllowed: NonNullable<McpToolPorts['externalWritesAllowed']>;
+  connection: Connection; tool: string; externalWritesAllowed: () => boolean;
 }) {
   const descriptor = connection.tools.find(({ name }) => name === tool);
   if (descriptor && connection.grantFor(descriptor) === 'write' && !externalWritesAllowed()) {
@@ -35,7 +36,7 @@ function assertWriteAllowed({ connection, tool, externalWritesAllowed }: {
   }
 }
 
-function resolveExternalTool({ mcp, input, externalWritesAllowed }: Required<McpToolPorts> & { input: z.infer<typeof callInput> }) {
+function resolveExternalTool({ mcp, input, externalWritesAllowed }: { mcp: ExternalMcp; externalWritesAllowed: () => boolean; input: z.infer<typeof callInput> }) {
   const { id, tool } = input;
   const connection = mcp.lookup({ id });
   if (!connection) throw new ToolInputError({ message: 'This MCP server is unavailable. Check Integrations.' });
@@ -70,11 +71,11 @@ export function buildExternalMcpTools({ mcp, externalWritesAllowed = () => true 
     descriptor: { id: listId, description: 'List the external MCP tools the user has granted in Do It For Me.', readOnly: true,
       inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
     policy,
-    handler: async () => ({
+    handler: async ({ run }) => ({
       sources: mcp.list().flatMap(({ label, id }) => {
         const connection = mcp.lookup({ id });
         if (!connection) return [];
-        const writes = externalWritesAllowed();
+        const writes = externalWritesAllowed({ runId: run.id });
         const tools = connection.tools.filter((tool) => {
           const grant = connection.grantFor(tool);
           return grant === 'read' || (writes && grant === 'write');
@@ -90,7 +91,8 @@ export function buildExternalMcpTools({ mcp, externalWritesAllowed = () => true 
     handler: async (context, options) => {
       const checked = callInput.safeParse(context.input);
       if (!checked.success) throw new ToolInputError({ message: 'Provide an MCP server id, tool name, and arguments object.' });
-      const registration = resolveExternalTool({ mcp, input: checked.data, externalWritesAllowed });
+      const registration = resolveExternalTool({ mcp, input: checked.data,
+        externalWritesAllowed: () => externalWritesAllowed({ runId: context.run.id }) });
       return registration.handler({ ...context, input: checked.data.arguments }, options);
     },
   }];

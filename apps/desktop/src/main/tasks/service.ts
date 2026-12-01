@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
+import type { TrackerTask } from '../../contracts/tracker.ts';
 import type { draftInput, eventInput, stepInput } from '../../contracts/tasks.ts';
 import { sqliteTransaction } from '../sqlite-client.ts';
 import { createTaskActivity } from './activity.ts';
 import { bindTaskWrites, createTaskRecords, type Actor } from './records.ts';
 import { createTaskReferences } from './references.ts';
 import { initializeTasks } from './schema.ts';
+import { bindTrackerImport, classifyTrackerRows, trackerFilter } from './tracker.ts';
 import { createTaskTypes } from './types.ts';
 
 type Id = { id: string };
@@ -46,7 +48,8 @@ export function createTaskService({ db, pluginState, changed }: Ports, { newId =
   const records = createTaskRecords({ db });
   const activity = createTaskActivity({ db, newId, now });
   const references = createTaskReferences({ db, now });
-  const writes = bindTaskWrites({ types, records, newId, now, initializeSteps: activity.steps.initialize, log: activity.log });
+  const writes = bindTaskWrites({ types, records, newId, now, readSteps: activity.steps.list,
+    initializeSteps: activity.steps.initialize, log: activity.log });
   const write = <T,>({ work }: { work: () => T }): T => {
     let completed!: T;
     sqliteTransaction({ db, work: () => { completed = work(); } });
@@ -57,7 +60,13 @@ export function createTaskService({ db, pluginState, changed }: Ports, { newId =
     const { typeId } = records.get({ id });
     return actor === 'agent' ? types.requireEnabled({ id: typeId }) : types.get({ id: typeId });
   };
+  const tracker = bindTrackerImport({
+    tasks: () => records.list(trackerFilter),
+    assertEnabled: () => { types.requireEnabled({ id: trackerFilter.typeId }); },
+    importRows: ({ rows }) => write({ work: () => importTrackerRows({ records, writes, activity, rows }) }),
+  }, { newId });
   return {
+    tracker,
     types,
     references,
     list: records.list,
@@ -68,10 +77,21 @@ export function createTaskService({ db, pluginState, changed }: Ports, { newId =
     typeFor,
     create: (input: Parameters<typeof writes.create>[0]) => write({ work: () => writes.create(input) }),
     update: (input: Parameters<typeof writes.update>[0]) => write({ work: () => writes.update(input) }),
-    import: ({ rows }: { rows: Parameters<typeof writes.create>[0]['input'][] }) =>
-      write({ work: () => rows.map((input) => writes.create({ input, actor: 'user' })) }),
     ...bindActivityWrites({ activity, typeFor, write }),
   };
+}
+
+function importTrackerRows({ records, writes, activity, rows }: {
+  records: ReturnType<typeof createTaskRecords>; writes: ReturnType<typeof bindTaskWrites>;
+  activity: ReturnType<typeof createTaskActivity>; rows: readonly TrackerTask[];
+}) {
+  const pending = classifyTrackerRows({ rows, existing: records.list(trackerFilter) }).filter(({ duplicate }) => !duplicate);
+  for (const { input, trackerStatus } of pending) {
+    const task = writes.create({ input, actor: 'user' });
+    const message = trackerStatus ? `Imported tracker status: ${trackerStatus}` : 'Imported from markdown tracker.';
+    activity.log({ id: task.id, actor: 'user', message });
+  }
+  return pending.length;
 }
 
 export type TaskService = ReturnType<typeof createTaskService>;

@@ -40,7 +40,7 @@ export function createMainWindow(
     height: 820,
     minWidth: 900,
     minHeight: 560,
-    title: 'DoItForMe',
+    title: 'Do It For Me',
     show: false,
     webPreferences: { preload: preloadPath, contextIsolation: true, nodeIntegration: false, sandbox: true },
   });

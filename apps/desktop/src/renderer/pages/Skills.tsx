@@ -10,7 +10,7 @@ function InstalledSkills() {
   const bridge = readBridge({ win: window })?.plugins;
   const { packages, error } = useInstalledPackages({ bridge });
   const skills = packages?.filter(({ enabled }) => enabled).flatMap((plugin) => plugin.skills.map((skill) => ({ skill, plugin })));
-  if (!bridge) return <div className="difm-card"><EmptyState title="Open DoItForMe in Electron to see installed skills" /></div>;
+  if (!bridge) return <div className="difm-card"><EmptyState title="Open Do It For Me in Electron to see installed skills" /></div>;
   if (error) return <p role="alert">{error}</p>;
   if (!skills) return <p role="status">Loading skills…</p>;
   if (!skills.length) return <div className="difm-card"><EmptyState title="No skills from enabled plugins"

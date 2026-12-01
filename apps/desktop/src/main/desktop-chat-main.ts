@@ -7,7 +7,7 @@ import { createErrorCatalog } from '@jini-ai/core/errors/catalog';
 import { mintToolErrorId } from '@jini-ai/core/errors/error-id';
 import { createErrorReporter, type ErrorReporterPorts } from '@jini-ai/core/errors/reporter';
 import { createAgentExecutor, type EventLog } from '@jini-ai/daemon';
-import { createAssistantHost } from '@jini-ai/daemon/host';
+import { createAssistantHost, type AssistantHostRequired } from '@jini-ai/daemon/host';
 import { createNodeCredentialCrypto } from '@jini-ai/daemon/run-credentials';
 import { createSystemClock } from '@jini-ai/platform/system';
 import { applyToJobsPluginId } from '../contracts/plugins.ts';
@@ -18,11 +18,11 @@ import { buildPluginLayerTools, buildPluginTool, describePluginGuidance } from '
 import type { PluginPackages } from './plugins/packages.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import type { ExternalMcp } from './external-mcp.ts';
-import { buildExternalMcpTools } from './external-mcp-tools.ts';
+import { buildExternalMcpTools, type ExternalWriteGate } from './external-mcp-tools.ts';
 import { assistantBridge } from './assistant-bridge.ts';
 import { chartRenderTool, chartToolCatalog } from './chat-render-tool.ts';
 import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
-import { bindDesktopTurnPolicy, usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
+import { bindDesktopTurnPolicy, usesScopedChatMcp, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
 
 function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   return createErrorReporter({
@@ -53,9 +53,9 @@ function bindDesktopExecutor({ toolIds }: { toolIds: readonly string[] }): typeo
 
 type DesktopRuntime = Awaited<ReturnType<typeof createDesktopAgentRuntime>>;
 
-function taskGuidance({ externalWritesAllowed }: { externalWritesAllowed: () => boolean }) {
+function taskGuidance({ externalWritesAllowed }: DesktopRunScope) {
   const basics = ' For task work, start with list_task_types. Read the relevant skills and use typed task tools to save records and drafts.';
-  return externalWritesAllowed() ? basics : basics + ' External tools are read-only. Never submit an application. Leave submission and confirmation to the user.';
+  return externalWritesAllowed ? basics : basics + ' External tools are read-only. Never submit an application. Leave submission and confirmation to the user.';
 }
 
 function allowExternalWrites({ packages, tasks }: { packages: PluginPackages; tasks: TaskService }) {
@@ -63,21 +63,43 @@ function allowExternalWrites({ packages, tasks }: { packages: PluginPackages; ta
     && !tasks.types.list().some(({ enabled, readOnlyExternalTools }) => enabled && readOnlyExternalTools);
 }
 
-function desktopRegistrations({ packages, tasks, mcp, externalWritesAllowed }: {
-  packages: PluginPackages; tasks: TaskService; mcp: ExternalMcp; externalWritesAllowed: () => boolean;
+function desktopRegistrations({ packages, tasks, mcp }: {
+  packages: PluginPackages; tasks: TaskService; mcp: ExternalMcp;
 }) {
-  return [chartRenderTool, ...buildExternalMcpTools({ mcp, externalWritesAllowed }),
-    buildPluginTool({ packages }), ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks })];
+  const builtIns = [buildPluginTool({ packages }), ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks })];
+  return ({ externalWritesAllowed }: { externalWritesAllowed: ExternalWriteGate }) =>
+    [chartRenderTool, ...buildExternalMcpTools({ mcp, externalWritesAllowed }), ...builtIns];
+}
+
+function bindDesktopTools({ registrations, externalWritesAllowed }: {
+  registrations: ReturnType<typeof desktopRegistrations>; externalWritesAllowed: () => boolean;
+}) {
+  const descriptors = registrations({ externalWritesAllowed }).map(({ descriptor }) => descriptor);
+  const toolIds = descriptors.map(({ id }) => id);
+  const externalDescriptors = descriptors.slice(1).map((descriptor) => ({ ...descriptor, description: descriptor.description ?? descriptor.id, source: 'desktop' }));
+  const tools: AssistantHostRequired<DesktopRunScope, null, ChatMessage>['tools'] = {
+    build: ({ scopeOf }) => registrations({
+      externalWritesAllowed: ({ runId }) => scopeOf({ runId })?.externalWritesAllowed === true && externalWritesAllowed(),
+    }),
+    catalog: () => ({
+      describe: ({ id }) => chartToolCatalog.describe({ id }) ?? externalDescriptors.find((tool) => tool.id === id) ?? null,
+      search: ({ query }) => [...chartToolCatalog.search({ query }), ...externalDescriptors
+        .filter(({ description, id }) => `${id} ${description}`.toLowerCase().includes(query.toLowerCase()))
+        .map((tool) => ({ ...tool, score: 1 }))],
+    }),
+    executorOptions: { delegate: { onAuthorize: ({ tool }) => toolIds.includes(tool.id) ? 'allow' : 'deny' } },
+    auditListDescription: 'Desktop tool audit (not exposed over IPC or HTTP).',
+  };
+  return { tools, toolIds };
 }
 
 function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks }: {
   tasks: TaskService; mcp: ExternalMcp; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ packages, tasks });
-  const registrations = desktopRegistrations({ mcp, externalWritesAllowed, packages, tasks });
-  const toolIds = registrations.map(({ descriptor }) => descriptor.id);
-  const externalDescriptors = registrations.slice(1).map(({ descriptor }) => ({ ...descriptor, description: descriptor.description ?? descriptor.id, source: 'desktop' }));
-  return createAssistantHost<never, null, ChatMessage>({
+  const registrations = desktopRegistrations({ mcp, packages, tasks });
+  const { tools, toolIds } = bindDesktopTools({ registrations, externalWritesAllowed });
+  return createAssistantHost<DesktopRunScope, null, ChatMessage>({
     app: assistantBridge,
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
     run: {
@@ -90,17 +112,7 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
       agentRuntime: runtime.bindings,
       executorOptions: {},
     },
-    tools: {
-      build: () => registrations,
-      catalog: () => ({
-        describe: ({ id }) => chartToolCatalog.describe({ id }) ?? externalDescriptors.find((tool) => tool.id === id) ?? null,
-        search: ({ query }) => [...chartToolCatalog.search({ query }), ...externalDescriptors
-          .filter(({ description, id }) => `${id} ${description}`.toLowerCase().includes(query.toLowerCase()))
-          .map((tool) => ({ ...tool, score: 1 }))],
-      }),
-      executorOptions: { delegate: { onAuthorize: ({ tool }) => toolIds.includes(tool.id) ? 'allow' : 'deny' } },
-      auditListDescription: 'Desktop tool audit (not exposed over IPC or HTTP).',
-    },
+    tools,
     conversations,
     credentials: createNodeCredentialCrypto({}),
     mcp: {
@@ -110,7 +122,8 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
       },
       prepare: () => {},
     },
-    turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, pluginGuidance: () => describePluginGuidance({ packages }) + taskGuidance({ externalWritesAllowed }) }),
+    turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, allowExternalWrites: externalWritesAllowed,
+      pluginGuidance: (scope) => describePluginGuidance({ packages }) + taskGuidance(scope) }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.3-next.3' },
       createReporter: desktopReporter,

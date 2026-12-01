@@ -9,6 +9,7 @@
  * Icons are inner SVG markup for an 18x18 stroked glyph (`viewBox="0 0 18 18"`,
  * `stroke="currentColor"`), the convention `@jini-ai/admin`'s Sidebar renders.
  */
+import type { ListedTaskType } from '../../contracts/tasks.ts';
 import type { AdminPanel } from '@jini-ai/admin/core';
 
 /** Page metadata used by the toolbar and fallback view. */
@@ -16,10 +17,13 @@ export interface PageContent {
   readonly title: string;
   readonly summary: string;
   readonly toolbarIcon?: string;
+  readonly taskView?: { inbox: boolean; typeId?: string };
 }
 
 export type DifmPanel = AdminPanel<PageContent>;
 
+const GROUP_WORK = 'Work';
+const GROUP_TASKS = 'Tasks';
 export const GROUP_ADDONS = 'Add-ons';
 export const GROUP_STUDIO = 'Studio';
 export const GROUP_SYSTEM = 'Administration';
@@ -33,6 +37,18 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
     description: 'Ask for an outcome, drop in files, and follow each run.',
     render: { title: 'Chat', toolbarIcon: 'home-4-line', summary: 'Start a chat or continue a conversation.' },
     nav: { label: 'Chat', order: 10, icon: '<rect x="2" y="2" width="6" height="6" rx="1.5"/><rect x="10" y="2" width="6" height="9" rx="1.5"/><rect x="2" y="10" width="6" height="6" rx="1.5"/><rect x="10" y="13" width="6" height="3" rx="1.5"/>' },
+  },
+  {
+    id: 'work-inbox',
+    description: 'Tasks that need your attention.',
+    render: { title: 'Inbox', summary: 'Tasks that need your attention.', taskView: { inbox: true } },
+    nav: { label: 'Inbox', group: GROUP_WORK, order: 10, icon: '<path d="M2 10l3-6h8l3 6v4H2zM2 10h4l1 2h4l1-2h4"/>' },
+  },
+  {
+    id: 'tasks',
+    description: 'Browse tasks across all types.',
+    render: { title: 'All Tasks', summary: 'Browse tasks across all types.', taskView: { inbox: false } },
+    nav: { label: 'All Tasks', group: GROUP_TASKS, order: 10, icon: '<path d="M7 4h8M7 9h8M7 14h8M3 4h1M3 9h1M3 14h1"/>' },
   },
   {
     id: 'playground',
@@ -71,3 +87,11 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
     nav: { label: 'Settings', group: GROUP_SYSTEM, order: 10, icon: '<circle cx="9" cy="9" r="2.25"/><path d="M9 2v2M9 14v2M2 9h2M14 9h2M4 4l1.4 1.4M12.6 12.6L14 14M4 14l1.4-1.4M12.6 5.4L14 4"/>' },
   },
 ];
+
+export function taskTypePanels({ types }: { types: readonly ListedTaskType[] }): DifmPanel[] {
+  return types.filter(({ installed }) => installed).map(({ id, plural }) => ({
+    id: `tasks-${id}`, description: `Browse ${plural.toLowerCase()}.`,
+    render: { title: plural, summary: '', taskView: { inbox: false, typeId: id } },
+    nav: { label: plural, group: GROUP_TASKS, order: 20, icon: '<rect x="3" y="3" width="12" height="12" rx="2"/><path d="M6 9l2 2 4-4"/>' },
+  }));
+}

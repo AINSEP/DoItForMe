@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { TrackerPreview, TrackerResult } from './tracker.ts';
 import { pluginId } from './plugins.ts';
 
 export const taskStatuses = ['new', 'screening', 'skipped', 'drafting', 'waiting-on-you', 'in-progress',
@@ -21,7 +22,9 @@ export const taskTypeDefinition = z.strictObject({
   id: pluginId, name: label, plural: label,
   fields: z.array(z.strictObject({ key: pluginId, label, required: z.boolean().optional() })).max(30),
   statuses: z.partialRecord(taskStatus, label).default({}),
-  steps: z.array(z.strictObject({ key: pluginId, label, humanOnly: z.boolean().optional() })).max(30).default([]),
+  steps: z.array(z.strictObject({
+    key: pluginId, label, humanOnly: z.boolean().optional(), requiredBeforeReady: z.boolean().optional(),
+  })).max(30).default([]),
   humanStatuses: z.array(taskStatus).max(taskStatuses.length).default([]),
   artifacts: z.array(label).max(30).default([]),
   readOnlyExternalTools: z.boolean().default(false),
@@ -66,6 +69,7 @@ export const TASK_CHANNELS = {
   create: 'difm:tasks:create', update: 'difm:tasks:update', step: 'difm:tasks:step',
   approve: 'difm:tasks:approve', references: 'difm:tasks:references', saveReference: 'difm:tasks:save-reference',
   changed: 'difm:tasks:changed',
+  previewTracker: 'difm:tasks:preview-tracker', confirmTracker: 'difm:tasks:confirm-tracker',
 } as const;
 
 export interface TasksBridge {
@@ -78,5 +82,7 @@ export interface TasksBridge {
   approve: (input: z.infer<typeof taskIdInput>) => Promise<void>;
   references: (input: { typeId?: string }) => Promise<ReferenceData>;
   saveReference: (input: z.infer<typeof referenceWriteInput>) => Promise<void>;
+  previewTracker: (input: { markdown: string }) => Promise<TrackerPreview>;
+  confirmTracker: (input: { token: string }) => Promise<TrackerResult>;
   onChanged: (input: { listener: () => void }) => () => void;
 }

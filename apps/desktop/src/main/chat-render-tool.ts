@@ -47,6 +47,6 @@ export const chartRenderTool: ToolRegistration = {
       { version: 'v1.0', updateComponents: { surfaceId, components: parsed.data.components } },
     ].map((message) => validatedA2uiMessage({ message, label: renderUiToolId, parseAgentMessage: parseAgentToRendererMessage }));
     for (const message of messages) await emitSurface({ channel: 'a2ui', payload: { message } });
-    return { rendered: true, message: 'Pie chart sent to the DoItForMe chat.' };
+    return { rendered: true, message: 'Pie chart sent to the Do It For Me chat.' };
   },
 };

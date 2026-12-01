@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import type { ListedTaskType, TasksBridge } from '../contracts/tasks.ts';
 import type { DifmBridge } from '../contracts/bridge.ts';
 import { AppSidebar } from './components/AppSidebar.tsx';
 import { AdminPresentation } from './components/AdminPresentation.tsx';
@@ -10,20 +11,32 @@ import { Plugins } from './pages/Plugins.tsx';
 import { Skills } from './pages/Skills.tsx';
 import { Integrations } from './pages/Integrations.tsx';
 import { Settings, type SettingsProps } from './pages/Settings.tsx';
+import { TasksPage } from './pages/tasks/TasksPage.tsx';
+import { useTaskQuery } from './pages/tasks/task-query.ts';
 import { Playground } from './pages/Playground.tsx';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useAgentInventory } from './hooks/use-agent-inventory.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
 import { useInterfacePreferences } from './hooks/use-interface-preferences.ts';
-import { findPanel, type NavModel } from './nav/nav-model.ts';
-import { HOME_PANEL_ID, type DifmPanel, type PageContent } from './nav/panels.ts';
+import { createNavModel, findPanel, type NavModel } from './nav/nav-model.ts';
+import { HOME_PANEL_ID, taskTypePanels, type DifmPanel, type PageContent } from './nav/panels.ts';
 
 export interface AppProps {
   readonly model: NavModel<PageContent>;
   readonly bridge: DifmBridge | undefined;
 }
 
-export function App({ model, bridge }: AppProps) {
+function useTaskNav({ model, bridge }: { model: NavModel<PageContent>; bridge: TasksBridge | undefined }) {
+  const read = useCallback(() => bridge?.types(), [bridge]);
+  const { data, error } = useTaskQuery({ bridge, read });
+  const expanded = useMemo(() => data ? createNavModel({
+    panels: [...model.panels, ...taskTypePanels({ types: data })], defaultPanelId: model.defaultPanelId,
+  }) : model, [data, model]);
+  return { model: expanded, types: data ?? [], error };
+}
+
+export function App({ model: baseModel, bridge }: AppProps) {
+  const { model, types, error: taskNavError } = useTaskNav({ model: baseModel, bridge: bridge?.tasks });
   const activeId = useHashRoute({ model });
   const panel = findPanel({ model, id: activeId });
   const version = useAppVersion({ bridge });
@@ -47,7 +60,7 @@ export function App({ model, bridge }: AppProps) {
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-content" key={activeId}>
-            <WorkspacePage panel={panel} context={{ ...presentation, inventory, canScan: Boolean(chat), version, theme, onThemeChange }} />
+            <WorkspacePage panel={panel} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, theme, onThemeChange }} />
           </div>}
           <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
@@ -62,7 +75,14 @@ export function App({ model, bridge }: AppProps) {
 
 const pages = { plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, settings: Settings, playground: Playground } as const;
 
-function WorkspacePage({ panel, context }: { panel: DifmPanel; context: SettingsProps }) {
+function WorkspacePage({ panel, context, tasks }: {
+  panel: DifmPanel; context: SettingsProps; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };
+}) {
+  const view = panel.render.taskView;
+  if (view) return <AdminPresentation>
+    {tasks.error && <p role="alert">{tasks.error}</p>}
+    <TasksPage bridge={tasks.bridge} types={tasks.types} inbox={view.inbox} typeId={view.typeId} />
+  </AdminPresentation>;
   const Page = Object.hasOwn(pages, panel.id) ? pages[panel.id as keyof typeof pages] : undefined;
   return Page ? <AdminPresentation><Page {...context} /></AdminPresentation> : <PagePlaceholder content={panel.render} description={panel.description} />;
 }

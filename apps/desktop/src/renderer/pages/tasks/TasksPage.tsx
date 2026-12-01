@@ -1,0 +1,87 @@
+import { useCallback, useState } from 'react';
+import { taskStatus, type ListedTaskType, type TasksBridge } from '../../../contracts/tasks.ts';
+import { jobApplicationTypeId } from '../../../contracts/tracker.ts';
+import { Glyph } from '../../components/ShellChrome.tsx';
+import { EmptyState, PageHeading } from '../PageLayout.tsx';
+import { TaskControls, TaskResults } from './TaskBoard.tsx';
+import { TaskDetails } from './TaskDetails.tsx';
+import { TaskEditor } from './TaskEditor.tsx';
+import { TaskReferences } from './TaskReferences.tsx';
+import { TrackerImport } from './TrackerImport.tsx';
+import { useTaskQuery } from './task-query.ts';
+import './tasks.css';
+
+type Props = { bridge: TasksBridge; types: readonly ListedTaskType[]; inbox: boolean; typeId: string | undefined };
+
+function useTasksView({ bridge, inbox, typeId }: Props) {
+  const [status, setStatus] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [board, setBoard] = useState(false);
+  const [selected, setSelected] = useState<string>();
+  const [mode, setMode] = useState<'new' | 'references'>();
+  const selectedType = typeId ?? typeFilter;
+  const read = useCallback(() => {
+    const parsed = taskStatus.safeParse(status);
+    return bridge.list({ inbox, ...(selectedType ? { typeId: selectedType } : {}), ...(parsed.success ? { status: parsed.data } : {}) });
+  }, [bridge, inbox, selectedType, status]);
+  const list = useTaskQuery({ bridge, read });
+  return { status, setStatus, typeFilter, setTypeFilter, board, setBoard, selected, setSelected, mode, setMode, selectedType, list };
+}
+
+function TaskPageHeader({ inbox, type, canCreate, onNew, onReferences }: {
+  inbox: boolean; type: ListedTaskType | undefined; canCreate: boolean; onNew: () => void; onReferences: () => void;
+}) {
+  if (inbox) return <PageHeading title="Inbox" description="Tasks that need your attention." />;
+  return <PageHeading title={type?.plural ?? 'All Tasks'} actions={<>
+    <button type="button" className="difm-button" onClick={onReferences}>Reference data</button>
+    {canCreate && <button type="button" className="difm-button is-primary" onClick={onNew}>
+      <Glyph name="add-line" /> New task
+    </button>}
+  </>} />;
+}
+
+function TaskTypeNotice({ types, type, inbox }: { types: readonly ListedTaskType[]; type: ListedTaskType | undefined; inbox: boolean }) {
+  const disabled = type && !type.enabled;
+  if (inbox || (!disabled && types.length)) return null;
+  return <p className="difm-task-notice">{disabled ? 'Enable this task type to create tasks or use its assistant tools.' : 'Install a task type to get started.'}
+    {' '}<a href="#/agent-plugins">Agent Plugins</a></p>;
+}
+
+function TaskView({ bridge, types, inbox, typeId }: Props) {
+  const view = useTasksView({ bridge, types, inbox, typeId });
+  const type = types.find(({ id }) => id === typeId);
+  const filterType = types.find(({ id }) => id === view.selectedType);
+  const available = types.filter(({ id, enabled }) => enabled && (!typeId || id === typeId));
+  const createTypes = filterType?.enabled ? [filterType] : available;
+  const closeMode = () => view.setMode(undefined);
+  if (view.selected) return <TaskDetails key={view.selected} id={view.selected} types={types} bridge={bridge} onClose={() => view.setSelected(undefined)} />;
+  if (view.mode === 'new') return <TaskEditor bridge={bridge} types={createTypes} onClose={closeMode} onSave={(id) => {
+    closeMode();
+    view.setSelected(id);
+  }} />;
+  if (view.mode === 'references') return <TaskReferences bridge={bridge} typeId={filterType?.id} onClose={closeMode} />;
+  return <TaskWorkspace bridge={bridge} types={types} inbox={inbox} type={type} filterType={filterType} view={view}
+    canCreate={Boolean(createTypes.length)} />;
+}
+
+function TaskWorkspace({ bridge, types, inbox, type, filterType, view, canCreate }: Omit<Props, 'typeId'> & {
+  type: ListedTaskType | undefined; filterType: ListedTaskType | undefined;
+  view: ReturnType<typeof useTasksView>; canCreate: boolean;
+}) {
+  return <div className="difm-page difm-task-page">
+    <TaskPageHeader inbox={inbox} type={type} canCreate={canCreate} onNew={() => view.setMode('new')} onReferences={() => view.setMode('references')} />
+    <TaskTypeNotice types={types} type={type} inbox={inbox} />
+    {type?.id === jobApplicationTypeId && type.enabled && <TrackerImport bridge={bridge} type={type} />}
+    <TaskControls types={types} currentType={type} inbox={inbox} typeId={view.typeFilter} status={view.status} board={view.board}
+      onType={view.setTypeFilter} onStatus={view.setStatus} onBoard={view.setBoard} />
+    {view.list.error && <p role="alert">{view.list.error}</p>}
+    {view.list.data ? <TaskResults rows={view.list.data} types={types} inbox={inbox} board={view.board}
+      status={view.status} type={filterType} onSelect={view.setSelected} />
+      : !view.list.error && <p role="status">Loading tasks…</p>}
+  </div>;
+}
+
+export function TasksPage({ bridge, ...props }: Omit<Props, 'bridge'> & { bridge: TasksBridge | undefined }) {
+  if (!bridge) return <div className="difm-card"><EmptyState title="Open Do It For Me in Electron to manage tasks" /></div>;
+  return <TaskView bridge={bridge} {...props} />;
+}

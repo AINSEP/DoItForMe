@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
-import { inboxStatuses, type Task, type TaskDetail, type TaskType, type taskCreateInput,
+import { inboxStatuses, type Task, type TaskDetail, type TaskStep, type TaskType, type taskCreateInput,
   type taskListInput, type taskUpdateInput } from '../../contracts/tasks.ts';
 import type { createTaskTypes } from './types.ts';
 import { validateFields } from './types.ts';
@@ -51,14 +51,24 @@ export function createTaskRecords({ db }: { db: DatabaseSync }) {
   };
 }
 
+function ensureReadiness({ task, type, actor, readSteps }: {
+  task: Task; type: TaskType; actor: Actor; readSteps: (input: { id: string }) => TaskStep[];
+}) {
+  if (actor !== 'agent' || task.status !== 'ready-to-submit') return;
+  const done = new Set(readSteps({ id: task.id }).filter(({ state }) => state === 'done').map(({ key }) => key));
+  const unmet = type.steps.find(({ key, requiredBeforeReady }) => requiredBeforeReady && !done.has(key));
+  if (unmet) throw new Error(`Complete this step before marking the task ready: ${unmet.label}.`);
+}
+
 type WritePorts = {
   types: ReturnType<typeof createTaskTypes>; records: ReturnType<typeof createTaskRecords>;
   now: () => string; newId: () => string;
+  readSteps: (input: { id: string }) => TaskStep[];
   initializeSteps: (input: { task: Task; type: TaskType }) => void;
   log: (input: { id: string; actor: Actor; message: string; evidence?: string }) => TaskDetail['events'][number];
 };
 
-export function bindTaskWrites({ types, records, now, newId, initializeSteps, log }: WritePorts) {
+export function bindTaskWrites({ types, records, now, newId, readSteps, initializeSteps, log }: WritePorts) {
   return {
     create: ({ input, actor }: { input: Create; actor: Actor }) => {
       const type = types.requireEnabled({ id: input.typeId });
@@ -66,6 +76,7 @@ export function bindTaskWrites({ types, records, now, newId, initializeSteps, lo
       const { typeId, title, fields = {}, status = 'new', sourceUrl = null, reason = null, evidence = null } = input;
       const task: Task = { id: newId(), typeId, title, fields, status, sourceUrl, reason, evidence, createdAt: at, updatedAt: at };
       validate({ task, type, actor });
+      ensureReadiness({ task, type, actor, readSteps });
       records.insert({ task });
       initializeSteps({ task, type });
       log({ id: task.id, actor, message: `Task created (${status}).`, ...(evidence ? { evidence } : {}) });
@@ -76,6 +87,7 @@ export function bindTaskWrites({ types, records, now, newId, initializeSteps, lo
       const type = actor === 'agent' ? types.requireEnabled({ id: previous.typeId }) : types.get({ id: previous.typeId });
       const task: Task = { ...previous, ...input, fields: { ...previous.fields, ...input.fields }, updatedAt: now() };
       validate({ task, type, actor, previous });
+      ensureReadiness({ task, type, actor, readSteps });
       records.update({ task });
       const message = previous.status === task.status ? 'Task updated.' : `Status changed from ${previous.status} to ${task.status}.`;
       log({ id: task.id, actor, message, ...(input.evidence ? { evidence: input.evidence } : {}) });

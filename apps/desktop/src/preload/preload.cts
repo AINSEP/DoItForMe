@@ -27,6 +27,8 @@ const bridge: DifmBridge = {
     approve: (input) => ipcRenderer.invoke('difm:tasks:approve', input),
     references: (input) => ipcRenderer.invoke('difm:tasks:references', input),
     saveReference: (input) => ipcRenderer.invoke('difm:tasks:save-reference', input),
+    previewTracker: (input) => ipcRenderer.invoke('difm:tasks:preview-tracker', input),
+    confirmTracker: (input) => ipcRenderer.invoke('difm:tasks:confirm-tracker', input),
     onChanged: ({ listener }) => {
       const receive = () => listener();
       ipcRenderer.on('difm:tasks:changed', receive);
