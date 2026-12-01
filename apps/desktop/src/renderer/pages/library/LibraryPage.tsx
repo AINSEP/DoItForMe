@@ -66,7 +66,7 @@ function LibraryTabs({ active, select, id }: { active: LibraryTab; select: (tab:
 
 function FileTile({ item, library, onOpen }: { item: LibraryItem; library: LibraryBridge; onOpen: (id: string) => void }) {
   const media = item.kind === 'image' || item.kind === 'video';
-  return <button type="button" className="difm-library-tile" onClick={() => onOpen(item.id)}>
+  return <button type="button" className="difm-card difm-library-tile" onClick={() => onOpen(item.id)}>
     {media ? <MediaThumbnail item={item} library={library} /> : <div className="difm-library-thumbnail difm-library-file-icon">
       <Glyph name={item.mime === 'application/pdf' ? 'file-pdf-2-line' : 'file-text-line'} />
     </div>}
@@ -112,7 +112,7 @@ function LibraryResults({ state, library, onOpen }: {
   if (!page) return <p role="status">Loading files…</p>;
   return <>
     {page.items.length === 0 ? <EmptyState title="No files found" hint="Import a file or clear your filters." />
-      : <ul className="difm-library-grid">{page.items.map((item) => <li key={item.id}>
+      : <ul className="difm-card-list difm-library-grid">{page.items.map((item) => <li key={item.id}>
         <FileTile item={item} library={library} onOpen={onOpen} />
       </li>)}</ul>}
     {(state.offset > 0 || page.more) && <nav className="difm-library-controls" aria-label="Library pages">
@@ -156,7 +156,7 @@ export default function LibraryPage({ library, ...ports }: LibraryPageProps) {
     route.open({ targetTab });
   };
   const pick = () => action.run({ work: async () => importMessage(await library.request({ type: 'pick' })) });
-  return <div className="difm-library-page" onDragOver={(event) => {
+  return <div className="difm-page difm-library-page" onDragOver={(event) => {
     if (event.dataTransfer.types.includes('Files')) event.preventDefault();
   }} onDrop={(event) => dropFiles({ event, library, ...action })}>
     <PageHeading title="Library" actions={<button className="difm-button is-primary" disabled={action.busy}
