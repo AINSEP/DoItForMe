@@ -108,3 +108,40 @@
 
 - Publish a fenced SQL adapter over the storage kernel with transactional enqueue and per-recipient delivery identity. The published `@jini-ai/infra/events/outbox` worker already owns dispatch fencing and retry.
 - Expose typed task, approval, and routine outcome events that hosts can capture in the originating transaction. Provide a reconciliation port for channels with reliable delivery receipts.
+
+## Job 9 · Hermes-style tools and messaging
+
+### What shipped
+
+- The [owner’s Hermes tools and messaging guide](../docs/research/hermes-tools-and-messaging.md) explains the tools and chat platforms, compares the three DIFM engines, and prioritizes shared tools and integrations.
+- **Settings → Messaging** connects a dedicated Telegram bot. The app puts its token in Jini’s encrypted `secrets_vault` in `app.db`. Send a five-minute, one-time code from DIFM to the bot to authorize one private chat and sender. Unpair revokes that chat and its reply references. **Disconnect bot** also removes the vault credential.
+- Tasks and schedule runs use the existing notification outbox for Telegram delivery. Telegram gets a status category or review reference. Task and schedule names, drafts, and results stay in DIFM. Telegram uses the existing notification triggers and quiet hours.
+- An exact reply of **approve** or **reject** to a task review message records the decision only while that review is pending, unexpired, and current. DIFM checks the paired chat and sender again when processing the reply. Other updates are ignored and logged by reason. Approval leaves **Continue** as a separate action in Work.
+
+### Files and commits
+
+- `packages/messaging/` owns the channel and approval ports, pairing lifecycle, reply binding, Telegram adapter, SQLite migration and store.
+- `apps/desktop/src/main/messaging-*.ts` wires polling, trusted IPC, approvals, and outbox delivery. `desktop-vault*.ts` composes the published Jini vault over a dedicated handle to the existing `app.db`.
+- `apps/desktop/src/contracts/messaging.ts` and `apps/desktop/src/renderer/pages/messaging/` contain the settings contract and page. The task review card displays a reference matching its Telegram message.
+- `d1f6187` · Add paired messaging and Telegram transport
+- `dcf0f7f` · Wire Telegram reviews and notifications into desktop settings
+
+### Try it
+
+1. Create a dedicated Telegram bot with **@BotFather**. Open **Settings → Messaging**, paste its token, click **Connect bot**, then **Get a pairing code**. Copy the entire `/pair …` command into a private chat with the bot. Check for **Paired** in Settings.
+2. Keep DIFM running and leave the relevant trigger on under **Settings → Notifications**, with quiet hours inactive. From **Work → Schedules**, click **Run now** on a safe existing schedule. Look for its completion category in Telegram.
+3. Use a safe task that asks for review in **Work → Inbox**. Open the review and compare its reference with the Telegram message. Use Telegram’s **Reply** action on that message and type `approve` or `reject`. Open the task again to see the recorded decision. For approval, use **Continue** when ready.
+4. In **Settings → Messaging**, click **Unpair**. An old review reply loses its authority. **Get a pairing code** starts a fresh pairing. **Disconnect bot** removes the saved token.
+
+### Gaps and verification
+
+- Telegram polls while DIFM is running. The first slice has one private owner chat. Full inbound chat, other platform adapters, and per-channel delivery history in Settings are future work. There are no unattended pay, send-on-your-behalf, or delete actions through messaging.
+- The vault’s key source is `app-vault-key.hex` in the desktop profile. Jini generates it when saving the first credential.
+- A send with an unknown outcome stays marked uncertain in the outbox. If DIFM stops after Telegram accepts a prompt and before DIFM records the reply reference, that review remains actionable in Work.
+- Root `npm run gates`, `npm run typecheck`, and `npm run build` passed. They covered the messaging package’s build and typecheck. The package includes unrun regression cases for exact replies, unauthorized senders, expiry, and unpairing. Tests, app launches, and live Telegram verification were left for owner testing.
+
+### Jini requests
+
+- Publish `@jini-ai/messaging` with the channel ports and a portable paired-identity and reply-reference store. Add a reusable desktop composition for the existing encrypted vault.
+- Publish an exact pending-approval decision port that records actor and channel provenance and rechecks the proposal revision atomically.
+- Add recipient-level delivery receipts and reconciliation hooks to the durable notification outbox so hosts can surface and recover interrupted sends.
