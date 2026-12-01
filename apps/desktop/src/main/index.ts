@@ -38,6 +38,7 @@ import { createMainWindow } from './window.ts';
 import { LIBRARY_CHANNELS } from '../contracts/library.ts';
 import { startDesktopLibrary, registerDesktopLibrary } from './library-wiring.ts';
 import { registerLibraryScheme } from './library/video-protocol.ts';
+import { registerSheetsIpc } from './sheets/ipc.ts';
 import { registerPdfIpc } from './pdf/ipc.ts';
 import { bindPdfDialogs } from './pdf/dialogs.ts';
 
@@ -138,6 +139,7 @@ async function startDesktopServices(): Promise<void> {
   registerAppDataIpc({ db, ipcMain, assertSender, values });
   registerTaskIpc({ ipcMain, tasks, assertSender });
   const libraryIpc = registerDesktopLibrary({ ...library, ipcMain, assertSender, tasks, dialog, protocol, getWindow: () => mainWindow, env: process.env, platform: process.platform });
+  registerSheetsIpc({ ipcMain, assertSender, sheets: library.sheets });
   registerPdfIpc({ ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window: () => mainWindow }) });
   registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
   void ready.catch((error: unknown) => console.error('[difm] Chat initialization failed', error));

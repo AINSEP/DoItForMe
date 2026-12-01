@@ -6,6 +6,7 @@ import { createLibraryFiles } from '@difm/library/node';
 import { createSqliteLibraryRepository } from '@difm/library/sqlite';
 import type { protocol as electronProtocol } from 'electron';
 import { createPdfLibrary } from './pdf/library.ts';
+import { createDesktopSheets } from './sheets-wiring.ts';
 import { sqliteClient } from './sqlite-client.ts';
 import { registerLibraryIpc } from './library/ipc.ts';
 import { migratePdfLibrary } from './library/pdf-migration.ts';
@@ -22,7 +23,7 @@ export async function startDesktopLibrary({ db, file, userData, changed }: {
   const library = createLibrary({ repository, blobs: files, newId: randomUUID,
     now: () => new Date().toISOString(), changed, cleanupFailed });
   await migratePdfLibrary({ db, library, files });
-  return { library, files, pdf: createPdfLibrary({ library, files }) };
+  return { library, files, pdf: createPdfLibrary({ library, files }), sheets: createDesktopSheets({ library, files }) };
 }
 
 export function registerDesktopLibrary({

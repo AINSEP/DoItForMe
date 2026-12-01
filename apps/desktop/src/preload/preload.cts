@@ -26,6 +26,7 @@ const library: DifmBridge['library'] = {
 
 const bridge: DifmBridge = {
   library,
+  sheets: { request: (input) => ipcRenderer.invoke('difm:sheets:request', input) },
   getAppVersion: () => ipcRenderer.invoke('difm:app:get-version') as Promise<string>,
   appData: {
     readDisplay: (legacy) => ipcRenderer.invoke('difm:app:read-display', legacy),

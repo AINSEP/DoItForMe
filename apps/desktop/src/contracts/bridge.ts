@@ -7,6 +7,7 @@
 import type { DefaultModelResolution, DiscoveredModel, ModelCatalogSnapshot } from '@jini-ai/core/contracts/agents';
 import type { AgentInventoryOption, AgentInventorySummary } from '@jini-ai/core/contracts/agents/inventory';
 import type { PdfBridge } from './pdf.ts';
+import type { SheetsBridge } from './sheets.ts';
 import type { LibraryBridge } from './library.ts';
 import type { TasksBridge } from './tasks.ts';
 import type { AppDataBridge } from './app-data.ts';
@@ -100,4 +101,5 @@ export interface DifmBridge {
   readonly appData: AppDataBridge;
   readonly pdf: PdfBridge;
   readonly library: LibraryBridge;
+  readonly sheets?: SheetsBridge;
 }

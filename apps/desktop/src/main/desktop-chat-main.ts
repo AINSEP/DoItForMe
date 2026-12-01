@@ -14,6 +14,7 @@ import { createSystemClock } from '@jini-ai/platform/system';
 import { applyToJobsPluginId } from '../contracts/plugins.ts';
 import type { ChatMessage } from '@jini-ai/chat';
 import { buildPdfTools } from './pdf/tools.ts';
+import { buildSheetTools, sheetGuidance } from './sheets/tools.ts';
 import { buildLibraryTools, libraryGuidance } from './library/tools.ts';
 import type { DesktopLibrary } from './library-wiring.ts';
 import type { PdfLibrary } from './pdf/library.ts';
@@ -110,7 +111,7 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
   const externalWritesAllowed = () => allowExternalWrites({ packages, tasks });
   const registrations = desktopRegistrations({ mcp, packages, tasks });
   const libraryTools = ({ chatForRun }: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun'>) =>
-    library ? buildLibraryTools({ ...library, tasks, packages, chatForRun }) : [];
+    library ? [...buildLibraryTools({ ...library, tasks, packages, chatForRun }), ...buildSheetTools({ ...library, chatForRun })] : [];
   const { tools, toolIds } = bindDesktopTools({ registrations, externalWritesAllowed, pdf, libraryTools });
   return createAssistantHost<DesktopRunScope, null, ChatMessage>({
     app: assistantBridge,
@@ -136,7 +137,7 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
       prepare: () => {},
     },
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, allowExternalWrites: externalWritesAllowed,
-      isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + taskGuidance(scope) + (library ? libraryGuidance : '') }),
+      isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + taskGuidance(scope) + (library ? libraryGuidance + sheetGuidance : '') }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.3-next.3' },
       createReporter: desktopReporter,

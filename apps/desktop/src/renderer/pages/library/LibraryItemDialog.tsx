@@ -1,4 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { sheetFormat } from '@difm/sheets';
+import type { SheetsBridge } from '../../../contracts/sheets.ts';
 import type { LibraryItem } from '@difm/library';
 import { libraryReference } from '../../../contracts/library.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
@@ -6,12 +8,16 @@ import { useTaskQuery } from '../tasks/task-query.ts';
 import { formatSize, useLibraryAction, useLibraryQuery, type LibrarySurface } from './library-state.ts';
 import { LibraryVideo, MediaThumbnail } from './MediaPreview.tsx';
 
+const SheetEditor = lazy(() => import('../sheets/SheetEditor.tsx'));
 const PdfPreview = lazy(() => import('./LibraryPdfPreview.tsx'));
 
-type ItemPorts = LibrarySurface & { item: LibraryItem };
+type ItemPorts = LibrarySurface & { item: LibraryItem; sheets?: SheetsBridge };
 type ItemDialog = ItemPorts & { tasks?: TasksBridge; onClose: () => void };
 
-function ItemPreview({ item, library, pdf }: ItemPorts) {
+function ItemPreview({ item, library, pdf, sheets }: ItemPorts) {
+  if (sheets && sheetFormat(item)) return <Suspense fallback={<p role="status">Loading spreadsheet editor…</p>}>
+    <SheetEditor item={item} sheets={sheets} />
+  </Suspense>;
   if (item.mime === 'application/pdf') {
     return <Suspense fallback={<p role="status">Loading PDF viewer…</p>}><PdfPreview id={item.id} pdf={pdf} /></Suspense>;
   }
@@ -63,7 +69,7 @@ function AttachTask({ library, item, tasks, action }: Pick<ItemDialog, 'library'
   </form>;
 }
 
-function ItemActions({ item, library, action, onClose }: Pick<ItemDialog, 'item' | 'library' | 'onClose'> & {
+function ItemActions({ item, library, sheets, action, onClose }: Pick<ItemDialog, 'item' | 'library' | 'sheets' | 'onClose'> & {
   action: ReturnType<typeof useLibraryAction>;
 }) {
   const { id, shared } = item;
@@ -83,25 +89,25 @@ function ItemActions({ item, library, action, onClose }: Pick<ItemDialog, 'item'
     if (await library.request({ type: 'delete', id })) onClose();
   } });
   return <div className="difm-library-controls">
-    <button className="difm-button" disabled={action.busy} onClick={() => void save()}>Save a copy</button>
+    <button className="difm-button" disabled={action.busy} onClick={() => void save()}>{sheets && sheetFormat(item) ? 'Export original' : 'Save a copy'}</button>
     <button className="difm-button" disabled={action.busy} onClick={() => void share()}>{shared ? 'Stop sharing' : 'Share with assistant'}</button>
     {shared && <button className="difm-button" disabled={action.busy} onClick={() => void copy()}>Copy reference</button>}
     <button className="difm-button difm-library-delete" disabled={action.busy} onClick={() => void remove()}>Delete</button>
   </div>;
 }
 
-export function LibraryItemDialog({ item, library, pdf, tasks, onClose }: ItemDialog) {
+export function LibraryItemDialog({ item, library, pdf, sheets, tasks, onClose }: ItemDialog) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const action = useLibraryAction();
   useEffect(() => { dialog.current?.showModal(); }, []);
-  return <dialog className="difm-library-dialog" ref={dialog} onClose={onClose} aria-labelledby={title}>
+  return <dialog className={sheets && sheetFormat(item) ? 'difm-library-dialog difm-sheet-dialog' : 'difm-library-dialog'} ref={dialog} onClose={onClose} aria-labelledby={title}>
     <header>
       <div><h2 id={title}>{item.name}</h2><p>{item.mime} · {formatSize(item)}</p></div>
       <button className="difm-button" onClick={onClose}>Close</button>
     </header>
-    <ItemPreview item={item} library={library} pdf={pdf} />
-    <ItemActions item={item} library={library} action={action} onClose={onClose} />
+    <ItemPreview item={item} library={library} pdf={pdf} sheets={sheets} />
+    <ItemActions item={item} library={library} sheets={sheets} action={action} onClose={onClose} />
     <TagEditor item={item} library={library} action={action} />
     {tasks && <AttachTask item={item} library={library} tasks={tasks} action={action} />}
     {action.status && <p role="status">{action.status}</p>}

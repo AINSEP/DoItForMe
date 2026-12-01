@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import type { DragEvent } from 'react';
 import type { LibraryItem, LibraryKind } from '@difm/library';
 import type { LibraryBridge } from '../../../contracts/library.ts';
+import type { SheetsBridge } from '../../../contracts/sheets.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
 import { EmptyState, PageHeading } from '../PageLayout.tsx';
 import { LibraryItemDialog } from './LibraryItemDialog.tsx';
@@ -87,11 +88,12 @@ function dropFiles({ event, busy, library, run }: {
   if (files.length) void run({ work: async () => importMessage(await library.drop({ files })) });
 }
 
-export default function LibraryPage({ media, library, pdf, tasks }: LibrarySurface & { media: boolean; tasks?: TasksBridge }) {
+export default function LibraryPage({ media, library, pdf, sheets, tasks }: LibrarySurface & { media: boolean; sheets?: SheetsBridge; tasks?: TasksBridge }) {
   const state = useFilters({ library, media });
   const action = useLibraryAction();
-  const [selected, setSelected] = useState<string>();
-  const item = state.result?.data?.items.find(({ id }) => id === selected);
+  const [selected, setSelected] = useState<LibraryItem>();
+  const find = ({ id }: { id?: string }) => state.result?.data?.items.find((item) => item.id === id);
+  const item = find({ id: selected?.id }) ?? selected;
   const pick = () => action.run({ work: async () => importMessage(await library.request({ type: 'pick' })) });
   return <div className="difm-library-page" onDragOver={(event) => event.preventDefault()}
     onDrop={(event) => dropFiles({ event, library, ...action })}>
@@ -102,7 +104,7 @@ export default function LibraryPage({ media, library, pdf, tasks }: LibrarySurfa
     {action.error && <p role="alert">{action.error}</p>}
     {action.status && <p role="status">{action.status}</p>}
     <LibraryFilters state={state} />
-    <LibraryResults state={state} media={media} library={library} onOpen={setSelected} />
-    {item && <LibraryItemDialog key={item.id} item={item} library={library} pdf={pdf} tasks={tasks} onClose={() => setSelected(undefined)} />}
+    <LibraryResults state={state} media={media} library={library} onOpen={(id) => setSelected(find({ id }))} />
+    {item && <LibraryItemDialog key={item.id} item={item} library={library} pdf={pdf} sheets={sheets} tasks={tasks} onClose={() => setSelected(undefined)} />}
   </div>;
 }
