@@ -80,6 +80,7 @@ export type ChatReplyEvent = ChatSurfaceEvent | { readonly kind: 'status'; reado
 export type ChatEvent = { readonly requestId: string } & (
   | { readonly kind: 'text'; readonly text: string }
   | ChatSurfaceEvent
+  | { readonly kind: 'workspace-section'; readonly section: string }
   | { readonly kind: 'error'; readonly message: string }
   | { readonly kind: 'end'; readonly status: 'succeeded' | 'failed' | 'canceled' }
 );

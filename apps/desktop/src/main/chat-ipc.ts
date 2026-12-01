@@ -139,23 +139,26 @@ function recentAttachmentRefs({ history }: { history: Awaited<ReturnType<ChatIpc
 
 type PreparedTurn = Awaited<ReturnType<typeof prepareConversationTurn>>;
 
-function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttachments }: { input: ChatStart } & PreparedTurn) {
+type PushChatEvent = (event: ChatEvent) => void;
+
+function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttachments, push }: { input: ChatStart; push: PushChatEvent } & PreparedTurn) {
   const { model, reasoning } = input;
   const attachedFileIds = [...priorAttachments.ids, ...(prepared?.details.map(({ reference }) => reference.slice(4)) ?? [])];
   const pdfFileIds = [...pdfIdsInMessage({ prompt: input.prompt }),
     ...(prepared?.details.filter(({ mime }) => mime === 'application/pdf').map(({ reference }) => reference.slice(4)) ?? [])];
+  const selectWorkspaceSection = (section: string) => push({ requestId: input.requestId, kind: 'workspace-section', section });
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, workspace: input.workspace, ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, surfaces, documentRefs: documentReferences({ prompt: input.prompt }), memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
+    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, workspace: input.workspace, selectWorkspaceSection, ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, surfaces, documentRefs: documentReferences({ prompt: input.prompt }), memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
 }
 
-async function launchChatTurn({ chat, input, conversations, runs, files }: {
-  chat: DesktopChat; input: ChatStart; conversations: ChatIpcPorts['conversations']; runs?: ChatRunStore; files?: ChatFiles;
+async function launchChatTurn({ chat, input, conversations, runs, files, push }: {
+  chat: DesktopChat; input: ChatStart; conversations: ChatIpcPorts['conversations']; runs?: ChatRunStore; files?: ChatFiles; push: PushChatEvent;
 }) {
   const turn = await prepareConversationTurn({ input, conversations, runs, files });
   const { conversationId, prompt, prepared } = turn;
   try {
     const active = input.activeViewId ? '\n\nActive saved view ID for this turn (inspect with view.get before editing): ' + input.activeViewId : '';
-    const { runId } = await chat.host.startTurn({ prompt: prompt + active, agentId: input.agentId }, chatTurnOptions({ input, ...turn }));
+    const { runId } = await chat.host.startTurn({ prompt: prompt + active, agentId: input.agentId }, chatTurnOptions({ input, ...turn, push }));
     return { runId, conversationId, dispose: prepared?.dispose };
   } catch (error) {
     await prepared?.dispose();
@@ -173,7 +176,7 @@ async function startChat({ chat, conversations, runs, files, event, input, turn,
   if (!chat.isAgentInstalled({ id: agentId })) throw new Error('The selected agent is no longer installed. Rescan PATH.');
   if (sender.isDestroyed()) throw new Error('The assistant window closed.');
   await runs?.drain();
-  const { runId, conversationId, dispose } = await launchChatTurn({ chat, conversations, runs, input, files });
+  const { runId, conversationId, dispose } = await launchChatTurn({ chat, conversations, runs, input, files, push });
   turn.runId = runId;
   const cancel = () => host.lifecycle.cancel({ runId, reason: 'The assistant window closed.' });
   const destroyed = () => { void cancel().catch((error: unknown) => console.error('[difm] Could not stop the agent', error)); };

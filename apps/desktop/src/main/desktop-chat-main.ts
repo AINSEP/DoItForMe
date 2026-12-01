@@ -37,6 +37,7 @@ import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { bindDesktopTurnPolicy, usesScopedChatMcp, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
 import type { DesktopNotesWiring } from './notes-wiring.ts';
 import type { DesktopMemory } from './memory-wiring.ts';
+import { buildWorkspaceSectionTool } from './workspace-tools.ts';
 import { buildViewTools } from './views/tools.ts';
 import type { ViewStore } from './views/store.ts';
 import { desktopToolsForRun } from './memory/run.ts';
@@ -128,6 +129,7 @@ function chatEffectTools({ scopeOf, library, views }: {
       surfaces: ({ runId }) => chatForRun(runId) ? scopeOf({ runId })?.surfaces ?? [] : undefined,
       allowedImage: ({ runId, reference }) => allowedImage(runId, reference),
     }),
+    buildWorkspaceSectionTool(scopeOf),
     ...(views ? buildViewTools({ store: views, chatForRun, allowedImage,
       activeViewForRun: (runId) => scopeOf({ runId })?.activeViewId }) : []),
     ...buildWebTools({ read, active: (input) => Boolean(scopeOf(input)?.libraryChatId),

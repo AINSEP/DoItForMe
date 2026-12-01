@@ -1,16 +1,31 @@
 import type { ChatTransport, RunHandlers, StartRunInput } from '@jini-ai/chat';
 import type { AgentEvent } from '@jini-ai/core/contracts/site/chat-core';
 import { MAX_CHAT_PROMPT_LENGTH, type ChatBridge, type ChatEvent, type ChatStart } from '../contracts/bridge.ts';
-import { workspaceContext } from '../contracts/workspace-context.ts';
+import { readWorkspaceContext, sectionsFor, workspaceContext } from '../contracts/workspace-context.ts';
+
+function switchWorkspaceSection({ section, originalHash }: { section: string; originalHash: string }) {
+  if (location.hash !== originalHash) return;
+  const current = readWorkspaceContext(originalHash);
+  if (!current || current.recordId || !sectionsFor(current.page).includes(section) || current.section === section) return;
+  const [path, query] = originalHash.split('?', 2);
+  const params = new URLSearchParams(query);
+  params.set('tab', section);
+  location.hash = `${path}?${params}`;
+}
 
 function subscribe({ bridge, requestId, handlers, signal }: {
   bridge: ChatBridge; requestId: string; handlers: RunHandlers; signal: AbortSignal;
 }): () => void {
   const events: AgentEvent[] = [];
+  const originalHash = location.hash;
   let failure: string | undefined;
   const close = () => { unsubscribe(); signal.removeEventListener('abort', close); };
   const receive = (message: ChatEvent) => {
     if (message.requestId !== requestId) return;
+    if (message.kind === 'workspace-section') {
+      switchWorkspaceSection({ section: message.section, originalHash });
+      return;
+    }
     if (message.kind === 'text' || message.kind === 'ext') {
       const { requestId: _, ...event } = message;
       events.push(event);

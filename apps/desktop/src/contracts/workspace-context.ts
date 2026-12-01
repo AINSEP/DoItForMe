@@ -27,7 +27,7 @@ export const workspaceContext = z.strictObject({
 
 export type WorkspaceContext = z.infer<typeof workspaceContext>;
 
-export function sectionsFor(page: WorkspaceContext['page']): readonly string[] {
+export function sectionsFor(page: keyof typeof pageNames): readonly string[] {
   return pageSections[page] ?? [];
 }
 
