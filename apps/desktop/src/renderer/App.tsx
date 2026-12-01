@@ -25,9 +25,11 @@ import { Secrets } from './pages/Secrets.tsx';
 import { TasksPage } from './pages/tasks/TasksPage.tsx';
 import { useTaskQuery } from './pages/tasks/task-query.ts';
 import { Playground } from './pages/Playground.tsx';
+import { pluginPageRoute } from '../contracts/plugin-pages.ts';
+import { PluginFullPage } from './views/PluginFullPage.tsx';
 import { CustomPage } from './views/CustomPage.tsx';
 import { ViewsPage, usePluginPages, useSavedViews } from './views/ViewsPage.tsx';
-import { customPanel, customPanelId, fallbackViewPanel, isSavedPageRoute, pluginPagePanels, viewPanels, viewsPanel, viewsPanelId } from './views/routes.ts';
+import { customPanel, customPanelId, fallbackViewPanel, isWorkspacePageRoute, pluginPagePanels, viewPanels, viewsPanel, viewsPanelId } from './views/routes.ts';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useAgentInventory } from './hooks/use-agent-inventory.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
@@ -65,7 +67,7 @@ function workspacePanel(model: NavModel<PageContent>, id: string) {
 
 export function App({ model: baseModel, bridge }: AppProps) {
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
-  const activeId = useHashRoute({ model, acceptUnlisted: isSavedPageRoute });
+  const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute });
   const panel = workspacePanel(model, activeId);
   const version = useAppVersion({ bridge });
   const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views } = bridge ?? {};
@@ -105,7 +107,11 @@ export function App({ model: baseModel, bridge }: AppProps) {
 
 function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: DifmBridge['views']; saved: ReturnType<typeof useSavedViews> }) {
   if (panel.id === customPanelId && bridge) return <AdminPresentation><CustomPage bridge={bridge} pages={saved.views} error={saved.error} /></AdminPresentation>;
-  if (panel.render.pluginPage) return <AdminPresentation><PagePlaceholder content={panel.render} description="This plugin page registers its route and panel metadata." /></AdminPresentation>;
+  if (bridge && pluginPageRoute.safeParse(panel.id).success) {
+    const page = panel.render.pluginPage;
+    if (page?.trust === 'stub') return <AdminPresentation><PagePlaceholder content={panel.render} description={page.description} /></AdminPresentation>;
+    return <AdminPresentation><PluginFullPage bridge={bridge} route={panel.id} page={page} /></AdminPresentation>;
+  }
   if (panel.id !== viewsPanelId && !panel.render.savedViewId) return;
   return <AdminPresentation><ViewsPage bridge={bridge} saved={saved} pinnedId={panel.render.savedViewId} /></AdminPresentation>;
 }

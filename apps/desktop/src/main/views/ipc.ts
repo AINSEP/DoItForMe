@@ -5,6 +5,9 @@ import type { bindPageBundles } from './page-bundles.ts';
 import type { RecordsService } from '../records/store.ts';
 import { publicViewLink, viewAction } from '../../contracts/view-catalog.ts';
 import { viewChannels, viewRequest, type ViewRequest } from '../../contracts/views.ts';
+import type { PluginRuntimeRequest } from '../../contracts/plugin-pages.ts';
+import { simulation, type bindPageEffects } from './effects.ts';
+import type { bindPluginPageRuntime } from './plugin-page-runtime.ts';
 import { viewArguments } from './arguments.ts';
 import { setViewParams } from './commands.ts';
 import type { bindViewResolution } from './resolve.ts';
@@ -24,14 +27,19 @@ function writeRecord({ store, records }: Ports, input: RecordWrite) {
   return completed;
 }
 
+type PageRequest = Exclude<ViewRequest, PluginRuntimeRequest>;
 type Action = Extract<ViewRequest, { type: 'action' }>;
-type Ports = { bundles: ReturnType<typeof bindPageBundles>; records: RecordsService; store: ViewStore; catalog: ContributionCatalog; templates: TemplateService; widgets: ReturnType<typeof bindWidgets>; resolve: ReturnType<typeof bindViewResolution>; shell: Pick<Shell, 'openExternal'> };
+type Ports = { pages: ReturnType<typeof bindPluginPageRuntime>; effects: ReturnType<typeof bindPageEffects>; bundles: ReturnType<typeof bindPageBundles>; records: RecordsService; store: ViewStore; catalog: ContributionCatalog; templates: TemplateService; widgets: ReturnType<typeof bindWidgets>; resolve: ReturnType<typeof bindViewResolution>; shell: Pick<Shell, 'openExternal'> };
 
-async function runViewAction({ store, shell, records }: Ports, input: Action) {
+async function runViewAction({ store, shell, records, effects }: Ports, input: Action) {
   const { view } = store.current(input);
   const node = view.spec.nodes.find(({ id }) => id === input.node);
   const action = viewAction.parse(node?.props[input.slot]);
   const args = viewArguments(action.args, view.params, input.values);
+  if (action.command === simulation) {
+    const { id, revision, node, slot } = input;
+    return { approval: effects.prepare({ kind: 'view', id, revision, node, slot }, args) };
+  }
   if (action.command === 'link.open') {
     const { url } = z.strictObject({ url: publicViewLink }).parse(args);
     await shell.openExternal(new URL(url).href);
@@ -42,7 +50,7 @@ async function runViewAction({ store, shell, records }: Ports, input: Action) {
   return completed;
 }
 
-function handleView(ports: Ports, input: ViewRequest) {
+function handleView(ports: Ports, input: PageRequest) {
   const { store } = ports;
   switch (input.type) {
     case 'list': return store.list(input);
@@ -57,7 +65,7 @@ function handleView(ports: Ports, input: ViewRequest) {
   }
 }
 
-function managePage(ports: Ports, input: Exclude<ViewRequest, { type: 'list' | 'get' | 'create' | 'edit' | 'patch' | 'save' | 'pin' | 'undo' }>) {
+function managePage(ports: Ports, input: Exclude<PageRequest, { type: 'list' | 'get' | 'create' | 'edit' | 'patch' | 'save' | 'pin' | 'undo' }>) {
   const { store } = ports;
   switch (input.type) {
     case 'rename': return store.patch(input, [{ op: 'title', value: input.title }]);
@@ -99,12 +107,24 @@ function interactWithView(ports: Ports, input: Extract<ViewRequest, { type: 'res
   }
 }
 
+function isRuntimeRequest(input: ViewRequest): input is PluginRuntimeRequest {
+  switch (input.type) {
+    case 'pluginPageAccess':
+    case 'pluginPageMount':
+    case 'pluginPageCommand':
+    case 'pluginPageRelease':
+    case 'effectDecision': return true;
+    default: return false;
+  }
+}
+
 export function registerViewsIpc({ ipcMain, assertSender, ...ports }: Ports & {
   ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
   ipcMain.handle(viewChannels.request, async (event, raw: unknown) => {
     assertSender({ event });
     await ports.catalog.ready;
-    return handleView(ports, viewRequest.parse(raw));
+    const input = viewRequest.parse(raw);
+    return isRuntimeRequest(input) ? ports.pages.request(input) : handleView(ports, input);
   });
 }

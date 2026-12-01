@@ -1,3 +1,4 @@
+import { pluginPageRoute } from '../../contracts/plugin-pages.ts';
 import { z } from 'zod';
 import type { PluginPageEntry } from '../../contracts/plugin-ui.ts';
 import type { ViewSummary } from '../../contracts/views.ts';
@@ -51,6 +52,11 @@ export function isSavedPageRoute(route: string) {
   return route.startsWith(viewPrefix) && Boolean(validId(route.slice(viewPrefix.length)));
 }
 
+export function isWorkspacePageRoute(route: string) {
+  return isSavedPageRoute(route) || pluginPageRoute.safeParse(route).success;
+}
+
 export function fallbackViewPanel(id: string): DifmPanel | undefined {
+  if (pluginPageRoute.safeParse(id).success) return { id, description: 'Review plugin page access', render: { title: 'Plugin page', summary: '' } };
   if (isSavedPageRoute(id)) return { id, description: 'Open a saved page', render: { title: 'Page', summary: '', savedViewId: id.slice(viewPrefix.length) } };
 }

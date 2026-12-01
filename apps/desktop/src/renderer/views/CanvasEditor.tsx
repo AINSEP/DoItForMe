@@ -19,8 +19,8 @@ function BindingsInput({ node, value }: { node: ViewNode; value: string }) {
   </>;
 }
 
-function BlockSettings({ draft, node, close, apply }: {
-  draft: ViewDraft; node: ViewNode; close: () => void; apply: (edit: (next: ViewDraft) => void) => boolean;
+function BlockSettings({ draft, node, close, apply, validation }: {
+  draft: ViewDraft; node: ViewNode; validation: string; close: () => void; apply: (edit: (next: ViewDraft) => void) => boolean;
 }) {
   const bindings = draft.bindings.filter((binding) => binding.node === node.id).map(({ node: _node, ...binding }) => binding);
   const [error, report] = useState('');
@@ -47,7 +47,7 @@ function BlockSettings({ draft, node, close, apply }: {
       </select></label>}
       <label>Properties <textarea name="props" rows={7} spellCheck={false} defaultValue={JSON.stringify(node.props, null, 2)} /></label>
       <BindingsInput node={node} value={JSON.stringify(bindings, null, 2)} />
-      {error && <p role="alert">{error}</p>}
+      {(error || validation) && <p role="alert">{error || validation}</p>}
       <div className="difm-view-controls"><button className="difm-button" type="submit">Apply component changes</button>
         <button className="difm-button" type="button" onClick={close}>Cancel</button></div>
     </form>
@@ -139,7 +139,7 @@ export function CanvasEditor({ bridge, view, close, save }: {
     {error && <p role="alert">{error}</p>}
     <ViewCanvas bridge={bridge} view={{ ...view, ...edit.draft }} visible={false} preview fixture
       decorate={(node) => <BlockToolbar draft={edit.draft} node={node} choose={choose} run={modify} />} />
-    {selection.dialog && <BlockSettings key={selection.dialog.id} draft={edit.draft} node={selection.dialog}
+    {selection.dialog && <BlockSettings key={selection.dialog.id} draft={edit.draft} node={selection.dialog} validation={error}
       close={() => choose({ active: selection.active })} apply={modify} />}
   </div>;
 }

@@ -15,6 +15,7 @@ export function hashUiFiles(files: ReadonlyMap<string, Uint8Array>, ui?: PluginU
   const entries = [...ui.widgets, ...ui.templates, ...ui.pages];
   const resources = new Set([
     ...entries.flatMap(({ previewAsset }) => previewAsset ? [previewAsset] : []),
+    ...ui.pages.flatMap(({ artifact }) => artifact ? [artifact] : []),
     ...ui.templates.flatMap(({ viewSpec, skills }) => [viewSpec, ...skills]),
     ...ui.widgets.flatMap(({ runtime }) => runtime.kind === 'sandbox' ? [runtime.entry] : []),
   ]);

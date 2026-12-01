@@ -1,3 +1,5 @@
+import type { EffectReceipt } from '../../contracts/plugin-pages.ts';
+import { EffectApproval } from './EffectApproval.tsx';
 import { useId, useState, type ReactNode } from 'react';
 import { Markdown } from '@jini-ai/chat/react';
 import { publicViewLink, viewCatalog, type CatalogProps } from '../../contracts/view-catalog.ts';
@@ -135,9 +137,9 @@ function interactive(component: ViewNode['component'], props: Props, { act, writ
 }
 
 type Data = ReturnType<typeof useLiveData>['slots'];
-type NodePorts = { decorate?: (node: ViewNode) => ReactNode; context: 'chat' | 'page'; preview: boolean; fixture: boolean; bridge: ViewsBridge; view: PersistedView; slots: Data; nodes: Map<string, ViewNode>; report: (message: string) => void };
+type NodePorts = { decorate?: (node: ViewNode) => ReactNode; context: 'chat' | 'page'; preview: boolean; fixture: boolean; bridge: ViewsBridge; view: PersistedView; slots: Data; nodes: Map<string, ViewNode>; report: (message: string) => void; approve: (receipt: EffectReceipt) => void };
 
-function bindNode({ node, view, slots, bridge, report, preview }: NodePorts & { node: ViewNode }) {
+function bindNode({ node, view, slots, bridge, report, preview, approve }: NodePorts & { node: ViewNode }) {
   const { id } = node;
   const bindings = view.bindings.filter(({ node }) => node === id);
   const props = { ...node.props };
@@ -161,7 +163,14 @@ function bindNode({ node, view, slots, bridge, report, preview }: NodePorts & { 
       report('Record updated.');
       return true;
     },
-    act: (slot, values) => run({ type: 'action', ...target, slot, values }, 'Action completed.'),
+    act: (slot, values) => {
+      if (preview) { report('Action simulated in preview.'); return; }
+      report('');
+      void bridge.request({ type: 'action', ...target, slot, values }).then((result) => {
+        if ('approval' in result) approve(result.approval);
+        else report('Action completed.');
+      }).catch((error) => report(describeError(error, 'Could not apply the action.')));
+    },
     write: (slot, value) => run({ type: 'writeSlot', ...target, slot, value }),
     writable: (slot) => !bindings.some((binding) => binding.slot === slot && binding.source.kind !== 'literal'),
   };
@@ -207,12 +216,14 @@ export function ViewCanvas({ bridge, view, visible, context = 'page', preview = 
 }) {
   const { slots, hasBindings, refresh } = useLiveData({ bridge, view, visible: visible && !fixture });
   const [status, report] = useState('');
+  const [approval, approve] = useState<EffectReceipt>();
   const nodes = new Map(view.spec.nodes.map((node) => [node.id, node]));
   return <div className="difm-view-canvas">
     {hasBindings && !fixture && <button type="button" className="difm-button" onClick={refresh}>
       Refresh data
     </button>}
-    <CanvasNode id={view.spec.root} ports={{ bridge, view, nodes, slots, report, context, preview, fixture, decorate }} />
+    <CanvasNode id={view.spec.root} ports={{ bridge, view, nodes, slots, report, context, preview, fixture, decorate, approve }} />
     {status && <p role="status">{status}</p>}
+    {approval && <EffectApproval bridge={bridge} initial={approval} finish={() => approve(undefined)} />}
   </div>;
 }

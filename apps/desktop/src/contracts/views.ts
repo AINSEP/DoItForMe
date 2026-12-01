@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { pluginPageRuntimeRequest, type EffectReceipt, type FrameCommandResult, type PluginPageMount } from './plugin-pages.ts';
 import { importChoices, type ImportReview, type PageBundle } from './page-transfer.ts';
 import { recordMutation } from './records.ts';
 import { componentName, componentSlots, jsonRecord, viewAction, viewContainers, viewKey, viewLabel } from './view-catalog.ts';
@@ -58,6 +59,7 @@ export const viewPatch = z.discriminatedUnion('op', [
 export const viewTarget = z.strictObject({ id: z.uuid(), revision: z.number().int().positive() });
 export const viewUpdate = viewTarget.extend({ patches: z.array(viewPatch).min(1).max(120) });
 export const viewRequest = z.discriminatedUnion('type', [
+  ...pluginPageRuntimeRequest,
   pageList.extend({ type: z.literal('list') }),
   catalogSearch.extend({ type: z.literal('templateSearch') }),
   catalogSearch.extend({ type: z.literal('widgetSearch') }),
@@ -103,6 +105,10 @@ export type PageMetadata = z.infer<typeof pageMetadataSchema>;
 export type ViewSummary = Pick<PersistedView, 'id' | 'pinned' | 'revision' | 'source' | 'pinOrder' | 'trashed'> & { title: string };
 export type TemplateUpgrade = { version: string; digest?: string; conflicts: string[]; draft?: ViewDraft; applied?: PersistedView };
 export type ViewReply<R extends ViewRequest> =
+  R extends { type: 'effectDecision' } ? EffectReceipt :
+  R extends { type: 'pluginPageAccess' | 'pluginPageRelease' } ? { complete: true } :
+  R extends { type: 'pluginPageMount' } ? PluginPageMount :
+  R extends { type: 'pluginPageCommand' } ? FrameCommandResult :
   R extends { type: 'pageImportReview' } ? ImportReview :
   R extends { type: 'pageExport' } ? PageBundle :
   R extends { type: 'list' } ? ViewSummary[] :
@@ -114,7 +120,8 @@ export type ViewReply<R extends ViewRequest> =
   R extends { type: 'widgetMount' } ? WidgetMount :
   R extends { type: 'widgetEvent' | 'widgetRelease' } ? { complete: true } :
   R extends { type: 'resolve' } ? { value: ViewJson } :
-  R extends { type: 'action' | 'recordWrite' } ? { complete: true } : PersistedView;
+  R extends { type: 'action' } ? { complete: true } | { approval: EffectReceipt } :
+  R extends { type: 'recordWrite' } ? { complete: true } : PersistedView;
 
 export interface ViewsBridge {
   request: <R extends ViewRequest>(input: R) => Promise<ViewReply<R>>;

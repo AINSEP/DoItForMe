@@ -53,7 +53,7 @@ function requireWidget(catalog: ContributionCatalog, store: ViewStore, input: Mo
   return { view, entry, config, runtime: entry.runtime };
 }
 
-function widgetEvent(catalog: ContributionCatalog, store: ViewStore, mounts: ReturnType<typeof createWidgetMounts>, input: EventRequest) {
+function widgetEvent(catalog: ContributionCatalog, store: ViewStore, mounts: ReturnType<typeof createWidgetMounts<MountRequest>>, input: EventRequest) {
   const { target, digest } = mounts.get(input.token);
   if (!(['id', 'revision', 'node', 'context'] as const).every((key) => target[key] === input[key])) {
     throw new Error('This widget event belongs to a different mount.');

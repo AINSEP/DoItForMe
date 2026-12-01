@@ -25,6 +25,10 @@ import { bindPluginTaskData } from './plugins/task-contributions.ts';
 import { createPluginRegistry } from './plugins/registry.ts';
 import { createPluginPackages } from './plugins/packages.ts';
 import type { bindLocalPluginMcp } from './plugins/local-mcp.ts';
+import { bindPageEffects } from './views/effects.ts';
+import { bindSimulatedProvider } from './views/fake-provider.ts';
+import { bindPageGrants } from './views/page-grants.ts';
+import { bindPluginPageRuntime, supportedPageCommands } from './views/plugin-page-runtime.ts';
 import { bindContributionCatalog } from './views/contribution-catalog.ts';
 import { bindTemplates } from './views/templates.ts';
 import { bindDesktopWidgetFrames } from './views/widget-frame.ts';
@@ -157,14 +161,18 @@ function libraryChange({ publishChange }: Pick<ServicePorts, 'publishChange'>) {
 
 function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, packages, protocol, browserWidgets, image }: Pick<ServicePorts, 'publishChange' | 'ipcMain' | 'sender' | 'shell' | 'protocol' | 'browserWidgets'> &
   Pick<ReturnType<typeof createDesktopIntegrations>, 'db' | 'mcp' | 'tasks' | 'packages'> & { image: (reference: string) => boolean }) {
-  const catalog = bindContributionCatalog(packages);
+  const grants = bindPageGrants(db);
+  const catalog = bindContributionCatalog(packages, { allows: grants.allows, commands: supportedPageCommands });
   const changed = () => queueMicrotask(() => publishChange({ channel: viewChannels.changed }));
   const records = createRecords(db, changed);
   const store = createViewStore({ db, changed,
     validateWidgets: (draft) => validateWidgets(catalog, draft) });
   const templates = bindTemplates(catalog, store, records);
   const widgets = bindWidgets(catalog, store);
-  if (!browserWidgets) bindDesktopWidgetFrames(protocol, widgets.frame);
+  const effects = bindPageEffects(db, bindSimulatedProvider(db));
+  const pages = bindPluginPageRuntime({ catalog, grants, effects, store, changed });
+  const widgetFrame = (token: string) => pages.has(token) ? pages.frame(token) : widgets.frame(token);
+  if (!browserWidgets) bindDesktopWidgetFrames(protocol, widgetFrame);
   const resolve = bindViewResolution({ store, records, widgets, tasks, mcp, pluginRead: bindPluginToolRead({ packages, call: mcp.callPlugin }) });
   const bundles = bindPageBundles({ store, records, catalog, image, connector: (source) => {
     try {
@@ -173,8 +181,8 @@ function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, pack
       return true;
     } catch { return false; }
   } });
-  registerViewsIpc({ bundles, store, records, catalog, templates, widgets, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
-  return { store, records, catalog, templates, widgetFrame: widgets.frame };
+  registerViewsIpc({ pages, effects, bundles, store, records, catalog, templates, widgets, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
+  return { store, records, catalog, templates, widgetFrame, refreshPageAccess: pages.revokeUnavailable };
 }
 
 function sharedImages(library: Awaited<ReturnType<typeof startDesktopLibrary>>['library']) {
@@ -226,6 +234,7 @@ export async function startServices(ports: ServicePorts) {
   registerScheduleIpc({ ipcMain, schedules, assertSender });
   registerPdfIpc({ ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }) });
   registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: () => {
+    views.refreshPageAccess();
     for (const channel of [TASK_CHANNELS.changed, viewChannels.changed]) publishChange({ channel });
   } });
   void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', error));

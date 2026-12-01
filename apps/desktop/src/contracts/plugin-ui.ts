@@ -7,7 +7,7 @@ export const uiVersion = z.string().regex(/^\d{1,6}\.\d{1,6}\.\d{1,6}$/u);
 export const contributionId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}\/[a-z][a-z0-9-]{0,63}$/u);
 const text = z.string().trim().min(1).max(120);
 const file = z.string().max(200).regex(/^(?:[\w-]+\/)*[\w-]+\.[\w.]+$/u);
-const command = z.strictObject({ id: z.string().max(100), version: uiVersion, scope: z.enum(['read', 'local-write']) });
+const command = z.strictObject({ id: z.string().max(100), version: uiVersion, scope: z.enum(['read', 'local-write', 'external']) });
 const requirement = z.strictObject({ kind: z.enum(['widget', 'connection', 'command']), id: z.string().max(150), version: uiVersion.optional() });
 const contribution = z.strictObject({
   id: key, version: uiVersion, title: text, description: z.string().max(500),
@@ -46,11 +46,11 @@ const template = contribution.extend({
 });
 
 const page = contribution.extend({
-  rendererKey: key, artifactDigest: z.hash('sha256').optional(), routeKey: key,
+  rendererKey: key, artifact: file.optional(), artifactDigest: z.hash('sha256').optional(), routeKey: key,
   nav: z.strictObject({ label: text, order: z.number().int().min(0).max(1000) }),
   requiresPermissions: z.array(key).max(20), commands: z.array(command).max(24), configuration: dataSchema.optional(),
   hostContract: z.literal(1), stub: z.literal(true).optional(),
-}).refine(({ stub, artifactDigest }) => stub || artifactDigest, 'Declare the native artifact digest.');
+}).refine(({ stub, artifactDigest }) => stub || artifactDigest, 'Declare the reviewed artifact digest.');
 export const pluginUi = z.strictObject({
   version: z.literal(1), widgets: z.array(widget).max(32).default([]),
   templates: z.array(template).max(32).default([]), pages: z.array(page).max(32).default([]),
@@ -68,18 +68,18 @@ export type WidgetDefinition = PluginUi['widgets'][number];
 export type TemplateDefinition = PluginUi['templates'][number];
 export type PluginPageDefinition = PluginUi['pages'][number];
 
-// Native renderer entries require host registration and an admitted artifact. The stub has no client.
+// The host supplies this client to an admitted page through its isolated command channel.
 export interface PluginPageClient<Commands extends Record<string, { input: unknown; output: unknown }>> {
   invoke<Key extends keyof Commands & string>(id: Key, input: Commands[Key]['input']): Promise<Commands[Key]['output']>;
 }
 
 type CatalogEntry<T> = T & {
   qualifiedId: string; pluginId: string; publisher: string; packageVersion: string; enabled: boolean;
-  compatible: boolean; trust: 'declarative' | 'sandbox' | 'reviewed-native' | 'unadmitted' | 'stub';
+  compatible: boolean; trust: 'declarative' | 'sandbox' | 'reviewed-native' | 'reviewed-sandbox' | 'unadmitted' | 'stub';
 };
 export type WidgetEntry = CatalogEntry<WidgetDefinition>;
 export type TemplateEntry = CatalogEntry<TemplateDefinition>;
-export type PluginPageEntry = CatalogEntry<PluginPageDefinition>;
+export type PluginPageEntry = CatalogEntry<PluginPageDefinition> & { digest?: string; granted: boolean };
 export type CatalogMatch = (TemplateEntry & { kind: 'template' }) | (PluginPageEntry & { kind: 'page' });
 export type TemplateReview = { token: string; entry: TemplateEntry; blockers: string[]; components: string[]; preview: ViewDraft };
 export type WidgetMount = Pick<WidgetDefinition, 'title' | 'propsSchema' | 'bindingSlots' | 'events'> & { token: string };

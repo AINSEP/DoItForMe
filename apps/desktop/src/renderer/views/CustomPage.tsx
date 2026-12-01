@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { CatalogMatch, TemplateReview } from '../../contracts/plugin-ui.ts';
 import type { PersistedView, ViewRequest, ViewSummary, ViewsBridge } from '../../contracts/views.ts';
 import { PageHeading } from '../pages/PageLayout.tsx';
+import { PluginPageAccess } from './PluginPageAccess.tsx';
 import { ImportPage } from './PageTransfer.tsx';
 import { PageDialog } from './PageDialog.tsx';
 import { ViewCanvas } from './ViewCanvas.tsx';
@@ -112,16 +113,16 @@ function CatalogList({ bridge }: { bridge: ViewsBridge }) {
       <div><strong>{entry.title}</strong><p>{entry.description}</p>
         <small>{entry.kind === 'template' ? 'Editable template' : 'Plugin page'} · {entry.publisher} · {entry.version} · {entry.enabled ? 'Enabled' : 'Available'}</small>
       </div>
-      <CatalogAction entry={entry} />
+      <CatalogAction entry={entry} bridge={bridge} />
     </li>)}</ul>
   </section>;
 }
 
-function CatalogAction({ entry }: { entry: CatalogMatch }) {
+function CatalogAction({ entry, bridge }: { entry: CatalogMatch; bridge: ViewsBridge }) {
   if (!entry.compatible) return <span>Requires a newer host</span>;
   if (entry.kind === 'template') return <a className="difm-button" href={`#/custom?template=${encodeURIComponent(entry.qualifiedId)}`}>Preview template</a>;
   if (entry.enabled && entry.trust === 'stub') return <a className="difm-button" href={`#/plugin/${entry.pluginId}/${entry.routeKey}`}>Open stub</a>;
-  return <span>{entry.trust === 'stub' ? 'Enable its plugin to open' : 'Host review required'}</span>;
+  return <PluginPageAccess page={entry} bridge={bridge} />;
 }
 
 function ReviewContents({ review, bridge }: { review: TemplateReview; bridge: ViewsBridge }) {

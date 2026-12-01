@@ -74,3 +74,8 @@
 .difm-block-settings label { display: grid; gap: 4px; }
 .difm-block-settings textarea { width: 100%; box-sizing: border-box; font: .85rem ui-monospace, monospace; }
 .difm-block-toolbar { border: 1px dashed color-mix(in srgb, currentColor 25%, transparent); border-radius: 8px; padding: 6px; margin-bottom: 5px; }
+
+.difm-plugin-page { display: block; width: 100%; min-height: 540px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 12px; }
+.difm-effect-details { display: grid; grid-template-columns: minmax(100px, auto) 1fr; gap: 8px 12px; }
+.difm-effect-details dd { margin: 0; overflow-wrap: anywhere; }
+.difm-view-dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; }

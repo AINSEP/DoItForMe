@@ -18,7 +18,7 @@ const calendarDay = z.iso.date();
 const alignment = z.enum(['start', 'center', 'stretch']);
 const tone = z.enum(['neutral', 'positive', 'warning', 'negative']);
 const title = viewLabel.optional();
-export const viewAction = z.strictObject({ command: z.enum(['view.setParams', 'link.open', 'record.create']), args: jsonRecord });
+export const viewAction = z.strictObject({ command: z.enum(['view.setParams', 'link.open', 'record.create', 'effect.simulate']), args: jsonRecord });
 export const viewCell = z.union([shortText, z.number(), z.boolean(), z.null()]);
 export const viewChart = z.strictObject({
   style: z.enum(['line', 'bar', 'area', 'pie']), title, series: title, comparisonSeries: title,

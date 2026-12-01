@@ -1,8 +1,12 @@
 import { createHash } from 'node:crypto';
-import type { CatalogMatch, PluginPageEntry, WidgetEntry } from '../../contracts/plugin-ui.ts';
+import type { CatalogMatch, PluginPageDefinition, PluginPageEntry, WidgetEntry } from '../../contracts/plugin-ui.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
 import type { PluginRecord } from '../plugins/registry.ts';
 
+type PageReview = {
+  allows: (page: Pick<PluginPageEntry, 'qualifiedId' | 'digest' | 'requiresPermissions'>) => boolean;
+  commands: (commands: PluginPageEntry['commands']) => boolean;
+};
 const supportedHostApi = 1;
 type Definition = { id: string; minHostApi: number };
 
@@ -21,11 +25,28 @@ function widgetEntries(plugin: PluginRecord): WidgetEntry[] {
   }));
 }
 
-function pageEntries(plugin: PluginRecord): PluginPageEntry[] {
-  return (plugin.contributions?.ui?.pages ?? []).map((page) => ({
-    ...page, ...identify(plugin, page),
-    trust: plugin.bundled && page.stub ? 'stub' : 'unadmitted',
-  }));
+function verifiedPageArtifact(plugin: PluginRecord, { rendererKey, artifact, artifactDigest }: PluginPageDefinition) {
+  return Boolean(artifact && artifactDigest && plugin.reviewedPages?.[rendererKey] === artifactDigest &&
+    plugin.uiFiles?.[artifact] === artifactDigest);
+}
+
+function trustedPage(plugin: PluginRecord, page: PluginPageDefinition, review?: PageReview): PluginPageEntry['trust'] {
+  if (!plugin.bundled) return 'unadmitted';
+  if (page.stub) return 'stub';
+  return verifiedPageArtifact(plugin, page) && review?.commands(page.commands) ? 'reviewed-sandbox' : 'unadmitted';
+}
+
+function pageEntries(plugin: PluginRecord, review?: PageReview): PluginPageEntry[] {
+  return (plugin.contributions?.ui?.pages ?? []).map((page) => {
+    const entry = { ...page, ...identify(plugin, page), digest: plugin.digest };
+    return { ...entry, trust: trustedPage(plugin, page, review), granted: review?.allows(entry) ?? false };
+  });
+}
+
+function eligiblePage({ enabled, compatible, trust, requires, requiresPermissions, commands, granted }: PluginPageEntry) {
+  if (!enabled || !compatible || requires.length) return false;
+  if (trust === 'reviewed-sandbox') return granted;
+  return trust === 'stub' && !requiresPermissions.length && !commands.length;
 }
 
 function matches<T extends { qualifiedId: string; title: string; description: string; tags: string[]; compatible: boolean; enabled: boolean }>(
@@ -45,10 +66,10 @@ export function activeWidget(entry: WidgetEntry) {
   return entry.compatible && entry.enabled && entry.trust === 'sandbox' && !entry.requires.length && !entry.capabilities.length;
 }
 
-export function bindContributionCatalog(packages: PluginPackages) {
+export function bindContributionCatalog(packages: PluginPackages, review?: PageReview) {
   const plugins = () => packages.list().filter(({ contributions }) => contributions?.ui).map(({ id }) => packages.get({ id }));
   const widgets = () => plugins().flatMap(widgetEntries);
-  const pages = () => plugins().flatMap(pageEntries);
+  const pages = () => plugins().flatMap((plugin) => pageEntries(plugin, review));
   const templates = () => plugins().flatMap((plugin) => (plugin.contributions?.ui?.templates ?? [])
     .map((template) => ({ ...template, ...identify(plugin, template), kind: 'template' as const, trust: 'declarative' as const })));
   const packageOf = (pluginId: string) => packages.get({ id: pluginId });
@@ -65,8 +86,8 @@ export function bindContributionCatalog(packages: PluginPackages) {
     search: (input: { query?: string }): CatalogMatch[] => matches<CatalogMatch>([
       ...templates(), ...pages().map((page) => ({ ...page, kind: 'page' as const })),
     ], input),
-    panels: () => pages().filter(({ enabled, compatible, trust, requires, requiresPermissions, commands }) =>
-      enabled && compatible && trust === 'stub' && !requires.length && !requiresPermissions.length && !commands.length),
+    page: (id: string) => pages().find(({ qualifiedId }) => id === qualifiedId),
+    panels: () => pages().filter(eligiblePage),
     enable: (id: string) => packages.toggle({ id, enabled: true }),
     resource: async (record: PluginRecord, file: string) => {
       const content = await packages.file({ id: record.id, file });

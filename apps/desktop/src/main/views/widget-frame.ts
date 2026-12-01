@@ -3,8 +3,8 @@ import type { protocol as electronProtocol } from 'electron';
 import { widgetFrameScheme } from '../../contracts/plugin-ui.ts';
 import type { ViewRequest } from '../../contracts/views.ts';
 
-type Target = Extract<ViewRequest, { type: 'widgetMount' }>;
-type Mount = { target: Target; digest: string; until: number };
+type WidgetTarget = Extract<ViewRequest, { type: 'widgetMount' }>;
+type Mount<Target> = { target: Target; digest: string; until: number };
 
 function bootstrap(token: string) {
   return `(() => {
@@ -27,8 +27,8 @@ function bootstrap(token: string) {
   })();`;
 }
 
-export function widgetDocument(token: string, script: string) {
-  const code = `${bootstrap(token)}\n${script.replace(/<\/script/giu, '<\\/script')}`;
+export function frameDocument(bootstrapCode: string, script: string) {
+  const code = `${bootstrapCode}\n${script.replace(/<\/script/giu, '<\\/script')}`;
   const hash = createHash('sha256').update(code).digest('base64');
   return {
     html: `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><div id="root"></div><script>${code}</script></html>`,
@@ -36,8 +36,10 @@ export function widgetDocument(token: string, script: string) {
   };
 }
 
-export function createWidgetMounts() {
-  const mounts = new Map<string, Mount>();
+export const widgetDocument = (token: string, script: string) => frameDocument(bootstrap(token), script);
+
+export function createWidgetMounts<Target = WidgetTarget>() {
+  const mounts = new Map<string, Mount<Target>>();
   const add = (target: Target, digest: string) => {
     for (const [id, mount] of mounts) if (mount.until <= Date.now()) mounts.delete(id);
     if (mounts.size >= 512) mounts.delete(mounts.keys().next().value!);
@@ -54,7 +56,10 @@ export function createWidgetMounts() {
     mounts.delete(token);
     return { complete: true as const };
   };
-  return { add, get, release };
+  const revoke = (matches: (target: Target) => boolean) => {
+    for (const [token, { target }] of mounts) if (matches(target)) mounts.delete(token);
+  };
+  return { add, get, release, revoke, has: (token: string) => mounts.has(token) };
 }
 
 export function bindDesktopWidgetFrames(protocol: Pick<typeof electronProtocol, 'handle'>,
