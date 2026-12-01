@@ -64,7 +64,7 @@ function bindImages({ files, userData, image }: Pick<ChatFilePorts, 'files' | 'u
   return async ({ items, agentId }: { items: LibraryItem[]; agentId: string }): Promise<{
     attachments: ApprovedAttachments; dispose: () => Promise<void>;
   }> => {
-    if (!['claude', 'codex', 'opencode'].includes(agentId)) return noImages;
+    if (!['claude', 'codex'].includes(agentId)) return noImages;
     const pixels: Uint8Array[] = [];
     for (const item of items.filter(({ kind }) => kind === 'image').slice(0, 6)) {
       const data = await image({ filePath: files.blobPath(item), mime: item.mime });

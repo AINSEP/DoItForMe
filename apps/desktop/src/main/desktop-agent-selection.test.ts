@@ -14,7 +14,7 @@ it('restores the saved agent and model using a new userData store', async (test)
   test.after(() => { db.close(); return rm(userData, { recursive: true, force: true }); });
   const store = createAgentSelectionStore({ userData, values });
   assert.equal(store.read(), null);
-  const selection = { agentId: 'opencode', model: 'provider/model', reasoning: 'high' };
+  const selection = { agentId: 'codex', model: 'engine-model', reasoning: 'high' };
   store.save({ selection });
   assert.deepEqual(createAgentSelectionStore({ userData, values }).read(), selection);
   store.save({ selection: { agentId: 'claude' } });

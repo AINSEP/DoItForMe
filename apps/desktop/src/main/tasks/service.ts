@@ -9,7 +9,6 @@ import { createTaskActivity } from './activity.ts';
 import { bindTaskWrites, createTaskRecords, type Actor } from './records.ts';
 import { createTaskReferences } from './references.ts';
 import { initializeTasks } from './schema.ts';
-import { bindTrackerImport, classifyTrackerRows, trackerFilter } from './tracker.ts';
 import { createTaskTypes } from './types.ts';
 
 type Id = { id: string };
@@ -62,8 +61,8 @@ function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<
       write({ work: () => { const task = writes.create({ input, actor: 'user' }); record({ task }); return task; } }),
     editDraft: (input: Parameters<typeof activity.artifacts.edit>[0]) => write({ work: () => {
       guard.draft({ id: input.id });
-      const taskId = activity.artifacts.edit(input);
-      activity.log({ id: taskId, actor: 'user', message: 'Cover letter draft edited.' });
+      const { taskId, kind } = activity.artifacts.edit(input);
+      activity.log({ id: taskId, actor: 'user', message: `Draft edited: ${kind}.` });
     } }),
   };
 }
@@ -88,13 +87,9 @@ export function createTaskService({ db, pluginState, changed }: Ports, { newId =
     const { typeId } = records.get({ id });
     return actor === 'agent' ? types.requireEnabled({ id: typeId }) : types.get({ id: typeId });
   };
-  const tracker = bindTrackerImport({
-    tasks: () => records.list(trackerFilter),
-    assertEnabled: () => { types.requireEnabled({ id: trackerFilter.typeId }); },
-    importRows: ({ rows }) => write({ work: () => importTrackerRows({ records, writes, activity, rows }) }),
-  }, { newId });
   return {
-    tracker, runner,
+    runner,
+    importTrackerRows: ({ rows }: { rows: readonly TrackerTask[] }) => write({ work: () => importTrackerRows({ writes, activity, rows }) }),
     types,
     references,
     list: records.list,
@@ -103,22 +98,38 @@ export function createTaskService({ db, pluginState, changed }: Ports, { newId =
       artifacts: activity.artifacts.list({ id }), events: activity.events({ id }),
     }),
     typeFor,
+    createDraftFromTemplate: bindDraftTemplate({ write, records, types, writes, activity }),
     ...bindReviewedWrites({ writes, write, activity, guard }),
     ...bindActivityWrites({ activity, typeFor, write, guard }),
   };
 }
 
-function importTrackerRows({ records, writes, activity, rows }: {
-  records: ReturnType<typeof createTaskRecords>; writes: ReturnType<typeof bindTaskWrites>;
+function bindDraftTemplate({ write, records, types, writes, activity }: {
+  write: <T>(input: { work: () => T }) => T; records: ReturnType<typeof createTaskRecords>;
+  types: ReturnType<typeof createTaskTypes>; writes: ReturnType<typeof bindTaskWrites>; activity: ReturnType<typeof createTaskActivity>;
+}) {
+  return ({ templateId, kind, content, commit }: { templateId: string; kind: string; content: string; commit?: () => void }) => write({ work: () => {
+    const { typeId, title, fields, sourceUrl } = records.get({ id: templateId });
+    const type = types.requireEnabled({ id: typeId });
+    const { id } = writes.create({ input: { typeId, title, fields, sourceUrl }, actor: 'agent' });
+    activity.artifacts.add({ input: { id, kind, content }, type });
+    activity.log({ id, actor: 'agent', message: `Draft saved: ${kind}.` });
+    const task = writes.update({ input: { id, status: 'waiting-on-you' }, actor: 'agent' });
+    commit?.();
+    return task;
+  } });
+}
+
+function importTrackerRows({ writes, activity, rows }: {
+  writes: ReturnType<typeof bindTaskWrites>;
   activity: ReturnType<typeof createTaskActivity>; rows: readonly TrackerTask[];
 }) {
-  const pending = classifyTrackerRows({ rows, existing: records.list(trackerFilter) }).filter(({ duplicate }) => !duplicate);
-  for (const { input, trackerStatus } of pending) {
+  for (const { input, trackerStatus } of rows) {
     const task = writes.create({ input, actor: 'user' });
     const message = trackerStatus ? `Imported tracker status: ${trackerStatus}` : 'Imported from markdown tracker.';
     activity.log({ id: task.id, actor: 'user', message });
   }
-  return pending.length;
+  return rows.length;
 }
 
 export type TaskService = ReturnType<typeof createTaskService>;

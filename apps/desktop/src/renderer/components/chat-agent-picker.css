@@ -13,6 +13,6 @@
   order: -2;
 }
 
-.jini-runtime-agent-row:has(> [data-agent-element="difm-assistant-runtime-agent-opencode"]) {
+.jini-runtime-agent-row:has(> [data-agent-element="difm-assistant-runtime-agent-antigravity"]) {
   order: -1;
 }

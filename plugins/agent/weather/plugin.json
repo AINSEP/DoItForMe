@@ -1,0 +1,62 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "weather",
+  "version": "1.0.0",
+  "description": "Live US forecasts, presented as tables and charts.",
+  "extensions": {
+    "difm": {
+      "displayName": "Weather",
+      "desktopGuidance": "For US weather, read us-forecast and use its live forecast tool. Also use this skill for weather unit edits.",
+      "chatTools": {
+        "weather_forecast": "Live US city forecast"
+      },
+      "surfaceUpgrades": [
+        {
+          "blockType": "weather",
+          "rows": "days",
+          "unitField": "units",
+          "unitPrefix": "°",
+          "columns": [
+            {
+              "field": "name",
+              "label": "Day"
+            },
+            {
+              "field": "date",
+              "label": "Date"
+            },
+            {
+              "field": "high",
+              "label": "High",
+              "showUnit": true
+            },
+            {
+              "field": "low",
+              "label": "Low",
+              "showUnit": true
+            },
+            {
+              "field": "conditions",
+              "label": "Conditions"
+            },
+            {
+              "field": "rain",
+              "label": "Precipitation (%)"
+            }
+          ],
+          "chart": {
+            "name": "name",
+            "value": "high",
+            "comparison": "low",
+            "series": "High",
+            "comparisonSeries": "Low"
+          },
+          "source": {
+            "field": "source",
+            "label": "National Weather Service forecast"
+          }
+        }
+      ]
+    }
+  }
+}

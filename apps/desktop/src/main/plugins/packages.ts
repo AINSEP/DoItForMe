@@ -32,8 +32,8 @@ export function createPluginPackages({ registry, userData, bundledDir, layers, t
     return record;
   };
   return {
-    ready: seedBundledAgentCatalog({ registry, agent, bundledDir, warn: ({ id }) => console.warn(`[difm] Could not seed bundled agent plugin ${id}.`) }),
-    ...bindPackageInstall({ registry, agent, regular, taskData, bundledDir, exclusive }),
+    ready: seedBundledAgentCatalog({ registry, agent, taskData, bundledDir, warn: ({ id }) => console.warn(`[difm] Could not seed bundled agent plugin ${id}.`) }),
+    ...bindPackageInstall({ registry, agent, regular, taskData, exclusive }),
     ...bindPluginLayers({ layers, get, read: readPackageFile, data: taskData.data }),
     list: () => registry.list().map(({ root: _root, digest: _digest, ...record }) => record),
     toggle: ({ id, enabled }: Id & { enabled: boolean }) => exclusive({ work: async () => {

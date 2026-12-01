@@ -25,7 +25,6 @@ export function registerPluginIpc({ ipcMain, packages, mcp, assertSender, change
   };
   handle({ channel: PLUGIN_CHANNELS.list, action: () => packages.list() });
   handle({ channel: PLUGIN_CHANNELS.preview, action: (input) => packages.preview(readPackageUpload({ input })) });
-  handle({ channel: PLUGIN_CHANNELS.bundled, action: (input) => packages.previewBundled(packageId.parse(input)) });
   handle({ channel: PLUGIN_CHANNELS.install, action: async (input) => {
     const { id, updated } = await packages.install(packageInstall.parse(input));
     if (updated) mcp.reconcilePlugin({ id, servers: packages.get({ id }).mcpServers });

@@ -1,16 +1,16 @@
 import type { Account, IgnoredMessage, Incoming, MessagingPorts, Pairing } from './ports.js';
 
 export type Challenge = { accountId: string; code: string; expiresAt: number };
-type InboundPorts = Pick<MessagingPorts, 'store' | 'approvals' | 'now' | 'newId' | 'logIgnored'>;
+type InboundPorts = Pick<MessagingPorts, 'store' | 'approvals' | 'now' | 'newId' | 'logIgnored' | 'pairingCommand'>;
 type Message = NonNullable<Incoming['message']>;
 
-function bindPair({ store, now, newId }: InboundPorts) {
+function bindPair({ store, now, newId, pairingCommand = (code) => '/pair ' + code }: InboundPorts) {
   return ({ account, message, challenge, consume }: {
     account: Account; message: Message; challenge: Challenge | undefined; consume: () => void;
   }): IgnoredMessage | undefined => {
     const at = now();
     if (challenge?.accountId !== account.id || challenge.expiresAt <= at
-      || message.text !== '/pair ' + challenge.code) return 'pairing-code-required';
+      || message.text !== pairingCommand(challenge.code)) return 'pairing-code-required';
     store.pair({ accountId: account.id, pairing: {
       id: newId(), chatId: message.chatId, userId: message.userId, pairedAt: at,
     } });

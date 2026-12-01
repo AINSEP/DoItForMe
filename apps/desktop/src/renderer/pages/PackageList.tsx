@@ -33,10 +33,11 @@ export function useInstalledPackages({ bridge }: { bridge: PluginBridge | undefi
 }
 
 function PluginMcpServers({ plugin, bridge, run, busy }: RowPorts) {
-  if (!plugin.mcpServers.length) return null;
+  const servers = plugin.mcpServers.filter(({ localEntry }) => !localEntry);
+  if (!servers.length) return null;
   return <div className="difm-plugin-servers">
     <strong>MCP servers</strong>
-    {plugin.mcpServers.map((server) => <PluginServer key={server.name} server={server} plugin={plugin} busy={busy} run={run} bridge={bridge} />)}
+    {servers.map((server) => <PluginServer key={server.name} server={server} plugin={plugin} busy={busy} run={run} bridge={bridge} />)}
     <small>{plugin.enabled ? 'Manage per-tool grants in Integrations after connecting.' : 'Enable this plugin to connect its servers.'}</small>
   </div>;
 }

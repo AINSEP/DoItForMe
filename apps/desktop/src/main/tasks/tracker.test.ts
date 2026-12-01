@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseTracker } from './tracker-parser.ts';
+import { parseTracker } from '../../../../../plugins/agent/apply-to-jobs/tracker-parser.mjs';
 
 test('keeps uncertain tracker submissions in the inbox', () => {
   const { rows } = parseTracker({ markdown: [

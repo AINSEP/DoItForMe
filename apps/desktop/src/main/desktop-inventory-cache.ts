@@ -45,6 +45,7 @@ export function startDesktopInventory({ userData, values, scan, publish }: {
       forced ??= startup.catch(() => {}).then(() => refresh({ rescan: true })).finally(() => { forced = undefined; });
       return forced;
     },
+    available: () => latest ?? [],
     drain: async () => { await Promise.allSettled([startup, forced]); },
   };
 }

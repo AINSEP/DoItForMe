@@ -1,12 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { z as catalog } from 'zod/v3';
 import type { z } from 'zod';
-import { dataViewComponentId, dataViewProps, weatherBlock, type uiBlock } from '../../contracts/chat-ui.ts';
+import { dataViewComponentId, dataViewProps, type uiBlock } from '../../contracts/chat-ui.ts';
 import { readBridge } from '../bridge.ts';
 import { NumericChart } from './ChatCharts.tsx';
 import './chat-data-view.css';
 
-type Weather = z.infer<typeof weatherBlock>;
 type Block = z.infer<typeof uiBlock>;
 
 function ExternalLink({ url, label }: { url: string; label: string }) {
@@ -18,34 +17,6 @@ function ExternalLink({ url, label }: { url: string; label: string }) {
   };
   return <><button type="button" role="link" className="difm-data-link" onClick={open}>{label}</button>
     {error && <span role="status">Could not open this link.</span>}</>;
-}
-
-function weatherIcon({ conditions }: { conditions: string }) {
-  if (/thunder/i.test(conditions)) return '⛈️';
-  if (/snow|ice|sleet/i.test(conditions)) return '🌨️';
-  if (/rain|shower|drizzle/i.test(conditions)) return '🌧️';
-  if (/fog|haze|smoke/i.test(conditions)) return '🌫️';
-  if (/partly|mostly sunny/i.test(conditions)) return '🌤️';
-  if (/cloud|overcast/i.test(conditions)) return '☁️';
-  if (/sunny|clear/i.test(conditions)) return '☀️';
-  return '🌡️';
-}
-
-function WeatherCard({ days, units, source }: Weather) {
-  const unit = `°${units}`;
-  const rows = days.map(({ name, high, low }) => ({ name, value: Math.round(high), comparison: low === null ? undefined : Math.round(low) }));
-  return <>
-    <ol className="difm-weather-days">{days.map(({ date, name, high, low, conditions, rain }) =>
-      <li key={date}>
-        <strong>{name}</strong>
-        <span className="difm-weather-icon" aria-hidden="true">{weatherIcon({ conditions })}</span>
-        <span>{conditions}</span>
-        <span className="difm-weather-temperatures">High {Math.round(high)}{unit}<span>Low {low === null ? '—' : `${Math.round(low)}${unit}`}</span></span>
-        <small>{rain === null ? 'Rain chance unavailable' : `${rain}% chance of precipitation`}</small>
-      </li>)}</ol>
-    <NumericChart type="chart" style="line" series="High" comparisonSeries="Low" rows={rows} unit={unit} />
-    <ExternalLink url={source} label="National Weather Service forecast" />
-  </>;
 }
 
 function DataForm({ fields }: Extract<Block, { type: 'form' }>) {
@@ -93,11 +64,11 @@ function DataBlock({ block }: { block: Block }) {
   switch (block.type) {
     case 'card': return <p>{block.text}</p>;
     case 'chart': return <NumericChart {...block} />;
-    case 'weather': return <WeatherCard {...block} />;
     case 'list': return <ul>{block.items.map((item, index) => <li key={index}>{item}</li>)}</ul>;
     case 'table': return <DataTable {...block} />;
     case 'image': return <LibraryImage {...block} />;
     case 'form': return <DataForm {...block} />;
+    case 'link':
     case 'map': return <ExternalLink url={block.url} label={block.label} />;
   }
 }

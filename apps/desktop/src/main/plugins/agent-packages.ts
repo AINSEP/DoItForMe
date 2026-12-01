@@ -5,9 +5,11 @@ import { createNodeAgentPluginEffects } from '@jini-ai/node-adapters/agent-plugi
 import { writeJsonFileAtomicAsync } from '@jini-ai/platform/fs';
 import { readBootIdentity, withFileLock } from '@jini-ai/platform/fs/file-lock';
 import { readPluginArchive } from '@jini-ai/plugins/host/node';
+import type { PluginOAuth } from '../../contracts/plugin-contributions.ts';
+import type { InstalledPackage } from '../../contracts/plugins.ts';
 import { mcpSourceInput } from '../../contracts/external-mcp.ts';
 import { archiveReader } from './archive.ts';
-import { higgsfieldConnectCard } from './higgsfield-package.ts';
+import { readPluginContributions } from './contributions.ts';
 
 const workspaceId = 'difm';
 const unbound = async (): Promise<never> => { throw new Error('This plugin operation is unavailable in Do It For Me.'); };
@@ -49,7 +51,7 @@ function httpSource({ label, config }: { label: string; config: Exclude<McpServe
   return { label, transport: 'http', url: config.url };
 }
 
-export function readAgentPackageServers({ files, id }: { files: ReadonlyMap<string, Buffer>; id: string }, { namespace = 'difm' } = {}) {
+export function readAgentPackageServers({ files, id }: { files: ReadonlyMap<string, Buffer>; id: string }, { namespace = 'difm', bundled = false } = {}) {
   const configFile = files.get('mcp.json');
   if (!configFile) return [];
   let value: unknown;
@@ -60,11 +62,41 @@ export function readAgentPackageServers({ files, id }: { files: ReadonlyMap<stri
   const pluginManifest: unknown = JSON.parse(manifestFile.toString('utf8'));
   const parsed = parseAgentPluginMcpConfig({ value, extensionNamespace: namespace }, { pluginManifest });
   if (!parsed.ok) throw new Error(`Invalid mcp.json: ${parsed.errors.join(' ')}`);
+  const contributions = bundled ? readPluginContributions({ files }) : undefined;
   return parsed.config.serverIds.map((name) => {
     const config = Object.hasOwn(parsed.config.servers, name) ? parsed.config.servers[name] : undefined;
     if (!config || name.length > 128) throw new Error(`Invalid MCP server declaration: ${name.slice(0, 128)}.`);
-    const card = namespace === 'jini' ? higgsfieldConnectCard({ id, name, config, manifest: pluginManifest }) : undefined;
-    const source = toSource({ label: `${id} / ${name}`.slice(0, 80), config });
-    return card ?? { name, config: source, ...(source?.transport === 'http' && config.type === 'streamable-http' && config.tokenAuth ? { bearer: true } : {}) };
+    const oauth = contributions?.oauth && Object.hasOwn(contributions.oauth, name) ? contributions.oauth[name] : undefined;
+    return describeServer({ id, name, config, oauth, localEntry: bundled ? bundledEntry({ config, files }) : undefined });
   });
+}
+
+function oauthSource({ name, config, oauth }: { name: string; config: McpServerConfig; oauth?: PluginOAuth }) {
+  if (!oauth || config.type !== 'streamable-http' || Object.keys(config.headers ?? {}).length) return;
+  if (!oauth.origins.includes(new URL(config.url).origin)) return;
+  return { name, oauth, config: mcpSourceInput.parse({ label: oauth.label, transport: 'http', url: config.url }),
+    connectCard: { title: oauth.title, description: oauth.description } };
+}
+
+function describeServer({ id, name, config, oauth, localEntry }: {
+  id: string; name: string; config: McpServerConfig; oauth?: PluginOAuth; localEntry?: string;
+}): InstalledPackage['mcpServers'][number] {
+  const connected = oauthSource({ name, config, oauth });
+  if (connected) return connected;
+  if (localEntry) return { name, config: null, localEntry };
+  const source = toSource({ label: `${id} / ${name}`.slice(0, 80), config });
+  return { name, config: source, ...(source?.transport === 'http' && config.type === 'streamable-http' && config.tokenAuth ? { bearer: true } : {}) };
+}
+
+function bundledEntry({ config, files }: { config: McpServerConfig; files: ReadonlyMap<string, Buffer> }) {
+  if (config.type !== 'stdio' || config.command !== 'node' || config.cwd) return;
+  if (Object.keys(config.env ?? {}).length) return;
+  return declaredEntry({ args: config.args ?? [], files });
+}
+
+function declaredEntry({ args, files }: { args: readonly string[]; files: ReadonlyMap<string, Buffer> }) {
+  if (args.length !== 1) return;
+  const entry = /^\.\/([\w-]+\.mjs)$/u.exec(args[0]!)?.[1];
+  if (entry === undefined) return;
+  return files.has(entry) ? entry : undefined;
 }

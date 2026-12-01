@@ -53,6 +53,7 @@ export type MessagingPorts = {
   approvals: ApprovalsPort;
   now: () => number;
   newId: () => string;
+  pairingCommand?: (code: string) => string;
   newCode: () => string;
   logIgnored: (input: { reason: IgnoredMessage }) => void;
   signal: AbortSignal;

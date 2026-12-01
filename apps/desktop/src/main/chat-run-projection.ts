@@ -14,7 +14,6 @@ const authCodes = new Set(['UNAUTHORIZED', 'AUTH_REQUIRED', 'AGENT_AUTH_REQUIRED
 const signIn: Readonly<Record<string, string>> = {
   claude: 'Sign in to Claude Code. Run claude in your terminal and enter /login, then send your message again.',
   codex: 'Sign in to Codex. Run codex login in your terminal, then send your message again.',
-  opencode: 'Sign in to your OpenCode provider. Run opencode auth login in your terminal, then send your message again.',
 };
 
 function possibleAuthText({ text }: { text: string }) {

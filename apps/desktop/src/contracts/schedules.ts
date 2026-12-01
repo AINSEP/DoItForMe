@@ -14,20 +14,31 @@ const timing = z.discriminatedUnion('kind', [
 ]);
 
 export const chatRetentionInput = z.strictObject({ thresholdBytes: z.number().int().min(1).max(1_000_000_000_000) });
-export const scheduledAgentInput = z.strictObject({
-  templateId: id, prompt: z.string().trim().min(1).max(3000),
-  model: z.string().trim().regex(/^[\w.-]+(?::[\w.-]+)?$/u, 'Enter an installed Ollama model name.').max(100),
-  board: z.string().trim().toLowerCase().regex(/^[a-z0-9_-]{1,80}$/u).optional(),
+export const watchInput = z.strictObject({
+  url: z.url({ protocol: /^https?$/u }).max(2048).refine((value) => {
+    const url = new URL(value);
+    return !url.username && !url.password;
+  }),
+  reader: z.string().regex(/^[a-z0-9-]+\/[a-zA-Z0-9_.-]+$/u).max(150).optional(),
 });
+
+export const scheduledPromptInput = z.strictObject({
+  engine: z.string().regex(/^[a-z0-9-]{1,80}$/u).optional(),
+  model: z.string().trim().max(128).regex(/^[a-zA-Z0-9][a-zA-Z0-9_.:/-]*$/u).optional(),
+  prompt: z.string().trim().min(1).max(3000), templateId: id.optional(),
+  artifactKind: z.string().trim().min(1).max(80).optional(), watch: watchInput.optional(),
+}).refine(({ artifactKind, templateId }) => !artifactKind || templateId, 'Choose a task template for this draft kind.');
+
 const job = z.discriminatedUnion('handler', [
   z.strictObject({ kind: z.literal('model-free'), handler: z.literal('chat-retention'), input: chatRetentionInput }),
-  z.strictObject({ kind: z.literal('agent'), handler: z.literal('task-template'), input: scheduledAgentInput }),
+  z.strictObject({ kind: z.literal('model-free'), handler: z.literal('watch-url'), input: watchInput }),
+  z.strictObject({ kind: z.literal('agent'), handler: z.literal('run-prompt'), input: scheduledPromptInput }),
 ]);
 export const scheduleInput = z.strictObject({
   name: z.string().trim().min(1).max(120), timing, timezone: z.string().trim().min(1).max(100), enabled: z.boolean(), catchUp: z.boolean(), job,
-  limits: z.strictObject({ timeMs: z.number().int().min(1000).max(600_000), tokens: z.number().int().min(0).max(6144), costMicros: z.literal(0) }),
-}).refine(({ job, limits }) => job.kind === 'model-free' ? limits.tokens === 0 : limits.tokens >= 4608,
-  'Choose a token budget from 4,608 to 6,144 for a local agent, or zero for chat retention.');
+  limits: z.strictObject({ timeMs: z.number().int().min(1000).max(600_000), tokens: z.number().int().min(0).max(100_000), costMicros: z.literal(0) }),
+}).refine(({ job, limits }) => job.kind === 'model-free' ? limits.tokens === 0 : limits.tokens > 0,
+  'Set a positive token budget for prompt runs and zero for other schedules.');
 
 export const scheduleAction = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('list') }),
@@ -47,7 +58,8 @@ export type DesktopSchedule = Omit<Schedule, keyof ScheduleInput> & DesktopSched
 export type ScheduleProposal = { id: string; input: DesktopScheduleInput };
 export type ScheduleHistory = Run & { cursor: number; scheduleName: string };
 export type ScheduleOverview = { schedules: DesktopSchedule[]; proposals: ScheduleProposal[] };
-export type ScheduleContext = { templates: { id: string; title: string; type: string }[]; chats: { id: string; title: string | null; pinned?: boolean }[] };
+export type ScheduleContext = { templates: { id: string; title: string; type: string; artifacts: string[] }[];
+  engines: { id: string; name: string }[]; readers: { id: string; label: string }[]; chats: { id: string; title: string | null; pinned?: boolean }[] };
 
 export interface SchedulesBridge {
   request: <T>(input: z.input<typeof scheduleAction>) => Promise<T>;

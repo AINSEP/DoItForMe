@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Timing } from '@difm/scheduler';
-import type { ScheduleContext, ScheduleHistory, ScheduleProposal } from '../../../contracts/schedules.ts';
+import type { DesktopScheduleInput, ScheduleContext, ScheduleHistory, ScheduleProposal } from '../../../contracts/schedules.ts';
 
 export function when({ at, timezone }: { at: number | null; timezone?: string }) {
   if (at === null) return '—';
@@ -17,8 +17,8 @@ export function repeat({ timing }: { timing: Timing }) {
   return `${timing.kind === 'daily' ? 'Daily' : 'Weekdays'} at ${timing.time}`;
 }
 
-export function Proposals({ proposals, templates, busy, act }: {
-  proposals: ScheduleProposal[]; templates: ScheduleContext['templates']; busy: boolean;
+export function Proposals({ proposals, context, busy, act }: {
+  proposals: ScheduleProposal[]; context: ScheduleContext; busy: boolean;
   act: (input: { id: string; action: 'confirm' | 'dismiss' }) => void;
 }) {
   if (!proposals.length) return null;
@@ -26,9 +26,8 @@ export function Proposals({ proposals, templates, busy, act }: {
     {proposals.map(({ id, input }) => <article className="difm-schedule-card" key={id}>
       <h3>{input.name}</h3>
       <p>{repeat(input)} · {input.timezone} · {input.enabled ? 'Enabled' : 'Paused'} · {input.catchUp ? 'Catch up once on launch' : 'Skip missed runs'}</p>
-      {input.job.kind === 'model-free' ? <p>Permanently removes the oldest unpinned, inactive chats above {input.job.input.thresholdBytes / 1_000_000_000} GB occupied.</p>
-        : <AgentProposal input={input.job.input} templates={templates} />}
-      <p>Time limit {input.limits.timeMs / 1000}s · Token budget {input.limits.tokens} · Hosted spend $0</p>
+      <JobProposal job={input.job} context={context} />
+      <p>Time limit {input.limits.timeMs / 1000}s{input.limits.tokens ? ` · Reported token budget ${input.limits.tokens}` : ''}</p>
       <div className="difm-schedule-actions">
         <button disabled={busy} onClick={() => act({ id, action: 'confirm' })}>Confirm and create</button>
         <button disabled={busy} onClick={() => act({ id, action: 'dismiss' })}>Dismiss</button>
@@ -37,13 +36,20 @@ export function Proposals({ proposals, templates, busy, act }: {
   </section>;
 }
 
-function AgentProposal({ input, templates }: {
-  input: { templateId: string; prompt: string; model: string; board?: string }; templates: ScheduleContext['templates'];
-}) {
-  const template = templates.find(({ id }) => id === input.templateId);
+function WatchProposal({ input, conditional }: { input: { url: string; reader?: string }; conditional?: boolean }) {
+  return <p>{conditional ? 'Run when' : 'Watch'} {input.url}{conditional ? ' changes' : ''}{input.reader ? ` using ${input.reader}` : ''}.</p>;
+}
+
+function JobProposal({ job, context }: { job: DesktopScheduleInput['job']; context: ScheduleContext }) {
+  if (job.handler === 'chat-retention') return <p>Permanently removes the oldest unpinned, inactive chats above {job.input.thresholdBytes / 1_000_000_000} GB occupied.</p>;
+  if (job.handler === 'watch-url') return <WatchProposal input={job.input} />;
+  const { input } = job;
+  const template = context.templates.find(({ id }) => id === input.templateId);
+  const engine = context.engines.find(({ id }) => id === input.engine)?.name ?? input.engine;
   return <div>
-    <p>Copy {template ? `${template.title} (${template.type})` : input.templateId} and save a draft using local Ollama model {input.model}.</p>
-    {input.board && <p>Read the public Greenhouse board named {input.board}.</p>}
+    <p>Run with {engine}{input.model ? ` · ${input.model}` : ''}.</p>
+    {template && <p>Copy {template.title} ({template.type}) and save a draft{input.artifactKind ? ` of kind ${input.artifactKind}` : ''}.</p>}
+    {input.watch && <WatchProposal input={input.watch} conditional />}
     <p className="difm-schedule-prompt">{input.prompt}</p>
   </div>;
 }
@@ -82,7 +88,7 @@ export function History({ items, title, more, busy }: {
         <p>{when({ at: run.startedAt })} · {run.trigger === 'catch-up' ? 'Launch catch-up' : run.trigger === 'cron' ? 'Scheduled' : 'Run now'} · {run.status}</p>
         {run.slotAt !== null && <p>Scheduled for {when({ at: run.slotAt })}</p>}
         {run.summary && <p>{run.summary}</p>}
-        {run.usage.tokens > 0 && <p>{run.usage.tokens.toLocaleString()} tokens reserved</p>}
+        {run.usage.tokens > 0 && <p>{run.usage.tokens.toLocaleString()} tokens reported</p>}
         {!!run.entries.length && <details><summary>Run log ({run.entries.length})</summary>
           <ul>{run.entries.map((entry, index) => <li key={index}>{entry}</li>)}</ul></details>}
       </li>)}

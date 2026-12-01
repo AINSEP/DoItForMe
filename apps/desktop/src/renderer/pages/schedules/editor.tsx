@@ -16,19 +16,27 @@ function readTiming({ form, kind }: { form: FormData; kind: Timing['kind'] }): T
   return { kind, time: read('time') };
 }
 
-function readJob({ form, agent }: { form: FormData; agent: boolean }): DesktopScheduleInput['job'] {
+type Handler = DesktopScheduleInput['job']['handler'];
+type PromptInput = Extract<DesktopScheduleInput['job'], { handler: 'run-prompt' }>['input'];
+type WatchInput = Extract<DesktopScheduleInput['job'], { handler: 'watch-url' }>['input'];
+
+function readJob({ form, handler }: { form: FormData; handler: Handler }): DesktopScheduleInput['job'] {
   const read = (key: string) => entry({ form, key });
-  if (!agent) return { kind: 'model-free', handler: 'chat-retention', input: { thresholdBytes: Math.round(Number(read('threshold')) * 1_000_000_000) } };
-  const board = read('board');
-  return { kind: 'agent', handler: 'task-template', input: { templateId: read('template'), model: read('model'), prompt: read('prompt'), ...(board ? { board } : {}) } };
+  if (handler === 'chat-retention') return { kind: 'model-free', handler, input: { thresholdBytes: Math.round(Number(read('threshold')) * 1_000_000_000) } };
+  const url = read('url');
+  const watch = { url, reader: read('reader') || undefined };
+  if (handler === 'watch-url') return { kind: 'model-free', handler, input: watch };
+  return { kind: 'agent', handler, input: { engine: read('engine') || undefined, model: read('model') || undefined,
+    templateId: read('template') || undefined, artifactKind: read('artifactKind') || undefined, prompt: read('prompt'), watch: url ? watch : undefined } };
 }
 
-function readForm({ form, kind, agent }: { form: FormData; kind: Timing['kind']; agent: boolean }): DesktopScheduleInput {
+function readForm({ form, kind, handler }: { form: FormData; kind: Timing['kind']; handler: Handler }): DesktopScheduleInput {
   return {
     name: entry({ form, key: 'name' }), timezone: entry({ form, key: 'timezone' }),
     timing: readTiming({ form, kind }), enabled: form.has('enabled'), catchUp: form.has('catchUp'),
-    job: readJob({ form, agent }), limits: {
-      timeMs: Number(entry({ form, key: 'seconds' })) * 1000, tokens: agent ? Number(entry({ form, key: 'tokens' })) : 0, costMicros: 0,
+    job: readJob({ form, handler }), limits: {
+      timeMs: Number(entry({ form, key: 'seconds' })) * 1000,
+      tokens: handler === 'run-prompt' ? Number(entry({ form, key: 'tokens' })) : 0, costMicros: 0,
     },
   };
 }
@@ -55,41 +63,71 @@ function TimingFields({ initial, kind, setKind }: { initial?: Timing; kind: Timi
   </>;
 }
 
-type AgentJob = Extract<DesktopScheduleInput['job'], { kind: 'agent' }>;
-function AgentFields({ input, templates, tokens }: {
-  input?: AgentJob['input']; templates: ScheduleContext['templates']; tokens: number;
-}) {
-  const templateMissing = input && !templates.some(({ id }) => id === input.templateId);
+function WatchFields({ input, readers, optional }: { input?: WatchInput; readers: ScheduleContext['readers']; optional?: boolean }) {
+  const unavailable = input?.reader && !readers.some(({ id }) => id === input.reader);
   return <>
-    <label>Existing task to copy<select name="template" required defaultValue={input?.templateId ?? ''}>
-      <option value="" disabled>Choose a task</option>
-      {templateMissing && <option value={input.templateId} disabled>Template unavailable</option>}
-      {templates.map(({ id, title, type }) => <option value={id} key={id}>{title} · {type}</option>)}
-    </select></label>
-    <label>Local Ollama model<input name="model" required maxLength={100} defaultValue={input?.model} />
-      <small>Use an installed model on local Ollama with cloud features disabled.</small></label>
-    <label>Public Greenhouse board name (optional)<input name="board" maxLength={80}
-      defaultValue={input?.board} /><small>Reads unseen postings from this board for the draft.</small></label>
-    <label className="difm-schedule-wide">Instructions<textarea name="prompt" required maxLength={3000} rows={4} defaultValue={input?.prompt} /></label>
-    <label>Token budget<input name="tokens" type="number" required min={4608} max={6144}
-      defaultValue={tokens} /><small>Hosted spend limit is $0.</small></label>
+    <label>Public URL{optional ? ' (optional)' : ''}<input name="url" type="url" required={!optional} maxLength={2048} defaultValue={input?.url} /></label>
+    {(readers.length > 0 || unavailable) && <label>Feed reader<select name="reader" defaultValue={input?.reader ?? ''}>
+      <option value="">Page content</option>
+      {unavailable && <option value={input.reader}>Reader plugin unavailable</option>}
+      {readers.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+    </select></label>}
   </>;
 }
 
-function JobFields({ initial, templates, agent, setAgent }: {
-  initial?: DesktopScheduleInput; templates: ScheduleContext['templates']; agent: boolean; setAgent: (agent: boolean) => void;
+function TemplateFields({ input, templates }: { input?: PromptInput; templates: ScheduleContext['templates'] }) {
+  const [template, setTemplate] = useState(input?.templateId ?? '');
+  const kinds = templates.find(({ id }) => id === template)?.artifacts ?? [];
+  return <>
+    <label>Task template (optional)<select name="template" value={template} onChange={(event) => setTemplate(event.currentTarget.value)}>
+      <option value="">Save to the run log</option>
+      {template && !templates.some(({ id }) => id === template) && <option value={template}>Template unavailable</option>}
+      {templates.map(({ id, title, type }) => <option value={id} key={id}>{title} · {type}</option>)}
+    </select></label>
+    {kinds.length > 0 && <label>Draft kind<select name="artifactKind" key={template} defaultValue={input?.artifactKind ?? ''}>
+      <option value="">Default for this task type</option>
+      {kinds.map((kind) => <option key={kind}>{kind}</option>)}
+    </select></label>}
+  </>;
+}
+
+function PromptFields({ input, context, tokens }: { input?: PromptInput; context: ScheduleContext; tokens: number }) {
+  return <>
+    <label>Engine<select name="engine" required defaultValue={input?.engine ?? ''}>
+      <option value="" disabled>Choose an engine</option>
+      {input?.engine && !context.engines.some(({ id }) => id === input.engine) && <option value={input.engine} disabled>Engine unavailable</option>}
+      {context.engines.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}
+    </select></label>
+    <label>Model (optional)<input name="model" maxLength={128} defaultValue={input?.model} /></label>
+    <label className="difm-schedule-wide">Prompt<textarea name="prompt" required maxLength={3000} rows={4} defaultValue={input?.prompt} /></label>
+    <TemplateFields input={input} templates={context.templates} />
+    <WatchFields input={input?.watch} readers={context.readers} optional />
+    <label>Reported token budget<input name="tokens" type="number" required min={1} max={100000} defaultValue={tokens} />
+      <small>The selected engine uses its own account and may report usage after generation.</small></label>
+  </>;
+}
+
+function JobFields({ initial, context, handler, setHandler }: {
+  initial?: DesktopScheduleInput; context: ScheduleContext; handler: Handler; setHandler: (handler: Handler) => void;
 }) {
   const job = initial?.job;
   return <>
-    <label>Job<select value={agent ? 'agent' : 'retention'} onChange={(event) => setAgent(event.currentTarget.value === 'agent')}>
-      <option value="retention">Chat retention</option><option value="agent">Run from a task template</option>
+    <label>Job<select value={handler} onChange={(event) => setHandler(event.currentTarget.value as Handler)}>
+      <option value="chat-retention">Chat retention</option><option value="run-prompt">Run a prompt</option>
+      <option value="watch-url">Watch a URL or feed</option>
     </select></label>
-    {agent ? <AgentFields templates={templates} input={job?.kind === 'agent' ? job.input : undefined}
-      tokens={initial?.limits.tokens || 6144} /> :
-      <label>Chat database threshold (GB)<input name="threshold" type="number" required min={0.000000001} max={1000} step="any"
-        defaultValue={job?.kind === 'model-free' ? job.input.thresholdBytes / 1_000_000_000 : 2} />
-        <small>Permanently removes the oldest unpinned, inactive chats to free space for reuse.</small></label>}
+    <JobConfiguration key={handler} job={job} handler={handler} context={context} tokens={initial?.limits.tokens || 6144} />
   </>;
+}
+
+function JobConfiguration({ job, handler, context, tokens }: {
+  job?: DesktopScheduleInput['job']; handler: Handler; context: ScheduleContext; tokens: number;
+}) {
+  if (handler === 'run-prompt') return <PromptFields input={job?.handler === handler ? job.input : undefined} context={context} tokens={tokens} />;
+  if (handler === 'watch-url') return <WatchFields input={job?.handler === handler ? job.input : undefined} readers={context.readers} />;
+  return <label>Chat database threshold (GB)<input name="threshold" type="number" required min={0.000000001} max={1000} step="any"
+    defaultValue={job?.handler === handler ? job.input.thresholdBytes / 1_000_000_000 : 2} />
+    <small>Permanently removes the oldest unpinned, inactive chats to free space for reuse.</small></label>;
 }
 
 function LimitsAndOptions({ initial }: { initial?: DesktopScheduleInput }) {
@@ -111,21 +149,21 @@ function ScheduleIdentity({ initial }: { initial?: DesktopScheduleInput }) {
   </>;
 }
 
-export function ScheduleEditor({ initial, templates, busy, onSave, onClose }: {
-  initial?: DesktopScheduleInput; templates: ScheduleContext['templates']; busy: boolean;
+export function ScheduleEditor({ initial, context, busy, onSave, onClose }: {
+  initial?: DesktopScheduleInput; context: ScheduleContext; busy: boolean;
   onSave: (input: DesktopScheduleInput) => void; onClose: () => void;
 }) {
   const [kind, setKind] = useState<Timing['kind']>(initial?.timing.kind ?? 'weekdays');
-  const [agent, setAgent] = useState(initial?.job.kind === 'agent');
+  const [handler, setHandler] = useState<Handler>(initial?.job.handler ?? 'chat-retention');
   return <section className="difm-schedule-card" aria-label="Schedule editor">
     <h2>{initial ? 'Edit schedule' : 'New schedule'}</h2>
     <form className="difm-schedule-form" onSubmit={(event) => {
       event.preventDefault();
-      onSave(readForm({ form: new FormData(event.currentTarget), kind, agent }));
+      onSave(readForm({ form: new FormData(event.currentTarget), kind, handler }));
     }}>
       <ScheduleIdentity initial={initial} />
       <TimingFields initial={initial?.timing} kind={kind} setKind={setKind} />
-      <JobFields initial={initial} templates={templates} agent={agent} setAgent={setAgent} />
+      <JobFields initial={initial} context={context} handler={handler} setHandler={setHandler} />
       <LimitsAndOptions initial={initial} />
       <div className="difm-schedule-actions difm-schedule-wide">
         <button type="submit" disabled={busy}>{initial ? 'Save changes' : 'Create schedule'}</button>

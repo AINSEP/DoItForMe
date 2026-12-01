@@ -7,8 +7,7 @@
   "engines": { "node": ">=22.18" },
   "exports": {
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-    "./sqlite": { "types": "./dist/adapters/sqlite.d.ts", "default": "./dist/adapters/sqlite.js" },
-    "./telegram": { "types": "./dist/adapters/telegram.d.ts", "default": "./dist/adapters/telegram.js" }
+    "./sqlite": { "types": "./dist/adapters/sqlite.d.ts", "default": "./dist/adapters/sqlite.js" }
   },
   "files": ["dist", "README.md"],
   "scripts": {

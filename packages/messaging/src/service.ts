@@ -31,7 +31,7 @@ function bindSession({ vault, store, now, newCode, signal }: MessagingPorts) {
     consume: () => { challenge = undefined; },
     pair: () => {
       const session = read();
-      if (!session || session.pairing) throw new Error('Connect an unpaired bot first.');
+      if (!session || session.pairing) throw new Error('Connect an unpaired account first.');
       challenge = { accountId: session.account.id, code: newCode(), expiresAt: now() + challengeTtl };
     },
     unpair: () => {
@@ -55,7 +55,7 @@ function bindConfiguration({ channel, vault, signal, sessions }: MessagingPorts 
   };
   return {
     connect: ({ credential }: { credential: string }) => configure({ work: async () => {
-      if (vault.account({})) throw new Error('Disconnect the current bot first.');
+      if (vault.account({})) throw new Error('Disconnect the current account first.');
       const account = await channel.inspect({ credential, signal });
       signal.throwIfAborted();
       await vault.save({ account, credential });
@@ -81,7 +81,7 @@ function bindPolling({ channel, vault, store, now, sessions, sending, ...ports }
     const { account, signal } = session;
     const credential = await vault.open({ account }).catch(() => undefined);
     if (signal.aborted) return;
-    if (!credential) throw new Error('The bot credential could not be opened.');
+    if (!credential) throw new Error('The channel credential could not be opened.');
     const cursor = store.cursor({ accountId: account.id, at: now() });
     const updates = await channel.poll({ credential, cursor, signal });
     await Promise.allSettled(sending);

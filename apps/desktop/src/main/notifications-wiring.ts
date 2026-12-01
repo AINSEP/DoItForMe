@@ -27,7 +27,7 @@ type Service = ReturnType<typeof createNotifications<DesktopNotification>>;
 type Sources = ReturnType<typeof bindNotificationSources>;
 
 function bindNotificationPump({ service, sources, now, changed, extra }: {
-  service: Service; sources: Sources; now: () => number; changed: () => void; extra: SupplementalNotificationChannel | undefined;
+  service: Service; sources: Sources; now: () => number; changed: () => void; extra: readonly SupplementalNotificationChannel[];
 }) {
   let closed = false;
   let pending: Promise<void> | undefined;
@@ -36,7 +36,7 @@ function bindNotificationPump({ service, sources, now, changed, extra }: {
     const outcomes = sources.outcomes({ enqueue });
     const reminders = service.preferences().triggers['approval-expiring'] ? sources.reminders({ enqueue, now: now() }) : 0;
     if (outcomes + reminders > 0) changed();
-    extra?.collect({ enqueue: service.enqueue });
+    for (const adapter of extra) adapter.collect({ enqueue: service.enqueue });
   };
   const drain = () => closed ? 0 : drainNotificationChannels({ drain: service.drain, primary: channel, extra });
   const wake = () => {
@@ -82,10 +82,10 @@ export type NotificationHost =
   | { bindNative: (input: Pick<Parameters<typeof bindDesktopNotificationChannel>[0], 'open'>) => ReturnType<typeof bindDesktopNotificationChannel> };
 
 type DesktopPorts = NotificationHost & {
-  db: DatabaseSync; changed: () => void; focus: () => void; extra?: SupplementalNotificationChannel;
+  db: DatabaseSync; changed: () => void; focus: () => void; extra?: readonly SupplementalNotificationChannel[];
 };
 
-export function createDesktopNotifications({ db, changed, focus, extra, ...host }: DesktopPorts) {
+export function createDesktopNotifications({ db, changed, focus, extra = [], ...host }: DesktopPorts) {
   migrateNotifications({ db });
   migrateDesktopNotificationSources({ db });
   const sources = bindNotificationSources({ db });
@@ -94,10 +94,11 @@ export function createDesktopNotifications({ db, changed, focus, extra, ...host 
   const open = (input: { deliveryId: string }) => navigation.open(input);
   const adapter = 'native' in host ? bindDesktopNotificationChannel({ ...host.native, open }) : host.bindNative({ open });
   const channels = new Map([[channel, adapter.channel]]);
-  if (extra) channels.set(extra.id, extra.adapter);
+  for (const adapter of extra) channels.set(adapter.id, adapter.adapter);
+  const supplemental = new Map(extra.map((adapter) => [adapter.id, adapter]));
   const service = createNotifications<DesktopNotification>({
     store, defaults, channels, localMinute,
-    eligible: (input) => sources.eligible(input) && (!extra || input.channel !== extra.id || extra.eligible(input)),
+    eligible: (input) => sources.eligible(input) && (supplemental.get(input.channel)?.eligible(input) ?? true),
     clock, scheduler: createNodeOutboxScheduler({}), random: Math.random, logger: console,
   });
   const pump = bindNotificationPump({ service, sources, now: clock.nowMs, changed, extra });

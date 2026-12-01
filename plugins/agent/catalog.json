@@ -1,0 +1,21 @@
+{
+  "calendly": "Calendly",
+  "charts-echarts": "ECharts Charts",
+  "charts-recharts": "Recharts Charts",
+  "composio": "Composio",
+  "ffmpeg-transcode": "FFmpeg Transcode",
+  "github": "GitHub",
+  "google-workspace": "Google Workspace",
+  "jev": "Jev",
+  "kuinetic": "kUInetic",
+  "meilisearch": "Meilisearch",
+  "opentelemetry": "OpenTelemetry",
+  "posthog": "PostHog",
+  "resend": "Resend",
+  "sentry": "Sentry",
+  "shadcn-ui": "shadcn/ui",
+  "slide-design": "Slide Design",
+  "software-engineering": "Software Engineering",
+  "supabase": "Supabase",
+  "ui-ux-design": "UI/UX Design"
+}

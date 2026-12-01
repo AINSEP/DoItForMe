@@ -35,7 +35,7 @@ export const taskTypeDefinition = z.strictObject({
   'Field and step keys must be unique.');
 export type TaskTypeDefinition = z.infer<typeof taskTypeDefinition>;
 export type TaskType = TaskTypeDefinition & { pluginId: string };
-export type ListedTaskType = TaskType & { installed: boolean; enabled: boolean };
+export type ListedTaskType = TaskType & { installed: boolean; enabled: boolean; trackerImport?: true };
 
 export const taskIdInput = z.strictObject({ id: z.uuid() });
 export const taskListInput = z.strictObject({ typeId: pluginId.optional(), status: taskStatus.optional(), inbox: z.boolean().optional() });
@@ -84,7 +84,7 @@ export interface TasksBridge {
   approve: (input: z.infer<typeof taskIdInput>) => Promise<void>;
   references: (input: { typeId?: string }) => Promise<ReferenceData>;
   saveReference: (input: z.infer<typeof referenceWriteInput>) => Promise<void>;
-  previewTracker: (input: { markdown: string }) => Promise<TrackerPreview>;
+  previewTracker: (input: { typeId: string; markdown: string }) => Promise<TrackerPreview>;
   confirmTracker: (input: { token: string }) => Promise<TrackerResult>;
   execute: (input: TaskExecutionInput) => Promise<void>;
   onChanged: (input: { listener: () => void }) => () => void;

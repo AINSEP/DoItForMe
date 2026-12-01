@@ -11,7 +11,6 @@ import { createAgentExecutor, type EventLog } from '@jini-ai/daemon';
 import { createAssistantHost, type AssistantHost, type AssistantHostRequired } from '@jini-ai/daemon/host';
 import { createNodeCredentialCrypto } from '@jini-ai/daemon/run-credentials';
 import { createSystemClock } from '@jini-ai/platform/system';
-import { applyToJobsPluginId } from '../contracts/plugins.ts';
 import type { ChatMessage } from '@jini-ai/chat';
 import { buildPdfTools } from './pdf/tools.ts';
 import { buildSheetTools, sheetGuidance } from './sheets/tools.ts';
@@ -38,7 +37,7 @@ import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { bindDesktopTurnPolicy, usesScopedChatMcp, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
 import type { DesktopNotesWiring } from './notes-wiring.ts';
 import type { DesktopMemory } from './memory-wiring.ts';
-import { desktopToolsForRun, usesMemoryOnlyMcp } from './memory/run.ts';
+import { desktopToolsForRun } from './memory/run.ts';
 
 function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   return createErrorReporter({
@@ -64,7 +63,7 @@ function bindDesktopExecutor({ startupToolIds }: { startupToolIds: (input: { run
       ...isolated,
       run: (input, optional) => {
         const agent = { id: input.agentId };
-        return (usesScopedChatMcp(agent) || usesMemoryOnlyMcp(agent) ? isolated : unbridged).run(input, optional);
+        return (usesScopedChatMcp(agent) ? isolated : unbridged).run(input, optional);
       },
     };
   };
@@ -76,12 +75,11 @@ type DesktopRuntime = Awaited<ReturnType<typeof createDesktopAgentRuntime>>;
 
 function taskGuidance({ externalWritesAllowed }: DesktopRunScope) {
   const basics = ' For task work, start with list_task_types. Read the relevant skills and use typed task tools to save records and drafts.';
-  return externalWritesAllowed ? basics : basics + ' External tools are read-only. Never submit an application. Leave submission and confirmation to the user.';
+  return externalWritesAllowed ? basics : basics + ' External tools are read-only. Leave external writes and confirmation to the user.';
 }
 
-function allowExternalWrites({ packages, tasks }: { packages: PluginPackages; tasks: TaskService }) {
-  return !packages.enabled({ id: applyToJobsPluginId })
-    && !tasks.types.list().some(({ enabled, readOnlyExternalTools }) => enabled && readOnlyExternalTools);
+function allowExternalWrites({ tasks }: { tasks: TaskService }) {
+  return !tasks.types.list().some(({ enabled, readOnlyExternalTools }) => enabled && readOnlyExternalTools);
 }
 
 type DesktopCredentialTools = CredentialTools & { pluginRefs: PluginSecretRefs };
@@ -175,7 +173,7 @@ function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, li
 function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools }: {
   tasks: TaskService; credentialTools: DesktopCredentialTools; mcp: ExternalMcp; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary; extraTools: ToolRegistration[]; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
 }) {
-  const externalWritesAllowed = () => allowExternalWrites({ packages, tasks });
+  const externalWritesAllowed = () => allowExternalWrites({ tasks });
   const registrations = desktopRegistrations({ mcp, packages, tasks, memory, credentialTools, extraTools });
   const libraryTools = ({ chatForRun }: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun'>) =>
     library ? [...buildLibraryTools({ ...library, tasks, packages, chatForRun }), ...buildSheetTools({ ...library, chatForRun })] : [];
@@ -205,7 +203,7 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
       },
       prepare: () => {},
     },
-    turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, readOpenCodeProfile: runtime.readOpenCodeProfile, toolIds, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
+    turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
       isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + taskGuidance(scope) + (library ? libraryGuidance + sheetGuidance : '') }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.3-next.3' },

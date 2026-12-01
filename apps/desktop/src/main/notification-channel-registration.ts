@@ -12,18 +12,23 @@ export type SupplementalNotificationChannel = {
 };
 
 export function routeNotification({ enqueue, primary, extra }: {
-  enqueue: EnqueueNotification; primary: string; extra: SupplementalNotificationChannel | undefined;
+  enqueue: EnqueueNotification; primary: string; extra: readonly SupplementalNotificationChannel[];
 }): EnqueueNotification {
   return ({ event }) => {
-    const routed = extra?.route({ event });
-    return routed && extra ? enqueue({ event: routed, channels: [primary, extra.id] }) : enqueue({ event, channels: [primary] });
+    let current = event;
+    const channels = [primary];
+    for (const adapter of extra) {
+      const routed = adapter.route({ event: current });
+      if (routed) { current = routed; channels.push(adapter.id); }
+    }
+    return enqueue({ event: current, channels });
   };
 }
 
 export async function drainNotificationChannels({ drain, primary, extra }: {
-  drain: (input: { channel: string }) => Promise<number>; primary: string; extra: SupplementalNotificationChannel | undefined;
+  drain: (input: { channel: string }) => Promise<number>; primary: string; extra: readonly SupplementalNotificationChannel[];
 }) {
-  const results = await Promise.allSettled([drain({ channel: primary }), extra && drain({ channel: extra.id })]);
+  const results = await Promise.allSettled([drain({ channel: primary }), ...extra.map(({ id }) => drain({ channel: id }))]);
   return results.reduce((count, result) => {
     if (result.status === 'fulfilled') return count + (result.value ?? 0);
     console.error('[difm] Notification delivery processing failed');

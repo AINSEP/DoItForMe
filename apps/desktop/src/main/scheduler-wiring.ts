@@ -5,16 +5,21 @@ import { createScheduler, nextOccurrence, runChatRetention, type Job, type JobCo
 import { createSqliteSchedulerStore, migrateScheduler } from '@difm/scheduler/sqlite';
 import { redactSecrets } from '@jini-ai/core';
 import { createSystemClock } from '@jini-ai/platform/system';
-import { scheduleAction, scheduleChannel, chatRetentionInput, scheduledAgentInput, type DesktopScheduleInput } from '../contracts/schedules.ts';
+import { scheduleAction, scheduleChannel, chatRetentionInput, scheduledPromptInput, watchInput, type DesktopScheduleInput } from '../contracts/schedules.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import type { TaskService } from './tasks/service.ts';
 import { bindChatRetention } from './scheduler/chat-retention.ts';
-import { bindJobBoard } from './scheduler/job-board.ts';
 import { bindScheduleProposals } from './scheduler/proposals.ts';
-import { bindScheduledTask, templateFor } from './scheduler/task-template.ts';
+import { bindScheduledPrompt, templateFor, type ScheduledEngine } from './scheduler/run-prompt.ts';
+import { bindScheduleWatch, initializeWatchStorage } from './scheduler/watch.ts';
+import { upgradeDesktopSchedules } from './scheduler/upgrades.ts';
+import type { PluginPackages } from './plugins/packages.ts';
+import type { LocalPluginMcp } from './plugins/local-mcp.ts';
 
 type Ports = {
   db: DatabaseSync; chats: ChatDatabasePorts; historyReady: Promise<unknown>; tasks: TaskService;
+  packages: PluginPackages; call: LocalPluginMcp; runEngine: ScheduledEngine;
+  engines: () => { id: string; name: string }[];
   protectedChat: () => string | undefined; changed: () => void;
 };
 
@@ -27,13 +32,20 @@ function bindNotifications({ publish }: { publish: () => void }) {
   };
 }
 
-function bindJobs({ db, chats, historyReady, tasks, protectedChat }: Ports) {
-  const agent = bindScheduledTask({ tasks, board: bindJobBoard({ db, fetch }), fetch });
+function bindJobs({ chats, historyReady, tasks, protectedChat, runEngine, watch }: Ports & { watch: ReturnType<typeof bindScheduleWatch> }) {
+  const agent = bindScheduledPrompt({ tasks, runEngine, watch });
   let retention: ReturnType<typeof bindChatRetention> | undefined;
   return async ({ job, context: original }: { job: Job; context: JobContext }) => {
     const context = { ...original, record: ({ text }: { text: string }) => original.record({ text: redactSecrets({ input: text }) }) };
-    if (job.kind === 'agent' && job.handler === 'task-template') {
-      return agent({ input: scheduledAgentInput.parse(job.input), context });
+    if (job.kind === 'agent' && job.handler === 'run-prompt') {
+      return agent({ input: scheduledPromptInput.parse(job.input), context });
+    }
+    if (job.kind === 'model-free' && job.handler === 'watch-url') {
+      const { items, commit } = await watch.read({ input: watchInput.parse(job.input), context });
+      context.check();
+      for (const text of items) context.record({ text });
+      commit();
+      return { summary: items.length ? 'Changes saved in the run log.' : 'No new entries or changes.' };
     }
     if (job.kind !== 'model-free' || job.handler !== 'chat-retention') throw new Error('This job handler is unavailable.');
     await historyReady;
@@ -45,19 +57,33 @@ function bindJobs({ db, chats, historyReady, tasks, protectedChat }: Ports) {
   };
 }
 
+function validateScheduleJob({ input, tasks, watch, engines }: Pick<Ports, 'tasks' | 'engines'> & {
+  input: DesktopScheduleInput; watch: ReturnType<typeof bindScheduleWatch>;
+}) {
+  if (input.job.handler === 'watch-url') watch.validate(input.job.input);
+  if (input.job.handler !== 'run-prompt') return;
+  const { templateId, artifactKind, engine, watch: source } = input.job.input;
+  if ((input.enabled || engine) && !engines().some(({ id }) => id === engine)) throw new Error('Choose an available engine.');
+  if (source) watch.validate(source);
+  templateFor({ tasks, templateId, artifactKind });
+}
+
 export function createDesktopSchedules(ports: Ports) {
   const { db, tasks, chats, historyReady } = ports;
   const changed = bindNotifications({ publish: ports.changed });
   const { nowMs: now } = createSystemClock();
   migrateScheduler({ db });
+  initializeWatchStorage({ db });
+  upgradeDesktopSchedules({ db, packages: ports.packages });
+  const watch = bindScheduleWatch(ports);
   const scheduler = createScheduler({ ports: {
-    store: createSqliteSchedulerStore({ db }), now, newId: randomUUID, run: bindJobs(ports), changed,
+    store: createSqliteSchedulerStore({ db }), now, newId: randomUUID, run: bindJobs({ ...ports, watch }), changed,
     after: ({ ms, fire }) => { const timer = setTimeout(fire, ms); timer.unref(); return () => clearTimeout(timer); },
     reportError: ({ error }) => console.error('[difm] Schedule settlement failed', error),
   } });
   const validate = ({ input }: { input: DesktopScheduleInput }) => {
     nextOccurrence({ ...input, after: now() });
-    if (input.job.kind === 'agent') templateFor({ tasks, templateId: input.job.input.templateId });
+    validateScheduleJob({ input, tasks, watch, engines: ports.engines });
   };
   const save = (required: { id?: string; input: DesktopScheduleInput }) => {
     validate(required);
@@ -66,17 +92,22 @@ export function createDesktopSchedules(ports: Ports) {
   const proposals = bindScheduleProposals({ now, newId: randomUUID, changed, validate, save });
   const context = async () => {
     await historyReady;
-    const types = new Map(tasks.types.list().filter(({ enabled }) => enabled).map(({ id, name }) => [id, name]));
+    const types = new Map(tasks.types.list().filter(({ enabled }) => enabled).map((type) => [type.id, type]));
     const templates = tasks.list({}).filter(({ typeId }) => types.has(typeId))
-      .map(({ id, title, typeId }) => ({ id, title, type: types.get(typeId) ?? typeId }));
-    return { templates, chats: await chats.pinning.list() };
+      .map(({ id, title, typeId }) => ({ id, title, type: types.get(typeId)!.name, artifacts: types.get(typeId)!.artifacts }));
+    return { templates, engines: ports.engines(), readers: watch.readers(), chats: await chats.pinning.list() };
   };
   const pin = async ({ id, pinned }: { id: string; pinned: boolean }) => {
     await historyReady;
     if (!await chats.pinning.setPinned({ id, pinned })) throw new Error('This chat is unavailable.');
     changed();
   };
-  return { ...scheduler, save, proposals, context, pin };
+  const pause = ({ id, paused }: { id: string; paused: boolean }) => {
+    const schedule = scheduler.list().find((item) => item.id === id);
+    if (!paused && schedule) validate({ input: { ...schedule, enabled: true } as DesktopScheduleInput });
+    return scheduler.pause({ id, paused });
+  };
+  return { ...scheduler, save, proposals, context, pin, pause };
 }
 
 function readSchedules({ schedules, request }: {

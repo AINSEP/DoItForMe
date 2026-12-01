@@ -30,7 +30,7 @@ export function TaskArtifactContent({ artifact }: { artifact: TaskArtifact }) {
   </Suspense>;
   return <>
     <p className="difm-task-prose">{artifact.content}</p>
-    {bridge && artifact.state === 'draft' && artifact.kind === 'Cover letter' && <button type="button" className="difm-button"
-      onClick={() => setDraft(artifact)}>Edit cover letter</button>}
+    {bridge && artifact.state === 'draft' && !artifact.fileRef && <button type="button" className="difm-button"
+      onClick={() => setDraft(artifact)}>Edit draft</button>}
   </>;
 }

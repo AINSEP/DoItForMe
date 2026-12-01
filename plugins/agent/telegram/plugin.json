@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "telegram",
+  "version": "1.0.0",
+  "description": "Send notifications and receive approval replies in a paired private chat.",
+  "extensions": {
+    "difm": {
+      "displayName": "Telegram",
+      "channel": {
+        "server": "telegram",
+        "binding": "https://api.telegram.org",
+        "legacyAccounts": true,
+        "description": "Get DIFM notifications in one private chat while the app is running. Reply to a review message to approve or reject it.",
+        "credentialInstructions": "Create a bot with @BotFather in Telegram and dedicate it to this DIFM installation.",
+        "credentialLabel": "Bot token",
+        "accountLabel": "bot",
+        "addressPrefix": "@",
+        "pairingMessage": "Send this command in a private message to {account}",
+        "pairingCommand": "/pair {code}"
+      }
+    }
+  }
+}

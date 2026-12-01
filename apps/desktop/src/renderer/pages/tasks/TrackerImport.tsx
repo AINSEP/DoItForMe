@@ -6,9 +6,9 @@ import { useTaskAction } from './task-query.ts';
 
 function TrackerPreviewRows({ preview, type }: { preview: TrackerPreview; type: ListedTaskType }) {
   return <div className="difm-task-table difm-import-table"><table>
-    <thead><tr><th scope="col">Company</th><th scope="col">Role</th><th scope="col">Tracker status</th><th scope="col">Import as</th></tr></thead>
+    <thead><tr><th scope="col">Title</th><th scope="col">Tracker status</th><th scope="col">Import as</th></tr></thead>
     <tbody>{preview.rows.map((row) => <tr key={row.line}>
-      <td>{row.company}</td><td>{row.role}</td><td>{row.trackerStatus}</td>
+      <td>{row.title}</td><td>{row.trackerStatus}</td>
       <td>{row.duplicate ? 'Already tracked' : displayStatus({ status: row.status, type })}</td>
     </tr>)}</tbody>
   </table></div>;
@@ -25,7 +25,7 @@ export function TrackerImport({ bridge, type }: { bridge: TasksBridge; type: Lis
     setSummary('');
     run({ work: async () => {
       if (!file.size || file.size > maxTrackerBytes) throw new Error('Choose a markdown tracker up to 1 MiB.');
-      setPreview(await bridge.previewTracker({ markdown: await file.text() }));
+      setPreview(await bridge.previewTracker({ typeId: type.id, markdown: await file.text() }));
     } });
   };
   const confirm = () => run({ work: async () => {

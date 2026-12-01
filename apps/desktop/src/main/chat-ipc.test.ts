@@ -36,7 +36,7 @@ function setup({ refuseStream = false, replayEnd = false, past = [] }: {
         },
       },
     },
-    isAgentInstalled: ({ id }: { id: string }) => id !== 'opencode',
+    isAgentInstalled: ({ id }: { id: string }) => id !== 'antigravity',
   };
   registerChatIpc({
     ipcMain: { handle: (channel: string, handler: Handler) => handlers.set(channel, handler) } as never,
@@ -107,7 +107,7 @@ it('Desktop chat IPC rejects excluded agents, invalid model fields and uninstall
   const event = { sender, senderFrame: frame };
   await assert.rejects(start(event, { ...startInput, agentId: 'hermes' }), /supported agent/);
   await assert.rejects(start(event, { ...startInput, model: ['opus'] }), /supported agent/);
-  await assert.rejects(start(event, { ...startInput, agentId: 'opencode' }), /no longer installed/);
+  await assert.rejects(start(event, { ...startInput, agentId: 'antigravity' }), /no longer installed/);
   assert.deepEqual(calls.started, []);
   assert.deepEqual(calls.saved, []);
 });

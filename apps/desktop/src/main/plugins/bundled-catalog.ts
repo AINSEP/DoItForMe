@@ -1,73 +1,68 @@
-import { lstat } from 'node:fs/promises';
+import { lstat, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { planAgentPluginUpdate } from '@jini-ai/agent-plugins/lifecycle';
-import { actionItemsPluginId } from '../../contracts/notes.ts';
+import { z } from 'zod';
+import { pluginId } from '../../contracts/plugins.ts';
 import { readAgentPackageServers, type bindAgentPackages } from './agent-packages.ts';
-import { higgsfieldPluginId } from './higgsfield-package.ts';
+import { readPluginContributions } from './contributions.ts';
 import type { PluginRecord, PluginRegistry } from './registry.ts';
+import { taskDefinitions, type bindPluginTaskData } from './task-contributions.ts';
 
-const catalog = {
-  calendly: 'Calendly',
-  'charts-echarts': 'ECharts Charts',
-  'charts-recharts': 'Recharts Charts',
-  composio: 'Composio',
-  'ffmpeg-transcode': 'FFmpeg Transcode',
-  github: 'GitHub',
-  'google-workspace': 'Google Workspace',
-  'higgsfield-media': 'Higgsfield',
-  jev: 'Jev',
-  kuinetic: 'kUInetic',
-  meilisearch: 'Meilisearch',
-  opentelemetry: 'OpenTelemetry',
-  posthog: 'PostHog',
-  resend: 'Resend',
-  sentry: 'Sentry',
-  'shadcn-ui': 'shadcn/ui',
-  'slide-design': 'Slide Design',
-  'software-engineering': 'Software Engineering',
-  supabase: 'Supabase',
-  'ui-ux-design': 'UI/UX Design',
-};
+type Ports = { registry: PluginRegistry; agent: ReturnType<typeof bindAgentPackages>; taskData: ReturnType<typeof bindPluginTaskData> };
+type Entry = { sourceDir: string; id?: string; name?: string; namespace?: string };
+const dependencies = z.record(pluginId, z.string().max(120));
 
-type Ports = { registry: PluginRegistry; agent: ReturnType<typeof bindAgentPackages> };
+async function entries({ bundledDir }: { bundledDir: string }): Promise<Entry[]> {
+  const local = (await readdir(bundledDir, { withFileTypes: true })).filter((file) => file.isDirectory())
+    .map(({ name }) => ({ sourceDir: path.join(bundledDir, name) }));
+  const index = await readFile(path.join(bundledDir, 'catalog.json'), 'utf8').catch(() => '{}');
+  const upstream = Object.entries(dependencies.parse(JSON.parse(index))).map(([id, name]) => ({
+    id, name, namespace: 'jini',
+    sourceDir: path.dirname(fileURLToPath(import.meta.resolve(`@jini-ai/agent-plugins/${id}`))),
+  }));
+  return [...local, ...upstream];
+}
 
-export async function seedBundledAgentCatalog({ registry, agent, warn, bundledDir }: Ports & {
-  bundledDir: string;
-  warn: (input: { id: string }) => void;
+export async function seedBundledAgentCatalog({ registry, agent, taskData, warn, bundledDir }: Ports & {
+  bundledDir: string; warn: (input: { id: string }) => void;
 }) {
-  for (const [id, name] of [[actionItemsPluginId, 'Action Items'] as const, ...Object.entries(catalog)]) {
-    try { await seedOne({ registry, agent, id, name, bundledDir }); }
-    catch { warn({ id }); }
+  for (const entry of await entries({ bundledDir })) {
+    try { await seedOne({ registry, agent, taskData, entry }); }
+    catch { warn({ id: entry.id ?? path.basename(entry.sourceDir) }); }
   }
 }
 
-async function seedOne({ registry, agent, id, name, bundledDir }: Ports & { id: string; name: string; bundledDir: string }) {
-  const installed = registry.get({ id });
-  if (installed && !installed.bundled) return;
-  const sourceDir = id === actionItemsPluginId ? path.join(bundledDir, id) : path.dirname(fileURLToPath(import.meta.resolve(`@jini-ai/agent-plugins/${id}`)));
-  const { bytes, sha256 } = await agent.pack({ sourceDir }, { excludeNames: ['__tests__', 'node_modules', '.DS_Store'] });
-  if (installed && await isCurrent({ installed, digest: sha256 })) return;
+async function seedOne({ registry, agent, taskData, entry }: Ports & { entry: Entry }) {
+  const { bytes, sha256 } = await agent.pack({ sourceDir: entry.sourceDir }, { excludeNames: ['__tests__', 'node_modules', '.DS_Store'] });
   const archive = { bytes, bundled: true } as const;
   const preview = await agent.load({ ...archive, previewOnly: true });
-  if (preview.pluginId !== id || !preview.version) throw new Error('Unexpected bundled plugin identity.');
-  if (installed && isDowngrade({ installed, version: preview.version, digest: sha256 })) return;
-  await publishBundled({ registry, agent, archive, id, name, version: preview.version, digest: sha256 });
+  const id = pluginId.parse(preview.pluginId);
+  const version = requireVersion({ expected: entry.id, id, version: preview.version });
+  const installed = registry.get({ id });
+  if (installed && await isCurrent({ installed, digest: sha256 })) return;
+  const files = await agent.files(archive);
+  const contributions = readPluginContributions({ files });
+  if (installed && !canReplace({ installed, version, digest: sha256, replaces: contributions?.replacesDigests })) return;
+  const mcpServers = readAgentPackageServers({ files, id }, { bundled: true, namespace: entry.namespace });
+  const result = await agent.load({ ...archive, previewOnly: false });
+  taskData.publish({ record: { id, name: displayName({ entry, declared: contributions?.displayName, preview: preview.displayName, id }),
+    version, digest: sha256, root: result.packageRoot, family: 'agent', bundled: true, contributions,
+    description: result.summary ?? result.description ?? '', files: result.files, mcpServers,
+    skills: result.skills.map(({ name, skillPath }) => ({ name, file: skillPath })) },
+  definitions: taskDefinitions({ content: files.get('plugin.json')?.toString('utf8') }) });
 }
 
-async function publishBundled({ registry, agent, archive, id, name, version, digest }: Ports & {
-  archive: { bytes: Uint8Array; bundled: true }; id: string; name: string; version: string; digest: string;
-}) {
-  const files = await agent.files(archive);
-  const mcpServers = readAgentPackageServers({ files, id }, { namespace: 'jini' });
-  const result = await agent.load({ ...archive, previewOnly: false });
-  registry.publish({ id, name, version, digest, root: result.packageRoot, family: 'agent', bundled: true,
-    description: result.summary ?? result.description ?? '', files: result.files, mcpServers,
-    skills: result.skills.map(({ name, skillPath }) => ({ name, file: skillPath })) });
+function displayName({ entry, declared, preview, id }: { entry: Entry; declared?: string; preview?: string; id: string }) {
+  return declared ?? entry.name ?? preview ?? id;
+}
+
+function requireVersion({ expected, id, version }: { expected?: string; id: string; version?: string }) {
+  if ((expected && expected !== id) || !version) throw new Error('Unexpected bundled plugin identity.');
+  return version;
 }
 
 async function isCurrent({ installed, digest }: { installed: PluginRecord; digest: string }) {
-  if (installed.id === higgsfieldPluginId && !installed.mcpServers.some(({ connectCard }) => connectCard)) return false;
   return installed.digest === digest && (await lstat(installed.root).catch(() => undefined))?.isDirectory() === true;
 }
 
@@ -77,4 +72,8 @@ function isDowngrade({ installed, version, digest }: { installed: PluginRecord; 
     installed: { pluginId: id, version: installed.version, archiveDigest: installed.digest ?? path.basename(root) },
     candidate: { pluginId: id, version, archiveDigest: digest },
   }).action === 'downgrade-refused';
+}
+
+function canReplace({ installed, version, digest, replaces }: { installed: PluginRecord; version: string; digest: string; replaces?: string[] }) {
+  return Boolean((installed.bundled || (installed.digest && replaces?.includes(installed.digest))) && !isDowngrade({ installed, version, digest }));
 }

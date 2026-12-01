@@ -19,9 +19,9 @@ export default function TaskArtifactDraft({ artifact, bridge, close }: { artifac
     finally { setBusy(false); }
   };
   return <div className="difm-note-editor">
-    <RichTextEditor label="Cover letter" initialMarkdown={artifact.content} onChange={({ markdown }) => setBody(markdown)} imageSource={imageSource} />
+    <RichTextEditor label={artifact.kind} initialMarkdown={artifact.content} onChange={({ markdown }) => setBody(markdown)} imageSource={imageSource} />
     <div className="difm-page-actions">
-      <button type="button" className="difm-button is-primary" disabled={busy || !body.trim() || body === artifact.content} onClick={() => void save()}>Save cover letter</button>
+      <button type="button" className="difm-button is-primary" disabled={busy || !body.trim() || body === artifact.content} onClick={() => void save()}>Save draft</button>
       <button type="button" className="difm-button" disabled={busy} onClick={close}>Cancel</button>
     </div>
     {error && <p role="alert">{error}</p>}

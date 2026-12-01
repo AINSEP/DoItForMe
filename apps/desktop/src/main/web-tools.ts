@@ -1,10 +1,9 @@
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
 import { type PublicWeb } from './adapters/public-web.ts';
-import { bindWeatherForecast, weatherInput } from './adapters/weather.ts';
 
 const fetchInput = z.strictObject({ url: z.url().max(2048) });
-export const webToolIds = ['web_fetch', 'weather_forecast'] as const;
+export const webToolIds = ['web_fetch'] as const;
 
 type WebPorts = {
   read: PublicWeb;
@@ -40,7 +39,5 @@ export function buildWebTools({ read, active, log }: WebPorts): ToolRegistration
         const { text, ...metadata } = await read({ ...data, ...context });
         return { ...metadata, text: text.slice(0, 12_000), truncated: text.length > 12_000 };
       } }),
-    webTool({ id: 'weather_forecast', description: 'Get up to seven days of live US National Weather Service data with highs, lows and precipitation. Use for US forecasts.',
-      schema: weatherInput, active, log, execute: bindWeatherForecast({ read }) }),
   ];
 }

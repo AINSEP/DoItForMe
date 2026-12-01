@@ -2,25 +2,24 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { planAgentPluginUpdate } from '@jini-ai/agent-plugins/lifecycle';
 import { snapshotSitePluginPackage } from '@jini-ai/plugins/host/node';
-import { applyToJobsPluginId, pluginId, type InstalledPackage, type PackagePreview, type PackageUpload } from '../../contracts/plugins.ts';
+import { pluginId, type InstalledPackage, type PackagePreview, type PackageUpload } from '../../contracts/plugins.ts';
 import { readAgentPackageServers, type bindAgentPackages } from './agent-packages.ts';
 import type { bindRegularPackages } from './regular-packages.ts';
 import type { PluginRecord, PluginRegistry } from './registry.ts';
 import { taskDefinitions, type bindPluginTaskData } from './task-contributions.ts';
 
-type Upload = PackageUpload & { bundled?: boolean };
-type Draft = Upload & Omit<PackagePreview, 'token'> & { digest: string; mcpServers: InstalledPackage['mcpServers'];
+type Draft = PackageUpload & Omit<PackagePreview, 'token'> & { digest: string; mcpServers: InstalledPackage['mcpServers'];
   definitions: ReturnType<typeof taskDefinitions> };
 type Package = Omit<PluginRecord, 'enabled'>;
 type Installers = { agent: ReturnType<typeof bindAgentPackages>; regular: ReturnType<typeof bindRegularPackages> };
 type Ports = Installers & {
-  registry: PluginRegistry; taskData: ReturnType<typeof bindPluginTaskData>; bundledDir: string;
+  registry: PluginRegistry; taskData: ReturnType<typeof bindPluginTaskData>;
   exclusive: <T>(input: { work: () => Promise<T> }) => Promise<T>;
 };
 
-async function previewPackage({ agent, regular, input }: Installers & { input: Upload }): Promise<Draft> {
+async function previewPackage({ agent, regular, input }: Installers & { input: PackageUpload }): Promise<Draft> {
   if (input.family === 'agent') {
-    const archive = { bytes: input.bytes, bundled: input.bundled === true };
+    const archive = { bytes: input.bytes, bundled: false };
     const info = await agent.load({ ...archive, previewOnly: true });
     const id = pluginId.parse(info.pluginId);
     const files = await agent.files(archive);
@@ -35,7 +34,7 @@ async function previewPackage({ agent, regular, input }: Installers & { input: U
 async function savePackage({ agent, regular, draft }: Installers & { draft: Draft }): Promise<Package> {
   const { bytes, id, family, version, name, digest } = draft;
   if (family === 'agent') {
-    const result = await agent.load({ bytes, bundled: draft.bundled === true, previewOnly: false });
+    const result = await agent.load({ bytes, bundled: false, previewOnly: false });
     const { packageRoot: root, files, skills } = result;
     return { root, id, name, version, family, digest, description: result.summary ?? result.description ?? '',
       files, skills: skills.map(({ name, skillPath }) => ({ name, file: skillPath })), mcpServers: draft.mcpServers };
@@ -58,9 +57,9 @@ function validateReplacement({ draft, installed }: { draft: Draft; installed: Pl
   if (draft.family === 'regular' && installed.version === draft.version) throw new Error('App plugin updates require a new version.');
 }
 
-export function bindPackageInstall({ registry, agent, regular, taskData, bundledDir, exclusive }: Ports, { newId = randomUUID } = {}) {
+export function bindPackageInstall({ registry, agent, regular, taskData, exclusive }: Ports, { newId = randomUUID } = {}) {
   let selected: (Draft & { token: string; currentRoot: string | undefined }) | undefined;
-  const preview = ({ input }: { input: () => Upload | Promise<Upload> }) => exclusive({ work: async () => {
+  const preview = ({ input }: { input: () => PackageUpload | Promise<PackageUpload> }) => exclusive({ work: async () => {
     selected = undefined;
     const draft = await previewPackage({ agent, regular, input: await input() });
     const installed = registry.get({ id: draft.id });
@@ -72,11 +71,6 @@ export function bindPackageInstall({ registry, agent, regular, taskData, bundled
   } });
   return {
     preview: (input: PackageUpload) => preview({ input: () => input }),
-    previewBundled: ({ id }: { id: string }) => preview({ input: async () => {
-      if (id !== applyToJobsPluginId) throw new Error('This bundled plugin is unavailable.');
-      const { bytes } = await agent.pack({ sourceDir: path.join(bundledDir, id) });
-      return { family: 'agent', bytes, bundled: true };
-    } }),
     install: ({ token }: { token: string }) => exclusive({ work: async () => {
       const draft = selected;
       if (!draft || draft.token !== token) throw new Error('Choose and preview the package again.');

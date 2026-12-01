@@ -9,7 +9,10 @@ import { ChatPins, History, Proposals, repeat, when } from './panels.tsx';
 import './schedules.css';
 
 const emptyOverview: ScheduleOverview = { schedules: [], proposals: [] };
-const emptyContext: ScheduleContext = { templates: [], chats: [] };
+const emptyContext: ScheduleContext = { templates: [], engines: [], readers: [], chats: [] };
+const jobLabels: Record<DesktopScheduleInput['job']['handler'], string> = {
+  'chat-retention': 'Chat retention', 'watch-url': 'URL watch', 'run-prompt': 'Run a prompt',
+};
 type Request = Parameters<SchedulesBridge['request']>[0];
 
 function useSchedulePage({ bridge }: { bridge: SchedulesBridge }) {
@@ -39,14 +42,16 @@ function ScheduleRow({ schedule, busy, edit, showHistory, act }: {
   schedule: DesktopSchedule; busy: boolean; edit: () => void; showHistory: () => void; act: (request: Request) => void;
 }) {
   const { id, name, timezone, enabled, lastRunAt, nextRunAt, lastStatus, job } = schedule;
+  const needsEngine = job.handler === 'run-prompt' && !job.input.engine;
   return <article className="difm-schedule-card">
     <h3>{name}</h3>
-    <p>{job.kind === 'model-free' ? 'Chat retention' : 'Task template'} · {repeat(schedule)} · {timezone} · {enabled ? 'Enabled' : 'Paused'}</p>
+    <p>{jobLabels[job.handler]} · {repeat(schedule)} · {timezone} · {enabled ? 'Enabled' : 'Paused'}</p>
     <dl><div><dt>Next run</dt><dd>{when({ at: nextRunAt, timezone })}</dd></div>
       <div><dt>Last result</dt><dd>{lastStatus ? `${lastStatus} · ${when({ at: lastRunAt, timezone })}` : 'No runs yet'}</dd></div></dl>
+    {needsEngine && <p>Edit this schedule to choose an engine before resuming it.</p>}
     {schedule.lastSummary && <p>{schedule.lastSummary}</p>}
     <div className="difm-schedule-actions">
-      <button disabled={busy || lastStatus === 'running'} onClick={() => act({ action: 'run', id })}>Run now</button>
+      <button disabled={busy || lastStatus === 'running' || needsEngine} onClick={() => act({ action: 'run', id })}>Run now</button>
       <button disabled={busy} onClick={() => act({ action: 'pause', id, paused: enabled })}>{enabled ? 'Pause' : 'Resume'}</button>
       <button disabled={busy} onClick={edit}>Edit</button>
       <button onClick={showHistory}>History</button>
@@ -90,9 +95,9 @@ function SchedulesWorkspace({ bridge }: { bridge: SchedulesBridge }) {
       <button disabled={busy} onClick={() => setEditor('new')}>New schedule</button>
     </header>
     {error && <p role="alert">{error}</p>}
-    {editor && <ScheduleEditor key={initial?.id ?? 'new'} initial={initial} templates={context.templates} busy={busy}
+    {editor && <ScheduleEditor key={initial?.id ?? 'new'} initial={initial} context={context} busy={busy}
       onSave={save} onClose={close} />}
-    <Proposals proposals={proposals} templates={context.templates} busy={busy} act={act} />
+    <Proposals proposals={proposals} context={context} busy={busy} act={act} />
     <section className="difm-schedule-section" aria-label="Saved schedules">
       {overview && !schedules.length && <p>No schedules yet.</p>}
       {schedules.map((schedule) => <ScheduleRow key={schedule.id} schedule={schedule} busy={busy} act={act}

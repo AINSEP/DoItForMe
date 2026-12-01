@@ -1,20 +1,27 @@
 import type { MessagingStatus } from '@difm/messaging';
 import { z } from 'zod';
+import type { PluginChannel } from './plugin-contributions.ts';
+import { pluginId } from './plugins.ts';
 
 export const messagingChannel = 'difm:messaging:request';
 
+const channel = { id: pluginId };
 export const messagingRequest = z.discriminatedUnion('action', [
-  z.strictObject({ action: z.literal('status') }),
-  z.strictObject({ action: z.literal('connect'), token: z.string().trim().min(1).max(120) }),
-  z.strictObject({ action: z.literal('pair') }),
-  z.strictObject({ action: z.literal('unpair') }),
-  z.strictObject({ action: z.literal('disconnect') }),
+  z.strictObject({ action: z.literal('list') }),
+  z.strictObject({ ...channel, action: z.literal('status') }),
+  z.strictObject({ ...channel, action: z.literal('connect'), credential: z.string().trim().min(1).max(4096) }),
+  z.strictObject({ ...channel, action: z.literal('pair') }),
+  z.strictObject({ ...channel, action: z.literal('unpair') }),
+  z.strictObject({ ...channel, action: z.literal('disconnect') }),
 ]);
 
-export type MessagingRequest = z.input<typeof messagingRequest>;
+export type MessagingRequest = Exclude<z.input<typeof messagingRequest>, { action: 'list' }>;
+export type MessagingAction = MessagingRequest extends infer R ? R extends MessagingRequest ? Omit<R, 'id'> : never : never;
 export type MessagingSettings = MessagingStatus & { pollingProblem: string | null };
+export type MessagingChannelView = Omit<PluginChannel, 'server' | 'binding' | 'legacyAccounts'> & { id: string; name: string };
 
 export interface MessagingBridge {
+  list(): Promise<MessagingChannelView[]>;
   request(input: MessagingRequest): Promise<MessagingSettings>;
 }
 

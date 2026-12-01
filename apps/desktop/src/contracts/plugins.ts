@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { PluginContributions, PluginOAuth } from './plugin-contributions.ts';
 import type { McpSourceInput } from './external-mcp.ts';
 
 export const pluginFamily = z.enum(['regular', 'agent']);
@@ -8,7 +9,6 @@ export const packageToggle = packageId.extend({ enabled: z.boolean() });
 export const pluginNotes = packageId.extend({ content: z.string().max(16_000) });
 export const packageFile = packageId.extend({ file: z.string().min(1).max(512) });
 export const pluginImprovement = packageFile.extend({ content: z.string().min(1).max(16_000), expectedUpstream: z.string().max(256 * 1024).optional() });
-export const applyToJobsPluginId = 'apply-to-jobs';
 export const packageServer = packageId.extend({ server: z.string().min(1).max(128) });
 export const packageInstall = z.strictObject({ token: z.uuid() });
 export const maxPackageBytes = 32 * 1024 * 1024;
@@ -25,7 +25,9 @@ export type InstalledPackage = {
   files: readonly string[];
   skills: readonly { name: string; file: string }[];
   taskTypeIds?: readonly string[];
-  mcpServers: readonly { name: string; config: McpSourceInput | null; bearer?: boolean; connectCard?: { title: string; description: string } }[];
+  contributions?: PluginContributions;
+  mcpServers: readonly { name: string; config: McpSourceInput | null; bearer?: boolean; localEntry?: string; oauth?: PluginOAuth;
+    connectCard?: { title: string; description: string } }[];
 };
 export type PackagePreview = Pick<InstalledPackage, 'id' | 'name' | 'version' | 'family'> & { token: string; update?: boolean };
 export type PackageUpload = { family: PluginFamily; bytes: Uint8Array };
@@ -43,7 +45,7 @@ export const PLUGIN_CHANNELS = {
   toggle: 'difm:plugins:toggle',
   file: 'difm:plugins:file',
   connect: 'difm:plugins:connect',
-  bundled: 'difm:plugins:preview-bundled', layers: 'difm:plugins:layers',
+  layers: 'difm:plugins:layers',
   saveNotes: 'difm:plugins:save-notes', improvement: 'difm:plugins:save-improvement',
   removeImprovement: 'difm:plugins:remove-improvement', remove: 'difm:plugins:remove',
   purge: 'difm:plugins:purge',
@@ -51,7 +53,6 @@ export const PLUGIN_CHANNELS = {
 
 export interface PluginBridge {
   list: () => Promise<InstalledPackage[]>;
-  previewBundled: (input: z.infer<typeof packageId>) => Promise<PackagePreview>;
   layers: (input: z.infer<typeof packageId>) => Promise<PluginLayers>;
   saveNotes: (input: z.infer<typeof pluginNotes>) => Promise<void>;
   saveImprovement: (input: z.infer<typeof pluginImprovement>) => Promise<void>;

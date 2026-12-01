@@ -35,13 +35,13 @@ function bindArtifacts({ db, newId, now }: Ports) {
   const insert = db.prepare("INSERT INTO task_artifacts (id, task_id, kind, state, content, file_ref, created_at) VALUES (?, ?, ?, 'draft', ?, ?, ?)");
   const approve = db.prepare("UPDATE task_artifacts SET state = 'approved' WHERE id = ? AND state = 'draft' RETURNING task_id AS taskId");
   const edit = db.prepare(`UPDATE task_artifacts SET content=?
-    WHERE id=? AND content=? AND state='draft' AND kind='Cover letter' RETURNING task_id AS taskId`);
+    WHERE id=? AND content=? AND state='draft' AND file_ref IS NULL RETURNING task_id AS taskId, kind`);
   return {
     list: ({ id }: Id) => all.all(id) as TaskArtifact[],
     edit: ({ id, expected, content }: Id & { expected: string; content: string }) => {
-      const row = edit.get(content, id, expected) as { taskId: string } | undefined;
-      if (!row) throw new Error('This cover letter changed or was approved. Reopen the current draft.');
-      return row.taskId;
+      const row = edit.get(content, id, expected) as { taskId: string; kind: string } | undefined;
+      if (!row) throw new Error('This draft changed or was approved. Reopen the current draft.');
+      return row;
     },
     add: ({ input, type }: { input: z.infer<typeof draftInput>; type: TaskType }): TaskArtifact => {
       const { id: taskId, kind, content, fileRef = null } = input;

@@ -1,7 +1,6 @@
 import type { LibrarySurface } from '../library/library-state.ts';
 import { useCallback, useState } from 'react';
 import { taskStatus, type ListedTaskType, type TasksBridge } from '../../../contracts/tasks.ts';
-import { jobApplicationTypeId } from '../../../contracts/tracker.ts';
 import { Glyph } from '../../components/ShellChrome.tsx';
 import { useRecordId } from '../notes/shared.ts';
 import { EmptyState, PageHeading } from '../PageLayout.tsx';
@@ -85,7 +84,7 @@ function TaskWorkspace({ bridge, types, inbox, type, filterType, view, canCreate
   return <div className="difm-page difm-task-page">
     <TaskPageHeader inbox={inbox} type={type} canCreate={canCreate} onNew={() => view.setMode('new')} onReferences={() => view.setMode('references')} />
     <TaskTypeNotice types={types} type={type} inbox={inbox} />
-    {type?.id === jobApplicationTypeId && type.enabled && <TrackerImport bridge={bridge} type={type} />}
+    {type?.trackerImport && type.enabled && <TrackerImport bridge={bridge} type={type} />}
     <TaskControls types={types} currentType={type} inbox={inbox} typeId={view.typeFilter} status={view.status} board={view.board}
       onType={view.setTypeFilter} onStatus={view.setStatus} onBoard={view.setBoard} />
     {view.list.error && <p role="alert">{view.list.error}</p>}

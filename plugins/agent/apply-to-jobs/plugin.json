@@ -1,11 +1,49 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "apply-to-jobs",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Screen opportunities, draft application materials, and track submissions you confirm.",
   "extensions": {
     "difm": {
       "displayName": "Apply to Jobs",
+      "desktopGuidance": "Use the relevant skill before screening an opportunity or drafting application materials.",
+      "chatTools": {
+        "job_feed": "Public job board postings"
+      },
+      "feeds": {
+        "greenhouse": {
+          "origin": "https://boards-api.greenhouse.io",
+          "server": "apply-to-jobs",
+          "tool": "parse_feed",
+          "label": "Greenhouse job feed"
+        }
+      },
+      "scheduleUpgrade": {
+        "handler": "task-template",
+        "sourceField": "board",
+        "urlTemplate": "https://boards-api.greenhouse.io/v1/boards/{value}/jobs",
+        "reader": "greenhouse",
+        "seen": {
+          "table": "scheduler_job_board_seen",
+          "scheduleColumn": "schedule_id",
+          "sourceColumn": "board",
+          "keyColumn": "posting_id"
+        }
+      },
+      "replacesDigests": [
+        "4703d68590d0fb648c3948a4e722f0b52c5b7b1a9d4172d21d27652df7257902"
+      ],
+      "tracker": {
+        "typeId": "job-application",
+        "server": "apply-to-jobs",
+        "tool": "parse_tracker",
+        "identityFields": [
+          "company",
+          "role"
+        ],
+        "scopeField": "company",
+        "referenceField": "req-id"
+      },
       "taskTypes": [{
         "id": "job-application",
         "name": "Job Application",

@@ -4,26 +4,25 @@ import { reviewReference } from '../contracts/messaging.ts';
 import { triggerLabels, type DesktopNotification } from '../contracts/notifications.ts';
 import type { SupplementalNotificationChannel } from './notification-channel-registration.ts';
 
-const channel = 'telegram';
 type Messaging = ReturnType<typeof createMessaging>;
-type Ports = { db: DatabaseSync; messaging: Messaging; now: () => number };
+type Ports = { db: DatabaseSync; messaging: Messaging; now: () => number; channel: string; legacyEvents?: boolean; enabled: () => boolean };
 type Approval = ApprovalTarget & { taskId: string };
 
-function bindApprovalPrompts({ db, messaging, now }: Ports): SupplementalNotificationChannel['collect'] {
+function bindApprovalPrompts({ db, messaging, now, channel, enabled }: Ports): SupplementalNotificationChannel['collect'] {
   let list: ReturnType<DatabaseSync['prepare']> | undefined;
   return ({ enqueue }) => {
-    const pairing = messaging.pairing();
+    const pairing = enabled() ? messaging.pairing() : undefined;
     if (!pairing) return;
     list ??= db.prepare(`SELECT a.id, a.expires_at AS expiresAt, a.task_id AS taskId FROM task_approvals a
       WHERE a.state = 'pending' AND a.action = 'continue-task' AND a.expires_at > ?
-        AND NOT EXISTS (SELECT 1 FROM notifications_events WHERE id = 'telegram-review:' || ? || ':' || a.id)
+        AND NOT EXISTS (SELECT 1 FROM notifications_events WHERE id = ? || '-review:' || ? || ':' || a.id)
       ORDER BY a.expires_at LIMIT 50`);
     const at = now();
-    const approvals = list.all(at, pairing.id) as Approval[];
+    const approvals = list.all(at, channel, pairing.id) as Approval[];
     for (const { id, expiresAt, taskId } of approvals) {
-      enqueue({ channels: [channel], event: { id: `telegram-review:${pairing.id}:${id}`, name: 'task-waiting', at,
+      enqueue({ channels: [channel], event: { id: `${channel}-review:${pairing.id}:${id}`, name: 'task-waiting', at,
         title: 'Task review ready', body: 'Open Work in DIFM to review the task.', target: { kind: 'task', id: taskId },
-        messagingPairingId: pairing.id, approval: { id, expiresAt } } });
+        messagingPairingIds: { [channel]: pairing.id }, approval: { id, expiresAt } } });
     }
   };
 }
@@ -38,27 +37,29 @@ function notificationText({ event }: { event: DesktopNotification }) {
   return `DIFM · ${title}\nOpen Do It For Me to see details.`;
 }
 
-function bindOutboundRoute({ db, messaging, now }: Ports): SupplementalNotificationChannel['route'] {
+function bindOutboundRoute({ db, messaging, now, channel, enabled }: Ports): SupplementalNotificationChannel['route'] {
   const pending = db.prepare("SELECT 1 FROM task_approvals WHERE task_id = ? AND state = 'pending' AND expires_at > ?");
   return ({ event }) => {
-    const pairing = messaging.pairing();
+    const pairing = enabled() ? messaging.pairing() : undefined;
     if (!pairing || event.at < pairing.pairedAt) return;
     if (event.name === 'task-waiting' && event.target.kind === 'task' && pending.get(event.target.id, now())) return;
-    return { ...event, messagingPairingId: pairing.id };
+    return { ...event, messagingPairingIds: { ...event.messagingPairingIds, [channel]: pairing.id } };
   };
 }
 
 export function bindMessagingNotifications(ports: Ports): SupplementalNotificationChannel {
-  const { messaging } = ports;
+  const { messaging, channel, legacyEvents, enabled } = ports;
+  const pairingIdFor = (event: DesktopNotification) => event.messagingPairingIds?.[channel] ?? (legacyEvents ? event.messagingPairingId : undefined);
   return {
     id: channel,
     collect: bindApprovalPrompts(ports),
     route: bindOutboundRoute(ports),
-    eligible: ({ event }) => Boolean(event.messagingPairingId && messaging.pairing()?.id === event.messagingPairingId),
+    eligible: ({ event }) => Boolean(enabled() && pairingIdFor(event) && messaging.pairing()?.id === pairingIdFor(event)),
     adapter: {
       send: ({ event }) => {
-        if (!event.messagingPairingId) return Promise.resolve({ kind: 'permanent-failure' });
-        return messaging.send({ pairingId: event.messagingPairingId, text: notificationText({ event }),
+        const pairingId = pairingIdFor(event);
+        if (!enabled() || !pairingId) return Promise.resolve({ kind: 'permanent-failure' });
+        return messaging.send({ pairingId, text: notificationText({ event }),
           ...(event.name === 'task-waiting' && event.approval ? { approval: event.approval } : {}) });
       },
     },

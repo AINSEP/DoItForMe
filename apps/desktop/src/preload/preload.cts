@@ -74,7 +74,7 @@ const bridge: DifmBridge = {
       return () => { ipcRenderer.removeListener(channel, receive); };
     },
   },
-  messaging: { request: (input) => ipcRenderer.invoke('difm:messaging:request', input) },
+  messaging: { list: () => ipcRenderer.invoke('difm:messaging:request', { action: 'list' }), request: (input) => ipcRenderer.invoke('difm:messaging:request', input) },
   notifications: {
     request: (input) => ipcRenderer.invoke('difm:notifications:request', input),
     onChanged: ({ listener }) => {
@@ -127,7 +127,6 @@ const bridge: DifmBridge = {
   plugins: {
     list: () => ipcRenderer.invoke('difm:plugins:list'),
     preview: (input) => ipcRenderer.invoke('difm:plugins:preview', input),
-    previewBundled: (input) => ipcRenderer.invoke('difm:plugins:preview-bundled', input),
     layers: (input) => ipcRenderer.invoke('difm:plugins:layers', input),
     saveNotes: (input) => ipcRenderer.invoke('difm:plugins:save-notes', input),
     saveImprovement: (input) => ipcRenderer.invoke('difm:plugins:save-improvement', input),

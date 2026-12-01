@@ -7,8 +7,7 @@ import { orFallback } from '@jini-ai/core/errors/idioms';
 import { isAgentExecutorSupported } from '@jini-ai/daemon';
 import type { DesktopAgentSummary } from '../contracts/bridge.ts';
 
-const mainAgents = ['claude', 'codex', 'opencode'];
-const excludedAgents = new Set(['pi', 'hermes']);
+const mainAgents = ['claude', 'codex', 'antigravity'];
 
 type ModelProbe = Pick<ProbedAgentModels, 'models' | 'catalog' | 'defaultModelResolution'>;
 type InventoryPorts = Pick<AgentRuntimePorts, 'resolveLaunch'> & {
@@ -21,7 +20,7 @@ function pickerRank({ id }: { id: string }) {
   return rank === -1 ? mainAgents.length : rank;
 }
 
-const desktopDefs = AGENT_DEFS.filter((def) => !excludedAgents.has(def.id) && isAgentExecutorSupported({ def }));
+const desktopDefs = AGENT_DEFS.filter((def) => mainAgents.includes(def.id) && isAgentExecutorSupported({ def }));
 const defsById = new Map(desktopDefs.map((def) => [def.id, def]));
 
 export function desktopAgentDef({ id }: { id: string }): RuntimeAgentDef | undefined {

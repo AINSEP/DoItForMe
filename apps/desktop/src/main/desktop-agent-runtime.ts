@@ -5,7 +5,7 @@ import { backupOriginalOnce, withFileLock, writeFileAtomicAsync, writeJsonFileAt
 import { readLoginShellEnvironment } from '@jini-ai/platform/child-environment';
 import { listProcessSnapshots, stopProcesses, waitForProcessExit } from '@jini-ai/platform/process';
 import { bindAgentScan, desktopAgentDef, type ScanAgents } from './desktop-agent-inventory.ts';
-import { bindDesktopCliCapabilities, openCodeProfileEnv } from './adapters/cli-capabilities.ts';
+import { bindDesktopCliCapabilities } from './adapters/cli-capabilities.ts';
 import { usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
 
 type NativeRuntime = ReturnType<typeof createNativeAgentRuntime>;
@@ -94,7 +94,8 @@ function bindInventory({ runtime, readEnv }: { runtime: NativeRuntime; readEnv: 
 export async function createDesktopAgentRuntime({ baseEnv }: { baseEnv: NodeJS.ProcessEnv }, {
   readLogin = readLoginShellEnvironment,
 }: { readLogin?: ReadLogin } = {}) {
-  const loginEnv = () => readAgentEnv({ baseEnv, readLogin });
+  const explicitPath = baseEnv['DIFM_AGENT_PATH'];
+  const loginEnv = (): Promise<NodeJS.ProcessEnv> => explicitPath ? Promise.resolve({ ...baseEnv, PATH: explicitPath }) : readAgentEnv({ baseEnv, readLogin });
   const hostEnv = await loginEnv();
   const runtime = createNativeAgentRuntime({ env: hostEnv }, { codex: { disablePlugins: true } });
   const { readEnv, scanAgents } = bindInventory({ runtime, readEnv: loginEnv });
@@ -103,7 +104,6 @@ export async function createDesktopAgentRuntime({ baseEnv }: { baseEnv: NodeJS.P
     hostEnv, bindings, scanAgents, dispose: () => runtime.dispose({}),
     execution: bindDesktopExecution({ env: hostEnv }),
     readPath: () => readEnv().PATH,
-    readOpenCodeProfile: () => openCodeProfileEnv({ env: readEnv() }),
     isAgentInstalled: ({ id }: { id: string }) => {
       const def = bindings.defs.get({ id });
       return def !== null && Boolean(bindings.launch.resolve({ def }).launchPath);

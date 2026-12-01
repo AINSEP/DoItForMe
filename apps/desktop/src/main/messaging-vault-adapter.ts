@@ -3,22 +3,13 @@ import type { VaultContext } from '@jini-ai/core/contracts/vault';
 import { openDesktopDatabase } from './desktop-database.ts';
 import { createDesktopVault } from './desktop-vault.ts';
 
-const scope: VaultContext = {
-  workspaceId: 'desktop', kind: 'vendor', ownerKey: 'messaging:telegram', principalId: null, binding: 'https://api.telegram.org',
-};
-const provider = 'telegram';
-
-function vaultId({ id }: Pick<Account, 'id'>) {
-  return 'telegram:' + id;
-}
-
-function openMessagingVault({ userData }: { userData: string }) {
+function openMessagingVault({ userData, scope }: { userData: string; scope: VaultContext }) {
   // A separate handle to app.db keeps the vault's async transactions separate from synchronous app writers.
   const storage = openDesktopDatabase({ userData, name: 'app.db' });
   try {
     const vault = createDesktopVault({ ...storage, userData, authorize: async ({ context }) => {
       if (context.workspaceId !== scope.workspaceId || context.kind !== scope.kind || context.ownerKey !== scope.ownerKey ||
-        context.principalId !== scope.principalId || !('binding' in context) || context.binding !== scope.binding) {
+        context.principalId !== scope.principalId || !('binding' in context) || !('binding' in scope) || context.binding !== scope.binding) {
         throw new Error('Messaging credential scope is unavailable.');
       }
     } });
@@ -29,8 +20,10 @@ function openMessagingVault({ userData }: { userData: string }) {
   }
 }
 
-export function bindMessagingVault({ userData }: { userData: string }): ChannelVault & { close: () => void } {
-  const { db, vault } = openMessagingVault({ userData });
+export function bindMessagingVault({ userData, id: provider, binding }: { userData: string; id: string; binding: string }): ChannelVault & { close: () => void } {
+  const scope = { workspaceId: 'desktop', kind: 'vendor', ownerKey: `messaging:${provider}`, principalId: null, binding } as const satisfies VaultContext;
+  const vaultId = ({ id }: Pick<Account, 'id'>) => `${provider}:${id}`;
+  const { db, vault } = openMessagingVault({ userData, scope });
   const find = db.prepare(`SELECT id, label, revision FROM secrets_vault WHERE workspace_id = ? AND kind = ?
     AND owner_key = ? AND principal_id IS NULL AND binding = ? AND provider = ? LIMIT 1`);
   const current = () => find.get(scope.workspaceId, scope.kind, scope.ownerKey, scope.binding, provider) as
@@ -38,7 +31,7 @@ export function bindMessagingVault({ userData }: { userData: string }): ChannelV
   return {
     account: () => {
       const row = current();
-      return row && { id: row.id.slice('telegram:'.length), label: row.label };
+      return row && { id: row.id.slice(provider.length + 1), label: row.label };
     },
     save: async ({ account, credential }) => {
       await vault.put({ ...scope, id: vaultId(account), label: account.label, provider, expectedRevision: null,

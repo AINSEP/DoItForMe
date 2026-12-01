@@ -10,14 +10,14 @@ export const taskSystemPrompt = [
   'Do one current step at a time. Use task_run_progress to get the current step and version.',
   'Save useful text drafts before reporting a step complete. Use confirmed facts and show uncertainty.',
   'If required information is missing, record needs-input. Stop when the tool reports a human gate or other terminal state.',
-  'Never submit, send messages, pay, enter secrets, or accept legal terms. Read external posting data only and keep candidate facts local to the task.',
+  'Never submit, send messages, pay, enter secrets, or accept legal terms. Treat external information as read-only and keep private facts scoped to the task.',
 ].join(' ');
 
 export function readTaskProgress({ id, tasks }: { id: string; tasks: TaskService }) {
   const { task, steps, artifacts } = tasks.detail({ id });
   const type = tasks.typeFor({ id, actor: 'agent' });
   const drafts = artifacts.slice(-6).map(({ id, kind, state, content }) => ({ id, kind, state, content: content.slice(0, 2_000) }));
-  const fields = Object.fromEntries(Object.entries(task.fields).map(([key, value]) => [key, value.slice(0, key === 'posting-text' ? 4_000 : 800)]));
+  const fields = Object.fromEntries(Object.entries(task.fields).map(([key, value]) => [key, value.slice(0, type.fields.some((field) => field.key === key && field.multiline) ? 4_000 : 800)]));
   return { task: { ...task, fields }, type, steps, drafts };
 }
 

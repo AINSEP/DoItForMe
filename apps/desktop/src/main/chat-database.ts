@@ -10,6 +10,8 @@ import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { createSystemClock } from '@jini-ai/platform/system';
 import { openDesktopDatabase } from './desktop-database.ts';
 import { chatOwner, migrateLegacyChats } from './chat-migration.ts';
+import type { PluginPackages } from './plugins/packages.ts';
+import { upgradeChatSurfaces } from './surface-upgrades.ts';
 import { sqliteClient } from './sqlite-client.ts';
 
 const schema = `
@@ -37,15 +39,20 @@ function gapStore({ db }: { db: DatabaseSync }): Pick<ConversationStorePort<Chat
   };
 }
 
-function bindConversations({ db, store, migrationError }: {
-  db: DatabaseSync; store: ReturnType<typeof createSqliteChatStore>; migrationError: unknown;
+function bindConversations({ db, store, migrationError, packages }: {
+  db: DatabaseSync; store: ReturnType<typeof createSqliteChatStore>; migrationError: unknown; packages?: PluginPackages;
 }, { newId = randomUUID } = {}): ConversationStorePort<ChatMessage> {
   const requireHistory = () => { if (migrationError) throw migrationError; };
   return {
     ...gapStore({ db }),
     list: () => { requireHistory(); return store.list(); },
     create: () => { requireHistory(); return store.create({ id: newId() }); },
-    loadMessages: (input) => { requireHistory(); return store.messages(input); },
+    loadMessages: async (input) => {
+      requireHistory();
+      const messages = await store.messages(input);
+      const definitions = packages?.list().flatMap(({ bundled, contributions }) => bundled ? contributions?.surfaceUpgrades ?? [] : []) ?? [];
+      return upgradeChatSurfaces({ messages, definitions });
+    },
     rename: async (input) => { requireHistory(); await store.rename(input); },
     remove: (input) => { requireHistory(); return store.delete(input); },
     saveMessage: async ({ conversationId, message }) => {
@@ -60,7 +67,7 @@ function bindConversations({ db, store, migrationError }: {
   };
 }
 
-export function createChatDatabase({ userData }: { userData: string }) {
+export function createChatDatabase({ userData, packages }: { userData: string; packages?: PluginPackages }) {
   const { db, file } = openDesktopDatabase({ userData, name: 'chats.db' });
   const clock = createSystemClock();
   const client = sqliteClient({ db, file });
@@ -71,7 +78,7 @@ export function createChatDatabase({ userData }: { userData: string }) {
     try { migrateLegacyChats({ db, userData }); } catch (error) { migrationError = error; }
     const kernel = sqliteKernel<ChatDatabase & AgentSessionDatabase & SqliteEventLogDatabase>({ source: client });
     const store = createSqliteChatStore({ kernel, clock, scope: chatOwner });
-    const conversations = bindConversations({ db, store, migrationError });
+    const conversations = bindConversations({ db, store, migrationError, packages });
     const sessions = createSqliteAgentSessionStore({ kernel, clock });
     const eventLog = createKernelSqliteEventLog({ kernel, clock });
     return { db, conversations, sessions, eventLog, migrationError, pinning: { list: store.list, setPinned: store.setPinned } };

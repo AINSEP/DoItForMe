@@ -12,7 +12,7 @@ type Ports = ReturnType<typeof openDesktopDatabase> & { userData: string; author
 
 export function createDesktopVault({ db, file, userData, authorize }: Ports) {
   migrateDesktopVault({ db });
-  const initialized = db.prepare("SELECT 1 FROM secrets_vault WHERE workspace_id = 'desktop' AND owner_key = 'messaging:telegram' AND sealed_key_id IS NOT NULL LIMIT 1").get();
+  const initialized = db.prepare("SELECT 1 FROM secrets_vault WHERE workspace_id = 'desktop' AND owner_key LIKE 'messaging:%' AND sealed_key_id IS NOT NULL LIMIT 1").get();
   // The HKDF salt is part of the vault format. Changing it prevents existing credentials from opening.
   const keyring = new EnvOrFileKeyring({
     env: { read: () => undefined }, envVarName: 'DIFM_VAULT_KEY', keyFilePath: path.join(userData, 'app-vault-key.hex'),

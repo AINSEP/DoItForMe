@@ -1,11 +1,11 @@
 import type { FederationDeps } from '@jini-ai/mcp/federation';
 import type { BrowserWindow, Dialog } from 'electron';
 
-export function bindHiggsfieldConfirmation({ dialog, window }: {
+export function bindMcpConfirmation({ dialog, window }: {
   dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined;
-}): NonNullable<FederationDeps['confirmCall']> {
+}) {
   let busy = false;
-  return async ({ context, request }) => {
+  return ({ label, confirmation }: { label: string; confirmation: string }): NonNullable<FederationDeps['confirmCall']> => async ({ context, request }) => {
     const parent = window();
     if (!parent || parent.isDestroyed() || busy || context.signal.aborted) {
       return { confirmed: false, result: { reason: 'No desktop confirmation was available.' } };
@@ -19,7 +19,7 @@ export function bindHiggsfieldConfirmation({ dialog, window }: {
     try {
       report({ pending: true });
       const { response } = await dialog.showMessageBox(parent, {
-        title: 'Confirm Higgsfield request', message: 'This Higgsfield request may use workspace credits.',
+        title: `Confirm ${label} request`, message: confirmation,
         detail: `${request.remoteName}\n\n${review}`, type: 'warning',
         buttons: ['Cancel', 'Confirm this request'], defaultId: 0, cancelId: 0, signal,
       });
