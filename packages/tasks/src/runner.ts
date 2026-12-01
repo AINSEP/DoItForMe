@@ -86,12 +86,17 @@ function bindStart(ports: RunnerPorts & Bindings) {
 
 function bindReviewActions({ write, store, workspace, reviews, steps }: RunnerPorts & Bindings) {
   return {
-    decide: ({ id, approvalId, decision, edits = [] }: TaskId & { approvalId: string; decision: ReviewDecision; edits?: readonly DraftEdit[] }) =>
+    decide: ({ id, approvalId, decision, edits = [], requireCurrent = false }: TaskId & {
+      approvalId: string; decision: ReviewDecision; edits?: readonly DraftEdit[]; requireCurrent?: boolean;
+    }) =>
       write({ work: () => {
-        const task = decision === 'reject' ? workspace.read({ id }) : requireRunnable({ workspace, id });
+        const task = decision === 'reject' && !requireCurrent ? workspace.read({ id }) : requireRunnable({ workspace, id });
         const attempt = store.latest({ id });
         if (attempt?.state !== 'waiting') throw new Error('This task is no longer waiting for review.');
         const approval = requireApproval({ approval: store.approval({ id }), approvalId });
+        if (requireCurrent && (approval.state !== 'pending' || !reviews.valid({ task, approval }) || !matchesReview({ store, approval, task }))) {
+          throw new Error('This task review is no longer current.');
+        }
         reviews.decide({ task, approval, decision, edits });
         if (decision === 'reject') steps.settle({ attempt, state: 'rejected' });
         const messages = { reject: 'Review rejected.', approve: 'Review approved.', edit: 'Drafts edited and review approved.' };

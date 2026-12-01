@@ -9,6 +9,7 @@ import { notificationChannel, notificationRequest, type DesktopNotification, typ
   type NotificationOpen } from '../contracts/notifications.ts';
 import { bindDesktopNotificationChannel, type NativeNotificationPorts } from './desktop-notification-adapter.ts';
 import { bindNotificationSources } from './notification-sources.ts';
+import { drainNotificationChannels, routeNotification, type SupplementalNotificationChannel } from './notification-channel-registration.ts';
 import { migrateDesktopNotificationSources } from './notifications-migration.ts';
 
 const channel = 'desktop';
@@ -25,20 +26,22 @@ function localMinute({ at }: { at: number }) {
 type Service = ReturnType<typeof createNotifications<DesktopNotification>>;
 type Sources = ReturnType<typeof bindNotificationSources>;
 
-function bindNotificationPump({ service, sources, now, changed }: {
-  service: Service; sources: Sources; now: () => number; changed: () => void;
+function bindNotificationPump({ service, sources, now, changed, extra }: {
+  service: Service; sources: Sources; now: () => number; changed: () => void; extra: SupplementalNotificationChannel | undefined;
 }) {
   let closed = false;
   let pending: Promise<void> | undefined;
+  const enqueue = routeNotification({ enqueue: service.enqueue, primary: channel, extra });
   const collect = () => {
-    const { enqueue } = service;
     const outcomes = sources.outcomes({ enqueue });
     const reminders = service.preferences().triggers['approval-expiring'] ? sources.reminders({ enqueue, now: now() }) : 0;
     if (outcomes + reminders > 0) changed();
+    extra?.collect({ enqueue: service.enqueue });
   };
+  const drain = () => closed ? 0 : drainNotificationChannels({ drain: service.drain, primary: channel, extra });
   const wake = () => {
     if (closed || pending) return;
-    pending = Promise.resolve().then(collect).then(() => closed ? 0 : service.drain({ channel })).then((changedCount) => {
+    pending = Promise.resolve().then(collect).then(drain).then((changedCount) => {
       if (changedCount) changed();
     }).catch((error: unknown) => console.error('[difm] Notification processing failed', error)).finally(() => { pending = undefined; });
   };
@@ -75,21 +78,24 @@ function bindNativeOpen({ service, changed, focus, isClosed, now }: {
 }
 
 type DesktopPorts = {
-  db: DatabaseSync; native: NativeNotificationPorts; changed: () => void; focus: () => void;
+  db: DatabaseSync; native: NativeNotificationPorts; changed: () => void; focus: () => void; extra?: SupplementalNotificationChannel;
 };
 
-export function createDesktopNotifications({ db, native, changed, focus }: DesktopPorts) {
+export function createDesktopNotifications({ db, native, changed, focus, extra }: DesktopPorts) {
   migrateNotifications({ db });
   migrateDesktopNotificationSources({ db });
   const sources = bindNotificationSources({ db });
   const store = createSqliteNotificationStore<DesktopNotification>({ db, newId: () => randomUUID().replaceAll('-', '') });
   const clock = createSystemClock();
   const adapter = bindDesktopNotificationChannel({ ...native, open: (input) => navigation.open(input) });
+  const channels = new Map([[channel, adapter.channel]]);
+  if (extra) channels.set(extra.id, extra.adapter);
   const service = createNotifications<DesktopNotification>({
-    store, defaults, channels: new Map([[channel, adapter.channel]]), localMinute, eligible: sources.eligible,
+    store, defaults, channels, localMinute,
+    eligible: (input) => sources.eligible(input) && (!extra || input.channel !== extra.id || extra.eligible(input)),
     clock, scheduler: createNodeOutboxScheduler({}), random: Math.random, logger: console,
   });
-  const pump = bindNotificationPump({ service, sources, now: clock.nowMs, changed });
+  const pump = bindNotificationPump({ service, sources, now: clock.nowMs, changed, extra });
   const navigation = bindNativeOpen({ service, changed, focus, isClosed: pump.isClosed, now: clock.nowMs });
   adapter.activate();
   return { service, navigation, ...pump, changed };

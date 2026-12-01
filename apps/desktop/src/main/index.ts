@@ -10,6 +10,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, Notification, type Event, type IpcMainInvokeEvent } from 'electron';
 import { notificationsChangedChannel } from '../contracts/notifications.ts';
+import { startDesktopMessaging } from './messaging-wiring.ts';
 import { createDesktopNotifications, registerNotificationIpc } from './notifications-wiring.ts';
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
 import { PDF_CHANNELS } from '../contracts/pdf.ts';
@@ -134,7 +135,8 @@ function startDesktopServices(): void {
   const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, extraTools: bindScheduleTools({ schedules }) });
   const sender = { ownContents: () => mainWindow?.webContents, isTrustedFrame };
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
-  const notifications = createDesktopNotifications({ db, focus: focusExistingWindow, changed: () => publishChange({ channel: notificationsChangedChannel }),
+  const messaging = startDesktopMessaging({ db, userData, tasks, ipcMain, assertSender });
+  const notifications = createDesktopNotifications({ db, extra: messaging.notifications, focus: focusExistingWindow, changed: () => publishChange({ channel: notificationsChangedChannel }),
     native: { Notification, platform: process.platform, setWindowsAppId: ({ id }) => app.setAppUserModelId(id) } });
   registerNotificationIpc({ ipcMain, notifications, assertSender });
   registerExternalMcpIpc({ ipcMain, mcp, assertSender });
@@ -150,9 +152,10 @@ function startDesktopServices(): void {
     ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection,
     ...sender,
   });
-  app.once('before-quit', () => { void schedules.close(); void notifications.close(); });
+  app.once('before-quit', () => { messaging.stop(); void schedules.close(); void notifications.close(); });
   closeChatOnQuit({ ready, drainServices: async () => {
-    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), drainTasks(), schedules.close(), notifications.close()]);
+    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), drainTasks(), schedules.close(), notifications.close(), messaging.drain()]);
+    messaging.close();
     db.close();
     chats.db.close();
   } });

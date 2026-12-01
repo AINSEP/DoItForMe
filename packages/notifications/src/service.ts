@@ -61,9 +61,12 @@ export function createNotifications<E extends NotificationEvent>(ports: Ports<E>
   return {
     preferences,
     savePreferences: store.putPreferences,
-    enqueue: ({ event }: { event: E }) => {
+    enqueue: ({ event, channels: selected }: { event: E; channels?: readonly string[] }) => {
       if (!isEnabled({ name: event.name, triggers: preferences().triggers })) return false;
-      return store.record({ event, channels: [...channels.keys()], now: clock.nowMs() });
+      const registered = [...channels.keys()];
+      const targets = selected ? registered.filter((channel) => selected.includes(channel)) : registered;
+      if (selected && !targets.length) return false;
+      return store.record({ event, channels: targets, now: clock.nowMs() });
     },
     drain: bindDrain({ ...ports, preferences }),
     inbox: ({ channel, limit }: { channel: string; limit: number }) => ({

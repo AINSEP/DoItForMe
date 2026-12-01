@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { AttemptState, Receipt, Review } from '@difm/tasks';
+import { reviewReference } from '../../../contracts/messaging.ts';
 import type { TaskExecutionInput } from '../../../contracts/task-execution.ts';
 import type { ListedTaskType, TaskArtifact, TaskDetail, TasksBridge } from '../../../contracts/tasks.ts';
 import { useTaskAction } from '../tasks/task-query.ts';
@@ -65,6 +66,7 @@ function ReviewButtons({ detail, type, review, busy, dispatch }: ReviewProps) {
     <h3>{type.steps.find(({ key }) => key === review.key)?.label ?? 'Review task'}</h3>
     <p>{expired ? 'This request expired. Refresh it to review the current task.' :
       `Review the task and its drafts before continuing. Expires ${new Date(review.expiresAt).toLocaleString()}.`}</p>
+    <small>Review reference {reviewReference({ id: review.approvalId })}</small>
     <ReviewActions {...{ id, review, busy, disabled, editing, canEdit, dispatch }} toggleEdit={() => setEditing((value) => !value)} />
     {editing && canEdit && <EditReview id={id} review={review} drafts={drafts} busy={disabled} dispatch={dispatch} />}
   </section>;

@@ -29,6 +29,7 @@ export type DesktopNotification = NotificationEvent & {
   name: NotificationTrigger;
   target: NotificationTarget;
   approval?: { id: string; expiresAt: number };
+  messagingPairingId?: string;
 };
 
 const eventId = z.string().min(1).max(100);

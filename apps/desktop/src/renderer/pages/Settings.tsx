@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { ColorSchemePreference } from '@jini-ai/ui/theme';
 import type { DesktopAgentSummary } from '../../contracts/bridge.ts';
+import type { MessagingBridge } from '../../contracts/messaging.ts';
+import { MessagingSettings } from './messaging/MessagingSettings.tsx';
 import type { NotificationsBridge } from '../../contracts/notifications.ts';
 import { NotificationSettings } from './notifications/NotificationSettings.tsx';
 import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
@@ -17,6 +19,7 @@ export interface SettingsProps extends ReturnType<typeof useInterfacePreferences
   theme: ColorSchemePreference;
   onThemeChange: (choice: ColorSchemePreference) => void;
   notifications?: NotificationsBridge;
+  messaging?: MessagingBridge;
 }
 
 type AgentInventory = ReturnType<typeof useAgentInventory>;
@@ -99,11 +102,12 @@ function InterfaceSettings({ preferences, changePreference, theme, onThemeChange
   );
 }
 
-export function Settings({ inventory, canScan, version, notifications, ...appearance }: SettingsProps) {
+export function Settings({ inventory, canScan, version, notifications, messaging, ...appearance }: SettingsProps) {
   return <InlinePageTabs route="settings" label="Settings sections" kicker="Settings" tabs={[
     { id: 'execution', label: 'AI agent', subtitle: 'Choose Local CLI or BYOK.', icon: <Glyph name="robot-2-line" />, panel: <AgentSettings inventory={inventory} canScan={canScan} /> },
     { id: 'instructions', label: 'Instructions', icon: <Glyph name="file-list-3-line" />, panel: <SettingsEmpty title="No custom instructions" /> },
     { id: 'notifications', label: 'Notifications', icon: <Glyph name="notification-3-line" />, panel: <NotificationSettings bridge={notifications} /> },
+    { id: 'messaging', label: 'Messaging', icon: <Glyph name="chat-3-line" />, panel: <MessagingSettings bridge={messaging} /> },
     { id: 'privacy', label: 'Privacy', icon: <Glyph name="shield-check-line" />,
       panel: <SettingsEmpty title="Local transcripts" hint="Do It For Me saves your chat transcripts on this computer." /> },
     { id: 'language', label: 'Language', icon: <Glyph name="global-line" />, panel: <SettingsEmpty title="English" hint="Do It For Me’s interface language." /> },

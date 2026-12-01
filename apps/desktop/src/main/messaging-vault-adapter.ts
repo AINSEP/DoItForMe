@@ -1,0 +1,58 @@
+import type { Account, ChannelVault } from '@difm/messaging';
+import type { VaultContext } from '@jini-ai/core/contracts/vault';
+import { openDesktopDatabase } from './desktop-database.ts';
+import { createDesktopVault } from './desktop-vault.ts';
+
+const scope: VaultContext = {
+  workspaceId: 'desktop', kind: 'vendor', ownerKey: 'messaging:telegram', principalId: null, binding: 'https://api.telegram.org',
+};
+const provider = 'telegram';
+
+function vaultId({ id }: Pick<Account, 'id'>) {
+  return 'telegram:' + id;
+}
+
+function openMessagingVault({ userData }: { userData: string }) {
+  // A separate handle to app.db keeps the vault's async transactions separate from synchronous app writers.
+  const storage = openDesktopDatabase({ userData, name: 'app.db' });
+  try {
+    const vault = createDesktopVault({ ...storage, userData, authorize: async ({ context }) => {
+      if (context.workspaceId !== scope.workspaceId || context.kind !== scope.kind || context.ownerKey !== scope.ownerKey ||
+        context.principalId !== scope.principalId || !('binding' in context) || context.binding !== scope.binding) {
+        throw new Error('Messaging credential scope is unavailable.');
+      }
+    } });
+    return { ...storage, vault };
+  } catch (error) {
+    storage.db.close();
+    throw error;
+  }
+}
+
+export function bindMessagingVault({ userData }: { userData: string }): ChannelVault & { close: () => void } {
+  const { db, vault } = openMessagingVault({ userData });
+  const find = db.prepare(`SELECT id, label, revision FROM secrets_vault WHERE workspace_id = ? AND kind = ?
+    AND owner_key = ? AND principal_id IS NULL AND binding = ? AND provider = ? LIMIT 1`);
+  const current = () => find.get(scope.workspaceId, scope.kind, scope.ownerKey, scope.binding, provider) as
+    { id: string; label: string; revision: number } | undefined;
+  return {
+    account: () => {
+      const row = current();
+      return row && { id: row.id.slice('telegram:'.length), label: row.label };
+    },
+    save: async ({ account, credential }) => {
+      await vault.put({ ...scope, id: vaultId(account), label: account.label, provider, expectedRevision: null,
+        meta: { credentialType: 'vendor', worksFor: [provider] }, payload: { token: credential } });
+    },
+    open: async ({ account }) => {
+      const result = await vault.get({ ...scope, id: vaultId(account) }, { provider });
+      const token = result?.payload?.['token'];
+      return typeof token === 'string' ? token : undefined;
+    },
+    remove: async ({ account }) => {
+      const row = current();
+      if (row?.id === vaultId(account)) await vault.delete({ ...scope, id: row.id, expectedRevision: row.revision });
+    },
+    close: () => db.close(),
+  };
+}

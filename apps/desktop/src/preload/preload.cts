@@ -26,6 +26,7 @@ const bridge: DifmBridge = {
       return () => { ipcRenderer.removeListener(channel, receive); };
     },
   },
+  messaging: { request: (input) => ipcRenderer.invoke('difm:messaging:request', input) },
   notifications: {
     request: (input) => ipcRenderer.invoke('difm:notifications:request', input),
     onChanged: ({ listener }) => {
