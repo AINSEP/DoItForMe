@@ -10,9 +10,11 @@ import { AgentPlugins } from './pages/AgentPlugins.tsx';
 import { Plugins } from './pages/Plugins.tsx';
 import { Skills } from './pages/Skills.tsx';
 import { Integrations } from './pages/Integrations.tsx';
+import { Settings, type SettingsProps } from './pages/Settings.tsx';
 import { Dashboard } from './pages/Dashboard.tsx';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
+import { useInterfacePreferences } from './hooks/use-interface-preferences.ts';
 import { usePageTabs } from './hooks/use-page-tabs.ts';
 import { findPanel, type NavModel } from './nav/nav-model.ts';
 import type { DifmPanel, PageContent } from './nav/panels.ts';
@@ -31,10 +33,11 @@ export function App({ model, bridge }: AppProps) {
     storage: localStorage, storageKey: 'difm.theme', defaultPreference: 'system',
     matchMedia: (query) => window.matchMedia(query), root: document.documentElement,
   });
+  const presentation = useInterfacePreferences();
   const [chatOpen, setChatOpen] = useState(false);
   const openChat = () => setChatOpen(true);
   return (
-    <div className="difm-shell">
+    <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
       <a href="#main-content" className="difm-skip" onClick={(event) => {
         event.preventDefault(); document.getElementById('main-content')?.focus();
       }}>Skip to content</a>
@@ -46,19 +49,26 @@ export function App({ model, bridge }: AppProps) {
         <main className="difm-main" id="main-content" tabIndex={-1} key={activeId}>
           {activeId === model.defaultPanelId
             ? <Dashboard onOpenChat={openChat} />
-            : <WorkspacePage panel={panel} />}
+            : <WorkspacePage panel={panel} context={{ ...presentation, chatBridge: bridge?.chat, version, theme, onThemeChange: setTheme }} />}
         </main>
         <ChatPanel bridge={bridge?.chat} hidden={!chatOpen} onClose={() => setChatOpen(false)} />
-        {!chatOpen && <button className="difm-chat-fab" type="button" title="Open assistant"
-          aria-label="Open assistant" onClick={openChat}><Glyph name="sparkling-2-fill" /></button>}
+        <AssistantButton open={chatOpen} hideWhileOpen={presentation.preferences.hideAssistantButton}
+          onToggle={() => setChatOpen(!chatOpen)} />
       </div>
     </div>
   );
 }
 
-const pages = { plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations } as const;
+const pages = { plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, settings: Settings } as const;
 
-function WorkspacePage({ panel }: { panel: DifmPanel }) {
+function WorkspacePage({ panel, context }: { panel: DifmPanel; context: SettingsProps }) {
   const Page = Object.hasOwn(pages, panel.id) ? pages[panel.id as keyof typeof pages] : undefined;
-  return Page ? <AdminPresentation><Page /></AdminPresentation> : <PagePlaceholder content={panel.render} description={panel.description} />;
+  return Page ? <AdminPresentation><Page {...context} /></AdminPresentation> : <PagePlaceholder content={panel.render} description={panel.description} />;
+}
+
+function AssistantButton({ open, hideWhileOpen, onToggle }: { open: boolean; hideWhileOpen: boolean; onToggle: () => void }) {
+  if (open && hideWhileOpen) return null;
+  const label = open ? 'Close assistant' : 'Open assistant';
+  return <button className="difm-chat-fab" type="button" title={label} aria-label={label}
+    aria-expanded={open} onClick={onToggle}><Glyph name={open ? 'close-line' : 'sparkling-2-fill'} /></button>;
 }

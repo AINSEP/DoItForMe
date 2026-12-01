@@ -13,6 +13,8 @@
 .difm-chat > .difm-chat-note { margin: 16px; }
 .difm-chat-attachment-notice { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 16px 8px; padding: 4px 8px; border: 1px solid var(--difm-chat-border); border-radius: var(--r-sm); color: var(--muted); }
 .difm-chat-fab { position: absolute; z-index: 2; bottom: 20px; right: 20px; width: 56px; height: 56px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--accent); color: white; box-shadow: var(--shadow-md); cursor: pointer; font-size: 19px; }
+.difm-chat-fab[aria-expanded='true'] { right: 400px; }
+.difm-chat[data-expanded='true'] + .difm-chat-fab[aria-expanded='true'] { right: calc(min(680px, 60vw) + 20px); }
 .difm-chat-fab:hover { filter: brightness(.94); }
 
 .difm-chat .jini-chat-pane, .jini-runtime-popover.jini-runtime-popover {
