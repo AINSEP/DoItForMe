@@ -1,0 +1,13 @@
+{
+  "name": "doitforme",
+  "private": true,
+  "description": "Do It For Me. Not ready for release.",
+  "scripts": {
+    "postinstall": "npm --prefix apps/desktop install",
+    "dev": "npm --prefix apps/desktop run dev",
+    "start": "npm --prefix apps/desktop start",
+    "test": "npm --prefix apps/desktop test",
+    "typecheck": "npm --prefix apps/desktop run typecheck",
+    "build": "npm --prefix apps/desktop run build"
+  }
+}

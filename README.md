@@ -18,4 +18,4 @@ DIFM reuses the published `@jini-ai/*` 0.x stack that powers Tovu, including its
 | [development](development/) | Engineering notes and future cloud verification handoffs |
 | [docs](docs/) | Product decisions and the plan for review |
 
-Only a bare desktop shell exists (`apps/desktop`). Start with the [plan for confirmation](docs/PLAN.md) and the [decision log](docs/DECISIONS.md). To run it: `cd apps/desktop && npm install && npm run dev`.
+Only a bare desktop shell exists (`apps/desktop`). Start with the [plan for confirmation](docs/PLAN.md) and the [decision log](docs/DECISIONS.md). To run it: `npm install && npm run dev` from the repo root (needs `codex login` for chat).
