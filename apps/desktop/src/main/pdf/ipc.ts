@@ -1,3 +1,5 @@
+import { registerAction, registerNativeAction } from '../commands/actions.ts';
+import { userCall, type DesktopRegistry } from '../commands/service.ts';
 import type { PdfApi } from '@difm/pdf';
 import type { PdfAssetRequest } from '@difm/pdf/browser';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
@@ -7,6 +9,7 @@ import { pdfEdits, pdfFileInput } from './schemas.ts';
 import type { PdfLibrary } from './library.ts';
 
 interface PdfIpcPorts {
+  registry: DesktopRegistry;
   ipcMain: Pick<IpcMain, 'handle'>;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void;
   library: PdfLibrary;
@@ -16,13 +19,15 @@ interface PdfIpcPorts {
   loadAsset: (input: PdfAssetRequest) => Promise<Uint8Array>;
 }
 
-function bindPdfIpc({ ipcMain, assertSender }: Pick<PdfIpcPorts, 'ipcMain' | 'assertSender'>) {
-  return <S extends z.ZodType>({ channel, schema, run }: { channel: string; schema: S; run: (input: z.output<S>) => unknown }) => {
+function bindPdfIpc({ ipcMain, assertSender, registry }: PdfIpcPorts) {
+  return <S extends z.ZodType>({ channel, id, description, schema, risk, run }: {
+    channel: string; id: string; description: string; schema: S; risk: 'read' | 'bulk' | 'external';
+    run: (input: z.output<S>) => unknown;
+  }) => {
+    registerNativeAction(registry, { id: 'pdf.' + id, description, input: schema, risk, apply: run });
     ipcMain.handle(channel, (event, raw: unknown) => {
       assertSender({ event });
-      const input = schema.safeParse(raw);
-      if (!input.success) throw new Error('Invalid PDF request.');
-      return run(input.data);
+      return registry.invoke('pdf.' + id, raw, userCall());
     });
   };
 }
@@ -61,13 +66,27 @@ export function registerPdfIpc(ports: PdfIpcPorts) {
   const bind = bindPdfIpc(ports);
   const methods = pdfMethods(ports);
   const empty = z.strictObject({});
-  bind({ channel: PDF_CHANNELS.list, schema: empty, run: methods.list });
-  bind({ channel: PDF_CHANNELS.import, schema: empty, run: methods.import });
-  bind({ channel: PDF_CHANNELS.read, schema: pdfFileInput, run: methods.read });
-  bind({ channel: PDF_CHANNELS.share, schema: pdfFileInput.extend({ shared: z.boolean() }), run: methods.share });
-  bind({ channel: PDF_CHANNELS.preview, schema: pdfEdits, run: methods.preview });
-  bind({ channel: PDF_CHANNELS.save, schema: pdfEdits, run: methods.save });
-  bind({ channel: PDF_CHANNELS.loadAsset, schema: z.strictObject({
-    kind: z.enum(['cMapUrl', 'standardFontDataUrl', 'wasmUrl']), filename: z.string().max(100),
-  }), run: methods.loadAsset });
+  const { registry } = ports;
+  registerAction(registry, {
+    id: 'pdf.list', description: 'List PDFs. Chat sees only PDFs shared by the user.', input: empty, risk: 'read',
+    apply: async (_, { actor }) => {
+      const entries = await methods.list({});
+      return actor === 'user' ? entries : entries.filter(({ status }) => status === 'shared');
+    },
+  });
+  registerAction(registry, { id: 'pdf.share', description: 'Change whether a local PDF is shared with chat.',
+    input: pdfFileInput.extend({ shared: z.boolean() }), risk: 'local-reversible', uiOnly: true, apply: methods.share });
+  ports.ipcMain.handle(PDF_CHANNELS.list, (event) => { ports.assertSender({ event }); return registry.invoke('pdf.list', {}, userCall()); });
+  ports.ipcMain.handle(PDF_CHANNELS.share, async (event, input: unknown) => {
+    ports.assertSender({ event });
+    await registry.invoke('pdf.share', input, userCall());
+  });
+  bind({ channel: PDF_CHANNELS.import, id: 'import', description: 'Import PDFs picked by the user.', schema: empty, risk: 'bulk', run: methods.import });
+  bind({ channel: PDF_CHANNELS.read, id: 'readLocal', description: 'Open a PDF in the user’s PDF viewer.', schema: pdfFileInput, risk: 'read', run: methods.read });
+  bind({ channel: PDF_CHANNELS.preview, id: 'preview', description: 'Preview PDF edits in the user’s viewer.', schema: pdfEdits, risk: 'read', run: methods.preview });
+  bind({ channel: PDF_CHANNELS.save, id: 'export', description: 'Save a PDF copy to a location selected by the user.',
+    schema: pdfEdits, risk: 'external', run: methods.save });
+  bind({ channel: PDF_CHANNELS.loadAsset, id: 'viewerAsset', description: 'Load a PDF viewer asset.',
+    schema: z.strictObject({ kind: z.enum(['cMapUrl', 'standardFontDataUrl', 'wasmUrl']), filename: z.string().max(100) }),
+    risk: 'read', run: methods.loadAsset });
 }

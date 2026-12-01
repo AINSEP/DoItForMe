@@ -12,6 +12,7 @@ export type ChartSpec = ReturnType<typeof pieChartSurface.parse>;
 export type SavedChart = { id: string; spec: ChartSpec };
 
 export const APP_DATA_CHANNELS = {
+  changed: 'difm:app:display-changed',
   readDisplay: 'difm:app:read-display',
   saveDisplay: 'difm:app:save-display',
   listCharts: 'difm:app:list-charts',
@@ -19,6 +20,7 @@ export const APP_DATA_CHANNELS = {
 } as const;
 
 export interface AppDataBridge {
+  onDisplayChanged?: (input: { listener: () => void }) => () => void;
   readDisplay: (legacy: DisplaySettings) => Promise<DisplaySettings>;
   saveDisplay: (settings: Partial<DisplaySettings>) => Promise<void>;
   listCharts: () => Promise<SavedChart[]>;

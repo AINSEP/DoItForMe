@@ -13,10 +13,12 @@ export function useInstalledPackages({ bridge }: { bridge: PluginBridge | undefi
   const pending = useRef(false);
   useEffect(() => {
     let current = true;
-    void bridge?.list().then((rows) => { if (current) setPackages(rows); }).catch((error: unknown) => {
+    const refresh = () => void bridge?.list().then((rows) => { if (current) setPackages(rows); }).catch((error: unknown) => {
       if (current) setError(packageError({ error }));
     });
-    return () => { current = false; };
+    refresh();
+    const unsubscribe = bridge?.onChanged?.({ listener: refresh });
+    return () => { current = false; unsubscribe?.(); };
   }, [bridge]);
   const run = (operation: () => Promise<void>) => {
     if (!bridge || pending.current) return;

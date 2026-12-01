@@ -19,13 +19,17 @@ export function createDesktopSheets({ library, files }: { library: Library; file
     const source = await load({ item: libraryItem({ library, id }) });
     return { format: source.format, worksheets: await api.open(source) };
   };
-  const save = async ({ id, edits }: { id: string; edits: Parameters<typeof api.save>[0]['edits'] }) => {
+  const save = async ({ id, edits, authorize, chatId }: {
+    id: string; edits: Parameters<typeof api.save>[0]['edits']; authorize?: () => void; chatId?: string;
+  }) => {
+    authorize?.();
     const item = libraryItem({ library, id });
     const source = await load({ item });
     const name = item.name.replace(/\.(csv|xlsx)$/iu, '').slice(0, 210);
     const bytes = await api.save({ ...source, edits });
     return saveFile({ name: `${name} (copy).${source.format}`, source: 'sheet-copy', bytes, tags: item.tags,
-      validate: () => { libraryItem({ library, id }); } });
+      ...(chatId ? { link: { kind: 'chat' as const, targetId: chatId } } : {}),
+      validate: () => { authorize?.(); libraryItem({ library, id }); } });
   };
   return { api, open, save, load, saveFile, list: library.list };
 }

@@ -21,7 +21,15 @@ export function createAppValues({ db }: { db: DatabaseSync }) {
     const query = key === 'chatHistoryOpen' ? saveNavigation : saveSetting;
     query.run(key, JSON.stringify(value));
   };
-  return { read, set, setAll: ({ entries }: { entries: [string, unknown][] }) => {
+  const removeSetting = db.prepare('DELETE FROM app_settings WHERE key = ?');
+  const removeNavigation = db.prepare('DELETE FROM navigation WHERE key = ?');
+  const restore = ({ entries }: { entries: [string, unknown][] }) => sqliteTransaction({ db, work: () => {
+    for (const [key, value] of entries) {
+      if (value === undefined) (key === 'chatHistoryOpen' ? removeNavigation : removeSetting).run(key);
+      else set({ key, value });
+    }
+  } });
+  return { read, set, restore, setAll: ({ entries }: { entries: [string, unknown][] }) => {
     sqliteTransaction({ db, work: () => { for (const [key, value] of entries) set({ key, value }); } });
   } };
 }

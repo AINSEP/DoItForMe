@@ -2,7 +2,8 @@ import { useId, useRef, useState } from 'react';
 import { InstallTabCard, InstallTabOption, ZipDropZone } from '@jini-ai/admin/shell/components/InstallTabCard/InstallTabCard';
 import { useZipDrop } from '@jini-ai/admin/shell/components/InstallTabCard/use-zip-drop.hooks';
 import '@jini-ai/admin/shell/components/InstallTabCard/install-tab-card.css';
-import { applyToJobsPluginId, maxPackageBytes, type PackagePreview, type PluginBridge, type PluginFamily } from '../../contracts/plugins.ts';
+import { maxPackageBytes, type PackagePreview, type PluginBridge, type PluginFamily } from '../../contracts/plugins.ts';
+import { PluginCatalog } from './PluginCatalog.tsx';
 import { Glyph } from '../components/ShellChrome.tsx';
 
 type InstallState = { phase: 'idle' | 'busy' | 'error' | 'installed'; message?: string } | { phase: 'review'; preview: PackagePreview };
@@ -28,8 +29,8 @@ function usePackageInstall({ bridge, family }: { bridge: PluginBridge; family: P
       const preview = await bridge.preview({ family, bytes: new Uint8Array(await file.arrayBuffer()) });
       return { phase: 'review', preview };
     } }),
-    previewBundled: () => void run({ operation: async () => ({
-      phase: 'review', preview: await bridge.previewBundled({ id: applyToJobsPluginId }),
+    previewBundled: (id: string) => void run({ operation: async () => ({
+      phase: 'review', preview: await bridge.previewBundled({ id }),
     }) }),
     install: ({ preview }: { preview: PackagePreview }) => void run({ operation: async () => {
       await bridge.install({ token: preview.token });
@@ -51,12 +52,7 @@ export function PackageInstall({ bridge, family }: { bridge: PluginBridge; famil
   const drop = useZipDrop({ onDropFiles: preview, isLocked: () => pending.current });
   return <InstallTabCard titleId={titleId} title={family === 'agent' ? 'Add an agent plugin' : 'Add a plugin'}
     lede="Review a package before installing or updating it. New plugins start disabled.">
-    {family === 'agent' && <InstallTabOption>
-      <div className="jini-install-tab-review difm-package-review">
-        <div><strong>Apply to Jobs</strong><p>Screen roles, draft application materials, and track submissions.</p></div>
-        <button type="button" className="difm-button" disabled={busy} onClick={previewBundled}>Review bundled plugin</button>
-      </div>
-    </InstallTabOption>}
+    {family === 'agent' && <InstallTabOption><PluginCatalog bridge={bridge} busy={busy} preview={previewBundled} /></InstallTabOption>}
     <InstallTabOption>
       <ZipDropZone drop={drop} glyph={<Glyph name="upload-cloud-2-line" />} title="Drop a .zip package here"
         hint="Up to 32 MiB" busy={busy} chooseLabel="Choose a file" inputLabel="Upload a .zip"

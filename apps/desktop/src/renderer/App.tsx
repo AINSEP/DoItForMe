@@ -13,6 +13,7 @@ import type { SchedulesBridge } from '../contracts/schedules.ts';
 import type { DifmBridge } from '../contracts/bridge.ts';
 import { AppSidebar } from './components/AppSidebar.tsx';
 import { AdminPresentation } from './components/AdminPresentation.tsx';
+import { CommandPrompts } from './components/CommandPrompts.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
 import { Glyph, Toolbar } from './components/ShellChrome.tsx';
 import { PagePlaceholder } from './components/PagePlaceholder.tsx';
@@ -46,12 +47,18 @@ function useTaskNav({ model, bridge }: { model: NavModel<PageContent>; bridge: T
   return { model: expanded, types: data ?? [], error };
 }
 
+function showChat(bridge: DifmBridge['commands']) {
+  const fallback = () => { location.hash = '/' + HOME_PANEL_ID; };
+  if (bridge) void bridge.navigate({ page: HOME_PANEL_ID }).catch(fallback);
+  else fallback();
+}
+
 export function App({ model: baseModel, bridge }: AppProps) {
   const { model, types, error: taskNavError } = useTaskNav({ model: baseModel, bridge: bridge?.tasks });
   const activeId = useHashRoute({ model });
   const panel = findPanel({ model, id: activeId });
   const version = useAppVersion({ bridge });
-  const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging } = bridge ?? {};
+  const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, commands, tasks: taskBridge } = bridge ?? {};
   const inventory = useAgentInventory({ bridge: chat });
   const presentation = useInterfacePreferences({ bridge: appData });
   const { theme, onThemeChange } = presentation;
@@ -59,9 +66,13 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const chatPage = activeId === HOME_PANEL_ID;
   const toggleChat = () => setDockOpen(!dockOpen);
   const closeChat = () => setDockOpen(false);
-  const expandChat = () => { closeChat(); location.hash = `/${HOME_PANEL_ID}`; };
+  const expandChat = () => {
+    closeChat();
+    showChat(commands);
+  };
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
+      <CommandPrompts bridge={commands} />
       <a href="#main-content" className="difm-skip" onClick={(event) => {
         event.preventDefault(); document.getElementById('main-content')?.focus();
       }}>Skip to content</a>
@@ -71,7 +82,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-content" key={activeId}>
-            <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, theme, onThemeChange, notifications, messaging }} />
+            <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} tasks={{ bridge: taskBridge, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, theme, onThemeChange, notifications, messaging }} />
           </div>}
           <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />

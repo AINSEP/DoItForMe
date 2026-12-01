@@ -1,3 +1,7 @@
+import type { Library } from '@difm/library';
+import { registerAction } from '../commands/actions.ts';
+import { userCall, type DesktopRegistry } from '../commands/service.ts';
+import { visibleItem } from '../library/tools.ts';
 import { sheetLimits } from '@difm/sheets';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
@@ -20,16 +24,27 @@ const command = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('save'), id, edits: z.array(edit).max(sheetLimits.cells) }),
 ]);
 
-export function registerSheetsIpc({ ipcMain, assertSender, sheets }: {
-  ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void; sheets: DesktopSheets;
+export function registerSheetsIpc({ ipcMain, assertSender, sheets, library, registry }: {
+  ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void; sheets: DesktopSheets; registry: DesktopRegistry; library: Library;
 }) {
+  const [list, open, save] = command.options;
+  registerAction(registry, { id: 'sheet.listLocal', description: 'List local spreadsheets in the Sheets picker.', input: list, risk: 'read',
+    uiOnly: true, apply: (data) => sheets.list({ mime: sheetMime[data.format], query: data.query, offset: data.offset, limit: 24 }) });
+  registerAction(registry, { id: 'sheet.openLocal', description: 'Open worksheets for interactive use in the Sheets page.', input: open,
+    risk: 'read', uiOnly: true, apply: sheets.open });
+  registerAction(registry, { id: 'sheet.setRange', description: 'Apply cell edits to a spreadsheet and save a new Library copy. Chat requires a shared or attached spreadsheet ID.',
+    input: save.omit({ type: true }), risk: 'bulk', apply: (data, caller) => {
+      if (caller.actor === 'user') return sheets.save(data);
+      const authorize = () => {
+        caller.signal?.throwIfAborted();
+        visibleItem({ library, reference: 'LIB:' + data.id, chatId: caller.scope });
+      };
+      return sheets.save({ ...data, authorize, chatId: caller.scope });
+    } });
   ipcMain.handle(SHEETS_CHANNEL, (event, input: unknown) => {
     assertSender({ event });
-    const parsed = command.safeParse(input);
-    if (!parsed.success) throw new Error('Invalid spreadsheet request.');
-    const data = parsed.data;
-    if (data.type === 'list') return sheets.list({ mime: sheetMime[data.format], query: data.query, offset: data.offset, limit: 24 });
-    if (data.type === 'open') return sheets.open(data);
-    return sheets.save(data);
+    const data = command.parse(input);
+    if (data.type !== 'save') return registry.invoke(data.type === 'open' ? 'sheet.openLocal' : 'sheet.listLocal', data, userCall());
+    return registry.invoke('sheet.setRange', { id: data.id, edits: data.edits }, userCall());
   });
 }

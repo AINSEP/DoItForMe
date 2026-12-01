@@ -50,7 +50,22 @@ const bridge: DifmBridge = {
   library,
   sheets: { request: (input) => ipcRenderer.invoke('difm:sheets:request', input) },
   getAppVersion: () => ipcRenderer.invoke('difm:app:get-version') as Promise<string>,
+  commands: {
+    state: () => ipcRenderer.invoke('difm:commands:state'),
+    answer: (input) => ipcRenderer.invoke('difm:commands:answer', input),
+    navigate: (input) => ipcRenderer.invoke('difm:commands:navigate', input),
+    onChanged: ({ listener }) => {
+      const handler = () => listener();
+      ipcRenderer.on('difm:commands:changed', handler);
+      return () => { ipcRenderer.removeListener('difm:commands:changed', handler); };
+    },
+  },
   appData: {
+    onDisplayChanged: ({ listener }) => {
+      const handler = () => listener();
+      ipcRenderer.on('difm:app:display-changed', handler);
+      return () => { ipcRenderer.removeListener('difm:app:display-changed', handler); };
+    },
     readDisplay: (legacy) => ipcRenderer.invoke('difm:app:read-display', legacy),
     saveDisplay: (settings) => ipcRenderer.invoke('difm:app:save-display', settings),
     listCharts: () => ipcRenderer.invoke('difm:app:list-charts'),
@@ -125,6 +140,12 @@ const bridge: DifmBridge = {
     answer: (input) => ipcRenderer.invoke('difm:secrets:answer', input),
   },
   plugins: {
+    searchCatalog: (input) => ipcRenderer.invoke('difm:plugins:search', input),
+    onChanged: ({ listener }) => {
+      const handler = () => listener();
+      ipcRenderer.on('difm:plugins:changed', handler);
+      return () => { ipcRenderer.removeListener('difm:plugins:changed', handler); };
+    },
     list: () => ipcRenderer.invoke('difm:plugins:list'),
     preview: (input) => ipcRenderer.invoke('difm:plugins:preview', input),
     previewBundled: (input) => ipcRenderer.invoke('difm:plugins:preview-bundled', input),

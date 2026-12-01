@@ -1,6 +1,6 @@
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
-import { pluginId, pluginImprovement, pluginNotes } from '../../contracts/plugins.ts';
+import { pluginId } from '../../contracts/plugins.ts';
 import { bundledPluginGuidance } from './bundled-guidance.ts';
 import type { PluginPackages } from './packages.ts';
 
@@ -46,16 +46,6 @@ export function buildPluginTool({ packages }: { packages: PluginPackages }): Too
 
 export function buildPluginLayerTools({ packages }: { packages: PluginPackages }): ToolRegistration[] {
   return [{
-    descriptor: { id: 'save_plugin_improvement', description: 'When the user requests an improvement, save a replacement for an installed skill or prompt as a local overlay.',
-      inputSchema: z.toJSONSchema(pluginImprovement) },
-    policy,
-    handler: async ({ input }) => {
-      const edit = pluginImprovement.parse(input);
-      enabledPlugin({ packages, id: edit.id });
-      await packages.saveImprovement({ ...edit, agent: true });
-      return { saved: true };
-    },
-  }, {
     descriptor: { id: 'read_plugin_notes', description: 'Read notes for an enabled plugin.',
       readOnly: true, inputSchema: z.toJSONSchema(parameters.pick({ id: true })) },
     policy,
@@ -64,21 +54,11 @@ export function buildPluginLayerTools({ packages }: { packages: PluginPackages }
       enabledPlugin({ packages, id });
       return { notes: packages.notes({ id }) };
     },
-  }, {
-    descriptor: { id: 'save_plugin_notes', description: 'With the user’s direction, save the full notes text for an enabled plugin. Read existing notes before editing.',
-      inputSchema: z.toJSONSchema(pluginNotes) },
-    policy,
-    handler: async ({ input }) => {
-      const notes = pluginNotes.parse(input);
-      enabledPlugin({ packages, id: notes.id });
-      packages.saveNotes(notes);
-      return { saved: true };
-    },
   }];
 }
 
 export function describePluginGuidance({ packages }: { packages: PluginPackages }) {
   const lines = packages.list().filter(({ enabled }) => enabled).slice(0, 30).map(({ id, skills }) =>
     `${id}${skills.length ? ` (skills: ${skills.slice(0, 15).map(({ name }) => name).join(', ')})` : ''}`);
-  return lines.length ? ` Enabled plugins: ${lines.join('; ')}. Use ${toolId} to read their relevant skills.` : '';
+  return lines.length ? ` Enabled plugins: ${lines.join('; ')}. Invoke plugin.readFile to read their relevant skills.` : '';
 }

@@ -1,3 +1,5 @@
+import { registerAction } from './commands/actions.ts';
+import { userCall, type DesktopRegistry } from './commands/service.ts';
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
@@ -12,7 +14,7 @@ import type { TaskService } from './tasks/service.ts';
 
 type Messaging = ReturnType<typeof createMessaging>;
 type IpcPorts = { ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void };
-type Ports = IpcPorts & { userData: string; db: DatabaseSync; tasks: TaskService };
+type Ports = IpcPorts & { registry: DesktopRegistry; userData: string; db: DatabaseSync; tasks: TaskService };
 
 function bindPolling({ messaging, controller }: { messaging: Messaging; controller: AbortController }) {
   let pending: Promise<void> | undefined;
@@ -60,11 +62,34 @@ function bindMessagingActions({ messaging, controller, problem }: {
   };
 }
 
-function registerMessagingIpc({ ipcMain, assertSender, handle }: IpcPorts & { handle: ReturnType<typeof bindMessagingActions> }) {
+function registerMessagingIpc({ ipcMain, assertSender, handle, registry }: IpcPorts & {
+  registry: DesktopRegistry; handle: ReturnType<typeof bindMessagingActions>;
+}) {
+  const [status, connect, pair, unpair, disconnect] = messagingRequest.options;
+  registerAction(registry, { id: 'messaging.status', description: 'Read messaging connection and pairing status.', input: status, risk: 'read',
+    apply: async (input, { actor }) => {
+      const result = await handle({ input });
+      return actor === 'user' ? result : { connected: Boolean(result.account), paired: result.paired, pollingProblem: result.pollingProblem };
+    } });
+  registerAction(registry, { id: 'messaging.connect', description: 'Connect messaging with a credential entered by the user.',
+    input: connect, risk: 'secret', uiOnly: true, apply: (input) => handle({ input }) });
+  registerAction(registry, { id: 'messaging.pair', description: 'Create a one-time pairing code for the user.',
+    input: pair, risk: 'external', uiOnly: true, apply: (input) => handle({ input }) });
+  registerAction(registry, { id: 'messaging.unpair', description: 'Remove the paired messaging recipient.',
+    input: unpair, risk: 'destructive', apply: async (input, { actor }) => {
+      const result = await handle({ input });
+      return actor === 'user' ? result : { paired: false };
+    } });
+  registerAction(registry, { id: 'messaging.disconnect', description: 'Disconnect messaging and remove the saved channel credential.',
+    input: disconnect, risk: 'destructive', apply: async (input, { actor }) => {
+      const result = await handle({ input });
+      return actor === 'user' ? result : { connected: false, paired: false };
+    } });
   const pending = new Set<Promise<unknown>>();
   ipcMain.handle(messagingChannel, async (event, input: unknown) => {
     assertSender({ event });
-    const work = handle({ input });
+    const request = messagingRequest.parse(input);
+    const work = registry.invoke('messaging.' + request.action, request, userCall());
     pending.add(work);
     try { return await work; }
     finally { pending.delete(work); }
@@ -72,7 +97,7 @@ function registerMessagingIpc({ ipcMain, assertSender, handle }: IpcPorts & { ha
   return () => Promise.allSettled(pending);
 }
 
-export function startDesktopMessaging({ db, userData, tasks, ipcMain, assertSender }: Ports) {
+export function startDesktopMessaging({ db, userData, tasks, ipcMain, assertSender, registry }: Ports) {
   migrateMessaging({ db });
   const controller = new AbortController();
   const vault = bindMessagingVault({ userData });
@@ -84,7 +109,7 @@ export function startDesktopMessaging({ db, userData, tasks, ipcMain, assertSend
     logIgnored: ({ reason }) => console.info('[difm] Ignored messaging update', reason),
   });
   const polling = bindPolling({ messaging, controller });
-  const drainIpc = registerMessagingIpc({ ipcMain, assertSender,
+  const drainIpc = registerMessagingIpc({ ipcMain, assertSender, registry,
     handle: bindMessagingActions({ messaging, controller, problem: polling.problem }) });
   return {
     notifications: bindMessagingNotifications({ db, messaging, now }),

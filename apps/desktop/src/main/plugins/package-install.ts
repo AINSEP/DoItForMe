@@ -2,13 +2,14 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { planAgentPluginUpdate } from '@jini-ai/agent-plugins/lifecycle';
 import { snapshotSitePluginPackage } from '@jini-ai/plugins/host/node';
-import { applyToJobsPluginId, pluginId, type InstalledPackage, type PackagePreview, type PackageUpload } from '../../contracts/plugins.ts';
+import { pluginId, type InstalledPackage, type PackagePreview, type PackageUpload } from '../../contracts/plugins.ts';
 import { readAgentPackageServers, type bindAgentPackages } from './agent-packages.ts';
 import type { bindRegularPackages } from './regular-packages.ts';
 import type { PluginRecord, PluginRegistry } from './registry.ts';
+import { catalogSources } from './search-index.ts';
 import { taskDefinitions, type bindPluginTaskData } from './task-contributions.ts';
 
-type Upload = PackageUpload & { bundled?: boolean };
+type Upload = PackageUpload & { bundled?: boolean; namespace?: 'difm' | 'jini' };
 type Draft = Upload & Omit<PackagePreview, 'token'> & { digest: string; mcpServers: InstalledPackage['mcpServers'];
   definitions: ReturnType<typeof taskDefinitions> };
 type Package = Omit<PluginRecord, 'enabled'>;
@@ -26,7 +27,7 @@ async function previewPackage({ agent, regular, input }: Installers & { input: U
     const files = await agent.files(archive);
     const definitions = taskDefinitions({ content: files.get('plugin.json')?.toString('utf8') });
     return { ...input, id, name: info.displayName ?? id, version: info.version ?? 'Unversioned', digest: info.archiveDigest,
-      mcpServers: readAgentPackageServers({ files, id }), definitions };
+      mcpServers: readAgentPackageServers({ files, id }, { namespace: input.namespace }), definitions };
   }
   const { id, name, version, digest } = await regular.preview({ bytes: input.bytes });
   return { ...input, id: pluginId.parse(id), name, version, digest, mcpServers: [], definitions: [] };
@@ -68,15 +69,22 @@ export function bindPackageInstall({ registry, agent, regular, taskData, bundled
     const { id, name, version, family } = draft;
     const token = newId();
     selected = { ...draft, currentRoot: installed?.root, token };
-    return { id, name, version, family, token, update: Boolean(installed) };
+    return { id, name, version, family, digest: draft.digest, token, update: Boolean(installed) };
   } });
   return {
     preview: (input: PackageUpload) => preview({ input: () => input }),
     previewBundled: ({ id }: { id: string }) => preview({ input: async () => {
-      if (id !== applyToJobsPluginId) throw new Error('This bundled plugin is unavailable.');
-      const { bytes } = await agent.pack({ sourceDir: path.join(bundledDir, id) });
-      return { family: 'agent', bytes, bundled: true };
+      const source = catalogSources(bundledDir).get(id);
+      if (!source) throw new Error('This catalog plugin is unavailable.');
+      const { bytes } = await agent.pack({ sourceDir: source.root }, { excludeNames: ['__tests__', 'node_modules', '.DS_Store'] });
+      return { family: 'agent', bytes, bundled: true, namespace: source.namespace };
     } }),
+    installDetails: ({ token }: { token: string }) => {
+      if (!selected || selected.token !== token) throw new Error('Choose and preview the package again.');
+      const { id, name, version, family, digest, currentRoot } = selected;
+      const installed = registry.get({ id });
+      return { id, name, version, family, digest, token, revision: JSON.stringify([currentRoot, installed?.root, installed?.digest, installed?.enabled]) };
+    },
     install: ({ token }: { token: string }) => exclusive({ work: async () => {
       const draft = selected;
       if (!draft || draft.token !== token) throw new Error('Choose and preview the package again.');

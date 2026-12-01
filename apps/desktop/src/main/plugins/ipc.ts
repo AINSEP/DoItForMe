@@ -1,59 +1,86 @@
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
-import { maxPackageBytes, packageFile, packageId, packageInstall, packageServer, packageToggle, PLUGIN_CHANNELS,
-  pluginFamily, pluginImprovement, pluginNotes, type PluginFamily } from '../../contracts/plugins.ts';
+import { z } from 'zod';
+import { maxPackageBytes, packageFile, packageId, packageInstall, packageServer, PLUGIN_CHANNELS,
+  pluginFamily, pluginImprovement, pluginNotes } from '../../contracts/plugins.ts';
+import { emptyInput, registerAction, registerNativeAction } from '../commands/actions.ts';
+import { userCall, type DesktopRegistry } from '../commands/service.ts';
 import type { ExternalMcp } from '../external-mcp.ts';
 import type { PluginPackages } from './packages.ts';
 
-function readPackageUpload({ input }: { input: unknown }) {
-  const { family, bytes } = (input ?? {}) as { family?: PluginFamily; bytes?: Uint8Array };
-  if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > maxPackageBytes) {
-    throw new Error('Choose a ZIP package up to 32 MiB.');
-  }
-  return { family: pluginFamily.parse(family), bytes };
+type Ports = { registry: DesktopRegistry; packages: PluginPackages; mcp: ExternalMcp; changed: () => void };
+const upload = z.strictObject({ family: pluginFamily, bytes: z.instanceof(Uint8Array).refine((bytes) => bytes.length > 0 && bytes.length <= maxPackageBytes) });
+
+function registerPackageReads({ registry, packages }: Ports) {
+  registerAction(registry, { id: 'plugin.listLocal', input: emptyInput, risk: 'read', uiOnly: true,
+    description: 'List local plugin installation records for the renderer.', apply: packages.list });
+  registerAction(registry, { id: 'plugin.file', input: packageFile, risk: 'read', uiOnly: true,
+    description: 'Open an installed plugin file in the package inspector.', apply: packages.file });
+  registerAction(registry, { id: 'plugin.layers', input: packageId, risk: 'read', uiOnly: true,
+    description: 'Read data and local overlay details in the plugin inspector.', apply: packages.layers });
+  registerNativeAction(registry, { id: 'plugin.previewUpload', input: upload, inputSchema: {
+    type: 'object', required: ['family', 'bytes'], properties: { family: { enum: ['agent', 'regular'] }, bytes: { type: 'string', contentEncoding: 'binary' } },
+  }, risk: 'local-reversible', description: 'Preview a ZIP package selected by the user.', apply: packages.preview });
 }
 
-export function registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed }: {
-  ipcMain: Pick<IpcMain, 'handle'>; packages: PluginPackages; mcp: ExternalMcp; changed: () => void;
-  assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+function registerPackageWrites({ registry, packages, mcp, changed }: Ports) {
+  const revision = (input: { id: string }) => {
+    const { root, digest, version, enabled } = packages.get(input);
+    return JSON.stringify([root, digest, version, enabled]);
+  };
+  registerAction(registry, { id: 'plugin.connect', input: packageServer, risk: 'external', revision, uiOnly: true,
+    description: 'Connect a plugin server selected by the user.', apply: (input) => {
+      const { id, server } = input;
+      const config = packages.get(input).mcpServers.find(({ name }) => name === server)?.config;
+      if (!config) throw new Error('This server configuration is unavailable in Do It For Me.');
+      return mcp.connectPlugin({ pluginId: id, server, config });
+    } });
+  registerAction(registry, { id: 'plugin.remove', input: packageId, risk: 'destructive', revision,
+    description: 'Uninstall an installed plugin.', apply: async (input) => {
+      try {
+        await packages.remove(input);
+        mcp.reconcilePlugin({ ...input, servers: [] });
+      } finally { changed(); }
+    } });
+  registerAction(registry, { id: 'plugin.purge', input: packageId, risk: 'destructive', revision, uiOnly: true,
+    description: 'Purge a plugin’s local task data.', apply: async (input) => { await packages.purge(input); changed(); } });
+  registerAction(registry, { id: 'plugin.removeImprovement', input: packageFile, risk: 'destructive', revision,
+    description: 'Discard a local override for an installed plugin file.', apply: packages.removeImprovement });
+  registerAction(registry, { id: 'plugin.saveNotes', input: pluginNotes, risk: 'local-reversible',
+    description: 'Replace a plugin’s local notes. Read its notes first.', apply: (input, { actor }) => {
+      if (actor === 'agent' && !packages.enabled(input)) throw new Error('This plugin is unavailable or disabled.');
+      packages.saveNotes(input);
+    } });
+  registerAction(registry, { id: 'plugin.saveImprovement', input: pluginImprovement, risk: 'local-reversible',
+    description: 'Save a replacement for a plugin skill or prompt as a local override.', apply: (input, { actor }) => {
+      const agent = actor === 'agent';
+      if (agent && !packages.enabled(input)) throw new Error('This plugin is unavailable or disabled.');
+      return packages.saveImprovement({ ...input, agent });
+    } });
+}
+
+const ipcActions = {
+  list: 'listLocal', search: 'search', preview: 'previewUpload', bundled: 'prepareInstall', toggle: 'enable',
+  connect: 'connect', file: 'file', layers: 'layers', saveNotes: 'saveNotes', improvement: 'saveImprovement',
+  removeImprovement: 'removeImprovement', remove: 'remove', purge: 'purge',
+} as const;
+
+export function registerPluginIpc(ports: Ports & {
+  ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
-  const handle = ({ channel, action }: { channel: string; action: (input: unknown) => unknown }) => {
-    ipcMain.handle(channel, async (event, input: unknown) => {
+  const { registry, packages, ipcMain, assertSender } = ports;
+  registerPackageReads(ports);
+  registerPackageWrites(ports);
+  for (const [key, command] of Object.entries(ipcActions)) {
+    ipcMain.handle(PLUGIN_CHANNELS[key as keyof typeof ipcActions], async (event, raw: unknown) => {
       assertSender({ event });
       await packages.ready;
-      return action(input);
+      const value = await registry.invoke('plugin.' + command, raw ?? {}, userCall());
+      return value ?? undefined;
     });
-  };
-  handle({ channel: PLUGIN_CHANNELS.list, action: () => packages.list() });
-  handle({ channel: PLUGIN_CHANNELS.preview, action: (input) => packages.preview(readPackageUpload({ input })) });
-  handle({ channel: PLUGIN_CHANNELS.bundled, action: (input) => packages.previewBundled(packageId.parse(input)) });
-  handle({ channel: PLUGIN_CHANNELS.install, action: async (input) => {
-    const { id, updated } = await packages.install(packageInstall.parse(input));
-    if (updated) mcp.reconcilePlugin({ id, servers: packages.get({ id }).mcpServers });
-    changed();
-  } });
-  handle({ channel: PLUGIN_CHANNELS.toggle, action: async (input) => {
-    const toggle = packageToggle.parse(input);
-    await packages.toggle(toggle);
-    if (!toggle.enabled) mcp.disconnectPlugin({ id: toggle.id });
-    changed();
-  } });
-  handle({ channel: PLUGIN_CHANNELS.connect, action: (input) => {
-    const { id, server } = packageServer.parse(input);
-    const config = packages.get({ id }).mcpServers.find(({ name }) => name === server)?.config;
-    if (!config) throw new Error('This server configuration is unavailable in Do It For Me.');
-    return mcp.connectPlugin({ pluginId: id, server, config });
-  } });
-  handle({ channel: PLUGIN_CHANNELS.file, action: (input) => packages.file(packageFile.parse(input)) });
-  handle({ channel: PLUGIN_CHANNELS.layers, action: (input) => packages.layers(packageId.parse(input)) });
-  handle({ channel: PLUGIN_CHANNELS.saveNotes, action: (input) => packages.saveNotes(pluginNotes.parse(input)) });
-  handle({ channel: PLUGIN_CHANNELS.improvement, action: (input) => packages.saveImprovement(pluginImprovement.parse(input)) });
-  handle({ channel: PLUGIN_CHANNELS.removeImprovement, action: (input) => packages.removeImprovement(packageFile.parse(input)) });
-  handle({ channel: PLUGIN_CHANNELS.remove, action: async (input) => {
-    const { id } = packageId.parse(input);
-    try {
-      await packages.remove({ id });
-      mcp.reconcilePlugin({ id, servers: [] });
-    } finally { changed(); }
-  } });
-  handle({ channel: PLUGIN_CHANNELS.purge, action: async (input) => { await packages.purge(packageId.parse(input)); changed(); } });
+  }
+  ipcMain.handle(PLUGIN_CHANNELS.install, async (event, raw: unknown) => {
+    assertSender({ event });
+    const { revision: _revision, ...details } = packages.installDetails(packageInstall.parse(raw));
+    await registry.invoke('plugin.install', details, userCall());
+  });
 }

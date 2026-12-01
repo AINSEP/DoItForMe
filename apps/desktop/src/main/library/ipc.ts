@@ -1,3 +1,6 @@
+import { registerAction, registerNativeAction } from '../commands/actions.ts';
+import { userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
+import { visibleItem } from './tools.ts';
 import { libraryKinds, libraryLinkKinds, type Library } from '@difm/library';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
@@ -29,45 +32,82 @@ const command = z.discriminatedUnion('type', [
 const drop = z.strictObject({ filePaths: z.array(z.string().min(1).max(32_768)).min(1).max(20), taskId });
 
 type LibraryIpc = LibraryDialogs & {
+  registry: DesktopRegistry;
   ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
   library: Library; files: LibraryFileStore; tasks: TaskService; previews: LibraryPreviews;
   play: (input: { id: string }) => string;
 };
 
-function requests({ library, tasks, previews, play, ...ports }: LibraryIpc) {
-  const actions = bindLibraryFileActions({ ...ports, library, tasks });
-  const changeLink = (input: { id: string; link: z.infer<typeof targetLink> }) => {
-    if (input.link.kind !== 'task') throw new Error('Choose a task to attach this item to.');
-    return library.link({ ...input, authorize: () => { tasks.typeFor({ id: input.link.targetId, actor: 'user' }); } });
-  };
-  const handlers = {
-    ...actions, play, link: changeLink, unlink: library.unlink, links: library.links, tags: library.tags, share: library.share,
-    list: (input: { filter: z.infer<typeof filter> }) => library.list(input.filter),
-    preview: ({ id }: { id: string }) => previews.read(libraryItem({ library, id })),
-  };
-  return {
-    drop: actions.drop,
-    run: (request: z.infer<typeof command>) => {
-      // Each command was validated against the corresponding handler's argument shape above.
-      const handle = handlers[request.type] as (input: typeof request) => unknown;
-      return handle(request);
-    },
-  };
+function allowed({ library, id, caller }: { library: Library; id: string; caller: CommandCaller }) {
+  caller.signal?.throwIfAborted();
+  return caller.actor === 'user' ? libraryItem({ id, library }) : visibleItem({ library, reference: 'LIB:' + id, chatId: caller.scope });
+}
+
+const fileId = z.strictObject({ id });
+
+function registerLibraryEdits({ registry, library, tasks }: LibraryIpc) {
+  const revision = (input: { id: string }, caller: CommandCaller) => JSON.stringify([allowed({ library, ...input, caller }), library.links(input)]);
+  registerAction(registry, { id: 'library.delete', description: 'Delete the Library item and its links.',
+    risk: 'destructive', input: fileId, revision, apply: async (input, caller) => {
+      const expected = revision(input, caller);
+      await library.delete({ ...input, authorize: () => {
+        if (revision(input, caller) !== expected) throw new Error('This Library item changed.');
+      } });
+      return true;
+    } });
+  registerAction(registry, { id: 'library.tags', description: 'Replace tags on a Library item.',
+    risk: 'local-reversible', input: fileId.extend({ tags: libraryTags }), apply: (input, caller) => {
+      allowed({ library, ...input, caller });
+      return library.tags(input);
+    } });
+  registerAction(registry, { id: 'library.share', description: 'Change chat visibility of a Library item.',
+    risk: 'local-reversible', uiOnly: true, input: fileId.extend({ shared: z.boolean() }), apply: library.share });
+  registerAction(registry, { id: 'library.linkTask', description: 'Link a Library item to a task in the UI.', input: fileId.extend({ link: targetLink }),
+    risk: 'local-reversible', apply: (input, caller) => {
+      if (input.link.kind !== 'task') throw new Error('Choose a task to attach this item to.');
+      return library.link({ ...input, authorize: () => {
+        allowed({ library, ...input, caller });
+        tasks.typeFor({ id: input.link.targetId, actor: caller.actor });
+      } });
+    } });
+  registerAction(registry, { id: 'library.unlink', description: 'Remove a link from a Library item.',
+    risk: 'local-reversible', uiOnly: true, input: fileId.extend({ link: targetLink }), apply: library.unlink });
+  registerAction(registry, { id: 'library.links', description: 'List the links of a Library item.',
+    risk: 'read', input: fileId, apply: (input, caller) => {
+      allowed({ library, ...input, caller });
+      return library.links(input);
+    } });
+}
+
+function registerLibraryNative({ registry, library, previews, play, ...ports }: LibraryIpc) {
+  const actions = bindLibraryFileActions({ ...ports, library });
+  registerNativeAction(registry, { id: 'library.pick', input: z.strictObject({ taskId }), risk: 'bulk',
+    description: 'Import files selected by the user.', apply: actions.pick });
+  registerNativeAction(registry, { id: 'library.drop', input: drop, risk: 'bulk',
+    description: 'Import local files dropped by the user.', apply: actions.drop });
+  registerNativeAction(registry, { id: 'library.export', input: fileId, risk: 'external',
+    description: 'Save a Library item to a folder chosen by the user.', apply: actions.export });
+  registerNativeAction(registry, { id: 'library.play', input: fileId, risk: 'read',
+    description: 'Open a local media stream in the player.', apply: play });
+  registerNativeAction(registry, { id: 'library.preview', input: fileId, risk: 'read',
+    description: 'Load a preview in the native Library viewer.', apply: (input) => previews.read(libraryItem({ library, ...input })) });
+  registerNativeAction(registry, { id: 'library.listLocal', input: z.strictObject({ filter }), risk: 'read',
+    description: 'List all local Library items for the renderer.', apply: (input) => library.list(input.filter) });
 }
 
 export function registerLibraryIpc(ports: LibraryIpc) {
-  const { ipcMain, assertSender } = ports;
-  const operations = requests(ports);
-  ipcMain.handle(LIBRARY_CHANNELS.request, (event, raw: unknown) => {
+  const { ipcMain, assertSender, registry } = ports;
+  registerLibraryEdits(ports);
+  registerLibraryNative(ports);
+  ipcMain.handle(LIBRARY_CHANNELS.request, async (event, raw: unknown) => {
     assertSender({ event });
-    const parsed = command.safeParse(raw);
-    if (!parsed.success) throw new Error('Invalid Library request.');
-    return operations.run(parsed.data);
+    const { type, ...input } = command.parse(raw);
+    const operation = type === 'list' ? 'listLocal' : type === 'link' ? 'linkTask' : type;
+    const result = await registry.invoke('library.' + operation, input, userCall());
+    return result ?? undefined;
   });
-  ipcMain.handle(LIBRARY_CHANNELS.drop, (event, raw: unknown) => {
+  ipcMain.handle(LIBRARY_CHANNELS.drop, async (event, raw: unknown) => {
     assertSender({ event });
-    const parsed = drop.safeParse(raw);
-    if (!parsed.success) throw new Error('Drop up to 20 local files at a time.');
-    return operations.drop(parsed.data);
+    return registry.invoke('library.drop', raw, userCall());
   });
 }
