@@ -39,6 +39,7 @@ const bridge: DifmBridge = {
     update: (input) => ipcRenderer.invoke('difm:tasks:update', input),
     step: (input) => ipcRenderer.invoke('difm:tasks:step', input),
     approve: (input) => ipcRenderer.invoke('difm:tasks:approve', input),
+    execute: (input) => ipcRenderer.invoke('difm:tasks:execute', input),
     references: (input) => ipcRenderer.invoke('difm:tasks:references', input),
     saveReference: (input) => ipcRenderer.invoke('difm:tasks:save-reference', input),
     previewTracker: (input) => ipcRenderer.invoke('difm:tasks:preview-tracker', input),

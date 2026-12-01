@@ -1,3 +1,5 @@
+import type { Claim } from '@difm/tasks';
+import { taskTurnPlan } from './task-runner-host.ts';
 import type { AssistantHostRequired } from '@jini-ai/daemon/host';
 import { pieChartComponentId, renderUiToolId } from '../contracts/chat-chart.ts';
 
@@ -9,7 +11,7 @@ const chartPrompt = `When asked for a pie chart, call ${renderUiToolId} with ` +
   `{"components":[{"id":"root","component":"${pieChartComponentId}","data":[{"name":"Example","value":1}]}]}. ` +
   `Use the user's data. If needed, call execute_delegated_tool with toolId ${renderUiToolId} and the same input.`;
 
-export type DesktopRunScope = { externalWritesAllowed: boolean; pdfFileIds?: readonly string[] };
+export type DesktopRunScope = { externalWritesAllowed: boolean; pdfFileIds?: readonly string[]; task?: Claim };
 
 function pdfGuidance({ scope }: { scope: DesktopRunScope | null }) {
   if (!scope?.pdfFileIds?.length) return ' For PDF tools, ask the user to share a PDF in the PDFs library and paste its PDF reference in the current message.';
@@ -22,13 +24,14 @@ export function bindDesktopTurnPolicy({ readPath, toolIds = [renderUiToolId], is
   pluginGuidance?: (scope: DesktopRunScope) => string; allowExternalWrites?: () => boolean;
 }): AssistantHostRequired<DesktopRunScope, null, never>['turn'] {
   return {
-    snapshotScope: ({ scope }) => ({
+    snapshotScope: ({ scope }) => scope?.task ? { externalWritesAllowed: false, task: scope.task } : ({
       externalWritesAllowed: allowExternalWrites(),
       ...(scope?.pdfFileIds ? { pdfFileIds: scope.pdfFileIds.filter((id) => isPdfShared?.({ id })) } : {}),
     }),
     readSignals: () => null,
     plan: ({ input, workDir, scope }) => {
       const path = readPath();
+      if (scope?.task) return taskTurnPlan({ input, workDir, path });
       const scopedMcp = usesScopedChatMcp({ id: input.agentId });
       return {
         prompt: input.prompt,

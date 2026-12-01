@@ -13,6 +13,7 @@ import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts'
 import { PDF_CHANNELS } from '../contracts/pdf.ts';
 import { TASK_CHANNELS } from '../contracts/tasks.ts';
 import { createTaskService } from './tasks/service.ts';
+import { registerTaskRunnerIpc } from './task-runner-wiring.ts';
 import { registerTaskIpc } from './tasks/ipc.ts';
 import { registerAppVersionIpc } from './app-version-ipc.ts';
 import { createPluginLayers } from './plugins/layers.ts';
@@ -128,16 +129,18 @@ function startDesktopServices(): void {
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   registerExternalMcpIpc({ ipcMain, mcp, assertSender });
   registerAppDataIpc({ db, ipcMain, assertSender, values });
+  const selection = createAgentSelectionStore({ userData, values });
+  const drainTasks = registerTaskRunnerIpc({ ipcMain, tasks, packages, ready, selected: selection.read, assertSender });
   registerTaskIpc({ ipcMain, tasks, assertSender });
   registerPdfIpc({ ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window: () => mainWindow }) });
   registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
   void ready.catch((error: unknown) => console.error('[difm] Chat initialization failed', error));
   registerChatIpc({
-    ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection: createAgentSelectionStore({ userData, values }),
+    ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection,
     ...sender,
   });
   closeChatOnQuit({ ready, drainServices: async () => {
-    await Promise.all([inventory.drain(), mcp.close(), runs.drain()]);
+    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), drainTasks()]);
     db.close();
     chats.db.close();
   } });

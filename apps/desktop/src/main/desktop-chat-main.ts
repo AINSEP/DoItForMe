@@ -8,20 +8,22 @@ import { createErrorCatalog } from '@jini-ai/core/errors/catalog';
 import { mintToolErrorId } from '@jini-ai/core/errors/error-id';
 import { createErrorReporter, type ErrorReporterPorts } from '@jini-ai/core/errors/reporter';
 import { createAgentExecutor, type EventLog } from '@jini-ai/daemon';
-import { createAssistantHost, type AssistantHostRequired } from '@jini-ai/daemon/host';
+import { createAssistantHost, type AssistantHost, type AssistantHostRequired } from '@jini-ai/daemon/host';
 import { createNodeCredentialCrypto } from '@jini-ai/daemon/run-credentials';
 import { createSystemClock } from '@jini-ai/platform/system';
 import { applyToJobsPluginId } from '../contracts/plugins.ts';
 import type { ChatMessage } from '@jini-ai/chat';
 import { buildPdfTools } from './pdf/tools.ts';
 import type { PdfLibrary } from './pdf/library.ts';
+import { bindTaskExternalReads, bindTaskRunStop, scopeDesktopTools, visibleDesktopTools } from './task-runner-host.ts';
+import { buildTaskRunTools } from './task-runner-tools.ts';
 import { buildTaskTools } from './tasks/tools.ts';
 import type { TaskService } from './tasks/service.ts';
 import { buildPluginLayerTools, buildPluginTool, describePluginGuidance } from './plugins/tools.ts';
 import type { PluginPackages } from './plugins/packages.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import type { ExternalMcp } from './external-mcp.ts';
-import { buildExternalMcpTools, type ExternalWriteGate } from './external-mcp-tools.ts';
+import { buildExternalMcpTools } from './external-mcp-tools.ts';
 import { assistantBridge } from './assistant-bridge.ts';
 import { chartRenderTool, chartToolCatalog } from './chat-render-tool.ts';
 import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
@@ -38,14 +40,14 @@ function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   });
 }
 
-function bindDesktopExecutor({ toolIds }: { toolIds: readonly string[] }): typeof createAgentExecutor {
+function bindDesktopExecutor({ startupToolIds }: { startupToolIds: (input: { runId: string }) => readonly string[] }): typeof createAgentExecutor {
   return (required, options = {}) => {
     const { mcpJsonInjection, ...unbridgedOptions } = options;
     if (!mcpJsonInjection) throw new Error('The assistant requires staged CLI configuration.');
     const unbridged = createAgentExecutor(required, unbridgedOptions);
     const isolated = createAgentExecutor(required, {
       ...unbridgedOptions,
-      mcpJsonInjection: { ...mcpJsonInjection, startupToolIds: () => toolIds },
+      mcpJsonInjection: { ...mcpJsonInjection, startupToolIds },
     });
     return {
       ...isolated,
@@ -72,21 +74,27 @@ function desktopRegistrations({ packages, tasks, mcp }: {
   packages: PluginPackages; tasks: TaskService; mcp: ExternalMcp;
 }) {
   const builtIns = [buildPluginTool({ packages }), ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks })];
-  return ({ externalWritesAllowed }: { externalWritesAllowed: ExternalWriteGate }) =>
-    [chartRenderTool, ...buildExternalMcpTools({ mcp, externalWritesAllowed }), ...builtIns];
+  return (ports: Omit<Parameters<typeof buildExternalMcpTools>[0], 'mcp'>) =>
+    [chartRenderTool, ...buildExternalMcpTools({ mcp, ...ports }), ...builtIns];
 }
 
-function bindDesktopTools({ registrations, externalWritesAllowed, pdf }: {
-  registrations: ReturnType<typeof desktopRegistrations>; externalWritesAllowed: () => boolean; pdf?: DesktopPdf;
+function bindDesktopTools({ registrations, externalWritesAllowed, pdf, tasks, packages, stop }: {
+  registrations: ReturnType<typeof desktopRegistrations>; externalWritesAllowed: () => boolean; pdf?: DesktopPdf; tasks: TaskService; packages: PluginPackages;
+  stop: ReturnType<typeof bindTaskRunStop>;
 }) {
   const pdfDescriptors = pdf ? buildPdfTools({ ...pdf, allowed: () => false }) : [];
-  const descriptors = [...registrations({ externalWritesAllowed }), ...pdfDescriptors].map(({ descriptor }) => descriptor);
+  const taskDescriptors = buildTaskRunTools({ tasks, packages, taskScope: () => undefined, stop });
+  const descriptors = [...registrations({ externalWritesAllowed }), ...pdfDescriptors, ...taskDescriptors].map(({ descriptor }) => descriptor);
   const toolIds = descriptors.map(({ id }) => id);
   const externalDescriptors = descriptors.slice(1).map((descriptor) => ({ ...descriptor, description: descriptor.description ?? descriptor.id, source: 'desktop' }));
   const tools: AssistantHostRequired<DesktopRunScope, null, ChatMessage>['tools'] = {
     build: ({ scopeOf }) => [
-      ...registrations({ externalWritesAllowed: ({ runId }) => scopeOf({ runId })?.externalWritesAllowed === true && externalWritesAllowed() }),
-      ...(pdf ? buildPdfTools({ ...pdf, allowed: ({ runId, id }) => scopeOf({ runId })?.pdfFileIds?.includes(id) === true }) : []),
+      ...scopeDesktopTools({ scopeOf, tools: [
+        ...registrations({ externalWritesAllowed: ({ runId }) => scopeOf({ runId })?.externalWritesAllowed === true && externalWritesAllowed(),
+          taskRead: bindTaskExternalReads({ scopeOf, runner: tasks.runner }) }),
+        ...(pdf ? buildPdfTools({ ...pdf, allowed: ({ runId, id }) => scopeOf({ runId })?.pdfFileIds?.includes(id) === true }) : []),
+      ] }),
+      ...buildTaskRunTools({ tasks, packages, taskScope: (input) => scopeOf(input)?.task, stop }),
     ],
     catalog: () => ({
       describe: ({ id }) => chartToolCatalog.describe({ id }) ?? externalDescriptors.find((tool) => tool.id === id) ?? null,
@@ -100,13 +108,15 @@ function bindDesktopTools({ registrations, externalWritesAllowed, pdf }: {
   return { tools, toolIds };
 }
 
-function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf }: {
+async function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf }: {
   tasks: TaskService; mcp: ExternalMcp; pdf?: DesktopPdf; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ packages, tasks });
   const registrations = desktopRegistrations({ mcp, packages, tasks });
-  const { tools, toolIds } = bindDesktopTools({ registrations, externalWritesAllowed, pdf });
-  return createAssistantHost<DesktopRunScope, null, ChatMessage>({
+  let host: AssistantHost<DesktopRunScope> | undefined;
+  const stop = bindTaskRunStop({ lifecycle: () => host?.lifecycle });
+  const { tools, toolIds } = bindDesktopTools({ registrations, externalWritesAllowed, pdf, tasks, packages, stop });
+  host = await createAssistantHost<DesktopRunScope, null, ChatMessage>({
     app: assistantBridge,
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
     run: {
@@ -138,7 +148,10 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
     },
     shutdown: { deadline: () => ({ signal: AbortSignal.timeout(10_000), dispose: () => {} }) },
-  }, { makeAgentExecutor: bindDesktopExecutor({ toolIds }) });
+  }, { makeAgentExecutor: bindDesktopExecutor({
+    startupToolIds: (input) => visibleDesktopTools({ scope: host?.scopeOf(input) ?? null, toolIds }),
+  }) });
+  return host;
 }
 
 export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf }: {

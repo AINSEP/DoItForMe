@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { TrackerPreview, TrackerResult } from './tracker.ts';
+import type { TaskExecution, TaskExecutionInput } from './task-execution.ts';
 import { pluginId } from './plugins.ts';
 
 export const taskStatuses = ['new', 'screening', 'skipped', 'drafting', 'waiting-on-you', 'in-progress',
@@ -20,10 +21,11 @@ const url = z.url({ protocol: /^https?$/ }).max(4_000);
 
 export const taskTypeDefinition = z.strictObject({
   id: pluginId, name: label, plural: label,
-  fields: z.array(z.strictObject({ key: pluginId, label, required: z.boolean().optional() })).max(30),
+  fields: z.array(z.strictObject({ key: pluginId, label, required: z.boolean().optional(), multiline: z.boolean().optional() })).max(30),
   statuses: z.partialRecord(taskStatus, label).default({}),
   steps: z.array(z.strictObject({
     key: pluginId, label, humanOnly: z.boolean().optional(), requiredBeforeReady: z.boolean().optional(),
+    draftKinds: z.array(label).min(1).max(30).optional(),
   })).max(30).default([]),
   humanStatuses: z.array(taskStatus).max(taskStatuses.length).default([]),
   artifacts: z.array(label).max(30).default([]),
@@ -59,7 +61,7 @@ export type Task = z.infer<typeof taskValues> & { id: string; typeId: string; cr
 export type TaskStep = { key: string; state: z.infer<typeof stepState>; attempt: number; notes: string | null };
 export type TaskArtifact = { id: string; kind: string; state: 'draft' | 'approved'; content: string; fileRef: string | null; createdAt: string };
 export type TaskEvent = { id: string; at: string; actor: 'user' | 'agent'; message: string; evidence: string | null };
-export type TaskDetail = { task: Task; steps: TaskStep[]; artifacts: TaskArtifact[]; events: TaskEvent[] };
+export type TaskDetail = { task: Task; steps: TaskStep[]; artifacts: TaskArtifact[]; events: TaskEvent[]; execution?: TaskExecution };
 export type ReferenceData = { answers: { key: string; answer: string; typeId: string | null }[];
   facts: { key: string; value: string; source: string }[];
   sites: { domain: string; notes: string; updatedAt: string }[] };
@@ -84,5 +86,6 @@ export interface TasksBridge {
   saveReference: (input: z.infer<typeof referenceWriteInput>) => Promise<void>;
   previewTracker: (input: { markdown: string }) => Promise<TrackerPreview>;
   confirmTracker: (input: { token: string }) => Promise<TrackerResult>;
+  execute: (input: TaskExecutionInput) => Promise<void>;
   onChanged: (input: { listener: () => void }) => () => void;
 }
