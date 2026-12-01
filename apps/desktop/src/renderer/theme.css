@@ -1,0 +1,63 @@
+:root {
+  color-scheme: light;
+  --bg: #fff;
+  --surface: var(--bg);
+  --surface-2: oklch(96.6% .006 250);
+  --surface-3: oklch(94% .008 250);
+  --fg: oklch(24% .022 262);
+  --fg-2: oklch(34% .02 262);
+  --muted: oklch(53% .016 258);
+  --faint: oklch(63% .012 258);
+  --border: oklch(91.5% .007 255);
+  --border-strong: oklch(86% .01 255);
+  --accent: #a85a38;
+  --accent-dim: oklch(22% .006 260 / .07);
+  --selected-text: var(--accent);
+  --selected-text-on-tint: color-mix(in oklab, var(--selected-text) 88%, var(--fg));
+  --link: #005eb9;
+  --r-sm: 7px;
+  --r-md: 11px;
+  --r-lg: 16px;
+  --shadow-sm: 0 1px 2px #141c2d0d, 0 1px 3px #141c2d0d;
+  --shadow-md: 0 4px 14px #141c2d12, 0 2px 5px #141c2d0d;
+  --font-ui: 'DM Sans Variable', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-display: 'Space Grotesk Variable', system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --jini-font-body: var(--font-ui);
+  --jini-font-heading: var(--font-display);
+  --jini-font-mono: var(--font-mono);
+  --jini-theme-light-bg: var(--bg);
+  --jini-theme-light-surface: var(--surface);
+  --jini-theme-light-text: var(--fg);
+  --jini-theme-light-muted: var(--muted);
+  --jini-theme-light-border: var(--border);
+  --jini-theme-light-primary: var(--accent);
+  --jini-theme-light-primary-ink: white;
+  --jini-theme-dark-bg: var(--bg);
+  --jini-theme-dark-surface: var(--surface);
+  --jini-theme-dark-text: var(--fg);
+  --jini-theme-dark-muted: var(--muted);
+  --jini-theme-dark-border: var(--border);
+  --jini-theme-dark-primary: var(--accent);
+  --jini-theme-dark-primary-ink: white;
+  --jini-bg-subtle: var(--surface-2);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #171717;
+  --surface-2: #1b1b1b;
+  --surface-3: #242424;
+  --fg: oklch(96% .004 250);
+  --fg-2: oklch(86% .006 250);
+  --muted: oklch(70% .012 250);
+  --faint: oklch(60% .012 250);
+  --border: #ffffff1c;
+  --border-strong: #ffffff2e;
+  --accent: #a56042;
+  --accent-dim: #ffffff1a;
+  --selected-text: #c3876d;
+  --link: #8fc4ff;
+  --shadow-sm: 0 1px 2px #0004;
+  --shadow-md: 0 4px 14px #0005, 0 2px 5px #0002;
+}

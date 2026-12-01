@@ -4,6 +4,9 @@ import { App } from './App.tsx';
 import { readBridge } from './bridge.ts';
 import { createNavModel } from './nav/nav-model.ts';
 import { DIFM_PANELS, HOME_PANEL_ID } from './nav/panels.ts';
+import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/space-grotesk';
+import '@jini-ai/ui/remixicon.css';
 import './styles.css';
 
 const root = document.getElementById('root');

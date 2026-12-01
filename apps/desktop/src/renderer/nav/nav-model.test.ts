@@ -12,9 +12,10 @@ describe('DIFM nav model', () => {
 
   it('derives the expected groups, headings and order from the panels data', () => {
     assert.deepEqual(shape(model.groups), [
-      { label: undefined, items: ['Chat', 'Playground'] },
+      { label: undefined, items: ['Chat'] },
+      { label: 'Studio', items: ['Playground'] },
       { label: 'Add-ons', items: ['Plugins', 'Agent Plugins', 'Skills', 'Integrations'] },
-      { label: 'System', items: ['Settings'] },
+      { label: 'Administration', items: ['Settings'] },
     ]);
   });
 

@@ -1,0 +1,26 @@
+.difm-chat { flex: 0 0 380px; width: 380px; display: flex; flex-direction: column; border-left: 1px solid var(--border); background: var(--surface); }
+.difm-chat[hidden] { display: none; }
+.difm-chat-head { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 0 12px 0 16px; height: 48px; border-bottom: 1px solid var(--border); font-weight: 650; }
+.difm-chat-note { margin: 0; padding: 0 16px; color: var(--muted); }
+.difm-chat-fab { position: absolute; z-index: 2; bottom: 20px; right: 20px; width: 56px; height: 56px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--accent); color: white; box-shadow: var(--shadow-md); cursor: pointer; font-size: 19px; }
+.difm-chat-fab:hover { filter: brightness(.94); }
+.difm-chat > .jini-chat-pane {
+  --jini-chat-bg: var(--surface);
+  --jini-chat-panel: var(--surface-2);
+  --jini-chat-text: var(--fg);
+  --jini-chat-text-strong: var(--fg);
+  --jini-chat-muted: var(--muted);
+  --jini-chat-faint: var(--faint);
+  --jini-chat-border: var(--difm-chat-border);
+  --jini-chat-border-soft: var(--difm-chat-border);
+  --jini-chat-border-strong: var(--difm-chat-border-strong);
+  --jini-chat-subtle: var(--surface-2);
+  --jini-chat-accent: var(--accent);
+  --jini-chat-accent-soft: var(--accent-dim);
+  --jini-chat-font-body: var(--font-ui);
+  --jini-chat-font-mono: var(--font-mono);
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+:root { --difm-chat-border: var(--border); --difm-chat-border-strong: var(--border-strong); }

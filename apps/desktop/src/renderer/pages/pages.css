@@ -1,0 +1,33 @@
+.difm-page { display: flex; flex-direction: column; gap: 24px; }
+.difm-page-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+.difm-page-heading h1 { margin: 0; font: 700 26px/1.2 var(--font-display); letter-spacing: -.01em; }
+.difm-page-kicker { margin: 0 0 2px; color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+.difm-page-description { margin: 2px 0 0; color: var(--muted); font-size: 15px; max-width: 60ch; }
+.difm-page-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.difm-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); }
+.difm-empty-state { display: grid; justify-items: center; gap: 8px; padding: 40px 16px; color: var(--muted); font-size: 13px; text-align: center; }
+.difm-empty-state p { margin: 0; }
+.difm-empty-state p:first-child { color: var(--fg); font-weight: 600; }
+.difm-empty-state .difm-button { margin-top: 10px; }
+.difm-dashboard-body { display: grid; gap: 16px; max-width: 640px; }
+.difm-dashboard-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; overflow: hidden; }
+.difm-dashboard-stats div { padding: 15px 20px; }
+.difm-dashboard-stats div + div { border-left: 1px solid var(--border); }
+.difm-dashboard-stats dt { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 650; }
+.difm-dashboard-stats dd { margin: 0 0 2px; font: 700 32px/1.2 var(--font-display); }
+.difm-dashboard-body small { color: var(--muted); font-size: 13px; }
+.difm-dashboard-assistant { width: min(100%, 384px); }
+.difm-dashboard-assistant header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+.difm-dashboard-assistant h2 { font-size: 14px; margin: 0; }
+.difm-dashboard-assistant > div { display: grid; padding: 15px 20px; }
+.difm-dashboard-assistant p, .difm-dashboard-recent p { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.difm-dashboard-recent { margin-top: 8px; }
+.difm-dashboard-recent summary { display: flex; align-items: center; gap: 10px; padding: 15px 20px; cursor: pointer; list-style: none; }
+.difm-dashboard-recent summary i { color: var(--muted); }
+.difm-dashboard-recent[open] summary i { transform: rotate(90deg); }
+.difm-dashboard-recent p { margin: 0; padding: 0 20px 16px 44px; }
+@container difm-content (max-width: 610px) {
+  .difm-dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .difm-dashboard-stats div:nth-child(odd) { border-left: 0; }
+  .difm-dashboard-stats div:nth-child(n+3) { border-top: 1px solid var(--border); }
+}

@@ -5,8 +5,8 @@ import { defineConfig, type Plugin } from 'vite';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-/** Dev server host/port. Fixed and strict so the dev launcher hands Electron one exact URL. */
-export const DEV_SERVER = { host: '127.0.0.1', port: 5176 } as const;
+/** The strict loopback port can be overridden for an isolated development session. */
+export const DEV_SERVER = { host: '127.0.0.1', port: Number(process.env['DIFM_DEV_PORT'] ?? 5176) } as const;
 
 /**
  * Content-Security-Policy for the renderer, injected per mode. The production page loads only its

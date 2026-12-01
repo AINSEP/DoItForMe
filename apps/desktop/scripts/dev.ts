@@ -30,6 +30,10 @@ function launchElectron({ url }: { url: string }): ChildProcess {
 
 async function main(): Promise<void> {
   const { server, url } = await startRenderer({ configFile: path.join(appRoot, 'vite.config.mts') });
+  if (process.env['DIFM_DEV_RENDERER_ONLY'] === '1') {
+    console.info(`DIFM renderer listening at ${url}`);
+    return;
+  }
   const electron = launchElectron({ url });
   const stop = (): void => { electron.kill(); };
   process.once('SIGINT', stop);

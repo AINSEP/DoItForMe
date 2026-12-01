@@ -15,12 +15,14 @@ import type { AdminPanel } from '@jini-ai/admin/core';
 export interface PageContent {
   readonly title: string;
   readonly summary: string;
+  readonly toolbarIcon?: string;
 }
 
 export type DifmPanel = AdminPanel<PageContent>;
 
 export const GROUP_ADDONS = 'Add-ons';
-export const GROUP_SYSTEM = 'System';
+export const GROUP_STUDIO = 'Studio';
+export const GROUP_SYSTEM = 'Administration';
 
 /** The home page id; also where an empty or unknown route lands. */
 export const HOME_PANEL_ID = 'chat';
@@ -29,26 +31,26 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
   {
     id: HOME_PANEL_ID,
     description: 'Ask for an outcome, drop in files, and follow each run.',
-    render: { title: 'Chat', summary: 'Threads, file drops, the agent picker, and run status will live here.' },
-    nav: { label: 'Chat', order: 10, icon: '<path d="M3 4.5A1.5 1.5 0 014.5 3h9A1.5 1.5 0 0115 4.5v6a1.5 1.5 0 01-1.5 1.5H8l-3.5 3v-3h0A1.5 1.5 0 013 10.5z"/>' },
+    render: { title: 'Chat', toolbarIcon: 'home-4-line', summary: 'Threads, file drops, the agent picker, and run status will live here.' },
+    nav: { label: 'Chat', order: 10, icon: '<rect x="2" y="2" width="6" height="6" rx="1.5"/><rect x="10" y="2" width="6" height="9" rx="1.5"/><rect x="2" y="10" width="6" height="6" rx="1.5"/><rect x="10" y="13" width="6" height="3" rx="1.5"/>' },
   },
   {
     id: 'playground',
     description: 'Open a visualization from Chat or start a new one.',
-    render: { title: 'Playground', summary: 'Documents, data tables, and charts the assistant builds will open here.' },
-    nav: { label: 'Playground', order: 20, icon: '<rect x="2.5" y="2.5" width="13" height="13" rx="2"/><path d="M5.5 12V9.5M9 12V6M12.5 12V8"/>' },
+    render: { title: 'Playground', toolbarIcon: 'layout-4-line', summary: 'Documents, data tables, and charts the assistant builds will open here.' },
+    nav: { label: 'Playground', group: GROUP_STUDIO, order: 20, icon: '<path d="M4 3h10v3H4zM4 9h10v6H4z"/><circle cx="6.5" cy="12" r="1"/>' },
   },
   {
     id: 'plugins',
     description: 'Install and enable app plugins.',
-    render: { title: 'Plugins', summary: 'The bundled catalog with install and enable controls will live here.' },
-    nav: { label: 'Plugins', group: GROUP_ADDONS, order: 10, icon: '<path d="M7 2.5v3M11 2.5v3"/><path d="M4.5 5.5h9v3a4.5 4.5 0 01-9 0z"/><path d="M9 13v2.5"/>' },
+    render: { title: 'Plugins', toolbarIcon: 'shopping-bag-3-line', summary: 'The bundled catalog with install and enable controls will live here.' },
+    nav: { label: 'Plugins', group: GROUP_ADDONS, order: 10, icon: '<path d="M7 2v3H4v9h10V5h-3V2H7z"/>' },
   },
   {
     id: 'agent-plugins',
     description: 'Guidance and tools that teach and equip the assistant.',
     render: { title: 'Agent Plugins', summary: 'Portable agent plugins and the tools they declare will be managed here.' },
-    nav: { label: 'Agent Plugins', group: GROUP_ADDONS, order: 20, icon: '<rect x="3.5" y="5.5" width="11" height="8.5" rx="2.5"/><path d="M9 5.5V3M7 9.5v.01M11 9.5v.01"/>' },
+    nav: { label: 'Agent Plugins', group: GROUP_ADDONS, order: 20, icon: '<circle cx="8" cy="8" r="2.25"/><path d="M8 2v2.25M8 11.75V14M2 8h2.25M11.75 8H14M4.5 4.5l1.6 1.6M9.9 9.9l1.6 1.6M4.5 11.5l1.6-1.6M9.9 6.1l1.6-1.6"/>' },
   },
   {
     id: 'skills',
@@ -60,12 +62,12 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
     id: 'integrations',
     description: 'External MCP connections and their readiness.',
     render: { title: 'Integrations', summary: 'External MCP servers, accounts, and connection status will live here.' },
-    nav: { label: 'Integrations', group: GROUP_ADDONS, order: 40, icon: '<path d="M7.5 10.5l3-3"/><path d="M8.5 5l1.3-1.3a2.5 2.5 0 013.5 3.5L12 8.5M6 9.5l-1.3 1.3a2.5 2.5 0 003.5 3.5L9.5 13"/>' },
+    nav: { label: 'Integrations', group: GROUP_ADDONS, order: 40, icon: '<rect x="2.5" y="4" width="13" height="10" rx="2"/><circle cx="6.5" cy="9" r="1.25"/><circle cx="11.5" cy="9" r="1.25"/>' },
   },
   {
     id: 'settings',
     description: 'Agents, local data, and Chrome pairing.',
-    render: { title: 'Settings', summary: 'Agent engines, local data, and Chrome pairing settings will live here.' },
+    render: { title: 'Settings', toolbarIcon: 'settings-3-line', summary: 'Agent engines, local data, and Chrome pairing settings will live here.' },
     nav: { label: 'Settings', group: GROUP_SYSTEM, order: 10, icon: '<circle cx="9" cy="9" r="2.25"/><path d="M9 2v2M9 14v2M2 9h2M14 9h2M4 4l1.4 1.4M12.6 12.6L14 14M4 14l1.4-1.4M12.6 5.4L14 4"/>' },
   },
 ];
