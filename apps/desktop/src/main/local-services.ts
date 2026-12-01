@@ -30,10 +30,11 @@ import { bindTemplates } from './views/templates.ts';
 import { bindDesktopWidgetFrames } from './views/widget-frame.ts';
 import { bindWidgets, validateWidgets } from './views/widgets.ts';
 import { registerViewsIpc } from './views/ipc.ts';
-import { bindViewResolution } from './views/resolve.ts';
+import { bindPageBundles } from './views/page-bundles.ts';
+import { bindViewResolution, grantedRead } from './views/resolve.ts';
 import { createViewStore } from './views/store.ts';
 import { viewChannels } from '../contracts/views.ts';
-import { bindPluginToolRead, buildInvokePluginTool } from './plugins/invoke-tool.ts';
+import { bindPluginToolRead, buildInvokePluginTool, requirePluginReadTool } from './plugins/invoke-tool.ts';
 import { registerPluginIpc } from './plugins/ipc.ts';
 import { registerAppDataIpc } from './app-data-ipc.ts';
 import { createAppValues } from './app-values.ts';
@@ -154,8 +155,8 @@ function libraryChange({ publishChange }: Pick<ServicePorts, 'publishChange'>) {
   };
 }
 
-function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, packages, protocol, browserWidgets }: Pick<ServicePorts, 'publishChange' | 'ipcMain' | 'sender' | 'shell' | 'protocol' | 'browserWidgets'> &
-  Pick<ReturnType<typeof createDesktopIntegrations>, 'db' | 'mcp' | 'tasks' | 'packages'>) {
+function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, packages, protocol, browserWidgets, image }: Pick<ServicePorts, 'publishChange' | 'ipcMain' | 'sender' | 'shell' | 'protocol' | 'browserWidgets'> &
+  Pick<ReturnType<typeof createDesktopIntegrations>, 'db' | 'mcp' | 'tasks' | 'packages'> & { image: (reference: string) => boolean }) {
   const catalog = bindContributionCatalog(packages);
   const changed = () => queueMicrotask(() => publishChange({ channel: viewChannels.changed }));
   const records = createRecords(db, changed);
@@ -165,8 +166,22 @@ function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, pack
   const widgets = bindWidgets(catalog, store);
   if (!browserWidgets) bindDesktopWidgetFrames(protocol, widgets.frame);
   const resolve = bindViewResolution({ store, records, widgets, tasks, mcp, pluginRead: bindPluginToolRead({ packages, call: mcp.callPlugin }) });
-  registerViewsIpc({ store, records, catalog, templates, widgets, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
+  const bundles = bindPageBundles({ store, records, catalog, image, connector: (source) => {
+    try {
+      if (source.target === 'plugin') requirePluginReadTool(packages, source.id, source.tool);
+      else grantedRead(mcp, source);
+      return true;
+    } catch { return false; }
+  } });
+  registerViewsIpc({ bundles, store, records, catalog, templates, widgets, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
   return { store, records, catalog, templates, widgetFrame: widgets.frame };
+}
+
+function sharedImages(library: Awaited<ReturnType<typeof startDesktopLibrary>>['library']) {
+  return (reference: string) => {
+    const item = library.get({ id: reference.slice(4) });
+    return item?.kind === 'image' && item.shared;
+  };
 }
 
 export async function startServices(ports: ServicePorts) {
@@ -176,7 +191,7 @@ export async function startServices(ports: ServicePorts) {
   const library = await startDesktopLibrary({ db, file, userData, changed: libraryChange({ publishChange }), readWord: bindWordReader({ process: word }) });
   const values = createAppValues({ db });
   const { callPlugin } = mcp;
-  const views = wireViews({ ...ports, db, tasks, packages, mcp });
+  const views = wireViews({ ...ports, db, tasks, packages, mcp, image: sharedImages(library.library) });
   const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: runtimeEnv }) });
   const inventory = startDesktopInventory({
     userData, values, scan: async (input) => (await readyRuntime).scanAgents(input), publish: (agents) => publishInventory({ agents }),

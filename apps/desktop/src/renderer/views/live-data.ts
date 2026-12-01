@@ -57,14 +57,14 @@ export function useLiveData({ bridge, view, visible }: { bridge: ViewsBridge; vi
   };
 }
 
-export function useView(bridge: ViewsBridge | undefined, id: string) {
+export function useView(bridge: ViewsBridge | undefined, id: string, includeTrash = false) {
   const [view, setView] = useState<PersistedView>();
   const [error, setError] = useState('');
   useEffect(() => {
     if (!bridge) return;
     let active = true;
     const read = () => {
-      void bridge.request({ type: 'get', id }).then((newView) => {
+      void bridge.request({ type: 'get', id, includeTrash }).then((newView) => {
         if (!active) return;
         setView((oldView) => oldView?.id === id && oldView.revision >= newView.revision ? oldView : newView);
         setError('');
@@ -73,6 +73,6 @@ export function useView(bridge: ViewsBridge | undefined, id: string) {
     const off = bridge.onChanged({ listener: read });
     read();
     return () => { active = false; off(); };
-  }, [bridge, id]);
+  }, [bridge, id, includeTrash]);
   return { view: view?.id === id ? view : undefined, error, setView };
 }

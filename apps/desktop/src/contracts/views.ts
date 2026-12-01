@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { importChoices, type ImportReview, type PageBundle } from './page-transfer.ts';
 import { recordMutation } from './records.ts';
 import { componentName, componentSlots, jsonRecord, viewAction, viewContainers, viewKey, viewLabel } from './view-catalog.ts';
 
@@ -67,12 +68,17 @@ export const viewRequest = z.discriminatedUnion('type', [
   viewTarget.extend(widgetTarget.shape).extend({ type: z.literal('widgetMount') }),
   viewTarget.extend(widgetTarget.shape).extend({ type: z.literal('widgetEvent'), token: z.uuid(), event: viewKey, payload: z.json() }),
   z.strictObject({ type: z.literal('widgetRelease'), token: z.uuid() }),
+  viewTarget.extend({ type: z.literal('pageExport') }),
+  z.strictObject({ type: z.literal('pageImportReview'), source: z.string().max(500_000) }),
+  z.strictObject({ type: z.literal('pageImport'), token: z.uuid(), choices: importChoices }),
   viewTarget.extend({ type: z.literal('rename'), title: viewLabel }),
   viewTarget.extend({ type: z.literal('reorder'), direction: z.enum(['up', 'down']) }),
+  viewTarget.extend({ type: z.literal('undoReorder') }),
   viewTarget.extend({ type: z.literal('duplicate') }),
   viewTarget.extend({ type: z.literal('trash'), trashed: z.boolean() }),
-  z.strictObject({ type: z.literal('get'), id: z.uuid() }),
+  z.strictObject({ type: z.literal('get'), id: z.uuid(), includeTrash: z.boolean().optional() }),
   z.strictObject({ type: z.literal('create'), draft: viewDraft }),
+  viewUpdate.extend({ type: z.literal('patch') }),
   viewTarget.extend({ type: z.literal('edit'), draft: viewDraft }),
   viewTarget.extend({ type: z.literal('save') }),
   viewTarget.extend({ type: z.literal('pin'), pinned: z.boolean() }),
@@ -97,6 +103,8 @@ export type PageMetadata = z.infer<typeof pageMetadataSchema>;
 export type ViewSummary = Pick<PersistedView, 'id' | 'pinned' | 'revision' | 'source' | 'pinOrder' | 'trashed'> & { title: string };
 export type TemplateUpgrade = { version: string; digest?: string; conflicts: string[]; draft?: ViewDraft; applied?: PersistedView };
 export type ViewReply<R extends ViewRequest> =
+  R extends { type: 'pageImportReview' } ? ImportReview :
+  R extends { type: 'pageExport' } ? PageBundle :
   R extends { type: 'list' } ? ViewSummary[] :
   R extends { type: 'templateSearch' } ? CatalogMatch[] :
   R extends { type: 'widgetSearch' } ? WidgetEntry[] :

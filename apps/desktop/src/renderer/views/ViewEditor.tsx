@@ -7,7 +7,7 @@ import { describeError } from './live-data.ts';
 const blank: ViewDraft = { spec: { title: 'Untitled view', root: 'root', nodes: [{ id: 'root', component: 'Stack', props: {} }] },
   bindings: [], params: {} };
 
-function defaultProps(component: ViewComponent): ViewDraft['params'] {
+export function defaultProps(component: ViewComponent): ViewDraft['params'] {
   const action = { command: 'view.setParams', args: {} };
   const day = new Date().toISOString().slice(0, 10);
   switch (component) {
@@ -78,11 +78,11 @@ function ComponentPicker({ add }: { add: (component: ViewComponent) => void }) {
   </div>;
 }
 
-export function ViewEditor({ view, onClose, onSave }: {
-  view?: PersistedView; onClose: () => void; onSave: (draft: ViewDraft, revision?: number) => Promise<void>;
+export function ViewEditor({ view, initial, onClose, onSave }: {
+  view?: PersistedView; initial?: ViewDraft; onClose: () => void; onSave: (draft: ViewDraft, revision?: number) => Promise<void>;
 }) {
   const [original, setOriginal] = useState(view?.revision);
-  const [source, setSource] = useState(() => JSON.stringify(view ? draftOf(view) : blank, null, 2));
+  const [source, setSource] = useState(() => JSON.stringify(initial ?? (view ? draftOf(view) : blank), null, 2));
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const stale = original !== view?.revision;

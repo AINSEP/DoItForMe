@@ -2,12 +2,14 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { CatalogMatch, TemplateReview } from '../../contracts/plugin-ui.ts';
 import type { PersistedView, ViewRequest, ViewSummary, ViewsBridge } from '../../contracts/views.ts';
 import { PageHeading } from '../pages/PageLayout.tsx';
+import { ImportPage } from './PageTransfer.tsx';
+import { PageDialog } from './PageDialog.tsx';
 import { ViewCanvas } from './ViewCanvas.tsx';
 import { describeError } from './live-data.ts';
 import { viewHash } from './routes.ts';
 import './views.css';
 
-type Manage = Extract<ViewRequest, { type: 'pin' | 'rename' | 'duplicate' | 'reorder' | 'trash' }>;
+type Manage = Extract<ViewRequest, { type: 'pin' | 'rename' | 'duplicate' | 'reorder' | 'undoReorder' | 'trash' }>;
 type Run = (input: Manage) => Promise<PersistedView | undefined>;
 
 function useCustomRoute() {
@@ -54,23 +56,34 @@ function SavedPageList({ bridge, pages, trashed }: { bridge: ViewsBridge; pages:
   const [busy, setBusy] = useState(false);
   const [notice, report] = useState('');
   const [undo, setUndo] = useState<PersistedView>();
+  const [move, setMove] = useState<PersistedView>();
   const run: Run = async (input) => {
     setBusy(true);
     report('');
+    setMove(undefined);
+    if (input.type !== 'trash') setUndo(undefined);
     try {
       const updated = await bridge.request(input);
-      if (input.type === 'trash') {
-        setUndo(updated.trashed ? updated : undefined);
-        report(updated.trashed ? 'Page moved to Trash.' : 'Page restored.');
+      switch (input.type) {
+        case 'trash':
+          setUndo(updated.trashed ? updated : undefined);
+          report(updated.trashed ? 'Page moved to Trash.' : 'Page restored.');
+          break;
+        case 'reorder':
+          if (updated.revision !== input.revision) setMove(updated);
+          report('Page order updated.');
+          break;
+        case 'undoReorder': report('Previous order restored.'); break;
+        case 'duplicate': report('A copy was added to your saved pages.'); break;
       }
-      if (input.type === 'duplicate') report('A copy was added to your saved pages.');
       return updated;
     } catch (error) { report(describeError(error, 'Could not update the page.')); }
     finally { setBusy(false); }
   };
   const pinCount = pages.filter(({ pinned }) => pinned).length;
   return <>
-    {notice && <p role="status">{notice} {undo && <button className="difm-button" type="button" disabled={busy}
+    {notice && <p role="status">{notice} {move && <button className="difm-button" type="button" disabled={busy}
+      onClick={() => void run({ type: 'undoReorder', id: move.id, revision: move.revision })}>Undo move</button>} {undo && <button className="difm-button" type="button" disabled={busy}
       onClick={() => void run({ type: 'trash', id: undo.id, revision: undo.revision, trashed: false })}>Undo trash</button>}</p>}
     {pages.length ? <ul className="difm-custom-list">{pages.map((page, index) => <PageRow key={page.id} page={page}
       run={run} busy={busy} up={page.pinned && index > 0} down={page.pinned && index < pinCount - 1} />)}</ul>
@@ -164,6 +177,7 @@ export function CustomPage({ bridge, pages, error }: { bridge: ViewsBridge; page
   const contribution = route.get('template');
   const trashed = route.has('trash');
   const catalog = route.has('catalog');
+  const [dialog, setDialog] = useState<'new' | 'import'>();
   const [trash, setTrash] = useState<ViewSummary[]>([]);
   const [trashError, reportTrash] = useState('');
   useEffect(() => {
@@ -177,7 +191,12 @@ export function CustomPage({ bridge, pages, error }: { bridge: ViewsBridge; page
     return () => { active = false; off(); };
   }, [bridge, trashed]);
   return <section className="difm-views-page">
-    <PageHeading title="Custom" />
+    <PageHeading title="Custom" actions={<div className="difm-view-controls">
+      <button type="button" className="difm-button" onClick={() => setDialog('new')}>New page</button>
+      <button type="button" className="difm-button" onClick={() => setDialog('import')}>Import JSON</button>
+    </div>} />
+    {dialog === 'new' && <NewPage bridge={bridge} close={() => setDialog(undefined)} />}
+    {dialog === 'import' && <ImportPage bridge={bridge} close={() => setDialog(undefined)} />}
     <nav className="difm-view-controls" aria-label="Custom pages">
       <a href="#/custom" className="difm-button" aria-current={!catalog && !contribution && !trashed ? 'page' : undefined}>Saved pages</a>
       <a href="#/custom?catalog=1" className="difm-button" aria-current={catalog || contribution ? 'page' : undefined}>Template catalog</a>
@@ -194,4 +213,31 @@ function CustomContent({ bridge, pages, error, trash, trashed, catalog, contribu
   if (contribution) return <TemplateReviewPanel key={contribution} bridge={bridge} contribution={contribution} />;
   if (catalog) return <CatalogList bridge={bridge} />;
   return <>{error && <p role="alert">{error}</p>}<SavedPageList key={String(trashed)} bridge={bridge} pages={trashed ? trash : pages} trashed={trashed} /></>;
+}
+
+function NewPage({ bridge, close }: { bridge: ViewsBridge; close: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, report] = useState('');
+  const create = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const title = String(new FormData(event.currentTarget).get('title') ?? '');
+    setBusy(true);
+    report('');
+    try {
+      const page = await bridge.request({ type: 'create', draft: {
+        spec: { title, root: 'root', nodes: [{ id: 'root', component: 'Stack', props: {} }] }, bindings: [], params: {},
+      } });
+      close();
+      location.hash = viewHash(page.id);
+    } catch (problem) { report(describeError(problem, 'Could not create the page.')); }
+    finally { setBusy(false); }
+  };
+  return <PageDialog title="New page" close={close}>
+    <form className="difm-block-settings" onSubmit={(event) => void create(event)}>
+      <label>Page title <input name="title" required maxLength={120} autoFocus /></label>
+      {error && <p role="alert">{error}</p>}
+      <div className="difm-view-controls"><button className="difm-button" disabled={busy}>Create page</button>
+        <button className="difm-button" type="button" onClick={close}>Cancel</button></div>
+    </form>
+  </PageDialog>;
 }

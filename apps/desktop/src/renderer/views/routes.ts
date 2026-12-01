@@ -46,3 +46,11 @@ export function currentViewId() {
   return panel === viewsPanelId ? validId(new URLSearchParams(search).get('view'))
     : panel?.startsWith(viewPrefix) ? validId(panel.slice(viewPrefix.length)) : undefined;
 }
+
+export function isSavedPageRoute(route: string) {
+  return route.startsWith(viewPrefix) && Boolean(validId(route.slice(viewPrefix.length)));
+}
+
+export function fallbackViewPanel(id: string): DifmPanel | undefined {
+  if (isSavedPageRoute(id)) return { id, description: 'Open a saved page', render: { title: 'Page', summary: '', savedViewId: id.slice(viewPrefix.length) } };
+}

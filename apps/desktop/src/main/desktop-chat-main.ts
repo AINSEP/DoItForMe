@@ -40,7 +40,7 @@ import type { DesktopMemory } from './memory-wiring.ts';
 import { buildViewTools } from './views/tools.ts';
 import { desktopToolsForRun } from './memory/run.ts';
 
-type PageServices = Pick<Parameters<typeof buildViewTools>[0], 'store' | 'catalog' | 'templates'>;
+type PageServices = Pick<Parameters<typeof buildViewTools>[0], 'store' | 'catalog' | 'templates' | 'records'>;
 
 function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   return createErrorReporter({

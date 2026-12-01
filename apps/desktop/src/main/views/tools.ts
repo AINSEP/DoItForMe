@@ -8,9 +8,11 @@ import { catalogSearch, templateSelection } from '../../contracts/plugin-ui.ts';
 import { checkViewDraft, editableViewComponentId, lookupBinding, viewDraft, viewTarget, viewUpdate, type PersistedView, type ViewDraft } from '../../contracts/views.ts';
 import type { ContributionCatalog } from './contribution-catalog.ts';
 import type { TemplateService } from './templates.ts';
-import { applyViewPatches, type ViewStore } from './store.ts';
+import type { RecordsService } from '../records/store.ts';
+import { activeWidget } from './contribution-catalog.ts';
+import { type ViewStore } from './store.ts';
 
-type Ports = { store: ViewStore; catalog: ContributionCatalog; templates: TemplateService; chatForRun: (runId: string) => string | undefined;
+type Ports = { records: RecordsService; store: ViewStore; catalog: ContributionCatalog; templates: TemplateService; chatForRun: (runId: string) => string | undefined;
   activeViewForRun: (runId: string) => string | undefined; allowedImage: (runId: string, reference: string) => boolean };
 const catalogId = createLabCatalog({}).catalogId;
 
@@ -85,7 +87,7 @@ function viewTools(ports: Ports) {
         components: Object.entries(viewCatalog).filter(([name]) => !component || name === component)
           .map(([name, schema]) => ({ name, children: viewContainers.has(name as keyof typeof viewCatalog),
             slots: Object.keys(schema.shape), ...(component ? { props: z.toJSONSchema(schema) } : {}) })),
-        bindings: 'Each binding supplies node, slot, source, and refresh. Node props are literal defaults. A select array walks the response by property or index. A top-level command argument {"$param":"name"} reads a view parameter. An action argument {"$value":"name"} reads a form field or the edited table rows or checklist items.',
+        bindings: 'Each binding supplies node, slot, source, and refresh. Node props are literal defaults. A select array walks the response by property or index. A top-level command argument {"$param":"name"} reads a view parameter. An action argument {"$value":"name"} reads a form field or edited rows. For record.query, pass a collection UUID and optional filter, sort, limit, offset, format or fields. For record.create, pass collection and mapped field arguments.',
       }) }),
     tool({ id: 'view.place', description: 'Place a catalog view in the current chat as a live editable A2UI surface. Supply spec, bindings and params.',
       schema: viewDraft, run: async (input, runId, emit) => {
@@ -114,10 +116,8 @@ function pageResult({ id, revision, spec, source, pinned }: PersistedView) {
 
 function updatePage(ports: Ports, { patches, ...target }: z.output<typeof viewUpdate>, runId: string) {
   const conversationId = conversationFor(ports, runId, target.id);
-  const { view } = ports.store.current(target, conversationId);
-  const draft = applyViewPatches(view, patches);
-  checkAgentImages(ports, draft, runId, view);
-  return pageResult(ports.store.edit(target, draft, conversationId));
+  return pageResult(ports.store.patch(target, patches, conversationId,
+    (draft, view) => checkAgentImages(ports, draft, runId, view)));
 }
 
 function pageTools(ports: Ports) {
@@ -171,12 +171,17 @@ function discoveryTools(ports: Ports) {
         return { title: entry.title, blockers, components, collections: entry.collections,
           route: `#/custom?template=${encodeURIComponent(contribution)}` };
       } }),
+    tool({ id: 'collection.list', description: 'Find existing workspace collections with typed schemas and stable IDs for page bindings.',
+      readOnly: true, schema: z.strictObject({}), run: (_input, runId) => {
+        conversationFor(ports, runId);
+        return ports.records.list();
+      } }),
     tool({ id: 'widget.search', description: 'Find plugin widgets and their schemas. Place an enabled sandbox widget with component Widget and props {widget: qualifiedId, version, config}. Bind declared slots by node ID.',
       readOnly: true, keywords: ports.catalog.keywords('widget.search'), schema: catalogSearch,
       run: async (input, runId) => {
         conversationFor(ports, runId);
         await ports.catalog.ready;
-        return ports.catalog.widgets(input);
+        return ports.catalog.widgets(input).filter(activeWidget);
       } }),
   ];
 }

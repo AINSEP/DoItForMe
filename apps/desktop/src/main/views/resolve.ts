@@ -20,7 +20,7 @@ type Source = Exclude<ViewBinding['source'], { kind: 'literal' }>;
 type Ports = { records: RecordsService; widgets?: ReturnType<typeof bindWidgets>; store: ViewStore; tasks: TaskService; mcp: ExternalMcp; pluginRead: ReturnType<typeof bindPluginToolRead> };
 type Read = Extract<ViewRequest, { type: 'resolve' }>;
 
-function grantedRead(mcp: ExternalMcp, { id, tool }: Connector) {
+export function grantedRead(mcp: ExternalMcp, { id, tool }: Connector) {
   const connection = mcp.lookup({ id });
   const descriptor = connection?.tools.find(({ name }) => name === tool);
   if (!connection || !descriptor || !taskReadAllowed({ connection, tool: descriptor })) {

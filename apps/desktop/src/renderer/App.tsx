@@ -27,7 +27,7 @@ import { useTaskQuery } from './pages/tasks/task-query.ts';
 import { Playground } from './pages/Playground.tsx';
 import { CustomPage } from './views/CustomPage.tsx';
 import { ViewsPage, usePluginPages, useSavedViews } from './views/ViewsPage.tsx';
-import { customPanel, customPanelId, pluginPagePanels, viewPanels, viewsPanel, viewsPanelId } from './views/routes.ts';
+import { customPanel, customPanelId, fallbackViewPanel, isSavedPageRoute, pluginPagePanels, viewPanels, viewsPanel, viewsPanelId } from './views/routes.ts';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useAgentInventory } from './hooks/use-agent-inventory.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
@@ -59,10 +59,14 @@ function useWorkspaceNav({ model: base, bridge }: AppProps) {
   return { model, types, error, saved };
 }
 
+function workspacePanel(model: NavModel<PageContent>, id: string) {
+  return model.panels.find((panel) => panel.id === id) ?? fallbackViewPanel(id) ?? findPanel({ model, id });
+}
+
 export function App({ model: baseModel, bridge }: AppProps) {
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
-  const activeId = useHashRoute({ model });
-  const panel = findPanel({ model, id: activeId });
+  const activeId = useHashRoute({ model, acceptUnlisted: isSavedPageRoute });
+  const panel = workspacePanel(model, activeId);
   const version = useAppVersion({ bridge });
   const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views } = bridge ?? {};
   const inventory = useAgentInventory({ bridge: chat });

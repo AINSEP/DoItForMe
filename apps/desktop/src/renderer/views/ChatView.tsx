@@ -38,6 +38,7 @@ function ChatViewControls({ bridge, view }: { bridge: ViewsBridge; view: Persist
     <div className="difm-view-controls">
       {view.saved ? <a className="difm-button" href={viewHash(view.id, view.pinned)}>Open view</a>
         : <button className="difm-button" type="button" disabled={working} onClick={() => void apply('save')}>Save view</button>}
+      <a className="difm-button" href={`${viewHash(view.id, view.pinned)}${view.pinned ? '?' : '&'}edit=1`}>Open canvas editor</a>
       {!view.pinned && <button className="difm-button" type="button" disabled={working} onClick={() => void apply('pin')}>Pin to Custom</button>}
       {view.canUndo && <button className="difm-button" type="button" disabled={working} onClick={() => void apply('undo')}>Undo edit</button>}
     </div>

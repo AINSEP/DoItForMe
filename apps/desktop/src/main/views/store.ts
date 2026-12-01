@@ -25,7 +25,7 @@ function readRow(row: ViewRow): StoredView {
   } };
 }
 
-export function applyViewPatches(previous: ViewDraft, patches: ViewPatch[]) {
+function applyViewPatches(previous: ViewDraft, patches: ViewPatch[]) {
   const draft = structuredClone(draftOf(previous));
   const nodes = new Map(draft.spec.nodes.map((node) => [node.id, node]));
   const bindings = new Map(draft.bindings.map((binding) => [`${binding.node}.${binding.slot}`, binding]));
@@ -77,7 +77,10 @@ function migratePages(db: DatabaseSync) {
       UPDATE editable_views SET pin_order = (SELECT MAX(rowid) FROM editable_views) - rowid + 1 WHERE pinned = 1;
       COMMIT`);
   }
-  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS editable_views_install_intent ON editable_views(install_intent)');
+  db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS editable_views_install_intent ON editable_views(install_intent);
+    CREATE TABLE IF NOT EXISTS editable_view_pin_moves (
+      id TEXT PRIMARY KEY, revision INTEGER NOT NULL, neighbor TEXT NOT NULL, neighbor_revision INTEGER NOT NULL
+    ) STRICT`);
 }
 
 function readPageRecords({ db, changed, validateWidgets }: StorePorts) {
@@ -151,15 +154,22 @@ function bindPageWrites({ db, changed }: StorePorts, records: Records) {
 }
 
 function bindPageContent(records: Records, { current, commit }: ReturnType<typeof bindPageWrites>) {
+  const edit = (target: ViewTarget, draft: ViewDraft | ((current: PersistedView) => ViewDraft), conversationId?: string, origin?: PageOrigin) => {
+    const record = current(target, conversationId);
+    const checked = records.validate(typeof draft === 'function' ? draft(record.view) : draft);
+    if (!origin && JSON.stringify(draftOf(record.view)) === JSON.stringify(checked)) return record.view;
+    record.history = [...record.history, { draft: draftOf(record.view), origin: originOf(record.view) }].slice(-20);
+    Object.assign(record.view, checked, origin);
+    return commit(record);
+  };
   return {
-    edit: (target: ViewTarget, draft: ViewDraft, conversationId?: string, origin?: PageOrigin) => {
-      const record = current(target, conversationId);
-      const checked = records.validate(draft);
-      if (!origin && JSON.stringify(draftOf(record.view)) === JSON.stringify(checked)) return record.view;
-      record.history = [...record.history, { draft: draftOf(record.view), origin: originOf(record.view) }].slice(-20);
-      Object.assign(record.view, checked, origin);
-      return commit(record);
-    },
+    edit,
+    patch: (target: ViewTarget, patches: ViewPatch[], conversationId?: string,
+      guard?: (draft: ViewDraft, current: PersistedView) => void) => edit(target, (previous) => {
+      const draft = applyViewPatches(previous, patches);
+      guard?.(draft, previous);
+      return draft;
+    }, conversationId),
     undo: (target: ViewTarget) => {
       const record = current(target);
       const previous = record.history.pop();
@@ -170,25 +180,42 @@ function bindPageContent(records: Records, { current, commit }: ReturnType<typeo
   };
 }
 
-function reorderPage(ports: StorePorts, records: Records, writes: ReturnType<typeof bindPageWrites>,
-  target: ViewTarget, direction: 'up' | 'down') {
-  const record = writes.current(target);
-  const pinned = records.list().filter(({ pinned }) => pinned);
-  const index = pinned.findIndex(({ id }) => id === target.id);
-  const neighbor = pinned[index + (direction === 'up' ? -1 : 1)];
-  if (index < 0 || !neighbor) return record.view;
-  const other = writes.current(neighbor);
+type PageWrites = ReturnType<typeof bindPageWrites>;
+function swapPins(ports: StorePorts, writes: PageWrites, record: StoredView, other: StoredView, remember: boolean) {
   [record.view.pinOrder, other.view.pinOrder] = [other.view.pinOrder, record.view.pinOrder];
+  const { id, revision } = record.view;
   ports.db.exec('BEGIN IMMEDIATE');
   try {
     writes.write(record);
     writes.write(other);
+    if (remember) {
+      ports.db.prepare('INSERT OR REPLACE INTO editable_view_pin_moves VALUES (?, ?, ?, ?)')
+        .run(id, revision + 1, other.view.id, other.view.revision + 1);
+    } else ports.db.prepare('DELETE FROM editable_view_pin_moves WHERE id = ?').run(id);
     ports.db.exec('COMMIT');
   } catch (error) {
     ports.db.exec('ROLLBACK');
     throw error;
   }
   ports.changed();
+}
+
+function reorderPage(ports: StorePorts, records: Records, writes: PageWrites, target: ViewTarget, direction: 'up' | 'down') {
+  const record = writes.current(target);
+  const pinned = records.list().filter(({ pinned }) => pinned);
+  const index = pinned.findIndex(({ id }) => id === target.id);
+  const neighbor = pinned[index + (direction === 'up' ? -1 : 1)];
+  if (index < 0 || !neighbor) return record.view;
+  swapPins(ports, writes, record, writes.current(neighbor), true);
+  return records.get(target).view;
+}
+
+function undoReorder(ports: StorePorts, records: Records, writes: PageWrites, target: ViewTarget) {
+  const record = writes.current(target);
+  const move = ports.db.prepare('SELECT * FROM editable_view_pin_moves WHERE id = ? AND revision = ?').get(target.id, target.revision);
+  if (!move) throw new Error('This move can no longer be undone.');
+  const other = writes.current({ id: String(move['neighbor']), revision: Number(move['neighbor_revision']) });
+  swapPins(ports, writes, record, other, false);
   return records.get(target).view;
 }
 
@@ -217,6 +244,7 @@ function bindPageLifecycle(ports: StorePorts, records: Records, writes: ReturnTy
       record.view.trashed = trashed;
       return commit(record);
     },
+    undoReorder: (target: ViewTarget) => undoReorder(ports, records, writes, target),
     reorder: (target: ViewTarget, direction: 'up' | 'down') => reorderPage(ports, records, writes, target, direction),
     discardPlacement: ({ id }: { id: string }) => {
       ports.db.prepare('DELETE FROM editable_views WHERE id = ? AND saved = 0 AND revision = 1').run(id);

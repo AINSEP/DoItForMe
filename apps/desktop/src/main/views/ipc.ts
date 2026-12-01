@@ -1,9 +1,10 @@
 import type { IpcMain, IpcMainInvokeEvent, Shell } from 'electron';
 import { z } from 'zod';
 import { recordValues } from '../../contracts/records.ts';
+import type { bindPageBundles } from './page-bundles.ts';
 import type { RecordsService } from '../records/store.ts';
 import { publicViewLink, viewAction } from '../../contracts/view-catalog.ts';
-import { draftOf, viewChannels, viewRequest, type ViewRequest } from '../../contracts/views.ts';
+import { viewChannels, viewRequest, type ViewRequest } from '../../contracts/views.ts';
 import { viewArguments } from './arguments.ts';
 import { setViewParams } from './commands.ts';
 import type { bindViewResolution } from './resolve.ts';
@@ -24,7 +25,7 @@ function writeRecord({ store, records }: Ports, input: RecordWrite) {
 }
 
 type Action = Extract<ViewRequest, { type: 'action' }>;
-type Ports = { records: RecordsService; store: ViewStore; catalog: ContributionCatalog; templates: TemplateService; widgets: ReturnType<typeof bindWidgets>; resolve: ReturnType<typeof bindViewResolution>; shell: Pick<Shell, 'openExternal'> };
+type Ports = { bundles: ReturnType<typeof bindPageBundles>; records: RecordsService; store: ViewStore; catalog: ContributionCatalog; templates: TemplateService; widgets: ReturnType<typeof bindWidgets>; resolve: ReturnType<typeof bindViewResolution>; shell: Pick<Shell, 'openExternal'> };
 
 async function runViewAction({ store, shell, records }: Ports, input: Action) {
   const { view } = store.current(input);
@@ -47,6 +48,7 @@ function handleView(ports: Ports, input: ViewRequest) {
     case 'list': return store.list(input);
     case 'get': return store.get(input).view;
     case 'create': return store.create({ draft: input.draft, saved: true });
+    case 'patch': return store.patch(input, input.patches);
     case 'edit': return store.edit(input, input.draft);
     case 'save': return store.mark(input);
     case 'pin': return store.mark(input, input.pinned);
@@ -55,13 +57,14 @@ function handleView(ports: Ports, input: ViewRequest) {
   }
 }
 
-function managePage(ports: Ports, input: Exclude<ViewRequest, { type: 'list' | 'get' | 'create' | 'edit' | 'save' | 'pin' | 'undo' }>) {
+function managePage(ports: Ports, input: Exclude<ViewRequest, { type: 'list' | 'get' | 'create' | 'edit' | 'patch' | 'save' | 'pin' | 'undo' }>) {
   const { store } = ports;
   switch (input.type) {
-    case 'rename': {
-      const draft = draftOf(store.current(input).view);
-      return store.edit(input, { ...draft, spec: { ...draft.spec, title: input.title } });
-    }
+    case 'rename': return store.patch(input, [{ op: 'title', value: input.title }]);
+    case 'undoReorder': return store.undoReorder(input);
+    case 'pageExport': return ports.bundles.export(input);
+    case 'pageImportReview': return ports.bundles.review(input.source);
+    case 'pageImport': return ports.bundles.apply(input.token, input.choices);
     case 'duplicate': return store.duplicate(input);
     case 'trash': return store.trash(input, input.trashed);
     case 'reorder': return store.reorder(input, input.direction);
@@ -69,7 +72,7 @@ function managePage(ports: Ports, input: Exclude<ViewRequest, { type: 'list' | '
   }
 }
 
-function useContribution(ports: Ports, input: Exclude<Parameters<typeof managePage>[1], { type: 'rename' | 'duplicate' | 'trash' | 'reorder' }>) {
+function useContribution(ports: Ports, input: Exclude<Parameters<typeof managePage>[1], { type: 'rename' | 'duplicate' | 'trash' | 'reorder' | 'undoReorder' | 'pageExport' | 'pageImportReview' | 'pageImport' }>) {
   const { catalog, templates } = ports;
   switch (input.type) {
     case 'templateSearch': return catalog.search(input);

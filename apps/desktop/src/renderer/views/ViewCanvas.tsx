@@ -135,7 +135,7 @@ function interactive(component: ViewNode['component'], props: Props, { act, writ
 }
 
 type Data = ReturnType<typeof useLiveData>['slots'];
-type NodePorts = { context: 'chat' | 'page'; preview: boolean; fixture: boolean; bridge: ViewsBridge; view: PersistedView; slots: Data; nodes: Map<string, ViewNode>; report: (message: string) => void };
+type NodePorts = { decorate?: (node: ViewNode) => ReactNode; context: 'chat' | 'page'; preview: boolean; fixture: boolean; bridge: ViewsBridge; view: PersistedView; slots: Data; nodes: Map<string, ViewNode>; report: (message: string) => void };
 
 function bindNode({ node, view, slots, bridge, report, preview }: NodePorts & { node: ViewNode }) {
   const { id } = node;
@@ -173,6 +173,10 @@ const isFixtureResource = (ports: NodePorts, node: ViewNode) => ports.fixture &&
 function CanvasNode({ id, ports }: { id: string; ports: NodePorts }) {
   const node = ports.nodes.get(id);
   if (!node) return null;
+  return <>{ports.decorate?.(node)}<CanvasBlock node={node} ports={ports} /></>;
+}
+
+function CanvasBlock({ node, ports }: { node: ViewNode; ports: NodePorts }) {
   if (node.component === 'Widget') return <WidgetNode node={node} ports={ports} />;
   if (isFixtureResource(ports, node)) return <div className="difm-view-card">{node.component} resource</div>;
   const { props, failures, controls, hasBindings } = bindNode({ ...ports, node });
@@ -198,8 +202,8 @@ function WidgetNode({ node, ports }: { node: ViewNode; ports: NodePorts }) {
     bindings={slots} preview={ports.preview} report={ports.report} />;
 }
 
-export function ViewCanvas({ bridge, view, visible, context = 'page', preview = false, fixture = false }: {
-  bridge: ViewsBridge; view: PersistedView; visible: boolean; context?: 'chat' | 'page'; preview?: boolean; fixture?: boolean;
+export function ViewCanvas({ bridge, view, visible, context = 'page', preview = false, fixture = false, decorate }: {
+  bridge: ViewsBridge; view: PersistedView; visible: boolean; context?: 'chat' | 'page'; preview?: boolean; fixture?: boolean; decorate?: (node: ViewNode) => ReactNode;
 }) {
   const { slots, hasBindings, refresh } = useLiveData({ bridge, view, visible: visible && !fixture });
   const [status, report] = useState('');
@@ -208,7 +212,7 @@ export function ViewCanvas({ bridge, view, visible, context = 'page', preview = 
     {hasBindings && !fixture && <button type="button" className="difm-button" onClick={refresh}>
       Refresh data
     </button>}
-    <CanvasNode id={view.spec.root} ports={{ bridge, view, nodes, slots, report, context, preview, fixture }} />
+    <CanvasNode id={view.spec.root} ports={{ bridge, view, nodes, slots, report, context, preview, fixture, decorate }} />
     {status && <p role="status">{status}</p>}
   </div>;
 }
