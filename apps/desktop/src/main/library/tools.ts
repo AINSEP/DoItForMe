@@ -8,6 +8,7 @@ import type { PluginPackages } from '../plugins/packages.ts';
 import type { TaskService } from '../tasks/service.ts';
 import type { LibraryFileStore } from './files.ts';
 import { librarySearch, libraryTags } from './ipc.ts';
+import { readLibraryText, wordDocumentFormat } from './text.ts';
 
 const reference = z.string().regex(/^LIB:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u);
 export const libraryToolFileReference = z.strictObject({ reference });
@@ -19,9 +20,6 @@ const save = z.strictObject({
 const link = libraryToolFileReference.extend({ kind: z.enum(['task', 'chat', 'plugin']), targetId: z.string().min(1).max(160).optional() });
 export const libraryGuidance = ' Use Library tools for shared files and generated outputs. Refer to saved items by their LIB reference.';
 const artifactSource = 'artifact';
-const wordFormats: Record<string, string> = { 'application/msword': 'doc',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx' };
-const textMime = new Set(['text/plain', 'text/markdown', 'text/csv', 'text/tab-separated-values', 'application/json']);
 type ToolPorts = {
   library: Library; files: LibraryFileStore; readWord?: ReturnType<typeof bindWordReader>; tasks: TaskService; packages: PluginPackages;
   chatForRun: (input: { runId: string }) => string | undefined;
@@ -62,23 +60,11 @@ export function visibleItem({ library, reference, chatId }: { library: Library; 
 
 async function readDescription({ item, files, readWord }: { item: LibraryItem } & Pick<ToolPorts, 'files' | 'readWord'>) {
   const metadata = describe(item);
-  const format = wordFormats[item.mime];
-  if (format && readWord) {
-    if (item.size > 8 * 1024 * 1024) return { ...metadata, detail: 'Word extraction supports documents up to 8 MiB.' };
-    const bytes = await files.read({ ...item, limit: item.size });
-    const text = await readWord({ bytes: Buffer.from(bytes), format });
-    return { ...metadata, text: text.slice(0, 12_000), truncated: text.length > 12_000 };
+  if (readWord && wordDocumentFormat(item) && item.size > 8 * 1024 * 1024) {
+    return { ...metadata, detail: 'Word extraction supports documents up to 8 MiB.' };
   }
-  if (!textMime.has(item.mime)) return metadata;
-  const limit = Math.min(item.size, 12_000);
-  const bytes = await files.read({ ...item, limit });
-  try {
-    const truncated = bytes.length < item.size;
-    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes, { stream: truncated });
-    return { ...metadata, text, truncated };
-  } catch {
-    return metadata;
-  }
+  const excerpt = await readLibraryText({ item, files, readWord, maxChars: 12_000 });
+  return { ...metadata, ...excerpt };
 }
 
 function artifactBytes({ content, encoding = 'utf8' }: Pick<z.infer<typeof save>, 'content' | 'encoding'>) {

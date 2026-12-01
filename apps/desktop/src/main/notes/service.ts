@@ -49,7 +49,7 @@ export function createDesktopNotes({ notes, documents, pdfs, tasks, changed }: P
     return saved;
   };
   const preview = (source: SourceRef): LibraryPreview => {
-    if (source.kind === 'pdf') throw new Error('Open this document in PDFs.');
+    if (source.kind === 'pdf') throw new Error('Open this PDF in Library.');
     if (source.kind === 'note') {
       const { title, body } = notes.get(source);
       return documentPreview({ title, body, markdown: true });

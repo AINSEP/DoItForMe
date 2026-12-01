@@ -64,7 +64,7 @@ export function buildPdfTools({ api, library, allowed, chatForRun }: { api: PdfA
   return [
     pdfTool({ id: 'pdf_inspect', description: 'Inspect a shared PDF by library UUID for metadata, pages, and form fields.',
       schema: source, readOnly: true, run: async ({ data, runId }) => api.inspect(await read({ runId, id: data.fileId })) }),
-    pdfTool({ id: 'pdf_fill_form', description: 'Fill AcroForm fields in a shared PDF and return a draft reference for user review in PDFs.',
+    pdfTool({ id: 'pdf_fill_form', description: 'Fill AcroForm fields in a shared PDF and return a draft reference for user review in Library → Documents.',
       schema: fillInput, run: async ({ data, runId }) => {
         const { name, bytes } = await read({ runId, id: data.fileId });
         const result = await api.fillForm({ bytes, values: data.values, flatten: data.flatten });

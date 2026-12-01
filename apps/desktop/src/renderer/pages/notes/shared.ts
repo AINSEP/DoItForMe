@@ -22,7 +22,7 @@ export function linkHref({ kind, id }: NoteLink) {
   switch (kind) {
     case 'task': return `#/tasks/${id}`;
     case 'note': return `#/notes/${id}`;
-    case 'pdf': return `#/pdfs/${id}`;
+    case 'pdf':
     case 'document': return `#/library/${id}`;
   }
 }
