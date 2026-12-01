@@ -26,6 +26,15 @@ const bridge: DifmBridge = {
       return () => { ipcRenderer.removeListener(channel, receive); };
     },
   },
+  notifications: {
+    request: (input) => ipcRenderer.invoke('difm:notifications:request', input),
+    onChanged: ({ listener }) => {
+      const channel = 'difm:notifications:changed';
+      const receive = () => listener();
+      ipcRenderer.on(channel, receive);
+      return () => { ipcRenderer.removeListener(channel, receive); };
+    },
+  },
   pdf: {
     list: (input) => ipcRenderer.invoke('difm:pdf:list', input),
     onChanged: ({ listener }) => {

@@ -3,6 +3,7 @@ import { taskStatus, type ListedTaskType, type TasksBridge } from '../../../cont
 import { jobApplicationTypeId } from '../../../contracts/tracker.ts';
 import { Glyph } from '../../components/ShellChrome.tsx';
 import { EmptyState, PageHeading } from '../PageLayout.tsx';
+import { useNotificationParameter } from '../notifications/notification-location.ts';
 import { TaskControls, TaskResults } from './TaskBoard.tsx';
 import { TaskDetails } from './TaskDetails.tsx';
 import { TaskEditor } from './TaskEditor.tsx';
@@ -11,13 +12,13 @@ import { TrackerImport } from './TrackerImport.tsx';
 import { useTaskQuery } from './task-query.ts';
 import './tasks.css';
 
-type Props = { bridge: TasksBridge; types: readonly ListedTaskType[]; inbox: boolean; typeId: string | undefined };
+type Props = { bridge: TasksBridge; types: readonly ListedTaskType[]; inbox: boolean; typeId: string | undefined; linkedTask?: string };
 
-function useTasksView({ bridge, inbox, typeId }: Props) {
+function useTasksView({ bridge, inbox, typeId, linkedTask }: Props) {
   const [status, setStatus] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [board, setBoard] = useState(false);
-  const [selected, setSelected] = useState<string>();
+  const [selected, setSelected] = useState(linkedTask);
   const [mode, setMode] = useState<'new' | 'references'>();
   const selectedType = typeId ?? typeFilter;
   const read = useCallback(() => {
@@ -47,14 +48,18 @@ function TaskTypeNotice({ types, type, inbox }: { types: readonly ListedTaskType
     {' '}<a href="#/agent-plugins">Agent Plugins</a></p>;
 }
 
-function TaskView({ bridge, types, inbox, typeId }: Props) {
-  const view = useTasksView({ bridge, types, inbox, typeId });
+function TaskView({ bridge, types, inbox, typeId, linkedTask }: Props) {
+  const view = useTasksView({ bridge, types, inbox, typeId, linkedTask });
   const type = types.find(({ id }) => id === typeId);
   const filterType = types.find(({ id }) => id === view.selectedType);
   const available = types.filter(({ id, enabled }) => enabled && (!typeId || id === typeId));
   const createTypes = filterType?.enabled ? [filterType] : available;
   const closeMode = () => view.setMode(undefined);
-  if (view.selected) return <TaskDetails key={view.selected} id={view.selected} types={types} bridge={bridge} onClose={() => view.setSelected(undefined)} />;
+  const closeDetail = () => {
+    if (linkedTask) window.location.hash = window.location.hash.split('?')[0] ?? '';
+    view.setSelected(undefined);
+  };
+  if (view.selected) return <TaskDetails key={view.selected} id={view.selected} types={types} bridge={bridge} onClose={closeDetail} />;
   if (view.mode === 'new') return <TaskEditor bridge={bridge} types={createTypes} onClose={closeMode} onSave={(id) => {
     closeMode();
     view.setSelected(id);
@@ -81,7 +86,8 @@ function TaskWorkspace({ bridge, types, inbox, type, filterType, view, canCreate
   </div>;
 }
 
-export function TasksPage({ bridge, ...props }: Omit<Props, 'bridge'> & { bridge: TasksBridge | undefined }) {
+export function TasksPage({ bridge, ...props }: Omit<Props, 'bridge' | 'linkedTask'> & { bridge: TasksBridge | undefined }) {
+  const linkedTask = useNotificationParameter({ key: 'task' });
   if (!bridge) return <div className="difm-card"><EmptyState title="Open Do It For Me in Electron to manage tasks" /></div>;
-  return <TaskView bridge={bridge} {...props} />;
+  return <TaskView key={linkedTask} bridge={bridge} linkedTask={linkedTask} {...props} />;
 }

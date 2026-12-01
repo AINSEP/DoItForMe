@@ -8,7 +8,9 @@ import { randomUUID } from 'node:crypto';
 import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { app, BrowserWindow, dialog, ipcMain, type Event, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Notification, type Event, type IpcMainInvokeEvent } from 'electron';
+import { notificationsChangedChannel } from '../contracts/notifications.ts';
+import { createDesktopNotifications, registerNotificationIpc } from './notifications-wiring.ts';
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
 import { PDF_CHANNELS } from '../contracts/pdf.ts';
 import { TASK_CHANNELS } from '../contracts/tasks.ts';
@@ -54,6 +56,7 @@ const isTrustedFrame = ({ frameUrl }: { frameUrl: string }): boolean => isTruste
 let mainWindow: BrowserWindow | undefined;
 
 function openMainWindow(): void {
+  if (mainWindow) return;
   mainWindow = createMainWindow({ BrowserWindow, preloadPath: path.join(distDir, 'preload', 'preload.cjs'), target, isTrustedFrame });
   mainWindow.once('closed', () => { mainWindow = undefined; });
 }
@@ -131,6 +134,9 @@ function startDesktopServices(): void {
   const ready = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, extraTools: bindScheduleTools({ schedules }) });
   const sender = { ownContents: () => mainWindow?.webContents, isTrustedFrame };
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
+  const notifications = createDesktopNotifications({ db, focus: focusExistingWindow, changed: () => publishChange({ channel: notificationsChangedChannel }),
+    native: { Notification, platform: process.platform, setWindowsAppId: ({ id }) => app.setAppUserModelId(id) } });
+  registerNotificationIpc({ ipcMain, notifications, assertSender });
   registerExternalMcpIpc({ ipcMain, mcp, assertSender });
   registerAppDataIpc({ db, ipcMain, assertSender, values });
   const selection = createAgentSelectionStore({ userData, values });
@@ -144,9 +150,9 @@ function startDesktopServices(): void {
     ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection,
     ...sender,
   });
-  app.once('before-quit', () => { void schedules.close(); });
+  app.once('before-quit', () => { void schedules.close(); void notifications.close(); });
   closeChatOnQuit({ ready, drainServices: async () => {
-    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), drainTasks(), schedules.close()]);
+    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), drainTasks(), schedules.close(), notifications.close()]);
     db.close();
     chats.db.close();
   } });

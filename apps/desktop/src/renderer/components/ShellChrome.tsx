@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { ColorSchemePreference } from '@jini-ai/ui/theme';
 import type { DifmPanel } from '../nav/panels.ts';
+import type { NotificationsBridge } from '../../contracts/notifications.ts';
+import { NotificationBell } from '../pages/notifications/NotificationBell.tsx';
 
 export function Glyph({ name }: { name: string }) {
   return <i className={`ri-${name}`} aria-hidden="true" />;
@@ -48,9 +50,10 @@ function ToolbarLink({ panel, active }: { panel: DifmPanel; active: boolean }) {
   );
 }
 
-export function Toolbar({ panels, activeId, version, chatOpen, onToggleChat, theme, onThemeChange }: {
+export function Toolbar({ panels, activeId, version, chatOpen, onToggleChat, theme, onThemeChange, notifications }: {
   panels: readonly DifmPanel[]; activeId: string; version: string | null; chatOpen: boolean;
   onToggleChat?: () => void; theme: ColorSchemePreference; onThemeChange: (choice: ColorSchemePreference) => void;
+  notifications?: NotificationsBridge;
 }) {
   const sections = panels.filter((panel) => panel.render.toolbarIcon);
   return (
@@ -64,6 +67,7 @@ export function Toolbar({ panels, activeId, version, chatOpen, onToggleChat, the
       </div>
       <div className="difm-toolbar-links">
         {onToggleChat && <IconButton label="Assistant" icon="sparkling-2-line" pressed={chatOpen} onClick={onToggleChat} />}
+        {notifications && <NotificationBell bridge={notifications} />}
         <AppearanceMenu theme={theme} onThemeChange={onThemeChange} />
       </div>
     </nav>

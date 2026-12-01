@@ -1,0 +1,77 @@
+import type { Notification } from 'electron';
+import type { NotificationChannel } from '@difm/notifications';
+import type { DesktopNotification } from '../contracts/notifications.ts';
+
+export type NativeNotificationPorts = {
+  Notification: typeof Notification;
+  platform: NodeJS.Platform;
+  setWindowsAppId: (input: { id: string }) => void;
+};
+
+type Open = (input: { deliveryId: string }) => void;
+type Dispatch = Awaited<ReturnType<NotificationChannel<DesktopNotification>['send']>>;
+const nativeBody = 'Open Do It For Me for details.';
+
+function escapedXml({ value }: { value: string }) {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+function windowsToast({ id, title }: { id: string; title: string }) {
+  return `<toast launch="type=click&amp;tag=${id}"><visual><binding template="ToastGeneric">
+    <text>${escapedXml({ value: title })}</text><text>${nativeBody}</text></binding></visual></toast>`;
+}
+
+function showNative({ toast, release }: { toast: Notification; release: () => void }): Promise<Dispatch> {
+  return new Promise((resolve) => {
+    const finish = ({ kind }: Dispatch) => {
+      clearTimeout(timeout);
+      toast.removeListener('show', shown);
+      toast.removeListener('failed', failed);
+      resolve({ kind });
+    };
+    const shown = () => finish({ kind: 'delivered' });
+    const failed = () => { release(); finish({ kind: 'confirmed-no-effect' }); };
+    const timeout = setTimeout(() => finish({ kind: 'uncertain' }), 6_000);
+    timeout.unref();
+    toast.once('show', shown);
+    toast.once('failed', failed);
+    try { toast.show(); }
+    catch { finish({ kind: 'uncertain' }); }
+  });
+}
+
+function keepClickable({ toast, live, open }: { toast: Notification; live: Set<Notification>; open: () => void }) {
+  live.add(toast);
+  if (live.size > 200) {
+    const oldest = live.values().next().value;
+    if (oldest) live.delete(oldest);
+  }
+  const release = () => { live.delete(toast); };
+  toast.once('close', release);
+  toast.once('click', () => { release(); open(); });
+  return release;
+}
+
+export function bindDesktopNotificationChannel({ Notification, platform, setWindowsAppId, open }: NativeNotificationPorts & { open: Open }) {
+  const live = new Set<Notification>();
+  const windows = platform === 'win32';
+  const channel: NotificationChannel<DesktopNotification> = {
+    send: async ({ deliveryId, event }) => {
+      if (!Notification.isSupported()) return { kind: 'permanent-failure' };
+      const toast = new Notification({ id: deliveryId, title: event.title, body: nativeBody,
+        ...(windows ? { toastXml: windowsToast({ id: deliveryId, title: event.title }) } : {}) });
+      const release = keepClickable({ toast, live, open: () => open({ deliveryId }) });
+      return showNative({ toast, release });
+    },
+  };
+  const activate = () => {
+    if (!windows) return;
+    setWindowsAppId({ id: 'ai.difm.desktop' });
+    Notification.handleActivation((details) => {
+      if (details.type !== 'click') return;
+      const deliveryId = new URLSearchParams(details.arguments).get('tag');
+      if (deliveryId && /^[0-9a-f]{32}$/u.test(deliveryId)) open({ deliveryId });
+    });
+  };
+  return { channel, activate };
+}

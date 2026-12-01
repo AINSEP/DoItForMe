@@ -1,0 +1,63 @@
+import type { NotificationEntry, NotificationEvent } from '@difm/notifications';
+import { z } from 'zod';
+
+export const notificationChannel = 'difm:notifications:request';
+export const notificationsChangedChannel = 'difm:notifications:changed';
+
+export const triggerLabels = {
+  'task-waiting': 'Task waiting on you',
+  'task-done': 'Task completed',
+  'task-failed': 'Task failed',
+  'schedule-finished': 'Schedule run finished',
+  'approval-expiring': 'Approval expires soon',
+} as const;
+export type NotificationTrigger = keyof typeof triggerLabels;
+
+const time = z.string().regex(/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/u);
+const preferences = z.strictObject({
+  triggers: z.strictObject({
+    'task-waiting': z.boolean(), 'task-done': z.boolean(), 'task-failed': z.boolean(),
+    'schedule-finished': z.boolean(), 'approval-expiring': z.boolean(),
+  }),
+  quietHours: z.strictObject({ start: time, end: time })
+    .refine(({ start, end }) => start !== end, 'Choose different start and end times.').nullable(),
+});
+export type DesktopNotificationPreferences = z.infer<typeof preferences>;
+
+export type NotificationTarget = { kind: 'task'; id: string } | { kind: 'schedule-run'; cursor: number };
+export type DesktopNotification = NotificationEvent & {
+  name: NotificationTrigger;
+  target: NotificationTarget;
+  approval?: { id: string; expiresAt: number };
+};
+
+const eventId = z.string().min(1).max(100);
+export const notificationRequest = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('inbox') }),
+  z.strictObject({ action: z.literal('preferences') }),
+  z.strictObject({ action: z.literal('save'), preferences }),
+  z.strictObject({ action: z.literal('read'), id: eventId.optional() }),
+  z.strictObject({ action: z.literal('retry'), id: eventId }),
+  z.strictObject({ action: z.literal('acknowledge'), token: z.uuid() }),
+]);
+
+export type NotificationOpen = { token: string; target: NotificationTarget };
+export type NotificationInbox = {
+  entries: NotificationEntry<DesktopNotification>[];
+  unread: number;
+  open: NotificationOpen | null;
+};
+type Request = z.input<typeof notificationRequest>;
+type Response = {
+  inbox: NotificationInbox;
+  preferences: DesktopNotificationPreferences;
+  save: void;
+  read: void;
+  retry: void;
+  acknowledge: void;
+};
+
+export interface NotificationsBridge {
+  request: <R extends Request>(input: R) => Promise<Response[R['action']]>;
+  onChanged: (input: { listener: () => void }) => () => void;
+}

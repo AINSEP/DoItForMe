@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { DesktopSchedule, DesktopScheduleInput, ScheduleContext, ScheduleOverview, SchedulesBridge } from '../../../contracts/schedules.ts';
 import { taskError } from '../tasks/task-query.ts';
+import { useNotificationParameter } from '../notifications/notification-location.ts';
+import { ScheduleNotificationRun } from './ScheduleNotificationRun.tsx';
 import { useScheduleHistory } from './history.ts';
 import { ScheduleEditor } from './editor.tsx';
 import { ChatPins, History, Proposals, repeat, when } from './panels.tsx';
@@ -77,7 +79,7 @@ function ScheduleHistoryPanel({ bridge, id, name, revision, showAll }: {
   </>;
 }
 
-export default function SchedulesPage({ bridge }: { bridge: SchedulesBridge }) {
+function SchedulesWorkspace({ bridge }: { bridge: SchedulesBridge }) {
   const [historyId, setHistoryId] = useState<string>();
   const { overview, context, error, busy, run, revision } = useSchedulePage({ bridge });
   const { editor, initial, setEditor, close, save } = useEditor({ run });
@@ -100,4 +102,12 @@ export default function SchedulesPage({ bridge }: { bridge: SchedulesBridge }) {
     <ScheduleHistoryPanel bridge={bridge} id={historyId} revision={revision}
       name={schedules.find(({ id }) => id === historyId)?.name} showAll={() => setHistoryId(undefined)} />
   </div>;
+}
+
+export default function SchedulesPage({ bridge }: { bridge: SchedulesBridge }) {
+  const cursor = Number(useNotificationParameter({ key: 'run' }));
+  if (Number.isSafeInteger(cursor) && cursor > 0 && cursor < Number.MAX_SAFE_INTEGER) {
+    return <ScheduleNotificationRun key={cursor} bridge={bridge} cursor={cursor} />;
+  }
+  return <SchedulesWorkspace bridge={bridge} />;
 }

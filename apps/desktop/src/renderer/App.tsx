@@ -42,7 +42,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const activeId = useHashRoute({ model });
   const panel = findPanel({ model, id: activeId });
   const version = useAppVersion({ bridge });
-  const { chat, appData, pdf, schedules } = bridge ?? {};
+  const { chat, appData, pdf, schedules, notifications } = bridge ?? {};
   const inventory = useAgentInventory({ bridge: chat });
   const presentation = useInterfacePreferences({ bridge: appData });
   const { theme, onThemeChange } = presentation;
@@ -57,12 +57,12 @@ export function App({ model: baseModel, bridge }: AppProps) {
         event.preventDefault(); document.getElementById('main-content')?.focus();
       }}>Skip to content</a>
       <Toolbar panels={model.panels} activeId={activeId} version={version} chatOpen={dockOpen}
-        onToggleChat={chatPage ? undefined : toggleChat} theme={theme} onThemeChange={onThemeChange} />
+        onToggleChat={chatPage ? undefined : toggleChat} theme={theme} onThemeChange={onThemeChange} notifications={notifications} />
       <div className="difm-workspace">
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-content" key={activeId}>
-            <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, theme, onThemeChange }} />
+            <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, theme, onThemeChange, notifications }} />
           </div>}
           <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
