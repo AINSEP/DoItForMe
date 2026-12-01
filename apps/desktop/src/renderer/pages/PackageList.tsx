@@ -92,10 +92,12 @@ function NoPackages({ family, downloaded }: { family: PluginFamily; downloaded: 
     hint="Choose a ZIP package in Add a plugin." /></div>;
 }
 
-export function PackageList({ bridge, family, downloaded }: { bridge: PluginBridge; family: PluginFamily; downloaded: boolean }) {
+export function PackageList({ bridge, family, downloaded, includeAgentPlugins }: {
+  bridge: PluginBridge; family: PluginFamily; downloaded: boolean; includeAgentPlugins?: boolean;
+}) {
   const { packages, error, busy, run } = useInstalledPackages({ bridge });
   const [inspected, setInspected] = useState<InstalledPackage>();
-  const rows = packages?.filter((plugin) => plugin.family === family);
+  const rows = includeAgentPlugins ? packages : packages?.filter((plugin) => plugin.family === family);
   return <div className="difm-package-panel" aria-busy={busy}>
     {error && <p role="alert">{error}</p>}
     {!packages && !error && <p role="status">Loading packages…</p>}
