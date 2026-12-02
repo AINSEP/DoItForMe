@@ -1,7 +1,8 @@
 /**
- * @file Which group or item a drag is over. A group drag only sees groups. An item drag sees the
- * item under the pointer first, then the group under it (its heading, or a closed group), then the
- * nearest item, which is also how keyboard drags (no pointer) find their target.
+ * @file Which group or item a drag is over. A group drag only sees groups: the one under the
+ * pointer, else the nearest. An item drag sees the item under the pointer first, then the group
+ * under it (its heading, or a closed group), then the nearest item. Keyboard drags have no pointer,
+ * so they always take the nearest one.
  */
 import {
   closestCenter, pointerWithin, type CollisionDetection, type DroppableContainer, type KeyboardCoordinateGetter, type UniqueIdentifier,
@@ -13,7 +14,10 @@ const ofKind = (containers: DroppableContainer[], kind: 'group' | 'item') => con
 
 export const sortableCollision: CollisionDetection = (args) => {
   const groups = ofKind(args.droppableContainers, 'group');
-  if (kindOf(args.active.id) === 'group') return closestCenter({ ...args, droppableContainers: groups });
+  if (kindOf(args.active.id) === 'group') {
+    const overGroup = pointerWithin({ ...args, droppableContainers: groups });
+    return overGroup.length ? overGroup : closestCenter({ ...args, droppableContainers: groups });
+  }
   const items = ofKind(args.droppableContainers, 'item');
   const overItem = pointerWithin({ ...args, droppableContainers: items });
   if (overItem.length) return overItem;
