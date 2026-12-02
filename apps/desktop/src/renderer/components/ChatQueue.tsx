@@ -2,8 +2,8 @@ import { currentAssistantContext } from '../assistant-context.ts';
 import { flushSync } from 'react-dom';
 import { redactUserText } from '../../contracts/redaction.ts';
 import type { ChatBridge } from '../../contracts/bridge.ts';
-import { useI18n } from '@jini-ai/ui';
-import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useI18n, useT } from '@jini-ai/ui';
+import { createContext, useEffect, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useChatPane, type UseChatPaneOptions, type UseChatPaneResult } from '@jini-ai/chat/react/chat-pane';
 import { groupSurfaceUpdates } from '../../contracts/chat-ui-events.ts';
 import { readWorkspaceContext } from '../../contracts/workspace-context.ts';
@@ -16,6 +16,26 @@ function useQueueControls({ messages, update, redact }: { messages: readonly Hel
   const pane = useRef<UseChatPaneResult | null>(null);
   const submitting = useRef(false);
   const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const retry = async () => {
+    const current = pane.current;
+    if (!current || submitting.current || current.conversation.isStreaming || current.sendBlocker !== null) return;
+    const user = current.conversation.messages.findLast(({ role }) => role === 'user');
+    if (!user) return;
+    const { agentId, model, reasoning } = current.selection;
+    const workspace = readWorkspaceContext(location.hash);
+    submitting.current = true;
+    setSending(true);
+    try {
+      await current.conversation.sendMessage(user.content, {
+        agentId, attachments: user.attachments, secretRedaction: user.secretRedaction,
+        context: { model, reasoning, ...currentAssistantContext(), workspace: { ...(workspace ?? { page: 'chat' }), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } },
+      });
+    } finally {
+      submitting.current = false;
+      setSending(false);
+    }
+  };
   const discard = ({ id }: { id: string }) => update((current) => current.filter((message) => message.id !== id));
   async function send(message: HeldMessage) {
     const current = pane.current;
@@ -31,7 +51,7 @@ function useQueueControls({ messages, update, redact }: { messages: readonly Hel
       setSending(false);
     }
   }
-  return { pane, messages, update, discard, send, sending, redact };
+  return { pane, messages, update, discard, send, sending, redact, retry, failed, setFailed };
 }
 
 const QueueContext = createContext<ReturnType<typeof useQueueControls> | null>(null);
@@ -84,6 +104,9 @@ export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResu
   const firstRedaction = options.redactUserText;
   const redact = useMemo(() => composeRedaction(firstRedaction), [firstRedaction]);
   const pane = useChatPane({ ...options, redactUserText: redact });
+  const setFailed = queue?.setFailed;
+  const failed = Boolean(pane.conversation.error && !pane.conversation.sendError);
+  useEffect(() => { setFailed?.(failed); }, [failed, setFailed]);
   const protectedSend = useProtectedSend(pane, queue?.redact, options.conversationId);
   const messages = useMemo(() => groupSurfaceUpdates({ messages: pane.conversation.messages }), [pane.conversation.messages]);
   if (!queue) return { ...pane, conversation: { ...pane.conversation, messages } };
@@ -102,6 +125,13 @@ export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResu
       pane.conversation.cancel();
     } },
   };
+}
+
+export function ChatRetry({ busy }: { busy: boolean }) {
+  const t = useT();
+  const queue = useContext(QueueContext);
+  if (busy || !queue?.failed) return null;
+  return <button className="difm-button" type="button" disabled={queue.sending} onClick={() => void queue.retry()}>{t('Retry')}</button>;
 }
 
 export function ChatQueueFooter({ busy }: { busy: boolean }) {

@@ -98,6 +98,7 @@ export function bindRunActivity({ eventLog, activity, observeResult, observePhon
 }) {
   const runs = new Map<string, LiveRun>();
   const textForRun = (runId: string) => safeText(runs.get(runId));
+  const rawTextForRun = (runId: string) => runs.get(runId)?.text ?? '';
   const scrub = ({ runId, event, data }: { runId: string; event: string; data: unknown }) => {
     if (event === 'start') {
       runs.set(runId, { agent: (data as RunStartPayload).agentId ?? '', text: '', sawText: false, overflow: false, pending: new Map() });
@@ -126,6 +127,6 @@ export function bindRunActivity({ eventLog, activity, observeResult, observePhon
     },
     drop: (input) => { runs.delete(input.runId); return eventLog.drop(input); },
   };
-  return { log, textForRun, agentForRun: (id: string) => runs.get(id)?.agent ?? '',
+  return { log, textForRun, rawTextForRun, agentForRun: (id: string) => runs.get(id)?.agent ?? '',
     hasReplyText: (id: string) => runs.get(id)?.sawText === true };
 }

@@ -1,3 +1,6 @@
+import { createChatProgress } from './chat-progress.ts';
+import { answerLiveDocument } from './live-document.ts';
+import { liveDocumentEvent } from '../contracts/live-document.ts';
 import { assistantContext as contextSchema } from '../contracts/assistant-context.ts';
 import { EventType, type AGUIEvent, type RunAgentInput } from '@ag-ui/core';
 import { redactError } from '../contracts/redaction.ts';
@@ -70,11 +73,12 @@ function segmentAgent({ bridge, wire, t }: { bridge: ChatBridge; wire: RunAgentI
 
   // The host adds the latest user turn, attachment references and replay addresses to the request.
   return { ...agent, run: () => ({ subscribe: (observer) => agent.run(wire).subscribe({
-    ...observer, next: (event) => observer.next(normalizeViewPlacement(event as AGUIEvent)),
+    ...observer, next: (event) => observer.next(normalizeChatFrame(event as AGUIEvent, t)),
   }) }) };
 }
 
-function normalizeViewPlacement(event: AGUIEvent): AGUIEvent {
+function normalizeChatFrame(event: AGUIEvent, t: Translate): AGUIEvent {
+  if (event.type === EventType.RUN_ERROR) return { ...event, message: t(event.message) };
   if (event.type === EventType.CUSTOM && event.name === viewEvents.place) {
     return { ...event, name: chatEventNames.extensionPrefix + 'a2ui' };
   }
@@ -118,8 +122,15 @@ function approvalState() {
   } };
 }
 
+function deliverLiveDocument({ event, ...ports }: Omit<Parameters<typeof answerLiveDocument>[0], 'token'> & { event: AGUIEvent }) {
+  if (event.type === EventType.CUSTOM && event.name === liveDocumentEvent && typeof event.value === 'string') {
+    void answerLiveDocument({ token: event.value, ...ports }).catch(() => {});
+  }
+}
+
 function consumeLiveEvent(event: AGUIEvent, approval: ReturnType<typeof approvalState>, originalHash: string) {
   if (event.type !== EventType.CUSTOM) return false;
+  if (event.name === liveDocumentEvent) return true;
   if (event.name === approvalEventName) {
     approval.set(event.value as Approval);
     return true;
@@ -149,6 +160,7 @@ function observeSegment({ bridge, relay, approval, wire, signal, handlers, t, ob
         // A reload can reattach to a later delivery segment of the same logical run.
         relayInput = emptyInput({ threadId: wire.threadId, runId: event.runId });
       }
+      deliverLiveDocument({ event, bridge, originalHash, signal });
       relay.observe({ threadId: wire.threadId, input: relayInput, event });
       observeReply?.(event);
       if (event.type === EventType.RUN_ERROR && event.code === 'abort') {
@@ -224,16 +236,19 @@ export function createChatTransport({ bridge, threadId, onReply, copy = () => ({
   bridge: ChatBridge; threadId: string; onReply?: SpokenReply; copy?: () => Copy;
 }) {
   const approval = approvalState();
+  const progress = createChatProgress();
   let stopWork: Promise<void> | undefined;
   let spoken: ReturnType<typeof trackReply> | undefined;
   const relay = createResumeRelay((params) => segment(params), copy);
   const segment = (params: SegmentInput): Promise<{ runId: string }> =>
     observeSegment({ bridge, relay, approval, t: copy().t, ...params, observeReply: (event) => {
+      progress.observe(event);
       if (shouldTrackReply(params.wire)) spoken?.(event);
       if (completedReply(event) || event.type === EventType.RUN_ERROR) spoken = undefined;
     } });
   const stopRun = (runId: string) => {
     spoken = undefined;
+    progress.clear();
     relay.release({ runId });
     approval.set(null);
     stopWork ??= bridge.stop({ runId }).catch((error: unknown) => {
@@ -264,7 +279,7 @@ export function createChatTransport({ bridge, threadId, onReply, copy = () => ({
     fetchRunStatus: async () => null,
   };
 
-  return Object.assign(transport, { approval: bindApprovalControls({ approval, relay }) });
+  return Object.assign(transport, { progress, approval: bindApprovalControls({ approval, relay }) });
 }
 
 function bindApprovalControls({ approval, relay }: {

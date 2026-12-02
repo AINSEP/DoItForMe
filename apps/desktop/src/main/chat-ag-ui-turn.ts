@@ -1,3 +1,5 @@
+import { liveDocumentEvent } from '../contracts/live-document.ts';
+import { createLiveDocumentExchange } from './chat-live-document.ts';
 import { randomUUID } from 'node:crypto';
 import { EventType, type AGUIEvent } from '@ag-ui/core';
 import { closeAgUiRun, createAgUiTranslationState, translateAgentEventToAgUi } from '@jini-ai/chat/core/ag-ui';
@@ -19,6 +21,7 @@ export class ChatAgUiTurn {
   #segmentOffset = 0;
   #segmentId: string;
   #terminal = false;
+  #step?: string;
   #pausedEvents: AGUIEvent[] | undefined;
   daemonRunId?: string;
   messageId?: string;
@@ -35,9 +38,15 @@ export class ChatAgUiTurn {
     });
     this.emit({ type: EventType.RUN_STARTED, threadId, runId });
     this.emit({ type: EventType.STATE_SNAPSHOT, snapshot: { status: 'running' } });
+    this.step('prepare');
   }
 
+  readonly liveDocument = createLiveDocumentExchange({ publish: (token) => {
+    for (const sink of this.#sinks) sink({ type: EventType.CUSTOM, name: liveDocumentEvent, value: token });
+  } });
+
   get segmentId() { return this.#segmentId; }
+  get awaitingInput() { return this.#pausedEvents !== undefined; }
   get terminal() { return this.#terminal; }
 
   emit(event: AGUIEvent) {
@@ -77,7 +86,21 @@ export class ChatAgUiTurn {
     for (const event of queued) this.emit(event);
   }
 
+  step(stepName: string) {
+    if (this.#terminal) return;
+    this.closeStep();
+    this.#step = stepName;
+    this.emit({ type: EventType.STEP_STARTED, stepName });
+  }
+
+  private closeStep() {
+    if (!this.#step) return;
+    this.emit({ type: EventType.STEP_FINISHED, stepName: this.#step });
+    this.#step = undefined;
+  }
+
   project(event: AgentEvent) {
+    if (event.kind === 'text') this.closeStep();
     for (const frame of translateAgentEventToAgUi({ event, state: this.#projection })) {
       this.emit(event.kind === 'ext' && event.name === 'a2ui' ? viewFrame({ frame, data: event.data }) : frame);
     }
@@ -94,10 +117,12 @@ export class ChatAgUiTurn {
   finish({ status, message }: { status: Status; message?: string }) {
     if (this.#pausedEvents) this.beginSegment({ runId: randomUUID() });
     this.#terminal = true;
+    this.liveDocument.close();
+    this.closeStep();
     this.closeMessage();
     this.emit({ type: EventType.STATE_DELTA, delta: [{ op: 'replace', path: '/status', value: status }] });
     if (status === 'failed') {
-      this.emit({ type: EventType.RUN_ERROR, message: message ?? 'The assistant reply failed.' });
+      this.emit({ type: EventType.RUN_ERROR, message: message ?? 'The engine stopped before finishing the reply. You can retry your message.' });
     } else if (status === 'canceled') {
       this.emit({ type: EventType.RUN_ERROR, code: 'abort', message: 'Stopped by the user.' });
     } else {

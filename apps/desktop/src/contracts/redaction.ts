@@ -44,3 +44,33 @@ export function redactError(error: unknown): string {
   if (error instanceof Error) return redactSecrets({ input: error.stack ?? error.message });
   return typeof error === 'string' ? redactSecrets({ input: error }) : 'The operation failed.';
 }
+
+// Leave complete words behind the streaming boundary. Credential-shaped or labeled
+// text is held for the final pass, where the scrubber can see the entire value.
+const credentialCue = /(?:-----BEGIN|\bBearer\b|(?:[\w-]*(?:password|passwd|secret|token|credential|key|auth(?:orization)?|cookie)|pwd)["']?\s*[:=]|\/\/[^/\s?#]*:|[?&#;][\w.-]*=)/iu;
+
+export function replyPreview(raw: string) {
+  let end = raw.length - 64;
+  if (end <= 0) return '';
+  const cue = credentialCue.exec(raw);
+  if (cue) end = Math.min(end, cue.index);
+  // A remembered value can span words or lines. Check occurrences and incomplete
+  // tails at the proposed character boundary before releasing any part of them.
+  for (const secret of knownSecrets) end = secretBoundary(raw, end, secret);
+  const boundary = raw.lastIndexOf(' ', end);
+  if (boundary < 0) return '';
+  const candidate = raw.slice(0, boundary + 1);
+  const safe = redactSecrets({ input: candidate });
+  return redactSecrets({ input: raw }).startsWith(safe) ? safe : '';
+}
+
+function secretBoundary(raw: string, end: number, secret: string) {
+  const from = Math.max(0, end - secret.length + 1);
+  const match = raw.indexOf(secret, from);
+  if (match !== -1 && match < end) end = match;
+  const tail = raw.slice(Math.max(from, raw.length - secret.length + 1));
+  for (let size = tail.length; size > raw.length - end; size--) {
+    if (secret.startsWith(tail.slice(-size))) return raw.length - size;
+  }
+  return end;
+}

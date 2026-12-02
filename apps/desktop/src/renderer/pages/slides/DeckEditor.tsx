@@ -14,7 +14,7 @@ import { SlidePreview } from './SlidePreview.tsx';
 
 export type OfficeBridge = Pick<DifmBridge, 'library' | 'sheets'> & { decks: DecksBridge };
 type Mutation = DeckEditRequest;
-type Draft = { revision: number; id: string; content: SlideContent };
+type Draft = { revision: number; id: string; base: SlideContent; content: SlideContent };
 type Write = (request: Mutation) => Promise<SlideDeck>;
 
 function useDeckAction() {
@@ -95,15 +95,23 @@ function Filmstrip({ deck, index, disabled, select, edit }: {
   </nav>;
 }
 
+function rebaseSlide(draft: Draft | undefined, deck: SlideDeck) {
+  if (!draft || draft.revision === deck.revision) return draft;
+  const base = deck.slides.find(({ id }) => id === draft.id)?.content;
+  if (!base || JSON.stringify(base) !== JSON.stringify(draft.base)) return draft;
+  return { ...draft, base, revision: deck.revision };
+}
+
 function useSlideDraft(deck: SlideDeck) {
   const [selected, select] = useState<string>();
-  const [draft, setDraft] = useState<Draft>();
+  const [local, setDraft] = useState<Draft>();
+  const draft = rebaseSlide(local, deck);
   const index = Math.max(0, deck.slides.findIndex(({ id }) => id === (draft?.id ?? selected)));
   const slide = deck.slides[index]!;
   const isStale = draft !== undefined && draft.revision !== deck.revision;
   const edit = (content: SlideContent) => {
     if (!isStale && JSON.stringify(slide.content) === JSON.stringify(content)) setDraft(undefined);
-    else setDraft({ revision: draft?.revision ?? deck.revision, id: draft?.id ?? slide.id, content });
+    else setDraft({ revision: draft?.revision ?? deck.revision, id: draft?.id ?? slide.id, base: draft?.base ?? slide.content, content });
   };
   return { slide, index, select, draft, isStale, edit, discard: () => setDraft(undefined) };
 }

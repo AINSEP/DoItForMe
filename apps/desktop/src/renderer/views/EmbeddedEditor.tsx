@@ -1,8 +1,9 @@
+import { registerLiveDocument } from '../live-document.ts';
 import { useT } from '@jini-ai/ui';
 import { clearAssistantObject, focusAssistantDocument, selectAssistantObject } from '../assistant-context.ts';
 import { Glyph, IconButton } from '../components/IconButton.tsx';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { MenuAction, ToolMenu, WordProcessor } from '@difm/editor';
+import { MenuAction, ToolMenu, WordProcessor, type WordProcessorHandle } from '@difm/editor';
 import '@difm/editor/style.css';
 import type { EditorAddress, EditorDownload, EditorSelection, EditorSnapshot, EmbeddedPatch } from '../../contracts/embedded-editors.ts';
 import type { ViewsBridge } from '../../contracts/views.ts';
@@ -179,6 +180,16 @@ function EditorGlyph({ name }: { name: string }) {
 function EmbeddedDocument({ editor, snapshot, readOnly, draft, address }: { editor: Controls; snapshot: DocumentSnapshot; readOnly: boolean; draft: React.RefObject<string>; address: EditorAddress }) {
   const t = useT();
   const imageSource = useImageSource({ bridge: readBridge({ win: window })?.notes });
+  const live = useRef<WordProcessorHandle>(null);
+  useEffect(() => {
+    if (readOnly || snapshot.pending || editor.busy || editor.incoming) return;
+    return registerLiveDocument({ id: address.id, node: address.node }, (operation) => {
+      const word = live.current;
+      if (!word || (operation.type === 'update' && !word.update(operation.revision, operation.html))) return;
+      const { html, revision, selection } = word.read();
+      return { html, revision, selection: selection ? { ...selection, text: selection.text.slice(0, 40_000) } : undefined };
+    });
+  }, [address.id, address.node, readOnly, snapshot.pending, editor.busy, editor.incoming]);
   const activate = (selection?: EditorSelection | null) => {
     if (readOnly) return;
     if (selection === undefined) {
@@ -189,7 +200,7 @@ function EmbeddedDocument({ editor, snapshot, readOnly, draft, address }: { edit
     editor.selection(selection);
   };
   return <div className="difm-embedded-document" data-suggested={snapshot.pending > 0} onFocusCapture={() => activate()}>
-    <WordProcessor html={snapshot.html} label={snapshot.title + t(' content')} imageSource={imageSource} Glyph={EditorGlyph}
+    <WordProcessor handle={live} html={snapshot.html} label={snapshot.title + t(' content')} imageSource={imageSource} Glyph={EditorGlyph}
       readOnly={readOnly || snapshot.pending > 0 || editor.busy}
       onSelection={activate} onChange={(html) => {
         draft.current = html;

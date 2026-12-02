@@ -5,15 +5,15 @@ import type { DesktopNotes } from './service.ts';
 
 export function desktopNoteTool<S extends z.ZodType>({ id, description, schema, readOnly, run }: {
   id: string; description: string; schema: S; readOnly: boolean;
-  run: (input: { data: z.output<S>; runId: string }) => unknown;
+  run: (input: { data: z.output<S>; runId: string; signal: AbortSignal }) => unknown;
 }): ToolRegistration {
   return {
     descriptor: { id, description, readOnly, inputSchema: z.toJSONSchema(schema) },
     policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
-    handler: async ({ input, run: caller }) => {
+    handler: async ({ input, run: caller, signal }) => {
       const result = schema.safeParse(input);
       if (!result.success) throw new ToolInputError({ message: result.error.issues[0]?.message ?? 'Invalid input.' });
-      try { return await run({ data: result.data, runId: caller.id }); }
+      try { return await run({ data: result.data, runId: caller.id, signal }); }
       catch (error) { throw new ToolInputError({ message: error instanceof Error ? error.message : 'The operation failed.' }); }
     },
   };
