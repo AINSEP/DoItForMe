@@ -1,4 +1,9 @@
-.difm-pdf-document :is(button, input, select) { min-width: 0; padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--fg); font: inherit; }
+.difm-pdf-document :is(button, input, select) {
+  min-width: 0; padding-block: 6px; padding-inline: 10px var(--select-padding-end, 10px);
+  border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+  background-color: var(--surface); color: var(--fg); font: inherit;
+}
+.difm-pdf-document input:not([type='checkbox']) { min-block-size: var(--control-size); }
 .difm-pdf-document button { cursor: pointer; }
 .difm-pdf-document button:hover:enabled { background: var(--surface-3); }
 .difm-pdf-document button:disabled { cursor: default; opacity: .5; }

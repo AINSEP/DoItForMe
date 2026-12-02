@@ -30,11 +30,12 @@
 .difm-mcp-grant select {
   color: inherit;
   font: inherit;
-  background: var(--surface);
+  background-color: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
   min-height: 38px;
-  padding: 8px 10px;
+  padding-block: 8px;
+  padding-inline: 10px var(--select-padding-end, 10px);
 }
 
 .difm-mcp-form button {

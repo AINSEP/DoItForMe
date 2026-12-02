@@ -5,9 +5,11 @@
 .difm-note-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
 .difm-note-fields label, .difm-note-search { display: grid; gap: 0.3rem; }
 .difm-notes-page :is(.difm-note-fields, .difm-note-search, .difm-note-links) :is(input, select), .difm-library-page input {
-  box-sizing: border-box; min-width: 0; padding: 0.4rem 0.55rem; font: inherit; color: inherit;
-  background: var(--bg, transparent); border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 0.4rem;
+  box-sizing: border-box; min-width: 0; font: inherit; color: inherit;
+  padding-block: 0.4rem; padding-inline: 0.55rem var(--select-padding-end, 0.55rem);
+  background-color: var(--bg, transparent); border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 0.4rem;
 }
+.difm-notes-page :is(.difm-note-fields, .difm-note-search, .difm-note-links) input { min-block-size: var(--control-size); }
 .difm-note-links {
   min-width: 0; margin: 0; padding: var(--space-2) var(--space-3) var(--space-3);
   border: 1px solid var(--border); border-radius: var(--r-sm);

@@ -3,9 +3,11 @@
 .difm-editor :is(button, select, input) {
   border: 1px solid var(--border-strong, color-mix(in srgb, currentColor 22%, transparent));
   border-radius: var(--r-sm, 6px);
-  background: var(--surface, transparent);
-  padding: 4px 8px;
+  background-color: var(--surface, transparent);
+  padding-block: 4px;
+  padding-inline: 8px var(--select-padding-end, 8px);
 }
+.difm-editor :is(select, input) { min-height: 30px; }
 .difm-editor :is(button, select):enabled { cursor: pointer; }
 .difm-editor :is(button, select, input, textarea, .tiptap):focus-visible {
   outline: 2px solid var(--accent, currentColor); outline-offset: 2px;
@@ -26,7 +28,7 @@
   border-inline-start: 1px solid var(--border-strong, color-mix(in srgb, currentColor 22%, transparent));
   padding-inline-start: 8px;
 }
-.difm-editor-group select { min-height: 30px; max-width: min(100%, 14rem); }
+.difm-editor-group select { max-width: min(100%, 14rem); }
 .difm-editor button.difm-editor-icon {
   display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
   border-color: transparent; background: transparent; font-size: 16px; line-height: 1;

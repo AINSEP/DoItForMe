@@ -36,6 +36,7 @@
   --text-sm: 13px;
   --text-lg: 17px;
   --control-size: 34px;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%23595f69' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --card-inset: var(--space-5);
   --card-gap: var(--space-4);
   --card-title: 650 var(--text-lg)/1.3 var(--font-display);
@@ -82,6 +83,7 @@
   --faint: oklch(60% .012 250);
   --border: #ffffff1c;
   --border-strong: #ffffff2e;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%23b9bec7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --accent: #a56042;
   --accent-dim: #ffffff1a;
   --selected-text: #c3876d;
