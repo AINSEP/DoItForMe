@@ -31,6 +31,8 @@ export type ActivityRow = {
   outcome: typeof activityOutcomes[number];
   digest: string;
   durationMs: number | null;
+  loginSite?: string | null;
+  loginUsername?: string | null;
 };
 export type ActivityBridge = {
   list: (query: ActivityQuery) => Promise<{ rows: ActivityRow[]; next?: number }>;

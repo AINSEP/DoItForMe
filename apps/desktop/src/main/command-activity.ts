@@ -43,7 +43,7 @@ function isBrowserCommand(command: string, candidate: unknown): candidate is str
 }
 
 function commandSource({ id, browser }: { id: string; browser: boolean }) {
-  return browser || id.startsWith('tab.') ? 'browser' as const : 'command' as const;
+  return browser || id.startsWith('tab.') || id === 'logins.fill' ? 'browser' as const : 'command' as const;
 }
 
 async function commandInput(request: Request) {
@@ -56,7 +56,7 @@ async function commandInput(request: Request) {
   const candidate = target.tool ?? target.toolName;
   const targetId = command ?? id;
   const browser = isBrowserCommand(targetId, candidate);
-  return { id, command, tool: browser ? candidate : targetId, source: commandSource({ id: targetId, browser }), input };
+  return { id, command, tool: browser ? candidate : targetId, source: commandSource({ id: targetId, browser }), input: targetId === 'logins.fill' ? undefined : input };
 }
 
 const toolStatuses = [
@@ -97,10 +97,16 @@ function safeResponse(response: Response, body: Record<string, unknown>) {
   return Response.json(safe, { status: response.status, headers });
 }
 
+type LoginAttempt = { site: string; username: string; needsApproval: boolean };
+
 type CurrentCommand = {
-  id?: string; updateRisk?: (risk: ActivityRow['risk']) => void; tool: string; approval?: ActivityRow['approval']; outcome?: ActivityRow['outcome'];
+  id?: string; login?: (target: LoginAttempt) => void; updateRisk?: (risk: ActivityRow['risk']) => void; tool: string; approval?: ActivityRow['approval']; outcome?: ActivityRow['outcome'];
 };
 const active = new AsyncLocalStorage<CurrentCommand>();
+export function auditLoginTarget(target: LoginAttempt) {
+  active.getStore()?.login?.(target);
+}
+
 export function observeExternalRisk(risk: 'read' | 'write') {
   active.getStore()?.updateRisk?.(risk);
 }
@@ -151,6 +157,16 @@ function settledOutcome({ response, body, current, aborted }: {
   return aborted && !current.outcome ? 'unknown' : outcome;
 }
 
+function bindAttemptObservers({ current, activity, tool }: { current: CurrentCommand; activity: ToolActivity; tool: string }) {
+  const { id } = current;
+  if (!id) return;
+  current.updateRisk = (risk) => safeObservation(() => activity.risk(id, risk));
+  if (tool === 'logins.fill') current.login = (target) => {
+    safeObservation(() => activity.login(id, target));
+    if (!target.needsApproval) reportApproval({ activity, current, approval: 'not-required' });
+  };
+}
+
 /** Observe the authenticated Jini request before its validation and policy gates run. */
 export function bindCommandActivity({ activity, registry, agentForRun }: { activity: ToolActivity; registry: DesktopRegistry; agentForRun: (runId: string) => string }) {
   const descriptors = new Map<string, ToolDescriptor>([[gapListDescriptor.id, gapListDescriptor]]);
@@ -173,8 +189,8 @@ export function bindCommandActivity({ activity, registry, agentForRun }: { activ
       if (risk) activity.risk(current.id, risk);
       if (command) activity.approval(current.id, ['external', 'destructive', 'secret', 'bulk'].includes(command.risk) ? 'required' : 'not-required');
     });
+    bindAttemptObservers({ current, activity, tool: call.tool });
     const { id } = current;
-    if (id) current.updateRisk = (risk) => safeObservation(() => activity.risk(id, risk));
     let outcome: ActivityRow['outcome'] = 'unknown';
     try {
       const response = await active.run(current, handle);

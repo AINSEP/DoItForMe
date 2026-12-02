@@ -105,6 +105,12 @@ async function runWindowRead(state: CallState, operation: WindowRead, raw: unkno
   return { content: [{ type: 'image', ...image }] };
 }
 
+async function observeWindow(state: CallState, raw: unknown, target: ComputerTarget) {
+  const { session, signal } = state;
+  const login = await session.provider.loginView?.(target, session.apps.get(target.app)!.identity, signal);
+  return login ?? runWindowRead(state, 'snapshot', raw, target);
+}
+
 type ElementAction = 'click' | 'double_click' | 'type' | 'key' | 'scroll';
 
 async function runElementAction(state: CallState, operation: ElementAction, raw: unknown, target: ComputerTarget) {
@@ -135,7 +141,7 @@ async function dispatchWindowTool(state: CallState, operation: Exclude<ComputerT
     case 'drag':
       computerTools.drag.input.parse(raw);
       return state.handoff('Perform the drag manually. The host cannot verify what a coordinate drag will activate.');
-    case 'snapshot':
+    case 'snapshot': return observeWindow(state, raw, target);
     case 'screenshot':
     case 'focus_app':
     case 'read_clipboard':

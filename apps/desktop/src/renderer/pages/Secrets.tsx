@@ -7,6 +7,9 @@ import { secretCardSavedEvent, type SecretSummary, type SecretsBridge } from '..
 import type { DifmBridge } from '../../contracts/bridge.ts';
 import { ApiKeysDialog } from '../components/api-keys/ApiKeysLauncher.tsx';
 import { readBridge } from '../bridge.ts';
+import { Passwords } from './passwords/Passwords.tsx';
+import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
+import { usePageTab } from '../hooks/use-page-tab.ts';
 import { EmptyState, PageHeading } from './PageLayout.tsx';
 
 type Run = (operation: () => Promise<void>) => void;
@@ -126,11 +129,11 @@ function SecretInventory({ bridge, apiKeys, openLink }: { bridge: SecretsBridge 
   const [adding, setAdding] = useState(false);
   const showAdd = (open: boolean) => { clearError(); setAdding(open); };
   return <>
-    <PageHeading kicker={t('Administration')} title={t('Secrets')} description={t('Manage encrypted API keys and credentials.')}
-      actions={<>
-        <OpenApiKeys busy={busy} />
-        <button className="difm-button is-primary" type="button" disabled={busy || adding}
-          onClick={() => showAdd(true)}>{t('Add secret')}</button></>} />
+    <div className="difm-mcp-actions">
+      <OpenApiKeys busy={busy} />
+      <button className="difm-button is-primary" type="button" disabled={busy || adding}
+        onClick={() => showAdd(true)}>{t('Add secret')}</button>
+    </div>
     {error && !adding && <p role="alert">{t(error)}</p>}
     {adding && <AddSecret {...{ bridge, apiKeys, openLink, busy, error, run }} close={() => showAdd(false)} />}
     {rows?.length === 0 && <div className="difm-card"><EmptyState title={t('No saved secrets')} /></div>}
@@ -139,13 +142,22 @@ function SecretInventory({ bridge, apiKeys, openLink }: { bridge: SecretsBridge 
   </>;
 }
 
+const sections = ['saved', 'passwords'] as const;
+
 export function Secrets() {
   const t = useT();
   const bridge = readBridge({ win: window });
+  const group = useId();
+  const { tab, onTabChange } = usePageTab({ route: 'secrets', ids: sections, fallback: 'saved' });
+  const logins = bridge?.logins;
   return <section className="difm-page">
-    {bridge?.secrets ? <SecretInventory bridge={bridge.secrets} apiKeys={bridge.apiKeys} openLink={bridge.chat.openPublicLink} /> : <>
-      <PageHeading kicker={t('Administration')} title={t('Secrets')} />
-      <div className="difm-card"><EmptyState title={t('Open DoItForMe in Electron to manage secrets')} /></div>
-    </>}
+    <PageHeading kicker={t('Administration')} title={t('Secrets')} description={t('Manage encrypted API keys and credentials.')} />
+    {logins && <TabBar tabs={[{ id: 'saved', label: t('Saved secrets') }, { id: 'passwords', label: t('Passwords') }]}
+      active={tab} select={onTabChange} group={group} label={t('Secrets')} />}
+    <TabPanel active={tab} group={group}>
+      {tab === 'passwords' && logins ? <Passwords bridge={logins} /> : bridge?.secrets
+        ? <SecretInventory bridge={bridge.secrets} apiKeys={bridge.apiKeys} openLink={bridge.chat.openPublicLink} />
+        : <div className="difm-card"><EmptyState title={t('Open DoItForMe in Electron to manage secrets')} /></div>}
+    </TabPanel>
   </section>;
 }

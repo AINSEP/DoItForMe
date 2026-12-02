@@ -15,3 +15,13 @@ export const secretsSchema = `
   CREATE INDEX IF NOT EXISTS difm_vault_lookup ON secrets_vault
     (workspace_id, kind, owner_key, principal_id, provider, is_default);
 `;
+
+export const websiteLoginSchema = `
+  CREATE TABLE IF NOT EXISTS website_login_usage (
+    login_id TEXT PRIMARY KEY REFERENCES secrets_vault(id) ON DELETE CASCADE,
+    last_used TEXT NOT NULL
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS website_login_approvals (
+    origin TEXT PRIMARY KEY
+  ) STRICT;
+`;

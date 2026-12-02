@@ -58,7 +58,7 @@ function allowed(scope: DesktopRunScope | null, id: string, info: CommandInfo) {
   if (!scope || info.uiOnly) return false;
   const restricted = restrictedRun(scope, id, info);
   if (restricted !== undefined) return restricted;
-  if (id.startsWith('tab.')) return scope.browserChat === true;
+  if (/^(tab|logins)\./u.test(id)) return scope.browserChat === true;
   if (/^(taskRun|phone)\./u.test(id)) return false;
   if (scope.toolProfile === 'skills') return id === 'skill.read' || id === 'plugin.readFile';
   if (scope.toolProfile === 'memory') return /^(memory|library|pdf|sheet|web|weather)\./u.test(id);

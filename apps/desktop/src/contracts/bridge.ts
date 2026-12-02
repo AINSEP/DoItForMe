@@ -1,3 +1,4 @@
+import type { LoginsBridge } from './logins.ts';
 import type { ActionModesBridge } from './action-modes.ts';
 import type { AssistantContext } from './assistant-context.ts';
 import type { TrashBridge } from './trash.ts';
@@ -137,6 +138,7 @@ export interface DifmBridge {
   readonly views?: ViewsBridge;
   readonly decks?: DecksBridge;
   readonly secrets: SecretsBridge;
+  readonly logins?: LoginsBridge;
   readonly apiKeys?: ApiKeysBridge;
   readonly skills?: SkillsBridge;
   readonly pdf: PdfBridge;

@@ -1494,6 +1494,30 @@
       "tools": [
         "read_task"
       ]
+    },
+    "route /secrets?tab=saved": {
+      "note": "Starts a human-only credential card. Chat cannot retrieve the value.",
+      "tools": [
+        "credential_save"
+      ]
+    },
+    "route /secrets?tab=passwords": {
+      "tools": [
+        "logins.list",
+        "logins.save",
+        "logins.fill"
+      ]
+    },
+    "ipc difm:logins:request": {
+      "tools": [
+        "logins.list",
+        "logins.save",
+        "logins.fill"
+      ],
+      "note": "Manual password management and approval responses remain owner-only."
+    },
+    "ipc difm:logins:changed": {
+      "chatless": "Renderer notification for website password inventory and fill approvals."
     }
   }
 }

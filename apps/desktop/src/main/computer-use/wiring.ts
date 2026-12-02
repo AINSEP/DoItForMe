@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
 import { computerUseChannels, type ComputerProviderApp, type ComputerUseCapabilities, type ComputerUseProvider, type ComputerUseProviderOption, type ComputerUseState } from '../../contracts/computer-use.ts';
+import type { LoginFill, LoginTarget } from '../../contracts/logins.ts';
 import { pluginIdleMs } from '../plugins/idle-session.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
@@ -44,6 +45,7 @@ class ComputerUseHost {
   session: ComputerSession | undefined;
   idle: ReturnType<typeof setTimeout> | undefined;
   operations = 0;
+  fillingLogin = false;
   starting: AbortController | undefined;
   selected: ProviderEntry;
   appChoices = new Map<string, ComputerProviderApp>();
@@ -67,6 +69,7 @@ class ComputerUseHost {
   get enabled() { return !this.closed && this.ports.enabled(); }
 
   assertEnabled() {
+    if (this.fillingLogin) throw new Error('A private website sign-in is in progress.');
     if (!this.enabled) throw new Error('Enable the bundled computer-use plugin.');
   }
 
@@ -88,7 +91,7 @@ class ComputerUseHost {
 
   armIdleStop() {
     clearTimeout(this.idle);
-    if (this.session && !this.operations) {
+    if (this.session && !this.operations && !this.fillingLogin) {
       this.idle = setTimeout(() => this.stop('Computer control stopped after five idle minutes.'), pluginIdleMs);
       this.idle.unref();
     }
@@ -176,6 +179,23 @@ class ComputerUseHost {
     };
   }
 
+  async loginTarget(target: NonNullable<LoginFill['computer']>, _chatId: string, signal: AbortSignal): Promise<LoginTarget | undefined> {
+    const session = this.session;
+    if (!this.enabled || !session?.apps.has(target.app) || this.operations || this.fillingLogin) return;
+    const destination = await session.provider.loginTarget?.(target, AbortSignal.any([session.controller.signal, signal]));
+    if (!destination) return;
+    return { origin: destination.origin, fill: async (credentials, lifetime) => {
+      if (this.session !== session || !this.enabled || this.operations || this.fillingLogin) return { status: 'unavailable' };
+      this.fillingLogin = true;
+      this.armIdleStop();
+      try { return await destination.fill(credentials, AbortSignal.any([session.controller.signal, lifetime])); }
+      finally {
+        this.fillingLogin = false;
+        if (this.session === session) this.stop('Website login entry finished. Continue in the browser.');
+      }
+    } };
+  }
+
   async run(operation: ComputerTool, input: unknown, signal: AbortSignal, caller?: CommandCaller) {
     if (operation !== 'capabilities') {
       const app = computerTools.list_windows.input.safeParse({ app: (input as { app?: unknown } | null)?.app });
@@ -243,7 +263,7 @@ export async function wireComputerUse({ db, packages, userData, registry, ipcMai
 }) {
   const plugin = packages.listBundled().find(({ contributions }) => contributions?.computerUse);
   const declaration = plugin?.contributions?.computerUse;
-  if (!plugin || !declaration) return { refresh: () => {}, stop: () => {}, granted: () => undefined, close: async () => {} };
+  if (!plugin || !declaration) return { loginTarget: undefined, refresh: () => {}, stop: () => {}, granted: () => undefined, close: async () => {} };
   const root = path.join(packages.bundledDir, plugin.id);
   const { providers } = await import(pathToFileURL(path.join(root, declaration.adapter)).href) as { providers: ProviderEntry[] };
   const enabled = () => {
@@ -256,6 +276,7 @@ export async function wireComputerUse({ db, packages, userData, registry, ipcMai
   const endpoint = controls ? await openComputerMcp({ userData, script: path.join(root, declaration.mcp), run: host.run.bind(host) }).catch(() => null) : null;
   host.config = endpoint?.config ?? null;
   return {
+    loginTarget: host.loginTarget.bind(host),
     stop: () => host.stop('Computer control stopped.'),
     granted: (target?: string) => [...(host.session?.apps.values() ?? [])].find(({ id, name }) => !target || target === id || target === name)?.name,
     refresh: () => { if ((host.session || host.starting) && !host.enabled) host.stop('The computer-use plugin was disabled.'); },

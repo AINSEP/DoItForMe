@@ -46,19 +46,23 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
     return parts.join(' ');
   }
 
+  const login = createLoginDocument({ visible, actionable: actionability, reference, resolve: (ref) => elements.get(ref), name: safeName });
+
   function documentStop() {
     const route = location.hostname + location.pathname;
     const category = sensitivity(route);
-    if (category === 'sign_in' || category === 'captcha') return category;
+    if (category === 'captcha') return category;
     const challenge = [...document.querySelectorAll('iframe, [id*="captcha" i], [class*="captcha" i], [data-sitekey]')]
       .some((node) => visible(node) && (node.hasAttribute('data-sitekey') ||
         sensitivity([node.id, node.className, node.title, node.getAttribute('src')].join(' ')) === 'captcha'));
     if (challenge) return 'captcha';
+    const otp = [...document.querySelectorAll('input[autocomplete="one-time-code"],input[name*="otp" i],input[name*="2fa" i],input[id*="otp" i]')].some(visible);
+    const headingText = [document.title, ...[...document.querySelectorAll('h1,h2,[role="heading"]')].filter(visible).slice(0, 12)
+      .map((heading) => cleanText(heading, 150))].join(' ');
+    if (otp || /\b(?:2fa|mfa|two[ -](?:factor|step)|one[ -]time (?:code|password)|verification code|passkey|security key)\b/iu.test(route + ' ' + headingText)) return 'two_factor';
+    if (sensitivity(headingText) === 'captcha') return 'captcha';
     const signIn = [...document.querySelectorAll('input[type="password"],input[autocomplete*="password"],input[autocomplete="one-time-code"],input[autocomplete="username"]')].some(visible);
-    if (signIn) return 'sign_in';
-    const headings = [...document.querySelectorAll('h1,h2,[role="heading"]')].filter(visible).slice(0, 12);
-    const title = sensitivity([document.title, ...headings.map((heading) => cleanText(heading, 150))].join(' '));
-    if (title === 'captcha' || title === 'sign_in') return title;
+    if (signIn || category === 'sign_in' && sensitivity(headingText) === 'sign_in') return 'sign_in';
     if (category === 'payment' || [...document.querySelectorAll('input[autocomplete*="cc-"]')].some(visible)) return 'payment';
   }
 
@@ -165,7 +169,10 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
 
   function inspect(command, input) {
     const reason = documentStop();
-    if (reason) return { reason };
+    if (reason === 'sign_in' && ['tab.snapshot', 'tab.screenshot'].includes(command)) {
+      return { mode: 'login' };
+    }
+    if (reason && (reason !== 'sign_in' || command !== 'tab.navigate')) return { reason };
     if (command === 'tab.navigate') {
       const reason = destinationStop(input.url);
       return reason ? { reason, url: input.url } : { url: new URL(input.url).href, mode: 'link' };
@@ -205,6 +212,7 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
 
   function perform(command, input, action) {
     const { element, option, mode, url } = action;
+    if (mode === 'login') return { status: 'login_required', site: location.origin, controls: login.controls() };
     if (mode === 'link') {
       return navigate(url);
     }
@@ -237,6 +245,12 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
 
   return {
     inspect, perform, documentStop, randomHex,
+    inspectLogin(input) {
+      const reason = documentStop();
+      if (reason !== 'sign_in') return reason ? { reason } : { status: 'unavailable' };
+      return login.inspect(input);
+    },
+    fillLogin: login.apply,
     clear() { ids = new WeakMap(); elements = new Map(); },
   };
 }

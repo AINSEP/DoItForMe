@@ -71,13 +71,15 @@ function textTurn({ prompt, workDir, path, scope, phoneTools }: { prompt: string
 
 const pageGuidance = 'For a saved page, tracker, dashboard, or widget request, search template.search before composing. Use the Page Builder skill when enabled. If a template fits, template.install prepares a review for Add to Custom. For a new composition, use widget.search and view.catalog, then page.create, page.preview and page.pin when requested. For edits to the open saved page call view.get with empty input, then page.update with the returned ID and revision.';
 const viewGuidance = 'Use view.place for new interactive data views and view.update for changes to those views. Discover components and slot schemas with view.catalog. To edit an existing editable view, read its id with view.get, then call view.update with its current revision and patches. Call invoke with these command IDs. Keep unchanged data and sources. The view can be saved, reopened and pinned by the user.';
-const credentialGuidance = 'Whenever you need a key, token, password, or OAuth client credential, or the user asks to save one, open the secure in-chat card. Never ask for or repeat a credential in chat, tool arguments, files, or logs. If a credential was removed from the message, offer the card with an empty field. A card accepts only the value the user enters into it. Use browser sign-in separately for OAuth consent. The API Keys dialog is for reviewing and managing keys.';
+const credentialGuidance = 'Whenever you need an API key, token, or OAuth client credential, or the user asks to save one, open the secure in-chat card. Never ask for or repeat a credential in chat, tool arguments, files, or logs. If a credential was removed from the message, offer the card with an empty field. A card accepts only the value the user enters into it. Use browser sign-in separately for OAuth consent. The API Keys dialog is for reviewing and managing keys.';
 const credentialArguments = 'Use {"provider":"openai"} for a BYOK provider ID, {"pluginId":"web-search","target":"brave-search"} for a declared plugin credential, {"mcpId":"server-id"} for a configured external MCP server, or {"label":"My service"} for a custom key. Pass only public identifiers or a label.';
-function credentialInstructions(scopedMcp: boolean) {
+const loginGuidance = 'For website sign-in, use tab.navigate and tab.snapshot to open the requested site in an approved browser. If it returns login_required, invoke logins.list with its site origin. If no login matches, invoke logins.save with the site to open the secure password card, then list again. If a user asks to save a website password, use logins.save directly with the requested site. Never ask for a password in chat. Choose the username the user requested or ask when ambiguous. Invoke logins.fill with the login ID and the usernameRef and passwordRef from the page, plus submitRef if signing in was requested. Check the result with tab.snapshot. If a granted Cua computer.snapshot returns login_required, use the same list and save flow and pass its computer app and window along with usernameElement and passwordElement IDs to logins.fill; hand submission to the user. On any CAPTCHA or two-factor step, hand control to the user. Never guess credentials or retry against a different origin.';
+
+function credentialInstructions(scopedMcp: boolean, scope: DesktopRunScope | null) {
   const how = scopedMcp
     ? 'Call invoke with command secrets.requestCredential (alias credential_save) and the credential destination as input.'
     : `To open the card, output exactly one line beginning with ${credentialCardDirective.trim()} followed by a space and the credential destination JSON object.`;
-  return [credentialGuidance, how, credentialArguments].join(' ');
+  return [credentialGuidance, how, credentialArguments, scope?.browserChat ? loginGuidance : ''].filter(Boolean).join(' ');
 }
 
 const pdfGuidance = ' For an attached or shared PDF, pass the UUID without the reference prefix to the PDF tools. If the required PDF is unavailable, ask the user to attach it or supply its shared reference. Tell the user that draft copies are in Library → Documents for review.';
@@ -127,7 +129,7 @@ function bindChatPlan({ toolIds, pluginGuidance }: ChatPlanPorts) {
         ...(input.agentId === 'claude' ? { disallowedTools: ['WebFetch'], allowedTools: approvedTools } : {}),
         systemPromptOverlay: [`You are the Do It For Me chat assistant. ${guidance}${scopedMcp ? pluginGuidance(scope ?? { externalWritesAllowed: false }) : ''}`,
           workspaceGuidance(scope, scopedMcp), scopedMcp && 'For work in outside apps or websites, discover capable plugin or integration tools first. Use action.route with the exact plugin tool and target site or app to choose the safest capable mode. Say the returned switching announcement before escalating to a browser or computer. Keep owner approvals and manual safety stops in effect across modes. Use the same tab.* commands with either browser provider. Never retry a human-only step through another mode. Computer control needs an owner-started app grant.',
-          credentialInstructions(scopedMcp), dataGuidance, ...(scopedMcp ? [viewGuidance, pageGuidance, scheduleGuidance] : []), memoryGuidance].filter(Boolean).join('\n\n'),
+          credentialInstructions(scopedMcp, scope), dataGuidance, ...(scopedMcp ? [viewGuidance, pageGuidance, scheduleGuidance] : []), memoryGuidance].filter(Boolean).join('\n\n'),
       },
     };
   };

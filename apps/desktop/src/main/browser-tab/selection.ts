@@ -1,5 +1,6 @@
 import { ToolInputError } from '@jini-ai/core';
 import { browserOperations, type BrowserOperation, type BrowserProvider, type BrowserStep } from '../../contracts/browser-provider.ts';
+import type { LoginBrowserFields, LoginTarget } from '../../contracts/logins.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
 import type { CommandCaller } from '../commands/service.ts';
 
@@ -44,6 +45,19 @@ export function bindBrowserSelection(ports: SelectionPorts) {
   };
   return {
     stop,
+    loginTarget(chatId: string, fields: Omit<LoginBrowserFields, 'origin'>): LoginTarget | undefined {
+      const mode = current.get(chatId);
+      if (!mode || !modes.store.enabled(mode)) return;
+      const provider = mode === 'isolated-browser' ? isolated : shared;
+      const origin = provider?.origin();
+      if (!origin || origin === ports.unshareableOrigin || !provider?.fillLogin) return;
+      const fill = provider.fillLogin;
+      return { origin, fill: async (credentials, signal) => {
+        if (current.get(chatId) !== mode || provider.origin() !== origin || !modes.store.enabled(mode)) return { status: 'origin_mismatch' };
+        if (!modes.store.permission(mode, origin)) return { status: 'unavailable' };
+        return fill({ input: { ...fields, origin }, credentials, chatId, signal });
+      } };
+    },
     async execute(operation: BrowserOperation, step: BrowserStep, caller: CommandCaller) {
       const prior = current.get(step.chatId);
       const { target, navigating } = targetFor(ports, prior, step);

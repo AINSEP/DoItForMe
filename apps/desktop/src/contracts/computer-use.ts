@@ -1,3 +1,5 @@
+import type { LoginFill, LoginTarget } from './logins.ts';
+
 export const computerUseChannels = {
   request: 'difm:computer-use:request',
   changed: 'difm:computer-use:changed',
@@ -27,6 +29,10 @@ export type ComputerUseCapabilities = Readonly<{
 /** Trusted adapters must bind input and captures to the supplied app and window, or refuse. */
 export interface ComputerUseProvider {
   readonly capabilities: ComputerUseCapabilities;
+  loginView?(target: ComputerTarget, identity: string, signal: AbortSignal): Promise<{
+    status: 'login_required'; site: string; controls: { id: string; role: string }[]; computer: ComputerTarget;
+  } | undefined>;
+  loginTarget?(target: NonNullable<LoginFill['computer']>, signal: AbortSignal): Promise<LoginTarget | undefined>;
   listApps(signal: AbortSignal): Promise<ComputerProviderApp[]>;
   listWindows(app: string, signal: AbortSignal): Promise<ComputerWindow[]>;
   screenshot(target: ComputerTarget, maxDimension: number, signal: AbortSignal): Promise<ComputerImage>;

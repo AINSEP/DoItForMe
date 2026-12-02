@@ -60,7 +60,7 @@ function listActivity(db: DatabaseSync): ActivityBridge['list'] {
       }
     }
     const rows = db.prepare(`SELECT seq AS cursor, at, run_id AS runId, principal, agent, tool, source, risk, approval,
-      outcome, digest, duration_ms AS durationMs FROM tool_attempts
+      outcome, digest, duration_ms AS durationMs, login_site AS loginSite, login_username AS loginUsername FROM tool_attempts
       ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY seq DESC LIMIT ${pageSize + 1}`).all(...args) as ActivityRow[];
     const page = rows.slice(0, pageSize);
     return { rows: page, ...(rows.length > pageSize ? { next: page.at(-1)?.cursor } : {}) };
@@ -76,6 +76,11 @@ export function createToolActivity(db: DatabaseSync) {
     digest TEXT NOT NULL, duration_ms INTEGER
   ) STRICT;
   CREATE INDEX IF NOT EXISTS tool_attempts_run ON tool_attempts(run_id, source);`);
+  const columns = db.prepare('PRAGMA table_info(tool_attempts)').all();
+  if (!columns.some(({ name }) => name === 'login_site')) db.exec('ALTER TABLE tool_attempts ADD COLUMN login_site TEXT');
+  if (!columns.some(({ name }) => name === 'login_username')) db.exec('ALTER TABLE tool_attempts ADD COLUMN login_username TEXT');
+  const describeLogin = db.prepare('UPDATE tool_attempts SET login_site = ?, login_username = ? WHERE id = ?');
+  const login = (id: string, { site, username }: { site: string; username: string }) => { describeLogin.run(site, username, id); };
   db.exec("UPDATE tool_attempts SET approval = 'abandoned' WHERE approval = 'pending' AND outcome = 'unknown'");
   const insert = db.prepare(`INSERT OR IGNORE INTO tool_attempts
     (id, at, run_id, principal, agent, tool, source, risk, approval, outcome, digest)
@@ -97,7 +102,7 @@ export function createToolActivity(db: DatabaseSync) {
   };
   const approval = (id: string, value: ActivityRow['approval']) => { approve.run(value, id); };
   const risk = (id: string, value: ActivityRow['risk']) => { classify.run(value, id); };
-  return { begin, finish, approval, risk, list: listActivity(db) };
+  return { begin, finish, approval, risk, login, list: listActivity(db) };
 }
 
 export type ToolActivity = ReturnType<typeof createToolActivity>;

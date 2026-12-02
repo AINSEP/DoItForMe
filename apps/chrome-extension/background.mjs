@@ -97,14 +97,15 @@ async function handleRequest(grant, message) {
     state(grant);
     return { status: 'ok' };
   }
-  if (grant.reason || !grant.documentId || !['probe', 'apply'].includes(message.method)) return unavailable;
+  if (grant.reason || !grant.documentId || !['probe', 'apply', 'loginProbe'].includes(message.method)) return unavailable;
   const documentId = grant.documentId;
   const tab = await chrome.tabs.get(grant.tabId);
   if (shared !== grant || grant.documentId !== documentId || !eligible(tab, grant.origin) || tab.status !== 'complete') return unavailable;
+  if (message.method === 'apply' && message.credentials) grant.filledLogin = true;
   const result = await sendPage(grant, message.method, { input: message.input, command: message.command,
-    ticket: message.ticket, text: message.text }, documentId);
+    ticket: message.ticket, text: message.text, credentials: message.credentials }, documentId);
   if (shared !== grant) return unavailable;
-  return ['tab.snapshot', 'tab.screenshot'].includes(result?.command) ? capture(grant, documentId, result) : result;
+  return !grant.filledLogin && result?.result?.status === 'ok' && ['tab.snapshot', 'tab.screenshot'].includes(result?.command) ? capture(grant, documentId, result) : result;
 }
 
 async function nativeMessage(grant, message) {

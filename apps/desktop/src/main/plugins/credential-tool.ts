@@ -92,7 +92,7 @@ function bindTool(resolveInput: (raw: unknown) => Promise<Destination>, open: Re
   };
 }
 
-const credentialRequest = /^(?:(?:please|can you|could you|would you)\s+)*(?:save|add|store|set|update|replace|rotate|enter|configure)\s+(?:(?:my|an?|the)\s+)?(?:(api key|key|(?:bearer |api )?token|credential|password|client id|client secret)\s+(?:for|named|called)\s+(.+?)|(.+?)\s+(api key|key|(?:bearer |api )?token|credentials?|password|client id|client secret))(?:\s+please)?[.!?]*$/i;
+const credentialRequest = /^(?:(?:please|can you|could you|would you)\s+)*(?:save|add|store|set|update|replace|rotate|enter|configure)\s+(?:(?:my|an?|the)\s+)?(?:(api key|key|(?:bearer |api )?token|credential|client id|client secret)\s+(?:for|named|called)\s+(.+?)|(.+?)\s+(api key|key|(?:bearer |api )?token|credentials?|client id|client secret))(?:\s+please)?[.!?]*$/i;
 const setupRequest = /^(?:(?:please|can you|could you|would you)\s+)*(?:connect(?: to)?|set up|configure)\s+(.+?)(?:\s+please)?[.!?]*$/i;
 const separator = /[^\p{L}\p{N}]+/gu;
 const aliases: Record<string, string> = {

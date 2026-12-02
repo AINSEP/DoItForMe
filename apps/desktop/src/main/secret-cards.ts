@@ -52,8 +52,8 @@ function bindCard({ request, surfaceExchanges, report }: {
   return {
     run: card.handler({ surfaceExchanges, askThenReport }),
     projection: ({ id }: { id: string }) => status === 'pending'
-      ? { id, status, title: form.title, description: form.description ?? '',
-        fields: form.fields.map(({ name, label, hint, required, secret }) => ({ name, label, hint, required, secret: secret === true })) }
+      ? { id, status, title: form.title, description: form.description ?? '', submitLabel: form.submitLabel,
+        fields: form.fields.map(({ name, label, hint, required, secret }) => ({ name, label, hint, required, masked: secret === true })) }
       : { id, status, title: form.title },
   };
 }
