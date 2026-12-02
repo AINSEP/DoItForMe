@@ -26,8 +26,7 @@
 .difm-view-form button { justify-self: start; }
 .difm-view-checklist { list-style: none; padding-inline-start: 0; }
 .difm-view-checklist input { margin-inline-end: 0.5rem; }
-.difm-view-tabs .difm-view-controls { margin-bottom: 0.85rem; }
-.difm-view-tabs button[aria-pressed='true'] { font-weight: 700; text-decoration: underline; }
+.difm-view-tabs .difm-tab-panel { margin-top: 0.85rem; }
 .difm-view-timeline li { padding-block: 0.4rem; }
 .difm-view-timeline time { margin-inline-end: 0.5rem; }
 .difm-view-timeline p { margin: 0; }

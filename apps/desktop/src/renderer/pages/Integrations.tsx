@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Icon } from '@jini-ai/ui';
-import { TabBar } from '@jini-ai/ui/tab-strip';
+import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { Glyph } from '../components/ShellChrome.tsx';
 import { usePageTab } from '../hooks/use-page-tab.ts';
 import { EmptyState, PageHeading } from './PageLayout.tsx';
@@ -26,13 +26,14 @@ const panels: Readonly<Record<string, ReactNode>> = {
 };
 
 export function Integrations() {
+  const group = useId();
   const { tab, onTabChange } = usePageTab({ route: 'integrations', ids, fallback: 'external-mcp' });
   return (
     <section className="difm-page difm-page-integrations">
       <PageHeading kicker="Add-ons" title="Integrations"
         description="Outside connections in both directions — external MCP tool servers, this workspace’s MCP server, and outbound webhooks." />
-      <TabBar ariaLabel="Integrations" tabs={tabs} activeId={tab} onChange={onTabChange} />
-      <section role="tabpanel" aria-label={tabs.find(({ id }) => id === tab)?.label}>{panels[tab] ?? <ExternalMcpPanel key={tab} bridge={readBridge({ win: window })?.mcp} grantsOnly={tab === 'always-allow'} />}</section>
+      <TabBar label="Integrations" tabs={tabs} active={tab} select={onTabChange} group={group} />
+      <TabPanel group={group} active={tab}>{panels[tab] ?? <ExternalMcpPanel key={tab} bridge={readBridge({ win: window })?.mcp} grantsOnly={tab === 'always-allow'} />}</TabPanel>
     </section>
   );
 }

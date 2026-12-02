@@ -1,11 +1,17 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useId, useState } from 'react';
+import { useT } from '@jini-ai/ui';
 import { createAdmin } from '@jini-ai/admin/core/module';
 import { playground } from '@jini-ai/admin/playground/react';
 import { createMemoryPlaygroundTargets } from '@jini-ai/admin/playground/adapters/memory';
-import type { SavedChart } from '../../contracts/app-data.ts';
+import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
+import { Glyph } from '../components/ShellChrome.tsx';
+import type { DifmBridge } from '../../contracts/bridge.ts';
 import { readBridge } from '../bridge.ts';
-import { PieChartFigure } from '../components/ChatSurfaces.tsx';
+import { usePageHash } from './notes/shared.ts';
 import { PageHeading } from './PageLayout.tsx';
+import { NewChart } from './playground/NewChart.tsx';
+import { SavedCharts } from './playground/SavedCharts.tsx';
+import { chartHash } from './playground/routes.ts';
 import './playground.css';
 
 const module = playground({});
@@ -15,62 +21,51 @@ const description = admin.describe().pages.find(({ path }) => path === module.pa
 const { Page, tabs } = module.react.pages.playground;
 
 function PlaygroundCanvas() {
-  if (!description) throw new Error('The Jini Playground page is missing.');
-  return (
-    <module.react.Provider admin={admin}>
-      <Suspense fallback={<p role="status">Loading Playground…</p>}>
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  if (!description) return null;
+  return <details className="difm-playground-developer" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary>{t('Developer playground')}</summary>
+    {open && <module.react.Provider admin={admin}>
+      <Suspense fallback={<p role="status">{t('Loading Playground…')}</p>}>
         <Page description={description} tabs={tabs} />
       </Suspense>
-    </module.react.Provider>
-  );
+    </module.react.Provider>}
+  </details>;
 }
 
-function chartFromHash() {
-  return new URLSearchParams(window.location.hash.split('?', 2)[1]).get('chart');
-}
+const sections = [
+  { id: 'new', label: 'New', icon: <Glyph name="add-circle-line" /> },
+  { id: 'saved', label: 'Saved', icon: <Glyph name="bookmark-line" /> },
+];
 
-function useSavedCharts() {
-  const [charts, setCharts] = useState<SavedChart[]>([]);
-  const [id, setId] = useState(chartFromHash);
-  const [notice, setNotice] = useState('');
-  const [request, setRequest] = useState(0);
-  useEffect(() => {
-    const bridge = readBridge({ win: window })?.appData;
-    let current = true;
-    let sequence = 0;
-    const load = () => {
-      const started = ++sequence;
-      setId(chartFromHash());
-      void bridge?.listCharts().then((rows) => {
-        if (!current || started !== sequence) return;
-        setCharts(rows);
-        setNotice('');
-      }).catch(() => {
-        if (current && started === sequence) setNotice('Could not load saved visualizations.');
-      });
-    };
-    load();
-    window.addEventListener('hashchange', load);
-    return () => { current = false; window.removeEventListener('hashchange', load); };
-  }, [request]);
-  return { charts, active: charts.find((chart) => chart.id === id), notice, retry: () => setRequest((value) => value + 1) };
+function PlaygroundBody({ active, chart, bridge }: { active: string; chart: string; bridge?: DifmBridge }) {
+  const t = useT();
+  const store = bridge?.appData;
+  if (!bridge || !store) return <p role="status">{t('Saved charts are unavailable.')}</p>;
+  return <>
+    <div hidden={active !== 'new'}>
+      <NewChart bridge={bridge} onSaved={(id) => { location.hash = chartHash(id); }} />
+      <PlaygroundCanvas />
+    </div>
+    {active === 'saved' && <SavedCharts bridge={store} active={chart} />}
+  </>;
 }
 
 export function Playground() {
-  const { charts, active, notice, retry } = useSavedCharts();
-  if (!charts.length && !notice) return <PlaygroundCanvas />;
-  return <section className="difm-page">
-    <PageHeading title="Playground" kicker="Studio" />
-    {notice && <div role="alert">
-      <p>{notice}</p>
-      <button type="button" className="difm-button" onClick={retry}>Retry</button>
-    </div>}
-    {active && <div className="difm-card"><PieChartFigure {...active.spec.components[0]} /></div>}
-    {charts.length > 0 && <section className="difm-card">
-      <h2>Saved charts</h2>
-      <ul>{charts.map(({ id, spec }) => <li key={id}>
-        <a href={`#/playground?chart=${id}`}>{spec.components[0].title ?? spec.components[0].data.map(({ name }) => name).join(', ')}</a>
-      </li>)}</ul>
-    </section>}
+  const t = useT();
+  const group = useId();
+  const hash = usePageHash();
+  const query = new URLSearchParams(hash.split('?')[1]);
+  const chart = query.get('chart') ?? '';
+  const active = chart || query.get('tab') === 'saved' ? 'saved' : 'new';
+  const bridge = readBridge({ win: window });
+  return <section className="difm-page difm-playground">
+    <PageHeading title={t('Playground')} kicker={t('Studio')} />
+    <TabBar tabs={sections} active={active} group={group} label="Playground sections"
+      select={(id) => { if (id !== active) location.hash = id === 'saved' ? chartHash() : '#/playground?tab=new'; }} />
+    <TabPanel group={group} active={active}>
+      <PlaygroundBody active={active} chart={chart} bridge={bridge} />
+    </TabPanel>
   </section>;
 }

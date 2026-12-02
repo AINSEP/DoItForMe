@@ -4,6 +4,7 @@ import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { A2UI_DISPLAY_ONLY_PROPERTY, createLabCatalog, parseAgentToRendererMessage } from '@jini-ai/protocol/a2ui';
 import { z } from 'zod';
 import { pieChartComponentId, pieChartSurface, renderUiToolId } from '../contracts/chat-chart.ts';
+import { circularChart, validSlices } from '../contracts/view-catalog.ts';
 import { dataViewRoot } from '../contracts/chat-ui.ts';
 import type { SurfaceSnapshot } from '../contracts/chat-ui-events.ts';
 
@@ -17,7 +18,7 @@ const renderInput = z.strictObject({
 });
 const descriptor = {
   id: renderUiToolId,
-  description: 'Create or update an inline A2UI data surface. Supports cards, lists, tables, line/bar/pie charts, Library images, forms and links. To edit, reuse surfaceId and supply the replacement root.',
+  description: 'Create or update an inline A2UI data surface. Supports cards, lists, tables, line/bar/area/pie/donut charts, Library images, forms and links. To edit, reuse surfaceId and supply the replacement root.',
   readOnly: true,
   inputSchema: z.toJSONSchema(renderInput, { target: 'draft-7' }),
 } satisfies ToolRegistration['descriptor'];
@@ -76,9 +77,10 @@ function validateRoot({ root, runId, allowedImage }: Pick<SurfacePorts, 'allowed
     if (block.type === 'image' && !allowedImage({ runId, reference: block.reference })) {
       throw new ToolInputError({ message: 'The image must be an approved Library reference.' });
     }
-    if (block.type === 'chart' && block.style === 'pie' && !pieChartSurface.safeParse({
-      components: [{ id: 'root', component: pieChartComponentId, data: block.rows }],
-    }).success) throw new ToolInputError({ message: 'Pie slices must have a finite positive total and omit comparison values.' });
+    if (block.type === 'chart' && circularChart(block.style) &&
+      (!validSlices(block.rows) || block.rows.some(({ comparison }) => comparison !== undefined))) {
+      throw new ToolInputError({ message: 'Pie and donut slices must have a finite positive total and omit comparison values.' });
+    }
   }
 }
 

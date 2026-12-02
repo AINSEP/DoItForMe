@@ -5,6 +5,7 @@ import { dataViewComponentId, dataViewProps, type uiBlock } from '../../contract
 import { readBridge } from '../bridge.ts';
 import { ViewTable } from '../views/ViewTable.tsx';
 import { NumericChart } from './ChatCharts.tsx';
+import { OpenChartButton } from './OpenChartButton.tsx';
 import './chat-data-view.css';
 
 type Block = z.infer<typeof uiBlock>;
@@ -66,7 +67,10 @@ function DataTable({ columns, rows }: Extract<Block, { type: 'table' }>) {
 function DataBlock({ block }: { block: Block }) {
   switch (block.type) {
     case 'card': return <p>{block.text}</p>;
-    case 'chart': return <NumericChart {...block} />;
+    case 'chart': {
+      const { type: _, ...chart } = block;
+      return <><NumericChart {...chart} /><OpenChartButton spec={{ chart }} /></>;
+    }
     case 'list': return <ul>{block.items.map((item, index) => <li key={index}>{item}</li>)}</ul>;
     case 'table': return <DataTable {...block} />;
     case 'image': return <LibraryImage {...block} />;
@@ -83,7 +87,7 @@ function ChatDataView({ props }: { props: Record<string, unknown> }) {
   return <div className="difm-data-view" aria-label={title ?? 'Assistant data'}>
     {title && <h3>{title}</h3>}
     {blocks.map((block, index) => <section key={index}>
-      {block.title && <h4>{block.title}</h4>}
+      {block.type !== 'chart' && block.title && <h4>{block.title}</h4>}
       <DataBlock block={block} />
     </section>)}
   </div>;
