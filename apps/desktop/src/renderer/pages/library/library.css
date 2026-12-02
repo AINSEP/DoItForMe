@@ -7,7 +7,8 @@
 .difm-library-controls label { display: grid; gap: .3rem; min-width: min(16rem, 100%); }
 .difm-library-controls input, .difm-library-controls select {
   min-height: 2.25rem; border: 1px solid var(--border-strong);
-  border-radius: .45rem; background: transparent; color: inherit; padding: .3rem .6rem;
+  border-radius: .45rem; background-color: transparent; color: inherit;
+  padding-block: .3rem; padding-inline: .6rem var(--select-padding-end, .6rem);
 }
 .difm-library-filters input { flex: 1 1 12rem; }
 .difm-library-grid {
