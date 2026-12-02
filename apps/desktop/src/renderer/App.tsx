@@ -117,7 +117,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
           {!chatPage && <div className="difm-page-content" key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
             {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />}
           </div>}
-          {dockOpen && <div className="difm-dock-backdrop" aria-hidden="true" onClick={closeChat} />}
+          <div className="difm-dock-backdrop" hidden={!dockOpen} aria-hidden="true" onClick={closeChat} />
           <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
         </main>
