@@ -114,6 +114,10 @@ function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBrid
       test: (input) => call({ channel: API_KEY_CHANNELS.request, input: { ...input, action: 'test' } }),
       onOpen: ({ listener }) => subscribe({ channel: API_KEY_CHANNELS.open, listener }),
     },
+    skills: {
+      request: (input) => call({ channel: skillsChannel, input }),
+      onChanged: ({ listener }) => subscribe({ channel: skillsChangedChannel, listener }),
+    },
     secrets: {
       list: () => call({ channel: SECRET_CHANNELS.list }),
       create: (input) => call({ channel: SECRET_CHANNELS.create, input }),
@@ -135,10 +139,6 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
     library: buildLibraryBridge(transport),
     pdf: buildPdfBridge(transport),
     getAppVersion: () => call({ channel: APP_VERSION_CHANNEL }),
-    skills: {
-      request: (input) => call({ channel: skillsChannel, input }),
-      onChanged: ({ listener }) => subscribe({ channel: skillsChangedChannel, listener }),
-    },
     sheets: { request: (input) => call({ channel: SHEETS_CHANNEL, input }) },
     messaging: { list: () => call({ channel: messagingChannel, input: { action: 'list' } }), request: (input) => call({ channel: messagingChannel, input }) },
     views: { request: (input) => call({ channel: viewChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: viewChannels.changed, listener }) },

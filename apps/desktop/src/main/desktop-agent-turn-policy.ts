@@ -106,6 +106,14 @@ function sharedPdfIds({ scope, isPdfShared }: {
   return { pdfFileIds: scope.pdfFileIds.filter((id) => scope.attachedFileIds?.includes(id) || scope.approvedFileIds?.includes(id) || isPdfShared?.({ id })) };
 }
 
+function addMemory({ plan, scope, prompt, memoryDigest }: { plan: TurnPlan; scope: DesktopRunScope | null; prompt: string;
+  memoryDigest: (input: { query: string; conversationId?: string }) => string }) {
+  const digest = scope?.skillLearning ? '' : memoryDigest({ query: scope?.memoryQuery ?? prompt, conversationId: scope?.libraryChatId });
+  if (!digest) return plan;
+  return { ...plan, runOptions: { ...plan.runOptions,
+    systemPromptOverlay: [plan.runOptions?.systemPromptOverlay, digest].filter(Boolean).join('\n\n') } };
+}
+
 export function bindDesktopTurnPolicy({ readPath, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', memoryDigest = () => '', allowExternalWrites = () => true }: {
   readPath: () => string | undefined; toolIds?: readonly string[];
   isPdfShared?: (input: { id: string }) => boolean;
@@ -125,10 +133,7 @@ export function bindDesktopTurnPolicy({ readPath, toolIds = [renderUiToolId], is
       const apiGuidance = input.agentId === fastApiId && scope && !scope.skillLearning ? pluginGuidance(scope) : undefined;
       const plan = isTextScope(scope) ? textTurn({ prompt: input.prompt, workDir, path, scope, apiGuidance })
         : scope?.task ? taskTurnPlan({ input, workDir, path }) : chatPlan({ input, workDir, scope, path });
-      const digest = scope?.skillLearning ? '' : memoryDigest({ query: scope?.memoryQuery ?? input.prompt, conversationId: scope?.libraryChatId });
-      if (!digest) return plan;
-      return { ...plan, runOptions: { ...plan.runOptions,
-        systemPromptOverlay: [plan.runOptions?.systemPromptOverlay, digest].filter(Boolean).join('\n\n') } };
+      return addMemory({ plan, scope, prompt: input.prompt, memoryDigest });
     },
   };
 }

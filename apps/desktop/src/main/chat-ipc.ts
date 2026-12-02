@@ -1,4 +1,4 @@
-import { redactSecrets } from '../contracts/redaction.ts';
+import { redactError, redactSecrets } from '../contracts/redaction.ts';
 import { chatSearchChannel } from '../contracts/chat-search.ts';
 import { chatSearchInput } from './chat-search.ts';
 import { fastApiId } from '../contracts/fast-api.ts';
@@ -254,13 +254,17 @@ async function streamChat({ chat, turn, ports, link, signal }: {
 }
 
 function logChatWriteError(error: unknown) {
-  console.error('[difm] Could not save the assistant reply', error);
+  console.error('[difm] Could not save the assistant reply', redactError(error));
+}
+
+function assertChatEngine(chat: DesktopChat, { agentId, model }: AgentSelection) {
+  if (!chat.isAgentInstalled({ id: agentId })) throw new Error('The selected agent is no longer available.');
+  if (agentId === fastApiId && !chat.supportsFastModel?.(model)) throw new Error('Choose a preset with a saved API key.');
 }
 
 async function executeChat({ ports, input, turn, signal }: { ports: ChatIpcPorts; input: ChatStart; turn: ChatAgUiTurn; signal: AbortSignal }) {
   const [chat] = await Promise.all([ports.ready, ports.modelsReady?.()]);
-  if (!chat.isAgentInstalled({ id: input.agentId })) throw new Error('The selected agent is no longer available.');
-  if (input.agentId === fastApiId && !chat.supportsFastModel?.(input.model)) throw new Error('Choose a preset with a saved API key.');
+  assertChatEngine(chat, input);
   await ports.runs?.drain();
   signal.throwIfAborted();
   if (turn.owner === 'external') await ports.conversations.ensure({ id: input.conversationId });

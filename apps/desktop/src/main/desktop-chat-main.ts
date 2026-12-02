@@ -254,7 +254,6 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
       hostEnv: runtime.hostEnv,
       runtime: runtime.execution,
       agentRuntime: runtime.bindings,
-      executorOptions: {},
     },
     tools,
     conversations,

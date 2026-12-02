@@ -300,6 +300,19 @@ function redactedIpc(ipcMain: ServicePorts['ipcMain']): ServicePorts['ipcMain'] 
   }) };
 }
 
+function bindKeyChange({ selection, fastApi, inventory, publishChange }: {
+  selection: ReturnType<typeof createAgentSelectionStore>; fastApi: FastApiKeys;
+  inventory: ReturnType<typeof startDesktopInventory>; publishChange: ServicePorts['publishChange'];
+}) {
+  return () => {
+    const selected = selection.read();
+    const cli = selection.readCli();
+    if (selected?.agentId === fastApiId && !fastApi.supports(selected.model) && cli) selection.save({ selection: cli });
+    inventory.publish();
+    publishChange({ channel: scheduleChangedChannel });
+  };
+}
+
 export async function startServices(input: ServicePorts) {
   const ports = { ...input, ipcMain: redactedIpc(input.ipcMain) };
   const { userData, appVersion, publishChange, dialog, window, word, ipcMain, sender, logger } = ports;
@@ -339,13 +352,7 @@ export async function startServices(input: ServicePorts) {
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
   const libraryIpc = registerWorkspaceSurfaces({ ...ports, db, registry, assertSender, packages, mcp, secrets,
     cards, mcpRefs, pluginRefs, messaging, tasks, tracker, memory, notes, library, schedules, pdf, pluginsChanged, fastApi,
-    keysChanged: () => {
-      const selected = selection.read();
-      const cli = selection.readCli();
-      if (selected?.agentId === fastApiId && !fastApi.supports(selected.model) && cli) selection.save({ selection: cli });
-      inventory.publish();
-      publishChange({ channel: scheduleChangedChannel });
-    } });
+    keysChanged: bindKeyChange({ selection, fastApi, inventory, publishChange }) });
   const learning = wireSkillLearning({ ipcMain, assertSender, registry, skills, packages, conversations, runs,
     eventLog: historyReady, chat: () => ready, publishChange, pluginsChanged });
   void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', redactError(error)));

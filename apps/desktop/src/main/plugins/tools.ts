@@ -16,6 +16,10 @@ function enabledPlugin({ packages, id }: { packages: PluginPackages; id: string 
   return record;
 }
 
+function isSkillRun(scope: DesktopRunScope | null | undefined) {
+  return scope?.toolProfile === 'skills';
+}
+
 function readFileName({ plugin, name }: { plugin: ReturnType<typeof enabledPlugin>; name: string | undefined }) {
   const file = name === undefined
     ? (plugin.family === 'agent' ? 'plugin.json' : 'jini.plugin.json')
@@ -38,7 +42,7 @@ export function buildPluginTool({ packages, scopeOf }: { packages: PluginPackage
       const file = requested ?? readFileName({ plugin, name: skill });
       if (!/\.(?:md|txt|json)$/i.test(file)) throw new ToolInputError({ message: 'Choose an installed text file.' });
       const runId = plugin.skills.some((item) => item.file === file) ? run.id : undefined;
-      if (!runId && scopeOf?.({ runId: run.id })?.toolProfile === 'skills') throw new ToolInputError({ message: 'Only installed skills are available in this run.' });
+      if (!runId && isSkillRun(scopeOf?.({ runId: run.id }))) throw new ToolInputError({ message: 'Only installed skills are available in this run.' });
       const content = await packages.effectiveFile({ id, file, runId });
       enabledPlugin({ packages, id });
       return { id, skill, file, desktopGuidance: plugin.contributions?.desktopGuidance, content: content.slice(0, 16_000), truncated: content.length > 16_000 };
