@@ -1,5 +1,6 @@
 import type { AssistantObject } from '../../contracts/assistant-context.ts';
 import { officeHref, officeTitle, type OfficeItem } from '../../contracts/office.ts';
+import { withCommandUndo } from '../commands/legacy.ts';
 import type { ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
 import { editorAddress, editorRevision, embeddedPatch, rangeInput, type EditorSnapshot, type EmbeddedPatch } from '../../contracts/embedded-editors.ts';
@@ -9,7 +10,7 @@ import { bounds, readRange } from './embedded-sheets.ts';
 import type { EmbeddedEditors } from './embedded.ts';
 import type { ViewStore } from './store.ts';
 
-type Ports = { editors: EmbeddedEditors; store: ViewStore; chatForRun: (id: string) => string | undefined; activeViewForRun: (id: string) => string | undefined; activeOfficeForRun: (id: string) => string | undefined; selectionForRun: (runId: string) => AssistantObject | undefined };
+type Ports = { openOffice: (route: string) => unknown; editors: EmbeddedEditors; store: ViewStore; chatForRun: (id: string) => string | undefined; activeViewForRun: (id: string) => string | undefined; activeOfficeForRun: (id: string) => string | undefined; selectionForRun: (runId: string) => AssistantObject | undefined };
 type Kind = EditorSnapshot['kind'];
 const target = editorAddress.partial().extend({ officeId: z.uuid().optional() });
 const versioned = target.extend({ revision: editorRevision });
@@ -62,7 +63,14 @@ function edits(ports: Ports, kind: Kind) {
       const snapshot = await ports.editors.execute({ address: selected, revision,
         patch: embeddedPatch.parse({ ...sheetDefaults(ports, runId, selected, id), ...fields, op: id }), ai: true,
         validate: () => { address(ports, runId, selected.node ? selected : { officeId: selected.id }, kind); } });
-      return { ...replyTarget(selected), revision: snapshot.revision, pending: snapshot.pending, undoable: snapshot.canUndo };
+      const result = { ...replyTarget(selected), revision: snapshot.revision, pending: snapshot.pending, undoable: snapshot.canUndo };
+      if (id === 'undo' || snapshot.revision === revision) return result;
+      return withCommandUndo(result, async () => {
+        const current = await ports.editors.open(selected);
+        await ports.editors.execute({ address: selected, revision: current.snapshot.revision,
+          patch: { op: 'undo' }, undoRevision: snapshot.revision,
+          validate: () => { address(ports, runId, selected.node ? selected : { officeId: selected.id }, kind); } });
+      });
     } });
   };
 }
@@ -139,27 +147,66 @@ function documentTools(ports: Ports): ToolRegistration[] {
 
 function officeTools(ports: Ports, kind: Kind) {
   const prefix = kind === 'Document' ? 'doc' : 'sheet';
-  const reply = ({ revision: _catalogRevision, ...value }: OfficeItem) =>
+  const reply = (value: OfficeItem) =>
     ({ ...value, officeId: value.id, route: officeHref(value), reference: `OFFICE:${value.id}` });
   const check = (runId: string) => {
     if (!ports.chatForRun(runId)) throw new Error('Office commands require an active chat.');
   };
   return [
-    desktopNoteTool({ id: `${prefix}.list`, readOnly: true, schema: z.strictObject({ search: z.string().max(240).optional() }),
+    desktopNoteTool({ id: `${prefix}.list`, readOnly: true, schema: z.strictObject({ search: z.string().max(240).optional(), trash: z.boolean().optional() }),
       description: `List workspace Office ${kind} files by title, with IDs, routes and embed references.`,
       run: async ({ data, runId }) => { check(runId);
-        const items = await ports.editors.officeRequest({ type: 'list', kind, search: data.search }) as OfficeItem[];
+        const items = await ports.editors.officeRequest({ type: 'list', kind, search: data.search, trash: data.trash }) as OfficeItem[];
         return items.slice(0, 150).map(reply);
       } }),
     desktopNoteTool({ id: `${prefix}.create`, readOnly: false, schema: z.strictObject({ title: officeTitle, quickNote: z.boolean().optional() }),
       description: `Create a blank workspace Office ${kind}. Returns the officeId and route. Pass officeId to read and edit commands, or use the OFFICE reference in a page.`,
-      run: async ({ data, runId }) => { check(runId); return reply(await ports.editors.officeRequest({ type: 'create', kind, ...data }) as OfficeItem); } }),
+      run: async ({ data, runId }) => { check(runId); const item = await ports.editors.officeRequest({ type: 'create', kind, ...data }) as OfficeItem;
+        return withCommandUndo(reply(item), async () => { await ports.editors.officeRequest({ type: 'trash', id: item.id, revision: item.revision, trashed: true }); }); } }),
     desktopNoteTool({ id: `${prefix}.open`, readOnly: false, schema: z.strictObject({ officeId: z.uuid() }),
       description: `Open a workspace Office ${kind} by ID, add it to recent files, and return its full-screen editor route.`,
       run: async ({ data, runId }) => { check(runId); officeAddress(ports, data.officeId, kind);
-        return reply(await ports.editors.officeRequest({ type: 'open', id: data.officeId }) as OfficeItem);
+        const item = reply(await ports.editors.officeRequest({ type: 'open', id: data.officeId }) as OfficeItem);
+        ports.openOffice(item.route);
+        return item;
       } }),
+    ...officeChanges(ports, kind, prefix),
     edits(ports, kind)('undo', 'Undo the most recent saved operation using the current revision.', `${prefix}.undo`),
+  ];
+}
+
+function officeChanges(ports: Ports, kind: Kind, prefix: 'doc' | 'sheet') {
+  const target = z.strictObject({ officeId: z.uuid().optional(), revision: z.number().int().positive() });
+  function current(runId: string, officeId?: string) {
+    if (!ports.chatForRun(runId)) throw new Error('Office commands require an active chat.');
+    const id = officeId ?? ports.activeOfficeForRun(runId);
+    if (!id) throw new Error('Open an Office item or give its ID.');
+    const item = ports.editors.officeItem(id);
+    if (item.kind !== kind) throw new Error('Choose an Office item of the same kind.');
+    return item;
+  }
+  return [
+    desktopNoteTool({ id: prefix + '.rename', schema: target.extend({ title: officeTitle }), readOnly: false,
+      description: 'Rename an Office item at the catalog revision from the list command.',
+      run: async ({ runId, data }) => {
+        const before = current(runId, data.officeId);
+        const item = await ports.editors.officeRequest({ type: 'rename', id: before.id, title: data.title, revision: data.revision }) as OfficeItem;
+        return withCommandUndo(item, async () => { await ports.editors.officeRequest({ type: 'rename', id: item.id, title: before.title, revision: item.revision }); });
+      } }),
+    desktopNoteTool({ id: prefix + '.duplicate', schema: target, readOnly: false,
+      description: 'Duplicate an Office item at the catalog revision from the list command.',
+      run: async ({ runId, data }) => {
+        const before = current(runId, data.officeId);
+        const item = await ports.editors.officeRequest({ type: 'duplicate', id: before.id, revision: data.revision }) as OfficeItem;
+        return withCommandUndo(item, async () => { await ports.editors.officeRequest({ type: 'trash', id: item.id, revision: item.revision, trashed: true }); });
+      } }),
+    desktopNoteTool({ id: prefix + '.trash', schema: target.extend({ trashed: z.boolean() }), readOnly: false,
+      description: 'Move an Office item to Trash or restore it. Use the catalog revision from the list command.',
+      run: async ({ runId, data }) => {
+        const before = current(runId, data.officeId);
+        const item = await ports.editors.officeRequest({ type: 'trash', id: before.id, trashed: data.trashed, revision: data.revision }) as OfficeItem;
+        return withCommandUndo(item, async () => { await ports.editors.officeRequest({ type: 'trash', id: item.id, trashed: before.trashed, revision: item.revision }); });
+      } }),
   ];
 }
 

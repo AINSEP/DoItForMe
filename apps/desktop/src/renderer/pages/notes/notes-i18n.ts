@@ -46,6 +46,8 @@ export const notesEs = {
   'Confirm deletion': 'Confirmar eliminación',
   'Keep note': 'Conservar nota',
   'Note saved.': 'Nota guardada.',
+  'This note changed while you were editing. Your draft is still here.': 'Esta nota cambió mientras la editabas. Tu borrador sigue aquí.',
+  'Discard draft and reload': 'Descartar borrador y recargar',
   'Copy chat reference': 'Copiar referencia para el chat',
   'Reference copied. Paste it into your chat message.': 'Referencia copiada. Pégala en tu mensaje de chat.',
   'Paste this reference into chat: {reference}': 'Pega esta referencia en el chat: {reference}',

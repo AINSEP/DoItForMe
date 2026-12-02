@@ -48,6 +48,9 @@ export function createNotes({ storage, now, newId }: Ports) {
       storage.save({ note: saved, previous: revision });
       return saved;
     },
+    restore: ({ note, expected }: { note: ReturnType<typeof get>; expected: number }) => {
+      storage.save({ note: { ...note, revision: expected + 1, updatedAt: now() }, previous: expected });
+    },
     remove: storage.remove,
   };
 }

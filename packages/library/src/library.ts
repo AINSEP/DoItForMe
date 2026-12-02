@@ -116,8 +116,9 @@ export function createLibrary(ports: LibraryPorts) {
       repository.link(input);
     } }),
     unlink: (input: { id: string; link: LibraryLink }) => write({ work: async () => repository.unlink(input) }),
-    delete: ({ id }: { id: string }) => write({ work: async () => {
+    delete: ({ id, authorize }: { id: string; authorize?: (item: LibraryItem) => void }) => write({ work: async () => {
       const item = requireItem({ id });
+      authorize?.(item);
       repository.delete({ id });
       if (!repository.hasBlob(item)) await blobs.remove(item).catch(cleanupFailed);
     } }),

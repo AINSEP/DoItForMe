@@ -6,6 +6,7 @@ const label = z.string().trim().min(1).max(120);
 const body = z.string().trim().min(1).max(1200);
 const url = z.url({ protocol: /^https?$/u }).max(2048);
 const title = label.optional();
+const link = z.strictObject({ label, url });
 const chartRow = z.strictObject({ name: label, value: z.number(), comparison: z.number().optional() });
 export const chartBlock = z.strictObject({
   type: z.literal('chart'), title, style: z.enum(['line', 'bar', 'pie']),
@@ -19,10 +20,10 @@ export const uiBlock = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('card'), title, text: body }),
   z.strictObject({ type: z.literal('list'), title, items: z.array(body).min(1).max(24) }),
   z.strictObject({ type: z.literal('table'), title, columns: z.array(label).min(1).max(8),
-    rows: z.array(z.array(z.union([z.string().max(240), z.number(), z.null()])).min(1).max(8)).max(24) }),
+    rows: z.array(z.array(z.union([z.string().max(240), z.number(), z.null(), link])).min(1).max(8)).max(24) }),
   z.strictObject({ type: z.literal('image'), title, alt: label, reference: z.string().regex(/^LIB:[0-9a-f-]{36}$/u) }),
   z.strictObject({ type: z.literal('form'), title, fields: z.array(formField).min(1).max(12) }),
-  z.strictObject({ type: z.enum(['link', 'map']), title, label, url }),
+  link.extend({ type: z.enum(['link', 'map']), title }),
 ]);
 
 export const dataViewProps = z.strictObject({ title, blocks: z.array(uiBlock).min(1).max(6) });

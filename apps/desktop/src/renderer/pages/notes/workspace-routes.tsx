@@ -5,7 +5,6 @@ import { AdminPresentation } from '../../components/AdminPresentation.tsx';
 
 export const noteWorkspaces = {
   notes: lazy(() => import('./NotesPage.tsx')),
-  library: lazy(() => import('../library/LinkedDocumentsPage.tsx')),
   'action-items': lazy(() => import('../action-items/ActionItemsPage.tsx')),
 };
 

@@ -33,18 +33,17 @@ async function closeServer({ server }: { server: Server }) {
 async function startWebHost({ appRoot, origin, port, userData, version, env }: {
   appRoot: string; origin: URL; port: number; userData: string; version: string; env: NodeJS.ProcessEnv;
 }) {
-  const access = createLocalAccess({ origin });
+  const access = createLocalAccess({ origin, externalToken: env['DIFM_AG_UI_EXTERNAL_TOKEN'] });
   const url = origin.href;
   const ipc = createIpcAdapter({ url });
   const clients = createBrowserClients({ url, protocol: access.protocol });
   const browser = createBrowserPorts({ ipc, clients });
   const renderer = await createWebRenderer({ appRoot, userData, token: access.token, port: String(port) });
   let services: Awaited<ReturnType<typeof startServices>> | undefined;
+  let resolveReady!: (ready: boolean) => void;
+  const ready = new Promise<boolean>((resolve) => { resolveReady = resolve; });
   const rpc = createRpcHandler({ ipc, media: browser.media });
-  const server = createHttpServer({ access, clients, ipc, renderer, widgetFrame: async (token) => services?.widgetFrame(token), rpc: (input) => {
-    if (!services) { input.res.statusCode = 503; input.res.end(); return Promise.resolve(); }
-    return rpc.serve(input);
-  } });
+  const server = createHttpServer({ access, clients, ipc, renderer, ready, widgetFrame: async (token) => services?.widgetFrame(token), chat: () => services?.chat, rpc: rpc.serve });
   const close = async () => {
     clients.close();
     await closeServer({ server });
@@ -56,15 +55,23 @@ async function startWebHost({ appRoot, origin, port, userData, version, env }: {
     services = await startServices({
       ...browser, ipcMain: ipc.ipcMain, sender: ipc.sender, word: createWordProcess({}),
       userData, appVersion: version, bundledDir: path.join(appRoot, 'dist/agent-plugins'), browserWidgets: true,
-      env, runtimeEnv: process.env, platform: process.platform, fetch, logger: console, focus: () => {},
+      env: runtimeEnvironment({ env }), runtimeEnv: runtimeEnvironment({ env: process.env }), platform: process.platform, fetch, logger: console, focus: () => {},
       publishChange: clients.broadcast,
       publishInventory: ({ agents }) => clients.broadcast({ channel: CHAT_CHANNELS.inventoryChanged, args: [agents] }),
     });
+    resolveReady(true);
     return { close };
   } catch (error) {
+    resolveReady(false);
     await close();
     throw error;
   }
+}
+
+function runtimeEnvironment({ env }: { env: NodeJS.ProcessEnv }) {
+  const runtime = { ...env };
+  delete runtime['DIFM_AG_UI_EXTERNAL_TOKEN'];
+  return runtime;
 }
 
 function handleShutdown({ close }: Awaited<ReturnType<typeof startWebHost>>) {
@@ -91,6 +98,7 @@ async function main({ env, appRoot }: { env: NodeJS.ProcessEnv; appRoot: string 
   const { productName, version } = JSON.parse(readFileSync(path.join(appRoot, 'package.json'), 'utf8')) as { productName: string; version: string };
   const userData = resolveWebUserData({ appName: productName, env, platform: process.platform });
   delete process.env[masterKeyEnv];
+  delete process.env['DIFM_AG_UI_EXTERNAL_TOKEN'];
   try {
     const lease = claimProfile({ mode: 'Browser', userData });
     const host = await startWebHost({ appRoot, origin, port, userData: realpathSync(userData), version, env });

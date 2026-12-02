@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { a1Range, editorAddress, sheetName } from './embedded-editors.ts';
 
+export const assistantCorner = z.enum(['top-left', 'top-right', 'bottom-left', 'bottom-right']);
+export const assistantAction = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.enum(['open', 'close']) }),
+  z.strictObject({ type: z.literal('move'), corner: assistantCorner }),
+]);
+export type AssistantAction = z.infer<typeof assistantAction>;
+
 const id = z.uuid();
 const component = editorAddress.shape.node.unwrap();
 const label = z.string().trim().min(1).max(160);

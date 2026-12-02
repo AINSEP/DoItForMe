@@ -13,6 +13,7 @@
         "description": "Get DIFM notifications in one private chat while the app is running. Reply to a review message to approve or reject it.",
         "credentialInstructions": "Create a bot with @BotFather in Telegram and dedicate it to this DIFM installation.",
         "credentialLabel": "Bot token",
+        "helpUrl": "https://core.telegram.org/bots/features#botfather",
         "accountLabel": "bot",
         "addressPrefix": "@",
         "pairingMessage": "Send this command in a private message to {account}",

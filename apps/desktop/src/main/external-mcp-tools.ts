@@ -85,16 +85,16 @@ export function buildExternalMcpTools({ mcp, externalWritesAllowed = () => true,
     handler: async ({ run }) => {
       const observed = taskRead?.({ runId: run.id });
       return { sources: mcp.list().flatMap(({ label, id }) => {
-        const connection = mcp.lookup({ id });
+        const connection = mcp.catalog({ id });
         if (!connection) return [];
         const writes = externalWritesAllowed({ runId: run.id });
         const tools = connection.tools.filter((tool) => {
           if (observed) return taskReadAllowed({ connection, tool });
           const grant = connection.grantFor(tool);
-          return grant === 'read' || (writes && grant === 'write');
+          return grant === 'read' || (writes && connection.status === 'ready' && grant === 'write');
         })
           .map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
-        return tools.length ? [{ id, label, tools }] : [];
+        return tools.length ? [{ id, label, status: connection.status, stale: connection.status !== 'ready', verifiedAt: connection.verifiedAt, tools }] : [];
       }) };
     },
   }, {
@@ -104,8 +104,10 @@ export function buildExternalMcpTools({ mcp, externalWritesAllowed = () => true,
     handler: async (context, options) => {
       const checked = callInput.safeParse(context.input);
       if (!checked.success) throw new ToolInputError({ message: 'Provide an MCP server id, tool name, and arguments object.' });
+      const receipt = taskRead?.({ runId: context.run.id });
+      await mcp.refreshGrantedRead({ id: checked.data.id, name: checked.data.tool, explicit: Boolean(receipt), signal: context.signal });
       const registration = resolveExternalTool({ mcp, input: checked.data, context, options, credentials,
-        externalWritesAllowed: () => externalWritesAllowed({ runId: context.run.id }), receipt: taskRead?.({ runId: context.run.id }) });
+        externalWritesAllowed: () => externalWritesAllowed({ runId: context.run.id }), receipt });
       return registration.handler({ ...context, input: checked.data.arguments }, options);
     },
   }];

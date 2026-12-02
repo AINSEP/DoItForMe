@@ -10,6 +10,10 @@ import { viewChannels, viewRequest, type ViewRequest } from '../../contracts/vie
 import type { PluginRuntimeRequest } from '../../contracts/plugin-pages.ts';
 import { simulation, type bindPageEffects } from './effects.ts';
 import type { bindPluginPageRuntime } from './plugin-page-runtime.ts';
+import { registerNativeAction } from '../commands/actions.ts';
+import { userCall, type DesktopRegistry } from '../commands/service.ts';
+import { viewKey } from '../../contracts/view-catalog.ts';
+import { draftOf } from '../../contracts/views.ts';
 import { viewArguments } from './arguments.ts';
 import { setViewParams } from './commands.ts';
 import type { bindViewResolution } from './resolve.ts';
@@ -125,15 +129,26 @@ function isRuntimeRequest(input: ViewRequest): input is PluginRuntimeRequest {
   }
 }
 
-export function registerViewsIpc({ ipcMain, assertSender, ...ports }: Ports & {
-  ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+async function dispatchView(ports: Ports, input: ViewRequest) {
+  await ports.catalog.ready;
+  if (input.type === 'office') return ports.editors.officeRequest(input.command);
+  if (isEditorRequest(input)) return ports.editors.request(input);
+  return isRuntimeRequest(input) ? ports.pages.request(input) : handleView(ports, input);
+}
+
+export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: Ports & {
+  registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
-  ipcMain.handle(viewChannels.request, async (event, raw: unknown) => {
+  const viewerCommand = { get: 'readLocal', list: 'listLocal' } as const;
+  const nameFor = (type: ViewRequest['type']) => 'view.' + (type in viewerCommand ? viewerCommand[type as keyof typeof viewerCommand] : type);
+  for (const input of viewRequest.options) {
+    const type = input.shape.type.value;
+    registerNativeAction(registry, { id: nameFor(type), input, description: 'View workspace action: ' + type,
+      risk: ['get', 'list', 'resolve'].includes(type) ? 'read' : 'local-reversible', apply: (request) => dispatchView(ports, request) });
+  }
+  ipcMain.handle(viewChannels.request, (event, raw: unknown) => {
     assertSender({ event });
-    await ports.catalog.ready;
-    const input = viewRequest.parse(raw);
-    if (input.type === 'office') return ports.editors.officeRequest(input.command);
-    if (isEditorRequest(input)) return ports.editors.request(input);
-    return isRuntimeRequest(input) ? ports.pages.request(input) : handleView(ports, input);
+    const request = viewRequest.parse(raw);
+    return registry.invoke(nameFor(request.type), request, userCall());
   });
 }

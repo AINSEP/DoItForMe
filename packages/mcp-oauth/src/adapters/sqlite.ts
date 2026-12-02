@@ -8,17 +8,18 @@ const credentialsSchema = z.object({
   client: z.object({ clientId: z.string(), clientSecret: z.string().optional(),
     authMethod: z.enum(['none', 'client_secret_basic', 'client_secret_post']) }),
   tokenEndpoint: z.url(),
-  resource: z.url(),
+  resource: z.url().optional(),
   tokens: z.object({ accessToken: z.string(), expiresAt: z.iso.datetime({ offset: true }).nullable(),
     refreshToken: z.string().nullable(), scopes: z.array(z.string()), tokenType: z.string() }),
 });
 
 export function createSqliteMcpOAuthVault({ db, sealer, keyring, workspaceId }: {
   db: Pick<DatabaseSync, 'exec' | 'prepare'>; sealer: SecretSealerPort; keyring: Pick<KeyringPort, 'activeKey'>; workspaceId: string;
-}): McpOAuthVault {
+}): McpOAuthVault & { configured: (input: { binding: string }) => boolean } {
   db.exec(`CREATE TABLE IF NOT EXISTS mcp_oauth_vault (
     binding TEXT PRIMARY KEY, envelope TEXT NOT NULL, revision INTEGER NOT NULL CHECK (revision > 0)
   ) STRICT`);
+  const exists = db.prepare('SELECT 1 FROM mcp_oauth_vault WHERE binding = ?');
   const read = db.prepare('SELECT envelope, revision FROM mcp_oauth_vault WHERE binding = ?');
   const insert = db.prepare('INSERT INTO mcp_oauth_vault (binding, envelope, revision) VALUES (?, ?, 1) ON CONFLICT DO NOTHING');
   const update = db.prepare('UPDATE mcp_oauth_vault SET envelope = ?, revision = revision + 1 WHERE binding = ? AND revision = ?');
@@ -26,6 +27,7 @@ export function createSqliteMcpOAuthVault({ db, sealer, keyring, workspaceId }: 
   const aad = ({ binding }: { binding: string }) =>
     buildVaultAad({ workspaceId, kind: 'mcp-auth', ownerKey: 'desktop-mcp-oauth', principalId: null, id: binding, binding });
   return {
+    configured: ({ binding }) => Boolean(exists.get(binding)),
     read: async ({ binding }) => {
       const row = read.get(binding) as { revision: number; envelope: string } | undefined;
       if (!row) return;

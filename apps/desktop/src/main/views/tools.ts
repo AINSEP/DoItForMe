@@ -1,8 +1,10 @@
+import { withCommandUndo } from '../commands/legacy.ts';
 import { randomUUID } from 'node:crypto';
 import { validatedA2uiMessage } from '@jini-ai/agentic/render-surface';
 import { ToolInputError, type SurfaceEmitter, type ToolRegistration } from '@jini-ai/core';
 import { A2UI_DISPLAY_ONLY_PROPERTY, createLabCatalog, parseAgentToRendererMessage } from '@jini-ai/protocol/a2ui';
 import { z } from 'zod';
+import { viewRevisionPath } from '../../contracts/chat-ag-ui.ts';
 import { viewCatalog, viewContainers } from '../../contracts/view-catalog.ts';
 import { catalogSearch, templateSelection } from '../../contracts/plugin-ui.ts';
 import { checkViewDraft, editableViewComponentId, lookupBinding, viewDraft, viewTarget, viewUpdate, type PersistedView, type ViewDraft } from '../../contracts/views.ts';
@@ -118,7 +120,16 @@ function viewTools(ports: Ports) {
         return store.get({ id, conversationId: conversationFor(ports, runId, id) }).view;
       } }),
     tool({ id: 'view.update', description: 'Apply patches atomically to a view by id and current revision. The live surface updates in place.',
-      schema: viewUpdate, run: (input, runId) => updatePage(ports, input, runId) }),
+      schema: viewUpdate, run: async (input, runId, emit) => {
+        const updated = updatePage(ports, input, runId);
+        const updateDataModel = { surfaceId: updated.id, path: viewRevisionPath, value: updated.revision };
+        const message = validatedA2uiMessage({ message: { version: 'v1.0', updateDataModel },
+          label: 'view.update', parseAgentMessage: parseAgentToRendererMessage });
+        await emit?.({ channel: 'a2ui', payload: { message } }).catch(() => {
+          console.warn('[difm] Could not deliver the saved View revision to chat.');
+        });
+        return updated;
+      } }),
   ];
 }
 
@@ -128,8 +139,11 @@ function pageResult({ id, revision, spec, source, pinned }: PersistedView) {
 
 function updatePage(ports: Ports, { patches, ...target }: z.output<typeof viewUpdate>, runId: string) {
   const conversationId = conversationFor(ports, runId, target.id);
-  return pageResult(ports.store.patch(target, patches, conversationId,
-    (draft, view) => checkAgentSources(ports, draft, runId, view)));
+  const saved = ports.store.patch(target, patches, conversationId,
+    (draft, view) => checkAgentSources(ports, draft, runId, view));
+  const result = pageResult(saved);
+  if (saved.revision === target.revision) return result;
+  return withCommandUndo(result, () => { ports.store.undo({ id: saved.id, revision: saved.revision }); });
 }
 
 function pageId(ports: Ports, runId: string, id?: string) {

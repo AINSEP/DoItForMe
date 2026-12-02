@@ -17,7 +17,7 @@ import type { AdminPanel } from '@jini-ai/admin/core';
 import { notesPanels } from '../pages/notes/panels.ts';
 import { memoryPanel } from '../pages/memory/panel.ts';
 
-/** Page metadata used by the fallback view. */
+/** Page metadata used by the toolbar and fallback view. */
 export interface PageContent {
   readonly title: string;
   readonly summary: string;
@@ -37,14 +37,13 @@ export const GROUP_SYSTEM = 'Administration';
 
 /** The home page id; also where an empty or unknown route lands. */
 export const HOME_PANEL_ID = 'chat';
-export const PDF_PANEL_ID = 'pdfs';
 export const SCHEDULES_PANEL_ID = 'schedules';
 
 export const DIFM_PANELS: readonly DifmPanel[] = [
   {
     id: HOME_PANEL_ID,
     description: 'Ask for an outcome, drop in files, and follow each run.',
-    render: { title: 'Chat', summary: 'Start a chat or continue a conversation.' },
+    render: { title: 'Chat', toolbarIcon: 'home-4-line', summary: 'Start a chat or continue a conversation.' },
     nav: { label: 'Chat', order: 10, icon: '<rect x="2" y="2" width="6" height="6" rx="1.5"/><rect x="10" y="2" width="6" height="9" rx="1.5"/><rect x="2" y="10" width="6" height="6" rx="1.5"/><rect x="10" y="13" width="6" height="3" rx="1.5"/>' },
   },
   {
@@ -53,14 +52,8 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
     render: { title: 'Inbox', summary: 'Tasks that need your attention.', taskView: { inbox: true } },
     nav: { label: 'Inbox', group: GROUP_WORK, order: 10, icon: '<path d="M2 10l3-6h8l3 6v4H2zM2 10h4l1 2h4l1-2h4"/>' },
   },
-  {
-    id: PDF_PANEL_ID,
-    description: 'View PDFs, fill forms, and review assistant drafts.',
-    render: { title: 'PDFs', summary: 'Your PDF library.' },
-    nav: { label: 'PDFs', group: GROUP_WORK, order: 20, icon: '<path d="M4 2h7l3 3v11H4z M11 2v4h3 M6 9h6 M6 12h6"/>' },
-  },
   memoryPanel,
-  ...notesPanels.filter(({ id }) => id !== 'notes').map((panel) => panel.id === 'library' ? { ...panel, nav: undefined } : panel),
+  ...notesPanels.filter(({ id }) => id !== 'notes' && id !== 'library'),
   ...officePanels,
   { id: SCHEDULES_PANEL_ID, description: 'Create schedules and review their runs.', render: { title: 'Schedules', summary: 'Schedules run while Do It For Me is open.' }, nav: { label: 'Schedules', group: GROUP_WORK, order: 30, icon: '<circle cx="9" cy="9" r="6"/><path d="M9 5v4l3 2"/>' } },
   {
@@ -73,13 +66,13 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
   {
     id: 'playground',
     description: 'Open a visualization from Chat or start a new one.',
-    render: { title: 'Playground', summary: 'An empty canvas for charts and other interactive views.' },
+    render: { title: 'Playground', toolbarIcon: 'layout-4-line', summary: 'An empty canvas for charts and other interactive views.' },
     nav: { label: 'Playground', group: GROUP_STUDIO, order: 20, icon: '<path d="M4 3h10v3H4zM4 9h10v6H4z"/><circle cx="6.5" cy="12" r="1"/>' },
   },
   {
     id: 'plugins',
     description: 'Install and enable app plugins.',
-    render: { title: 'Plugins', summary: 'Preview the installed and downloaded app plugin catalog.' },
+    render: { title: 'Plugins', toolbarIcon: 'shopping-bag-3-line', summary: 'Preview the installed and downloaded app plugin catalog.' },
     nav: { label: 'Plugins', group: GROUP_ADDONS, order: 10, icon: '<path d="M7 2v3H4v9h10V5h-3V2H7z"/>' },
   },
   {
@@ -103,7 +96,7 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
   {
     id: 'settings',
     description: 'Agents, local data, and Chrome pairing.',
-    render: { title: 'Settings', summary: 'Configure the desktop interface and review the local agent.' },
+    render: { title: 'Settings', toolbarIcon: 'settings-3-line', summary: 'Configure the desktop interface and review the local agent.' },
     nav: { label: 'Settings', group: GROUP_SYSTEM, order: 10, icon: '<circle cx="9" cy="9" r="2.25"/><path d="M9 2v2M9 14v2M2 9h2M14 9h2M4 4l1.4 1.4M12.6 12.6L14 14M4 14l1.4-1.4M12.6 5.4L14 4"/>' },
   },
   {

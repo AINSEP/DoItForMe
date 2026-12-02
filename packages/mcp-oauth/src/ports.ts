@@ -4,7 +4,7 @@ import type { OAuthClient, OAuthFetch, OAuthRandomBytes, OAuthTokenSet, OAuthUrl
 export type McpOAuthCredentials = {
   client: OAuthClient;
   tokenEndpoint: string;
-  resource: string;
+  resource?: string;
   tokens: OAuthTokenSet;
 };
 
@@ -14,9 +14,25 @@ export type McpOAuthVault = {
   clear: (input: { binding: string }) => void;
 };
 
-export type McpOAuthPorts = {
+export type McpOAuthPorts = ({
   identity: { clientDisplayName: string; softwareId: string };
   resourceUrl: string;
+  registration?: {
+    authorizationEndpoint: string;
+    tokenEndpoint: string;
+    scopes: string[];
+    client: () => Promise<OAuthClient>;
+  };
+} | {
+  binding: string;
+  provider: {
+    authorizationEndpoint: string;
+    tokenEndpoint: string;
+    scopes: readonly string[];
+    authorizationParameters: Readonly<Record<string, string>>;
+    client: () => Promise<OAuthClient>;
+  };
+}) & {
   guard: OAuthUrlGuard;
   fetchFn: OAuthFetch;
   clock: Clock;

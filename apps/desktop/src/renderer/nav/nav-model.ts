@@ -28,9 +28,10 @@ export function createNavModel<T>(
 }
 
 /** `#/skills` -> `skills`. Empty, malformed, or unknown routes resolve to the default panel. */
-export function panelIdFromHash<T>({ model, hash }: { model: NavModel<T>; hash: string }): string {
+export function panelIdFromHash<T>({ model, hash, aliases }: { model: NavModel<T>; hash: string; aliases?: ReadonlyMap<string, string> }): string {
   const route = hash.replace(/^#\/?/, '').split('?')[0] ?? '';
-  const id = route.startsWith('plugin/') ? route : route.split('/')[0] ?? '';
+  const key = route.startsWith('plugin/') ? route : route.split('/')[0] ?? '';
+  const id = aliases?.get(key) ?? key;
   return model.panels.some((panel) => panel.id === id) ? id : model.defaultPanelId;
 }
 

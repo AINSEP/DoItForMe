@@ -1,5 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { build } from 'vite';
 
@@ -30,9 +31,19 @@ async function buildScript(directory: string, entry: string) {
   return chunk.code;
 }
 
+function checkScripts(directory: string) {
+  for (const script of readdirSync(directory, { recursive: true, withFileTypes: true })) {
+    if (script.isFile() && script.name.endsWith('.mjs')) {
+      execFileSync(process.execPath, ['--check', path.join(script.parentPath, script.name)], { stdio: 'inherit' });
+    }
+  }
+}
+
 async function copyPlugin(name: string) {
   const directory = path.join(source, name);
   const target = path.join(output, name);
+  if (!existsSync(path.join(directory, 'plugin.json'))) return;
+  checkScripts(directory);
   cpSync(directory, target, { recursive: true, filter: (file) => !file.endsWith('.tsx') || !file.startsWith(path.join(directory, 'ui') + path.sep) });
   const manifestFile = path.join(target, 'plugin.json');
   const manifest = JSON.parse(readFileSync(manifestFile, 'utf8')) as Manifest;

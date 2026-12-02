@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useT } from '@jini-ai/ui';
 import type { NotificationsBridge } from '../../contracts/notifications.ts';
 import { NotificationBell } from '../pages/notifications/NotificationBell.tsx';
@@ -5,7 +6,7 @@ import { NotificationBell } from '../pages/notifications/NotificationBell.tsx';
 export { Glyph, IconButton } from './IconButton.tsx';
 export const assistantId = 'difm-assistant';
 
-export function Toolbar({ version, notifications }: { version: string | null; notifications?: NotificationsBridge }) {
+export function Toolbar({ version, notifications, keys }: { version: string | null; notifications?: NotificationsBridge; keys?: ReactNode }) {
   const t = useT();
   return (
     <header className="difm-toolbar">
@@ -13,8 +14,9 @@ export function Toolbar({ version, notifications }: { version: string | null; no
         <span className="difm-toolbar-mark" aria-hidden="true">D</span>
         <strong>Do It For Me</strong>{version && <small>{version}</small>}
       </span>
-      {notifications && <div className="difm-toolbar-actions" role="group" aria-label={t('App controls')}>
-        <NotificationBell bridge={notifications} />
+      {(notifications || keys) && <div className="difm-toolbar-actions" role="group" aria-label={t('App controls')}>
+        {keys}
+        {notifications && <NotificationBell bridge={notifications} />}
       </div>}
     </header>
   );

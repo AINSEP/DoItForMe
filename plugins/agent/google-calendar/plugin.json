@@ -1,0 +1,71 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "google-calendar",
+  "version": "1.0.0",
+  "description": "Find meeting times, plan a day around calendar events, and draft or review calendar changes.",
+  "keywords": ["calendar", "google-calendar", "meetings", "availability", "schedule", "agenda"],
+  "extensions": {
+    "difm": {
+      "displayName": "Google Calendar",
+      "desktopGuidance": "Read find-a-meeting-time for availability, meeting drafts, booking, rescheduling, and connecting Google Calendar. Read plan-my-day for agendas and time blocking. Calendar writes require a separate native confirmation each time.",
+      "toolKeywords": {
+        "calendar.list_events": "calendar events, appointments, agenda, plan my day, upcoming meetings",
+        "calendar.free_busy": "availability, free time, open slots, schedule conflicts, find a meeting time",
+        "calendar.propose_event": "draft a meeting, propose a time, plan a calendar block",
+        "calendar.create_event": "book a meeting, add to calendar, schedule an event, invite guests",
+        "calendar.update_event": "reschedule a meeting, move an event, change time or location"
+      },
+      "chatTools": {
+        "calendar.propose_event": "Draft a calendar event for review"
+      },
+      "credentialCards": [
+        {
+          "target": "oauth-client-id",
+          "title": "Save the Google Calendar OAuth client ID",
+          "label": "Google OAuth client ID",
+          "category": "general",
+          "intro": "Use the Desktop app OAuth client from a Google Cloud project with the Google Calendar API enabled.",
+          "keyHint": "Enter the Client ID from Google Auth Platform → Clients. Use the same Desktop app client for both credential cards.",
+          "saveKind": "api",
+          "baseUrl": "https://oauth2.googleapis.com",
+          "helpUrl": "https://console.cloud.google.com/auth/clients",
+          "helpLabel": "Manage OAuth clients"
+        },
+        {
+          "target": "oauth-client-secret",
+          "title": "Save the Google Calendar OAuth client secret",
+          "label": "Google OAuth client secret",
+          "category": "general",
+          "intro": "Use the Client Secret for the Desktop app OAuth client whose ID you saved.",
+          "keyHint": "Enter the Client Secret in this card, keeping it out of chat and project files.",
+          "saveKind": "api",
+          "baseUrl": "https://oauth2.googleapis.com",
+          "helpUrl": "https://console.cloud.google.com/auth/clients",
+          "helpLabel": "Manage OAuth clients"
+        }
+      ],
+      "oauth": {
+        "calendar": {
+          "label": "Google Calendar",
+          "title": "Connect Google Calendar",
+          "description": "Save your Desktop app OAuth client using the two Google Calendar credential cards, then sign in to your Google account in the browser.",
+          "origins": ["https://www.googleapis.com", "https://accounts.google.com", "https://oauth2.googleapis.com"],
+          "readTools": ["calendar.list_events", "calendar.free_busy", "calendar.propose_event"],
+          "confirmation": "This will change a Google Calendar event and may notify guests. Review the calendar, event details, and notification setting.",
+          "proxyServer": "local-proxy",
+          "registration": {
+            "authorizationEndpoint": "https://accounts.google.com/o/oauth2/v2/auth?access_type=offline&prompt=consent",
+            "tokenEndpoint": "https://oauth2.googleapis.com/token",
+            "scopes": [
+              "https://www.googleapis.com/auth/calendar.events",
+              "https://www.googleapis.com/auth/calendar.events.freebusy"
+            ],
+            "clientIdTarget": "oauth-client-id",
+            "clientSecretTarget": "oauth-client-secret",
+            "authMethod": "client_secret_post"
+          }
+        }
+      }
+    }
+  }
+}

@@ -4,7 +4,7 @@ import { sqliteTransaction } from '../sqlite-client.ts';
 
 type State = { content: EmbeddedContent; revision: number; pending: number; sourceRevision: number | null };
 type Row = { content: string; revision: number; pending: number; source_revision: number | null };
-type Log = { seq: number; label: string; before: string; before_pending: number };
+type Log = { seq: number; revision: number; label: string; before: string; before_pending: number };
 export type Commit = { key: string; state: State; next: EmbeddedContent; pending: number; label: string;
   sync?: () => number | null; undo?: Log; log?: boolean; reset?: boolean };
 
@@ -28,7 +28,7 @@ export function bindEditorStore(db: DatabaseSync, changed: () => void) {
   const log = db.prepare('INSERT INTO embedded_editor_log (key, revision, label, before, before_pending) VALUES (?, ?, ?, ?, ?)');
   const undo = db.prepare('UPDATE embedded_editor_log SET undone = 1 WHERE seq = ?');
   const reset = db.prepare('UPDATE embedded_editor_log SET undone = 1 WHERE key = ? AND undone = 0');
-  const latest = (key: string) => db.prepare('SELECT seq, label, before, before_pending FROM embedded_editor_log WHERE key = ? AND undone = 0 ORDER BY seq DESC LIMIT 1').get(key) as Log | undefined;
+  const latest = (key: string) => db.prepare('SELECT seq, revision, label, before, before_pending FROM embedded_editor_log WHERE key = ? AND undone = 0 ORDER BY seq DESC LIMIT 1').get(key) as Log | undefined;
   const get = (key: string): State | undefined => {
     const row = select.get(key) as Row | undefined;
     if (row) return { content: JSON.parse(row.content) as EmbeddedContent, revision: row.revision, pending: row.pending, sourceRevision: row.source_revision };

@@ -1,3 +1,5 @@
+import { registerAction } from './commands/actions.ts';
+import { userCall, type DesktopRegistry } from './commands/service.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
@@ -5,7 +7,7 @@ import { createScheduler, nextOccurrence, runChatRetention, type Job, type JobCo
 import { createSqliteSchedulerStore, migrateScheduler } from '@difm/scheduler/sqlite';
 import { redactSecrets } from '@jini-ai/core';
 import { createSystemClock } from '@jini-ai/platform/system';
-import { scheduleAction, scheduleChannel, chatRetentionInput, scheduledPromptInput, watchInput, type DesktopScheduleInput } from '../contracts/schedules.ts';
+import { scheduleAction, scheduleChannel, scheduleInput, chatRetentionInput, scheduledPromptInput, watchInput, type DesktopScheduleInput } from '../contracts/schedules.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import type { TaskService } from './tasks/service.ts';
 import { bindChatRetention } from './scheduler/chat-retention.ts';
@@ -110,31 +112,61 @@ export function createDesktopSchedules(ports: Ports) {
   return { ...scheduler, save, proposals, context, pin, pause };
 }
 
-function readSchedules({ schedules, request }: {
-  schedules: ReturnType<typeof createDesktopSchedules>;
-  request: Extract<ReturnType<typeof scheduleAction.parse>, { action: 'list' | 'context' | 'history' }>;
-}) {
-  if (request.action === 'list') return { schedules: schedules.list(), proposals: schedules.proposals.list() };
-  if (request.action === 'context') return schedules.context();
-  return schedules.history({ ...request, limit: 31 });
+type Schedules = ReturnType<typeof createDesktopSchedules>;
+
+function registerScheduleReads(registry: DesktopRegistry, schedules: Schedules) {
+  const [list, context, , , , , , , , history] = scheduleAction.options;
+  registerAction(registry, { id: 'schedule.overview', description: 'List schedules and pending proposals.', input: list, risk: 'read',
+    apply: () => ({ schedules: schedules.list(), proposals: schedules.proposals.list() }) });
+  registerAction(registry, { id: 'schedule.context', description: 'List available schedule templates and pinned chat metadata.',
+    input: context, risk: 'read', apply: schedules.context });
+  registerAction(registry, { id: 'schedule.history', description: 'Read recent runs from one or all schedules.', input: history, risk: 'read',
+    apply: (request) => schedules.history({ ...request, limit: 31 }) });
 }
 
-export function registerScheduleIpc({ ipcMain, schedules, assertSender }: {
-  ipcMain: Pick<IpcMain, 'handle'>; schedules: ReturnType<typeof createDesktopSchedules>;
-  assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules) {
+  const [, , pin, save, confirm, dismiss, pause, run, remove] = scheduleAction.options;
+  const revision = ({ id }: { id?: string }) => JSON.stringify(schedules.list().find((item) => item.id === id) ?? null);
+  registerAction(registry, { id: 'schedule.create', description: 'Create a schedule that will run while DIFM is open.',
+    input: save.omit({ action: true, id: true }), risk: 'external', riskFor: ({ input }) => input.job.kind === 'model-free' ? 'destructive' : 'external',
+    apply: schedules.save });
+  registerAction(registry, { id: 'schedule.update', description: 'Change an existing schedule.', risk: 'external', revision,
+    input: save.omit({ action: true }).required({ id: true }), apply: schedules.save });
+  registerAction(registry, { id: 'schedule.setPaused', description: 'Pause or resume a schedule.',
+    input: pause.omit({ action: true }), risk: 'external', riskFor: ({ paused }) => paused ? 'local-reversible' : 'external',
+    revision, apply: schedules.pause });
+  registerAction(registry, { id: 'schedule.run', description: 'Run an existing schedule now.', input: run.omit({ action: true }),
+    risk: 'external', revision, apply: schedules.runNow });
+  registerAction(registry, { id: 'schedule.delete', description: 'Delete an existing schedule.', input: remove.omit({ action: true }),
+    risk: 'destructive', revision, apply: schedules.remove });
+  registerAction(registry, { id: 'schedule.pin', description: 'Pin or unpin a chat from the schedule settings.', input: pin.omit({ action: true }),
+    risk: 'local-reversible', apply: schedules.pin });
+  registerAction(registry, { id: 'schedule.confirm', description: 'Confirm a previously reviewed schedule proposal.',
+    input: confirm.extend({ input: scheduleInput }), risk: 'external', uiOnly: true,
+    revision: ({ id }) => JSON.stringify(schedules.proposals.list().find((item) => item.id === id) ?? null),
+    apply: (request) => schedules.proposals.confirm(request) });
+  registerAction(registry, { id: 'schedule.dismiss', description: 'Dismiss a pending schedule proposal.', input: dismiss,
+    risk: 'local-reversible', uiOnly: true, apply: schedules.proposals.dismiss });
+}
+
+export function registerScheduleIpc({ ipcMain, schedules, assertSender, registry }: {
+  ipcMain: Pick<IpcMain, 'handle'>; schedules: Schedules; registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
+  registerScheduleReads(registry, schedules);
+  registerScheduleChanges(registry, schedules);
+  const names = { list: 'overview', context: 'context', history: 'history', confirm: 'confirm', dismiss: 'dismiss' } as const;
   ipcMain.handle(scheduleChannel, (event, raw: unknown) => {
     assertSender({ event });
     const request = scheduleAction.parse(raw);
-    switch (request.action) {
-      case 'pin': return schedules.pin(request);
-      case 'save': return schedules.save(request);
-      case 'confirm': return schedules.proposals.confirm(request);
-      case 'dismiss': return schedules.proposals.dismiss(request);
-      case 'pause': return schedules.pause(request);
-      case 'run': return schedules.runNow(request);
-      case 'delete': return schedules.remove(request);
-      default: return readSchedules({ schedules, request });
+    const caller = userCall();
+    if (request.action === 'confirm') {
+      const proposal = schedules.proposals.list().find(({ id }) => id === request.id);
+      if (!proposal) throw new Error('This schedule proposal expired.');
+      return registry.invoke('schedule.confirm', { ...request, input: proposal.input }, caller);
     }
+    const { action, ...input } = request;
+    if (action in names) return registry.invoke('schedule.' + names[action as keyof typeof names], request, caller);
+    if (action === 'save') return registry.invoke(request.id ? 'schedule.update' : 'schedule.create', request.id ? input : { input: request.input }, caller);
+    return registry.invoke('schedule.' + (action === 'pause' ? 'setPaused' : action), input, caller);
   });
 }

@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { noteId, type NoteLink } from '@difm/notes';
 import type { EditorImageSource } from '@difm/editor';
 import { sourceReference, type NotesBridge, type SourceRef } from '../../../contracts/notes.ts';
+import type { LibraryBridge } from '../../../contracts/library.ts';
+import { readBridge } from '../../bridge.ts';
 
 function subscribeHash(listener: () => void) {
   window.addEventListener('hashchange', listener);
@@ -23,7 +25,7 @@ export function linkHref({ kind, id }: NoteLink) {
   switch (kind) {
     case 'task': return `#/tasks/${id}`;
     case 'note': return officeHref({ id, kind: 'Document' });
-    case 'pdf': return `#/pdfs/${id}`;
+    case 'pdf': return `#/library/${id}?tab=documents`;
     case 'document': return `#/library/${id}`;
   }
 }
@@ -51,19 +53,58 @@ export function useNotesRead<T>({ bridge, read, live = true }: { bridge: NotesBr
   return result?.read === read ? result : undefined;
 }
 
+async function readEditorImages(bridge: NotesBridge, library?: LibraryBridge) {
+  const [current, legacy] = await Promise.allSettled([
+    library?.request({ type: 'list', filter: { kinds: ['image'], limit: 100 } }),
+    bridge.listLibrary({ query: '' }),
+  ]);
+  const images = new Map<string, { id: string; label: string }>();
+  if (current.status === 'fulfilled') {
+    for (const { id, name } of current.value?.items ?? []) images.set(id, { id, label: name });
+  }
+  if (legacy.status === 'fulfilled') {
+    for (const { id, title, image } of legacy.value) if (image && !images.has(id)) images.set(id, { id, label: title });
+  }
+  return [...images.values()];
+}
+
+function readThumbnailUrl(bytes: Uint8Array) {
+  return new Promise<string | undefined>((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : undefined);
+    reader.onerror = () => resolve(undefined);
+    reader.readAsDataURL(new Blob([new Uint8Array(bytes)], { type: 'image/jpeg' }));
+  });
+}
+
+function editorImageResolver(bridge: NotesBridge, library?: LibraryBridge): EditorImageSource['resolve'] {
+  return async ({ id }) => {
+    const preview = await library?.request({ type: 'preview', id }).catch(() => undefined);
+    const image = preview?.thumbnail && await readThumbnailUrl(preview.thumbnail);
+    return image ?? bridge.image({ id });
+  };
+}
+
 export function useImageSource({ bridge }: { bridge: NotesBridge | undefined }): EditorImageSource | undefined {
+  const library = readBridge({ win: window })?.library;
   const [entries, setEntries] = useState<EditorImageSource['images']>([]);
   useEffect(() => {
     if (!bridge) return;
     let active = true;
-    const refresh = () => void bridge.listLibrary({ query: '' }).then((items) => {
-      if (active) setEntries(items.filter(({ image }) => image).map(({ id, title }) => ({ id, label: title })));
-    }, () => { if (active) setEntries([]); });
+    let version = 0;
+    const refresh = () => {
+      const request = ++version;
+      void readEditorImages(bridge, library).then((images) => {
+        if (active && version === request) setEntries(images);
+      });
+    };
     refresh();
-    const unsubscribe = bridge.onChanged({ listener: refresh });
-    return () => { active = false; unsubscribe(); };
-  }, [bridge]);
-  return useMemo(() => bridge ? { images: entries, resolve: bridge.image } : undefined, [bridge, entries]);
+    const unsubscribeNotes = bridge.onChanged({ listener: refresh });
+    const unsubscribeLibrary = library?.onChanged({ listener: refresh });
+    return () => { active = false; unsubscribeNotes(); unsubscribeLibrary?.(); };
+  }, [bridge, library]);
+  const resolve = useMemo(() => bridge && editorImageResolver(bridge, library), [bridge, library]);
+  return useMemo(() => resolve ? { images: entries, resolve } : undefined, [resolve, entries]);
 }
 
 export type CopySourceOutcome = { copied: boolean; reference: string };

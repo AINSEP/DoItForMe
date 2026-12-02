@@ -44,11 +44,15 @@ function bindDecisions({ db, tasks, changed }: Pick<Ports, 'db' | 'tasks' | 'cha
 }
 
 export function createActionReview({ db, tasks, newId, changed }: Ports) {
-  const list = db.prepare(`SELECT ${columns} FROM action_items WHERE state='pending' ORDER BY rowid DESC LIMIT 100`);
+  const list = db.prepare(`SELECT ${columns} FROM action_items WHERE state='pending' ORDER BY rowid DESC LIMIT ?`);
   const insert = db.prepare(`INSERT INTO action_items(id,fingerprint,source_kind,source_id,source_title,title,owner,due_date,quote,location,page)
     VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(fingerprint) DO NOTHING`);
   return {
-    list: () => (list.all() as Row[]).map((row) => decode({ row })),
+    list: () => (list.all(100) as Row[]).map((row) => decode({ row })),
+    pendingPage: () => {
+      const rows = list.all(101) as Row[];
+      return { items: rows.slice(0, 100).map((row) => decode({ row })), truncated: rows.length > 100 };
+    },
     decide: bindDecisions({ db, tasks, changed }),
     propose: ({ source, sourceTitle, items }: { source: SourceRef; sourceTitle: string; items: ActionItem[] }) => {
       let queued = 0;

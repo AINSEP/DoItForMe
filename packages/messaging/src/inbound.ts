@@ -1,6 +1,6 @@
 import type { Account, IgnoredMessage, Incoming, MessagingPorts, Pairing } from './ports.js';
 
-export type Challenge = { accountId: string; code: string; expiresAt: number };
+export type Challenge = { accountId: string; code: string; createdAt: number; expiresAt: number };
 type InboundPorts = Pick<MessagingPorts, 'store' | 'approvals' | 'now' | 'newId' | 'logIgnored' | 'pairingCommand'>;
 type Message = NonNullable<Incoming['message']>;
 

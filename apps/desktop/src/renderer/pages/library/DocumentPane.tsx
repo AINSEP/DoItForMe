@@ -6,6 +6,8 @@ import type { LibraryEntry, LibraryPreview, NotesBridge } from '../../../contrac
 import { Backlinks } from '../notes/Backlinks.tsx';
 import { NoteEditor, openSavedNote } from '../notes/NoteEditor.tsx';
 import { copySource, type CopySourceOutcome, useNotesRead } from '../notes/shared.ts';
+import '../notes/notes.css';
+import './linked-documents.css';
 
 function ImagePreview({ bridge, entry }: { bridge: NotesBridge; entry: LibraryEntry }) {
   const read = useCallback(() => bridge.image({ id: entry.id }), [bridge, entry.id]);
@@ -42,13 +44,12 @@ function DocumentText({ bridge, entry, copy }: { bridge: NotesBridge; entry: Lib
     {status && <p role="status">{t(status.copied ? 'Reference copied. Paste it into your chat message.'
       : 'Paste this reference into chat: {reference}', { reference: status.reference })}</p>}
     {source.truncated && <p role="status">Showing the first 120,000 characters. The assistant can read further by requesting more excerpts.</p>}
-    <pre className="difm-library-document">{source.text}</pre>
+    <pre className="difm-library-text">{source.text}</pre>
   </>;
 }
 
 export function DocumentPane({ bridge, entry, copy }: { bridge: NotesBridge; entry: LibraryEntry; copy: typeof copySource }) {
   return <section className="difm-card difm-library-item">
-    <h2>{entry.title}</h2>
     {entry.image ? <ImagePreview bridge={bridge} entry={entry} /> : <DocumentText bridge={bridge} entry={entry} copy={copy} />}
     <Backlinks bridge={bridge} link={entry} />
   </section>;

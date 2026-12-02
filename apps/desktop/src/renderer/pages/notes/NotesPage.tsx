@@ -32,15 +32,34 @@ function NoteResults({ notes }: { notes: NoteSummary[] }) {
     </li>)}</ul>;
 }
 
+type NoteEdit = { note: Note; dirty: boolean; editorKey: number };
+
+function selectNoteRevision({ edit, latest, error }: { edit?: NoteEdit; latest?: Note; error?: string }): {
+  note?: Note; editorKey?: number; error?: string; conflict?: boolean;
+} {
+  if (edit?.dirty) return { ...edit, conflict: Boolean(error || (latest && latest.revision > edit.note.revision)) };
+  if (error) return { error };
+  if (edit && (!latest || latest.revision <= edit.note.revision)) return edit;
+  return latest ? { note: latest, editorKey: latest.revision } : {};
+}
+
 function OpenNote({ bridge, id }: { bridge: NotesBridge; id: string }) {
   const t = useT();
   const read = useCallback(() => bridge.get({ id }), [bridge, id]);
-  const result = useNotesRead({ bridge, read, live: false });
-  const [saved, setSaved] = useState<Note>();
-  const note = saved ?? result?.value;
-  if (result?.error) return <p role="alert">{result.error}</p>;
-  if (!note) return <p role="status">{t('Loading note…')}</p>;
-  return <NoteEditor bridge={bridge} note={note} onSaved={setSaved} onRemoved={() => { location.hash = '#/notes'; }} />;
+  const result = useNotesRead({ bridge, read });
+  const [edit, setEdit] = useState<NoteEdit>();
+  const { note, editorKey, error, conflict } = selectNoteRevision({ edit, latest: result?.value, error: result?.error });
+  if (error) return <p role="alert">{error}</p>;
+  if (!note || editorKey === undefined) return <p role="status">{t('Loading note…')}</p>;
+  return <>
+    {conflict && <p role="status">{t('This note changed while you were editing. Your draft is still here.')}
+      {' '}<button type="button" className="difm-button" onClick={() => setEdit(undefined)}>{t('Discard draft and reload')}</button>
+    </p>}
+    <NoteEditor key={editorKey} bridge={bridge} note={note}
+      onEdit={() => setEdit({ note, dirty: true, editorKey })}
+      onSaved={(saved, { dirty }) => setEdit({ note: saved, dirty, editorKey })}
+      onRemoved={() => { location.hash = '#/notes'; }} />
+  </>;
 }
 
 export default function NotesPage({ bridge }: { bridge?: NotesBridge }) {

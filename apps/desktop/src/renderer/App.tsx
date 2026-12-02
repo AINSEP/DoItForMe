@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '@jini-ai/ui';
+import type { AssistantAction } from '../contracts/assistant-context.ts';
 import type { ListedTaskType, TasksBridge } from '../contracts/tasks.ts';
 import type { PdfBridge } from '../contracts/pdf.ts';
 import type { NotesBridge } from '../contracts/notes.ts';
@@ -9,11 +10,13 @@ import { MEMORY_PANEL_ID } from './pages/memory/panel.ts';
 import type { SheetsBridge } from '../contracts/sheets.ts';
 import { legacyOfficeRoute } from './pages/office/routes.ts';
 import type { LibraryBridge } from '../contracts/library.ts';
-import { isLibraryPanel, MEDIA_PANEL_ID } from './pages/library/panels.ts';
+import { LIBRARY_PANEL_ID, MEDIA_PANEL_ID, libraryRouteAliases } from './pages/library/panels.ts';
 import type { SchedulesBridge } from '../contracts/schedules.ts';
-import type { DifmBridge } from '../contracts/bridge.ts';
+import type { ChatBridge, DifmBridge } from '../contracts/bridge.ts';
+import { ApiKeysLauncher } from './components/api-keys/ApiKeysLauncher.tsx';
 import { AppSidebar } from './components/AppSidebar.tsx';
 import { AdminPresentation } from './components/AdminPresentation.tsx';
+import { CommandPrompts } from './components/CommandPrompts.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
 import { AssistantLauncher, useAssistantCorner } from './components/AssistantLauncher.tsx';
 import { assistantId, Toolbar } from './components/ShellChrome.tsx';
@@ -37,7 +40,7 @@ import { useAgentInventory } from './hooks/use-agent-inventory.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
 import { useInterfacePreferences } from './hooks/use-interface-preferences.ts';
 import { createNavModel, findPanel, type NavModel } from './nav/nav-model.ts';
-import { HOME_PANEL_ID, PDF_PANEL_ID, SCHEDULES_PANEL_ID, taskTypePanels, type DifmPanel, type PageContent } from './nav/panels.ts';
+import { HOME_PANEL_ID, SCHEDULES_PANEL_ID, taskTypePanels, type DifmPanel, type PageContent } from './nav/panels.ts';
 
 export interface AppProps {
   readonly model: NavModel<PageContent>;
@@ -67,33 +70,49 @@ function workspacePanel(model: NavModel<PageContent>, id: string) {
   return model.panels.find((panel) => panel.id === id) ?? fallbackViewPanel(id) ?? findPanel({ model, id });
 }
 
+function showChat(bridge: DifmBridge['commands']) {
+  const fallback = () => { location.hash = '/' + HOME_PANEL_ID; };
+  if (bridge) void bridge.navigate({ page: HOME_PANEL_ID }).catch(fallback);
+  else fallback();
+}
+
 export function App({ model: baseModel, bridge }: AppProps) {
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
   useLegacyOfficeRoute();
-  const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute });
+  const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute, aliases: libraryRouteAliases });
   const panel = workspacePanel(model, activeId);
   const version = useAppVersion({ bridge });
-  const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views } = bridge ?? {};
+  const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views, commands } = bridge ?? {};
   const inventory = useAgentInventory({ bridge: chat });
   const presentation = useInterfacePreferences({ bridge: appData });
   const t = useT();
   const chatPage = activeId === HOME_PANEL_ID;
-  const { assistantButton, dockOpen, toggle, closeChat, expandChat } = useChatDock(chatPage);
+  const { assistantButton, dockOpen, toggle, closeChat, expandChat, setDockOpen } = useChatDock(chatPage, commands);
   const placement = useAssistantCorner();
+  const moveAssistant = placement.move;
+  const showAssistant = useCallback((action: AssistantAction) => {
+    if (chatPage) return;
+    if (action.type === 'move') moveAssistant(action.corner);
+    else if (action.type === 'close') closeChat();
+    else setDockOpen(true);
+  }, [chatPage, closeChat, moveAssistant, setDockOpen]);
   const viewPage = renderOffice(activeId, views) ?? renderViewsPage({ panel, bridge: views, saved });
+  const [secretsVersion, refreshSecrets] = useState(0);
+  const manageSecrets = () => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); };
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
+      <CommandPrompts bridge={commands} showAssistant={showAssistant} />
       <a href="#main-content" className="difm-skip" onClick={(event) => {
         event.preventDefault(); document.getElementById('main-content')?.focus();
       }}>{t('Skip to content')}</a>
-      <Toolbar version={version} notifications={notifications} />
+      <Toolbar keys={<ToolbarKeys bridge={bridge} managed={manageSecrets} />} version={version} notifications={notifications} />
       <div className="difm-workspace">
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" data-chat-page={chatPage} id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-frame" data-corner={placement.corner}>
             <AssistantLauncher button={assistantButton} open={dockOpen} toggle={toggle} placement={placement} />
-            <div className="difm-page-content" key={activeId}>
-              {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />}
+            <div className="difm-page-content" key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
+              {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />}
             </div>
           </div>}
           <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
@@ -105,7 +124,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
   );
 }
 
-function useChatDock(chatPage: boolean) {
+function useChatDock(chatPage: boolean, commands: DifmBridge['commands']) {
   const assistantButton = useRef<HTMLButtonElement>(null);
   const [dockOpen, setDockOpen] = useState(false);
   useOfficeAssistant(setDockOpen);
@@ -137,8 +156,8 @@ function useChatDock(chatPage: boolean) {
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
   }, [chatPage, toggle]);
-  const expandChat = () => { setDockOpen(false); location.hash = `/${HOME_PANEL_ID}`; };
-  return { assistantButton, dockOpen, toggle, closeChat, expandChat };
+  const expandChat = () => { setDockOpen(false); showChat(commands); };
+  return { assistantButton, dockOpen, toggle, closeChat, expandChat, setDockOpen };
 }
 
 function useOfficeAssistant(setOpen: (open: boolean) => void) {
@@ -177,26 +196,27 @@ function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: D
   return <AdminPresentation><ViewsPage bridge={bridge} saved={saved} pinnedId={panel.render.savedViewId} /></AdminPresentation>;
 }
 
+function ToolbarKeys({ bridge, managed }: { bridge?: DifmBridge; managed: () => void }) {
+  return bridge?.apiKeys
+    ? <ApiKeysLauncher bridge={bridge.apiKeys} openLink={bridge.chat.openPublicLink} managed={managed} /> : null;
+}
+
 const pages = { plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, settings: Settings, secrets: Secrets, playground: Playground } as const;
 
 const SchedulesPage = lazy(() => import('./pages/schedules/SchedulesPage.tsx'));
-const PdfPage = lazy(() => import('./pages/pdf/PdfPage.tsx'));
 const MemoryPage = lazy(() => import('./pages/memory/MemoryPage.tsx'));
 
 const LibraryPage = lazy(() => import('./pages/library/LibraryPage.tsx'));
 
 const OfficePage = lazy(() => import('./pages/office/OfficePage.tsx'));
 
-function renderLocalFilePage({ panel, pdf, library, sheets, tasks, t }: {
+function renderLocalFilePage({ panel, pdf, library, sheets, notes, chat, tasks, t }: {
   panel: DifmPanel; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; tasks?: TasksBridge;
-  t: ReturnType<typeof useT>;
+  notes?: NotesBridge; chat?: ChatBridge; t: ReturnType<typeof useT>;
 }) {
-  if (panel.id === PDF_PANEL_ID && pdf) return <AdminPresentation>
-    <Suspense fallback={<p role="status">{t('Loading PDF library…')}</p>}><PdfPage bridge={pdf} /></Suspense>
-  </AdminPresentation>;
-  if (isLibraryPanel(panel) && library && pdf) return <AdminPresentation>
+  if ((panel.id === LIBRARY_PANEL_ID || panel.id === MEDIA_PANEL_ID) && library && pdf) return <AdminPresentation>
     <Suspense fallback={<p role="status">{t('Loading Library…')}</p>}>
-      <LibraryPage library={library} pdf={pdf} media={panel.id === MEDIA_PANEL_ID} tasks={tasks} sheets={sheets} />
+      <LibraryPage library={library} pdf={pdf} tasks={tasks} sheets={sheets} notes={notes} conversations={chat?.history} />
     </Suspense>
   </AdminPresentation>;
 }
@@ -212,13 +232,13 @@ function renderWorkPage({ panel, notes, memory, schedules, t }: {
   if (panel.id === SCHEDULES_PANEL_ID && schedules) return <AdminPresentation><Suspense fallback={<p role="status">{t('Loading schedules…')}</p>}><SchedulesPage bridge={schedules} /></Suspense></AdminPresentation>;
 }
 
-function WorkspacePage({ panel, context, tasks, pdf, library, sheets, memory, notes, schedules }: {
-  panel: DifmPanel; context: SettingsProps; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; memory?: MemoryBridge; notes?: NotesBridge; schedules?: SchedulesBridge; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };
+function WorkspacePage({ panel, context, tasks, pdf, library, sheets, memory, notes, schedules, chat }: {
+  panel: DifmPanel; context: SettingsProps; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; memory?: MemoryBridge; notes?: NotesBridge; schedules?: SchedulesBridge; chat?: ChatBridge; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };
 }) {
   const t = useT();
   const workPage = renderWorkPage({ panel, notes, memory, schedules, t });
   if (workPage) return workPage;
-  const filePage = renderLocalFilePage({ panel, pdf, library, sheets, tasks: tasks.bridge, t });
+  const filePage = renderLocalFilePage({ panel, library, pdf, sheets, notes, chat, tasks: tasks.bridge, t });
   if (filePage) return filePage;
   const view = panel.render.taskView;
   if (view) return <AdminPresentation>

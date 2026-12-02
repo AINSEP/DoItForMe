@@ -6,6 +6,7 @@ export const LIBRARY_CHANNELS = {
   request: 'difm:library:request',
   drop: 'difm:library:drop',
 } as const;
+export const legacyDocumentSource = 'legacy-document';
 
 export type LibraryImport = { imported: number; failed: { name: string; message: string }[] };
 export type LibraryPreview = { thumbnail?: Uint8Array; seconds?: number };
@@ -15,6 +16,8 @@ type Link = Id & { link: LibraryLink };
 
 export type LibraryCommand =
   | { type: 'list'; filter: Omit<LibraryQuery, 'visibleToChat' | 'mime'> }
+  | ({ type: 'get' } & Id)
+  | ({ type: 'text' } & Id)
   | ({ type: 'pick' } & TaskId)
   | ({ type: 'delete' | 'export' } & Id)
   | ({ type: 'preview' | 'play' | 'mediaState' | 'get' } & Id)
@@ -27,12 +30,13 @@ export type LibraryCommand =
 
 export interface LibraryReplies {
   list: LibraryPage;
+  get: LibraryItem | null;
+  text: { text: string; truncated: boolean } | null;
   pick: LibraryImport;
   delete: boolean;
   export: boolean;
   preview: LibraryPreview;
   mediaState: MediaEditState;
-  get: LibraryItem;
   mediaReview: void;
   mediaUndo: void;
   play: string;

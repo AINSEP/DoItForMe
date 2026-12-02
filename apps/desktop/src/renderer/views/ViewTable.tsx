@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { CatalogProps } from '../../contracts/view-catalog.ts';
 
 type Table = CatalogProps<'DataTable'>;
@@ -28,11 +28,11 @@ function EditCell({ value, label, onEdit }: { value: Cell | undefined; label: st
     }} />;
 }
 
-function TableCell({ value, label, onEdit }: Omit<Parameters<typeof EditCell>[0], 'onEdit'> & { onEdit?: (value: Cell) => void }) {
-  return <td>{onEdit ? <EditCell value={value} label={label} onEdit={onEdit} /> : value == null ? '—' : String(value)}</td>;
+function TableCell({ value, label, onEdit, content }: Omit<Parameters<typeof EditCell>[0], 'onEdit'> & { onEdit?: (value: Cell) => void; content?: ReactNode }) {
+  return <td>{onEdit ? <EditCell value={value} label={label} onEdit={onEdit} /> : content ?? (value == null ? '—' : String(value))}</td>;
 }
 
-export function ViewTable({ title, columns, rows, save }: Pick<Table, 'title' | 'columns' | 'rows'> & { save?: (rows: Table['rows']) => void }) {
+export function ViewTable({ title, columns, rows, save, renderCell }: Pick<Table, 'title' | 'columns' | 'rows'> & { save?: (rows: Table['rows']) => void; renderCell?: (row: number, column: number) => ReactNode }) {
   const [sort, setSort] = useState<Sort>();
   const order = rows.map((_, index) => index);
   if (sort) order.sort((a, b) => (sort.ascending ? 1 : -1) * compareValues(rows[a]?.[sort.column], rows[b]?.[sort.column]));
@@ -52,7 +52,7 @@ export function ViewTable({ title, columns, rows, save }: Pick<Table, 'title' | 
       </button>
     </th>)}</tr></thead>
     <tbody>{order.map((row) => <tr key={row}>{columns.map((column, index) =>
-      <TableCell key={index} label={`${column}, row ${row + 1}`} value={rows[row]?.[index]}
+      <TableCell key={index} content={renderCell?.(row, index)} label={`${column}, row ${row + 1}`} value={rows[row]?.[index]}
         onEdit={save ? (value) => edit(row, index, value) : undefined} />)}</tr>)}</tbody>
   </table></div>;
 }

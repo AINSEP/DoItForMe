@@ -1,0 +1,22 @@
+import type { AssistantAction } from './assistant-context.ts';
+import type { Approval } from '@difm/commands';
+
+export const COMMAND_CHANNELS = {
+  state: 'difm:commands:state',
+  answer: 'difm:commands:answer',
+  changed: 'difm:commands:changed',
+  navigate: 'difm:commands:navigate',
+} as const;
+
+export type CommandUiState = {
+  approvals: Omit<Approval, 'targetRevision'>[];
+  navigation: { id: string; page: string } | null;
+  assistant?: { id: string; action: AssistantAction };
+};
+
+export interface CommandBridge {
+  state: () => Promise<CommandUiState>;
+  answer: (input: { id: string; approved: boolean }) => Promise<void>;
+  navigate: (input: { page: string }) => Promise<unknown>;
+  onChanged: (input: { listener: () => void }) => () => void;
+}

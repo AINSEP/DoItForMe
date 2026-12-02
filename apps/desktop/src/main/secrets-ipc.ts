@@ -1,41 +1,62 @@
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
+import { z } from 'zod';
 import { SECRET_CHANNELS, secretAnswer, secretCreate, secretRotate, secretVersion } from '../contracts/secrets.ts';
+import { emptyInput, registerAction } from './commands/actions.ts';
+import { userCall, type DesktopRegistry } from './commands/service.ts';
 import type { McpCredentials } from './external-mcp-store.ts';
 import type { ExternalMcp } from './external-mcp.ts';
 import type { SecretCards } from './secret-cards.ts';
 import type { PluginSecretRefs } from './secret-refs.ts';
 import { publicSecret, type DesktopSecrets } from './secrets.ts';
 
-export function registerSecretsIpc({ ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp }: {
+type Ports = { registry: DesktopRegistry; secrets: DesktopSecrets; cards: SecretCards; mcpRefs: McpCredentials;
+  pluginRefs: PluginSecretRefs; mcp: ExternalMcp };
+
+function bindSecrets({ registry, secrets, mcpRefs, pluginRefs, mcp, cards }: Ports) {
+  const register = <S extends z.ZodType>(id: string, input: S, description: string, apply: (data: z.output<S>) => unknown) =>
+    registerAction(registry, { id, input, description, apply, risk: 'secret', uiOnly: true });
+  registerAction(registry, {
+    id: 'secrets.list', description: 'List saved secret labels, references and revision metadata.', input: emptyInput, risk: 'read',
+    apply: async (_, { actor }) => (await secrets.list()).map((row) => {
+      const { last4, ...summary } = publicSecret({ row, usedBy: [
+        ...mcpRefs.users(row).map(({ label }) => `MCP · ${label}`),
+        ...pluginRefs.users(row).map(({ id }) => `Plugin · ${id}`),
+      ] });
+      return actor === 'user' ? { ...summary, last4 } : summary;
+    }),
+  });
+  register('secrets.create', secretCreate, 'Save a credential entered by the user.', async (input) => { await secrets.create(input); });
+  register('secrets.rotate', secretRotate, 'Rotate a credential entered by the user.', async (input) => {
+    await secrets.rotate(input);
+    mcp.disconnectSecret(input);
+  });
+  register('secrets.answer', secretAnswer, 'Submit a user credential card.', cards.answer);
+  registerAction(registry, {
+    id: 'secrets.delete', description: 'Delete a saved credential at the given revision.', input: secretVersion, risk: 'destructive', uiOnly: true,
+    revision: ({ expectedRevision }) => String(expectedRevision),
+    apply: async (change) => {
+      const users = mcpRefs.users(change);
+      if (await secrets.delete(change)) for (const user of users) mcp.disconnectServer(user);
+    },
+  });
+}
+
+export function registerSecretsIpc({ ipcMain, assertSender, ...ports }: Ports & {
   ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
-  secrets: DesktopSecrets; cards: SecretCards; mcpRefs: McpCredentials; pluginRefs: PluginSecretRefs; mcp: ExternalMcp;
 }) {
-  const handle = ({ channel, message, action }: { channel: string; message: string; action: (input: unknown) => unknown }) => {
-    ipcMain.handle(channel, async (event, input: unknown) => {
-      assertSender({ event });
-      try { return await action(input); } catch { throw new Error(message); }
-    });
+  bindSecrets(ports);
+  const messages = {
+    list: 'Could not list saved secrets.', create: 'Could not save the secret. Check the value, label and vault key.',
+    rotate: 'Could not rotate the secret. Refresh the list and try again.', delete: 'Could not delete the secret. Refresh the list and try again.',
+    answer: 'This form is no longer waiting or the value is invalid.',
   };
-  handle({ channel: SECRET_CHANNELS.list, message: 'Could not list saved secrets.', action: async () => {
-    return (await secrets.list()).map((row) => publicSecret({ row, usedBy: [
-      ...mcpRefs.users(row).map(({ label }) => `MCP · ${label}`),
-      ...pluginRefs.users(row).map(({ id }) => `Plugin · ${id}`),
-    ] }));
-  } });
-  handle({ channel: SECRET_CHANNELS.create, message: 'Could not save the secret. Check the value, label and vault key.', action: async (input) => {
-    await secrets.create(secretCreate.parse(input));
-  } });
-  handle({ channel: SECRET_CHANNELS.rotate, message: 'Could not rotate the secret. Refresh the list and try again.', action: async (input) => {
-    const change = secretRotate.parse(input);
-    await secrets.rotate(change);
-    mcp.disconnectSecret(change);
-  } });
-  handle({ channel: SECRET_CHANNELS.delete, message: 'Could not delete the secret. Refresh the list and try again.', action: async (input) => {
-    const change = secretVersion.parse(input);
-    const users = mcpRefs.users(change);
-    if (await secrets.delete(change)) for (const user of users) mcp.disconnectServer(user);
-  } });
-  handle({ channel: SECRET_CHANNELS.answer, message: 'This form is no longer waiting or the value is invalid.', action: (input) => {
-    cards.answer(secretAnswer.parse(input));
-  } });
+  for (const action of Object.keys(SECRET_CHANNELS) as (keyof typeof SECRET_CHANNELS)[]) {
+    ipcMain.handle(SECRET_CHANNELS[action], async (event, input: unknown) => {
+      assertSender({ event });
+      try {
+        const value = await ports.registry.invoke('secrets.' + action, input ?? {}, userCall());
+        return value ?? undefined;
+      } catch { throw new Error(messages[action]); }
+    });
+  }
 }

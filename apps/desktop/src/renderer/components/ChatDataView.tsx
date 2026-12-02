@@ -55,12 +55,20 @@ export function LibraryImage({ reference, alt }: Pick<Extract<Block, { type: 'im
   return preview ? <img className="difm-data-image" src={preview} alt={alt} /> : <p>{alt} · Preview unavailable</p>;
 }
 
+function DataTable({ columns, rows }: Extract<Block, { type: 'table' }>) {
+  const values = rows.map((row) => row.map((value) => value && typeof value === 'object' ? value.label : value));
+  return <ViewTable columns={columns} rows={values} renderCell={(row, column) => {
+    const value = rows[row]?.[column];
+    return value && typeof value === 'object' ? <ExternalLink key={value.url} {...value} /> : undefined;
+  }} />;
+}
+
 function DataBlock({ block }: { block: Block }) {
   switch (block.type) {
     case 'card': return <p>{block.text}</p>;
     case 'chart': return <NumericChart {...block} />;
     case 'list': return <ul>{block.items.map((item, index) => <li key={index}>{item}</li>)}</ul>;
-    case 'table': return <ViewTable columns={block.columns} rows={block.rows} />;
+    case 'table': return <DataTable {...block} />;
     case 'image': return <LibraryImage {...block} />;
     case 'form': return <DataForm {...block} />;
     case 'link':

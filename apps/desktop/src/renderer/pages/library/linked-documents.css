@@ -1,7 +1,2 @@
-.difm-library-page .difm-note-list li { justify-content: space-between; }
 .difm-library-item { min-width: 0; display: grid; gap: 0.75rem; }
 .difm-library-image { max-width: 100%; max-height: 34rem; }
-.difm-library-document {
-  margin: 0; max-height: 36rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
-  padding: 0.85rem; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 0.5rem;
-}

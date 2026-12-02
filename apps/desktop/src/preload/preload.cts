@@ -5,7 +5,8 @@
  * here as literals rather than imported. `src/main/main.test.ts` fails if they drift from
  * `src/contracts/bridge.ts`. The type import is erased at compile time.
  */
-import type { ChatEvent, DesktopAgentSummary, DifmBridge } from '../contracts/bridge.ts';
+import type { ChatAgUiFrame } from '../contracts/chat-ag-ui.ts';
+import type { DesktopAgentSummary, DifmBridge } from '../contracts/bridge.ts';
 
 const { contextBridge, ipcRenderer, webUtils } = require('electron') as typeof import('electron');
 
@@ -58,7 +59,22 @@ const bridge: DifmBridge = {
       return () => { ipcRenderer.removeListener('difm:views:changed', receive); };
     },
   },
+  commands: {
+    state: () => ipcRenderer.invoke('difm:commands:state'),
+    answer: (input) => ipcRenderer.invoke('difm:commands:answer', input),
+    navigate: (input) => ipcRenderer.invoke('difm:commands:navigate', input),
+    onChanged: ({ listener }) => {
+      const handler = () => listener();
+      ipcRenderer.on('difm:commands:changed', handler);
+      return () => { ipcRenderer.removeListener('difm:commands:changed', handler); };
+    },
+  },
   appData: {
+    onDisplayChanged: ({ listener }) => {
+      const handler = () => listener();
+      ipcRenderer.on('difm:app:display-changed', handler);
+      return () => { ipcRenderer.removeListener('difm:app:display-changed', handler); };
+    },
     readDisplay: (legacy) => ipcRenderer.invoke('difm:app:read-display', legacy),
     saveDisplay: (settings) => ipcRenderer.invoke('difm:app:save-display', settings),
     listCharts: () => ipcRenderer.invoke('difm:app:list-charts'),
@@ -125,6 +141,17 @@ const bridge: DifmBridge = {
       return () => { ipcRenderer.removeListener('difm:tasks:changed', receive); };
     },
   },
+  apiKeys: {
+    open: () => ipcRenderer.invoke('difm:api-keys:open'),
+    list: () => ipcRenderer.invoke('difm:api-keys:request', { action: 'list' }),
+    update: (input) => ipcRenderer.invoke('difm:api-keys:request', input),
+    test: (input) => ipcRenderer.invoke('difm:api-keys:request', { ...input, action: 'test' }),
+    onOpen: ({ listener }) => {
+      const receive = () => listener();
+      ipcRenderer.on('difm:api-keys:open', receive);
+      return () => { ipcRenderer.removeListener('difm:api-keys:open', receive); };
+    },
+  },
   secrets: {
     list: () => ipcRenderer.invoke('difm:secrets:list'),
     create: (input) => ipcRenderer.invoke('difm:secrets:create', input),
@@ -133,6 +160,13 @@ const bridge: DifmBridge = {
     answer: (input) => ipcRenderer.invoke('difm:secrets:answer', input),
   },
   plugins: {
+    previewBundled: (input) => ipcRenderer.invoke('difm:plugins:preview-bundled', input),
+    searchCatalog: (input) => ipcRenderer.invoke('difm:plugins:search', input),
+    onChanged: ({ listener }) => {
+      const handler = () => listener();
+      ipcRenderer.on('difm:plugins:changed', handler);
+      return () => { ipcRenderer.removeListener('difm:plugins:changed', handler); };
+    },
     list: () => ipcRenderer.invoke('difm:plugins:list'),
     preview: (input) => ipcRenderer.invoke('difm:plugins:preview', input),
     layers: (input) => ipcRenderer.invoke('difm:plugins:layers', input),
@@ -159,8 +193,18 @@ const bridge: DifmBridge = {
     files: {
       upload: (input) => ipcRenderer.invoke('difm:chat:upload-files', input),
       resolve: (input) => ipcRenderer.invoke('difm:chat:resolve-files', input),
+      references: (input) => ipcRenderer.invoke('difm:chat:references', input),
+      saveReferences: (input) => ipcRenderer.invoke('difm:chat:save-references', input),
     },
-    start: (input) => ipcRenderer.invoke('difm:chat:start', input),
+    agUiIpc: {
+      start: (input) => ipcRenderer.invoke('difm:chat:start', input),
+      detach: (input) => ipcRenderer.invoke('difm:chat:detach', input),
+      onEvent: ({ listener }) => {
+        const receive = (_event: Electron.IpcRendererEvent, frame: ChatAgUiFrame) => listener(frame);
+        ipcRenderer.on('difm:chat:event', receive);
+        return () => { ipcRenderer.removeListener('difm:chat:event', receive); };
+      },
+    },
     stop: (input) => ipcRenderer.invoke('difm:chat:stop', input),
     listAgents: () => ipcRenderer.invoke('difm:chat:inventory'),
     rescanAgents: () => ipcRenderer.invoke('difm:chat:rescan-agents'),
@@ -176,11 +220,6 @@ const bridge: DifmBridge = {
       create: () => ipcRenderer.invoke('difm:chat:create-conversation'),
       load: (input) => ipcRenderer.invoke('difm:chat:load-conversation', input),
       rename: (input) => ipcRenderer.invoke('difm:chat:rename-conversation', input),
-    },
-    onEvent: ({ listener }) => {
-      const receive = (_event: Electron.IpcRendererEvent, message: ChatEvent) => listener(message);
-      ipcRenderer.on('difm:chat:event', receive);
-      return () => { ipcRenderer.removeListener('difm:chat:event', receive); };
     },
   },
 };

@@ -1,3 +1,5 @@
+import { userCall, type DesktopRegistry } from './commands/service.ts';
+import { registerAction } from './commands/actions.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
@@ -107,22 +109,29 @@ export function createDesktopNotifications({ db, changed, focus, extra = [], ...
   return { service, navigation, ...pump, changed };
 }
 
-export function registerNotificationIpc({ ipcMain, notifications, assertSender }: {
-  ipcMain: Pick<IpcMain, 'handle'>;
+export function registerNotificationIpc({ ipcMain, notifications, assertSender, registry }: {
+  registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>;
   notifications: ReturnType<typeof createDesktopNotifications>;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
   const { service, navigation, wake, changed } = notifications;
-  ipcMain.handle(notificationChannel, (event, input: unknown) => {
+  const [inbox, preferences, save, read, retry, acknowledge] = notificationRequest.options;
+  registerAction(registry, { id: 'notification.inbox', description: 'Read the desktop notification inbox.', input: inbox, risk: 'read',
+    apply: () => ({ ...service.inbox({ channel, limit: 30 }), open: navigation.current() }) });
+  registerAction(registry, { id: 'notification.preferences', description: 'Read notification preferences and quiet hours.', input: preferences,
+    risk: 'read', apply: service.preferences });
+  registerAction(registry, { id: 'notification.save', description: 'Save notification triggers and quiet hours.', input: save,
+    risk: 'local-reversible', apply: (request) => { service.savePreferences(request); wake(); } });
+  registerAction(registry, { id: 'notification.read', description: 'Mark a desktop notification read, or all when ID is omitted.', input: read,
+    risk: 'local-reversible', apply: ({ id }) => { if (service.markRead({ channel, id })) changed(); } });
+  registerAction(registry, { id: 'notification.retry', description: 'Retry a failed desktop notification delivery.', input: retry,
+    risk: 'external', apply: ({ id }) => { if (service.retry({ channel, id })) { changed(); wake(); } } });
+  registerAction(registry, { id: 'notification.acknowledge', description: 'Acknowledge a desktop notification navigation request.',
+    input: acknowledge, risk: 'local-reversible', uiOnly: true, apply: navigation.acknowledge });
+  ipcMain.handle(notificationChannel, async (event, input: unknown) => {
     assertSender({ event });
     const request = notificationRequest.parse(input);
-    switch (request.action) {
-      case 'inbox': return { ...service.inbox({ channel, limit: 30 }), open: navigation.current() };
-      case 'preferences': return service.preferences();
-      case 'save': service.savePreferences(request); wake(); return;
-      case 'read': if (service.markRead({ channel, id: request.id })) changed(); return;
-      case 'retry': if (service.retry({ channel, id: request.id })) { changed(); wake(); } return;
-      case 'acknowledge': return navigation.acknowledge(request);
-    }
+    const result = await registry.invoke('notification.' + request.action, request, userCall());
+    return result ?? undefined;
   });
 }

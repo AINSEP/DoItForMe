@@ -12,11 +12,20 @@ export function useInstalledPackages({ bridge }: { bridge: PluginBridge | undefi
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   useEffect(() => {
+    if (!bridge) return;
     let current = true;
-    void bridge?.list().then((rows) => { if (current) setPackages(rows); }).catch((error: unknown) => {
-      if (current) setError(packageError({ error }));
-    });
-    return () => { current = false; };
+    let generation = 0;
+    const read = () => {
+      const id = ++generation;
+      void bridge.list().then((rows) => {
+        if (current && id === generation) setPackages(rows);
+      }).catch((error: unknown) => {
+        if (current && id === generation) setError(packageError({ error }));
+      });
+    };
+    read();
+    const unsubscribe = bridge.onChanged?.({ listener: read });
+    return () => { current = false; unsubscribe?.(); };
   }, [bridge]);
   const run = (operation: () => Promise<void>) => {
     if (!bridge || pending.current) return;
@@ -103,11 +112,11 @@ function PackageStatus({ error, loading }: { error: string; loading: boolean }) 
   if (loading) return <p role="status">Loading packages…</p>;
 }
 
-export function PackageList({ bridge, family, downloaded }: { bridge: PluginBridge; family: PluginFamily; downloaded: boolean }) {
+export function PackageList({ bridge, family, downloaded, includeAgentPlugins }: { bridge: PluginBridge; family: PluginFamily; downloaded: boolean; includeAgentPlugins?: boolean }) {
   const { packages, error, busy, run } = useInstalledPackages({ bridge });
   const [inspected, setInspected] = useState<InstalledPackage>();
   const [query, setQuery] = useState('');
-  const rows = packages?.filter((plugin) => plugin.family === family && matchesPackage(plugin, query));
+  const rows = packages?.filter((plugin) => (includeAgentPlugins || plugin.family === family) && matchesPackage(plugin, query));
   return <div className="difm-package-panel" aria-busy={busy}>
     <label>Search plugins <input type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} /></label>
     <PackageStatus error={error} loading={!packages} />

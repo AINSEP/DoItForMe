@@ -11,6 +11,7 @@ import { createDesktopSheets } from './sheets-wiring.ts';
 import { sqliteClient } from './sqlite-client.ts';
 import type { bindWordReader } from './notes/adapters/word.ts';
 import { registerLibraryIpc } from './library/ipc.ts';
+import { migrateLinkedDocuments } from './library/document-migration.ts';
 import { migratePdfLibrary } from './library/pdf-migration.ts';
 import { createLibraryPreviews } from './library/previews.ts';
 import { bindLibraryVideo } from './library/video-protocol.ts';
@@ -25,6 +26,7 @@ export async function startDesktopLibrary({ db, file, userData, changed, readWor
   const library = createLibrary({ repository, blobs: files, newId: randomUUID,
     now: () => new Date().toISOString(), changed, cleanupFailed });
   await migratePdfLibrary({ db, library, files });
+  await migrateLinkedDocuments({ db, library, files });
   return { library, files, readWord, mediaEdits: bindMediaEdits({ db, library, files, changed }), pdf: createPdfLibrary({ library, files }), sheets: createDesktopSheets({ library, files }) };
 }
 

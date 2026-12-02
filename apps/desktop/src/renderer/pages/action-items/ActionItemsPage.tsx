@@ -1,9 +1,9 @@
 import { useI18n, useT } from '@jini-ai/ui';
 import { Glyph } from '../../components/ShellChrome.tsx';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ActionCandidate, NotesBridge } from '../../../contracts/notes.ts';
 import { EmptyState, PageHeading } from '../PageLayout.tsx';
-import { linkHref, notesError, useNotesRead } from '../notes/shared.ts';
+import { linkHref, notesError, useNotesRead, usePageHash } from '../notes/shared.ts';
 import './action-items.css';
 
 function Candidate({ item, busy, decide }: {
@@ -11,7 +11,7 @@ function Candidate({ item, busy, decide }: {
 }) {
   const { t, locale } = useI18n();
   const due = item.dueDate && new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(item.dueDate));
-  return <li className="difm-card difm-action-item">
+  return <li id={`action-item-${item.id}`} className="difm-card difm-action-item" tabIndex={-1}>
     <h2>{item.title}</h2>
     <dl className="difm-card-details"><div><dt>{t('Owner')}</dt><dd>{item.owner ?? t('Unresolved')}</dd></div>
       <div><dt>{t('Due date')}</dt><dd>{item.dueDate ? <time dateTime={item.dueDate}>{due}</time> : t('Unresolved')}</dd></div>
@@ -55,6 +55,11 @@ function CandidateList({ items, busy, decide }: {
   items?: ActionCandidate[]; busy: boolean; decide(input: { id: string; approve: boolean }): void;
 }) {
   const t = useT();
+  const hash = usePageHash();
+  const id = new URLSearchParams(hash.split('?', 2)[1]).get('item');
+  useEffect(() => {
+    if (id && items?.some((item) => item.id === id)) document.getElementById(`action-item-${id}`)?.focus();
+  }, [id, items]);
   if (!items) return <p role="status">{t('Loading action items…')}</p>;
   if (!items.length) return <EmptyState title={t('No action items to review')}
     hint={t('Copy a document reference from Library and ask the assistant to extract action items.')} />;

@@ -1,9 +1,10 @@
-import { useRef, useState, type PointerEvent, type RefObject } from 'react';
+import { useCallback, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { useT } from '@jini-ai/ui';
 import { Glyph } from './IconButton.tsx';
+import { assistantCorner } from '../../contracts/assistant-context.ts';
 import { assistantId } from './ShellChrome.tsx';
 
-const corners = ['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const;
+const corners = assistantCorner.options;
 type Corner = typeof corners[number];
 const positionKey = 'difm.assistant.corner';
 export const assistantShortcut = /Mac|iPhone|iPad/u.test(navigator.platform) ? '⌘K' : 'Ctrl+K';
@@ -13,7 +14,8 @@ export function useAssistantCorner() {
     const stored = localStorage.getItem(positionKey);
     return corners.find((value) => value === stored) ?? 'bottom-right';
   });
-  return { corner, move: (value: Corner) => { localStorage.setItem(positionKey, value); setCorner(value); } };
+  const move = useCallback((value: Corner) => { localStorage.setItem(positionKey, value); setCorner(value); }, []);
+  return { corner, move };
 }
 
 function destination(frame: HTMLElement, { clientX, clientY }: PointerEvent): Corner {
@@ -58,8 +60,7 @@ export function AssistantLauncher({ button, open, toggle, placement }: {
       onPointerUp={(event) => {
         start.current = null;
         setDrag(undefined);
-        const frame = event.currentTarget.closest<HTMLElement>('.difm-main[data-chat-page="true"]')
-          ?? event.currentTarget.closest<HTMLElement>('.difm-page-frame');
+        const frame = event.currentTarget.closest<HTMLElement>('.difm-page-frame');
         if (!suppressClick.current || !frame) return;
         placement.move(destination(frame, event));
         requestAnimationFrame(() => button.current?.focus());

@@ -1,3 +1,5 @@
+import type { DatabaseSync } from 'node:sqlite';
+import { bindPluginSearch } from './search-index.ts';
 import { lstat } from 'node:fs/promises';
 import { AgentPluginNotFoundError } from '@jini-ai/agent-plugins/lifecycle';
 import { bindAgentPackages } from './agent-packages.ts';
@@ -10,7 +12,7 @@ import type { PluginRegistry } from './registry.ts';
 import type { bindPluginTaskData } from './task-contributions.ts';
 
 type Id = { id: string };
-type Ports = { registry: PluginRegistry; userData: string; bundledDir: string;
+type Ports = { db: DatabaseSync; registry: PluginRegistry; userData: string; bundledDir: string;
   layers: ReturnType<typeof createPluginLayers>; taskData: ReturnType<typeof bindPluginTaskData> };
 
 function bindExclusivePackageOperation() {
@@ -22,7 +24,7 @@ function bindExclusivePackageOperation() {
   };
 }
 
-export function createPluginPackages({ registry, userData, bundledDir, layers, taskData }: Ports) {
+export function createPluginPackages({ db, registry, userData, bundledDir, layers, taskData }: Ports) {
   const agent = bindAgentPackages({ userData });
   const regular = bindRegularPackages({ userData });
   const exclusive = bindExclusivePackageOperation();
@@ -32,10 +34,14 @@ export function createPluginPackages({ registry, userData, bundledDir, layers, t
     return record;
   };
   return {
+    catalog: bindPluginSearch({ db, registry, bundledDir }),
     ready: seedBundledAgentCatalog({ registry, agent, taskData, bundledDir, warn: ({ id }) => console.warn(`[difm] Could not seed bundled agent plugin ${id}.`) }),
-    ...bindPackageInstall({ registry, agent, regular, taskData, exclusive }),
+    ...bindPackageInstall({ registry, agent, regular, taskData, bundledDir, exclusive }),
     ...bindPluginLayers({ layers, get, read: readPackageFile, data: taskData.data }),
-    list: () => registry.list().map(({ root: _root, digest: _digest, uiFiles: _uiFiles, reviewedPages: _reviewedPages, ...record }) => record),
+    list: () => registry.list().map(({ root: _root, digest: _digest, mcpServers, uiFiles: _uiFiles, reviewedPages: _reviewedPages, ...record }) => ({
+      ...record, mcpServers: mcpServers.map(({ managedStdio: _managed, ...server }) => server),
+    })),
+    listBundled: () => registry.list().filter(({ bundled }) => bundled),
     toggle: ({ id, enabled }: Id & { enabled: boolean }) => exclusive({ work: async () => {
       const record = get({ id });
       if (enabled && !(await lstat(record.root)).isDirectory()) throw new Error('The plugin folder is missing.');

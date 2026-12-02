@@ -1,0 +1,66 @@
+import type { DatabaseSync } from 'node:sqlite';
+import type { Library } from '@difm/library';
+import type { Notes } from '@difm/notes';
+import type { IpcMain, IpcMainInvokeEvent } from 'electron';
+import { z } from 'zod';
+import { chatFileChannels, chatFileReference, maxChatFiles, type ChatReference } from '../contracts/chat-files.ts';
+import { pdfMime } from './pdf/library.ts';
+import { sqliteTransaction } from './sqlite-client.ts';
+
+const chatId = z.strictObject({ conversationId: z.string().regex(/^[\w-]{1,80}$/u) });
+const noteReference = /^NOTE:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+const update = chatId.extend({
+  references: z.array(z.string().refine((value) => chatFileReference.test(value) || noteReference.test(value))).max(maxChatFiles),
+});
+
+export function createChatReferences({ db, library, notes }: { db: DatabaseSync; library: Library; notes: Notes }) {
+  db.exec(`CREATE TABLE IF NOT EXISTS desktop_chat_references (
+    conversation_id TEXT NOT NULL REFERENCES ai_chats(id) ON DELETE CASCADE,
+    reference TEXT NOT NULL, PRIMARY KEY (conversation_id, reference)
+  ) STRICT`);
+  const conversation = db.prepare('SELECT 1 FROM ai_chats WHERE id = ?');
+  const list = db.prepare('SELECT reference FROM desktop_chat_references WHERE conversation_id = ? ORDER BY rowid');
+  const clear = db.prepare('DELETE FROM desktop_chat_references WHERE conversation_id = ?');
+  const insert = db.prepare('INSERT INTO desktop_chat_references (conversation_id, reference) VALUES (?, ?)');
+  const describe = (reference: string): ChatReference | undefined => {
+    if (noteReference.test(reference)) {
+      try { return { reference, name: notes.get({ id: reference.slice(5) }).title, kind: 'note' as const }; }
+      catch { return undefined; }
+    }
+    const item = library.get({ id: reference.slice(4) });
+    return item && { reference, name: item.name, kind: item.kind, mime: item.mime };
+  };
+  const get = ({ conversationId }: { conversationId: string }) => (list.all(conversationId) as { reference: string }[])
+    .flatMap(({ reference }) => describe(reference) ?? []);
+  const updateGrants = (raw: unknown) => {
+    const { conversationId, references } = update.parse(raw);
+    if (!conversation.get(conversationId)) throw new Error('This conversation is unavailable.');
+    const selected = [...new Set(references)].map(describe);
+    if (!selected.every((item) => item !== undefined)) throw new Error('A selected reference is no longer available.');
+    if (selected.filter(({ kind }) => kind === 'image').length > 6) throw new Error('Choose up to six images.');
+    sqliteTransaction({ db, work: () => {
+      clear.run(conversationId);
+      for (const { reference } of selected) insert.run(conversationId, reference);
+    } });
+    return selected;
+  };
+  return {
+    get,
+    register: ({ ipcMain, assertSender }: { ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void }) => {
+      ipcMain.handle(chatFileChannels.references, (event, input) => { assertSender({ event }); return get(chatId.parse(input)); });
+      ipcMain.handle(chatFileChannels.saveReferences, (event, input) => { assertSender({ event }); return updateGrants(input); });
+    },
+  };
+}
+
+export type ChatReferences = ReturnType<typeof createChatReferences>;
+
+export function referenceContext({ references }: { references: ReturnType<ChatReferences['get']> }) {
+  const files = references.filter(({ kind }) => kind !== 'note');
+  const pdfFileIds = files.filter(({ mime }) => mime === pdfMime).map(({ reference }) => reference.slice(4));
+  const documentRefs = references.filter(({ kind }) => kind === 'note').map(({ reference }) => reference);
+  return {
+    files: files.map(({ reference }) => reference), pdfFileIds, documentRefs,
+    prompt: references.length ? '\n\nReferences approved by the user for this conversation:\n' + JSON.stringify(references) : '',
+  };
+}

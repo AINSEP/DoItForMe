@@ -33,27 +33,38 @@ function useSavedCharts() {
   const [charts, setCharts] = useState<SavedChart[]>([]);
   const [id, setId] = useState(chartFromHash);
   const [notice, setNotice] = useState('');
+  const [request, setRequest] = useState(0);
   useEffect(() => {
     const bridge = readBridge({ win: window })?.appData;
     let current = true;
+    let sequence = 0;
     const load = () => {
+      const started = ++sequence;
       setId(chartFromHash());
-      void bridge?.listCharts().then((rows) => { if (current) setCharts(rows); })
-        .catch(() => { if (current) setNotice('Could not load saved visualizations.'); });
+      void bridge?.listCharts().then((rows) => {
+        if (!current || started !== sequence) return;
+        setCharts(rows);
+        setNotice('');
+      }).catch(() => {
+        if (current && started === sequence) setNotice('Could not load saved visualizations.');
+      });
     };
     load();
     window.addEventListener('hashchange', load);
     return () => { current = false; window.removeEventListener('hashchange', load); };
-  }, []);
-  return { charts, active: charts.find((chart) => chart.id === id), notice };
+  }, [request]);
+  return { charts, active: charts.find((chart) => chart.id === id), notice, retry: () => setRequest((value) => value + 1) };
 }
 
 export function Playground() {
-  const { charts, active, notice } = useSavedCharts();
+  const { charts, active, notice, retry } = useSavedCharts();
   if (!charts.length && !notice) return <PlaygroundCanvas />;
   return <section className="difm-page">
     <PageHeading title="Playground" kicker="Studio" />
-    {notice && <p role="alert">{notice}</p>}
+    {notice && <div role="alert">
+      <p>{notice}</p>
+      <button type="button" className="difm-button" onClick={retry}>Retry</button>
+    </div>}
     {active && <div className="difm-card"><PieChartFigure {...active.spec.components[0]} /></div>}
     {charts.length > 0 && <section className="difm-card">
       <h2>Saved charts</h2>

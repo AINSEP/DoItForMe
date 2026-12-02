@@ -16,18 +16,17 @@ export function startDesktopInventory({ userData, values, scan, publish }: {
 }) {
   const key = 'agent-inventory';
   let latest = cachedAgents({ value: readLegacySetting({ values, userData, key }) });
-  let resolveDetected!: (agents: Agents) => void;
-  const detected = new Promise<Agents>((resolve) => { resolveDetected = resolve; });
   let forced: Promise<Agents> | undefined;
+  let scanned: Agents | undefined;
 
   function update({ agents }: { agents: Agents }) {
     latest = agents;
-    resolveDetected(agents);
     publish?.(agents);
   }
 
   async function refresh({ rescan }: { rescan: boolean }) {
-    const agents = await scan({ rescan, ...(!latest?.length ? { onDetected: (agents: Agents) => update({ agents }) } : {}) });
+    const agents = await scan({ rescan });
+    scanned = agents;
     update({ agents });
     try { values.set({ key, value: agents }); } catch (error) {
       console.error('[difm] Could not cache the agent inventory', error);
@@ -36,12 +35,12 @@ export function startDesktopInventory({ userData, values, scan, publish }: {
   }
 
   const startup = refresh({ rescan: false });
-  const first = Promise.race([detected, startup]);
   void startup.catch((error: unknown) => console.error('[difm] Could not scan for local agents', error));
-  void first.catch(() => {});
+  const modelsReady = () => forced ?? (scanned ? Promise.resolve(scanned) : startup);
   return {
+    modelsReady,
     listAgents: ({ rescan }: { rescan: boolean }) => {
-      if (!rescan) return latest ? Promise.resolve(latest) : forced ?? first;
+      if (!rescan) return modelsReady();
       forced ??= startup.catch(() => {}).then(() => refresh({ rescan: true })).finally(() => { forced = undefined; });
       return forced;
     },

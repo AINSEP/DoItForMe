@@ -33,7 +33,8 @@ export default defineConfig({
   root: path.join(here, 'src/renderer'),
   // Loaded over file:// when packaged, so every asset reference must be relative.
   base: './',
-  resolve: { dedupe: ['react', 'react-dom'] },
+  // The Admin preview shell imports the parser from the hoisted UI package.
+  resolve: { dedupe: ['react', 'react-dom', 'parse5'] },
   plugins: [react(), contentSecurityPolicy()],
   worker: { format: 'es' },
   build: {

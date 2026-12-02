@@ -1,4 +1,6 @@
 import type { AssistantContext } from './assistant-context.ts';
+import type { CommandBridge } from './commands.ts';
+import type { ApiKeysBridge } from './api-keys.ts';
 /**
  * @file The renderer <-> main contract: the only things the preload exposes.
  *
@@ -22,8 +24,11 @@ import type { ViewsBridge } from './views.ts';
 import type { AppDataBridge } from './app-data.ts';
 import type { PluginBridge } from './plugins.ts';
 import type { ExternalMcpBridge } from './external-mcp.ts';
+import type { RunAgentInput } from '@ag-ui/core';
+import type { ChatAgUiFrame, ChatAgUiRequest } from './chat-ag-ui.ts';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { ConversationSummary } from '@jini-ai/daemon/host';
+import type { WorkspaceContext } from './workspace-context.ts';
 
 /** IPC channel answering with the app's version string. */
 export const APP_VERSION_CHANNEL = 'difm:app:get-version';
@@ -34,6 +39,7 @@ export const BRIDGE_GLOBAL = 'difm';
 export const CHAT_CHANNELS = {
   start: 'difm:chat:start',
   stop: 'difm:chat:stop',
+  detach: 'difm:chat:detach',
   event: 'difm:chat:event',
   inventory: 'difm:chat:inventory',
   inventoryChanged: 'difm:chat:inventory-changed',
@@ -64,26 +70,9 @@ export interface DesktopAgentSummary extends AgentInventorySummary {
 
 export const MAX_CHAT_PROMPT_LENGTH = 32_000;
 
-export type ChatStart = AgentSelection & {
-  readonly requestId: string;
-  readonly prompt: string;
-  readonly conversationId?: string;
-  readonly messageId?: string;
-  readonly attachmentRefs?: string[];
-  readonly activeViewId?: string;
-  readonly activeOfficeId?: string;
-  readonly assistantContext?: AssistantContext;
-};
 export type ChatSurfaceEvent = { readonly kind: 'ext'; readonly name: 'a2ui' | 'mcp-ui'; readonly data: unknown };
 
 export type ChatReplyEvent = ChatSurfaceEvent | { readonly kind: 'status'; readonly code: 'run_terminal'; readonly label: string };
-
-export type ChatEvent = { readonly requestId: string } & (
-  | { readonly kind: 'text'; readonly text: string }
-  | ChatSurfaceEvent
-  | { readonly kind: 'error'; readonly message: string }
-  | { readonly kind: 'end'; readonly status: 'succeeded' | 'failed' | 'canceled' }
-);
 
 export interface ConversationBridge {
   list: () => Promise<readonly ConversationSummary[]>;
@@ -93,9 +82,13 @@ export interface ConversationBridge {
 }
 
 export interface ChatBridge {
-  start: (input: ChatStart) => Promise<{ runId: string }>;
+  agUiIpc?: {
+    start: (input: ChatAgUiRequest) => Promise<void>;
+    detach: (input: { deliveryId: string }) => Promise<void>;
+    onEvent: (input: { listener: (frame: ChatAgUiFrame) => void }) => () => void;
+  };
+  agUiHttp?: (input: { input: RunAgentInput; signal: AbortSignal }) => Promise<Response>;
   stop: (input: { runId: string }) => Promise<void>;
-  onEvent: (input: { listener: (event: ChatEvent) => void }) => () => void;
   listAgents: () => Promise<DesktopAgentSummary[]>;
   rescanAgents: () => Promise<DesktopAgentSummary[]>;
   onAgentsChanged?: (input: { listener: (agents: DesktopAgentSummary[]) => void }) => () => void;
@@ -113,9 +106,11 @@ export interface DifmBridge {
   readonly mcp: ExternalMcpBridge;
   readonly plugins: PluginBridge;
   readonly tasks: TasksBridge;
+  readonly commands?: CommandBridge;
   readonly appData: AppDataBridge;
   readonly views?: ViewsBridge;
   readonly secrets: SecretsBridge;
+  readonly apiKeys?: ApiKeysBridge;
   readonly pdf: PdfBridge;
   readonly memory: MemoryBridge;
   readonly notes: NotesBridge;
