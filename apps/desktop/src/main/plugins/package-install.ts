@@ -1,3 +1,4 @@
+import type { ImportedSkill } from '../skills/package.ts';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { planAgentPluginUpdate } from '@jini-ai/agent-plugins/lifecycle';
@@ -63,6 +64,24 @@ function validateReplacement({ draft, installed }: { draft: Draft; installed: Pl
   if (draft.family === 'regular' && installed.version === draft.version) throw new Error('App plugin updates require a new version.');
 }
 
+function bindImportedInstall({ registry, agent, regular, taskData, exclusive }: Ports) {
+  return ({ sourceDir, imported }: { sourceDir: string; imported: ImportedSkill }) => exclusive({ work: async () => {
+    const { bytes } = await agent.pack({ sourceDir }, { allowPaths: ['plugin.json', 'skills', 'LICENSE', 'SKILL-LICENSE'] });
+    const draft = await previewPackage({ agent, regular, input: { family: 'agent', bytes, bundledArchive: true } });
+    const installed = registry.get(draft);
+    if (installed) {
+      if (installed.importedSkill?.source !== imported.source || installed.importedSkill.name !== imported.name) {
+        throw new Error('A different plugin already uses this skill package ID.');
+      }
+      return { id: installed.id };
+    }
+    const record = await savePackage({ agent, regular, draft });
+    taskData.publish({ record: { ...record, importedSkill: imported }, definitions: [] });
+    registry.toggle({ id: record.id, enabled: imported.capabilities.length === 0 });
+    return { id: record.id };
+  } });
+}
+
 export function bindPackageInstall({ registry, agent, regular, taskData, bundledDir, exclusive }: Ports, { newId = randomUUID } = {}) {
   let selected: (Draft & { token: string; currentRoot: string | undefined }) | undefined;
   const preview = ({ input }: { input: () => CatalogUpload | Promise<CatalogUpload> }) => exclusive({ work: async () => {
@@ -76,6 +95,7 @@ export function bindPackageInstall({ registry, agent, regular, taskData, bundled
     return { id, name, version, family, digest: draft.digest, token, update: Boolean(installed) };
   } });
   return {
+    installImported: bindImportedInstall({ registry, agent, regular, taskData, bundledDir, exclusive }),
     preview: (input: PackageUpload) => preview({ input: () => input }),
     previewBundled: ({ id }: { id: string }) => preview({ input: async () => {
       const source = catalogSources(bundledDir).get(id);

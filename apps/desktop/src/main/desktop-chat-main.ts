@@ -2,6 +2,7 @@ import { mediaTools } from './library/media-tools.ts';
 import { buildEmbeddedTools, embeddedGuidance } from './views/embedded-tools.ts';
 import type { EmbeddedEditors } from './views/embedded.ts';
 import type { PdfApi } from '@difm/pdf';
+import { selectedSkillInstructions } from './skills/service.ts';
 import { desktopCatalog } from './commands/catalog.ts';
 import { legacyCommand } from './commands/legacy.ts';
 import { buildCommandTools } from './commands/mcp.ts';
@@ -49,7 +50,7 @@ import { buildViewTools } from './views/tools.ts';
 import { desktopToolsForRun } from './memory/run.ts';
 import type { bindMessageTools } from './messaging-tools.ts';
 
-type PageServices = Pick<Parameters<typeof buildViewTools>[0], 'store' | 'catalog' | 'templates' | 'records'> & { editors?: EmbeddedEditors; openOffice: (route: string) => unknown };
+type PageServices = Pick<Parameters<typeof buildViewTools>[0], 'store' | 'catalog' | 'templates' | 'records' | 'openPage'> & { editors?: EmbeddedEditors; openOffice: (route: string) => unknown };
 
 function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   return createErrorReporter({
@@ -252,6 +253,7 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
       prepare: () => {},
     },
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
+      skillInstructions: (prompt, scopedTools) => selectedSkillInstructions(packages, prompt, scopedTools),
       isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + taskGuidance(scope) + embeddedGuidance + (library ? libraryGuidance + sheetGuidance : '') }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.4' },

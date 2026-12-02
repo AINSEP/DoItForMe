@@ -38,7 +38,8 @@ export function buildPluginTool({ packages }: { packages: PluginPackages }): Too
       if (!/\.(?:md|txt|json)$/i.test(file)) throw new ToolInputError({ message: 'Choose an installed text file.' });
       const content = await packages.effectiveFile({ id, file });
       enabledPlugin({ packages, id });
-      return { id, skill, file, desktopGuidance: plugin.contributions?.desktopGuidance, content: content.slice(0, 16_000), truncated: content.length > 16_000 };
+      const limit = plugin.importedSkill ? 64_000 : 16_000;
+      return { id, skill, file, desktopGuidance: plugin.contributions?.desktopGuidance, content: content.slice(0, limit), truncated: content.length > limit };
     },
   };
 }

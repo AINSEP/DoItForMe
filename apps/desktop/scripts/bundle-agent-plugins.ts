@@ -85,8 +85,9 @@ async function buildReviewedPages(name: string, pages: PageBuild[], directory: s
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
 for (const entry of readdirSync(source, { withFileTypes: true })) {
-  if (entry.isDirectory()) await copyPlugin(entry.name);
-  else if (entry.name === 'catalog.json') cpSync(path.join(source, entry.name), path.join(output, entry.name));
+  if (['catalog.json', 'skill-sources'].includes(entry.name)) {
+    cpSync(path.join(source, entry.name), path.join(output, entry.name), { recursive: true });
+  } else if (entry.isDirectory()) await copyPlugin(entry.name);
 }
 
 writeFileSync(path.join(output, 'reviewed-pages.json'), JSON.stringify(admitted, null, 2));

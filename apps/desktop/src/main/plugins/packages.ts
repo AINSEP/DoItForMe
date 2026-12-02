@@ -1,4 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { checkSkill } from '../skills/compatibility.ts';
+import type { SkillCapability } from '../../contracts/skill-import.ts';
 import { bindPluginSearch } from './search-index.ts';
 import { lstat } from 'node:fs/promises';
 import { AgentPluginNotFoundError } from '@jini-ai/agent-plugins/lifecycle';
@@ -24,6 +26,24 @@ function bindExclusivePackageOperation() {
   };
 }
 
+function bindImportedEnable({ get, registry, exclusive }: {
+  get: (input: Id) => NonNullable<ReturnType<PluginRegistry['get']>>; registry: PluginRegistry;
+  exclusive: ReturnType<typeof bindExclusivePackageOperation>;
+}) {
+  return ({ id, grants, revision }: Id & { grants: SkillCapability[]; revision: string | undefined }) => exclusive({ work: async () => {
+    const { enabled: _enabled, ...record } = get({ id });
+    const imported = record.importedSkill;
+    if (!imported || record.digest !== revision) throw new Error('The import changed. Review it again.');
+    if (new Set(grants).size !== imported.capabilities.length || grants.length !== imported.capabilities.length ||
+      imported.capabilities.some((capability) => !grants.includes(capability))) throw new Error('Grant each capability required by this skill.');
+    if (!(await lstat(record.root)).isDirectory()) throw new Error('The plugin folder is missing.');
+    const status = checkSkill({ skill: { platforms: imported.platforms, prerequisites: imported.prerequisites, body: '' }, capabilities: grants, granted: true });
+    if (status.status !== 'works') throw new Error(status.reasons.join(' '));
+    registry.publish({ ...record, importedSkill: { ...imported, grants } });
+    registry.toggle({ id, enabled: true });
+  } });
+}
+
 export function createPluginPackages({ db, registry, userData, bundledDir, layers, taskData }: Ports) {
   const agent = bindAgentPackages({ userData });
   const regular = bindRegularPackages({ userData });
@@ -38,15 +58,22 @@ export function createPluginPackages({ db, registry, userData, bundledDir, layer
     ready: seedBundledAgentCatalog({ registry, agent, taskData, bundledDir, warn: ({ id }) => console.warn(`[difm] Could not seed bundled agent plugin ${id}.`) }),
     ...bindPackageInstall({ registry, agent, regular, taskData, bundledDir, exclusive }),
     ...bindPluginLayers({ layers, get, read: readPackageFile, data: taskData.data }),
-    list: () => registry.list().map(({ root: _root, digest: _digest, mcpServers, uiFiles: _uiFiles, reviewedPages: _reviewedPages, ...record }) => ({
+    bundledDir,
+    list: () => registry.list().map(({ root: _root, digest: _digest, importedSkill: _imported, mcpServers, uiFiles: _uiFiles, reviewedPages: _reviewedPages, ...record }) => ({
       ...record, mcpServers: mcpServers.map(({ managedStdio: _managed, ...server }) => server),
     })),
     listBundled: () => registry.list().filter(({ bundled }) => bundled),
     toggle: ({ id, enabled }: Id & { enabled: boolean }) => exclusive({ work: async () => {
       const record = get({ id });
+      if (enabled && !record.enabled && record.importedSkill?.capabilities.length) throw new Error('Enable this imported skill on the Skills page to review its access.');
       if (enabled && !(await lstat(record.root)).isDirectory()) throw new Error('The plugin folder is missing.');
+      if (!enabled && record.importedSkill?.grants.length) {
+        const { enabled: _enabled, ...stored } = record;
+        registry.publish({ ...stored, importedSkill: { ...record.importedSkill, grants: [] } });
+      }
       registry.toggle({ id, enabled });
     } }),
+    enableImported: bindImportedEnable({ get, registry, exclusive }),
     remove: ({ id }: Id) => exclusive({ work: async () => {
       const record = get({ id });
       if (record.bundled) throw new Error('Use the switch to disable this bundled plugin.');
@@ -57,7 +84,8 @@ export function createPluginPackages({ db, registry, userData, bundledDir, layer
     } }),
     purge: ({ id }: Id) => exclusive({ work: async () => { get({ id }); taskData.purge({ id }); } }),
     file: ({ id, file }: Id & { file: string }) => readPackageFile({ record: get({ id }), file }),
-    get, find: registry.get,
+    get,
+    find: registry.get,
     enabled: ({ id }: Id) => registry.get({ id })?.enabled === true,
   };
 }

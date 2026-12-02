@@ -5,6 +5,7 @@ import { ToolInputError, type SurfaceEmitter, type ToolRegistration } from '@jin
 import { A2UI_DISPLAY_ONLY_PROPERTY, createLabCatalog, parseAgentToRendererMessage } from '@jini-ai/protocol/a2ui';
 import { z } from 'zod';
 import { viewRevisionPath } from '../../contracts/chat-ag-ui.ts';
+import { collectionQuery, recordMutation } from '../../contracts/records.ts';
 import { viewCatalog, viewContainers } from '../../contracts/view-catalog.ts';
 import { catalogSearch, templateSelection } from '../../contracts/plugin-ui.ts';
 import { checkViewDraft, editableViewComponentId, lookupBinding, viewDraft, viewTarget, viewUpdate, type PersistedView, type ViewDraft } from '../../contracts/views.ts';
@@ -14,7 +15,7 @@ import type { RecordsService } from '../records/store.ts';
 import { activeWidget } from './contribution-catalog.ts';
 import { type ViewStore } from './store.ts';
 
-type Ports = { records: RecordsService; store: ViewStore; catalog: ContributionCatalog; templates: TemplateService; chatForRun: (runId: string) => string | undefined;
+type Ports = { openPage?: (route: string) => unknown; records: RecordsService; store: ViewStore; catalog: ContributionCatalog; templates: TemplateService; chatForRun: (runId: string) => string | undefined;
   activeViewForRun: (runId: string) => string | undefined; allowedImage: (runId: string, reference: string) => boolean; allowedSource?: (runId: string, reference: string) => boolean };
 const catalogId = createLabCatalog({}).catalogId;
 
@@ -187,9 +188,60 @@ function pageTools(ports: Ports) {
         return pageResult(store.mark(target, pinned));
       } }),
     tool({ id: 'page.list', description: 'List local saved pages with titles, page IDs, revisions, provenance and Custom pin state.',
-      readOnly: true, keywords: ports.catalog.keywords('page.list'), schema: z.strictObject({}), run: (_input, runId) => {
+      readOnly: true, keywords: ports.catalog.keywords('page.list'), schema: z.strictObject({ trashed: z.boolean().optional() }), run: (input, runId) => {
         conversationFor(ports, runId);
-        return store.list();
+        return store.list(input);
+      } }),
+  ];
+}
+
+function manageSavedPage(ports: Ports) {
+  const target = viewTarget.partial({ id: true });
+  const input = z.discriminatedUnion('action', [
+    z.strictObject({ action: z.literal('open'), id: z.uuid().optional() }),
+    target.extend({ action: z.literal('save') }),
+    target.extend({ action: z.literal('duplicate') }),
+    target.extend({ action: z.literal('trash'), trashed: z.boolean() }),
+    target.extend({ action: z.literal('move'), direction: z.enum(['up', 'down']) }),
+    target.extend({ action: z.literal('undo_move') }),
+  ]);
+  return tool({ id: 'page.manage', schema: input,
+    description: 'Open, save, duplicate, trash, restore or reorder a page. Read its current revision first for changes. Use page.list to find pages in Trash.',
+    run: (request, runId) => {
+      const id = pageId(ports, runId, request.id);
+      const chat = conversationFor(ports, runId);
+      const { view, conversationId } = ports.store.get({ id, includeTrash: true });
+      if (!view.saved && conversationId !== chat) throw new Error('This page is unavailable in this chat.');
+      if (request.action === 'open') return openSavedPage(ports, view);
+      const versioned = { id, revision: request.revision };
+      const store = ports.store;
+      switch (request.action) {
+        case 'save': return pageResult(store.mark(versioned));
+        case 'duplicate': return pageResult(store.duplicate(versioned));
+        case 'trash': return pageResult(store.trash(versioned, request.trashed));
+        case 'move': return pageResult(store.reorder(versioned, request.direction));
+        case 'undo_move': return pageResult(store.undoReorder(versioned));
+      }
+    } });
+}
+
+function openSavedPage(ports: Ports, view: PersistedView) {
+  if (view.trashed || !view.saved) throw new Error('Choose a saved page outside Trash.');
+  const result = pageResult(view);
+  ports.openPage?.(result.route);
+  return result;
+}
+
+function collectionTools(ports: Ports) {
+  return [
+    tool({ id: 'collection.query', schema: collectionQuery, readOnly: true,
+      description: 'Read a local collection by ID, with filters, sorting and pagination.',
+      run: (input, runId) => { conversationFor(ports, runId); return ports.records.query(input); } }),
+    tool({ id: 'collection.write', schema: z.strictObject({ collection: z.uuid(), mutation: recordMutation }),
+      description: 'Create, update, trash or restore a collection row. Get its revision from collection.query before modifying it.',
+      run: ({ collection, mutation }, runId) => {
+        conversationFor(ports, runId);
+        return ports.records.write(collection, mutation);
       } }),
   ];
 }
@@ -228,5 +280,5 @@ function discoveryTools(ports: Ports) {
 }
 
 export function buildViewTools(ports: Ports) {
-  return [...viewTools(ports), ...pageTools(ports), ...discoveryTools(ports)];
+  return [...viewTools(ports), ...pageTools(ports), manageSavedPage(ports), ...discoveryTools(ports), ...collectionTools(ports)];
 }

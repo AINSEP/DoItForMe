@@ -1,4 +1,5 @@
 import type { AssistantContext } from '../contracts/assistant-context.ts';
+import { selectedSkillName } from './skills/service.ts';
 import { createToolNameMap } from '@jini-ai/core';
 import type { Claim } from '@difm/tasks';
 import { taskTurnPlan } from './task-runner-host.ts';
@@ -75,7 +76,7 @@ function bindChatPlan({ toolIds, pluginGuidance, memoryDigest }: ChatPlanPorts) 
     const memoryGuidance = memoryGuidanceFor({ id: input.agentId });
     const digest = memoryDigest({ query: scope?.memoryQuery ?? input.prompt });
     const guidance = scopedMcp
-      ? `Use search_commands and describe_command to find actions. Call invoke with the command ID in command and its arguments in input. Legacy tool names in skills also work as command aliases. Use plugin.search to discover plugins by capability and integration.listTools for granted external MCP tools. Use note.search, note.create, and note.append for local notes. Use undo when the user asks to undo the last changes. Use the conversation’s approved references for follow-ups.${pdfGuidance}`
+      ? `Use search_commands and describe_command to find actions. Call invoke with the command ID in command and its arguments in input. Legacy tool names in skills also work as command aliases. Use skill.search to find installed skills and plugin.search to discover plugins by capability and integration.listTools for granted external MCP tools. Use note.search, note.create, and note.append for local notes. Use undo when the user asks to undo the last changes. Use the conversation’s approved references for follow-ups.${pdfGuidance}`
       : 'Use Library, PDF, and Sheets tools for attached files, using the approved references in the message.';
     return {
       prompt: input.prompt, cwd: workDir, auditLocation: 'desktop-chat', allowPersonalMcpSetup: false,
@@ -91,11 +92,18 @@ function bindChatPlan({ toolIds, pluginGuidance, memoryDigest }: ChatPlanPorts) 
   };
 }
 
-export function bindDesktopTurnPolicy({ readPath, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', memoryDigest = () => '', allowExternalWrites = () => true }: {
+function withSelectedSkill(plan: TurnPlan, request: string | undefined, agentId: string, read?: (prompt: string, scopedTools: boolean) => Promise<string>) {
+  if (!read || !request || !selectedSkillName(request)) return plan;
+  return read(request, usesScopedChatMcp({ id: agentId }))
+    .then((instructions) => ({ ...plan, prompt: instructions + '\n\nUser request:\n' + plan.prompt }));
+}
+
+export function bindDesktopTurnPolicy({ readPath, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', memoryDigest = () => '', allowExternalWrites = () => true, skillInstructions }: {
   readPath: () => string | undefined; toolIds?: readonly string[];
   isPdfShared?: (input: { id: string }) => boolean;
   pluginGuidance?: (scope: DesktopRunScope) => string; allowExternalWrites?: () => boolean;
   memoryDigest?: (input: { query: string }) => string;
+  skillInstructions?: (prompt: string, scopedTools: boolean) => Promise<string>;
 }): TurnPolicy {
   const chatPlan = bindChatPlan({ toolIds, pluginGuidance, memoryDigest });
   return {
@@ -109,7 +117,7 @@ export function bindDesktopTurnPolicy({ readPath, toolIds = [renderUiToolId], is
       const path = readPath();
       if (scope?.scheduled || scope?.channelMessage) return textTurn({ prompt: input.prompt, workDir, path, channelMessage: scope.channelMessage });
       if (scope?.task) return taskTurnPlan({ input, workDir, path });
-      return chatPlan({ input, workDir, scope, path });
+      return withSelectedSkill(chatPlan({ input, workDir, scope, path }), scope?.memoryQuery, input.agentId, skillInstructions);
     },
   };
 }

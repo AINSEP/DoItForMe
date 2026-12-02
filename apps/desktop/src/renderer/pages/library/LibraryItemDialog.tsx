@@ -16,7 +16,7 @@ import { copySource, useNotesRead } from '../notes/shared.ts';
 import { formatSize, useLibraryAction, useLibraryQuery, type LibrarySurface } from './library-state.ts';
 import { LibraryVideo, MediaThumbnail, useBlobUrl } from './MediaPreview.tsx';
 
-const PdfFile = lazy(() => import('./LibraryPdfPreview.tsx'));
+const PdfFile = lazy(() => import('../pdf/PdfFile.tsx'));
 
 type ItemPorts = LibrarySurface & { item: LibraryItem; sheets?: SheetsBridge; notes?: NotesBridge };
 type ItemDialog = ItemPorts & { tasks?: TasksBridge; conversations?: ConversationBridge; onClose: () => void };

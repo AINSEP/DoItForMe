@@ -102,6 +102,7 @@
     "sanitize-html": "^2.18.2",
     "turndown": "^7.2.5",
     "word-extractor": "1.0.4",
+    "yaml": "^2.9.1",
     "yauzl": "3.4.0",
     "zod": "4.6.7"
   }

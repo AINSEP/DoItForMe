@@ -18,7 +18,7 @@ export function mediaTools({ mediaEdits, library, scopeOf }: {
     const selected = object?.kind === 'media' ? object.id : undefined;
     const key = id ?? selected;
     if (!key) throw new Error('Select an image in Media or Library Files.');
-    if (key !== selected) visibleItem({ library, reference: 'LIB:' + key, chatId: scope.libraryChatId });
+    if (key !== selected) visibleItem({ library, reference: 'LIB:' + key, chatId: scope.libraryChatId, approved: scope.approvedFileIds });
     return key;
   };
   return [

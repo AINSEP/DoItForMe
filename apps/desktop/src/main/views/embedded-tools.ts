@@ -60,6 +60,7 @@ function edits(ports: Ports, kind: Kind) {
       const parsed = versioned.passthrough().parse(data);
       const { id: page, node, officeId, revision, ...fields } = parsed;
       const selected = address(ports, runId, { id: page, node, officeId }, kind);
+      const { block } = await ports.editors.open(selected);
       const snapshot = await ports.editors.execute({ address: selected, revision,
         patch: embeddedPatch.parse({ ...sheetDefaults(ports, runId, selected, id), ...fields, op: id }), ai: true,
         validate: () => { address(ports, runId, selected.node ? selected : { officeId: selected.id }, kind); } });
@@ -68,8 +69,7 @@ function edits(ports: Ports, kind: Kind) {
       return withCommandUndo(result, async () => {
         const current = await ports.editors.open(selected);
         await ports.editors.execute({ address: selected, revision: current.snapshot.revision,
-          patch: { op: 'undo' }, undoRevision: snapshot.revision,
-          validate: () => { address(ports, runId, selected.node ? selected : { officeId: selected.id }, kind); } });
+          patch: { op: 'undo' }, undoRevision: snapshot.revision, undoResource: block.key });
       });
     } });
   };

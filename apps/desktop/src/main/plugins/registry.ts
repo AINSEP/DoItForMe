@@ -1,9 +1,10 @@
+import type { ImportedSkill } from '../skills/package.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { InstalledPackage } from '../../contracts/plugins.ts';
 import type { PluginServerRecord } from './bundled-stdio.ts';
 
 export type PluginRecord = Omit<InstalledPackage, 'mcpServers'> & {
-  root: string; digest?: string; mcpServers: readonly PluginServerRecord[]; uiFiles?: Record<string, string>; reviewedPages?: Record<string, string>;
+  root: string; digest?: string; importedSkill?: ImportedSkill; mcpServers: readonly PluginServerRecord[]; uiFiles?: Record<string, string>; reviewedPages?: Record<string, string>;
 };
 type Row = { payload: string; enabled: number };
 

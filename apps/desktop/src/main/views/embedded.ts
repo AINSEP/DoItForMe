@@ -99,7 +99,7 @@ async function originalWorkbook(ports: EmbeddedSources, reference?: string) {
   return original.format === 'xlsx' ? original.bytes : undefined;
 }
 
-type Write = { address: EditorAddress; revision: number; patch: EmbeddedPatch; ai?: boolean; validate?: () => void; undoRevision?: number };
+type Write = { address: EditorAddress; revision: number; patch: EmbeddedPatch; ai?: boolean; validate?: () => void; undoRevision?: number; undoResource?: string };
 
 export function bindEmbeddedEditors(ports: Ports) {
   const engine = bindEditorStore(ports.db, ports.changed);
@@ -189,9 +189,9 @@ function syncNote(ports: Ports, block: Block, state: { sourceRevision: number | 
 }
 
 function executeEdit(ports: Ports, engine: ReturnType<typeof bindEditorStore>, open: ReturnType<typeof openEditor>, select: Selections, office: OfficeCatalog) {
-  return async ({ address, revision, patch, ai = false, validate, undoRevision }: Write) => {
+  return async ({ address, revision, patch, ai = false, validate, undoRevision, undoResource }: Write) => {
     const { block, state, snapshot } = await open(address);
-    if (state.revision !== revision) throw staleEditor();
+    requireEditTarget(state.revision, revision, block.key, undoResource);
     const edit = await nextEdit(engine, block, state, patch, ai, selected(select, address, revision), undoRevision);
     assertTarget(ports, office, address, block);
     validate?.();
@@ -204,6 +204,10 @@ function executeEdit(ports: Ports, engine: ReturnType<typeof bindEditorStore>, o
     if (sync) ports.notes.changed();
     return engine.snapshot(block.key, block.title, saved);
   };
+}
+
+function requireEditTarget(actual: number, expected: number, key: string, undoResource?: string) {
+  if (actual !== expected || (undoResource !== undefined && key !== undoResource)) throw staleEditor();
 }
 
 type State = NonNullable<ReturnType<ReturnType<typeof bindEditorStore>['get']>>;

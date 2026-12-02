@@ -12,7 +12,7 @@ const packageSections = ['installed', 'downloaded', 'add', 'marketplace'] as con
 const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> = {
   library: ['all', 'media', 'images', 'videos', 'documents'],
   plugins: packageSections, 'agent-plugins': packageSections,
-  skills: ['skills', 'add'],
+  skills: ['skills', 'add', 'import'],
   integrations: ['external-mcp', 'always-allow', 'mcp-server', 'webhooks'],
   settings: ['execution', 'instructions', 'notifications', 'messaging', 'privacy', 'language', 'interface', 'memory', 'workspace', 'about'],
 };

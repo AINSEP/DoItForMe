@@ -9,6 +9,7 @@ import type { ChatAgUi } from '../chat-ipc.ts';
 import { COMMAND_CHANNELS, type CommandUiState } from '../../contracts/commands.ts';
 
 export type CommandCaller = Caller & {
+  skill?: string;
   tool?: { context: ToolExecutionContext; options?: ToolExecutionOptions };
 };
 export const command = defineCommand<CommandCaller>();
