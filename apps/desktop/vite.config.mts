@@ -35,6 +35,8 @@ export default defineConfig({
   base: './',
   // The Admin preview shell imports the parser from the hoisted UI package.
   resolve: { dedupe: ['react', 'react-dom', 'parse5'] },
+  // Prebundle the chart studio parser before the first route loads.
+  optimizeDeps: { include: ['csv-parse/browser/esm/sync'] },
   plugins: [react(), contentSecurityPolicy()],
   worker: { format: 'es' },
   build: {
