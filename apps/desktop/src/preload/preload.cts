@@ -77,6 +77,13 @@ const bridge: DifmBridge = {
     },
     readDisplay: (legacy) => ipcRenderer.invoke('difm:app:read-display', legacy),
     saveDisplay: (settings) => ipcRenderer.invoke('difm:app:save-display', settings),
+    onChartsChanged: ({ listener }) => {
+      const channel = 'difm:app:charts-changed';
+      const receive = () => listener();
+      ipcRenderer.on(channel, receive);
+      return () => { ipcRenderer.removeListener(channel, receive); };
+    },
+    changeChart: (change) => ipcRenderer.invoke('difm:app:change-chart', change),
     listCharts: () => ipcRenderer.invoke('difm:app:list-charts'),
     saveChart: (spec) => ipcRenderer.invoke('difm:app:save-chart', spec),
   },

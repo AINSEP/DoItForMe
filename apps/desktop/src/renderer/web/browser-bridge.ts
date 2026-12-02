@@ -146,6 +146,8 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
       onDisplayChanged: ({ listener }) => subscribe({ channel: APP_DATA_CHANNELS.changed, listener }),
       readDisplay: (input) => call({ channel: APP_DATA_CHANNELS.readDisplay, input }),
       saveDisplay: (input) => call({ channel: APP_DATA_CHANNELS.saveDisplay, input }),
+      onChartsChanged: ({ listener }) => subscribe({ channel: APP_DATA_CHANNELS.chartsChanged, listener }),
+      changeChart: (input) => call({ channel: APP_DATA_CHANNELS.changeChart, input }),
       listCharts: () => call({ channel: APP_DATA_CHANNELS.listCharts }),
       saveChart: (input) => call({ channel: APP_DATA_CHANNELS.saveChart, input }),
     },

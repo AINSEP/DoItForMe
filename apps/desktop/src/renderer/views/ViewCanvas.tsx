@@ -4,6 +4,9 @@ import type { EffectReceipt } from '../../contracts/plugin-pages.ts';
 import { EffectApproval } from './EffectApproval.tsx';
 import { useId, useState, type ReactNode } from 'react';
 import { Markdown } from '@jini-ai/chat/react';
+import { useT } from '@jini-ai/ui';
+import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
+import { Glyph } from '../components/ShellChrome.tsx';
 import { publicViewLink, viewCatalog, type CatalogProps } from '../../contracts/view-catalog.ts';
 import type { PersistedView, ViewDraft, ViewJson, ViewNode, ViewRequest, ViewsBridge } from '../../contracts/views.ts';
 import { readBridge } from '../bridge.ts';
@@ -27,15 +30,15 @@ type Children = { id: string; label?: string; content: ReactNode }[];
 
 function ViewTabs({ children }: { children: Children }) {
   const group = useId();
+  const t = useT();
   const [selected, setSelected] = useState<string>();
   const active = children.find(({ id }) => id === selected) ?? children[0];
   if (!active) return null;
   return <div className="difm-view-tabs">
-    <div className="difm-view-controls" aria-label="View tabs">
-      {children.map(({ id, label }, index) => <button key={id} type="button" aria-controls={group} aria-pressed={id === active.id}
-        onClick={() => setSelected(id)}>{label ?? `Tab ${index + 1}`}</button>)}
-    </div>
-    <div id={group}>{active.content}</div>
+    <TabBar tabs={children.map(({ id, label }, index) => ({
+      id, label: label ?? t('Tab {number}', { number: index + 1 }), icon: <Glyph name="layout-line" />,
+    }))} active={active.id} select={setSelected} group={group} label="View tabs" />
+    <TabPanel group={group} active={active.id}>{active.content}</TabPanel>
   </div>;
 }
 
@@ -90,8 +93,7 @@ function content(component: ViewNode['component'], props: Props) {
     case 'Markdown': return <MarkdownBlock {...viewCatalog.Markdown.parse(props)} />;
     case 'Image': return <LibraryImage {...viewCatalog.Image.parse(props)} />;
     case 'Chart': {
-      const chart = viewCatalog.Chart.parse(props);
-      return <>{chart.title && <h4>{chart.title}</h4>}<NumericChart {...chart} /></>;
+      return <NumericChart {...viewCatalog.Chart.parse(props)} />;
     }
     case 'List': {
       const { items, ordered } = viewCatalog.List.parse(props);

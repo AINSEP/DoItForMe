@@ -1,7 +1,7 @@
 import { officeFileKind, officeHref } from '../../../contracts/office.ts';
 import { readBridge } from '../../bridge.ts';
 import { useCallback, useId, useState } from 'react';
-import type { DragEvent, KeyboardEvent } from 'react';
+import type { DragEvent, ReactNode } from 'react';
 import type { LibraryItem, LibraryKind } from '@difm/library';
 import type { ConversationBridge } from '../../../contracts/bridge.ts';
 import type { LibraryBridge } from '../../../contracts/library.ts';
@@ -10,6 +10,7 @@ import type { SheetsBridge } from '../../../contracts/sheets.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
 import { noteId } from '@difm/notes';
 import { usePageHash } from '../notes/shared.ts';
+import { TabBar, TabPanel } from '../../components/SectionTabs.tsx';
 import { Glyph } from '../../components/ShellChrome.tsx';
 import { EmptyState, PageHeading } from '../PageLayout.tsx';
 import { LibraryItemDialog } from './LibraryItemDialog.tsx';
@@ -20,12 +21,12 @@ import './library.css';
 
 const pageSize = 24;
 const tabs = [
-  { id: 'all', label: 'All', kinds: undefined },
-  { id: 'media', label: 'Media', kinds: ['image', 'video'] },
-  { id: 'images', label: 'Images', kinds: ['image'] },
-  { id: 'videos', label: 'Videos', kinds: ['video'] },
-  { id: 'documents', label: 'Documents', kinds: ['document', 'other'] },
-] as const satisfies readonly { id: string; label: string; kinds?: readonly LibraryKind[] }[];
+  { id: 'all', label: 'All', icon: <Glyph name="apps-line" />, kinds: undefined },
+  { id: 'media', label: 'Media', icon: <Glyph name="image-line" />, kinds: ['image', 'video'] },
+  { id: 'images', label: 'Images', icon: <Glyph name="image-line" />, kinds: ['image'] },
+  { id: 'videos', label: 'Videos', icon: <Glyph name="film-line" />, kinds: ['video'] },
+  { id: 'documents', label: 'Documents', icon: <Glyph name="file-text-line" />, kinds: ['document', 'other'] },
+] as const satisfies readonly { id: string; label: string; icon: ReactNode; kinds?: readonly LibraryKind[] }[];
 type LibraryTab = typeof tabs[number];
 
 function useLibraryRoute() {
@@ -43,29 +44,6 @@ function useLibraryRoute() {
     window.location.hash = '#/' + panelId + record + filter;
   };
   return { tab, itemId: id.success ? id.data : undefined, open };
-}
-
-function LibraryTabs({ active, select, id }: { active: LibraryTab; select: (tab: LibraryTab) => void; id: string }) {
-  const move = (event: KeyboardEvent<HTMLDivElement>) => {
-    const index = tabs.indexOf(active);
-    const targets: Record<string, number> = {
-      ArrowLeft: (index + tabs.length - 1) % tabs.length,
-      ArrowRight: (index + 1) % tabs.length,
-      Home: 0,
-      End: tabs.length - 1,
-    };
-    const target = targets[event.key];
-    const next = target === undefined ? undefined : tabs[target];
-    if (!next) return;
-    event.preventDefault();
-    event.currentTarget.querySelector<HTMLButtonElement>('#' + CSS.escape(id + '-' + next.id))?.focus();
-    select(next);
-  };
-  return <div className="difm-library-tabs" role="tablist" aria-label="File types" onKeyDown={move}>
-    {tabs.map((tab) => <button key={tab.id} className="difm-button" type="button" role="tab"
-      id={id + '-' + tab.id} aria-controls={id + '-results'} aria-selected={tab === active}
-      tabIndex={tab === active ? 0 : -1} onClick={() => select(tab)}>{tab.label}</button>)}
-  </div>;
 }
 
 type ItemList = { items: LibraryItem[]; onOpen: (id: string) => void };
@@ -197,11 +175,12 @@ export default function LibraryPage({ library, ...ports }: LibraryPageProps) {
     <p className="difm-library-drop">{action.busy ? 'Importing files…' : 'Drop files here to import them.'}</p>
     {action.error && <p role="alert">{action.error}</p>}
     {action.status && <p role="status">{action.status}</p>}
-    <LibraryTabs active={route.tab} select={select} id={id} />
+    <TabBar tabs={tabs} active={route.tab.id} select={(id) => select(tabs.find((tab) => tab.id === id) ?? tabs[0])}
+      group={id} label="File types" />
     <LibraryFilters state={state} />
-    <div role="tabpanel" id={id + '-results'} aria-labelledby={id + '-' + route.tab.id} tabIndex={0}>
+    <TabPanel group={id} active={route.tab.id}>
       <LibraryResults state={state} documents={route.tab.id === 'documents'} library={library} onOpen={open} />
-    </div>
+    </TabPanel>
     {opened}
   </div>;
 }

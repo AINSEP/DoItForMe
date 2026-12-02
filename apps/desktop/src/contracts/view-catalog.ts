@@ -21,11 +21,21 @@ const tone = z.enum(['neutral', 'positive', 'warning', 'negative']);
 const title = viewLabel.optional();
 export const viewAction = z.strictObject({ command: z.enum(['view.setParams', 'link.open', 'record.create', 'effect.simulate']), args: jsonRecord });
 export const viewCell = z.union([shortText, z.number(), z.boolean(), z.null()]);
+export const chartStyle = z.enum(['line', 'bar', 'area', 'pie', 'donut']);
 export const viewChart = z.strictObject({
-  style: z.enum(['line', 'bar', 'area', 'pie']), title, series: title, comparisonSeries: title,
+  style: chartStyle, title, series: title, comparisonSeries: title,
   unit: z.string().max(12).optional(),
   rows: z.array(z.strictObject({ name: viewLabel, value: z.number(), comparison: z.number().optional() })).min(1).max(100),
 });
+export function circularChart(style: z.infer<typeof chartStyle>) {
+  return style === 'pie' || style === 'donut';
+}
+
+export function validSlices(rows: { value: number }[]) {
+  const total = rows.reduce((sum, { value }) => sum + value, 0);
+  return rows.every(({ value }) => value >= 0) && total > 0 && Number.isFinite(total);
+}
+
 const entry = z.strictObject({ date: calendarDay, label: viewLabel, detail: shortText.optional() });
 const formFields = z.array(z.strictObject({
   name: viewKey, label: viewLabel, kind: z.enum(['text', 'number', 'date', 'time', 'checkbox', 'select']),

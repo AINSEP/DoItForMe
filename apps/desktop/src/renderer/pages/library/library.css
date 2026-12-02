@@ -10,9 +10,6 @@
   border-radius: .45rem; background: transparent; color: inherit; padding: .3rem .6rem;
 }
 .difm-library-filters input { flex: 1 1 12rem; }
-.difm-library-tabs { display: flex; flex-wrap: wrap; gap: .35rem; border-bottom: 1px solid var(--border); }
-.difm-library-tabs .difm-button { border-color: transparent; border-radius: .45rem .45rem 0 0; }
-.difm-library-tabs [aria-selected='true'] { border-color: var(--border-strong); background: var(--surface-3); }
 .difm-library-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
 }

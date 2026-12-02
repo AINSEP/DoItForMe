@@ -1,4 +1,5 @@
 import { Icon } from '@jini-ai/ui';
+import { Glyph } from '../components/ShellChrome.tsx';
 import { readBridge } from '../bridge.ts';
 import { InlinePageTabs } from './InlinePageTabs.tsx';
 import { EmptyState } from './PageLayout.tsx';
@@ -25,8 +26,9 @@ export function Skills() {
   const shared = { title: 'Skills', subtitle: 'Reusable instructions for your assistant.' };
   return <InlinePageTabs route="skills" label="Skills sections" kicker="Add-ons" tabs={[
     { id: 'skills', label: 'Skills', icon: <Icon name="document-marked" size={16} />, ...shared, panel: <InstalledSkills /> },
-    { id: 'import', label: 'Import from Hermes', title: 'Import from Hermes', subtitle: 'Choose workflows to add to your assistant.', panel: <SkillImport /> },
-    { id: 'add', label: 'Add a skill', ...shared, panel: <div className="difm-card"><EmptyState title="Add skills through an agent plugin"
+    { id: 'import', label: 'Import from Hermes', icon: <Glyph name="download-line" />,
+      title: 'Import from Hermes', subtitle: 'Choose workflows to add to your assistant.', panel: <SkillImport /> },
+    { id: 'add', label: 'Add a skill', icon: <Glyph name="add-line" />, ...shared, panel: <div className="difm-card"><EmptyState title="Add skills through an agent plugin"
       action={<a className="difm-button" href={`#${addPlugin}`}>Add an agent plugin</a>} /></div> },
   ]} />;
 }
