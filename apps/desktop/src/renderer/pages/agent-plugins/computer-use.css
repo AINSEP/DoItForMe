@@ -2,13 +2,13 @@
   width: min(580px, calc(100vw - 40px));
   max-height: 85vh;
   box-sizing: border-box;
-  color: var(--shell-text, CanvasText);
-  background: var(--shell-panel, Canvas);
-  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
   border-radius: 14px;
   padding: 22px;
 }
-.difm-computer-dialog::backdrop { background: #0e102180; }
+.difm-computer-dialog::backdrop { background: var(--overlay-scrim); }
 .difm-computer-heading, .difm-computer-provider {
   display: flex;
   justify-content: space-between;

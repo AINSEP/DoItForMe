@@ -6,7 +6,9 @@ import { NotificationBell } from '../pages/notifications/NotificationBell.tsx';
 export { Glyph, IconButton } from './IconButton.tsx';
 export const assistantId = 'difm-assistant';
 
-export function Toolbar({ version, notifications, keys }: { version: string | null; notifications?: NotificationsBridge; keys?: ReactNode }) {
+export function Toolbar({ version, notifications, keys, themePicker }: {
+  version: string | null; notifications?: NotificationsBridge; keys?: ReactNode; themePicker: ReactNode;
+}) {
   const t = useT();
   return (
     <header className="difm-toolbar">
@@ -14,10 +16,11 @@ export function Toolbar({ version, notifications, keys }: { version: string | nu
         <span className="difm-toolbar-mark" aria-hidden="true">{t('D')}</span>
         <strong>{t('Do It For Me')}</strong>{version && <small>{version}</small>}
       </span>
-      {(notifications || keys) && <div className="difm-toolbar-actions" role="group" aria-label={t('App controls')}>
+      <div className="difm-toolbar-actions" role="group" aria-label={t('App controls')}>
+        {themePicker}
         {keys}
         {notifications && <NotificationBell bridge={notifications} />}
-      </div>}
+      </div>
     </header>
   );
 }

@@ -25,6 +25,7 @@ import { ChatPanel } from './components/ChatPanel.tsx';
 import { AssistantLauncher, useAssistantCorner } from './components/AssistantLauncher.tsx';
 import { hasWorkspaceModal, useWorkspaceModalFocus } from './components/workspace-overlay-focus.ts';
 import { assistantId, Toolbar } from './components/ShellChrome.tsx';
+import { ThemePicker } from './components/ThemePicker.tsx';
 import { PagePlaceholder } from './components/PagePlaceholder.tsx';
 import { AgentPlugins } from './pages/AgentPlugins.tsx';
 import { Plugins } from './pages/Plugins.tsx';
@@ -128,7 +129,8 @@ export function App({ model: baseModel, bridge }: AppProps) {
       <CommandPrompts bridge={commands} showAssistant={showAssistant} />
       <LoginApprovalPrompt bridge={logins} />
       <SkipLink />
-      <div><Toolbar keys={<ToolbarKeys bridge={bridge} managed={manageSecrets} />} version={version} notifications={notifications} />
+      <div><Toolbar keys={<ToolbarKeys bridge={bridge} managed={manageSecrets} />} version={version} notifications={notifications}
+        themePicker={<ThemePicker theme={presentation.preferences.theme} onChange={presentation.onThemeChange} />} />
         <ActionModeBanners bridge={bridge} /></div>
       <div className="difm-workspace">
         <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} />

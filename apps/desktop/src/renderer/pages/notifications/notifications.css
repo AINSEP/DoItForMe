@@ -2,7 +2,7 @@
 .difm-notification-bell > button { position: relative; }
 .difm-notification-badge {
   position: absolute; inset-block-start: -3px; inset-inline-end: -5px; min-width: 16px; padding: 2px 4px; border-radius: 999px;
-  background: var(--accent); color: var(--accent-fg, #fff); box-shadow: 0 0 0 2px var(--bg);
+  background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 2px var(--bg);
   font-size: 10px; font-weight: 700; line-height: 1.15;
 }
 .difm-notification-inbox {
