@@ -1,0 +1,49 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "video-gen",
+  "version": "1.0.0",
+  "description": "Generate videos from a prompt or starting image and save them in Library Media.",
+  "extensions": {
+    "jini": {
+      "toolKeywords": {
+        "video.generate": "generate video text to video image to video animation DeepInfra progress"
+      },
+      "credentialCards": [
+        {
+          "target": "deepinfra",
+          "title": "Connect DeepInfra for Video Generation for video generation",
+          "label": "DeepInfra \u00b7 Video Generation",
+          "category": "general",
+          "intro": "Use your DeepInfra API account for video generation.",
+          "keyHint": "Enter the API key from your DeepInfra account.",
+          "helpUrl": "https://deepinfra.com/dash/api_keys",
+          "helpLabel": "Get a DeepInfra API key",
+          "saveKind": "api",
+          "baseUrl": "https://api.deepinfra.com"
+        }
+      ]
+    },
+    "difm": {
+      "displayName": "Video Generation",
+      "desktopGuidance": "Read the video-gen skill for video generation.",
+      "mediaActions": {
+        "video.generate": {
+          "quote": "quote",
+          "generate": "generate",
+          "credentials": {
+            "deepinfra": "deepinfra"
+          }
+        }
+      },
+      "actions": {
+        "video.generate": {
+          "label": "Generate a video from text or a starting image",
+          "quote": "video.quote",
+          "credentials": {
+            "deepinfra": "deepinfra"
+          }
+        }
+      }
+    }
+  }
+}

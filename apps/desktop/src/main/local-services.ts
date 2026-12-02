@@ -40,6 +40,7 @@ import { registerViewsIpc } from './views/ipc.ts';
 import { bindViewResolution } from './views/resolve.ts';
 import { createViewStore } from './views/store.ts';
 import { viewChannels } from '../contracts/views.ts';
+import { bindPluginAudit, bindPostWrite, showPostWriteWarning } from './plugins/post-write.ts';
 import { bindPluginToolRead, buildInvokePluginTool } from './plugins/invoke-tool.ts';
 import { PLUGIN_CHANNELS } from '../contracts/plugins.ts';
 import { registerPluginIpc } from './plugins/ipc.ts';
@@ -226,6 +227,20 @@ function wireAgentRuntime({ userData, runtimeEnv, values, publishInventory }:
   return { readyRuntime, inventory };
 }
 
+function wirePostWrite({ db, registry, packages, call }: Pick<ReturnType<typeof createDesktopIntegrations>, 'db' | 'packages'> & {
+  registry: DesktopRegistry; call: Parameters<typeof bindPostWrite>[0]['call'];
+}) {
+  const postWrite = bindPostWrite({ packages, call, audit: bindPluginAudit(db) });
+  registry.observeResults(async ({ id, input, caller, output }) => {
+    const warning = await postWrite({ operation: id, input, runId: caller.turn, signal: caller.signal });
+    if (!warning) return output;
+    await showPostWriteWarning(caller.tool?.options?.emitSurface, warning);
+    return output && typeof output === 'object' && !Array.isArray(output)
+      ? { ...output, warning } : { result: output, warning };
+  });
+  return postWrite;
+}
+
 export async function startServices(ports: ServicePorts) {
   const { userData, appVersion, publishChange, dialog, window, word, ipcMain, protocol, sender, runtimeEnv, logger } = ports;
   let chat: ChatAgUi | undefined;
@@ -235,6 +250,7 @@ export async function startServices(ports: ServicePorts) {
   const { commands, registry } = bindCommands({ db, tasks, packages, mcp, pluginsChanged, publishChange, approve: (request) => chat?.approve(request) });
   const values = createAppValues({ db });
   const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets, pluginRefs } };
+  const postWrite = wirePostWrite({ ...pluginTools, db, registry });
   const views = wireViews({ ...ports, db, tasks, mcp, registry, pluginTools });
   const { readyRuntime, inventory } = wireAgentRuntime({ ...ports, values });
   const { chats, conversations, runs, historyReady } = openChatHistory({ userData, packages });
@@ -251,7 +267,7 @@ export async function startServices(ports: ServicePorts) {
     packages, call: mcp.callPlugin, engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
   const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, views,
-    credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool(pluginTools)],
+    credentialTools: { cards, secrets, pluginRefs }, postWrite, extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool(pluginTools)],
     messageTools: ({ externalWritesAllowed }) => bindMessageTools({ messaging, confirm, externalWritesAllowed }),
   });
   const references = createChatReferences({ db: chats.db, library: library.library, notes: notes.notes });

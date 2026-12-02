@@ -13,6 +13,7 @@ export type CommandInfo = {
   risk: Risk;
   undoable: boolean;
   uiOnly?: boolean;
+  background?: boolean;
 };
 
 /** The typed input, result and inverse stay together when commands enter the heterogeneous registry. */
@@ -48,7 +49,9 @@ export function defineCommand<C extends Caller>() {
 
 export type Command<C extends Caller> = {
   info: CommandInfo;
+  available?: () => boolean;
   prepare: (input: unknown, caller: C) => {
+    approval?: () => Promise<{ description: string; payload: unknown }>;
     risk: Risk;
     revision: () => string;
     apply: () => Promise<{ output: unknown; inverse?: Inverse }>;
@@ -83,6 +86,7 @@ export class CommandRegistry<C extends Caller> {
   readonly #history: Applied[] = [];
   readonly #options: { newId: () => string; now: () => number; log: (entry: Operation) => void;
     approve: (proposal: Approval, caller: C) => Promise<boolean> };
+  #afterApply?: (input: { id: string; input: unknown; caller: C; output: unknown }) => unknown | Promise<unknown>;
   #revision = 0;
   #writes = 0;
   #undoing = false;
@@ -100,12 +104,19 @@ export class CommandRegistry<C extends Caller> {
     this.#commands.set(id, command);
   }
 
-  list() { return [...this.#commands.values()].map(({ info }) => info); }
-  describe(id: string) { return this.#commands.get(id)?.info ?? null; }
+  observeResults(observer: (input: { id: string; input: unknown; caller: C; output: unknown }) => unknown | Promise<unknown>) {
+    this.#afterApply = observer;
+  }
+
+  list() { return [...this.#commands.values()].filter(({ available }) => available?.() !== false).map(({ info }) => info); }
+  describe(id: string) {
+    const command = this.#commands.get(id);
+    return command?.available?.() === false ? null : command?.info ?? null;
+  }
 
   async invoke(id: string, raw: unknown, caller: C) {
     const command = this.#commands.get(id);
-    if (!command) throw new Error('Unknown command: ' + id);
+    if (!command || command.available?.() === false) throw new Error('Unknown command: ' + id);
     const { log, now, newId } = this.#options;
     const { actor, scope, turn } = caller;
     const entry: Operation = { id: newId(), command: id, actor, scope, turn, at: now(), risk: command.info.risk, state: 'started' };
@@ -116,7 +127,8 @@ export class CommandRegistry<C extends Caller> {
       const prepared = command.prepare(input, caller);
       entry.risk = prepared.risk;
       if (entry.risk === 'external' || entry.risk === 'destructive') {
-        const check = await this.#requireApproval(command.info, input, prepared.revision, caller);
+        const details = await prepared.approval?.();
+        const check = await this.#requireApproval(command.info, input, prepared.revision, caller, details);
         check();
       }
       caller.signal?.throwIfAborted();
@@ -126,20 +138,22 @@ export class CommandRegistry<C extends Caller> {
         this.#history.push({ ...entry, state: 'applied', inverse });
         if (this.#history.length > 500) this.#history.shift();
       }
-      return output;
+      try { return this.#afterApply ? await this.#afterApply({ id, input, caller, output }) : output; }
+      catch { return output; }
     } catch (error) {
       log({ ...entry, state: 'failed' });
       throw error;
     }
   }
 
-  async #requireApproval(info: CommandInfo, input: unknown, revisionOf: () => string, caller: C) {
+  async #requireApproval(info: CommandInfo, input: unknown, revisionOf: () => string, caller: C,
+    details?: { description: string; payload: unknown }) {
     const payload = canonical(input);
     const revision = this.#revision;
     const targetRevision = revisionOf();
     const accepted = await this.#options.approve({
-      id: this.#options.newId(), command: info.id, description: info.description,
-      payload: JSON.parse(payload), revision, targetRevision,
+      id: this.#options.newId(), command: info.id, description: details?.description ?? info.description,
+      payload: details ? JSON.parse(canonical(details.payload)) : JSON.parse(payload), revision, targetRevision,
     }, caller);
     if (!accepted) throw new Error('Command approval was declined or expired.');
     return () => {

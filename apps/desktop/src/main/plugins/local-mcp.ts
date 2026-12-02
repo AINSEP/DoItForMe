@@ -8,10 +8,12 @@ import type { PluginPackages } from './packages.ts';
 
 const resultText = z.array(z.object({ type: z.literal('text'), text: z.string().max(300) })).length(1);
 type Call = { id: string; server: string; tool: string; args: Record<string, unknown>; signal: AbortSignal; maxResultChars?: number; maxResultBytes?: number };
-type LaunchOptions = { credential?: string; expectedRoot?: string };
+type LaunchOptions = { credential?: string; expectedRoot?: string; callTimeoutMs?: number; output?: { directory: string; inputMime?: string } };
 
-function pluginEnvironment(credential?: string): Record<string, string> {
-  return credential ? { DIFM_PLUGIN_API_KEY: credential } : {};
+function pluginEnvironment({ credential, output }: LaunchOptions): Record<string, string> {
+  return { ...(credential ? { DIFM_PLUGIN_API_KEY: credential } : {}), ...(output ? {
+    DIFM_PLUGIN_OUTPUT_DIR: output.directory, ...(output.inputMime ? { DIFM_PLUGIN_INPUT_MIME: output.inputMime } : {}),
+  } : {}) };
 }
 
 async function callLocalTool({ session, tool, args, signal, maxResultChars = 64_000 }: Omit<Call, 'id' | 'server'> & { session: McpSessionPort }) {
@@ -26,6 +28,16 @@ async function callLocalTool({ session, tool, args, signal, maxResultChars = 64_
   return result.structuredContent;
 }
 
+function localEntry({ packages, id, server, expectedRoot }: Pick<Call, 'id' | 'server'> & {
+  packages: PluginPackages; expectedRoot?: string;
+}) {
+  const plugin = packages.get({ id });
+  const entry = plugin.mcpServers.find(({ name }) => name === server)?.localEntry;
+  if (!plugin.enabled || !plugin.bundled || !entry) throw new Error('Enable the plugin to use this tool.');
+  if (expectedRoot && expectedRoot !== plugin.root) throw new Error('The plugin changed before the request started.');
+  return { plugin, entry };
+}
+
 export function bindLocalPluginMcp({ packages, appVersion }: { packages: PluginPackages; appVersion: string }) {
   const launchEnv = { DIFM_MCP_CLIENT_MODULE: import.meta.resolve('@jini-ai/mcp/federation'),
     ...(process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {}) };
@@ -35,15 +47,12 @@ export function bindLocalPluginMcp({ packages, appVersion }: { packages: PluginP
   }) };
   const open = createDefaultConnect({ resolver, clientInfo: { name: 'Do It For Me', version: appVersion },
     messages: defaultFederationMessages, bearerToken: async () => undefined }, { logger: mcpLogger });
-  return async ({ id, server, credential, expectedRoot, maxResultBytes = mcpLimits.maxResultBytes, ...request }: Call & LaunchOptions) => {
+  return async ({ id, server, credential, expectedRoot, callTimeoutMs = mcpLimits.callTimeoutMs, output, maxResultBytes = mcpLimits.maxResultBytes, ...request }: Call & LaunchOptions) => {
     request.signal.throwIfAborted();
-    const plugin = packages.get({ id });
-    const entry = plugin.mcpServers.find(({ name }) => name === server)?.localEntry;
-    if (!plugin.enabled || !plugin.bundled || !entry) throw new Error('Enable the plugin to use this tool.');
-    if (expectedRoot && expectedRoot !== plugin.root) throw new Error('The plugin changed before the request started.');
+    const { plugin, entry } = localEntry({ packages, id, server, expectedRoot });
     const session = await open({ connection: {
-      launch: { command: process.execPath, args: [path.join(plugin.root, entry)], cwd: plugin.root, env: pluginEnvironment(credential) },
-      config: { ...mcpLimits, maxResultBytes, connectionId: id, label: plugin.name, allowedToolNames: [request.tool], writeAllowedToolNames: [] },
+      launch: { command: process.execPath, args: [path.join(plugin.root, entry)], cwd: plugin.root, env: pluginEnvironment({ credential, output }) },
+      config: { ...mcpLimits, callTimeoutMs, maxResultBytes, connectionId: id, label: plugin.name, allowedToolNames: [request.tool], writeAllowedToolNames: [] },
     } });
     try {
       const data = await callLocalTool({ ...request, session });

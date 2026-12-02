@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
 import type { ChatDatabasePorts } from './chat-database.ts';
+import { desktopToolProfile } from './desktop-agent-turn-policy.ts';
 import { streamChatRun } from './chat-run-stream.ts';
 import type { Reply } from './chat-run-projection.ts';
 import type { DesktopChat } from './desktop-chat-main.ts';
@@ -21,10 +22,10 @@ function bindAnswer({ conversations, selection, chat }: Ports) {
     const { host, isAgentInstalled } = await chat();
     if (!isAgentInstalled({ id: agentId }) || signal.aborted) return;
     const { runId } = await host.startTurn({ prompt: text, agentId }, {
-      conversationId, model, reasoning, scope: { externalWritesAllowed: false, channelMessage: true },
+      conversationId, model, reasoning, scope: { externalWritesAllowed: false, channelMessage: true, libraryChatId: conversationId, toolProfile: desktopToolProfile({ id: agentId }) },
     });
     const cancel = () => { void host.lifecycle.cancel({ runId, reason: 'The messaging turn stopped.' }).catch(() => {}); };
-    const deadline = AbortSignal.any([signal, AbortSignal.timeout(90_000)]);
+    const deadline = AbortSignal.any([signal, AbortSignal.timeout(desktopToolProfile({ id: agentId }) === 'full' ? 10 * 60_000 : 90_000)]);
     deadline.addEventListener('abort', cancel, { once: true });
     try {
       deadline.throwIfAborted();

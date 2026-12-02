@@ -30,11 +30,13 @@ function surfaceTool<S extends z.ZodType>(id: ToolId, description: string, input
   };
 }
 
-function allowed(scope: DesktopRunScope | null, id: string, uiOnly: boolean) {
-  if (!scope || uiOnly) return false;
+function allowed(scope: DesktopRunScope | null, id: string, info: CommandInfo) {
+  if (!scope || info.uiOnly) return false;
+  if (scope.scheduled || scope.channelMessage) return scope.toolProfile === 'full' &&
+    (info.background === true || ['plugin.search', 'plugin.describe', 'plugin.readFile', 'library.search', 'library.get'].includes(id));
   if (scope.task) return /^(taskRun\.|integration\.(call|listTools)$)/u.test(id);
   if (id.startsWith('taskRun.')) return false;
-  if (scope.toolProfile === 'memory') return /^(memory|library|pdf|sheet|web|weather)\./u.test(id) && !uiOnly;
+  if (scope.toolProfile === 'memory') return /^(memory|library|pdf|sheet|web|weather)\./u.test(id);
   return scope.toolProfile === 'full';
 }
 
@@ -47,7 +49,10 @@ function session({ scopeOf, registry, context, options }: {
     actor: 'agent', scope: scope?.libraryChatId ?? context.run.id, turn: context.run.id,
     signal: context.signal, tool: { context, options },
   };
-  const permitted = (id: string) => allowed(scopeOf({ runId: context.run.id }), id, registry.describe(id)?.uiOnly === true);
+  const permitted = (id: string) => {
+    const info = registry.describe(id);
+    return Boolean(info && allowed(scopeOf({ runId: context.run.id }), id, info));
+  };
   return {
     permitted,
     invoke: ({ command, input }: z.infer<typeof operation>, readOnly: boolean) => {

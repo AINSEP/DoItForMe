@@ -1,6 +1,7 @@
 import type { JobContext } from '@difm/scheduler';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import type { DesktopChat } from '../desktop-chat-main.ts';
+import { desktopToolProfile } from '../desktop-agent-turn-policy.ts';
 import { streamChatRun } from '../chat-run-stream.ts';
 import type { Reply } from '../chat-run-projection.ts';
 import type { ScheduledEngine } from './run-prompt.ts';
@@ -23,7 +24,7 @@ export function bindScheduledEngine({ chat }: { chat: () => Promise<DesktopChat>
     if (!isAgentInstalled({ id: engine })) throw new Error('The selected engine is unavailable. Check its installation and sign-in.');
     context.check();
     const { runId } = await host.startTurn({ prompt, agentId: engine }, {
-      model, scope: { externalWritesAllowed: false, scheduled: true },
+      model, scope: { externalWritesAllowed: false, scheduled: true, libraryChatId: context.scheduleId, reportProgress: (text) => context.record({ text }), toolProfile: desktopToolProfile({ id: engine }) },
     });
     const cancel = () => { void host.lifecycle.cancel({ runId, reason: 'The schedule stopped.' }).catch(() => {}); };
     const { signal } = context;
