@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { StrictMode, useSyncExternalStore } from 'react';
 import { I18nProvider } from '@jini-ai/ui';
 import { dictionaries } from './i18n/dictionaries.ts';
 import { fallbackLocale } from './i18n/locales.ts';
@@ -17,7 +17,16 @@ import remixIcons from '@jini-ai/ui/remixicon.css?inline';
 import './pages/secrets.css';
 import './styles.css';
 
-installBrowserBridge({ win: window });
+const browserReload = installBrowserBridge({ win: window });
+
+function BrowserReconnect({ status }: { status: NonNullable<typeof browserReload> }) {
+  const reloadRequired = useSyncExternalStore(status.subscribe, status.getSnapshot);
+  if (!reloadRequired) return null;
+  return <aside role="alert" className="difm-preference-status difm-browser-reconnect">
+    The local DIFM host restarted. Reload to reconnect.
+    <button className="difm-button" type="button" onClick={() => window.location.reload()}>Reload DIFM</button>
+  </aside>;
+}
 
 const iconStyle = document.createElement('style');
 iconStyle.dataset['jiniRemixicon'] = '';
@@ -39,6 +48,7 @@ createRoot(root).render(
         <I18nProvider dictionaries={dictionaries} fallbackLocale={fallbackLocale}>
           <App model={model} bridge={readBridge({ win: window })} />
           <BrowserConfirmations />
+          {browserReload && <BrowserReconnect status={browserReload} />}
         </I18nProvider>
       </UiKitProvider>
     </KitProvider>

@@ -1,6 +1,7 @@
 export const webBridge = {
   rpc: '/__difm/rpc',
   events: '/__difm/events',
+  connection: '/__difm/connection',
   token: 'difm-local-token',
   authHeader: 'x-difm-token',
   tabHeader: 'x-difm-tab',

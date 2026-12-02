@@ -40,11 +40,10 @@ async function startWebHost({ appRoot, origin, port, userData, version, env }: {
   const browser = createBrowserPorts({ ipc, clients });
   const renderer = await createWebRenderer({ appRoot, userData, token: access.token, port: String(port) });
   let services: Awaited<ReturnType<typeof startServices>> | undefined;
+  let resolveReady!: (ready: boolean) => void;
+  const ready = new Promise<boolean>((resolve) => { resolveReady = resolve; });
   const rpc = createRpcHandler({ ipc, media: browser.media });
-  const server = createHttpServer({ access, clients, ipc, renderer, chat: () => services?.chat, rpc: (input) => {
-    if (!services) { input.res.statusCode = 503; input.res.end(); return Promise.resolve(); }
-    return rpc.serve(input);
-  } });
+  const server = createHttpServer({ access, clients, ipc, renderer, ready, chat: () => services?.chat, rpc: rpc.serve });
   const close = async () => {
     clients.close();
     await closeServer({ server });
@@ -60,8 +59,10 @@ async function startWebHost({ appRoot, origin, port, userData, version, env }: {
       publishChange: clients.broadcast,
       publishInventory: ({ agents }) => clients.broadcast({ channel: CHAT_CHANNELS.inventoryChanged, args: [agents] }),
     });
+    resolveReady(true);
     return { close };
   } catch (error) {
+    resolveReady(false);
     await close();
     throw error;
   }
