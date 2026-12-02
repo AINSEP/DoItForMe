@@ -70,6 +70,22 @@ function TaskMetadata({ task, type }: { task: Task; type: ListedTaskType }) {
   </dl>;
 }
 
+function TaskRemoval({ bridge, detail, onClose }: { bridge: TasksBridge; detail: TaskDetail; onClose: () => void }) {
+  const removal = useTaskAction();
+  const remove = bridge.remove;
+  if (!remove) return null;
+  const { id, title } = detail.task;
+  return <>
+    <button type="button" className="difm-button"
+      disabled={removal.busy || ['running', 'waiting'].includes(detail.execution?.attempt?.state ?? '')}
+      onClick={() => {
+        if (!window.confirm(`Move “${title}” to Trash?`)) return;
+        removal.run({ work: async () => { await remove({ id }); onClose(); } });
+      }}>Move to Trash</button>
+    {removal.error && <p role="alert">{removal.error}</p>}
+  </>;
+}
+
 export function TaskDetails({ id, bridge, types, onClose, library }: { library?: LibrarySurface; id: string; bridge: TasksBridge; types: readonly ListedTaskType[]; onClose: () => void }) {
   const read = useCallback(() => bridge.detail({ id }), [bridge, id]);
   const { data: detail, error } = useTaskQuery({ bridge, read });
@@ -79,7 +95,9 @@ export function TaskDetails({ id, bridge, types, onClose, library }: { library?:
   if (error) return <div>{back}<p role="alert">{error}</p></div>;
   if (!detail || !type) return <div>{back}<p role="status">Loading task…</p></div>;
   return <section className="difm-card difm-task-section">
-    <div className="difm-page-actions">{back}<button type="button" className="difm-button" disabled={detail.execution?.attempt?.state === 'running'} onClick={() => setEditing(true)}>Edit task</button></div>
+    <div className="difm-page-actions">{back}<button type="button" className="difm-button" disabled={detail.execution?.attempt?.state === 'running'} onClick={() => setEditing(true)}>Edit task</button>
+      <TaskRemoval bridge={bridge} detail={detail} onClose={onClose} />
+    </div>
     <div><p className="difm-task-type">{type.name}</p><h2>{detail.task.title}</h2>
       <span className="difm-task-status" data-status={detail.task.status}>{displayStatus({ status: detail.task.status, type })}</span>
     </div>

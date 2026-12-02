@@ -87,6 +87,7 @@ export function bindPackageInstall({ registry, agent, regular, taskData, bundled
   const preview = ({ input }: { input: () => CatalogUpload | Promise<CatalogUpload> }) => exclusive({ work: async () => {
     selected = undefined;
     const draft = await previewPackage({ agent, regular, input: await input() });
+    if (registry.reserved({ id: draft.id })) throw new Error('This plugin ID is in Trash or awaiting file cleanup. Restore it or finish deleting it first.');
     const installed = registry.get({ id: draft.id });
     validateReplacement({ draft, installed });
     const { id, name, version, family } = draft;
@@ -112,6 +113,7 @@ export function bindPackageInstall({ registry, agent, regular, taskData, bundled
     install: ({ token }: { token: string }) => exclusive({ work: async () => {
       const draft = selected;
       if (!draft || draft.token !== token) throw new Error('Choose and preview the package again.');
+      if (registry.reserved({ id: draft.id })) throw new Error('This plugin ID is in Trash or awaiting file cleanup.');
       if (registry.get({ id: draft.id })?.root !== draft.currentRoot) throw new Error('The package changed. Preview it again.');
       const record = await savePackage({ agent, regular, draft });
       taskData.publish({ record, definitions: draft.definitions });

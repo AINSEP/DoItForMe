@@ -40,7 +40,9 @@ type History = { open: boolean; toggle: () => void };
 type Audio = { audio?: AudioBridge; audioSettings?: AudioSettings; hidden: boolean };
 
 function agentRunContext({ selection }: ChatPaneRunContextInput) {
-  return { model: selection.model, reasoning: selection.reasoning, ...currentAssistantContext(), workspace: readWorkspaceContext(location.hash) };
+  const workspace = readWorkspaceContext(location.hash) ?? { page: 'chat' as const };
+  return { model: selection.model, reasoning: selection.reasoning, ...currentAssistantContext(),
+    workspace: { ...workspace, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } };
 }
 
 function ChatNotices({ notices }: { notices: (string | null)[] }) {

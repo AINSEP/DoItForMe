@@ -1,11 +1,11 @@
 import { z } from 'zod';
 
 const pageNames = {
-  'work-inbox': 'Inbox', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
+  chat: 'Chat', 'work-inbox': 'Inbox', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
   schedules: 'Schedules', memory: 'Memory', tasks: 'All Tasks',
   'tasks-job-application': 'Job Applications', 'tasks-to-do': 'To-dos',
   playground: 'Playground', slides: 'Office Slides', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
-  'agent-plugins': 'Agent Plugins', skills: 'Skills', integrations: 'Integrations', settings: 'Settings', secrets: 'Secrets', activity: 'Activity',
+  'agent-plugins': 'Agent Plugins', skills: 'Skills', integrations: 'Integrations', settings: 'Settings', secrets: 'Secrets', activity: 'Activity', trash: 'Trash',
 } as const;
 
 const packageSections = ['installed', 'downloaded', 'add', 'marketplace'] as const;
@@ -23,7 +23,7 @@ const routes = new Map([['pdfs', 'library'], ['sheets', 'library'], ['library-me
 const uuid = z.uuid();
 
 export const workspaceContext = z.strictObject({
-  page: pageId, section: z.string().max(24).optional(), recordId: uuid.optional(),
+  page: pageId, section: z.string().max(24).optional(), recordId: uuid.optional(), timeZone: z.string().max(80).optional(),
 }).refine(({ page, section }) => section === undefined || sectionsFor(page).includes(section));
 
 export type WorkspaceContext = z.infer<typeof workspaceContext>;

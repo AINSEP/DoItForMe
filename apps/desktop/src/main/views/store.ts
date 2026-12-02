@@ -1,3 +1,4 @@
+import { initializeTrash, liveRecord } from '../trash/service.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { checkViewDraft, draftOf, lookupBinding, pageMetadataSchema, type PageMetadata, type PersistedView, type ViewDraft, type ViewPatch, type ViewSummary, type ViewTarget } from '../../contracts/views.ts';
@@ -64,6 +65,7 @@ export function updateLiteralSlot({ view, nodeId, slot, value }: {
 }
 
 function migratePages(db: DatabaseSync) {
+  initializeTrash(db);
   db.exec(`CREATE TABLE IF NOT EXISTS editable_views (
     id TEXT PRIMARY KEY, conversation_id TEXT, revision INTEGER NOT NULL,
     saved INTEGER NOT NULL, pinned INTEGER NOT NULL, draft TEXT NOT NULL, history TEXT NOT NULL
@@ -84,12 +86,12 @@ function migratePages(db: DatabaseSync) {
 }
 
 function readPageRecords({ db, changed, validateWidgets }: StorePorts) {
-  const read = db.prepare('SELECT * FROM editable_views WHERE id = ?');
+  const read = db.prepare(`SELECT * FROM editable_views WHERE id = ? AND ${liveRecord('view', 'editable_views.id')}`);
   const byIntent = db.prepare('SELECT * FROM editable_views WHERE install_intent = ?');
   const summaries = db.prepare(`SELECT id, pinned, revision, pin_order AS pinOrder,
       COALESCE(json_extract(page_meta, '$.source'), 'ai-composed') AS source,
       COALESCE(json_extract(page_meta, '$.trashed'), 0) AS trashed, json_extract(draft, '$.spec.title') AS title
-    FROM editable_views WHERE saved = 1 AND COALESCE(json_extract(page_meta, '$.trashed'), 0) = ?
+    FROM editable_views WHERE saved = 1 AND COALESCE(json_extract(page_meta, '$.trashed'), 0) = ? AND ${liveRecord('view', 'editable_views.id')}
     ORDER BY pinned DESC, pin_order ASC, rowid DESC`);
   const insert = db.prepare(`INSERT INTO editable_views
     (id, conversation_id, revision, saved, pinned, draft, history, page_meta, pin_order, install_intent)

@@ -127,6 +127,7 @@ export function PluginNotes({ bridge, plugin, layers, error, change, busy }: Lay
 export function PluginData({ bridge, plugin, layers, error, change, busy, onClose, onRemoved }: LayerProps & {
   onClose: () => void; onRemoved: () => void;
 }) {
+  const t = useT();
   const [confirm, setConfirm] = useState<'purge' | 'remove'>();
   const [removeError, setRemoveError] = useState('');
   const [removing, setRemoving] = useState(false);
@@ -141,9 +142,9 @@ export function PluginData({ bridge, plugin, layers, error, change, busy, onClos
     {layers && <DataRecords counts={layers.data} onClose={onClose} />}
     {removeError && <p role="alert">{removeError}</p>}
     <div className="difm-page-actions difm-plugin-layer-actions">
-      {!plugin.bundled && <button type="button" className="difm-button" disabled={pending} onClick={() => setConfirm('remove')}>Uninstall plugin</button>}
+      {!plugin.bundled && <button type="button" className="difm-button" disabled={pending} onClick={() => setConfirm('remove')}>{t('Move plugin to Trash')}</button>}
       {!!layers?.data.some(({ count }) => count > 0) && <button type="button" className="difm-button" disabled={pending}
-        onClick={() => setConfirm('purge')}>Purge task data</button>}
+        onClick={() => setConfirm('purge')}>{t('Move task data to Trash')}</button>}
     </div>
     {confirm && <ConfirmDataAction action={confirm} busy={pending} error={confirm === 'remove' ? removeError : error}
       onCancel={() => { setConfirm(undefined); setRemoveError(''); }}
@@ -159,12 +160,12 @@ function ConfirmDataAction({ action, busy, error, onCancel, onConfirm }: {
 }) {
   const t = useT();
   const remove = action === 'remove';
-  return <WorkspaceConfirmation title={t(remove ? 'Uninstall plugin?' : 'Purge task data?')}
-    confirmLabel={t(remove ? 'Uninstall plugin' : 'Purge task data')} tone={remove ? 'default' : 'danger'} pending={busy}
+  return <WorkspaceConfirmation title={t(remove ? 'Move plugin to Trash?' : 'Move task data to Trash?')}
+    confirmLabel={t('Confirm move to Trash')} tone="default" pending={busy}
     onCancel={onCancel} onConfirm={onConfirm}
     body={<>
-      <p>{t(remove ? 'Your tasks, notes, and local improvements will be kept.'
-        : 'Permanently delete this plugin’s tasks, drafts, activity, and scoped saved answers?')}</p>
+      <p>{t(remove ? 'Move this package to Trash? Your tasks, notes, and local improvements will be kept.'
+        : 'Move this plugin’s tasks, drafts, activity, and scoped saved answers to Trash?')}</p>
       {error && <p role="alert">{error}</p>}
     </>} />;
 }

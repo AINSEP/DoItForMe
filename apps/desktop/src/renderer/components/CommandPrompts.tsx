@@ -52,13 +52,14 @@ function CommandApproval({ bridge, proposal }: { bridge: CommandBridge; proposal
     catch { setError(t('This proposal is no longer available.')); }
     finally { setBusy(false); }
   };
-  return <WorkspaceConfirmation title={t('Approve command')} pending={busy}
-    cancelLabel={t('Decline')} confirmLabel={t('Approve')}
+  const preview = proposal.preview;
+  return <WorkspaceConfirmation title={preview?.title ?? t('Approve command')} pending={busy}
+    cancelLabel={t('Decline')} confirmLabel={preview?.confirmLabel ?? t('Approve')}
     onCancel={() => { void answer(false); }} onConfirm={() => answer(true)}
     body={<>
       <p>{proposal.description}</p>
-      <p>{t('{command} · revision {revision}', { command: proposal.command, revision: proposal.revision })}</p>
-      <pre className="difm-confirm-detail">{JSON.stringify(proposal.payload, null, 2)}</pre>
+      {!preview && <p>{t('{command} · revision {revision}', { command: proposal.command, revision: proposal.revision })}</p>}
+      <pre className="difm-confirm-detail">{preview?.detail ?? JSON.stringify(proposal.payload, null, 2)}</pre>
       {error && <p role="alert">{error}</p>}
     </>} />;
 }

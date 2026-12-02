@@ -1,3 +1,4 @@
+import { initializeTrash, liveRecord } from './trash/service.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { redactData, redactSecrets, redactUserText } from '../contracts/redaction.ts';
@@ -56,21 +57,32 @@ function bindConversations({ db, store, migrationError, packages }: {
   db: DatabaseSync; store: ReturnType<typeof createSqliteChatStore>; migrationError: unknown; packages?: PluginPackages;
 }, { newId = randomUUID } = {}): ConversationStorePort<ChatMessage> & { ensure: (input: { id: string }) => Promise<unknown> } {
   const requireHistory = () => { if (migrationError) throw migrationError; };
+  const visible = db.prepare(`SELECT 1 FROM ai_chats WHERE id = ? AND ${liveRecord('chat', 'ai_chats.id')}`);
+  const trashed = db.prepare("SELECT 1 FROM trash_items WHERE collection = 'chat' AND record_id = ?");
+  const requireVisible = (id: string) => {
+    if (!visible.get(id)) throw new Error('This conversation is unavailable.');
+  };
   return {
     ...gapStore({ db }),
-    list: async () => { requireHistory(); return redactData(await store.list()); },
+    list: async () => { requireHistory(); return redactData((await store.list()).filter(({ id }) => visible.get(id))); },
     create: () => { requireHistory(); return store.create({ id: newId() }); },
-    ensure: async ({ id }) => { requireHistory(); return await store.get({ id }) ?? store.create({ id }); },
+    ensure: async ({ id }) => {
+      requireHistory();
+      if (trashed.get(id)) throw new Error('This conversation is in Trash.');
+      return await store.get({ id }) ?? store.create({ id });
+    },
     loadMessages: async (input) => {
       requireHistory();
+      requireVisible(input.conversationId);
       const messages = await store.messages(input);
       const definitions = packages?.list().flatMap(({ bundled, contributions }) => bundled ? contributions?.surfaceUpgrades ?? [] : []) ?? [];
       return redactData(upgradeChatSurfaces({ messages, definitions }));
     },
-    rename: async (input) => { requireHistory(); await store.rename({ ...input, title: redactSecrets({ input: input.title }) }); },
+    rename: async (input) => { requireHistory(); requireVisible(input.id); await store.rename({ ...input, title: redactSecrets({ input: input.title }) }); },
     remove: (input) => { requireHistory(); return store.delete(input); },
     saveMessage: async ({ conversationId, message: rawMessage }) => {
       requireHistory();
+      requireVisible(conversationId);
       const message = redactData(rawMessage);
       const row = await store.appendMessage({ conversationId, message });
       if (!row) throw new Error('This conversation is unavailable.');
@@ -89,6 +101,7 @@ export function createChatDatabase({ userData, packages }: { userData: string; p
   try {
     ensureChatHistoryTables({ db: client });
     db.exec(schema);
+    initializeTrash(db);
     let migrationError: unknown;
     try { migrateLegacyChats({ db, userData }); } catch (error) { migrationError = error; }
     const kernel = sqliteKernel<ChatDatabase & AgentSessionDatabase & SqliteEventLogDatabase>({ source: client });
@@ -96,7 +109,10 @@ export function createChatDatabase({ userData, packages }: { userData: string; p
     const conversations = bindConversations({ db, store, migrationError, packages });
     const sessions = createSqliteAgentSessionStore({ kernel, clock });
     const eventLog = createKernelSqliteEventLog({ kernel, clock });
-    return { db, conversations, sessions, eventLog, migrationError, search: bindChatSearch({ db }), pinning: { list: async () => redactData(await store.list()), setPinned: store.setPinned } };
+    return { db, conversations, sessions, eventLog, migrationError, search: bindChatSearch({ db }), pinning: { list: conversations.list, setPinned: async (input: { id: string; pinned: boolean }) => {
+      if (db.prepare("SELECT 1 FROM trash_items WHERE collection = 'chat' AND record_id = ?").get(input.id)) return false;
+      return store.setPinned(input);
+    } } };
   } catch (error) {
     db.close();
     throw error;

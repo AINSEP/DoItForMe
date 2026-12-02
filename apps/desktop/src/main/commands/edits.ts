@@ -62,10 +62,9 @@ export function registerNoteEdits({ registry, service }: { registry: DesktopRegi
     id: 'note.create', description: 'Create a local Markdown note with a title, tags and links.',
     input: noteDraft.extend({ tags: noteDraft.shape.tags.optional(), links: noteDraft.shape.links.optional() }),
     output: fullNote, risk: 'local-reversible', apply: (input) => service.create({ ...input, tags: input.tags ?? [], links: input.links ?? [] }),
-    inverse: () => (saved) => () => {
-      notes.remove({ id: saved.id, revision: currentRevision(saved) });
+    inverse: (_, caller) => (saved) => () => {
+      mutate({ operation: 'remove', id: saved.id, revision: currentRevision(saved) }, caller);
       restored.delete(saved.id);
-      changed();
     },
   }));
   registerNoteRemoval({ registry, service });
@@ -73,9 +72,8 @@ export function registerNoteEdits({ registry, service }: { registry: DesktopRegi
 
 function registerNoteRemoval({ registry, service }: { registry: DesktopRegistry; service: DesktopNotes }) {
   registry.register(command({
-    id: 'note.remove', description: 'Delete a note at its current revision.',
-    input: noteVersion, output: z.null(), risk: 'destructive',
-    revision: ({ id }) => String(service.notes.get({ id }).revision),
-    apply: (input) => { service.mutate({ ...input, operation: 'remove' }); return null; },
+    id: 'note.remove', description: 'Move a note at its current revision to Trash.',
+    input: noteVersion, output: z.null(), risk: 'local-reversible',
+    apply: (input, caller) => { service.mutate({ ...input, operation: 'remove' }, caller); return null; },
   }));
 }

@@ -72,10 +72,10 @@ function ScheduleActions({ schedule, busy, edit, showHistory, act, once, finishe
       {!finished && <button disabled={busy} onClick={() => act({ action: 'pause', id, paused: enabled })}>{enabled ? 'Pause' : 'Resume'}</button>}
       <button disabled={busy} onClick={edit}>Edit</button>
       <button onClick={showHistory}>History</button>
-      <button disabled={busy} onClick={() => setDeleting(true)}>{t('Delete')}</button>
+      <button disabled={busy} onClick={() => setDeleting(true)}>{t('Move to Trash')}</button>
     </div>
-    {deleting && <WorkspaceConfirmation title={t('Delete schedule?')} confirmLabel={t('Delete schedule')} tone="danger"
-      body={<p>{t('Delete “{name}”? Its run history will stay available.', { name })}</p>}
+    {deleting && <WorkspaceConfirmation title={t('Move schedule to Trash?')} confirmLabel={t('Move to Trash')} tone="danger"
+      body={<p>{t('Move “{name}” and its run history to Trash?', { name })}</p>}
       onCancel={() => setDeleting(false)} onConfirm={() => { setDeleting(false); act({ action: 'delete', id }); }} />}
   </>;
 }

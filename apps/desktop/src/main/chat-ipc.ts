@@ -52,6 +52,7 @@ interface ChatIpcPorts {
   modelsReady?: ReturnType<typeof startDesktopInventory>['modelsReady'];
   conversations: ChatDatabasePorts['conversations'];
   search?: ChatDatabasePorts['search'];
+  trash?: import('./trash/service.ts').TrashService;
   runs?: ChatRunStore;
   historyReady?: Promise<unknown>;
   selection: ReturnType<typeof createAgentSelectionStore>;
@@ -518,7 +519,11 @@ function registerChatRecall(ports: ChatIpcPorts) {
 }
 
 function registerConversationIpc(ports: ChatIpcPorts, agUi: ChatAgUi): void {
-  const { ipcMain, conversations } = ports;
+  const { ipcMain, conversations, registry } = ports;
+  if (registry && ports.trash) ipcMain.handle(CHAT_CHANNELS.deleteConversation, (event, input: unknown) => {
+    assertChatSender({ event, ports });
+    return registry.invoke('chat.delete', input, userCall());
+  });
   const list = async () => { await ports.historyReady; return conversations.list({}); };
   const create = async () => { await ports.historyReady; return conversations.create({}); };
   const load = async (input: { conversationId: string }) => { await ports.historyReady; return agUi.load(input); };
@@ -526,7 +531,6 @@ function registerConversationIpc(ports: ChatIpcPorts, agUi: ChatAgUi): void {
   const chatId = z.string().regex(/^[\w-]{1,80}$/u);
   const conversation = z.strictObject({ conversationId: chatId });
   const title = z.strictObject({ id: chatId, title: z.string().trim().min(1).max(MAX_CONVERSATION_TITLE_LENGTH) });
-  const { registry } = ports;
   if (registry) {
     registerAction(registry, { id: 'chat.list', input: emptyInput, risk: 'read', description: 'List chat conversation titles and IDs.', apply: list });
     registerAction(registry, { id: 'chat.create', input: emptyInput, risk: 'local-reversible', description: 'Create an empty conversation.', apply: create });
@@ -534,6 +538,12 @@ function registerConversationIpc(ports: ChatIpcPorts, agUi: ChatAgUi): void {
       apply: (input, { actor, scope }) => {
         if (actor === 'agent' && input.conversationId !== scope) throw new Error('Only the current chat is available.');
         return load(input);
+      } });
+    const { trash } = ports;
+    if (trash) registerAction(registry, { id: 'chat.delete', input: z.strictObject({ id: chatId }), risk: 'local-reversible',
+      description: 'Move a chat conversation and its transcript to Trash.', apply: async ({ id }, caller) => {
+        await ports.historyReady;
+        trash.move('chat', [id], caller);
       } });
     registerAction(registry, { id: 'chat.rename', input: title, risk: 'local-reversible', description: 'Rename a chat conversation.', apply: rename });
   }

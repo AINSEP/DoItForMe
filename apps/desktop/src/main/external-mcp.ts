@@ -48,7 +48,7 @@ function toView({ source, read, store, canRead }: {
   const { id, config } = source;
   const connection = read(source);
   const grants = store.grants({ id });
-  return { id, label: config.label, transport: config.transport, status: connection.status, verifiedAt: connection.verifiedAt,
+  return { id, label: config.label, ...(source.pluginId ? { pluginManaged: true } : {}), transport: config.transport, status: connection.status, verifiedAt: connection.verifiedAt,
     ...(source.managedStdio ? { pluginOAuth: true } : {}),
     toolsStale: Boolean(connection.verifiedAt && connection.status !== 'ready'), tools: connection.tools.map((tool) => ({ name: tool.name, description: tool.description?.slice(0, 300) ?? '',
       readEligible: canRead({ source, tool }), grant: grantFor({ tool, grants }) })) };

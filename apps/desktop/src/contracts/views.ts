@@ -89,6 +89,7 @@ export const viewRequest = z.discriminatedUnion('type', [
   viewTarget.extend({ type: z.literal('save') }),
   viewTarget.extend({ type: z.literal('pin'), pinned: z.boolean() }),
   viewTarget.extend({ type: z.literal('undo') }),
+  viewTarget.extend({ type: z.literal('delete') }),
   viewTarget.extend({ type: z.literal('resolve'), node: viewKey, slot: viewKey }),
   viewTarget.extend({ type: z.literal('recordWrite'), node: viewKey, mutation: recordMutation }),
   viewTarget.extend({ type: z.literal('action'), node: viewKey, slot: z.enum(['action', 'onChange']), values: jsonRecord.optional() }),
@@ -128,6 +129,7 @@ export type ViewReply<R extends ViewRequest> =
   R extends { type: 'widgetMount' } ? WidgetMount :
   R extends { type: 'widgetEvent' | 'widgetRelease' } ? { complete: true } :
   R extends { type: 'resolve' } ? { value: ViewJson } :
+  R extends { type: 'delete' } ? null :
   R extends { type: 'action' } ? { complete: true } | { approval: EffectReceipt } :
   R extends { type: 'recordWrite' } ? { complete: true } : PersistedView;
 

@@ -39,12 +39,12 @@ function bindSecrets({ registry, secrets, mcpRefs, pluginRefs, mcp, cards, fastA
   });
   register('secrets.answer', secretAnswer, 'Submit a user credential card.', cards.answer);
   registerAction(registry, {
-    id: 'secrets.delete', description: 'Delete a saved credential at the given revision.', input: secretVersion, risk: 'destructive', uiOnly: true,
+    id: 'secrets.delete', description: 'Move a saved credential at the given revision to Trash.', input: secretVersion, risk: 'local-reversible', uiOnly: true,
     revision: ({ expectedRevision }) => String(expectedRevision),
-    apply: async (change) => {
+    apply: async (change, caller) => {
       const users = mcpRefs.users(change);
       const plugins = controlStore?.users(change) ?? [];
-      if (!await secrets.delete(change)) return;
+      if (!await secrets.delete(change, caller)) return;
       for (const user of users) mcp.disconnectServer(user);
       for (const { id } of plugins) scoped?.invalidate(id);
       keysChanged();

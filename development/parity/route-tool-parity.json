@@ -79,11 +79,20 @@
     "ipc difm:chat:create-conversation": {
       "chatless": "Owner navigation through local chat history."
     },
+    "ipc difm:chat:delete-conversation": {
+      "tools": [
+        "chat.delete"
+      ],
+      "note": "Moves the chat to Trash. trash.restore brings it back."
+    },
     "ipc difm:chat:detach": {
       "chatless": "Detaches an AG-UI stream reader."
     },
     "ipc difm:chat:event": {
       "chatless": "Streaming event transport."
+    },
+    "ipc difm:chat:history-changed": {
+      "chatless": "Change notification for the chat history list."
     },
     "ipc difm:chat:inventory": {
       "chatless": "Local agent picker."
@@ -165,6 +174,11 @@
     },
     "ipc difm:library:changed": {
       "chatless": "Library change notification."
+    },
+    "ipc difm:library:delete-document": {
+      "tools": [
+        "document.delete"
+      ]
     },
     "ipc difm:library:drop": {
       "chatless": "User-selected local files."
@@ -705,6 +719,12 @@
         "create_task"
       ]
     },
+    "ipc difm:tasks:delete": {
+      "tools": [
+        "task.delete"
+      ],
+      "note": "Moves the task to Trash. Only the owner can trash a confirmed task."
+    },
     "ipc difm:tasks:detail": {
       "tools": [
         "read_task"
@@ -746,6 +766,19 @@
         "update_task"
       ]
     },
+    "ipc difm:trash:changed": {
+      "chatless": "Change notification for the Trash page."
+    },
+    "ipc difm:trash:request": {
+      "tools": [
+        "trash.list",
+        "trash.restore",
+        "trash.purge",
+        "trash.empty",
+        "trash.audit"
+      ],
+      "note": "Purge and Empty Trash need the owner’s approval. Retention is set in Settings."
+    },
     "ipc difm:views:changed": {
       "chatless": "Saved-view change notification."
     },
@@ -758,6 +791,11 @@
     "ipc difm:views:request/create": {
       "tools": [
         "view.place"
+      ]
+    },
+    "ipc difm:views:request/delete": {
+      "tools": [
+        "view.delete"
       ]
     },
     "ipc difm:views:request/duplicate": {
@@ -1266,6 +1304,12 @@
     "route /tasks?task=:id": {
       "tools": [
         "read_task"
+      ]
+    },
+    "route /trash": {
+      "tools": [
+        "trash.list",
+        "trash.restore"
       ]
     },
     "route /view-:id": {

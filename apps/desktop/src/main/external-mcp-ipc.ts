@@ -1,10 +1,11 @@
+import type { TrashService } from './trash/service.ts';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { MCP_CHANNELS, mcpCredentialInput, mcpGrantInput, mcpSourceId, mcpSourceInput } from '../contracts/external-mcp.ts';
 import { emptyInput, registerAction } from './commands/actions.ts';
 import { userCall, type DesktopRegistry } from './commands/service.ts';
 import type { ExternalMcp } from './external-mcp.ts';
 
-function bindIntegrations({ registry, mcp }: { registry: DesktopRegistry; mcp: ExternalMcp }) {
+function bindIntegrations({ registry, mcp, trash }: { registry: DesktopRegistry; mcp: ExternalMcp; trash: TrashService }) {
   const revision = ({ id }: { id: string }) => JSON.stringify(mcp.list().find((source) => source.id === id) ?? null);
   registerAction(registry, { id: 'integration.list', description: 'List configured integrations, status, and granted tools.',
     input: emptyInput, risk: 'read', apply: (_, { actor }) => actor === 'user' ? mcp.list() : mcp.list().map(({ credential: _credential, ...source }) => source) });
@@ -14,16 +15,24 @@ function bindIntegrations({ registry, mcp }: { registry: DesktopRegistry; mcp: E
     input: mcpSourceId, risk: 'external', revision, apply: mcp.check });
   registerAction(registry, { id: 'integration.grant', description: 'Set or revoke a permission on one advertised integration tool.',
     input: mcpGrantInput, risk: 'external', revision, apply: mcp.grant });
-  registerAction(registry, { id: 'integration.remove', description: 'Remove an integration and its existing tool permissions.',
-    input: mcpSourceId, risk: 'destructive', revision, apply: mcp.remove });
+  const source = ({ id }: { id: string }) => mcp.list().find((item) => item.id === id);
+  registerAction(registry, { id: 'integration.remove', description: 'Move a user-configured integration to Trash or disconnect a plugin-managed account.',
+    input: mcpSourceId, risk: 'local-reversible', riskFor: (input) => source(input)?.pluginManaged ? 'destructive' : 'local-reversible', revision,
+    apply: (input, caller) => {
+      const current = source(input);
+      if (!current) throw new Error('This integration is unavailable.');
+      if (current.pluginManaged) { mcp.remove(input); return; }
+      trash.move('integration', [input.id], caller);
+      mcp.disconnectServer(input);
+    } });
   registerAction(registry, { id: 'integration.credential', description: 'Attach a vault credential reference to an integration.',
     input: mcpCredentialInput, risk: 'secret', uiOnly: true, apply: (input) => mcp.attachCredential(input) });
 }
 
-export function registerExternalMcpIpc({ ipcMain, mcp, assertSender, registry }: {
-  ipcMain: Pick<IpcMain, 'handle'>; mcp: ExternalMcp; registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+export function registerExternalMcpIpc({ ipcMain, mcp, assertSender, registry, trash }: {
+  ipcMain: Pick<IpcMain, 'handle'>; mcp: ExternalMcp; registry: DesktopRegistry; trash: TrashService; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
-  bindIntegrations({ registry, mcp });
+  bindIntegrations({ registry, mcp, trash });
   ipcMain.handle(MCP_CHANNELS.list, async (event) => {
     assertSender({ event });
     return registry.invoke('integration.list', {}, userCall());

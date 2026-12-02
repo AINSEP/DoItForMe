@@ -1,3 +1,6 @@
+import { registerTrashTable } from '../trash/sql.ts';
+import type { TrashService } from '../trash/service.ts';
+import type { TrashActor } from '../../contracts/trash.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { checkSkill } from '../skills/compatibility.ts';
 import type { SkillCapability } from '../../contracts/skill-import.ts';
@@ -16,7 +19,7 @@ import type { PluginRecord, PluginRegistry } from './registry.ts';
 import type { bindPluginTaskData } from './task-contributions.ts';
 
 type Id = { id: string };
-type Ports = { db: DatabaseSync; registry: PluginRegistry; userData: string; bundledDir: string;
+type Ports = { db: DatabaseSync; trash: TrashService; changed: () => void; registry: PluginRegistry; userData: string; bundledDir: string;
   layers: ReturnType<typeof createPluginLayers>; taskData: ReturnType<typeof bindPluginTaskData>; skills?: SkillLearningStore };
 
 function bindExclusivePackageOperation() {
@@ -64,14 +67,18 @@ function bindReviewedFiles({ skills, base, get }: { skills?: SkillLearningStore;
       return content;
     },
     saveImprovement: (input: Parameters<typeof base.saveImprovement>[0]) => { editable(input); return base.saveImprovement(input); },
-    removeImprovement: (input: Parameters<typeof base.removeImprovement>[0]) => { editable(input); return base.removeImprovement(input); },
+    removeImprovement: (input: Parameters<typeof base.removeImprovement>[0], actor: Parameters<typeof base.removeImprovement>[1]) => {
+      editable(input);
+      return base.removeImprovement(input, actor);
+    },
   };
 }
 
-export function createPluginPackages({ db, registry, userData, bundledDir, layers, taskData, skills }: Ports) {
+export function createPluginPackages({ db, registry, userData, bundledDir, layers, taskData, skills, trash, changed }: Ports) {
   const agent = bindAgentPackages({ userData });
   const regular = bindRegularPackages({ userData });
   const exclusive = bindExclusivePackageOperation();
+  const cleanup = bindPackageTrash({ db, trash, changed, agent, regular, exclusive });
   const get = ({ id }: Id) => {
     const record = registry.get({ id });
     if (!record) throw new Error('This plugin is unavailable.');
@@ -80,6 +87,7 @@ export function createPluginPackages({ db, registry, userData, bundledDir, layer
   const base = bindPluginLayers({ layers, get, read: readPackageFile, data: taskData.data });
   const { active, ...reviewed } = bindReviewedFiles({ skills, base, get });
   return {
+    cleanup,
     catalog: bindPluginSearch({ db, registry, bundledDir }),
     ready: seedBundledAgentCatalog({ registry, agent, taskData, bundledDir, warn: ({ id }) => console.warn(`[difm] Could not seed bundled agent plugin ${id}.`) }),
     ...bindPackageInstall({ registry, agent, regular, taskData, bundledDir, exclusive }),
@@ -101,19 +109,42 @@ export function createPluginPackages({ db, registry, userData, bundledDir, layer
       registry.toggle({ id, enabled });
     } }),
     enableImported: bindImportedEnable({ get, registry, exclusive }),
-    remove: ({ id }: Id) => exclusive({ work: async () => {
-      const record = get({ id });
-      if (record.bundled) throw new Error('Use the switch to disable this bundled plugin.');
-      registry.toggle({ id, enabled: false });
-      try { await (record.family === 'agent' ? agent : regular).remove({ id }); }
-      catch (error) { if (!(error instanceof AgentPluginNotFoundError)) throw error; }
-      registry.remove({ id });
+    remove: ({ id }: Id, actor: TrashActor) => exclusive({ work: async () => {
+      if (get({ id }).bundled) throw new Error('Use the switch to disable this bundled plugin.');
+      trash.move('plugin', [id], actor);
     } }),
-    purge: ({ id }: Id) => exclusive({ work: async () => { get({ id }); taskData.purge({ id }); } }),
+    trashData: ({ id }: Id, actor: TrashActor) => exclusive({ work: async () => { get({ id }); taskData.trash({ id }, actor); } }),
     file: ({ id, file }: Id & { file: string }) => readPackageFile({ record: get({ id }), file }),
     get: (input: Id) => active(get(input)),
     find: registry.get,
     enabled: ({ id }: Id) => registry.get({ id })?.enabled === true,
+  };
+}
+
+function bindPackageTrash({ db, trash, changed, agent, regular, exclusive }: Pick<Ports, 'db' | 'trash' | 'changed'> & {
+  agent: ReturnType<typeof bindAgentPackages>; regular: ReturnType<typeof bindRegularPackages>;
+  exclusive: ReturnType<typeof bindExclusivePackageOperation>;
+}) {
+  const queue = db.prepare(`INSERT OR IGNORE INTO trash_plugin_cleanup
+    SELECT id, json_extract(payload, '$.family') FROM plugin_installs WHERE id = ?`);
+  const disable = db.prepare('UPDATE plugin_installs SET enabled = 0 WHERE id = ?');
+  registerTrashTable(trash, 'plugin', db, 'plugin_installs', {
+    title: "json_extract(payload, '$.name')", kind: "'Plugin package'", slug: 'id', changed,
+    remove: (id) => { disable.run(id); }, beforePurge: (id) => { queue.run(id); },
+  });
+  const pending = db.prepare('SELECT id, family FROM trash_plugin_cleanup');
+  const done = db.prepare('DELETE FROM trash_plugin_cleanup WHERE id = ?');
+  return async (disconnect: (input: Id) => void) => {
+    const work = pending.all() as (Id & { family: 'agent' | 'regular' })[];
+    if (!work.length) return;
+    await exclusive({ work: async () => {
+      for (const item of work) {
+        try { await (item.family === 'agent' ? agent : regular).remove(item); }
+        catch (error) { if (!(error instanceof AgentPluginNotFoundError)) throw error; }
+        disconnect(item);
+        done.run(item.id);
+      }
+    } });
   };
 }
 

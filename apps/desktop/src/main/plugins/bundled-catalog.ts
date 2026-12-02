@@ -44,12 +44,11 @@ async function seedOne({ registry, agent, taskData, entry }: Ports & { entry: En
   const id = pluginId.parse(preview.pluginId);
   const version = requireVersion({ expected: entry.id, id, version: preview.version });
   const installed = registry.get({ id });
+  if (registry.reserved({ id })) return;
   const files = await agent.files(archive);
   const contributions = readPluginContributions({ files });
   const mcpServers = readAgentPackageServers({ files, id }, { bundled: true, namespace: entry.namespace, localDirectory: entry.localDirectory });
-  if (installed && isDeepStrictEqual(installed.reviewedPages, entry.reviewedPages) && await isCurrent({ installed, digest: sha256, sourceDir: entry.sourceDir })) {
-    return refreshServers({ registry, installed, mcpServers });
-  }
+  if (await refreshIfCurrent({ registry, installed, entry, digest: sha256, mcpServers })) return;
   if (installed && !canReplace({ installed, version, digest: sha256, replaces: contributions?.replacesDigests })) return;
   const uiFiles = hashUiFiles(files, contributions?.ui);
   const result = await agent.load({ ...archive, previewOnly: false });
@@ -68,6 +67,15 @@ function bundledRecord({ result, id, name, version, sha256, contributions, uiFil
 
 function refreshServers({ registry, installed, mcpServers }: { registry: PluginRegistry; installed: PluginRecord; mcpServers: PluginRecord['mcpServers'] }) {
   if (installed.bundled && JSON.stringify(mcpServers) !== JSON.stringify(installed.mcpServers)) registry.publish({ ...installed, mcpServers });
+}
+
+async function refreshIfCurrent({ registry, installed, entry, digest, mcpServers }: {
+  registry: PluginRegistry; installed?: PluginRecord; entry: Entry; digest: string; mcpServers: ReturnType<typeof readAgentPackageServers>;
+}) {
+  if (!installed || !isDeepStrictEqual(installed.reviewedPages, entry.reviewedPages)) return false;
+  if (!await isCurrent({ installed, digest, sourceDir: entry.sourceDir })) return false;
+  refreshServers({ registry, installed, mcpServers });
+  return true;
 }
 
 function displayName({ entry, declared, preview, id }: { entry: Entry; declared?: string; preview?: string; id: string }) {

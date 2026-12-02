@@ -85,14 +85,14 @@ function SecretRow({ row, bridge, busy, error, clearError, run }: {
     {row.worksFor?.length ? <p>Works for {row.worksFor.join(', ')}</p> : null}
     <div className="difm-mcp-actions">
       <button className="difm-button" type="button" onClick={() => choose('rotate')} disabled={busy}>{t('Rotate')}</button>
-      <button className="difm-button" type="button" onClick={() => choose('delete')} disabled={busy}>{t('Delete')}</button>
+      <button className="difm-button" type="button" onClick={() => choose('delete')} disabled={busy}>{t('Move to Trash')}</button>
     </div>
     {action === 'rotate' && <SecretForm row={row} busy={busy} error={error} cancel={() => choose()}
       save={({ value }) => run(async () => { await bridge.rotate({ ...version, value }); choose(); })} />}
-    {action === 'delete' && <WorkspaceConfirmation title={t('Delete secret?')} confirmLabel={t('Delete secret')}
+    {action === 'delete' && <WorkspaceConfirmation title={t('Move secret to Trash?')} confirmLabel={t('Confirm move to Trash')}
       tone="danger" pending={busy} onCancel={() => choose()} onConfirm={() => run(() => bridge.delete(version))}
       body={<>
-        <p>{t(row.usedBy.length ? 'Delete this secret and remove it from its connections?' : 'Delete this secret?')}</p>
+        <p>{t(row.usedBy.length ? 'Move this secret to Trash and disconnect it from its integrations?' : 'Move this secret to Trash?')}</p>
         {error && <p role="alert">{t(error)}</p>}
       </>} />}
   </article>;

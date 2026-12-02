@@ -12,9 +12,9 @@ function decodeItem({ row }: { row: Row }): LibraryItem {
   return { ...row, tags: JSON.parse(row.tags) as string[], shared: row.shared === 1 };
 }
 
-function listItems({ db, input }: { db: Connection; input: LibraryQuery }) {
+function listItems({ db, input, live }: { db: Connection; input: LibraryQuery; live: string }) {
   const { query, tag, kinds, link, visibleToChat, mime, limit = 48, offset = 0 } = input;
-  const where = ['1 = 1'];
+  const where = [live];
   const args: (string | number)[] = [];
   if (query) {
     const key = librarySearchKey({ value: query });
@@ -58,10 +58,10 @@ function linkStatements({ db }: { db: Connection }) {
   };
 }
 
-export function createSqliteLibraryRepository({ db }: { db: Connection }): LibraryRepository {
+export function createSqliteLibraryRepository({ db, live = '1' }: { db: Connection; live?: string }): LibraryRepository {
   db.exec(libraryMigration + mediaHistoryMigration);
   const links = linkStatements({ db });
-  const get = db.prepare(`SELECT ${columns} FROM library_items WHERE id = ?`);
+  const get = db.prepare(`SELECT ${columns} FROM library_items WHERE id = ? AND ${live}`);
   const hasBlob = db.prepare('SELECT 1 FROM library_items WHERE sha256 = ? UNION ALL SELECT 1 FROM library_media_history WHERE sha256 = ? LIMIT 1');
   const insert = db.prepare(`INSERT INTO library_items (${columns}, name_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const remove = db.prepare('DELETE FROM library_items WHERE id = ?');
@@ -73,7 +73,7 @@ export function createSqliteLibraryRepository({ db }: { db: Connection }): Libra
       const row = get.all(id)[0] as Row | undefined;
       return row && decodeItem({ row });
     },
-    list: (input) => listItems({ db, input }),
+    list: (input) => listItems({ db, input, live }),
     hasBlob: ({ sha256 }) => hasBlob.all(sha256, sha256).length > 0,
     tags: ({ id, tags: labels }) => { tags.run(JSON.stringify(labels), id); },
     share: ({ id, shared }) => { share.run(Number(shared), id); },

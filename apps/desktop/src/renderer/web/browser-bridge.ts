@@ -1,3 +1,4 @@
+import { TRASH_CHANNELS } from '../../contracts/trash.ts';
 import { COMMAND_CHANNELS } from '../../contracts/commands.ts';
 import { API_KEY_CHANNELS } from '../../contracts/api-keys.ts';
 import { activityChannel } from '../../contracts/activity.ts';
@@ -53,6 +54,8 @@ function buildChatBridge({ call, subscribe, token }: BrowserTransport & { token:
       create: () => call({ channel: CHAT_CHANNELS.createConversation }),
       load: (input) => call({ channel: CHAT_CHANNELS.loadConversation, input }),
       rename: (input) => call({ channel: CHAT_CHANNELS.renameConversation, input }),
+      remove: (input) => call({ channel: CHAT_CHANNELS.deleteConversation, input }),
+      onChanged: ({ listener }) => subscribe({ channel: CHAT_CHANNELS.historyChanged, listener }),
     },
     files: {
       upload: ({ conversationId, files }) => call({
@@ -72,6 +75,7 @@ function buildTasksBridge({ call, subscribe }: BrowserTransport): DifmBridge['ta
     list: (input) => call({ channel: TASK_CHANNELS.list, input }),
     types: () => call({ channel: TASK_CHANNELS.types }),
     detail: (input) => call({ channel: TASK_CHANNELS.detail, input }),
+    remove: (input) => call({ channel: TASK_CHANNELS.delete, input }),
     create: (input) => call({ channel: TASK_CHANNELS.create, input }),
     update: (input) => call({ channel: TASK_CHANNELS.update, input }),
     step: (input) => call({ channel: TASK_CHANNELS.step, input }),
@@ -179,6 +183,19 @@ function buildNotificationsBridge({ call, subscribe }: BrowserTransport): DifmBr
   };
 }
 
+function buildTrashBridge({ call, subscribe }: BrowserTransport): NonNullable<DifmBridge['trash']> {
+  return {
+    list: () => call({ channel: TRASH_CHANNELS.request, input: { action: 'list' } }),
+    retention: () => call({ channel: TRASH_CHANNELS.request, input: { action: 'retention' } }),
+    setRetention: (input) => call({ channel: TRASH_CHANNELS.request, input: { action: 'setRetention', input } }),
+    restore: (input) => call({ channel: TRASH_CHANNELS.request, input: { action: 'restore', input } }),
+    purge: (input) => call({ channel: TRASH_CHANNELS.request, input: { action: 'purge', input } }),
+    empty: () => call({ channel: TRASH_CHANNELS.request, input: { action: 'empty' } }),
+    audit: (input) => call({ channel: TRASH_CHANNELS.request, input: { action: 'audit', input } }),
+    onChanged: ({ listener }) => subscribe({ channel: TRASH_CHANNELS.changed, listener }),
+  };
+}
+
 function buildBrowserBridge(transport: BrowserTransport & { token: string }): DifmBridge {
   const { call, subscribe } = transport;
   return {
@@ -198,6 +215,7 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
     messaging: { list: () => call({ channel: messagingChannel, input: { action: 'list' } }), request: (input) => call({ channel: messagingChannel, input }) },
     decks: { request: (input) => call({ channel: deckChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: deckChannels.changed, listener }) },
     views: { request: (input) => call({ channel: viewChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: viewChannels.changed, listener }) },
+    trash: buildTrashBridge(transport),
     commands: {
       state: () => call({ channel: COMMAND_CHANNELS.state }),
       answer: (input) => call({ channel: COMMAND_CHANNELS.answer, input }),

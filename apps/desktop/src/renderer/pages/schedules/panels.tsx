@@ -48,7 +48,7 @@ function WatchProposal({ input, conditional }: { input: { url: string; reader?: 
 }
 
 function JobProposal({ job, context }: { job: DesktopScheduleInput['job']; context: ScheduleContext }) {
-  if (job.handler === 'chat-retention') return <p>Permanently removes the oldest unpinned, inactive chats above {job.input.thresholdBytes / 1_000_000_000} GB occupied.</p>;
+  if (job.handler === 'chat-retention') return <p>Moves the oldest unpinned, inactive chats to Trash when active chat content exceeds {job.input.thresholdBytes / 1_000_000_000} GB.</p>;
   if (job.handler === 'reminder') return <p className="difm-schedule-prompt">{job.input.text}</p>;
   if (job.handler === 'watch-url') return <WatchProposal input={job.input} />;
   const { input } = job;

@@ -1,4 +1,5 @@
 import type { AssistantContext } from './assistant-context.ts';
+import type { TrashBridge } from './trash.ts';
 import type { CommandBridge } from './commands.ts';
 import type { ApiKeysBridge } from './api-keys.ts';
 import type { DecksBridge } from './slides.ts';
@@ -59,6 +60,8 @@ export const CHAT_CHANNELS = {
   createConversation: 'difm:chat:create-conversation',
   loadConversation: 'difm:chat:load-conversation',
   renameConversation: 'difm:chat:rename-conversation',
+  deleteConversation: 'difm:chat:delete-conversation',
+  historyChanged: 'difm:chat:history-changed',
 } as const;
 
 export interface AgentSelection {
@@ -91,6 +94,8 @@ export interface ConversationBridge {
   create: () => Promise<ConversationSummary>;
   load: (input: { conversationId: string }) => Promise<ChatMessage[]>;
   rename: (input: { id: string; title: string }) => Promise<void>;
+  remove?: (input: { id: string }) => Promise<void>;
+  onChanged?: (input: { listener: () => void }) => () => void;
 }
 
 export interface ChatBridge {
@@ -121,6 +126,7 @@ export interface DifmBridge {
   readonly plugins: PluginBridge;
   readonly tasks: TasksBridge;
   readonly commands?: CommandBridge;
+  readonly trash?: TrashBridge;
   readonly appData: AppDataBridge;
   readonly setup?: SetupBridge;
   readonly backups?: BackupBridge;

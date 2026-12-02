@@ -10,7 +10,8 @@ import { viewChannels, viewRequest, type ViewRequest } from '../../contracts/vie
 import type { PluginRuntimeRequest } from '../../contracts/plugin-pages.ts';
 import { simulation, type bindPageEffects } from './effects.ts';
 import type { bindPluginPageRuntime } from './plugin-page-runtime.ts';
-import { registerNativeAction } from '../commands/actions.ts';
+import type { TrashService } from '../trash/service.ts';
+import { registerAction, registerNativeAction } from '../commands/actions.ts';
 import { userCall, type DesktopRegistry } from '../commands/service.ts';
 import { viewKey } from '../../contracts/view-catalog.ts';
 import { draftOf } from '../../contracts/views.ts';
@@ -61,7 +62,7 @@ async function runViewAction({ store, shell, records, effects }: Ports, input: A
   return completed;
 }
 
-function handleView(ports: Ports, input: PageRequest) {
+function handleView(ports: Ports, input: Exclude<PageRequest, { type: 'delete' }>) {
   const { store } = ports;
   switch (input.type) {
     case 'list': return store.list(input);
@@ -76,7 +77,7 @@ function handleView(ports: Ports, input: PageRequest) {
   }
 }
 
-function managePage(ports: Ports, input: Exclude<PageRequest, { type: 'list' | 'get' | 'create' | 'edit' | 'patch' | 'save' | 'pin' | 'undo' }>) {
+function managePage(ports: Ports, input: Exclude<PageRequest, { type: 'list' | 'get' | 'create' | 'edit' | 'patch' | 'save' | 'pin' | 'undo' | 'delete' }>) {
   const { store } = ports;
   switch (input.type) {
     case 'rename': return store.patch(input, [{ op: 'title', value: input.title }]);
@@ -129,26 +130,36 @@ function isRuntimeRequest(input: ViewRequest): input is PluginRuntimeRequest {
   }
 }
 
-async function dispatchView(ports: Ports, input: ViewRequest) {
+async function dispatchView(ports: Ports, input: Exclude<ViewRequest, { type: 'delete' }>) {
   await ports.catalog.ready;
   if (input.type === 'office') return ports.editors.officeRequest(input.command);
   if (isEditorRequest(input)) return ports.editors.request(input);
   return isRuntimeRequest(input) ? ports.pages.request(input) : handleView(ports, input);
 }
 
-export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: Ports & {
-  registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+export function registerViewsIpc({ ipcMain, assertSender, registry, trash, ...ports }: Ports & {
+  registry: DesktopRegistry; trash: TrashService; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
   const viewerCommand = { get: 'readLocal', list: 'listLocal' } as const;
   const nameFor = (type: ViewRequest['type']) => 'view.' + (type in viewerCommand ? viewerCommand[type as keyof typeof viewerCommand] : type);
   for (const input of viewRequest.options) {
     const type = input.shape.type.value;
+    if (type === 'delete') continue;
     registerNativeAction(registry, { id: nameFor(type), input, description: 'View workspace action: ' + type,
-      risk: ['get', 'list', 'resolve'].includes(type) ? 'read' : 'local-reversible', apply: (request) => dispatchView(ports, request) });
+      risk: ['get', 'list', 'resolve'].includes(type) ? 'read' : 'local-reversible', apply: (request) => { if (request.type !== 'delete') return dispatchView(ports, request); } });
   }
+  const remove = z.strictObject({ id: z.uuid(), revision: z.number().int().positive() });
+  registerAction(registry, { id: 'view.delete', description: 'Move a saved view or pinned custom page to Trash.',
+    input: remove, risk: 'local-reversible',
+    apply: (input, caller) => {
+      const { view } = ports.store.current(input);
+      if (!view.saved) throw new Error('Only saved views can be moved to Trash.');
+      trash.move('view', [view.id], caller);
+    } });
   ipcMain.handle(viewChannels.request, (event, raw: unknown) => {
     assertSender({ event });
     const request = viewRequest.parse(raw);
+    if (request.type === 'delete') return registry.invoke('view.delete', { id: request.id, revision: request.revision }, userCall());
     return registry.invoke(nameFor(request.type), request, userCall());
   });
 }

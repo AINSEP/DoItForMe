@@ -1,3 +1,4 @@
+import { liveRecord, type TrashService } from './trash/service.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { PdfApi } from '@difm/pdf';
 import { createNotes, createSqliteNotesStorage, notesSchemaV1 } from '@difm/notes';
@@ -24,19 +25,19 @@ import { sqliteClient, sqliteTransaction } from './sqlite-client.ts';
 import type { TaskService } from './tasks/service.ts';
 
 type Ports = {
-  db: DatabaseSync; file: string; library?: DesktopLibrary; pdf: { api: PdfApi; library: PdfLibrary }; packages: PluginPackages;
+  trash: TrashService; db: DatabaseSync; file: string; library?: DesktopLibrary; pdf: { api: PdfApi; library: PdfLibrary }; packages: PluginPackages;
   tasks: TaskService; dialog: Pick<Dialog, 'showOpenDialog'>; word: WordProcess; window: () => BrowserWindow | undefined;
   now: () => number; newId: () => string; changed: () => void; confirm?: ReturnType<typeof bindDesktopConfirmation>;
 };
 
-export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dialog, word, window, now, newId, changed, confirm }: Ports) {
+export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dialog, word, window, now, newId, changed, confirm, trash }: Ports) {
   const { api, library: pdfs } = pdf;
   const transaction = ({ work }: { work: () => void }) => db.isTransaction ? work() : sqliteTransaction({ db, work });
   transaction({ work: () => db.exec(notesSchemaV1 + documentLibrarySchemaV1 + actionItemsSchemaV1) });
-  const notes = createNotes({ storage: createSqliteNotesStorage({ db: sqliteClient({ db, file }), transaction }), now, newId });
+  const notes = createNotes({ storage: createSqliteNotesStorage({ db: sqliteClient({ db, file }), transaction, live: (id) => liveRecord('note', id) }), now, newId });
   const documents = createDocuments({ db, newId });
-  const service = createDesktopNotes({ notes, documents, pdfs, tasks, changed });
-  const review = createActionReview({ db, tasks, newId, changed });
+  const service = createDesktopNotes({ notes, documents, pdfs, tasks, changed, trash, library: library?.library });
+  const review = createActionReview({ db, tasks, newId, changed, trash });
   const read = bindActionSources({ notes, documents, pdfs, api, library });
   const importDocument = bindDocumentImport({ dialog, window, word });
   const enabled = () => packages.enabled({ id: actionItemsPluginId }) && packages.get({ id: actionItemsPluginId }).bundled === true;

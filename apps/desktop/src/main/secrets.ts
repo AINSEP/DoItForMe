@@ -1,3 +1,6 @@
+import { liveRecord, type TrashService } from './trash/service.ts';
+import { registerTrashTable } from './trash/sql.ts';
+import type { TrashActor } from '../contracts/trash.ts';
 import { randomUUID } from 'node:crypto';
 import { chmodSync, existsSync, lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -144,8 +147,8 @@ export function credentialWorksFor({ meta }: VaultSummary): string[] {
   return Array.isArray(value) ? value as string[] : [];
 }
 
-export function createDesktopSecrets({ db, file, userData, env }: {
-  db: DatabaseSync; file: string; userData: string; env: NodeJS.ProcessEnv;
+export function createDesktopSecrets({ db, file, userData, env, trash }: {
+  db: DatabaseSync; file: string; userData: string; env: NodeJS.ProcessEnv; trash?: TrashService;
 }) {
   db.exec(secretsSchema);
   const kernel = sqliteKernel<SecretsVaultDatabase>({ source: sqliteClient({ db, file }) });
@@ -158,12 +161,16 @@ export function createDesktopSecrets({ db, file, userData, env }: {
   const keys = bindStore(createDesktopVaultStore({ db, file, userData,
     authorize: (input) => authorize({ ...input, expected: apiKeysVaultScope }),
   }), apiKeysVaultScope);
-  return bindSecrets({ legacy, keys, db });
+  if (trash) registerTrashTable(trash, 'secret', db, 'secrets_vault', {
+    title: 'label', kind: "'Saved credential'", ownerOnlyRestore: true,
+  });
+  return bindSecrets({ legacy, keys, db, trash });
 }
 
-function bindSecrets({ legacy, keys, db }: { legacy: SecretStore; keys: SecretStore; db: DatabaseSync }) {
+function bindSecrets({ legacy, keys, db, trash }: { legacy: SecretStore; keys: SecretStore; db: DatabaseSync; trash?: TrashService }) {
+  const visible = db.prepare(`SELECT revision FROM secrets_vault WHERE id = ? AND ${trash ? liveRecord('secret', 'secrets_vault.id') : '1'}`);
   const lookup = db.prepare(`SELECT owner_key AS owner FROM secrets_vault WHERE id = ? AND kind = 'vendor'
-    AND principal_id IS NULL AND binding IS NULL AND ((workspace_id = ? AND owner_key = ?) OR (workspace_id = ? AND owner_key = ?))`);
+    AND principal_id IS NULL AND binding IS NULL AND ${trash ? liveRecord('secret', 'secrets_vault.id') : '1'} AND ((workspace_id = ? AND owner_key = ?) OR (workspace_id = ? AND owner_key = ?))`);
   const locate = ({ id }: { id: string }) => {
     const row = lookup.get(id, apiKeysVaultScope.workspaceId, apiKeysVaultScope.ownerKey, scope.workspaceId, scope.ownerKey) as
       { owner: string } | undefined;
@@ -181,7 +188,7 @@ function bindSecrets({ legacy, keys, db }: { legacy: SecretStore; keys: SecretSt
       legacy.write({ label, value, expectedRevision: null }, attach, replaces),
     saveKey: (input: Omit<Write, 'expectedRevision' | 'id'> & { attach?: Attach }) =>
       keys.write({ ...input, expectedRevision: null }, input.attach),
-    list: async () => (await legacy.list()).concat(await keys.list()),
+    list: async () => (await legacy.list()).concat(await keys.list()).filter(({ id }) => visible.get(id)),
     rotate: async (input: { id: string; expectedRevision: number; value: string; fields?: Record<string, string> }) => {
       const store = locate(input);
       const current = (await store?.list())?.find(({ id }) => id === input.id);
@@ -189,12 +196,17 @@ function bindSecrets({ legacy, keys, db }: { legacy: SecretStore; keys: SecretSt
       const fields = input.fields ?? (store === keys ? await readFields({ store, id: input.id }) : undefined);
       await rotateValue({ store, current, ...input, fields });
     },
-    delete: async (input: { id: string; expectedRevision: number }) => {
-      return await locate(input)?.delete(input) ?? false;
+    delete: async (input: { id: string; expectedRevision: number }, actor: TrashActor = { actor: 'user' }) => {
+      const store = locate(input);
+      if (!store) return false;
+      if (!trash) return store.delete(input);
+      if (visible.get(input.id)?.revision !== input.expectedRevision) throw new Error('The credential changed. Reopen the latest version.');
+      trash.move('secret', [input.id], actor);
+      return true;
     },
     resolve: async (input: { id: string; expectedRevision?: number }): Promise<string | undefined> => {
       const opened = await locate(input)?.read(input);
-      if (input.expectedRevision !== undefined && opened?.summary.revision !== input.expectedRevision) return;
+      if (!visible.get(input.id) || (input.expectedRevision !== undefined && opened?.summary.revision !== input.expectedRevision)) return;
       const token = opened?.payload?.['token'];
       return typeof token === 'string' ? token : undefined;
     },

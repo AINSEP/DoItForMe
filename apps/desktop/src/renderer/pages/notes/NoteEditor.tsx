@@ -55,10 +55,10 @@ function NoteActions({ view, note }: { view: ReturnType<typeof useNoteDraft>; no
       void copySource({ source: { kind: 'note', id: note.id } }).then(view.setStatus);
     }} />}
     {note && <button className="difm-button" type="button" disabled={view.busy} onClick={() => setConfirm(true)}>
-      <Glyph name="delete-bin-line" />{t('Delete note')}</button>}
-    {note && confirm && <WorkspaceConfirmation title={t('Delete note?')} confirmLabel={t('Delete note')}
+      <Glyph name="delete-bin-line" />{t('Move to Trash')}</button>}
+    {note && confirm && <WorkspaceConfirmation title={t('Move note to Trash?')} confirmLabel={t('Confirm move to Trash')}
       cancelLabel={t('Keep note')} tone="danger" pending={view.busy}
-      body={<p>{t('Delete “{title}” from Notes?', { title: note.title })}</p>}
+      body={<p>{t('Move “{title}” to Trash?', { title: note.title })}</p>}
       onCancel={() => setConfirm(false)} onConfirm={async () => { await view.save({ remove: true }); setConfirm(false); }} />}
   </div>;
 }

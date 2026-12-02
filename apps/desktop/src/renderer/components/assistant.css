@@ -8,7 +8,8 @@
 .difm-chat-history[hidden] { display: none; }
 .difm-chat-history > .difm-button { justify-content: flex-start; gap: 8px; }
 .difm-chat-history-list { display: grid; align-content: start; gap: 2px; margin: 12px 0 0; padding: 0; overflow: auto; list-style: none; }
-.difm-chat-history-list button { display: block; width: 100%; overflow: hidden; padding: 8px 10px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fg-2); text-align: start; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.difm-chat-history-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.difm-chat-history-list li > :first-child { display: block; width: 100%; overflow: hidden; padding: 8px 10px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fg-2); text-align: start; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .difm-chat-history-list button:hover { background: var(--surface-3); }
 .difm-chat-history-list button[aria-current='true'] { background: var(--accent-dim); color: var(--selected-text-on-tint); font-weight: 650; }
 .difm-chat-history-list button:disabled { cursor: default; }

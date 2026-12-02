@@ -49,7 +49,50 @@ function useInitialChats({ history }: { history: ConversationBridge | undefined 
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
   }, [history]);
+  useEffect(() => {
+    if (!history?.onChanged) return;
+    let current = true;
+    let sequence = 0;
+    const refresh = () => {
+      const request = ++sequence;
+      void history.list().then((chats) => {
+        if (!current || request !== sequence) return;
+        setSession((state) => {
+          const ids = new Set(chats.map(({ id }) => id));
+          const activeId = state.activeId && ids.has(state.activeId) ? state.activeId : null;
+          const transcripts = Object.fromEntries(Object.entries(state.transcripts).filter(([id]) => ids.has(id)));
+          return { chats, activeId, transcripts };
+        });
+      }).catch(() => { if (current) setError('Could not refresh your chats.'); });
+    };
+    const off = history.onChanged({ listener: refresh });
+    return () => { current = false; off(); };
+  }, [history]);
   return { session, setSession, loading, setLoading, error, setError };
+}
+
+function trashAction({ history, activeId, setSession, change }: {
+  history: ConversationBridge | undefined; activeId: string | null;
+  setSession: ReturnType<typeof useInitialChats>['setSession'];
+  change: (input: { work: () => Promise<void> }) => Promise<void>;
+}) {
+  if (!history?.remove) return undefined;
+  const bridge = history;
+  const remove = history.remove;
+  return (id: string) => {
+    if (!window.confirm('Move this conversation to Trash?')) return;
+    void change({ work: async () => {
+      await remove({ id });
+      const chats = await bridge.list();
+      if (id !== activeId) {
+        setSession((current) => ({ ...current, chats }));
+        return;
+      }
+      const first = chats[0] ?? await bridge.create();
+      const messages = await bridge.load({ conversationId: first.id });
+      setSession({ chats: chats.length ? chats : [first], activeId: first.id, transcripts: { [first.id]: messages } });
+    } });
+  };
 }
 
 function useChatActions({ history, state, redact }: { history: ConversationBridge | undefined; redact?: ChatBridge['redact']; state: ReturnType<typeof useInitialChats> }) {
@@ -93,7 +136,8 @@ function useChatActions({ history, state, redact }: { history: ConversationBridg
       setError(null);
     } catch { setError('Could not rename the conversation.'); }
   }
-  return { select, create: () => create(), createSample: (prompt: string) => create(prompt), rename };
+  const trash = trashAction({ history, activeId: session.activeId, setSession, change });
+  return { select, create: () => create(), createSample: (prompt: string) => create(prompt), rename, trash };
 }
 
 export function useSessionChats({ history, redact }: { history: ConversationBridge | undefined; redact?: ChatBridge['redact'] }) {

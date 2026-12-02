@@ -109,6 +109,12 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
     nav: { label: 'Activity', group: GROUP_SYSTEM, order: 30, icon: '<path d="M2 9h3l2-5 3 10 2-5h4"/>' },
   },
   {
+    id: 'trash',
+    description: 'Restore deleted records or permanently delete them.',
+    render: { title: 'Trash', toolbarIcon: 'delete-bin-line', summary: 'Review deleted items.' },
+    nav: { label: 'Trash', group: GROUP_SYSTEM, order: 40, icon: '<path d="M3 5h12M6 5V3h6v2M5 5l1 10h6l1-10M8 8v4m2-4v4"/>' },
+  },
+  {
     id: 'secrets',
     description: 'Manage encrypted API keys and credentials.',
     render: { title: 'Secrets', summary: 'View and update saved secrets.' },

@@ -1,3 +1,4 @@
+import type { TrashService } from '../trash/service.ts';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { TASK_CHANNELS, referenceScope, referenceWriteInput, stepInput, taskCreateInput,
   taskIdInput, taskListInput, taskRecord } from '../../contracts/tasks.ts';
@@ -8,7 +9,7 @@ import type { bindTrackerImport } from './tracker.ts';
 type Tracker = ReturnType<typeof bindTrackerImport>;
 import type { TaskService } from './service.ts';
 
-function registerTaskRecords({ registry, tasks, tracker }: { registry: DesktopRegistry; tasks: TaskService; tracker: Tracker }) {
+function registerTaskRecords({ registry, tasks, tracker, trash }: { registry: DesktopRegistry; tasks: TaskService; tracker: Tracker; trash: TrashService }) {
   registerAction(registry, { id: 'task.types', description: 'Read task type definitions, fields and human gates.', input: emptyInput, risk: 'read',
     apply: (_, { actor }) => tasks.types.list().filter(({ enabled }) => actor === 'user' || enabled).map((type) =>
       actor === 'user' && tracker.available({ typeId: type.id, pluginId: type.pluginId }) ? { ...type, trackerImport: true } : type) });
@@ -23,6 +24,11 @@ function registerTaskRecords({ registry, tasks, tracker }: { registry: DesktopRe
     apply: (input, { actor }) => { tasks.typeFor({ ...input, actor }); return tasks.detail(input); } });
   registry.register(command({ id: 'task.create', description: 'Create a local task. Read its type definition first.',
     input: taskCreateInput, output: taskRecord, risk: 'local-reversible', apply: (input, { actor }) => tasks.create({ input, actor }) }));
+  registerAction(registry, { id: 'task.delete', description: 'Move a task or To-do to Trash.', input: taskIdInput, risk: 'local-reversible',
+    apply: ({ id }, caller) => {
+      tasks.assertDeletable({ id, actor: caller.actor });
+      trash.move('task', [id], caller);
+    } });
   registerAction(registry, { id: 'task.setStep', description: 'Change a task step while observing its human gates.', input: stepInput,
     risk: 'local-reversible', apply: (input, { actor }) => tasks.step({ input, actor }) });
   registerAction(registry, { id: 'task.approveDraft', description: 'Approve a task draft.', input: taskIdInput,
@@ -46,15 +52,15 @@ function registerTaskReferences({ registry, tasks, tracker }: { registry: Deskto
 }
 
 const commands = {
-  types: 'types', list: 'list', detail: 'get', create: 'create', update: 'update', step: 'setStep',
+  delete: 'delete', types: 'types', list: 'list', detail: 'get', create: 'create', update: 'update', step: 'setStep',
   approve: 'approveDraft', references: 'references', saveReference: 'saveReference',
   previewTracker: 'previewTracker', confirmTracker: 'confirmTracker',
 } as const;
 
-export function registerTaskIpc({ ipcMain, tasks, tracker, assertSender, registry }: {
-  ipcMain: Pick<IpcMain, 'handle'>; tasks: TaskService; tracker: Tracker; registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+export function registerTaskIpc({ ipcMain, tasks, tracker, assertSender, registry, trash }: {
+  ipcMain: Pick<IpcMain, 'handle'>; tasks: TaskService; tracker: Tracker; registry: DesktopRegistry; trash: TrashService; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
-  registerTaskRecords({ registry, tasks, tracker });
+  registerTaskRecords({ registry, tasks, tracker, trash });
   registerTaskReferences({ registry, tasks, tracker });
   for (const [key, suffix] of Object.entries(commands)) {
     const channel = TASK_CHANNELS[key as keyof typeof commands];

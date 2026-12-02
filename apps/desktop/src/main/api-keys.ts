@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { FastApiKeys } from './fast-api-keys.ts';
+import type { TrashActor } from '../contracts/trash.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { VaultSummary } from '@jini-ai/core/contracts/vault';
 import type { ApiKeyInventory, ApiKeyRequest, ApiKeyRow } from '../contracts/api-keys.ts';
@@ -119,15 +120,16 @@ async function writeKey(ports: Ports, declaration: KeyDeclaration, input: Save, 
   } });
 }
 
-async function removeKey({ secrets, mcp, messaging }: Ports, declaration: KeyDeclaration, current: Remove['current'], row: VaultSummary | undefined) {
+async function removeKey({ secrets, mcp, messaging, pluginRefs }: Ports, declaration: KeyDeclaration, current: Remove['current'], row: VaultSummary | undefined, actor: TrashActor) {
   const { mode, server, plugin, externalId } = declaration;
   if (mode === 'oauth' && server) { mcp.remove({ id: mcp.pluginServerId(server) }); return; }
   assertVersion(row, current);
   if (externalId) { mcp.attachCredential({ id: externalId, credentialId: null }); return; }
   if (mode === 'channel' && plugin) await messaging.request({ id: plugin.id, action: 'disconnect' });
   if (!current) return;
-  const users = mcp.list().filter(({ credential }) => credential?.id === current.id);
-  if (await secrets.delete(current)) for (const user of users) mcp.disconnectServer(user);
+  if (!await secrets.delete(current, actor)) return;
+  mcp.disconnectSecret(current);
+  for (const user of pluginRefs.users(current)) mcp.disconnectPlugin(user);
 }
 
 function oauthStatus(mcp: ExternalMcp, server: KeyDeclaration['server']) {
@@ -220,7 +222,7 @@ export function bindApiKeys(ports: Ports) {
     const targets = listTargets(declarations, packages);
     return { declarations, summaries, targets, custom: customRows(summaries, targets) };
   };
-  const request = async (input: ApiKeyRequest) => {
+  const request = async (input: ApiKeyRequest, actor: TrashActor) => {
     const { declarations, summaries, targets, custom } = await inventory();
     if (input.action === 'list') {
       const rows = [...declarations.map((row) => readRow(ports, row, summaries, checks)), ...custom];
@@ -236,7 +238,7 @@ export function bindApiKeys(ports: Ports) {
     const declaration: KeyDeclaration | undefined = declarations.find(({ id }) => id === input.target) ?? customRow;
     if (!declaration) throw new Error('The credential target is unavailable.');
     const row = customRow ? summaries.find(({ id }) => id === customRow.id) : keyRow({ ...ports, declaration, summaries });
-    return applyKeyAction(ports, checks, declaration, row, input);
+    return applyKeyAction(ports, checks, declaration, row, input, actor);
   };
   return Object.assign(request, {
     declarations: declarationsFor,
@@ -246,9 +248,9 @@ export function bindApiKeys(ports: Ports) {
 }
 
 async function applyKeyAction(ports: Ports, checks: ReturnType<typeof bindApiKeyChecks>, declaration: KeyDeclaration,
-  row: VaultSummary | undefined, input: Exclude<ApiKeyRequest, { action: 'list' } | { action: 'custom' }>) {
-  const { secrets } = ports;
-  if (input.action === 'remove') return removeKey(ports, declaration, input.current, row);
+  row: VaultSummary | undefined, input: Exclude<ApiKeyRequest, { action: 'list' } | { action: 'custom' }>, actor: TrashActor) {
+  const { secrets, mcp } = ports;
+  if (input.action === 'remove') return removeKey(ports, declaration, input.current, row, actor);
   if (declaration.requiresEnabled && !declaration.plugin?.enabled) {
     throw new Error('Enable the plugin to manage this connection.');
   }

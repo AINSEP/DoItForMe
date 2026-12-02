@@ -25,6 +25,7 @@ export type McpSourceInput = z.infer<typeof mcpSourceInput>;
 export type McpGrantInput = z.infer<typeof mcpGrantInput>;
 
 export type McpSourceView = {
+  pluginManaged?: boolean;
   readonly id: string;
   readonly label: string;
   readonly transport: McpSourceInput['transport'];

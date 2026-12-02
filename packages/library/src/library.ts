@@ -116,6 +116,10 @@ export function createLibrary(ports: LibraryPorts) {
       repository.link(input);
     } }),
     unlink: (input: { id: string; link: LibraryLink }) => write({ work: async () => repository.unlink(input) }),
+    /** Serialize blob cleanup with imports, including reuse of an identical blob. */
+    cleanUnreferenced: (blob: { sha256: string }) => queue.run({ work: async () => {
+      if (!repository.hasBlob(blob)) await blobs.remove(blob);
+    } }),
     delete: ({ id, authorize }: { id: string; authorize?: (item: LibraryItem) => void }) => write({ work: async () => {
       const item = requireItem({ id });
       authorize?.(item);

@@ -1,4 +1,5 @@
 import type { MediaEdits } from './media-edits.ts';
+import type { TrashService } from '../trash/service.ts';
 import { registerAction, registerNativeAction } from '../commands/actions.ts';
 import { userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import { visibleItem } from './tools.ts';
@@ -48,7 +49,7 @@ const command = z.discriminatedUnion('type', [
 const drop = z.strictObject({ filePaths: z.array(z.string().min(1).max(32_768)).min(1).max(20), taskId });
 
 type LibraryIpc = LibraryDialogs & {
-  registry: DesktopRegistry;
+  registry: DesktopRegistry; trash: TrashService;
   ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
   library: Library; files: LibraryFileStore; scan: ScanService; tasks: TaskService; previews: LibraryPreviews; mediaEdits: MediaEdits;
   readWord?: ReturnType<typeof bindWordReader>;
@@ -62,14 +63,11 @@ function allowed({ library, id, caller }: { library: Library; id: string; caller
 
 const fileId = z.strictObject({ id });
 
-function registerLibraryEdits({ registry, library, tasks }: LibraryIpc) {
-  const revision = (input: { id: string }, caller: CommandCaller) => JSON.stringify([allowed({ library, ...input, caller }), library.links(input)]);
-  registerAction(registry, { id: 'library.delete', description: 'Delete the Library item and its links.',
-    risk: 'destructive', input: fileId, revision, apply: async (input, caller) => {
-      const expected = revision(input, caller);
-      await library.delete({ ...input, authorize: () => {
-        if (revision(input, caller) !== expected) throw new Error('This Library item changed.');
-      } });
+function registerLibraryEdits({ registry, library, tasks, trash }: LibraryIpc) {
+  registerAction(registry, { id: 'library.delete', description: 'Move a Library file, document, spreadsheet, slide deck or media item to Trash.',
+    risk: 'local-reversible', input: fileId, apply: (input, caller) => {
+      allowed({ library, ...input, caller });
+      trash.move('library', [input.id], caller);
       return true;
     } });
   registerAction(registry, { id: 'library.tags', description: 'Replace tags on a Library item.',

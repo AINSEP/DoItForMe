@@ -34,7 +34,7 @@ export function buildActionReviewTools({ review, confirm, scopeOf }: {
       if (!confirmed) return { status: 'declined' };
       signal.throwIfAborted();
       if (!pending(run.id).some(({ id }) => id === choice.id)) return { status: 'already reviewed' };
-      return { status: 'reviewed', ...review.decide(choice) };
+      return { status: 'reviewed', ...review.decide(choice, { actor: 'agent', turn: run.id }) };
     },
   }];
 }

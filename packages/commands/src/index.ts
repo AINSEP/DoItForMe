@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export type Risk = 'read' | 'local-reversible' | 'bulk' | 'external' | 'destructive' | 'secret';
-export type Caller = { actor: 'user' | 'agent'; scope: string; turn: string; signal?: AbortSignal };
+export type Caller = { actor: 'user' | 'agent'; scope: string; turn: string; operationId?: string; signal?: AbortSignal };
 export type Inverse = () => void | Promise<void>;
 type Schema = Record<string, unknown>;
 
@@ -24,6 +24,7 @@ export function defineCommand<C extends Caller>() {
     apply: (input: z.output<I>, caller: C) => z.input<O> | Promise<z.input<O>>;
     inverse?: (input: z.output<I>, caller: C) => (output: z.output<O>) => Inverse;
     revision?: (input: z.output<I>, caller: C) => string;
+    approval?: (input: z.output<I>, caller: C) => ApprovalPreview;
     riskFor?: (input: z.output<I>, caller: C) => Risk;
     approvalDetails?: (input: z.output<I>, caller: C) => unknown;
     // Some commands discover the target asynchronously and enforce a persisted per-target approval.
@@ -41,6 +42,7 @@ export function defineCommand<C extends Caller>() {
         revision: () => spec.revision?.(input, caller) ?? '',
         approvalDetails: spec.approvalDetails ? () => spec.approvalDetails!(input, caller) : undefined,
         handlesApproval: spec.handlesApproval,
+        ...(spec.approval ? { approval: () => spec.approval!(input, caller) } : {}),
         apply: async () => {
           const undo = spec.inverse?.(input, caller);
           const output = spec.output.parse(await spec.apply(input, caller));
@@ -58,6 +60,7 @@ export type Command<C extends Caller> = {
     revision: () => string;
     approvalDetails?: () => unknown;
     handlesApproval?: true;
+    approval?: () => ApprovalPreview;
     apply: () => Promise<{ output: unknown; inverse?: Inverse }>;
   };
 };
@@ -66,9 +69,11 @@ export type Operation = {
   id: string; command: string; actor: Caller['actor']; scope: string; turn: string;
   risk: Risk; at: number; state: 'started' | 'applied' | 'failed' | 'undone';
 };
+export type ApprovalPreview = { title: string; detail: string; confirmLabel: string };
 export type Approval = {
   id: string; command: string; description: string; payload: unknown; revision: number;
   targetRevision: string;
+  preview?: ApprovalPreview;
 };
 
 type Applied = Operation & { inverse?: Inverse };
@@ -120,10 +125,10 @@ export class CommandRegistry<C extends Caller> {
     try {
       if (caller.actor === 'agent' && command.info.uiOnly) throw new Error('This action requires the user.');
       const input = structuredClone(raw);
-      const prepared = command.prepare(input, caller);
+      const prepared = command.prepare(input, { ...caller, operationId: entry.id });
       entry.risk = prepared.risk;
       if (!prepared.handlesApproval && (entry.risk === 'external' || entry.risk === 'destructive')) {
-        const check = await this.#requireApproval(command.info, input, prepared.revision, caller, prepared.approvalDetails);
+        const check = await this.#requireApproval(command.info, input, prepared, caller);
         check();
       }
       caller.signal?.throwIfAborted();
@@ -140,14 +145,14 @@ export class CommandRegistry<C extends Caller> {
     }
   }
 
-  async #requireApproval(info: CommandInfo, input: unknown, revisionOf: () => string, caller: C, details?: () => unknown) {
+  async #requireApproval(info: CommandInfo, input: unknown, { revision: revisionOf, approval, approvalDetails: details }: ReturnType<Command<C>['prepare']>, caller: C) {
     const payload = canonical(input);
     const review = details ? canonical(details()) : payload;
     const revision = this.#revision;
     const targetRevision = revisionOf();
     const accepted = await this.#options.approve({
       id: this.#options.newId(), command: info.id, description: info.description,
-      payload: JSON.parse(review), revision, targetRevision,
+      payload: JSON.parse(review), revision, targetRevision, preview: approval?.(),
     }, caller);
     if (!accepted) throw new Error('Command approval was declined or expired.');
     return () => {

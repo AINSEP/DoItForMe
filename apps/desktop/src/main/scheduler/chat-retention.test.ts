@@ -5,6 +5,8 @@ import { CHAT_HISTORY_DDL } from '@jini-ai/chat/store/sqlite';
 import { SQLITE_EVENT_LOG_SCHEMA } from '@jini-ai/daemon/store/event-log/sqlite';
 import { runChatRetention } from '@difm/scheduler';
 import { createChatRunStore } from '../chat-runs.ts';
+import { createTrashService } from '../trash/service.ts';
+import { bindChatTrash } from '../trash/chat.ts';
 import { bindChatRetention } from './chat-retention.ts';
 
 function seedChats({ db }: { db: DatabaseSync }) {
@@ -24,23 +26,32 @@ function seedChats({ db }: { db: DatabaseSync }) {
     INSERT INTO jini_event_log_entries (run_id, cursor, event, data, recorded_at) VALUES ('old-run', 1, 'end', '{}', 0);`);
 }
 
-test('chat retention deletes oldest eligible chats and their events, protecting pinned and in-flight chats', async () => {
+test('chat retention moves the oldest eligible chat to Trash and preserves its events until purge', async () => {
   const db = new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys = ON');
   try {
     seedChats({ db });
     const entries: string[] = [];
+    const trash = createTrashService({ db, retention: () => 30, changed: () => {} });
+    const protectedChat = () => 'protected';
+    bindChatTrash({ db, trash, changed: () => {}, protectedChat });
     const result = await runChatRetention({ thresholdBytes: 1,
-      chats: bindChatRetention({ db, protectedChat: () => 'protected' }),
+      chats: bindChatRetention({ db, protectedChat, trash, runId: 'retention-run' }),
       context: {
         runId: 'retention-run', scheduleId: 'schedule', signal: new AbortController().signal,
         limits: { timeMs: 1000, tokens: 0, costMicros: 0 }, reserve: () => {}, check: () => {},
         record: ({ text }) => entries.push(text),
       }, yieldControl: async () => {},
     });
-    assert.match(result.summary, /Removed 2 chats/);
-    assert.deepEqual(entries, ['Removing Old chat (old)', 'Removed Old chat (old)', 'Removing Newer chat (newer)', 'Removed Newer chat (newer)']);
+    assert.match(result.summary, /Removed 1 chat/);
+    assert.deepEqual(entries, ['Removing Old chat (old)', 'Removed Old chat (old)']);
+    const [item] = trash.list();
+    assert.equal(item?.recordId, 'old');
+    assert.ok(db.prepare("SELECT id FROM ai_chat_messages WHERE id = 'old-msg'").get());
+    assert.ok(db.prepare("SELECT run_id FROM jini_event_log_entries WHERE run_id = 'old-run'").get());
+    assert.equal(trash.purge([item!.id]).completed.length, 1);
     const remaining = db.prepare('SELECT id FROM ai_chats ORDER BY updated_at').all().map(({ id }) => id);
-    assert.deepEqual(remaining, ['pinned-oldest', 'active', 'protected']);
+    assert.deepEqual(remaining, ['pinned-oldest', 'active', 'protected', 'newer']);
     assert.equal(db.prepare("SELECT id FROM ai_chat_messages WHERE id = 'old-msg'").get(), undefined);
     assert.equal(db.prepare("SELECT run_id FROM jini_event_log_entries WHERE run_id = 'old-run'").get(), undefined);
   } finally {

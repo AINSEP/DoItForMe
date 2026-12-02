@@ -13,6 +13,7 @@ import { COMMAND_CHANNELS, type CommandUiState } from '../../contracts/commands.
 export type CommandCaller = Caller & {
   skill?: string;
   chatScope?: DesktopRunScope;
+  timeZone?: string;
   tool?: { context: ToolExecutionContext; options?: ToolExecutionOptions };
 };
 export const command = defineCommand<CommandCaller>();
@@ -45,8 +46,8 @@ function approvalQueue(changed: () => void, relay?: ChatAgUi['approve']) {
       const signal = caller.signal;
       const daemonRunId = caller.turn;
       if (relay && signal) {
-        const approval = relay({ daemonRunId, signal, title: 'Approve command', message: redactSecrets({ input: proposal.description }),
-          detail: proposal.command + '\n\n' + JSON.stringify(redactData(proposal.payload), null, 2) });
+        const preview = proposal.preview ?? { title: 'Approve command', detail: proposal.command + '\n\n' + JSON.stringify(redactData(proposal.payload), null, 2) };
+        const approval = relay({ daemonRunId, signal, ...preview, message: redactSecrets({ input: proposal.description }) });
         if (approval) {
           const report = caller.tool?.options?.onApprovalStateChange;
           report?.({ pending: true });

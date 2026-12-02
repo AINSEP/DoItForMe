@@ -1,3 +1,4 @@
+import { liveRecord } from '../trash/service.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Notes } from '@difm/notes';
 import type { LibraryEntry, LibraryPreview } from '../../contracts/notes.ts';
@@ -14,11 +15,12 @@ function documentEntry({ row }: { row: DocumentRow }): LibraryEntry {
 }
 
 export function createDocuments({ db, newId }: { db: DatabaseSync; newId: () => string }) {
+  const live = liveRecord('document', 'desktop_library_documents.id') + ' AND ' + liveRecord('library', 'desktop_library_documents.id');
   const insert = db.prepare('INSERT INTO desktop_library_documents (id,title,format,body,bytes) VALUES (?,?,?,?,?)');
-  const list = db.prepare(`SELECT ${metadata} FROM desktop_library_documents WHERE instr(lower(title), lower(?))>0 ORDER BY rowid DESC LIMIT 100`);
-  const select = db.prepare(`SELECT ${metadata} FROM desktop_library_documents WHERE id=?`);
-  const text = db.prepare('SELECT title, format, body FROM desktop_library_documents WHERE id=? AND body IS NOT NULL');
-  const image = db.prepare('SELECT format, bytes FROM desktop_library_documents WHERE id=? AND bytes IS NOT NULL');
+  const list = db.prepare(`SELECT ${metadata} FROM desktop_library_documents WHERE ${live} AND instr(lower(title), lower(?))>0 ORDER BY rowid DESC LIMIT 100`);
+  const select = db.prepare(`SELECT ${metadata} FROM desktop_library_documents WHERE id=? AND ${live}`);
+  const text = db.prepare(`SELECT title, format, body FROM desktop_library_documents WHERE id=? AND body IS NOT NULL AND ${live}`);
+  const image = db.prepare(`SELECT format, bytes FROM desktop_library_documents WHERE id=? AND bytes IS NOT NULL AND ${live}`);
   return {
     list: ({ query }: { query: string }) => (list.all(query) as DocumentRow[]).map((row) => documentEntry({ row })),
     get: ({ id }: { id: string }) => {
