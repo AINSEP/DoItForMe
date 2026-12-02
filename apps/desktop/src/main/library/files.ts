@@ -60,7 +60,7 @@ export function bindLibraryFileActions({ library, files, tasks, dialog, getWindo
       const window = getWindow();
       if (!window) return false;
       const { response } = await dialog.showMessageBox(window, {
-        type: 'warning', message: `Delete “${item.name}” from the Library?`,
+        type: 'warning', title: 'Delete Library item?', message: `Delete “${item.name}” from the Library?`,
         detail: 'The item and its links to tasks, chats, and plugins will be removed.',
         buttons: ['Cancel', 'Delete'], defaultId: 0, cancelId: 0, noLink: true,
       });

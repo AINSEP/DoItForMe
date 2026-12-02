@@ -41,7 +41,10 @@ function bindBrowserActions({ send, socket, click }: {
         }
         resolve(accepted);
       };
-      const abort = () => finish(undefined);
+      const abort = () => {
+        finish(undefined);
+        if (action.type === 'confirm') send({ kind: 'action-cancelled', id });
+      };
       signal.addEventListener('abort', abort, { once: true });
       waiting.set(id, finish);
       if (!send({ kind: 'action', id, action })) finish(undefined);

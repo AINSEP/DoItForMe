@@ -12,7 +12,7 @@ type Ipc = ReturnType<typeof createIpcAdapter>;
 type DialogPort = Pick<Dialog, 'showOpenDialog' | 'showSaveDialog' | 'showMessageBox'>;
 
 function confirmation({ title, message, detail, buttons }: MessageBoxOptions): BrowserAction {
-  return { type: 'confirm', message, ...(title ? { title } : {}), ...(detail ? { detail } : {}), accept: buttons?.[1] ?? 'Confirm' };
+  return { type: 'confirm', title, message, detail, accept: buttons?.[1] ?? 'Confirm', cancel: buttons?.[0] };
 }
 
 function bindDialog({ ipc, clients }: { ipc: Ipc; clients: Clients }) {

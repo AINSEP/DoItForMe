@@ -8,6 +8,7 @@ import { UiKitProvider, type UiKit } from '@jini-ai/ui/react-kit';
 import { App } from './App.tsx';
 import { readBridge } from './bridge.ts';
 import { installBrowserBridge } from './web/browser-bridge.ts';
+import { BrowserConfirmations } from './web/BrowserConfirmations.tsx';
 import { createNavModel } from './nav/nav-model.ts';
 import { DIFM_PANELS, HOME_PANEL_ID } from './nav/panels.ts';
 import '@fontsource-variable/dm-sans';
@@ -37,6 +38,7 @@ createRoot(root).render(
       <UiKitProvider kit={uiKit}>
         <I18nProvider dictionaries={dictionaries} fallbackLocale={fallbackLocale}>
           <App model={model} bridge={readBridge({ win: window })} />
+          <BrowserConfirmations />
         </I18nProvider>
       </UiKitProvider>
     </KitProvider>
