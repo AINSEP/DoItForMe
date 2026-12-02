@@ -6,14 +6,17 @@ npm workspaces: `apps/desktop` and `packages/*`. Node >= 22.18.
 ## Codex Cloud
 - Setup script: `bash scripts/codex-cloud-setup.sh` (apt libs for headless Electron, `npm ci`, `npm run build`).
 - Gates: `npm run gates` (lint + typecheck + build).
-- Unit tests: `npm test` (apps/desktop, `node --test` over `src/**/*.test.ts`).
-- PDF tests: `npm test --workspace @difm/pdf`.
-- Stress fixtures: `development/stress/` (see `development/stress-test-2026-11-30.md`).
+- Do NOT run automated test suites (`npm test`, vitest, Playwright test runner, e2e). Verify with gates plus a browser-mode hand-check.
+- Hand-check: `npm run dev` in browser mode on its own port (never 5176) with a throwaway data dir, base URL `http://localhost:<port>` (127.0.0.1 returns 403). Open every modal, click every button, fill every field. Use Playwright's bundled Chromium, never the owner's Google Chrome.app or `channel: 'chrome'`.
 - Electron in the cloud: wrap launches in `xvfb-run -a`, and always use a temp `--user-data-dir`.
-- Can't be tested in the cloud: macOS/Windows packaging and signing, the Chrome native host, real engine logins (Claude Code, Codex, OpenCode), and anything that needs the owner's accounts.
+- Can't be tested in the cloud: macOS/Windows packaging and signing, the Chrome native host, real engine logins (Claude Code, Codex, agy), and anything that needs the owner's accounts.
 
 ## Rules
 - Never use the OS keychain or Electron safeStorage.
 - Never commit secrets, personal data or build output.
+- Never use OpenCode. Engines are Claude Code, Codex and agy only.
+- Vendor or use-case code lives only in `plugins/agent/<name>`, never in core. New actions are typed commands in the command registry with parity entries in `development/parity/route-tool-parity.json`.
+- Keep every `@jini-ai/*` package at the same published version.
+- Never touch port 5176 or the owner's userData.
 - Never edit Jini (`@jini-ai/*`). Report needed Jini changes in `development/` instead.
 - Write a short report of what you ran and the results in `development/`.
