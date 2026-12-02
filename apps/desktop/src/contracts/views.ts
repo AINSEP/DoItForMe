@@ -59,6 +59,8 @@ export const viewPatch = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('removeParam'), name: viewKey }),
 ]);
 export const viewTarget = z.strictObject({ id: z.uuid(), revision: z.number().int().positive() });
+export const templateUpgrade = viewTarget.extend({ apply: z.boolean(), keepEdits: z.boolean().optional(), digest: z.hash('sha256').optional() });
+export const viewPin = viewTarget.extend({ pinned: z.boolean() });
 export const viewUpdate = viewTarget.extend({ patches: z.array(viewPatch).min(1).max(120) });
 export const viewRequest = z.discriminatedUnion('type', [
   ...pluginPageRuntimeRequest,
@@ -70,7 +72,7 @@ export const viewRequest = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('pluginPages') }),
   templateSelection.extend({ type: z.literal('templateReview') }),
   templateInstall.extend({ type: z.literal('templateInstall') }),
-  viewTarget.extend({ type: z.literal('templateUpgrade'), apply: z.boolean(), keepEdits: z.boolean().optional(), digest: z.hash('sha256').optional() }),
+  templateUpgrade.extend({ type: z.literal('templateUpgrade') }),
   viewTarget.extend(widgetTarget.shape).extend({ type: z.literal('widgetMount') }),
   viewTarget.extend(widgetTarget.shape).extend({ type: z.literal('widgetEvent'), token: z.uuid(), event: viewKey, payload: z.json() }),
   z.strictObject({ type: z.literal('widgetRelease'), token: z.uuid() }),
@@ -87,7 +89,7 @@ export const viewRequest = z.discriminatedUnion('type', [
   viewUpdate.extend({ type: z.literal('patch') }),
   viewTarget.extend({ type: z.literal('edit'), draft: viewDraft }),
   viewTarget.extend({ type: z.literal('save') }),
-  viewTarget.extend({ type: z.literal('pin'), pinned: z.boolean() }),
+  viewPin.extend({ type: z.literal('pin') }),
   viewTarget.extend({ type: z.literal('undo') }),
   viewTarget.extend({ type: z.literal('delete') }),
   viewTarget.extend({ type: z.literal('resolve'), node: viewKey, slot: viewKey }),

@@ -84,6 +84,25 @@ async function saveBatch({ inputs, ports, onInsert }: {
   }
 }
 
+type LinkEdit = { id: string; link: LibraryLink; authorize?: () => void };
+
+function bindLinkEdits({ repository, write, requireItem }: Pick<LibraryPorts, 'repository'> & {
+  write: (input: { work: () => Promise<void> }) => Promise<void>;
+  requireItem: (input: { id: string }) => LibraryItem;
+}) {
+  return {
+    link: (input: LinkEdit) => write({ work: async () => {
+      requireItem(input);
+      input.authorize?.();
+      repository.link(input);
+    } }),
+    unlink: (input: LinkEdit) => write({ work: async () => {
+      input.authorize?.();
+      repository.unlink(input);
+    } }),
+  };
+}
+
 export function createLibrary(ports: LibraryPorts) {
   const { repository, blobs, changed, cleanupFailed } = ports;
   const queue = serialQueue();
@@ -105,20 +124,16 @@ export function createLibrary(ports: LibraryPorts) {
     saveBatch: ({ inputs }: { inputs: readonly SaveInput[] }) => write({ work: () => saveBatch({ inputs, ports }) }),
     save: (input: SaveInput, onInsert?: (item: LibraryItem) => void) => write({ work: async () =>
       (await saveBatch({ inputs: [input], ports, onInsert: onInsert && ((items) => onInsert(items[0]!)) }))[0]! }),
-    tags: ({ id, tags }: { id: string; tags: readonly string[] }) => write({ work: async () => {
+    tags: ({ id, tags, authorize }: { id: string; tags: readonly string[]; authorize?: () => void }) => write({ work: async () => {
       requireItem({ id });
+      authorize?.();
       repository.tags({ id, tags: tagsOf({ tags }) });
     } }),
     share: (input: { id: string; shared: boolean }) => write({ work: async () => {
       requireItem(input);
       repository.share(input);
     } }),
-    link: (input: { id: string; link: LibraryLink; authorize?: () => void }) => write({ work: async () => {
-      requireItem(input);
-      input.authorize?.();
-      repository.link(input);
-    } }),
-    unlink: (input: { id: string; link: LibraryLink }) => write({ work: async () => repository.unlink(input) }),
+    ...bindLinkEdits({ repository, write, requireItem }),
     /** Serialize blob cleanup with imports, including reuse of an identical blob. */
     cleanUnreferenced: (blob: { sha256: string }) => queue.run({ work: async () => {
       if (!repository.hasBlob(blob)) await blobs.remove(blob);

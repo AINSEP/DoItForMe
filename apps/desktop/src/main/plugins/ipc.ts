@@ -58,8 +58,6 @@ function registerPackageWrites({ registry, packages, mcp, changed, scoped }: Por
     } });
   registerAction(registry, { id: 'plugin.trashData', input: packageId, risk: 'local-reversible', uiOnly: true,
     description: 'Move a plugin’s local task data and saved answers to Trash.', apply: async (input, caller) => { await packages.trashData(input, caller); changed(); } });
-  registerAction(registry, { id: 'plugin.removeImprovement', input: packageFile, risk: 'local-reversible',
-    description: 'Discard a local override for an installed plugin file.', apply: packages.removeImprovement });
   registerAction(registry, { id: 'plugin.saveNotes', input: pluginNotes, risk: 'local-reversible',
     description: 'Replace a plugin’s local notes. Read its notes first.', apply: (input, caller) => {
       if (caller.actor === 'agent' && !packages.enabled(input)) throw new Error('This plugin is unavailable or disabled.');
@@ -76,6 +74,13 @@ function registerPackageWrites({ registry, packages, mcp, changed, scoped }: Por
     } });
 }
 
+function registerOverlayRemoval({ registry, packages }: Ports) {
+  registerAction(registry, { id: 'plugin.removeImprovement', input: packageFile, risk: 'local-reversible', background: true,
+    description: 'Move a plugin file’s local improvement to Trash.',
+    riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible',
+    revision: packages.improvementRevision, apply: packages.removeImprovement });
+}
+
 const ipcActions = {
   list: 'listLocal', search: 'search', preview: 'previewUpload', bundled: 'prepareInstall', toggle: 'enable',
   connect: 'connect', file: 'file', layers: 'layers', saveNotes: 'saveNotes', improvement: 'saveImprovement',
@@ -88,6 +93,7 @@ export function registerPluginIpc(ports: Ports & {
   const { registry, packages, ipcMain, assertSender } = ports;
   registerPackageReads(ports);
   registerPackageWrites(ports);
+  registerOverlayRemoval(ports);
   const { scoped } = ports;
   if (scoped) {
     for (const input of pluginControlRequest.options) {

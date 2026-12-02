@@ -58,27 +58,20 @@ type LibraryIpc = LibraryDialogs & {
 
 function allowed({ library, id, caller }: { library: Library; id: string; caller: CommandCaller }) {
   caller.signal?.throwIfAborted();
-  return caller.actor === 'user' ? libraryItem({ id, library }) : visibleItem({ library, reference: 'LIB:' + id, chatId: caller.scope });
+  return caller.actor === 'user' ? libraryItem({ id, library })
+    : visibleItem({ library, reference: 'LIB:' + id, chatId: caller.scope, approved: caller.chatScope?.approvedFileIds });
 }
 
 const fileId = z.strictObject({ id });
 
-function registerLibraryEdits({ registry, library, tasks, trash }: LibraryIpc) {
-  registerAction(registry, { id: 'library.delete', description: 'Move a Library file, document, spreadsheet, slide deck or media item to Trash.',
-    risk: 'local-reversible', input: fileId, apply: (input, caller) => {
-      allowed({ library, ...input, caller });
-      trash.move('library', [input.id], caller);
-      return true;
-    } });
-  registerAction(registry, { id: 'library.tags', description: 'Replace tags on a Library item.',
-    risk: 'local-reversible', input: fileId.extend({ tags: libraryTags }), apply: (input, caller) => {
-      allowed({ library, ...input, caller });
-      return library.tags(input);
-    } });
-  registerAction(registry, { id: 'library.share', description: 'Change chat visibility of a Library item.',
-    risk: 'local-reversible', uiOnly: true, input: fileId.extend({ shared: z.boolean() }), apply: library.share });
-  registerAction(registry, { id: 'library.linkTask', description: 'Link a Library item to a task in the UI.', input: fileId.extend({ link: targetLink }),
-    risk: 'local-reversible', apply: (input, caller) => {
+function registerLibraryLinks({ registry, library, tasks }: LibraryIpc) {
+  const linkInput = fileId.extend({ link: targetLink });
+  const itemLinks = (input: z.output<typeof fileId>, caller: CommandCaller) => {
+    allowed({ library, ...input, caller });
+    return library.links(input);
+  };
+  registerAction(registry, { id: 'library.linkTask', description: 'Link a Library item to an available task.',
+    input: linkInput, risk: 'local-reversible', background: true, apply: (input, caller) => {
       if (input.link.kind !== 'task') throw new Error('Choose a task to attach this item to.');
       return library.link({ ...input, authorize: () => {
         allowed({ library, ...input, caller });
@@ -86,12 +79,32 @@ function registerLibraryEdits({ registry, library, tasks, trash }: LibraryIpc) {
       } });
     } });
   registerAction(registry, { id: 'library.unlink', description: 'Remove a link from a Library item.',
-    risk: 'local-reversible', uiOnly: true, input: fileId.extend({ link: targetLink }), apply: library.unlink });
-  registerAction(registry, { id: 'library.links', description: 'List the links of a Library item.',
-    risk: 'read', input: fileId, apply: (input, caller) => {
-      allowed({ library, ...input, caller });
-      return library.links(input);
+    risk: 'local-reversible', background: true, input: linkInput,
+    riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible',
+    revision: (input, caller) => JSON.stringify(itemLinks(input, caller)),
+    apply: (input, caller) => {
+      if (caller.actor === 'user') return library.unlink(input);
+      const expected = JSON.stringify(itemLinks(input, caller));
+      return library.unlink({ ...input, authorize: () => {
+        if (JSON.stringify(itemLinks(input, caller)) !== expected) throw new Error('The Library links changed. Review the current links.');
+      } });
     } });
+  registerAction(registry, { id: 'library.links', description: 'List the links of a Library item.',
+    risk: 'read', background: true, input: fileId, apply: itemLinks });
+}
+
+function registerLibraryEdits({ registry, library, trash }: LibraryIpc) {
+  registerAction(registry, { id: 'library.delete', description: 'Move a Library file, document, spreadsheet, slide deck or media item to Trash.',
+    risk: 'local-reversible', input: fileId, apply: (input, caller) => {
+      allowed({ library, ...input, caller });
+      trash.move('library', [input.id], caller);
+      return true;
+    } });
+  registerAction(registry, { id: 'library.tags', description: 'Replace tags on a Library item.',
+    risk: 'local-reversible', background: true, input: fileId.extend({ tags: libraryTags }),
+    apply: (input, caller) => library.tags({ ...input, authorize: () => { allowed({ library, ...input, caller }); } }) });
+  registerAction(registry, { id: 'library.share', description: 'Change chat visibility of a Library item.',
+    risk: 'local-reversible', uiOnly: true, input: fileId.extend({ shared: z.boolean() }), apply: library.share });
 }
 
 function registerLibraryNative({ registry, library, previews, play, readWord, scan, ...ports }: LibraryIpc) {
@@ -127,6 +140,7 @@ function registerLibraryNative({ registry, library, previews, play, readWord, sc
 export function registerLibraryIpc(ports: LibraryIpc) {
   const { ipcMain, assertSender, registry } = ports;
   registerLibraryEdits(ports);
+  registerLibraryLinks(ports);
   registerLibraryNative(ports);
   registerScanCommands(ports);
   ipcMain.handle(LIBRARY_CHANNELS.request, async (event, raw: unknown) => {

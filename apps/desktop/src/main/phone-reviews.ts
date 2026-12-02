@@ -7,6 +7,7 @@ import type { PhoneReview as PhoneReviewFields } from '../contracts/phone-runs.t
 import type { PhoneRunStore } from './phone-run-store.ts';
 
 export type PhoneConfirm = NonNullable<FederationDeps['confirmCall']>;
+export type PhoneReviewRequest = Pick<Parameters<PhoneConfirm>[0]['request'], 'connectionLabel' | 'remoteName' | 'arguments' | 'destructive'>;
 export type PhoneReviewOutcome = { kind: 'approve' | 'reject' | 'expired' | 'cancelled' };
 type Pending = { pairingId: string; runId: string; expiresAt: number; active: () => boolean; finish: (outcome: PhoneReviewOutcome) => void };
 const reviewLifetime = 3 * 60_000;
@@ -36,7 +37,7 @@ export function bindPhoneReviews(store: PhoneRunStore) {
     return Boolean(entry?.expiresAt === expiresAt && expiresAt > Date.now() && entry.active());
   };
   const ask = ({ runId, pairingId, request, signal, notify, active }: {
-    runId: string; pairingId: string; request: Parameters<PhoneConfirm>[0]['request']; signal: AbortSignal;
+    runId: string; pairingId: string; request: PhoneReviewRequest; signal: AbortSignal;
     notify: (input: { text: string; approval: ApprovalTarget }) => void; active: () => boolean;
   }) => {
     signal.throwIfAborted();

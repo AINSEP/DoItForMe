@@ -101,7 +101,8 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
       agentPluginsMode="off" toolCallDisplay="hidden" showUsageLine={false} header={header}
       placeholder={t('Ask the assistant to do something…')}
       emptyState={<h1 className="difm-chat-welcome">{t('What can I help you with?')}</h1>}
-      {...fileAccess} composerHandle={composer} leadingAccessory={voice.controls} composerSlots={{ discoveryGroups: groups, onDiscoverySelect: selectContext }}
+      {...fileAccess} composerHandle={composer}
+      composerSlots={{ discoveryGroups: groups, onDiscoverySelect: selectContext, footerLeadingAccessory: voice.controls }}
       footer={<div className="difm-chat-notices">
         {activateFast && <button className="difm-button" type="button" disabled={busy} onClick={activateFast}>{t('Use')} {fastApiLabel}</button>}
         <SkillFeedbackFooter busy={busy} session={session} />

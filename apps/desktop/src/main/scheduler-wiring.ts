@@ -1,7 +1,8 @@
 import { liveRecord, type TrashService } from './trash/service.ts';
 import { registerTrashTable } from './trash/sql.ts';
 import { registerAction } from './commands/actions.ts';
-import { userCall, type DesktopRegistry } from './commands/service.ts';
+import { userCall, type DesktopCommands, type DesktopRegistry } from './commands/service.ts';
+import { z } from 'zod';
 import { fastApiId } from '../contracts/fast-api.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -208,8 +209,21 @@ function registerScheduleReads(registry: DesktopRegistry, schedules: Schedules) 
       const { chats, ...options } = await schedules.context();
       return caller.actor === 'user' ? { ...options, chats } : options;
     } });
-  registerAction(registry, { id: 'schedule.history', description: 'Read recent runs from one or all schedules.', input: history, risk: 'read',
+  registerAction(registry, { id: 'schedule.history', description: 'Read recent runs and their cursors from one or all schedules.',
+    input: history.omit({ action: true }), risk: 'read', background: true,
     apply: (request) => schedules.history({ ...request, limit: 31 }) });
+}
+
+function registerScheduleNavigation({ registry, navigate }: DesktopCommands, schedules: Schedules) {
+  registerAction(registry, { id: 'schedule.openRun', description: 'Open a specific schedule run by its cursor from schedule.history.',
+    input: z.strictObject({ cursor: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER - 1) }),
+    risk: 'local-reversible', background: true, apply: ({ cursor }) => {
+      const [run] = schedules.history({ before: cursor + 1, limit: 1 });
+      if (run?.cursor !== cursor) throw new Error('This schedule run is unavailable.');
+      const page = 'schedules?run=' + cursor;
+      navigate({ page });
+      return { path: '#/' + page, run };
+    } });
 }
 
 function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules) {
@@ -231,7 +245,7 @@ function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules
       schedules.trash.move('schedule', [id], caller);
     } });
   registerAction(registry, { id: 'schedule.pin', description: 'Pin or unpin a chat from the schedule settings.', input: pin.omit({ action: true }),
-    risk: 'local-reversible', apply: schedules.pin });
+    risk: 'local-reversible', background: true, apply: schedules.pin });
   registerAction(registry, { id: 'schedule.confirm', description: 'Confirm a previously reviewed schedule proposal.',
     input: confirm.extend({ input: scheduleInput }), risk: 'external', uiOnly: true,
     revision: ({ id }) => JSON.stringify(schedules.proposals.list().find((item) => item.id === id) ?? null),
@@ -244,12 +258,14 @@ function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules
     risk: 'local-reversible', uiOnly: true, apply: schedules.proposals.dismiss });
 }
 
-export function registerScheduleIpc({ ipcMain, schedules, assertSender, registry }: {
-  ipcMain: Pick<IpcMain, 'handle'>; schedules: Schedules; registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+export function registerScheduleIpc({ ipcMain, schedules, assertSender, commands }: {
+  ipcMain: Pick<IpcMain, 'handle'>; schedules: Schedules; commands: DesktopCommands; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
+  const { registry } = commands;
   registerScheduleReads(registry, schedules);
+  registerScheduleNavigation(commands, schedules);
   registerScheduleChanges(registry, schedules);
-  const names = { list: 'overview', history: 'history', confirm: 'confirm', dismiss: 'dismiss' } as const;
+  const names = { list: 'overview', confirm: 'confirm', dismiss: 'dismiss' } as const;
   ipcMain.handle(scheduleChannel, (event, raw: unknown) => {
     assertSender({ event });
     const request = scheduleAction.parse(raw);

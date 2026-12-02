@@ -20,6 +20,31 @@ export const command = defineCommand<CommandCaller>();
 export type DesktopRegistry = CommandRegistry<CommandCaller>;
 export const userCall = (): CommandCaller => ({ actor: 'user', scope: 'desktop', turn: randomUUID() });
 
+function phoneApproval(proposal: Approval, caller: CommandCaller) {
+  const phone = caller.chatScope?.phone;
+  if (!phone || proposal.risk !== 'destructive' || !caller.signal) return;
+  const args = z.record(z.string(), z.unknown()).parse(proposal.payload);
+  const approval = phone.confirmReview({ connectionLabel: 'Do It For Me', remoteName: proposal.command,
+    arguments: args, destructive: true }, caller.signal).then(({ confirmed }) => confirmed);
+  return trackApproval(approval, caller);
+}
+
+function relayApproval(relay: ChatAgUi['approve'] | undefined, proposal: Approval, caller: CommandCaller) {
+  const { signal, turn: daemonRunId } = caller;
+  if (!relay || !signal) return;
+  const preview = proposal.preview ?? { title: 'Approve command', detail: proposal.command + '\n\n' + JSON.stringify(redactData(proposal.payload), null, 2) };
+  const approval = relay({ daemonRunId, signal, ...preview, message: redactSecrets({ input: proposal.description }) });
+  if (approval) return trackApproval(approval, caller);
+}
+
+async function trackApproval(approval: Promise<boolean>, caller: CommandCaller) {
+  const report = caller.tool?.options?.onApprovalStateChange;
+  report?.({ pending: true });
+  let approved = false;
+  try { return approved = await approval; }
+  finally { report?.({ pending: false, decision: approved ? 'approved' : 'declined' }); }
+}
+
 function approvalQueue(changed: () => void, relay?: ChatAgUi['approve']) {
   const pending = new Map<string, { proposal: Approval; finish: (approved: boolean) => void }>();
   const queue = (proposal: Approval, caller: CommandCaller) => new Promise<boolean>((resolve) => {
@@ -43,22 +68,8 @@ function approvalQueue(changed: () => void, relay?: ChatAgUi['approve']) {
   });
   return {
     queue,
-    approve: async (proposal: Approval, caller: CommandCaller) => {
-      const signal = caller.signal;
-      const daemonRunId = caller.turn;
-      if (relay && signal) {
-        const preview = proposal.preview ?? { title: 'Approve command', detail: proposal.command + '\n\n' + JSON.stringify(redactData(proposal.payload), null, 2) };
-        const approval = relay({ daemonRunId, signal, ...preview, message: redactSecrets({ input: proposal.description }) });
-        if (approval) {
-          const report = caller.tool?.options?.onApprovalStateChange;
-          report?.({ pending: true });
-          let approved = false;
-          try { return approved = await approval; }
-          finally { report?.({ pending: false, decision: approved ? 'approved' : 'declined' }); }
-        }
-      }
-      return queue(proposal, caller);
-    },
+    approve: (proposal: Approval, caller: CommandCaller) =>
+      phoneApproval(proposal, caller) ?? relayApproval(relay, proposal, caller) ?? queue(proposal, caller),
     list: () => [...pending.values()].map(({ proposal: { targetRevision: _targetRevision, ...proposal } }) => redactData(proposal)),
     answer: ({ id, approved }: { id: string; approved: boolean }) => {
       const request = pending.get(id);

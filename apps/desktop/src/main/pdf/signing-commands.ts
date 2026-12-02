@@ -2,7 +2,7 @@ import { registerAction } from '../commands/actions.ts';
 import type { CommandCaller, DesktopRegistry } from '../commands/service.ts';
 import type { PdfSigningDraft } from '../../contracts/pdf-signing.ts';
 import type { PdfLibrary } from './library.ts';
-import { addAgentField, applyAgentSignature, signingTarget } from './signing-schemas.ts';
+import { addAgentField } from './signing-schemas.ts';
 import { pdfFileInput } from './schemas.ts';
 import type { PdfSigningService } from './signing.ts';
 
@@ -38,36 +38,6 @@ export function registerSigningCommands({ registry, signing, library, allowed }:
     apply: async ({ id, revision, field }, caller) => {
       requireAccess(id, caller);
       return publicDraft(await signing.update({ id, revision, change: { action: 'add', fields: [field] } }));
-    },
-  });
-  registerAction(registry, {
-    id: 'pdf.apply_signature', input: applyAgentSignature, risk: 'external',
-    description: 'Ask the user to explicitly approve applying their saved signature or initials to this exact document and field. Use pdf.detect_sign_fields to obtain the current revision and field details.',
-    revision: (input, caller) => { requireAccess(input.id, caller); return signing.approvalTarget(input); },
-    apply: async (input, caller) => {
-      requireAccess(input.id, caller);
-      signing.approvalTarget(input);
-      const { id, revision, fieldId } = input;
-      return publicDraft(await signing.update({ id, revision, change: { action: 'apply', fieldId } }));
-    },
-  });
-  registerFinalize({ registry, signing, requireAccess });
-}
-
-function registerFinalize({ registry, signing, requireAccess }: {
-  registry: DesktopRegistry; signing: PdfSigningService; requireAccess: (id: string, caller: CommandCaller) => void;
-}) {
-  registerAction(registry, {
-    id: 'pdf.finalize', input: signingTarget, risk: 'external',
-    description: 'Ask the user to approve saving the completed signing draft as a new flattened PDF with a signing certificate. Requires all required fields to be filled.',
-    revision: ({ id, revision }, caller) => {
-      requireAccess(id, caller);
-      if (signing.state({ id }).draft.revision !== revision) throw new Error('The signing draft changed. Review the current fields.');
-      return String(revision);
-    },
-    apply: async (input, caller) => {
-      requireAccess(input.id, caller);
-      return publicDraft(await signing.finish(input, 'agent', caller.signal));
     },
   });
 }

@@ -2,12 +2,22 @@ import { z } from 'zod';
 import { pieChartComponentId } from './chat-chart.ts';
 import { circularChart, validSlices, viewChart, viewLabel, type CatalogProps } from './view-catalog.ts';
 
+export const sidebarSectionLabels = {
+  work: 'Work', office: 'Office', tasks: 'Tasks', files: 'Files', studio: 'Studio',
+  addons: 'Add-ons', administration: 'Administration', custom: 'Custom', pinnedViews: 'Pinned views',
+} as const;
+export const sidebarSection = z.enum(Object.keys(sidebarSectionLabels) as (keyof typeof sidebarSectionLabels)[]);
+export type SidebarSection = z.infer<typeof sidebarSection>;
+export const sidebarSections = z.partialRecord(sidebarSection, z.boolean());
+
 export const displaySettings = z.object({
   locale: z.enum(['system', 'en', 'es']),
   theme: z.enum(['light', 'dark', 'system']),
   wrapTabs: z.boolean(),
   hideAssistantButton: z.boolean(),
   chatHistoryOpen: z.boolean(),
+  sidebarCollapsed: z.boolean().optional(),
+  sidebarSections: sidebarSections.optional(),
 });
 export type DisplaySettings = z.infer<typeof displaySettings>;
 const legacyChart = z.strictObject({ components: z.tuple([z.strictObject({

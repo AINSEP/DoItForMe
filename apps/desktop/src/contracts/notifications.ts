@@ -22,6 +22,10 @@ const preferences = z.strictObject({
   quietHours: z.strictObject({ start: time, end: time })
     .refine(({ start, end }) => start !== end, 'Choose different start and end times.').nullable(),
 });
+export const notificationPreferenceUpdate = z.strictObject({
+  triggers: preferences.shape.triggers.partial().optional(),
+  quietHours: preferences.shape.quietHours.optional(),
+});
 export type DesktopNotificationPreferences = z.infer<typeof preferences>;
 
 export type NotificationTarget = { kind: 'task'; id: string } | { kind: 'schedule-run'; cursor: number };
@@ -38,7 +42,7 @@ const eventId = z.string().min(1).max(100);
 export const notificationRequest = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('inbox') }),
   z.strictObject({ action: z.literal('preferences') }),
-  z.strictObject({ action: z.literal('save'), preferences }),
+  z.strictObject({ action: z.literal('save'), preferences: notificationPreferenceUpdate }),
   z.strictObject({ action: z.literal('read'), id: eventId.optional() }),
   z.strictObject({ action: z.literal('retry'), id: eventId }),
   z.strictObject({ action: z.literal('acknowledge'), token: z.uuid() }),

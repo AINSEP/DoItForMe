@@ -361,6 +361,7 @@ function registerWorkspaceIpc({ registry, ipcMain, assertSender, mcp, secrets, c
 function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorkspaceIpc>[0] &
   Pick<ServicePorts, 'dialog' | 'window' | 'protocol' | 'runtimeEnv' | 'platform'> & {
     library: Awaited<ReturnType<typeof startDesktopLibrary>>;
+    commands: ReturnType<typeof bindCommands>['commands'];
     schedules: ReturnType<typeof createDesktopSchedules>;
     pdf: ReturnType<typeof wirePdf>;
     pluginsChanged: () => void;
@@ -370,7 +371,7 @@ function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorkspaceIpc
   wireDecks({ db: ports.db, publishChange: ports.publishChange, ipcMain, assertSender, library, registry });
   const libraryIpc = registerDesktopLibrary({ registry, trash: ports.trash, ...library, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, env: runtimeEnv, platform: ports.platform });
   registerSheetsIpc({ registry, ipcMain, assertSender, sheets: library.sheets, library: library.library });
-  registerScheduleIpc({ registry, ipcMain, schedules, assertSender });
+  registerScheduleIpc({ commands: ports.commands, ipcMain, schedules, assertSender });
   registerPdfIpc({ registry, ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }) });
   wirePluginCommands({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged, scoped });
   return libraryIpc;
@@ -603,7 +604,7 @@ export async function startServices(input: ServicePorts) {
   const closeBackups = await wireWorkspaceManagement({ ...ports, dialog: integrations.dialog }, assertSender, registry, values, readyRuntime);
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
   const pluginsUpdated = () => { pluginsChanged(); views.refreshPageAccess(); publishChange({ channel: viewChannels.changed }); };
-  const libraryIpc = registerWorkspaceSurfaces({ ...ports, dialog: integrations.dialog, db, registry, assertSender, packages, mcp, secrets,
+  const libraryIpc = registerWorkspaceSurfaces({ ...ports, dialog: integrations.dialog, db, registry, commands, assertSender, packages, mcp, secrets,
     cards, mcpRefs, pluginRefs, messaging, apiKeys, trash, tasks, tracker, memory, notes, library, schedules, pdf, pluginsChanged: pluginsUpdated, fastApi, controlStore, scoped,
     keysChanged: bindKeyChange({ selection, fastApi, inventory, publishChange }) });
   const learning = wireSkillLearning({ ipcMain, assertSender, registry, skills, packages, conversations, runs,

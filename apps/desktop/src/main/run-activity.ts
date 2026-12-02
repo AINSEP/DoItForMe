@@ -49,16 +49,21 @@ function observeNative({ activity, runId, agent, data, pending }: {
   }
 }
 
-type LiveRun = { agent: string; text: string; overflow: boolean; pending: Map<string, number> };
+type LiveRun = { agent: string; text: string; sawText: boolean; overflow: boolean; pending: Map<string, number> };
 const maxReplyChars = 1_000_000;
+
+function bufferText(run: LiveRun | undefined, delta: string) {
+  if (!run) return;
+  run.sawText ||= Boolean(delta.trim());
+  if (run.overflow) return;
+  run.overflow = run.text.length + delta.length > maxReplyChars;
+  run.text = run.overflow ? '' : run.text + delta;
+}
 
 function scrubAgent(data: RunAgentPayload, run: LiveRun | undefined): RunAgentPayload {
   if (data.type === 'tool_use') return redactData({ ...data, input: null, ...(data.bridgeCall ? { bridgeCall: { ...data.bridgeCall, input: null } } : {}) });
   if (data.type === 'text_delta') {
-    if (run && !run.overflow) {
-      run.overflow = run.text.length + data.delta.length > maxReplyChars;
-      run.text = run.overflow ? '' : run.text + data.delta;
-    }
+    bufferText(run, data.delta);
     return { ...data, delta: '' };
   }
   if (data.type === 'raw') return { ...data, line: omitted };
@@ -95,7 +100,7 @@ export function bindRunActivity({ eventLog, activity, observeResult, observePhon
   const textForRun = (runId: string) => safeText(runs.get(runId));
   const scrub = ({ runId, event, data }: { runId: string; event: string; data: unknown }) => {
     if (event === 'start') {
-      runs.set(runId, { agent: (data as RunStartPayload).agentId ?? '', text: '', overflow: false, pending: new Map() });
+      runs.set(runId, { agent: (data as RunStartPayload).agentId ?? '', text: '', sawText: false, overflow: false, pending: new Map() });
     }
     const run = runs.get(runId);
     if (event === 'agent') {
@@ -121,5 +126,6 @@ export function bindRunActivity({ eventLog, activity, observeResult, observePhon
     },
     drop: (input) => { runs.delete(input.runId); return eventLog.drop(input); },
   };
-  return { log, textForRun, agentForRun: (id: string) => runs.get(id)?.agent ?? '' };
+  return { log, textForRun, agentForRun: (id: string) => runs.get(id)?.agent ?? '',
+    hasReplyText: (id: string) => runs.get(id)?.sawText === true };
 }

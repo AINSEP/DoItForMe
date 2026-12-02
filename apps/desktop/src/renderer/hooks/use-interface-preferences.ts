@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@jini-ai/ui';
 import { resolveLocale } from '../i18n/locales.ts';
 import { useThemePreference } from '@jini-ai/ui/app-shell';
-import { displaySettings, type AppDataBridge, type DisplaySettings } from '../../contracts/app-data.ts';
+import { displaySettings, type AppDataBridge, type DisplaySettings, type SidebarSection } from '../../contracts/app-data.ts';
+import { readLegacySidebar } from '../nav/sidebar-preferences.ts';
 
 export type InterfacePreference = 'wrapTabs';
 
@@ -14,6 +15,7 @@ function readLegacyDisplay(): DisplaySettings {
     hideAssistantButton: localStorage.getItem('difm.interface.hideAssistantButton') !== 'false',
     wrapTabs: localStorage.getItem('difm.interface.wrapTabs') !== 'false',
     chatHistoryOpen: localStorage.getItem('difm-chat-history-open') !== 'false',
+    ...readLegacySidebar(),
   };
 }
 
@@ -39,7 +41,10 @@ function useSavedDisplay({ bridge }: { bridge: AppDataBridge | undefined }) {
   const save = (updates: Partial<DisplaySettings>) => {
     setSaveError('');
     revision.current++;
-    setDisplay((old) => ({ ...old, ...updates }));
+    setDisplay((old) => ({
+      ...old, ...updates,
+      sidebarSections: { ...old.sidebarSections, ...updates.sidebarSections },
+    }));
     void bridge?.saveDisplay(updates).catch(() => setSaveError('Could not save interface preferences.'));
   };
   return { display, save, saveError };
@@ -63,6 +68,12 @@ export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | un
   return { preferences: display, changePreference, theme, saveError: saveError && t(saveError),
     onLocaleChange: (locale: DisplaySettings['locale']) => save({ locale }),
     onThemeChange: (theme: DisplaySettings['theme']) => save({ theme }),
+    sidebar: {
+      collapsed: display.sidebarCollapsed ?? false,
+      sections: display.sidebarSections ?? {},
+      setCollapsed: (sidebarCollapsed: boolean) => save({ sidebarCollapsed }),
+      setSection: (section: SidebarSection, open: boolean) => save({ sidebarSections: { [section]: open } }),
+    },
     history: { open: display.chatHistoryOpen, toggle: () => save({ chatHistoryOpen: !display.chatHistoryOpen }) },
   };
 }

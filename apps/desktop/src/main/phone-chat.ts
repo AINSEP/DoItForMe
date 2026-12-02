@@ -11,7 +11,7 @@ import type { DesktopChat } from './desktop-chat-main.ts';
 import { usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
 import type { createAgentSelectionStore } from './desktop-agent-selection.ts';
 import type { bindPhoneArtifacts } from './phone-artifacts.ts';
-import { bindPhoneReviews, phoneText, type PhoneConfirm } from './phone-reviews.ts';
+import { bindPhoneReviews, phoneText, type PhoneConfirm, type PhoneReviewRequest } from './phone-reviews.ts';
 import type { PhoneRunStore } from './phone-run-store.ts';
 
 export type PhoneRoute = {
@@ -30,6 +30,7 @@ type Active = { id: string; thread: string; prompt: string; route: PhoneRoute; c
 
 export type PhoneScope = {
   id: string; signal: AbortSignal; check: () => void; confirm: PhoneConfirm; recordActivity: (payload: RunAgentPayload) => void;
+  confirmReview: (request: PhoneReviewRequest, signal: AbortSignal) => ReturnType<PhoneConfirm>;
 };
 
 export function phoneResultLink({ configured, browser }: { configured?: string; browser?: string }) {
@@ -151,21 +152,22 @@ function scopeFor({ run, store, reviews, queue, link }: {
     signal.throwIfAborted();
     if (!route.current()) throw new ToolInputError({ message: 'The paired channel is unavailable.' });
   };
+  const confirmReview: PhoneScope['confirmReview'] = async (request, callerSignal) => {
+    check();
+    const outcome = await reviews.ask({ runId: id, pairingId: route.pairing.id, request,
+      signal: AbortSignal.any([signal, callerSignal]), active: route.current,
+      notify: ({ text, approval }) => queue({ text: text + '\n' + link, approval }),
+    });
+    if (outcome.kind === 'approve') { check(); return { confirmed: true }; }
+    return { confirmed: false, result: { cancelled: true, reason: outcome.kind } };
+  };
   return {
-    id, signal, check,
+    id, signal, check, confirmReview,
     recordActivity: (payload) => {
       const row = toolActivity(payload);
       if (row) store.activity(id, row.label, row.detail);
     },
-    confirm: async ({ context, request }) => {
-      check();
-      const outcome = await reviews.ask({ runId: id, pairingId: route.pairing.id, request,
-        signal: AbortSignal.any([signal, context.signal]), active: route.current,
-        notify: ({ text, approval }) => queue({ text: text + '\n' + link, approval }),
-      });
-      if (outcome.kind === 'approve') { check(); return { confirmed: true }; }
-      return { confirmed: false, result: { cancelled: true, reason: outcome.kind } };
-    },
+    confirm: ({ context, request }) => confirmReview(request, context.signal),
   };
 }
 

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
-import { APP_DATA_CHANNELS, displaySettings } from '../contracts/app-data.ts';
+import { APP_DATA_CHANNELS, displaySettings, type DisplaySettings } from '../contracts/app-data.ts';
 import { z } from 'zod';
 import { registerSavedCharts } from './saved-charts.ts';
 import type { ViewStore } from './views/store.ts';
@@ -9,24 +9,35 @@ import { command, userCall, type DesktopRegistry } from './commands/service.ts';
 import { emptyInput, registerAction } from './commands/actions.ts';
 import type { AppValues } from './app-values.ts';
 
+function applyDisplayUpdates(values: AppValues, { sidebarSections, ...updates }: Partial<DisplaySettings>) {
+  const entries: [string, unknown][] = Object.entries(updates).filter(([, value]) => value !== undefined);
+  if (sidebarSections) {
+    const previous = displaySettings.shape.sidebarSections.parse(values.read({ key: 'sidebarSections' }));
+    entries.push(['sidebarSections', { ...previous, ...sidebarSections }]);
+  }
+  values.setAll({ entries });
+}
+
 function registerSettings({ registry, values, changed }: { registry: DesktopRegistry; values: AppValues; changed: () => void }) {
   const updates = displaySettings.partial().strict();
   const keys = Object.keys(displaySettings.shape);
   const read = (names: string[]) => Object.fromEntries(names.map((key) => [key, values.read({ key })]));
   const saved = () => updates.parse(read(keys));
   registerAction(registry, {
-    id: 'settings.get', description: 'Read stored appearance and layout preferences.', risk: 'read',
-    input: emptyInput, apply: saved,
+    id: 'settings.get', description: 'Read the saved app language, theme, layout, chat history and sidebar preferences.', risk: 'read',
+    input: emptyInput, apply: saved, background: true,
   });
   registry.register(command({
-    id: 'settings.set', description: 'Set local appearance and layout preferences, including theme and chat history visibility.',
-    risk: 'local-reversible', input: updates, output: updates,
-    apply: (input) => { values.setAll({ entries: Object.entries(input) }); changed(); return saved(); },
+    id: 'settings.set', description: 'Change app language (locale), theme, tab wrapping, chat history or sidebar visibility. In sidebarSections, true expands a section and false collapses it. Unspecified preferences are preserved.',
+    risk: 'local-reversible', input: updates, output: updates, background: true,
+    apply: (input) => { applyDisplayUpdates(values, input); changed(); return saved(); },
     inverse: (input) => {
       const names = Object.keys(input);
       const previous = read(names);
       return (expected) => () => {
-        if (names.some((key) => values.read({ key }) !== expected[key as keyof typeof expected])) throw new Error('These preferences changed.');
+        if (names.some((key) => JSON.stringify(values.read({ key })) !== JSON.stringify(expected[key as keyof typeof expected]))) {
+          throw new Error('These preferences changed.');
+        }
         values.restore({ entries: Object.entries(previous) });
         changed();
       };
@@ -48,7 +59,7 @@ export function registerAppDataIpc({ db, ipcMain, assertSender, values, registry
     const missing: [string, unknown][] = [];
     const display = Object.fromEntries(Object.entries(legacy).map(([key, fallback]) => {
       const value = values.read({ key });
-      if (value === undefined) missing.push([key, fallback]);
+      if (value === undefined && fallback !== undefined) missing.push([key, fallback]);
       return [key, value ?? fallback];
     }));
     if (missing.length) values.setAll({ entries: missing });

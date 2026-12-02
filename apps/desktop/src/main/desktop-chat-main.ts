@@ -51,6 +51,7 @@ import { bindRunActivity } from './run-activity.ts';
 import type { ToolActivity } from './tool-activity.ts';
 import { buildChatRenderTool } from './chat-render-tool.ts';
 import { bindPublicWeb } from './adapters/public-web.ts';
+import { observeReplyActivity } from './adapters/reply-activity.ts';
 import { buildWebTools } from './web-tools.ts';
 import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { bindDesktopTurnPolicy, usesScopedChatMcp, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
@@ -80,14 +81,16 @@ function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   });
 }
 
-function bindDesktopExecutor({ startupToolIds, onLifecycle, catalog, fastApi, postWrite }: {
+function bindDesktopExecutor({ startupToolIds, onLifecycle, catalog, fastApi, postWrite, hasReplyText }: {
   startupToolIds: (input: { runId: string }) => readonly string[]; onLifecycle: (lifecycle: RunLifecycle) => void;
   catalog: Parameters<typeof bindFastApiExecutor>[0]['catalog']; fastApi?: FastApiKeys; postWrite?: PostWrite;
+  hasReplyText: (id: string) => boolean;
 }): typeof createAgentExecutor {
   return (required, options = {}) => {
     onLifecycle(required.lifecycle);
     const runs = new Map<string, NativeRun>();
-    const driver = postWrite ? { ...required, lifecycle: inspectNativeWrites(required.lifecycle, postWrite, runs) } : required;
+    const observed = observeReplyActivity(required.lifecycle, hasReplyText);
+    const driver = { ...required, lifecycle: postWrite ? inspectNativeWrites(observed, postWrite, runs) : observed };
     const { mcpJsonInjection, ...unbridgedOptions } = options;
     if (!mcpJsonInjection) throw new Error('The assistant requires staged CLI configuration.');
     const unbridged = createAgentExecutor(driver, unbridgedOptions);
@@ -270,7 +273,6 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity }) {
   let lookupScope: Parameters<typeof domainTools>[0]['scopeOf'] = () => null;
   const registrations = ports.audit.wrap(bindCommandSurface(ports, (input) => lookupScope(input)));
   const toolIds = [...registrations.map(({ descriptor }) => descriptor.id), gapListDescriptor.id];
-  const catalog = desktopCatalog({ list: () => registrations.map(({ descriptor }) => descriptor) });
   const startupToolIds = ({ runId }: { runId: string }) => {
     const scope = lookupScope({ runId });
     if (scope?.skillLearning) return [];
@@ -284,7 +286,7 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity }) {
       lookupScope = scopeOf;
       return registrations;
     },
-    catalog: () => catalog,
+    catalog: ({ registry }) => desktopCatalog({ list: () => registry.list({}) }),
     executorOptions: { delegate: { onAuthorize: ({ tool, run }) => startupToolIds({ runId: run.id }).includes(tool.id) ? 'allow' : 'deny' } },
     auditListDescription: 'List recent browser and native tool gaps in this desktop profile.',
   };
@@ -346,7 +348,8 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
     },
     shutdown: { deadline: () => ({ signal: AbortSignal.timeout(10_000), dispose: () => {} }) },
-  }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds, fastApi, postWrite, catalog: fastTools, onLifecycle: (value) => { lifecycle = value; } }) })
+  }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds, fastApi, postWrite, catalog: fastTools,
+    hasReplyText: activityLog.hasReplyText, onLifecycle: (value) => { lifecycle = value; } }) })
     .then((host) => {
       if (!lifecycle) throw new Error('The assistant run lifecycle is unavailable.');
       return { host, finishRun: lifecycle.finish, bufferedText: activityLog.textForRun };

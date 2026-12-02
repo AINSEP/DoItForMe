@@ -89,11 +89,13 @@ export function registerSavedCharts(ports: Ports, registry: DesktopRegistry) {
   });
   const list = registerAction(registry, {
     id: 'visualization.list', description: 'List saved Playground visualizations.', input: emptyInput, risk: 'read',
-    apply: records.list,
+    apply: records.list, background: true,
   });
   const change = registerAction(registry, {
     id: 'visualization.change', description: 'Rename, duplicate, pin, trash or restore a Playground chart.',
-    input: chartChanges, risk: 'local-reversible', uiOnly: true,
+    input: chartChanges, risk: 'local-reversible', background: true,
+    riskFor: ({ action }, { actor }) => actor === 'agent' && action === 'trash' ? 'destructive' : 'local-reversible',
+    revision: ({ id, action }) => JSON.stringify(records.get(id, action)),
     apply: (input) => {
       const result = changeChart(ports, records, input);
       ports.changed();

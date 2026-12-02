@@ -15,7 +15,7 @@ import { userCall, type DesktopRegistry } from '../commands/service.ts';
 import { viewKey } from '../../contracts/view-catalog.ts';
 import { draftOf } from '../../contracts/views.ts';
 import { viewArguments } from './arguments.ts';
-import { setViewParams } from './commands.ts';
+import { registerSavedViewCommands, savedViewCommandIds, setViewParams } from './commands.ts';
 import type { bindViewResolution } from './resolve.ts';
 import type { ContributionCatalog } from './contribution-catalog.ts';
 import type { TemplateService } from './templates.ts';
@@ -34,7 +34,9 @@ function writeRecord({ store, records }: Ports, input: RecordWrite) {
 }
 
 type EmbeddedRequest = z.infer<typeof embeddedCommand>;
+type SavedViewCommand = keyof typeof savedViewCommandIds;
 type PageRequest = Exclude<ViewRequest, PluginRuntimeRequest | EmbeddedRequest | { type: 'office' }>;
+type NativeRequest = Exclude<ViewRequest, { type: 'delete' | SavedViewCommand }>;
 
 function isEditorRequest(input: ViewRequest): input is EmbeddedRequest {
   return input.type.startsWith('editor');
@@ -61,22 +63,19 @@ async function runViewAction({ store, shell, records, effects }: Ports, input: A
   return completed;
 }
 
-function handleView(ports: Ports, input: Exclude<PageRequest, { type: 'delete' }>) {
+function handleView(ports: Ports, input: Exclude<PageRequest, { type: 'delete' | SavedViewCommand }>) {
   const { store } = ports;
   switch (input.type) {
-    case 'list': return store.list(input);
     case 'get': return store.get(input).view;
     case 'create': return store.create({ draft: input.draft, saved: true });
     case 'patch': return store.patch(input, input.patches);
     case 'edit': return store.edit(input, input.draft);
     case 'save': return store.mark(input);
-    case 'pin': return store.mark(input, input.pinned);
-    case 'undo': return store.undo(input);
     default: return managePage(ports, input);
   }
 }
 
-function managePage(ports: Ports, input: Exclude<PageRequest, { type: 'list' | 'get' | 'create' | 'edit' | 'patch' | 'save' | 'pin' | 'undo' | 'delete' }>) {
+function managePage(ports: Ports, input: Exclude<Parameters<typeof handleView>[1], { type: 'get' | 'create' | 'edit' | 'patch' | 'save' }>) {
   const { store } = ports;
   switch (input.type) {
     case 'rename': return store.patch(input, [{ op: 'title', value: input.title }]);
@@ -99,7 +98,6 @@ function useContribution(ports: Ports, input: Exclude<Parameters<typeof managePa
     case 'pluginPages': return catalog.panels();
     case 'templateReview': return templates.review(input.contribution);
     case 'templateInstall': return templates.install(input.token);
-    case 'templateUpgrade': return templates.upgrade(input);
     default: return interactWithView(ports, input);
   }
 }
@@ -129,24 +127,28 @@ function isRuntimeRequest(input: ViewRequest): input is PluginRuntimeRequest {
   }
 }
 
-async function dispatchView(ports: Ports, input: Exclude<ViewRequest, { type: 'delete' }>) {
+async function dispatchView(ports: Ports, input: NativeRequest) {
   await ports.catalog.ready;
   if (input.type === 'office') return ports.editors.officeRequest(input.command);
   if (isEditorRequest(input)) return ports.editors.request(input);
   return isRuntimeRequest(input) ? ports.pages.request(input) : handleView(ports, input);
 }
 
+function nativeViewRequest(input: ViewRequest): input is NativeRequest {
+  return input.type !== 'delete' && !Object.hasOwn(savedViewCommandIds, input.type);
+}
+
 export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: Ports & {
   registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
-  const viewerCommand = { get: 'readLocal', list: 'listLocal' } as const;
-  const nameFor = (type: ViewRequest['type']) => 'view.' + (type in viewerCommand ? viewerCommand[type as keyof typeof viewerCommand] : type);
+  registerSavedViewCommands({ registry, ...ports });
+  const nameFor = (type: ViewRequest['type']) => 'view.' + (type === 'get' ? 'readLocal' : type);
   for (const input of viewRequest.options) {
     const type = input.shape.type.value;
-    if (type === 'delete') continue;
+    if (type === 'delete' || Object.hasOwn(savedViewCommandIds, type)) continue;
     registerNativeAction(registry, { id: nameFor(type), input, description: 'View workspace action: ' + type,
-      risk: ['get', 'list', 'resolve', 'pluginPages'].includes(type) ? 'read' : 'local-reversible',
-      apply: (request) => { if (request.type !== 'delete') return dispatchView(ports, request); } });
+      risk: ['get', 'resolve', 'pluginPages'].includes(type) ? 'read' : 'local-reversible',
+      apply: (request) => { if (nativeViewRequest(request)) return dispatchView(ports, request); } });
   }
   const remove = z.strictObject({ id: z.uuid(), revision: z.number().int().positive() });
   registerAction(registry, { id: 'view.delete', description: 'Move a saved view or pinned custom page to Trash.',
@@ -156,6 +158,10 @@ export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: 
     assertSender({ event });
     const request = viewRequest.parse(raw);
     if (request.type === 'delete') return registry.invoke('view.delete', { id: request.id, revision: request.revision }, userCall());
+    if (!nativeViewRequest(request)) {
+      const { type, ...input } = request;
+      return registry.invoke(savedViewCommandIds[type], input, userCall());
+    }
     return registry.invoke(nameFor(request.type), request, userCall());
   });
 }

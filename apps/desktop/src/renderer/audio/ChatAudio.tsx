@@ -44,7 +44,7 @@ function VoiceStatus({ mic, speech }: { mic: ReturnType<typeof usePushToTalk>; s
   const t = useT();
   const notice = mic.phase === 'recording' ? 'Listening… release to transcribe or press Esc to cancel' : mic.phase === 'working' ? 'Transcribing…' : null;
   return <div className="difm-voice-status">
-    {notice && <p role="status">{notice}</p>}
+    {notice && <p role="status">{t(notice)}</p>}
     {mic.error && <p role="alert">{mic.error} <a href="#/settings?tab=voice">{t('Voice settings')}</a></p>}
     {speech.phase === 'blocked' && <p role="status">{t('Select Play reply to allow audio.')}</p>}
     {speech.error && <p role="alert">{speech.error}</p>}

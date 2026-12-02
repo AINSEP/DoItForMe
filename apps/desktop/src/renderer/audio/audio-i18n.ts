@@ -1,4 +1,6 @@
 export const audioEs = {
+  'Listening… release to transcribe or press Esc to cancel': 'Escuchando… suelta para transcribir o pulsa Esc para cancelar',
+  'Transcribing…': 'Transcribiendo…',
   'Hold to talk ({pushToTalkShortcut})': 'Mantén pulsado para hablar ({pushToTalkShortcut})',
   'Play reply': 'Reproducir respuesta',
   'Stop playback': 'Detener reproducción',

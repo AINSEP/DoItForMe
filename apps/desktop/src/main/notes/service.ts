@@ -7,6 +7,8 @@ import type { DocumentSourceRef, LibraryPreview, LinkOption, NotesMutation } fro
 import type { PdfLibrary } from '../pdf/library.ts';
 import type { TaskService } from '../tasks/service.ts';
 import { documentPreview, listLibrary, type Documents } from './documents.ts';
+import { visibleItem } from '../library/tools.ts';
+import type { CommandCaller } from '../commands/service.ts';
 
 type Ports = { trash: TrashService; notes: Notes; documents: Documents; pdfs: PdfLibrary; tasks: TaskService; changed: () => void };
 
@@ -23,6 +25,18 @@ function assertLink({ link, notes, documents, pdfs, tasks }: Omit<Ports, 'change
 function linkedTasks({ tasks, query }: { tasks: TaskService; query: string }): LinkOption[] {
   return tasks.list({}).filter(({ title }) => title.toLowerCase().includes(query.toLowerCase())).slice(0, 100)
     .map(({ id, title }) => ({ id, title, kind: 'task' }));
+}
+
+function linkVisibility({ tasks, pdfs, files }: Pick<Ports, 'tasks' | 'pdfs'> & { files?: Library }) {
+  return ({ kind, id }: NoteLink, caller: CommandCaller) => {
+    if (caller.actor === 'user' || kind === 'note') return true;
+    try {
+      if (kind === 'task') return Boolean(tasks.typeFor({ id, actor: caller.actor }));
+      if (kind === 'pdf' && pdfs.isShared({ id })) return true;
+      return Boolean(files && visibleItem({ library: files, reference: 'LIB:' + id,
+        chatId: caller.scope, approved: caller.chatScope?.approvedFileIds }));
+    } catch { return false; }
+  };
 }
 
 export function createDesktopNotes({ notes, documents, pdfs, tasks, changed, trash, library: files }: Ports & { library?: Library }) {
@@ -65,7 +79,7 @@ export function createDesktopNotes({ notes, documents, pdfs, tasks, changed, tra
     if (files?.get({ id })?.source === legacyDocumentSource) trash.move('library', [id], actor);
     else trash.move('document', [id], actor);
   };
-  return { notes, documents, deleteDocument, library, mutate, create, preview, changed,
+  return { notes, documents, deleteDocument, library, mutate, create, preview, changed, canReadLink: linkVisibility({ tasks, pdfs, files }),
     links: ({ query }: { query: string }) => [...linkedTasks({ tasks, query }), ...library({ query })] };
 }
 

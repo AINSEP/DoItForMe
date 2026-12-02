@@ -129,7 +129,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
       <div><Toolbar keys={<ToolbarKeys bridge={bridge} managed={manageSecrets} />} version={version} notifications={notifications} />
         <ActionModeBanners bridge={bridge} /></div>
       <div className="difm-workspace">
-        <AppSidebar groups={model.groups} activeId={activeId} />
+        <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} />
         <main className="difm-main" data-chat-page={chatPage} id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-frame" data-corner={placement.corner}>
             <AssistantLauncher button={assistantButton} open={dockOpen} toggle={toggle} placement={placement} />

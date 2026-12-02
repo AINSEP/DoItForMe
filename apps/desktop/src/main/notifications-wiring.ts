@@ -118,21 +118,30 @@ export function registerNotificationIpc({ ipcMain, notifications, assertSender, 
   const { service, navigation, wake, changed } = notifications;
   const [inbox, preferences, save, read, retry, acknowledge] = notificationRequest.options;
   registerAction(registry, { id: 'notification.inbox', description: 'Read the desktop notification inbox.', input: inbox, risk: 'read',
-    apply: () => ({ ...service.inbox({ channel, limit: 30 }), open: navigation.current() }) });
-  registerAction(registry, { id: 'notification.preferences', description: 'Read notification preferences and quiet hours.', input: preferences,
-    risk: 'read', apply: service.preferences });
-  registerAction(registry, { id: 'notification.save', description: 'Save notification triggers and quiet hours.', input: save,
-    risk: 'local-reversible', apply: (request) => { service.savePreferences(request); wake(); } });
+    uiOnly: true, apply: () => ({ ...service.inbox({ channel, limit: 30 }), open: navigation.current() }) });
+  registerAction(registry, { id: 'notification.preferences', description: 'Read notification preferences and quiet hours.',
+    input: preferences.omit({ action: true }), risk: 'read', background: true, apply: service.preferences });
+  registerAction(registry, { id: 'notification.save', description: 'Change desktop notification triggers or local quiet hours. Omitted preferences are preserved.',
+    input: save.omit({ action: true }), risk: 'local-reversible', background: true, apply: ({ preferences }) => {
+      const previous = service.preferences();
+      service.savePreferences({ preferences: {
+        triggers: { ...previous.triggers, ...preferences.triggers },
+        quietHours: preferences.quietHours === undefined ? previous.quietHours : preferences.quietHours,
+      } });
+      changed();
+      wake();
+    } });
   registerAction(registry, { id: 'notification.read', description: 'Mark a desktop notification read, or all when ID is omitted.', input: read,
-    risk: 'local-reversible', apply: ({ id }) => { if (service.markRead({ channel, id })) changed(); } });
+    risk: 'local-reversible', uiOnly: true, apply: ({ id }) => { if (service.markRead({ channel, id })) changed(); } });
   registerAction(registry, { id: 'notification.retry', description: 'Retry a failed desktop notification delivery.', input: retry,
-    risk: 'external', apply: ({ id }) => { if (service.retry({ channel, id })) { changed(); wake(); } } });
+    risk: 'external', uiOnly: true, apply: ({ id }) => { if (service.retry({ channel, id })) { changed(); wake(); } } });
   registerAction(registry, { id: 'notification.acknowledge', description: 'Acknowledge a desktop notification navigation request.',
     input: acknowledge, risk: 'local-reversible', uiOnly: true, apply: navigation.acknowledge });
   ipcMain.handle(notificationChannel, async (event, input: unknown) => {
     assertSender({ event });
     const request = notificationRequest.parse(input);
-    const result = await registry.invoke('notification.' + request.action, request, userCall());
+    const { action, ...fields } = request;
+    const result = await registry.invoke('notification.' + action, action === 'preferences' || action === 'save' ? fields : request, userCall());
     return result ?? undefined;
   });
 }

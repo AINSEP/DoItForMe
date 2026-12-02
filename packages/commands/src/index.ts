@@ -79,6 +79,7 @@ export type Approval = {
   id: string; command: string; description: string; payload: unknown; revision: number;
   targetRevision: string;
   preview?: ApprovalPreview;
+  risk?: Risk;
 };
 
 type ResultObserver<C> = (input: { id: string; input: unknown; caller: C; output: unknown }) => unknown;
@@ -161,7 +162,7 @@ export class CommandRegistry<C extends Caller> {
     }
   }
 
-  async #requireApproval(info: CommandInfo, input: unknown, { revision: revisionOf, approval, approvalDetails: details, quote }: ReturnType<Command<C>['prepare']>, caller: C) {
+  async #requireApproval(info: CommandInfo, input: unknown, { revision: revisionOf, approval, approvalDetails: details, quote, risk }: ReturnType<Command<C>['prepare']>, caller: C) {
     const payload = canonical(input);
     const quoted = await quote?.();
     const review = quoted ? canonical(quoted.payload) : details ? canonical(details()) : payload;
@@ -169,7 +170,7 @@ export class CommandRegistry<C extends Caller> {
     const targetRevision = revisionOf();
     const accepted = await this.#options.approve({
       id: this.#options.newId(), command: info.id, description: quoted?.description ?? info.description,
-      payload: JSON.parse(review), revision, targetRevision, preview: approval?.(),
+      payload: JSON.parse(review), revision, targetRevision, preview: approval?.(), risk,
     }, caller);
     if (!accepted) throw new Error('Command approval was declined or expired.');
     return () => {

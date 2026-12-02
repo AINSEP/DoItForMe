@@ -29,8 +29,12 @@ function registerNoteReads({ registry, service }: Ports) {
       return actor === 'user' ? note : { ...note, body: note.body.slice(0, 12_000), truncated: note.body.length > 12_000 };
     } });
   registerAction(registry, { id: 'note.links', description: 'Search possible note links.', input: noteQuery, risk: 'read',
-    uiOnly: true, apply: service.links });
-  registerAction(registry, { id: 'note.backlinks', description: 'List notes linking to a provided target.', input: noteLink, risk: 'read', apply: notes.backlinks });
+    background: true, apply: (input, caller) => service.links(input).filter((link) => service.canReadLink(link, caller)) });
+  registerAction(registry, { id: 'note.backlinks', description: 'List notes linking to a provided target.', input: noteLink, risk: 'read',
+    background: true, apply: (input, caller) => {
+      if (!service.canReadLink(input, caller)) throw new Error('This link target is unavailable.');
+      return notes.backlinks(input);
+    } });
   registerAction(registry, { id: 'document.list', description: 'Search the linked documents workspace.', input: noteQuery, risk: 'read',
     uiOnly: true, apply: service.library });
   registerAction(registry, { id: 'document.preview', description: 'Preview a linked document in the renderer.', input: documentSourceRef, risk: 'read',

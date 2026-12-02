@@ -98,6 +98,12 @@ export function bindPluginLayers({ layers, get, read, data }: {
       layers.save({ id, file, content, base });
     },
     removeImprovement: ({ id, file }: File, actor: TrashActor) => { get({ id }); layers.remove({ id, file }, actor); },
+    improvementRevision: (input: File) => {
+      const { digest, version } = get(input);
+      const content = layers.read(input);
+      if (content === undefined) throw new Error('This local improvement is unavailable.');
+      return JSON.stringify([digest, version, hash({ content })]);
+    },
     notes: (input: Id) => { get(input); return layers.notes(input); },
     saveNotes: (input: Id & { content: string }, actor: TrashActor) => { get(input); return layers.saveNotes(input, actor); },
   };

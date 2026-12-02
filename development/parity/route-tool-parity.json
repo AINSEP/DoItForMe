@@ -28,7 +28,10 @@
       "chatless": "Owner-only API key, credential and OAuth administration."
     },
     "ipc difm:app:change-chart": {
-      "gap": "Chat can place charts but cannot edit or delete saved Playground charts."
+      "tools": [
+        "visualization.change"
+      ],
+      "note": "Moving a chart to Trash from an assistant run requires approval."
     },
     "ipc difm:app:charts-changed": {
       "chatless": "Saved chart change notification."
@@ -40,10 +43,14 @@
       "chatless": "Shell metadata."
     },
     "ipc difm:app:list-charts": {
-      "gap": "Chat can place charts but cannot enumerate saved Playground charts."
+      "tools": [
+        "visualization.list"
+      ]
     },
     "ipc difm:app:read-display": {
-      "chatless": "Personal presentation preference."
+      "tools": [
+        "settings.get"
+      ]
     },
     "ipc difm:app:save-chart": {
       "note": "Chat renders a chart surface through a different persistence path.",
@@ -52,7 +59,10 @@
       ]
     },
     "ipc difm:app:save-display": {
-      "chatless": "Personal presentation preference."
+      "tools": [
+        "settings.set"
+      ],
+      "note": "Includes locale, theme, tab wrapping, chat-history visibility, and sidebar rail and section visibility."
     },
     "ipc difm:audio:changed": {
       "chatless": "Audio settings change notification."
@@ -86,7 +96,9 @@
       "chatless": "Owner sets the automatic backup schedule."
     },
     "ipc difm:chat:create-conversation": {
-      "chatless": "Owner navigation through local chat history."
+      "tools": [
+        "chat.create"
+      ]
     },
     "ipc difm:chat:delete-conversation": {
       "tools": [
@@ -110,10 +122,15 @@
       "chatless": "Agent picker change notification."
     },
     "ipc difm:chat:list-conversations": {
-      "chatless": "Owner navigation through local chat history."
+      "tools": [
+        "chat.list"
+      ]
     },
     "ipc difm:chat:load-conversation": {
-      "chatless": "Owner navigation through local chat history."
+      "tools": [
+        "chat.history"
+      ],
+      "note": "Assistant reads are scoped to the current chat."
     },
     "ipc difm:chat:open-public-link": {
       "chatless": "User opens a link in the browser; web_fetch is a separate read."
@@ -128,7 +145,9 @@
       "chatless": "Reads the attached context for the current workspace chat."
     },
     "ipc difm:chat:rename-conversation": {
-      "chatless": "Owner navigation through local chat history."
+      "tools": [
+        "chat.rename"
+      ]
     },
     "ipc difm:chat:rescan-agents": {
       "chatless": "Local agent picker."
@@ -163,7 +182,9 @@
       "chatless": "Notifies the renderer of command state changes."
     },
     "ipc difm:commands:navigate": {
-      "chatless": "Opens a page from the renderer command palette."
+      "tools": [
+        "navigation.open"
+      ]
     },
     "ipc difm:commands:state": {
       "chatless": "Reads owner command proposals and navigation state."
@@ -233,7 +254,10 @@
       "chatless": "Multiplexed transport. See the action entries below."
     },
     "ipc difm:library:request/delete": {
-      "chatless": "Owner deletion of local files."
+      "tools": [
+        "library.delete"
+      ],
+      "note": "Assistant access follows the Library sharing boundary. Deletion moves the item to Trash."
     },
     "ipc difm:library:request/export": {
       "chatless": "Owner chooses the local export path."
@@ -258,11 +282,14 @@
     },
     "ipc difm:library:request/link": {
       "tools": [
+        "library.linkTask",
         "library_link"
       ]
     },
     "ipc difm:library:request/links": {
-      "gap": "No command lists an item's existing links."
+      "tools": [
+        "library.links"
+      ]
     },
     "ipc difm:library:request/list": {
       "tools": [
@@ -310,7 +337,9 @@
       "chatless": "User decides what the assistant can access."
     },
     "ipc difm:library:request/tags": {
-      "gap": "Chat can search by tag. No command changes an item's tags."
+      "tools": [
+        "library.tags"
+      ]
     },
     "ipc difm:library:request/text": {
       "tools": [
@@ -318,7 +347,10 @@
       ]
     },
     "ipc difm:library:request/unlink": {
-      "gap": "No command unlinks an item."
+      "tools": [
+        "library.unlink"
+      ],
+      "note": "Unlinking from an assistant run requires approval."
     },
     "ipc difm:mcp:add": {
       "chatless": "Owner sets up integrations."
@@ -396,7 +428,9 @@
       "chatless": "Owner unpairs a recipient."
     },
     "ipc difm:notes:backlinks": {
-      "gap": "No command lists inbound links."
+      "tools": [
+        "note.backlinks"
+      ]
     },
     "ipc difm:notes:changed": {
       "chatless": "Notes change notification."
@@ -414,7 +448,10 @@
       ]
     },
     "ipc difm:notes:links": {
-      "gap": "No command lists all link candidates."
+      "tools": [
+        "note.links"
+      ],
+      "note": "Candidates follow the assistant’s existing Library and task access."
     },
     "ipc difm:notes:mutate": {
       "chatless": "Multiplexed transport. See the action entries below."
@@ -425,7 +462,10 @@
       ]
     },
     "ipc difm:notes:mutate/remove": {
-      "chatless": "Owner deletes notes."
+      "tools": [
+        "note.remove"
+      ],
+      "note": "Moves a note to Trash."
     },
     "ipc difm:notes:mutate/update": {
       "note": "Chat can rename and append. Replacing the entire body is owner-only.",
@@ -452,7 +492,9 @@
       "chatless": "Owner notification inbox."
     },
     "ipc difm:notifications:request/preferences": {
-      "chatless": "Owner notification preferences."
+      "tools": [
+        "notification.preferences"
+      ]
     },
     "ipc difm:notifications:request/read": {
       "chatless": "Owner acknowledges unread state."
@@ -461,7 +503,10 @@
       "chatless": "Owner decides whether to retry delivery."
     },
     "ipc difm:notifications:request/save": {
-      "chatless": "Owner notification preferences."
+      "tools": [
+        "notification.save"
+      ],
+      "note": "Updates trigger switches or quiet hours."
     },
     "ipc difm:pdf:changed": {
       "chatless": "PDF change notification."
@@ -498,7 +543,7 @@
       "chatless": "User decides what the assistant can access."
     },
     "ipc difm:pdf:sign-adopt": {
-      "chatless": "The owner adopts their own signature and initials. Chat can only apply an adopted appearance."
+      "chatless": "Owner adopts or removes their reusable signature and initials."
     },
     "ipc difm:pdf:sign-detect": {
       "tools": [
@@ -506,10 +551,7 @@
       ]
     },
     "ipc difm:pdf:sign-finish": {
-      "tools": [
-        "pdf.finalize"
-      ],
-      "note": "Finalizing from chat needs the owner’s approval."
+      "chatless": "Owner finalizes a signed copy and its certificate in the viewer."
     },
     "ipc difm:pdf:sign-state": {
       "tools": [
@@ -519,10 +561,9 @@
     },
     "ipc difm:pdf:sign-update": {
       "tools": [
-        "pdf.add_field",
-        "pdf.apply_signature"
+        "pdf.add_field"
       ],
-      "note": "Dragging, resizing and removing fields stay in the viewer."
+      "note": "The assistant can add empty fields. Applying a signature and managing completed fields stay in the viewer."
     },
     "ipc difm:phone-runs:changed": {
       "chatless": "Refreshes Inbox when a paired phone run or review changes."
@@ -557,7 +598,10 @@
       ]
     },
     "ipc difm:plugins:install": {
-      "chatless": "Owner controls installation."
+      "tools": [
+        "plugin.install"
+      ],
+      "note": "The assistant may request installation of an exact staged archive. Installation requires approval and starts disabled."
     },
     "ipc difm:plugins:layers": {
       "note": "Chat reads effective files and notes.",
@@ -576,16 +620,24 @@
       "chatless": "User previews a package before allowing installation."
     },
     "ipc difm:plugins:preview-bundled": {
-      "chatless": "Previews a bundled plugin in the renderer."
+      "tools": [
+        "plugin.prepareInstall"
+      ]
     },
     "ipc difm:plugins:purge": {
       "chatless": "Owner controls deletion of plugin data."
     },
     "ipc difm:plugins:remove": {
-      "chatless": "Owner controls plugin removal."
+      "tools": [
+        "plugin.remove"
+      ],
+      "note": "Moves non-bundled plugins to Trash."
     },
     "ipc difm:plugins:remove-improvement": {
-      "gap": "No command removes an existing improvement overlay."
+      "tools": [
+        "plugin.removeImprovement"
+      ],
+      "note": "Moves the exact overlay to Trash after owner approval."
     },
     "ipc difm:plugins:save-improvement": {
       "tools": [
@@ -598,7 +650,9 @@
       ]
     },
     "ipc difm:plugins:search": {
-      "chatless": "Searches the plugin catalog from the renderer."
+      "tools": [
+        "plugin.search"
+      ]
     },
     "ipc difm:plugins:toggle": {
       "tools": [
@@ -631,9 +685,8 @@
       "chatless": "Human decision on proposed schedule."
     },
     "ipc difm:schedules:request/history": {
-      "note": "Includes the last result, rather than the full run history.",
       "tools": [
-        "schedule_list"
+        "schedule.history"
       ]
     },
     "ipc difm:schedules:request/list": {
@@ -648,13 +701,18 @@
       ]
     },
     "ipc difm:schedules:request/pin": {
-      "chatless": "Personal navigation preference."
+      "tools": [
+        "schedule.pin"
+      ]
     },
     "ipc difm:schedules:request/retry-delivery": {
       "chatless": "The owner retries an existing delivery from its run log."
     },
     "ipc difm:schedules:request/run": {
-      "chatless": "Owner starts an immediate run outside the schedule."
+      "tools": [
+        "schedule.run"
+      ],
+      "note": "Starting a schedule manually requires approval."
     },
     "ipc difm:schedules:request/save": {
       "note": "Creation and edits require owner approval. Chat can also propose a schedule for later review.",
@@ -716,7 +774,9 @@
       ]
     },
     "ipc difm:skills:catalog": {
-      "chatless": "Owner browses the Hermes skill catalog for import."
+      "tools": [
+        "skill.catalog"
+      ]
     },
     "ipc difm:skills:changed": {
       "chatless": "Refreshes the versioned skill inventory after changes."
@@ -725,7 +785,10 @@
       "chatless": "Owner grants an imported skill's capabilities."
     },
     "ipc difm:skills:import": {
-      "chatless": "Owner imports reviewed Hermes skills."
+      "tools": [
+        "skill.import"
+      ],
+      "note": "Assistant imports require approval. Capability grants stay owner-only."
     },
     "ipc difm:skills:request": {
       "chatless": "Dispatches typed skill inventory, review and version actions."
@@ -869,7 +932,9 @@
       ]
     },
     "ipc difm:views:request/list": {
-      "gap": "No command lists saved views."
+      "tools": [
+        "view.list"
+      ]
     },
     "ipc difm:views:request/office": {
       "note": "Chat also opens standalone Office files with doc.open and sheet.open.",
@@ -893,7 +958,9 @@
       ]
     },
     "ipc difm:views:request/pin": {
-      "chatless": "Personal navigation preference."
+      "tools": [
+        "view.pin"
+      ]
     },
     "ipc difm:views:request/pluginPages": {
       "chatless": "Lists reviewed plugin pages for the owner's page picker."
@@ -933,7 +1000,10 @@
       ]
     },
     "ipc difm:views:request/templateUpgrade": {
-      "gap": "No command upgrades an installed template."
+      "tools": [
+        "view.templateUpgrade"
+      ],
+      "note": "The read-only preview supplies the digest. Applying the upgrade needs approval."
     },
     "ipc difm:views:request/trash": {
       "tools": [
@@ -941,7 +1011,10 @@
       ]
     },
     "ipc difm:views:request/undo": {
-      "gap": "No command restores the previous revision."
+      "tools": [
+        "view.undo"
+      ],
+      "note": "Restoring the previous revision from an assistant run requires approval."
     },
     "ipc difm:views:request/undoReorder": {
       "tools": [
@@ -1228,7 +1301,9 @@
       ]
     },
     "route /schedules?run=:cursor": {
-      "gap": "Chat can list the latest schedule results but cannot open a specific run."
+      "tools": [
+        "schedule.openRun"
+      ]
     },
     "route /secrets": {
       "note": "Starts a human-only credential card. Chat cannot retrieve the value.",
@@ -1237,7 +1312,14 @@
       ]
     },
     "route /settings": {
-      "chatless": "Host preferences and local administration."
+      "tools": [
+        "navigation.open",
+        "settings.get",
+        "settings.set",
+        "notification.preferences",
+        "notification.save"
+      ],
+      "note": "Local administration follows each section’s own access policy."
     },
     "route /settings?tab=about": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
@@ -1386,8 +1468,9 @@
       ]
     },
     "route /views": {
-      "note": "Chat can create or update an active view. Browsing the saved-view index has no command.",
+      "note": "The assistant can list saved views or create and edit an active view.",
       "tools": [
+        "view.list",
         "view.place",
         "view.get",
         "view.update"

@@ -10,7 +10,7 @@ import { names } from './aliases.ts';
 const recordedInverses = new WeakMap<object, Inverse>();
 const backgroundCommands = new Set([
   'integration.listTools', 'integration.call', 'web.fetch', 'weather.forecast',
-  'messaging.send', 'messaging.receipt', 'schedule.list', 'schedule.propose', 'schedule.pause',
+  'messaging.send', 'messaging.receipt', 'schedule.list', 'schedule.propose', 'schedule.pause', 'library.link',
 ]);
 const reversible = new Set([
   'view.update', 'page.update', 'page.rename',

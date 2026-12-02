@@ -36,6 +36,7 @@ const phoneCommands = new Set(['web.fetch', 'integration.listTools', 'integratio
 
 const pluginReads = new Set(['plugin.search', 'plugin.describe', 'plugin.readFile', 'plugin.readNotes', 'skill.read']);
 const backgroundReads = new Set([...pluginReads, 'library.search', 'library.get']);
+const scheduledScheduleCommands = new Set(['schedule.history', 'schedule.openRun']);
 
 function isBackground(scope: DesktopRunScope) {
   return Boolean(scope.scheduled || scope.channelMessage);
@@ -49,7 +50,7 @@ function phoneAllowed(id: string, info: CommandInfo) {
 function restrictedRun(scope: DesktopRunScope, id: string, info: CommandInfo) {
   if (scope.task) return /^(taskRun\.|integration\.(call|listTools)$)/u.test(id);
   if (scope.phone) return phoneAllowed(id, info);
-  if (scope.scheduled && id.startsWith('schedule.')) return false;
+  if (scope.scheduled && id.startsWith('schedule.') && !scheduledScheduleCommands.has(id)) return false;
   return isBackground(scope) ? scope.toolProfile === 'full' && (info.background === true || backgroundReads.has(id)) : undefined;
 }
 
@@ -99,6 +100,10 @@ export function buildCommandTools({ registry, scopeOf, installedKeywords }: {
   const catalog = desktopCatalog({ list: () => registry.list().map((info) => ({ ...info, readOnly: info.risk === 'read' })),
     keywords: () => mergeKeywordMaps({ maps: [
       { ...legacyKeywords, 'task.update': 'update task set status', 'note.update': 'edit save replace note',
+        'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand tab wrapping chat history',
+        'notification.save': 'turn notifications on off alerts quiet hours do not disturb',
+        'visualization.change': 'edit rename delete remove restore duplicate pin saved chart graph playground',
+        'schedule.openRun': 'open exact schedule result run history cursor detail',
         'trash.list': 'trash recycle bin recently deleted yesterday find lost file',
         'trash.restore': 'undelete recover restore bring back deleted doc note task chat',
         'trash.purge': 'permanently delete selected trash item', 'trash.empty': 'empty clear all trash bin' },
