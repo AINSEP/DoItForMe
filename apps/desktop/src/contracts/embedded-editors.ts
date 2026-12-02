@@ -34,8 +34,13 @@ export const embeddedPatch = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('sheet.add_rows'), sheet: sheetName.optional(), values: rows }),
   z.strictObject({ op: z.literal('sheet.add_sheet'), name: sheetName }),
   chartInput.extend({ op: z.literal('sheet.add_chart') }),
+  z.strictObject({ op: z.literal('sheet.format'), sheet: sheetName.optional(),
+    range: z.union([a1Range, z.string().regex(/^[A-Z]{1,3}:[A-Z]{1,3}$/iu)]),
+    format: z.enum(['currency', 'number', 'percent', 'date', 'general']),
+    currency: z.enum(['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD']).optional(),
+  }),
   z.strictObject({ op: z.literal('sheet.recalc') }),
-  z.strictObject({ op: z.literal('doc.edit'), html }),
+  z.strictObject({ op: z.literal('doc.edit'), html, review: z.boolean().optional() }),
   z.strictObject({ op: z.literal('doc.import'), bytes: z.base64().max(7_000_000) }),
   z.strictObject({ op: z.literal('doc.insert'), markdown, afterSection: section.optional() }),
   z.strictObject({ op: z.literal('doc.replace_section'), section, markdown }),
@@ -50,7 +55,7 @@ export const embeddedCommand = z.discriminatedUnion('type', [
   editorAddress.extend({ type: z.literal('editorOpen') }),
   editorAddress.extend({ type: z.literal('editorPatch'), revision: editorRevision, patch: embeddedPatch }),
   editorAddress.extend({ type: z.literal('editorSelection'), revision: editorRevision, selection: docSelection.nullable() }),
-  editorAddress.extend({ type: z.literal('editorExport'), revision: editorRevision, format: z.enum(['csv', 'xlsx', 'docx', 'pdf']), sheet: sheetName.optional() }),
+  editorAddress.extend({ type: z.literal('editorExport'), revision: editorRevision, format: z.enum(['csv', 'xlsx', 'docx', 'pdf', 'md', 'html']), sheet: sheetName.optional() }),
 ]);
 
 export type EmbeddedPatch = z.infer<typeof embeddedPatch>;

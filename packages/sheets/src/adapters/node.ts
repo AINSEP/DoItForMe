@@ -56,4 +56,4 @@ export { calculateWorkbook } from './calculate.js';
 export { exportCsv } from './csv.js';
 export { exportXlsx } from './xlsx.js';
 
-export { captureWorkbook } from './workbook.js';
+export { applyNumberFormat, captureWorkbook, numberFormats } from './workbook.js';

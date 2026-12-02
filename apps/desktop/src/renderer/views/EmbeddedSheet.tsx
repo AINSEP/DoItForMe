@@ -1,3 +1,5 @@
+import { a1Range, type EditorAddress } from '../../contracts/embedded-editors.ts';
+import { selectAssistantObject } from '../assistant-context.ts';
 import { useEffect, useRef, useState } from 'react';
 import { MenuAction, ToolMenu } from '@difm/editor';
 import type { SheetDocument, Worksheet } from '@difm/sheets';
@@ -10,6 +12,7 @@ import { describeError } from './live-data.ts';
 
 type Snapshot = Extract<EditorSnapshot, { kind: 'Spreadsheet' }>;
 type Grid = ReturnType<typeof mountSheetGrid>;
+type Selection = NonNullable<Parameters<typeof mountSheetGrid>[0]['initialSelection']>;
 
 function chartData(tab: Worksheet | undefined, range: string) {
   if (!tab) return [];
@@ -81,25 +84,32 @@ function useMountInput(workbook: SheetDocument, captured: React.RefObject<string
   return input.current;
 }
 
-function useNativeGrid(snapshot: Snapshot, editor: EditorControls, readOnly: boolean) {
+function useNativeGrid(snapshot: Snapshot, editor: EditorControls, selection: (range: Selection) => void) {
   const host = useRef<HTMLDivElement>(null);
   const grid = useRef<Grid | undefined>(undefined);
   const local = useNativeSave(editor, grid);
   const initial = useMountInput(snapshot.workbook, local.captured);
   const change = useRef(local.edited);
   change.current = local.edited;
+  const retained = useRef<Selection>(undefined);
+  const selected = useRef(selection);
+  selected.current = (range) => {
+    retained.current = { sheet: range.sheet, range: a1Range.safeParse(range.range).data };
+    selection(range);
+  };
   const [ready, setReady] = useState(false);
   const [error, report] = useState('');
   useEffect(() => {
     const parent = host.current;
     if (!parent) return;
-    return attachGrid({ parent, grid, snapshot: initial, title: snapshot.title, readOnly, change, setReady, report });
-  }, [initial, snapshot.title, readOnly]);
+    return attachGrid({ parent, grid, snapshot: initial, title: snapshot.title, change, selected, retained, setReady, report });
+  }, [initial, snapshot.title]);
   return { host, grid, ready, error, save: local.save };
 }
 
-function attachGrid({ parent, grid, snapshot, title, readOnly, change, setReady, report }: {
-  parent: HTMLElement; grid: React.RefObject<Grid | undefined>; snapshot: SheetDocument; title: string; readOnly: boolean;
+function attachGrid({ parent, grid, snapshot, title, change, selected, retained, setReady, report }: {
+  parent: HTMLElement; grid: React.RefObject<Grid | undefined>; snapshot: SheetDocument; title: string;
+  selected: React.RefObject<(range: Selection) => void>; retained: React.RefObject<Selection | undefined>;
   change: React.RefObject<() => void>; setReady: (value: boolean) => void; report: (message: string) => void;
 }) {
   const surface = document.createElement('div');
@@ -112,8 +122,8 @@ function attachGrid({ parent, grid, snapshot, title, readOnly, change, setReady,
     if (attempted || !parent.clientWidth || !parent.clientHeight) return;
     attempted = true;
     try {
-      const changed = readOnly ? undefined : () => change.current();
-      active = mountSheetGrid({ name: title, container: surface, document: snapshot, full: true, dark: isDark(), onChange: changed, onEditing: changed });
+      const changed = () => change.current();
+      active = mountSheetGrid({ name: title, container: surface, document: snapshot, full: true, dark: isDark(), initialSelection: retained.current, onChange: changed, onEditing: changed, onSelection: (range) => selected.current(range) });
       grid.current = active;
       setReady(true);
       report('');
@@ -175,17 +185,22 @@ function SheetCharts({ snapshot }: { snapshot: Snapshot }) {
   </div>;
 }
 
-export function EmbeddedSheet({ snapshot, editor, readOnly }: { snapshot: Snapshot; editor: EditorControls; readOnly: boolean }) {
-  return readOnly ? <SheetPreview snapshot={snapshot} /> : <EditableSheet snapshot={snapshot} editor={editor} />;
+export function EmbeddedSheet({ snapshot, editor, readOnly, address }: { snapshot: Snapshot; editor: EditorControls; readOnly: boolean; address: EditorAddress }) {
+  return readOnly ? <SheetPreview snapshot={snapshot} /> : <EditableSheet snapshot={snapshot} editor={editor} address={address} />;
 }
 
-function EditableSheet({ snapshot, editor }: { snapshot: Snapshot; editor: EditorControls }) {
-  const { host, grid, ready, error, save } = useNativeGrid(snapshot, editor, false);
+function EditableSheet({ snapshot, editor, address }: { snapshot: Snapshot; editor: EditorControls; address: EditorAddress }) {
+  const select = (range: { sheet: string; range?: string }) => selectAssistantObject({ ...address, kind: 'sheet', title: snapshot.title, sheet: range.sheet, range: a1Range.safeParse(range.range).data });
+  const { host, grid, ready, error, save } = useNativeGrid(snapshot, editor, select);
+  const activate = () => {
+    const current = grid.current?.selection();
+    if (current) select(current);
+  };
   return <div className="difm-native-workbook">
     <SheetActions editor={editor} grid={grid} ready={ready} />
     {error && <p className="difm-sheet-message" role="alert">{error}</p>}
     {!ready && !error && <p className="difm-sheet-message" role="status">Opening workbook…</p>}
-    <div className="difm-sheet-grid difm-native-grid" ref={host} aria-label="Univer workbook" />
+    <div className="difm-sheet-grid difm-native-grid" ref={host} onPointerDownCapture={activate} onFocusCapture={activate} aria-label="Univer workbook" />
     {editor.dirty && !editor.busy && editor.error && <button type="button" className="difm-button" onClick={save}>Retry saving workbook</button>}
     <SheetCharts snapshot={snapshot} />
   </div>;

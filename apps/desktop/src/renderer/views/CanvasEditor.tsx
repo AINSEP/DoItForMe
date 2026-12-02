@@ -1,3 +1,4 @@
+import { selectAssistantObject } from '../assistant-context.ts';
 import { EmbeddedSource } from './EmbeddedSource.tsx';
 import { useState, type FormEvent } from 'react';
 import { componentName, componentSlots, viewContainers, type ViewComponent } from '../../contracts/view-catalog.ts';
@@ -152,7 +153,10 @@ export function CanvasEditor({ bridge, view, close, save }: {
     {stale && <p role="status">This page has a newer revision. <button type="button" onClick={reload}>Load latest and discard draft</button></p>}
     {error && <p role="alert">{error}</p>}
     <ViewCanvas bridge={bridge} view={{ ...view, ...edit.draft }} visible={false} preview fixture
-      decorate={(node) => <BlockToolbar draft={edit.draft} node={node} choose={choose} run={modify} />} />
+      decorate={(node) => <BlockToolbar draft={edit.draft} node={node} choose={(next) => {
+        selectAssistantObject({ id: view.id, kind: 'component', node: node.id, title: node.label ?? node.component });
+        choose(next);
+      }} run={modify} />} />
     {selection.dialog && <BlockSettings key={selection.dialog.id} draft={edit.draft} node={selection.dialog} validation={error}
       close={() => choose({ active: selection.active })} apply={modify} />}
   </div>;

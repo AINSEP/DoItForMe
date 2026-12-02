@@ -2,6 +2,7 @@ import ExcelJS from 'exceljs';
 import type { CellValue, Worksheet as ExcelSheet } from 'exceljs';
 import { fromBufferPromise } from 'yauzl';
 import { checkSheetSize, sheetLimits } from '../limits.js';
+import type { NumberFormat } from './workbook.js';
 import type { SheetCell, SheetEdit, SheetValue } from '../ports.js';
 
 async function checkArchive({ bytes }: { bytes: Uint8Array }) {
@@ -119,24 +120,25 @@ export async function saveXlsx({ bytes, edits }: { bytes: Uint8Array; edits: She
   return new Uint8Array(await workbook.xlsx.writeBuffer());
 }
 
-export async function exportXlsx(sheets: ReturnType<typeof readSheets>, original?: Uint8Array) {
+export async function exportXlsx(sheets: ReturnType<typeof readSheets>, original?: Uint8Array, formats?: Map<string, NumberFormat[]>) {
   const workbook = original ? await workbookFrom({ bytes: original }) : new ExcelJS.Workbook();
   const names = new Set(sheets.map(({ name }) => name));
   for (const existing of workbook.worksheets) if (!names.has(existing.name)) workbook.removeWorksheet(existing.id);
-  for (const sheet of sheets) putWorksheet(workbook, sheet);
+  for (const sheet of sheets) putWorksheet(workbook, sheet, formats?.get(sheet.name) ?? []);
   workbook.calcProperties.fullCalcOnLoad = true;
   const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
   if (bytes.length > sheetLimits.bytes) throw new Error('The XLSX export exceeds the file size limit.');
   return bytes;
 }
 
-function putWorksheet(workbook: ExcelJS.Workbook, sheet: ReturnType<typeof readSheet>) {
+function putWorksheet(workbook: ExcelJS.Workbook, sheet: ReturnType<typeof readSheet>, formats: NumberFormat[]) {
   const target = workbook.getWorksheet(sheet.name) ?? workbook.addWorksheet(sheet.name);
   const next = new Map(sheet.cells.map((cell) => [cell.row * sheetLimits.columns + cell.column, cell]));
   for (const previous of readSheet({ sheet: target }).cells) {
     if (!next.has(previous.row * sheetLimits.columns + previous.column)) target.getCell(previous.row + 1, previous.column + 1).value = null;
   }
   for (const source of sheet.cells) putCell(target, source);
+  for (const { row, column, pattern } of formats) target.getCell(row + 1, column + 1).numFmt = pattern;
 }
 
 function putCell(target: ExcelSheet, { row, column, value, formula }: SheetCell) {

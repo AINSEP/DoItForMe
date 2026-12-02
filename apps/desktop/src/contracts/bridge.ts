@@ -1,3 +1,4 @@
+import type { AssistantContext } from './assistant-context.ts';
 /**
  * @file The renderer <-> main contract: the only things the preload exposes.
  *
@@ -71,6 +72,7 @@ export type ChatStart = AgentSelection & {
   readonly attachmentRefs?: string[];
   readonly activeViewId?: string;
   readonly activeOfficeId?: string;
+  readonly assistantContext?: AssistantContext;
 };
 export type ChatSurfaceEvent = { readonly kind: 'ext'; readonly name: 'a2ui' | 'mcp-ui'; readonly data: unknown };
 

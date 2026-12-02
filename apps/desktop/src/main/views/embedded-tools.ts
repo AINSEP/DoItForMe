@@ -1,14 +1,15 @@
+import type { AssistantObject } from '../../contracts/assistant-context.ts';
 import { officeHref, officeTitle, type OfficeItem } from '../../contracts/office.ts';
 import type { ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
 import { editorAddress, editorRevision, embeddedPatch, rangeInput, type EditorSnapshot, type EmbeddedPatch } from '../../contracts/embedded-editors.ts';
 import { desktopNoteTool } from '../notes/tools.ts';
 import { readDocument } from './embedded-documents.ts';
-import { readRange } from './embedded-sheets.ts';
+import { bounds, readRange } from './embedded-sheets.ts';
 import type { EmbeddedEditors } from './embedded.ts';
 import type { ViewStore } from './store.ts';
 
-type Ports = { editors: EmbeddedEditors; store: ViewStore; chatForRun: (id: string) => string | undefined; activeViewForRun: (id: string) => string | undefined; activeOfficeForRun: (id: string) => string | undefined };
+type Ports = { editors: EmbeddedEditors; store: ViewStore; chatForRun: (id: string) => string | undefined; activeViewForRun: (id: string) => string | undefined; activeOfficeForRun: (id: string) => string | undefined; selectionForRun: (runId: string) => AssistantObject | undefined };
 type Kind = EditorSnapshot['kind'];
 const target = editorAddress.partial().extend({ officeId: z.uuid().optional() });
 const versioned = target.extend({ revision: editorRevision });
@@ -24,7 +25,13 @@ function address(ports: Ports, runId: string, input: z.output<typeof target>, ki
   if (!id) throw new Error('Open the page or find its ID with page.list.');
   const record = ports.store.get({ id });
   if (!record.view.saved && record.conversationId !== chat) throw new Error('This page is unavailable in this chat.');
-  return { id, node: selectNode(record.view.spec.nodes, kind, input.node) };
+  const node = input.node ?? contextualNode(ports.selectionForRun(runId), id, kind);
+  return { id, node: selectNode(record.view.spec.nodes, kind, node) };
+}
+
+function contextualNode(active: AssistantObject | undefined, id: string, kind: Kind) {
+  if (!active || active.id !== id) return;
+  if (active.kind === (kind === 'Document' ? 'doc' : 'sheet') && 'node' in active) return active.node;
 }
 
 function officeAddress(ports: Ports, id: string, kind: Kind) {
@@ -45,13 +52,15 @@ function selectNode(items: { id: string; component: string }[], kind: Kind, sele
 function edits(ports: Ports, kind: Kind) {
   const schemas = new Map<string, z.ZodObject>(embeddedPatch.options.map((schema) => [schema.shape.op.value, schema]));
   return (id: EmbeddedPatch['op'], description: string, toolId: string = id): ToolRegistration => {
-    const schema = schemas.get(id)!.omit({ op: true }).extend(versioned.shape);
+    const base = schemas.get(id)!.omit({ op: true }).extend(versioned.shape);
+    const range = base.shape['range'];
+    const schema = range ? base.extend({ range: range.optional() }) : base;
     return desktopNoteTool({ id: toolId, description, schema, readOnly: false, run: async ({ data, runId }) => {
       const parsed = versioned.passthrough().parse(data);
       const { id: page, node, officeId, revision, ...fields } = parsed;
       const selected = address(ports, runId, { id: page, node, officeId }, kind);
       const snapshot = await ports.editors.execute({ address: selected, revision,
-        patch: embeddedPatch.parse({ ...fields, op: id }), ai: true,
+        patch: embeddedPatch.parse({ ...sheetDefaults(ports, runId, selected, id), ...fields, op: id }), ai: true,
         validate: () => { address(ports, runId, selected.node ? selected : { officeId: selected.id }, kind); } });
       return { ...replyTarget(selected), revision: snapshot.revision, pending: snapshot.pending, undoable: snapshot.canUndo };
     } });
@@ -70,6 +79,20 @@ function replyTarget({ id, node }: z.output<typeof editorAddress>) {
   return node ? { id, node } : { officeId: id };
 }
 
+type SheetSelection = Extract<AssistantObject, { kind: 'sheet' }>;
+
+function activeSheet(ports: Ports, runId: string, { id, node }: z.output<typeof editorAddress>): SheetSelection | undefined {
+  const selection = ports.selectionForRun(runId);
+  if (selection?.kind === 'sheet' && selection.id === id && selection.node === node) return selection;
+}
+
+function sheetDefaults(ports: Ports, runId: string, address: z.output<typeof editorAddress>, op: string) {
+  if (!op.startsWith('sheet.') || op === 'sheet.add_sheet' || op === 'sheet.recalc') return {};
+  const selection = activeSheet(ports, runId, address);
+  if (!selection) return {};
+  return ['sheet.set_range', 'sheet.add_chart', 'sheet.format'].includes(op) ? { sheet: selection.sheet, range: selection.range } : { sheet: selection.sheet };
+}
+
 function sheetTools(ports: Ports): ToolRegistration[] {
   const edit = edits(ports, 'Spreadsheet');
   return [
@@ -78,14 +101,23 @@ function sheetTools(ports: Ports): ToolRegistration[] {
       run: async ({ data, runId }) => {
         const { selected, snapshot } = await open(ports, data, runId, 'Spreadsheet');
         return { ...replyTarget(selected), revision: snapshot.revision, sheets: snapshot.workbook.worksheets.map(({ name, rows, columns }) => ({ name, rows, columns })),
-          ...(data.range ? readRange(snapshot, data.sheet, data.range) : {}) };
+          ...rangeReply(snapshot, data, sheetDefaults(ports, runId, selected, 'sheet.set_range')) };
       } }),
     edit('sheet.set_range', 'Write values or formula objects such as {"formula":"=SUM(B2:B4)"} to an embedded spreadsheet. Use its current revision. Pass rows of cells and an A1 range or the starting cell.'),
     edit('sheet.add_rows', 'Append rows of values or formula objects to an embedded worksheet at its current revision.'),
     edit('sheet.add_sheet', 'Add a named worksheet tab to the embedded workbook at its current revision.'),
     edit('sheet.add_chart', 'Create a live chart in an embedded workbook at its current revision. Supply two adjacent A1 columns of labels and numbers, a title, and a chart style.'),
+    edit('sheet.format', 'Apply a number format to the active selection, an A1 range, or a whole column (e.g. B:B). Read the workbook revision first. Currency defaults to USD.'),
     edit('sheet.recalc', 'Recalculate formulas in the embedded workbook at its current revision.'),
   ];
+}
+
+function rangeReply(workbook: Extract<EditorSnapshot, { kind: 'Spreadsheet' }>, explicit: { sheet?: string; range?: string }, selection: { sheet?: string; range?: string }) {
+  if (explicit.range) return readRange(workbook, explicit.sheet ?? selection.sheet, explicit.range);
+  if (selection.range && bounds(selection.range).size <= 1_000 && (!explicit.sheet || explicit.sheet === selection.sheet)) {
+    return readRange(workbook, selection.sheet, selection.range);
+  }
+  return { activeSheet: selection.sheet, selection: selection.range };
 }
 
 function documentTools(ports: Ports): ToolRegistration[] {

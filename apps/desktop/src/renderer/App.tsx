@@ -15,6 +15,7 @@ import type { DifmBridge } from '../contracts/bridge.ts';
 import { AppSidebar } from './components/AppSidebar.tsx';
 import { AdminPresentation } from './components/AdminPresentation.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
+import { AssistantLauncher, useAssistantCorner } from './components/AssistantLauncher.tsx';
 import { assistantId, Toolbar } from './components/ShellChrome.tsx';
 import { PagePlaceholder } from './components/PagePlaceholder.tsx';
 import { AgentPlugins } from './pages/AgentPlugins.tsx';
@@ -77,22 +78,24 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const presentation = useInterfacePreferences({ bridge: appData });
   const t = useT();
   const chatPage = activeId === HOME_PANEL_ID;
-  const { assistantButton, dockOpen, setDockOpen, closeChat, expandChat } = useChatDock(chatPage);
+  const { assistantButton, dockOpen, toggle, closeChat, expandChat } = useChatDock(chatPage);
+  const placement = useAssistantCorner();
   const viewPage = renderOffice(activeId, views) ?? renderViewsPage({ panel, bridge: views, saved });
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
       <a href="#main-content" className="difm-skip" onClick={(event) => {
         event.preventDefault(); document.getElementById('main-content')?.focus();
       }}>{t('Skip to content')}</a>
-      <Toolbar version={version} notifications={notifications} assistant={chatPage ? undefined : {
-        open: dockOpen, buttonRef: assistantButton, onToggle: () => setDockOpen((open) => !open),
-      }} />
+      <Toolbar version={version} notifications={notifications} />
       <div className="difm-workspace">
         <AppSidebar groups={model.groups} activeId={activeId} />
-        <main className="difm-main" id="main-content" tabIndex={-1}>
-          {!chatPage && <div className="difm-page-content" key={activeId}>
-            {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />}
-          </div>}
+        <main className="difm-main" data-chat-page={chatPage} id="main-content" tabIndex={-1}>
+          <div className="difm-page-frame" data-corner={placement.corner}>
+            <AssistantLauncher button={assistantButton} open={!chatPage && dockOpen} toggle={toggle} placement={placement} />
+            {!chatPage && <div className="difm-page-content" key={activeId}>
+              {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />}
+            </div>}
+          </div>
           <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
         </main>
@@ -115,13 +118,27 @@ function useChatDock(chatPage: boolean) {
     if (chatPage || !dockOpen) return;
     document.getElementById(assistantId)?.focus();
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) closeChat();
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('[data-menu-panel], dialog[open]')) closeChat();
     };
     document.addEventListener('keydown', onEscape);
     return () => document.removeEventListener('keydown', onEscape);
   }, [chatPage, dockOpen, closeChat]);
+  const toggle = useCallback(() => {
+    if (chatPage) document.querySelector<HTMLElement>('.difm-chat .jini-composer-input')?.focus();
+    else setDockOpen((open) => !open);
+  }, [chatPage]);
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'k') return;
+      if (document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      toggle();
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [toggle]);
   const expandChat = () => { setDockOpen(false); location.hash = `/${HOME_PANEL_ID}`; };
-  return { assistantButton, dockOpen, setDockOpen, closeChat, expandChat };
+  return { assistantButton, dockOpen, toggle, closeChat, expandChat };
 }
 
 function useOfficeAssistant(setOpen: (open: boolean) => void) {

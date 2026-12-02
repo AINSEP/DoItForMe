@@ -14,7 +14,7 @@ import './library.css';
 
 const pageSize = 24;
 const mediaKinds: readonly LibraryKind[] = ['image', 'video'];
-const documentKinds: readonly LibraryKind[] = ['document', 'other'];
+const fileKinds: readonly LibraryKind[] = ['document', 'other', 'image', 'video'];
 
 type ItemList = { items: LibraryItem[]; onOpen: (id: string) => void };
 
@@ -47,7 +47,7 @@ function useFilters({ library, media }: { library: LibraryBridge; media: boolean
   const [tag, setTag] = useState('');
   const [offset, setOffset] = useState(0);
   const read = useCallback(() => library.request({ type: 'list',
-    filter: { query, tag, kinds: media ? mediaKinds : documentKinds, limit: pageSize, offset },
+    filter: { query, tag, kinds: media ? mediaKinds : fileKinds, limit: pageSize, offset },
   }), [library, media, query, tag, offset]);
   const result = useLibraryQuery({ bridge: library, read });
   const change = ({ field, value }: { field: 'query' | 'tag'; value: string }) => {
@@ -92,12 +92,17 @@ function dropFiles({ event, busy, library, run }: {
   if (files.length) void run({ work: async () => importMessage(await library.drop({ files })) });
 }
 
-export default function LibraryPage({ media, library, pdf, sheets, tasks }: LibrarySurface & { media: boolean; sheets?: SheetsBridge; tasks?: TasksBridge }) {
-  const state = useFilters({ library, media });
-  const action = useLibraryAction();
+function selectedItem(current: { error?: string; data?: LibraryItem } | undefined, match: LibraryItem | undefined, selected: LibraryItem | undefined) {
+  return current?.error ? undefined : current?.data ?? match ?? selected;
+}
+
+function useLibrarySelection(library: LibraryBridge, state: ReturnType<typeof useFilters>, action: ReturnType<typeof useLibraryAction>) {
   const [selected, setSelected] = useState<LibraryItem>();
   const find = ({ id }: { id?: string }) => state.result?.data?.items.find((item) => item.id === id);
-  const item = find({ id: selected?.id }) ?? selected;
+  const selectedId = selected?.id;
+  const fetchItem = useCallback(() => selectedId ? library.request({ type: 'get', id: selectedId }) : Promise.resolve(undefined), [library, selectedId]);
+  const current = useLibraryQuery({ bridge: library, read: fetchItem });
+  const item = selectedItem(current, find({ id: selectedId }), selected);
   const open = (id: string) => {
     const details = id.startsWith('details:');
     const item = find({ id: details ? id.slice(8) : id });
@@ -109,6 +114,14 @@ export default function LibraryPage({ media, library, pdf, sheets, tasks }: Libr
       } });
     } else setSelected(item);
   };
+  return { item, open, setSelected };
+}
+
+export default function LibraryPage({ media, library, pdf, sheets, tasks }: LibrarySurface & { media: boolean; sheets?: SheetsBridge; tasks?: TasksBridge }) {
+  const state = useFilters({ library, media });
+  const action = useLibraryAction();
+  const { item, open, setSelected } = useLibrarySelection(library, state, action);
+  if (item?.kind === 'image') return <LibraryItemDialog key={item.id} item={item} library={library} pdf={pdf} sheets={sheets} tasks={tasks} onClose={() => setSelected(undefined)} />;
   const pick = () => action.run({ work: async () => importMessage(await library.request({ type: 'pick' })) });
   return <div className="difm-library-page" onDragOver={(event) => event.preventDefault()}
     onDrop={(event) => dropFiles({ event, library, ...action })}>

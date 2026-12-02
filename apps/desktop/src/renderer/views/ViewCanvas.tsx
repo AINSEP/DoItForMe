@@ -1,3 +1,4 @@
+import { selectAssistantObject } from '../assistant-context.ts';
 import { lazy, Suspense } from 'react';
 import type { EffectReceipt } from '../../contracts/plugin-pages.ts';
 import { EffectApproval } from './EffectApproval.tsx';
@@ -198,7 +199,17 @@ function CanvasBlock({ node, ports }: { node: ViewNode; ports: NodePorts }) {
   const children = (node.children ?? []).map((child) => ({
     id: child, label: ports.nodes.get(child)?.label, content: <CanvasNode id={child} ports={ports} />,
   }));
-  return <div className="difm-view-node">
+  const select = () => {
+    const title = String(props['title'] ?? node.label ?? node.component).slice(0, 160) || node.component;
+    const reference = props['reference'];
+    if (node.component === 'Image' && typeof reference === 'string' && /^LIB:[a-f0-9-]{36}$/u.test(reference)) {
+      selectAssistantObject({ kind: 'media', id: reference.slice(4), title });
+    } else selectAssistantObject({ kind: 'component', id: ports.view.id, node: node.id, title });
+  };
+  return <div className="difm-view-node" onPointerDown={(event) => {
+    if (!ports.preview && ports.context === 'page' && event.target instanceof Element
+      && event.target.closest('.difm-view-node, .difm-embedded-editor') === event.currentTarget) select();
+  }}>
     {ready ? layout({ node, props, children }) ?? content(node.component, props) ?? detail(node.component, props) ?? interactive(node.component, props, controls)
       : <p role="status">{hasBindings ? 'Waiting for bound data.' : 'This component has invalid properties.'}</p>}
     {failures.map((error) => <p key={error} role="status">{error}</p>)}

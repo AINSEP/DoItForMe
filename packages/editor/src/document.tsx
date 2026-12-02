@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Extension, generateJSON, Mark } from '@tiptap/core';
+import { generateJSON, Mark } from '@tiptap/core';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import { TableKit } from '@tiptap/extension-table';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
@@ -8,7 +8,8 @@ import { libraryImage, type EditorImageSource } from './images.js';
 import { safeLink, type EditorIcon } from './toolbar.js';
 import { SimpleMenus, SimpleToolbar, ToolMenu } from './simple-controls.js';
 
-const alignments = ['left', 'center', 'right', 'justify'];
+import { Columns, Comment, Contents, defaultPage, Footnote, Highlight, PageBreak, PageProperties, PageRegion, ParagraphOptions, Subscript, Superscript } from './word-extensions.js';
+import { PageTools } from './word-tools.js';
 
 const Typeface = Mark.create({
   name: 'typeface',
@@ -24,17 +25,6 @@ const Typeface = Mark.create({
   renderHTML: ({ HTMLAttributes }) => ['span', HTMLAttributes, 0],
 });
 
-const Alignment = Extension.create({
-  name: 'paragraphAlignment',
-  addGlobalAttributes: () => [{
-    types: ['heading', 'paragraph'],
-    attributes: { align: { default: null,
-      parseHTML: (element) => alignments.find((value) => value === element.style.textAlign) ?? null,
-      renderHTML: ({ align }) => align ? { style: `text-align: ${align}` } : {} },
-    },
-  }],
-});
-
 type Selection = { from: number; to: number; text: string };
 type Props = {
   html: string; readOnly?: boolean; label: string; imageSource?: EditorImageSource; Glyph: EditorIcon;
@@ -44,6 +34,19 @@ type Props = {
 function selectedText(editor: Editor) {
   const { from, to, empty } = editor.state.selection;
   return empty ? null : { from, to, text: editor.state.doc.textBetween(from, to, '\n') };
+}
+
+function browserSelection(editor: Editor) {
+  const { view } = editor;
+  const selection = view.dom.ownerDocument.getSelection();
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : undefined;
+  if (!range || !view.dom.contains(range.commonAncestorContainer)) return;
+  if (range.collapsed) return null;
+  return {
+    from: view.posAtDOM(range.startContainer, range.startOffset),
+    to: view.posAtDOM(range.endContainer, range.endOffset),
+    text: selection!.toString(),
+  };
 }
 
 function FindReplace({ editor, Glyph }: { editor: Editor; Glyph: EditorIcon }) {
@@ -101,25 +104,37 @@ function ImageUpload({ editor, input }: { editor: Editor; input: React.RefObject
 }
 
 function WordCount({ editor }: { editor: Editor }) {
-  const words = useEditorState({ editor, selector: ({ editor: current }) => current.getText().trim().match(/\S+/gu)?.length ?? 0 });
-  return <span>{words} {words === 1 ? 'word' : 'words'}</span>;
+  const text = useEditorState({ editor, selector: ({ editor: current }) => current.getText().trim() });
+  const words = text.match(/\S+/gu)?.length ?? 0;
+  return <span>{words} {words === 1 ? 'word' : 'words'} · {[...text].length} characters</span>;
 }
 
 export function WordProcessor({ html, label, readOnly, imageSource, Glyph, onChange, onSelection }: Props) {
   const source = useRef(imageSource);
   source.current = imageSource;
   const [paged, setPaged] = useState(true);
+  const [zoom, setZoom] = useState(100);
+  const [spellcheck, setSpellcheck] = useState(true);
   const upload = useRef<HTMLInputElement>(null);
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ link: { openOnClick: false, isAllowedUri: (href) => safeLink({ href }) } }),
-      Typeface, Alignment, TableKit, TaskList, TaskItem.configure({ nested: true }),
+      Typeface, ParagraphOptions, Subscript, Superscript, Highlight, PageBreak, Columns, PageProperties, PageRegion, Footnote, Contents, Comment, TableKit, TaskList, TaskItem.configure({ nested: true }),
       libraryImage({ resolve: async (input) => source.current?.resolve(input), embedded: true }),
     ],
     content: html, immediatelyRender: false,
-    editorProps: { attributes: { role: 'textbox', 'aria-label': label, 'aria-multiline': 'true' } },
+    editorProps: {
+      attributes: { role: 'textbox', 'aria-label': label, 'aria-multiline': 'true' },
+      handleKeyDown: (view, event) => {
+        if (!event.altKey || event.key !== 'F10') return false;
+        view.dom.closest('.difm-word-processor')?.querySelector<HTMLElement>('.tiptap-toolbar button:not(:disabled)')?.focus();
+        return true;
+      },
+    },
     onUpdate: ({ editor: live }) => onChange(live.getHTML()),
-    onSelectionUpdate: ({ editor: live }) => onSelection(selectedText(live)),
+    onSelectionUpdate: ({ editor: live }) => {
+      if (live.view.hasFocus()) onSelection(selectedText(live));
+    },
   });
   useEffect(() => {
     if (!editor || editor.getHTML() === html) return;
@@ -127,14 +142,35 @@ export function WordProcessor({ html, label, readOnly, imageSource, Glyph, onCha
       .replaceWith(0, editor.state.doc.content.size, editor.schema.nodeFromJSON(editorJSON(editor, html)).content));
   }, [editor, html]);
   useEffect(() => { editor?.setEditable(!readOnly, false); }, [editor, readOnly]);
-  return <div className="difm-editor difm-word-processor" data-paged={paged}>
+  const signalSelection = useRef(onSelection);
+  signalSelection.current = onSelection;
+  useEffect(() => {
+    if (!editor || readOnly) return;
+    const owner = editor.view.dom.ownerDocument;
+    const read = () => {
+      if (!editor.view.hasFocus()) return;
+      const selected = browserSelection(editor);
+      if (selected !== undefined) signalSelection.current(selected);
+    };
+    owner.addEventListener('selectionchange', read);
+    return () => owner.removeEventListener('selectionchange', read);
+  }, [editor, readOnly]);
+  useEffect(() => { editor?.view.dom.setAttribute('spellcheck', String(spellcheck)); }, [editor, spellcheck]);
+  const setup = useEditorState({ editor, selector: ({ editor: current }) => {
+    const node = current?.state.doc.firstChild;
+    return node?.type.name === 'pageProperties' ? node.attrs : defaultPage;
+  } }) ?? defaultPage;
+  return <div className="difm-editor difm-word-processor" data-paged={paged}
+    data-paper={setup.size} data-orientation={setup.orientation} data-margin={setup.margin}>
     {editor && !readOnly && <>
       <SimpleToolbar editor={editor} images={imageSource?.images ?? []} upload={() => upload.current?.click()} Glyph={Glyph}
-        extras={<FindReplace editor={editor} Glyph={Glyph} />} />
+        extras={<><FindReplace editor={editor} Glyph={Glyph} />
+          <PageTools editor={editor} Glyph={Glyph} zoom={zoom} setZoom={setZoom} spellcheck={spellcheck} setSpellcheck={setSpellcheck} />
+        </>} />
       <SimpleMenus editor={editor} />
       <ImageUpload editor={editor} input={upload} />
     </>}
-    <div className="difm-word-canvas"><EditorContent editor={editor} /></div>
+    <div className="difm-word-canvas"><div className="difm-word-zoom" style={{ zoom: zoom / 100 }}><EditorContent editor={editor} /></div></div>
     <footer className="difm-word-status">
       {editor && <WordCount editor={editor} />}
       <button className="difm-simple-tool" type="button" aria-label="Page view" title="Page view" aria-pressed={paged} onClick={() => setPaged(!paged)}>

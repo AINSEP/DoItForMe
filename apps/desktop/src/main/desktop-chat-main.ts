@@ -1,3 +1,4 @@
+import { mediaTools } from './library/media-tools.ts';
 import { buildEmbeddedTools, embeddedGuidance } from './views/embedded-tools.ts';
 import type { EmbeddedEditors } from './views/embedded.ts';
 import type { PdfApi } from '@difm/pdf';
@@ -137,7 +138,8 @@ function chatEffectTools({ scopeOf, library, views }: {
       allowedImage: ({ runId, reference }) => allowedImage(runId, reference),
     }),
     ...(views ? buildViewTools({ ...views, chatForRun, allowedImage, allowedSource, activeViewForRun }) : []),
-    ...(views?.editors ? buildEmbeddedTools({ ...views, editors: views.editors, chatForRun, activeViewForRun, activeOfficeForRun: (id) => scopeOf({ runId: id })?.activeOfficeId }) : []),
+    ...(views?.editors ? buildEmbeddedTools({ ...views, editors: views.editors, chatForRun, activeViewForRun, activeOfficeForRun: (id) => scopeOf({ runId: id })?.activeOfficeId, selectionForRun: (id) => scopeOf({ runId: id })?.assistantContext?.object }) : []),
+    ...(library ? mediaTools({ scopeOf, ...library }) : []),
     ...buildWebTools({ read, active: (input) => Boolean(scopeOf(input)?.libraryChatId),
       log: ({ runId, origin, status }) => console.info('[difm] public GET', { runId, origin, status }) }),
   ];

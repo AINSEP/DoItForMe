@@ -80,12 +80,12 @@ function boundBlock(store: ViewStore, office: OfficeCatalog, address: EditorAddr
 }
 
 function downloads(ports: EmbeddedSources) {
-  return async (block: Block, content: EmbeddedContent, format: 'csv' | 'xlsx' | 'docx' | 'pdf', sheet?: string): Promise<EditorDownload> => {
+  return async (block: Block, content: EmbeddedContent, format: 'csv' | 'xlsx' | 'docx' | 'pdf' | 'md' | 'html', sheet?: string): Promise<EditorDownload> => {
     const name = `${block.title.replaceAll(/[\\/:*?"<>|]/gu, '-')}.${format}`;
-    if (content.kind === 'Document' && (format === 'docx' || format === 'pdf')) {
+    if (content.kind === 'Document' && (format === 'docx' || format === 'pdf' || format === 'md' || format === 'html')) {
       return { name, ...await exportDocument(content.html, block.title, format, ports) };
     }
-    if (content.kind !== 'Spreadsheet' || format === 'docx' || format === 'pdf') throw new Error('Choose an export format for this editor.');
+    if (content.kind !== 'Spreadsheet' || (format !== 'csv' && format !== 'xlsx')) throw new Error('Choose an export format for this editor.');
     const original = format === 'xlsx' ? await originalWorkbook(ports, block.reference) : undefined;
     return { name, ...await exportWorkbook(content, format, sheet, original) };
   };
@@ -224,18 +224,20 @@ async function applyContentEdit(state: State, patch: Exclude<EmbeddedPatch, { op
   if (!ai && state.pending) throw new Error('Accept or undo the suggestions before editing.');
   const next = await patchContent(state.content, patch, selection);
   if (JSON.stringify(state.content) === JSON.stringify(next) && patch.op !== 'sheet.recalc') return;
-  const pending = ai && state.content.kind === 'Document' ? state.pending + 1 : 0;
+  const review = patch.op === 'doc.edit' && patch.review;
+  const pending = (ai || review) && state.content.kind === 'Document' ? state.pending + 1 : 0;
   return { next, pending };
 }
 
-function patchContent(content: EmbeddedContent, patch: Exclude<EmbeddedPatch, { op: 'accept' | 'undo' }>, selection?: EditorSelection) {
-  switch (patch.op) {
-    case 'sheet.capture': case 'sheet.edit': case 'sheet.set_range': case 'sheet.add_rows': case 'sheet.add_sheet': case 'sheet.add_chart': case 'sheet.recalc':
-      if (content.kind === 'Spreadsheet') return patchWorkbook(content, patch);
-      break;
-    default:
-      if (content.kind === 'Document') return patchDocument(content, patch, selection);
-  }
+type ContentPatch = Exclude<EmbeddedPatch, { op: 'accept' | 'undo' }>;
+type SpreadsheetPatch = Extract<ContentPatch, { op: `sheet.${string}` }>;
+
+function isSheetPatch(patch: ContentPatch): patch is SpreadsheetPatch { return patch.op.startsWith('sheet.'); }
+
+function patchContent(content: EmbeddedContent, patch: ContentPatch, selection?: EditorSelection) {
+  if (isSheetPatch(patch)) {
+    if (content.kind === 'Spreadsheet') return patchWorkbook(content, patch);
+  } else if (content.kind === 'Document') return patchDocument(content, patch, selection);
   throw new Error('This command is for a different editor.');
 }
 

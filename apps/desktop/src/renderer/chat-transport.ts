@@ -1,3 +1,4 @@
+import { assistantContext as contextSchema } from '../contracts/assistant-context.ts';
 import type { ChatTransport, RunHandlers, StartRunInput } from '@jini-ai/chat';
 import type { AgentEvent } from '@jini-ai/core/contracts/site/chat-core';
 import { MAX_CHAT_PROMPT_LENGTH, type ChatBridge, type ChatEvent, type ChatStart } from '../contracts/bridge.ts';
@@ -40,12 +41,13 @@ function attachmentAwareUser({ history }: Pick<StartRunInput, 'history'>) {
 }
 
 function selectedModel({ context }: Pick<StartRunInput, 'context'>) {
-  const { model, reasoning, activeViewId, activeOfficeId } = context ?? {};
+  const { model, reasoning, activeViewId, activeOfficeId, assistantContext } = context ?? {};
   return {
     ...(typeof model === 'string' ? { model } : {}),
     ...(typeof reasoning === 'string' ? { reasoning } : {}),
     ...(typeof activeViewId === 'string' ? { activeViewId } : {}),
     ...(typeof activeOfficeId === 'string' ? { activeOfficeId } : {}),
+    assistantContext: contextSchema.safeParse(assistantContext).data,
   };
 }
 

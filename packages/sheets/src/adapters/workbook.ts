@@ -140,3 +140,52 @@ export function captureWorkbook(grid: string, format: SheetDocument['format']): 
   if (new Set(worksheets.map(({ name }) => name.toLowerCase())).size !== worksheets.length) throw new Error('Use unique names for worksheet tabs.');
   return { format, grid, worksheets };
 }
+
+
+type CellArea = { start: { row: number; column: number }; end: { row: number; column: number } };
+
+function formatGridCells(tab: Partial<IWorksheetData>, styles: Partial<IWorkbookData>['styles'], { start, end }: CellArea, pattern: string) {
+  const data = (tab.cellData ??= {});
+  tab.rowCount = Math.max(tab.rowCount ?? 0, end.row + 1);
+  tab.columnCount = Math.max(tab.columnCount ?? 0, end.column + 1);
+  for (let r = start.row; r <= end.row; r++) {
+    const row = (data[r] ??= {});
+    for (let c = start.column; c <= end.column; c++) {
+      const cell = row[c] ?? {};
+      const style = typeof cell.s === 'string' ? styles?.[cell.s] : cell.s;
+      row[c] = { ...cell, s: { ...style, n: { pattern } } };
+    }
+  }
+}
+
+export function applyNumberFormat(document: SheetDocument, name: string, range: CellArea, pattern: string) {
+  const grid = restoreWorkbook(document, 'Workbook');
+  const id = grid.sheetOrder?.find((value) => grid.sheets?.[value]?.name === name);
+  const tab = id && grid.sheets?.[id];
+  if (!tab) throw new Error('Choose an existing worksheet.');
+  formatGridCells(tab, grid.styles, range, pattern);
+  return { ...document, grid: JSON.stringify(grid) };
+}
+
+export type NumberFormat = { row: number; column: number; pattern: string };
+
+function formatPattern(cell: ICellData | undefined, styles: Partial<IWorkbookData>['styles']) {
+  const style = cell?.s;
+  return (typeof style === 'string' ? styles?.[style] : style)?.n?.pattern;
+}
+
+export function numberFormats(document: SheetDocument) {
+  const grid = workbookGrid(document.grid);
+  const formats = new Map<string, NumberFormat[]>();
+  for (const [index, tab] of document.worksheets.entries()) {
+    const id = worksheetId(tab.name, index, grid);
+    const data = grid.sheets?.[id]?.cellData;
+    if (!data) continue;
+    const cells = tab.cells.flatMap(({ row, column }) => {
+      const pattern = formatPattern(data[row]?.[column], grid.styles);
+      return pattern ? [{ row, column, pattern }] : [];
+    });
+    if (cells.length) formats.set(tab.name, cells);
+  }
+  return formats;
+}

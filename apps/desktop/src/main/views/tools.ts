@@ -132,6 +132,12 @@ function updatePage(ports: Ports, { patches, ...target }: z.output<typeof viewUp
     (draft, view) => checkAgentSources(ports, draft, runId, view)));
 }
 
+function pageId(ports: Ports, runId: string, id?: string) {
+  const selected = id ?? ports.activeViewForRun(runId);
+  if (!selected) throw new Error('Open a saved page or provide a page ID.');
+  return selected;
+}
+
 function pageTools(ports: Ports) {
   const { store } = ports;
   return [
@@ -145,6 +151,15 @@ function pageTools(ports: Ports) {
     tool({ id: 'page.update', description: 'Customize a page in the current chat or the active saved page by applying patches against its current revision. Use view.get for its full spec.',
       keywords: ports.catalog.keywords('page.update'), schema: viewUpdate,
       run: (input, runId) => updatePage(ports, input, runId) }),
+    tool({ id: 'page.rename', description: 'Rename the active page or a visible page ID. Read the current revision with view.get.',
+      schema: viewTarget.partial({ id: true }).extend({ title: viewDraft.shape.spec.shape.title }),
+      run: ({ id, revision, title }, runId) => updatePage(ports, { id: pageId(ports, runId, id), revision, patches: [{ op: 'title', value: title }] }, runId) }),
+    tool({ id: 'page.undo', description: 'Undo the latest saved edit on the active page or a visible page ID.',
+      schema: viewTarget.partial({ id: true }), run: ({ id, revision }, runId) => {
+        const target = { id: pageId(ports, runId, id), revision };
+        store.current(target, conversationFor(ports, runId, target.id));
+        return pageResult(store.undo(target));
+      } }),
     tool({ id: 'page.preview', description: 'Show a revision of a page as a live preview in the current chat. Actions in this preview are simulated.',
       keywords: ports.catalog.keywords('page.preview'), schema: viewTarget, run: async (target, runId, emit) => {
         const { view } = store.current(target, conversationFor(ports, runId, target.id));

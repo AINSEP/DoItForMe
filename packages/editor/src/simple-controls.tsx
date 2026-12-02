@@ -9,6 +9,7 @@ import {
 import { Toolbar, ToolbarGroup } from './tiptap-ui/toolbar.js';
 import { safeLink, type EditorIcon } from './toolbar.js';
 import { imageReference, type EditorImage } from './images.js';
+import { CharacterMenu, CommentMenu, PaintFormat, StructureMenu, ToolbarOverflow } from './word-tools.js';
 
 // The UI shell resolves another Tiptap 3 minor. This adapter supplies the editor
 // constructed by this package to the official menu's structural editor API.
@@ -43,7 +44,12 @@ export function ToolMenu({ label, icon, children }: { label: string; icon: React
   }, [open]);
   return <div ref={root} className="difm-simple-menu">
     <button ref={trigger} type="button" className="difm-simple-tool" title={label} aria-label={label} aria-expanded={open}
-      aria-controls={open ? panel : undefined} onMouseDown={(event) => event.preventDefault()} onClick={() => setOpen(!open)}>
+      aria-controls={open ? panel : undefined} onKeyDown={(event) => {
+        if (event.key !== 'ArrowDown') return;
+        event.preventDefault();
+        setOpen(true);
+        requestAnimationFrame(() => root.current?.querySelector<HTMLElement>('[data-menu-panel] :is(button,input,select)')?.focus());
+      }} onMouseDown={(event) => event.preventDefault()} onClick={() => setOpen(!open)}>
       {icon}<ChevronDownIcon className="difm-menu-chevron" />
     </button>
     {open && <div data-menu-panel id={panel} className="difm-simple-menu-panel" aria-label={label} onClick={(event) => {
@@ -59,6 +65,7 @@ export function MenuAction({ name, run, active }: { name: string; run: () => voi
 const marks = [
   ['Bold', 'bold', <BoldIcon />], ['Italic', 'italic', <ItalicIcon />], ['Underline', 'underline', <UnderlineIcon />],
   ['Strikethrough', 'strike', <StrikeIcon />], ['Inline code', 'code', <Code2Icon />],
+  ['Subscript', 'subscript', <span>x<sub>2</sub></span>], ['Superscript', 'superscript', <span>x<sup>2</sup></span>],
 ] as const;
 
 function MarkButtons({ editor, bubble }: { editor: Editor; bubble?: boolean }) {
@@ -72,13 +79,22 @@ type Action = { name: string; run: () => void };
 function blockActions(editor: Editor): Action[] {
   const chain = () => editor.chain().focus();
   return [
-    { name: 'Paragraph', run: () => chain().setParagraph().run() },
-    ...headingLevels.map((level) => ({ name: `Heading ${level}`, run: () => chain().setHeading({ level }).run() })),
+    { name: 'Normal', run: () => chain().setParagraph().updateAttributes('paragraph', { paragraphStyle: null }).run() },
+    { name: 'Title', run: () => chain().setParagraph().updateAttributes('paragraph', { paragraphStyle: 'title' }).run() },
+    { name: 'Subtitle', run: () => chain().setParagraph().updateAttributes('paragraph', { paragraphStyle: 'subtitle' }).run() },
+    ...headingLevels.map((level) => ({ name: `Heading ${level}`, run: () => chain().setHeading({ level }).updateAttributes('heading', { paragraphStyle: null }).run() })),
     { name: 'Bullet list', run: () => chain().toggleBulletList().run() },
     { name: 'Numbered list', run: () => chain().toggleOrderedList().run() },
     { name: 'Checklist', run: () => chain().toggleTaskList().run() },
+    { name: 'Multilevel numbered list', run: () => {
+      if (editor.isActive('orderedList')) chain().sinkListItem('listItem').run();
+      else chain().toggleOrderedList().run();
+    } },
+    { name: 'Nest list item', run: () => chain().sinkListItem(editor.isActive('taskItem') ? 'taskItem' : 'listItem').run() },
+    { name: 'Unnest list item', run: () => chain().liftListItem(editor.isActive('taskItem') ? 'taskItem' : 'listItem').run() },
     { name: 'Blockquote', run: () => chain().toggleBlockquote().run() },
     { name: 'Code block', run: () => chain().toggleCodeBlock().run() },
+    { name: 'Page break', run: () => chain().insertContent({ type: 'pageBreak' }).run() },
     { name: 'Horizontal rule', run: () => chain().setHorizontalRule().run() },
     { name: 'Table', run: () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
   ];
@@ -103,15 +119,23 @@ function LinkFields({ editor }: { editor: Editor }) {
   </form>;
 }
 
-const fonts = ['Arial', 'Georgia', 'Verdana', 'Courier New', 'Times New Roman'];
+const fonts = ['Arial', 'Calibri', 'Cambria', 'Georgia', 'Helvetica', 'Verdana', 'Courier New', 'Times New Roman'];
 const aligns = [['left', AlignLeftIcon], ['center', AlignCenterIcon], ['right', AlignRightIcon], ['justify', AlignJustifyIcon]] as const;
 
-function Styles({ editor }: { editor: Editor }) {
+function Styles({ editor, Glyph }: { editor: Editor; Glyph: EditorIcon }) {
   const state = useEditorState({ editor, selector: ({ editor: current }) => ({
     font: current.getAttributes('typeface')['font'] as string | null,
     size: current.getAttributes('typeface')['size'] as string | null,
     align: current.getAttributes('heading')['align'] ?? current.getAttributes('paragraph')['align'],
+    indent: Number(current.state.selection.$from.parent.attrs['indent'] ?? 0),
+    spacing: String(current.state.selection.$from.parent.attrs['spacing'] ?? '1'),
   }) });
+  const update = (attributes: Record<string, string | number>) =>
+    editor.chain().focus().updateAttributes('paragraph', attributes).updateAttributes('heading', attributes).run();
+  const resize = (change: number) => {
+    const size = Math.min(96, Math.max(8, (Number.parseInt(state.size ?? '12', 10) || 12) + change));
+    editor.chain().focus().setMark('typeface', { size: size + 'pt' }).run();
+  };
   return <>
     <ToolMenu label="Font and size" icon={<span className="difm-font-icon">Aa</span>}>
       <div className="difm-simple-fields">
@@ -123,11 +147,18 @@ function Styles({ editor }: { editor: Editor }) {
         </select></label>
       </div>
     </ToolMenu>
+    <ToolButton label="Decrease font size" icon={<Glyph name="font-size-2" />} onClick={() => resize(-1)} />
+    <ToolButton label="Increase font size" icon={<Glyph name="font-size" />} onClick={() => resize(1)} />
     <ToolMenu label="Alignment" icon={<AlignLeftIcon />}>
       {aligns.map(([align, Icon]) => <button key={align} type="button" data-close-menu aria-pressed={(state.align ?? 'left') === align}
         onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().updateAttributes('paragraph', { align }).updateAttributes('heading', { align }).run()}>
         <Icon />{align[0]!.toUpperCase() + align.slice(1)}
       </button>)}
+    </ToolMenu>
+    <ToolMenu label="Line spacing and indentation" icon={<Glyph name="line-height" />}>
+      {['1', '1.15', '1.5', '2'].map((spacing) => <MenuAction key={spacing} name={spacing + ' line spacing'} active={state.spacing === spacing} run={() => update({ spacing })} />)}
+      <MenuAction name="Indent" run={() => update({ indent: Math.min(8, state.indent + 1) })} />
+      <MenuAction name="Outdent" run={() => update({ indent: Math.max(0, state.indent - 1) })} />
     </ToolMenu>
   </>;
 }
@@ -142,9 +173,91 @@ function TableMenu({ editor, Glyph }: { editor: Editor; Glyph: EditorIcon }) {
       <MenuAction name="Add column" run={() => chain().addColumnAfter().run()} />
       <MenuAction name="Delete row" run={() => chain().deleteRow().run()} />
       <MenuAction name="Delete column" run={() => chain().deleteColumn().run()} />
+      <MenuAction name="Insert row above" run={() => chain().addRowBefore().run()} />
+      <MenuAction name="Insert column before" run={() => chain().addColumnBefore().run()} />
+      <MenuAction name="Merge selected cells" run={() => chain().mergeCells().run()} />
+      <MenuAction name="Split cell" run={() => chain().splitCell().run()} />
+      <MenuAction name="Toggle header row" run={() => chain().toggleHeaderRow().run()} />
+      <MenuAction name="Toggle header column" run={() => chain().toggleHeaderColumn().run()} />
+      <MenuAction name="Toggle header cell" run={() => chain().toggleHeaderCell().run()} />
       <MenuAction name="Delete table" run={() => chain().deleteTable().run()} />
     </>}
   </ToolMenu>;
+}
+
+function ColorTools({ editor, Glyph }: { editor: Editor; Glyph: EditorIcon }) {
+  const palette = (mark: 'typeface' | 'highlight', label: string, colors: string[]) => <div className="difm-color-swatches">
+    {colors.map((color) => <button key={color} type="button" title={color} aria-label={label + ' ' + color}
+      style={{ '--swatch': color } as React.CSSProperties} onMouseDown={(event) => event.preventDefault()}
+      onClick={() => editor.chain().focus().setMark(mark, { color }).run()} />)}
+  </div>;
+  return <ToolMenu label="Text color and highlight" icon={<Glyph name="font-color" />}>
+    <div className="difm-simple-fields">
+      <span>Text color</span>{palette('typeface', 'Text color', ['#222222', '#ffffff', '#cf3f49', '#a06125', '#176e45', '#1160b8', '#6936ad'])}
+      <span>Highlight</span>{palette('highlight', 'Highlight', ['#fff09c', '#b7eacd', '#abe1fb', '#e0d1fa', '#facac6'])}
+      <MenuAction name="Reset text color" run={() => editor.chain().focus().setMark('typeface', { color: null }).run()} />
+      <MenuAction name="Remove highlight" run={() => editor.chain().focus().unsetMark('highlight').run()} />
+    </div>
+  </ToolMenu>;
+}
+
+async function readPublicImage(source: string) {
+  const url = new URL(source);
+  if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Choose a public HTTPS image URL.');
+  const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) });
+  const type = response.headers.get('content-type')?.split(';')[0] ?? '';
+  const limit = 2_000_000;
+  if (!response.ok || !/^image\/(?:png|jpeg|gif|webp)$/u.test(type) || Number(response.headers.get('content-length')) > limit || !response.body) {
+    throw new Error('Choose a PNG, JPEG, GIF, or WebP image up to 2 MB.');
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array<ArrayBuffer>[] = [];
+  let received = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      received += value.byteLength;
+      if (received > limit) throw new Error('The image is larger than 2 MB.');
+      chunks.push(new Uint8Array(value));
+    }
+  } finally { await reader.cancel().catch(() => {}); }
+  return new Blob(chunks, { type });
+}
+
+function ImageUrl({ editor }: { editor: Editor }) {
+  const [url, setUrl] = useState('');
+  const [status, setStatus] = useState('');
+  const insert = async () => {
+    setStatus('Reading image…');
+    try {
+      const blob = await readPublicImage(url);
+      const reader = new FileReader();
+      reader.onerror = () => setStatus('Could not read the image.');
+      reader.onload = () => {
+        if (!editor.isDestroyed) editor.chain().focus().setImage({ src: String(reader.result), alt: 'Image' }).run();
+        setStatus('Image inserted.');
+      };
+      reader.readAsDataURL(blob);
+    } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not load the image URL.'); }
+  };
+  return <form className="difm-simple-fields" onSubmit={(event) => { event.preventDefault(); void insert(); }}>
+    <label>Image URL <input type="url" value={url} onChange={(event) => setUrl(event.target.value)} /></label>
+    <button type="submit">Fetch and insert image</button>{status && <span role="status">{status}</span>}
+  </form>;
+}
+
+function useCompactToolbar() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => setCompact((entry?.contentRect.width ?? 0) < 965));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, compact };
 }
 
 export function SimpleToolbar({ editor, images, upload, Glyph, extras }: {
@@ -152,30 +265,41 @@ export function SimpleToolbar({ editor, images, upload, Glyph, extras }: {
 }) {
   const state = useEditorState({ editor, selector: ({ editor }) => ({ undo: editor.can().undo(), redo: editor.can().redo() }) });
   const actions = blockActions(editor);
-  return <Toolbar>
+  const { ref, compact } = useCompactToolbar();
+  const insert = <ToolbarGroup aria-label="Insert">
+    <ToolMenu label="Link" icon={<LinkIcon />}><LinkFields editor={editor} /></ToolMenu>
+    <ToolMenu label="Image" icon={<ImagePlusIcon />}>
+      <MenuAction name="Upload image" run={upload} />
+      <ImageUrl editor={editor} />
+      {images.map((image) => <MenuAction key={image.id} name={image.label} run={() => editor.chain().focus()
+        .setImage({ src: imageReference(image), alt: image.label }).run()} />)}
+    </ToolMenu>
+    <TableMenu editor={editor} Glyph={Glyph} />
+    <CharacterMenu editor={editor} Glyph={Glyph} />
+    <StructureMenu editor={editor} Glyph={Glyph} />
+  </ToolbarGroup>;
+  const tools = <ToolbarGroup aria-label="Document tools"><CommentMenu editor={editor} Glyph={Glyph} />{extras}</ToolbarGroup>;
+  return <div ref={ref} className="difm-word-tools"><Toolbar>
     <ToolbarGroup aria-label="History">
       <ToolButton label="Undo" icon={<Undo2Icon />} disabled={!state.undo} onClick={() => editor.chain().focus().undo().run()} />
       <ToolButton label="Redo" icon={<Redo2Icon />} disabled={!state.redo} onClick={() => editor.chain().focus().redo().run()} />
+      <PaintFormat editor={editor} Glyph={Glyph} />
+      <ToolButton label="Clear formatting" icon={<Glyph name="format-clear" />} onClick={() => editor.chain().focus().unsetAllMarks().clearNodes()
+        .updateAttributes('paragraph', { align: null, spacing: null, indent: 0, paragraphStyle: null }).run()} />
     </ToolbarGroup>
     <ToolbarGroup aria-label="Paragraph">
-      <ToolMenu label="Heading and paragraph" icon={<HeadingIcon />}>{actions.slice(0, 7).map((action) => <MenuAction key={action.name} {...action} />)}</ToolMenu>
-      <ToolMenu label="Lists and blocks" icon={<ListIcon />}>{actions.slice(7, -1).map((action) => <MenuAction key={action.name} {...action} />)}</ToolMenu>
-      <Styles editor={editor} />
-    </ToolbarGroup>
-    <ToolbarGroup aria-label="Text marks">
-      <MarkButtons editor={editor} />
-    </ToolbarGroup>
-    <ToolbarGroup aria-label="Insert">
-      <ToolMenu label="Link" icon={<LinkIcon />}><LinkFields editor={editor} /></ToolMenu>
-      <ToolMenu label="Image" icon={<ImagePlusIcon />}>
-        <MenuAction name="Upload image" run={upload} />
-        {images.map((image) => <MenuAction key={image.id} name={image.label} run={() => editor.chain().focus()
-          .setImage({ src: imageReference(image), alt: image.label }).run()} />)}
+      <ToolMenu label="Paragraph style" icon={<HeadingIcon />}>
+        {[...actions.slice(0, 9), ...actions.filter(({ name }) => name === 'Blockquote' || name === 'Code block')]
+          .map((action) => <MenuAction key={action.name} {...action} />)}
       </ToolMenu>
-      <TableMenu editor={editor} Glyph={Glyph} />
+      <ToolMenu label="Lists and blocks" icon={<ListIcon />}>
+        {actions.filter(({ name }) => /list|nest/iu.test(name)).map((action) => <MenuAction key={action.name} {...action} />)}
+      </ToolMenu>
+      <Styles editor={editor} Glyph={Glyph} />
     </ToolbarGroup>
-    <ToolbarGroup aria-label="Document tools">{extras}</ToolbarGroup>
-  </Toolbar>;
+    <ToolbarGroup aria-label="Text marks"><MarkButtons editor={editor} /><ColorTools editor={editor} Glyph={Glyph} /></ToolbarGroup>
+    {compact ? <ToolbarOverflow Glyph={Glyph}>{insert}{tools}</ToolbarOverflow> : <>{insert}{tools}</>}
+  </Toolbar></div>;
 }
 
 function slashMatch(editor: Editor) {

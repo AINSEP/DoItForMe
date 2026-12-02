@@ -1,5 +1,5 @@
 import { checkSheetSize, sheetLimits, type SheetCell, type SheetEdit, type Worksheet } from '@difm/sheets';
-import { calculateWorkbook, captureWorkbook, exportCsv, exportXlsx } from '@difm/sheets/node';
+import { applyNumberFormat, calculateWorkbook, captureWorkbook, exportCsv, exportXlsx, numberFormats } from '@difm/sheets/node';
 import type { EmbeddedPatch, WorkbookContent } from '../../contracts/embedded-editors.ts';
 
 export const emptyWorksheet = (name = 'Sheet1'): Worksheet => ({ name, rows: 0, columns: 0, cells: [] });
@@ -107,9 +107,25 @@ function addSheet({ workbook }: WorkbookContent, name: string) {
   workbook.worksheets.push(emptyWorksheet(name));
 }
 
+const formats = { currency: '$#,##0.00', number: '#,##0.00', percent: '0.00%', date: 'yyyy-mm-dd', general: 'General' } as const;
+const currencies = { USD: '$', EUR: '€', GBP: '£', JPY: '¥', CAD: 'CA$', AUD: 'A$' } as const;
+
+function formatCells(content: WorkbookContent, patch: Extract<SheetPatch, { op: 'sheet.format' }>) {
+  const tab = worksheet(content, patch.sheet);
+  const columns = /^([a-z]+):([a-z]+)$/iu.exec(patch.range);
+  const range = columns ? `${columns[1]}1:${columns[2]}${Math.min(sheetLimits.rows, Math.max(60, tab.rows + 20))}` : patch.range;
+  const area = bounds(range);
+  if (area.size > sheetLimits.cells) throw new Error('Format up to 200,000 cells per edit.');
+  const symbol = currencies[patch.currency ?? 'USD'];
+  const pattern = patch.format === 'currency' ? `"${symbol}"#,##0${patch.currency === 'JPY' ? '' : '.00'}` : formats[patch.format];
+  content.workbook = applyNumberFormat(content.workbook, tab.name, area, pattern);
+  return content;
+}
+
 export async function patchWorkbook(content: WorkbookContent, patch: SheetPatch) {
   const next = structuredClone(content);
   if (patch.op === 'sheet.capture') return captureNative(next, patch.grid);
+  if (patch.op === 'sheet.format') return formatCells(next, patch);
   switch (patch.op) {
     case 'sheet.edit':
     case 'sheet.set_range':
@@ -141,6 +157,6 @@ function captureNative(next: WorkbookContent, grid: string) {
 
 export async function exportWorkbook(content: WorkbookContent, format: 'csv' | 'xlsx', name?: string, original?: Uint8Array) {
   if (format === 'csv') return { bytes: exportCsv(worksheet(content, name)), mime: 'text/csv' };
-  return { bytes: await exportXlsx(content.workbook.worksheets, original),
+  return { bytes: await exportXlsx(content.workbook.worksheets, original, numberFormats(content.workbook)),
     mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
 }

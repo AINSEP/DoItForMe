@@ -1,3 +1,5 @@
+import type { MediaPreviewChange } from '../../../contracts/media-edits.ts';
+import { clearAssistantObject, selectAssistantObject } from '../../assistant-context.ts';
 import { officeFileKind, officeHref } from '../../../contracts/office.ts';
 import { readBridge } from '../../bridge.ts';
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -8,7 +10,7 @@ import { libraryReference } from '../../../contracts/library.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
 import { useTaskQuery } from '../tasks/task-query.ts';
 import { formatSize, useLibraryAction, useLibraryQuery, type LibrarySurface } from './library-state.ts';
-import { LibraryVideo, MediaThumbnail } from './MediaPreview.tsx';
+import { LibraryVideo, MediaThumbnail, useBlobUrl } from './MediaPreview.tsx';
 
 const PdfPreview = lazy(() => import('./LibraryPdfPreview.tsx'));
 
@@ -107,21 +109,92 @@ function ItemActions({ item, library, sheets, action, onClose }: Pick<ItemDialog
   </div>;
 }
 
-export function LibraryItemDialog({ item, library, pdf, sheets, tasks, onClose }: ItemDialog) {
+function ImageProposal({ preview, review, busy }: { preview: MediaPreviewChange; review: (token: string, accept: boolean) => void; busy: boolean }) {
+  const url = useBlobUrl({ bytes: preview.thumbnail });
+  const { name, operation, token, width, height } = preview;
+  return <section className="difm-media-proposal" aria-label="Image edit preview">
+    <h3>Image edit preview</h3><p>{name} · {operation}{width ? ` · ${width} × ${height} px` : ''}</p>
+    {operation === 'tag' && <p>{preview.tags.join(', ')}</p>}
+    {url && <img src={url} alt="Proposed image" />}
+    <div className="difm-library-controls">
+      <button type="button" className="difm-button is-primary" disabled={busy} onClick={() => review(token, true)}>Apply image edit</button>
+      <button type="button" className="difm-button" disabled={busy} onClick={() => review(token, false)}>Dismiss preview</button>
+    </div>
+  </section>;
+}
+
+function ImageReview({ item, library }: Pick<ItemPorts, 'item' | 'library'>) {
+  const id = item.id;
+  const read = useCallback(() => library.request({ type: 'mediaState', id }), [library, id]);
+  const state = useLibraryQuery({ bridge: library, read });
+  const action = useLibraryAction();
+  const { data, error } = state ?? {};
+  const review = (token: string, accept: boolean) => action.run({ work: async () => {
+    await library.request({ type: 'mediaReview', id, token, accept });
+    return accept ? 'Image edit applied.' : 'Preview dismissed.';
+  } });
+  const undo = (revision: string) => action.run({ work: async () => {
+    await library.request({ type: 'mediaUndo', id, revision });
+    return 'Image edit undone.';
+  } });
+  const issue = action.error || error;
+  return <div className="difm-media-review">
+    {data && <ImageReviewState state={data} action={action} review={(token, accept) => { void review(token, accept); }} undo={(revision) => { void undo(revision); }} />}
+    {action.status && <p role="status">{action.status}</p>}
+    {issue && <p role="alert">{issue}</p>}
+  </div>;
+}
+
+function ImageReviewState({ state, action, review, undo }: {
+  state: import('../../../contracts/media-edits.ts').MediaEditState; action: ReturnType<typeof useLibraryAction>;
+  review: (token: string, accept: boolean) => void; undo: (revision: string) => void;
+}) {
+  return <>
+    {state.width && <p>{state.width} × {state.height} px</p>}
+    {state.preview && <ImageProposal preview={state.preview} review={review} busy={action.busy} />}
+    {state.canUndo && <button type="button" className="difm-button" disabled={action.busy} onClick={() => undo(state.revision)}>Undo image edit</button>}
+  </>;
+}
+
+function ImageWorkspace(props: ItemDialog) {
+  const { item, library, onClose } = props;
+  useEffect(() => {
+    selectAssistantObject({ id: item.id, kind: 'media', title: item.name });
+    return () => clearAssistantObject(item.id, 'media');
+  }, [item.id, item.name]);
+  return <section className="difm-library-dialog difm-image-workspace" aria-label={item.name}>
+    <ItemDetails {...props} />
+    <ImageReview item={item} library={library} />
+    <button type="button" className="difm-button" onClick={onClose}>Back to files</button>
+  </section>;
+}
+
+export function LibraryItemDialog(props: ItemDialog) {
+  return props.item.kind === 'image' ? <ImageWorkspace {...props} /> : <FileDialog {...props} />;
+}
+
+function FileDialog(props: ItemDialog) {
+  const { item, sheets, onClose } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
-  const action = useLibraryAction();
   useEffect(() => { dialog.current?.showModal(); }, []);
   return <dialog className={sheets && sheetFormat(item) ? 'difm-library-dialog difm-sheet-dialog' : 'difm-library-dialog'} ref={dialog} onClose={onClose} aria-labelledby={title}>
+    <ItemDetails {...props} title={title} />
+  </dialog>;
+}
+
+function ItemDetails({ item, library, pdf, sheets, tasks, onClose, title }: ItemDialog & { title?: string }) {
+  const action = useLibraryAction();
+  return <>
     <header>
       <div><h2 id={title}>{item.name}</h2><p>{item.mime} · {formatSize(item)}</p></div>
       <button className="difm-button" onClick={onClose}>Close</button>
     </header>
     <ItemPreview item={item} library={library} pdf={pdf} sheets={sheets} />
     <ItemActions item={item} library={library} sheets={sheets} action={action} onClose={onClose} />
-    <TagEditor item={item} library={library} action={action} />
+    <TagEditor key={item.tags.join(',')} item={item} library={library} action={action} />
     {tasks && <AttachTask item={item} library={library} tasks={tasks} action={action} />}
     {action.status && <p role="status">{action.status}</p>}
     {action.error && <p role="alert">{action.error}</p>}
-  </dialog>;
+  </>;
 }
