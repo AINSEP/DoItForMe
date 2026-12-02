@@ -1,18 +1,16 @@
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import type { TurnInput, TurnPlan } from '@jini-ai/daemon/host';
 import { taskSystemPrompt } from './task-runner-context.ts';
-import { taskToolIds } from './task-runner-tools.ts';
+import { commandToolIds } from './commands/mcp.ts';
 import type { DesktopRunScope } from './desktop-agent-turn-policy.ts';
 import type { DesktopChat } from './desktop-chat-main.ts';
 import type { TaskRunner } from './task-runner-storage.ts';
 
-const taskExternalIds = ['list_external_mcp_tools', 'call_external_mcp_tool'];
-const taskTools = [...taskToolIds, ...taskExternalIds];
-const taskExclusiveTools = new Set<string>(taskToolIds);
+const taskTools = commandToolIds.filter((id) => id !== 'undo');
 
 export function visibleDesktopTools({ scope, toolIds }: { scope: DesktopRunScope | null; toolIds: readonly string[] }) {
   if (!scope) return [];
-  return scope.task ? taskTools : toolIds.filter((id) => !taskExclusiveTools.has(id));
+  return scope.task ? taskTools : toolIds;
 }
 type ScopeOf = (input: { runId: string }) => DesktopRunScope | null;
 type Lifecycle = DesktopChat['host']['lifecycle'];
@@ -22,7 +20,7 @@ export function scopeDesktopTools({ tools, scopeOf }: { tools: readonly ToolRegi
     ...tool,
     handler: async (context, options) => {
       const scope = scopeOf({ runId: context.run.id });
-      if (!scope || (scope.task && !taskExternalIds.includes(tool.descriptor.id))) {
+      if (!scope || scope.task) {
         throw new ToolInputError({ message: 'This tool is unavailable in the current run.' });
       }
       return tool.handler(context, options);

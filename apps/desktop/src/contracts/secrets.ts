@@ -17,6 +17,7 @@ export type SecretSummary = {
   last4: string | null;
   revision: number;
   usedBy: readonly string[];
+  worksFor?: readonly string[];
 };
 
 export const SECRET_CHANNELS = {

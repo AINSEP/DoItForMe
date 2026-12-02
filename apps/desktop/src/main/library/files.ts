@@ -55,19 +55,6 @@ export function bindLibraryFileActions({ library, files, tasks, dialog, getWindo
       if (filePaths.length > 20) throw new Error('Import up to 20 files at a time.');
       return drop({ filePaths, taskId });
     },
-    delete: async ({ id }: { id: string }) => {
-      const item = libraryItem({ library, id });
-      const window = getWindow();
-      if (!window) return false;
-      const { response } = await dialog.showMessageBox(window, {
-        type: 'warning', title: 'Delete Library item?', message: `Delete “${item.name}” from the Library?`,
-        detail: 'The item and its links to tasks, chats, and plugins will be removed.',
-        buttons: ['Cancel', 'Delete'], defaultId: 0, cancelId: 0, noLink: true,
-      });
-      if (response !== 1) return false;
-      await library.delete({ id });
-      return true;
-    },
     export: async ({ id }: { id: string }) => {
       const item = libraryItem({ library, id });
       const window = getWindow();

@@ -1,34 +1,56 @@
 import type { RunProtocolEvent } from '@jini-ai/protocol';
-import type { ChatEvent } from '../contracts/bridge.ts';
 import type { DesktopChat } from './desktop-chat-main.ts';
 import { createChatRunProjection, type Reply } from './chat-run-projection.ts';
+import { watchChatRun } from './chat-run-watchdog.ts';
 
 type Lifecycle = DesktopChat['host']['lifecycle'];
-
-export async function streamChatRun({ lifecycle, runId, requestId, agentId, push, finish, observe }: {
-  lifecycle: Lifecycle; runId: string; requestId: string; agentId: string;
-  push: (event: ChatEvent) => void;
+type StreamPorts = {
+  lifecycle: Lifecycle; runId: string; agentId: string;
+  push?: Parameters<typeof createChatRunProjection>[0]['push'];
   observe?: (event: RunProtocolEvent) => void;
-  finish: (reply: Reply) => void;
-}): Promise<void> {
+  stopSignal?: AbortSignal;
+  finish: (reply: Reply, forced: boolean) => void | Promise<void>;
+};
+
+function projectChatStream({ agentId, push, finish, observe, stopSignal }: StreamPorts) {
+  let ended: Promise<void> | undefined;
   let unsubscribe: (() => void) | undefined;
-  let ended = false;
-  const projection = createChatRunProjection({ agentId, requestId, push });
-  const result = await lifecycle.stream({ runId, onEvent: (event) => {
+  const projection = createChatRunProjection({ agentId, push });
+  const settle = async (status: Reply['status'], forced = false) => {
+    await finish(projection.finish({ status, forced }), forced);
+  };
+  const end = (status: Reply['status'], forced = false) => {
     if (ended) return;
-    observe?.(event);
-    if (event.kind === 'agent' || event.kind === 'error') projection.accept(event);
-    if (event.kind !== 'end') return;
-    ended = true;
+    watchdog?.close();
     unsubscribe?.();
-    const reply = projection.finish({ status: event.payload.status ?? 'failed' });
-    finish(reply);
-    const notice = reply.events.find((entry) => entry.kind === 'status');
-    if (notice) push({ requestId, kind: 'error', message: notice.label });
-    push({ requestId, kind: 'end', status: reply.status });
+    ended = settle(status, forced);
+  };
+  const watchdog = stopSignal && watchChatRun({ signal: stopSignal, settle: ({ status, message }) => {
+    if (message) projection.accept({ kind: 'error', payload: { message } });
+    end(status, true);
   } });
-  if (result.kind !== 'ok') throw new Error('Could not subscribe to the assistant reply.');
-  unsubscribe = result.unsubscribe;
-  // A short run may already have ended during the replay inside stream().
-  if (ended) unsubscribe();
+  return {
+    event: (event: RunProtocolEvent) => {
+      if (ended) return;
+      observe?.(event);
+      watchdog?.observe(event);
+      if (event.kind === 'agent' || event.kind === 'error') projection.accept(event);
+      if (event.kind === 'end') end(event.payload.status ?? 'failed');
+    },
+    attached: (stop: () => void) => { unsubscribe = stop; if (ended) unsubscribe(); return ended; },
+    fail: () => { watchdog?.close(); unsubscribe?.(); },
+  };
+}
+
+export async function streamChatRun(ports: StreamPorts): Promise<void> {
+  const stream = projectChatStream(ports);
+  try {
+    const result = await ports.lifecycle.stream({ runId: ports.runId, onEvent: stream.event });
+    if (result.kind !== 'ok') throw new Error('Could not subscribe to the assistant reply.');
+    // A short run may have ended during replay. Persist before reporting that replay as accepted.
+    await stream.attached(result.unsubscribe);
+  } catch (error) {
+    stream.fail();
+    throw error;
+  }
 }

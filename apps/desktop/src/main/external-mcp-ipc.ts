@@ -1,25 +1,37 @@
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { MCP_CHANNELS, mcpCredentialInput, mcpGrantInput, mcpSourceId, mcpSourceInput } from '../contracts/external-mcp.ts';
+import { emptyInput, registerAction } from './commands/actions.ts';
+import { userCall, type DesktopRegistry } from './commands/service.ts';
 import type { ExternalMcp } from './external-mcp.ts';
 
-export function registerExternalMcpIpc({ ipcMain, mcp, assertSender }: {
-  ipcMain: Pick<IpcMain, 'handle'>; mcp: ExternalMcp; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+function bindIntegrations({ registry, mcp }: { registry: DesktopRegistry; mcp: ExternalMcp }) {
+  const revision = ({ id }: { id: string }) => JSON.stringify(mcp.list().find((source) => source.id === id) ?? null);
+  registerAction(registry, { id: 'integration.list', description: 'List configured integrations, status, and granted tools.',
+    input: emptyInput, risk: 'read', apply: (_, { actor }) => actor === 'user' ? mcp.list() : mcp.list().map(({ credential: _credential, ...source }) => source) });
+  registerAction(registry, { id: 'integration.add', description: 'Add a user-configured external MCP server.',
+    input: mcpSourceInput, risk: 'external', uiOnly: true, apply: mcp.add });
+  registerAction(registry, { id: 'integration.check', description: 'Check a configured external MCP server.',
+    input: mcpSourceId, risk: 'external', revision, apply: mcp.check });
+  registerAction(registry, { id: 'integration.grant', description: 'Set or revoke a permission on one advertised integration tool.',
+    input: mcpGrantInput, risk: 'external', revision, apply: mcp.grant });
+  registerAction(registry, { id: 'integration.remove', description: 'Remove an integration and its existing tool permissions.',
+    input: mcpSourceId, risk: 'destructive', revision, apply: mcp.remove });
+  registerAction(registry, { id: 'integration.credential', description: 'Attach a vault credential reference to an integration.',
+    input: mcpCredentialInput, risk: 'secret', uiOnly: true, apply: (input) => mcp.attachCredential(input) });
+}
+
+export function registerExternalMcpIpc({ ipcMain, mcp, assertSender, registry }: {
+  ipcMain: Pick<IpcMain, 'handle'>; mcp: ExternalMcp; registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
-  const handle = ({ channel, action }: { channel: string; action: (input: unknown) => unknown }) => {
-    ipcMain.handle(channel, (event, input: unknown) => {
+  bindIntegrations({ registry, mcp });
+  ipcMain.handle(MCP_CHANNELS.list, async (event) => {
+    assertSender({ event });
+    return registry.invoke('integration.list', {}, userCall());
+  });
+  for (const action of ['add', 'check', 'grant', 'remove', 'credential'] as const) {
+    ipcMain.handle(MCP_CHANNELS[action], async (event, input: unknown) => {
       assertSender({ event });
-      return action(input);
+      await registry.invoke('integration.' + action, input, userCall());
     });
-  };
-  handle({ channel: MCP_CHANNELS.list, action: () => mcp.list() });
-  handle({ channel: MCP_CHANNELS.add, action: (input) => mcp.add(mcpSourceInput.parse(input)) });
-  handle({ channel: MCP_CHANNELS.credential, action: (input) => {
-    const parsed = mcpCredentialInput.safeParse(input);
-    if (!parsed.success) throw new Error('Choose a saved secret and a valid environment variable name.');
-    try { mcp.attachCredential(parsed.data); }
-    catch { throw new Error('Could not update the MCP credential. Check the server and secret.'); }
-  } });
-  handle({ channel: MCP_CHANNELS.check, action: (input) => mcp.check(mcpSourceId.parse(input)) });
-  handle({ channel: MCP_CHANNELS.grant, action: (input) => mcp.grant(mcpGrantInput.parse(input)) });
-  handle({ channel: MCP_CHANNELS.remove, action: (input) => mcp.remove(mcpSourceId.parse(input)) });
+  }
 }

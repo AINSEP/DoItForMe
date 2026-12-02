@@ -27,6 +27,7 @@ function grantedRead(mcp: ExternalMcp, { id, tool }: Connector) {
 }
 
 async function readExternal(mcp: ExternalMcp, source: Connector, args: Args, signal: AbortSignal) {
+  await mcp.refreshGrantedRead({ id: source.id, name: source.tool, explicit: true, signal });
   const { connection, descriptor } = grantedRead(mcp, source);
   const result = await connection.session.callTool({ name: source.tool, arguments: args }, { signal }).catch(() => {
     throw new Error('The MCP read is unavailable. Check the connection in Integrations.');

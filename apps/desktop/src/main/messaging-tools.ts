@@ -27,7 +27,7 @@ export function bindMessageTools({ messaging, confirm, externalWritesAllowed }: 
       if (!canSend()) throw new ToolInputError({ message: 'External sends are unavailable in this run.' });
       const target = messaging.target({ id: channel });
       if (!target) throw new ToolInputError({ message: 'Enable, connect, and pair the requested channel in Settings → Messaging.' });
-      const approval = await approveSend({ context: { signal, onApprovalStateChange: options?.onApprovalStateChange }, request: {
+      const approval = await approveSend({ context: { run, signal, onApprovalStateChange: options?.onApprovalStateChange }, request: {
         remoteName: 'message.send',
         arguments: { channel: target.name, account: target.account, recipient: target.peer.chatId, text },
       } });

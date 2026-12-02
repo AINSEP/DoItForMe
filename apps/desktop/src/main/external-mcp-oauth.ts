@@ -8,10 +8,10 @@ import type { McpSource } from './external-mcp-store.ts';
 
 export type OAuthDeclaration = PluginOAuth & { endpoint: string; pluginId: string };
 type Ports = {
-  vault: McpOAuthVault; fetch: typeof globalThis.fetch; openBrowser: (input: { url: string }) => Promise<void>;
+  vault: McpOAuthVault & { configured: (input: { binding: string }) => boolean }; fetch: typeof globalThis.fetch; openBrowser: (input: { url: string }) => Promise<void>;
   declarations: () => OAuthDeclaration[];
   resolveClientField: (input: { pluginId: string; target: string }) => Promise<string | undefined>;
-  confirmCall: (config: PluginOAuth) => NonNullable<ReturnType<McpConnectionAdapter['policy']>['confirmCall']>;
+  confirmCall: (config: Pick<PluginOAuth, 'label' | 'confirmation'>) => NonNullable<ReturnType<McpConnectionAdapter['policy']>['confirmCall']>;
 };
 
 function bindOAuthSessions({ vault, fetch, openBrowser, resolveClientField }: Ports) {
@@ -72,6 +72,8 @@ export function bindMcpOAuth(ports: Ports): McpConnectionAdapter {
         return signal?.aborted ? undefined : token;
       } : undefined;
     },
+    configured: (source) => source.config.transport === 'http' && Boolean(find(source)) &&
+      ports.vault.configured({ binding: source.config.url }),
     forget: (source) => { find(source)?.forget(); },
     cancel: ({ pluginId }) => {
       for (const session of sessions.values()) if (session.pluginId === pluginId) session.oauth.cancel();
@@ -84,7 +86,9 @@ export function bindMcpOAuth(ports: Ports): McpConnectionAdapter {
       const policy = policyFor(source);
       return policy ? { hostConfirmation: ({ remoteName, declaredAnnotations }) =>
         policy.readTools.includes(remoteName) && declaredAnnotations?.readOnlyHint !== false ? 'none' : 'confirm',
-      confirmCall: confirmCall(policy) } : {};
+      confirmCall: confirmCall(policy) } : { confirmCall: confirmCall({
+        label: source.config.label, confirmation: 'Review the exact arguments for this protected tool call.',
+      }) };
     },
     close: async () => { await Promise.all([...sessions.values()].map(({ oauth }) => oauth.close())); },
   };

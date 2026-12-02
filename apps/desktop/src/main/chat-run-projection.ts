@@ -1,12 +1,13 @@
+import { viewRevisionPath } from '../contracts/chat-ag-ui.ts';
 import { secretCard } from '../contracts/secrets.ts';
 import type { RunEndPayload, RunProtocolEvent } from '@jini-ai/protocol';
-import type { ChatEvent, ChatReplyEvent, ChatSurfaceEvent } from '../contracts/bridge.ts';
+import type { ChatReplyEvent, ChatSurfaceEvent } from '../contracts/bridge.ts';
 
 type Status = NonNullable<RunEndPayload['status']>;
 export type Reply = { content: string; events: ChatReplyEvent[]; status: Status };
 type Event = Pick<Extract<RunProtocolEvent, { kind: 'agent' }>, 'kind' | 'payload'>
   | Pick<Extract<RunProtocolEvent, { kind: 'error' }>, 'kind' | 'payload'>;
-type Publish = (event: ChatEvent) => void;
+type Publish = (event: { kind: 'text'; text: string } | ChatSurfaceEvent) => void;
 
 const textAuthStarts = ['not logged in', 'please run /login', 'authentication required'];
 const authError = /\b(?:not logged in|please run \/login|unauthorized|authentication (?:failed|required|error)|(?:invalid|missing) api key|incorrect api key|(?:status(?: code)?[ :]+|http\s+)401)\b/i;
@@ -33,7 +34,23 @@ function projectSurface({ payload }: { payload: Extract<Event, { kind: 'agent' }
   if (parsed.success) return { kind: 'ext', name: 'mcp-ui', data: parsed.data };
 }
 
-export function createChatRunProjection({ agentId, requestId, push }: { agentId: string; requestId: string; push?: Publish }) {
+function forcedFailure({ forced, status, error, text, eventCount }: {
+  forced: boolean; status?: Status; error: string; text: string; eventCount: number;
+}) {
+  return forced && status === 'succeeded' && (Boolean(error) || (!text.trim() && eventCount === 0));
+}
+
+function replyFailure({ agentId, auth, error, forced }: { agentId: string; auth: boolean; error: string; forced: boolean }) {
+  if (auth) return signIn[agentId] ?? 'Sign in to the selected CLI in your terminal, then send your message again.';
+  return error || (forced ? 'The assistant could not finish the reply. You can retry your message.' : '');
+}
+
+function persistentSurface(event: ChatSurfaceEvent) {
+  const body = event.data as { updateDataModel?: { path?: string } } | null;
+  return event.name !== 'a2ui' || body?.updateDataModel?.path !== viewRevisionPath;
+}
+
+export function createChatRunProjection({ agentId, push }: { agentId: string; push?: Publish }) {
   let content = '';
   let held = '';
   let error = '';
@@ -47,29 +64,32 @@ export function createChatRunProjection({ agentId, requestId, push }: { agentId:
       held = '';
     }
     content += delta;
-    push?.({ requestId, kind: 'text', text: delta });
+    push?.({ kind: 'text', text: delta });
+  };
+  const recordError = (payload: Extract<Event, { kind: 'error' }>['payload']) => {
+    error ||= payload.message;
+    needsSignIn ||= authCodes.has(payload.error?.code ?? '') || authError.test(payload.message);
   };
   const accept = ({ kind, payload }: Event) => {
-    if (kind === 'error') {
-      error ||= payload.message;
-      needsSignIn ||= authCodes.has(payload.error?.code ?? '') || authError.test(payload.message);
-    } else if (payload.type === 'text_delta') text({ delta: payload.delta });
+    if (kind === 'error') recordError(payload);
+    else if (payload.type === 'text_delta') text({ delta: payload.delta });
     else {
       const surface = projectSurface({ payload });
       if (!surface) return;
-      events.push(surface);
-      push?.({ requestId, ...surface });
+      if (persistentSurface(surface)) events.push(surface);
+      push?.(surface);
     }
   };
-  const finish = ({ status }: { status?: Status }): Reply => {
+  const finish = ({ status, forced = false }: { status?: Status; forced?: boolean }): Reply => {
+    if (forcedFailure({ forced, status, error, text: content + held, eventCount: events.length })) status = 'failed';
     const auth = signInRequired({ status, explicit: needsSignIn, text: held });
     if (held && !auth) {
       content += held;
-      push?.({ requestId, kind: 'text', text: held });
+      push?.({ kind: 'text', text: held });
     }
     if (!status) content = [content, 'This reply was interrupted when Do It For Me closed.'].filter(Boolean).join('\n\n');
-    const message = auth ? signIn[agentId] ?? 'Sign in to the selected CLI in your terminal, then send your message again.' : error;
-    if (status === 'failed' && message) events.push({ kind: 'status', code: 'run_terminal', label: message });
+    const failure = replyFailure({ agentId, auth, error, forced });
+    if (status === 'failed' && failure) events.push({ kind: 'status', code: 'run_terminal', label: failure });
     return { content, events, status: status ?? 'failed' };
   };
   return { accept, finish };

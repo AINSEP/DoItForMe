@@ -10,12 +10,12 @@ import type { PluginRecord, PluginRegistry } from './registry.ts';
 import { taskDefinitions, type bindPluginTaskData } from './task-contributions.ts';
 
 type Ports = { registry: PluginRegistry; agent: ReturnType<typeof bindAgentPackages>; taskData: ReturnType<typeof bindPluginTaskData> };
-type Entry = { sourceDir: string; id?: string; name?: string; namespace?: string };
+type Entry = { sourceDir: string; localDirectory?: string; id?: string; name?: string; namespace?: string };
 const dependencies = z.record(pluginId, z.string().max(120));
 
 async function entries({ bundledDir }: { bundledDir: string }): Promise<Entry[]> {
   const local = (await readdir(bundledDir, { withFileTypes: true })).filter((file) => file.isDirectory())
-    .map(({ name }) => ({ sourceDir: path.join(bundledDir, name) }));
+    .map(({ name }) => path.join(bundledDir, name)).map((sourceDir) => ({ sourceDir, localDirectory: sourceDir }));
   const index = await readFile(path.join(bundledDir, 'catalog.json'), 'utf8').catch(() => '{}');
   const upstream = Object.entries(dependencies.parse(JSON.parse(index))).map(([id, name]) => ({
     id, name, namespace: 'jini',
@@ -40,11 +40,11 @@ async function seedOne({ registry, agent, taskData, entry }: Ports & { entry: En
   const id = pluginId.parse(preview.pluginId);
   const version = requireVersion({ expected: entry.id, id, version: preview.version });
   const installed = registry.get({ id });
-  if (installed && await isCurrent({ installed, digest: sha256 })) return;
+  if (installed && await isCurrent({ installed, digest: sha256, sourceDir: entry.sourceDir })) return;
   const files = await agent.files(archive);
   const contributions = readPluginContributions({ files });
   if (installed && !canReplace({ installed, version, digest: sha256, replaces: contributions?.replacesDigests })) return;
-  const mcpServers = readAgentPackageServers({ files, id }, { bundled: true, namespace: entry.namespace });
+  const mcpServers = readAgentPackageServers({ files, id }, { bundled: true, namespace: entry.namespace, localDirectory: entry.localDirectory });
   const result = await agent.load({ ...archive, previewOnly: false });
   taskData.publish({ record: { id, name: displayName({ entry, declared: contributions?.displayName, preview: preview.displayName, id }),
     version, digest: sha256, root: result.packageRoot, family: 'agent', bundled: true, contributions,
@@ -62,8 +62,14 @@ function requireVersion({ expected, id, version }: { expected?: string; id: stri
   return version;
 }
 
-async function isCurrent({ installed, digest }: { installed: PluginRecord; digest: string }) {
+async function isCurrent({ installed, digest, sourceDir }: { installed: PluginRecord; digest: string; sourceDir: string }) {
+  if (installed.mcpServers.some(({ config, managedStdio }) => managedStdio && !currentLaunch({ config, sourceDir }))) return false;
   return installed.digest === digest && (await lstat(installed.root).catch(() => undefined))?.isDirectory() === true;
+}
+
+function currentLaunch({ config, sourceDir }: { config: PluginRecord['mcpServers'][number]['config']; sourceDir: string }) {
+  const entry = config?.transport === 'stdio' && config.command === process.execPath && config.args[0];
+  return typeof entry === 'string' && entry.startsWith(`${sourceDir}${path.sep}`);
 }
 
 function isDowngrade({ installed, version, digest }: { installed: PluginRecord; version: string; digest: string }) {

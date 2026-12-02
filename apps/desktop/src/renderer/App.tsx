@@ -11,8 +11,10 @@ import type { LibraryBridge } from '../contracts/library.ts';
 import { LIBRARY_PANEL_ID, libraryRouteAliases } from './pages/library/panels.ts';
 import type { SchedulesBridge } from '../contracts/schedules.ts';
 import type { ChatBridge, DifmBridge } from '../contracts/bridge.ts';
+import { ApiKeysLauncher } from './components/api-keys/ApiKeysLauncher.tsx';
 import { AppSidebar } from './components/AppSidebar.tsx';
 import { AdminPresentation } from './components/AdminPresentation.tsx';
+import { CommandPrompts } from './components/CommandPrompts.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
 import { hasWorkspaceModal, useWorkspaceModalFocus } from './components/workspace-overlay-focus.ts';
 import { assistantId, Toolbar } from './components/ShellChrome.tsx';
@@ -58,7 +60,13 @@ function useWorkspaceNav({ model: base, bridge }: AppProps) {
   return { model, types, error, saved };
 }
 
-function useAssistantDock(chatPage: boolean) {
+function showChat(bridge: DifmBridge['commands']) {
+  const fallback = () => { location.hash = '/' + HOME_PANEL_ID; };
+  if (bridge) void bridge.navigate({ page: HOME_PANEL_ID }).catch(fallback);
+  else fallback();
+}
+
+function useAssistantDock(chatPage: boolean, commands: DifmBridge['commands']) {
   const assistantButton = useRef<HTMLButtonElement>(null);
   const [dockOpen, setDockOpen] = useState(false);
   const closeChat = useCallback(() => {
@@ -75,7 +83,7 @@ function useAssistantDock(chatPage: boolean) {
     document.addEventListener('keydown', onEscape);
     return () => document.removeEventListener('keydown', onEscape);
   }, [chatPage, dockOpen, closeChat]);
-  const expandChat = () => { setDockOpen(false); location.hash = `/${HOME_PANEL_ID}`; };
+  const expandChat = () => { setDockOpen(false); showChat(commands); };
   return { assistantButton, dockOpen: dockOpen && !chatPage, setDockOpen, closeChat, expandChat };
 }
 
@@ -85,25 +93,28 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const activeId = useHashRoute({ model, aliases: libraryRouteAliases });
   const panel = findPanel({ model, id: activeId });
   const version = useAppVersion({ bridge });
-  const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views } = bridge ?? {};
+  const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views, commands } = bridge ?? {};
   const inventory = useAgentInventory({ bridge: chat });
   const presentation = useInterfacePreferences({ bridge: appData });
   const t = useT();
   const chatPage = activeId === HOME_PANEL_ID;
   const viewPage = renderViewsPage({ panel, bridge: views, saved });
-  const { assistantButton, dockOpen, setDockOpen, closeChat, expandChat } = useAssistantDock(chatPage);
+  const { assistantButton, dockOpen, setDockOpen, closeChat, expandChat } = useAssistantDock(chatPage, commands);
+  const [secretsVersion, refreshSecrets] = useState(0);
+  const manageSecrets = () => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); };
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
+      <CommandPrompts bridge={commands} />
       <a href="#main-content" className="difm-skip" onClick={(event) => {
         event.preventDefault(); document.getElementById('main-content')?.focus();
       }}>{t('Skip to content')}</a>
-      <Toolbar version={version} notifications={notifications} assistant={chatPage ? undefined : {
+      <Toolbar keys={<ToolbarKeys bridge={bridge} managed={manageSecrets} />} version={version} notifications={notifications} assistant={chatPage ? undefined : {
         open: dockOpen, buttonRef: assistantButton, onToggle: () => setDockOpen((open) => !open),
       }} />
       <div className="difm-workspace">
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" id="main-content" tabIndex={-1}>
-          {!chatPage && <div className="difm-page-content" key={activeId}>
+          {!chatPage && <div className="difm-page-content" key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
             {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />}
           </div>}
           {dockOpen && <div className="difm-dock-backdrop" aria-hidden="true" onClick={closeChat} />}
@@ -119,6 +130,11 @@ export function App({ model: baseModel, bridge }: AppProps) {
 function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: DifmBridge['views']; saved: ReturnType<typeof useSavedViews> }) {
   if (panel.id !== viewsPanelId && !panel.render.savedViewId) return;
   return <AdminPresentation><ViewsPage bridge={bridge} saved={saved} pinnedId={panel.render.savedViewId} /></AdminPresentation>;
+}
+
+function ToolbarKeys({ bridge, managed }: { bridge?: DifmBridge; managed: () => void }) {
+  return bridge?.apiKeys
+    ? <ApiKeysLauncher bridge={bridge.apiKeys} openLink={bridge.chat.openPublicLink} managed={managed} /> : null;
 }
 
 const pages = { plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, settings: Settings, secrets: Secrets, playground: Playground } as const;

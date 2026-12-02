@@ -22,18 +22,23 @@ const matchMedia = (query: string) => window.matchMedia(query);
 
 function useSavedDisplay({ bridge }: { bridge: AppDataBridge | undefined }) {
   const [display, setDisplay] = useState(readLegacyDisplay);
-  const changes = useRef<Partial<DisplaySettings>>({});
+  const revision = useRef(0);
   const [saveError, setSaveError] = useState('');
   useEffect(() => {
     let current = true;
-    void bridge?.readDisplay(readLegacyDisplay()).then((stored) => {
-      if (current) setDisplay({ ...stored, ...changes.current });
-    }).catch(() => { if (current) setSaveError('Could not load saved interface preferences.'); });
-    return () => { current = false; };
+    const refresh = () => {
+      const requested = ++revision.current;
+      void bridge?.readDisplay(readLegacyDisplay()).then((stored) => {
+        if (current && requested === revision.current) setDisplay(stored);
+      }).catch(() => { if (current) setSaveError('Could not load saved interface preferences.'); });
+    };
+    refresh();
+    const unsubscribe = bridge?.onDisplayChanged?.({ listener: refresh });
+    return () => { current = false; unsubscribe?.(); };
   }, [bridge]);
   const save = (updates: Partial<DisplaySettings>) => {
     setSaveError('');
-    changes.current = { ...changes.current, ...updates };
+    revision.current++;
     setDisplay((old) => ({ ...old, ...updates }));
     void bridge?.saveDisplay(updates).catch(() => setSaveError('Could not save interface preferences.'));
   };

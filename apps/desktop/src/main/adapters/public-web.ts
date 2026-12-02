@@ -3,6 +3,7 @@ import { lookup } from 'node:dns/promises';
 import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { BlockList, isIP } from 'node:net';
+import { webSource } from './web-source.ts';
 
 const excludedV4 = new BlockList();
 for (const [address, range] of [
@@ -26,7 +27,7 @@ function isPublicAddress({ address }: { address: string }) {
 
 function publicUrl({ value }: { value: string }): URL {
   const url = new URL(value);
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.href.length > 2048) {
     throw new Error('Use a public HTTP or HTTPS URL without credentials.');
   }
   if (/(^|\.)(localhost|local|internal|home\.arpa)\.?$/iu.test(url.hostname)) {
@@ -48,14 +49,14 @@ async function publicAddresses({ url, resolve, signal }: { url: URL; resolve: ty
   return answers;
 }
 
-function openResponse({ url, addresses, signal, request }: {
+function openResponse({ url, addresses, signal, request, headers }: {
   url: URL; addresses: Awaited<ReturnType<typeof publicAddresses>>; signal: AbortSignal;
-  request: typeof httpRequest;
+  request: typeof httpRequest; headers?: Record<string, string>;
 }) {
   return new Promise<IncomingMessage>((done, fail) => {
     request(url, {
       method: 'GET', signal, agent: false,
-      headers: { 'User-Agent': 'DoItForMe/0.0.1 (https://github.com/AINSEP/DoItForMe)', Accept: 'application/geo+json, application/json, text/plain, text/html, */*' },
+      headers: { 'User-Agent': 'DoItForMe/0.0.1 (https://github.com/AINSEP/DoItForMe)', Accept: 'application/geo+json, application/json, text/plain, text/html, */*', ...headers },
       lookup: (_hostname, options, callback) => {
         const preferred = addresses.find(({ family }) => family === 4) ?? addresses[0]!;
         if (options.all) callback(null, addresses);
@@ -104,10 +105,23 @@ export function bindPublicWeb({ resolve = lookup, http = httpRequest, https = ht
         response.destroy();
         throw new Error(`The remote server returned HTTP ${status}.`);
       }
-      return { url: url.href, ...await readText({ response, maxBytes }) };
+      const body = await readText({ response, maxBytes });
+      return { ...webSource({ responseUrl: url, ...body }), ...body };
     }
     throw new Error('The web request exceeded the redirect limit.');
   };
 }
 
 export type PublicWeb = ReturnType<typeof bindPublicWeb>;
+
+/** A single read-only probe with pinned public DNS. The response body is discarded. */
+export async function probePublicHttps({ url: input, headers, signal }: {
+  url: string; headers: Record<string, string>; signal: AbortSignal;
+}) {
+  const url = publicUrl({ value: input });
+  if (url.protocol !== 'https:') throw new Error('Credential checks require HTTPS.');
+  const addresses = await publicAddresses({ url, resolve: lookup, signal });
+  const response = await openResponse({ url, addresses, signal, request: httpsRequest, headers });
+  response.destroy();
+  return response.statusCode ?? 0;
+}

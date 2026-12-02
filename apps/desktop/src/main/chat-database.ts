@@ -41,12 +41,13 @@ function gapStore({ db }: { db: DatabaseSync }): Pick<ConversationStorePort<Chat
 
 function bindConversations({ db, store, migrationError, packages }: {
   db: DatabaseSync; store: ReturnType<typeof createSqliteChatStore>; migrationError: unknown; packages?: PluginPackages;
-}, { newId = randomUUID } = {}): ConversationStorePort<ChatMessage> {
+}, { newId = randomUUID } = {}): ConversationStorePort<ChatMessage> & { ensure: (input: { id: string }) => Promise<unknown> } {
   const requireHistory = () => { if (migrationError) throw migrationError; };
   return {
     ...gapStore({ db }),
     list: () => { requireHistory(); return store.list(); },
     create: () => { requireHistory(); return store.create({ id: newId() }); },
+    ensure: async ({ id }) => { requireHistory(); return await store.get({ id }) ?? store.create({ id }); },
     loadMessages: async (input) => {
       requireHistory();
       const messages = await store.messages(input);

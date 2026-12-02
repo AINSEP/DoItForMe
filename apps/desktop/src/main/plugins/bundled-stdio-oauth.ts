@@ -1,0 +1,66 @@
+import { randomBytes } from 'node:crypto';
+import { createMcpOAuth, type McpOAuthVault } from '@difm/mcp-oauth';
+import { createOAuthUrlGuard, startLoopbackAuthorizationReceiver, type OAuthClient } from '@jini-ai/oauth';
+import { createSystemClock } from '@jini-ai/platform/system';
+import { z } from 'zod';
+import type { McpSource } from '../external-mcp-store.ts';
+import type { DesktopSecrets } from '../secrets.ts';
+
+type Ports = {
+  vault: McpOAuthVault; secrets: Pick<DesktopSecrets, 'list' | 'resolve'>;
+  fetch: typeof globalThis.fetch; openBrowser: (input: { url: string }) => Promise<void>;
+};
+type ManagedSource = McpSource & { managedStdio: NonNullable<McpSource['managedStdio']> };
+const clientField = z.string().min(1).max(1024).regex(/^[\x21-\x7e]+$/);
+const clientSetup = z.strictObject({ clientId: clientField, clientSecret: clientField.optional() });
+
+async function resolveClient({ secrets, label }: Pick<Ports, 'secrets'> & { label: string }): Promise<OAuthClient> {
+  const matches = (await secrets.list()).filter((secret) => secret.label === label);
+  const [entry] = matches;
+  if (!entry || matches.length !== 1) throw new Error('Missing or ambiguous OAuth client setup.');
+  const value = await secrets.resolve({ id: entry.id });
+  const client = clientSetup.parse(JSON.parse(value ?? 'null'));
+  return { ...client, authMethod: client.clientSecret ? 'client_secret_post' : 'none' };
+}
+
+function createConnection({ source, client, vault, fetch, openBrowser }: Omit<Ports, 'secrets'> & {
+  source: ManagedSource; client: () => Promise<OAuthClient>;
+}) {
+  const { authorizationEndpoint, tokenEndpoint, scopes, authorizationParameters } = source.managedStdio.oauth;
+  const guard = createOAuthUrlGuard({ assertAllowed: ({ url }) => {
+    const endpoint = `${url.origin}${url.pathname}`;
+    if (endpoint !== authorizationEndpoint && endpoint !== tokenEndpoint) throw new Error('Unexpected OAuth endpoint.');
+  } });
+  return createMcpOAuth({ binding: `stdio:${source.id}`, provider: { authorizationEndpoint, tokenEndpoint, scopes, authorizationParameters, client },
+    guard, fetchFn: ({ url }, options) => fetch(url, { ...options, redirect: 'error' }), vault, openBrowser,
+    clock: createSystemClock(), randomBytesFn: ({ byteLength }) => randomBytes(byteLength), listen: startLoopbackAuthorizationReceiver });
+}
+
+export function bindBundledStdioOAuth(ports: Ports) {
+  const connections = new Map<string, { pluginId?: string; oauth: ReturnType<typeof createMcpOAuth> }>();
+  const get = (source: ManagedSource) => {
+    let entry = connections.get(source.id);
+    if (!entry) {
+      const client = () => resolveClient({ secrets: ports.secrets, label: source.managedStdio.oauth.clientSecretLabel });
+      entry = { pluginId: source.pluginId, oauth: createConnection({ ...ports, source, client }) };
+      connections.set(source.id, entry);
+    }
+    return entry.oauth;
+  };
+  return {
+    authorize: async (source: ManagedSource) => {
+      try { await get(source).authorize(); }
+      catch { throw new Error(`Sign-in did not complete. Check the ${source.managedStdio.oauth.clientSecretLabel} entry in Secrets and try again.`); }
+    },
+    bearer: (source: ManagedSource) => get(source).bearer().catch(() => undefined),
+    forget: (source: ManagedSource) => { get(source).forget(); connections.delete(source.id); },
+    cancel: ({ pluginId }: { pluginId: string }) => {
+      for (const entry of connections.values()) if (entry.pluginId === pluginId) entry.oauth.cancel();
+    },
+    close: async () => { await Promise.all([...connections.values()].map(({ oauth }) => oauth.close())); },
+  };
+}
+
+export function isManagedStdio(source: McpSource): source is ManagedSource {
+  return Boolean(source.pluginId && source.managedStdio && source.config.transport === 'stdio');
+}

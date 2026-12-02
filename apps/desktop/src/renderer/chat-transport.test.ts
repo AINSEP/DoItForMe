@@ -1,42 +1,51 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import type { ChatBridge, ChatEvent } from '../contracts/bridge.ts';
+import { EventType } from '@ag-ui/core';
+import type { ChatAgUiFrame } from '../contracts/chat-ag-ui.ts';
+import type { ChatBridge } from '../contracts/bridge.ts';
 import { createChatTransport } from './chat-transport.ts';
 
-it('listens before start resolves and delivers only the matching reply, once', async () => {
+it('listens before IPC start resolves and delivers only the matching AG-UI reply', async () => {
   const seen: unknown[] = [];
-  let receive: ((event: ChatEvent) => void) | undefined;
+  let receive: ((frame: ChatAgUiFrame) => void) | undefined;
+  let runId: string | undefined;
   const bridge: ChatBridge = {
-    onEvent: ({ listener }) => {
-      receive = listener;
-      return () => { receive = undefined; };
-    },
-    start: async ({ requestId, ...input }) => {
-      assert.deepEqual(input, { prompt: 'hello', agentId: 'opencode', model: 'test/model', reasoning: 'high',
-        conversationId: 'chat-1', messageId: 'prompt-1' });
-      receive?.({ requestId: 'unrelated', kind: 'text', text: 'ignore this' });
-      receive?.({ requestId, kind: 'text', text: 'one reply' });
-      receive?.({ requestId, kind: 'end', status: 'succeeded' });
-      return { runId: 'run-1' };
+    agUiIpc: {
+      onEvent: ({ listener }) => {
+        receive = listener;
+        return () => { receive = undefined; };
+      },
+      start: async ({ deliveryId, input }) => {
+        runId = input.runId;
+        assert.deepEqual(input.forwardedProps, { agentId: 'codex', model: 'test/model', reasoning: 'high',
+          activeViewId: undefined, attachmentRefs: [] });
+        assert.deepEqual(input.messages, [{ role: 'user', id: 'prompt-1', content: 'hello' }]);
+        receive?.({ deliveryId, event: { type: EventType.RUN_STARTED, runId, threadId: 'chat-1' } });
+        receive?.({ deliveryId: 'unrelated', event: { type: EventType.TEXT_MESSAGE_CONTENT, messageId: 'other', delta: 'ignore this' } });
+        receive?.({ deliveryId, event: { type: EventType.TEXT_MESSAGE_CONTENT, messageId: 'reply', delta: 'one reply' } });
+        receive?.({ deliveryId, event: { type: EventType.RUN_FINISHED, runId, threadId: 'chat-1' } });
+      },
+      detach: async () => {},
     },
     stop: async () => {},
     listAgents: async () => [],
     rescanAgents: async () => [],
     readSelection: async () => null,
     saveSelection: async () => {},
-    history: {} as NonNullable<ChatBridge['history']>,
   };
-  const transport = createChatTransport({ bridge });
+  const transport = createChatTransport({ bridge, threadId: 'chat-1' });
   const input = {
     signal: new AbortController().signal,
     history: [{ id: 'prompt-1', role: 'user' as const, content: 'hello' }],
-    agentId: 'opencode', conversationId: 'chat-1', context: { model: 'test/model', reasoning: 'high', cwd: '/foreign' },
+    agentId: 'codex', conversationId: 'chat-1', context: { model: 'test/model', reasoning: 'high', cwd: '/foreign' },
   };
-  assert.deepEqual(await transport.startRun(input, {
+  const accepted = await transport.startRun(input, {
     onEvent: (event) => seen.push(event),
     onDone: (events) => seen.push(events),
     onError: (error) => assert.fail(error),
-  }), { runId: 'run-1' });
+  });
+  assert.ok(runId);
+  assert.deepEqual(accepted, { runId });
   const text = { kind: 'text', text: 'one reply' };
   assert.deepEqual(seen, [text, [text]]);
   assert.equal(receive, undefined);

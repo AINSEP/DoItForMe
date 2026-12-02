@@ -2,6 +2,12 @@ import { z } from 'zod';
 import { noteId, noteLink, type Note, type NoteDraft, type NoteLink, type NotePage, type NoteSummary } from '@difm/notes';
 
 export const actionItemsPluginId = 'action-items';
+export const actionItemsPath = '#/action-items';
+export const actionItemPath = ({ id }: { id: string }) => `${actionItemsPath}?item=${id}`;
+export function sourcePath({ kind, id }: SourceRef) {
+  return kind === 'note' ? `#/notes/${id}` : `#/library/${id}`;
+}
+
 export const todoTypeId = 'to-do';
 export const sourceRef = noteLink.extend({ kind: z.enum(['pdf', 'document', 'note']) });
 export type SourceRef = z.infer<typeof sourceRef>;

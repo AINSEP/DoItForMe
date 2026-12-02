@@ -1,5 +1,8 @@
+import { COMMAND_CHANNELS } from '../../contracts/commands.ts';
+import { API_KEY_CHANNELS } from '../../contracts/api-keys.ts';
 import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS, type DifmBridge } from '../../contracts/bridge.ts';
 import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
+import { agUiAccept, agUiPath } from '../../contracts/chat-ag-ui.ts';
 import { chatFileChannels } from '../../contracts/chat-files.ts';
 import { MCP_CHANNELS } from '../../contracts/external-mcp.ts';
 import { MEMORY_CHANNELS } from '../../contracts/memory.ts';
@@ -17,10 +20,19 @@ import { buildLibraryBridge, buildNotesBridge, buildPdfBridge } from './browser-
 import { createBrowserEvents } from './browser-events.ts';
 import { createBrowserRpc, type BrowserTransport } from './browser-rpc.ts';
 
-function buildChatBridge({ call, subscribe }: BrowserTransport): DifmBridge['chat'] {
+function buildChatBridge({ call, subscribe, token }: BrowserTransport & { token: string }): DifmBridge['chat'] {
   return {
-    start: (input) => call({ channel: CHAT_CHANNELS.start, input }),
-    stop: (input) => call({ channel: CHAT_CHANNELS.stop, input }),
+    agUiHttp: ({ input, signal }) => fetch(agUiPath, {
+      method: 'POST', headers: { Accept: agUiAccept, 'Content-Type': 'application/json', [webBridge.authHeader]: token },
+      body: JSON.stringify(input), signal,
+    }),
+    stop: async (input) => {
+      const response = await fetch(agUiPath + '/stop', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', [webBridge.authHeader]: token },
+        body: JSON.stringify(input),
+      });
+      if (!response.ok) throw new Error('Could not stop the assistant reply.');
+    },
     listAgents: () => call({ channel: CHAT_CHANNELS.inventory }),
     rescanAgents: () => call({ channel: CHAT_CHANNELS.rescan }),
     onAgentsChanged: ({ listener }) => subscribe({ channel: CHAT_CHANNELS.inventoryChanged, listener }),
@@ -38,9 +50,10 @@ function buildChatBridge({ call, subscribe }: BrowserTransport): DifmBridge['cha
         input: { conversationId, files: files.map(({ name, bytes }) => ({ name, bytes: new Uint8Array(bytes) })) },
       }),
       resolve: (input) => call({ channel: chatFileChannels.resolve, input }),
+      references: (input) => call({ channel: chatFileChannels.references, input }),
+      saveReferences: (input) => call({ channel: chatFileChannels.saveReferences, input }),
     },
     openPublicLink: (input) => call({ channel: chatFileChannels.openPublicLink, input }),
-    onEvent: ({ listener }) => subscribe({ channel: CHAT_CHANNELS.event, listener }),
   };
 }
 
@@ -62,11 +75,13 @@ function buildTasksBridge({ call, subscribe }: BrowserTransport): DifmBridge['ta
   };
 }
 
-function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBridge, 'plugins' | 'mcp' | 'secrets'> {
+function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBridge, 'plugins' | 'mcp' | 'secrets' | 'apiKeys'> {
   return {
     plugins: {
-      list: () => call({ channel: PLUGIN_CHANNELS.list }),
+      previewBundled: (input) => call({ channel: PLUGIN_CHANNELS.bundled, input }),
+      searchCatalog: (input) => call({ channel: PLUGIN_CHANNELS.search, input }),
       onChanged: ({ listener }) => subscribe({ channel: PLUGIN_CHANNELS.changed, listener }),
+      list: () => call({ channel: PLUGIN_CHANNELS.list }),
       preview: (input) => call({ channel: PLUGIN_CHANNELS.preview, input }),
       layers: (input) => call({ channel: PLUGIN_CHANNELS.layers, input }),
       saveNotes: (input) => call({ channel: PLUGIN_CHANNELS.saveNotes, input }),
@@ -87,6 +102,13 @@ function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBrid
       grant: (input) => call({ channel: MCP_CHANNELS.grant, input }),
       remove: (input) => call({ channel: MCP_CHANNELS.remove, input }),
     },
+    apiKeys: {
+      open: () => call({ channel: API_KEY_CHANNELS.open }),
+      list: () => call({ channel: API_KEY_CHANNELS.request, input: { action: 'list' } }),
+      update: (input) => call({ channel: API_KEY_CHANNELS.request, input }),
+      test: (input) => call({ channel: API_KEY_CHANNELS.request, input: { ...input, action: 'test' } }),
+      onOpen: ({ listener }) => subscribe({ channel: API_KEY_CHANNELS.open, listener }),
+    },
     secrets: {
       list: () => call({ channel: SECRET_CHANNELS.list }),
       create: (input) => call({ channel: SECRET_CHANNELS.create, input }),
@@ -97,7 +119,7 @@ function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBrid
   };
 }
 
-function buildBrowserBridge(transport: BrowserTransport): DifmBridge {
+function buildBrowserBridge(transport: BrowserTransport & { token: string }): DifmBridge {
   const { call, subscribe } = transport;
   return {
     ...buildIntegrations(transport),
@@ -110,7 +132,14 @@ function buildBrowserBridge(transport: BrowserTransport): DifmBridge {
     sheets: { request: (input) => call({ channel: SHEETS_CHANNEL, input }) },
     messaging: { list: () => call({ channel: messagingChannel, input: { action: 'list' } }), request: (input) => call({ channel: messagingChannel, input }) },
     views: { request: (input) => call({ channel: viewChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: viewChannels.changed, listener }) },
+    commands: {
+      state: () => call({ channel: COMMAND_CHANNELS.state }),
+      answer: (input) => call({ channel: COMMAND_CHANNELS.answer, input }),
+      navigate: (input) => call({ channel: COMMAND_CHANNELS.navigate, input }),
+      onChanged: ({ listener }) => subscribe({ channel: COMMAND_CHANNELS.changed, listener }),
+    },
     appData: {
+      onDisplayChanged: ({ listener }) => subscribe({ channel: APP_DATA_CHANNELS.changed, listener }),
       readDisplay: (input) => call({ channel: APP_DATA_CHANNELS.readDisplay, input }),
       saveDisplay: (input) => call({ channel: APP_DATA_CHANNELS.saveDisplay, input }),
       listCharts: () => call({ channel: APP_DATA_CHANNELS.listCharts }),
@@ -145,6 +174,6 @@ export function installBrowserBridge({ win }: { win: Window }) {
   const token = metadata.content;
   metadata.remove();
   const events = createBrowserEvents({ token });
-  const bridge = buildBrowserBridge({ call: createBrowserRpc({ token, events }), subscribe: events.subscribe });
+  const bridge = buildBrowserBridge({ call: createBrowserRpc({ token, events }), subscribe: events.subscribe, token });
   Object.defineProperty(win, BRIDGE_GLOBAL, { value: bridge });
 }

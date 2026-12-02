@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
 import { todoTypeId } from '../../contracts/notes.ts';
@@ -84,10 +85,20 @@ export function bindTaskWrites({ types, records, now, newId, readSteps, initiali
       log({ id: task.id, actor, message: `Task created (${status}).`, ...(evidence ? { evidence } : {}) });
       return task;
     },
+    restore: ({ previous, expected, actor }: { previous: Task; expected: Task; actor: Actor }) => {
+      const current = records.get(expected);
+      if (!isDeepStrictEqual(current, expected)) throw new Error('This task changed since the command ran.');
+      const type = actor === 'agent' ? types.requireEnabled({ id: current.typeId }) : types.get({ id: current.typeId });
+      validate({ task: previous, type, actor, previous: current });
+      // Restore the original revision so several changes to the same task can unwind in order.
+      records.update({ task: previous });
+      log({ id: current.id, actor, message: 'Task change undone.' });
+    },
     update: ({ input, actor }: { input: Update; actor: Actor }) => {
       const previous = records.get(input);
       const type = actor === 'agent' ? types.requireEnabled({ id: previous.typeId }) : types.get({ id: previous.typeId });
-      const task: Task = { ...previous, ...input, fields: { ...previous.fields, ...input.fields }, updatedAt: now() };
+      const at = new Date(Math.max(Date.parse(now()), Date.parse(previous.updatedAt) + 1)).toISOString();
+      const task: Task = { ...previous, ...input, fields: { ...previous.fields, ...input.fields }, updatedAt: at };
       validate({ task, type, actor, previous });
       ensureReadiness({ task, type, actor, readSteps });
       records.update({ task });

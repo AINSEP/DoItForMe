@@ -28,7 +28,10 @@ export type McpSourceView = {
   readonly id: string;
   readonly label: string;
   readonly transport: McpSourceInput['transport'];
-  readonly status: 'ready' | 'checking' | 'disabled' | 'offline' | 'sign-in-required';
+  readonly status: 'ready' | 'checking' | 'disabled' | 'offline' | 'sign-in-required' | 'stale';
+  readonly verifiedAt?: string;
+  readonly toolsStale?: boolean;
+  readonly pluginOAuth?: true;
   readonly credential?: { id: string; envName?: string };
   readonly tools: readonly { name: string; description: string; readEligible: boolean; grant: McpGrantInput['grant'] }[];
 };

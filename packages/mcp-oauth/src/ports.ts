@@ -14,7 +14,7 @@ export type McpOAuthVault = {
   clear: (input: { binding: string }) => void;
 };
 
-export type McpOAuthPorts = {
+export type McpOAuthPorts = ({
   identity: { clientDisplayName: string; softwareId: string };
   resourceUrl: string;
   registration?: {
@@ -23,6 +23,16 @@ export type McpOAuthPorts = {
     scopes: string[];
     client: () => Promise<OAuthClient>;
   };
+} | {
+  binding: string;
+  provider: {
+    authorizationEndpoint: string;
+    tokenEndpoint: string;
+    scopes: readonly string[];
+    authorizationParameters: Readonly<Record<string, string>>;
+    client: () => Promise<OAuthClient>;
+  };
+}) & {
   guard: OAuthUrlGuard;
   fetchFn: OAuthFetch;
   clock: Clock;

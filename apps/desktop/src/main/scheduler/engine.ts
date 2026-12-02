@@ -32,7 +32,7 @@ export function bindScheduledEngine({ chat }: { chat: () => Promise<DesktopChat>
     const reply = new Promise<Reply>((resolve) => { finish = resolve; });
     try {
       context.check();
-      await streamChatRun({ lifecycle: host.lifecycle, runId, requestId: runId, agentId: engine, push: () => {}, finish,
+      await streamChatRun({ lifecycle: host.lifecycle, runId, agentId: engine, finish,
         observe: monitorUsage({ context, cancel }) });
       await host.lifecycle.waitForTerminal({ runId }, { signal });
       const result = await reply;

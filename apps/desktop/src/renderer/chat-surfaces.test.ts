@@ -6,10 +6,11 @@ import { createLabCatalog } from '@jini-ai/protocol/a2ui';
 import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { ChatBridge, ChatEvent } from '../contracts/bridge.ts';
+import type { ChatAgUiFrame } from '../contracts/chat-ag-ui.ts';
+import { ChatAgUiTurn } from '../main/chat-ag-ui-turn.ts';
+import type { ChatBridge } from '../contracts/bridge.ts';
 import { pieChartComponentId } from '../contracts/chat-chart.ts';
 import { chartRenderTool } from '../main/chat-render-tool.ts';
-import { createChatRunProjection } from '../main/chat-run-projection.ts';
 import { createChatTransport } from './chat-transport.ts';
 import { DesktopChatSurfaces } from './components/ChatSurfaces.tsx';
 
@@ -29,22 +30,25 @@ async function callTool({ input }: { input: unknown }) {
 }
 
 function fakeRunTransport({ messages }: { messages: unknown[] }) {
-  let receive: ((event: ChatEvent) => void) | undefined;
+  let receive: ((frame: ChatAgUiFrame) => void) | undefined;
   const bridge: ChatBridge = {
-    onEvent: ({ listener }) => {
-      receive = listener;
-      return () => { receive = undefined; };
-    },
-    start: async ({ requestId }) => {
-      const { accept } = createChatRunProjection({ agentId: 'claude', requestId, push: (event) => receive?.(event) });
-      for (const message of messages) accept({ kind: 'agent', payload: { type: 'a2ui', message } });
-      receive?.({ requestId, kind: 'end', status: 'succeeded' });
-      return { runId: 'run-1' };
+    agUiIpc: {
+      onEvent: ({ listener }) => {
+        receive = listener;
+        return () => { receive = undefined; };
+      },
+      start: async ({ input, deliveryId }) => {
+        const turn = new ChatAgUiTurn({ runId: input.runId, threadId: input.threadId, owner: 'app' });
+        turn.follow({ sink: (event) => receive?.({ deliveryId, event }), replay: false });
+        for (const data of messages) turn.project({ kind: 'ext', name: 'a2ui', data });
+        turn.finish({ status: 'succeeded' });
+      },
+      detach: async () => {},
     },
     stop: async () => {}, listAgents: async () => [], rescanAgents: async () => [],
     readSelection: async () => null, saveSelection: async () => {},
   };
-  return createChatTransport({ bridge });
+  return createChatTransport({ bridge, threadId: 'chat-1' });
 }
 
 async function renderRun({ messages, inspect }: { messages: unknown[]; inspect: (main: HTMLElement) => void }) {

@@ -3,6 +3,7 @@ import { InstallTabCard, InstallTabOption, ZipDropZone } from '@jini-ai/admin/sh
 import { useZipDrop } from '@jini-ai/admin/shell/components/InstallTabCard/use-zip-drop.hooks';
 import '@jini-ai/admin/shell/components/InstallTabCard/install-tab-card.css';
 import { maxPackageBytes, type PackagePreview, type PluginBridge, type PluginFamily } from '../../contracts/plugins.ts';
+import { PluginCatalog } from './PluginCatalog.tsx';
 import { Glyph } from '../components/ShellChrome.tsx';
 
 type InstallState = { phase: 'idle' | 'busy' | 'error' | 'installed'; message?: string } | { phase: 'review'; preview: PackagePreview };
@@ -28,6 +29,9 @@ function usePackageInstall({ bridge, family }: { bridge: PluginBridge; family: P
       const preview = await bridge.preview({ family, bytes: new Uint8Array(await file.arrayBuffer()) });
       return { phase: 'review', preview };
     } }),
+    previewBundled: (id: string) => void run({ operation: async () => ({
+      phase: 'review', preview: await bridge.previewBundled({ id }),
+    }) }),
     install: ({ preview }: { preview: PackagePreview }) => void run({ operation: async () => {
       await bridge.install({ token: preview.token });
       return { phase: 'installed', message: preview.update ? `${preview.name} updated.` : `${preview.name} installed and switched off.` };
@@ -43,11 +47,12 @@ export function packageError({ error }: { error: unknown }) {
 export function PackageInstall({ bridge, family }: { bridge: PluginBridge; family: PluginFamily }) {
   const titleId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const { state, preview, install, pending } = usePackageInstall({ bridge, family });
+  const { state, preview, previewBundled, install, pending } = usePackageInstall({ bridge, family });
   const busy = state.phase === 'busy';
   const drop = useZipDrop({ onDropFiles: preview, isLocked: () => pending.current });
   return <InstallTabCard titleId={titleId} title={family === 'agent' ? 'Add an agent plugin' : 'Add a plugin'}
     lede="Review a package before installing or updating it. New plugins start disabled.">
+    {family === 'agent' && <InstallTabOption><PluginCatalog bridge={bridge} busy={busy} preview={previewBundled} /></InstallTabOption>}
     <InstallTabOption>
       <ZipDropZone drop={drop} glyph={<Glyph name="upload-cloud-2-line" />} title="Drop a .zip package here"
         hint="Up to 32 MiB" busy={busy} chooseLabel="Choose a file" inputLabel="Upload a .zip"

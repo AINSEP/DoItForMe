@@ -78,6 +78,7 @@ function SecretRow({ row, bridge, busy, error, clearError, run }: {
     <h2>{row.label}</h2>
     <code aria-label={row.last4 ? `Masked secret ending in ${row.last4}` : 'Masked secret'}>••••••••{row.last4}</code>
     <p>Used by {row.usedBy.length ? row.usedBy.join(', ') : 'no connections'}</p>
+    {row.worksFor?.length ? <p>Works for {row.worksFor.join(', ')}</p> : null}
     <div className="difm-mcp-actions">
       <button className="difm-button" type="button" onClick={() => choose('rotate')} disabled={busy}>{t('Rotate')}</button>
       <button className="difm-button" type="button" onClick={() => choose('delete')} disabled={busy}>{t('Delete')}</button>

@@ -29,7 +29,7 @@ export function buildActionReviewTools({ review, confirm, scopeOf }: {
       const choice = decision.parse(input);
       const proposal = pending(run.id).find(({ id }) => id === choice.id);
       if (!proposal) throw new ToolInputError({ message: 'This proposal is no longer pending.' });
-      const { confirmed } = await ask({ context: { signal, onApprovalStateChange: options?.onApprovalStateChange },
+      const { confirmed } = await ask({ context: { run, signal, onApprovalStateChange: options?.onApprovalStateChange },
         request: { remoteName: 'review_action_item', arguments: { title: proposal.title, decision: choice.approve ? 'Create To-do' : 'Dismiss' } } });
       if (!confirmed) return { status: 'declined' };
       signal.throwIfAborted();
