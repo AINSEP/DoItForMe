@@ -107,7 +107,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute, aliases: libraryRouteAliases });
   const panel = workspacePanel(model, activeId);
   const version = useAppVersion({ bridge });
-  const { activity, phoneRuns, chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views, commands, audio, plugins, secrets, backups, trash } = bridge ?? {};
+  const { activity, phoneRuns, chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views, commands, audio, plugins, secrets, backups, trash, logins } = bridge ?? {};
   const inventory = useAgentInventory({ bridge: chat });
   const presentation = useInterfacePreferences({ bridge: appData });
   const audioState = useAudioSettings({ audio, plugins });
@@ -127,7 +127,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const manageSecrets = () => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); };
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
-      <CommandPrompts bridge={commands} showAssistant={showAssistant} />
+      <CommandPrompts bridge={commands} logins={logins} showAssistant={showAssistant} />
       <SkipLink />
       <div><Toolbar keys={<ToolbarKeys bridge={bridge} managed={manageSecrets} />} version={version} notifications={notifications}
         themePicker={<ThemePicker theme={presentation.preferences.theme} onChange={presentation.onThemeChange} />} />

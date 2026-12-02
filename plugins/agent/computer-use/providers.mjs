@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { openDriver } from './driver.mjs';
+import { bindWebsiteLogin } from './website-login.mjs';
 
 const features = ['screenshot', 'accessibility', 'listApps', 'listWindows', 'focusApp', 'click', 'doubleClick',
   'type', 'key', 'scroll', 'drag', 'waitFor', 'readClipboard'];
@@ -79,6 +80,7 @@ function createCua({ env, command }) {
   const element = (id) => ({ element_token: id });
   return {
     capabilities: cuaCapabilities,
+    ...bindWebsiteLogin({ call, scope, snapshot, input }),
     listApps: applications,
     listWindows: async (app, signal) => (await windows(app, signal)).map((row) => ({ id: String(row.window_id), title: short(row.title) })),
     async screenshot(target, maxDimension, signal) {

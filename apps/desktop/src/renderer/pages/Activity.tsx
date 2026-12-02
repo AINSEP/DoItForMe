@@ -50,7 +50,7 @@ function ActivityTable({ rows }: { rows: ActivityRow[] }) {
     <thead><tr>{['Time', 'Tool', 'Principal', 'Agent and run', 'Source', 'Risk', 'Approval', 'Outcome', 'Duration', 'Input digest'].map((name) => <th key={name} scope="col">{t(name)}</th>)}</tr></thead>
     <tbody>{rows.map((row) => <tr key={row.cursor}>
       <td><time dateTime={row.at}>{date(new Date(row.at), { dateStyle: 'medium', timeStyle: 'short' })}</time></td>
-      <td>{row.tool}</td><td>{row.principal}</td>
+      <td>{row.tool}{row.loginSite && <><br />{row.loginSite}<br />{row.loginUsername}</>}</td><td>{row.principal}</td>
       <td>{row.agent || '—'}<br /><code>{row.runId}</code></td>
       <td>{t(labels[row.source] ?? row.source)}</td><td>{t(labels[row.risk] ?? row.risk)}</td>
       <td>{t(labels[row.approval] ?? row.approval)}</td><td>{t(labels[row.outcome] ?? row.outcome)}</td>

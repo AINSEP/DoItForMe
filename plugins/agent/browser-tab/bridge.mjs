@@ -189,6 +189,20 @@ async function executeStep(peer, command, input, signal) {
   return applied.result;
 }
 
+async function fillLogin(peer, { input, credentials, chatId, signal }, enabled) {
+  if (!peer || peer.phase !== 'active' || peer.chatId !== chatId || peer.busy || !enabled()) return { status: 'unavailable' };
+  if (peer.origin !== input.origin) return { status: 'origin_mismatch' };
+  peer.busy = true;
+  try {
+    const probe = await peer.request('loginProbe', { input }, signal);
+    if (probe?.reason && Object.hasOwn(handoffs, probe.reason)) return handoff(peer, probe.reason, 'logins.fill', {}, signal);
+    if (probe?.status !== 'ready' || typeof probe.ticket !== 'string' || !enabled()) return { status: 'unavailable' };
+    const result = await peer.request('apply', { ticket: probe.ticket, credentials }, signal);
+    if (result?.reason && Object.hasOwn(handoffs, result.reason)) return handoff(peer, result.reason, 'logins.fill', {}, signal);
+    return { status: ['filled', 'submitted', 'origin_mismatch'].includes(result?.status) ? result.status : 'unavailable' };
+  } finally { peer.busy = false; }
+}
+
 export async function startBrowserTab(ports) {
   const endpoint = socketPath(await realpath(ports.userData));
   let current;
@@ -216,6 +230,7 @@ export async function startBrowserTab(ports) {
 
   const provider = browserProvider({
     stop: () => current?.close(),
+    fillLogin: (step) => fillLogin(current, step, ports.enabled),
     origin: () => ['active', 'paused'].includes(current?.phase) ? current.origin : undefined,
     async run({ command, input, chatId, signal, report }) {
       if (!validateInput(command, input)) fail('Invalid Chrome tab arguments. Use the fields in the tool schema.');

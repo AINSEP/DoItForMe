@@ -114,6 +114,8 @@ import { bindDesktopMcp } from './desktop-mcp-wiring.ts';
 import { omitDesktopVaultKey } from './desktop-vault-wiring.ts';
 import { registerExternalMcpIpc } from './external-mcp-ipc.ts';
 import { createDesktopSecrets } from './secrets.ts';
+import { loginsChanged } from '../contracts/logins.ts';
+import { registerLoginCommands } from './login-commands.ts';
 import { registerSecretsIpc } from './secrets-ipc.ts';
 import { createSecretCards } from './secret-cards.ts';
 import { bindPluginSecretRefs } from './secret-refs.ts';
@@ -186,6 +188,7 @@ async function createDesktopIntegrations({ env, approve, ...ports }: ServicePort
   const { tasks, packages, skills } = startTaskPlugins({ db, ...ports, trash });
   const secrets = createDesktopSecrets({ db, file, userData, env, trash });
   await secrets.loadRedactionSecrets();
+  await secrets.logins.primeRedaction().catch(() => console.warn('[difm] Could not load website password redactions.'));
   const fastApi = await loadFastApiKeys({ db, bundledDir: ports.bundledDir, secrets });
   const mcpStore = createExternalMcpStore({ db, trash });
   const mcpRefs = bindMcpCredentials({ db });
@@ -500,6 +503,7 @@ function wirePostWrite({ db, registry, packages, call }: Pick<Awaited<ReturnType
 }) {
   const postWrite = bindPostWrite({ packages, call, audit: bindPluginAudit(db) });
   registry.observeResults(async ({ id, input, caller, output }) => {
+    if (registry.describe(id)?.risk === 'secret') return output;
     const warning = await postWrite({ operation: id, input, runId: caller.turn, signal: caller.signal });
     if (!warning) return output;
     await showPostWriteWarning(caller.tool?.options?.emitSurface, warning);
@@ -532,6 +536,13 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   const activity = wireActivity({ db, registry, ipcMain, assertSender });
   const browser = await integrations.startBrowser();
   const computer = await wireComputerControl({ ports, integrations, registry, assertSender, readyRuntime });
+  const closeLogins = registerLoginCommands({
+    ipcMain, assertSender, registry, vault: secrets.logins, cards: integrations.cards, unshareableOrigin: ports.unshareableOrigin,
+    changed: () => publishChange({ channel: loginsChanged }),
+    target: async ({ usernameRef, passwordRef, submitRef, computer: target }, chatId, signal) => target
+      ? computer.loginTarget?.(target, chatId, signal)
+      : browser.loginTarget(chatId, { usernameRef, passwordRef, submitRef }),
+  });
   const { modes } = integrations;
   modes.attach({ stop: (mode) => {
     if (mode === 'computer') computer.stop();
@@ -539,7 +550,7 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   }, computer: computer.granted });
   wireActionModeIpc({ registry, modes, ipcMain, assertSender, runLink: runs.link });
   return { pluginTools, postWrite, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
-    assertSender, activity, browser, cleanup, computer };
+    assertSender, activity, browser, cleanup, computer, closeLogins };
 }
 
 function wireChannelRuns({ ports, integrations, values, conversations, ...phonePorts }: Parameters<typeof wirePhoneRuns>[0] & {
@@ -590,7 +601,7 @@ export async function startServices(input: ServicePorts) {
     readWord: bindWordReader({ process: word }), vision: bindScanVision({ current: selection.read, chat: () => ready, userData }) });
   const { commands, registry } = bindCommands(integrations);
   const { pluginTools, postWrite, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
-    assertSender, activity, browser, cleanup, computer } = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection });
+    assertSender, activity, browser, cleanup, computer, closeLogins } = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection });
   const { incoming, phone, phoneArtifacts, audio, messaging } = wireChannelRuns({ ports, integrations, values, conversations, db: chats.db,
     library, history: historyReady, selection, chat: () => ready, assertSender, registry });
   const { apiKeys, credentialRequests } = bindWorkspaceCredentials({ db, packages, mcp, secrets, pluginRefs, messaging, cards, fastApi });
@@ -627,7 +638,7 @@ export async function startServices(input: ServicePorts) {
   });
   const close = bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, phone, learning, browser, audio, stopTracker: tracker.stop, logger, closeBackups });
   const stopTrash = wireTrashMaintenance({ registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady });
-  return { chat, widgetFrame: views.widgetFrame, close: async () => { commands.close(); await computer.close(); await integrations.modes.close(); await stopTrash(); await cleanup(); await close(); } };
+  return { chat, widgetFrame: views.widgetFrame, close: async () => { commands.close(); closeLogins(); await computer.close(); await integrations.modes.close(); await stopTrash(); await cleanup(); await close(); } };
 }
 
 function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, phone, learning, browser, audio, stopTracker, logger, closeBackups }: {

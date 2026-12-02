@@ -24,6 +24,13 @@ globalThis.difmIsolatedStep ??= (() => {
     if (command === 'banner') return showBanner(input.label);
     if (command === 'document_stop') return { reason: policy.documentStop() };
     if (!banner?.matches(':popover-open') || !banner.checkVisibility()) return { reason: 'manual_control' };
+    if (command === 'login.inspect' || command === 'login.fill') {
+      const target = policy.inspectLogin(input);
+      if (target.status !== 'ready') return { status: target.status, reason: target.reason };
+      if (command === 'login.inspect') return { status: 'ready', action: target.action };
+      if (input.action !== target.action) return { status: 'unavailable' };
+      return policy.fillLogin(input, target);
+    }
     const action = policy.inspect(command, input);
     if (!action) return { status: 'unavailable' };
     if (action.reason) return { reason: action.reason };

@@ -258,6 +258,14 @@ const bridge: DifmBridge = {
       return () => { ipcRenderer.removeListener('difm:skills:changed', relay); };
     },
   },
+  logins: {
+    request: (input) => ipcRenderer.invoke('difm:logins:request', input),
+    subscribe: (listener) => {
+      const receive = () => listener();
+      ipcRenderer.on('difm:logins:changed', receive);
+      return () => { ipcRenderer.removeListener('difm:logins:changed', receive); };
+    },
+  },
   secrets: {
     list: () => ipcRenderer.invoke('difm:secrets:list'),
     create: (input) => ipcRenderer.invoke('difm:secrets:create', input),

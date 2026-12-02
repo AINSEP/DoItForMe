@@ -5,7 +5,7 @@
   let state;
   let banner;
   let watchBanner;
-  const { inspect, perform, documentStop, randomHex, clear: clearPolicy } = createDocumentPolicy({
+  const { inspect, perform, documentStop, randomHex, inspectLogin, fillLogin, clear: clearPolicy } = createDocumentPolicy({
     ignoredElement: () => banner,
     navigate(url) { location.assign(url); return { status: 'navigating' }; },
   });
@@ -64,6 +64,14 @@
     return control;
   }
 
+  function probeLogin(input) {
+    const action = inspectLogin(input);
+    if (action.status !== 'ready') return { status: action.status, reason: action.reason };
+    const ticket = randomHex(16);
+    state.ticket = { ticket, input, action, login: true, expires: Date.now() + 10_000 };
+    return { status: 'ready', ticket };
+  }
+
   function probe(message) {
     const { command, input } = message;
     if (!validateInput(command, command === 'tab.fill' ? { ...input, text: '' } : input)) return { status: 'unavailable' };
@@ -79,6 +87,11 @@
     const pending = state.ticket;
     state.ticket = undefined;
     if (!pending || message.ticket !== pending.ticket || pending.expires < Date.now()) return { status: 'unavailable' };
+    if (pending.login) {
+      const fresh = inspectLogin(pending.input);
+      if (fresh.status !== 'ready') return { status: fresh.status, reason: fresh.reason };
+      return fillLogin({ ...pending.input, ...message.credentials }, fresh, pending.action);
+    }
     const { command } = pending;
     const input = command === 'tab.fill' ? { ...pending.input, text: message.text } : pending.input;
     if (!validateInput(command, input)) return { status: 'unavailable' };
@@ -143,7 +156,7 @@
     }
     if (message.method === 'resume') {
       const reason = documentStop();
-      if (reason) return { reason };
+      if (reason && reason !== 'sign_in') return { reason };
       state.reason = undefined;
       installBanner();
       return { status: 'ok' };
@@ -157,6 +170,7 @@
     if (message.method === 'prepareCapture') return prepareCapture();
     if (message.method === 'verifyCapture') return verifyCapture();
     if (message.method === 'probe') return probe(message);
+    if (message.method === 'loginProbe') return probeLogin(message.input);
     if (message.method === 'apply') return apply(message);
     return { status: 'unavailable' };
   }

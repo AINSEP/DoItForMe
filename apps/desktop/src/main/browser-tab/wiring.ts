@@ -111,7 +111,7 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
   modes.setSharedAvailable(() => Boolean(shared && sharedEnabled()));
   const selection = bindBrowserSelection({ modes, shared: shared?.provider, isolated: isolated.provider, unshareableOrigin });
   const enabled = () => Boolean((shared && sharedEnabled()) || isolatedEnabled());
-  return { enabled, stop: selection.stop, pluginChanged: () => {
+  return { enabled, loginTarget: selection.loginTarget, stop: selection.stop, pluginChanged: () => {
     if (!sharedEnabled()) selection.stop('browser-tab');
     if (!isolatedEnabled()) selection.stop('isolated-browser');
   }, close: async () => { await Promise.all([shared?.close(), isolated.close()]); },

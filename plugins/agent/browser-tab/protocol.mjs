@@ -46,6 +46,7 @@ export const handoffs = Object.freeze({
   send: 'Review the contents and send them yourself in Chrome.',
   terms: 'Read the terms and decide whether to accept them yourself in Chrome.',
   sign_in: 'Sign in yourself in Chrome. Keep credentials out of chat.',
+  two_factor: 'Complete the verification step yourself in the browser. Keep verification codes out of chat.',
   captcha: 'Complete the CAPTCHA yourself in Chrome.',
   navigation: 'Open the proposed destination yourself. Share the tab again if it stays on a different site.',
   sensitive_field: 'Enter any sensitive information yourself in Chrome.',
@@ -78,7 +79,7 @@ export function navigationDecision(value, origin) {
   try { route = decodeURIComponent(url.hostname + url.pathname); }
   catch { return 'navigation'; }
   const reason = sensitivity(route);
-  if (reason) return reason;
+  if (reason && reason !== 'sign_in') return reason;
   const queryKeys = [...url.searchParams.keys()];
   if (url.origin !== origin || url.hash || queryKeys.some((key) => !/^(?:q|query|search|page|sort|filter|lang|limit|offset)$/iu.test(key))) return 'navigation';
   return undefined;

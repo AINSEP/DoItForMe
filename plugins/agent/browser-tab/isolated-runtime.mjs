@@ -33,6 +33,6 @@ export async function install({ root, download, exec }) {
   const env = { ...isolatedEnv(root), UV_PYTHON_INSTALL_DIR: path.join(root, 'python'), UV_CACHE_DIR: path.join(root, 'cache'),
     UV_NO_CONFIG: '1', UV_NO_CACHE: '1', UV_KEYRING_PROVIDER: 'disabled', UV_PYTHON_PREFERENCE: 'only-managed' };
   await exec(uv, ['venv', '--python', '3.12.12', path.join(root, 'venv')], env);
-  await exec(uv, ['pip', 'install', '--python', python(root), '--index-url', 'https://pypi.org/simple', 'browser-use==0.11.13', 'playwright==1.58.2'], env);
+  await exec(uv, ['pip', 'install', '--python', python(root), '--index-url', 'https://pypi.org/simple', 'browser-use==0.11.13', 'pydantic-settings==2.13.1', 'playwright==1.58.0'], env);
   await exec(python(root), ['-m', 'playwright', 'install', 'chromium', '--no-shell'], env);
 }

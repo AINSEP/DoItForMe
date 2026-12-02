@@ -16,10 +16,10 @@ export function secretCardSlot({ data }: { data: unknown }) {
   return secretCard.safeParse(data).data?.id;
 }
 
-const defaultFields = [{ name: 'token', label: 'API key', required: true, secret: true }];
+const defaultFields = [{ name: 'token', label: 'API key', required: true, masked: true }];
 type Pending = Extract<z.infer<typeof secretCard>, { status: 'pending' }>;
 
-function ChatSecretForm({ id, description, fields = defaultFields, onAnswered }: Pending & { onAnswered?: () => void }) {
+function ChatSecretForm({ id, description, fields = defaultFields, submitLabel, onAnswered }: Pending & { onAnswered?: () => void }) {
   const t = useT();
   const bridge = readBridge({ win: window })?.secrets;
   const fieldId = useId();
@@ -43,17 +43,17 @@ function ChatSecretForm({ id, description, fields = defaultFields, onAnswered }:
   };
   return <form className="difm-secret-form" onSubmit={submit}>
     {description && <p>{t(description)}</p>}
-    {fields.map(({ name, label, hint, required, secret }, index) => {
+    {fields.map(({ name, label, hint, required, masked, secret }, index) => {
       const id = `${fieldId}-${index}`;
       const input = { id, name, autoComplete: 'off', maxLength: 8192, required, disabled: submitted, 'aria-describedby': hint ? id + '-hint' : undefined };
       return <div className="difm-secret-field" key={name}>
         <label htmlFor={id}>{t(label)}</label>
         {hint && <p id={id + '-hint'}>{t(hint)}</p>}
-        {secret !== false ? <SecretInput {...input} label={t(label)} toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }} /> : <input {...input} />}
+        {(masked ?? secret) !== false ? <SecretInput {...input} label={t(label)} toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }} /> : <input {...input} />}
       </div>;
     })}
     <div className="difm-mcp-actions">
-      <button className="difm-button is-primary" type="submit" disabled={submitted || !bridge}>{t('Save key')}</button>
+      <button className="difm-button is-primary" type="submit" disabled={submitted || !bridge}>{t(submitLabel ?? 'Save key')}</button>
       <button className="difm-button" type="button" disabled={submitted || !bridge}
         onClick={(event) => { event.currentTarget.form?.reset(); send({ value: null }); }}>{t('Cancel')}</button>
     </div>

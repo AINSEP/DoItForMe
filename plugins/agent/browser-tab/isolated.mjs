@@ -18,6 +18,7 @@ function startWorker(runtime, profile, banner) {
   let waiter;
   let next = 0;
   let stopping = false;
+  let starting = true;
   let killTimer;
   function stop() {
     if (stopping) return;
@@ -41,6 +42,7 @@ function startWorker(runtime, profile, banner) {
       const { id, result, error, event } = JSON.parse(line);
       if (event === 'closed') return stop();
       if (waiter?.id !== id) return;
+      starting = false;
       if (error) waiter.reject(new Error(error));
       else waiter.resolve(result);
     } catch { stop(); }
@@ -48,7 +50,7 @@ function startWorker(runtime, profile, banner) {
   return { stop, closed, async call(command, input, signal) {
     signal.throwIfAborted();
     if (stopping || waiter) throw new Error('Isolated browser is unavailable or busy.');
-    const lifetime = AbortSignal.any([signal, AbortSignal.timeout(26_000)]);
+    const lifetime = AbortSignal.any([signal, AbortSignal.timeout(starting ? 75_000 : 26_000)]);
     lifetime.addEventListener('abort', stop, { once: true });
     try {
       return await new Promise((resolve, reject) => {
@@ -136,6 +138,8 @@ export function createIsolatedBrowser({ runtime, userData, allowed, active, bann
     const end = Date.now() + (input.timeoutMs ?? 5_000);
     do {
       const result = await session.call(command, destination ? { url: destination.href } : input, signal);
+      if (result.reason === 'captcha' || result.reason === 'two_factor') return { status: 'human_action_required', reason: result.reason,
+        instruction: 'Continue verification in the separate browser window.' };
       if (result.reason) return handoff(result.reason, command);
       if (destination && result.status === 'navigated') site = destination.origin;
       if (command !== 'tab.wait_for' || result.matched) return browserResult(command, result);
@@ -143,7 +147,30 @@ export function createIsolatedBrowser({ runtime, userData, allowed, active, bann
     } while (Date.now() < end);
     return { matched: false, timedOut: true };
   }
-  const provider = browserProvider({ origin: () => site, stop, async run(step) {
+  async function fillLogin({ input, credentials, chatId, signal }) {
+    if (busy || !worker || worker.chatId !== chatId || !allowed(input.origin)) return { status: 'unavailable' };
+    if (site !== input.origin) return { status: 'origin_mismatch' };
+    busy = true;
+    clearTimeout(idle);
+    try {
+      const result = await worker.call('login.fill', {
+        ...input, sensitiveData: { difm_account: credentials.username ?? '', difm_password: credentials.password ?? '' },
+      }, signal);
+      if (result.reason) {
+        if (result.reason === 'captcha' || result.reason === 'two_factor') {
+          return { status: 'human_action_required', reason: result.reason,
+            instruction: 'Continue verification in the separate browser window.' };
+        }
+        return { status: 'unavailable' };
+      }
+      return { status: ['filled', 'submitted', 'origin_mismatch'].includes(result.status) ? result.status : 'unavailable' };
+    } finally {
+      busy = false;
+      if (worker) { idle = setTimeout(stop, 300_000); idle.unref(); }
+    }
+  }
+
+  const provider = browserProvider({ origin: () => site, stop, fillLogin, async run(step) {
     if (busy) throw new Error('Another isolated browser step is in progress.');
     clearTimeout(idle);
     busy = true;

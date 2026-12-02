@@ -1,3 +1,4 @@
+import { redactUserText as redactKnownSecrets } from './redaction.ts';
 import { redactUserText, type RedactUserText } from '@jini-ai/chat/core';
 import { scanTextForSecrets } from '@jini-ai/diagnostics/redaction/secrets-only';
 
@@ -13,7 +14,8 @@ export const redactChatCredentials: RedactUserText = ({ text }, options) => {
   // provider patterns cannot leave the tail of a value in the transcript.
   const hits = scanTextForSecrets({ text: masked }).sort((a, b) => b.value.length - a.value.length);
   for (const { value } of hits) masked = masked.replaceAll(value, removed);
-  const result = redactUserText({ text: masked }, options);
-  const count = result.count + (masked === text ? 0 : masked.split(removed).length - text.split(removed).length);
+  const known = redactKnownSecrets({ text: masked }, options);
+  const result = redactUserText({ text: known.text }, options);
+  const count = known.count + result.count + (masked === text ? 0 : masked.split(removed).length - text.split(removed).length);
   return { text: result.text, secretRedacted: count > 0, count };
 };

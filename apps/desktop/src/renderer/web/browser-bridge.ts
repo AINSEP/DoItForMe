@@ -1,3 +1,4 @@
+import { loginChannel, loginsChanged } from '../../contracts/logins.ts';
 import { actionModeChannels } from '../../contracts/action-modes.ts';
 import { TRASH_CHANNELS } from '../../contracts/trash.ts';
 import { computerUseChannels } from '../../contracts/computer-use.ts';
@@ -92,7 +93,15 @@ function buildTasksBridge({ call, subscribe }: BrowserTransport): DifmBridge['ta
   };
 }
 
-function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBridge, 'plugins' | 'mcp' | 'secrets' | 'apiKeys'> {
+function buildLoginsBridge({ call, subscribe }: BrowserTransport): NonNullable<DifmBridge['logins']> {
+  return {
+    request: (input) => call({ channel: loginChannel, input }),
+    subscribe: (listener) => subscribe({ channel: loginsChanged, listener }),
+  };
+}
+
+function buildIntegrations(transport: BrowserTransport): Pick<DifmBridge, 'plugins' | 'mcp' | 'secrets' | 'apiKeys' | 'logins'> {
+  const { call, subscribe } = transport;
   return {
     plugins: {
       skillCatalog: (input) => call({ channel: SKILL_CHANNELS.catalog, input }),
@@ -130,6 +139,7 @@ function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBrid
       test: (input) => call({ channel: API_KEY_CHANNELS.request, input: { ...input, action: 'test' } }),
       onOpen: ({ listener }) => subscribe({ channel: API_KEY_CHANNELS.open, listener }),
     },
+    logins: buildLoginsBridge(transport),
     secrets: {
       list: () => call({ channel: SECRET_CHANNELS.list }),
       create: (input) => call({ channel: SECRET_CHANNELS.create, input }),

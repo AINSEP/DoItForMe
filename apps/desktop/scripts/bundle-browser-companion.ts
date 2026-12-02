@@ -29,8 +29,9 @@ for (const directory of [nativeHost, plugin]) cpSync(path.join(source, 'framing.
 // Manifest V3 injects packaged classic scripts into an isolated world.
 const contentPath = path.join(extension, 'content.js');
 const definitions = readFileSync(protocol, 'utf8').replace(/^export /gmu, '');
+const loginDocument = readFileSync(path.join(source, 'login-document.js'), 'utf8');
 const documentPolicy = readFileSync(path.join(source, 'document-policy.js'), 'utf8');
-writeFileSync(contentPath, `(() => {\n${definitions}\n${documentPolicy}\n${readFileSync(contentPath, 'utf8')}\n})();\n`);
+writeFileSync(contentPath, `(() => {\n${definitions}\n${loginDocument}\n${documentPolicy}\n${readFileSync(contentPath, 'utf8')}\n})();\n`);
 for (const directory of [extension, nativeHost, plugin]) {
   for (const file of readdirSync(directory).filter((name) => /\.m?js$/u.test(name))) {
     execFileSync(process.execPath, ['--check', path.join(directory, file)], { stdio: 'inherit' });

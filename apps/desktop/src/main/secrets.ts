@@ -14,6 +14,7 @@ import { createVaultMetaParsers, SecretsVaultService } from '@jini-ai/platform/s
 import { secretValue } from '../contracts/secrets.ts';
 import { apiKeysVaultScope, createDesktopVaultStore } from './desktop-vault.ts';
 import { secretsSchema } from './secrets-schema.ts';
+import { bindWebsiteLogins, websiteLoginScope } from './website-logins.ts';
 import { sqliteClient } from './sqlite-client.ts';
 
 export const masterKeyEnv = 'DIFM_SECRETS_MASTER_KEY';
@@ -31,11 +32,11 @@ function makeKeyring({ db, userData, env }: { db: DatabaseSync; userData: string
   const keyFilePath = path.join(userData, 'secrets-master.hex');
   const override = env[masterKeyEnv];
   rememberSecret(override?.trim());
-  const hasRows = db.prepare('SELECT 1 FROM secrets_vault WHERE workspace_id = ? AND owner_key = ? LIMIT 1');
+  const hasRows = db.prepare('SELECT 1 FROM secrets_vault WHERE workspace_id = ? AND owner_key IN (?, ?) LIMIT 1');
   const read = () => {
     if (override !== undefined) return validateMasterKey({ raw: override });
     if (!existsSync(keyFilePath)) {
-      if (hasRows.get(scope.workspaceId, scope.ownerKey)) throw new Error('The DoItForMe master key is missing.');
+      if (hasRows.get(scope.workspaceId, scope.ownerKey, websiteLoginScope.ownerKey)) throw new Error('The DoItForMe master key is missing.');
       return undefined;
     }
     if (!lstatSync(keyFilePath).isFile()) throw new Error('Invalid DoItForMe master key file.');
@@ -154,17 +155,30 @@ export function createDesktopSecrets({ db, file, userData, env, trash }: {
   const kernel = sqliteKernel<SecretsVaultDatabase>({ source: sqliteClient({ db, file }) });
   const keyring = makeKeyring({ db, userData, env });
   const repo = new SqlSecretsVaultRepo({ kernel });
-  const legacy = bindStore({ kernel, repo, vault: new SecretsVaultService({
+  const forScope = (expected: VaultContext) => new SecretsVaultService({
     repo, keyring, sealer: verifiedSealer({ keyring }), metaParsers: createVaultMetaParsers({}),
-    authorize: (input) => authorize({ ...input, expected: scope }), now: () => new Date().toISOString(), newId: randomUUID,
-  }) }, scope);
+    authorize: (input) => authorize({ ...input, expected }), now: () => new Date().toISOString(), newId: randomUUID,
+  });
+  const legacy = bindStore({ kernel, repo, vault: forScope(scope) }, scope);
+  const logins = bindWebsiteLogins({ db, vault: forScope(websiteLoginScope), trash });
+  const saveLogins = async (changes: Parameters<typeof logins.write>[0][]) => {
+    const writes = await Promise.all(changes.map(logins.write));
+    return kernel.transaction(async () => {
+      for (const { id, prepared, expectedRevision } of writes) {
+        if (expectedRevision !== null && logins.revision(id) !== expectedRevision) throw new Error('The website login changed.');
+        await repo.put({ record: prepared, expectedRevision });
+      }
+      return writes.map(({ id }) => id);
+    });
+  };
   const keys = bindStore(createDesktopVaultStore({ db, file, userData,
     authorize: (input) => authorize({ ...input, expected: apiKeysVaultScope }),
   }), apiKeysVaultScope);
   if (trash) registerTrashTable(trash, 'secret', db, 'secrets_vault', {
-    title: 'label', kind: "'Saved credential'", ownerOnlyRestore: true,
+    title: "CASE WHEN owner_key = 'desktop-website-logins' THEN substr(label, 1, length(label) - 39) ELSE label END",
+    kind: "CASE WHEN owner_key = 'desktop-website-logins' THEN 'Website login' ELSE 'Saved credential' END", ownerOnlyRestore: true,
   });
-  return bindSecrets({ legacy, keys, db, trash });
+  return { ...bindSecrets({ legacy, keys, db, trash }), logins: { ...logins, save: saveLogins } };
 }
 
 function bindSecrets({ legacy, keys, db, trash }: { legacy: SecretStore; keys: SecretStore; db: DatabaseSync; trash?: TrashService }) {
