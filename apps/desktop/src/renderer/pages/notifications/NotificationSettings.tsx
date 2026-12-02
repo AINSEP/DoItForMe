@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
 import { triggerLabels, type DesktopNotificationPreferences, type NotificationsBridge, type NotificationTrigger } from '../../../contracts/notifications.ts';
 import { taskError } from '../tasks/task-query.ts';
@@ -7,21 +8,23 @@ type Preferences = DesktopNotificationPreferences;
 const triggers = Object.keys(triggerLabels) as NotificationTrigger[];
 
 function QuietHoursFields({ hours, update }: { hours: Preferences['quietHours']; update: (hours: Preferences['quietHours']) => void }) {
+  const t = useT();
   return <fieldset className="difm-notification-preference">
-    <legend>Quiet hours</legend>
+    <legend>{t('Quiet hours')}</legend>
     <label><input type="checkbox" checked={Boolean(hours)} onChange={(event) =>
-      update(event.currentTarget.checked ? { start: '22:00', end: '07:00' } : null)} /> Pause desktop alerts during quiet hours</label>
+      update(event.currentTarget.checked ? { start: '22:00', end: '07:00' } : null)} /> {' '}{t('Pause desktop alerts during quiet hours')}</label>
     {hours && <div className="difm-notification-times">
-      <label>Start <input type="time" required value={hours.start}
+      <label>{t('Start')}{' '}<input type="time" required value={hours.start}
         onChange={(event) => update({ ...hours, start: event.currentTarget.value })} /></label>
-      <label>End <input type="time" required value={hours.end}
+      <label>{t('End')}{' '}<input type="time" required value={hours.end}
         onChange={(event) => update({ ...hours, end: event.currentTarget.value })} /></label>
     </div>}
-    <p>Uses this computer’s local time. New items still appear in the notification inbox.</p>
+    <p>{t('Uses this computer’s local time. New items still appear in the notification inbox.')}</p>
   </fieldset>;
 }
 
 function PreferencesForm({ initial, bridge }: { initial: Preferences; bridge: NotificationsBridge }) {
+  const t = useT();
   const [preferences, setPreferences] = useState(initial);
   const [saved, setSaved] = useState(initial);
   const [status, setStatus] = useState('');
@@ -39,23 +42,24 @@ function PreferencesForm({ initial, bridge }: { initial: Preferences; bridge: No
     }).catch((error: unknown) => setError(taskError({ error }))).finally(() => setBusy(false));
   }}>
     <fieldset disabled={busy} className="difm-notification-preference">
-      <legend>Notify me when</legend>
+      <legend>{t('Notify me when')}</legend>
       {triggers.map((name) => <label key={name}>
         <input type="checkbox" checked={preferences.triggers[name]} onChange={(event) =>
           setPreferences({ ...preferences, triggers: { ...preferences.triggers, [name]: event.currentTarget.checked } })} />
-        {triggerLabels[name]}
+        {t(triggerLabels[name])}
       </label>)}
     </fieldset>
     <QuietHoursFields hours={preferences.quietHours} update={(quietHours) => setPreferences({ ...preferences, quietHours })} />
     <div className="difm-notification-save">
-      <button type="submit" className="difm-button is-primary" disabled={!dirty || busy}>Save preferences</button>
-      {error && <span role="alert">{error}</span>}
-      {status && !dirty && <span role="status">{status}</span>}
+      <button type="submit" className="difm-button is-primary" disabled={!dirty || busy}>{t('Save preferences')}</button>
+      {error && <span role="alert">{t(error)}</span>}
+      {status && !dirty && <span role="status">{t(status)}</span>}
     </div>
   </form>;
 }
 
 export function NotificationSettings({ bridge }: { bridge: NotificationsBridge | undefined }) {
+  const t = useT();
   const [initial, setInitial] = useState<Preferences>();
   const [error, setError] = useState('');
   useEffect(() => {
@@ -64,8 +68,8 @@ export function NotificationSettings({ bridge }: { bridge: NotificationsBridge |
       .catch((error: unknown) => { if (current) setError(taskError({ error })); });
     return () => { current = false; };
   }, [bridge]);
-  if (!bridge) return <p>Open Do It For Me in Electron to manage notification preferences.</p>;
-  if (error) return <p role="alert">{error}</p>;
-  if (!initial) return <p role="status">Loading notification preferences…</p>;
+  if (!bridge) return <p>{t('Open Do It For Me in Electron to manage notification preferences.')}</p>;
+  if (error) return <p role="alert">{t(error)}</p>;
+  if (!initial) return <p role="status">{t('Loading notification preferences…')}</p>;
   return <PreferencesForm initial={initial} bridge={bridge} />;
 }

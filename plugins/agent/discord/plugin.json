@@ -33,6 +33,16 @@
         "continuous": true,
         "replyResults": true,
         "allowPairedSenderAcrossChats": true
+      },
+      "i18n": {
+        "es": {
+          "Receive messages from your Discord account in DMs and selected channels. DIFM replies to the originating message.": "Recibe mensajes de Discord en chats directos y canales seleccionados. DIFM responde al mensaje de origen.",
+          "Paste one-line JSON with botToken and channelIds (an array of channel IDs, or [] for DMs only).": "Pega un JSON de una sola línea con botToken y channelIds (una lista de ID de canales, o [] para chats directos únicamente).",
+          "Discord bot credentials": "Credenciales del bot de Discord",
+          "Discord bot": "Bot de Discord",
+          "Send this command to {account} in a DM or a selected private channel": "Envía este comando a {account} en un mensaje directo o en un canal privado seleccionado",
+          "Discord bot setup": "Configurar el bot de Discord"
+        }
       }
     }
   }

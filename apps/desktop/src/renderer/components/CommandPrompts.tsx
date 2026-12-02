@@ -53,11 +53,11 @@ function CommandApproval({ bridge, proposal }: { bridge: CommandBridge; proposal
     finally { setBusy(false); }
   };
   const preview = proposal.preview;
-  return <WorkspaceConfirmation title={preview?.title ?? t('Approve command')} pending={busy}
-    cancelLabel={t('Decline')} confirmLabel={preview?.confirmLabel ?? t('Approve')}
+  return <WorkspaceConfirmation title={t(preview?.title ?? 'Approve command')} pending={busy}
+    cancelLabel={t('Decline')} confirmLabel={t(preview?.confirmLabel ?? 'Approve')}
     onCancel={() => { void answer(false); }} onConfirm={() => answer(true)}
     body={<>
-      <p>{proposal.description}</p>
+      <p>{t(proposal.description)}</p>
       {!preview && <p>{t('{command} · revision {revision}', { command: proposal.command, revision: proposal.revision })}</p>}
       <pre className="difm-confirm-detail">{preview?.detail ?? JSON.stringify(proposal.payload, null, 2)}</pre>
       {error && <p role="alert">{error}</p>}

@@ -87,4 +87,10 @@ export const workspaceEs = {
   'Encrypted, includes saved secrets': 'Cifrada, incluye los secretos guardados',
   'Saved secrets excluded': 'Excluye los secretos guardados',
   'Download': 'Descargar',
+  'Could not save your setup preference. Try again.': 'No se pudo guardar tu preferencia de configuración. Vuelve a intentarlo.',
+  'Save workspace backup': 'Guardar copia de seguridad del espacio de trabajo',
+  'Open workspace backup': 'Abrir copia de seguridad del espacio de trabajo',
+  'Do It For Me backup': 'Copia de seguridad de Do It For Me',
+  'The backup options or archive manifest are invalid.': 'Las opciones o el manifiesto de la copia de seguridad no son válidos.',
+  'The workspace backup operation failed. Check available disk space, file access and database health.': 'Falló la operación de copia de seguridad. Comprueba el espacio libre, el acceso a los archivos y el estado de la base de datos.',
 };

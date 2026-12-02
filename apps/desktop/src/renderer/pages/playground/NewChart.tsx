@@ -73,7 +73,7 @@ function SheetChoice({ library, sheets }: { library: DifmBridge['library']; shee
 
 function RangeInput() {
   const t = useT();
-  return <label>{t('Cell range')}<input name="range" placeholder="A1:B20" maxLength={25} required /></label>;
+  return <label>{t('Cell range')}<input name="range" placeholder={t('A1:B20')} maxLength={25} required /></label>;
 }
 
 function DataFields({ source, bridge }: { source: DataSource; bridge: DifmBridge }) {

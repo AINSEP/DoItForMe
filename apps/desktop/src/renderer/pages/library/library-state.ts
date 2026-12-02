@@ -1,3 +1,5 @@
+import { diagnostic } from '../../i18n/diagnostics.ts';
+import type { Translate } from '../../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import type { LibraryBridge, LibraryImport } from '../../../contracts/library.ts';
 import type { PdfBridge } from '../../../contracts/pdf.ts';
@@ -37,20 +39,21 @@ export function useLibraryAction() {
   return { run, status, error, busy };
 }
 
-export function importMessage({ imported, failed }: LibraryImport) {
-  const summary = imported === 1 ? 'Imported 1 file.' : `Imported ${imported} files.`;
-  const errors = failed.map(({ name, message }) => `${name}: ${message}`).join(' ');
+export function importMessage({ imported, failed }: LibraryImport, t: Translate, locale: string) {
+  const summary = t(imported === 1 ? 'Imported {count} file.' : 'Imported {count} files.', { count: imported.toLocaleString(locale) });
+  const errors = failed.map(({ name, message }) => t('{name}: {message}', { name, message: diagnostic(message, t, (count) => count.toLocaleString(locale)) })).join(' ');
   return [imported > 0 ? summary : '', errors].filter(Boolean).join(' ');
 }
 
-export function formatSize({ size }: { size: number }) {
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 ** 2) return `${(size / 1024).toFixed(1)} KB`;
-  return `${(size / 1024 ** 2).toFixed(1)} MB`;
+export function formatSize({ size }: { size: number }, locale: string) {
+  const unit = size < 1024 ? 'byte' : size < 1024 ** 2 ? 'kilobyte' : 'megabyte';
+  const divisor = unit === 'byte' ? 1 : unit === 'kilobyte' ? 1024 : 1024 ** 2;
+  return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'narrow',
+    minimumFractionDigits: divisor === 1 ? 0 : 1, maximumFractionDigits: 1 }).format(size / divisor);
 }
 
-export function formatDuration({ seconds }: { seconds: number }) {
+export function formatDuration({ seconds }: { seconds: number }, locale: string) {
   const whole = Math.round(seconds);
   const minutes = Math.floor(whole / 60);
-  return `${minutes}:${String(whole % 60).padStart(2, '0')}`;
+  return `${minutes.toLocaleString(locale)}:${(whole % 60).toLocaleString(locale, { minimumIntegerDigits: 2 })}`;
 }

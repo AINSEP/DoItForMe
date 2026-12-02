@@ -12,7 +12,7 @@
         {
           "target": "deepinfra",
           "title": "Connect DeepInfra for Image Generation for image generation",
-          "label": "DeepInfra \u00b7 Image Generation",
+          "label": "DeepInfra · Image Generation",
           "category": "general",
           "intro": "Use your DeepInfra API account for image generation.",
           "keyHint": "Enter the API key from your DeepInfra account.",
@@ -24,7 +24,7 @@
         {
           "target": "openai",
           "title": "Connect OpenAI Images for Image Generation for image generation",
-          "label": "OpenAI Images \u00b7 Image Generation",
+          "label": "OpenAI Images · Image Generation",
           "category": "general",
           "intro": "Use your OpenAI Images API account for image generation.",
           "keyHint": "Enter the API key from your OpenAI Images account.",
@@ -56,6 +56,23 @@
             "deepinfra": "deepinfra",
             "openai": "openai"
           }
+        }
+      },
+      "i18n": {
+        "es": {
+          "Image Generation": "Generación de imágenes",
+          "Generate or edit images and save the results in Library Media.": "Genera o edita imágenes y guarda los resultados en Multimedia.",
+          "Generate or edit images": "Generar o editar imágenes",
+          "Connect DeepInfra for Image Generation for image generation": "Conectar DeepInfra para generar imágenes",
+          "DeepInfra · Image Generation": "DeepInfra · Generación de imágenes",
+          "Use your DeepInfra API account for image generation.": "Usa tu cuenta de API de DeepInfra para generar imágenes.",
+          "Enter the API key from your DeepInfra account.": "Introduce la clave de API de tu cuenta de DeepInfra.",
+          "Get a DeepInfra API key": "Obtener una clave de API de DeepInfra",
+          "Connect OpenAI Images for Image Generation for image generation": "Conectar OpenAI Images para generar imágenes",
+          "OpenAI Images · Image Generation": "OpenAI Images · Generación de imágenes",
+          "Use your OpenAI Images API account for image generation.": "Usa tu cuenta de API de OpenAI Images para generar imágenes.",
+          "Enter the API key from your OpenAI Images account.": "Introduce la clave de API de tu cuenta de OpenAI Images.",
+          "Get a OpenAI Images API key": "Obtener una clave de API de OpenAI Images"
         }
       }
     }

@@ -8,7 +8,7 @@ export function Backlinks({ bridge, link: { kind, id } }: { bridge: NotesBridge;
   const t = useT();
   const read = useCallback(() => bridge.backlinks({ kind, id }), [bridge, id, kind]);
   const result = useNotesRead({ bridge, read });
-  if (result?.error) return <p role="alert">{result.error}</p>;
+  if (result?.error) return <p role="alert">{t(result.error)}</p>;
   if (!result?.value?.length) return null;
   return <section className="difm-note-backlinks">
     <h3>{t('Backlinks')}</h3>

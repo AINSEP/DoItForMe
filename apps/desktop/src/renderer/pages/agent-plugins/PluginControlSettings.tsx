@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { PluginControlConnection, PluginControlInventory } from '../../../contracts/plugin-control.ts';
 import type { PluginContributions } from '../../../contracts/plugin-contributions.ts';
@@ -26,6 +27,7 @@ function useSettingsAction() {
 function ConnectionForm({ id, enabled, controls, bridge, connection, onChange }: Props & {
   connection: PluginControlConnection | null; onChange: (connection: PluginControlConnection | null) => void;
 }) {
+  const t = useT();
   const { busy, error, run } = useSettingsAction();
   const disabled = busy || !enabled;
   const [endpoint, setEndpoint] = useState(connection?.endpoint ?? '');
@@ -39,20 +41,21 @@ function ConnectionForm({ id, enabled, controls, bridge, connection, onChange }:
     <label>{controls.endpointLabel}<input type="url" required maxLength={2048} value={endpoint} disabled={disabled}
       onChange={({ currentTarget }) => setEndpoint(currentTarget.value)} autoComplete="off" /></label>
     <label>{controls.tokenLabel}<input ref={token} type="password" required maxLength={8192} disabled={disabled} autoComplete="new-password" /></label>
-    {connection && <p>Connected to <strong>{connection.endpoint}</strong>. Replacing this connection clears its control grants and first-use approvals.</p>}
+    {connection && <p>{t('Connected to')} <strong>{connection.endpoint}</strong>{t('. Replacing this connection clears its control grants and first-use approvals.')}</p>}
     <div className="difm-plugin-control-buttons">
-      <button type="submit" className="difm-button is-primary" disabled={disabled}>{connection ? 'Replace connection' : 'Connect'}</button>
+      <button type="submit" className="difm-button is-primary" disabled={disabled}>{connection ? t('Replace connection') : t('Connect')}</button>
       {connection && <button type="button" className="difm-button" disabled={busy} onClick={() => void run(async () => {
         await bridge.controlSettings({ type: 'disconnect', id, connectionId: connection.connectionId });
         onChange(null);
-      })}>Disconnect</button>}
+      })}>{t('Disconnect')}</button>}
     </div>
-    {busy && <p role="status">Updating connection…</p>}
+    {busy && <p role="status">{t('Updating connection…')}</p>}
     {error && <p role="alert">{error}</p>}
   </form>;
 }
 
 function GrantPage({ id, bridge, controls, connectionId }: Pick<Props, 'id' | 'bridge' | 'controls'> & { connectionId: string }) {
+  const t = useT();
   const { busy, error, run } = useSettingsAction();
   const [page, setPage] = useState<PluginControlInventory>();
   const [history, setHistory] = useState([0]);
@@ -72,21 +75,21 @@ function GrantPage({ id, bridge, controls, connectionId }: Pick<Props, 'id' | 'b
     setSaved(granted ? 'Grant saved.' : 'Grant removed.');
   });
   const groups = [{ kind: 'collection', label: controls.collectionsLabel }, { kind: 'resource', label: controls.resourcesLabel }];
-  return <section className="difm-plugin-control-grants" aria-label="Control grants" aria-busy={busy}>
-    <h3>Control grants</h3>
-    <p>Grant access to individual targets or all eligible targets in a group. Each target needs approval on its first use.</p>
+  return <section className="difm-plugin-control-grants" aria-label={t('Control grants')} aria-busy={busy}>
+    <h3>{t('Control grants')}</h3>
+    <p>{t('Grant access to individual targets or all eligible targets in a group. Each target needs approval on its first use.')}</p>
     <div className="difm-plugin-control-buttons">
-      <button type="button" className="difm-button" disabled={busy} onClick={() => load([0])}>{page ? 'Refresh grants' : 'Load grants'}</button>
+      <button type="button" className="difm-button" disabled={busy} onClick={() => load([0])}>{page ? t('Refresh grants') : t('Load grants')}</button>
       {page && <>
-        <button type="button" className="difm-button" disabled={busy || history.length < 2} onClick={() => load(history.slice(0, -1))}>Previous</button>
+        <button type="button" className="difm-button" disabled={busy || history.length < 2} onClick={() => load(history.slice(0, -1))}>{t('Previous')}</button>
         <button type="button" className="difm-button" disabled={busy || page.nextOffset === null}
-          onClick={() => { if (page.nextOffset !== null) load([...history, page.nextOffset]); }}>Next</button>
+          onClick={() => { if (page.nextOffset !== null) load([...history, page.nextOffset]); }}>{t('Next')}</button>
       </>}
     </div>
-    {busy && <p role="status">Updating grants…</p>}
+    {busy && <p role="status">{t('Updating grants…')}</p>}
     {saved && <p role="status">{saved}</p>}
     {error && <p role="alert">{error}</p>}
-    {page?.options.length === 0 && <p>No control targets were found on this page.</p>}
+    {page?.options.length === 0 && <p>{t('No control targets were found on this page.')}</p>}
     {groups.map(({ kind, label }) => {
       const options = page?.options.filter((option) => option.kind === kind);
       return options?.length ? <fieldset key={kind} disabled={busy}><legend>{label}</legend>
@@ -99,6 +102,7 @@ function GrantPage({ id, bridge, controls, connectionId }: Pick<Props, 'id' | 'b
 }
 
 export function PluginControlSettings(props: Props) {
+  const t = useT();
   const { id, bridge, controls, enabled } = props;
   const [connection, setConnection] = useState<PluginControlConnection | null>();
   const [error, setError] = useState('');
@@ -110,9 +114,9 @@ export function PluginControlSettings(props: Props) {
   }, [id, bridge]);
   return <div className="difm-plugin-layer difm-plugin-control-settings">
     <p>{controls.instructions}</p>
-    {!enabled && <p>Enable the plugin to connect and manage control grants.</p>}
+    {!enabled && <p>{t('Enable the plugin to connect and manage control grants.')}</p>}
     {error && <p role="alert">{error}</p>}
-    {connection === undefined && !error && <p role="status">Loading connection…</p>}
+    {connection === undefined && !error && <p role="status">{t('Loading connection…')}</p>}
     {connection !== undefined && <ConnectionForm key={connection?.connectionId ?? 'disconnected'} {...props} connection={connection} onChange={setConnection} />}
     {connection && enabled && <GrantPage key={connection.connectionId} id={id} bridge={bridge} controls={controls} connectionId={connection.connectionId} />}
   </div>;

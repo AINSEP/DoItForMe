@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useFormats } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
+import { useEffect, useState } from 'react';
 import { WorkspaceConfirmation } from '../../components/WorkspaceDialog.tsx';
 import type { BackgroundPreferences, DesktopSchedule, DesktopScheduleInput, ScheduleContext, ScheduleOverview, SchedulesBridge } from '../../../contracts/schedules.ts';
 import { taskError } from '../tasks/task-query.ts';
@@ -43,17 +44,18 @@ function useSchedulePage({ bridge }: { bridge: SchedulesBridge }) {
 function ScheduleRow({ schedule, targets, busy, edit, showHistory, act }: {
   schedule: DesktopSchedule; targets: ScheduleContext['deliveryTargets']; busy: boolean; edit: () => void; showHistory: () => void; act: (request: Request) => void;
 }) {
+  const { t, locale } = useFormats();
   const { name, timezone, enabled, lastRunAt, nextRunAt, lastStatus, job } = schedule;
   const once = schedule.timing.kind === 'once';
   const finished = schedule.timing.kind === 'once' && lastRunAt !== null && lastRunAt >= schedule.timing.at;
   const needsEngine = job.handler === 'run-prompt' && !job.input.engine;
   return <article className="difm-schedule-card">
     <h3>{name}</h3>
-    <p>{jobLabels[job.handler]} · {repeat(schedule)} · {timezone} · {enabled ? 'Enabled' : finished ? 'Finished' : 'Paused'}</p>
-    {schedule.delivery && <p>Delivery · {deliveryLabel(schedule.delivery, targets)}</p>}
-    <dl><div><dt>Next run</dt><dd>{when({ at: nextRunAt, timezone })}</dd></div>
-      <div><dt>Last result</dt><dd>{lastStatus ? `${lastStatus} · ${when({ at: lastRunAt, timezone })}` : 'No runs yet'}</dd></div></dl>
-    {needsEngine && <p>Edit this schedule to choose an engine before resuming it.</p>}
+    <p>{t(jobLabels[job.handler])} · {repeat(locale, t, schedule)} · {timezone} · {enabled ? t('Enabled') : finished ? t('Finished') : t('Paused')}</p>
+    {schedule.delivery && <p>{t('Delivery ·')} {t(deliveryLabel(schedule.delivery, targets))}</p>}
+    <dl><div><dt>{t('Next run')}</dt><dd>{when(locale, { at: nextRunAt, timezone })}</dd></div>
+      <div><dt>{t('Last result')}</dt><dd>{lastStatus ? <>{t(lastStatus)} · {when(locale, { at: lastRunAt, timezone })}</> : t('No runs yet')}</dd></div></dl>
+    {needsEngine && <p>{t('Edit this schedule to choose an engine before resuming it.')}</p>}
     {schedule.lastSummary && <p>{schedule.lastSummary}</p>}
     <ScheduleActions schedule={schedule} busy={busy} edit={edit} showHistory={showHistory} act={act}
       once={once} finished={finished} needsEngine={needsEngine} />
@@ -68,10 +70,10 @@ function ScheduleActions({ schedule, busy, edit, showHistory, act, once, finishe
   const [deleting, setDeleting] = useState(false);
   const { id, name, enabled, lastStatus } = schedule;
   return <><div className="difm-schedule-actions">
-      {!once && <button disabled={busy || lastStatus === 'running' || needsEngine} onClick={() => act({ action: 'run', id })}>Run now</button>}
-      {!finished && <button disabled={busy} onClick={() => act({ action: 'pause', id, paused: enabled })}>{enabled ? 'Pause' : 'Resume'}</button>}
-      <button disabled={busy} onClick={edit}>Edit</button>
-      <button onClick={showHistory}>History</button>
+      {!once && <button disabled={busy || lastStatus === 'running' || needsEngine} onClick={() => act({ action: 'run', id })}>{t('Run now')}</button>}
+      {!finished && <button disabled={busy} onClick={() => act({ action: 'pause', id, paused: enabled })}>{enabled ? t('Pause') : t('Resume')}</button>}
+      <button disabled={busy} onClick={edit}>{t('Edit')}</button>
+      <button onClick={showHistory}>{t('History')}</button>
       <button disabled={busy} onClick={() => setDeleting(true)}>{t('Move to Trash')}</button>
     </div>
     {deleting && <WorkspaceConfirmation title={t('Move schedule to Trash?')} confirmLabel={t('Move to Trash')} tone="danger"
@@ -93,27 +95,29 @@ function useEditor({ run }: { run: ReturnType<typeof useSchedulePage>['run'] }) 
 function ScheduleHistoryPanel({ bridge, id, name, revision, showAll, retry, acting }: {
   bridge: SchedulesBridge; id?: string; name?: string; revision: number; showAll: () => void; retry: (id: string) => void; acting: boolean;
 }) {
+  const t = useT();
   const { selected, error, busy, more } = useScheduleHistory({ bridge, id, revision });
   return <>
-    {id && <button onClick={showAll}>Show all run history</button>}
-    <History items={selected?.items} title={name ? `Run history · ${name}` : 'Run history'}
+    {id && <button onClick={showAll}>{t('Show all run history')}</button>}
+    <History items={selected?.items} title={name ? t('Run history · {v1}', { v1: name }) : t('Run history')}
       busy={busy || acting} retry={retry} more={selected?.more ? more : undefined} />
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
   </>;
 }
 
 function BackgroundOptions({ settings, busy, save }: {
   settings: BackgroundPreferences; busy: boolean; save: (value: BackgroundPreferences) => void;
 }) {
+  const t = useT();
   return <section className="difm-schedule-card">
-    <h2>Background operation</h2>
+    <h2>{t('Background operation')}</h2>
     <div className="difm-schedule-options">
       <label><input type="checkbox" checked={settings.keepRunning} disabled={busy}
-        onChange={(event) => save({ ...settings, keepRunning: event.target.checked })} /> Keep running in the tray or menu bar after closing the window</label>
+        onChange={(event) => save({ ...settings, keepRunning: event.target.checked })} /> {t('Keep running in the tray or menu bar after closing the window')}</label>
       <label><input type="checkbox" checked={settings.startAtLogin} disabled={busy || !settings.loginSupported}
-        onChange={(event) => save({ ...settings, startAtLogin: event.target.checked })} /> Start Do It For Me at login</label>
+        onChange={(event) => save({ ...settings, startAtLogin: event.target.checked })} /> {t('Start Do It For Me at login')}</label>
     </div>
-    {!settings.loginSupported && <p>Start at login is available for installed desktop builds using the default profile.</p>}
+    {!settings.loginSupported && <p>{t('Start at login is available for installed desktop builds using the default profile.')}</p>}
   </section>;
 }
 
@@ -125,13 +129,14 @@ function SchedulesHeader({ busy, create, error, background, act }: {
     <header><div><h1>{t('Schedules')}</h1><p>{t('Jobs run while DIFM is open. Closing your laptop pauses jobs. Enable the tray or menu bar to keep jobs running after closing the window.')}</p></div>
       <button className="difm-button is-primary" disabled={busy} onClick={create}>{t('New schedule')}</button>
     </header>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
     {background && <BackgroundOptions settings={background} busy={busy}
       save={({ keepRunning, startAtLogin }) => act({ action: 'background', keepRunning, startAtLogin })} />}
   </>;
 }
 
 function SchedulesWorkspace({ bridge }: { bridge: SchedulesBridge }) {
+  const t = useT();
   const [historyId, setHistoryId] = useState<string>();
   const { overview, context, error, busy, run, revision } = useSchedulePage({ bridge });
   const { editor, initial, setEditor, close, save } = useEditor({ run });
@@ -142,8 +147,8 @@ function SchedulesWorkspace({ bridge }: { bridge: SchedulesBridge }) {
     {editor && <ScheduleEditor key={initial?.id ?? 'new'} initial={initial} context={context} busy={busy} error={error}
       onSave={save} onClose={close} />}
     <Proposals proposals={proposals} context={context} busy={busy} act={act} />
-    <section className="difm-schedule-section" aria-label="Saved schedules">
-      {overview && !schedules.length && <p>No schedules yet.</p>}
+    <section className="difm-schedule-section" aria-label={t('Saved schedules')}>
+      {overview && !schedules.length && <p>{t('No schedules yet.')}</p>}
       {schedules.map((schedule) => <ScheduleRow key={schedule.id} schedule={schedule} targets={context.deliveryTargets} busy={busy} act={act}
         edit={() => setEditor(schedule)} showHistory={() => setHistoryId(schedule.id)} />)}
     </section>

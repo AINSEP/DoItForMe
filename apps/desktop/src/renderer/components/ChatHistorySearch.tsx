@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
 import { chatSearchLimit, type ChatSearchHit } from '../../contracts/chat-search.ts';
 import type { ConversationBridge } from '../../contracts/bridge.ts';
@@ -23,9 +24,10 @@ function useSearch({ search, open, term }: { search: Search; open: boolean; term
 }
 
 function SearchResults({ result, blocked, reopen }: { result?: Result; blocked: boolean; reopen: OpenChat }) {
-  if (!result) return <p role="status">Searching…</p>;
-  if (result.failed) return <p role="alert">Could not search chat history.</p>;
-  if (!result.hits.length) return <p role="status">No matching messages.</p>;
+  const t = useT();
+  if (!result) return <p role="status">{t('Searching…')}</p>;
+  if (result.failed) return <p role="alert">{t('Could not search chat history.')}</p>;
+  if (!result.hits.length) return <p role="status">{t('No matching messages.')}</p>;
   return <ul>
     {result.hits.map(({ conversationId, messageId, title, role, snippet, href }) => <li key={messageId}>
       <a href={href} aria-disabled={blocked} onClick={(event) => {
@@ -34,19 +36,20 @@ function SearchResults({ result, blocked, reopen }: { result?: Result; blocked: 
           reopen(conversationId);
         }
       }}>
-        <strong>{title ?? 'Chat'}</strong>
-        <span>{role === 'user' ? 'You' : 'Assistant'} · {snippet}</span>
+        <strong>{title ?? t('Chat')}</strong>
+        <span>{role === 'user' ? t('You') : t('Assistant')} · {snippet}</span>
       </a>
     </li>)}
   </ul>;
 }
 
 export function ChatHistorySearch({ search, open, blocked, reopen }: { search: Search; open: boolean; blocked: boolean; reopen: OpenChat }) {
+  const t = useT();
   const [query, setQuery] = useState('');
   const term = query.trim();
   const result = useSearch({ search, open, term });
   return <div className="difm-history-search">
-    <label>Search chat messages
+    <label>{t('Search chat messages')}
       <input type="search" value={query} maxLength={chatSearchLimit} onChange={(event) => setQuery(event.target.value)} />
     </label>
     {term && <SearchResults result={result} blocked={blocked} reopen={reopen} />}

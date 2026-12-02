@@ -8,6 +8,11 @@ import { agUiPath, approvalEventName, chatEventNames, isAgUiTerminal, viewEvents
 import { readWorkspaceContext, sectionsFor } from '../contracts/workspace-context.ts';
 import { MAX_CHAT_PROMPT_LENGTH, type ChatBridge } from '../contracts/bridge.ts';
 
+import type { Translate } from './i18n/index.ts';
+
+const english: Translate = (key, vars) => key.replace(/\{(\w+)\}/gu, (match, name: string) => String(vars?.[name] ?? match));
+
+type Copy = { t: Translate; locale: string };
 type Approval = { exchangeId: string; title: string; message: string; detail: string; expiresAtMs: number };
 type Reader = (input: { wire: RunAgentInput; signal: AbortSignal; receive: (event: AGUIEvent) => void }) => Promise<void>;
 
@@ -31,12 +36,12 @@ function readOverIpc({ bridge, wire, signal, receive }: Parameters<Reader>[0] & 
   });
 }
 
-function ipcAgent({ bridge, wire }: { bridge: ChatBridge['agUiIpc']; wire: RunAgentInput }): AgUiClient {
+function ipcAgent({ bridge, wire, t }: { bridge: ChatBridge['agUiIpc']; wire: RunAgentInput; t: Translate }): AgUiClient {
   const abortController = new AbortController();
   return {
     abortController, abortRun: () => abortController.abort(),
     run: () => ({ subscribe: ({ next, error, complete }) => {
-      if (!bridge) { error(new Error('Chat is unavailable.')); return; }
+      if (!bridge) { error(new Error(t('Chat is unavailable.'))); return; }
       return readOverIpc({ bridge, wire, signal: abortController.signal, receive: next }).then(complete, error);
     } }),
   };
@@ -52,16 +57,16 @@ function switchWorkspaceSection({ section, originalHash }: { section: string; or
   location.hash = `${path}?${params}`;
 }
 
-function segmentAgent({ bridge, wire }: { bridge: ChatBridge; wire: RunAgentInput }): AgUiClient {
+function segmentAgent({ bridge, wire, t }: { bridge: ChatBridge; wire: RunAgentInput; t: Translate }): AgUiClient {
   const request = bridge.agUiHttp;
   const agent = request ? createAgUiFetchAgent({ request: async ({ signal }) => {
     const response = await request({ input: wire, signal });
     if (!response.ok) {
       const body = await response.json().catch(() => null) as { error?: string } | null;
-      throw Object.assign(new Error(body?.error ?? 'The chat endpoint is unavailable.'), { status: response.status });
+      throw Object.assign(new Error(t(body?.error ?? 'The chat endpoint is unavailable.')), { status: response.status });
     }
     return response;
-  } }) : ipcAgent({ bridge: bridge.agUiIpc, wire });
+  } }) : ipcAgent({ bridge: bridge.agUiIpc, wire, t });
 
   // The host adds the latest user turn, attachment references and replay addresses to the request.
   return { ...agent, run: () => ({ subscribe: (observer) => agent.run(wire).subscribe({
@@ -80,17 +85,17 @@ function emptyInput({ threadId, runId }: { threadId: string; runId: string }): R
   return { threadId, runId, state: null, messages: [], tools: [], context: [], forwardedProps: {} };
 }
 
-function attachmentAwareUser(history: StartRunInput['history']) {
+function attachmentAwareUser(history: StartRunInput['history'], { t, locale }: Copy) {
   const user = history.findLast((message) => message.role === 'user');
   const attachmentRefs = user?.attachments?.map(({ path }) => path) ?? [];
-  if (!user || (!user.content && !attachmentRefs.length)) throw new Error('Enter a message first.');
-  if (user.content.trim().length > MAX_CHAT_PROMPT_LENGTH) throw new Error('Messages are limited to 32,000 characters.');
-  return { id: user.id, content: user.content || 'Review the attached files.', attachmentRefs, secretRedaction: user.secretRedaction };
+  if (!user || (!user.content && !attachmentRefs.length)) throw new Error(t('Enter a message first.'));
+  if (user.content.trim().length > MAX_CHAT_PROMPT_LENGTH) throw new Error(t('Messages are limited to {limit} characters.', { limit: MAX_CHAT_PROMPT_LENGTH.toLocaleString(locale) }));
+  return { id: user.id, content: user.content || t('Review the attached files.'), attachmentRefs, secretRedaction: user.secretRedaction };
 }
 
-function startInput({ input, threadId }: { input: StartRunInput; threadId: string }): RunAgentInput {
-  const { id, content, attachmentRefs, secretRedaction } = attachmentAwareUser(input.history);
-  if (!input.agentId) throw new Error('Choose an installed agent.');
+function startInput({ input, threadId, copy }: { input: StartRunInput; threadId: string; copy: Copy }): RunAgentInput {
+  const { id, content, attachmentRefs, secretRedaction } = attachmentAwareUser(input.history, copy);
+  if (!input.agentId) throw new Error(copy.t('Choose an installed agent.'));
   const { model, reasoning, activeViewId, activeOfficeId, assistantContext, workspace } = input.context ?? {};
   return { ...emptyInput({ threadId, runId: crypto.randomUUID() }),
     messages: [{ id, role: 'user', content }],
@@ -128,15 +133,15 @@ function consumeLiveEvent(event: AGUIEvent, approval: ReturnType<typeof approval
   return true;
 }
 
-function observeSegment({ bridge, relay, approval, wire, signal, handlers, observeReply }: {
+function observeSegment({ bridge, relay, approval, wire, signal, handlers, t, observeReply }: {
   bridge: ChatBridge; relay: ReturnType<typeof createAgUiApprovalRelay>; approval: ReturnType<typeof approvalState>;
-  wire: RunAgentInput; signal: AbortSignal; handlers: RunHandlers; observeReply?: (event: AGUIEvent) => void;
+  wire: RunAgentInput; signal: AbortSignal; handlers: RunHandlers; t: Translate; observeReply?: (event: AGUIEvent) => void;
 }) {
   const originalHash = location.hash;
   let relayInput = wire;
   const client = createAgUiRunClient({ ports: {
     endpoint: agUiPath, runIdPrefix: '', mintId: () => wire.runId, customEventNames: chatEventNames,
-    createAgent: () => segmentAgent({ bridge, wire }),
+    createAgent: () => segmentAgent({ bridge, wire, t }),
     observe: ({ event: raw }) => {
       if (signal.aborted) return;
       const event = raw as AGUIEvent;
@@ -202,10 +207,10 @@ function completedReply(event: AGUIEvent) {
   return event.type === EventType.RUN_FINISHED && event.outcome?.type !== 'interrupt';
 }
 
-function createResumeRelay(segment: (params: SegmentInput) => Promise<{ runId: string }>) {
+function createResumeRelay(segment: (params: SegmentInput) => Promise<{ runId: string }>, copy: () => Copy) {
   const relay: ReturnType<typeof createAgUiApprovalRelay> = createAgUiApprovalRelay({ ports: {
     isAccepted: () => false,
-    copy: { expired: 'This approval expired.', unsent: 'Could not send your approval.' },
+    copy: { get expired() { return copy().t('This approval expired.'); }, get unsent() { return copy().t('Could not send your approval.'); } },
     resume: ({ input, handlers, threadId, parentRunId, resume }) => {
       const wire = { ...emptyInput({ threadId, runId: crypto.randomUUID() }), parentRunId, resume };
       relay.bindResume({ input: wire });
@@ -215,13 +220,15 @@ function createResumeRelay(segment: (params: SegmentInput) => Promise<{ runId: s
   return relay;
 }
 
-export function createChatTransport({ bridge, threadId, onReply }: { bridge: ChatBridge; threadId: string; onReply?: SpokenReply }) {
+export function createChatTransport({ bridge, threadId, onReply, copy = () => ({ t: english, locale: 'en' }) }: {
+  bridge: ChatBridge; threadId: string; onReply?: SpokenReply; copy?: () => Copy;
+}) {
   const approval = approvalState();
   let stopWork: Promise<void> | undefined;
   let spoken: ReturnType<typeof trackReply> | undefined;
-  const relay = createResumeRelay((params) => segment(params));
+  const relay = createResumeRelay((params) => segment(params), copy);
   const segment = (params: SegmentInput): Promise<{ runId: string }> =>
-    observeSegment({ bridge, relay, approval, ...params, observeReply: (event) => {
+    observeSegment({ bridge, relay, approval, t: copy().t, ...params, observeReply: (event) => {
       if (shouldTrackReply(params.wire)) spoken?.(event);
       if (completedReply(event) || event.type === EventType.RUN_ERROR) spoken = undefined;
     } });
@@ -239,7 +246,7 @@ export function createChatTransport({ bridge, threadId, onReply }: { bridge: Cha
   const transport: ChatTransport = {
     startRun: async (input, handlers) => {
       await stopWork;
-      const wire = startInput({ input, threadId: input.conversationId ?? threadId });
+      const wire = startInput({ input, threadId: input.conversationId ?? threadId, copy: copy() });
       spoken = onReply ? trackReply(wire, onReply) : undefined;
       const stop = () => { void stopRun(wire.runId).catch(() => {}); };
       const cancel = input.cancelSignal;

@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
 import { useT } from '@jini-ai/ui';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { CatalogMatch, TemplateReview } from '../../contracts/plugin-ui.ts';
 import type { PersistedView, ViewRequest, ViewSummary, ViewsBridge } from '../../contracts/views.ts';
 import { PageHeading } from '../pages/PageLayout.tsx';
@@ -37,17 +37,17 @@ function PageRow({ page, run, busy, up, down }: { page: ViewSummary; run: Run; b
   };
   return <li>
     {renaming ? <form className="difm-view-controls" onSubmit={submit}>
-      <input aria-label="Page title" name="title" defaultValue={title} maxLength={120} required autoFocus />
-      <button className="difm-button" disabled={busy}>Save name</button>
-      <button className="difm-button" type="button" onClick={() => setRenaming(false)}>Cancel</button>
+      <input aria-label={t('Page title')} name="title" defaultValue={title} maxLength={120} required autoFocus />
+      <button className="difm-button" disabled={busy}>{t('Save name')}</button>
+      <button className="difm-button" type="button" onClick={() => setRenaming(false)}>{t('Cancel')}</button>
     </form> : <a href={viewHash(id, pinned)}>{title}</a>}
     <div className="difm-view-controls">
       <button className="difm-button" type="button" disabled={busy}
-        onClick={() => void run({ type: 'pin', ...target, pinned: !pinned })}>{pinned ? 'Unpin' : 'Pin'}</button>
-      <button className="difm-button" type="button" disabled={busy || renaming} onClick={() => setRenaming(true)}>Rename</button>
-      <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ type: 'duplicate', ...target })}>Duplicate</button>
-      <button className="difm-button" type="button" disabled={busy || !up} onClick={() => void run({ type: 'reorder', ...target, direction: 'up' })}>Move up</button>
-      <button className="difm-button" type="button" disabled={busy || !down} onClick={() => void run({ type: 'reorder', ...target, direction: 'down' })}>Move down</button>
+        onClick={() => void run({ type: 'pin', ...target, pinned: !pinned })}>{pinned ? t('Unpin') : t('Pin')}</button>
+      <button className="difm-button" type="button" disabled={busy || renaming} onClick={() => setRenaming(true)}>{t('Rename')}</button>
+      <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ type: 'duplicate', ...target })}>{t('Duplicate')}</button>
+      <button className="difm-button" type="button" disabled={busy || !up} onClick={() => void run({ type: 'reorder', ...target, direction: 'up' })}>{t('Move up')}</button>
+      <button className="difm-button" type="button" disabled={busy || !down} onClick={() => void run({ type: 'reorder', ...target, direction: 'down' })}>{t('Move down')}</button>
       <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ type: 'trash', ...target, trashed: true })}>{t('Move to Trash')}</button>
     </div>
   </li>;
@@ -85,7 +85,7 @@ function SavedPageList({ bridge, pages }: { bridge: ViewsBridge; pages: ViewSumm
   const pinCount = pages.filter(({ pinned }) => pinned).length;
   return <>
     {notice && <p role="status">{notice} {move && <button className="difm-button" type="button" disabled={busy}
-      onClick={() => void run({ type: 'undoReorder', id: move.id, revision: move.revision })}>Undo move</button>} {undo && <button className="difm-button" type="button" disabled={busy}
+      onClick={() => void run({ type: 'undoReorder', id: move.id, revision: move.revision })}>{t('Undo move')}</button>} {undo && <button className="difm-button" type="button" disabled={busy}
       onClick={() => void run({ type: 'trash', id: undo.id, revision: undo.revision, trashed: false })}>{t('Undo trash')}</button>}</p>}
     {pages.length ? <ul className="difm-custom-list">{pages.map((page, index) => <PageRow key={page.id} page={page}
       run={run} busy={busy} up={page.pinned && index > 0} down={page.pinned && index < pinCount - 1} />)}</ul>
@@ -94,6 +94,7 @@ function SavedPageList({ bridge, pages }: { bridge: ViewsBridge; pages: ViewSumm
 }
 
 function CatalogList({ bridge }: { bridge: ViewsBridge }) {
+  const t = useT();
   const [query, setQuery] = useState('');
   const [entries, setEntries] = useState<CatalogMatch[]>();
   const [error, report] = useState('');
@@ -106,13 +107,13 @@ function CatalogList({ bridge }: { bridge: ViewsBridge }) {
     read();
     return () => { active = false; off(); };
   }, [bridge, query]);
-  return <section className="difm-template-catalog" aria-label="Template catalog">
-    <label>Search templates <input type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} /></label>
+  return <section className="difm-template-catalog" aria-label={t('Template catalog')}>
+    <label>{t('Search templates')} <input type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} /></label>
     {error && <p role="alert">{error}</p>}
-    {entries?.length === 0 && <p>No matching templates or plugin pages.</p>}
+    {entries?.length === 0 && <p>{t('No matching templates or plugin pages.')}</p>}
     <ul className="difm-custom-list">{entries?.map((entry) => <li key={entry.qualifiedId}>
       <div><strong>{entry.title}</strong><p>{entry.description}</p>
-        <small>{entry.kind === 'template' ? 'Editable template' : 'Plugin page'} · {entry.publisher} · {entry.version} · {entry.enabled ? 'Enabled' : 'Available'}</small>
+        <small>{entry.kind === 'template' ? t('Editable template') : t('Plugin page')} · {entry.publisher} · {entry.version} · {entry.enabled ? t('Enabled') : t('Available')}</small>
       </div>
       <CatalogAction entry={entry} bridge={bridge} />
     </li>)}</ul>
@@ -120,33 +121,36 @@ function CatalogList({ bridge }: { bridge: ViewsBridge }) {
 }
 
 function CatalogAction({ entry, bridge }: { entry: CatalogMatch; bridge: ViewsBridge }) {
-  if (!entry.compatible) return <span>Requires a newer host</span>;
-  if (entry.kind === 'template') return <a className="difm-button" href={`#/custom?template=${encodeURIComponent(entry.qualifiedId)}`}>Preview template</a>;
-  if (entry.enabled && entry.trust === 'stub') return <a className="difm-button" href={`#/plugin/${entry.pluginId}/${entry.routeKey}`}>Open stub</a>;
+  const t = useT();
+  if (!entry.compatible) return <span>{t('Requires a newer host')}</span>;
+  if (entry.kind === 'template') return <a className="difm-button" href={`#/custom?template=${encodeURIComponent(entry.qualifiedId)}`}>{t('Preview template')}</a>;
+  if (entry.enabled && entry.trust === 'stub') return <a className="difm-button" href={`#/plugin/${entry.pluginId}/${entry.routeKey}`}>{t('Open stub')}</a>;
   return <PluginPageAccess page={entry} bridge={bridge} />;
 }
 
 function ReviewContents({ review, bridge }: { review: TemplateReview; bridge: ViewsBridge }) {
+  const t = useT();
   const view: PersistedView = { ...review.preview, id: review.token, revision: 1, publishedRevision: null,
     source: 'ai-composed', saved: false, pinned: false, pinOrder: 0, trashed: false, canUndo: false };
   return <>
     <div><h2>{review.entry.title}</h2><p>{review.entry.description}</p>
-      <small>{review.entry.publisher} · {review.entry.version}{!review.entry.enabled && !review.blockers.length && ' · Adding this template enables its bundled UI package'}</small></div>
+      <small>{review.entry.publisher} · {review.entry.version}{!review.entry.enabled && !review.blockers.length && t(' · Adding this template enables its bundled UI package')}</small></div>
     <div className="difm-view-card">
-      <strong>Layout preview</strong><ViewCanvas bridge={bridge} view={view} visible={false} fixture preview />
+      <strong>{t('Layout preview')}</strong><ViewCanvas bridge={bridge} view={view} visible={false} fixture preview />
     </div>
-    <p>Components · {review.components.join(', ')}</p>
+    <p>{t('Components ·')} {review.components.join(', ')}</p>
     {review.entry.collections.map(({ id, title, fields }) => <section key={id}>
-      <h3>Collection proposal · {title}</h3>
-      <ul>{fields.map((field) => <li key={field.id}>{field.title} · {field.type}{field.required && ' · Required'}
-        {field.options && ` · ${field.options.join(', ')}`}
-        {field.default !== undefined && ` · Default ${JSON.stringify(field.default)}`}</li>)}</ul>
+      <h3>{t('Collection proposal ·')} {title}</h3>
+      <ul>{fields.map((field) => <li key={field.id}>{field.title} · {field.type}{field.required && t(' · Required')}
+        {field.options && t(' · {value1}', { value1: field.options.join(', ') })}
+        {field.default !== undefined && t(' · Default {value1}', { value1: JSON.stringify(field.default) })}</li>)}</ul>
     </section>)}
     {review.blockers.map((blocker) => <p role="status" key={blocker}>{blocker}</p>)}
   </>;
 }
 
 function TemplateReviewPanel({ bridge, contribution }: { bridge: ViewsBridge; contribution: string }) {
+  const t = useT();
   const [review, setReview] = useState<TemplateReview>();
   const [error, report] = useState('');
   const [busy, setBusy] = useState(false);
@@ -164,31 +168,32 @@ function TemplateReviewPanel({ bridge, contribution }: { bridge: ViewsBridge; co
     catch (problem) { report(describeError(problem, 'Could not add the template.')); }
     finally { setBusy(false); }
   };
-  return <section className="difm-template-catalog" aria-label="Template review">
-    <a href="#/custom?catalog=1">Back to template catalog</a>
+  return <section className="difm-template-catalog" aria-label={t('Template review')}>
+    <a href="#/custom?catalog=1">{t('Back to template catalog')}</a>
     {error && <p role="alert">{error}</p>}
-    {!review && !error && <p role="status">Loading template…</p>}
+    {!review && !error && <p role="status">{t('Loading template…')}</p>}
     {review && <><ReviewContents review={review} bridge={bridge} />
       <button type="button" className="difm-button" disabled={busy || Boolean(review.blockers.length)}
-        onClick={() => void install(review.token)}>Add to Custom</button></>}
+        onClick={() => void install(review.token)}>{t('Add to Custom')}</button></>}
   </section>;
 }
 
 export function CustomPage({ bridge, pages, error }: { bridge: ViewsBridge; pages: ViewSummary[]; error: string }) {
+  const t = useT();
   const route = useCustomRoute();
   const contribution = route.get('template');
   const catalog = route.has('catalog');
   const [dialog, setDialog] = useState<'new' | 'import'>();
   return <section className="difm-views-page">
-    <PageHeading title="Custom" actions={<div className="difm-view-controls">
-      <button type="button" className="difm-button" onClick={() => setDialog('new')}>New page</button>
-      <button type="button" className="difm-button" onClick={() => setDialog('import')}>Import JSON</button>
+    <PageHeading title={t('Custom')} actions={<div className="difm-view-controls">
+      <button type="button" className="difm-button" onClick={() => setDialog('new')}>{t('New page')}</button>
+      <button type="button" className="difm-button" onClick={() => setDialog('import')}>{t('Import JSON')}</button>
     </div>} />
     {dialog === 'new' && <NewPage bridge={bridge} close={() => setDialog(undefined)} />}
     {dialog === 'import' && <ImportPage bridge={bridge} close={() => setDialog(undefined)} />}
-    <nav className="difm-view-controls" aria-label="Custom pages">
-      <a href="#/custom" className="difm-button" aria-current={!catalog && !contribution ? 'page' : undefined}>Saved pages</a>
-      <a href="#/custom?catalog=1" className="difm-button" aria-current={catalog || contribution ? 'page' : undefined}>Template catalog</a>
+    <nav className="difm-view-controls" aria-label={t('Custom pages')}>
+      <a href="#/custom" className="difm-button" aria-current={!catalog && !contribution ? 'page' : undefined}>{t('Saved pages')}</a>
+      <a href="#/custom?catalog=1" className="difm-button" aria-current={catalog || contribution ? 'page' : undefined}>{t('Template catalog')}</a>
     </nav>
     <CustomContent bridge={bridge} pages={pages} error={error} catalog={catalog} contribution={contribution} />
   </section>;
@@ -203,6 +208,7 @@ function CustomContent({ bridge, pages, error, catalog, contribution }: {
 }
 
 function NewPage({ bridge, close }: { bridge: ViewsBridge; close: () => void }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, report] = useState('');
   const create = async (event: FormEvent<HTMLFormElement>) => {
@@ -219,12 +225,12 @@ function NewPage({ bridge, close }: { bridge: ViewsBridge; close: () => void }) 
     } catch (problem) { report(describeError(problem, 'Could not create the page.')); }
     finally { setBusy(false); }
   };
-  return <PageDialog title="New page" close={close}>
+  return <PageDialog title={t('New page')} close={close}>
     <form className="difm-block-settings" onSubmit={(event) => void create(event)}>
-      <label>Page title <input name="title" required maxLength={120} autoFocus /></label>
+      <label>{t('Page title')} <input name="title" required maxLength={120} autoFocus /></label>
       {error && <p role="alert">{error}</p>}
-      <div className="difm-view-controls"><button className="difm-button" disabled={busy}>Create page</button>
-        <button className="difm-button" type="button" onClick={close}>Cancel</button></div>
+      <div className="difm-view-controls"><button className="difm-button" disabled={busy}>{t('Create page')}</button>
+        <button className="difm-button" type="button" onClick={close}>{t('Cancel')}</button></div>
     </form>
   </PageDialog>;
 }

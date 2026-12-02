@@ -11,11 +11,12 @@ const DraftEditor = lazy(() => import('./TaskArtifactDraft.tsx'));
 const kinds: ReadonlyMap<string, SourceRef['kind']> = new Map([['NOTE', 'note'], ['PDF', 'pdf'], ['DOC', 'document'], ['LIB', 'library']]);
 
 export function TaskFieldValue({ field, value }: { field: string; value: string }) {
+  const t = useT();
   const [prefix = '', id] = value.split(':');
   const kind = kinds.get(prefix);
   const sourceId = noteId.safeParse(id);
   if (field !== 'source-reference' || !kind || !sourceId.success) return value;
-  return <a href={linkHref({ kind, id: sourceId.data })}>Open source</a>;
+  return <a href={linkHref({ kind, id: sourceId.data })}>{t('Open source')}</a>;
 }
 
 export function RecordBacklinks({ kind, id }: DocumentSourceRef | { kind: 'task'; id: string }) {
@@ -33,6 +34,6 @@ export function TaskArtifactContent({ artifact }: { artifact: TaskArtifact }) {
   return <>
     <p className="difm-task-prose">{artifact.content}</p>
     {bridge && artifact.state === 'draft' && !artifact.fileRef && <button type="button" className="difm-button"
-      onClick={() => setDraft(artifact)}>Edit draft</button>}
+      onClick={() => setDraft(artifact)}>{t('Edit draft')}</button>}
   </>;
 }

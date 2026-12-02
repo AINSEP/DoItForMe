@@ -7,6 +7,20 @@
   "extensions": {
     "difm": {
       "displayName": "Meetings",
+      "i18n": {
+        "es": {
+          "Meetings": "Reuniones",
+          "Turn a recording or transcript into a summary, decision records, and action items for review.": "Convierte una grabación o transcripción en un resumen, decisiones y acciones pendientes para revisar.",
+          "Meeting Decision": "Decisión de reunión",
+          "Meeting Decisions": "Decisiones de reuniones",
+          "Meeting": "Reunión",
+          "Source": "Fuente",
+          "Source location": "Ubicación en la fuente",
+          "Source quote": "Cita de la fuente",
+          "Recorded": "Registrada",
+          "meeting-notes": "Notas de reuniones"
+        }
+      },
       "desktopGuidance": "For a recap, decision log, or follow-up from a meeting recording or transcript, read the meeting-notes skill. Use the existing Action Items review for To-dos.",
       "taskTypes": [{
         "id": "meeting-decision",

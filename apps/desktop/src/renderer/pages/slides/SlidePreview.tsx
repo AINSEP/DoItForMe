@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { DecksBridge, DeckTheme, SlideContent } from '../../../contracts/slides.ts';
 import { assetKey, readAsset } from './slide-assets.ts';
@@ -39,6 +40,7 @@ function slideDescription(content: SlideContent, chart?: SlideAsset['chart']) {
 export function SlidePreview({ bridge, content, theme, previewOnly }: {
   bridge: DecksBridge; content: SlideContent; theme: DeckTheme; previewOnly?: boolean;
 }) {
+  const t = useT();
   const canvas = useRef<HTMLCanvasElement>(null);
   const key = assetKey(content);
   const state = useSlideAsset(bridge, key);
@@ -50,6 +52,6 @@ export function SlidePreview({ bridge, content, theme, previewOnly }: {
   return <div className="difm-slide-preview">
     <canvas ref={canvas} width={slideWidth} height={slideHeight} role="img" aria-label={slideDescription(content, asset?.chart)} />
     {!previewOnly && state?.error && <p className="difm-slide-asset-message" role="alert">{state.error}</p>}
-    {!previewOnly && key && !state && <p className="difm-slide-asset-message" role="status">Loading linked asset…</p>}
+    {!previewOnly && key && !state && <p className="difm-slide-asset-message" role="status">{t('Loading linked asset…')}</p>}
   </div>;
 }

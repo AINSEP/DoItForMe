@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { clearAssistantObject, focusAssistantDocument, selectAssistantObject } from '../assistant-context.ts';
 import { Glyph, IconButton } from '../components/IconButton.tsx';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -116,6 +117,7 @@ function fileAsBase64(file: File) {
 }
 
 function DocumentActions({ snapshot, editor, draft }: { snapshot: DocumentSnapshot; editor: Controls; draft: React.RefObject<string> }) {
+  const t = useT();
   const file = useRef<HTMLInputElement>(null);
   const [review, setReview] = useState(false);
   const blocked = editor.busy || Boolean(editor.incoming);
@@ -128,13 +130,13 @@ function DocumentActions({ snapshot, editor, draft }: { snapshot: DocumentSnapsh
       return { op: 'doc.import', bytes };
     });
   };
-  return <div className="difm-editor-file-actions" aria-label="Document file actions">
-    <IconButton label="Suggestion mode" icon="quill-pen-line" aria-pressed={review} disabled={blocked || snapshot.pending > 0}
+  return <div className="difm-editor-file-actions" aria-label={t('Document file actions')}>
+    <IconButton label={t('Suggestion mode')} icon="quill-pen-line" aria-pressed={review} disabled={blocked || snapshot.pending > 0}
       onClick={() => setReview((active) => !active)} />
-    <IconButton label={review ? 'Save as suggestion' : 'Save document'} icon="save-line" disabled={blocked || !editor.dirty}
+    <IconButton label={review ? t('Save as suggestion') : t('Save document')} icon="save-line" disabled={blocked || !editor.dirty}
       onClick={() => void editor.patch({ op: 'doc.edit', html: draft.current, review })} />
-    <ToolMenu label="Document files" icon={<Glyph name="file-settings-line" size={17} />}>
-      {exportDisabled ? <span>Save or review your changes to use file actions.</span> : <>
+    <ToolMenu label={t('Document files')} icon={<Glyph name="file-settings-line" size={17} />}>
+      {exportDisabled ? <span>{t('Save or review your changes to use file actions.')}</span> : <>
         <MenuAction name="Import DOCX" run={() => file.current?.click()} />
         <MenuAction name="Export DOCX" run={() => void editor.exportFile('docx')} />
         <MenuAction name="Export PDF" run={() => void editor.exportFile('pdf')} />
@@ -143,7 +145,7 @@ function DocumentActions({ snapshot, editor, draft }: { snapshot: DocumentSnapsh
         <MenuAction name="Print preview" run={() => printDocument(file.current?.closest('section') ?? null)} />
       </>}
     </ToolMenu>
-    <input ref={file} type="file" hidden accept=".docx" aria-label="Choose DOCX" onChange={(event) => {
+    <input ref={file} type="file" hidden accept=".docx" aria-label={t('Choose DOCX')} onChange={(event) => {
       importFile(event.currentTarget.files?.[0]); event.currentTarget.value = '';
     }} />
   </div>;
@@ -175,6 +177,7 @@ function EditorGlyph({ name }: { name: string }) {
 }
 
 function EmbeddedDocument({ editor, snapshot, readOnly, draft, address }: { editor: Controls; snapshot: DocumentSnapshot; readOnly: boolean; draft: React.RefObject<string>; address: EditorAddress }) {
+  const t = useT();
   const imageSource = useImageSource({ bridge: readBridge({ win: window })?.notes });
   const activate = (selection?: EditorSelection | null) => {
     if (readOnly) return;
@@ -186,7 +189,7 @@ function EmbeddedDocument({ editor, snapshot, readOnly, draft, address }: { edit
     editor.selection(selection);
   };
   return <div className="difm-embedded-document" data-suggested={snapshot.pending > 0} onFocusCapture={() => activate()}>
-    <WordProcessor html={snapshot.html} label={snapshot.title + ' content'} imageSource={imageSource} Glyph={EditorGlyph}
+    <WordProcessor html={snapshot.html} label={snapshot.title + t(' content')} imageSource={imageSource} Glyph={EditorGlyph}
       readOnly={readOnly || snapshot.pending > 0 || editor.busy}
       onSelection={activate} onChange={(html) => {
         draft.current = html;
@@ -196,17 +199,19 @@ function EmbeddedDocument({ editor, snapshot, readOnly, draft, address }: { edit
 }
 
 function HistoryActions({ snapshot, editor }: { snapshot: EditorSnapshot; editor: Controls }) {
+  const t = useT();
   const blocked = editor.busy || editor.dirty || Boolean(editor.incoming);
   const undo = snapshot.pending > 0 ? 'Undo suggestion' : snapshot.latestEdit?.startsWith('AI ·') ? 'Undo AI edit' : 'Undo saved edit';
-  return <div className="difm-editor-history" aria-label="Editor history">
-    {snapshot.pending > 0 && <><span role="status">{snapshot.pending} {snapshot.pending === 1 ? 'suggestion' : 'suggestions'}</span>
-      <button type="button" disabled={blocked} onClick={() => void editor.patch({ op: 'accept' })}>Accept suggestions</button></>}
+  return <div className="difm-editor-history" aria-label={t('Editor history')}>
+    {snapshot.pending > 0 && <><span role="status">{snapshot.pending} {snapshot.pending === 1 ? t('suggestion') : t('suggestions')}</span>
+      <button type="button" disabled={blocked} onClick={() => void editor.patch({ op: 'accept' })}>{t('Accept suggestions')}</button></>}
     {snapshot.canUndo && <IconButton label={undo} icon="arrow-go-back-line" disabled={blocked} onClick={() => void editor.patch({ op: 'undo' })} />}
-    {editor.dirty && <span role="status">Unsaved changes</span>}
+    {editor.dirty && <span role="status">{t('Unsaved changes')}</span>}
   </div>;
 }
 
 export default function EmbeddedEditor(props: Props) {
+  const t = useT();
   const editor = useEditor(props);
   const { snapshot, error, incoming, status } = editor;
   const draft = useRef('');
@@ -220,16 +225,17 @@ export default function EmbeddedEditor(props: Props) {
   }, [id, node, kind, readOnly, snapshot?.title]);
   return <section className="difm-embedded-editor" data-office={props.fullScreen} aria-label={props.title}>
     <EditorHeader props={props} editor={editor} draft={draft} />
-    {incoming && editor.dirty && <div role="status">A newer revision is available. <button type="button" onClick={editor.reload}>Load latest and discard unsaved changes</button></div>}
+    {incoming && editor.dirty && <div role="status">{t('A newer revision is available.')} <button type="button" onClick={editor.reload}>{t('Load latest and discard unsaved changes')}</button></div>}
     {error && <p role="alert">{error}</p>}
     {status && <p role="status">{status}</p>}
-    {snapshot ? <EditorContent snapshot={snapshot} editor={editor} readOnly={props.readOnly} draft={draft} address={{ id, node }} /> : !error && <p role="status">Opening editor…</p>}
+    {snapshot ? <EditorContent snapshot={snapshot} editor={editor} readOnly={props.readOnly} draft={draft} address={{ id, node }} /> : !error && <p role="status">{t('Opening editor…')}</p>}
   </section>;
 }
 
 function EditorContent({ snapshot, editor, readOnly, draft, address }: { snapshot: EditorSnapshot; editor: Controls; readOnly: boolean; draft: React.RefObject<string>; address: EditorAddress }) {
+  const t = useT();
   return snapshot.kind === 'Document' ? <EmbeddedDocument editor={editor} snapshot={snapshot} readOnly={readOnly} draft={draft} address={address} />
-    : <Suspense fallback={<p role="status">Loading workbook controls…</p>}><EmbeddedSheet editor={editor} snapshot={snapshot} readOnly={readOnly} address={address} /></Suspense>;
+    : <Suspense fallback={<p role="status">{t('Loading workbook controls…')}</p>}><EmbeddedSheet editor={editor} snapshot={snapshot} readOnly={readOnly} address={address} /></Suspense>;
 }
 
 function EditorHeader({ props, editor, draft }: { props: Props; editor: Controls; draft: React.RefObject<string> }) {

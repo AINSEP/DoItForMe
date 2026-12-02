@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { widgetFramePath, widgetFrameScheme, type WidgetMount } from '../../contracts/plugin-ui.ts';
@@ -88,9 +89,10 @@ function WidgetFrame({ mount, data, onEvent }: { mount: WidgetMount; data: Widge
 export function PluginWidget({ bridge, target, node, bindings, preview, report }: {
   bridge: ViewsBridge; target: Target; node: ViewNode; bindings: Props; preview: boolean; report: (message: string) => void;
 }) {
+  const t = useT();
   const { mount, error } = useMount(bridge, target);
   const { widget, config, events } = viewCatalog.Widget.parse(node.props);
-  if (!mount) return <div className="difm-view-card" role="status"><strong>{widget}</strong><p>{error || 'Opening widget…'}</p></div>;
+  if (!mount) return <div className="difm-view-card" role="status"><strong>{widget}</strong><p>{error || t('Opening widget…')}</p></div>;
   const projected = Object.fromEntries(Object.entries(bindings).filter(([slot, value]) =>
     Object.hasOwn(mount.bindingSlots, slot) && matchesData(mount.bindingSlots[slot]!, value)));
   const onEvent: OnWidgetEvent = (event, payload) => {

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pluginId, type CatalogPlugin } from '../../contracts/plugins.ts';
 import type { PluginRegistry } from './registry.ts';
+import { readPluginCatalogs } from './catalog-i18n.ts';
 import { catalogSkills, directories, exampleQuestions, manifest, searchMetadata } from './search-metadata.ts';
 
 export function catalogSources(bundledDir: string) {
@@ -31,12 +32,13 @@ function packageStatus(record: ReturnType<PluginRegistry['get']>) {
 
 function catalogRow(id: string, record: ReturnType<PluginRegistry['get']>, source: ReturnType<ReturnType<typeof catalogSources>['get']>): CatalogPlugin {
   const installed = { root: source?.root ?? '', name: '', version: '', description: '', family: 'agent' as const, skills: undefined, ...record };
-  const metadata = searchMetadata(manifest(installed.root));
+  const raw = manifest(installed.root);
+  const metadata = searchMetadata(raw);
   const name = installed.name || metadata.name || id;
   const description = metadata.description || installed.description;
   const skills = catalogSkills(installed.root, installed.skills);
   return {
-    id, name, description, skills, version: installed.version || metadata.version,
+    id, name, description, skills, version: installed.version || metadata.version, i18n: record?.i18n ?? readPluginCatalogs(raw),
     status: packageStatus(record), family: installed.family, available: Boolean(source), toolKeywords: metadata.tools,
     keywords: metadata.keywords, questions: exampleQuestions({ ...metadata, name, description, skills }),
   };

@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { StrictMode, useSyncExternalStore } from 'react';
 import { I18nProvider } from '@jini-ai/ui';
 import { dictionaries } from './i18n/dictionaries.ts';
@@ -20,11 +21,12 @@ import './styles.css';
 const browserReload = installBrowserBridge({ win: window });
 
 function BrowserReconnect({ status }: { status: NonNullable<typeof browserReload> }) {
+  const t = useT();
   const reloadRequired = useSyncExternalStore(status.subscribe, status.getSnapshot);
   if (!reloadRequired) return null;
   return <aside role="alert" className="difm-preference-status difm-browser-reconnect">
-    The local DIFM host restarted. Reload to reconnect.
-    <button className="difm-button" type="button" onClick={() => window.location.reload()}>Reload DIFM</button>
+    {t('The local DIFM host restarted. Reload to reconnect.')}
+    <button className="difm-button" type="button" onClick={() => window.location.reload()}>{t('Reload DIFM')}</button>
   </aside>;
 }
 

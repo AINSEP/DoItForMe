@@ -1,3 +1,5 @@
+import { diagnostic } from '../../i18n/diagnostics.ts';
+import { useT } from '@jini-ai/ui';
 import { useEffect, useMemo, useState } from 'react';
 import type { PdfInspection, PdfResult, PdfValue } from '@difm/pdf';
 import type { PdfBridge } from '../../../contracts/pdf.ts';
@@ -86,12 +88,13 @@ function PdfDocumentViewer({ file, edits, viewer, bridge, id, info }: DocumentPr
 }
 
 function PdfDocumentContent(props: DocumentProps) {
+  const t = useT();
   const { file, edits } = props;
   const { inspection } = file;
   const notice = file.electronicSigned ? 'Signed copy with flattened fields and a signing certificate.' : pdfNotice({ inspection });
   return <>
-    {notice && <p className="difm-pdf-notice" role="status">{notice}</p>}
-    {edits.status && <p className="difm-pdf-notice" role="status">{edits.status}</p>}
+    {notice && <p className="difm-pdf-notice" role="status">{t(notice)}</p>}
+    {edits.status && <p className="difm-pdf-notice" role="status">{diagnostic(edits.status, t)}</p>}
     {inspection.kind === 'ok' && <div className="difm-pdf-workspace">
       <PdfDocumentViewer {...props} info={inspection.value} />
     </div>}
@@ -99,16 +102,17 @@ function PdfDocumentContent(props: DocumentProps) {
 }
 
 export default function PdfFile({ id, bridge }: { id: string; bridge: PdfBridge }) {
+  const t = useT();
   const { file, error } = usePdfFile({ bridge, id });
   const edits = useFormEdits({ bridge, id });
   const viewer = useMemo(() => bindPdfViewer({ bridge }), [bridge]);
-  if (error) return <p role="alert">{error}</p>;
-  if (!file) return <p role="status">Reading PDF…</p>;
+  if (error) return <p role="alert">{diagnostic(error, t)}</p>;
+  if (!file) return <p role="status">{t('Reading PDF…')}</p>;
   const changed = Object.keys(edits.values).length > 0;
   return <section className="difm-pdf-document">
     {changed && <div className="difm-pdf-controls">
-      <button disabled={edits.busy} onClick={() => void edits.run({ action: 'preview' })}>Preview changes</button>
-      <button disabled={edits.busy} onClick={() => void edits.run({ action: 'save' })}>Save edited copy</button>
+      <button disabled={edits.busy} onClick={() => void edits.run({ action: 'preview' })}>{t('Preview changes')}</button>
+      <button disabled={edits.busy} onClick={() => void edits.run({ action: 'save' })}>{t('Save edited copy')}</button>
     </div>}
     <PdfDocumentContent key={id} file={file} edits={edits} viewer={viewer} id={id} bridge={bridge} />
     <RecordBacklinks kind="pdf" id={id} />

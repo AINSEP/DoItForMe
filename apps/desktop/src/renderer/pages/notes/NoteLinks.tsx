@@ -38,7 +38,7 @@ export function NoteLinks({ links, bridge, exclude, onChange }: {
           .map((entry) => <option key={keyOf(entry)} value={keyOf(entry)}>{t('{title} ({kind})', { title: entry.title, kind: t(kindLabels[entry.kind]) })}</option>)}
       </select>
     </div>
-    {matches?.error && <p role="alert">{matches.error}</p>}
+    {matches?.error && <p role="alert">{t(matches.error)}</p>}
     {!!links.length && <ul>{links.map((link) => {
       const title = labels?.value?.find((entry) => keyOf(entry) === keyOf(link))?.title
         ?? t('{kind} {id}', { kind: t(kindLabels[link.kind]), id: link.id.slice(0, 8) });

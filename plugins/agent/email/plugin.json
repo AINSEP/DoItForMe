@@ -32,6 +32,17 @@
         },
         "continuous": true,
         "replyResults": true
+      },
+      "i18n": {
+        "es": {
+          "Read authenticated mail from one paired sender and send results back in the same email thread.": "Lee correos autenticados de un remitente vinculado y devuelve los resultados en el mismo hilo.",
+          "Paste one-line JSON with address, imap, smtp, and authservId. See the channel-setup skill for the fields and mail server requirements.": "Pega un JSON de una sola línea con address, imap, smtp y authservId. Consulta la habilidad de configuración del canal para conocer los campos y los requisitos del servidor de correo.",
+          "IMAP and SMTP credentials": "Credenciales de IMAP y SMTP",
+          "mailbox": "Buzón",
+          "Email this command as the subject or plain-text body to {account}": "Envía este comando por correo a {account} como asunto o texto sin formato",
+          "Email sender authentication setup": "Configurar la autenticación del remitente",
+          "Email": "Correo electrónico"
+        }
       }
     }
   }

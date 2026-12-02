@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { pluginPageCommand, type EffectReceipt, type FrameCommandResult, type PluginPageMount } from '../../contracts/plugin-pages.ts';
@@ -93,18 +94,20 @@ function usePluginMount(bridge: ViewsBridge, route: string, digest: string) {
 }
 
 function MountedPage({ bridge, route, page }: { bridge: ViewsBridge; route: string; page: PluginPageEntry }) {
+  const t = useT();
   const { error, mount } = usePluginMount(bridge, route, page.digest ?? '');
   return <>
     <PageHeading title={page.title} />
-    {mount ? <PluginFrame bridge={bridge} mount={mount} /> : <p role="status">{error || 'Opening plugin page…'}</p>}
+    {mount ? <PluginFrame bridge={bridge} mount={mount} /> : <p role="status">{error || t('Opening plugin page…')}</p>}
   </>;
 }
 
 export function PluginFullPage({ bridge, route, page }: { bridge: ViewsBridge; route: string; page?: PluginPageEntry }) {
+  const t = useT();
   return <section className="difm-views-page">
-    <a href="#/custom?catalog=1">Back to template catalog</a>
+    <a href="#/custom?catalog=1">{t('Back to template catalog')}</a>
     {page && <MountedPage key={page.digest ?? route} bridge={bridge} route={route} page={page} />}
-    {!page && <><PageHeading title="Plugin page unavailable" />
-      <p role="status">Open the catalog to review access for this plugin page.</p></>}
+    {!page && <><PageHeading title={t('Plugin page unavailable')} />
+      <p role="status">{t('Open the catalog to review access for this plugin page.')}</p></>}
   </section>;
 }

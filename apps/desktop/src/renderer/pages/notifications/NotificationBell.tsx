@@ -28,7 +28,7 @@ function InboxItem({ entry, act, dismiss }: {
   const date = new Date(event.at);
   return <li className="difm-notification-item" data-unread={readAt === null}>
     <a href={notificationHash({ target: event.target })} onClick={() => { act({ action: 'read', id: event.id }); dismiss(); }}>
-      <strong>{event.title}</strong><span>{event.body}</span>
+      <strong>{t(event.title)}</strong><span>{t(event.body)}</span>
       {event.approval && <small>{t('Expires {date}', { date: new Date(event.approval.expiresAt).toLocaleString(locale) })}</small>}
     </a>
     <div className="difm-notification-meta">
@@ -46,7 +46,7 @@ function InboxPanel({ id, snapshot, error, act, dismiss }: {
   return <section className="difm-notification-inbox" id={id} aria-label={t('Notification inbox')}>
     <header><h2>{t('Recent notifications')}</h2>{Boolean(snapshot?.unread) && <button type="button" className="difm-button"
       onClick={() => act({ action: 'read' })}>{t('Mark all read')}</button>}</header>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
     {snapshot ? <ul>{snapshot.entries.map((entry) => <InboxItem key={entry.event.id} entry={entry} act={act} dismiss={dismiss} />)}</ul>
       : !error && <p role="status">{t('Loading notifications…')}</p>}
     {snapshot?.entries.length === 0 && <p>{t('No notifications yet.')}</p>}

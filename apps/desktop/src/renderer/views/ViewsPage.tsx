@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
 import type { PluginPageEntry } from '../../contracts/plugin-ui.ts';
 import type { PersistedView, ViewSummary, ViewsBridge } from '../../contracts/views.ts';
@@ -65,12 +66,13 @@ function useViewRoute() {
 }
 
 function ViewWorkspace({ bridge, id }: { bridge: ViewsBridge; id: string }) {
+  const t = useT();
   const { view, error, setView } = useView(bridge, id, true);
   const [editing, edit] = useState(() => new URLSearchParams(location.hash.split('?')[1]).has('edit'));
   const [status, report] = useState('');
   const [working, setWorking] = useState(false);
-  if (error) return <p role="alert">{error}</p>;
-  if (!view) return <p role="status">Loading view…</p>;
+  if (error) return <p role="alert">{t(error)}</p>;
+  if (!view) return <p role="status">{t('Loading view…')}</p>;
   const target = { id, revision: view.revision };
   const disabled = editing || working;
   const pin = async (current: PersistedView) => {
@@ -88,7 +90,7 @@ function ViewWorkspace({ bridge, id }: { bridge: ViewsBridge; id: string }) {
   if (view.trashed) return <TrashedPage view={view} status={status} working={working}
     restore={() => void change(() => bridge.request({ type: 'trash', ...target, trashed: false }))} />;
   return <section className="difm-views-page">
-    <a href="#/custom">All saved pages</a>
+    <a href="#/custom">{t('All saved pages')}</a>
     <PageHeading title={view.spec.title} actions={<WorkspaceControls view={view} disabled={disabled} edit={() => edit(true)}
       undo={() => void change(() => bridge.request({ type: 'undo', ...target }))}
       pin={() => void change(() => pin(view))}
@@ -97,7 +99,7 @@ function ViewWorkspace({ bridge, id }: { bridge: ViewsBridge; id: string }) {
         report('');
         void downloadPage(bridge, target).catch((problem) => report(describeError(problem, 'Could not export the page.')));
       }} />} />
-    {status && <p role="alert">{status}</p>}
+    {status && <p role="alert">{t(status)}</p>}
     {view.template && !editing && <TemplateUpgrade bridge={bridge} view={view} onUpdate={setView} />}
     {editing ? <CanvasEditor bridge={bridge} view={view} close={() => edit(false)} save={async (draft, revision) => {
       setView(await bridge.request({ type: 'edit', id, revision, draft }));
@@ -107,45 +109,49 @@ function ViewWorkspace({ bridge, id }: { bridge: ViewsBridge; id: string }) {
 }
 
 function TrashedPage({ view, status, working, restore }: { view: PersistedView; status: string; working: boolean; restore: () => void }) {
+  const t = useT();
   return <section className="difm-views-page">
     <PageHeading title={view.spec.title} />
-    <p>This page is in Trash.</p>
-    <button className="difm-button" type="button" disabled={working} onClick={restore}>Restore page</button>
-    {status && <p role="alert">{status}</p>}
+    <p>{t('This page is in Trash.')}</p>
+    <button className="difm-button" type="button" disabled={working} onClick={restore}>{t('Restore page')}</button>
+    {status && <p role="alert">{t(status)}</p>}
   </section>;
 }
 
 function WorkspaceControls({ view, disabled, edit, undo, pin, save, download }: {
   view: PersistedView; disabled: boolean; edit: () => void; undo: () => void; pin: () => void; save: () => void; download: () => void;
 }) {
+  const t = useT();
   return <div className="difm-view-controls">
-    <button type="button" className="difm-button" disabled={disabled} onClick={edit}>Edit canvas</button>
-    <button type="button" className="difm-button" disabled={disabled || !view.canUndo} onClick={undo}>Undo edit</button>
-    <button type="button" className="difm-button" disabled={disabled} onClick={pin}>{view.pinned ? 'Unpin' : 'Pin to Custom'}</button>
-    {!view.saved && <button type="button" className="difm-button" disabled={disabled} onClick={save}>Save to Views</button>}
-    <button type="button" className="difm-button" disabled={disabled || !view.saved} onClick={download}>Export JSON</button>
+    <button type="button" className="difm-button" disabled={disabled} onClick={edit}>{t('Edit canvas')}</button>
+    <button type="button" className="difm-button" disabled={disabled || !view.canUndo} onClick={undo}>{t('Undo edit')}</button>
+    <button type="button" className="difm-button" disabled={disabled} onClick={pin}>{view.pinned ? t('Unpin') : t('Pin to Custom')}</button>
+    {!view.saved && <button type="button" className="difm-button" disabled={disabled} onClick={save}>{t('Save to Views')}</button>}
+    <button type="button" className="difm-button" disabled={disabled || !view.saved} onClick={download}>{t('Export JSON')}</button>
   </div>;
 }
 
 function ViewList({ bridge, views, error }: { bridge: ViewsBridge; views: ViewSummary[]; error: string }) {
+  const t = useT();
   const [creating, setCreating] = useState(false);
   return <section className="difm-views-page">
-    <PageHeading title="Views" actions={<button type="button" className="difm-button is-primary" disabled={creating} onClick={() => setCreating(true)}>New view</button>} />
-    {error && <p role="alert">{error}</p>}
+    <PageHeading title={t('Views')} actions={<button type="button" className="difm-button is-primary" disabled={creating} onClick={() => setCreating(true)}>{t('New view')}</button>} />
+    {error && <p role="alert">{t(error)}</p>}
     {creating && <ViewEditor onClose={() => setCreating(false)} onSave={async (draft) => {
       const { id } = await bridge.request({ type: 'create', draft });
       setCreating(false);
       location.hash = viewHash(id);
     }} />}
     {views.length ? <ul className="difm-view-list">{views.map(({ id, title, pinned }) => <li key={id}>
-      <a href={viewHash(id, pinned)}>{title}</a>{pinned && <span>Pinned</span>}
-    </li>)}</ul> : !creating && !error && <p>Save a view from chat or create one here.</p>}
+      <a href={viewHash(id, pinned)}>{title}</a>{pinned && <span>{t('Pinned')}</span>}
+    </li>)}</ul> : !creating && !error && <p>{t('Save a view from chat or create one here.')}</p>}
   </section>;
 }
 
 export function ViewsPage({ bridge, saved, pinnedId }: { bridge?: ViewsBridge; saved: ReturnType<typeof useSavedViews>; pinnedId?: string }) {
+  const t = useT();
   const routeId = useViewRoute();
   const id = pinnedId ?? routeId;
-  if (!bridge) return <p role="status">Views are unavailable.</p>;
+  if (!bridge) return <p role="status">{t('Views are unavailable.')}</p>;
   return id ? <ViewWorkspace key={id} bridge={bridge} id={id} /> : <ViewList bridge={bridge} {...saved} />;
 }

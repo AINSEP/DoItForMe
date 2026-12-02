@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useState } from 'react';
 import { pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningFieldInput, type PdfSigningRect } from '@difm/pdf';
 import type { PdfSigningChange } from '../../../contracts/pdf-signing.ts';
@@ -13,9 +14,10 @@ export function fieldInput({ kind, signer, required, page, x, y, width, height }
 }
 
 function FieldBounds({ values, setValues }: { values: Percentages; setValues: (values: Percentages) => void }) {
+  const t = useT();
   return <fieldset className="difm-sign-bounds">
-    <legend>Position and size</legend>
-    {(Object.keys(dimensions) as (keyof Percentages)[]).map((key) => <label key={key}>{dimensions[key]}
+    <legend>{t('Position and size')}</legend>
+    {(Object.keys(dimensions) as (keyof Percentages)[]).map((key) => <label key={key}>{t(dimensions[key])}
       <input type="number" min={key === 'width' || key === 'height' ? 1 : 0} max={100} step={0.01} required
         value={values[key]} onChange={(event) => setValues({ ...values, [key]: event.currentTarget.value })} />
     </label>)}
@@ -23,6 +25,7 @@ function FieldBounds({ values, setValues }: { values: Percentages; setValues: (v
 }
 
 export function EditSigningField({ field, close, busy, error, change }: BaseProps & { change: (change: PdfSigningChange) => void }) {
+  const t = useT();
   const [signer, setSigner] = useState(field.signer);
   const [required, setRequired] = useState(field.required);
   const [values, setValues] = useState<Percentages>({
@@ -31,7 +34,7 @@ export function EditSigningField({ field, close, busy, error, change }: BaseProp
   });
   const [invalid, setInvalid] = useState('');
   const completed = Boolean(field.value);
-  return <SigningDialog title={pdfSigningLabels[field.kind] + ' · Page ' + field.page} close={close} busy={busy}>
+  return <SigningDialog title={t('{label} · Page {page}', { label: t(pdfSigningLabels[field.kind]), page: field.page })} close={close} busy={busy}>
     <form className="difm-sign-form" onSubmit={(event) => {
       event.preventDefault();
       const { x, y, width, height } = values;
@@ -40,17 +43,17 @@ export function EditSigningField({ field, close, busy, error, change }: BaseProp
       change({ action: 'edit', fieldId: field.id, field: { ...fieldInput(field), signer, required,
         x: +x / 100, y: +y / 100, width: +width / 100, height: +height / 100 } });
     }}>
-      <label>Assigned signer <input value={signer} onChange={(event) => setSigner(event.currentTarget.value)} maxLength={120} required disabled={completed || busy} /></label>
-      <label className="difm-sign-check"><input type="checkbox" checked={required} onChange={(event) => setRequired(event.currentTarget.checked)} disabled={completed || busy} /> Required</label>
-      {completed ? <p>Clear the applied value to edit or remove this field.</p> : <FieldBounds values={values} setValues={setValues} />}
+      <label>{t('Assigned signer')} <input value={signer} onChange={(event) => setSigner(event.currentTarget.value)} maxLength={120} required disabled={completed || busy} /></label>
+      <label className="difm-sign-check"><input type="checkbox" checked={required} onChange={(event) => setRequired(event.currentTarget.checked)} disabled={completed || busy} /> {t('Required')}</label>
+      {completed ? <p>{t('Clear the applied value to edit or remove this field.')}</p> : <FieldBounds values={values} setValues={setValues} />}
       {(invalid || error) && <p role="alert">{invalid || error}</p>}
       <div className="difm-pdf-controls">
-        <button type="button" disabled={busy} onClick={close}>Cancel</button>
+        <button type="button" disabled={busy} onClick={close}>{t('Cancel')}</button>
         {completed
-          ? <button type="button" disabled={busy} onClick={() => change({ action: 'clear', fieldId: field.id })}>Clear value</button>
+          ? <button type="button" disabled={busy} onClick={() => change({ action: 'clear', fieldId: field.id })}>{t('Clear value')}</button>
           : <>
-            <button disabled={busy || !signer.trim()}>Save field</button>
-            <button type="button" disabled={busy} onClick={() => change({ action: 'remove', fieldId: field.id })}>Remove field</button>
+            <button disabled={busy || !signer.trim()}>{t('Save field')}</button>
+            <button type="button" disabled={busy} onClick={() => change({ action: 'remove', fieldId: field.id })}>{t('Remove field')}</button>
           </>}
       </div>
     </form>
@@ -62,17 +65,18 @@ type ApplyProps = BaseProps & { appearance?: PdfSignatureAppearance; apply: (cha
 function ApplyInput({ field, appearance, adopt, text, checked, setText, setChecked, busy }: Pick<ApplyProps, 'field' | 'appearance' | 'adopt' | 'busy'> & {
   text: string; checked: boolean; setText: (text: string) => void; setChecked: (checked: boolean) => void;
 }) {
+  const t = useT();
   switch (field.kind) {
     case 'signature':
     case 'initials':
       return appearance ? <div className="difm-sign-apply-preview"><SignaturePreview appearance={appearance} initials={field.kind === 'initials'} /></div>
-        : <button type="button" disabled={busy} onClick={adopt}>Adopt signature and initials</button>;
+        : <button type="button" disabled={busy} onClick={adopt}>{t('Adopt signature and initials')}</button>;
     case 'text':
-      return <label>Text <input required maxLength={300} value={text} onChange={(event) => setText(event.currentTarget.value)} /></label>;
+      return <label>{t('Text')} <input required maxLength={300} value={text} onChange={(event) => setText(event.currentTarget.value)} /></label>;
     case 'checkbox':
-      return <label className="difm-sign-check"><input type="checkbox" checked={checked} onChange={(event) => setChecked(event.currentTarget.checked)} /> Checked</label>;
+      return <label className="difm-sign-check"><input type="checkbox" checked={checked} onChange={(event) => setChecked(event.currentTarget.checked)} /> {t('Checked')}</label>;
     case 'date':
-      return <p>{new Date().toISOString().slice(0, 10)} (UTC)</p>;
+      return <p>{new Date().toISOString().slice(0, 10)} {t('(UTC)')}</p>;
     case 'name':
       return <p>{field.signer}</p>;
   }
@@ -94,23 +98,24 @@ function applyButton({ field, appearance, text, checked, busy }: Pick<ApplyProps
 }
 
 export function ApplySigningField(props: ApplyProps) {
+  const t = useT();
   const { field, appearance, close, busy, error, apply } = props;
   const [text, setText] = useState('');
   const [checked, setChecked] = useState(false);
   const mark = field.kind === 'signature' || field.kind === 'initials';
   const { disabled, label } = applyButton({ field, appearance, text, checked, busy });
-  return <SigningDialog title={pdfSigningLabels[field.kind] + ' · Page ' + field.page} close={close} busy={busy}>
+  return <SigningDialog title={t('{label} · Page {page}', { label: t(pdfSigningLabels[field.kind]), page: field.page })} close={close} busy={busy}>
     <form className="difm-sign-form" onSubmit={(event) => {
       event.preventDefault();
       if (!disabled) apply(makeApply(field, mark ? appearance : undefined, text, checked));
     }}>
-      <p>{field.signer} · {field.required ? 'Required' : 'Optional'}</p>
+      <p>{field.signer} · {field.required ? t('Required') : t('Optional')}</p>
       <ApplyInput {...props} text={text} checked={checked} setText={setText} setChecked={setChecked} />
-      {mark && appearance && <p>Applying this mark adds it to the signing draft for this PDF.</p>}
-      {error && <p role="alert">{error}</p>}
+      {mark && appearance && <p>{t('Applying this mark adds it to the signing draft for this PDF.')}</p>}
+      {error && <p role="alert">{t(error)}</p>}
       <div className="difm-pdf-controls">
-        <button type="button" disabled={busy} onClick={close}>Cancel</button>
-        <button disabled={disabled}>{label}</button>
+        <button type="button" disabled={busy} onClick={close}>{t('Cancel')}</button>
+        <button disabled={disabled}>{t(label)}</button>
       </div>
     </form>
   </SigningDialog>;

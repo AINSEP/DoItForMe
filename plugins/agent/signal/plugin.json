@@ -32,6 +32,16 @@
         },
         "continuous": true,
         "replyResults": true
+      },
+      "i18n": {
+        "es": {
+          "Receive private messages and return results through your own signal-cli REST endpoint.": "Recibe mensajes privados y devuelve los resultados a través de tu propio servicio REST de signal-cli.",
+          "Paste one-line JSON with baseUrl and number. Add bearerToken if your HTTPS endpoint requires it. Use polling mode.": "Pega un JSON de una sola línea con baseUrl y number. Añade bearerToken si tu servicio HTTPS lo requiere. Usa el modo de sondeo.",
+          "Signal REST credentials": "Credenciales de Signal REST",
+          "Signal account": "Cuenta de Signal",
+          "Send this command in a private Signal message to {account}": "Envía este comando en un mensaje privado de Signal a {account}",
+          "signal-cli REST setup": "Configurar signal-cli REST"
+        }
       }
     }
   }

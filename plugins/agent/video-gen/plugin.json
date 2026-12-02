@@ -12,7 +12,7 @@
         {
           "target": "deepinfra",
           "title": "Connect DeepInfra for Video Generation for video generation",
-          "label": "DeepInfra \u00b7 Video Generation",
+          "label": "DeepInfra · Video Generation",
           "category": "general",
           "intro": "Use your DeepInfra API account for video generation.",
           "keyHint": "Enter the API key from your DeepInfra account.",
@@ -42,6 +42,18 @@
           "credentials": {
             "deepinfra": "deepinfra"
           }
+        }
+      },
+      "i18n": {
+        "es": {
+          "Video Generation": "Generación de vídeos",
+          "Generate videos from a prompt or starting image and save them in Library Media.": "Genera vídeos a partir de una instrucción o imagen inicial y guárdalos en Multimedia.",
+          "Generate a video from text or a starting image": "Generar un vídeo a partir de texto o de una imagen inicial",
+          "Connect DeepInfra for Video Generation for video generation": "Conectar DeepInfra para generar vídeos",
+          "DeepInfra · Video Generation": "DeepInfra · Generación de vídeos",
+          "Use your DeepInfra API account for video generation.": "Usa tu cuenta de API de DeepInfra para generar vídeos.",
+          "Enter the API key from your DeepInfra account.": "Introduce la clave de API de tu cuenta de DeepInfra.",
+          "Get a DeepInfra API key": "Obtener una clave de API de DeepInfra"
         }
       }
     }

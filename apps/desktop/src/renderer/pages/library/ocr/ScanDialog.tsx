@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { LibraryItem } from '@difm/library';
 import type { LibraryBridge } from '../../../../contracts/library.ts';
@@ -36,6 +37,7 @@ function setupActions({ item, library, action, show }: ItemPorts & { action: Act
 }
 
 function ScanSetup({ item, library, action, show, state }: ItemPorts & { action: Action; show: (view: View) => void; state: ExtractState }) {
+  const t = useT();
   const { run, prepare } = setupActions({ item, library, action, show });
   const isPdf = item.mime === supportedPdf;
   const { pageCount, pages, review, sheetId, visionEngine } = state;
@@ -43,11 +45,11 @@ function ScanSetup({ item, library, action, show, state }: ItemPorts & { action:
     <section className="difm-scan-form">
       <OcrForm isPdf={isPdf} pageCount={pageCount} visionEngine={visionEngine} run={run} busy={action.busy} />
       {pages.length > 0 && <button type="button" className="difm-button" disabled={action.busy}
-        onClick={() => show({ mode: 'text' })}>View recognized pages ({pages.length})</button>}
+        onClick={() => show({ mode: 'text' })}>{t('View recognized pages (')}{pages.length})</button>}
     </section>
     {pages.length > 0 && <ExtractForm isPdf={isPdf} pageCount={pageCount} run={prepare} busy={action.busy}>
-      {review && !sheetId && <button type="button" className="difm-button" onClick={() => show({ mode: 'review', review })}>Open latest review</button>}
-      {sheetId && <a href={`#/library/${sheetId}`}>Open saved Sheet</a>}
+      {review && !sheetId && <button type="button" className="difm-button" onClick={() => show({ mode: 'review', review })}>{t('Open latest review')}</button>}
+      {sheetId && <a href={`#/library/${sheetId}`}>{t('Open saved Sheet')}</a>}
     </ExtractForm>}
   </div>;
 }
@@ -71,14 +73,16 @@ function ScanContent({ state, item, library, action, view, show }: ItemPorts & {
 }
 
 function ScanStatus({ action, view }: { action: Action; view: View }) {
+  const t = useT();
   return <>
-    {action.busy && <p role="status">{view.mode === 'review' ? 'Saving Sheet…' : 'Processing scan…'}</p>}
+    {action.busy && <p role="status">{view.mode === 'review' ? t('Saving Sheet…') : t('Processing scan…')}</p>}
     {action.status && <p role="status">{action.status}</p>}
     {action.error && <p role="alert">{action.error}</p>}
   </>;
 }
 
 export function ScanDialog({ item, library, onClose }: ItemPorts & { onClose: () => void }) {
+  const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const action = useLibraryAction();
@@ -90,12 +94,12 @@ export function ScanDialog({ item, library, onClose }: ItemPorts & { onClose: ()
     onClose={(event) => { event.stopPropagation(); onClose(); }}
     onCancel={(event) => { if (action.busy) event.preventDefault(); }}>
     <header>
-      <div><h2 id={title}>Scan &amp; extract</h2><p>{item.name}</p></div>
-      <button className="difm-button" disabled={action.busy} onClick={() => dialog.current?.close()}>Close</button>
+      <div><h2 id={title}>{t('Scan & extract')}</h2><p>{item.name}</p></div>
+      <button className="difm-button" disabled={action.busy} onClick={() => dialog.current?.close()}>{t('Close')}</button>
     </header>
-    {view.mode !== 'setup' && <button className="difm-button" disabled={action.busy} onClick={() => show({ mode: 'setup' })}>Back to scan setup</button>}
+    {view.mode !== 'setup' && <button className="difm-button" disabled={action.busy} onClick={() => show({ mode: 'setup' })}>{t('Back to scan setup')}</button>}
     {result?.error && <p role="alert">{result.error}</p>}
-    {!result && <p role="status">Loading scan settings…</p>}
+    {!result && <p role="status">{t('Loading scan settings…')}</p>}
     {result?.data && <ScanContent item={item} library={library} state={result.data} action={action} view={view} show={show} />}
     <ScanStatus action={action} view={view} />
   </dialog>;

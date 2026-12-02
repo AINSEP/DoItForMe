@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useFormats } from '../i18n/index.ts';
+import { displayValue } from '../i18n/numbers.ts';
 import { useT } from '@jini-ai/ui';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, Pie, PieChart, Sector, Tooltip, XAxis, YAxis } from 'recharts';
 import { circularChart, validSlices, type CatalogProps } from '../../contracts/view-catalog.ts';
@@ -10,7 +12,6 @@ const mainColor = palette[0];
 const compareColor = palette[1];
 const axis = { fill: 'var(--muted)', fontSize: 12 };
 const tooltip = { background: 'var(--surface)', borderColor: 'var(--border-strong)', color: 'var(--fg)', borderRadius: 'var(--r-sm)' };
-const number = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
 
 function useChartWidth() {
   const ref = useRef<HTMLDivElement>(null);
@@ -33,18 +34,19 @@ function ChartLegend({ items }: { items: { label: string; color: string; value?:
 }
 
 function CircularPlot({ chart, width, compact }: { chart: Chart; width: number; compact: boolean }) {
+  const { locale } = useFormats();
   const { rows, style, unit } = chart;
   const height = compact ? 104 : Math.max(120, Math.min(530, Math.round(width * 0.68)));
   return <>
     <PieChart width={width} height={height} accessibilityLayer={!compact}>
       <Pie data={rows} nameKey="name" dataKey="value" outerRadius="94%"
         innerRadius={style === 'donut' ? '57%' : 0} isAnimationActive={false}
-        shape={(slice) => <Sector {...slice} aria-label={`${slice.name} ${slice.value}`}
+        shape={(slice) => <Sector {...slice} aria-label={[slice.name, displayValue(Number(slice.value), locale, unit)].join(' ')}
           fill={palette[slice.index % palette.length]} stroke="var(--surface)" />} />
       {!compact && <Tooltip contentStyle={tooltip} itemStyle={{ color: 'var(--fg)' }} />}
     </PieChart>
     {!compact && <ChartLegend items={rows.map(({ name, value }, index) => ({
-      label: name, value: String(value) + (unit ?? ''), color: palette[index % palette.length]!,
+      label: name, value: displayValue(value, locale, unit), color: palette[index % palette.length]!,
     }))} />}
   </>;
 }
@@ -115,7 +117,7 @@ function cartesianSize(chart: Chart, available: number) {
 }
 
 function CartesianPlot({ chart, width, compact }: { chart: Chart; width: number; compact: boolean }) {
-  const t = useT();
+  const { t, locale, number } = useFormats();
   if (compact) return <SeriesPlot chart={chart} width={width} height={104} axes={null} />;
   const { unit, comparisonSeries, style } = chart;
   const size = cartesianSize(chart, width);
@@ -127,8 +129,8 @@ function CartesianPlot({ chart, width, compact }: { chart: Chart; width: number;
       tick={({ x, y, payload }) =>
         <CategoryTick x={Number(x)} y={Number(y)} lines={labelLines(String(payload.value), size.slot - 8)} />} />
     <YAxis width={size.yAxis} unit={unit} domain={['auto', 'auto']} tick={axis} tickLine={false} axisLine={false}
-      tickFormatter={(value: number) => number.format(value)} />
-    <Tooltip contentStyle={tooltip} labelStyle={{ color: 'var(--fg)' }} itemStyle={{ color: 'var(--fg)' }} />
+      tickFormatter={(value: number) => number(value, { notation: 'compact', maximumFractionDigits: 1 })} />
+    <Tooltip formatter={(value) => typeof value === 'number' ? displayValue(value, locale, unit) : String(value ?? '')} contentStyle={tooltip} labelStyle={{ color: 'var(--fg)' }} itemStyle={{ color: 'var(--fg)' }} />
   </>;
   return <>
     <div className="difm-chart-scroll" tabIndex={size.width > width ? 0 : undefined}

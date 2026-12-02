@@ -1,5 +1,6 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useFormats } from '../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { DialogForm, WorkspaceConfirmation, WorkspaceDialog } from '../components/WorkspaceDialog.tsx';
 import { SecretInput } from '@jini-ai/ui-kit/react';
 import { secretCardSavedEvent, type SecretSummary, type SecretsBridge } from '../../contracts/secrets.ts';
@@ -74,15 +75,15 @@ function SecretForm({ row, busy, error, save, cancel }: {
 function SecretRow({ row, bridge, busy, error, clearError, run }: {
   row: SecretSummary; bridge: SecretsBridge; busy: boolean; error: string; clearError: () => void; run: Run;
 }) {
-  const t = useT();
+  const { t, list } = useFormats();
   const [action, setAction] = useState<'rotate' | 'delete'>();
   const choose = (next?: typeof action) => { clearError(); setAction(next); };
   const version = { id: row.id, expectedRevision: row.revision };
   return <article className="difm-card difm-secret-row">
     <h2>{row.label}</h2>
-    <code aria-label={row.last4 ? `Masked secret ending in ${row.last4}` : 'Masked secret'}>••••••••{row.last4}</code>
-    <p>Used by {row.usedBy.length ? row.usedBy.join(', ') : 'no connections'}</p>
-    {row.worksFor?.length ? <p>Works for {row.worksFor.join(', ')}</p> : null}
+    <code aria-label={row.last4 ? t('Masked secret ending in {v1}', { v1: row.last4 }) : t('Masked secret')}>••••••••{row.last4}</code>
+    <p>{t('Used by')}{' '}{row.usedBy.length ? list(row.usedBy) : t('no connections')}</p>
+    {row.worksFor?.length ? <p>{t('Works for')}{' '}{list(row.worksFor)}</p> : null}
     <div className="difm-mcp-actions">
       <button className="difm-button" type="button" onClick={() => choose('rotate')} disabled={busy}>{t('Rotate')}</button>
       <button className="difm-button" type="button" onClick={() => choose('delete')} disabled={busy}>{t('Move to Trash')}</button>
@@ -99,9 +100,10 @@ function SecretRow({ row, bridge, busy, error, clearError, run }: {
 }
 
 function OpenApiKeys({ busy }: { busy: boolean }) {
+  const t = useT();
   const api = readBridge({ win: window })?.apiKeys;
   if (!api) return null;
-  return <button className="difm-button" type="button" disabled={busy} onClick={() => void api.open().catch(() => {})}>API keys</button>;
+  return <button className="difm-button" type="button" disabled={busy} onClick={() => void api.open().catch(() => {})}>{t('API keys')}</button>;
 }
 
 type KeyPorts = { apiKeys?: DifmBridge['apiKeys']; openLink?: DifmBridge['chat']['openPublicLink'] };

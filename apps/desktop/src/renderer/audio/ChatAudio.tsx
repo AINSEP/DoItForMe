@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useRef } from 'react';
 import type { AudioBridge, AudioSettings } from '../../contracts/audio.ts';
 import { IconButton } from '../components/IconButton.tsx';
@@ -8,7 +9,8 @@ import './audio.css';
 function isHoldKey(key: string) { return key === ' ' || key === 'Enter'; }
 
 function Microphone({ mic }: { mic: ReturnType<typeof usePushToTalk> }) {
-  return <IconButton label={`Hold to talk (${pushToTalkShortcut})`} icon="mic-line" aria-keyshortcuts={pushToTalkShortcut}
+  const t = useT();
+  return <IconButton label={t('Hold to talk ({pushToTalkShortcut})', { pushToTalkShortcut })} icon="mic-line" aria-keyshortcuts={pushToTalkShortcut}
     aria-pressed={mic.phase === 'recording'} aria-disabled={mic.phase === 'working'}
     onPointerDown={(event) => {
       if (!event.isPrimary || event.button !== 0 || mic.phase === 'working') return;
@@ -31,18 +33,20 @@ function Microphone({ mic }: { mic: ReturnType<typeof usePushToTalk> }) {
 }
 
 function ReplyControls({ speech, recording }: { speech: ReturnType<typeof useSpokenReply>; recording: boolean }) {
+  const t = useT();
   return <>
-    {speech.phase !== 'playing' && <IconButton label="Play reply" icon="volume-up-line" onClick={speech.play} disabled={recording} />}
-    {speech.phase !== 'idle' && <IconButton label="Stop playback" icon="stop-circle-line" onClick={speech.stop} />}
+    {speech.phase !== 'playing' && <IconButton label={t('Play reply')} icon="volume-up-line" onClick={speech.play} disabled={recording} />}
+    {speech.phase !== 'idle' && <IconButton label={t('Stop playback')} icon="stop-circle-line" onClick={speech.stop} />}
   </>;
 }
 
 function VoiceStatus({ mic, speech }: { mic: ReturnType<typeof usePushToTalk>; speech: ReturnType<typeof useSpokenReply> }) {
+  const t = useT();
   const notice = mic.phase === 'recording' ? 'Listening… release to transcribe or press Esc to cancel' : mic.phase === 'working' ? 'Transcribing…' : null;
   return <div className="difm-voice-status">
     {notice && <p role="status">{notice}</p>}
-    {mic.error && <p role="alert">{mic.error} <a href="#/settings?tab=voice">Voice settings</a></p>}
-    {speech.phase === 'blocked' && <p role="status">Select Play reply to allow audio.</p>}
+    {mic.error && <p role="alert">{mic.error} <a href="#/settings?tab=voice">{t('Voice settings')}</a></p>}
+    {speech.phase === 'blocked' && <p role="status">{t('Select Play reply to allow audio.')}</p>}
     {speech.error && <p role="alert">{speech.error}</p>}
   </div>;
 }

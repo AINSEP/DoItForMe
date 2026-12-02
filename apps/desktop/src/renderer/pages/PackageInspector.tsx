@@ -1,6 +1,7 @@
+import { usePluginText } from '../i18n/plugin-text.ts';
+import { useT } from '@jini-ai/ui';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { useT } from '@jini-ai/ui';
 import { resolveTabBarKeyTarget } from '@jini-ai/ui/tab-strip';
 import { PackageFilesModal } from '@jini-ai/admin/screens/plugins/PackageFilesModal';
 import type { InstalledPackage, PluginBridge } from '../../contracts/plugins.ts';
@@ -29,6 +30,7 @@ export function PackageInspector({ bridge, plugin, onClose, onRemoved }: {
   bridge: PluginBridge; plugin: InstalledPackage; onClose: () => void; onRemoved: () => void;
 }) {
   const t = useT();
+  const pluginText = usePluginText(plugin.i18n);
   const wrapper = useInspectorFocus();
   const dismiss = () => { if (!document.querySelector('dialog:modal')) onClose(); };
   const layerProps = { bridge, plugin, ...usePluginLayers({ bridge, plugin }) };
@@ -46,7 +48,7 @@ export function PackageInspector({ bridge, plugin, onClose, onRemoved }: {
   }, [bridge, file, plugin.id]);
   const selected = result?.file === file ? result : undefined;
   const controls = plugin.bundled && plugin.contributions?.scopedControls;
-  return createPortal(<div ref={wrapper} onKeyDown={movePreviewTab}><PackageFilesModal title={plugin.name} subtitle={`${plugin.id} · ${plugin.version}`} onClose={dismiss}
+  return createPortal(<div ref={wrapper} onKeyDown={movePreviewTab}><PackageFilesModal title={pluginText(plugin.name)} subtitle={t('{id} · {version}', { id: plugin.id, version: plugin.version })} onClose={dismiss}
     additionalViews={[
       ...(controls ? [{ id: 'settings', label: t('Settings'), custom: <PluginControlSettings id={plugin.id} enabled={plugin.enabled}
         controls={controls} bridge={bridge} /> }] : []),
@@ -56,7 +58,7 @@ export function PackageInspector({ bridge, plugin, onClose, onRemoved }: {
     ]}
     handlePrefix={`${plugin.family}-plugin-file`} t={t} onSelectFile={setFile}
     files={plugin.files.map((relativePath) => ({ relativePath, content: null }))}
-    selectedFile={selected ? { ...selected, relativePath: selected.file } : null}
+    selectedFile={selected ? { ...selected, relativePath: selected.file, unavailableReason: selected.unavailableReason && t(selected.unavailableReason) } : null}
     status={{ role: 'status', text: t(file ? 'Reading file…' : 'This package contains no files.') }} /></div>, document.body);
 }
 

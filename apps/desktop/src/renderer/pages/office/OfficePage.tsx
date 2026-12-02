@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { QuickNoteDetails } from './QuickNoteDetails.tsx';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { officeHref, officePanel, type OfficeCommand, type OfficeItem, type OfficeKind } from '../../../contracts/office.ts';
@@ -40,6 +41,7 @@ function useOfficeList(bridge: ViewsBridge, kind: OfficeKind, mode: Mode, search
 }
 
 function OfficeDialog({ dialog, kind, close, request }: { dialog: Dialog; kind: OfficeKind; close: () => void; request: Request }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, report] = useState('');
   const creation = dialog.type === 'create';
@@ -57,12 +59,12 @@ function OfficeDialog({ dialog, kind, close, request }: { dialog: Dialog; kind: 
   };
   return <PageDialog title={title} close={close}>
     <form className="difm-office-form" onSubmit={(event) => { event.preventDefault(); void submit(new FormData(event.currentTarget)); }}>
-      {dialog.type === 'trash' ? <p>Move “{dialog.item.title}” to Office Trash?</p> :
-        <label>Name <input name="title" maxLength={120} required autoFocus defaultValue={creation ? '' : dialog.item.title} /></label>}
-      {creation && kind === 'Document' && <label><input type="checkbox" name="quickNote" /> Quick note</label>}
+      {dialog.type === 'trash' ? <p>{t('Move “')}{dialog.item.title}{t('” to Office Trash?')}</p> :
+        <label>{t('Name')} <input name="title" maxLength={120} required autoFocus defaultValue={creation ? '' : dialog.item.title} /></label>}
+      {creation && kind === 'Document' && <label><input type="checkbox" name="quickNote" /> {t('Quick note')}</label>}
       {error && <p role="alert">{error}</p>}
-      <footer><button type="button" className="difm-button" onClick={close}>Cancel</button>
-        <button className="difm-button is-primary" type="submit" disabled={busy}>{creation ? 'Create' : title}</button></footer>
+      <footer><button type="button" className="difm-button" onClick={close}>{t('Cancel')}</button>
+        <button className="difm-button is-primary" type="submit" disabled={busy}>{creation ? t('Create') : title}</button></footer>
     </form>
   </PageDialog>;
 }
@@ -74,21 +76,22 @@ function dialogCommand(dialog: Dialog, kind: OfficeKind, title: string, quickNot
 }
 
 function OfficeRow({ item, choose, request }: { item: OfficeItem; choose: (dialog: Dialog) => void; request: (command: Mutation) => void }) {
+  const t = useT();
   const { id, title, revision, kind, trashed } = item;
   const glyph = kind === 'Document' ? 'file-text-line' : 'table-line';
   return <li className="difm-office-row">
     <Glyph name={glyph} size={21} />
     <div className="difm-office-row-name">
       {trashed ? <strong>{title}</strong> : <a href={officeHref(item)}>{title}</a>}
-      <small>{item.quickNote ? 'Quick note' : kind === 'Document' ? 'Document' : 'Workbook'}</small>
+      <small>{item.quickNote ? t('Quick note') : kind === 'Document' ? t('Document') : t('Workbook')}</small>
     </div>
     {(item.updated > 0 || item.opened > 0) && <time dateTime={new Date(Math.max(item.updated, item.opened)).toISOString()}>
       {new Date(Math.max(item.updated, item.opened)).toLocaleDateString()}</time>}
     <div className="difm-office-row-tools">
-      {trashed ? <IconButton label={`Restore ${title}`} icon="arrow-go-back-line" onClick={() => void request({ type: 'trash', id, revision, trashed: false })} /> : <>
-        <IconButton label={`Rename ${title}`} icon="edit-line" onClick={() => choose({ type: 'rename', item })} />
-        <IconButton label={`Duplicate ${title}`} icon="file-copy-line" onClick={() => void request({ type: 'duplicate', id, revision })} />
-        <IconButton label={`Trash ${title}`} icon="delete-bin-line" onClick={() => choose({ type: 'trash', item })} />
+      {trashed ? <IconButton label={t('Restore {title}', { title })} icon="arrow-go-back-line" onClick={() => void request({ type: 'trash', id, revision, trashed: false })} /> : <>
+        <IconButton label={t('Rename {title}', { title })} icon="edit-line" onClick={() => choose({ type: 'rename', item })} />
+        <IconButton label={t('Duplicate {title}', { title })} icon="file-copy-line" onClick={() => void request({ type: 'duplicate', id, revision })} />
+        <IconButton label={t('Trash {title}', { title })} icon="delete-bin-line" onClick={() => choose({ type: 'trash', item })} />
       </>}
     </div>
   </li>;
@@ -115,11 +118,12 @@ function useOfficeTabs(item?: OfficeItem) {
 }
 
 function OfficeTabs({ item, kind, tabs, close }: Pick<ReturnType<typeof useOfficeTabs>, 'tabs' | 'close'> & { item?: OfficeItem; kind: OfficeKind }) {
-  return <nav className="difm-office-tabs" aria-label="Open Office files">
-    <a className="difm-office-home" href={`#/${officePanel(kind)}`}><Glyph name="folder-3-line" size={17} /> {kind === 'Document' ? 'Docs' : 'Sheets'}</a>
+  const t = useT();
+  return <nav className="difm-office-tabs" aria-label={t('Open Office files')}>
+    <a className="difm-office-home" href={`#/${officePanel(kind)}`}><Glyph name="folder-3-line" size={17} /> {kind === 'Document' ? t('Docs') : t('Sheets')}</a>
     {tabs.map((tab) => <div key={tab.id} className="difm-office-tab" data-selected={item?.id === tab.id}>
       <a href={officeHref(tab)} aria-current={item?.id === tab.id ? 'page' : undefined}>{tab.title}</a>
-      <IconButton label={`Close ${tab.title}`} icon="close-line" onClick={() => {
+      <IconButton label={t('Close {title}', { title: tab.title })} icon="close-line" onClick={() => {
         close(tab);
         if (item?.id === tab.id) location.hash = `#/${officePanel(kind)}`;
       }} />
@@ -152,14 +156,16 @@ export default function OfficePage({ kind, bridge }: { kind: OfficeKind; bridge:
 }
 
 function OfficeEditor({ bridge, active, kind }: { bridge: ViewsBridge; active: ReturnType<typeof useOpenOffice>; kind: OfficeKind }) {
+  const t = useT();
   if (active?.error) return <p role="alert">{active.error}</p>;
-  if (!active?.item) return <p role="status">Opening Office file…</p>;
-  if (active.item.kind !== kind) return <a href={officeHref(active.item)}>Open {active.item.title}</a>;
-  return <Suspense fallback={<p role="status">Opening editor…</p>}><EmbeddedEditor key={active.item.id} id={active.item.id} bridge={bridge}
+  if (!active?.item) return <p role="status">{t('Opening Office file…')}</p>;
+  if (active.item.kind !== kind) return <a href={officeHref(active.item)}>{t('Open')} {active.item.title}</a>;
+  return <Suspense fallback={<p role="status">{t('Opening editor…')}</p>}><EmbeddedEditor key={active.item.id} id={active.item.id} bridge={bridge}
     title={active.item.title} readOnly={false} fullScreen extra={active.item.quickNote && <QuickNoteDetails id={active.item.id} />} /></Suspense>;
 }
 
 function OfficeList({ kind, bridge, revise }: { kind: OfficeKind; bridge: ViewsBridge; revise: (item: OfficeItem) => void }) {
+  const t = useT();
   const [search, setSearch] = useState('');
   const [mode, setMode] = useState<Mode>('all');
   const [dialog, choose] = useState<Dialog>();
@@ -172,13 +178,13 @@ function OfficeList({ kind, bridge, revise }: { kind: OfficeKind; bridge: ViewsB
     return updated;
   };
   return <section className="difm-office-list">
-    <PageHeading title={kind === 'Document' ? 'Docs' : 'Sheets'} actions={<button type="button" className="difm-button is-primary" onClick={() => choose({ type: 'create' })}>
-      <Glyph name="add-line" size={17} /> {kind === 'Document' ? 'New document' : 'New workbook'}
+    <PageHeading title={kind === 'Document' ? t('Docs') : t('Sheets')} actions={<button type="button" className="difm-button is-primary" onClick={() => choose({ type: 'create' })}>
+      <Glyph name="add-line" size={17} /> {kind === 'Document' ? t('New document') : t('New workbook')}
     </button>} />
     <div className="difm-office-filters">
-      <div role="group" aria-label="Office list">{(['all', 'recent', 'trash'] as const).map((tab) => <button type="button"
-        className="difm-button" key={tab} aria-pressed={mode === tab} onClick={() => setMode(tab)}>{tab === 'all' ? 'All files' : tab === 'recent' ? 'Recent' : 'Trash'}</button>)}</div>
-      <input type="search" aria-label="Search Office" placeholder="Search by name" maxLength={240} value={search}
+      <div role="group" aria-label={t('Office list')}>{(['all', 'recent', 'trash'] as const).map((tab) => <button type="button"
+        className="difm-button" key={tab} aria-pressed={mode === tab} onClick={() => setMode(tab)}>{tab === 'all' ? t('All files') : tab === 'recent' ? t('Recent') : t('Trash')}</button>)}</div>
+      <input type="search" aria-label={t('Search Office')} placeholder={t('Search by name')} maxLength={240} value={search}
         onChange={(event) => setSearch(event.target.value)} />
     </div>
     {(problem || error) && <p role="alert">{problem || error}</p>}
@@ -190,8 +196,9 @@ function OfficeList({ kind, bridge, revise }: { kind: OfficeKind; bridge: ViewsB
 }
 
 function OfficeResults({ items, choose, request, mode }: { items?: OfficeItem[]; choose: (value: Dialog) => void; request: (command: Mutation) => void; mode: Mode }) {
-  if (!items) return <p role="status">Loading Office files…</p>;
-  if (!items.length) return <EmptyState title={mode === 'trash' ? 'Trash is empty' : 'No files found'}
-    hint={mode === 'all' ? 'Create a file or change your search.' : ''} />;
+  const t = useT();
+  if (!items) return <p role="status">{t('Loading Office files…')}</p>;
+  if (!items.length) return <EmptyState title={mode === 'trash' ? t('Trash is empty') : t('No files found')}
+    hint={mode === 'all' ? t('Create a file or change your search.') : ''} />;
   return <ul className="difm-office-rows">{items.map((item) => <OfficeRow key={item.id} item={item} choose={choose} request={request} />)}</ul>;
 }

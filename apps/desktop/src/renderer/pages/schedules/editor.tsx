@@ -1,6 +1,6 @@
 import { fastApiId } from '../../../contracts/fast-api.ts';
-import { useState } from 'react';
 import { useT } from '@jini-ai/ui';
+import { useState } from 'react';
 import { DialogForm, WorkspaceDialog } from '../../components/WorkspaceDialog.tsx';
 import type { Timing } from '@difm/scheduler';
 import type { DesktopScheduleInput, ScheduleContext, ScheduleDelivery } from '../../../contracts/schedules.ts';
@@ -103,11 +103,11 @@ function TemplateFields({ input, templates }: { input?: PromptInput; templates: 
     <label>{t('Task template (optional)')}<select name="template" value={template} onChange={(event) => setTemplate(event.currentTarget.value)}>
       <option value="">{t('Save to the run log')}</option>
       {template && !templates.some(({ id }) => id === template) && <option value={template}>{t('Template unavailable')}</option>}
-      {templates.map(({ id, title, type }) => <option value={id} key={id}>{title} · {type}</option>)}
+      {templates.map(({ id, title, type }) => <option value={id} key={id}>{title} · {t(type)}</option>)}
     </select></label>
     {kinds.length > 0 && <label>{t('Draft kind')}<select name="artifactKind" key={template} defaultValue={input?.artifactKind ?? ''}>
       <option value="">{t('Default for this task type')}</option>
-      {kinds.map((kind) => <option key={kind}>{kind}</option>)}
+      {kinds.map((kind) => <option key={kind} value={kind}>{t(kind)}</option>)}
     </select></label>}
   </>;
 }

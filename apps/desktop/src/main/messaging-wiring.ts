@@ -10,6 +10,7 @@ import { messagingChannel, messagingRequest, type MessagingRequest } from '../co
 import type { bindPhoneChat } from './phone-chat.ts';
 import type { wireAudio } from './audio.ts';
 import { bindMessagingVoice, type IncomingText } from './messaging-voice.ts';
+import type { PluginCatalogs } from '../contracts/plugin-i18n.ts';
 import type { PluginChannel } from '../contracts/plugin-contributions.ts';
 import { bindMessagingApprovals } from './messaging-approvals.ts';
 import { bindPluginChannel } from './messaging-channel-mcp.ts';
@@ -27,7 +28,7 @@ type IpcPorts = { ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { even
 type Ports = IpcPorts & { registry: DesktopRegistry; userData: string; db: DatabaseSync; tasks: TaskService; packages: PluginPackages; call: LocalPluginMcp;
   receive: (input: IncomingText) => Promise<void>; phone: ReturnType<typeof bindPhoneChat>; usePhoneTasks: () => boolean;
   audio: ReturnType<typeof wireAudio> };
-type Channel = { id: string; name: string; config: PluginChannel };
+type Channel = { id: string; name: string; config: PluginChannel; i18n?: PluginCatalogs };
 
 function bindPolling({ messaging, enabled, signal }: { messaging: Messaging; enabled: () => boolean; signal: AbortSignal }) {
   let pending: Promise<void> | undefined;
@@ -101,7 +102,7 @@ function openChannel({ db, userData, tasks, packages, call, receive, phone, useP
   });
   const receiver = webhook ? bindWebhookListener({ id, config: webhook, active: () => enabled() && Boolean(vault.account({})),
     receive: messaging.webhook, signal }) : bindPolling({ messaging, enabled, signal });
-  return { view: { id, name, ...labels }, enabled, receiver, messaging, events, voice, last4: vault.last4, close: vault.close,
+  return { view: { id, name, i18n: channel.i18n, ...labels }, enabled, receiver, messaging, events, voice, last4: vault.last4, close: vault.close,
     notifications: bindMessagingNotifications({ db, messaging, now, channel: id, legacyEvents: legacyAccounts, enabled }) };
 }
 
@@ -162,8 +163,8 @@ export function startDesktopMessaging(ports: Ports) {
   migrateMessaging({ db });
   db.exec('CREATE TABLE IF NOT EXISTS messaging_channel_upgrades (id TEXT PRIMARY KEY) STRICT');
   const controller = new AbortController();
-  const channels = packages.list().flatMap(({ id, name, bundled, contributions }) => bundled && contributions?.channel
-    ? [openChannel({ ...ports, channel: { id, name, config: contributions.channel }, signal: controller.signal })] : []);
+  const channels = packages.list().flatMap(({ id, name, bundled, contributions, i18n }) => bundled && contributions?.channel
+    ? [openChannel({ ...ports, channel: { id, name, config: contributions.channel, i18n }, signal: controller.signal })] : []);
   const ipc = registerMessagingIpc({ ...ports, channels, signal: controller.signal });
   const find = (id: string) => channels.find((channel) => channel.view.id === id && channel.enabled());
   return {

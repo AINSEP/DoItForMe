@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { PluginCatalogs } from './plugin-i18n.ts';
 import type { TrackerPreview, TrackerResult } from './tracker.ts';
 import type { TaskExecution, TaskExecutionInput } from './task-execution.ts';
 import { pluginId } from './plugins.ts';
@@ -35,7 +36,7 @@ export const taskTypeDefinition = z.strictObject({
   'Field and step keys must be unique.');
 export type TaskTypeDefinition = z.infer<typeof taskTypeDefinition>;
 export type TaskType = TaskTypeDefinition & { pluginId: string };
-export type ListedTaskType = TaskType & { installed: boolean; enabled: boolean; trackerImport?: true };
+export type ListedTaskType = TaskType & { installed: boolean; enabled: boolean; trackerImport?: true; i18n?: PluginCatalogs };
 
 export const taskIdInput = z.strictObject({ id: z.uuid() });
 export const taskListInput = z.strictObject({ typeId: pluginId.optional(), status: taskStatus.optional(), inbox: z.boolean().optional() });

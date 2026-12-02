@@ -1,9 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useT } from '@jini-ai/ui';
+import { useI18n, useT } from '@jini-ai/ui';
 import type { DifmBridge } from '../../../contracts/bridge.ts';
 import type { DisplaySettings } from '../../../contracts/app-data.ts';
 import type { InstalledPackage } from '../../../contracts/plugins.ts';
 import type { SetupBridge, SetupEngine } from '../../../contracts/workspace-setup.ts';
+import { useFormats } from '../../i18n/index.ts';
+import { pluginTranslator } from '../../i18n/plugin-text.ts';
 import { locales } from '../../i18n/locales.ts';
 import { ApiKeysDialog } from '../../components/api-keys/ApiKeysLauncher.tsx';
 import { WorkspaceDialog } from './WorkspaceDialog.tsx';
@@ -80,7 +82,8 @@ function useRecommendations(plugins: Ports['plugins']) {
 }
 
 function PluginStep({ recommendations, busy }: { recommendations: ReturnType<typeof useRecommendations>; busy: boolean }) {
-  const t = useT();
+  const i18n = useI18n();
+  const { t } = i18n;
   return <>
     <p>{t('Select the plugins you want to enable. You can change these choices in Agent Plugins.')}</p>
     {recommendations.error && <p role="alert">{t('Could not load plugin recommendations.')}
@@ -88,10 +91,10 @@ function PluginStep({ recommendations, busy }: { recommendations: ReturnType<typ
     {!recommendations.packages && !recommendations.error && <p role="status">{t('Loading plugin recommendations…')}</p>}
     {recommendations.packages?.length === 0 && <p>{t('No recommended plugins are available.')}</p>}
     <div className="difm-workspace-list">
-      {recommendations.packages?.map(({ id, name, description, enabled }) => <label key={id} className="difm-workspace-list-row">
-        <span><strong>{name}</strong><small>{enabled ? t('Already enabled') : description}</small></span>
+      {recommendations.packages?.map(({ id, name, description, enabled, i18n: catalogs }) => <label key={id} className="difm-workspace-list-row">
+        <span><strong>{pluginTranslator(catalogs, i18n)(name)}</strong><small>{enabled ? t('Already enabled') : pluginTranslator(catalogs, i18n)(description)}</small></span>
         <input type="checkbox" checked={enabled || recommendations.selected.includes(id)} disabled={busy || enabled}
-          aria-label={name} onChange={(event) => recommendations.pick(id, event.currentTarget.checked)} />
+          aria-label={pluginTranslator(catalogs, i18n)(name)} onChange={(event) => recommendations.pick(id, event.currentTarget.checked)} />
       </label>)}
     </div>
   </>;
@@ -125,7 +128,7 @@ function SetupActions({ step, busy, back, next, close, finish }: {
 export function SetupWizard({ ports, language, close, openSample }: {
   ports: Ports; language: Language; close: () => void; openSample: (prompt: string) => void;
 }) {
-  const t = useT();
+  const { t, number } = useFormats();
   const [step, setStep] = useState(0);
   const [keysOpen, setKeysOpen] = useState(false);
   const [keysSaved, setKeysSaved] = useState(false);
@@ -138,6 +141,7 @@ export function SetupWizard({ ports, language, close, openSample }: {
     setError('');
     void operation().catch(() => setError(failure)).finally(() => setBusy(false));
   };
+  const defer = () => perform(async () => { await ports.setup.complete(); close(); }, 'Could not save your setup preference. Try again.');
   const go = (next: number) => { setError(''); setStep(next); };
   const panels: ReactNode[] = [
     <EngineStep scan={scan} />,
@@ -149,12 +153,12 @@ export function SetupWizard({ ports, language, close, openSample }: {
     <><p>{t('Prepare this prompt in a new chat. You can edit it before sending.')}</p><blockquote>{t(sample)}</blockquote></>,
   ];
   return <>
-    <WorkspaceDialog title={t('Set up your workspace')} close={close} busy={busy}>
-      <p className="difm-workspace-meta">{t('Step {step} of {total}', { step: step + 1, total: steps.length })}</p>
+    <WorkspaceDialog title={t('Set up your workspace')} close={defer} busy={busy}>
+      <p className="difm-workspace-meta">{t('Step {step} of {total}', { step: number(step + 1), total: number(steps.length) })}</p>
       <h3>{t(steps[step]!)}</h3>
       <div className="difm-workspace-fields">{panels[step]}</div>
       {error && <p role="alert">{t(error)}</p>}
-      <SetupActions step={step} busy={busy} close={close} back={() => go(step - 1)}
+      <SetupActions step={step} busy={busy} close={defer} back={() => go(step - 1)}
         next={() => step === 2 ? perform(async () => { await recommended.apply(); go(step + 1); }, 'Could not enable the selected plugins. Try again.') : go(step + 1)}
         finish={(withSample) => perform(async () => {
           await ports.setup.complete();

@@ -70,7 +70,7 @@ function CardActions({ saved, change, rename, busy }: { saved: SavedChart; chang
     <button type="button" className="difm-button" disabled={busy} onClick={() => run({ id, action: 'pin', title })}>
       <Glyph name="pushpin-line" />{t('Pin as View')}</button>
     <button type="button" className="difm-button difm-playground-trash" disabled={busy} onClick={() => run({ id, action: 'trash' })}>
-      <Glyph name="delete-bin-line" />{t('Trash')}</button>
+      <Glyph name="delete-bin-line" />{t('Move to Trash')}</button>
   </div>;
 }
 

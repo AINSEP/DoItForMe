@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useRef, useState, type PointerEvent } from 'react';
 import type { PdfSignatureImage } from '@difm/pdf';
 import { maxSignatureImageLength } from '../../../contracts/pdf-signing.ts';
@@ -57,6 +58,7 @@ function drawInk(event: PointerEvent<HTMLCanvasElement>, start: boolean) {
 }
 
 export function SigningPad({ label, saved, change }: { label: string; saved?: PdfSignatureImage; change: (image?: PdfSignatureImage) => void }) {
+  const t = useT();
   const canvas = useRef<HTMLCanvasElement>(null);
   const pointer = useRef<number>(null);
   const [error, setError] = useState('');
@@ -85,8 +87,8 @@ export function SigningPad({ label, saved, change }: { label: string; saved?: Pd
       surface.getContext('2d')!.clearRect(0, 0, surface.width, surface.height);
       setError('');
       change();
-    }}>Clear {label.toLowerCase()}</button>
-    {saved && !stroke && <img src={pngUrl(saved)} alt={label + ' preview'} />}
+    }}>{t('Clear')} {label.toLowerCase()}</button>
+    {saved && !stroke && <img src={pngUrl(saved)} alt={label + t(' preview')} />}
     {error && <p role="alert">{error}</p>}
   </fieldset>;
 }
@@ -108,6 +110,7 @@ async function normalizeImage(file: File) {
 export function SigningUpload({ label, image, change, pending }: {
   label: string; image?: PdfSignatureImage; change: (image?: PdfSignatureImage) => void; pending: (pending: boolean) => void;
 }) {
+  const t = useT();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const choose = async (file: File) => {
@@ -125,7 +128,7 @@ export function SigningUpload({ label, image, change, pending }: {
         const file = event.currentTarget.files?.[0];
         if (file) void choose(file);
       }} /></label>
-    {image && <img src={pngUrl(image)} alt={label + ' preview'} />}
+    {image && <img src={pngUrl(image)} alt={label + t(' preview')} />}
     {error && <p role="alert">{error}</p>}
   </div>;
 }

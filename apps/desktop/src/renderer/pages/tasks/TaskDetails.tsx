@@ -1,3 +1,6 @@
+import { useFormats } from '../../i18n/index.ts';
+import { usePluginText } from '../../i18n/plugin-text.ts';
+import { useT } from '@jini-ai/ui';
 import { useCallback, useState } from 'react';
 import { stepState, type ListedTaskType, type Task, type TaskDetail, type TaskStep, type TasksBridge } from '../../../contracts/tasks.ts';
 import { Glyph } from '../../components/ShellChrome.tsx';
@@ -16,13 +19,15 @@ const stepLabels: Record<TaskStep['state'], string> = {
 };
 
 function StepRow({ step, type, onChange, busy }: { step: TaskStep; type: ListedTaskType; onChange: UpdateStep; busy: boolean }) {
+  const t = useT();
+  const typeText = usePluginText(type.i18n);
   const definition = type.steps.find(({ key }) => key === step.key);
   return <li className="difm-task-step">
-    <span>{definition?.label ?? step.key}{step.notes && <small>{step.notes}</small>}</span>
-    {definition ? <select aria-label={definition.label} value={step.state} disabled={busy}
+    <span>{definition ? typeText(definition.label) : step.key}{step.notes && <small>{step.notes}</small>}</span>
+    {definition ? <select aria-label={typeText(definition.label)} value={step.state} disabled={busy}
       onChange={(event) => onChange({ step, state: stepState.parse(event.target.value) })}>
-      {stepState.options.map((state) => <option key={state} value={state}>{stepLabels[state]}</option>)}
-    </select> : <span>{stepLabels[step.state]}</span>}
+      {stepState.options.map((state) => <option key={state} value={state}>{t(stepLabels[state])}</option>)}
+    </select> : <span>{t(stepLabels[step.state])}</span>}
   </li>;
 }
 
@@ -32,7 +37,19 @@ function visibleSteps({ steps, type }: { steps: TaskStep[]; type: ListedTaskType
   return [...current, ...steps.filter(({ key }) => !type.steps.some((step) => step.key === key))];
 }
 
+function eventMessage(message: string, t: ReturnType<typeof useT>, type: ListedTaskType) {
+  const draft = /^Draft (saved|edited): (.+)\.$/u.exec(message);
+  if (draft) return t(draft[1] === 'saved' ? 'Draft saved: {kind}.' : 'Draft edited: {kind}.', { kind: t(draft[2] ?? '') });
+  const step = /^Step (.+): (.+)\.$/u.exec(message);
+  if (!step) return t(message);
+  const label = type.steps.find(({ key }) => key === step[1])?.label ?? step[1] ?? '';
+  const state = stepState.safeParse(step[2]).data;
+  return t('Step {name}: {state}.', { name: t(label), state: state ? t(stepLabels[state]) : step[2] ?? '' });
+}
+
 function TaskActivity({ detail, type, bridge }: DetailPorts) {
+  const { t, date } = useFormats();
+  const typeText = usePluginText(type.i18n);
   const { task, artifacts, events } = detail;
   const runnerState = detail.execution?.attempt?.state;
   const locked = runnerState === 'running' || runnerState === 'waiting';
@@ -43,34 +60,36 @@ function TaskActivity({ detail, type, bridge }: DetailPorts) {
     await bridge.step({ id: task.id, key: step.key, state, notes: step.notes });
   } });
   return <div className="difm-task-activity">
-    {error && <p role="alert">{error}</p>}
-    {!!steps.length && <section><h3>Steps</h3><ol>
+    {error && <p role="alert">{t(error)}</p>}
+    {!!steps.length && <section><h3>{t('Steps')}</h3><ol>
       {steps.map((step) => <StepRow key={step.key} step={step} type={type} busy={busy || locked} onChange={onChange} />)}
     </ol></section>}
-    {!!artifacts.length && <section><h3>Artifacts</h3>{artifacts.map((artifact) => <details key={artifact.id}>
-      <summary>{artifact.kind} · {artifact.state === 'approved' ? 'Approved' : 'Draft'}</summary>
+    {!!artifacts.length && <section><h3>{t('Artifacts')}</h3>{artifacts.map((artifact) => <details key={artifact.id}>
+      <summary>{typeText(artifact.kind)} · {artifact.state === 'approved' ? t('Approved') : t('Draft')}</summary>
       <TaskArtifactContent artifact={artifact} />
       {artifact.fileRef && <p className="difm-task-prose">{artifact.fileRef}</p>}
       {artifact.state === 'draft' && canApprove && <button type="button" className="difm-button" disabled={busy}
-        onClick={() => run({ work: () => bridge.approve({ id: artifact.id }) })}>Approve draft</button>}
+        onClick={() => run({ work: () => bridge.approve({ id: artifact.id }) })}>{t('Approve draft')}</button>}
     </details>)}</section>}
-    {!!events.length && <section><h3>Activity</h3><ul>{events.map((event) => <li key={event.id}>
-      <small><time dateTime={event.at}>{new Date(event.at).toLocaleString()}</time> · {event.actor === 'user' ? 'You' : 'Assistant'}</small>
-      <p>{event.message}</p>{event.evidence && <p className="difm-task-prose">{event.evidence}</p>}
+    {!!events.length && <section><h3>{t('Activity')}</h3><ul>{events.map((event) => <li key={event.id}>
+      <small><time dateTime={event.at}>{date(new Date(event.at), { dateStyle: 'medium', timeStyle: 'short' })}</time> · {event.actor === 'user' ? t('You') : t('Assistant')}</small>
+      <p>{eventMessage(event.message, typeText, type)}</p>{event.evidence && <p className="difm-task-prose">{event.evidence}</p>}
     </li>)}</ul></section>}
   </div>;
 }
 
 function TaskMetadata({ task, type }: { task: Task; type: ListedTaskType }) {
+  const t = usePluginText(type.i18n);
   return <dl className="difm-task-metadata">
-    {type.fields.map(({ key, label }) => task.fields[key] && <div key={key}><dt>{label}</dt><dd><TaskFieldValue field={key} value={task.fields[key]} /></dd></div>)}
-    {task.sourceUrl && <div><dt>Source URL</dt><dd>{task.sourceUrl}</dd></div>}
-    {task.reason && <div><dt>Reason</dt><dd>{task.reason}</dd></div>}
-    {task.evidence && <div><dt>Confirmation</dt><dd>{task.evidence}</dd></div>}
+    {type.fields.map(({ key, label }) => task.fields[key] && <div key={key}><dt>{t(label)}</dt><dd><TaskFieldValue field={key} value={task.fields[key]} /></dd></div>)}
+    {task.sourceUrl && <div><dt>{t('Source URL')}</dt><dd>{task.sourceUrl}</dd></div>}
+    {task.reason && <div><dt>{t('Reason')}</dt><dd>{task.reason}</dd></div>}
+    {task.evidence && <div><dt>{t('Confirmation')}</dt><dd>{task.evidence}</dd></div>}
   </dl>;
 }
 
 function TaskRemoval({ bridge, detail, onClose }: { bridge: TasksBridge; detail: TaskDetail; onClose: () => void }) {
+  const t = useT();
   const removal = useTaskAction();
   const remove = bridge.remove;
   if (!remove) return null;
@@ -79,27 +98,29 @@ function TaskRemoval({ bridge, detail, onClose }: { bridge: TasksBridge; detail:
     <button type="button" className="difm-button"
       disabled={removal.busy || ['running', 'waiting'].includes(detail.execution?.attempt?.state ?? '')}
       onClick={() => {
-        if (!window.confirm(`Move “${title}” to Trash?`)) return;
+        if (!window.confirm(t('Move “{title}” to Trash?', { title }))) return;
         removal.run({ work: async () => { await remove({ id }); onClose(); } });
-      }}>Move to Trash</button>
-    {removal.error && <p role="alert">{removal.error}</p>}
+      }}>{t('Move to Trash')}</button>
+    {removal.error && <p role="alert">{t(removal.error)}</p>}
   </>;
 }
 
 export function TaskDetails({ id, bridge, types, onClose, library }: { library?: LibrarySurface; id: string; bridge: TasksBridge; types: readonly ListedTaskType[]; onClose: () => void }) {
+  const t = useT();
   const read = useCallback(() => bridge.detail({ id }), [bridge, id]);
   const { data: detail, error } = useTaskQuery({ bridge, read });
   const [editing, setEditing] = useState(false);
   const type = types.find((entry) => entry.id === detail?.task.typeId);
-  const back = <button type="button" className="difm-button" onClick={onClose}><Glyph name="arrow-left-line" /> Back to tasks</button>;
-  if (error) return <div>{back}<p role="alert">{error}</p></div>;
-  if (!detail || !type) return <div>{back}<p role="status">Loading task…</p></div>;
+  const typeText = usePluginText(type?.i18n);
+  const back = <button type="button" className="difm-button" onClick={onClose}><Glyph name="arrow-left-line" /> {t('Back to tasks')}</button>;
+  if (error) return <div>{back}<p role="alert">{t(error)}</p></div>;
+  if (!detail || !type) return <div>{back}<p role="status">{t('Loading task…')}</p></div>;
   return <section className="difm-card difm-task-section">
-    <div className="difm-page-actions">{back}<button type="button" className="difm-button" disabled={detail.execution?.attempt?.state === 'running'} onClick={() => setEditing(true)}>Edit task</button>
+    <div className="difm-page-actions">{back}<button type="button" className="difm-button" disabled={detail.execution?.attempt?.state === 'running'} onClick={() => setEditing(true)}>{t('Edit task')}</button>
       <TaskRemoval bridge={bridge} detail={detail} onClose={onClose} />
     </div>
-    <div><p className="difm-task-type">{type.name}</p><h2>{detail.task.title}</h2>
-      <span className="difm-task-status" data-status={detail.task.status}>{displayStatus({ status: detail.task.status, type })}</span>
+    <div><p className="difm-task-type">{typeText(type.name)}</p><h2>{detail.task.title}</h2>
+      <span className="difm-task-status" data-status={detail.task.status}>{typeText(displayStatus({ status: detail.task.status, type }))}</span>
     </div>
     <TaskMetadata task={detail.task} type={type} />
     <RecordBacklinks kind="task" id={detail.task.id} />

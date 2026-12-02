@@ -5,6 +5,7 @@ import type { DesktopNotification } from '../contracts/notifications.ts';
 export type NativeNotificationPorts = {
   Notification: typeof Notification;
   platform: NodeJS.Platform;
+  t?: (message: string) => string;
   setWindowsAppId: (input: { id: string }) => void;
 };
 
@@ -52,15 +53,16 @@ function keepClickable({ toast, live, open }: { toast: Notification; live: Set<N
   return release;
 }
 
-export function bindDesktopNotificationChannel({ Notification, platform, setWindowsAppId, open }: NativeNotificationPorts & { open: Open }) {
+export function bindDesktopNotificationChannel({ Notification, platform, setWindowsAppId, open, t = (key) => key }: NativeNotificationPorts & { open: Open }) {
   const live = new Set<Notification>();
   const windows = platform === 'win32';
   const channel: NotificationChannel<DesktopNotification> = {
     send: async ({ deliveryId, event }) => {
       if (!Notification.isSupported()) return { kind: 'permanent-failure' };
-      const body = event.scheduleDelivery ? event.body.slice(0, 240) : nativeBody;
-      const toast = new Notification({ id: deliveryId, title: event.title, body,
-        ...(windows ? { toastXml: windowsToast({ id: deliveryId, title: event.title, body }) } : {}) });
+      const title = t(event.title);
+      const body = t(event.scheduleDelivery ? event.body.slice(0, 240) : nativeBody);
+      const toast = new Notification({ id: deliveryId, title, body,
+        ...(windows ? { toastXml: windowsToast({ id: deliveryId, title, body }) } : {}) });
       const release = keepClickable({ toast, live, open: () => open({ deliveryId }) });
       return showNative({ toast, release });
     },

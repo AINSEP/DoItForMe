@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useEffect, useMemo, useState } from 'react';
 import type { SkillHistory, SkillReview, SkillsBridge } from '../../../contracts/skills.ts';
 import { WorkspaceDialog } from '../../components/WorkspaceDialog.tsx';
@@ -41,14 +42,16 @@ function useSkillAction({ bridge }: Pick<Modal, 'bridge'>) {
 }
 
 function QueryFeedback({ error, loading }: { error?: string; loading: boolean }) {
+  const t = useT();
   if (error) return <p role="alert">{error}</p>;
-  if (loading) return <p role="status">Loading skill…</p>;
+  if (loading) return <p role="status">{t('Loading skill…')}</p>;
   return null;
 }
 
 function MarkdownDiff({ review }: { review: SkillReview }) {
+  const t = useT();
   const lines = useMemo(() => skillDiff(review), [review]);
-  return <pre className="difm-skill-diff" aria-label="SKILL.md changes" tabIndex={0}>
+  return <pre className="difm-skill-diff" aria-label={t('SKILL.md changes')} tabIndex={0}>
     {lines.map(({ type, text }, index) => <span key={index} data-change={type}>
       {type === 'add' ? '+ ' : type === 'remove' ? '− ' : '  '}{text}{'\n'}
     </span>)}
@@ -56,18 +59,19 @@ function MarkdownDiff({ review }: { review: SkillReview }) {
 }
 
 export function SkillReviewDialog({ id, bridge, close }: Modal & { id: string }) {
+  const t = useT();
   const request = useMemo(() => ({ action: 'review' as const, id }), [id]);
   const state = useSkillsQuery<SkillReview>({ bridge, request });
   const { apply, busy, error } = useSkillAction({ bridge });
   const review = state?.value;
-  return <WorkspaceDialog title={review ? `Review ${review.name}` : 'Review skill proposal'} size="large" onClose={close} pending={busy}>
+  return <WorkspaceDialog title={review ? t('Review {name}', { name: review.name }) : t('Review skill proposal')} size="large" onClose={close} pending={busy}>
     <QueryFeedback error={state?.error} loading={!state} />
     {review && <>
-      <p>{review.before === null ? 'New SKILL.md' : 'Changes to SKILL.md'}</p>
+      <p>{review.before === null ? t('New SKILL.md') : t('Changes to SKILL.md')}</p>
       <MarkdownDiff review={review} />
       <div className="difm-page-actions">
-        <button type="button" className="difm-button" disabled={busy} onClick={() => apply({ action: 'reject', id }, close)}>Reject</button>
-        <button type="button" className="difm-button is-primary" disabled={busy} onClick={() => apply({ action: 'accept', id }, close)}>Accept</button>
+        <button type="button" className="difm-button" disabled={busy} onClick={() => apply({ action: 'reject', id }, close)}>{t('Reject')}</button>
+        <button type="button" className="difm-button is-primary" disabled={busy} onClick={() => apply({ action: 'accept', id }, close)}>{t('Accept')}</button>
       </div>
     </>}
     {error && <p role="alert">{error}</p>}
@@ -77,8 +81,9 @@ export function SkillReviewDialog({ id, bridge, close }: Modal & { id: string })
 function VersionFields({ history, selected, choose, busy }: {
   history: SkillHistory; selected: string; choose: (id: string) => void; busy: boolean;
 }) {
+  const t = useT();
   const { skill, versions } = history;
-  return <label>Version<select value={selected || skill.versionId} disabled={busy} onChange={(event) => choose(event.target.value)}>
+  return <label>{t('Version')}<select value={selected || skill.versionId} disabled={busy} onChange={(event) => choose(event.target.value)}>
     {versions.map(({ id, version, createdAt, restoredFrom }) => <option key={id} value={id}>
       {[
         `Version ${version}`,
@@ -94,23 +99,24 @@ function HistoryContent({ history, selected, choose, action, close, current }: {
   history: SkillHistory; selected: string; choose: (id: string) => void; action: ReturnType<typeof useSkillAction>;
   close: () => void; current: boolean;
 }) {
+  const t = useT();
   const { skill } = history;
   const { busy, apply } = action;
   const { key, archived, useCount, lastUsedAt, versionId: expectedVersionId } = skill;
   const canRollback = current && selected && selected !== expectedVersionId && !archived;
   const usage = `${useCount} ${useCount === 1 ? 'use' : 'uses'}`;
   return <>
-    <p>{archived ? 'Archived' : 'Active'} · {usage}
-      {lastUsedAt && ` · Last used ${new Date(lastUsedAt).toLocaleString()}`}</p>
+    <p>{archived ? t('Archived') : t('Active')} · {usage}
+      {lastUsedAt && t(' · Last used {v1}', { v1: new Date(lastUsedAt).toLocaleString() })}</p>
     <VersionFields history={history} selected={selected} choose={choose} busy={busy} />
-    {current ? <pre className="difm-skill-diff" aria-label="SKILL.md" tabIndex={0}>{history.content}</pre>
-      : <p role="status">Loading version…</p>}
+    {current ? <pre className="difm-skill-diff" aria-label={t('SKILL.md')} tabIndex={0}>{history.content}</pre>
+      : <p role="status">{t('Loading version…')}</p>}
     <div className="difm-page-actions">
       {canRollback && <button type="button" className="difm-button is-primary" disabled={busy}
-        onClick={() => apply({ action: 'rollback', key, versionId: selected, expectedVersionId }, () => choose(''))}>Roll back to this version</button>}
+        onClick={() => apply({ action: 'rollback', key, versionId: selected, expectedVersionId }, () => choose(''))}>{t('Roll back to this version')}</button>}
       <button type="button" className="difm-button" disabled={busy}
         onClick={() => apply({ action: archived ? 'restore' : 'archive', key, expectedVersionId }, close)}>
-        {archived ? 'Restore' : 'Archive'}
+        {archived ? t('Restore') : t('Archive')}
       </button>
     </div>
   </>;

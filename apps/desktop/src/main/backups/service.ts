@@ -57,7 +57,7 @@ async function stageArchive({ source, work, passphrase, pending, ...ports }: Con
 }
 
 async function listBackups(root: string, pending: string): Promise<BackupIndex> {
-  const names = (await readdir(root, { withFileTypes: true })).filter(({ name, isFile }) => isFile() && backupId.safeParse(name).success);
+  const names = (await readdir(root, { withFileTypes: true })).filter((entry) => entry.isFile() && backupId.safeParse(entry.name).success);
   const backups = await Promise.all(names.map(({ name }) => fileRecord(root, name)));
   backups.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return {

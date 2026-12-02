@@ -25,6 +25,18 @@
     },
     "difm": {
       "recommendedForSetup": true,
+      "i18n": {
+        "es": {
+          "Web Search": "Búsqueda web",
+          "Search the public web for sources, research with citations, and compare products in a table.": "Busca fuentes en la web pública, investiga con citas y compara productos en una tabla.",
+          "Connect Brave Search": "Conectar Brave Search",
+          "Use your Brave Search API subscription for web results.": "Usa tu suscripción a la API de Brave Search para obtener resultados web.",
+          "Create a key for the Search API in your Brave Search API dashboard.": "Crea una clave de la API de búsqueda en el panel de Brave Search.",
+          "Get a Brave Search API key": "Obtener una clave de la API de Brave Search",
+          "research-with-citations": "Investigar con citas",
+          "compare-products": "Comparar productos"
+        }
+      },
       "displayName": "Web Search",
       "desktopGuidance": "For public web research, current information, or finding sources, read research-with-citations and use its search tool. For comparing products or prices, read compare-products as well.",
       "chatTools": {

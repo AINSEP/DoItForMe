@@ -15,7 +15,7 @@ function NoteLibrary({ bridge }: { bridge: NotesBridge }) {
   const result = useNotesRead({ bridge, read });
   return <>
     <label className="difm-note-search">{t('Search notes')}<input type="search" value={query} maxLength={240} onChange={(event) => setQuery(event.target.value)} /></label>
-    {result?.error && <p role="alert">{result.error}</p>}
+    {result?.error && <p role="alert">{t(result.error)}</p>}
     {result?.value ? <NoteResults notes={result.value.notes} /> : !result?.error && <p role="status">{t('Loading notes…')}</p>}
     {result?.value?.truncated && <p role="status">{t('Showing the first 50 matches. Refine your search to see other notes.')}</p>}
   </>;
@@ -49,7 +49,7 @@ function OpenNote({ bridge, id }: { bridge: NotesBridge; id: string }) {
   const result = useNotesRead({ bridge, read });
   const [edit, setEdit] = useState<NoteEdit>();
   const { note, editorKey, error, conflict } = selectNoteRevision({ edit, latest: result?.value, error: result?.error });
-  if (error) return <p role="alert">{error}</p>;
+  if (error) return <p role="alert">{t(error)}</p>;
   if (!note || editorKey === undefined) return <p role="status">{t('Loading note…')}</p>;
   return <>
     {conflict && <p role="status">{t('This note changed while you were editing. Your draft is still here.')}

@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { interpolate, type Translate } from '../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
+import { useState, type FormEvent } from 'react';
 import { DialogForm, WorkspaceDialog } from '../components/WorkspaceDialog.tsx';
 import { z } from 'zod';
 import { componentName, viewCatalog, type ViewComponent } from '../../contracts/view-catalog.ts';
@@ -8,44 +9,46 @@ import { readBridge } from '../bridge.ts';
 import { useDeckList } from '../pages/slides/live-decks.ts';
 import { describeError } from './live-data.ts';
 
-const blank: ViewDraft = { spec: { title: 'Untitled view', root: 'root', nodes: [{ id: 'root', component: 'Stack', props: {} }] },
-  bindings: [], params: {} };
+function blank(t: Translate): ViewDraft {
+  return { spec: { title: t('Untitled view'), root: 'root', nodes: [{ id: 'root', component: 'Stack', props: {} }] },
+    bindings: [], params: {} };
+}
 
-export function defaultProps(component: ViewComponent): ViewDraft['params'] {
+export function defaultProps(component: ViewComponent, t: Translate = interpolate): ViewDraft['params'] {
   const action = { command: 'view.setParams', args: {} };
   const day = new Date().toISOString().slice(0, 10);
   switch (component) {
     case 'Grid': return { columns: 2 };
-    case 'Stat': return { label: 'Total', value: 0 };
-    case 'Markdown': return { text: 'Enter Markdown here.' };
-    case 'Image': return { reference: 'LIB:REPLACE_WITH_LIBRARY_ID', alt: 'Image description' };
-    case 'DataTable': return { columns: ['Name', 'Value'], rows: [['Example', 1]], editable: true };
-    case 'Chart': return { style: 'line', rows: [{ name: 'Example', value: 1 }] };
-    case 'Button': return { label: 'Apply', action };
-    default: return otherDefaults(component, day);
+    case 'Stat': return { label: t('Total'), value: 0 };
+    case 'Markdown': return { text: t('Enter Markdown here.') };
+    case 'Image': return { reference: 'LIB:REPLACE_WITH_LIBRARY_ID', alt: t('Image description') };
+    case 'DataTable': return { columns: [t('Name'), t('Value')], rows: [[t('Example'), 1]], editable: true };
+    case 'Chart': return { style: 'line', rows: [{ name: t('Example'), value: 1 }] };
+    case 'Button': return { label: t('Apply'), action };
+    default: return otherDefaults(component, day, t);
   }
 }
 
-function otherDefaults(component: ViewComponent, day: string): ViewDraft['params'] {
+function otherDefaults(component: ViewComponent, day: string, t: Translate): ViewDraft['params'] {
   switch (component) {
     case 'Collection': return { collection: '00000000-0000-4000-8000-000000000000' };
-    case 'List': return { items: ['First item'] };
-    case 'Checklist': return { items: [{ label: 'First item', checked: false }] };
-    case 'Form': return { fields: [{ name: 'text', label: 'Text', kind: 'text' }],
+    case 'List': return { items: [t('First item')] };
+    case 'Checklist': return { items: [{ label: t('First item'), checked: false }] };
+    case 'Form': return { fields: [{ name: 'text', label: t('Text'), kind: 'text' }],
       action: { command: 'view.setParams', args: { text: { $value: 'text' } } } };
 
-    case 'Badge': return { label: 'Label' };
-    case 'Diff': return { before: 'Before', after: 'After' };
+    case 'Badge': return { label: t('Label') };
+    case 'Diff': return { before: t('Before'), after: t('After') };
     case 'Widget': return { widget: 'plugin/widget', version: '1.0.0', config: {} };
-    case 'McpUi': return { title: 'Widget', resource: { uri: 'ui://example/widget', mimeType: 'text/html', text: '<p>Widget content</p>' } };
-    default: return dateDefaults(component, day);
+    case 'McpUi': return { title: t('Widget'), resource: { uri: 'ui://example/widget', mimeType: 'text/html', text: `<p>${t('Widget content')}</p>` } };
+    default: return dateDefaults(component, day, t);
   }
 }
 
-function dateDefaults(component: ViewComponent, day: string): ViewDraft['params'] {
+function dateDefaults(component: ViewComponent, day: string, t: Translate): ViewDraft['params'] {
   switch (component) {
     case 'DateTime': return { value: day };
-    case 'Timeline': return { entries: [{ date: day, label: 'Event' }] };
+    case 'Timeline': return { entries: [{ date: day, label: t('Event') }] };
     case 'Calendar': return { month: day.slice(0, 7), entries: [] };
     default: return {};
   }
@@ -72,25 +75,27 @@ function appendComponent(source: string, component: ViewComponent, props: ViewDr
 }
 
 function DeckPicker({ deckId, select, list }: { deckId: string; select: (id: string) => void; list: ReturnType<typeof useDeckList> }) {
-  return <label>Slide deck <select value={deckId} onChange={(event) => select(event.currentTarget.value)}>
-    <option value="">{list.value?.length ? 'Choose a deck' : 'No decks available'}</option>
+  const t = useT();
+  return <label>{t('Slide deck')} <select value={deckId} onChange={(event) => select(event.currentTarget.value)}>
+    <option value="">{list.value?.length ? t('Choose a deck') : t('No decks available')}</option>
     {list.value?.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
   </select>{list.error && <span role="alert">{list.error}</span>}</label>;
 }
 
 function ComponentPicker({ add }: { add: (component: ViewComponent, props: ViewDraft['params']) => void }) {
+  const t = useT();
   const [component, select] = useState<ViewComponent>('Markdown');
   const [deckId, setDeckId] = useState('');
   const slides = component === 'SlideDeck';
   const decks = useDeckList(slides ? readBridge({ win: window })?.decks : undefined);
   return <div className="difm-view-component-picker">
-    <label>Component <select value={component} onChange={(event) => select(componentName.parse(event.currentTarget.value))}>
-      {componentName.options.map((name) => <option key={name}>{name}</option>)}
+    <label>{t('Component')}{' '}<select value={component} onChange={(event) => select(componentName.parse(event.currentTarget.value))}>
+      {componentName.options.map((name) => <option key={name} value={name}>{t(name)}</option>)}
     </select></label>
     {slides && <DeckPicker deckId={deckId} select={setDeckId} list={decks} />}
     <button type="button" className="difm-button" disabled={slides && !deckId}
-      onClick={() => add(component, slides ? { deckId } : defaultProps(component))}>Add component</button>
-    <details><summary>{component} schema</summary><pre>{JSON.stringify(z.toJSONSchema(viewCatalog[component]), null, 2)}</pre></details>
+      onClick={() => add(component, slides ? { deckId } : defaultProps(component, t))}>{t('Add component')}</button>
+    <details><summary>{t('{component} schema', { component: t(component) })}</summary><pre>{JSON.stringify(z.toJSONSchema(viewCatalog[component]), null, 2)}</pre></details>
   </div>;
 }
 
@@ -99,7 +104,7 @@ export function ViewEditor({ view, initial, onClose, onSave }: {
 }) {
   const t = useT();
   const [original, setOriginal] = useState(view?.revision);
-  const [source, setSource] = useState(() => JSON.stringify(initial ?? (view ? draftOf(view) : blank), null, 2));
+  const [source, setSource] = useState(() => JSON.stringify(initial ?? (view ? draftOf(view) : blank(t)), null, 2));
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const stale = original !== view?.revision;
@@ -122,14 +127,14 @@ export function ViewEditor({ view, initial, onClose, onSave }: {
       <button type="submit" className="difm-button is-primary" disabled={busy || stale}>{t(view ? 'Save edits' : 'Create view')}</button>
     </>}>
       <fieldset className="difm-view-editor" disabled={busy}>
-        {stale && view && <p role="status">A newer revision is available. <button type="button" className="difm-button" onClick={() => {
+        {stale && view && <p role="status">{t('A newer revision is available.')} <button type="button" className="difm-button" onClick={() => {
           setSource(JSON.stringify(draftOf(view), null, 2)); setOriginal(view.revision); setStatus('');
-        }}>Load latest and discard draft</button></p>}
+        }}>{t('Load latest and discard draft')}</button></p>}
         <ComponentPicker add={add} />
         <label htmlFor="difm-view-source">{t('View JSON')}</label>
         <textarea id="difm-view-source" spellCheck={false} rows={18} value={source} onChange={(event) => setSource(event.currentTarget.value)} />
       </fieldset>
-      {status && <p role="alert">{status}</p>}
+      {status && <p role="alert">{t(status)}</p>}
     </DialogForm>
   </WorkspaceDialog>;
 }

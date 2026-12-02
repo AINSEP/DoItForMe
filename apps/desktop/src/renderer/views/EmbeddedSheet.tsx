@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { a1Range, type EditorAddress } from '../../contracts/embedded-editors.ts';
 import { selectAssistantObject } from '../assistant-context.ts';
 import { useEffect, useRef, useState } from 'react';
@@ -39,9 +40,10 @@ function chartValue(value: unknown) {
 }
 
 function ChartFigure({ chart, worksheet }: { chart: SheetChart; worksheet?: Worksheet }) {
+  const t = useT();
   const rows = chartData(worksheet, chart.range);
   return <figure className="difm-embedded-chart"><figcaption>{chart.title} <small>{worksheet?.name} · {chart.range}</small></figcaption>
-    {rows.length ? <NumericChart rows={rows} style={chart.style} /> : <p>Enter numeric values in the second chart column.</p>}
+    {rows.length ? <NumericChart rows={rows} style={chart.style} /> : <p>{t('Enter numeric values in the second chart column.')}</p>}
   </figure>;
 }
 
@@ -123,7 +125,7 @@ function attachGrid({ parent, grid, snapshot, title, change, selected, retained,
     attempted = true;
     try {
       const changed = () => change.current();
-      active = mountSheetGrid({ name: title, container: surface, document: snapshot, full: true, dark: isDark(), initialSelection: retained.current, onChange: changed, onEditing: changed, onSelection: (range) => selected.current(range) });
+      active = mountSheetGrid({ name: title, container: surface, document: snapshot, locale: document.documentElement.lang, full: true, dark: isDark(), initialSelection: retained.current, onChange: changed, onEditing: changed, onSelection: (range) => selected.current(range) });
       grid.current = active;
       setReady(true);
       report('');
@@ -131,25 +133,29 @@ function attachGrid({ parent, grid, snapshot, title, change, selected, retained,
   };
   const resize = new ResizeObserver(mount);
   resize.observe(parent);
-  const theme = new MutationObserver(() => active?.setDark(isDark()));
-  theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  const appearance = new MutationObserver(() => {
+    active?.setDark(isDark());
+    active?.setLocale(document.documentElement.lang);
+  });
+  appearance.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'lang'] });
   setReady(false);
   return () => {
     resize.disconnect();
-    theme.disconnect();
+    appearance.disconnect();
     if (grid.current === active) grid.current = undefined;
     queueMicrotask(() => { active?.dispose({}); surface.remove(); });
   };
 }
 
 function SheetActions({ editor, grid, ready }: { editor: EditorControls; grid: React.RefObject<Grid | undefined>; ready: boolean }) {
+  const t = useT();
   const disabled = !ready || editor.busy || editor.dirty || Boolean(editor.incoming);
-  return <div className="difm-sheet-actions" aria-label="Workbook actions">
-    <IconButton label="AI fill" icon="sparkling-2-line" onClick={() => window.dispatchEvent(new Event('difm:office-assist'))} />
-    <ToolMenu label="Export workbook" icon={<Glyph name="download-2-line" size={17} />}>
-      {disabled ? <span>Wait for the workbook to finish saving.</span> : <>
-        <MenuAction name="Export XLSX" run={() => void editor.exportFile('xlsx')} />
-        <MenuAction name="Export active tab as CSV" run={() => void editor.exportFile('csv', grid.current?.activeSheet())} />
+  return <div className="difm-sheet-actions" aria-label={t('Workbook actions')}>
+    <IconButton label={t('AI fill')} icon="sparkling-2-line" onClick={() => window.dispatchEvent(new Event('difm:office-assist'))} />
+    <ToolMenu label={t('Export workbook')} icon={<Glyph name="download-2-line" size={17} />}>
+      {disabled ? <span>{t('Wait for the workbook to finish saving.')}</span> : <>
+        <MenuAction name={t('Export XLSX')} run={() => void editor.exportFile('xlsx')} />
+        <MenuAction name={t('Export active tab as CSV')} run={() => void editor.exportFile('csv', grid.current?.activeSheet())} />
       </>}
     </ToolMenu>
   </div>;
@@ -165,9 +171,10 @@ function SheetPreview({ snapshot }: { snapshot: Snapshot }) {
 }
 
 function PreviewCells({ tab }: { tab: Worksheet }) {
+  const t = useT();
   const columns = Math.min(tab.columns, 8);
   const rows = Math.min(tab.rows, 8);
-  if (!columns || !rows) return <p>{tab.name} is empty.</p>;
+  if (!columns || !rows) return <p>{tab.name} {t('is empty.')}</p>;
   const preview = new Map(tab.cells.filter(({ row, column }) => row < rows && column < columns)
     .map(({ row, column, value, formula }) => [row * 8 + column, value ?? formula ?? '']));
   return <table aria-label={tab.name}><thead><tr>{Array.from({ length: columns }, (_, i) =>
@@ -190,6 +197,7 @@ export function EmbeddedSheet({ snapshot, editor, readOnly, address }: { snapsho
 }
 
 function EditableSheet({ snapshot, editor, address }: { snapshot: Snapshot; editor: EditorControls; address: EditorAddress }) {
+  const t = useT();
   const select = (range: { sheet: string; range?: string }) => selectAssistantObject({ ...address, kind: 'sheet', title: snapshot.title, sheet: range.sheet, range: a1Range.safeParse(range.range).data });
   const { host, grid, ready, error, save } = useNativeGrid(snapshot, editor, select);
   const activate = () => {
@@ -199,9 +207,9 @@ function EditableSheet({ snapshot, editor, address }: { snapshot: Snapshot; edit
   return <div className="difm-native-workbook">
     <SheetActions editor={editor} grid={grid} ready={ready} />
     {error && <p className="difm-sheet-message" role="alert">{error}</p>}
-    {!ready && !error && <p className="difm-sheet-message" role="status">Opening workbook…</p>}
-    <div className="difm-sheet-grid difm-native-grid" ref={host} onPointerDownCapture={activate} onFocusCapture={activate} aria-label="Univer workbook" />
-    {editor.dirty && !editor.busy && editor.error && <button type="button" className="difm-button" onClick={save}>Retry saving workbook</button>}
+    {!ready && !error && <p className="difm-sheet-message" role="status">{t('Opening workbook…')}</p>}
+    <div className="difm-sheet-grid difm-native-grid" ref={host} onPointerDownCapture={activate} onFocusCapture={activate} aria-label={t('Univer workbook')} />
+    {editor.dirty && !editor.busy && editor.error && <button type="button" className="difm-button" onClick={save}>{t('Retry saving workbook')}</button>}
     <SheetCharts snapshot={snapshot} />
   </div>;
 }

@@ -1,16 +1,19 @@
+import { useT } from '@jini-ai/ui';
 import { useState } from 'react';
 import { pdfSignatureFonts, type PdfSignatureAppearance, type PdfSignatureFont, type PdfSignatureImage } from '@difm/pdf';
 import { SigningDialog } from './signing-dialog.tsx';
 import { pngUrl, SigningPad, SigningUpload } from './signing-images.tsx';
 
+const methodLabels = { type: 'Type', draw: 'Draw', upload: 'Upload' } as const;
 const methods = ['type', 'draw', 'upload'] as const;
 type Method = typeof methods[number];
 
 export function SignaturePreview({ appearance, initials }: { appearance: PdfSignatureAppearance; initials: boolean }) {
+  const t = useT();
   if (appearance.kind === 'type') return <span className="difm-sign-script" style={{ fontFamily: `"${appearance.font}", cursive` }}>
     {initials ? appearance.initials : appearance.name}
   </span>;
-  return <img className="difm-sign-preview" src={pngUrl(initials ? appearance.initials : appearance.signature)} alt={initials ? 'Adopted initials' : 'Adopted signature'} />;
+  return <img className="difm-sign-preview" src={pngUrl(initials ? appearance.initials : appearance.signature)} alt={initials ? t('Adopted initials') : t('Adopted signature')} />;
 }
 
 type Images = { signature?: PdfSignatureImage; initials?: PdfSignatureImage };
@@ -37,10 +40,11 @@ function defaultInitials(name: string) {
 function TypeSignature({ name, initials, setInitials, font, setFont }: {
   name: string; initials: string; setInitials: (value: string) => void; font: PdfSignatureFont; setFont: (value: PdfSignatureFont) => void;
 }) {
+  const t = useT();
   return <>
-    <label>Initials <input required maxLength={20} value={initials} onChange={(event) => setInitials(event.currentTarget.value)} /></label>
+    <label>{t('Initials')} <input required maxLength={20} value={initials} onChange={(event) => setInitials(event.currentTarget.value)} /></label>
     <fieldset className="difm-sign-fonts">
-      <legend>Signature style</legend>
+      <legend>{t('Signature style')}</legend>
       {pdfSignatureFonts.map((option) => <label key={option}>
         <input type="radio" name="signature-style" value={option} checked={font === option} onChange={() => setFont(option)} />
         <span>{option}</span>
@@ -93,29 +97,30 @@ export function SignatureDialog({ signer, current, save, close, busy, error }: {
   signer: string; current?: PdfSignatureAppearance; save: (appearance: PdfSignatureAppearance, remember: boolean) => void;
   close: () => void; busy: boolean; error: string;
 }) {
+  const t = useT();
   const adoption = useAdoption(signer, current);
   const [remember, setRemember] = useState(true);
   const { appearance, name, method, loading } = adoption;
-  return <SigningDialog title="Adopt signature and initials" close={close} busy={busy}>
+  return <SigningDialog title={t('Adopt signature and initials')} close={close} busy={busy}>
     <form className="difm-sign-form" onSubmit={(event) => {
       event.preventDefault();
       if (appearance && !busy && !loading) save(appearance, remember);
     }}>
-      <label>Full name <input required maxLength={120} value={name} disabled={busy}
+      <label>{t('Full name')} <input required maxLength={120} value={name} disabled={busy}
         onChange={(event) => adoption.setName(event.currentTarget.value)} /></label>
-      <div className="difm-pdf-controls" aria-label="Signature method">
+      <div className="difm-pdf-controls" aria-label={t('Signature method')}>
         {methods.map((option) => <button key={option} type="button" aria-pressed={method === option}
-          disabled={busy || loading} onClick={() => adoption.select(option)}>{option.toUpperCase()}</button>)}
+          disabled={busy || loading} onClick={() => adoption.select(option)}>{t(methodLabels[option])}</button>)}
       </div>
       {method === 'type'
         ? <TypeSignature name={name} initials={adoption.typedInitials} setInitials={adoption.setInitials} font={adoption.font} setFont={adoption.setFont} />
         : <SignatureImages key={method} method={method} images={adoption.images} change={adoption.changeImage} pending={adoption.pending} />}
       <label className="difm-sign-check"><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.currentTarget.checked)} />
-        Save as my reusable appearance in this DIFM profile</label>
-      {error && <p role="alert">{error}</p>}
+        {t('Save as my reusable appearance in this DIFM profile')}</label>
+      {error && <p role="alert">{t(error)}</p>}
       <div className="difm-pdf-controls">
-        <button type="button" disabled={busy} onClick={close}>Cancel</button>
-        <button disabled={busy || loading || !appearance?.name || (appearance.kind === 'type' && !appearance.initials)}>Adopt</button>
+        <button type="button" disabled={busy} onClick={close}>{t('Cancel')}</button>
+        <button disabled={busy || loading || !appearance?.name || (appearance.kind === 'type' && !appearance.initials)}>{t('Adopt')}</button>
       </div>
     </form>
   </SigningDialog>;

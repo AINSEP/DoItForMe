@@ -9,9 +9,10 @@ type Create = Parameters<BackupBridge['create']>[0];
 type Restore = Parameters<BackupBridge['restore']>[0];
 
 function Passphrase({ label, required, busy, name = 'passphrase' }: { label: string; required?: boolean; busy: boolean; name?: string }) {
+  const t = useT();
   const id = useId();
   return <label className="difm-workspace-field" htmlFor={id}>{label}
-    <SecretInput id={id} name={name} label={label} minLength={12} maxLength={1024} autoComplete="off" required={required} disabled={busy} />
+    <SecretInput id={id} name={name} label={label} minLength={12} maxLength={1024} autoComplete="off" toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }} required={required} disabled={busy} />
   </label>;
 }
 

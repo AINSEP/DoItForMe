@@ -10,10 +10,11 @@ import '../notes/notes.css';
 import './linked-documents.css';
 
 function ImagePreview({ bridge, entry }: { bridge: NotesBridge; entry: LibraryEntry }) {
+  const t = useT();
   const read = useCallback(() => bridge.image({ id: entry.id }), [bridge, entry.id]);
   const result = useNotesRead({ bridge, read, live: false });
-  if (result?.error) return <p role="alert">{result.error}</p>;
-  return result?.value ? <img className="difm-library-image" src={result.value} alt={entry.title} /> : <p role="status">Loading image…</p>;
+  if (result?.error) return <p role="alert">{t(result.error)}</p>;
+  return result?.value ? <img className="difm-library-image" src={result.value} alt={entry.title} /> : <p role="status">{t('Loading image…')}</p>;
 }
 
 function draftFromDocument({ source, entry }: { source: LibraryPreview; entry: LibraryEntry }): NoteDraft {
@@ -27,23 +28,23 @@ function DocumentText({ bridge, entry, copy }: { bridge: NotesBridge; entry: Lib
   const result = useNotesRead({ bridge, read, live: false });
   const [draft, setDraft] = useState<NoteDraft>();
   const [status, setStatus] = useState<CopySourceOutcome>();
-  if (result?.error) return <p role="alert">{result.error}</p>;
+  if (result?.error) return <p role="alert">{t(result.error)}</p>;
   const source = result?.value;
-  if (!source) return <p role="status">Reading document…</p>;
+  if (!source) return <p role="status">{t('Reading document…')}</p>;
   if (draft) return <>
-    <button type="button" className="difm-button" onClick={() => setDraft(undefined)}>Back to source</button>
+    <button type="button" className="difm-button" onClick={() => setDraft(undefined)}>{t('Back to source')}</button>
     <NoteEditor bridge={bridge} initial={draft} onSaved={openSavedNote} onRemoved={() => setDraft(undefined)} />
   </>;
   return <>
     <div className="difm-page-actions">
       <IconButton label={t('Copy chat reference')} icon="file-copy-line" onClick={() => void copy({ source: entry }).then(setStatus)} />
       <button className="difm-button" type="button" onClick={() => setDraft(draftFromDocument({ source, entry }))}>
-        {source.truncated ? 'Edit excerpt as note' : 'Edit as linked note'}
+        {source.truncated ? t('Edit excerpt as note') : t('Edit as linked note')}
       </button>
     </div>
     {status && <p role="status">{t(status.copied ? 'Reference copied. Paste it into your chat message.'
       : 'Paste this reference into chat: {reference}', { reference: status.reference })}</p>}
-    {source.truncated && <p role="status">Showing the first 120,000 characters. The assistant can read further by requesting more excerpts.</p>}
+    {source.truncated && <p role="status">{t('Showing the first 120,000 characters. The assistant can read further by requesting more excerpts.')}</p>}
     <pre className="difm-library-text">{source.text}</pre>
   </>;
 }

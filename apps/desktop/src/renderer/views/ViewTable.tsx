@@ -1,3 +1,4 @@
+import { useFormats } from '../i18n/index.ts';
 import { useState, type ReactNode } from 'react';
 import type { CatalogProps } from '../../contracts/view-catalog.ts';
 
@@ -5,11 +6,11 @@ type Table = CatalogProps<'DataTable'>;
 type Cell = Table['rows'][number][number];
 type Sort = { column: number; ascending: boolean };
 
-function compareValues(a: Cell | undefined, b: Cell | undefined) {
+function compareValues(a: Cell | undefined, b: Cell | undefined, locale: string) {
   if (a == null) return b == null ? 0 : 1;
   if (b == null) return -1;
   if (typeof a === 'number' && typeof b === 'number') return a - b;
-  return String(a).localeCompare(String(b), undefined, { numeric: true });
+  return String(a).localeCompare(String(b), locale, { numeric: true });
 }
 
 function EditCell({ value, label, onEdit }: { value: Cell | undefined; label: string; onEdit: (value: Cell) => void }) {
@@ -29,13 +30,16 @@ function EditCell({ value, label, onEdit }: { value: Cell | undefined; label: st
 }
 
 function TableCell({ value, label, onEdit, content }: Omit<Parameters<typeof EditCell>[0], 'onEdit'> & { onEdit?: (value: Cell) => void; content?: ReactNode }) {
-  return <td>{onEdit ? <EditCell value={value} label={label} onEdit={onEdit} /> : content ?? (value == null ? '—' : String(value))}</td>;
+  const { number, t } = useFormats();
+  const display = typeof value === 'number' ? number(value) : typeof value === 'boolean' ? t(value ? 'Yes' : 'No') : value;
+  return <td>{onEdit ? <EditCell value={value} label={label} onEdit={onEdit} /> : content ?? (display ?? '—')}</td>;
 }
 
 export function ViewTable({ title, columns, rows, save, renderCell }: Pick<Table, 'title' | 'columns' | 'rows'> & { save?: (rows: Table['rows']) => void; renderCell?: (row: number, column: number) => ReactNode }) {
+  const { t, locale, number } = useFormats();
   const [sort, setSort] = useState<Sort>();
   const order = rows.map((_, index) => index);
-  if (sort) order.sort((a, b) => (sort.ascending ? 1 : -1) * compareValues(rows[a]?.[sort.column], rows[b]?.[sort.column]));
+  if (sort) order.sort((a, b) => (sort.ascending ? 1 : -1) * compareValues(rows[a]?.[sort.column], rows[b]?.[sort.column], locale));
   const edit = (row: number, column: number, value: Cell) => {
     const next = rows.map((items) => [...items]);
     const cells = next[row]!;
@@ -52,7 +56,7 @@ export function ViewTable({ title, columns, rows, save, renderCell }: Pick<Table
       </button>
     </th>)}</tr></thead>
     <tbody>{order.map((row) => <tr key={row}>{columns.map((column, index) =>
-      <TableCell key={index} content={renderCell?.(row, index)} label={`${column}, row ${row + 1}`} value={rows[row]?.[index]}
+      <TableCell key={index} content={renderCell?.(row, index)} label={t('{v1}, row {v2}', { v1: column, v2: number(row + 1) })} value={rows[row]?.[index]}
         onEdit={save ? (value) => edit(row, index, value) : undefined} />)}</tr>)}</tbody>
   </table></div>;
 }

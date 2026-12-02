@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useState, type FormEvent } from 'react';
 import type { ImportReview } from '../../contracts/page-transfer.ts';
 import type { PersistedView, ViewTarget, ViewsBridge } from '../../contracts/views.ts';
@@ -18,32 +19,33 @@ export async function downloadPage(bridge: ViewsBridge, page: ViewTarget) {
 function ReviewChoices({ review, apply, back, busy }: {
   review: ImportReview; apply: (form: FormData) => void; back: () => void; busy: boolean;
 }) {
+  const t = useT();
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     apply(new FormData(event.currentTarget));
   };
   return <form className="difm-block-settings" onSubmit={submit}>
     <h3>{review.title}</h3>
-    <p>Components · {review.components.join(', ')}</p>
+    <p>{t('Components ·')} {review.components.join(', ')}</p>
     {review.collections.map(({ key, schema, compatible }) => <section key={key} className="difm-view-card">
       <label>{schema.title} <select name={key} required defaultValue="">
-        <option value="" disabled>Choose a collection</option>
-        <option value="new">Create an empty collection</option>
+        <option value="" disabled>{t('Choose a collection')}</option>
+        <option value="new">{t('Create an empty collection')}</option>
         {compatible.map(({ id, title }) => <option key={id} value={id}>{title} · {id.slice(0, 8)}</option>)}
       </select></label>
       <ul>{schema.fields.map(({ id, title, type, required, options }) => <li key={id}>
-        {title} · {type}{required && ' · Required'}{options && ` · ${options.join(', ')}`}
+        {title} · {type}{required && t(' · Required')}{options && t(' · {value1}', { value1: options.join(', ') })}
       </li>)}</ul>
     </section>)}
     {review.dependencies.map(({ key, label, needsMapping, issue }) => <section key={key}>
-      {needsMapping ? <label>{label} <input name={key} required maxLength={128} placeholder={key.startsWith('LIB:') ? 'Workspace Library ID' : 'Workspace connection ID'} /></label>
+      {needsMapping ? <label>{label} <input name={key} required maxLength={128} placeholder={key.startsWith('LIB:') ? t('Workspace Library ID') : t('Workspace connection ID')} /></label>
         : <p>{label}</p>}
       {issue && <p role="status">{issue}</p>}
     </section>)}
-    {!review.collections.length && !review.dependencies.length && <p>This page has no workspace dependencies.</p>}
+    {!review.collections.length && !review.dependencies.length && <p>{t('This page has no workspace dependencies.')}</p>}
     <div className="difm-view-controls">
-      <button type="submit" className="difm-button" disabled={busy}>Import page</button>
-      <button type="button" className="difm-button" onClick={back}>Back to JSON</button>
+      <button type="submit" className="difm-button" disabled={busy}>{t('Import page')}</button>
+      <button type="button" className="difm-button" onClick={back}>{t('Back to JSON')}</button>
     </div>
   </form>;
 }
@@ -51,19 +53,21 @@ function ReviewChoices({ review, apply, back, busy }: {
 function BundleInput({ source, setSource, inspect, report, busy }: {
   source: string; setSource: (value: string) => void; inspect: () => void; report: (message: string) => void; busy: boolean;
 }) {
+  const t = useT();
   return <form className="difm-block-settings" onSubmit={(event) => { event.preventDefault(); inspect(); }}>
-    <label>JSON file <input type="file" accept=".json,application/json" onChange={(event) => {
+    <label>{t('JSON file')} <input type="file" accept=".json,application/json" onChange={(event) => {
       const file = event.currentTarget.files?.[0];
       if (!file) return;
       if (file.size > 500_000) { report('Choose a JSON bundle under 500 KB.'); return; }
       void file.text().then((content) => { setSource(content); report(''); }).catch(() => report('Could not read the file.'));
     }} /></label>
-    <label>Page JSON <textarea required value={source} onChange={(event) => setSource(event.target.value)} maxLength={500_000} rows={10} spellCheck={false} /></label>
-    <button type="submit" className="difm-button" disabled={busy}>Review dependencies</button>
+    <label>{t('Page JSON')} <textarea required value={source} onChange={(event) => setSource(event.target.value)} maxLength={500_000} rows={10} spellCheck={false} /></label>
+    <button type="submit" className="difm-button" disabled={busy}>{t('Review dependencies')}</button>
   </form>;
 }
 
 export function ImportPage({ bridge, close }: { bridge: ViewsBridge; close: () => void }) {
+  const t = useT();
   const [source, setSource] = useState('');
   const [review, setReview] = useState<ImportReview>();
   const [busy, setBusy] = useState(false);
@@ -75,7 +79,7 @@ export function ImportPage({ bridge, close }: { bridge: ViewsBridge; close: () =
     catch (problem) { report(describeError(problem, 'Could not import the page.')); }
     finally { setBusy(false); }
   };
-  return <PageDialog title="Import page JSON" close={close}>
+  return <PageDialog title={t('Import page JSON')} close={close}>
     {review ? <ReviewChoices review={review} busy={busy} back={() => setReview(undefined)} apply={(form) => void run(async () => {
       const read = (keys: string[]) => Object.fromEntries(keys.map((key) => [key, String(form.get(key) ?? '')]));
       const page: PersistedView = await bridge.request({ type: 'pageImport', token: review.token, choices: {
@@ -87,6 +91,6 @@ export function ImportPage({ bridge, close }: { bridge: ViewsBridge; close: () =
     })} /> : <BundleInput source={source} setSource={setSource} report={report} busy={busy}
       inspect={() => void run(async () => setReview(await bridge.request({ type: 'pageImportReview', source })))} />}
     {error && <p role="alert">{error}</p>}
-    <button type="button" className="difm-button" onClick={close}>Cancel import</button>
+    <button type="button" className="difm-button" onClick={close}>{t('Cancel import')}</button>
   </PageDialog>;
 }

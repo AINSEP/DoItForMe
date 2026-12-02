@@ -54,7 +54,7 @@ export const playgroundEs = {
   '{title} (copy)': '{title} (copia)',
   'Duplicate': 'Duplicar',
   'Pin as View': 'Fijar como vista',
-  'Trash': 'Mover a la papelera',
+  'Trash': 'Papelera',
   'Retry': 'Reintentar',
   'Undo': 'Deshacer',
   'Chart': 'Gráfico',

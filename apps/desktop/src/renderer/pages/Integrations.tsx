@@ -1,4 +1,5 @@
-import { useId, type ReactNode } from 'react';
+import { useT } from '@jini-ai/ui';
+import { useId,  } from 'react';
 import { Icon } from '@jini-ai/ui';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { Glyph } from '../components/ShellChrome.tsx';
@@ -16,24 +17,28 @@ const tabs = [
 ];
 const ids = tabs.map(({ id }) => id);
 
-function IntegrationPreview({ title, hint }: { title: string; hint: string }) {
-  return <div className="difm-card"><EmptyState title={title} hint={hint} /></div>;
+const previews = {
+  'mcp-server': ['MCP Server is coming soon', 'Connect compatible apps to this workspace.'],
+  webhooks: ['Webhooks are coming soon', 'Send workspace events to another application.'],
+} as const;
+
+function IntegrationPanel({ tab }: { tab: string }) {
+  const t = useT();
+  const preview = previews[tab as keyof typeof previews];
+  return preview ? <div className="difm-card"><EmptyState title={t(preview[0])} hint={t(preview[1])} /></div>
+    : <ExternalMcpPanel key={tab} bridge={readBridge({ win: window })?.mcp} grantsOnly={tab === 'always-allow'} />;
 }
 
-const panels: Readonly<Record<string, ReactNode>> = {
-  'mcp-server': <IntegrationPreview title="MCP Server is coming soon" hint="Connect compatible apps to this workspace." />,
-  webhooks: <IntegrationPreview title="Webhooks are coming soon" hint="Send workspace events to another application." />,
-};
-
 export function Integrations() {
+  const t = useT();
   const group = useId();
   const { tab, onTabChange } = usePageTab({ route: 'integrations', ids, fallback: 'external-mcp' });
   return (
     <section className="difm-page difm-page-integrations">
-      <PageHeading kicker="Add-ons" title="Integrations"
-        description="Outside connections in both directions — external MCP tool servers, this workspace’s MCP server, and outbound webhooks." />
-      <TabBar label="Integrations" tabs={tabs} active={tab} select={onTabChange} group={group} />
-      <TabPanel group={group} active={tab}>{panels[tab] ?? <ExternalMcpPanel key={tab} bridge={readBridge({ win: window })?.mcp} grantsOnly={tab === 'always-allow'} />}</TabPanel>
+      <PageHeading kicker={t('Add-ons')} title={t('Integrations')}
+        description={t('Outside connections in both directions — external MCP tool servers, this workspace’s MCP server, and outbound webhooks.')} />
+      <TabBar label={t('Integrations')} tabs={tabs} active={tab} select={onTabChange} group={group} />
+      <TabPanel group={group} active={tab}><IntegrationPanel tab={tab} /></TabPanel>
     </section>
   );
 }

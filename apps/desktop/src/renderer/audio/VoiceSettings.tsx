@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { AudioBridge, AudioPreferences, AudioProvider, AudioSettings, AudioVoice } from '../../contracts/audio.ts';
 import type { SecretsBridge, SecretSummary } from '../../contracts/secrets.ts';
@@ -9,15 +10,17 @@ import './audio.css';
 function ProviderPicker({ label, value, options, change }: {
   label: string; value: string | null; options: AudioProvider[]; change: (value: string | null) => void;
 }) {
+  const t = useT();
   const selected = options.find(({ id }) => id === value);
   return <label>{label}<select value={value ?? ''} onChange={(event) => change(event.currentTarget.value || null)}>
-    <option value="">Off</option>
-    {value && (!selected || !selected.enabled) && <option value={value} disabled>{selected?.name ?? value} (unavailable)</option>}
+    <option value="">{t('Off')}</option>
+    {value && (!selected || !selected.enabled) && <option value={value} disabled>{selected?.name ?? value} {t('(unavailable)')}</option>}
     {options.filter(({ enabled }) => enabled).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
   </select></label>;
 }
 
 function PrepareBrowser({ provider }: { provider?: AudioProvider }) {
+  const t = useT();
   const prepare = browserProvider(provider)?.prepare;
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ message: string; error?: boolean }>();
@@ -31,7 +34,7 @@ function PrepareBrowser({ provider }: { provider?: AudioProvider }) {
   };
   return <div>
     <button type="button" className="difm-button" disabled={busy} onClick={() => void install()}>
-      {busy ? 'Preparing…' : 'Prepare on-device speech'}
+      {busy ? t('Preparing…') : t('Prepare on-device speech')}
     </button>
     {result && <p role={result.error ? 'alert' : 'status'}>{result.message}</p>}
   </div>;
@@ -51,21 +54,22 @@ function useVoices(provider?: AudioProvider) {
 function ReplyFields({ provider, preferences, change }: {
   provider?: AudioProvider; preferences: AudioPreferences; change: (input: Partial<AudioPreferences>) => void;
 }) {
+  const t = useT();
   const voices = useVoices(provider);
   const { voice, speed } = preferences;
   if (!preferences.replies) return null;
   return <>
     {voices.length > 0
-      ? <label>Voice<select value={voice} onChange={(event) => change({ voice: event.currentTarget.value })}>
-        <option value="">Provider default</option>
-        {voice && !voices.some(({ id }) => id === voice) && <option value={voice} disabled>{voice} (unavailable)</option>}
+      ? <label>{t('Voice')}<select value={voice} onChange={(event) => change({ voice: event.currentTarget.value })}>
+        <option value="">{t('Provider default')}</option>
+        {voice && !voices.some(({ id }) => id === voice) && <option value={voice} disabled>{voice} {t('(unavailable)')}</option>}
         {voices.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
       </select></label>
-      : <label>Voice<input value={voice} maxLength={160} placeholder="Provider default"
+      : <label>{t('Voice')}<input value={voice} maxLength={160} placeholder={t('Provider default')}
         onChange={(event) => change({ voice: event.currentTarget.value })} /></label>}
-    <label>Speed <input type="number" required min={0.5} max={2} step="any" value={Number.isFinite(speed) ? speed : ''}
+    <label>{t('Speed')} <input type="number" required min={0.5} max={2} step="any" value={Number.isFinite(speed) ? speed : ''}
       onChange={(event) => change({ speed: event.currentTarget.valueAsNumber })} /></label>
-    {provider?.kind === 'server' && <p>Replies are sent to the provider to generate an AI voice.</p>}
+    {provider?.kind === 'server' && <p>{t('Replies are sent to the provider to generate an AI voice.')}</p>}
   </>;
 }
 
@@ -85,20 +89,21 @@ type Credentials = Record<string, string | null>;
 function VaultFields({ providers, secrets, credentials, change, busy }: {
   providers: AudioProvider[]; secrets?: SecretsBridge; credentials: Credentials; change: (id: string, secret: string | null) => void; busy: boolean;
 }) {
+  const t = useT();
   const { list, error } = useVault(secrets);
   const needsKey = providers.filter(({ enabled, credentialLabel }) => enabled && credentialLabel);
   if (!needsKey.length) return null;
   return <fieldset className="difm-card difm-voice-fields" disabled={busy}>
-    <legend>Provider credentials</legend>
-    <p>Create or rotate keys in <a href="#/secrets">Secrets</a>, then select a saved key here.</p>
-    {error && <p role="alert">Could not list saved vault secrets.</p>}
+    <legend>{t('Provider credentials')}</legend>
+    <p>{t('Create or rotate keys in')} <a href="#/secrets">{t('Secrets')}</a>{t(', then select a saved key here.')}</p>
+    {error && <p role="alert">{t('Could not list saved vault secrets.')}</p>}
     {needsKey.map(({ id, name, credentialId, credentialLabel }) => {
       const selected = Object.hasOwn(credentials, id) ? credentials[id] : credentialId;
       return <label key={id}>{name} · {credentialLabel}
         <select value={selected ?? ''} disabled={!list} onChange={(event) => change(id, event.currentTarget.value || null)}>
-          <option value="">No saved key</option>
-          {selected && !list?.some(({ id: key }) => key === selected) && <option value={selected} disabled>Saved key unavailable</option>}
-          {list?.map(({ id: key, label, last4 }) => <option key={key} value={key}>{last4 ? `${label} (…${last4})` : label}</option>)}
+          <option value="">{t('No saved key')}</option>
+          {selected && !list?.some(({ id: key }) => key === selected) && <option value={selected} disabled>{t('Saved key unavailable')}</option>}
+          {list?.map(({ id: key, label, last4 }) => <option key={key} value={key}>{last4 ? t('{label} (…{last4})', { label, last4 }) : label}</option>)}
         </select>
       </label>;
     })}
@@ -136,6 +141,7 @@ function useVoiceForm({ bridge, settings, accept }: { bridge: AudioBridge; setti
 function VoiceForm({ bridge, settings, accept, secrets }: {
   bridge: AudioBridge; settings: AudioSettings; accept: AudioState['accept']; secrets?: SecretsBridge;
 }) {
+  const t = useT();
   const providers = settings.providers;
   const transcribers = providers.filter(({ transcribe }) => transcribe);
   const speakers = providers.filter(({ synthesize }) => synthesize);
@@ -144,32 +150,33 @@ function VoiceForm({ bridge, settings, accept, secrets }: {
   const microphone = transcribers.find(({ id }) => id === preferences.microphone);
   const replies = speakers.find(({ id }) => id === preferences.replies);
   return <form className="difm-voice-settings" onSubmit={(event) => void form.save(event)}>
-    <p>Manage providers in <a href="#/agent-plugins">Agent Plugins</a>.</p>
+    <p>{t('Manage providers in')} <a href="#/agent-plugins">{t('Agent Plugins')}</a>.</p>
     <fieldset className="difm-card difm-voice-fields" disabled={busy}>
-      <legend>Microphone and voice notes</legend>
-      <ProviderPicker label="Microphone provider" value={preferences.microphone} options={transcribers}
+      <legend>{t('Microphone and voice notes')}</legend>
+      <ProviderPicker label={t('Microphone provider')} value={preferences.microphone} options={transcribers}
         change={(microphone) => change({ microphone })} />
-      <p>Hold the microphone button or {pushToTalkShortcut}, then release to insert the transcript into your draft.</p>
-      {microphone?.kind === 'server' && <p>Microphone recordings are sent to the selected provider for transcription.</p>}
+      <p>{t('Hold the microphone button or')} {pushToTalkShortcut}{t(', then release to insert the transcript into your draft.')}</p>
+      {microphone?.kind === 'server' && <p>{t('Microphone recordings are sent to the selected provider for transcription.')}</p>}
       <PrepareBrowser key={microphone?.id} provider={microphone} />
-      <ProviderPicker label="Voice-note transcription provider" value={preferences.voiceNotes}
+      <ProviderPicker label={t('Voice-note transcription provider')} value={preferences.voiceNotes}
         options={transcribers.filter(({ kind }) => kind === 'server')} change={(voiceNotes) => change({ voiceNotes })} />
-      <p>Voice notes from paired messaging accounts are sent to this provider. Their transcripts open in Chat.</p>
+      <p>{t('Voice notes from paired messaging accounts are sent to this provider. Their transcripts open in Chat.')}</p>
     </fieldset>
     <fieldset className="difm-card difm-voice-fields" disabled={busy}>
-      <legend>Spoken replies</legend>
-      <ProviderPicker label="Spoken reply provider" value={preferences.replies} options={speakers}
+      <legend>{t('Spoken replies')}</legend>
+      <ProviderPicker label={t('Spoken reply provider')} value={preferences.replies} options={speakers}
         change={(replies) => change({ replies, voice: '' })} />
       <ReplyFields provider={replies} preferences={preferences} change={change} />
     </fieldset>
     <VaultFields providers={providers} secrets={secrets} credentials={credentials} change={connect} busy={busy} />
-    <div className="difm-page-actions"><button type="submit" className="difm-button is-primary" disabled={busy || !dirty}>Save voice settings</button></div>
+    <div className="difm-page-actions"><button type="submit" className="difm-button is-primary" disabled={busy || !dirty}>{t('Save voice settings')}</button></div>
     {result && <p role={result.error ? 'alert' : 'status'}>{result.message}</p>}
   </form>;
 }
 
 export function VoiceSettings({ bridge, state, secrets }: { bridge?: AudioBridge; state?: AudioState; secrets?: SecretsBridge }) {
-  if (!bridge || !state || state.error) return <p role="status">Voice settings are unavailable.</p>;
-  if (!state.settings) return <p role="status">Loading voice settings…</p>;
+  const t = useT();
+  if (!bridge || !state || state.error) return <p role="status">{t('Voice settings are unavailable.')}</p>;
+  if (!state.settings) return <p role="status">{t('Loading voice settings…')}</p>;
   return <VoiceForm bridge={bridge} settings={state.settings} accept={state.accept} secrets={secrets} />;
 }

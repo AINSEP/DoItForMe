@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useCallback, useState } from 'react';
 import type { Note, NoteLink } from '@difm/notes';
 import type { NotesBridge } from '../../../contracts/notes.ts';
@@ -10,26 +11,29 @@ import { notesError, useNotesRead } from '../notes/shared.ts';
 import '../notes/notes.css';
 
 export function QuickNoteDetails({ id }: { id: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const notes = readBridge({ win: window })?.notes;
   if (!notes) return null;
   return <>
-    <IconButton label="Note links and tags" icon="links-line" onClick={() => setOpen(true)} />
-    {open && <PageDialog title="Note links and tags" close={() => setOpen(false)}>
+    <IconButton label={t('Note links and tags')} icon="links-line" onClick={() => setOpen(true)} />
+    {open && <PageDialog title={t('Note links and tags')} close={() => setOpen(false)}>
       <NoteDetails notes={notes} id={id} />
     </PageDialog>}
   </>;
 }
 
 function NoteDetails({ notes, id }: { notes: NotesBridge; id: string }) {
+  const t = useT();
   const read = useCallback(() => notes.get({ id }), [notes, id]);
   const result = useNotesRead({ bridge: notes, read });
   if (result?.error) return <p role="alert">{result.error}</p>;
-  if (!result?.value) return <p role="status">Opening note details…</p>;
+  if (!result?.value) return <p role="status">{t('Opening note details…')}</p>;
   return <NoteMetadata key={result.value.revision} notes={notes} note={result.value} />;
 }
 
 function NoteMetadata({ notes, note }: { notes: NotesBridge; note: Note }) {
+  const t = useT();
   const [tags, setTags] = useState(note.tags.join(', '));
   const [links, setLinks] = useState<NoteLink[]>(note.links);
   const [message, report] = useState('');
@@ -41,10 +45,10 @@ function NoteMetadata({ notes, note }: { notes: NotesBridge; note: Note }) {
     } catch (error) { report(notesError({ error })); }
   };
   return <form className="difm-office-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-    <label>Tags <input value={tags} onChange={(event) => setTags(event.target.value)} /></label>
+    <label>{t('Tags')} <input value={tags} onChange={(event) => setTags(event.target.value)} /></label>
     <NoteLinks bridge={notes} links={links} exclude={note.id} onChange={({ links }) => setLinks(links)} />
     <Backlinks bridge={notes} link={{ kind: 'note', id: note.id }} />
-    <button type="submit" className="difm-button">Save details</button>
+    <button type="submit" className="difm-button">{t('Save details')}</button>
     {message && <p role="status">{message}</p>}
   </form>;
 }

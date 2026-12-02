@@ -29,7 +29,13 @@
         "adapter": "providers.mjs",
         "mcp": "server.mjs"
       },
-      "desktopGuidance": "For desktop control, search for computer commands. Ask the user to start a Computer Use session and grant the needed apps in plugin settings. Prefer accessibility snapshots. Use the handoff command for the user to finish sensitive steps."
+      "desktopGuidance": "For desktop control, search for computer commands. Ask the user to start a Computer Use session and grant the needed apps in plugin settings. Prefer accessibility snapshots. Use the handoff command for the user to finish sensitive steps.",
+      "i18n": {
+        "es": {
+          "Computer Use": "Control del equipo",
+          "Operate granted desktop apps through a host-controlled computer-use session.": "Usa aplicaciones de escritorio autorizadas en una sesión controlada por el anfitrión."
+        }
+      }
     }
   }
 }

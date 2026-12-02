@@ -85,6 +85,7 @@ export function ChatReferencePicker(props: PickerProps) {
   const [query, setQuery] = useState('');
   const result = useReferenceResults(query.trim());
   const draft = useReferenceDraft(props);
+  const error = draft.error || result?.error;
   return <WorkspaceDialog title={t('References for this chat')} size="small" pending={draft.saving} onClose={props.close}>
     <DialogForm onSubmit={(event) => { event.preventDefault(); void draft.save(); }} actions={<>
       <button type="button" className="difm-button" onClick={props.close} disabled={draft.saving}>{t('Cancel')}</button>
@@ -96,7 +97,7 @@ export function ChatReferencePicker(props: PickerProps) {
           onChange={(event) => setQuery(event.target.value)} /></label>
         {!result && <p role="status">{t('Loading references…')}</p>}
         <ReferenceChoices rows={result?.rows ?? []} draft={draft} />
-        {(draft.error || result?.error) && <p role="alert">{draft.error || result?.error}</p>}
+        {error && <p role="alert">{t(error)}</p>}
       </div>
     </DialogForm>
   </WorkspaceDialog>;

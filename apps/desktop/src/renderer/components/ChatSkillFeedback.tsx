@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useMemo, useState } from 'react';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { SkillLearningStatus, SkillsBridge } from '../../contracts/skills.ts';
@@ -32,11 +33,13 @@ function completedRuns(messages: readonly ChatMessage[]): Choice[] {
 }
 
 function MarkedStatus({ status }: { status?: SkillLearningStatus | null }) {
+  const t = useT();
   if (!status) return null;
-  return <><p role="status">{statusText[status]}</p>{status === 'proposal' && <a href="#/skills">Open Skills</a>}</>;
+  return <><p role="status">{statusText[status]}</p>{status === 'proposal' && <a href="#/skills">{t('Open Skills')}</a>}</>;
 }
 
 function MarkRun({ bridge, runId, replyId, conversationId }: { bridge: SkillsBridge; runId: string; replyId?: string; conversationId: string }) {
+  const t = useT();
   const request = useMemo(() => ({ action: 'status' as const, runId, replyId, conversationId }), [runId, replyId, conversationId]);
   const state = useSkillsQuery<SkillLearningStatus | null>({ bridge, request });
   const [submitting, setSubmitting] = useState(false);
@@ -53,7 +56,7 @@ function MarkRun({ bridge, runId, replyId, conversationId }: { bridge: SkillsBri
   const canMark = state && (!status || status === 'failed');
   return <>
     {canMark && <button className="difm-button" type="button" disabled={submitting} onClick={mark}>
-      {status === 'failed' ? 'Retry skill review' : 'Mark successful'}
+      {status === 'failed' ? t('Retry skill review') : t('Mark successful')}
     </button>}
     <MarkedStatus status={status} />
     {failure && <p role="alert">{failure}</p>}
@@ -63,12 +66,13 @@ function MarkRun({ bridge, runId, replyId, conversationId }: { bridge: SkillsBri
 export function ChatSkillFeedback({ bridge, messages, conversationId }: {
   bridge: SkillsBridge; messages: readonly ChatMessage[]; conversationId: string;
 }) {
+  const t = useT();
   const choices = useMemo(() => completedRuns(messages), [messages]);
   const [selection, select] = useState('');
   const chosen = choices.find(({ runId }) => runId === selection) ?? choices[0];
   if (!chosen) return null;
   return <div className="difm-skill-feedback">
-    {choices.length > 1 && <label>Reply<select value={chosen.runId} onChange={(event) => select(event.target.value)}>
+    {choices.length > 1 && <label>{t('Reply')}<select value={chosen.runId} onChange={(event) => select(event.target.value)}>
       {choices.map(({ runId, label }) => <option key={runId} value={runId}>{label}</option>)}
     </select></label>}
     <MarkRun key={chosen.runId} bridge={bridge} runId={chosen.runId} replyId={chosen.replyId} conversationId={conversationId} />

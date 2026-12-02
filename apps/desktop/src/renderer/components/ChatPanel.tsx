@@ -1,5 +1,5 @@
 import { currentAssistantContext, useAssistantObject } from '../assistant-context.ts';
-import { useT } from '@jini-ai/ui';
+import { useI18n, useT } from '@jini-ai/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComposerDiscoverySelection } from '@jini-ai/chat/react';
 import { ChatPane, type ChatPaneActivity, type ChatPaneRunContextInput, type ChatPaneComposerHandle } from '@jini-ai/chat/react/chat-pane';
@@ -46,7 +46,8 @@ function agentRunContext({ selection }: ChatPaneRunContextInput) {
 }
 
 function ChatNotices({ notices }: { notices: (string | null)[] }) {
-  return notices.filter(Boolean).map((notice) => <p key={notice} className="difm-chat-note" role="status">{notice}</p>);
+  const t = useT();
+  return notices.filter((notice): notice is string => Boolean(notice)).map((notice) => <p key={notice} className="difm-chat-note" role="status">{t(notice)}</p>);
 }
 
 function useAssistantEngines({ inventory, picker }: { inventory: Inventory; picker: Picker }) {
@@ -91,7 +92,7 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
 
   return <>
     <ChatApproval approval={transport.approval} />
-    <ChatPane useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={conversationId ?? null}
+    <ChatPane useTHook={useT} useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={conversationId ?? null}
       redactUserText={redactChatCredentials}
       initialDraft={session.sample?.prompt} initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
       agents={agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
@@ -102,7 +103,7 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
       emptyState={<h1 className="difm-chat-welcome">{t('What can I help you with?')}</h1>}
       {...fileAccess} composerHandle={composer} leadingAccessory={voice.controls} composerSlots={{ discoveryGroups: groups, onDiscoverySelect: selectContext }}
       footer={<div className="difm-chat-notices">
-        {activateFast && <button className="difm-button" type="button" disabled={busy} onClick={activateFast}>Use {fastApiLabel}</button>}
+        {activateFast && <button className="difm-button" type="button" disabled={busy} onClick={activateFast}>{t('Use')} {fastApiLabel}</button>}
         <SkillFeedbackFooter busy={busy} session={session} />
         {voice.status}
         <ChatQueueFooter busy={busy} />
@@ -159,7 +160,9 @@ function useSampleChat({ sample, session, busy }: { sample?: Sample; session: Se
 }
 
 function AssistantChat({ bridge, inventory, dock, history, sample, ...audio }: Audio & { bridge: ChatBridge; inventory: Inventory; dock?: DockControls; history: History; sample?: Sample }) {
-  const t = useT();
+  const { t, locale } = useI18n();
+  const copy = useRef({ t, locale });
+  copy.current = { t, locale };
   const listen = useRef<ReplyListener['current']>(null);
   const picker = useAgentPicker({ bridge, agents: inventory.agents, loading: inventory.loading });
   const session = useSessionChats({ history: bridge.history, redact: bridge.redact });
@@ -170,7 +173,7 @@ function AssistantChat({ bridge, inventory, dock, history, sample, ...audio }: A
   useLinkedChat({ session, busy, dock, transcript, ready: Boolean(picker.selection) });
   useSampleChat({ sample, session, busy });
   const chatId = session.active?.id;
-  const transport = useMemo(() => createChatTransport({ bridge, threadId: chatId ?? '', onReply: (reply) => listen.current?.(reply) }), [bridge, chatId]);
+  const transport = useMemo(() => createChatTransport({ bridge, threadId: chatId ?? '', copy: () => copy.current, onReply: (reply) => listen.current?.(reply) }), [bridge, chatId]);
   const header = <AssistantHeader dock={dock} session={session} busy={busy} history={dock ? undefined : history} />;
   return <DesktopChatSurfaces transport={transport}>
     <div className="difm-chat-conversation" ref={transcript}>

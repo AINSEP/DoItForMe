@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useFormats } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import type { BackupBridge, BackupIndex, BackupInterval, BackupRecord, BackupSchedule } from '../../../contracts/workspace-backup.ts';
 import { CreateBackupDialog, RestoreBackupDialog } from './BackupDialogs.tsx';
@@ -37,7 +38,7 @@ function useBackupIndex(bridge: BackupBridge) {
 }
 
 function ScheduleForm({ schedule, save, busy }: { schedule: BackupSchedule; save: (interval: BackupInterval) => void; busy: boolean }) {
-  const t = useT();
+  const { t, date } = useFormats();
   const [interval, setInterval] = useState(schedule.interval);
   return <form className="difm-card difm-workspace-fields difm-backup-schedule" onSubmit={(event) => { event.preventDefault(); save(interval); }}>
     <h3>{t('Automatic backups')}</h3>
@@ -50,7 +51,7 @@ function ScheduleForm({ schedule, save, busy }: { schedule: BackupSchedule; save
       </select>
     </label>
     {schedule.failed && <p role="status">{t('The last automatic backup failed. It will retry when due.')}</p>}
-    {schedule.nextAt && <p className="difm-workspace-meta">{t('Next backup due {date}', { date: new Date(schedule.nextAt).toLocaleString() })}</p>}
+    {schedule.nextAt && <p className="difm-workspace-meta">{t('Next backup due {date}', { date: date(new Date(schedule.nextAt), { dateStyle: 'medium', timeStyle: 'short' }) })}</p>}
     <button className="difm-button" type="submit" disabled={busy || interval === schedule.interval}>{t('Save frequency')}</button>
   </form>;
 }
@@ -58,14 +59,14 @@ function ScheduleForm({ schedule, save, busy }: { schedule: BackupSchedule; save
 function BackupList({ backups, pending, busy, restore, download }: {
   backups: BackupRecord[]; pending: boolean; busy: boolean; restore: (backup: BackupRecord) => void; download: (backup: BackupRecord) => void;
 }) {
-  const t = useT();
+  const { t, date, number } = useFormats();
   return <div className="difm-workspace-list">
     {!backups.length && <p>{t('No workspace backups yet.')}</p>}
     {backups.map((backup) => <article className="difm-card difm-workspace-list-row" key={backup.id}>
       <div>
-        <strong><time dateTime={backup.createdAt}>{new Date(backup.createdAt).toLocaleString()}</time></strong>
+        <strong><time dateTime={backup.createdAt}>{date(new Date(backup.createdAt), { dateStyle: 'medium', timeStyle: 'short' })}</time></strong>
         <small>{t(backup.encrypted ? 'Encrypted, includes saved secrets' : 'Saved secrets excluded')}
-          {' · '}{new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(backup.bytes / 1024 ** 2)} MiB</small>
+          {' · '}{number(backup.bytes / 1024 ** 2, { maximumFractionDigits: 1 })} {t('MiB')}</small>
       </div>
       <div className="difm-mcp-actions">
         <button className="difm-button" type="button" disabled={busy} onClick={() => download(backup)}>{t('Download')}</button>

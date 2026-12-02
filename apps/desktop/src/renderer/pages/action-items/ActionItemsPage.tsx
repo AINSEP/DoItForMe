@@ -45,8 +45,8 @@ function ActionReview({ bridge }: { bridge: NotesBridge }) {
   const { busy, error, last, decide } = useDecisions({ bridge });
   return <>
     {last && <p role="status">{last.taskId ? <>{t('To-do created.')} <a href={linkHref({ kind: 'task', id: last.taskId })}>{t('Open task')}</a></> : t('Proposal dismissed.')}</p>}
-    {error && <p role="alert">{error}</p>}
-    {result?.error ? <p role="alert">{result.error}</p>
+    {error && <p role="alert">{t(error)}</p>}
+    {result?.error ? <p role="alert">{t(result.error)}</p>
       : <CandidateList items={result?.value} busy={busy} decide={(input) => void decide(input)} />}
   </>;
 }

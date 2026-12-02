@@ -33,6 +33,16 @@
         "continuous": true,
         "replyResults": true,
         "allowPairedSenderAcrossChats": true
+      },
+      "i18n": {
+        "es": {
+          "Receive messages from your Slack account in DMs and selected channels. DIFM replies in the originating thread.": "Recibe mensajes de Slack en chats directos y canales seleccionados. DIFM responde en el hilo de origen.",
+          "Paste one-line JSON with appToken, botToken, and channelIds (an array of channel IDs, or [] for DMs only).": "Pega un JSON de una sola línea con appToken, botToken y channelIds (una lista de ID de canales, o [] para chats directos únicamente).",
+          "Slack Socket Mode credentials": "Credenciales de Slack Socket Mode",
+          "Slack app": "Aplicación de Slack",
+          "Send this command to {account} in a DM or a selected private channel": "Envía este comando a {account} en un mensaje directo o en un canal privado seleccionado",
+          "Slack Socket Mode setup": "Configurar Slack Socket Mode"
+        }
       }
     }
   }

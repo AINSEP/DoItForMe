@@ -1,11 +1,13 @@
+import { useT } from '@jini-ai/ui';
+import { useFormats } from '../i18n/index.ts';
 import { useState } from 'react';
 import type { CatalogProps } from '../../contracts/view-catalog.ts';
 
-function formatDateTime({ value, format }: Pick<CatalogProps<'DateTime'>, 'value' | 'format'>) {
+function formatDateTime(locale: string, { value, format }: Pick<CatalogProps<'DateTime'>, 'value' | 'format'>) {
   const time = /^\d\d:/u.test(value);
   const date = value.length === 10;
   const kind = time ? 'time' : date ? 'date' : format;
-  const display = new Intl.DateTimeFormat(undefined, {
+  const display = new Intl.DateTimeFormat(locale, {
     dateStyle: kind === 'time' ? undefined : 'medium',
     timeStyle: kind === 'date' ? undefined : 'short',
     timeZone: date || time ? 'UTC' : undefined,
@@ -15,7 +17,9 @@ function formatDateTime({ value, format }: Pick<CatalogProps<'DateTime'>, 'value
 }
 
 export function DateTime({ value, format, label }: CatalogProps<'DateTime'>) {
-  return <time dateTime={value}>{label && `${label} · `}{formatDateTime({ value, format })}</time>;
+  const t = useT();
+  const { locale } = useFormats();
+  return <time dateTime={value}>{label && t('{label} · ', { label })}{formatDateTime(locale, { value, format })}</time>;
 }
 
 export function Timeline({ entries }: CatalogProps<'Timeline'>) {
@@ -23,23 +27,25 @@ export function Timeline({ entries }: CatalogProps<'Timeline'>) {
     <li key={index}><DateTime value={entry.date} /><strong>{entry.label}</strong>{entry.detail && <p>{entry.detail}</p>}</li>)}</ol>;
 }
 
-const weekdays = Array.from({ length: 7 }, (_, index) =>
-  new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 7 + index))));
+
 
 export function Calendar({ month, entries }: CatalogProps<'Calendar'>) {
+  const { locale, number } = useFormats();
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
+  const weekdays = Array.from({ length: 7 }, (_, index) => weekday.format(Date.UTC(2024, 0, 7 + index)));
   const first = new Date(`${month}-01T00:00:00Z`);
   const next = new Date(first);
   next.setUTCMonth(first.getUTCMonth() + 1, 0);
   const byDay = new Map<string, string[]>();
   for (const { date, label } of entries) byDay.set(date, [...byDay.get(date) ?? [], label]);
   return <div className="difm-view-calendar">
-    <h4>{new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(first)}</h4>
+    <h4>{new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(first)}</h4>
     <div className="difm-view-calendar-grid">
       {weekdays.map((day) => <strong key={day}>{day}</strong>)}
       {Array.from({ length: first.getUTCDay() }, (_, index) => <span key={`blank-${index}`} />)}
       {Array.from({ length: next.getUTCDate() }, (_, index) => {
         const date = `${month}-${String(index + 1).padStart(2, '0')}`;
-        return <div key={date}><time dateTime={date}>{index + 1}</time>
+        return <div key={date}><time dateTime={date}>{number(index + 1)}</time>
           {byDay.get(date)?.map((item, order) => <span key={order}>{item}</span>)}</div>;
       })}
     </div>
@@ -91,6 +97,7 @@ export function Diff({ before, after, title }: CatalogProps<'Diff'>) {
 const widgetPolicy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">`;
 
 export function McpWidget({ title, resource, height = 320 }: CatalogProps<'McpUi'>) {
+  const { t } = useFormats();
   const [loaded, setLoaded] = useState('');
   if (resource.mimeType === 'text/html') {
     return <iframe className="difm-view-frame" title={title} sandbox="" height={height} srcDoc={widgetPolicy + resource.text} />;
@@ -98,6 +105,6 @@ export function McpWidget({ title, resource, height = 320 }: CatalogProps<'McpUi
   return loaded === resource.text ? <iframe className="difm-view-frame" title={title} sandbox="allow-scripts"
     referrerPolicy="no-referrer" allow="geolocation 'none'; camera 'none'; microphone 'none'; payment 'none'" height={height} src={loaded} />
     : <button type="button" className="difm-button" onClick={() => setLoaded(resource.text)}>
-      Load {title} from {new URL(resource.text).hostname}
+      {t('Load {title} from {host}', { title, host: new URL(resource.text).hostname })}
     </button>;
 }

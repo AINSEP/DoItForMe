@@ -42,14 +42,14 @@ function ChatSecretForm({ id, description, fields = defaultFields, onAnswered }:
     form.reset();
   };
   return <form className="difm-secret-form" onSubmit={submit}>
-    {description && <p>{description}</p>}
+    {description && <p>{t(description)}</p>}
     {fields.map(({ name, label, hint, required, secret }, index) => {
       const id = `${fieldId}-${index}`;
       const input = { id, name, autoComplete: 'off', maxLength: 8192, required, disabled: submitted, 'aria-describedby': hint ? id + '-hint' : undefined };
       return <div className="difm-secret-field" key={name}>
         <label htmlFor={id}>{t(label)}</label>
-        {hint && <p id={id + '-hint'}>{hint}</p>}
-        {secret !== false ? <SecretInput {...input} label={t(label)} /> : <input {...input} />}
+        {hint && <p id={id + '-hint'}>{t(hint)}</p>}
+        {secret !== false ? <SecretInput {...input} label={t(label)} toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }} /> : <input {...input} />}
       </div>;
     })}
     <div className="difm-mcp-actions">
@@ -80,7 +80,7 @@ export function ChatSecretCard({ events, runStreaming, onAnswered }: ExtEventRen
   const title = card.title ?? secretCard.safeParse(events[0]).data?.title;
   const pending = card.status === 'pending' && runStreaming;
   return <div className="difm-card difm-secret-card" aria-label={t('Credential request')}>
-    {title && <strong>{title}</strong>}
+    {title && <strong>{t(title)}</strong>}
     {pending
       ? <ChatSecretForm key={card.id} {...card} onAnswered={onAnswered} />
       : <><p role="status">{t(card.status === 'pending' ? status.closed : status[card.status])}</p><CredentialLinks /></>}

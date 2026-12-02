@@ -62,7 +62,7 @@ export function Playground() {
   const bridge = readBridge({ win: window });
   return <section className="difm-page difm-playground">
     <PageHeading title={t('Playground')} kicker={t('Studio')} />
-    <TabBar tabs={sections} active={active} group={group} label="Playground sections"
+    <TabBar tabs={sections} active={active} group={group} label={t('Playground sections')}
       select={(id) => { if (id !== active) location.hash = id === 'saved' ? chartHash() : '#/playground?tab=new'; }} />
     <TabPanel group={group} active={active}>
       <PlaygroundBody active={active} chart={chart} bridge={bridge} />

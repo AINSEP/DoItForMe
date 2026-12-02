@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useState } from 'react';
 import type { LibraryBridge } from '../../../../contracts/library.ts';
 import { maxExtractValue, type CellDecision, type ExtractCell, type ExtractReview, type ReviewSubmission, type ScanColumn } from '../../../../contracts/ocr.ts';
@@ -12,23 +13,24 @@ function ReviewCell({ cell, column, decision, onChange, focus, onFocus }: {
   cell: ExtractCell; column: ScanColumn; decision: Decision; onChange: (decision: CellDecision) => void;
   focus: boolean; onFocus: (source: Source) => void;
 }) {
+  const t = useT();
   const valid = !cell.truncated && readExtractValue({ raw: cell.raw, type: column.type }) !== null;
   const source = cell.source;
   return <fieldset className="difm-scan-cell">
     <legend>{column.name} <small>{column.type}</small></legend>
-    <p className="difm-scan-value">{cell.raw || 'No value found'}{cell.truncated && '… (edit or reject this long value)'}</p>
+    <p className="difm-scan-value">{cell.raw || t('No value found')}{cell.truncated && t('… (edit or reject this long value)')}</p>
     <div className="difm-scan-buttons">
       {source && <button type="button" className="difm-button" aria-pressed={focus} onClick={() => onFocus(source)}>
-        Show source · page {source.page}
+        {t('Show source · page')} {source.page}
       </button>}
       <button type="button" className="difm-button" aria-pressed={decision?.action === 'accept'} disabled={!valid}
-        onClick={() => onChange({ action: 'accept' })}>Accept</button>
+        onClick={() => onChange({ action: 'accept' })}>{t('Accept')}</button>
       <button type="button" className="difm-button" aria-pressed={decision?.action === 'edit'}
-        onClick={() => onChange({ action: 'edit', value: cell.raw })}>Edit</button>
+        onClick={() => onChange({ action: 'edit', value: cell.raw })}>{t('Edit')}</button>
       <button type="button" className="difm-button" aria-pressed={decision?.action === 'reject'}
-        onClick={() => onChange({ action: 'reject' })}>Reject</button>
+        onClick={() => onChange({ action: 'reject' })}>{t('Reject')}</button>
     </div>
-    {decision?.action === 'edit' && <label>Edited value for {column.name}
+    {decision?.action === 'edit' && <label>{t('Edited value for')} {column.name}
       <input maxLength={maxExtractValue} value={decision.value} placeholder={valueHints[column.type]}
         aria-invalid={readExtractValue({ raw: decision.value, type: column.type }) === null}
         onChange={(event) => onChange({ action: 'edit', value: event.target.value })} />
@@ -59,8 +61,9 @@ function isReviewed({ decision, column }: { decision: Decision; column: ScanColu
 }
 
 function RowChoice({ rows, row, select }: { rows: number; row: number; select: (row: number) => void }) {
-  return rows > 1 && <label>Row <select value={row} onChange={(event) => select(Number(event.target.value))}>
-    {Array.from({ length: rows }, (_, index) => <option key={index} value={index}>{index + 1} of {rows}</option>)}
+  const t = useT();
+  return rows > 1 && <label>{t('Row')} <select value={row} onChange={(event) => select(Number(event.target.value))}>
+    {Array.from({ length: rows }, (_, index) => <option key={index} value={index}>{index + 1} {t('of')} {rows}</option>)}
   </select></label>;
 }
 
@@ -68,6 +71,7 @@ export function ScanReview({ library, id, review, defaultName, save, busy, sheet
   library: LibraryBridge; id: string; review: ExtractReview; defaultName: string;
   save: (input: ReviewSubmission) => Promise<void>; busy: boolean; sheetId: string | null;
 }) {
+  const t = useT();
   const state = useReview({ review });
   const [name, setName] = useState(defaultName);
   const reviewed = state.decisions.flatMap((row) => row.filter((decision, index) => isReviewed({ decision, column: review.columns[index]! }))).length;
@@ -82,18 +86,18 @@ export function ScanReview({ library, id, review, defaultName, save, busy, sheet
     <ScanPreview library={library} id={id} pages={review.pages} page={state.page} select={state.selectPage} region={state.region?.source} />
     <form className="difm-scan-form" onSubmit={(event) => { event.preventDefault(); submit(); }}>
       <fieldset className="difm-scan-form" disabled={busy || Boolean(sheetId)}>
-        <legend>Review extracted data</legend>
+        <legend>{t('Review extracted data')}</legend>
         <RowChoice rows={review.rows.length} row={state.row} select={state.selectRow} />
         {review.rows[state.row]?.map((cell, index) => <ReviewCell key={review.columns[index]!.name} cell={cell} column={review.columns[index]!}
           decision={state.decisions[state.row]![index]} onChange={(decision) => state.setDecision(index, decision)}
           focus={state.region?.column === index} onFocus={(source) => state.focus(index, source)} />)}
-        <label>Sheet name <input required maxLength={210} value={name} onChange={(event) => setName(event.target.value)} /></label>
+        <label>{t('Sheet name')} <input required maxLength={210} value={name} onChange={(event) => setName(event.target.value)} /></label>
         {!sheetId && <div className="difm-scan-buttons">
-          <button className="difm-button is-primary" disabled={!canSave}>Save as Sheet</button>
-          <span role="status">{reviewed} of {count} fields reviewed</span>
+          <button className="difm-button is-primary" disabled={!canSave}>{t('Save as Sheet')}</button>
+          <span role="status">{reviewed} {t('of')} {count} {t('fields reviewed')}</span>
         </div>}
       </fieldset>
-      {sheetId && <a href={`#/library/${sheetId}`}>Open saved Sheet</a>}
+      {sheetId && <a href={`#/library/${sheetId}`}>{t('Open saved Sheet')}</a>}
     </form>
   </div>;
 }

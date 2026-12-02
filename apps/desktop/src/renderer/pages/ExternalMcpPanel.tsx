@@ -1,3 +1,5 @@
+import { useFormats } from '../i18n/index.ts';
+import { useT } from '@jini-ai/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { InstallTabCard, InstallTabOption } from '@jini-ai/admin/shell/components/InstallTabCard/InstallTabCard';
 import '@jini-ai/admin/shell/components/InstallTabCard/install-tab-card.css';
@@ -26,22 +28,23 @@ function addFromForm({ event, bridge, run }: { event: FormEvent<HTMLFormElement>
 }
 
 function AddMcpSource({ bridge, busy, run }: { bridge: ExternalMcpBridge; busy: boolean; run: Run }) {
+  const t = useT();
   const [transport, setTransport] = useState<McpSourceInput['transport']>('http');
-  return <InstallTabCard titleId="difm-mcp-add" title="Add MCP server">
+  return <InstallTabCard titleId="difm-mcp-add" title={t('Add MCP server')}>
     <InstallTabOption>
       <form className="difm-mcp-form" onSubmit={(event) => addFromForm({ event, bridge, run })}>
-        <label>Name<input name="name" maxLength={80} required /></label>
-        <label>Transport<select aria-label="Transport" name="transport" value={transport} onChange={(event) => setTransport(event.target.value === 'stdio' ? 'stdio' : 'http')}>
-          <option value="http">Streamable HTTP</option><option value="stdio">Stdio</option>
+        <label>{t('Name')}<input name="name" maxLength={80} required /></label>
+        <label>{t('Transport')}<select aria-label={t('Transport')} name="transport" value={transport} onChange={(event) => setTransport(event.target.value === 'stdio' ? 'stdio' : 'http')}>
+          <option value="http">{t('Streamable HTTP')}</option><option value="stdio">{t('Stdio')}</option>
         </select></label>
         {transport === 'http'
-          ? <label>URL<input name="url" type="url" placeholder="https://example.com/mcp" maxLength={2048} required /></label>
-          : <><label>Command<input name="command" maxLength={1024} required /></label>
-            <label>Arguments<input name="args" placeholder='["/path/to/server.js"]' /></label>
-            <p>Adding a stdio server runs the command on this computer. Use a command you trust.</p></>}
-        <p>Assign a saved secret after adding the server.</p>
-        <p>For bundled plugins that ask you to sign in, use the connect card in Agent Plugins.</p>
-        <button className="difm-button is-primary" disabled={busy} type="submit">Add server</button>
+          ? <label>{t('URL')}<input name="url" type="url" placeholder={t('https://example.com/mcp')} maxLength={2048} required /></label>
+          : <><label>{t('Command')}<input name="command" maxLength={1024} required /></label>
+            <label>{t('Arguments')}<input name="args" placeholder={t('["/path/to/server.js"]')} /></label>
+            <p>{t('Adding a stdio server runs the command on this computer. Use a command you trust.')}</p></>}
+        <p>{t('Assign a saved secret after adding the server.')}</p>
+        <p>{t('For bundled plugins that ask you to sign in, use the connect card in Agent Plugins.')}</p>
+        <button className="difm-button is-primary" disabled={busy} type="submit">{t('Add server')}</button>
       </form>
     </InstallTabOption>
   </InstallTabCard>;
@@ -50,6 +53,7 @@ function AddMcpSource({ bridge, busy, run }: { bridge: ExternalMcpBridge; busy: 
 const readiness = { ready: 'Ready', disabled: 'Plugin disabled', offline: 'Offline', stale: 'Stale', checking: 'Checking', 'sign-in-required': 'Sign-in required' };
 
 function McpCredentialForm({ source, bridge, busy, run }: { source: McpSourceView; bridge: ExternalMcpBridge; busy: boolean; run: Run }) {
+  const t = useT();
   const [rows, setRows] = useState<SecretSummary[]>();
   const [error, setError] = useState(false);
   const secrets = readBridge({ win: window })?.secrets;
@@ -68,47 +72,49 @@ function McpCredentialForm({ source, bridge, busy, run }: { source: McpSourceVie
       await bridge.check({ id: source.id });
     });
   };
-  if (error) return <p role="alert">Could not list saved secrets.</p>;
+  if (error) return <p role="alert">{t('Could not list saved secrets.')}</p>;
   if (!rows) return null;
   const stdio = source.transport === 'stdio';
   return <form className="difm-mcp-form" onSubmit={submit}>
-    <label>{stdio ? 'Environment secret' : 'Bearer token'}<select name="credentialId" defaultValue={source.credential?.id ?? ''}>
-      <option value="">None</option>
+    <label>{stdio ? t('Environment secret') : t('Bearer token')}<select name="credentialId" defaultValue={source.credential?.id ?? ''}>
+      <option value="">{t('None')}</option>
       {rows.map(({ id, label }) => <option value={id} key={id}>{label}</option>)}
     </select></label>
-    {stdio && <label>Environment variable<input name="envName" maxLength={80} defaultValue={source.credential?.envName ?? ''} /></label>}
-    <button type="submit" className="difm-button" disabled={busy}>Save credential</button>
+    {stdio && <label>{t('Environment variable')}<input name="envName" maxLength={80} defaultValue={source.credential?.envName ?? ''} /></label>}
+    <button type="submit" className="difm-button" disabled={busy}>{t('Save credential')}</button>
   </form>;
 }
 
 function RemoveMcpSource({ source, bridge, busy, run }: { source: McpSourceView; bridge: ExternalMcpBridge; busy: boolean; run: Run }) {
+  const t = useT();
   return <button className="difm-button" type="button" disabled={busy} onClick={() => {
-    if (source.pluginManaged || window.confirm(`Move “${source.label}” to Trash?`)) run(() => bridge.remove({ id: source.id }));
-  }}>{source.pluginManaged ? 'Disconnect plugin account' : 'Move server to Trash'}</button>;
+    if (source.pluginManaged || window.confirm(t('Move “{name}” to Trash?', { name: source.label }))) run(() => bridge.remove({ id: source.id }));
+  }}>{source.pluginManaged ? t('Disconnect plugin account') : t('Move server to Trash')}</button>;
 }
 
 function McpSource({ source, bridge, busy, run, grantsOnly }: { source: McpSourceView; bridge: ExternalMcpBridge; busy: boolean; run: Run; grantsOnly: boolean }) {
+  const { t, date } = useFormats();
   const { id, label, status, tools } = source;
   return <article className="difm-card difm-mcp-source">
     <h3>{label}</h3>
-    <p>{source.transport === 'http' ? 'Streamable HTTP' : 'Stdio'} · {readiness[status]}</p>
-    {source.toolsStale && source.verifiedAt && <p>Saved tool catalog · Last verified {new Date(source.verifiedAt).toLocaleString()}</p>}
+    <p>{source.transport === 'http' ? t('Streamable HTTP') : t('Stdio')} · {t(readiness[status])}</p>
+    {source.toolsStale && source.verifiedAt && <p>{t('Saved tool catalog · Last verified {date}', { date: date(new Date(source.verifiedAt), { dateStyle: 'medium', timeStyle: 'short' }) })}</p>}
     <div className="difm-mcp-actions">
-      <button className="difm-button" type="button" disabled={busy || status === 'disabled'} onClick={() => run(() => bridge.check({ id }))}>Check connection</button>
+      <button className="difm-button" type="button" disabled={busy || status === 'disabled'} onClick={() => run(() => bridge.check({ id }))}>{t('Check connection')}</button>
       <RemoveMcpSource source={source} bridge={bridge} busy={busy} run={run} />
     </div>
     {!grantsOnly && status !== 'disabled' && !source.pluginOAuth && <McpCredentialForm
       key={JSON.stringify(source.credential)} source={source} bridge={bridge} busy={busy} run={run} />}
-    {status === 'ready' && !tools.length && <p>No tools advertised.</p>}
+    {status === 'ready' && !tools.length && <p>{t('No tools advertised.')}</p>}
     {tools.map(({ name, description, grant, readEligible }) => <label className="difm-mcp-grant" key={name}>
       <span><strong>{name}</strong>{description && <small>{description}</small>}</span>
-      <select aria-label={`Grant for ${name}`} value={grant ?? ''} disabled={busy} onChange={(event) => {
+      <select aria-label={t('Grant for {v1}', { v1: name })} value={grant ?? ''} disabled={busy} onChange={(event) => {
         const mode = event.target.value;
         run(() => bridge.grant({ id, tool: name, grant: mode === 'read' || mode === 'write' ? mode : null }));
       }}>
-        <option value="">No access</option>
-        {(readEligible || grant === 'read') && <option value="read" disabled={status !== 'ready'}>Allow read</option>}
-        <option value="write" disabled={status !== 'ready'}>Allow writes</option>
+        <option value="">{t('No access')}</option>
+        {(readEligible || grant === 'read') && <option value="read" disabled={status !== 'ready'}>{t('Allow read')}</option>}
+        <option value="write" disabled={status !== 'ready'}>{t('Allow writes')}</option>
       </select>
     </label>)}
   </article>;
@@ -143,17 +149,19 @@ function visibleSources({ sources, grantsOnly }: { sources: readonly McpSourceVi
 }
 
 function NoMcpSources({ grantsOnly }: { grantsOnly: boolean }) {
-  return <div className="difm-card"><EmptyState title={grantsOnly ? 'No tools are always allowed' : 'No MCP servers configured'}
-    hint={grantsOnly ? 'Use External MCP to manage connections and choose which tools to grant.' : undefined} /></div>;
+  const t = useT();
+  return <div className="difm-card"><EmptyState title={grantsOnly ? t('No tools are always allowed') : t('No MCP servers configured')}
+    hint={grantsOnly ? t('Use External MCP to manage connections and choose which tools to grant.') : undefined} /></div>;
 }
 
 export function ExternalMcpPanel({ bridge, grantsOnly }: { bridge: ExternalMcpBridge | undefined; grantsOnly: boolean }) {
+  const t = useT();
   const { sources, busy, notice, run } = useMcpSources({ bridge });
-  if (!bridge) return <div className="difm-card"><EmptyState title="Open Do It For Me in Electron to manage MCP servers" /></div>;
+  if (!bridge) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in Electron to manage MCP servers')} /></div>;
   const rows = visibleSources({ sources, grantsOnly });
   return <div className="difm-mcp-layout" aria-busy={busy}>
-    {notice && <p role="alert">{notice}</p>}
-    {busy && <p role="status">Updating MCP connections…</p>}
+    {notice && <p role="alert">{t(notice)}</p>}
+    {busy && <p role="status">{t('Updating MCP connections…')}</p>}
     {rows?.length === 0 && <NoMcpSources grantsOnly={grantsOnly} />}
     {rows?.map((source) => <McpSource key={source.id} source={source} bridge={bridge} run={run} busy={busy} grantsOnly={grantsOnly} />)}
     {!grantsOnly && <AddMcpSource bridge={bridge} run={run} busy={busy} />}

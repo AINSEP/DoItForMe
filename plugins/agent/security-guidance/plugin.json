@@ -50,6 +50,13 @@
           "file_change": []
         },
         "label": "Inspect text for potential security issues"
+      },
+      "i18n": {
+        "es": {
+          "Security Guidance": "Orientación de seguridad",
+          "Review written content for insecure coding patterns and append advisory warnings.": "Revisa el contenido escrito en busca de patrones de código inseguros y añade avisos.",
+          "Inspect text for potential security issues": "Revisar el texto en busca de posibles problemas de seguridad"
+        }
       }
     }
   }

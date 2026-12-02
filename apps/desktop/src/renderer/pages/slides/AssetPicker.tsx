@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
 import type { LibraryItem, LibraryPage } from '@difm/library';
 import type { DifmBridge } from '../../../contracts/bridge.ts';
@@ -26,9 +27,10 @@ function useAssets({ library, sheets }: PickerBridge, kind: Kind, query: string,
 }
 
 function AssetResults({ page, error, select }: Result & { select: (item: LibraryItem) => void }) {
+  const t = useT();
   if (error) return <p role="alert">{error}</p>;
-  if (!page) return <p role="status">Loading Library…</p>;
-  if (!page.items.length) return <p>No matching files. Import a file in Library first.</p>;
+  if (!page) return <p role="status">{t('Loading Library…')}</p>;
+  if (!page.items.length) return <p>{t('No matching files. Import a file in Library first.')}</p>;
   return <ul className="difm-slide-asset-list">{page.items.map((item) =>
     <li key={item.id}><button type="button" className="difm-button" onClick={() => select(item)}>{item.name}</button></li>)}</ul>;
 }
@@ -36,6 +38,7 @@ function AssetResults({ page, error, select }: Result & { select: (item: Library
 export function AssetPicker({ bridge, chart, onSelect, onClose }: {
   bridge: PickerBridge; chart: boolean; onSelect: (reference: `LIB:${string}`) => void; onClose: () => void;
 }) {
+  const t = useT();
   const [format, setFormat] = useState<'xlsx' | 'csv'>('xlsx');
   const [query, setQuery] = useState('');
   const [offset, setOffset] = useState(0);
@@ -43,17 +46,17 @@ export function AssetPicker({ bridge, chart, onSelect, onClose }: {
   const title = chart ? 'Choose a Library spreadsheet' : 'Choose a Library image';
   const select = (item: LibraryItem) => { onSelect(libraryReference(item) as `LIB:${string}`); onClose(); };
   return <SlideModal title={title} onClose={onClose}>
-    <div className="difm-slide-dialog-header"><h2>{title}</h2><button type="button" className="difm-button" onClick={onClose}>Cancel</button></div>
+    <div className="difm-slide-dialog-header"><h2>{title}</h2><button type="button" className="difm-button" onClick={onClose}>{t('Cancel')}</button></div>
     <div className="difm-slide-dialog-fields">
-      <label>Search Library<input autoFocus value={query} maxLength={240} onChange={(event) => { setQuery(event.currentTarget.value); setOffset(0); }} /></label>
-      {chart && <label>File type<select value={format} onChange={(event) => {
+      <label>{t('Search Library')}<input autoFocus value={query} maxLength={240} onChange={(event) => { setQuery(event.currentTarget.value); setOffset(0); }} /></label>
+      {chart && <label>{t('File type')}<select value={format} onChange={(event) => {
         setFormat(event.currentTarget.value === 'csv' ? 'csv' : 'xlsx'); setOffset(0);
-      }}><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv)</option></select></label>}
+      }}><option value="xlsx">{t('Excel (.xlsx)')}</option><option value="csv">{t('CSV (.csv)')}</option></select></label>}
     </div>
     <AssetResults page={page} error={error} select={select} />
-    <div className="difm-slide-nav" aria-label="Library pages">
-      {offset > 0 && <button type="button" className="difm-button" onClick={() => setOffset(offset - 24)}>Previous files</button>}
-      {page?.more && <button type="button" className="difm-button" onClick={() => setOffset(offset + 24)}>More files</button>}
+    <div className="difm-slide-nav" aria-label={t('Library pages')}>
+      {offset > 0 && <button type="button" className="difm-button" onClick={() => setOffset(offset - 24)}>{t('Previous files')}</button>}
+      {page?.more && <button type="button" className="difm-button" onClick={() => setOffset(offset + 24)}>{t('More files')}</button>}
     </div>
   </SlideModal>;
 }

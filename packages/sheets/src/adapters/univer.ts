@@ -2,6 +2,7 @@ import { SetSelectionsOperation, type ISetSelectionsOperationParams } from '@uni
 import type { FWorkbook } from '@univerjs/sheets/facade';
 import { UniverSheetsCorePreset } from '@univerjs/preset-sheets-core';
 import enUS from '@univerjs/preset-sheets-core/locales/en-US';
+import esES from '@univerjs/preset-sheets-core/locales/es-ES';
 import { CommandType, createUniver, LocaleType, mergeLocales, type IRange, type IWorksheetData } from '@univerjs/presets';
 import { idFor, readGridCell, restoreWorkbook } from './workbook.js';
 import { sheetLimits } from '../limits.js';
@@ -47,7 +48,7 @@ type Selection = { sheet: string; range?: string };
 
 type GridOptions = {
   container: HTMLElement; name: string; document: SheetDocument; onChange?: () => void;
-  onEditing?: () => void; onSelection?: (selection: Selection) => void; initialSelection?: Selection; full?: boolean; dark?: boolean;
+  onEditing?: () => void; onSelection?: (selection: Selection) => void; initialSelection?: Selection; full?: boolean; dark?: boolean; locale?: string;
 };
 
 function nativeChanges(id: string, type?: CommandType) {
@@ -90,9 +91,13 @@ function bindSelectionChanges(univerAPI: ReturnType<typeof createUniver>['univer
   return { dispose: () => { moves?.dispose(); commands.dispose(); } };
 }
 
-export function mountSheetGrid({ container, name, document, onChange, onEditing, onSelection, initialSelection, full = false, dark = false }: GridOptions) {
+function gridLocale(locale: string) {
+  return locale.split('-')[0] === 'es' ? LocaleType.ES_ES : LocaleType.EN_US;
+}
+
+export function mountSheetGrid({ container, name, document, onChange, onEditing, onSelection, initialSelection, full = false, dark = false, locale = 'en' }: GridOptions) {
   const { univer, univerAPI } = createUniver({
-    locale: LocaleType.EN_US, locales: { [LocaleType.EN_US]: mergeLocales(enUS) }, darkMode: dark,
+    locale: gridLocale(locale), locales: { [LocaleType.EN_US]: mergeLocales(enUS), [LocaleType.ES_ES]: mergeLocales(esES) }, darkMode: dark,
     presets: [UniverSheetsCorePreset({ container, header: full, toolbar: full, contextMenu: full, formulaBar: full,
       footer: full ? { sheetBar: true, statisticBar: true, menus: true, zoomSlider: true } : false,
       disableAutoFocus: true, sheets: { enableFillHandle: full }, formula: { functionScreenTips: full } })],
@@ -112,6 +117,7 @@ export function mountSheetGrid({ container, name, document, onChange, onEditing,
     const selected = bindSelectionChanges(univerAPI, workbook, onSelection);
     return {
       selection,
+      setLocale: (next: string) => univer.setLocale(gridLocale(next)),
       choose: ({ index }: { index: number }) => { workbook.setActiveSheet(idFor({ index })); },
       setDark: (value: boolean) => univerAPI.toggleDarkMode(value),
       activeSheet: () => workbook.getActiveSheet().getSheetName(),

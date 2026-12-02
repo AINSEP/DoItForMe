@@ -6,6 +6,7 @@ import { planAgentPluginUpdate } from '@jini-ai/agent-plugins/lifecycle';
 import { z } from 'zod';
 import { pluginId } from '../../contracts/plugins.ts';
 import { readAgentPackageServers, type bindAgentPackages } from './agent-packages.ts';
+import { readAgentPluginCatalogs } from './catalog-i18n.ts';
 import { hashUiFiles, readPluginContributions } from './contributions.ts';
 import type { PluginRecord, PluginRegistry } from './registry.ts';
 import { taskDefinitions, type bindPluginTaskData } from './task-contributions.ts';
@@ -48,33 +49,31 @@ async function seedOne({ registry, agent, taskData, entry }: Ports & { entry: En
   const files = await agent.files(archive);
   const contributions = readPluginContributions({ files });
   const mcpServers = readAgentPackageServers({ files, id }, { bundled: true, namespace: entry.namespace, localDirectory: entry.localDirectory });
-  if (await refreshIfCurrent({ registry, installed, entry, digest: sha256, mcpServers })) return;
+  const i18n = readAgentPluginCatalogs(files);
+  if (await refreshIfCurrent({ registry, installed, entry, digest: sha256, mcpServers, i18n })) return;
   if (installed && !canReplace({ installed, version, digest: sha256, replaces: contributions?.replacesDigests })) return;
   const uiFiles = hashUiFiles(files, contributions?.ui);
   const result = await agent.load({ ...archive, previewOnly: false });
   const name = displayName({ entry, declared: contributions?.displayName, preview: preview.displayName, id });
-  const record = bundledRecord({ result, id, name, version, sha256, contributions, uiFiles, mcpServers, reviewedPages: entry.reviewedPages });
+  const record = bundledRecord({ result, id, name, version, sha256, contributions, uiFiles, mcpServers, reviewedPages: entry.reviewedPages, i18n });
   taskData.publish({ record, definitions: taskDefinitions({ content: files.get('plugin.json')?.toString('utf8') }) });
 }
 
-function bundledRecord({ result, id, name, version, sha256, contributions, uiFiles, mcpServers, reviewedPages }: {
+function bundledRecord({ result, id, name, version, sha256, contributions, uiFiles, mcpServers, reviewedPages, i18n }: {
   result: Awaited<ReturnType<Ports['agent']['load']>>; id: string; name: string; version: string; sha256: string;
-} & Pick<PluginRecord, 'contributions' | 'uiFiles' | 'mcpServers' | 'reviewedPages'>): Omit<PluginRecord, 'enabled'> {
-  return { id, name, version, digest: sha256, root: result.packageRoot, family: 'agent', bundled: true, contributions, uiFiles, reviewedPages,
+} & Pick<PluginRecord, 'contributions' | 'uiFiles' | 'mcpServers' | 'reviewedPages' | 'i18n'>): Omit<PluginRecord, 'enabled'> {
+  return { id, name, version, digest: sha256, root: result.packageRoot, family: 'agent', bundled: true, contributions, uiFiles, reviewedPages, i18n,
     description: result.summary ?? result.description ?? '', files: result.files, mcpServers,
     skills: result.skills.map(({ name, skillPath }) => ({ name, file: skillPath })) };
 }
 
-function refreshServers({ registry, installed, mcpServers }: { registry: PluginRegistry; installed: PluginRecord; mcpServers: PluginRecord['mcpServers'] }) {
-  if (installed.bundled && JSON.stringify(mcpServers) !== JSON.stringify(installed.mcpServers)) registry.publish({ ...installed, mcpServers });
-}
-
-async function refreshIfCurrent({ registry, installed, entry, digest, mcpServers }: {
-  registry: PluginRegistry; installed?: PluginRecord; entry: Entry; digest: string; mcpServers: ReturnType<typeof readAgentPackageServers>;
-}) {
+async function refreshIfCurrent({ registry, installed, entry, digest, mcpServers, i18n }: {
+  registry: PluginRegistry; installed?: PluginRecord; entry: Entry; digest: string;
+} & Pick<PluginRecord, 'mcpServers' | 'i18n'>) {
   if (!installed || !isDeepStrictEqual(installed.reviewedPages, entry.reviewedPages)) return false;
   if (!await isCurrent({ installed, digest, sourceDir: entry.sourceDir })) return false;
-  refreshServers({ registry, installed, mcpServers });
+  if (installed.bundled && (JSON.stringify(mcpServers) !== JSON.stringify(installed.mcpServers)
+    || !isDeepStrictEqual(i18n, installed.i18n))) registry.publish({ ...installed, mcpServers, i18n });
   return true;
 }
 

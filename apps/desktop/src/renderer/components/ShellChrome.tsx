@@ -11,8 +11,8 @@ export function Toolbar({ version, notifications, keys }: { version: string | nu
   return (
     <header className="difm-toolbar">
       <span className="difm-toolbar-brand">
-        <span className="difm-toolbar-mark" aria-hidden="true">D</span>
-        <strong>Do It For Me</strong>{version && <small>{version}</small>}
+        <span className="difm-toolbar-mark" aria-hidden="true">{t('D')}</span>
+        <strong>{t('Do It For Me')}</strong>{version && <small>{version}</small>}
       </span>
       {(notifications || keys) && <div className="difm-toolbar-actions" role="group" aria-label={t('App controls')}>
         {keys}

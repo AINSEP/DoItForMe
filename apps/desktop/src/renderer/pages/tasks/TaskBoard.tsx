@@ -1,3 +1,6 @@
+import { useFormats } from '../../i18n/index.ts';
+import { useI18n, useT } from '@jini-ai/ui';
+import { pluginTranslator, usePluginText } from '../../i18n/plugin-text.ts';
 import { inboxStatuses, statusLabels, taskStatuses, type ListedTaskType, type Task, type TaskStatus } from '../../../contracts/tasks.ts';
 import { Glyph } from '../../components/ShellChrome.tsx';
 import { EmptyState } from '../PageLayout.tsx';
@@ -13,22 +16,29 @@ type Controls = {
 };
 
 export function TaskControls({ types, currentType, inbox, typeId, status, board, onType, onStatus, onBoard }: Controls) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const selectedType = currentType ?? types.find(({ id }) => id === typeId);
   return <div className="difm-task-controls">
-    {!currentType && <label>Type<select value={typeId} onChange={(event) => onType(event.target.value)}>
-      <option value="">All types</option>
-      {types.map((type) => <option key={type.id} value={type.id}>{type.plural}</option>)}
+    {!currentType && <label>{t('Type')}<select value={typeId} onChange={(event) => onType(event.target.value)}>
+      <option value="">{t('All types')}</option>
+      {types.map((type) => <option key={type.id} value={type.id}>{pluginTranslator(type.i18n, i18n)(type.plural)}</option>)}
     </select></label>}
-    <label>Status<select value={status} onChange={(event) => onStatus(event.target.value)}>
-      <option value="">All statuses</option>
+    <label>{t('Status')}<select value={status} onChange={(event) => onStatus(event.target.value)}>
+      <option value="">{t('All statuses')}</option>
       {(inbox ? inboxStatuses : taskStatuses).map((status) => <option key={status} value={status}>
-        {displayStatus({ status, type: currentType ?? types.find(({ id }) => id === typeId) })}
+        {pluginTranslator(selectedType?.i18n, i18n)(displayStatus({ status, type: selectedType }))}
       </option>)}
     </select></label>
-    {!inbox && <div className="difm-task-view" role="group" aria-label="Task view">
-      <button type="button" className="difm-button" aria-pressed={!board} onClick={() => onBoard(false)}><Glyph name="list-unordered" /> List</button>
-      <button type="button" className="difm-button" aria-pressed={board} onClick={() => onBoard(true)}><Glyph name="layout-column-line" /> Board</button>
+    {!inbox && <div className="difm-task-view" role="group" aria-label={t('Task view')}>
+      <button type="button" className="difm-button" aria-pressed={!board} onClick={() => onBoard(false)}><Glyph name="list-unordered" /> {' '}{t('List')}</button>
+      <button type="button" className="difm-button" aria-pressed={board} onClick={() => onBoard(true)}><Glyph name="layout-column-line" /> {' '}{t('Board')}</button>
     </div>}
   </div>;
+}
+
+function typeName(type: ListedTaskType | undefined, fallback: string, i18n: Pick<ReturnType<typeof useI18n>, 'locale' | 't'>) {
+  return type ? pluginTranslator(type.i18n, i18n)(type.name) : fallback;
 }
 
 type TablePorts = { rows: readonly Task[]; types: ReadonlyMap<string, ListedTaskType>; onSelect: (id: string) => void };
@@ -38,33 +48,37 @@ function TaskName({ task, onSelect }: { task: Task; onSelect: TablePorts['onSele
 }
 
 function TaskLabel({ task, type }: { task: Task; type: ListedTaskType | undefined }) {
-  return <span className="difm-task-status" data-status={task.status}>{displayStatus({ status: task.status, type })}</span>;
+  const t = usePluginText(type?.i18n);
+  return <span className="difm-task-status" data-status={task.status}>{t(displayStatus({ status: task.status, type }))}</span>;
 }
 
 function TaskTable({ rows, types, onSelect }: TablePorts) {
+  const { t, date, locale } = useFormats();
   return <div className="difm-card difm-task-table"><table>
-    <thead><tr><th scope="col">Task</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Updated</th></tr></thead>
+    <thead><tr><th scope="col">{t('Task')}</th><th scope="col">{t('Type')}</th><th scope="col">{t('Status')}</th><th scope="col">{t('Updated')}</th></tr></thead>
     <tbody>{rows.map((task) => {
       const type = types.get(task.typeId);
       return <tr key={task.id}>
         <td><TaskName task={task} onSelect={onSelect} /></td>
-        <td>{type?.name ?? task.typeId}</td>
+        <td>{typeName(type, task.typeId, { t, locale })}</td>
         <td><TaskLabel task={task} type={type} /></td>
-        <td><time dateTime={task.updatedAt}>{new Date(task.updatedAt).toLocaleDateString()}</time></td>
+        <td><time dateTime={task.updatedAt}>{date(new Date(task.updatedAt), { dateStyle: 'short' })}</time></td>
       </tr>;
     })}</tbody>
   </table></div>;
 }
 
 function BoardColumns({ rows, types, onSelect, statuses, type }: TablePorts & { statuses: readonly TaskStatus[]; type: ListedTaskType | undefined }) {
-  return <div className="difm-task-board" role="region" aria-label="Task board" tabIndex={0}>
+  const { t, number, locale } = useFormats();
+  const typeText = usePluginText(type?.i18n);
+  return <div className="difm-task-board" role="region" aria-label={t('Task board')} tabIndex={0}>
     {statuses.map((status) => {
       const tasks = rows.filter((task) => task.status === status);
       return <section className="difm-task-column" key={status}>
-        <h2>{displayStatus({ status, type })} <span>{tasks.length}</span></h2>
+        <h2>{typeText(displayStatus({ status, type }))} <span>{number(tasks.length)}</span></h2>
         <ul>{tasks.map((task) => <li className="difm-card" key={task.id}>
           <TaskName task={task} onSelect={onSelect} />
-          <small>{types.get(task.typeId)?.name ?? task.typeId}</small>
+          <small>{typeName(types.get(task.typeId), task.typeId, { t, locale })}</small>
         </li>)}</ul>
       </section>;
     })}
@@ -75,9 +89,10 @@ export function TaskResults({ rows, types, board, inbox, status, type, onSelect 
   rows: readonly Task[]; types: readonly ListedTaskType[]; board: boolean; inbox: boolean; status: string;
   type: ListedTaskType | undefined; onSelect: (id: string) => void;
 }) {
+  const t = useT();
   const indexed = new Map(types.map((type) => [type.id, type]));
   if (!rows.length) return <div className="difm-card">
-    <EmptyState title={inbox ? 'No tasks waiting for you' : 'No tasks match this view'} />
+    <EmptyState title={inbox ? t('No tasks waiting for you') : t('No tasks match this view')} />
   </div>;
   const ports = { rows, types: indexed, onSelect };
   if (board) return <BoardColumns {...ports} type={type} statuses={taskStatuses.filter((key) => !status || key === status)} />;

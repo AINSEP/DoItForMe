@@ -1,3 +1,5 @@
+import { useFormats } from '../../i18n/index.ts';
+import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { LibraryItem } from '@difm/library';
 import type { LibraryBridge, LibraryPreview } from '../../../contracts/library.ts';
@@ -35,18 +37,20 @@ function useThumbnail({ library, id, sha256 }: { library: LibraryBridge; id: str
 }
 
 export function MediaThumbnail({ item, library }: { item: LibraryItem; library: LibraryBridge }) {
+  const { t, locale } = useFormats();
   const { ref, preview, url } = useThumbnail({ library, id: item.id, sha256: item.sha256 });
   const video = item.kind === 'video';
   return <div className="difm-library-thumbnail" ref={ref}>
     {url ? <img src={url} alt="" /> : <span className="difm-library-preview-note">
       <Glyph name={video ? 'film-line' : 'image-2-line'} />
-      {preview ? 'No preview available' : 'Loading preview…'}
+      {preview ? t('No preview available') : t('Loading preview…')}
     </span>}
-    {video && preview?.seconds !== undefined && <span className="difm-library-duration">{formatDuration({ seconds: preview.seconds })}</span>}
+    {video && preview?.seconds !== undefined && <span className="difm-library-duration">{formatDuration({ seconds: preview.seconds }, locale)}</span>}
   </div>;
 }
 
 export function LibraryVideo({ id, library }: { id: string; library: LibraryBridge }) {
+  const t = useT();
   const [src, setSrc] = useState('');
   const [error, setError] = useState('');
   useEffect(() => {
@@ -55,8 +59,8 @@ export function LibraryVideo({ id, library }: { id: string; library: LibraryBrid
       .catch((error: unknown) => { if (mounted) setError(libraryError({ error })); });
     return () => { mounted = false; };
   }, [library, id]);
-  if (error) return <p role="status">{error}</p>;
-  if (!src) return <p role="status">Opening video…</p>;
-  return <video className="difm-library-video" aria-label="Video player" controls preload="metadata" src={src}
+  if (error) return <p role="status">{t(error)}</p>;
+  if (!src) return <p role="status">{t('Opening video…')}</p>;
+  return <video className="difm-library-video" aria-label={t('Video player')} controls preload="metadata" src={src}
     onError={() => setError('Playback is unavailable for this video format.')} />;
 }
