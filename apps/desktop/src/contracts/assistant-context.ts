@@ -18,6 +18,7 @@ const object = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('media'), id, title: label }),
   z.strictObject({ kind: z.literal('component'), id, node: component, title: label }),
   z.strictObject({ kind: z.literal('deck'), id, title: label }),
+  z.strictObject({ kind: z.literal('design'), id, title: label, screens: z.array(z.strictObject({ id, title: label })).max(24) }),
 ]);
 
 export const assistantContext = z.strictObject({
