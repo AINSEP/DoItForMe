@@ -108,17 +108,17 @@ function allowExternalWrites({ tasks }: { tasks: TaskService }) {
 
 type DesktopCredentialTools = CredentialTools & { pluginRefs: PluginSecretRefs };
 
-function desktopRegistrations({ packages, tasks, mcp, credentialTools, memory, extraTools, messageTools, activity }: {
+function desktopRegistrations({ packages, tasks, mcp, credentialTools, memory, extraTools, messageTools }: {
   packages: PluginPackages; tasks: TaskService; mcp: ExternalMcp; credentialTools: DesktopCredentialTools; memory: DesktopMemory; extraTools: ToolRegistration[];
   messageTools?: (ports: Pick<Parameters<typeof bindMessageTools>[0], 'externalWritesAllowed'>) => ToolRegistration[];
 }) {
   const builtIns = [
     buildPluginTool({ packages }), buildPluginCredentialTool({ packages, mcp, ...credentialTools }),
-    ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks }), ...memory.tools, ...extraTools,
+    ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks }), ...extraTools,
   ];
-  return (ports: Pick<Parameters<typeof buildExternalMcpTools>[0], 'externalWritesAllowed' | 'taskRead'>) =>
+  return (ports: Pick<Parameters<typeof buildExternalMcpTools>[0], 'externalWritesAllowed' | 'taskRead'> & { conversationForRun?: (id: string) => string | undefined }) =>
     [...buildExternalMcpTools({ mcp, ...ports, credentials: credentialTools }),
-      ...(messageTools?.({ externalWritesAllowed: ports.externalWritesAllowed ?? (() => false) }) ?? []), ...builtIns];
+      ...(messageTools?.({ externalWritesAllowed: ports.externalWritesAllowed ?? (() => false) }) ?? []), ...memory.tools(ports.conversationForRun), ...builtIns];
 }
 
 function allowChatPdf({ scope, id, pdf, library }: { scope: DesktopRunScope | null; id: string; pdf: DesktopPdf; library?: DesktopLibrary }) {
@@ -175,7 +175,7 @@ function domainTools({ registrations, externalWritesAllowed, pdf, notes, library
   return [
     ...chatEffectTools({ scopeOf, library, views }),
     ...registrations({ externalWritesAllowed: ({ runId }) => scopeOf({ runId })?.externalWritesAllowed === true && externalWritesAllowed(),
-      taskRead: bindTaskExternalReads({ scopeOf, runner: tasks.runner }) }),
+      taskRead: bindTaskExternalReads({ scopeOf, runner: tasks.runner }), conversationForRun: (runId) => chatForRun({ runId }) }),
     ...libraryTools({ chatForRun, approvedFiles: (input) => scopeOf(input)?.approvedFileIds }),
     ...(notes?.buildTools({ scopeOf }) ?? []),
     ...(pdf ? buildPdfTools({ ...pdf, chatForRun, allowed: ({ runId, id }) => allowChatPdf({ scope: scopeOf({ runId }), id, pdf, library }) }) : []),

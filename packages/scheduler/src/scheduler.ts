@@ -18,6 +18,11 @@ function validate({ input }: { input: ScheduleInput }) {
 
 function nextFor({ input, previous, now }: { input: ScheduleInput; previous?: Schedule; now: number }) {
   const next = nextOccurrence({ ...input, after: now });
+  if (input.timing.kind === 'once' && input.enabled) {
+    if (previous?.timing.kind === 'once' && previous.timing.at === input.timing.at) {
+      if (!previous.enabled && next <= now) throw new Error('Choose a future time to re-enable this reminder.');
+    } else if (next <= now) throw new Error('Choose a future time for this reminder.');
+  }
   if (!input.enabled) return null;
   if (!previous?.enabled || previous.timezone !== input.timezone) return next;
   return JSON.stringify(previous.timing) === JSON.stringify(input.timing) ? previous.nextRunAt : next;
@@ -70,8 +75,18 @@ function bindRuntime({ ports, active, changed, openedAt, isClosed }: {
     if (run.status !== 'running') { changed(); return run; }
     const controller = new AbortController();
     const { work, outcome } = startExecution({ ports, run, controller, ...claim.schedule });
-    const settled = outcome.then(({ status, summary }) => {
-      store.finish({ run: { ...run, status, summary: summary.slice(0, 500), finishedAt: now() } });
+    const settled = outcome.then(({ status, summary, result }) => {
+      const finished = { ...run, status, summary: summary.slice(0, 500), finishedAt: now() };
+      try {
+        store.atomic({ work: () => {
+          result?.commit?.();
+          store.finish({ run: finished });
+          ports.settle?.({ run: finished, schedule: claim.schedule, result });
+        } });
+      } catch (error) {
+        reportError({ error });
+        store.finish({ run: { ...finished, status: 'failed', summary: 'Could not save the run result.' } });
+      }
       ports.changed();
     }).catch((error: unknown) => reportError({ error }));
     active.set(schedule.id, { controller, settled });
@@ -112,6 +127,7 @@ export function createScheduler({ ports }: { ports: RuntimePorts }) {
   function runNow({ id }: { id: string }) {
     const schedule = store.get({ id });
     if (closed || !schedule) throw new Error('This schedule is unavailable.');
+    if (schedule.timing.kind === 'once') throw new Error('One-time reminders run at their scheduled time.');
     if (active.has(id)) throw new Error('This schedule is already running.');
     if (active.size >= concurrency) throw new Error('All schedule workers are busy. Try again when a run finishes.');
     return launch({ schedule, manual: true });

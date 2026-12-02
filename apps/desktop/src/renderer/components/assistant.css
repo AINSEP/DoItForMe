@@ -121,3 +121,35 @@
   border-radius: var(--r-md);
   box-shadow: var(--shadow-md);
 }
+
+.difm-history-search {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 0;
+  margin-top: 0.75rem;
+}
+
+.difm-history-search label,
+.difm-history-search a {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.difm-history-search input {
+  width: 100%;
+}
+
+.difm-history-search ul {
+  display: grid;
+  gap: 0.6rem;
+  list-style: none;
+  overflow: auto;
+  padding: 0;
+  margin: 0;
+}
+
+.difm-history-search a {
+  color: inherit;
+  overflow-wrap: anywhere;
+}

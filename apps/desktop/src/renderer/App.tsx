@@ -156,13 +156,13 @@ function renderLocalFilePage({ panel, library, pdf, sheets, notes, chat, tasks, 
   </AdminPresentation>;
 }
 
-function renderWorkPage({ panel, notes, memory, schedules, t }: {
-  panel: DifmPanel; notes?: NotesBridge; memory?: MemoryBridge; schedules?: SchedulesBridge; t: ReturnType<typeof useT>;
+function renderWorkPage({ panel, notes, memory, schedules, chat, t }: {
+  panel: DifmPanel; notes?: NotesBridge; memory?: MemoryBridge; schedules?: SchedulesBridge; chat?: ChatBridge; t: ReturnType<typeof useT>;
 }) {
   const notesPage = renderNoteWorkspace({ id: panel.id, bridge: notes });
   if (notesPage) return notesPage;
   if (panel.id === MEMORY_PANEL_ID) return <AdminPresentation>
-    <Suspense fallback={<p role="status">{t('Loading memory…')}</p>}><MemoryPage bridge={memory} /></Suspense>
+    <Suspense fallback={<p role="status">{t('Loading memory…')}</p>}><MemoryPage bridge={memory} history={chat?.history} /></Suspense>
   </AdminPresentation>;
   if (panel.id === SCHEDULES_PANEL_ID && schedules) return <AdminPresentation><Suspense fallback={<p role="status">{t('Loading schedules…')}</p>}><SchedulesPage bridge={schedules} /></Suspense></AdminPresentation>;
 }
@@ -171,7 +171,7 @@ function WorkspacePage({ panel, context, tasks, pdf, library, sheets, memory, no
   panel: DifmPanel; context: SettingsProps & { activity?: ActivityBridge }; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; memory?: MemoryBridge; notes?: NotesBridge; schedules?: SchedulesBridge; chat?: ChatBridge; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };
 }) {
   const t = useT();
-  const workPage = renderWorkPage({ panel, notes, memory, schedules, t });
+  const workPage = renderWorkPage({ panel, notes, memory, schedules, chat, t });
   if (workPage) return workPage;
   const filePage = renderLocalFilePage({ panel, library, pdf, sheets, notes, chat, tasks: tasks.bridge, t });
   if (filePage) return filePage;

@@ -10,6 +10,7 @@ import type { BrowserWindow, IpcMain, IpcMainInvokeEvent, Shell } from 'electron
 import { API_KEY_CHANNELS } from '../contracts/api-keys.ts';
 import { bindApiKeys } from './api-keys.ts';
 import { registerApiKeysIpc } from './api-keys-ipc.ts';
+import { migrateScheduler } from '@difm/scheduler/sqlite';
 import { randomUUID } from 'node:crypto';
 import { activityChannel, activityQuery } from '../contracts/activity.ts';
 import { redactError, redactSecrets } from '../contracts/redaction.ts';
@@ -48,6 +49,7 @@ import { bindPluginToolRead, buildInvokePluginTool } from './plugins/invoke-tool
 import { PLUGIN_CHANNELS } from '../contracts/plugins.ts';
 import { registerPluginIpc } from './plugins/ipc.ts';
 import { registerAppDataIpc } from './app-data-ipc.ts';
+import type { bindBackgroundResidency } from './background-residency.ts';
 import { createAppValues } from './app-values.ts';
 import { openDesktopDatabase } from './desktop-database.ts';
 import { createChatReferences } from './chat-references.ts';
@@ -91,6 +93,7 @@ type ServicePorts = {
   word: Parameters<typeof wireDesktopNotes>[0]['word'];
   protocol: Parameters<typeof registerDesktopLibrary>[0]['protocol'];
   notification: NotificationHost;
+  background?: ReturnType<typeof bindBackgroundResidency>['attach'];
   focus: () => void;
   publishChange: (input: { channel: string }) => void;
   publishInventory: (input: { agents: DesktopAgentSummary[] }) => void;
@@ -148,7 +151,7 @@ function wireDesktopNotifications({ db, messaging, assertSender, registry, ...po
 }) {
   const { ipcMain, publishChange, focus, notification } = ports;
   const notifications = createDesktopNotifications({ db, extra: messaging.notifications, focus,
-    changed: () => publishChange({ channel: notificationsChangedChannel }), ...notification });
+    changed: () => { publishChange({ channel: notificationsChangedChannel }); publishChange({ channel: scheduleChangedChannel }); }, ...notification });
   registerNotificationIpc({ ipcMain, notifications, assertSender, registry });
   return notifications;
 }
@@ -222,6 +225,23 @@ function registerWorkspaceIpc({ registry, ipcMain, assertSender, db, packages, m
   notes.registerIpc({ registry, ipcMain, assertSender });
 }
 
+function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorkspaceIpc>[0] &
+  Pick<ServicePorts, 'dialog' | 'window' | 'protocol' | 'runtimeEnv' | 'platform'> & {
+    library: Awaited<ReturnType<typeof startDesktopLibrary>>;
+    schedules: ReturnType<typeof createDesktopSchedules>;
+    pdf: { api: ReturnType<typeof createNodePdf>; library: Awaited<ReturnType<typeof startDesktopLibrary>>['pdf'] };
+    pluginsChanged: () => void;
+  }) {
+  const { registry, ipcMain, assertSender, library, tasks, dialog, protocol, window, runtimeEnv, schedules, pdf, packages, mcp, pluginsChanged } = ports;
+  registerWorkspaceIpc(ports);
+  const libraryIpc = registerDesktopLibrary({ registry, ...library, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, env: runtimeEnv, platform: ports.platform });
+  registerSheetsIpc({ registry, ipcMain, assertSender, sheets: library.sheets, library: library.library });
+  registerScheduleIpc({ registry, ipcMain, schedules, assertSender });
+  registerPdfIpc({ registry, ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }) });
+  registerPluginIpc({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged });
+  return libraryIpc;
+}
+
 function wireAgentRuntime({ userData, runtimeEnv, values, publishInventory }:
   Pick<ServicePorts, 'userData' | 'runtimeEnv' | 'publishInventory'> & { values: ReturnType<typeof createAppValues> }) {
   const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: runtimeEnv }) });
@@ -256,7 +276,7 @@ function redactedIpc(ipcMain: ServicePorts['ipcMain']): ServicePorts['ipcMain'] 
 
 export async function startServices(input: ServicePorts) {
   const ports = { ...input, ipcMain: redactedIpc(input.ipcMain) };
-  const { userData, appVersion, publishChange, dialog, window, word, ipcMain, protocol, sender, runtimeEnv, logger } = ports;
+  const { userData, appVersion, publishChange, dialog, window, word, ipcMain, sender, logger } = ports;
   let chat: ChatAgUi | undefined;
   const { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs, pluginsChanged, confirm } =
     await createDesktopIntegrations({ ...ports, approve: (request) => chat?.approve(request) });
@@ -277,8 +297,10 @@ export async function startServices(input: ServicePorts) {
   const activity = wireActivity({ db, registry, ipcMain, assertSender });
   const incoming = bindIncomingChat({ conversations, selection, chat: () => ready });
   const messaging = startDesktopMessaging({ registry, db, userData, tasks, ipcMain, assertSender, packages, call: mcp.callPlugin, receive: incoming.receive });
+  migrateScheduler({ db });
+  const notifications = wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry });
   const schedules = createDesktopSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
-    packages, call: mcp.callPlugin, engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
+    packages, call: mcp.callPlugin, notifications, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
   const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, views, activity,
     credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool(pluginTools)],
@@ -286,20 +308,14 @@ export async function startServices(input: ServicePorts) {
   });
   const references = createChatReferences({ db: chats.db, library: library.library, notes: notes.notes });
   const chatFiles = wireChatFiles({ ...ports, library, conversations, references, assertSender });
-  const notifications = wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry });
   registerAppDataIpc({ db, ipcMain, assertSender, values, registry, changed: () => publishChange({ channel: APP_DATA_CHANNELS.changed }) });
   const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, selected: selection.read, assertSender });
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
-  registerWorkspaceIpc({ registry, ipcMain, assertSender, db, packages, mcp, secrets, cards, mcpRefs, pluginRefs,
-    messaging, publishChange, tasks, tracker, memory, notes });
-  const libraryIpc = registerDesktopLibrary({ registry, ...library, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, env: runtimeEnv, platform: ports.platform });
-  registerSheetsIpc({ ipcMain, assertSender, registry, sheets: library.sheets, library: library.library });
-  registerScheduleIpc({ registry, ipcMain, schedules, assertSender });
-  registerPdfIpc({ registry, ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }) });
-  registerPluginIpc({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged });
+  const libraryIpc = registerWorkspaceSurfaces({ ...ports, db, registry, assertSender, packages, mcp, secrets,
+    cards, mcpRefs, pluginRefs, messaging, tasks, tracker, memory, notes, library, schedules, pdf, pluginsChanged });
   void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', redactError(error)));
   chat = wireChat({
-    ipcMain, ready, registry, conversations, runs, historyReady, listAgents: inventory.listAgents, modelsReady: inventory.modelsReady, selection, files: chatFiles, references,
+    ipcMain, ready, registry, conversations, runs, historyReady, search: chats.search, listAgents: inventory.listAgents, modelsReady: inventory.modelsReady, selection, files: chatFiles, references,
     ...sender,
   });
   const close = bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, stopTracker: tracker.stop, logger });

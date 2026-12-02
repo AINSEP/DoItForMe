@@ -2,6 +2,7 @@ import { Cron } from 'croner';
 import type { Timing } from '../types.js';
 
 export function cronExpression({ timing }: { timing: Timing }): string {
+  if (timing.kind === 'once') throw new Error('One-time schedules do not use cron.');
   if (timing.kind === 'cron') return timing.expression.trim();
   if (timing.kind === 'hourly') return `${timing.minute} * * * *`;
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(timing.time)) throw new Error('Enter a 24-hour time as HH:MM.');
@@ -11,14 +12,18 @@ export function cronExpression({ timing }: { timing: Timing }): string {
 }
 
 export function nextOccurrence({ timing, timezone, after }: { timing: Timing; timezone: string; after: number }): number {
-  const expression = cronExpression({ timing });
-  if (expression.length > 180 || expression.split(/\s+/).length !== 5) {
-    throw new Error('Cron needs five fields: minute, hour, day of month, month, and day of week.');
-  }
   try {
     new Intl.DateTimeFormat('en', { timeZone: timezone });
   } catch {
     throw new Error('Enter a valid timezone, such as America/Los_Angeles.');
+  }
+  if (timing.kind === 'once') {
+    if (!Number.isSafeInteger(timing.at) || timing.at < 1 || timing.at > 8_640_000_000_000_000) throw new Error('Enter a valid date and time.');
+    return timing.at;
+  }
+  const expression = cronExpression({ timing });
+  if (expression.length > 180 || expression.split(/\s+/).length !== 5) {
+    throw new Error('Cron needs five fields: minute, hour, day of month, month, and day of week.');
   }
   let next: Date | null;
   try {

@@ -1,3 +1,4 @@
+import type { DeliveryStatus } from '@difm/notifications';
 import type { Run, Schedule, ScheduleInput } from '@difm/scheduler';
 import { z } from 'zod';
 
@@ -6,6 +7,7 @@ export const scheduleChangedChannel = 'difm:schedules:changed';
 
 const id = z.uuid();
 const timing = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('once'), at: z.number().int().min(1).max(8_640_000_000_000_000) }),
   z.strictObject({ kind: z.literal('cron'), expression: z.string().trim().min(1).max(180) }),
   z.strictObject({ kind: z.literal('hourly'), minute: z.number().int().min(0).max(59) }),
   z.strictObject({ kind: z.literal('daily'), time: z.string().length(5) }),
@@ -19,8 +21,9 @@ export const watchInput = z.strictObject({
     const url = new URL(value);
     return !url.username && !url.password;
   }),
+  format: z.literal('feed').optional(),
   reader: z.string().regex(/^[a-z0-9-]+\/[a-zA-Z0-9_.-]+$/u).max(150).optional(),
-});
+}).refine(({ reader, format }) => !reader || !format, 'Choose one feed reader.');
 
 export const scheduledPromptInput = z.strictObject({
   engine: z.string().regex(/^[a-z0-9-]{1,80}$/u).optional(),
@@ -29,16 +32,27 @@ export const scheduledPromptInput = z.strictObject({
   artifactKind: z.string().trim().min(1).max(80).optional(), watch: watchInput.optional(),
 }).refine(({ artifactKind, templateId }) => !artifactKind || templateId, 'Choose a task template for this draft kind.');
 
+export const reminderInput = z.strictObject({ text: z.string().trim().min(1).max(1000) });
+const delivery = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('desktop') }),
+  z.strictObject({ kind: z.literal('channel'), id: z.string().regex(/^[a-z0-9-]{1,80}$/u), pairingId: z.uuid() }),
+]);
+
 const job = z.discriminatedUnion('handler', [
+  z.strictObject({ kind: z.literal('model-free'), handler: z.literal('reminder'), input: reminderInput }),
   z.strictObject({ kind: z.literal('model-free'), handler: z.literal('chat-retention'), input: chatRetentionInput }),
   z.strictObject({ kind: z.literal('model-free'), handler: z.literal('watch-url'), input: watchInput }),
   z.strictObject({ kind: z.literal('agent'), handler: z.literal('run-prompt'), input: scheduledPromptInput }),
 ]);
 export const scheduleInput = z.strictObject({
-  name: z.string().trim().min(1).max(120), timing, timezone: z.string().trim().min(1).max(100), enabled: z.boolean(), catchUp: z.boolean(), job,
+  name: z.string().trim().min(1).max(120), timing, timezone: z.string().trim().min(1).max(100), enabled: z.boolean(), catchUp: z.boolean(), job, delivery: delivery.optional(),
   limits: z.strictObject({ timeMs: z.number().int().min(1000).max(600_000), tokens: z.number().int().min(0).max(100_000), costMicros: z.literal(0) }),
 }).refine(({ job, limits }) => job.kind === 'model-free' ? limits.tokens === 0 : limits.tokens > 0,
-  'Set a positive token budget for prompt runs and zero for other schedules.');
+  'Set a positive token budget for prompt runs and zero for other schedules.')
+  .refine(({ job, timing, delivery }) => job.handler === 'reminder'
+    ? timing.kind === 'once' && Boolean(delivery)
+    : timing.kind !== 'once' && (job.handler !== 'chat-retention' || !delivery),
+  'Reminders need a one-time date and a delivery route. Chat retention only writes to the run log.');
 
 export const scheduleAction = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('list') }),
@@ -50,15 +64,21 @@ export const scheduleAction = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('pause'), id, paused: z.boolean() }),
   z.strictObject({ action: z.literal('run'), id }),
   z.strictObject({ action: z.literal('delete'), id }),
+  z.strictObject({ action: z.literal('retry-delivery'), id }),
+  z.strictObject({ action: z.literal('background'), keepRunning: z.boolean(), startAtLogin: z.boolean() }),
   z.strictObject({ action: z.literal('history'), id: id.optional(), before: z.number().int().min(1).optional() }),
 ]);
 
 export type DesktopScheduleInput = z.output<typeof scheduleInput>;
 export type DesktopSchedule = Omit<Schedule, keyof ScheduleInput> & DesktopScheduleInput;
 export type ScheduleProposal = { id: string; input: DesktopScheduleInput };
-export type ScheduleHistory = Run & { cursor: number; scheduleName: string };
+export type ScheduleDelivery = z.output<typeof delivery>;
+export type BackgroundPreferences = { keepRunning: boolean; startAtLogin: boolean; loginSupported: boolean };
+export type ScheduleHistory = Run & { cursor: number; scheduleName: string;
+  delivery?: { label: string; status: DeliveryStatus; attempts: number } };
 export type ScheduleOverview = { schedules: DesktopSchedule[]; proposals: ScheduleProposal[] };
 export type ScheduleContext = { templates: { id: string; title: string; type: string; artifacts: string[] }[];
+  deliveryTargets: { id: string; pairingId: string; label: string }[]; background?: BackgroundPreferences;
   engines: { id: string; name: string }[]; readers: { id: string; label: string }[]; chats: { id: string; title: string | null; pinned?: boolean }[] };
 
 export interface SchedulesBridge {

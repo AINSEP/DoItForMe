@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { memoryQueryLimit, type MemoryDraft, type MemoryEntry, type MemoryState } from '@difm/memory/model';
+import type { ConversationBridge } from '../../../contracts/bridge.ts';
 import type { MemoryBridge } from '../../../contracts/memory.ts';
 import { EmptyState, PageHeading } from '../PageLayout.tsx';
 import { MemoryEditor } from './MemoryEditor.tsx';
@@ -26,9 +27,15 @@ function MemoryFilters({ view }: { view: MemoryView }) {
 
 type EditMode = { entry?: MemoryEntry };
 
-function MemoryWorkspace({ bridge }: { bridge: MemoryBridge }) {
+function MemoryWorkspace({ bridge, history }: { bridge: MemoryBridge; history?: ConversationBridge }) {
   const view = useMemoryView({ bridge });
   const [editor, setEditor] = useState<EditMode>();
+  const [chats, setChats] = useState<Awaited<ReturnType<ConversationBridge['list']>>>([]);
+  useEffect(() => {
+    let current = true;
+    void history?.list().then((value) => { if (current) setChats(value); }).catch(() => {});
+    return () => { current = false; };
+  }, [history]);
   const openEditor = (value: EditMode) => { view.clearError(); setEditor(value); };
   const closeEditor = () => { view.clearError(); setEditor(undefined); };
   const save = async (draft: MemoryDraft) => {
@@ -40,18 +47,18 @@ function MemoryWorkspace({ bridge }: { bridge: MemoryBridge }) {
     }
   };
   return <div className="difm-page difm-memory-page">
-    <PageHeading title="Memory" description="Saved entries can be recalled in chats across assistant engines."
+    <PageHeading title="Memory" description="Accepted entries are available to assistant engines within their scope."
       actions={!editor && <button type="button" className="difm-button is-primary" disabled={view.busy}
         onClick={() => openEditor({})}>Add memory</button>} />
     {view.error && <p role="alert">{view.error}</p>}
-    {editor ? <MemoryEditor entry={editor.entry} busy={view.busy} onSave={(draft) => { void save(draft); }} onCancel={closeEditor} />
+    {editor ? <MemoryEditor chats={chats} entry={editor.entry} busy={view.busy} onSave={(draft) => { void save(draft); }} onCancel={closeEditor} />
       : <><MemoryFilters view={view} />
         {view.filter.state === 'candidate' && <p className="difm-memory-meta">Accept a suggestion to make it available to assistants.</p>}
-        <MemoryEntries view={view} onEdit={openEditor} /></>}
+        <MemoryEntries chats={chats} view={view} onEdit={openEditor} /></>}
   </div>;
 }
 
-export default function MemoryPage({ bridge }: { bridge?: MemoryBridge }) {
+export default function MemoryPage({ bridge, history }: { bridge?: MemoryBridge; history?: ConversationBridge }) {
   if (!bridge) return <div className="difm-card"><EmptyState title="Open Do It For Me in Electron to manage memory" /></div>;
-  return <MemoryWorkspace bridge={bridge} />;
+  return <MemoryWorkspace bridge={bridge} history={history} />;
 }

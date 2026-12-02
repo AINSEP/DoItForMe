@@ -45,7 +45,7 @@ function rendererRoutes() {
   for (const panel of taskTypePanels({ types: examples as Parameters<typeof taskTypePanels>[0]['types'] })) routes.add(`route /${panel.id}`);
   const pinned = [{ id: ':id', title: 'View', pinned: true }];
   for (const panel of viewPanels(pinned as Parameters<typeof viewPanels>[0])) routes.add(`route /${panel.id}`);
-  for (const route of ['/', '/chat?conversation=:id', '/schedules?run=:cursor', '/library/:id', '/notes/:id', '/tasks/:id', '/tasks?task=:id', '/work-inbox?task=:id', '/tasks-:type?task=:id', '/views?view=:id']) {
+  for (const route of ['/', '/chat?conversation=:id', '/chat?conversation=:id&message=:id', '/schedules?run=:cursor', '/library/:id', '/notes/:id', '/tasks/:id', '/tasks?task=:id', '/work-inbox?task=:id', '/tasks-:type?task=:id', '/views?view=:id']) {
     routes.add(`route ${route}`);
   }
   return routes;
@@ -68,7 +68,7 @@ function subactions(file: string, symbol: string, field: string) {
     if (!(ts.isVariableDeclaration(node) || ts.isTypeAliasDeclaration(node)) || node.name.getText() !== symbol) return;
     walk(node, (property) => {
       if (!(ts.isPropertyAssignment(property) || ts.isPropertySignature(property)) || property.name.getText() !== field) return;
-      for (const value of literals(property, /^[a-z][A-Za-z]*$/)) actions.add(value);
+      for (const value of literals(property, /^[a-z][A-Za-z-]*$/)) actions.add(value);
     });
   });
   if (!actions.size) throw new Error(`Could not inventory ${file} ${symbol}.`);

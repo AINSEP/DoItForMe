@@ -31,3 +31,29 @@ export const memorySchemaV1 = `
     INSERT INTO memory_entries_fts (rowid, text) VALUES (new.entry_rowid, new.text);
   END;
 `;
+
+const memorySchemaV2 = memorySchemaV1
+  .replace('    used_at INTEGER,', "    used_at INTEGER,\n    conversation_id TEXT NOT NULL DEFAULT '',")
+  .replace('UNIQUE (kind, text)', 'UNIQUE (kind, text, conversation_id)');
+
+export function migrateMemory({ db }: { db: Pick<import('node:sqlite').DatabaseSync, 'prepare' | 'exec'> }) {
+  const columns = db.prepare('PRAGMA table_info(memory_entries)').all();
+  if (columns.some((column) => column['name'] === 'conversation_id')) return;
+  if (columns.length) {
+    db.exec(`
+      DROP TRIGGER memory_entries_fts_insert;
+      DROP TRIGGER memory_entries_fts_delete;
+      DROP TRIGGER memory_entries_fts_update;
+      DROP TABLE memory_entries_fts;
+      DROP INDEX memory_entries_recall;
+      DROP INDEX memory_entries_candidates;
+      ALTER TABLE memory_entries RENAME TO memory_entries_v1;
+    `);
+  }
+  db.exec(memorySchemaV2);
+  if (columns.length) db.exec(`
+    INSERT INTO memory_entries (entry_rowid, id, text, kind, state, pinned, source, source_run_id, created_at, used_at)
+      SELECT entry_rowid, id, text, kind, state, pinned, source, source_run_id, created_at, used_at FROM memory_entries_v1;
+    DROP TABLE memory_entries_v1;
+  `);
+}

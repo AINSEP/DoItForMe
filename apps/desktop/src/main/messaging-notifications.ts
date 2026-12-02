@@ -28,6 +28,10 @@ function bindApprovalPrompts({ db, messaging, now, channel, enabled }: Ports): S
 }
 
 function notificationText({ event }: { event: DesktopNotification }) {
+  if (event.scheduleDelivery) {
+    const text = event.title + '\n\n' + event.body;
+    return text.length <= 3900 ? text : text.slice(0, 3850) + '\n\nFull result in DIFM.';
+  }
   if (event.name === 'task-waiting' && event.approval) {
     const reference = reviewReference({ id: event.approval.id });
     return `DIFM needs your review. Open Work and check review ${reference}.\n\n`

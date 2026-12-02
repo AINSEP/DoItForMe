@@ -218,6 +218,7 @@ const bridge: DifmBridge = {
     readSelection: () => ipcRenderer.invoke('difm:chat:read-selection'),
     saveSelection: (input) => ipcRenderer.invoke('difm:chat:save-selection', input),
     history: {
+      search: (input) => ipcRenderer.invoke('difm:chat:search', input),
       list: () => ipcRenderer.invoke('difm:chat:list-conversations'),
       create: () => ipcRenderer.invoke('difm:chat:create-conversation'),
       load: (input) => ipcRenderer.invoke('difm:chat:load-conversation', input),

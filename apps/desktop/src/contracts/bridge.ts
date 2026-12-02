@@ -26,6 +26,7 @@ import type { PluginBridge } from './plugins.ts';
 import type { ExternalMcpBridge } from './external-mcp.ts';
 import type { RunAgentInput } from '@ag-ui/core';
 import type { ChatAgUiFrame, ChatAgUiRequest } from './chat-ag-ui.ts';
+import type { ChatSearchHit } from './chat-search.ts';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { ConversationSummary } from '@jini-ai/daemon/host';
 import type { WorkspaceContext } from './workspace-context.ts';
@@ -76,6 +77,7 @@ export type ChatSurfaceEvent = { readonly kind: 'ext'; readonly name: 'a2ui' | '
 export type ChatReplyEvent = ChatSurfaceEvent | { readonly kind: 'status'; readonly code: 'run_terminal'; readonly label: string };
 
 export interface ConversationBridge {
+  search?: (input: { query: string }) => Promise<ChatSearchHit[]>;
   list: () => Promise<readonly ConversationSummary[]>;
   create: () => Promise<ConversationSummary>;
   load: (input: { conversationId: string }) => Promise<ChatMessage[]>;

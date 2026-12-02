@@ -9,6 +9,7 @@ import { registerLibraryScheme } from './library/video-protocol.ts';
 import { isTrustedFrameUrl, resolveRendererTarget } from './renderer-target.ts';
 import { masterKeyEnv } from './secrets.ts';
 import { claimProfile, ProfileInUse } from './profile-lease.ts';
+import { bindBackgroundResidency } from './background-residency.ts';
 import { createMainWindow } from './window.ts';
 
 const distDir = path.resolve(import.meta.dirname, '..');
@@ -65,29 +66,31 @@ function publishChange({ channel }: { channel: string }): void {
   if (frame && !frame.detached && isTrustedFrame({ frameUrl: frame.url })) contents.send(channel);
 }
 
-function configureDesktopProfile(): void {
+function configureDesktopProfile(): boolean {
   const envOverride = !app.isPackaged && process.env['DIFM_USER_DATA_DIR']?.trim();
   const userDataOverride = envOverride ? path.resolve(envOverride) : app.commandLine.getSwitchValue('user-data-dir');
   if (path.isAbsolute(userDataOverride)) {
     mkdirSync(userDataOverride, { recursive: true, mode: 0o700 });
     app.setPath('userData', userDataOverride);
     app.setPath('sessionData', userDataOverride);
-    return;
+    return false;
   }
   const appData = app.getPath('appData');
   const legacy = path.join(appData, 'DoItForMe');
   const current = app.getPath('userData');
   if (current === path.join(appData, app.getName()) && !existsSync(current) && existsSync(legacy)) app.setPath('userData', legacy);
+  return true;
 }
 
 registerLibraryScheme({ protocol });
-configureDesktopProfile();
+const standardProfile = configureDesktopProfile();
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
+  const background = bindBackgroundResidency({ app, standardProfile, focus: focusExistingWindow });
   app.on('second-instance', focusExistingWindow);
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit();
+    if (!background.isResident()) app.quit();
   });
   app.on('activate', () => {
     if (desktopServicesReady && BrowserWindow.getAllWindows().length === 0) openMainWindow();
@@ -102,11 +105,11 @@ if (!app.requestSingleInstanceLock()) {
       env, runtimeEnv: process.env, platform: process.platform, ipcMain, protocol, dialog, shell, word: utilityProcess,
       window: () => mainWindow, sender: { ownContents: () => mainWindow?.webContents, isTrustedFrame },
       notification: { native: { Notification, platform: process.platform, setWindowsAppId: ({ id }) => app.setAppUserModelId(id) } },
-      focus: focusExistingWindow, publishChange, publishInventory, fetch, logger: console,
+      focus: focusExistingWindow, background: background.attach, publishChange, publishInventory, fetch, logger: console,
     });
     closeServicesOnQuit(services);
     desktopServicesReady = true;
-    openMainWindow();
+    if (!background.startHidden()) openMainWindow();
   }).catch((error: unknown) => {
     console.error('[difm]', redactError(error));
     app.exit(1);

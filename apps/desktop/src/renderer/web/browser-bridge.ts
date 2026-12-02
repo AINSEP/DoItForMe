@@ -1,6 +1,7 @@
 import { COMMAND_CHANNELS } from '../../contracts/commands.ts';
 import { API_KEY_CHANNELS } from '../../contracts/api-keys.ts';
 import { activityChannel } from '../../contracts/activity.ts';
+import { chatSearchChannel } from '../../contracts/chat-search.ts';
 import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS, type DifmBridge } from '../../contracts/bridge.ts';
 import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
 import { agUiAccept, agUiPath } from '../../contracts/chat-ag-ui.ts';
@@ -41,6 +42,7 @@ function buildChatBridge({ call, subscribe, token }: BrowserTransport & { token:
     readSelection: () => call({ channel: CHAT_CHANNELS.readSelection }),
     saveSelection: (input) => call({ channel: CHAT_CHANNELS.saveSelection, input }),
     history: {
+      search: (input) => call({ channel: chatSearchChannel, input }),
       list: () => call({ channel: CHAT_CHANNELS.listConversations }),
       create: () => call({ channel: CHAT_CHANNELS.createConversation }),
       load: (input) => call({ channel: CHAT_CHANNELS.loadConversation, input }),

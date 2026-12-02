@@ -87,6 +87,12 @@ export function createTaskService({ db, pluginState, changed }: Ports, { newId =
     changed();
     return completed;
   };
+  const writeDraft: typeof write = ({ work }) => {
+    if (!db.isTransaction) return write({ work });
+    const result = work();
+    changed();
+    return result;
+  };
   const typeFor = ({ id, actor }: Id & { actor: Actor }) => {
     const { typeId } = records.get({ id });
     return actor === 'agent' ? types.requireEnabled({ id: typeId }) : types.get({ id: typeId });
@@ -102,7 +108,7 @@ export function createTaskService({ db, pluginState, changed }: Ports, { newId =
       artifacts: activity.artifacts.list({ id }), events: activity.events({ id }),
     }),
     typeFor,
-    createDraftFromTemplate: bindDraftTemplate({ write, records, types, writes, activity }),
+    createDraftFromTemplate: bindDraftTemplate({ write: writeDraft, records, types, writes, activity }),
     ...bindReviewedWrites({ writes, write, activity, guard }),
     ...bindActivityWrites({ activity, typeFor, write, guard }),
   };

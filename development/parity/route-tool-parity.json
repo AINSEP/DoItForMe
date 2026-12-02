@@ -87,6 +87,11 @@
     "ipc difm:chat:save-selection": {
       "chatless": "Personal agent preference."
     },
+    "ipc difm:chat:search": {
+      "tools": [
+        "chat.search"
+      ]
+    },
     "ipc difm:chat:start": {
       "chatless": "Chat turn transport."
     },
@@ -431,6 +436,9 @@
     "ipc difm:schedules:request": {
       "chatless": "Multiplexed transport. See the action entries below."
     },
+    "ipc difm:schedules:request/background": {
+      "chatless": "The owner sets desktop background and login preferences."
+    },
     "ipc difm:schedules:request/confirm": {
       "chatless": "Human approval for a proposed schedule."
     },
@@ -462,6 +470,9 @@
     },
     "ipc difm:schedules:request/pin": {
       "chatless": "Personal navigation preference."
+    },
+    "ipc difm:schedules:request/retry-delivery": {
+      "chatless": "The owner retries an existing delivery from its run log."
     },
     "ipc difm:schedules:request/run": {
       "chatless": "Owner starts an immediate run outside the schedule."
@@ -662,6 +673,11 @@
     },
     "route /chat?conversation=:id": {
       "chatless": "Open a local conversation in the chat shell."
+    },
+    "route /chat?conversation=:id&message=:id": {
+      "tools": [
+        "chat.search"
+      ]
     },
     "route /integrations": {
       "note": "Discovery is scoped to granted tools. Setup is owner-controlled.",

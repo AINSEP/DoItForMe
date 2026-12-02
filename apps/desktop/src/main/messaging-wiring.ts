@@ -131,6 +131,10 @@ export function startDesktopMessaging(ports: Ports) {
       return { connected: Boolean(channel?.messaging.status().account), last4: channel?.last4() ?? null };
     },
     notifications: channels.map(({ notifications }) => notifications),
+    deliveryTargets: () => channels.flatMap(({ enabled, messaging, view }) => {
+      const peer = enabled() && messaging.pairing();
+      return peer ? [{ id: view.id, pairingId: peer.id, label: view.name }] : [];
+    }),
     target: ({ id }: { id: string }) => {
       const channel = find(id);
       const peer = channel?.messaging.pairing();

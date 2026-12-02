@@ -6,7 +6,7 @@ type Subscriber = (...args: unknown[]) => void;
 function showNotification({ action, send }: { action: Extract<BrowserAction, { type: 'notify' }>; send: (reply: BrowserReply) => void }) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return false;
   try {
-    const toast = new Notification(action.title, { body: 'Open Do It For Me for details.', tag: action.id });
+    const toast = new Notification(action.title, { body: action.body ?? 'Open Do It For Me for details.', tag: action.id });
     toast.onclick = () => {
       window.focus();
       toast.close();
