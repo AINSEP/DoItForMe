@@ -37,6 +37,11 @@ function envelopeCommand(id: string, args: Record<string, unknown>) {
   if (['invoke', 'find', 'get'].includes(id) && typeof args.command === 'string') return resolveCommandId(args.command);
 }
 
+function isBrowserCommand(command: string, candidate: unknown): candidate is string {
+  return typeof candidate === 'string' && isBrowserTool(candidate)
+    && ['integration.call', 'plugin.callRead', 'call_external_mcp_tool', 'invoke_plugin_tool'].includes(command);
+}
+
 async function commandInput(request: Request) {
   const call = await readCall(request);
   const id = typeof call.toolId === 'string' ? call.toolId.trim() || '(invalid command)' : '(invalid command)';
@@ -45,8 +50,7 @@ async function commandInput(request: Request) {
   const input = command === undefined ? call.input : args.input;
   const target = object(input);
   const candidate = target.tool ?? target.toolName;
-  const browser = typeof candidate === 'string' && isBrowserTool(candidate)
-    && ['integration.call', 'plugin.callRead', 'call_external_mcp_tool', 'invoke_plugin_tool'].includes(command ?? id);
+  const browser = isBrowserCommand(command ?? id, candidate);
   return { id, command, tool: browser ? candidate : command ?? id, source: browser ? 'browser' as const : 'command' as const, input };
 }
 
