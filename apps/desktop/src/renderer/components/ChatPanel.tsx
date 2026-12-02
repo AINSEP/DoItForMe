@@ -75,6 +75,17 @@ function ChatTurnStatus({ transport, busy }: { transport: ReturnType<typeof crea
   return <><ChatProgressLine progress={transport.progress} busy={busy} /><ChatRetry busy={busy} /></>;
 }
 
+/** Pages such as Design prepare a request and drop it in the composer for the owner to review and send. */
+function useComposeRequests(composer: { current: ChatPaneComposerHandle | null }) {
+  useEffect(() => {
+    const insert = (event: Event) => {
+      if (event instanceof CustomEvent && typeof event.detail === 'string') composer.current?.insertText(event.detail);
+    };
+    window.addEventListener('difm:assistant-compose', insert);
+    return () => window.removeEventListener('difm:assistant-compose', insert);
+  }, [composer]);
+}
+
 function AssistantPane({ session, inventory, picker, transport, header, onActivityChange, busy, files, audio, audioSettings, hidden, listen }: Audio & {
   session: Session; inventory: Inventory; picker: Picker; transport: ReturnType<typeof createChatTransport>;
   listen: ReplyListener; files?: ChatBridge['files']; header: React.ReactNode; busy: boolean; onActivityChange: (activity: ChatPaneActivity) => void;
@@ -91,6 +102,7 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
   const composer = useRef<ChatPaneComposerHandle | null>(null);
   const voice = useChatAudio({ bridge: audio, settings: audioSettings, active: !hidden && !session.loading,
     conversationId, listen, insert: (text) => composer.current?.insertText(text) });
+  useComposeRequests(composer);
   function selectContext({ item }: ComposerDiscoverySelection) {
     if (item.id === 'chat-references') {
       if (!busy && !session.loading) setReferencesOpen(true);

@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
@@ -13,7 +14,7 @@ export const DEV_SERVER = { host: '127.0.0.1', port: Number(process.env['DIFM_DE
  * own bundle and the bundled PDF worker. Dev also allows React refresh and Vite's HMR socket.
  */
 function contentSecurityPolicy(): Plugin {
-  const base = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' difm-media: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-src 'self' https: difm-widget:";
+  const base = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' difm-media: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-src 'self' https: difm-widget:";
   const policies = {
     build: `${base}; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:`,
     // `worker-src blob:`: Vite's dev client pings the server from a blob SharedWorker.
@@ -29,6 +30,34 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+/** Excalidraw's fonts (except the 12 MB CJK set) are served from the app instead of a CDN the CSP blocks. */
+function excalidrawFonts(): Plugin {
+  const source = path.resolve(here, '../../node_modules/@excalidraw/excalidraw/dist/prod/fonts');
+  const families = ['Assistant', 'Cascadia', 'ComicShanns', 'Excalifont', 'Liberation', 'Lilita', 'Nunito', 'Virgil'];
+  const file = /^\/([A-Za-z]+)\/([\w.-]+\.woff2)$/u;
+  return {
+    name: 'difm-excalidraw-fonts',
+    configureServer: (server) => {
+      server.middlewares.use('/excalidraw/fonts', (request, response, next) => {
+        const match = file.exec(request.url ?? '');
+        if (!match || !families.includes(match[1]!)) { next(); return; }
+        try {
+          const bytes = readFileSync(path.join(source, match[1]!, match[2]!));
+          response.setHeader('Content-Type', 'font/woff2');
+          response.end(bytes);
+        } catch { next(); }
+      });
+    },
+    generateBundle() {
+      for (const family of families) {
+        for (const name of readdirSync(path.join(source, family))) {
+          this.emitFile({ type: 'asset', fileName: `excalidraw/fonts/${family}/${name}`, source: readFileSync(path.join(source, family, name)) });
+        }
+      }
+    },
+  };
+}
+
 export default defineConfig({
   root: path.join(here, 'src/renderer'),
   // Loaded over file:// when packaged, so every asset reference must be relative.
@@ -37,7 +66,7 @@ export default defineConfig({
   resolve: { dedupe: ['react', 'react-dom', 'parse5'] },
   // Prebundle the chart studio parser before the first route loads.
   optimizeDeps: { include: ['csv-parse/browser/esm/sync'] },
-  plugins: [react(), contentSecurityPolicy()],
+  plugins: [react(), contentSecurityPolicy(), excalidrawFonts()],
   worker: { format: 'es' },
   build: {
     outDir: path.join(here, 'dist/renderer'),

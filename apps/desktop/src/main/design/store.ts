@@ -42,12 +42,13 @@ function toScreen(row: ScreenRow): DesignScreen {
 
 function statements(db: DatabaseSync, trash: TrashService | undefined) {
   const live = trash ? liveRecord('designBoard', 'design_boards.id') : '1';
+  const liveListed = trash ? liveRecord('designBoard', 'b.id') : '1';
   return {
     board: db.prepare(`SELECT id, title, revision, style, sketch, marks FROM design_boards WHERE id = ? AND ${live}`),
     list: db.prepare(`SELECT b.id, b.title, b.revision, b.updated AS updatedAt,
       (SELECT count(*) FROM design_screens s WHERE s.board_id = b.id) AS screenCount,
       (SELECT thumbnail FROM design_screens s WHERE s.board_id = b.id ORDER BY sort LIMIT 1) AS cover
-      FROM design_boards b WHERE ${live} ORDER BY updated DESC`),
+      FROM design_boards b WHERE ${liveListed} ORDER BY updated DESC`),
     insertBoard: db.prepare('INSERT INTO design_boards VALUES (?, ?, 1, ?, ?, ?, ?, ?)'),
     touch: db.prepare('UPDATE design_boards SET revision = revision + 1, updated = ? WHERE id = ?'),
     setBoard: db.prepare('UPDATE design_boards SET title = ?, style = ?, sketch = ?, marks = ? WHERE id = ?'),
