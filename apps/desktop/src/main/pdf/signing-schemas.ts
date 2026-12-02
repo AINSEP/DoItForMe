@@ -1,0 +1,41 @@
+import { pdfSignatureFonts, pdfSigningKinds } from '@difm/pdf';
+import { z } from 'zod';
+import { maxSignatureImageLength, maxSigningFields } from '../../contracts/pdf-signing.ts';
+import { pdfFileInput, pdfValues } from './schemas.ts';
+
+const clean = (limit: number) => z.string().trim().min(1).max(limit).regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u);
+export const signerName = clean(120);
+const fieldId = z.uuid();
+const page = z.number().int().positive();
+const kind = z.enum(pdfSigningKinds);
+const fraction = z.number().min(0).max(1);
+export const signingField = z.strictObject({
+  page, kind, signer: signerName, required: z.boolean(),
+  x: fraction, y: fraction, width: fraction.refine((value) => value >= 0.01), height: fraction.refine((value) => value >= 0.01),
+}).refine(({ x, y, width, height }) => x + width <= 1.000001 && y + height <= 1.000001, 'The signing field must fit on the page.');
+
+const image = z.strictObject({
+  kind: z.literal('image'),
+  png: z.string().min(32).max(maxSignatureImageLength).regex(/^[A-Za-z0-9+/]+={0,2}$/u),
+});
+export const appearance = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('type'), name: signerName, initials: clean(20), font: z.enum(pdfSignatureFonts) }),
+  z.strictObject({ kind: z.enum(['draw', 'upload']), name: signerName, signature: image, initials: image }),
+]);
+const addFields = z.array(signingField).min(1).max(maxSigningFields);
+const revision = z.number().int().nonnegative();
+export const signingTarget = pdfFileInput.extend({ revision });
+const change = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('add'), fields: addFields }),
+  z.strictObject({ action: z.literal('edit'), fieldId, field: signingField }),
+  z.strictObject({ action: z.enum(['remove', 'clear']), fieldId }),
+  z.strictObject({ action: z.literal('apply'), fieldId, appearance: appearance.optional(),
+    text: clean(300).optional(), checked: z.boolean().optional() }),
+]);
+
+export const updateSigning = signingTarget.extend({ change });
+export const adoptSignature = z.strictObject({ appearance: appearance.nullable() });
+export const finishSigning = signingTarget.extend({ values: pdfValues.optional() });
+export const addAgentField = signingTarget.extend({ field: signingField });
+export const applyAgentSignature = signingTarget.extend({ fieldId, signer: signerName, page, kind: z.enum(['signature', 'initials']),
+  documentName: z.string().min(1).max(240) });

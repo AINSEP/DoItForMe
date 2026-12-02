@@ -77,7 +77,7 @@ export function createSqliteLibraryRepository({ db, live = '1' }: { db: Connecti
     hasBlob: ({ sha256 }) => hasBlob.all(sha256, sha256).length > 0,
     tags: ({ id, tags: labels }) => { tags.run(JSON.stringify(labels), id); },
     share: ({ id, shared }) => { share.run(Number(shared), id); },
-    insert: ({ entries }) => {
+    insert: ({ entries, onInsert }) => {
       db.exec('SAVEPOINT library_insert');
       try {
         for (const { item, link } of entries) {
@@ -86,6 +86,7 @@ export function createSqliteLibraryRepository({ db, live = '1' }: { db: Connecti
             librarySearchKey({ value: name }));
           if (link) links.link({ id, link });
         }
+        onInsert?.(entries.map(({ item }) => item));
         db.exec('RELEASE library_insert');
       } catch (error) {
         db.exec('ROLLBACK TO library_insert; RELEASE library_insert');

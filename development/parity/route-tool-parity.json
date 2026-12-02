@@ -475,6 +475,33 @@
     "ipc difm:pdf:share": {
       "chatless": "User decides what the assistant can access."
     },
+    "ipc difm:pdf:sign-adopt": {
+      "chatless": "The owner adopts their own signature and initials. Chat can only apply an adopted appearance."
+    },
+    "ipc difm:pdf:sign-detect": {
+      "tools": [
+        "pdf.detect_sign_fields"
+      ]
+    },
+    "ipc difm:pdf:sign-finish": {
+      "tools": [
+        "pdf.finalize"
+      ],
+      "note": "Finalizing from chat needs the owner’s approval."
+    },
+    "ipc difm:pdf:sign-state": {
+      "tools": [
+        "pdf.detect_sign_fields"
+      ],
+      "note": "The viewer reads the full draft. Chat sees fields through detection and the command results."
+    },
+    "ipc difm:pdf:sign-update": {
+      "tools": [
+        "pdf.add_field",
+        "pdf.apply_signature"
+      ],
+      "note": "Dragging, resizing and removing fields stay in the viewer."
+    },
     "ipc difm:phone-runs:changed": {
       "chatless": "Refreshes Inbox when a paired phone run or review changes."
     },

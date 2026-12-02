@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PdfResult, PdfViewDocument, PdfViewerPort } from '@difm/pdf';
 
 type Document = PdfViewDocument<HTMLCanvasElement>;
@@ -22,22 +22,29 @@ function usePdfDocument({ viewer, bytes }: { viewer: PdfViewerPort<HTMLCanvasEle
   return loaded?.bytes === bytes ? loaded.result : undefined;
 }
 
-function PdfCanvas({ doc, page }: { doc: Document; page: number }) {
+function PdfCanvas({ doc, page, children }: { doc: Document; page: number; children?: ReactNode }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState('');
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     const surface = canvas.current;
     if (!surface) return;
     const controller = new AbortController();
     setError('');
+    setReady(false);
     void doc.render({ page, surface, maxWidth: 1080, signal: controller.signal }).then((result) => {
-      if (!controller.signal.aborted && result.kind !== 'ok') setError(result.message);
+      if (controller.signal.aborted) return;
+      if (result.kind === 'ok') setReady(true);
+      else setError(result.message);
     });
     return () => controller.abort();
   }, [doc, page]);
   return <div className="difm-pdf-paper">
     {error && <p role="alert">{error}</p>}
-    <canvas ref={canvas} hidden={Boolean(error)} aria-label={`PDF page ${page}`} />
+    <div className="difm-pdf-canvas-frame">
+      <canvas ref={canvas} hidden={Boolean(error)} aria-label={`PDF page ${page}`} />
+      {ready && children}
+    </div>
   </div>;
 }
 
@@ -117,7 +124,9 @@ function PdfSearch({ doc, setPage }: { doc: Document; setPage: (page: number) =>
   </div>;
 }
 
-function PdfPages({ doc, page, setPage, searchable }: { doc: Document; page: number; setPage: (page: number) => void; searchable: boolean }) {
+export type PdfViewerNavigation = { page: number; setPage: (page: number) => void; overlay?: (page: number) => ReactNode };
+
+function PdfPages({ doc, page, setPage, searchable, overlay }: PdfViewerNavigation & { doc: Document; searchable: boolean }) {
   return <div className="difm-pdf-viewer">
     <div className="difm-pdf-toolbar">
       <div className="difm-pdf-controls" aria-label="Page navigation">
@@ -127,14 +136,17 @@ function PdfPages({ doc, page, setPage, searchable }: { doc: Document; page: num
       </div>
       {searchable && <PdfSearch doc={doc} setPage={setPage} />}
     </div>
-    <PdfCanvas key={page} doc={doc} page={page} />
+    <PdfCanvas key={page} doc={doc} page={page}>{overlay?.(page)}</PdfCanvas>
   </div>;
 }
 
-export function PdfViewer({ bytes, viewer, searchable }: { bytes: Uint8Array; viewer: PdfViewerPort<HTMLCanvasElement>; searchable: boolean }) {
+export function PdfViewer({ bytes, viewer, searchable, navigation }: {
+  bytes: Uint8Array; viewer: PdfViewerPort<HTMLCanvasElement>; searchable: boolean; navigation?: PdfViewerNavigation;
+}) {
   const loaded = usePdfDocument({ bytes, viewer });
   const [page, setPage] = useState(1);
   if (!loaded) return <p role="status">Opening PDF…</p>;
   if (loaded.kind !== 'ok') return <p role="alert">{loaded.message}</p>;
-  return <PdfPages doc={loaded.value} page={Math.min(page, loaded.value.pageCount)} setPage={setPage} searchable={searchable} />;
+  const currentPage = Math.min(navigation?.page ?? page, loaded.value.pageCount);
+  return <PdfPages doc={loaded.value} page={currentPage} setPage={navigation?.setPage ?? setPage} searchable={searchable} overlay={navigation?.overlay} />;
 }

@@ -56,7 +56,9 @@ function makeItem({ input, staged, ports, name }: {
   };
 }
 
-async function saveBatch({ inputs, ports }: { inputs: readonly SaveInput[]; ports: LibraryPorts }) {
+async function saveBatch({ inputs, ports, onInsert }: {
+  inputs: readonly SaveInput[]; ports: LibraryPorts; onInsert?: (items: readonly LibraryItem[]) => void;
+}) {
   const { repository, blobs, cleanupFailed } = ports;
   const entries: { item: LibraryItem; link?: LibraryLink }[] = [];
   const stagedFiles: StagedLibraryBlob[] = [];
@@ -70,7 +72,7 @@ async function saveBatch({ inputs, ports }: { inputs: readonly SaveInput[]; port
       input.validate?.({ item });
       entries.push({ item, link: input.link });
     }
-    repository.insert({ entries });
+    repository.insert({ entries, onInsert });
     return entries.map(({ item }) => item);
   } catch (error) {
     for (const { info } of stagedFiles) {
@@ -101,7 +103,8 @@ export function createLibrary(ports: LibraryPorts) {
     links: repository.links,
     close: queue.close,
     saveBatch: ({ inputs }: { inputs: readonly SaveInput[] }) => write({ work: () => saveBatch({ inputs, ports }) }),
-    save: (input: SaveInput) => write({ work: async () => (await saveBatch({ inputs: [input], ports }))[0]! }),
+    save: (input: SaveInput, onInsert?: (item: LibraryItem) => void) => write({ work: async () =>
+      (await saveBatch({ inputs: [input], ports, onInsert: onInsert && ((items) => onInsert(items[0]!)) }))[0]! }),
     tags: ({ id, tags }: { id: string; tags: readonly string[] }) => write({ work: async () => {
       requireItem({ id });
       repository.tags({ id, tags: tagsOf({ tags }) });

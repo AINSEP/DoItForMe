@@ -32,6 +32,7 @@ import path from 'node:path';
 import { activityChannel, activityQuery } from '../contracts/activity.ts';
 import { redactError, redactSecrets } from '../contracts/redaction.ts';
 import { createToolActivity } from './tool-activity.ts';
+import type { DatabaseSync } from 'node:sqlite';
 import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
 import { notificationsChangedChannel } from '../contracts/notifications.ts';
 import { audioChannels } from '../contracts/audio.ts';
@@ -118,9 +119,10 @@ import { createAgentSelectionStore } from './desktop-agent-selection.ts';
 import { startDesktopInventory } from './desktop-inventory-cache.ts';
 import { LIBRARY_CHANNELS } from '../contracts/library.ts';
 import { bindScanVision } from './ocr/vision.ts';
-import { startDesktopLibrary, registerDesktopLibrary } from './library-wiring.ts';
+import { startDesktopLibrary, registerDesktopLibrary, type DesktopLibrary } from './library-wiring.ts';
 import { bindWordReader } from './notes/adapters/word.ts';
 import { registerSheetsIpc } from './sheets/ipc.ts';
+import { createPdfSigning } from './pdf/signing.ts';
 import { registerPdfIpc } from './pdf/ipc.ts';
 import { bindPdfDialogs } from './pdf/dialogs.ts';
 import { scheduleChangedChannel } from '../contracts/schedules.ts';
@@ -338,7 +340,7 @@ function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorkspaceIpc
   Pick<ServicePorts, 'dialog' | 'window' | 'protocol' | 'runtimeEnv' | 'platform'> & {
     library: Awaited<ReturnType<typeof startDesktopLibrary>>;
     schedules: ReturnType<typeof createDesktopSchedules>;
-    pdf: { api: ReturnType<typeof createNodePdf>; library: Awaited<ReturnType<typeof startDesktopLibrary>>['pdf'] };
+    pdf: ReturnType<typeof wirePdf>;
     pluginsChanged: () => void;
   }) {
   const { registry, ipcMain, assertSender, library, tasks, dialog, protocol, window, runtimeEnv, schedules, pdf, packages, mcp, pluginsChanged, scoped } = ports;
@@ -359,6 +361,11 @@ function wireAgentRuntime({ userData, runtimeEnv, values, publishInventory, fast
     userData, values, scan: async (input) => (await readyRuntime).scanAgents(input), publish: (agents) => publishInventory({ agents }), additional: fastApi.engine,
   });
   return { readyRuntime, inventory };
+}
+
+function wirePdf({ db, library, publishChange }: { db: DatabaseSync; library: DesktopLibrary['pdf']; publishChange: ServicePorts['publishChange'] }) {
+  const api = createNodePdf();
+  return { api, library, signing: createPdfSigning({ db, library, api, changed: () => publishChange({ channel: PDF_CHANNELS.changed }) }) };
 }
 
 type PluginPackagesForCleanup = Pick<ReturnType<typeof createPluginPackages>, 'cleanup'>;
@@ -473,7 +480,7 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets, pluginRefs }, scoped };
   const { readyRuntime, inventory } = wireAgentRuntime({ ...ports, values, fastApi });
   const { chats, conversations, runs, historyReady } = openChatHistory({ userData, packages });
-  const pdf = { api: createNodePdf(), library: library.pdf };
+  const pdf = wirePdf({ db, library: library.pdf, publishChange });
   const memory = wireDesktopMemory({ db, trash, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
   const notes = wireDesktopNotes({ db, file, trash, library, pdf, packages, tasks, dialog, word, window, confirm, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
   const views = wireViews({ ...ports, db, tasks, packages, mcp, registry, pluginTools, trash, image: sharedImages(library.library), sources: { ...library, notes: notes.service } });

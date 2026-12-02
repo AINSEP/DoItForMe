@@ -43,7 +43,7 @@ export interface LibraryBlobStore {
 }
 
 export interface LibraryRepository {
-  insert: (input: { entries: readonly { item: LibraryItem; link?: LibraryLink }[] }) => void;
+  insert: (input: { entries: readonly { item: LibraryItem; link?: LibraryLink }[]; onInsert?: (items: readonly LibraryItem[]) => void }) => void;
   get: (input: { id: string }) => LibraryItem | undefined;
   list: (input: LibraryQuery) => LibraryPage;
   links: (input: { id: string }) => LibraryLink[];

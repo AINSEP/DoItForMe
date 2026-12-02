@@ -1,3 +1,5 @@
+import { detectPageSignatures } from './signing-text.js';
+import type { PdfSigningSuggestion } from '../signing.js';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import { unsupported, type PdfBytes, type PdfFailure, type PdfResult, type PdfTextInput, type PdfTextPort } from '../index.js';
 import { allPages, pageSelection } from './pages.js';
@@ -60,6 +62,13 @@ async function extract({ doc, pages = allPages({ pageCount: doc.numPages }) }: {
 
 export function createPdfJsText({ load, imageOperators }: { load: Load; imageOperators: ReadonlySet<number> }): PdfTextPort {
   return {
+    signatureLines: (input) => withText({ input, load, action: async ({ doc }) => {
+      const suggestions: PdfSigningSuggestion[] = [];
+      for (let page = 1; page <= doc.numPages && suggestions.length < 200; page++) {
+        suggestions.push(...await detectPageSignatures({ page: await doc.getPage(page), limit: 200 - suggestions.length }));
+      }
+      return { kind: 'ok', value: suggestions };
+    } }),
     profile: (input) => withText({ input, load, action: async ({ doc }) =>
       ({ kind: 'ok', value: await profile({ doc, imageOperators }) }) }),
     extractText: (input) => withText({ input, load, action: ({ doc }) => extract({ doc, pages: input.pages }) }),

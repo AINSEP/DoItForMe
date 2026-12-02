@@ -1,3 +1,6 @@
+import type { PdfSignInput, PdfSigningSuggestion } from './signing.js';
+export * from './signing.js';
+
 export type PdfUnsupportedReason =
   | 'encrypted' | 'signed' | 'xfa' | 'no-text-layer' | 'malformed' | 'unsupported-field' | 'unsupported-glyph';
 
@@ -76,6 +79,8 @@ export interface PdfEditPort {
   fillForm(input: PdfFillInput): Promise<PdfResult<Uint8Array>>;
   merge(input: PdfMergeInput): Promise<PdfResult<Uint8Array>>;
   split(input: PdfSplitInput): Promise<PdfResult<Uint8Array[]>>;
+  signatureWidgets?(input: PdfBytes): Promise<PdfResult<PdfSigningSuggestion[]>>;
+  signCopy?(input: PdfSignInput): Promise<PdfResult<Uint8Array>>;
   addImage(input: PdfImageInput): Promise<PdfResult<Uint8Array>>;
   rotate(input: PdfRotateInput): Promise<PdfResult<Uint8Array>>;
   reorder(input: PdfPageInput): Promise<PdfResult<Uint8Array>>;
@@ -83,11 +88,14 @@ export interface PdfEditPort {
 }
 
 export interface PdfTextPort {
+  signatureLines?(input: PdfBytes): Promise<PdfResult<PdfSigningSuggestion[]>>;
   profile(input: PdfBytes): Promise<PdfResult<{ hasTextLayer: boolean; scanned: boolean }>>;
   extractText(input: PdfTextInput): Promise<PdfResult<PdfPageText[]>>;
 }
 
-export interface PdfApi extends Omit<PdfEditPort, 'inspectStructure'> {
+export interface PdfApi extends Omit<PdfEditPort, 'inspectStructure' | 'signCopy' | 'signatureWidgets'> {
+  detectSignFields(input: PdfBytes): Promise<PdfResult<PdfSigningSuggestion[]>>;
+  signCopy(input: PdfSignInput): Promise<PdfResult<Uint8Array>>;
   inspect(input: PdfBytes): Promise<PdfResult<PdfInspection>>;
   extractText(input: PdfTextInput): Promise<PdfResult<PdfPageText[]>>;
 }
@@ -105,6 +113,8 @@ export interface PdfViewerPort<Surface> {
 
 export function createPdf({ edits, text }: { edits: PdfEditPort; text: PdfTextPort }): PdfApi {
   return {
+    detectSignFields: (input) => detectSignFields({ input, edits, text }),
+    signCopy: (input) => edits.signCopy?.(input) ?? Promise.resolve(unsupported({ reason: 'unsupported-field' })),
     inspect: async (input) => {
       const structure = await edits.inspectStructure(input);
       if (structure.kind !== 'ok') return structure;
@@ -130,6 +140,24 @@ export function createPdf({ edits, text }: { edits: PdfEditPort; text: PdfTextPo
     reorder: (input) => edits.reorder(input),
     deletePages: (input) => edits.deletePages(input),
   };
+}
+
+async function detectSignFields({ input, edits, text }: { input: PdfBytes; edits: PdfEditPort; text: PdfTextPort }) {
+  const widgets = edits.signatureWidgets ? await edits.signatureWidgets(input) : { kind: 'ok' as const, value: [] };
+  if (widgets.kind !== 'ok') return widgets;
+  const lines = text.signatureLines ? await text.signatureLines(input) : { kind: 'ok' as const, value: [] };
+  if (lines.kind !== 'ok') return widgets.value.length ? widgets : lines;
+  const found = [...widgets.value];
+  for (const line of lines.value) {
+    if (found.length === 200) break;
+    if (!found.some((field) => overlaps({ field, line }))) found.push(line);
+  }
+  return { kind: 'ok' as const, value: found.sort((a, b) => a.page - b.page || a.y - b.y || a.x - b.x) };
+}
+
+function overlaps({ field, line }: { field: PdfSigningSuggestion; line: PdfSigningSuggestion }) {
+  return field.page === line.page && field.x < line.x + line.width && line.x < field.x + field.width
+    && field.y < line.y + line.height && line.y < field.y + field.height;
 }
 
 const messages: Record<PdfUnsupportedReason, string> = {

@@ -1,0 +1,78 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { PdfSignatureAppearance, PdfSigningField, PdfValue } from '@difm/pdf';
+import type { PdfBridge } from '../../../contracts/pdf.ts';
+import type { PdfSigningChange, PdfSigningDraft } from '../../../contracts/pdf-signing.ts';
+
+type SigningState = Awaited<ReturnType<PdfBridge['signing']['state']>>;
+
+export function signingError(error: unknown) {
+  if (error instanceof Error) return error.message.replace(/^Error invoking remote method '[^']+': Error: /u, '');
+  return 'The PDF signing operation failed.';
+}
+
+function useSigningOperation() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const pending = useRef(false);
+  const run = async <T,>(work: () => Promise<T>) => {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setError('');
+    try { return await work(); }
+    catch (error) { setError(signingError(error)); }
+    finally { pending.current = false; setBusy(false); }
+  };
+  return { busy, error, setError, run };
+}
+
+export function useSigningState(bridge: PdfBridge, id: string, enabled: boolean) {
+  const [state, setState] = useState<SigningState>();
+  const { busy, error, setError, run } = useSigningOperation();
+  const generation = useRef(0);
+  const refresh = useCallback(async () => {
+    const request = ++generation.current;
+    try {
+      const incoming = await bridge.signing.state({ id });
+      if (generation.current !== request) return;
+      setState((current) => current && current.draft.revision > incoming.draft.revision ? current : incoming);
+    } catch (error) {
+      if (generation.current === request) setError(signingError(error));
+    }
+  }, [bridge, id, setError]);
+  useEffect(() => {
+    if (!enabled) return;
+    void refresh();
+    const unsubscribe = bridge.onChanged({ listener: () => void refresh() });
+    return () => { generation.current++; unsubscribe(); };
+  }, [bridge, enabled, refresh]);
+  const revise = async (operation: (revision: number) => Promise<PdfSigningDraft>) => run(async () => {
+    if (!state) throw new Error('The signing draft is still loading.');
+    try {
+      const draft = await operation(state.draft.revision);
+      setState((current) => current && current.draft.revision <= draft.revision ? { ...current, draft } : current);
+      return draft;
+    } catch (error) { void refresh(); throw error; }
+  });
+  return {
+    state, busy, error, clearError: () => setError(''), refresh,
+    detect: () => run(() => bridge.signing.detect({ id })),
+    update: (change: PdfSigningChange) => revise((revision) => bridge.signing.update({ id, revision, change })),
+    finish: (values: Readonly<Record<string, PdfValue>>) => revise((revision) => bridge.signing.finish({ id, revision, values })),
+    adopt: (appearance: PdfSignatureAppearance | null) => run(async () => {
+      await bridge.signing.adopt({ appearance });
+      await refresh();
+      return true;
+    }),
+    download: (copyId: string) => run(async () => {
+      const result = await bridge.save({ id: copyId });
+      if (result.kind !== 'ok') throw new Error(result.message);
+      return result.value.saved;
+    }),
+  };
+}
+
+export function pendingForSigner(fields: PdfSigningField[], signer: string) {
+  return fields.filter((field) => field.required && !field.value && field.signer === signer.trim())
+    .sort((a, b) => a.page - b.page || a.y - b.y || a.x - b.x);
+}
