@@ -1,3 +1,4 @@
+import { fastApiId } from '../../../contracts/fast-api.ts';
 import { useState } from 'react';
 import type { Timing } from '@difm/scheduler';
 import type { DesktopScheduleInput, ScheduleContext, ScheduleDelivery } from '../../../contracts/schedules.ts';
@@ -105,14 +106,32 @@ function TemplateFields({ input, templates }: { input?: PromptInput; templates: 
   </>;
 }
 
-function PromptFields({ input, context, tokens }: { input?: PromptInput; context: ScheduleContext; tokens: number }) {
+function ScheduleModel({ engine, context, current }: { engine: string; context: ScheduleContext; current?: string }) {
+  if (engine !== fastApiId) return <label>Model (optional)<input name="model" maxLength={128} defaultValue={current} /></label>;
+  const models = context.engines.find(({ id }) => id === engine)?.models ?? [];
+  const available = models.some(({ id }) => id === current);
+  return <label>API model<select name="model" required defaultValue={available ? current : ''}>
+    <option value="" disabled>{current && !available ? 'Saved preset unavailable' : 'Choose a preset'}</option>
+    {models.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+  </select></label>;
+}
+
+function EngineFields({ input, context }: { input?: PromptInput; context: ScheduleContext }) {
+  const [engine, setEngine] = useState(input?.engine ?? '');
+  const unavailable = engine && !context.engines.some(({ id }) => id === engine);
   return <>
-    <label>Engine<select name="engine" required defaultValue={input?.engine ?? ''}>
+    <label>Engine<select name="engine" required value={engine} onChange={(event) => setEngine(event.target.value)}>
       <option value="" disabled>Choose an engine</option>
-      {input?.engine && !context.engines.some(({ id }) => id === input.engine) && <option value={input.engine} disabled>Engine unavailable</option>}
+      {unavailable && <option value={engine} disabled>Engine unavailable</option>}
       {context.engines.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}
     </select></label>
-    <label>Model (optional)<input name="model" maxLength={128} defaultValue={input?.model} /></label>
+    <ScheduleModel key={engine} engine={engine} context={context} current={input?.engine === engine ? input?.model : undefined} />
+  </>;
+}
+
+function PromptFields({ input, context, tokens }: { input?: PromptInput; context: ScheduleContext; tokens: number }) {
+  return <>
+    <EngineFields input={input} context={context} />
     <label className="difm-schedule-wide">Prompt<textarea name="prompt" required maxLength={3000} rows={4} defaultValue={input?.prompt} /></label>
     <TemplateFields input={input} templates={context.templates} />
     <WatchFields input={input?.watch} readers={context.readers} optional />

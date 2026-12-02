@@ -2,6 +2,9 @@ import { useT } from '@jini-ai/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComposerDiscoverySelection } from '@jini-ai/chat/react';
 import { ChatPane, type ChatPaneActivity, type ChatPaneRunContextInput } from '@jini-ai/chat/react/chat-pane';
+import { fastApiId, fastApiLabel } from '../../contracts/fast-api.ts';
+import { readBridge } from '../bridge.ts';
+import { ChatSkillFeedback } from './ChatSkillFeedback.tsx';
 import type { ChatBridge } from '../../contracts/bridge.ts';
 import { createChatTransport } from '../chat-transport.ts';
 import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
@@ -39,6 +42,20 @@ function ChatNotices({ notices }: { notices: (string | null)[] }) {
   return notices.filter(Boolean).map((notice) => <p key={notice} className="difm-chat-note" role="status">{notice}</p>);
 }
 
+function useAssistantEngines({ inventory, picker }: { inventory: Inventory; picker: Picker }) {
+  const fast = inventory.agents.find(({ id }) => id === fastApiId);
+  const fastOnly = fast && inventory.agents.length === 1 && picker.selection?.agentId !== fastApiId;
+  const activateFast = fastOnly ? () => picker.changeSelection({ agentId: fast.id, model: fast.models[0]?.id }) : undefined;
+  return { agents: fastOnly ? [] : inventory.agents, activateFast };
+}
+
+function SkillFeedbackFooter({ busy, session }: { busy: boolean; session: Session }) {
+  const skills = readBridge({ win: window })?.skills;
+  const conversationId = session.active?.id;
+  if (busy || !skills || !conversationId) return null;
+  return <ChatSkillFeedback bridge={skills} messages={session.messages} conversationId={conversationId} />;
+}
+
 function AssistantPane({ session, inventory, picker, transport, header, onActivityChange, busy, files }: {
   session: Session; inventory: Inventory; picker: Picker; transport: ReturnType<typeof createChatTransport>;
   files?: ChatBridge['files']; header: React.ReactNode; busy: boolean; onActivityChange: (activity: ChatPaneActivity) => void;
@@ -49,7 +66,9 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
   const groups = discovery.map((group) => ({
     ...group, label: t(group.label), items: group.items.map((item) => ({ ...item, label: t(item.label) })),
   }));
-  const fileAccess = useAttachmentAccess({ bridge: files, conversationId: session.active?.id });
+  const conversationId = session.active?.id;
+  const fileAccess = useAttachmentAccess({ bridge: files, conversationId });
+  const { agents, activateFast } = useAssistantEngines({ inventory, picker });
   function selectContext({ item }: ComposerDiscoverySelection) {
     if (item.id === 'chat-references') {
       if (!busy && !session.loading) setReferencesOpen(true);
@@ -62,7 +81,7 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
     <ChatApproval approval={transport.approval} />
     <ChatPane useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={session.active?.id ?? null}
       initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
-      agents={inventory.agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
+      agents={agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
       selection={picker.selection} onSelectionChange={picker.changeSelection} runContext={agentRunContext}
       agentHandle="difm-assistant" workingDirectoryControlPlacement="none" disabled={session.loading || inventory.loading}
       agentPluginsMode="off" toolCallDisplay="hidden" showUsageLine={false} header={header}
@@ -70,6 +89,8 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
       emptyState={<h1 className="difm-chat-welcome">{t('What can I help you with?')}</h1>}
       {...fileAccess} composerSlots={{ discoveryGroups: groups, onDiscoverySelect: selectContext }}
       footer={<div className="difm-chat-notices">
+        {activateFast && <button className="difm-button" type="button" disabled={busy} onClick={activateFast}>Use {fastApiLabel}</button>}
+        <SkillFeedbackFooter busy={busy} session={session} />
         <ChatQueueFooter busy={busy} />
         <ChatNotices notices={[inventory.error, session.error, picker.saveError ? t('Could not save your agent selection.') : null]} />
       </div>}
@@ -108,7 +129,7 @@ function useLinkedChat({ session, busy, dock, transcript, ready }: {
 
 function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridge; inventory: Inventory; dock?: DockControls; history: History }) {
   const t = useT();
-  const picker = useAgentPicker({ bridge });
+  const picker = useAgentPicker({ bridge, agents: inventory.agents, loading: inventory.loading });
   const session = useSessionChats({ history: bridge.history, redact: bridge.redact });
   const [held, setHeld] = useState<ReadonlyMap<string, readonly HeldMessage[]>>(() => new Map());
   const [activity, setActivity] = useState<ChatPaneActivity>('ready');

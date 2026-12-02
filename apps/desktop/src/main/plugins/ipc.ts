@@ -63,6 +63,9 @@ function registerPackageWrites({ registry, packages, mcp, changed }: Ports) {
     description: 'Save a replacement for a plugin skill or prompt as a local override.', apply: (input, { actor }) => {
       const agent = actor === 'agent';
       if (agent && !packages.enabled(input)) throw new Error('This plugin is unavailable or disabled.');
+      if (agent && (packages.get(input).skills.some(({ file }) => file === input.file) || /(?:^skills\/|\/SKILL\.md$)/iu.test(input.file))) {
+        throw new Error('Skill changes require owner review in Skills.');
+      }
       return packages.saveImprovement({ ...input, agent });
     } });
 }

@@ -1,6 +1,7 @@
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
+import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import { z } from 'zod';
-import { pluginId, pluginImprovement, pluginNotes } from '../../contracts/plugins.ts';
+import { pluginId } from '../../contracts/plugins.ts';
 import type { PluginPackages } from './packages.ts';
 
 const parameters = z.strictObject({ id: pluginId, skill: z.string().max(80).optional(), file: z.string().min(1).max(512).optional() });
@@ -23,12 +24,12 @@ function readFileName({ plugin, name }: { plugin: ReturnType<typeof enabledPlugi
   return file;
 }
 
-export function buildPluginTool({ packages }: { packages: PluginPackages }): ToolRegistration {
+export function buildPluginTool({ packages, scopeOf }: { packages: PluginPackages; scopeOf?: (input: { runId: string }) => DesktopRunScope | null }): ToolRegistration {
   return {
     descriptor: { id: toolId, description: 'Read an enabled Do It For Me plugin manifest or its effective skill, prompt, or supporting text file.',
       readOnly: true, inputSchema: z.toJSONSchema(parameters) },
     policy,
-    handler: async ({ input }) => {
+    handler: async ({ input, run }) => {
       const parsed = parameters.safeParse(input);
       if (!parsed.success) throw new ToolInputError({ message: 'Specify the plugin ID and optional skill name.' });
       const { id, skill, file: requested } = parsed.data;
@@ -36,7 +37,9 @@ export function buildPluginTool({ packages }: { packages: PluginPackages }): Too
       if (skill && requested) throw new ToolInputError({ message: 'Choose either a skill or a package-relative file.' });
       const file = requested ?? readFileName({ plugin, name: skill });
       if (!/\.(?:md|txt|json)$/i.test(file)) throw new ToolInputError({ message: 'Choose an installed text file.' });
-      const content = await packages.effectiveFile({ id, file });
+      const runId = plugin.skills.some((item) => item.file === file) ? run.id : undefined;
+      if (!runId && scopeOf?.({ runId: run.id })?.toolProfile === 'skills') throw new ToolInputError({ message: 'Only installed skills are available in this run.' });
+      const content = await packages.effectiveFile({ id, file, runId });
       enabledPlugin({ packages, id });
       return { id, skill, file, desktopGuidance: plugin.contributions?.desktopGuidance, content: content.slice(0, 16_000), truncated: content.length > 16_000 };
     },

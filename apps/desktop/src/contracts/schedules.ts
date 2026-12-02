@@ -77,9 +77,10 @@ export type BackgroundPreferences = { keepRunning: boolean; startAtLogin: boolea
 export type ScheduleHistory = Run & { cursor: number; scheduleName: string;
   delivery?: { label: string; status: DeliveryStatus; attempts: number } };
 export type ScheduleOverview = { schedules: DesktopSchedule[]; proposals: ScheduleProposal[] };
+export type ScheduleEngine = { id: string; name: string; models?: readonly { id: string; label: string }[] };
 export type ScheduleContext = { templates: { id: string; title: string; type: string; artifacts: string[] }[];
   deliveryTargets: { id: string; pairingId: string; label: string }[]; background?: BackgroundPreferences;
-  engines: { id: string; name: string }[]; readers: { id: string; label: string }[]; chats: { id: string; title: string | null; pinned?: boolean }[] };
+  engines: ScheduleEngine[]; readers: { id: string; label: string }[]; chats: { id: string; title: string | null; pinned?: boolean }[] };
 
 export interface SchedulesBridge {
   request: <T>(input: z.input<typeof scheduleAction>) => Promise<T>;

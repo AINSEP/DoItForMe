@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fast-api",
+  "version": "1.0.0",
+  "description": "Provider presets for the Fast (API key) engine."
+}

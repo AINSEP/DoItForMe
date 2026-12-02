@@ -1,5 +1,6 @@
 import { registerAction } from './commands/actions.ts';
 import { userCall, type DesktopRegistry } from './commands/service.ts';
+import { fastApiId } from '../contracts/fast-api.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
@@ -7,7 +8,7 @@ import { createScheduler, nextOccurrence, runChatRetention, type Job, type JobCo
 import { createSqliteSchedulerStore } from '@difm/scheduler/sqlite';
 import { redactError, redactSecrets } from '../contracts/redaction.ts';
 import { createSystemClock } from '@jini-ai/platform/system';
-import { scheduleAction, scheduleChannel, scheduleInput, chatRetentionInput, reminderInput, scheduledPromptInput, watchInput, type DesktopScheduleInput, type DesktopSchedule, type BackgroundPreferences, type ScheduleContext } from '../contracts/schedules.ts';
+import { scheduleAction, scheduleChannel, scheduleInput, chatRetentionInput, reminderInput, scheduledPromptInput, watchInput, type DesktopScheduleInput, type DesktopSchedule, type BackgroundPreferences, type ScheduleContext, type ScheduleEngine } from '../contracts/schedules.ts';
 import { bindScheduleDelivery } from './scheduler/delivery.ts';
 import type { createDesktopNotifications } from './notifications-wiring.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
@@ -23,7 +24,7 @@ import type { LocalPluginMcp } from './plugins/local-mcp.ts';
 type Ports = {
   db: DatabaseSync; chats: ChatDatabasePorts; historyReady: Promise<unknown>; tasks: TaskService;
   packages: PluginPackages; call: LocalPluginMcp; runEngine: ScheduledEngine;
-  engines: () => { id: string; name: string }[];
+  engines: () => ScheduleEngine[];
   protectedChat: () => string | undefined; changed: () => void;
   notifications: ReturnType<typeof createDesktopNotifications>; deliveryTargets: () => ScheduleContext['deliveryTargets'];
   background?: { read: () => BackgroundPreferences; save: (input: Pick<BackgroundPreferences, 'keepRunning' | 'startAtLogin'>) => void };
@@ -79,13 +80,21 @@ function bindJobs({ chats, historyReady, tasks, protectedChat, runEngine, watch 
   };
 }
 
+function validateScheduledEngine({ engine, model, enabled, engines }: {
+  engine?: string; model?: string; enabled: boolean; engines: Ports['engines'];
+}) {
+  const selected = engines().find(({ id }) => id === engine);
+  if ((enabled || engine) && !selected) throw new Error('Choose an available engine.');
+  if (engine === fastApiId && !selected?.models?.some(({ id }) => id === model)) throw new Error('Choose a preset with a saved API key.');
+}
+
 function validateScheduleJob({ input, tasks, watch, engines }: Pick<Ports, 'tasks' | 'engines'> & {
   input: DesktopScheduleInput; watch: ReturnType<typeof bindScheduleWatch>;
 }) {
   if (input.job.handler === 'watch-url') watch.validate(input.job.input);
   if (input.job.handler !== 'run-prompt') return;
-  const { templateId, artifactKind, engine, watch: source } = input.job.input;
-  if ((input.enabled || engine) && !engines().some(({ id }) => id === engine)) throw new Error('Choose an available engine.');
+  const { templateId, artifactKind, engine, model, watch: source } = input.job.input;
+  validateScheduledEngine({ engine, model, enabled: input.enabled, engines });
   if (source) watch.validate(source);
   templateFor({ tasks, templateId, artifactKind });
 }

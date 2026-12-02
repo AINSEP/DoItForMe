@@ -6,6 +6,13 @@ import { registerNavigation } from './commands/navigation.ts';
 import { registerPluginCatalog } from './commands/plugins.ts';
 import { registerTaskEdit } from './commands/edits.ts';
 /** Composition root shared by Electron and the loopback web host. */
+import { fastApiId } from '../contracts/fast-api.ts';
+import { skillsChangedChannel } from '../contracts/skills.ts';
+import { loadFastApiKeys, type FastApiKeys } from './fast-api-keys.ts';
+import { buildLearnedSkillTool } from './plugins/learned-skill-tool.ts';
+import { createSkillLearningStore } from './plugins/skill-learning-store.ts';
+import { bindSkillLearning } from './plugins/skill-learning.ts';
+import { registerSkillLearningIpc } from './plugins/skill-learning-ipc.ts';
 import type { BrowserWindow, IpcMain, IpcMainInvokeEvent, Shell } from 'electron';
 import { API_KEY_CHANNELS } from '../contracts/api-keys.ts';
 import { bindApiKeys } from './api-keys.ts';
@@ -105,20 +112,22 @@ function startTaskPlugins({ db, userData, bundledDir, publishChange }: Pick<Serv
   const registry = createPluginRegistry({ db });
   const tasks = createTaskService({ db, pluginState: (input) => input.id === desktopTaskPluginId ? desktopTaskState : registry.get(input), changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
   tasks.types.register({ pluginId: desktopTaskPluginId, definitions: [todoDefinition] });
+  const skills = createSkillLearningStore({ db, userData, changed: () => publishChange({ channel: skillsChangedChannel }) });
   const packages = createPluginPackages({ db, userData, registry, layers: createPluginLayers({ db }),
-    bundledDir,
+    bundledDir, skills,
     taskData: bindPluginTaskData({ db, tasks, registry }),
   });
-  return { tasks, packages };
+  return { tasks, packages, skills };
 }
 
 async function createDesktopIntegrations({ env, approve, ...ports }: ServicePorts & { approve: ChatAgUi['approve'] }) {
   const { userData, appVersion, dialog, shell, window, fetch } = ports;
   registerAppVersionIpc({ ipcMain: ports.ipcMain, app: { getVersion: () => appVersion }, isTrustedFrame: ports.sender.isTrustedFrame });
   const { db, file } = openDesktopDatabase({ userData, name: 'app.db' });
-  const { tasks, packages } = startTaskPlugins({ db, ...ports });
+  const { tasks, packages, skills } = startTaskPlugins({ db, ...ports });
   const secrets = createDesktopSecrets({ db, file, userData, env });
   await secrets.loadRedactionSecrets();
+  const fastApi = await loadFastApiKeys({ db, bundledDir: ports.bundledDir, secrets });
   const mcpStore = createExternalMcpStore({ db });
   const mcpRefs = bindMcpCredentials({ db });
   const pluginRefs = bindPluginSecretRefs({ db });
@@ -130,7 +139,7 @@ async function createDesktopIntegrations({ env, approve, ...ports }: ServicePort
     ports.publishChange({ channel: PLUGIN_CHANNELS.changed });
   };
   const confirm = bindDesktopConfirmation({ dialog, window, approve });
-  return { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs, pluginsChanged, confirm };
+  return { db, file, tasks, packages, skills, mcp, secrets, fastApi, cards, mcpRefs, pluginRefs, pluginsChanged, confirm };
 }
 
 function openChatHistory({ userData, packages }: Parameters<typeof createChatDatabase>[0]) {
@@ -209,17 +218,22 @@ function wireChatFiles({ library, conversations, references, userData, ipcMain, 
 }
 
 function registerWorkspaceIpc({ registry, ipcMain, assertSender, db, packages, mcp, secrets, cards, mcpRefs, pluginRefs,
-  messaging, publishChange, tasks, tracker, memory, notes }: Pick<Awaited<ReturnType<typeof createDesktopIntegrations>>,
-    'db' | 'packages' | 'mcp' | 'secrets' | 'cards' | 'mcpRefs' | 'pluginRefs' | 'tasks'> &
+  messaging, publishChange, tasks, tracker, memory, notes, fastApi, keysChanged }: Pick<Awaited<ReturnType<typeof createDesktopIntegrations>>,
+    'db' | 'packages' | 'mcp' | 'secrets' | 'cards' | 'mcpRefs' | 'pluginRefs' | 'tasks' | 'fastApi'> &
   Pick<ServicePorts, 'ipcMain' | 'publishChange'> & {
     registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
     messaging: ReturnType<typeof startDesktopMessaging>; tracker: ReturnType<typeof bindTrackerImport>;
-    memory: ReturnType<typeof wireDesktopMemory>; notes: ReturnType<typeof wireDesktopNotes>;
+    memory: ReturnType<typeof wireDesktopMemory>; notes: ReturnType<typeof wireDesktopNotes>; keysChanged: () => void;
   }) {
-  registerApiKeysIpc({ registry, ipcMain, assertSender, request: bindApiKeys({ db, packages, mcp, secrets, pluginRefs, messaging }),
+  const keys = bindApiKeys({ db, packages, mcp, secrets, pluginRefs, messaging, fastApi });
+  registerApiKeysIpc({ registry, ipcMain, assertSender, request: async (input) => {
+    const result = await keys(input);
+    if (input.action === 'save' || input.action === 'remove') keysChanged();
+    return result;
+  },
     open: () => publishChange({ channel: API_KEY_CHANNELS.open }) });
   registerExternalMcpIpc({ registry, ipcMain, mcp, assertSender });
-  registerSecretsIpc({ registry, ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp });
+  registerSecretsIpc({ registry, ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp, fastApi, keysChanged });
   registerTaskIpc({ registry, ipcMain, tasks, tracker, assertSender });
   memory.registerIpc({ registry, ipcMain, assertSender });
   notes.registerIpc({ registry, ipcMain, assertSender });
@@ -242,13 +256,25 @@ function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorkspaceIpc
   return libraryIpc;
 }
 
-function wireAgentRuntime({ userData, runtimeEnv, values, publishInventory }:
-  Pick<ServicePorts, 'userData' | 'runtimeEnv' | 'publishInventory'> & { values: ReturnType<typeof createAppValues> }) {
+function wireAgentRuntime({ userData, runtimeEnv, values, publishInventory, fastApi }:
+  Pick<ServicePorts, 'userData' | 'runtimeEnv' | 'publishInventory'> & { values: ReturnType<typeof createAppValues>; fastApi: FastApiKeys }) {
   const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: runtimeEnv }) });
   const inventory = startDesktopInventory({
-    userData, values, scan: async (input) => (await readyRuntime).scanAgents(input), publish: (agents) => publishInventory({ agents }),
+    userData, values, scan: async (input) => (await readyRuntime).scanAgents(input), publish: (agents) => publishInventory({ agents }), additional: fastApi.engine,
   });
   return { readyRuntime, inventory };
+}
+
+function wireSkillLearning({ ipcMain, assertSender, registry, publishChange, pluginsChanged, ...ports }:
+  Omit<Parameters<typeof registerSkillLearningIpc>[0], 'changed' | 'learning'> &
+  Omit<Parameters<typeof bindSkillLearning>[0], 'changed'> & {
+    publishChange: ServicePorts['publishChange']; pluginsChanged: () => void;
+  }) {
+  const changed = () => publishChange({ channel: skillsChangedChannel });
+  const learning = bindSkillLearning({ ...ports, changed });
+  registerSkillLearningIpc({ registry, ipcMain, assertSender, skills: ports.skills, learning,
+    changed: () => { changed(); pluginsChanged(); } });
+  return learning;
 }
 
 function wireActivity({ db, registry, ipcMain, assertSender }: {
@@ -278,14 +304,14 @@ export async function startServices(input: ServicePorts) {
   const ports = { ...input, ipcMain: redactedIpc(input.ipcMain) };
   const { userData, appVersion, publishChange, dialog, window, word, ipcMain, sender, logger } = ports;
   let chat: ChatAgUi | undefined;
-  const { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs, pluginsChanged, confirm } =
+  const { db, file, tasks, packages, skills, mcp, secrets, fastApi, cards, mcpRefs, pluginRefs, pluginsChanged, confirm } =
     await createDesktopIntegrations({ ...ports, approve: (request) => chat?.approve(request) });
   const library = await startDesktopLibrary({ db, file, userData, changed: libraryChange({ publishChange }), readWord: bindWordReader({ process: word }) });
   const { commands, registry } = bindCommands({ db, tasks, packages, mcp, pluginsChanged, publishChange, approve: (request) => chat?.approve(request) });
   const values = createAppValues({ db });
   const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets, pluginRefs } };
   const views = wireViews({ ...ports, db, tasks, mcp, registry, pluginTools });
-  const { readyRuntime, inventory } = wireAgentRuntime({ ...ports, values });
+  const { readyRuntime, inventory } = wireAgentRuntime({ ...ports, values, fastApi });
   const { chats, conversations, runs, historyReady } = openChatHistory({ userData, packages });
   const pdf = { api: createNodePdf(), library: library.pdf };
   const memory = wireDesktopMemory({ db, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
@@ -302,33 +328,42 @@ export async function startServices(input: ServicePorts) {
   const schedules = createDesktopSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
     packages, call: mcp.callPlugin, notifications, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
-  const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, views, activity,
-    credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool(pluginTools)],
+  const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, views, activity, fastApi, skills,
+    credentialTools: { cards, secrets, pluginRefs }, extraTools: [buildLearnedSkillTool({ skills }), ...bindScheduleTools({ schedules }), buildInvokePluginTool(pluginTools)],
     messageTools: ({ externalWritesAllowed }) => bindMessageTools({ messaging, confirm, externalWritesAllowed }),
   });
   const references = createChatReferences({ db: chats.db, library: library.library, notes: notes.notes });
   const chatFiles = wireChatFiles({ ...ports, library, conversations, references, assertSender });
   registerAppDataIpc({ db, ipcMain, assertSender, values, registry, changed: () => publishChange({ channel: APP_DATA_CHANNELS.changed }) });
-  const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, selected: selection.read, assertSender });
+  const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, selected: selection.readCli, assertSender });
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
   const libraryIpc = registerWorkspaceSurfaces({ ...ports, db, registry, assertSender, packages, mcp, secrets,
-    cards, mcpRefs, pluginRefs, messaging, tasks, tracker, memory, notes, library, schedules, pdf, pluginsChanged });
+    cards, mcpRefs, pluginRefs, messaging, tasks, tracker, memory, notes, library, schedules, pdf, pluginsChanged, fastApi,
+    keysChanged: () => {
+      const selected = selection.read();
+      const cli = selection.readCli();
+      if (selected?.agentId === fastApiId && !fastApi.supports(selected.model) && cli) selection.save({ selection: cli });
+      inventory.publish();
+      publishChange({ channel: scheduleChangedChannel });
+    } });
+  const learning = wireSkillLearning({ ipcMain, assertSender, registry, skills, packages, conversations, runs,
+    eventLog: historyReady, chat: () => ready, publishChange, pluginsChanged });
   void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', redactError(error)));
   chat = wireChat({
-    ipcMain, ready, registry, conversations, runs, historyReady, search: chats.search, listAgents: inventory.listAgents, modelsReady: inventory.modelsReady, selection, files: chatFiles, references,
+    ipcMain, ready, registry, conversations, runs, historyReady, search: chats.search, listAgents: inventory.listAgents, modelsReady: inventory.modelsReady, selection, fastModelAvailable: fastApi.supports, files: chatFiles, references,
     ...sender,
   });
-  const close = bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, stopTracker: tracker.stop, logger });
+  const close = bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, learning, stopTracker: tracker.stop, logger });
   return { chat, close: () => { commands.close(); return close(); } };
 }
 
-function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, stopTracker, logger }: {
+function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, learning, stopTracker, logger }: {
   ready: Promise<DesktopChat>; db: ReturnType<typeof openDesktopDatabase>['db']; chats: ReturnType<typeof createChatDatabase>;
   inventory: ReturnType<typeof startDesktopInventory>; mcp: ReturnType<typeof bindDesktopMcp>; runs: ReturnType<typeof createChatRunStore>;
   packages: ReturnType<typeof createPluginPackages>; libraryIpc: ReturnType<typeof registerDesktopLibrary>;
   drainTasks: () => Promise<void>; schedules: ReturnType<typeof createDesktopSchedules>;
   notifications: ReturnType<typeof createDesktopNotifications>; messaging: ReturnType<typeof startDesktopMessaging>; stopTracker: () => void; logger: ServicePorts['logger'];
-  incoming: ReturnType<typeof bindIncomingChat>;
+  incoming: ReturnType<typeof bindIncomingChat>; learning: ReturnType<typeof bindSkillLearning>;
 }) {
   return async () => {
     stopTracker();
@@ -337,7 +372,7 @@ function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages,
     const schedulesClosed = schedules.close();
     const notificationsClosed = notifications.close();
     await ready.then((chat) => chat.close()).catch((error: unknown) => logger.error('[difm] Chat shutdown failed', redactError(error)));
-    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), packages.ready, libraryIpc.close(), drainTasks(), schedulesClosed, notificationsClosed, messaging.drain(), incoming.drain()]);
+    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), packages.ready, libraryIpc.close(), drainTasks(), schedulesClosed, notificationsClosed, messaging.drain(), incoming.drain(), learning.drain()]);
     messaging.close();
     db.close();
     chats.db.close();

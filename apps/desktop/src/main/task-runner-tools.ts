@@ -43,11 +43,11 @@ function readReferences({ id, tasks }: { id: string; tasks: TaskService }) {
     site: domain ? references.site({ domain }) : null };
 }
 
-async function readSkill({ claim, name, tasks, packages }: TaskRuntime & { claim: Claim; name: string }) {
+async function readSkill({ claim, name, tasks, packages, runId }: TaskRuntime & { claim: Claim; name: string; runId: string }) {
   const { pluginId: id } = tasks.typeFor({ id: claim.id, actor: 'agent' });
   const file = packages.get({ id }).skills.find((skill) => skill.name === name)?.file;
   if (!file) throw new ToolInputError({ message: 'This skill is not in the task playbook plugin.' });
-  const content = await packages.effectiveFile({ id, file });
+  const content = await packages.effectiveFile({ id, file, runId });
   tasks.runner.active(claim);
   return { name, content: content.slice(0, 16_000) };
 }
@@ -64,7 +64,7 @@ export function buildTaskRunTools({ tasks, packages, taskScope, stop }: TaskRunt
     }),
     taskTool({ ...ports, id: 'task_run_skill', schema: z.strictObject({ name: z.string().min(1).max(120) }), readOnly: true,
       description: 'Read the effective installed text for one skill declared by the current task playbook plugin.',
-      run: ({ claim, args }) => readSkill({ claim, name: args.name, tasks, packages }),
+      run: ({ claim, args, runId }) => readSkill({ claim, name: args.name, tasks, packages, runId }),
     }),
     taskTool({ ...ports, id: 'task_run_references', schema: z.strictObject({}), readOnly: true,
       description: 'Read confirmed facts, saved answers, and site notes relevant to this task.',

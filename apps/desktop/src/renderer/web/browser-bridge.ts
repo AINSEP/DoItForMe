@@ -13,6 +13,7 @@ import { notificationChannel, notificationsChangedChannel } from '../../contract
 import { PLUGIN_CHANNELS } from '../../contracts/plugins.ts';
 import { scheduleChangedChannel, scheduleChannel } from '../../contracts/schedules.ts';
 import { SECRET_CHANNELS } from '../../contracts/secrets.ts';
+import { skillsChannel, skillsChangedChannel } from '../../contracts/skills.ts';
 import { SHEETS_CHANNEL } from '../../contracts/sheets.ts';
 import { taskExecutionChannel } from '../../contracts/task-execution.ts';
 import { TASK_CHANNELS } from '../../contracts/tasks.ts';
@@ -134,6 +135,10 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
     library: buildLibraryBridge(transport),
     pdf: buildPdfBridge(transport),
     getAppVersion: () => call({ channel: APP_VERSION_CHANNEL }),
+    skills: {
+      request: (input) => call({ channel: skillsChannel, input }),
+      onChanged: ({ listener }) => subscribe({ channel: skillsChangedChannel, listener }),
+    },
     sheets: { request: (input) => call({ channel: SHEETS_CHANNEL, input }) },
     messaging: { list: () => call({ channel: messagingChannel, input: { action: 'list' } }), request: (input) => call({ channel: messagingChannel, input }) },
     views: { request: (input) => call({ channel: viewChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: viewChannels.changed, listener }) },

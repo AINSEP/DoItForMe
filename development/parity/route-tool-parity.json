@@ -522,6 +522,42 @@
         "sheet_save_result"
       ]
     },
+    "ipc difm:skills:changed": {
+      "chatless": "Refreshes the versioned skill inventory after changes."
+    },
+    "ipc difm:skills:request": {
+      "chatless": "Dispatches typed skill inventory, review and version actions."
+    },
+    "ipc difm:skills:request/accept": {
+      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+    },
+    "ipc difm:skills:request/archive": {
+      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+    },
+    "ipc difm:skills:request/history": {
+      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+    },
+    "ipc difm:skills:request/list": {
+      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+    },
+    "ipc difm:skills:request/mark": {
+      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+    },
+    "ipc difm:skills:request/reject": {
+      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+    },
+    "ipc difm:skills:request/restore": {
+      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+    },
+    "ipc difm:skills:request/review": {
+      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+    },
+    "ipc difm:skills:request/rollback": {
+      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+    },
+    "ipc difm:skills:request/status": {
+      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+    },
     "ipc difm:tasks:approve": {
       "chatless": "Human-only task approval."
     },

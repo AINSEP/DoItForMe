@@ -35,6 +35,7 @@ function allowed(scope: DesktopRunScope | null, id: string, uiOnly: boolean) {
   if (!scope || uiOnly) return false;
   if (scope.task) return /^(taskRun\.|integration\.(call|listTools)$)/u.test(id);
   if (id.startsWith('taskRun.')) return false;
+  if (scope.toolProfile === 'skills') return id === 'skill.read' || id === 'plugin.readFile';
   if (scope.toolProfile === 'memory') return /^(memory|library|pdf|sheet|web|weather)\./u.test(id) && !uiOnly;
   return scope.toolProfile === 'full';
 }

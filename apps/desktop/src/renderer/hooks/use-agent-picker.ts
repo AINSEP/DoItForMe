@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AgentSelection, ChatBridge } from '../../contracts/bridge.ts';
+import { fastApiId } from '../../contracts/fast-api.ts';
+import type { AgentSelection, ChatBridge, DesktopAgentSummary } from '../../contracts/bridge.ts';
 
 const defaultSelection: AgentSelection = { agentId: 'codex' };
 
-export function useAgentPicker({ bridge }: { bridge: ChatBridge }) {
+export function useAgentPicker({ bridge, agents, loading }: { bridge: ChatBridge; agents: DesktopAgentSummary[]; loading: boolean }) {
   const [selection, setSelection] = useState<AgentSelection>();
   const [saveError, setSaveError] = useState(false);
   const saveSequence = useRef(0);
@@ -26,5 +27,19 @@ export function useAgentPicker({ bridge }: { bridge: ChatBridge }) {
     });
   }, [bridge]);
 
-  return { selection, changeSelection, saveError };
+  const fast = agents.find(({ id }) => id === fastApiId);
+  const model = selection?.model;
+  const removed = !loading && selection?.agentId === fastApiId && (!fast || (model && !fast.models.some(({ id }) => id === model)));
+  useEffect(() => {
+    if (!removed) return;
+    let active = true;
+    const sequence = saveSequence.current;
+    void bridge.readSelection().then(
+      (saved) => { if (active && sequence === saveSequence.current) setSelection(saved ?? defaultSelection); },
+      () => { if (active && sequence === saveSequence.current) setSelection(defaultSelection); },
+    );
+    return () => { active = false; };
+  }, [bridge, removed]);
+
+  return { selection: removed ? defaultSelection : selection, changeSelection, saveError };
 }

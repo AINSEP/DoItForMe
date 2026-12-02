@@ -2,6 +2,7 @@ import { Icon } from '@jini-ai/ui';
 import { readBridge } from '../bridge.ts';
 import { InlinePageTabs } from './InlinePageTabs.tsx';
 import { EmptyState } from './PageLayout.tsx';
+import { SkillLearning } from './skills/SkillLearning.tsx';
 import { useInstalledPackages } from './PackageList.tsx';
 
 const addPlugin = '/agent-plugins?tab=add';
@@ -20,10 +21,15 @@ function InstalledSkills() {
   </li>)}</ul>;
 }
 
+function SkillInventory() {
+  const bridge = readBridge({ win: window })?.skills;
+  return <>{bridge && <SkillLearning bridge={bridge} />}<InstalledSkills /></>;
+}
+
 export function Skills() {
   const shared = { title: 'Skills', subtitle: 'Reusable instructions for your assistant.' };
   return <InlinePageTabs route="skills" label="Skills sections" kicker="Add-ons" tabs={[
-    { id: 'skills', label: 'Skills', icon: <Icon name="document-marked" size={16} />, ...shared, panel: <InstalledSkills /> },
+    { id: 'skills', label: 'Skills', icon: <Icon name="document-marked" size={16} />, ...shared, panel: <SkillInventory /> },
     { id: 'add', label: 'Add a skill', ...shared, panel: <div className="difm-card"><EmptyState title="Add skills through an agent plugin"
       action={<a className="difm-button" href={`#${addPlugin}`}>Add an agent plugin</a>} /></div> },
   ]} />;

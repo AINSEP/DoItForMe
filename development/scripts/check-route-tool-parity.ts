@@ -59,6 +59,7 @@ const unions = [
   ['difm:schedules:request', 'contracts/schedules.ts', 'scheduleAction', 'action'],
   ['difm:messaging:request', 'contracts/messaging.ts', 'messagingRequest', 'action'],
   ['difm:notifications:request', 'contracts/notifications.ts', 'notificationRequest', 'action'],
+  ['difm:skills:request', 'contracts/skills.ts', 'skillRequest', 'action'],
   ['difm:views:request', 'contracts/views.ts', 'viewRequest', 'type'],
 ] as const;
 

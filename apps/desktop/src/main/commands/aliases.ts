@@ -32,6 +32,7 @@ export const names: Record<string, [id: string, risk?: Risk]> = {
   memory_search: ['memory.search'],
   memory_propose: ['memory.propose'],
   read_installed_plugin: ['plugin.readFile'],
+  read_learned_skill: ['skill.read'],
   read_plugin_notes: ['plugin.readNotes'],
   credential_save: ['secrets.requestCredential', 'secret'],
   list_external_mcp_tools: ['integration.listTools'],

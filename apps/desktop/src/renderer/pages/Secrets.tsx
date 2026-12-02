@@ -78,13 +78,21 @@ function SecretRow({ row, bridge, busy, run }: { row: SecretSummary; bridge: Sec
   </article>;
 }
 
+function OpenApiKeys({ busy }: { busy: boolean }) {
+  const api = readBridge({ win: window })?.apiKeys;
+  if (!api) return null;
+  return <button className="difm-button" type="button" disabled={busy} onClick={() => void api.open().catch(() => {})}>API keys</button>;
+}
+
 function SecretInventory({ bridge }: { bridge: SecretsBridge }) {
   const { rows, busy, error, run } = useSecrets({ bridge });
   const [adding, setAdding] = useState(false);
   return <>
     <PageHeading kicker="Administration" title="Secrets" description="Manage encrypted API keys and credentials."
-      actions={<button className="difm-button is-primary" type="button" disabled={busy || adding}
-        onClick={() => setAdding(true)}>Add secret</button>} />
+      actions={<>
+        <OpenApiKeys busy={busy} />
+        <button className="difm-button is-primary" type="button" disabled={busy || adding}
+        onClick={() => setAdding(true)}>Add secret</button></>} />
     {error && <p role="alert">{error}</p>}
     {adding && <div className="difm-card difm-secret-row">
       <h2>Add secret</h2>
