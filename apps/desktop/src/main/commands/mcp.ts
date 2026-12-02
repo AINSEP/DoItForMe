@@ -85,6 +85,7 @@ function session({ scopeOf, registry, context, options }: {
       const info = registry.describe(id);
       if (!info || !permitted(id) || (readOnly && info.risk !== 'read')) throw new Error('This command is unavailable in the current run.');
       scope?.phone?.check();
+      scope?.reportCommand?.(id);
       return registry.invoke(id, input, caller);
     },
     undo: () => {

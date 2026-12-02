@@ -1,3 +1,4 @@
+import type { LiveDocumentCall, TimedLiveDocumentOperation } from './live-document.ts';
 import type { ActionModesBridge } from './action-modes.ts';
 import type { AssistantContext } from './assistant-context.ts';
 import type { TrashBridge } from './trash.ts';
@@ -51,6 +52,7 @@ export const CHAT_CHANNELS = {
   start: 'difm:chat:start',
   redact: 'difm:chat:redact',
   stop: 'difm:chat:stop',
+  liveDocument: 'difm:chat:live-document',
   detach: 'difm:chat:detach',
   event: 'difm:chat:event',
   inventory: 'difm:chat:inventory',
@@ -109,6 +111,7 @@ export interface ChatBridge {
   };
   agUiHttp?: (input: { input: RunAgentInput; signal: AbortSignal }) => Promise<Response>;
   stop: (input: { runId: string }) => Promise<void>;
+  liveDocument?: (input: LiveDocumentCall) => Promise<TimedLiveDocumentOperation | undefined>;
   listAgents: () => Promise<DesktopAgentSummary[]>;
   rescanAgents: () => Promise<DesktopAgentSummary[]>;
   onAgentsChanged?: (input: { listener: (agents: DesktopAgentSummary[]) => void }) => () => void;

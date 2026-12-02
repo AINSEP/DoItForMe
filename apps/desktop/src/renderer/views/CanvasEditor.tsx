@@ -1,3 +1,4 @@
+import { rebaseCanvas } from './rebase-canvas.ts';
 import { useT } from '@jini-ai/ui';
 import { selectAssistantObject } from '../assistant-context.ts';
 import { EmbeddedSource } from './EmbeddedSource.tsx';
@@ -10,7 +11,7 @@ import { ViewCanvas } from './ViewCanvas.tsx';
 import { ViewEditor } from './ViewEditor.tsx';
 import { describeError } from './live-data.ts';
 
-type DraftEdit = { draft: ViewDraft; revision: number };
+type DraftEdit = { draft: ViewDraft; base: ViewDraft; revision: number };
 type Selection = { dialog?: ViewNode; active: string };
 
 function BindingsInput({ node, value }: { node: ViewNode; value: string }) {
@@ -105,8 +106,21 @@ function BlockToolbar({ draft, node, choose, run }: {
   </div>;
 }
 
+function draftEdit(view: PersistedView) {
+  const base = draftOf(view);
+  return { base, draft: base, revision: view.revision };
+}
+
+function refreshCanvasEdit(edit: DraftEdit, view: PersistedView) {
+  if (edit.revision === view.revision) return edit;
+  const current = draftEdit(view);
+  const draft = rebaseCanvas(edit.base, edit.draft, current.base);
+  return draft ? { ...current, draft } : edit;
+}
+
 function useCanvasEdit(view: PersistedView) {
-  const [edit, setEdit] = useState<DraftEdit>(() => ({ draft: draftOf(view), revision: view.revision }));
+  const [savedDraft, setEdit] = useState<DraftEdit>(() => draftEdit(view));
+  const edit = refreshCanvasEdit(savedDraft, view);
   const [selection, choose] = useState<Selection>({ active: edit.draft.spec.root });
   const [error, report] = useState('');
   const modify = (apply: (next: ViewDraft) => void) => {
@@ -119,7 +133,7 @@ function useCanvasEdit(view: PersistedView) {
     } catch (problem) { report(describeError(problem, 'Could not change the layout.')); return false; }
   };
   const reload = () => {
-    setEdit({ draft: draftOf(view), revision: view.revision });
+    setEdit(draftEdit(view));
     choose({ active: view.spec.root });
     report('');
   };

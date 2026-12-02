@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { closeHistory } from '@tiptap/pm/history';
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { generateJSON, Mark } from '@tiptap/core';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import { TableKit } from '@tiptap/extension-table';
@@ -25,9 +27,15 @@ const Typeface = Mark.create({
   renderHTML: ({ HTMLAttributes }) => ['span', HTMLAttributes, 0],
 });
 
+export type WordProcessorHandle = {
+  read: () => { html: string; revision: number; selection: Selection | null };
+  update: (revision: number, html: string) => boolean;
+};
+
 type Selection = { from: number; to: number; text: string };
 type Props = {
   html: string; readOnly?: boolean; label: string; imageSource?: EditorImageSource; Glyph: EditorIcon;
+  handle?: Ref<WordProcessorHandle | null>;
   onChange: (html: string) => void; onSelection: (selection: Selection | null) => void;
 };
 
@@ -109,13 +117,16 @@ function WordCount({ editor }: { editor: Editor }) {
   return <span>{words} {words === 1 ? 'word' : 'words'} · {[...text].length} characters</span>;
 }
 
-export function WordProcessor({ html, label, readOnly, imageSource, Glyph, onChange, onSelection }: Props) {
+let liveRevision = 0;
+
+export function WordProcessor({ html, label, readOnly, imageSource, Glyph, handle, onChange, onSelection }: Props) {
   const source = useRef(imageSource);
   source.current = imageSource;
   const [paged, setPaged] = useState(true);
   const [zoom, setZoom] = useState(100);
   const [spellcheck, setSpellcheck] = useState(true);
   const upload = useRef<HTMLInputElement>(null);
+  const revision = useRef(0);
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ link: { openOnClick: false, isAllowedUri: (href) => safeLink({ href }) } }),
@@ -131,6 +142,7 @@ export function WordProcessor({ html, label, readOnly, imageSource, Glyph, onCha
         return true;
       },
     },
+    onTransaction: ({ transaction }) => { if (transaction.docChanged) revision.current = ++liveRevision; },
     onUpdate: ({ editor: live }) => onChange(live.getHTML()),
     onSelectionUpdate: ({ editor: live }) => {
       if (live.view.hasFocus()) onSelection(selectedText(live));
@@ -141,6 +153,7 @@ export function WordProcessor({ html, label, readOnly, imageSource, Glyph, onCha
     editor.view.dispatch(editor.state.tr.setMeta('addToHistory', false).setMeta('preventUpdate', true)
       .replaceWith(0, editor.state.doc.content.size, editor.schema.nodeFromJSON(editorJSON(editor, html)).content));
   }, [editor, html]);
+  useDocumentHandle(handle, editor, revision);
   useEffect(() => { editor?.setEditable(!readOnly, false); }, [editor, readOnly]);
   const signalSelection = useRef(onSelection);
   signalSelection.current = onSelection;
@@ -182,4 +195,37 @@ export function WordProcessor({ html, label, readOnly, imageSource, Glyph, onCha
 
 function editorJSON(editor: Editor, html: string) {
   return generateJSON(html, editor.extensionManager.extensions);
+}
+
+function useDocumentHandle(handle: Props['handle'], editor: Editor | null, revision: { current: number }) {
+  useImperativeHandle<WordProcessorHandle | null, WordProcessorHandle | null>(handle, () => !editor ? null : ({
+    read: () => ({ html: editor.getHTML(), revision: revision.current ||= ++liveRevision, selection: selectedText(editor) }),
+    update: (expected, html) => {
+      if (!editor?.isEditable || editor.isDestroyed || revision.current !== expected) return false;
+      const { doc, tr } = editor.state;
+      const next = editor.schema.nodeFromJSON(editorJSON(editor, html));
+      if (doc.eq(next)) return true;
+      const { start, tail } = unchangedDocumentBlocks(doc, next);
+      const replacement = next.content.cut(start, next.content.size - tail);
+      editor.view.dispatch(closeHistory(tr.replaceWith(start, doc.content.size - tail, replacement)));
+      editor.view.dispatch(closeHistory(editor.state.tr));
+      return true;
+    },
+  }), [editor, revision]);
+}
+
+/** Keep unchanged blocks outside the transaction so their earlier edits stay in the undo history. */
+function unchangedDocumentBlocks(before: ProseMirrorNode, after: ProseMirrorNode) {
+  const smaller = Math.min(before.childCount, after.childCount);
+  let first = 0;
+  let last = 1;
+  let start = 0;
+  let tail = 0;
+  while (first < smaller && before.child(first).eq(after.child(first))) {
+    start += before.child(first++).nodeSize;
+  }
+  while (last <= smaller - first && before.child(before.childCount - last).eq(after.child(after.childCount - last))) {
+    tail += before.child(before.childCount - last++).nodeSize;
+  }
+  return { start, tail };
 }

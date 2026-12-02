@@ -18,9 +18,10 @@ import { useAgentPicker } from '../hooks/use-agent-picker.ts';
 import { useSessionChats } from '../hooks/use-session-chats.ts';
 import { focusMessage } from './ChatHistorySearch.tsx';
 import { AssistantHeader, ChatHistory, type DockControls } from './AssistantHeader.tsx';
-import { ChatQueueBoundary, ChatQueueFooter, useDesktopChatPane, type HeldMessage } from './ChatQueue.tsx';
+import { ChatQueueBoundary, ChatQueueFooter, ChatRetry, useDesktopChatPane, type HeldMessage } from './ChatQueue.tsx';
 import { ChatReferencePicker } from './ChatReferencePicker.tsx';
 import { ChatApproval } from './ChatApproval.tsx';
+import { ChatProgressLine } from './ChatProgress.tsx';
 import { DesktopChatSurfaces } from './ChatSurfaces.tsx';
 import { LIBRARY_PANEL_ID } from '../pages/library/panels.ts';
 import { usePageHash } from '../pages/notes/shared.ts';
@@ -64,6 +65,16 @@ function SkillFeedbackFooter({ busy, session }: { busy: boolean; session: Sessio
   return <ChatSkillFeedback bridge={skills} messages={session.messages} conversationId={conversationId} />;
 }
 
+function translatedDiscovery(t: ReturnType<typeof useT>) {
+  return discovery.map((group) => ({
+    ...group, label: t(group.label), items: group.items.map((item) => ({ ...item, label: t(item.label) })),
+  }));
+}
+
+function ChatTurnStatus({ transport, busy }: { transport: ReturnType<typeof createChatTransport>; busy: boolean }) {
+  return <><ChatProgressLine progress={transport.progress} busy={busy} /><ChatRetry busy={busy} /></>;
+}
+
 function AssistantPane({ session, inventory, picker, transport, header, onActivityChange, busy, files, audio, audioSettings, hidden, listen }: Audio & {
   session: Session; inventory: Inventory; picker: Picker; transport: ReturnType<typeof createChatTransport>;
   listen: ReplyListener; files?: ChatBridge['files']; header: React.ReactNode; busy: boolean; onActivityChange: (activity: ChatPaneActivity) => void;
@@ -71,9 +82,7 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
   const t = useT();
   const [referencesOpen, setReferencesOpen] = useState(false);
   const conversationId = session.active?.id;
-  const groups = discovery.map((group) => ({
-    ...group, label: t(group.label), items: group.items.map((item) => ({ ...item, label: t(item.label) })),
-  }));
+  const groups = translatedDiscovery(t);
   useEffect(() => {
     if (session.sample) session.clearSample();
   }, [session]);
@@ -98,7 +107,7 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
       agents={agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
       selection={picker.selection} onSelectionChange={picker.changeSelection} runContext={agentRunContext}
       agentHandle="difm-assistant" workingDirectoryControlPlacement="none" disabled={session.loading || inventory.loading}
-      agentPluginsMode="off" toolCallDisplay="hidden" showUsageLine={false} header={header}
+      agentPluginsMode="off" toolCallDisplay="collapsed" showUsageLine={false} header={header}
       placeholder={t('Ask the assistant to do something…')}
       emptyState={<h1 className="difm-chat-welcome">{t('What can I help you with?')}</h1>}
       {...fileAccess} composerHandle={composer}
@@ -107,6 +116,7 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
         {activateFast && <button className="difm-button" type="button" disabled={busy} onClick={activateFast}>{t('Use')} {fastApiLabel}</button>}
         <SkillFeedbackFooter busy={busy} session={session} />
         {voice.status}
+        <ChatTurnStatus transport={transport} busy={busy} />
         <ChatQueueFooter busy={busy} />
         <ChatNotices notices={[inventory.error, session.error, picker.saveError ? t('Could not save your agent selection.') : null]} />
       </div>}

@@ -146,6 +146,9 @@
     "ipc difm:chat:read-selection": {
       "chatless": "Personal agent preference."
     },
+    "ipc difm:chat:live-document": {
+      "chatless": "Transport for a local chat turn to exchange live document state with its renderer."
+    },
     "ipc difm:chat:redact": {
       "chatless": "Transcript redaction transport."
     },

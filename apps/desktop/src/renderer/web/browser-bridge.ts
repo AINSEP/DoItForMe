@@ -45,6 +45,7 @@ function buildChatBridge({ call, subscribe, token }: BrowserTransport & { token:
       });
       if (!response.ok) throw new Error('Could not stop the assistant reply.');
     },
+    liveDocument: (input) => call({ channel: CHAT_CHANNELS.liveDocument, input }),
     listAgents: () => call({ channel: CHAT_CHANNELS.inventory }),
     rescanAgents: () => call({ channel: CHAT_CHANNELS.rescan }),
     onAgentsChanged: ({ listener }) => subscribe({ channel: CHAT_CHANNELS.inventoryChanged, listener }),

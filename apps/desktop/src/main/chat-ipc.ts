@@ -1,3 +1,4 @@
+import { liveDocumentCall } from '../contracts/live-document.ts';
 import { assistantContext } from '../contracts/assistant-context.ts';
 import { redactError, redactSecrets } from '../contracts/redaction.ts';
 import { chatSearchChannel } from '../contracts/chat-search.ts';
@@ -196,7 +197,7 @@ function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttac
   const browserChat = chatCanShareTab(turn, input.agentId);
   const selectWorkspaceSection = (section: string) => turn.selectSection(section);
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, browserChat, assistantContext: input.assistantContext, activeOfficeId: input.activeOfficeId, workspace: input.workspace, selectWorkspaceSection, ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt }),
+    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, browserChat, assistantContext: input.assistantContext, activeOfficeId: input.activeOfficeId, workspace: input.workspace, selectWorkspaceSection, reportCommand: (id: string) => turn.step(id), liveDocument: turn.owner === 'app' ? turn.liveDocument.request : undefined, ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt }),
       ...libraryReferences({ prompt: input.prompt }), ...selected.map(({ reference }) => reference), ...approved.files], memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
 }
 
@@ -254,6 +255,7 @@ async function streamChat({ chat, turn, ports, link, signal }: {
   await streamChatRun({ lifecycle: chat.host.lifecycle, runId, agentId, stopSignal: signal,
     allowCredentialDirective: Boolean(requests && !usesScopedChatMcp({ id: agentId })),
     push: (event) => turn.project(event), bufferedText: () => chat.bufferedText(runId),
+    rawReplyText: () => chat.rawReplyText?.(runId) ?? '', awaitingInput: () => turn.awaitingInput,
     observe: (event) => {
       const sessionId = sessionFromEvent({ event });
       if (sessionId) void ports.runs?.reportSession({ conversationId, agentId, sessionId }).catch(logChatWriteError);
@@ -423,6 +425,12 @@ export class ChatAgUi {
     return turn.follow({ sink, replay: true });
   }
 
+  liveDocument(raw: unknown) {
+    const input = liveDocumentCall.parse(raw);
+    const turn = this.#active?.turn;
+    if (turn?.owner === 'app') return turn.liveDocument.handle(input);
+  }
+
   async stop({ runId, owner }: Address) {
     const turn = this.#find({ runId, owner });
     const active = this.#active;
@@ -450,6 +458,13 @@ export class ChatAgUi {
     const turn = this.#active?.turn;
     if (turn && turn.daemonRunId === daemonRunId && daemonRunId) return this.#approvals.request({ ...request, turn });
   }
+}
+
+function registerLiveDocumentIpc(ports: ChatIpcPorts, agUi: ChatAgUi) {
+  ports.ipcMain.handle(CHAT_CHANNELS.liveDocument, (event, input: unknown) => {
+    assertChatSender({ event, ports });
+    return agUi.liveDocument(input);
+  });
 }
 
 export function registerChatIpc(ports: ChatIpcPorts, agUi: ChatAgUi): void {
@@ -493,6 +508,7 @@ export function registerChatIpc(ports: ChatIpcPorts, agUi: ChatAgUi): void {
     const reader = readers.get(readId({ value: input?.deliveryId }));
     if (reader?.sender === event.sender) reader.detach();
   });
+  registerLiveDocumentIpc(ports, agUi);
   ports.ipcMain.handle(CHAT_CHANNELS.stop, async (event, input: { runId?: unknown } | null) => {
     assertChatSender({ event, ports });
     return agUi.stop({ runId: readId({ value: input?.runId }), owner });

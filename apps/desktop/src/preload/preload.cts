@@ -317,6 +317,7 @@ const bridge: DifmBridge = {
       },
     },
     stop: (input) => ipcRenderer.invoke('difm:chat:stop', input),
+    liveDocument: (input) => ipcRenderer.invoke('difm:chat:live-document', input),
     listAgents: () => ipcRenderer.invoke('difm:chat:inventory'),
     rescanAgents: () => ipcRenderer.invoke('difm:chat:rescan-agents'),
     onAgentsChanged: ({ listener }) => {
