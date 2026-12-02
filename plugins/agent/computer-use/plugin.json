@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "computer-use",
+  "version": "1.0.0",
+  "description": "Operate granted desktop apps through a host-controlled computer-use session.",
+  "extensions": {
+    "jini": {
+      "toolKeywords": {
+        "computer.capabilities": "desktop control capability provider",
+        "computer.list_apps": "granted allowed desktop applications",
+        "computer.list_windows": "desktop app windows",
+        "computer.snapshot": "accessibility tree AX UIA desktop",
+        "computer.screenshot": "screenshot screen image capture",
+        "computer.focus_app": "foreground focus app window",
+        "computer.click": "desktop click accessibility select",
+        "computer.double_click": "desktop double click",
+        "computer.type": "desktop text type edit draft",
+        "computer.key": "desktop navigation key",
+        "computer.scroll": "desktop scrolling accessibility",
+        "computer.drag": "drag drop manual desktop",
+        "computer.wait_for": "wait desktop accessibility label",
+        "computer.read_clipboard": "clipboard paste text permission",
+        "computer.propose_handoff": "desktop manual takeover submit pay send sign in password delete system settings captcha"
+      }
+    },
+    "difm": {
+      "displayName": "Computer Use",
+      "computerUse": {
+        "adapter": "providers.mjs",
+        "mcp": "server.mjs"
+      },
+      "desktopGuidance": "For desktop control, search for computer commands. Ask the user to start a Computer Use session and grant the needed apps in plugin settings. Prefer accessibility snapshots. Use the handoff command for the user to finish sensitive steps."
+    }
+  }
+}

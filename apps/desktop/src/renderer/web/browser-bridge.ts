@@ -1,3 +1,4 @@
+import { computerUseChannels } from '../../contracts/computer-use.ts';
 import { COMMAND_CHANNELS } from '../../contracts/commands.ts';
 import { API_KEY_CHANNELS } from '../../contracts/api-keys.ts';
 import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS, type DifmBridge } from '../../contracts/bridge.ts';
@@ -136,6 +137,10 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
     sheets: { request: (input) => call({ channel: SHEETS_CHANNEL, input }) },
     messaging: { list: () => call({ channel: messagingChannel, input: { action: 'list' } }), request: (input) => call({ channel: messagingChannel, input }) },
     views: { request: (input) => call({ channel: viewChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: viewChannels.changed, listener }) },
+    computerUse: {
+      request: (input) => call({ channel: computerUseChannels.request, input }),
+      onChanged: ({ listener }) => subscribe({ channel: computerUseChannels.changed, listener }),
+    },
     commands: {
       state: () => call({ channel: COMMAND_CHANNELS.state }),
       answer: (input) => call({ channel: COMMAND_CHANNELS.answer, input }),

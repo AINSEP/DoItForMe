@@ -8,6 +8,7 @@ import { registerLibraryScheme } from './library/video-protocol.ts';
 import { isTrustedFrameUrl, resolveRendererTarget } from './renderer-target.ts';
 import { masterKeyEnv } from './secrets.ts';
 import { claimProfile, ProfileInUse } from './profile-lease.ts';
+import { nativeComputerControls } from './computer-use/native-controls.ts';
 import { createMainWindow } from './window.ts';
 
 const distDir = path.resolve(import.meta.dirname, '..');
@@ -27,7 +28,7 @@ function openMainWindow(): void {
 }
 
 function focusExistingWindow(): void {
-  const [window] = BrowserWindow.getAllWindows();
+  const window = mainWindow;
   if (!window) {
     if (desktopServicesReady) openMainWindow();
     return;
@@ -89,7 +90,7 @@ if (!app.requestSingleInstanceLock()) {
     if (process.platform !== 'darwin') app.quit();
   });
   app.on('activate', () => {
-    if (desktopServicesReady && BrowserWindow.getAllWindows().length === 0) openMainWindow();
+    if (desktopServicesReady && !mainWindow) openMainWindow();
   });
   void app.whenReady().then(async () => {
     const userData = app.getPath('userData');
@@ -99,7 +100,7 @@ if (!app.requestSingleInstanceLock()) {
     const services = await startServices({
       userData, appVersion: app.getVersion(), bundledDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'agent-plugins'),
       env, runtimeEnv: process.env, platform: process.platform, ipcMain, protocol, dialog, shell, word: utilityProcess,
-      window: () => mainWindow, sender: { ownContents: () => mainWindow?.webContents, isTrustedFrame },
+      window: () => mainWindow, computerControls: nativeComputerControls(() => mainWindow), sender: { ownContents: () => mainWindow?.webContents, isTrustedFrame },
       notification: { native: { Notification, platform: process.platform, setWindowsAppId: ({ id }) => app.setAppUserModelId(id) } },
       focus: focusExistingWindow, publishChange, publishInventory, fetch, logger: console,
     });

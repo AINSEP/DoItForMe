@@ -4,6 +4,8 @@ import { Glyph } from '../components/ShellChrome.tsx';
 import { EmptyState } from './PageLayout.tsx';
 import { PackageInspector } from './PackageInspector.tsx';
 import { packageError } from './PackageInstall.tsx';
+import { readBridge } from '../bridge.ts';
+import { ComputerUseSettings } from './agent-plugins/ComputerUseSettings.tsx';
 import { PluginConnectCard } from './agent-plugins/PluginConnectCard.tsx';
 
 export function useInstalledPackages({ bridge }: { bridge: PluginBridge | undefined }) {
@@ -71,6 +73,7 @@ type RowPorts = { plugin: InstalledPackage; bridge: PluginBridge; busy: boolean;
 
 function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void }) {
   const { plugin, bridge, busy, run } = ports;
+  const computerUse = plugin.bundled && plugin.contributions?.computerUse && readBridge({ win: window })?.computerUse;
   return <li className="jini-plugin-row difm-installed-package" data-enabled={plugin.enabled}>
     <div className="jini-plugin-row-main">
       <div className="jini-plugin-row-summary">
@@ -90,6 +93,7 @@ function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void 
         </button>
       </div>
     </div>
+    {computerUse && <ComputerUseSettings bridge={computerUse} />}
     <PluginMcpServers {...ports} />
   </li>;
 }

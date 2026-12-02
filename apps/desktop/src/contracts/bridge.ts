@@ -1,3 +1,4 @@
+import type { ComputerUseBridge } from './computer-use.ts';
 import type { CommandBridge } from './commands.ts';
 import type { ApiKeysBridge } from './api-keys.ts';
 /**
@@ -106,6 +107,7 @@ export interface DifmBridge {
   readonly plugins: PluginBridge;
   readonly tasks: TasksBridge;
   readonly commands?: CommandBridge;
+  readonly computerUse?: ComputerUseBridge;
   readonly appData: AppDataBridge;
   readonly views?: ViewsBridge;
   readonly secrets: SecretsBridge;

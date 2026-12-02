@@ -39,6 +39,7 @@ const scheduleUpgrade = z.object({
 
 export const pluginContributions = z.object({
   displayName: text.optional(), desktopGuidance: z.string().max(3000).optional(),
+  computerUse: z.strictObject({ adapter: z.string().regex(/^[\w-]+\.mjs$/u), mcp: z.string().regex(/^[\w-]+\.mjs$/u) }).optional(),
   chatTools: z.record(name, text).optional(),
   chatToolCredentials: z.record(name, z.object({ target: name, argument: name, value: text })).optional(),
   channel: pluginChannel.optional(),
