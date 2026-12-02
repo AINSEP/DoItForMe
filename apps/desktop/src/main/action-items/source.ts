@@ -20,17 +20,20 @@ export function mayReadActionSource({ source, runId, scopeOf, pdfs, library }: {
   const scope = scopeOf({ runId });
   if (!scope) return false;
   if (source.kind !== 'note' && scope.approvedFileIds?.includes(source.id)) return true;
-  if (source.kind === 'pdf') return Boolean(scope.pdfFileIds?.includes(source.id) && (
-    pdfs.isShared(source) || scope.attachedFileIds?.includes(source.id)));
-  if (source.kind === 'library') return library ? mayReadLibrarySource({ source, scope, library }) : false;
+  if (source.kind === 'pdf') return mayReadPdf({ source, scope, pdfs });
+  if (source.kind === 'library') return mayReadLibrarySource({ source, scope, library });
   return scope.documentRefs?.includes(sourceReference(source)) === true;
 }
 
+function mayReadPdf({ source, scope, pdfs }: { source: SourceRef; scope: DesktopRunScope; pdfs: PdfLibrary }) {
+  return Boolean(scope.pdfFileIds?.includes(source.id) && (pdfs.isShared(source) || scope.attachedFileIds?.includes(source.id)));
+}
+
 function mayReadLibrarySource({ source, scope, library }: {
-  source: SourceRef; scope: ReturnType<ScopeLookup>; library: LibraryPorts['library'];
+  source: SourceRef; scope: ReturnType<ScopeLookup>; library?: LibraryPorts['library'];
 }) {
   const chatId = scope?.libraryChatId;
-  if (!chatId) return false;
+  if (!chatId || !library) return false;
   const reference = sourceReference(source);
   try {
     const { id, source: origin } = visibleItem({ library, chatId, reference });

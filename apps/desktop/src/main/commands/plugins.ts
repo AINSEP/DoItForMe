@@ -41,7 +41,9 @@ export function registerPluginCatalog({ registry, packages, mcp, changed, scoped
       return result;
     } });
   registerAction(registry, { id: 'plugin.enable', description: 'Enable or disable an installed plugin.',
-    input: packageToggle, risk: 'external', revision: (input) => {
+    input: packageToggle, risk: 'external',
+    riskFor: ({ id, enabled }, { actor }) => !enabled && actor === 'user' && scoped?.pending(id) ? 'local-reversible' : 'external',
+    revision: (input) => {
       const { root, digest, version, enabled } = packages.get(input);
       return JSON.stringify([root, digest, version, enabled]);
     }, apply: bindTogglePlugin({ packages, mcp, changed, scoped }) });

@@ -1,8 +1,8 @@
-import type { DecksBridge, SlideDeck } from '../../../contracts/slides.ts';
+import type { DeckExportFormat, DecksBridge, SlideDeck } from '../../../contracts/slides.ts';
 import { assetKey, readAsset } from './slide-assets.ts';
 import { drawScene, makeScene, slideFont, slideHeight, slideWidth } from './slide-design.ts';
 
-export type ExportFormat = 'pptx' | 'pdf';
+export type ExportFormat = DeckExportFormat;
 const pdfMime = 'application/pdf';
 const pptxMime = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 
@@ -94,6 +94,7 @@ async function exportPptx(bridge: DecksBridge, deck: SlideDeck) {
 }
 
 export async function downloadDeck(bridge: DecksBridge, deck: SlideDeck, format: ExportFormat) {
-  const blob = await (format === 'pdf' ? exportPdf(bridge, deck) : exportPptx(bridge, deck));
-  download(blob, deck.title, format);
+  const saved = await bridge.request({ type: 'export', id: deck.id, revision: deck.revision, format });
+  const blob = await (format === 'pdf' ? exportPdf(bridge, saved) : exportPptx(bridge, saved));
+  download(blob, saved.title, format);
 }

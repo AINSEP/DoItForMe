@@ -23,9 +23,9 @@ export function registerBackupIpc({ registry, ipcMain, assertSender, backups, di
     input: backupCreate, output: backupRecord, uiOnly: true, risk: 'secret',
     apply: ({ passphrase }) => backups.create(passphrase) }));
   registry.register(command({ id: 'workspace.backup.schedule', description: 'Set the frequency of automatic workspace backups.',
-    input: backupInterval, output: z.void(), uiOnly: true, risk: 'local-reversible', apply: backups.schedule }));
+    input: backupInterval, output: z.void(), outputSchema: {}, uiOnly: true, risk: 'local-reversible', apply: backups.schedule }));
   registry.register(command({ id: 'workspace.backup.cancelRestore', description: 'Cancel the staged workspace restore.',
-    input: emptyInput, output: z.void(), uiOnly: true, risk: 'local-reversible', apply: backups.cancelRestore }));
+    input: emptyInput, output: z.void(), outputSchema: {}, uiOnly: true, risk: 'local-reversible', apply: backups.cancelRestore }));
   registry.register(command({ id: 'workspace.backup.download', description: 'Save a workspace backup to the location chosen by the user.',
     input: z.strictObject({ id: backupId }), output: z.boolean(), uiOnly: true, risk: 'read',
     apply: async ({ id }) => {

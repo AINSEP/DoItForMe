@@ -112,7 +112,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const t = useT();
   const { setupModal, openSetup, sample } = useWorkspaceSetup({ bridge, presentation });
   const chatPage = activeId === HOME_PANEL_ID;
-  const viewPage = renderViewsPage({ panel, bridge: views, saved });
+  const viewPage = renderSpecialPage({ activeId, panel, bridge, views, saved });
   const { assistantButton, dockOpen, setDockOpen, closeChat, expandChat } = useAssistantDock(chatPage, commands);
   const [secretsVersion, refreshSecrets] = useState(0);
   const manageSecrets = () => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); };
@@ -129,7 +129,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-content" key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
-            {renderSlidesPage(activeId, bridge) ?? viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup }} />}
+            {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup }} />}
           </div>}
           <ChatPanel bridge={chat} sample={sample} audio={audio} audioSettings={audioState.settings} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
@@ -154,6 +154,12 @@ function renderSlidesPage(id: string, bridge: DifmBridge | undefined) {
 function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: DifmBridge['views']; saved: ReturnType<typeof useSavedViews> }) {
   if (panel.id !== viewsPanelId && !panel.render.savedViewId) return;
   return <AdminPresentation><ViewsPage bridge={bridge} saved={saved} pinnedId={panel.render.savedViewId} /></AdminPresentation>;
+}
+
+function renderSpecialPage({ activeId, panel, bridge, views, saved }: Omit<Parameters<typeof renderViewsPage>[0], 'bridge'> & {
+  activeId: string; bridge?: DifmBridge; views?: DifmBridge['views'];
+}) {
+  return renderSlidesPage(activeId, bridge) ?? renderViewsPage({ panel, bridge: views, saved });
 }
 
 function ToolbarKeys({ bridge, managed }: { bridge?: DifmBridge; managed: () => void }) {

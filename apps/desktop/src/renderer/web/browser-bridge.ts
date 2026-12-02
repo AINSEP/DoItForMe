@@ -123,16 +123,30 @@ function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBrid
   };
 }
 
+function buildAudioBridge({ call, subscribe }: BrowserTransport): NonNullable<DifmBridge['audio']> {
+  return {
+    read: () => call({ channel: audioChannels.request, input: { action: 'read' } }),
+    save: (input) => call({ channel: audioChannels.request, input: { ...input, action: 'save' } }),
+    transcribe: (input) => call({ channel: audioChannels.request, input: { ...input, action: 'transcribe' } }),
+    synthesize: (input) => call({ channel: audioChannels.request, input: { ...input, action: 'synthesize' } }),
+    onChanged: ({ listener }) => subscribe({ channel: audioChannels.changed, listener }),
+  };
+}
+
+function buildSetupBridge({ call }: BrowserTransport): NonNullable<DifmBridge['setup']> {
+  return {
+    read: () => call({ channel: setupChannels.read }),
+    engines: () => call({ channel: setupChannels.engines }),
+    complete: () => call({ channel: setupChannels.complete }),
+  };
+}
+
 function buildBrowserBridge(transport: BrowserTransport & { token: string }): DifmBridge {
   const { call, subscribe } = transport;
   return {
     ...buildIntegrations(transport),
     backups: buildBackupBridge(transport),
-    setup: {
-      read: () => call({ channel: setupChannels.read }),
-      engines: () => call({ channel: setupChannels.engines }),
-      complete: () => call({ channel: setupChannels.complete }),
-    },
+    setup: buildSetupBridge(transport),
     chat: buildChatBridge(transport),
     tasks: buildTasksBridge(transport),
     notes: buildNotesBridge(transport),
@@ -140,13 +154,7 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
     pdf: buildPdfBridge(transport),
     getAppVersion: () => call({ channel: APP_VERSION_CHANNEL }),
     sheets: { request: (input) => call({ channel: SHEETS_CHANNEL, input }) },
-    audio: {
-      read: () => call({ channel: audioChannels.request, input: { action: 'read' } }),
-      save: (input) => call({ channel: audioChannels.request, input: { ...input, action: 'save' } }),
-      transcribe: (input) => call({ channel: audioChannels.request, input: { ...input, action: 'transcribe' } }),
-      synthesize: (input) => call({ channel: audioChannels.request, input: { ...input, action: 'synthesize' } }),
-      onChanged: ({ listener }) => subscribe({ channel: audioChannels.changed, listener }),
-    },
+    audio: buildAudioBridge(transport),
     messaging: { list: () => call({ channel: messagingChannel, input: { action: 'list' } }), request: (input) => call({ channel: messagingChannel, input }) },
     decks: { request: (input) => call({ channel: deckChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: deckChannels.changed, listener }) },
     views: { request: (input) => call({ channel: viewChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: viewChannels.changed, listener }) },

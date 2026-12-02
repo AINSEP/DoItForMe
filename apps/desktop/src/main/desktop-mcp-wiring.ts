@@ -25,8 +25,8 @@ function withDeclaredWrites({ adapter, packages }: {
       if (adapter.requiresWrite({ source, tool })) return true;
       if (!source.pluginId || !packages.enabled({ id: source.pluginId })) return false;
       const plugin = packages.get({ id: source.pluginId });
-      return plugin.bundled && plugin.mcpServers.some(({ name, writeTools }) =>
-        pluginServerId({ pluginId: plugin.id, server: name }) === source.id && writeTools?.includes(tool.name));
+      return plugin.bundled === true && plugin.mcpServers.some(({ name, writeTools }) =>
+        pluginServerId({ pluginId: plugin.id, server: name }) === source.id && writeTools?.includes(tool.name) === true);
     },
   };
 }

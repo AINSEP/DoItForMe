@@ -9,6 +9,7 @@ import { maxDocumentText } from '../notes/adapters/file-import.ts';
 import { requirePluginCredential, type PluginToolCredentials } from '../plugins/invoke-tool.ts';
 import type { LocalPluginMcp } from '../plugins/local-mcp.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
+import type { PluginRecord } from '../plugins/registry.ts';
 import { libraryToolFileReference, visibleItem } from './tools.ts';
 
 const input = libraryToolFileReference.extend({ provider: pluginId });
@@ -40,7 +41,7 @@ function toVtt(value: unknown) {
   return vtt;
 }
 
-function availableProvider(plugin: ReturnType<PluginPackages['list']>[number]) {
+function availableProvider(plugin: Pick<PluginRecord, 'contributions' | 'enabled' | 'bundled' | 'mcpServers'>) {
   const provider = plugin.contributions?.speechToText;
   if (plugin.enabled && plugin.bundled && provider && plugin.mcpServers.some(({ name, localEntry }) => name === provider.server && localEntry)) return provider;
 }

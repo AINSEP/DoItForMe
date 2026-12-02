@@ -136,6 +136,7 @@ export function bindScopedControls(ports: Ports & { confirm: ReturnType<typeof b
   };
   return {
     invalidate,
+    pending: (id: string) => active.has(id),
     secretChanged: ({ id }: { id: string }) => { for (const plugin of store.users({ id })) invalidate(plugin.id); },
     settings: async (input: PluginControlRequest) => {
       if (!describe(packages.get(input))) throw new Error('This plugin has no control settings.');

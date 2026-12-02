@@ -55,10 +55,10 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
   useEffect(() => {
     if (session.sample) session.clearSample();
   }, [session]);
-  const fileAccess = useAttachmentAccess({ bridge: files, conversationId: session.active?.id });
+  const fileAccess = useAttachmentAccess({ bridge: files, conversationId });
   const composer = useRef<ChatPaneComposerHandle | null>(null);
   const voice = useChatAudio({ bridge: audio, settings: audioSettings, active: !hidden && !session.loading,
-    conversationId: session.active?.id, listen, insert: (text) => composer.current?.insertText(text) });
+    conversationId, listen, insert: (text) => composer.current?.insertText(text) });
   function selectContext({ item }: ComposerDiscoverySelection) {
     if (item.id === 'chat-references') {
       if (!busy && !session.loading) setReferencesOpen(true);
@@ -69,7 +69,7 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
 
   return <>
     <ChatApproval approval={transport.approval} />
-    <ChatPane useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={session.active?.id ?? null}
+    <ChatPane useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={conversationId ?? null}
       initialDraft={session.sample?.prompt} initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
       agents={inventory.agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
       selection={picker.selection} onSelectionChange={picker.changeSelection} runContext={agentRunContext}
@@ -84,9 +84,14 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
         <ChatNotices notices={[inventory.error, session.error, picker.saveError ? t('Could not save your agent selection.') : null]} />
       </div>}
     />
-    {referencesOpen && files && conversationId && <ChatReferencePicker bridge={files} conversationId={conversationId}
-      close={() => setReferencesOpen(false)} />}
+    {referencesOpen && renderReferencePicker({ files, conversationId, close: () => setReferencesOpen(false) })}
     </>;
+}
+
+function renderReferencePicker({ files, conversationId, close }: {
+  files?: ChatBridge['files']; conversationId?: string; close: () => void;
+}) {
+  return files && conversationId ? <ChatReferencePicker bridge={files} conversationId={conversationId} close={close} /> : null;
 }
 
 function useLinkedChat({ session, busy }: { session: Session; busy: boolean }) {

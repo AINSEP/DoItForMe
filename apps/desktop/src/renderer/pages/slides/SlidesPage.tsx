@@ -34,9 +34,9 @@ function DeckList({ bridge }: { bridge: DecksBridge }) {
 }
 
 export default function SlidesPage({ bridge }: { bridge?: OfficeBridge }) {
-  const [id, setId] = useState(deckIdFromHash);
+  const [id, setId] = useState(() => deckIdFromHash(location.hash));
   useEffect(() => {
-    const read = () => setId(deckIdFromHash());
+    const read = () => setId(deckIdFromHash(location.hash));
     window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
   }, []);

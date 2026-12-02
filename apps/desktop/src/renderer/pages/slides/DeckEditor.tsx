@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { DifmBridge } from '../../../contracts/bridge.ts';
-import { blankSlide, deckTheme, maxDeckSlides, slideContent, type DecksBridge, type DeckRequest, type SlideContent, type SlideDeck } from '../../../contracts/slides.ts';
+import { blankSlide, deckTheme, maxDeckSlides, slideContent, type DecksBridge, type DeckEditRequest, type SlideContent, type SlideDeck } from '../../../contracts/slides.ts';
 import { DeckTitleDialog } from './DeckTitleDialog.tsx';
 import type { ExportFormat } from './export.ts';
 import { useEditorFullscreen } from './fullscreen.ts';
@@ -12,7 +12,7 @@ import { SlideInspector } from './SlideInspector.tsx';
 import { SlidePreview } from './SlidePreview.tsx';
 
 export type OfficeBridge = Pick<DifmBridge, 'library' | 'sheets'> & { decks: DecksBridge };
-type Mutation = Extract<DeckRequest, { revision: number }>;
+type Mutation = DeckEditRequest;
 type Draft = { revision: number; id: string; content: SlideContent };
 type Write = (request: Mutation) => Promise<SlideDeck>;
 

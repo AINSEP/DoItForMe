@@ -2,13 +2,13 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
 import {
-  blankSlide, maxDeckSlides, slideContent, type deckCreate, type DeckDraft, type DeckRequest, type DeckSlide,
+  blankSlide, maxDeckSlides, slideContent, type deckCreate, type DeckDraft, type DeckEditRequest, type DeckSlide,
   type DeckSummary, type DeckTarget, type SlideDeck, type SlidePatch,
 } from '../../contracts/slides.ts';
 
 type Row = DeckTarget & { draft: string; history: string };
 type Record = { draft: DeckDraft; history: DeckDraft[]; revision: number };
-export type DeckEdit = Extract<DeckRequest, DeckTarget>;
+type DeckEdit = DeckEditRequest;
 
 function newSlide(content: DeckSlide['content']): DeckSlide {
   return { id: randomUUID(), content };

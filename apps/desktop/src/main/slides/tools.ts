@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import { emptyInput, registerNativeAction } from '../commands/actions.ts';
 import {
-  chartSource, chatDeckComponentId, deckAddSlide, deckApplyTheme, deckCreate, deckGet, deckRename, deckMoveSlide,
+  chartSource, chatDeckComponentId, deckAddSlide, deckApplyTheme, deckCreate, deckExport, deckGet, deckRename, deckMoveSlide,
   deckRemoveSlide, deckUndo, deckUpdateSlide, deckTheme, libraryAsset, slideContent, slideLayout,
   type SlideContent, type SlideDeck,
 } from '../../contracts/slides.ts';
@@ -67,7 +67,7 @@ const fullDeck = outlineSchema.extend({ slides: z.array(slideSchema) });
 const editReply = z.union([fullDeck, outlineSchema]);
 const editResult = (deck: SlideDeck, caller: CommandCaller) => caller.actor === 'user' ? deck : outline(deck);
 
-export function registerDeckCommands({ registry, store, assets }: Ports & { registry: DesktopRegistry }) {
+function registerDeckReads({ registry, store, assets }: Ports & { registry: DesktopRegistry }) {
   registry.register(command({ id: 'deck.list', description: 'Find Office slide decks by title.',
     input: z.strictObject({ query: z.string().max(120).optional(), offset: z.number().int().nonnegative().optional() }),
     output: z.union([z.array(summarySchema), z.strictObject({ decks: z.array(summarySchema), nextOffset: z.number().nullable() })]),
@@ -88,6 +88,22 @@ export function registerDeckCommands({ registry, store, assets }: Ports & { regi
       if (!slide) throw new Error('This slide is unavailable.');
       return { id, revision: deck.revision, slide };
     } }));
+  registry.register(command({ id: 'deck.export', description: 'Read the requested deck revision for PDF or PPTX export.',
+    input: deckExport, output: fullDeck, risk: 'read', uiOnly: true, apply: ({ id, revision }) => {
+      const deck = store.get({ id });
+      if (deck.revision !== revision) throw new Error('The deck changed. Load the latest revision and export again.');
+      return deck;
+    } }));
+  registry.register(command({ id: 'deck.chart', description: 'Read a chart range from a Library spreadsheet.',
+    input: z.strictObject({ source: chartSource }), uiOnly: true, risk: 'read',
+    output: z.strictObject({ series: z.string(), points: z.array(z.strictObject({ label: z.string(), value: z.number() })) }),
+    apply: ({ source }) => assets.chart(source) }));
+  registerNativeAction(registry, { id: 'deck.image', description: 'Read a slide image from Library.',
+    input: emptyInput.extend({ reference: libraryAsset }), risk: 'read', apply: ({ reference }) => assets.image(reference) });
+}
+
+export function registerDeckCommands({ registry, store, assets }: Ports & { registry: DesktopRegistry }) {
+  registerDeckReads({ registry, store, assets });
   registry.register(command({ id: 'deck.create', description: 'Create a saved deck and place a live preview in the current chat.',
     input: deckCreate, output: z.union([fullDeck, outlineSchema.extend({ surfaceId: z.uuid().optional(), notice: z.string().optional() })]),
     risk: 'local-reversible', apply: async (data, caller) => {
@@ -125,10 +141,4 @@ export function registerDeckCommands({ registry, store, assets }: Ports & { regi
   registry.register(command({ id: 'deck.remove_slide', description: 'Remove a slide from the deck.',
     input: deckRemoveSlide, output: fullDeck, uiOnly: true, risk: 'local-reversible',
     apply: (data) => store.edit({ type: 'remove_slide', ...data }) }));
-  registry.register(command({ id: 'deck.chart', description: 'Read a chart range from a Library spreadsheet.',
-    input: z.strictObject({ source: chartSource }), uiOnly: true, risk: 'read',
-    output: z.strictObject({ series: z.string(), points: z.array(z.strictObject({ label: z.string(), value: z.number() })) }),
-    apply: ({ source }) => assets.chart(source) }));
-  registerNativeAction(registry, { id: 'deck.image', description: 'Read a slide image from Library.',
-    input: emptyInput.extend({ reference: libraryAsset }), risk: 'read', apply: ({ reference }) => assets.image(reference) });
 }

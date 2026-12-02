@@ -259,8 +259,23 @@ function wireAgentRuntime({ userData, runtimeEnv, values, publishInventory }:
   return { readyRuntime, inventory };
 }
 
+function wireWorkspaceDocuments({ db, library, pdf, schedules, registry, assertSender, tasks, packages, mcp, scoped, pluginsChanged, ...ports }:
+  ServicePorts & Pick<ReturnType<typeof createDesktopIntegrations>, 'db' | 'tasks' | 'packages' | 'mcp' | 'scoped' | 'pluginsChanged'> & {
+    library: Awaited<ReturnType<typeof startDesktopLibrary>>; pdf: { api: ReturnType<typeof createNodePdf>; library: Awaited<ReturnType<typeof startDesktopLibrary>>['pdf'] };
+    registry: DesktopRegistry; schedules: ReturnType<typeof createDesktopSchedules>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+  }) {
+  const { ipcMain, dialog, protocol, window, runtimeEnv, platform } = ports;
+  wireDecks({ db, publishChange: ports.publishChange, ipcMain, assertSender, library, registry });
+  const libraryIpc = registerDesktopLibrary({ registry, ...library, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, env: runtimeEnv, platform });
+  registerSheetsIpc({ ipcMain, assertSender, registry, sheets: library.sheets, library: library.library });
+  registerScheduleIpc({ registry, ipcMain, schedules, assertSender });
+  registerPdfIpc({ registry, ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }) });
+  registerPluginIpc({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged, scoped });
+  return libraryIpc;
+}
+
 export async function startServices(ports: ServicePorts) {
-  const { userData, appVersion, publishChange, dialog, window, word, ipcMain, protocol, sender, runtimeEnv, logger } = ports;
+  const { userData, appVersion, publishChange, dialog, window, word, ipcMain, sender, logger } = ports;
   let chat: ChatAgUi | undefined;
   const { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs, pluginsChanged, confirm, controlStore, scoped } =
     createDesktopIntegrations({ ...ports, approve: (request) => chat?.approve(request) });
@@ -279,7 +294,6 @@ export async function startServices(ports: ServicePorts) {
   await packages.ready;
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   registerCommandIpc({ commands, ipcMain, assertSender });
-  wireDecks({ db, publishChange, ipcMain, assertSender, library, registry });
   const incoming = bindIncomingChat({ conversations, selection, chat: () => ready });
   const audio = wireAudio({ registry, db, values, ipcMain, assertSender, packages, call: mcp.callPlugin, refs: pluginRefs, secrets,
     changed: () => publishChange({ channel: audioChannels.changed }) });
@@ -301,11 +315,7 @@ export async function startServices(ports: ServicePorts) {
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
   registerWorkspaceIpc({ registry, ipcMain, assertSender, db, packages, mcp, secrets, cards, mcpRefs, pluginRefs,
     messaging, publishChange, tasks, tracker, memory, notes, controlStore, scoped });
-  const libraryIpc = registerDesktopLibrary({ registry, ...library, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, env: runtimeEnv, platform: ports.platform });
-  registerSheetsIpc({ ipcMain, assertSender, registry, sheets: library.sheets, library: library.library });
-  registerScheduleIpc({ registry, ipcMain, schedules, assertSender });
-  registerPdfIpc({ registry, ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }) });
-  registerPluginIpc({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged, scoped });
+  const libraryIpc = wireWorkspaceDocuments({ ...ports, db, registry, library, pdf, schedules, tasks, packages, mcp, assertSender, pluginsChanged, scoped });
   void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', error));
   chat = wireChat({
     ipcMain, ready, registry, conversations, runs, historyReady, listAgents: inventory.listAgents, modelsReady: inventory.modelsReady, selection, files: chatFiles, references,

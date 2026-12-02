@@ -20,7 +20,7 @@ export function registerSetupIpc({ registry, ipcMain, assertSender, values, engi
     })), uiOnly: true, risk: 'read',
     apply: () => { scan ??= engines().finally(() => { scan = undefined; }); return scan; } }));
   registry.register(command({ id: 'workspace.setup.complete', description: 'Mark first-run setup as completed.',
-    input: emptyInput, output: z.void(), uiOnly: true, risk: 'local-reversible',
+    input: emptyInput, output: z.void(), outputSchema: {}, uiOnly: true, risk: 'local-reversible',
     apply: () => { values.set({ key, value: true }); } }));
   for (const action of ['read', 'engines', 'complete'] as const) {
     ipcMain.handle(setupChannels[action], (event) => {

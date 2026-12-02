@@ -66,6 +66,9 @@ export const deckUpdateSlide = z.strictObject({ ...target, ...slideId, patch: sl
 export const deckApplyTheme = z.strictObject({ ...target, theme: deckTheme });
 export const deckGet = z.strictObject({ id });
 export const deckUndo = z.strictObject(target);
+const deckExportFormat = z.enum(['pptx', 'pdf']);
+export type DeckExportFormat = z.infer<typeof deckExportFormat>;
+export const deckExport = deckUndo.extend({ format: deckExportFormat });
 export const deckRename = z.strictObject({ ...target, title: deckTitle });
 export const deckMoveSlide = z.strictObject({ ...target, ...slideId, direction: z.enum(['up', 'down']) });
 export const deckRemoveSlide = z.strictObject({ ...target, ...slideId });
@@ -80,11 +83,13 @@ export const deckRequest = z.discriminatedUnion('type', [
   deckMoveSlide.extend({ type: z.literal('move_slide') }),
   deckRemoveSlide.extend({ type: z.literal('remove_slide') }),
   deckUndo.extend({ type: z.literal('undo') }),
+  deckExport.extend({ type: z.literal('export') }),
   z.strictObject({ type: z.literal('chart'), source: chartSource }),
   z.strictObject({ type: z.literal('image'), reference: libraryAsset }),
 ]);
 
 export type DeckRequest = z.infer<typeof deckRequest>;
+export type DeckEditRequest = Exclude<Extract<DeckRequest, DeckTarget>, { type: 'export' }>;
 type DeckReply<C extends DeckRequest> = {
   list: DeckSummary[]; chart: ChartData; image: Uint8Array;
 }[Extract<C['type'], 'list' | 'chart' | 'image'>] | (C['type'] extends 'list' | 'chart' | 'image' ? never : SlideDeck);

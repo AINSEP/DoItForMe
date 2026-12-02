@@ -185,10 +185,18 @@ function trackReply(wire: RunAgentInput, notify: SpokenReply) {
   const chunks: string[] = [];
   return (event: AGUIEvent) => {
     if (event.type === EventType.TEXT_MESSAGE_CONTENT) chunks.push(event.delta);
-    if (event.type === EventType.RUN_FINISHED && event.outcome?.type !== 'interrupt') {
+    if (completedReply(event)) {
       notify({ conversationId: wire.threadId, text: chunks.join('') });
     }
   };
+}
+
+function shouldTrackReply(wire: RunAgentInput) {
+  return !wire.parentRunId || Boolean(wire.resume?.length);
+}
+
+function completedReply(event: AGUIEvent) {
+  return event.type === EventType.RUN_FINISHED && event.outcome?.type !== 'interrupt';
 }
 
 export function createChatTransport({ bridge, threadId, onReply }: { bridge: ChatBridge; threadId: string; onReply?: SpokenReply }) {
@@ -197,9 +205,8 @@ export function createChatTransport({ bridge, threadId, onReply }: { bridge: Cha
   let spoken: ReturnType<typeof trackReply> | undefined;
   const segment = (params: SegmentInput): Promise<{ runId: string }> =>
     observeSegment({ bridge, relay, approval, ...params, observeReply: (event) => {
-      if (params.wire.parentRunId && !params.wire.resume?.length) return;
-      spoken?.(event);
-      if (isAgUiTerminal(event) && !(event.type === EventType.RUN_FINISHED && event.outcome?.type === 'interrupt')) spoken = undefined;
+      if (shouldTrackReply(params.wire)) spoken?.(event);
+      if (completedReply(event) || event.type === EventType.RUN_ERROR) spoken = undefined;
     } });
   const relay: ReturnType<typeof createAgUiApprovalRelay> = createAgUiApprovalRelay({ ports: {
     isAccepted: () => false,
