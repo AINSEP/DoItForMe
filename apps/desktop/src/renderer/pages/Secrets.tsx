@@ -1,4 +1,6 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useT } from '@jini-ai/ui';
+import { DialogForm, WorkspaceConfirmation, WorkspaceDialog } from '../components/WorkspaceDialog.tsx';
 import { SecretInput } from '@jini-ai/ui-kit/react';
 import type { SecretSummary, SecretsBridge } from '../../contracts/secrets.ts';
 import { readBridge } from '../bridge.ts';
@@ -27,35 +29,50 @@ function useSecrets({ bridge }: { bridge: SecretsBridge | undefined }) {
       return reload().catch(() => {});
     }).finally(() => setBusy(false));
   };
-  return { rows, busy, error, run };
+  return { rows, busy, error, run, clearError: () => setError('') };
 }
 
-function SecretForm({ row, busy, save, cancel }: {
-  row?: SecretSummary; busy: boolean; save: (input: { label: string; value: string }) => void; cancel: () => void;
+function SecretForm({ row, busy, error, save, cancel }: {
+  row?: SecretSummary; busy: boolean; error: string; save: (input: { label: string; value: string }) => void; cancel: () => void;
 }) {
+  const t = useT();
   const fieldId = useId();
-  const fieldLabel = row ? 'New secret value' : 'Secret value';
+  const fieldLabel = t(row ? 'New secret value' : 'Secret value');
+  const title = row ? t('Rotate {label}', { label: row.label }) : t('Add secret');
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (busy) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     save({ label: String(data.get('label') ?? ''), value: String(data.get('value') ?? '') });
-    form.reset();
+    const field = form.elements.namedItem('value');
+    if (field instanceof HTMLInputElement) field.value = '';
   };
-  return <form className="difm-secret-form" onSubmit={submit}>
-    {!row && <label>Label<input name="label" maxLength={120} required disabled={busy} /></label>}
-    <label htmlFor={fieldId}>{fieldLabel}</label>
-    <SecretInput id={fieldId} name="value" label={fieldLabel} autoComplete="off"
-      maxLength={8192} required disabled={busy} />
-    <div className="difm-mcp-actions">
-      <button className="difm-button is-primary" type="submit" disabled={busy}>{row ? 'Save new value' : 'Save secret'}</button>
-      <button className="difm-button" type="button" onClick={cancel} disabled={busy}>Cancel</button>
-    </div>
-  </form>;
+  return <WorkspaceDialog title={title} size="small" pending={busy} onClose={cancel}>
+    <DialogForm onSubmit={submit} actions={<>
+      <button className="difm-button" type="button" onClick={cancel} disabled={busy}>{t('Cancel')}</button>
+      <button className="difm-button is-primary" type="submit" disabled={busy}>{t(row ? 'Save new value' : 'Save secret')}</button>
+    </>}>
+      <div className="difm-secret-form">
+        {!row && <label>{t('Label')}<input name="label" maxLength={120} data-jini-autofocus required disabled={busy} /></label>}
+        <div className="difm-secret-field">
+          <label htmlFor={fieldId}>{fieldLabel}</label>
+          <SecretInput id={fieldId} name="value" label={fieldLabel} autoComplete="off"
+            toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }}
+            data-jini-autofocus={row ? '' : undefined} maxLength={8192} required disabled={busy} />
+        </div>
+        {error && <p role="alert">{t(error)}</p>}
+      </div>
+    </DialogForm>
+  </WorkspaceDialog>;
 }
 
-function SecretRow({ row, bridge, busy, run }: { row: SecretSummary; bridge: SecretsBridge; busy: boolean; run: Run }) {
+function SecretRow({ row, bridge, busy, error, clearError, run }: {
+  row: SecretSummary; bridge: SecretsBridge; busy: boolean; error: string; clearError: () => void; run: Run;
+}) {
+  const t = useT();
   const [action, setAction] = useState<'rotate' | 'delete'>();
+  const choose = (next?: typeof action) => { clearError(); setAction(next); };
   const version = { id: row.id, expectedRevision: row.revision };
   return <article className="difm-card difm-secret-row">
     <h2>{row.label}</h2>
@@ -63,38 +80,37 @@ function SecretRow({ row, bridge, busy, run }: { row: SecretSummary; bridge: Sec
     <p>Used by {row.usedBy.length ? row.usedBy.join(', ') : 'no connections'}</p>
     {row.worksFor?.length ? <p>Works for {row.worksFor.join(', ')}</p> : null}
     <div className="difm-mcp-actions">
-      <button className="difm-button" type="button" onClick={() => setAction('rotate')} disabled={busy}>Rotate</button>
-      <button className="difm-button" type="button" onClick={() => setAction('delete')} disabled={busy}>Delete</button>
+      <button className="difm-button" type="button" onClick={() => choose('rotate')} disabled={busy}>{t('Rotate')}</button>
+      <button className="difm-button" type="button" onClick={() => choose('delete')} disabled={busy}>{t('Delete')}</button>
     </div>
-    {action === 'rotate' && <SecretForm row={row} busy={busy} cancel={() => setAction(undefined)}
-      save={({ value }) => run(async () => { await bridge.rotate({ ...version, value }); setAction(undefined); })} />}
-    {action === 'delete' && <div className="difm-secret-form">
-      <p>Delete this secret{row.usedBy.length ? ' and remove it from its connections' : ''}?</p>
-      <div className="difm-mcp-actions">
-        <button className="difm-button is-primary" type="button" disabled={busy} onClick={() => run(() => bridge.delete(version))}>Delete secret</button>
-        <button className="difm-button" type="button" disabled={busy} onClick={() => setAction(undefined)}>Cancel</button>
-      </div>
-    </div>}
+    {action === 'rotate' && <SecretForm row={row} busy={busy} error={error} cancel={() => choose()}
+      save={({ value }) => run(async () => { await bridge.rotate({ ...version, value }); choose(); })} />}
+    {action === 'delete' && <WorkspaceConfirmation title={t('Delete secret?')} confirmLabel={t('Delete secret')}
+      tone="danger" pending={busy} onCancel={() => choose()} onConfirm={() => run(() => bridge.delete(version))}
+      body={<>
+        <p>{t(row.usedBy.length ? 'Delete this secret and remove it from its connections?' : 'Delete this secret?')}</p>
+        {error && <p role="alert">{t(error)}</p>}
+      </>} />}
   </article>;
 }
 
 function SecretInventory({ bridge }: { bridge: SecretsBridge }) {
-  const { rows, busy, error, run } = useSecrets({ bridge });
+  const t = useT();
+  const { rows, busy, error, run, clearError } = useSecrets({ bridge });
   const [adding, setAdding] = useState(false);
+  const showAdd = (open: boolean) => { clearError(); setAdding(open); };
   return <>
-    <PageHeading kicker="Administration" title="Secrets" description="Manage encrypted API keys and credentials."
-      actions={<button className="difm-button is-primary" type="button" disabled={busy || adding}
-        onClick={() => setAdding(true)}>Add secret</button>} />
-    {error && <p role="alert">{error}</p>}
-    {adding && <div className="difm-card difm-secret-row">
-      <h2>Add secret</h2>
-      <SecretForm busy={busy} cancel={() => setAdding(false)} save={(input) => run(async () => {
-        await bridge.create(input);
-        setAdding(false);
-      })} />
-    </div>}
-    {!adding && rows?.length === 0 && <div className="difm-card"><EmptyState title="No saved secrets" /></div>}
-    {rows?.map((row) => <SecretRow key={row.id} row={row} bridge={bridge} busy={busy} run={run} />)}
+    <PageHeading kicker={t('Administration')} title={t('Secrets')} description={t('Manage encrypted API keys and credentials.')}
+      actions={<button className="difm-button is-primary" type="button" disabled={busy}
+        onClick={() => showAdd(true)}>{t('Add secret')}</button>} />
+    {error && !adding && <p role="alert">{t(error)}</p>}
+    {adding && <SecretForm busy={busy} error={error} cancel={() => showAdd(false)} save={(input) => run(async () => {
+      await bridge.create(input);
+      showAdd(false);
+    })} />}
+    {rows?.length === 0 && <div className="difm-card"><EmptyState title={t('No saved secrets')} /></div>}
+    {!rows && !error && <p role="status">{t('Loading secrets…')}</p>}
+    {rows?.map((row) => <SecretRow key={row.id} {...{ row, bridge, busy, error, clearError, run }} />)}
   </>;
 }
 

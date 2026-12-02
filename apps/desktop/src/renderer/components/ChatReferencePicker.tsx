@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useT } from '@jini-ai/ui';
 import { maxChatFiles, type ChatFilesBridge, type ChatReference } from '../../contracts/chat-files.ts';
 import { libraryReference } from '../../contracts/library.ts';
 import { readBridge } from '../bridge.ts';
 import { notesError } from '../pages/notes/shared.ts';
+import { DialogForm, WorkspaceDialog } from './WorkspaceDialog.tsx';
 
 async function findReferences(query: string): Promise<ChatReference[]> {
   const bridge = readBridge({ win: window });
@@ -81,25 +82,22 @@ function ReferenceChoices({ rows, draft }: { rows: ChatReference[]; draft: Retur
 
 export function ChatReferencePicker(props: PickerProps) {
   const t = useT();
-  const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState('');
   const result = useReferenceResults(query.trim());
   const draft = useReferenceDraft(props);
-  useEffect(() => { dialog.current?.showModal(); }, []);
-  return <dialog ref={dialog} className="difm-library-dialog difm-chat-references" aria-labelledby="difm-reference-title"
-    onCancel={(event) => { event.preventDefault(); if (!draft.saving) props.close(); }}>
-    <h2 id="difm-reference-title">{t('References for this chat')}</h2>
-    <p>{t('Give this conversation access to selected files and notes. Edit the selection here at any time.')}</p>
-    <div className="difm-reference-form">
-      <label>{t('Search files and notes')}<input type="search" value={query} maxLength={240} autoFocus
-        onChange={(event) => setQuery(event.target.value)} /></label>
-      {!result && <p role="status">{t('Loading references…')}</p>}
-      <ReferenceChoices rows={result?.rows ?? []} draft={draft} />
-      {(draft.error || result?.error) && <p role="alert">{draft.error || result?.error}</p>}
-      <div className="difm-page-actions">
-        <button type="button" className="difm-button" onClick={props.close} disabled={draft.saving}>{t('Cancel')}</button>
-        <button type="button" className="difm-button is-primary" disabled={!draft.selected || draft.saving} onClick={() => void draft.save()}>{t('Save references')}</button>
+  return <WorkspaceDialog title={t('References for this chat')} size="small" pending={draft.saving} onClose={props.close}>
+    <DialogForm onSubmit={(event) => { event.preventDefault(); void draft.save(); }} actions={<>
+      <button type="button" className="difm-button" onClick={props.close} disabled={draft.saving}>{t('Cancel')}</button>
+      <button type="submit" className="difm-button is-primary" disabled={!draft.selected || draft.saving}>{t('Save references')}</button>
+    </>}>
+      <div className="difm-reference-form">
+        <p>{t('Give this conversation access to selected files and notes. Edit the selection here at any time.')}</p>
+        <label>{t('Search files and notes')}<input type="search" value={query} maxLength={240} data-jini-autofocus
+          onChange={(event) => setQuery(event.target.value)} /></label>
+        {!result && <p role="status">{t('Loading references…')}</p>}
+        <ReferenceChoices rows={result?.rows ?? []} draft={draft} />
+        {(draft.error || result?.error) && <p role="alert">{draft.error || result?.error}</p>}
       </div>
-    </div>
-  </dialog>;
+    </DialogForm>
+  </WorkspaceDialog>;
 }

@@ -76,7 +76,7 @@ export function bindContributionCatalog(packages: PluginPackages, review?: PageR
   return {
     ready: packages.ready, packageOf,
     keywords: (id: string) => packages.list().filter(({ bundled }) => bundled)
-      .map(({ contributions }) => contributions?.toolKeywords?.[id]).filter(Boolean).join(' '),
+      .map(({ contributions }) => contributions?.toolKeywords?.[id]).flat().filter(Boolean).join(' '),
     widgets: (input: { query?: string }) => matches(widgets(), input),
     widget: (id: string, version: string) => {
       const plugin = packages.find({ id: id.split('/')[0]! });

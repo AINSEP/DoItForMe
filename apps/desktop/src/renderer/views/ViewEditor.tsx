@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react';
+import { useT } from '@jini-ai/ui';
+import { DialogForm, WorkspaceDialog } from '../components/WorkspaceDialog.tsx';
 import { z } from 'zod';
 import { componentName, viewCatalog, type ViewComponent } from '../../contracts/view-catalog.ts';
 import { checkViewDraft, draftOf, type PersistedView, type ViewDraft } from '../../contracts/views.ts';
@@ -81,6 +83,7 @@ function ComponentPicker({ add }: { add: (component: ViewComponent) => void }) {
 export function ViewEditor({ view, initial, onClose, onSave }: {
   view?: PersistedView; initial?: ViewDraft; onClose: () => void; onSave: (draft: ViewDraft, revision?: number) => Promise<void>;
 }) {
+  const t = useT();
   const [original, setOriginal] = useState(view?.revision);
   const [source, setSource] = useState(() => JSON.stringify(initial ?? (view ? draftOf(view) : blank), null, 2));
   const [status, setStatus] = useState('');
@@ -92,23 +95,27 @@ export function ViewEditor({ view, initial, onClose, onSave }: {
   };
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (busy || stale) return;
     setStatus('');
     setBusy(true);
     try { await onSave(checkViewDraft(JSON.parse(source)), original); }
     catch (error) { setStatus(describeError(error, 'Could not save the view.')); }
     finally { setBusy(false); }
   };
-  return <form className="difm-view-editor" onSubmit={(event) => void save(event)}>
-    {stale && view && <p role="status">A newer revision is available. <button type="button" onClick={() => {
-      setSource(JSON.stringify(draftOf(view), null, 2)); setOriginal(view.revision); setStatus('');
-    }}>Load latest and discard draft</button></p>}
-    <ComponentPicker add={add} />
-    <label htmlFor="difm-view-source">View JSON</label>
-    <textarea id="difm-view-source" spellCheck={false} rows={18} value={source} onChange={(event) => setSource(event.currentTarget.value)} />
-    {status && <p role="alert">{status}</p>}
-    <div className="difm-view-controls">
-      <button type="submit" className="difm-button" disabled={busy || stale}>{view ? 'Save edits' : 'Create view'}</button>
-      <button type="button" className="difm-button" onClick={onClose}>Cancel</button>
-    </div>
-  </form>;
+  return <WorkspaceDialog title={t(view ? 'Edit view' : 'New view')} size="large" pending={busy} onClose={onClose}>
+    <DialogForm onSubmit={(event) => void save(event)} actions={<>
+      <button type="button" className="difm-button" disabled={busy} onClick={onClose}>{t('Cancel')}</button>
+      <button type="submit" className="difm-button is-primary" disabled={busy || stale}>{t(view ? 'Save edits' : 'Create view')}</button>
+    </>}>
+      <fieldset className="difm-view-editor" disabled={busy}>
+        {stale && view && <p role="status">A newer revision is available. <button type="button" className="difm-button" onClick={() => {
+          setSource(JSON.stringify(draftOf(view), null, 2)); setOriginal(view.revision); setStatus('');
+        }}>Load latest and discard draft</button></p>}
+        <ComponentPicker add={add} />
+        <label htmlFor="difm-view-source">{t('View JSON')}</label>
+        <textarea id="difm-view-source" spellCheck={false} rows={18} value={source} onChange={(event) => setSource(event.currentTarget.value)} />
+      </fieldset>
+      {status && <p role="alert">{status}</p>}
+    </DialogForm>
+  </WorkspaceDialog>;
 }

@@ -102,7 +102,7 @@ function NoPackages({ family, downloaded }: { family: PluginFamily; downloaded: 
 }
 
 function matchesPackage(plugin: InstalledPackage, query: string) {
-  const keywords = Object.values(plugin.contributions?.toolKeywords ?? {});
+  const keywords = Object.values(plugin.contributions?.toolKeywords ?? {}).flat();
   const text = [plugin.id, plugin.name, plugin.description, ...keywords].join(' ').toLowerCase();
   return query.toLowerCase().trim().split(/\s+/u).every((word) => text.includes(word));
 }

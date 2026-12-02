@@ -1,6 +1,9 @@
+import { useT } from '@jini-ai/ui';
+import { TabBar } from '@jini-ai/ui/tab-strip';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { ApiKeyInventory, ApiKeyRow, ApiKeysBridge } from '../../../contracts/api-keys.ts';
 import { t } from '../../i18n/index.ts';
+import { WorkspaceDialog } from '../WorkspaceDialog.tsx';
 import { Glyph } from '../ShellChrome.tsx';
 import { KeyInput, KeyRow, type KeyRun } from './KeyRow.tsx';
 import './api-keys.css';
@@ -65,14 +68,6 @@ function CustomKeyForm({ targets, busy, bridge, run }: {
   </form>;
 }
 
-function Sections({ section, select }: { section: Section; select: (value: Section) => void }) {
-  return <div role="group" aria-label={t('keys.title')} className="difm-key-sections">
-    {sections.map((id) => <button type="button" key={id} aria-pressed={section === id} onClick={() => select(id)}>
-      {t(`keys.${id}`)}
-    </button>)}
-  </div>;
-}
-
 type LauncherProps = { bridge: ApiKeysBridge; managed: () => void; openLink?: (input: { url: string }) => Promise<void> };
 
 function KeySectionContent({ inventory, section, error, busy, bridge, run, openLink, refresh }: {
@@ -86,40 +81,40 @@ function KeySectionContent({ inventory, section, error, busy, bridge, run, openL
   return <>
     {section === 'custom' && <CustomKeyForm targets={inventory.targets} busy={busy} bridge={bridge} run={run} />}
     {section === 'plugins' && !rows.length && <p>{t('keys.noPlugins')}</p>}
-    {rows.map((row) => <KeyRow key={row.id} row={row} busy={busy} bridge={bridge} run={run} openLink={openLink} />)}
+    {rows.map((row) => <KeyRow key={row.id} row={row} busy={busy} error={error} bridge={bridge} run={run} openLink={openLink} />)}
   </>;
 }
 
 function ApiKeysDialog({ bridge, close, managed, openLink }: LauncherProps & { close: () => void }) {
+  const translate = useT();
   const { inventory, error, busy, refresh, run } = useInventory(bridge);
   const [section, setSection] = useState<Section>('providers');
-  const dialog = useRef<HTMLDialogElement>(null);
-  const id = useId();
-  useEffect(() => { dialog.current?.showModal(); }, []);
-  return <dialog ref={dialog} className="difm-keys-dialog" aria-labelledby={id} onClose={close}>
-    <header className="difm-key-header">
-      <span className="difm-key-emblem"><Glyph name="key-2-line" /></span>
-      <div><h2 id={id}>{t('keys.title')}</h2><p>{t('keys.intro')}</p></div>
-      <button type="button" className="difm-icon-button" aria-label={t('keys.close')} title={t('keys.close')}
-        autoFocus onClick={() => dialog.current?.close()}><Glyph name="close-line" /></button>
-    </header>
-    <Sections section={section} select={setSection} />
-    <div className="difm-key-body" key={section} aria-busy={busy}>
-      {error && <p className="difm-key-error" role="alert">{error}</p>}
-      <KeySectionContent {...{ inventory, section, error, busy, bridge, run, openLink, refresh }} />
+  const title = translate(t('keys.title'));
+  const tabs = sections.map((id) => ({ id, label: translate(t(`keys.${id}`)) }));
+  return <WorkspaceDialog title={title} pending={busy} onClose={close}>
+    <div className="difm-dialog-layout difm-key-layout">
+      <div className="difm-key-navigation">
+        <p>{translate(t('keys.intro'))}</p>
+        <TabBar ariaLabel={title} tabs={tabs} activeId={section} onChange={(id) => setSection(sections.find((value) => value === id) ?? 'providers')} />
+      </div>
+      <div className="difm-dialog-body difm-key-body" key={section} aria-busy={busy}
+        role="tabpanel" tabIndex={0} aria-label={translate(t(`keys.${section}`))}>
+        {error && <p className="difm-key-error" role="alert">{error}</p>}
+        <KeySectionContent {...{ inventory, section, error, busy, bridge, run, openLink, refresh }} />
+      </div>
+      <footer className="difm-dialog-footer difm-key-footer">
+        <span><Glyph name="lock-2-line" /> {translate(t('keys.vault'))}</span>
+        <a href="#/secrets" onClick={() => { managed(); close(); }}>{translate(t('keys.manage'))} <Glyph name="arrow-right-line" /></a>
+      </footer>
     </div>
-    <footer className="difm-key-footer">
-      <span><Glyph name="lock-2-line" /> {t('keys.vault')}</span>
-      <a href="#/secrets" onClick={() => { managed(); dialog.current?.close(); }}>{t('keys.manage')} <Glyph name="arrow-right-line" /></a>
-    </footer>
-  </dialog>;
+  </WorkspaceDialog>;
 }
 
 export function ApiKeysLauncher({ bridge, managed, openLink }: LauncherProps) {
   const [open, setOpen] = useState(false);
   const launcher = useRef<HTMLButtonElement>(null);
   useEffect(() => bridge.onOpen({ listener: () => setOpen(true) }), [bridge]);
-  const label = t('keys.open');
+  const label = useT()(t('keys.open'));
   return <>
     <button ref={launcher} type="button" className="difm-icon-button" aria-label={label} title={label}
       aria-haspopup="dialog" aria-expanded={open} onClick={() => { void bridge.open().catch(() => setOpen(true)); }}><Glyph name="key-2-line" /></button>

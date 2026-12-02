@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useT } from '@jini-ai/ui';
+import { useState, useSyncExternalStore } from 'react';
+import { WorkspaceConfirmation } from './WorkspaceDialog.tsx';
 import type { createChatTransport } from '../chat-transport.ts';
 
 type ApprovalPort = ReturnType<typeof createChatTransport>['approval'];
@@ -6,32 +8,31 @@ type ApprovalPort = ReturnType<typeof createChatTransport>['approval'];
 function ApprovalDialog({ value, answer }: {
   value: NonNullable<ReturnType<ApprovalPort['get']>>; answer: (allow: boolean) => Promise<void>;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const t = useT();
   const [busy, setBusy] = useState(false);
-  useEffect(() => { dialog.current?.showModal(); }, []);
-  const decide = (allow: boolean) => {
+  const [error, setError] = useState('');
+  const decide = async (allow: boolean) => {
     if (busy) return;
     setBusy(true);
-    void answer(allow).finally(() => setBusy(false));
+    setError('');
+    try { await answer(allow); }
+    catch { setError(t('The action could not be completed.')); }
+    finally { setBusy(false); }
   };
-  return <dialog ref={dialog} className="difm-library-dialog" aria-labelledby="difm-chat-approval-title"
-    onCancel={(event) => { event.preventDefault(); decide(false); }}>
-    <h2 id="difm-chat-approval-title">{value.title}</h2>
-    <p>{value.message}</p>
-    <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{value.detail}</pre>
-    <div>
-      <button className="difm-button" type="button" disabled={busy} onClick={() => decide(false)} autoFocus>Decline</button>
-      <button className="difm-button" type="button" disabled={busy} onClick={() => decide(true)}>Confirm this request</button>
-    </div>
-  </dialog>;
+  return <WorkspaceConfirmation title={t(value.title)} pending={busy}
+    cancelLabel={t('Decline')} confirmLabel={t('Confirm this request')}
+    body={<><p>{t(value.message)}</p><pre className="difm-confirm-detail">{value.detail}</pre>
+      {error && <p role="alert">{error}</p>}</>}
+    onCancel={() => { void decide(false); }} onConfirm={() => decide(true)} />;
 }
 
 export function ChatApproval({ approval }: { approval: ApprovalPort }) {
+  const t = useT();
   const pending = useSyncExternalStore(approval.subscribe, approval.get);
   const [error, setError] = useState('');
   if (!pending) return error ? <p role="status">{error}</p> : null;
   return <ApprovalDialog key={pending.exchangeId} value={pending} answer={async (allow) => {
     setError('');
-    if (!await approval.answer(pending, allow)) setError('This confirmation is no longer available.');
+    if (!await approval.answer(pending, allow)) setError(t('This confirmation is no longer available.'));
   }} />;
 }

@@ -1,23 +1,5 @@
-.difm-inline-tabs.jini-tabbed-dialog { width: 100%; height: auto; min-height: 0; max-height: none; border: 0; border-radius: 0; box-shadow: none; background: transparent; overflow: visible; }
-.difm-inline-tabs .jini-tabbed-dialog-head { padding: 1px 0 8px; }
-.difm-inline-tabs .jini-tabbed-dialog-kicker { margin: 0; }
-.difm-inline-tabs .jini-tabbed-dialog-head h2 { font: 650 26px/1.25 var(--font-ui); }
-.difm-inline-tabs .jini-tabbed-dialog-body { display: flex; flex-direction: column; min-width: 0; }
-.difm-inline-tabs .jini-tabbed-dialog-sidebar { display: flex; flex-direction: row; flex-wrap: wrap; align-items: stretch; gap: 0 2px; padding: 0; background: transparent; border: 0; border-bottom: 1px solid var(--border); overflow: visible; }
-.difm-inline-tabs .jini-tabbed-dialog-nav-item { width: auto; grid-template-columns: auto auto; gap: 7px; padding: 9px 11px; border: 0; border-bottom: 2px solid transparent; border-radius: var(--r-sm) var(--r-sm) 0 0; margin-bottom: -1px; color: var(--muted); }
-.difm-inline-tabs .jini-tabbed-dialog-nav-item strong { white-space: nowrap; }
-.difm-inline-tabs .jini-tabbed-dialog-nav-item.active { color: var(--selected-text); background: transparent; border-bottom-color: var(--accent); }
-.difm-inline-tabs .jini-tabbed-dialog-nav-item.active strong { color: inherit; }
-.difm-inline-tabs .jini-tabbed-dialog-nav-icon i { font-size: 15px; }
-.difm-inline-tabs .jini-tabbed-dialog-nav-text { flex-direction: row; align-items: center; gap: 6px; }
-.difm-inline-tabs .jini-tabbed-dialog-nav-text small { display: inline-block; color: var(--faint); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; font-size: 9px; font-weight: 700; letter-spacing: .05em; line-height: 1.1; text-transform: uppercase; }
-.difm-inline-tabs .jini-tabbed-dialog-sidebar-toggle { display: none; }
-.difm-inline-tabs .jini-tabbed-dialog-content { padding: 16px 0 22px; overflow: visible; }
-
-.difm-inline-skills .jini-tabbed-dialog-head-line { display: grid; gap: 0; }
-.difm-inline-skills .jini-tabbed-dialog-head { padding-bottom: 10px; }
-.difm-inline-skills .jini-tabbed-dialog-sidebar { padding-inline: 24px; }
-.difm-inline-skills .jini-tabbed-dialog-nav-item { grid-auto-flow: column; }
-
-.difm-shell[data-wrap-tabs='false'] :is(.jini-tabbed-dialog-sidebar, .jini-ui-tab-bar) { flex-wrap: nowrap; overflow-x: auto; }
-.difm-shell[data-wrap-tabs='false'] :is(.jini-tabbed-dialog-nav-item, .jini-ui-tab-bar-item) { flex-shrink: 0; }
+.difm-inline-tabs { gap: var(--space-4); min-inline-size: 0; }
+.difm-inline-tabs > [role='tabpanel'] { min-inline-size: 0; }
+.difm-inline-tabs .jini-ui-tab-bar-item:focus-visible { outline-offset: -2px; }
+.difm-shell[data-wrap-tabs='false'] .jini-ui-tab-bar { flex-wrap: nowrap; overflow-x: auto; }
+.difm-shell[data-wrap-tabs='false'] .jini-ui-tab-bar-item { flex-shrink: 0; }

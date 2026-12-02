@@ -1,8 +1,7 @@
 .jini-agent-plugin-source-modal {
   z-index: 90;
-  padding: 16px;
-  background: #12182086;
-  backdrop-filter: blur(3px);
+  padding: var(--overlay-inset);
+  background: var(--overlay-scrim);
 }
 
 .jini-agent-plugin-source-modal [data-preview-modal] {
@@ -13,18 +12,20 @@
   color: var(--fg);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
-  box-shadow: 0 22px 64px #0004;
+  box-shadow: var(--overlay-shadow);
 }
 
 .jini-agent-plugin-source-modal [data-preview-modal-header] {
-  padding: 12px 16px;
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--overlay-padding);
   border-bottom: 1px solid var(--border);
 }
 .jini-agent-plugin-source-modal [data-preview-modal-title-block] { min-width: 0; }
 .jini-agent-plugin-source-modal [data-preview-modal-title] { font-weight: 700; overflow-wrap: anywhere; }
 .jini-agent-plugin-source-modal [data-preview-modal-subtitle] { margin-top: 2px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.jini-agent-plugin-source-modal [data-preview-modal-tabs] { order: 1; flex-basis: 100%; flex-wrap: wrap; }
 
-.jini-agent-plugin-source-modal :is([data-preview-modal-close], [data-preview-modal-stage-fullscreen], .jini-agent-plugin-source-content-header button) {
+.jini-agent-plugin-source-modal :is([data-preview-modal-close], [data-preview-modal-stage-fullscreen], [data-preview-modal-tab], .jini-agent-plugin-source-content-header button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -37,7 +38,8 @@
   color: var(--fg-2);
   cursor: pointer;
 }
-.jini-agent-plugin-source-modal :is([data-preview-modal-close], [data-preview-modal-stage-fullscreen], .jini-agent-plugin-source-content-header button):hover { background: var(--surface-2); }
+.jini-agent-plugin-source-modal :is([data-preview-modal-close], [data-preview-modal-stage-fullscreen], [data-preview-modal-tab], .jini-agent-plugin-source-content-header button):hover { background: var(--surface-2); }
+.jini-agent-plugin-source-modal [data-preview-modal-tab='active'] { background: var(--accent-dim); color: var(--selected-text-on-tint); font-weight: 650; }
 .jini-agent-plugin-source-modal [data-preview-modal-stage-fullscreen] { position: absolute; z-index: 1; top: 9px; right: 12px; }
 .jini-agent-plugin-source-modal [data-preview-modal-stage] { background: var(--surface); color: var(--fg); }
 .jini-agent-plugin-source-modal [data-preview-modal-stage-custom] { width: 100%; height: 100%; }
@@ -96,7 +98,7 @@
   .jini-agent-plugin-source-modal [data-preview-modal-stage-fullscreen] { top: calc(9rem + 9px); }
 }
 
-.difm-plugin-layer { display: grid; gap: 14px; padding: 20px; overflow: auto; align-content: start; }
+.difm-plugin-layer { display: grid; gap: var(--space-4); max-block-size: 100%; padding: var(--overlay-padding); overflow: auto; overscroll-behavior: contain; align-content: start; }
 .difm-plugin-layer > :is(p, ul), .difm-overlay-conflict p { margin: 0; }
 .difm-plugin-layer label { display: grid; gap: 6px; font-weight: 600; }
 .difm-plugin-layer :is(select, textarea) {
@@ -104,6 +106,14 @@
   background: var(--surface); color: var(--fg); width: 100%; font: inherit;
 }
 .difm-plugin-layer textarea { resize: vertical; font-family: var(--font-mono); }
-.difm-plugin-layer > .difm-button { justify-self: start; }
+.difm-plugin-layer-actions {
+  position: sticky;
+  inset-block-end: calc(-1 * var(--overlay-padding));
+  margin: 0 calc(-1 * var(--overlay-padding)) calc(-1 * var(--overlay-padding));
+  padding: var(--space-3) var(--overlay-padding);
+  border-block-start: 1px solid var(--border);
+  background: var(--surface);
+}
+.difm-plugin-layer-actions:empty { display: none; }
 .difm-overlay-conflict { display: grid; gap: 8px; background: var(--surface-2); padding: 12px; border-radius: var(--r-sm); }
 .difm-overlay-conflict pre { white-space: pre-wrap; overflow-wrap: anywhere; }

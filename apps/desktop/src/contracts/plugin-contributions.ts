@@ -39,7 +39,7 @@ const scheduleUpgrade = z.object({
 });
 
 export const pluginContributions = z.object({
-  ui: pluginUi.optional(), toolKeywords: z.record(name, z.string().max(240)).optional(),
+  ui: pluginUi.optional(), toolKeywords: z.record(name, z.union([z.string().max(240), z.array(z.string().max(240)).max(200)])).optional(),
   displayName: text.optional(), desktopGuidance: z.string().max(3000).optional(),
   chatTools: z.record(name, text).optional(),
   chatToolCredentials: z.record(name, z.object({ target: name, argument: name, value: text })).optional(),

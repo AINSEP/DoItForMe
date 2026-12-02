@@ -1,0 +1,107 @@
+.difm-dialog {
+  --dialog-width: 47rem;
+  inset: 0;
+  margin: auto;
+  inline-size: min(var(--dialog-width), calc(100% - 2 * var(--overlay-inset)));
+  max-inline-size: none;
+  max-block-size: calc(100dvh - 2 * var(--overlay-inset));
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  color: var(--fg);
+  background: var(--surface);
+  box-shadow: var(--overlay-shadow);
+}
+.difm-dialog[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.difm-dialog--small { --dialog-width: 30rem; }
+.difm-dialog--large { --dialog-width: 62rem; }
+.difm-dialog--wide { --dialog-width: 76rem; }
+.difm-dialog::backdrop { background: var(--overlay-scrim); }
+.difm-dialog :is(.jini-dialog-title, .jini-confirm-dialog-title) {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: var(--space-4) var(--overlay-padding);
+  border-block-end: 1px solid var(--border);
+  overflow-wrap: anywhere;
+  font: var(--card-title);
+}
+.difm-dialog .jini-dialog-title { padding-inline-end: calc(var(--overlay-padding) + 7rem); }
+.difm-dialog > .jini-dialog-close {
+  grid-area: 1 / 2;
+  align-self: center;
+  justify-self: end;
+  margin-inline-end: var(--overlay-padding);
+}
+.difm-dialog-layout { grid-column: 1 / -1; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-block-size: 0; margin: 0; }
+.difm-dialog-body, .difm-dialog > .jini-confirm-dialog-body {
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--overlay-padding);
+  overflow-wrap: anywhere;
+}
+.difm-dialog-footer, .difm-dialog > .jini-confirm-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--overlay-padding);
+  border-block-start: 1px solid var(--border);
+}
+.difm-dialog.jini-confirm-dialog[open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+.difm-dialog .jini-confirm-dialog-body p { margin: 0; color: var(--fg-2); white-space: pre-wrap; }
+.difm-dialog .jini-confirm-dialog-body p + p { margin-block-start: var(--space-3); }
+.difm-dialog .jini-confirm-dialog-consequence:empty { display: none; }
+.difm-confirm-detail {
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  font: var(--text-xs)/1.5 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.difm-dialog :is(.jini-dialog-close, .jini-confirm-dialog-actions > button) {
+  min-block-size: var(--control-size);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--fg-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+.difm-dialog :is(.jini-dialog-close, .jini-confirm-dialog-actions > button):hover:not(:disabled) { background: var(--surface-2); }
+.difm-dialog .jini-confirm-dialog-actions > button:last-child {
+  background: var(--accent);
+  border-color: transparent;
+  color: white;
+}
+.difm-dialog .jini-confirm-dialog-actions > button:last-child:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 90%, black); }
+.difm-dialog .jini-confirm-dialog-actions > button.jini-btn-danger { background: var(--danger-fill); }
+.difm-dialog .jini-confirm-dialog-actions > button.jini-btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger-fill) 90%, black); }
+.difm-dialog :is(.jini-dialog-close, .jini-confirm-dialog-actions > button):disabled { opacity: .5; cursor: default; }
+.difm-dialog-body [role='alert'] { color: var(--difm-danger); }
+.difm-dialog-body :where(label) { color: var(--fg-2); font-weight: 600; }
+.difm-dialog-body :where(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: var(--control-size);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  padding: var(--space-1) var(--space-2);
+  color: var(--fg);
+  background: var(--surface);
+  font: inherit;
+}
+.difm-dialog-body :where(textarea) { resize: vertical; }
+.difm-dialog-body :where(input[type='checkbox'], input[type='radio']) { accent-color: var(--accent); }

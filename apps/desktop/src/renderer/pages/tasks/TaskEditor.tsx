@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react';
+import { useT } from '@jini-ai/ui';
+import { DialogForm, WorkspaceDialog } from '../../components/WorkspaceDialog.tsx';
 import { taskStatuses, type ListedTaskType, type Task, type TaskStatus, type TasksBridge } from '../../../contracts/tasks.ts';
 import { displayStatus } from './TaskBoard.tsx';
 import { useTaskAction } from './task-query.ts';
@@ -26,31 +28,32 @@ function CustomField({ field, task }: { field: ListedTaskType['fields'][number];
 function TaskEditorFields({ type, task, status, onStatus }: {
   type: ListedTaskType; task: Task | undefined; status: TaskStatus; onStatus: (status: TaskStatus) => void;
 }) {
+  const t = useT();
   return <>
-    <label>Title<input name="title" required maxLength={120} defaultValue={task?.title} /></label>
-    <label>Status<select value={status} onChange={(event) => onStatus(event.target.value as TaskStatus)}>
-      {taskStatuses.map((status) => <option key={status} value={status}>{displayStatus({ status, type })}</option>)}
+    <label>{t('Title')}<input name="title" required maxLength={120} data-jini-autofocus defaultValue={task?.title} /></label>
+    <label>{t('Status')}<select value={status} onChange={(event) => onStatus(event.target.value as TaskStatus)}>
+      {taskStatuses.map((status) => <option key={status} value={status}>{t(displayStatus({ status, type }))}</option>)}
     </select></label>
-    <label>Source URL<input name="url" type="url" maxLength={4000} defaultValue={task?.sourceUrl ?? ''} /></label>
+    <label>{t('Source URL')}<input name="url" type="url" maxLength={4000} defaultValue={task?.sourceUrl ?? ''} /></label>
     {type.fields.map((field) => <CustomField key={field.key} field={field} task={task} />)}
-    {status === 'skipped' && <label className="difm-task-wide">Reason for skipping
+    {status === 'skipped' && <label className="difm-task-wide">{t('Reason for skipping')}
       <textarea name="reason" required maxLength={16000} rows={3} defaultValue={task?.reason ?? ''} />
     </label>}
-    {status === 'submitted' && <label className="difm-task-wide">Submission confirmation
+    {status === 'submitted' && <label className="difm-task-wide">{t('Submission confirmation')}
       <textarea name="evidence" required maxLength={16000} rows={3} defaultValue={task?.evidence ?? ''}
-        placeholder="Confirmation URL, reference number, or screenshot reference" />
+        placeholder={t('Confirmation URL, reference number, or screenshot reference')} />
     </label>}
   </>;
 }
 
 export function TaskEditor({ bridge, types, task, onClose, onSave }: EditorProps) {
+  const t = useT();
   const [typeId, setType] = useState(task?.typeId ?? types[0]?.id);
   const [status, setStatus] = useState<TaskStatus>(task?.status ?? 'new');
   const type = types.find(({ id }) => id === typeId);
-  if (!type) return <section className="difm-card difm-task-section">
-    <p>No task type is available for creation.</p>
-    <button type="button" className="difm-button" onClick={onClose}>Back to tasks</button>
-  </section>;
+  if (!type) return <WorkspaceDialog title={t('New task')} onClose={onClose}>
+    <div className="difm-dialog-layout"><div className="difm-dialog-body" role="status">{t('No task type is available for creation.')}</div></div>
+  </WorkspaceDialog>;
   return <TaskEditorForm bridge={bridge} types={types} task={task} type={type} status={status}
     onType={setType} onStatus={setStatus} onClose={onClose} onSave={onSave} />;
 }
@@ -58,6 +61,7 @@ export function TaskEditor({ bridge, types, task, onClose, onSave }: EditorProps
 function TaskEditorForm({ bridge, types, task, type, status, onType, onStatus, onClose, onSave }: Omit<EditorProps, 'task'> & {
   task: Task | undefined; type: ListedTaskType; status: TaskStatus; onType: (id: string) => void; onStatus: (status: TaskStatus) => void;
 }) {
+  const t = useT();
   const { error, busy, run } = useTaskAction();
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -67,20 +71,18 @@ function TaskEditorForm({ bridge, types, task, type, status, onType, onStatus, o
       onSave(saved.id);
     } });
   };
-  return <section className="difm-card difm-task-section">
-    <h2>{task ? 'Edit task' : 'New task'}</h2>
-    <form className="difm-task-form" onSubmit={submit}>
-      <fieldset disabled={busy}>
-        {!task && types.length > 1 && <label>Type<select value={type.id} onChange={(event) => onType(event.target.value)}>
+  return <WorkspaceDialog title={t(task ? 'Edit task' : 'New task')} pending={busy} onClose={onClose}>
+    <DialogForm onSubmit={submit} actions={<>
+      <button type="button" className="difm-button" disabled={busy} onClick={onClose}>{t('Cancel')}</button>
+      <button type="submit" className="difm-button is-primary" disabled={busy}>{t(task ? 'Save changes' : 'Create task')}</button>
+    </>}>
+      <fieldset className="difm-task-form" disabled={busy}>
+        {!task && types.length > 1 && <label>{t('Type')}<select value={type.id} onChange={(event) => onType(event.target.value)}>
           {types.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
         </select></label>}
         <TaskEditorFields type={type} task={task} status={status} onStatus={onStatus} />
       </fieldset>
       {error && <p role="alert">{error}</p>}
-      <div className="difm-page-actions">
-        <button type="submit" className="difm-button is-primary" disabled={busy}>{task ? 'Save changes' : 'Create task'}</button>
-        <button type="button" className="difm-button" disabled={busy} onClick={onClose}>Cancel</button>
-      </div>
-    </form>
-  </section>;
+    </DialogForm>
+  </WorkspaceDialog>;
 }

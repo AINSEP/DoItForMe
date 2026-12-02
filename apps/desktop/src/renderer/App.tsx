@@ -19,6 +19,7 @@ import { AdminPresentation } from './components/AdminPresentation.tsx';
 import { CommandPrompts } from './components/CommandPrompts.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
 import { AssistantLauncher, useAssistantCorner } from './components/AssistantLauncher.tsx';
+import { hasWorkspaceModal, useWorkspaceModalFocus } from './components/workspace-overlay-focus.ts';
 import { assistantId, Toolbar } from './components/ShellChrome.tsx';
 import { PagePlaceholder } from './components/PagePlaceholder.tsx';
 import { AgentPlugins } from './pages/AgentPlugins.tsx';
@@ -77,6 +78,7 @@ function showChat(bridge: DifmBridge['commands']) {
 }
 
 export function App({ model: baseModel, bridge }: AppProps) {
+  useWorkspaceModalFocus();
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
   useLegacyOfficeRoute();
   const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute, aliases: libraryRouteAliases });
@@ -137,7 +139,7 @@ function useChatDock(chatPage: boolean, commands: DifmBridge['commands']) {
     if (chatPage || !dockOpen) return;
     document.getElementById(assistantId)?.focus();
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('[data-menu-panel], dialog[open]')) closeChat();
+      if (event.key === 'Escape' && !event.defaultPrevented && !hasWorkspaceModal() && !document.querySelector('[data-menu-panel]')) closeChat();
     };
     document.addEventListener('keydown', onEscape);
     return () => document.removeEventListener('keydown', onEscape);
@@ -149,7 +151,7 @@ function useChatDock(chatPage: boolean, commands: DifmBridge['commands']) {
     if (chatPage) return;
     const shortcut = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'k') return;
-      if (document.querySelector('dialog[open]')) return;
+      if (hasWorkspaceModal()) return;
       event.preventDefault();
       toggle();
     };
@@ -157,7 +159,7 @@ function useChatDock(chatPage: boolean, commands: DifmBridge['commands']) {
     return () => window.removeEventListener('keydown', shortcut);
   }, [chatPage, toggle]);
   const expandChat = () => { setDockOpen(false); showChat(commands); };
-  return { assistantButton, dockOpen, toggle, closeChat, expandChat, setDockOpen };
+  return { assistantButton, dockOpen: dockOpen && !chatPage, toggle, closeChat, expandChat, setDockOpen };
 }
 
 function useOfficeAssistant(setOpen: (open: boolean) => void) {

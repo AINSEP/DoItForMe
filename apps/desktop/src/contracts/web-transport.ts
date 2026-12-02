@@ -12,12 +12,13 @@ export const webBridge = {
 } as const;
 
 export type BrowserAction =
-  | { type: 'confirm'; title?: string; message: string; detail?: string; accept: string }
+  | { type: 'confirm'; title?: string; message: string; detail?: string; accept: string; cancel?: string }
   | { type: 'notify'; id: string; title: string };
 
 export type BrowserEvent =
   | { kind: 'ready'; tab: string }
   | { kind: 'event'; channel: string; args: unknown[] }
+  | { kind: 'action-cancelled'; id: string }
   | { kind: 'action'; id: string; action: BrowserAction };
 
 export type BrowserReply =

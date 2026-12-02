@@ -1,5 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
-import { apiKeyFormatWarning } from '@jini-ai/ui';
+import { apiKeyFormatWarning, useT } from '@jini-ai/ui';
+import { SecretInput } from '@jini-ai/ui-kit/react';
+import { WorkspaceConfirmation } from '../WorkspaceDialog.tsx';
 import type { ApiKeyRow, ApiKeysBridge } from '../../../contracts/api-keys.ts';
 import { apiKeyProviders } from '../../../contracts/api-key-providers.ts';
 import { t } from '../../i18n/index.ts';
@@ -9,11 +11,14 @@ export type KeyRun = (work: () => Promise<unknown>, error: Parameters<typeof t>[
 export function KeyInput({ id, label, disabled, onBlur, autoFocus }: {
   id: string; label: string; disabled: boolean; autoFocus?: boolean; onBlur?: (value: string) => void;
 }) {
-  return <label className="difm-key-field" htmlFor={id}>{label}
-    <input type="password" id={id} name="value" placeholder={t('keys.paste')} autoComplete="new-password"
-      autoCapitalize="none" spellCheck={false} maxLength={8192} required disabled={disabled} autoFocus={autoFocus}
+  const translate = useT();
+  return <div className="difm-key-field">
+    <label htmlFor={id}>{translate(label)}</label>
+    <SecretInput id={id} label={translate(label)} name="value" placeholder={translate(t('keys.paste'))}
+      autoComplete="new-password" autoCapitalize="none" maxLength={8192} required disabled={disabled} autoFocus={autoFocus}
+      toggleLabels={{ show: translate('Show secret value'), hide: translate('Hide secret value') }}
       onBlur={onBlur && ((event) => onBlur(event.currentTarget.value))} />
-  </label>;
+  </div>;
 }
 
 function advisory({ id, value }: { id: string; value: string }) {
@@ -28,6 +33,7 @@ function advisory({ id, value }: { id: string; value: string }) {
 function KeyForm({ row, disabled, save, cancel }: {
   row: ApiKeyRow; disabled: boolean; save: (value: string, fields: Record<string, string>) => void; cancel: () => void;
 }) {
+  const translate = useT();
   const fieldId = useId();
   const [warning, setWarning] = useState('');
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -50,8 +56,8 @@ function KeyForm({ row, disabled, save, cancel }: {
       onBlur={(value) => setWarning(advisory({ id: row.id, value }))} />
     {warning && <p className="difm-key-feedback" role="status">{warning}</p>}
     <div className="difm-key-actions">
-      <button type="submit" className="difm-button is-primary" disabled={disabled}>{t('keys.save')}</button>
-      <button type="button" className="difm-button" onClick={cancel} disabled={disabled}>{t('keys.cancel')}</button>
+      <button type="submit" className="difm-button is-primary" disabled={disabled}>{translate(t('keys.save'))}</button>
+      <button type="button" className="difm-button" onClick={cancel} disabled={disabled}>{translate(t('keys.cancel'))}</button>
     </div>
   </form>;
 }
@@ -124,7 +130,7 @@ function KeyActions({ row, busy, edit, remove, test, connect }: {
   </div>;
 }
 
-export function KeyRow({ row, bridge, busy, run, openLink }: { row: ApiKeyRow; bridge: ApiKeysBridge; busy: boolean; run: KeyRun; openLink?: OpenLink }) {
+export function KeyRow({ row, bridge, busy, error, run, openLink }: { row: ApiKeyRow; bridge: ApiKeysBridge; busy: boolean; error: string; run: KeyRun; openLink?: OpenLink }) {
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [checked, setChecked] = useState<string>();
@@ -149,16 +155,19 @@ export function KeyRow({ row, bridge, busy, run, openLink }: { row: ApiKeyRow; b
   };
   return <article className="difm-key-row">
     <RowDetails row={row} openLink={openLink} />
-    {!editing && !confirm && <KeyActions row={row} busy={busy} edit={() => setEditing(true)}
+    {!editing && <KeyActions row={row} busy={busy} edit={() => setEditing(true)}
       remove={() => setConfirm(true)} test={test} connect={() => run(() => bridge.update({ action: 'connect', target }), 'keys.connectError')} />}
     {editing && <KeyForm row={row} disabled={busy} save={save} cancel={() => setEditing(false)} />}
-    {confirm && <div className="difm-key-form">
-      <p>{t('keys.removeConfirm')}</p>
-      <div className="difm-key-actions">
-        <button type="button" className="difm-button is-primary" onClick={remove} disabled={busy}>{t('keys.remove')}</button>
-        <button type="button" className="difm-button" onClick={() => setConfirm(false)} disabled={busy}>{t('keys.cancel')}</button>
-      </div>
-    </div>}
+    {confirm && <RemoveKeyConfirmation busy={busy} error={error} onCancel={() => setConfirm(false)} onConfirm={remove} />}
     {checked && <p className="difm-key-feedback" role="status">{checked}</p>}
   </article>;
+}
+
+function RemoveKeyConfirmation({ busy, error, onCancel, onConfirm }: {
+  busy: boolean; error: string; onCancel: () => void; onConfirm: () => void;
+}) {
+  const translate = useT();
+  return <WorkspaceConfirmation title={translate('Remove credential?')} confirmLabel={translate(t('keys.remove'))}
+    pending={busy} onCancel={onCancel} onConfirm={onConfirm}
+    body={<><p>{translate(t('keys.removeConfirm'))}</p>{error && <p role="alert">{translate(error)}</p>}</>} />;
 }

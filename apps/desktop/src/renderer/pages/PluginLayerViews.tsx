@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useT } from '@jini-ai/ui';
+import { WorkspaceConfirmation } from '../components/WorkspaceDialog.tsx';
 import type { InstalledPackage, PluginBridge, PluginLayers, PluginOverlay } from '../../contracts/plugins.ts';
 import { packageError } from './PackageInstall.tsx';
 
@@ -75,7 +77,7 @@ function OverlayActions({ value, upstream, overlay, busy, onSave, onRemove }: {
   onSave: (upstream: string) => void; onRemove: () => void;
 }) {
   const canSave = upstream !== undefined && !!value.trim() && value.length <= 16000;
-  return <div className="difm-page-actions">
+  return <div className="difm-page-actions difm-plugin-layer-actions">
     <button type="button" className="difm-button is-primary" disabled={busy || !canSave}
       onClick={() => { if (upstream !== undefined) onSave(upstream); }}>Save improvement</button>
     {overlay && <button type="button" className="difm-button" disabled={busy} onClick={onRemove}>
@@ -114,8 +116,10 @@ export function PluginNotes({ bridge, plugin, layers, error, change, busy }: Lay
     <LayerStatus error={error} layers={layers} />
     {layers && <>
       <label>Plugin notes<textarea rows={12} maxLength={16000} value={value} onChange={(event) => setContent(event.target.value)} /></label>
-      <button type="button" className="difm-button is-primary" disabled={busy || value === layers.notes}
-        onClick={() => change({ operation: async () => { await bridge.saveNotes({ id: plugin.id, content: value }); setContent(undefined); } })}>Save notes</button>
+      <div className="difm-page-actions difm-plugin-layer-actions">
+        <button type="button" className="difm-button is-primary" disabled={busy || value === layers.notes}
+          onClick={() => change({ operation: async () => { await bridge.saveNotes({ id: plugin.id, content: value }); setContent(undefined); } })}>Save notes</button>
+      </div>
     </>}
   </div>;
 }
@@ -136,12 +140,13 @@ export function PluginData({ bridge, plugin, layers, error, change, busy, onClos
     <LayerStatus error={error} layers={layers} />
     {layers && <DataRecords counts={layers.data} onClose={onClose} />}
     {removeError && <p role="alert">{removeError}</p>}
-    <div className="difm-page-actions">
+    <div className="difm-page-actions difm-plugin-layer-actions">
       {!plugin.bundled && <button type="button" className="difm-button" disabled={pending} onClick={() => setConfirm('remove')}>Uninstall plugin</button>}
       {!!layers?.data.some(({ count }) => count > 0) && <button type="button" className="difm-button" disabled={pending}
         onClick={() => setConfirm('purge')}>Purge task data</button>}
     </div>
-    {confirm && <ConfirmDataAction action={confirm} busy={pending} onCancel={() => setConfirm(undefined)}
+    {confirm && <ConfirmDataAction action={confirm} busy={pending} error={confirm === 'remove' ? removeError : error}
+      onCancel={() => { setConfirm(undefined); setRemoveError(''); }}
       onConfirm={confirm === 'remove' ? remove : () => change({ operation: async () => {
         await bridge.purge({ id: plugin.id });
         setConfirm(undefined);
@@ -149,20 +154,19 @@ export function PluginData({ bridge, plugin, layers, error, change, busy, onClos
   </div>;
 }
 
-function ConfirmDataAction({ action, busy, onCancel, onConfirm }: {
-  action: 'remove' | 'purge'; busy: boolean; onCancel: () => void; onConfirm: () => void;
+function ConfirmDataAction({ action, busy, error, onCancel, onConfirm }: {
+  action: 'remove' | 'purge'; busy: boolean; error: string; onCancel: () => void; onConfirm: () => void;
 }) {
+  const t = useT();
   const remove = action === 'remove';
-  return <div className="difm-overlay-conflict">
-    <p>{remove ? 'Uninstall this package? Your tasks, notes, and local improvements will be kept.'
-      : 'Permanently delete this plugin’s tasks, drafts, activity, and scoped saved answers?'}</p>
-    <div className="difm-page-actions">
-      <button type="button" className="difm-button" disabled={busy} onClick={onCancel}>Cancel</button>
-      <button type="button" className="difm-button" disabled={busy} onClick={onConfirm}>
-        {remove ? 'Confirm uninstall' : 'Confirm permanent deletion'}
-      </button>
-    </div>
-  </div>;
+  return <WorkspaceConfirmation title={t(remove ? 'Uninstall plugin?' : 'Purge task data?')}
+    confirmLabel={t(remove ? 'Uninstall plugin' : 'Purge task data')} tone={remove ? 'default' : 'danger'} pending={busy}
+    onCancel={onCancel} onConfirm={onConfirm}
+    body={<>
+      <p>{t(remove ? 'Your tasks, notes, and local improvements will be kept.'
+        : 'Permanently delete this plugin’s tasks, drafts, activity, and scoped saved answers?')}</p>
+      {error && <p role="alert">{error}</p>}
+    </>} />;
 }
 
 function DataRecords({ counts, onClose }: { counts: PluginLayers['data']; onClose: () => void }) {

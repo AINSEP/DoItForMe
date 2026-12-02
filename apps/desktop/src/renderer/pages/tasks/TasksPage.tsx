@@ -68,13 +68,15 @@ function TaskView({ bridge, types, inbox, typeId, library, linkedTask }: Props) 
     view.setSelected(undefined);
   };
   if (view.selected) return <TaskDetails library={library} key={view.selected} id={view.selected} types={types} bridge={bridge} onClose={closeDetail} />;
-  if (view.mode === 'new') return <TaskEditor bridge={bridge} types={createTypes} onClose={closeMode} onSave={(id) => {
-    closeMode();
-    view.setSelected(id);
-  }} />;
   if (view.mode === 'references') return <TaskReferences bridge={bridge} typeId={filterType?.id} onClose={closeMode} />;
-  return <TaskWorkspace bridge={bridge} types={types} inbox={inbox} type={type} filterType={filterType} view={view}
-    canCreate={Boolean(createTypes.length)} />;
+  return <>
+    <TaskWorkspace bridge={bridge} types={types} inbox={inbox} type={type} filterType={filterType} view={view}
+      canCreate={Boolean(createTypes.length)} />
+    {view.mode === 'new' && <TaskEditor bridge={bridge} types={createTypes} onClose={closeMode} onSave={(id) => {
+      closeMode();
+      view.setSelected(id);
+    }} />}
+  </>;
 }
 
 function TaskWorkspace({ bridge, types, inbox, type, filterType, view, canCreate }: Omit<Props, 'typeId'> & {
