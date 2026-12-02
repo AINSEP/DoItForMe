@@ -23,14 +23,16 @@ export const credentialToolDescription = 'Open the secure in-chat credential car
 
 type Input = z.infer<typeof parameters>;
 type CardContext = { context: ToolExecutionContext; options?: ToolExecutionOptions };
-type Destination = KeyDeclaration | { customLabel: string; unconfigured?: boolean };
+type Destination = KeyDeclaration | { customLabel: string; unconfigured?: boolean; pasted?: boolean };
 
 function findDeclaration(input: Exclude<Input, { label: string }>, declarations: KeyDeclaration[]) {
   if ('provider' in input) return declarations.find(({ provider }) => provider === input.provider);
   if ('mcpId' in input) return declarations.find(({ externalId }) => externalId === input.mcpId);
-  if ('pluginId' in input) return declarations.find((item) => item.plugin?.id === input.pluginId &&
-    [item.target, item.server?.server, item.card?.providerId, item.mode === 'channel' ? input.pluginId : undefined,
-      item.mode === 'channel' ? 'token' : undefined].includes(input.target));
+  if ('pluginId' in input) {
+    const plugin = declarations.filter((item) => item.plugin?.id === input.pluginId);
+    return plugin.find((item) => [item.target, item.card?.providerId].includes(input.target)) ??
+      plugin.find((item) => item.server?.server === input.target || (item.mode === 'channel' && [input.pluginId, 'token'].includes(input.target)));
+  }
   return declarations.find(({ id }) => id === input.target);
 }
 
@@ -64,14 +66,14 @@ function credentialDescription({ mode, description }: KeyDeclaration) {
 function bindCardRequest({ cards, apiKeys }: { cards: SecretCards; apiKeys: ReturnType<typeof bindApiKeys> }) {
   return async (destination: Destination, { context, options }: CardContext) => {
     if ('customLabel' in destination) {
-      const name = label.parse(destination.customLabel);
+      const { name, current, save } = await apiKeys.captureCustom(label.parse(destination.customLabel), destination.pasted === true);
       const description = destination.unconfigured
         ? 'The integration is unavailable in this profile. Save its credential as a custom key in your encrypted vault.'
         : 'Save this credential as a custom key in your encrypted vault.';
       return cards.ask({ context, options, request: {
-        form: { app: secretCardApp, title: `Save ${name}`, description,
+        form: { app: secretCardApp, title: `${current ? 'Replace' : 'Save'} ${name}`, description,
           fields: [tokenField], submitLabel: 'Save key' },
-        save: (input) => apiKeys.captureCustom({ ...input, label: name }),
+        save,
       } });
     }
     if (destination.mode !== 'key' && destination.mode !== 'channel') {
@@ -147,7 +149,7 @@ export function bindCredentialRequests({ cards, apiKeys }: Parameters<typeof bin
       const named = label.safeParse(details.name.replace(/^["'`]|["'`]$/g, ''));
       if (named.success && details.custom) return [{ customLabel: named.data, unconfigured: details.unconfigured }];
     }
-    return secretRedacted ? [{ customLabel: 'Pasted credential' }] : [];
+    return secretRedacted ? [{ customLabel: 'Pasted credential', pasted: true }] : [];
   };
   return { tool: bindTool(resolveInput, open), resolve, resolveInput, open };
 }

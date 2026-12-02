@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { VaultSummary } from '@jini-ai/core/contracts/vault';
 import type { ApiKeyInventory, ApiKeyRequest, ApiKeyRow } from '../contracts/api-keys.ts';
@@ -46,17 +47,7 @@ function configuredFields(declaration: KeyDeclaration, values: Save['fields']) {
   }));
 }
 
-function attachKey({ mcp, pluginRefs, packages }: Ports, { plugin, target, server, externalId, externalConfig }: KeyDeclaration,
-  envName?: string) {
-  if (externalId) {
-    return ({ id }: { id: string }) => {
-      const latest = mcp.catalog({ id: externalId })?.source;
-      if (!latest || JSON.stringify(latest.config) !== JSON.stringify(externalConfig)) {
-        throw new Error('The MCP server changed.');
-      }
-      mcp.attachCredential({ id: externalId, credentialId: id, envName }, { onlyIfEmpty: true });
-    };
-  }
+function attachKey({ mcp, pluginRefs, packages }: Ports, { plugin, target, server }: KeyDeclaration) {
   if (!plugin) return;
   const { root } = packages.get({ id: plugin.id });
   return ({ id }: { id: string }) => {
@@ -76,6 +67,22 @@ function usesBearer({ server, externalConfig }: KeyDeclaration) {
   return Boolean(server) || externalConfig?.transport === 'http';
 }
 
+async function saveExternalKey({ mcp, secrets }: Ports, { label, externalId, externalConfig }: KeyDeclaration, input: Save, signal?: AbortSignal) {
+  const sourceId = externalId!;
+  const previous = mcp.list().find(({ id }) => id === sourceId)?.credential;
+  const envName = mcpCredentialInput.shape.envName.parse(
+    externalConfig?.transport === 'stdio' ? previous?.envName ?? input.fields?.envName : undefined,
+  );
+  return secrets.saveKey({ label: `MCP / ${label} (${randomUUID().slice(0, 8)})`, value: input.value, attach: ({ id }) => {
+    signal?.throwIfAborted();
+    const latest = mcp.catalog({ id: sourceId })?.source;
+    if (!latest || JSON.stringify(latest.config) !== JSON.stringify(externalConfig) || mcp.credentialRef({ id: sourceId }) !== input.current?.id) {
+      throw new Error('The MCP server or its assigned credential changed.');
+    }
+    mcp.attachCredential({ id: sourceId, credentialId: id, envName });
+  } });
+}
+
 async function saveKey(ports: Ports, declaration: KeyDeclaration, input: Save, row: VaultSummary | undefined, signal?: AbortSignal) {
   const { mode, plugin } = declaration;
   const value = input.value.trim();
@@ -91,10 +98,11 @@ async function saveKey(ports: Ports, declaration: KeyDeclaration, input: Save, r
 }
 
 async function writeKey(ports: Ports, declaration: KeyDeclaration, input: Save, signal?: AbortSignal) {
+  if (declaration.externalId) return saveExternalKey(ports, declaration, input, signal);
   const { secrets, mcp } = ports;
   const { plugin, provider } = declaration;
   const { value } = input;
-  const fields = input.current && declaration.externalConfig?.transport === 'stdio' ? undefined : configuredFields(declaration, input.fields);
+  const fields = configuredFields(declaration, input.fields);
   if (input.current) {
     await secrets.rotate({ ...input.current, value, fields });
     mcp.disconnectSecret(input.current);
@@ -102,7 +110,7 @@ async function writeKey(ports: Ports, declaration: KeyDeclaration, input: Save, 
   }
   const label = labelForKey(declaration);
   const worksFor = provider ? [provider] : plugin ? [`plugin:${plugin.id}`] : [];
-  const attach = attachKey(ports, declaration, mcpCredentialInput.shape.envName.parse(fields?.envName));
+  const attach = attachKey(ports, declaration);
   return secrets.saveKey({ label, value, provider, fields, worksFor, attach: ({ id }) => {
     signal?.throwIfAborted();
     attach?.({ id });
@@ -110,9 +118,10 @@ async function writeKey(ports: Ports, declaration: KeyDeclaration, input: Save, 
 }
 
 async function removeKey({ secrets, mcp, messaging }: Ports, declaration: KeyDeclaration, current: Remove['current'], row: VaultSummary | undefined) {
-  const { mode, server, plugin } = declaration;
+  const { mode, server, plugin, externalId } = declaration;
   if (mode === 'oauth' && server) { mcp.remove({ id: mcp.pluginServerId(server) }); return; }
   assertVersion(row, current);
+  if (externalId) { mcp.attachCredential({ id: externalId, credentialId: null }); return; }
   if (mode === 'channel' && plugin) await messaging.request({ id: plugin.id, action: 'disconnect' });
   if (!current) return;
   const users = mcp.list().filter(({ credential }) => credential?.id === current.id);
@@ -173,6 +182,23 @@ function bindCardCapture(ports: Ports, declarationsFor: () => Promise<KeyDeclara
   };
 }
 
+function bindCustomCapture({ secrets, mcp }: Pick<Ports, 'secrets' | 'mcp'>) {
+  return async (label: string, pasted: boolean) => {
+    const rows = (await secrets.list()).filter(({ ownerKey }) => ownerKey === apiKeysVaultScope.ownerKey);
+    const labels = new Set(rows.map((row) => row.label));
+    let name = label;
+    for (let suffix = 2; pasted && labels.has(name); suffix += 1) name = `${label} (${suffix})`;
+    const current = rows.find((row) => row.label === name && row.meta['category'] === 'desktop-custom');
+    return { name, current, save: async ({ value, signal }: { value: string; signal: AbortSignal }) => {
+      signal.throwIfAborted();
+      if (!current) return secrets.saveKey({ label: name, value, category: 'desktop-custom', attach: () => signal.throwIfAborted() });
+      await secrets.rotate({ ...reference(current), value });
+      mcp.disconnectSecret(current);
+      return current.id;
+    } };
+  };
+}
+
 export function bindApiKeys(ports: Ports) {
   const { db, packages, secrets, mcp } = ports;
   const checks = bindApiKeyChecks({ db });
@@ -207,8 +233,7 @@ export function bindApiKeys(ports: Ports) {
   return Object.assign(request, {
     declarations: declarationsFor,
     capture: bindCardCapture(ports, declarationsFor),
-    captureCustom: ({ label, value, signal }: { label: string; value: string; signal: AbortSignal }) =>
-      secrets.saveKey({ label, value, category: 'desktop-custom', attach: () => signal.throwIfAborted() }),
+    captureCustom: bindCustomCapture(ports),
   });
 }
 

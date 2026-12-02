@@ -81,13 +81,14 @@ function channelKey(plugin: InstalledPackage): KeyDeclaration[] {
 
 function cardOnlyRows(plugin: InstalledPackage, cards: readonly PluginCredentialCard[], servers: KeyDeclaration[]) {
   const oauthServers = new Set(servers.filter(({ mode }) => mode === 'oauth').map(({ server }) => server?.server));
+  const bearerTargets = new Set(servers.filter(({ mode }) => mode === 'key').map(({ server }) => server?.server));
   return cards.flatMap((card): KeyDeclaration[] => {
     if (card.saveKind === 'oauth' && !oauthServers.has(card.saveTarget ?? card.providerId)) {
       return [{ id: `oauth:${plugin.id}:${card.providerId}`, group: 'plugins', plugin: pluginMeta(plugin), mode: 'oauth',
         label: card.title, description: card.intro, helpUrl: card.helpUrl, helpLabel: card.helpLabel }];
     }
-    if (card.saveKind !== 'oauth' && card.saveKind !== 'agent-plugin-token') return [pluginKey(plugin, card)];
-    return [];
+    if (card.saveKind === 'oauth' || (card.saveKind === 'agent-plugin-token' && bearerTargets.has(card.saveTarget ?? card.providerId))) return [];
+    return [pluginKey(plugin, card)];
   });
 }
 

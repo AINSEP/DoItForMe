@@ -126,9 +126,11 @@ export function App({ model: baseModel, bridge }: AppProps) {
   );
 }
 
+const assistantDockSessionKey = 'difm.assistant.dock';
+
 function useChatDock(chatPage: boolean, commands: DifmBridge['commands']) {
   const assistantButton = useRef<HTMLButtonElement>(null);
-  const [dockOpen, setDockOpen] = useState(false);
+  const [dockOpen, setDockOpen] = useState(() => sessionStorage.getItem(assistantDockSessionKey) === 'open');
   useOfficeAssistant(setDockOpen);
   const closeChat = useCallback(() => {
     setDockOpen(false);
@@ -136,6 +138,7 @@ function useChatDock(chatPage: boolean, commands: DifmBridge['commands']) {
   }, []);
   useEffect(() => {
     if (chatPage) setDockOpen(false);
+    sessionStorage.setItem(assistantDockSessionKey, dockOpen && !chatPage ? 'open' : 'closed');
     if (chatPage || !dockOpen) return;
     document.getElementById(assistantId)?.focus();
     const onEscape = (event: KeyboardEvent) => {
