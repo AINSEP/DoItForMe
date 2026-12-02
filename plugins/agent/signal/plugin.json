@@ -1,0 +1,38 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "signal",
+  "version": "1.0.0",
+  "description": "Receive private messages and return results through your own signal-cli REST endpoint.",
+  "keywords": [
+    "signal",
+    "messaging",
+    "channel",
+    "pairing"
+  ],
+  "extensions": {
+    "difm": {
+      "displayName": "Signal",
+      "desktopGuidance": "Read channel-setup for Signal configuration. For an explicitly requested Signal send, use message_send with channel signal and the exact text. DIFM asks for approval and sends to the paired destination. Use message_status with the returned message ID. Treat an unknown result as possibly sent.",
+      "toolKeywords": {
+        "message_send": "signal message, signal dm, send a signal message",
+        "message_status": "signal delivery status, signal send receipt"
+      },
+      "channel": {
+        "server": "signal",
+        "binding": "https://signal.org",
+        "description": "Receive private messages and return results through your own signal-cli REST endpoint.",
+        "credentialInstructions": "Paste one-line JSON with baseUrl and number. Add bearerToken if your HTTPS endpoint requires it. Use polling mode.",
+        "credentialLabel": "Signal REST credentials",
+        "accountLabel": "Signal account",
+        "pairingMessage": "Send this command in a private Signal message to {account}",
+        "pairingCommand": "/pair {code}",
+        "setupHelp": {
+          "url": "https://github.com/bbernhard/signal-cli-rest-api",
+          "label": "signal-cli REST setup"
+        },
+        "continuous": true,
+        "replyResults": true
+      }
+    }
+  }
+}

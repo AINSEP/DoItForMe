@@ -1,0 +1,39 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "discord",
+  "version": "1.0.0",
+  "description": "Receive messages from your Discord account in DMs and selected channels. DIFM replies to the originating message.",
+  "keywords": [
+    "discord",
+    "messaging",
+    "channel",
+    "pairing"
+  ],
+  "extensions": {
+    "difm": {
+      "displayName": "Discord",
+      "desktopGuidance": "Read channel-setup for Discord configuration. For an explicitly requested Discord send, use message_send with channel discord and the exact text. DIFM asks for approval and sends to the paired destination. Use message_status with the returned message ID. Treat an unknown result as possibly sent.",
+      "toolKeywords": {
+        "message_send": "discord message, discord dm, post to discord, send a discord message",
+        "message_status": "discord delivery status, discord send receipt"
+      },
+      "channel": {
+        "server": "discord",
+        "binding": "https://discord.com",
+        "description": "Receive messages from your Discord account in DMs and selected channels. DIFM replies to the originating message.",
+        "credentialInstructions": "Paste one-line JSON with botToken and channelIds (an array of channel IDs, or [] for DMs only).",
+        "credentialLabel": "Discord bot credentials",
+        "accountLabel": "Discord bot",
+        "pairingMessage": "Send this command to {account} in a DM or a selected private channel",
+        "pairingCommand": "difm-pair {code}",
+        "setupHelp": {
+          "url": "https://docs.discord.com/developers/quick-start/getting-started",
+          "label": "Discord bot setup"
+        },
+        "continuous": true,
+        "replyResults": true,
+        "allowPairedSenderAcrossChats": true
+      }
+    }
+  }
+}

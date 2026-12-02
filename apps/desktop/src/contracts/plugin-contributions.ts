@@ -13,6 +13,10 @@ export const pluginChannel = z.object({
   webhook: z.object({ port: z.number().int().min(1024).max(65535), signatureHeader: z.string().regex(/^[a-z0-9-]{1,64}$/u) }).optional(),
   credentialLabel: text, accountLabel: text, addressPrefix: z.string().max(10).default(''),
   pairingMessage: text, pairingCommand: text,
+  setupHelp: z.object({ url: oauthEndpoint, label: text }).optional(),
+  continuous: z.boolean().optional(),
+  replyResults: z.boolean().optional(),
+  allowPairedSenderAcrossChats: z.boolean().optional(),
 }).refine(({ pairingCommand }) => pairingCommand.includes('{code}'));
 
 export const pluginOAuth = z.object({

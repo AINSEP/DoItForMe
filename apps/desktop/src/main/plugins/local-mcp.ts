@@ -9,6 +9,8 @@ import type { PluginPackages } from './packages.ts';
 const resultText = z.array(z.object({ type: z.literal('text'), text: z.string().max(300) })).length(1);
 type Call = { id: string; server: string; tool: string; args: Record<string, unknown>; signal: AbortSignal; maxResultChars?: number; maxResultBytes?: number };
 type LaunchOptions = { credential?: string; expectedRoot?: string };
+type HeldSession = { digest: string | undefined; use: Promise<McpSessionPort>; close: () => void };
+type Launch = { plugin: ReturnType<PluginPackages['get']>; entry: string; id: string; tool: string; credential?: string; maxResultBytes: number };
 
 function pluginEnvironment(credential?: string): Record<string, string> {
   return credential ? { DIFM_PLUGIN_API_KEY: credential } : {};
@@ -26,6 +28,37 @@ async function callLocalTool({ session, tool, args, signal, maxResultChars = 64_
   return result.structuredContent;
 }
 
+function bindHeldSessions(launch: (input: Launch) => Promise<McpSessionPort>) {
+  const held = new WeakMap<AbortSignal, HeldSession>();
+  return (signal: AbortSignal, input: Launch) => {
+    signal.throwIfAborted();
+    const existing = held.get(signal);
+    if (existing && existing.digest === input.plugin.digest) return existing;
+    existing?.close();
+    const use = launch(input);
+    const close = () => {
+      if (held.get(signal)?.use !== use) return;
+      held.delete(signal);
+      signal.removeEventListener('abort', close);
+      void use.then((session) => session.close({})).catch(() => {});
+    };
+    const lease = { digest: input.plugin.digest, use, close };
+    held.set(signal, lease);
+    signal.addEventListener('abort', close, { once: true });
+    return lease;
+  };
+}
+
+function localEntry({ packages, id, server, expectedRoot }: Pick<Call, 'id' | 'server'> & {
+  packages: PluginPackages; expectedRoot?: string;
+}) {
+  const plugin = packages.get({ id });
+  const entry = plugin.mcpServers.find(({ name }) => name === server)?.localEntry;
+  if (!plugin.enabled || !plugin.bundled || !entry) throw new Error('Enable the plugin to use this tool.');
+  if (expectedRoot && expectedRoot !== plugin.root) throw new Error('The plugin changed before the request started.');
+  return { plugin, entry };
+}
+
 export function bindLocalPluginMcp({ packages, appVersion }: { packages: PluginPackages; appVersion: string }) {
   const launchEnv = { DIFM_MCP_CLIENT_MODULE: import.meta.resolve('@jini-ai/mcp/federation'),
     ...(process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {}) };
@@ -35,24 +68,30 @@ export function bindLocalPluginMcp({ packages, appVersion }: { packages: PluginP
   }) };
   const open = createDefaultConnect({ resolver, clientInfo: { name: 'Do It For Me', version: appVersion },
     messages: defaultFederationMessages, bearerToken: async () => undefined }, { logger: mcpLogger });
-  return async ({ id, server, credential, expectedRoot, maxResultBytes = mcpLimits.maxResultBytes, ...request }: Call & LaunchOptions) => {
+  const launch = ({ plugin, entry, id, tool, credential, maxResultBytes }: Launch) => open({ connection: {
+    launch: { command: process.execPath, args: [path.join(plugin.root, entry)], cwd: plugin.root, env: pluginEnvironment(credential) },
+    config: { ...mcpLimits, maxResultBytes, connectionId: id, label: plugin.name, allowedToolNames: [tool], writeAllowedToolNames: [] },
+  } });
+  const hold = bindHeldSessions(launch);
+  return async ({ id, server, credential, expectedRoot, sessionSignal, maxResultBytes = mcpLimits.maxResultBytes, ...request }:
+    Call & LaunchOptions & { sessionSignal?: AbortSignal }) => {
     request.signal.throwIfAborted();
-    const plugin = packages.get({ id });
-    const entry = plugin.mcpServers.find(({ name }) => name === server)?.localEntry;
-    if (!plugin.enabled || !plugin.bundled || !entry) throw new Error('Enable the plugin to use this tool.');
-    if (expectedRoot && expectedRoot !== plugin.root) throw new Error('The plugin changed before the request started.');
-    const session = await open({ connection: {
-      launch: { command: process.execPath, args: [path.join(plugin.root, entry)], cwd: plugin.root, env: pluginEnvironment(credential) },
-      config: { ...mcpLimits, maxResultBytes, connectionId: id, label: plugin.name, allowedToolNames: [request.tool], writeAllowedToolNames: [] },
-    } });
-    try {
+    const { plugin, entry } = localEntry({ packages, id, server, expectedRoot });
+    const input = { plugin, entry, id, tool: request.tool, credential, maxResultBytes };
+    const invoke = async (session: McpSessionPort) => {
       const data = await callLocalTool({ ...request, session });
       const current = packages.get({ id });
       if (!current.enabled || current.digest !== plugin.digest) throw new Error('The plugin changed while the request was running.');
       return data;
-    } finally {
-      await session.close({});
+    };
+    if (sessionSignal) {
+      const lease = hold(sessionSignal, input);
+      try { return await invoke(await lease.use); }
+      catch (error) { lease.close(); throw error; }
     }
+    const session = await launch(input);
+    try { return await invoke(session); }
+    finally { await session.close({}); }
   };
 }
 

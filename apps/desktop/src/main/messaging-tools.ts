@@ -17,7 +17,7 @@ export function bindMessageTools({ messaging, confirm, externalWritesAllowed }: 
   return [{
     descriptor: { id: 'message_send', readOnly: false, sideEffects: 'mutates-durable-state',
       metadata: { title: 'Send external message', approval: { class: 'publish', confirmation: 'direct' } }, inputSchema: z.toJSONSchema(sendInput),
-      description: 'Send a message to the paired direct chat on an enabled messaging channel. Use the channel plugin ID. Each send requires desktop approval. Treat an unknown outcome as possibly sent and do not retry it.' },
+      description: 'Send a message to the paired conversation on an enabled messaging channel. Use the channel plugin ID. Each send requires desktop approval. Treat an unknown outcome as possibly sent and do not retry it.' },
     policy,
     handler: async ({ input, run, signal }, options) => {
       const parsed = sendInput.safeParse(input);

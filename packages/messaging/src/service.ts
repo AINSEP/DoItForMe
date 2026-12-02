@@ -1,4 +1,5 @@
 import { bindInbound, type Challenge } from './inbound.js';
+import { bindEventMessages, type ReceiveEventMessage } from './event-messages.js';
 import { bindOutbound, type Outbound, type SendResult, type Session } from './outbound.js';
 import type { Account, Delivery, MessagingPorts } from './ports.js';
 import { bindWebhook } from './webhook.js';
@@ -12,18 +13,20 @@ export type MessagingStatus = {
 
 function bindSession({ vault, store, now, newCode, signal, enabled = () => true }: MessagingPorts) {
   let controller = new AbortController();
+  let sessionSignal = AbortSignal.any([signal, controller.signal]);
   let challenge: Challenge | undefined;
   let paused = false;
   const read = (): Session | undefined => {
     if (paused || signal.aborted || !enabled()) return undefined;
     const account = vault.account({});
     if (!account) return undefined;
-    return { account, pairing: store.pairing({ accountId: account.id }), signal: AbortSignal.any([signal, controller.signal]) };
+    return { account, pairing: store.pairing({ accountId: account.id }), signal: sessionSignal };
   };
   const activeChallenge = () => challenge && challenge.expiresAt > now() ? challenge : undefined;
   const reset = () => {
     controller.abort();
     controller = new AbortController();
+    sessionSignal = AbortSignal.any([signal, controller.signal]);
     challenge = undefined;
   };
   return {
@@ -73,23 +76,30 @@ function bindConfiguration({ channel, vault, signal, sessions }: MessagingPorts 
   };
 }
 
-function bindPolling({ channel, vault, store, now, sessions, sending, ...ports }: MessagingPorts & {
-  sessions: Sessions; sending: ReadonlySet<Promise<SendResult>>;
+function bindPolling({ channel, vault, store, now, sessions, sending, receive, ...ports }: MessagingPorts & {
+  sessions: Sessions; sending: ReadonlySet<Promise<SendResult>>; receive: ReceiveEventMessage;
 }) {
   const handle = bindInbound({ store, now, ...ports });
   return async () => {
     const session = sessions.read();
-    if (!channel.poll || !session || (!session.pairing && !sessions.activeChallenge())) return;
+    if (!channel.poll || !session || (!session.pairing && !sessions.activeChallenge())) {
+      channel.stopPolling?.();
+      return;
+    }
     const { account, signal } = session;
     const credential = await vault.open({ account }).catch(() => undefined);
     if (signal.aborted) return;
-    if (!credential) throw new Error('The channel credential could not be opened.');
+    if (!credential) {
+      channel.stopPolling?.();
+      throw new Error('The channel credential could not be opened.');
+    }
     const cursor = store.cursor({ accountId: account.id, at: now() });
     const updates = await channel.poll({ credential, cursor, signal });
     await Promise.allSettled(sending);
     for (const { cursor, message } of updates) {
-      if (signal.aborted) break;
-      handle({ message, account, challenge: sessions.activeChallenge(), consume: sessions.consume });
+      if (signal.aborted || ports.enabled?.() === false) break;
+      if (message?.event) await receive({ account, message: { ...message, ...message.event }, signal });
+      else handle({ message, account, challenge: sessions.activeChallenge(), consume: sessions.consume });
       store.advance({ accountId: account.id, cursor, at: now() });
     }
   };
@@ -99,8 +109,9 @@ export function createMessaging(ports: MessagingPorts) {
   const sessions = bindSession(ports);
   const sending = new Set<Promise<SendResult>>();
   const deliver = bindOutbound({ ...ports, read: sessions.read });
-  const receive = bindPolling({ ...ports, sessions, sending });
-  const webhook = bindWebhook({ ...ports, sessions, sending });
+  const receive = bindEventMessages({ ...ports, sessions, deliver });
+  const poll = bindPolling({ ...ports, sessions, sending, receive });
+  const webhook = bindWebhook({ ...ports, sessions, sending, receive });
   let polling: Promise<void> | undefined;
   const sendWithReceipt = (input: Outbound, record?: (receipt: Extract<Delivery, { kind: 'delivered' }>) => void) => {
     const pending = deliver(input).then((delivery) => {
@@ -124,7 +135,7 @@ export function createMessaging(ports: MessagingPorts) {
         challenge: challenge ? { code: challenge.code, expiresAt: challenge.expiresAt } : null,
       };
     },
-    poll: () => polling ??= receive().finally(() => { polling = undefined; }),
+    poll: () => polling ??= poll().finally(() => { polling = undefined; }),
     webhook,
     drainSends: () => Promise.allSettled(sending),
     send: async (input: Outbound) => ({ kind: (await sendWithReceipt(input)).kind }),

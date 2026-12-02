@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { SecretInput } from '@jini-ai/ui-kit/react';
 import type { MessagingAction, MessagingBridge, MessagingChannelView, MessagingSettings as Status } from '../../../contracts/messaging.ts';
+import { ChannelSetupHelp } from './ChannelSetupHelp.tsx';
 import './messaging.css';
 
 function useMessaging({ bridge, id }: { bridge: MessagingBridge; id: string }) {
@@ -31,8 +32,14 @@ function useMessaging({ bridge, id }: { bridge: MessagingBridge; id: string }) {
   return { status, error, busy, run };
 }
 
-function ConnectAccount({ channel, busy, run }: { channel: MessagingChannelView; busy: boolean; run: (request: MessagingAction) => Promise<void> }) {
+type ConnectPorts = {
+  channel: MessagingChannelView; busy: boolean; error: string; run: (request: MessagingAction) => Promise<void>;
+};
+
+function CredentialDialog({ channel, busy, error, run, close }: ConnectPorts & { close: () => void }) {
   const field = useRef<HTMLInputElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { dialog.current?.showModal(); }, []);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const input = field.current;
@@ -41,14 +48,30 @@ function ConnectAccount({ channel, busy, run }: { channel: MessagingChannelView;
     input.value = '';
     void run({ action: 'connect', credential });
   };
-  return <form className="difm-messaging-settings" onSubmit={submit}>
-    <p>{channel.credentialInstructions}</p>
-    <label htmlFor={`difm-${channel.id}-credential`}>{channel.credentialLabel}</label>
-    <SecretInput id={`difm-${channel.id}-credential`} ref={field} label={channel.credentialLabel} autoComplete="off" required maxLength={4096} disabled={busy} />
-    <div className="difm-page-actions">
-      <button className="difm-button is-primary" type="submit" disabled={busy}>{busy ? 'Connecting…' : `Connect ${channel.accountLabel}`}</button>
-    </div>
-  </form>;
+  const title = `difm-${channel.id}-credential-title`;
+  return <dialog className="difm-messaging-dialog" ref={dialog} aria-labelledby={title} onClose={close}
+    onCancel={(event) => { if (busy) event.preventDefault(); }}>
+    <form className="difm-messaging-settings" onSubmit={submit}>
+      <h2 id={title}>{channel.name} API keys</h2>
+      <p>{channel.credentialInstructions}</p>
+      {channel.setupHelp && <ChannelSetupHelp {...channel.setupHelp} />}
+      <label htmlFor={`difm-${channel.id}-credential`}>{channel.credentialLabel}</label>
+      <SecretInput id={`difm-${channel.id}-credential`} ref={field} label={channel.credentialLabel} autoComplete="off" required maxLength={4096} disabled={busy} />
+      {error && <p role="alert">{error}</p>}
+      <div className="difm-page-actions">
+        <button className="difm-button is-primary" type="submit" disabled={busy}>{busy ? 'Connecting…' : `Save and connect ${channel.accountLabel}`}</button>
+        <button className="difm-button" type="button" disabled={busy} onClick={() => dialog.current?.close()}>Cancel</button>
+      </div>
+    </form>
+  </dialog>;
+}
+
+function ConnectAccount(ports: ConnectPorts) {
+  const [open, setOpen] = useState(false);
+  return <div className="difm-page-actions">
+    <button type="button" className="difm-button is-primary" onClick={() => setOpen(true)}>Connect {ports.channel.accountLabel}</button>
+    {open && <CredentialDialog {...ports} close={() => setOpen(false)} />}
+  </div>;
 }
 
 function PairingCode({ challenge, account, channel }: { challenge: NonNullable<Status['challenge']>; account: string; channel: MessagingChannelView }) {
@@ -85,11 +108,12 @@ function ChannelSettings({ bridge, channel }: { bridge: MessagingBridge; channel
     <h3>{channel.name}</h3>
     <p>{channel.description}</p>
     <p>Follows your notification triggers and quiet hours.</p>
-    {error && <p role="alert">{error}</p>}
+    {channel.setupHelp && <ChannelSetupHelp {...channel.setupHelp} />}
+    {error && (!status || status.account) && <p role="alert">{error}</p>}
     {status
       ? status.account
         ? <ConnectedAccount account={channel.addressPrefix + status.account.label} {...{ channel, status, busy, run }} />
-        : <ConnectAccount {...{ channel, busy, run }} />
+        : <ConnectAccount {...{ channel, busy, error, run }} />
       : !error && <p role="status">Loading channel settings…</p>}
   </section>;
 }

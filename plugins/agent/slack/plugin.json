@@ -1,0 +1,39 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "slack",
+  "version": "1.0.0",
+  "description": "Receive messages from your Slack account in DMs and selected channels. DIFM replies in the originating thread.",
+  "keywords": [
+    "slack",
+    "messaging",
+    "channel",
+    "pairing"
+  ],
+  "extensions": {
+    "difm": {
+      "displayName": "Slack",
+      "desktopGuidance": "Read channel-setup for Slack configuration. For an explicitly requested Slack send, use message_send with channel slack and the exact text. DIFM asks for approval and sends to the paired destination. Use message_status with the returned message ID. Treat an unknown result as possibly sent.",
+      "toolKeywords": {
+        "message_send": "slack message, slack dm, post to slack, send a slack message",
+        "message_status": "slack delivery status, slack send receipt"
+      },
+      "channel": {
+        "server": "slack",
+        "binding": "https://slack.com",
+        "description": "Receive messages from your Slack account in DMs and selected channels. DIFM replies in the originating thread.",
+        "credentialInstructions": "Paste one-line JSON with appToken, botToken, and channelIds (an array of channel IDs, or [] for DMs only).",
+        "credentialLabel": "Slack Socket Mode credentials",
+        "accountLabel": "Slack app",
+        "pairingMessage": "Send this command to {account} in a DM or a selected private channel",
+        "pairingCommand": "difm-pair {code}",
+        "setupHelp": {
+          "url": "https://docs.slack.dev/apis/events-api/using-socket-mode/",
+          "label": "Slack Socket Mode setup"
+        },
+        "continuous": true,
+        "replyResults": true,
+        "allowPairedSenderAcrossChats": true
+      }
+    }
+  }
+}
