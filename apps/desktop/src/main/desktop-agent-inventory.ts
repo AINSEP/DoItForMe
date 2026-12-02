@@ -7,8 +7,9 @@ import { orFallback } from '@jini-ai/core/errors/idioms';
 import { isAgentExecutorSupported } from '@jini-ai/daemon';
 import type { SetupEngine } from '../contracts/workspace-setup.ts';
 import type { DesktopAgentSummary } from '../contracts/bridge.ts';
+import { chatEngineIds } from '../contracts/chat-engines.ts';
 
-const mainAgents = ['claude', 'codex', 'antigravity'];
+const mainAgents = chatEngineIds;
 
 type ModelProbe = Pick<ProbedAgentModels, 'models' | 'catalog' | 'defaultModelResolution'>;
 type InventoryPorts = Pick<AgentRuntimePorts, 'resolveLaunch'> & {
@@ -41,9 +42,21 @@ function pickerModel({ id, label, reasoning, identityKind, resolvedId }: ModelPr
   };
 }
 
+/** Models the owner always wants offered, even before (or without) a live CLI catalog. */
+const pinnedModels: Readonly<Record<string, readonly { id: string; label: string }[]>> = {
+  codex: [{ id: 'gpt-6.2-sol', label: 'GPT-6.2-Sol' }, { id: 'gpt-6.1-sol', label: 'GPT-6.1-Sol' }],
+};
+
+function withPinnedModels<T extends { id: string }>({ agentId, models }: { agentId: string; models: readonly T[] }) {
+  const missing = (pinnedModels[agentId] ?? []).filter(({ id }) => !models.some((model) => model.id === id));
+  if (!missing.length) return models;
+  const lead = models[0]?.id === 'default' ? models.slice(0, 1) : [];
+  return [...lead, ...missing, ...models.slice(lead.length)];
+}
+
 function inventoryModels({ row, probe }: { row: AgentInventorySummary; probe?: ModelProbe }) {
   const discovered = probe?.catalog?.models ?? probe?.models;
-  return discovered ? discovered.map(pickerModel) : row.models;
+  return withPinnedModels({ agentId: row.id, models: discovered ? discovered.map(pickerModel) : row.models });
 }
 
 function pickerModels({ row, def, probe }: { row: AgentInventorySummary; def: RuntimeAgentDef; probe?: ModelProbe }) {

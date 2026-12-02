@@ -177,7 +177,7 @@ function useChatDock(chatPage: boolean, commands: DifmBridge['commands']) {
     if (chatPage || !dockOpen) return;
     document.getElementById(assistantId)?.focus();
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented && !hasWorkspaceModal() && !document.querySelector('[data-menu-panel]')) closeChat();
+      if (event.key === 'Escape' && !event.defaultPrevented && !hasWorkspaceModal() && !document.querySelector('[data-menu-panel], .jini-runtime-popover')) closeChat();
     };
     document.addEventListener('keydown', onEscape);
     return () => document.removeEventListener('keydown', onEscape);

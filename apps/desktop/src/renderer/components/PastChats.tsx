@@ -1,0 +1,124 @@
+import { useI18n, useT } from '@jini-ai/ui';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
+import { chatSearchLimit } from '../../contracts/chat-search.ts';
+import type { ConversationBridge } from '../../contracts/bridge.ts';
+import type { useSessionChats } from '../hooks/use-session-chats.ts';
+import { SearchResults, useSearch } from './ChatHistorySearch.tsx';
+import { IconButton } from './ShellChrome.tsx';
+
+type Session = ReturnType<typeof useSessionChats>;
+type Chat = Session['chats'][number];
+type Search = ConversationBridge['search'];
+
+export interface PastChatsProps {
+  session: Session;
+  busy: boolean;
+  search?: Search;
+  /** Called after a chat is reopened, so a popover can close itself. */
+  onOpened?: () => void;
+}
+
+function chatDate({ updatedAt, locale }: { updatedAt?: number; locale: string }) {
+  if (!updatedAt) return '';
+  const date = new Date(updatedAt);
+  const today = new Date().toDateString() === date.toDateString();
+  return today
+    ? date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })
+    : date.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
+}
+
+function RenameChat({ title, save, cancel }: { title: string; save: (title: string) => void; cancel: () => void }) {
+  const t = useT();
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { input.current?.select(); }, []);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const next = input.current?.value.trim() ?? '';
+    if (next && next !== title) save(next);
+    else cancel();
+  };
+  const escape = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancel();
+  };
+  return <form className="difm-past-chat-rename" onSubmit={submit} onKeyDown={escape}>
+    <input ref={input} defaultValue={title} maxLength={MAX_CONVERSATION_TITLE_LENGTH} aria-label={t('Chat name')} />
+    <IconButton label={t('Save name')} icon="check-line" onClick={() => input.current?.form?.requestSubmit()} />
+    <IconButton label={t('Cancel')} icon="close-line" onClick={cancel} />
+  </form>;
+}
+
+function ChatRow({ chat, session, blocked, reopen }: { chat: Chat; session: Session; blocked: boolean; reopen: (id: string) => void }) {
+  const { t, locale } = useI18n();
+  const [editing, setEditing] = useState(false);
+  const title = chat.title ?? t('New chat');
+  const current = session.active?.id === chat.id;
+  if (editing) {
+    return <li><RenameChat title={title} cancel={() => setEditing(false)}
+      save={(next) => { setEditing(false); void session.rename({ id: chat.id, title: next }); }} /></li>;
+  }
+  const trash = () => {
+    if (window.confirm(t('Move “{title}” to Trash?', { title }))) session.trash?.(chat.id);
+  };
+  return <li data-current={current || undefined}>
+    <button type="button" className="difm-past-chat-open" title={title} aria-current={current ? 'true' : undefined}
+      disabled={blocked} onClick={() => reopen(chat.id)}>
+      <span>{title}</span><small>{chatDate({ updatedAt: chat.updatedAt, locale })}</small>
+    </button>
+    <span className="difm-past-chat-actions">
+      <IconButton label={t('Rename {title}', { title })} icon="pencil-line" disabled={blocked} onClick={() => setEditing(true)} />
+      {session.trash && <IconButton label={t('Move {title} to Trash', { title })} icon="delete-bin-line" disabled={blocked} onClick={trash} />}
+    </span>
+  </li>;
+}
+
+function matching({ chats, term, fallback }: { chats: readonly Chat[]; term: string; fallback: string }) {
+  if (!term) return chats;
+  const needle = term.toLocaleLowerCase();
+  return chats.filter(({ title }) => (title ?? fallback).toLocaleLowerCase().includes(needle));
+}
+
+function MessageMatches({ search, term, blocked, reopen }: { search: NonNullable<Search>; term: string; blocked: boolean; reopen: (id: string) => void }) {
+  const t = useT();
+  const result = useSearch({ search, open: true, term });
+  return <section className="difm-history-search" aria-label={t('Matching messages')}>
+    <h3>{t('In messages')}</h3>
+    <SearchResults result={result} blocked={blocked} reopen={reopen} />
+  </section>;
+}
+
+function ChatList({ chats, session, blocked, reopen, term }: { chats: readonly Chat[]; session: Session; blocked: boolean; reopen: (id: string) => void; term: string }) {
+  const t = useT();
+  if (!chats.length) return <p className="difm-past-chats-empty" role="status">{t(term ? 'No chat names match.' : 'No chats yet.')}</p>;
+  return <ul className="difm-past-chats-list" aria-label={t('Chats')}>
+    {chats.map((chat) => <ChatRow key={chat.id} chat={chat} session={session} blocked={blocked} reopen={reopen} />)}
+  </ul>;
+}
+
+export function PastChats({ session, busy, search, onOpened }: PastChatsProps) {
+  const t = useT();
+  const [query, setQuery] = useState('');
+  const term = query.trim();
+  const blocked = busy || session.loading;
+  const reopen = (id: string) => {
+    session.select({ id });
+    onOpened?.();
+  };
+  const chats = matching({ chats: session.chats, term, fallback: t('New chat') });
+  return <div className="difm-past-chats">
+    <div className="difm-past-chats-head">
+      <h2>{t('Chats')}</h2>
+      <IconButton label={t('New chat')} icon="edit-box-line" disabled={blocked || session.active?.messageCount === 0}
+        onClick={() => { session.create(); onOpened?.(); }} />
+    </div>
+    <input className="difm-past-chats-search" type="search" value={query} maxLength={chatSearchLimit}
+      placeholder={t('Search chats')} aria-label={t('Search chats')} onChange={(event) => setQuery(event.target.value)} />
+    <div className="difm-past-chats-scroll">
+      <ChatList chats={chats} session={session} blocked={blocked} reopen={reopen} term={term} />
+      {term && search && <MessageMatches search={search} term={term} blocked={blocked} reopen={reopen} />}
+    </div>
+  </div>;
+}

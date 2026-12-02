@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { SkillLearningStatus, SkillsBridge } from '../../contracts/skills.ts';
 import { useSkillsQuery } from '../pages/skills/SkillDialogs.tsx';
-import '../pages/skills/skills.css';
+import { IconButton } from './ShellChrome.tsx';
 
 const statusText: Record<SkillLearningStatus, string> = {
   reviewing: 'Marked successful. Looking for a reusable skill…',
@@ -14,38 +14,31 @@ const statusText: Record<SkillLearningStatus, string> = {
   rejected: 'Marked successful. The proposed skill was rejected.',
 };
 
-type Choice = { runId: string; replyId?: string; label: string };
+const statusIcon: Record<SkillLearningStatus, string> = {
+  reviewing: 'loader-4-line',
+  proposal: 'lightbulb-line',
+  'no-proposal': 'thumb-up-fill',
+  failed: 'refresh-line',
+  accepted: 'thumb-up-fill',
+  rejected: 'thumb-up-fill',
+};
 
-function completedRuns(messages: readonly ChatMessage[]): Choice[] {
-  let label = '';
-  let replyId: string | undefined;
-  const choices: Choice[] = [];
-  for (const message of messages) {
-    if (message.role === 'user') {
-      label = message.content.trim().slice(0, 80);
-      replyId = 'reply-' + message.id;
-    }
-    if (message.role === 'assistant' && message.runId && message.runStatus === 'succeeded') {
-      choices.push({ runId: message.runId, replyId, label: label || 'Assistant reply' });
-    }
-  }
-  return choices.reverse().slice(0, 20);
+type Run = { runId: string; replyId?: string };
+
+/** The latest finished reply in the transcript, if the last turn succeeded. */
+function latestRun(messages: readonly ChatMessage[]): Run | undefined {
+  const last = messages.at(-1);
+  if (last?.role !== 'assistant' || !last.runId || last.runStatus !== 'succeeded') return undefined;
+  const user = messages.findLast((message) => message.role === 'user');
+  return { runId: last.runId, replyId: user ? 'reply-' + user.id : undefined };
 }
 
-function MarkedStatus({ status }: { status?: SkillLearningStatus | null }) {
-  const t = useT();
-  if (!status) return null;
-  return <><p role="status">{statusText[status]}</p>{status === 'proposal' && <a href="#/skills">{t('Open Skills')}</a>}</>;
-}
-
-function MarkRun({ bridge, runId, replyId, conversationId }: { bridge: SkillsBridge; runId: string; replyId?: string; conversationId: string }) {
-  const t = useT();
+function useMark({ bridge, run, conversationId }: { bridge: SkillsBridge; run: Run; conversationId: string }) {
+  const { runId, replyId } = run;
   const request = useMemo(() => ({ action: 'status' as const, runId, replyId, conversationId }), [runId, replyId, conversationId]);
   const state = useSkillsQuery<SkillLearningStatus | null>({ bridge, request });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const status = state?.value;
-  const failure = error || state?.error;
   const mark = () => {
     setSubmitting(true);
     setError('');
@@ -53,28 +46,41 @@ function MarkRun({ bridge, runId, replyId, conversationId }: { bridge: SkillsBri
       .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'Could not mark this run successful.'))
       .finally(() => setSubmitting(false));
   };
-  const canMark = state && (!status || status === 'failed');
+  return { status: state?.value ?? null, ready: Boolean(state), failure: error || state?.error, submitting, mark };
+}
+
+function markLabel(status: SkillLearningStatus | null) {
+  if (!status) return 'Mark the last reply successful';
+  if (status === 'failed') return 'Retry skill review';
+  if (status === 'proposal') return 'A skill proposal is ready. Open Skills';
+  return statusText[status];
+}
+
+function MarkButton({ bridge, run, conversationId }: { bridge: SkillsBridge; run: Run; conversationId: string }) {
+  const t = useT();
+  const { status, ready, failure, submitting, mark } = useMark({ bridge, run, conversationId });
+  if (!ready) return null;
+  const actionable = !status || status === 'failed' || status === 'proposal';
+  const click = () => {
+    if (status === 'proposal') location.hash = '/skills';
+    else mark();
+  };
   return <>
-    {canMark && <button className="difm-button" type="button" disabled={submitting} onClick={mark}>
-      {status === 'failed' ? t('Retry skill review') : t('Mark successful')}
-    </button>}
-    <MarkedStatus status={status} />
-    {failure && <p role="alert">{failure}</p>}
+    <IconButton className="difm-icon-button difm-skill-mark" label={failure ? t(failure) : t(markLabel(status))}
+      icon={status ? statusIcon[status] : 'thumb-up-line'} data-status={failure ? 'error' : status ?? 'none'}
+      disabled={submitting || !actionable} onClick={click} />
+    <span className="difm-visually-hidden" role="status">{status ? t(statusText[status]) : ''}</span>
   </>;
 }
 
-export function ChatSkillFeedback({ bridge, messages, conversationId }: {
-  bridge: SkillsBridge; messages: readonly ChatMessage[]; conversationId: string;
+/**
+ * A compact “this reply worked” control for the composer footer. Marking a run successful asks the
+ * assistant to look for a reusable skill; the result shows in the icon and its tooltip.
+ */
+export function ChatSkillMark({ bridge, messages, conversationId, busy }: {
+  bridge?: SkillsBridge; messages: readonly ChatMessage[]; conversationId?: string; busy: boolean;
 }) {
-  const t = useT();
-  const choices = useMemo(() => completedRuns(messages), [messages]);
-  const [selection, select] = useState('');
-  const chosen = choices.find(({ runId }) => runId === selection) ?? choices[0];
-  if (!chosen) return null;
-  return <div className="difm-skill-feedback">
-    {choices.length > 1 && <label>{t('Reply')}<select value={chosen.runId} onChange={(event) => select(event.target.value)}>
-      {choices.map(({ runId, label }) => <option key={runId} value={runId}>{label}</option>)}
-    </select></label>}
-    <MarkRun key={chosen.runId} bridge={bridge} runId={chosen.runId} replyId={chosen.replyId} conversationId={conversationId} />
-  </div>;
+  const run = useMemo(() => latestRun(messages), [messages]);
+  if (busy || !bridge || !conversationId || !run) return null;
+  return <MarkButton key={run.runId} bridge={bridge} run={run} conversationId={conversationId} />;
 }

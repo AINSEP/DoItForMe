@@ -14,5 +14,3 @@
 .difm-skill-diff span { display: block; }
 .difm-skill-diff span[data-change="add"] { background: color-mix(in srgb, #218c53 21%, transparent); }
 .difm-skill-diff span[data-change="remove"] { background: color-mix(in srgb, #d74949 21%, transparent); }
-.difm-skill-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 12px; }
-.difm-skill-feedback p { margin: 0; }

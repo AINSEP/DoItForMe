@@ -17,6 +17,7 @@ function useQueueControls({ messages, update, redact }: { messages: readonly Hel
   const submitting = useRef(false);
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [draftSize, setDraftSize] = useState(0);
   const retry = async () => {
     const current = pane.current;
     if (!current || submitting.current || current.conversation.isStreaming || current.sendBlocker !== null) return;
@@ -51,7 +52,7 @@ function useQueueControls({ messages, update, redact }: { messages: readonly Hel
       setSending(false);
     }
   }
-  return { pane, messages, update, discard, send, sending, redact, retry, failed, setFailed };
+  return { pane, messages, update, discard, send, sending, redact, retry, failed, setFailed, draftSize, setDraftSize };
 }
 
 const QueueContext = createContext<ReturnType<typeof useQueueControls> | null>(null);
@@ -61,10 +62,13 @@ export function ChatQueueBoundary({ messages, update, children, redact }: { mess
   return <QueueContext.Provider value={controls}>{children}</QueueContext.Provider>;
 }
 
-function overLimit({ pane }: { pane: UseChatPaneResult }) {
+/** Show the length note only once a turn gets close to the limit. */
+const limitWarningAt = Math.floor(MAX_CHAT_PROMPT_LENGTH * 0.9);
+
+function turnSize({ pane }: { pane: UseChatPaneResult }) {
   const draft = pane.composer.draft.trim();
   const joined = pane.queuedPrompt && draft ? `${pane.queuedPrompt}\n\n${draft}` : draft;
-  return joined.length > MAX_CHAT_PROMPT_LENGTH;
+  return joined.length;
 }
 
 function useProtectedSend(pane: UseChatPaneResult, redact: ChatBridge['redact'], conversationId: UseChatPaneOptions['conversationId']) {
@@ -107,11 +111,14 @@ export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResu
   const setFailed = queue?.setFailed;
   const failed = Boolean(pane.conversation.error && !pane.conversation.sendError);
   useEffect(() => { setFailed?.(failed); }, [failed, setFailed]);
+  const size = turnSize({ pane });
+  const setDraftSize = queue?.setDraftSize;
+  useEffect(() => { setDraftSize?.(size); }, [size, setDraftSize]);
   const protectedSend = useProtectedSend(pane, queue?.redact, options.conversationId);
   const messages = useMemo(() => groupSurfaceUpdates({ messages: pane.conversation.messages }), [pane.conversation.messages]);
   if (!queue) return { ...pane, conversation: { ...pane.conversation, messages } };
   queue.pane.current = pane;
-  const blocked = overLimit({ pane }) || queue.sending;
+  const blocked = size > MAX_CHAT_PROMPT_LENGTH || queue.sending;
   const send = async () => { if (!blocked) await protectedSend('send'); };
   return { ...pane, send, interruptSend: () => void send(), canSend: pane.canSend && !blocked,
     sendAsNewMessage: () => protectedSend('sendAsNewMessage'), retrySend: () => protectedSend('retrySend'),
@@ -134,8 +141,16 @@ export function ChatRetry({ busy }: { busy: boolean }) {
   return <button className="difm-button" type="button" disabled={queue.sending} onClick={() => void queue.retry()}>{t('Retry')}</button>;
 }
 
-export function ChatQueueFooter({ busy }: { busy: boolean }) {
+function ChatLengthNote({ size }: { size: number }) {
   const { t, locale } = useI18n();
+  if (size < limitWarningAt) return null;
+  return <p className="difm-chat-input-limit" role="status" data-over={size > MAX_CHAT_PROMPT_LENGTH || undefined}>
+    {t('Up to {count} characters per turn, including queued messages.', { count: MAX_CHAT_PROMPT_LENGTH.toLocaleString(locale) })}
+  </p>;
+}
+
+export function ChatQueueFooter({ busy }: { busy: boolean }) {
+  const t = useT();
   const queue = useContext(QueueContext);
   const locked = busy || queue?.sending;
   return <>
@@ -146,6 +161,6 @@ export function ChatQueueFooter({ busy }: { busy: boolean }) {
         <button className="difm-button" type="button" disabled={queue.sending} onClick={() => queue.discard(message)}>{t('Discard')}</button>
       </div>
     </div>)}
-    <p className="difm-chat-input-limit">{t('Up to {count} characters per turn, including queued messages.', { count: MAX_CHAT_PROMPT_LENGTH.toLocaleString(locale) })}</p>
+    <ChatLengthNote size={queue?.draftSize ?? 0} />
   </>;
 }

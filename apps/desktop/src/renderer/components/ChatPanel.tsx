@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComposerDiscoverySelection } from '@jini-ai/chat/react';
 import { ChatPane, type ChatPaneActivity, type ChatPaneRunContextInput, type ChatPaneComposerHandle } from '@jini-ai/chat/react/chat-pane';
 import { fastApiId, fastApiLabel } from '../../contracts/fast-api.ts';
+import { isPickerEngine } from '../../contracts/chat-engines.ts';
 import { readBridge } from '../bridge.ts';
-import { ChatSkillFeedback } from './ChatSkillFeedback.tsx';
+import { ChatSkillMark } from './ChatSkillFeedback.tsx';
 import type { AudioBridge, AudioSettings } from '../../contracts/audio.ts';
 import { useChatAudio } from '../audio/ChatAudio.tsx';
 import type { ReplyListener } from '../audio/use-spoken-reply.ts';
@@ -55,14 +56,11 @@ function useAssistantEngines({ inventory, picker }: { inventory: Inventory; pick
   const fast = inventory.agents.find(({ id }) => id === fastApiId);
   const fastOnly = fast && inventory.agents.length === 1 && picker.selection?.agentId !== fastApiId;
   const activateFast = fastOnly ? () => picker.changeSelection({ agentId: fast.id, model: fast.models[0]?.id }) : undefined;
-  return { agents: fastOnly ? [] : inventory.agents, activateFast };
+  return { agents: fastOnly ? [] : inventory.agents.filter(isPickerEngine), activateFast };
 }
 
-function SkillFeedbackFooter({ busy, session }: { busy: boolean; session: Session }) {
-  const skills = readBridge({ win: window })?.skills;
-  const conversationId = session.active?.id;
-  if (busy || !skills || !conversationId) return null;
-  return <ChatSkillFeedback bridge={skills} messages={session.messages} conversationId={conversationId} />;
+function ComposerAccessories({ busy, session, voice }: { busy: boolean; session: Session; voice: React.ReactNode }) {
+  return <>{voice}<ChatSkillMark bridge={readBridge({ win: window })?.skills} messages={session.messages} conversationId={session.active?.id} busy={busy} /></>;
 }
 
 function translatedDiscovery(t: ReturnType<typeof useT>) {
@@ -123,10 +121,10 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
       placeholder={t('Ask the assistant to do something…')}
       emptyState={<h1 className="difm-chat-welcome">{t('What can I help you with?')}</h1>}
       {...fileAccess} composerHandle={composer}
-      composerSlots={{ discoveryGroups: groups, onDiscoverySelect: selectContext, footerLeadingAccessory: voice.controls }}
+      composerSlots={{ discoveryGroups: groups, onDiscoverySelect: selectContext,
+        footerLeadingAccessory: <ComposerAccessories busy={busy} session={session} voice={voice.controls} /> }}
       footer={<div className="difm-chat-notices">
         {activateFast && <button className="difm-button" type="button" disabled={busy} onClick={activateFast}>{t('Use')} {fastApiLabel}</button>}
-        <SkillFeedbackFooter busy={busy} session={session} />
         {voice.status}
         <ChatTurnStatus transport={transport} busy={busy} />
         <ChatQueueFooter busy={busy} />
@@ -182,6 +180,10 @@ function useSampleChat({ sample, session, busy }: { sample?: Sample; session: Se
   }, [sample, busy, session]);
 }
 
+function chatHeader({ dock, history, ...rest }: { dock?: DockControls; session: Session; busy: boolean; history: History; search?: NonNullable<ChatBridge['history']>['search'] }) {
+  return <AssistantHeader {...rest} dock={dock} history={dock ? undefined : history} />;
+}
+
 function AssistantChat({ bridge, inventory, dock, history, sample, ...audio }: Audio & { bridge: ChatBridge; inventory: Inventory; dock?: DockControls; history: History; sample?: Sample }) {
   const { t, locale } = useI18n();
   const copy = useRef({ t, locale });
@@ -197,7 +199,7 @@ function AssistantChat({ bridge, inventory, dock, history, sample, ...audio }: A
   useSampleChat({ sample, session, busy });
   const chatId = session.active?.id;
   const transport = useMemo(() => createChatTransport({ bridge, threadId: chatId ?? '', copy: () => copy.current, onReply: (reply) => listen.current?.(reply) }), [bridge, chatId]);
-  const header = <AssistantHeader dock={dock} session={session} busy={busy} history={dock ? undefined : history} />;
+  const header = chatHeader({ dock, session, busy, history, search: bridge.history?.search });
   return <DesktopChatSurfaces transport={transport}>
     <div className="difm-chat-conversation" ref={transcript}>
       {picker.selection && chatId
