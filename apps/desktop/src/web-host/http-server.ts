@@ -14,6 +14,7 @@ import type { createWebRenderer } from './vite-renderer.ts';
 type Request = { req: IncomingMessage; res: ServerResponse };
 type Ports = {
   access: ReturnType<typeof createLocalAccess>;
+  ready: Promise<boolean>;
   clients: ReturnType<typeof createBrowserClients>;
   ipc: ReturnType<typeof createIpcAdapter>;
   rpc: ReturnType<typeof createRpcHandler>['serve'];
@@ -45,13 +46,18 @@ function handleChat({ req, res, access, chat }: Request & Pick<Ports, 'access' |
   return serveChat({ req, res, chat: service, owner });
 }
 
-function serve({ req, res, ...ports }: Request & Ports) {
+async function serve({ req, res, ...ports }: Request & Ports) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('Referrer-Policy', 'no-referrer');
   if (!ports.access.local({ req })) return reject({ res, code: 403 });
+  // The port is reserved while the workspace opens and registers its handlers.
+  const ready = await ports.ready;
+  if (res.destroyed) return;
+  if (!ready) return reject({ res, code: 503 });
+  if (req.url === webBridge.connection) return reject({ res, code: ports.access.rpc({ req }) ? 204 : 403 });
   if (req.url === agUiPath || req.url === agUiPath + '/stop') return handleChat({ req, res, ...ports });
   if (req.url?.startsWith(webBridge.rpc + '/')) return handleRpc({ req, res, ...ports });
   return serveRenderer({ req, res, access: ports.access, renderer: ports.renderer });
@@ -83,7 +89,7 @@ export function createHttpServer(ports: Ports, { makeServer = createServer, logg
   makeServer?: typeof createServer; logger?: Pick<Console, 'error'>;
 } = {}) {
   const server = makeServer({ requestTimeout: 180_000 }, (req, res) => {
-    void Promise.resolve().then(() => serve({ req, res, ...ports })).catch((error: unknown) => {
+    void serve({ req, res, ...ports }).catch((error: unknown) => {
       logger.error('[difm] Could not serve the browser renderer', error);
       if (res.headersSent) res.destroy();
       else reject({ res, code: 500 });
