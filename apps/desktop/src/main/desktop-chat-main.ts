@@ -42,6 +42,7 @@ import { bindDesktopTurnPolicy, usesScopedChatMcp, type DesktopRunScope } from '
 import type { DesktopNotesWiring } from './notes-wiring.ts';
 import type { DesktopMemory } from './memory-wiring.ts';
 import { buildWorkspaceSectionTool } from './workspace-tools.ts';
+import { deckGuidance } from './slides/tools.ts';
 import { buildViewTools } from './views/tools.ts';
 import type { ViewStore } from './views/store.ts';
 import { desktopToolsForRun } from './memory/run.ts';
@@ -239,7 +240,7 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
       prepare: () => {},
     },
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
-      isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + taskGuidance(scope) + (library ? libraryGuidance + sheetGuidance : '') }),
+      isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + taskGuidance(scope) + (library ? libraryGuidance + sheetGuidance : '') + ' ' + deckGuidance }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.4' },
       createReporter: desktopReporter,

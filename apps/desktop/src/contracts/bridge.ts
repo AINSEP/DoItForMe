@@ -1,5 +1,6 @@
 import type { CommandBridge } from './commands.ts';
 import type { ApiKeysBridge } from './api-keys.ts';
+import type { DecksBridge } from './slides.ts';
 /**
  * @file The renderer <-> main contract: the only things the preload exposes.
  *
@@ -108,6 +109,7 @@ export interface DifmBridge {
   readonly commands?: CommandBridge;
   readonly appData: AppDataBridge;
   readonly views?: ViewsBridge;
+  readonly decks?: DecksBridge;
   readonly secrets: SecretsBridge;
   readonly apiKeys?: ApiKeysBridge;
   readonly pdf: PdfBridge;

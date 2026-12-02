@@ -1,0 +1,91 @@
+import { useState } from 'react';
+import type { DifmBridge } from '../../../contracts/bridge.ts';
+import { blankSlide, slideLayout, type ChartSource, type SlideContent } from '../../../contracts/slides.ts';
+import { AssetPicker } from './AssetPicker.tsx';
+import { layoutLabels } from './slide-design.ts';
+
+type Update = (slide: SlideContent) => void;
+type PickerBridge = Pick<DifmBridge, 'library' | 'sheets'>;
+type Column = Extract<SlideContent, { layout: 'two-column' }>['left'];
+
+function ColumnFields({ side, value, change }: {
+  side: 'Left' | 'Right'; value: Column; change: (value: Column) => void;
+}) {
+  return <fieldset className="difm-slide-column-fields">
+    <legend>{side} column</legend>
+    <label>{side} heading<input value={value.heading} maxLength={64} onChange={(event) => change({ ...value, heading: event.currentTarget.value })} /></label>
+    <label>{side} text<textarea value={value.text} maxLength={720} rows={4} onChange={(event) => change({ ...value, text: event.currentTarget.value })} /></label>
+  </fieldset>;
+}
+
+function ChartFields({ source, change }: { source: ChartSource; change: (value: ChartSource) => void }) {
+  return <>
+    <label>Worksheet<input value={source.worksheet} maxLength={31} placeholder="First worksheet" onChange={(event) => change({ ...source, worksheet: event.currentTarget.value })} /></label>
+    <label>Cell range<input value={source.range} maxLength={20} placeholder="A1:B8" onChange={(event) => change({ ...source, range: event.currentTarget.value })} /></label>
+    <p className="difm-slide-hint">Use two adjacent columns, labels then values, with up to 24 rows.</p>
+    <label className="difm-slide-check"><input type="checkbox" checked={source.headers} onChange={(event) => change({ ...source, headers: event.currentTarget.checked })} />First row contains headers</label>
+  </>;
+}
+
+function AssetDetails({ content, update }: { content: Extract<SlideContent, { layout: 'image' | 'chart' }>; update: Update }) {
+  if (content.layout === 'chart') {
+    return content.source && <ChartFields source={content.source} change={(source) => update({ ...content, source })} />;
+  }
+  const { image } = content;
+  return image && <label>Image description<input value={image.alt} maxLength={200}
+    onChange={(event) => update({ ...content, image: { ...image, alt: event.currentTarget.value } })} /></label>;
+}
+
+function AssetFields({ bridge, content, update }: {
+  bridge: PickerBridge; content: Extract<SlideContent, { layout: 'image' | 'chart' }>; update: Update;
+}) {
+  const [picker, setPicker] = useState(false);
+  const image = content.layout === 'image';
+  const source = image ? content.image : content.source;
+  const choose = (reference: `LIB:${string}`) => update(image
+    ? { ...content, image: { reference, alt: content.image?.alt ?? '' } }
+    : { ...content, source: { reference, worksheet: '', range: 'A1:B8', headers: true } });
+  const clear = () => update(image ? { ...content, image: null } : { ...content, source: null });
+  return <>
+    <div className="difm-slide-actions">
+      <button className="difm-button" type="button" onClick={() => setPicker(true)} disabled={!image && !bridge.sheets}>
+        {source ? 'Replace' : 'Choose'} {image ? 'image' : 'spreadsheet'}
+      </button>
+      {source && <button className="difm-button" type="button" onClick={clear}>Clear</button>}
+    </div>
+    <AssetDetails content={content} update={update} />
+    {source && <p className="difm-slide-hint difm-slide-reference">{source.reference}</p>}
+    {picker && <AssetPicker bridge={bridge} chart={!image} onSelect={choose} onClose={() => setPicker(false)} />}
+  </>;
+}
+
+function LayoutFields({ content, bridge, update }: { content: SlideContent; bridge: PickerBridge; update: Update }) {
+  switch (content.layout) {
+    case 'title': return <label>Subtitle<textarea value={content.subtitle} rows={3} maxLength={280}
+      onChange={(event) => update({ ...content, subtitle: event.currentTarget.value })} /></label>;
+    case 'bullets': return <label>Bullets<textarea value={content.bullets.join('\n')} rows={7} maxLength={1287}
+      onChange={(event) => update({ ...content, bullets: event.currentTarget.value ? event.currentTarget.value.split(/\r?\n/u) : [] })} />
+      <span className="difm-slide-hint">One bullet per line. Up to 8 bullets, 160 characters each.</span>
+    </label>;
+    case 'two-column': return <>
+      <ColumnFields side="Left" value={content.left} change={(left) => update({ ...content, left })} />
+      <ColumnFields side="Right" value={content.right} change={(right) => update({ ...content, right })} />
+    </>;
+    case 'image':
+    case 'chart': return <AssetFields key={content.layout} bridge={bridge} content={content} update={update} />;
+  }
+}
+
+export function SlideInspector({ content, bridge, update, disabled }: {
+  content: SlideContent; bridge: PickerBridge; update: Update; disabled: boolean;
+}) {
+  return <fieldset className="difm-slide-inspector" disabled={disabled}>
+    <legend>Slide details</legend>
+    <label>Layout<select value={content.layout} onChange={(event) => {
+      update(blankSlide(slideLayout.parse(event.currentTarget.value), content.title, content.notes));
+    }}>{slideLayout.options.map((layout) => <option key={layout} value={layout}>{layoutLabels[layout]}</option>)}</select></label>
+    <label>Slide title<input value={content.title} maxLength={120} onChange={(event) => update({ ...content, title: event.currentTarget.value })} /></label>
+    <LayoutFields content={content} bridge={bridge} update={update} />
+    <label>Speaker notes<textarea value={content.notes} maxLength={6000} rows={5} onChange={(event) => update({ ...content, notes: event.currentTarget.value })} /></label>
+  </fieldset>;
+}

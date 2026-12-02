@@ -14,6 +14,7 @@ import { SECRET_CHANNELS } from '../../contracts/secrets.ts';
 import { SHEETS_CHANNEL } from '../../contracts/sheets.ts';
 import { taskExecutionChannel } from '../../contracts/task-execution.ts';
 import { TASK_CHANNELS } from '../../contracts/tasks.ts';
+import { deckChannels } from '../../contracts/slides.ts';
 import { viewChannels } from '../../contracts/views.ts';
 import { webBridge } from '../../contracts/web-transport.ts';
 import { buildLibraryBridge, buildNotesBridge, buildPdfBridge } from './browser-bridge-files.ts';
@@ -131,6 +132,7 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
     getAppVersion: () => call({ channel: APP_VERSION_CHANNEL }),
     sheets: { request: (input) => call({ channel: SHEETS_CHANNEL, input }) },
     messaging: { list: () => call({ channel: messagingChannel, input: { action: 'list' } }), request: (input) => call({ channel: messagingChannel, input }) },
+    decks: { request: (input) => call({ channel: deckChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: deckChannels.changed, listener }) },
     views: { request: (input) => call({ channel: viewChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: viewChannels.changed, listener }) },
     commands: {
       state: () => call({ channel: COMMAND_CHANNELS.state }),

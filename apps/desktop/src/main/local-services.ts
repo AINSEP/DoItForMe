@@ -39,6 +39,10 @@ import type { bindLocalPluginMcp } from './plugins/local-mcp.ts';
 import { registerViewsIpc } from './views/ipc.ts';
 import { bindViewResolution } from './views/resolve.ts';
 import { createViewStore } from './views/store.ts';
+import { deckChannels } from '../contracts/slides.ts';
+import { bindSlideAssets } from './slides/assets.ts';
+import { registerDecksIpc } from './slides/ipc.ts';
+import { createDeckStore } from './slides/store.ts';
 import { viewChannels } from '../contracts/views.ts';
 import { bindPluginToolRead, buildInvokePluginTool } from './plugins/invoke-tool.ts';
 import { PLUGIN_CHANNELS } from '../contracts/plugins.ts';
@@ -200,6 +204,15 @@ function wireChatFiles({ library, conversations, references, userData, ipcMain, 
   return files;
 }
 
+function wireDecks({ db, publishChange, ipcMain, assertSender, library, registry }: Pick<ServicePorts, 'publishChange' | 'ipcMain'> & {
+  db: ReturnType<typeof openDesktopDatabase>['db']; registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+  library: Awaited<ReturnType<typeof startDesktopLibrary>>;
+}) {
+  const store = createDeckStore({ db, changed: () => publishChange({ channel: deckChannels.changed }) });
+  const assets = bindSlideAssets(library);
+  registerDecksIpc({ ipcMain, assertSender, store, assets, registry });
+}
+
 function registerWorkspaceIpc({ registry, ipcMain, assertSender, db, packages, mcp, secrets, cards, mcpRefs, pluginRefs,
   messaging, publishChange, tasks, tracker, memory, notes }: Pick<ReturnType<typeof createDesktopIntegrations>,
     'db' | 'packages' | 'mcp' | 'secrets' | 'cards' | 'mcpRefs' | 'pluginRefs' | 'tasks'> &
@@ -245,6 +258,7 @@ export async function startServices(ports: ServicePorts) {
   const selection = createAgentSelectionStore({ userData, values });
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   registerCommandIpc({ commands, ipcMain, assertSender });
+  wireDecks({ db, publishChange, ipcMain, assertSender, library, registry });
   const incoming = bindIncomingChat({ conversations, selection, chat: () => ready });
   const messaging = startDesktopMessaging({ registry, db, userData, tasks, ipcMain, assertSender, packages, call: mcp.callPlugin, receive: incoming.receive });
   const schedules = createDesktopSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,

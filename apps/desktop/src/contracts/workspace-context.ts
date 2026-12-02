@@ -4,7 +4,7 @@ const pageNames = {
   'work-inbox': 'Inbox', library: 'Library', notes: 'Notes', 'action-items': 'Action Items',
   schedules: 'Schedules', memory: 'Memory', tasks: 'All Tasks',
   'tasks-job-application': 'Job Applications', 'tasks-to-do': 'To-dos',
-  playground: 'Playground', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
+  playground: 'Playground', slides: 'Office Slides', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
   'agent-plugins': 'Agent Plugins', skills: 'Skills', integrations: 'Integrations', settings: 'Settings', secrets: 'Secrets',
 } as const;
 
@@ -52,7 +52,7 @@ function recordFor(route: string, record: string | undefined, query: URLSearchPa
   if (route.startsWith('view-')) return route.slice(5);
   if (route === 'views') return query.get('view');
   if (route.startsWith('tasks') || route === 'work-inbox') return query.get('task');
-  return route === 'notes' || route === 'library' || routes.has(route) ? record : undefined;
+  return route === 'slides' || route === 'notes' || route === 'library' || routes.has(route) ? record : undefined;
 }
 
 export function describeWorkspace({ page, section, recordId }: WorkspaceContext) {
