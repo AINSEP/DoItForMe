@@ -137,7 +137,7 @@ function chatEffectTools({ scopeOf, library, views }: {
       allowedImage: ({ runId, reference }) => allowedImage(runId, reference),
     }),
     ...(views ? buildViewTools({ ...views, chatForRun, allowedImage, allowedSource, activeViewForRun }) : []),
-    ...(views?.editors ? buildEmbeddedTools({ ...views, editors: views.editors, chatForRun, activeViewForRun }) : []),
+    ...(views?.editors ? buildEmbeddedTools({ ...views, editors: views.editors, chatForRun, activeViewForRun, activeOfficeForRun: (id) => scopeOf({ runId: id })?.activeOfficeId }) : []),
     ...buildWebTools({ read, active: (input) => Boolean(scopeOf(input)?.libraryChatId),
       log: ({ runId, origin, status }) => console.info('[difm] public GET', { runId, origin, status }) }),
   ];

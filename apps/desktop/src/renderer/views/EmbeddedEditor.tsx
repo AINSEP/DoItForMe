@@ -1,15 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
-import { WordProcessor } from '@difm/editor';
+import { Glyph, IconButton } from '../components/IconButton.tsx';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { MenuAction, ToolMenu, WordProcessor } from '@difm/editor';
 import '@difm/editor/style.css';
 import type { EditorAddress, EditorDownload, EditorSelection, EditorSnapshot, EmbeddedPatch } from '../../contracts/embedded-editors.ts';
 import type { ViewsBridge } from '../../contracts/views.ts';
 import { readBridge } from '../bridge.ts';
 import { useImageSource } from '../pages/notes/shared.ts';
-import { EmbeddedSheet } from './EmbeddedSheet.tsx';
 import { describeError } from './live-data.ts';
 import './embedded-editors.css';
 
-type Props = EditorAddress & { bridge: ViewsBridge; title: string; readOnly: boolean };
+const EmbeddedSheet = lazy(() => import('./EmbeddedSheet.tsx').then(({ EmbeddedSheet }) => ({ default: EmbeddedSheet })));
+
+type Props = EditorAddress & { bridge: ViewsBridge; title: string; readOnly: boolean; fullScreen?: boolean; extra?: ReactNode };
 type DocumentSnapshot = Extract<EditorSnapshot, { kind: 'Document' }>;
 type Downloads = 'csv' | 'xlsx' | 'docx' | 'pdf';
 
@@ -34,7 +36,11 @@ function useEditorState({ bridge, id, node }: Props) {
   const working = useRef(false);
   const markDirty = (value: boolean) => { unsaved.current = value; setDirty(value); };
   const show = (next: EditorSnapshot) => {
-    if (next.revision <= revision.current) return;
+    if (next.revision < revision.current) return;
+    if (next.revision === revision.current) {
+      setSnapshot((previous) => previous && previous.title !== next.title ? { ...previous, title: next.title } : previous);
+      return;
+    }
     if (unsaved.current || working.current) { setIncoming((older) => !older || next.revision > older.revision ? next : older); return; }
     revision.current = next.revision;
     setSnapshot(next);
@@ -97,7 +103,7 @@ function useEditor({ bridge, id, node, ...props }: Props) {
 }
 
 type Controls = ReturnType<typeof useEditor>;
-export type EditorControls = Pick<Controls, 'busy' | 'dirty' | 'markDirty' | 'patch' | 'exportFile' | 'incoming'>;
+export type EditorControls = Pick<Controls, 'busy' | 'dirty' | 'markDirty' | 'patch' | 'exportFile' | 'incoming' | 'error'>;
 
 function fileAsBase64(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -120,15 +126,20 @@ function DocumentActions({ snapshot, editor, draft }: { snapshot: DocumentSnapsh
       return { op: 'doc.import', bytes };
     });
   };
-  return <div className="difm-view-controls" aria-label="Document file actions">
-    <button type="button" disabled={blocked || !editor.dirty} onClick={() => void editor.patch({ op: 'doc.edit', html: draft.current })}>Save document</button>
-    <button type="button" disabled={exportDisabled} onClick={() => file.current?.click()}>Import DOCX</button>
+  return <div className="difm-editor-file-actions" aria-label="Document file actions">
+    <IconButton label="Save document" icon="save-line" disabled={blocked || !editor.dirty}
+      onClick={() => void editor.patch({ op: 'doc.edit', html: draft.current })} />
+    <ToolMenu label="Document files" icon={<Glyph name="file-settings-line" size={17} />}>
+      {exportDisabled ? <span>Save or review your changes to use file actions.</span> : <>
+        <MenuAction name="Import DOCX" run={() => file.current?.click()} />
+        <MenuAction name="Export DOCX" run={() => void editor.exportFile('docx')} />
+        <MenuAction name="Export PDF" run={() => void editor.exportFile('pdf')} />
+        <MenuAction name="Print" run={() => printDocument(file.current?.closest('section') ?? null)} />
+      </>}
+    </ToolMenu>
     <input ref={file} type="file" hidden accept=".docx" aria-label="Choose DOCX" onChange={(event) => {
       importFile(event.currentTarget.files?.[0]); event.currentTarget.value = '';
     }} />
-    <button type="button" disabled={exportDisabled} onClick={() => void editor.exportFile('docx')}>Export DOCX</button>
-    <button type="button" disabled={exportDisabled} onClick={() => void editor.exportFile('pdf')}>Export PDF</button>
-    <button type="button" disabled={exportDisabled} onClick={(event) => printDocument(event.currentTarget.closest('section'))}>Print</button>
   </div>;
 }
 
@@ -143,30 +154,29 @@ function printDocument(section: HTMLElement | null) {
   window.print();
 }
 
-function EmbeddedDocument({ editor, snapshot, readOnly }: { editor: Controls; snapshot: DocumentSnapshot; readOnly: boolean }) {
+function EditorGlyph({ name }: { name: string }) {
+  return <Glyph name={name} size={17} />;
+}
+
+function EmbeddedDocument({ editor, snapshot, readOnly, draft }: { editor: Controls; snapshot: DocumentSnapshot; readOnly: boolean; draft: React.RefObject<string> }) {
   const imageSource = useImageSource({ bridge: readBridge({ win: window })?.notes });
-  const draft = useRef(snapshot.html);
-  return <>
-    {!readOnly && <DocumentActions snapshot={snapshot} editor={editor} draft={draft} />}
-    <div className="difm-embedded-document" data-suggested={snapshot.pending > 0}>
-      <WordProcessor html={snapshot.html} label={snapshot.title + ' content'} imageSource={imageSource}
-        readOnly={readOnly || snapshot.pending > 0 || editor.busy}
-        onSelection={editor.selection} onChange={(html) => {
-          draft.current = html;
-          editor.markDirty(true);
-        }} />
-    </div>
-  </>;
+  return <div className="difm-embedded-document" data-suggested={snapshot.pending > 0}>
+    <WordProcessor html={snapshot.html} label={snapshot.title + ' content'} imageSource={imageSource} Glyph={EditorGlyph}
+      readOnly={readOnly || snapshot.pending > 0 || editor.busy}
+      onSelection={editor.selection} onChange={(html) => {
+        draft.current = html;
+        editor.markDirty(true);
+      }} />
+  </div>;
 }
 
 function HistoryActions({ snapshot, editor }: { snapshot: EditorSnapshot; editor: Controls }) {
   const blocked = editor.busy || editor.dirty || Boolean(editor.incoming);
-  return <div className="difm-view-controls" aria-label="Editor history">
+  const undo = snapshot.pending > 0 ? 'Undo suggestion' : snapshot.latestEdit?.startsWith('AI ·') ? 'Undo AI edit' : 'Undo saved edit';
+  return <div className="difm-editor-history" aria-label="Editor history">
     {snapshot.pending > 0 && <><span role="status">{snapshot.pending} AI {snapshot.pending === 1 ? 'suggestion' : 'suggestions'}</span>
       <button type="button" disabled={blocked} onClick={() => void editor.patch({ op: 'accept' })}>Accept suggestions</button></>}
-    <button type="button" disabled={blocked || !snapshot.canUndo} onClick={() => void editor.patch({ op: 'undo' })}>
-      {snapshot.pending > 0 ? 'Undo suggestion' : snapshot.latestEdit?.startsWith('AI ·') ? 'Undo AI edit' : 'Undo saved edit'}
-    </button>
+    {snapshot.canUndo && <IconButton label={undo} icon="arrow-go-back-line" disabled={blocked} onClick={() => void editor.patch({ op: 'undo' })} />}
     {editor.dirty && <span role="status">Unsaved changes</span>}
   </div>;
 }
@@ -174,16 +184,27 @@ function HistoryActions({ snapshot, editor }: { snapshot: EditorSnapshot; editor
 export default function EmbeddedEditor(props: Props) {
   const editor = useEditor(props);
   const { snapshot, error, incoming, status } = editor;
-  return <section className="difm-embedded-editor" aria-label={props.title}>
-    <header><h3>{props.title}</h3>{snapshot && !props.readOnly && <HistoryActions snapshot={snapshot} editor={editor} />}</header>
+  const draft = useRef('');
+  return <section className="difm-embedded-editor" data-office={props.fullScreen} aria-label={props.title}>
+    <EditorHeader props={props} editor={editor} draft={draft} />
     {incoming && editor.dirty && <div role="status">A newer revision is available. <button type="button" onClick={editor.reload}>Load latest and discard unsaved changes</button></div>}
     {error && <p role="alert">{error}</p>}
     {status && <p role="status">{status}</p>}
-    {snapshot ? <EditorContent snapshot={snapshot} editor={editor} readOnly={props.readOnly} /> : !error && <p role="status">Opening editor…</p>}
+    {snapshot ? <EditorContent snapshot={snapshot} editor={editor} readOnly={props.readOnly} draft={draft} /> : !error && <p role="status">Opening editor…</p>}
   </section>;
 }
 
-function EditorContent({ snapshot, editor, readOnly }: { snapshot: EditorSnapshot; editor: Controls; readOnly: boolean }) {
-  return snapshot.kind === 'Document' ? <EmbeddedDocument editor={editor} snapshot={snapshot} readOnly={readOnly} />
-    : <EmbeddedSheet editor={editor} snapshot={snapshot} readOnly={readOnly} />;
+function EditorContent({ snapshot, editor, readOnly, draft }: { snapshot: EditorSnapshot; editor: Controls; readOnly: boolean; draft: React.RefObject<string> }) {
+  return snapshot.kind === 'Document' ? <EmbeddedDocument editor={editor} snapshot={snapshot} readOnly={readOnly} draft={draft} />
+    : <Suspense fallback={<p role="status">Loading workbook controls…</p>}><EmbeddedSheet editor={editor} snapshot={snapshot} readOnly={readOnly} /></Suspense>;
+}
+
+function EditorHeader({ props, editor, draft }: { props: Props; editor: Controls; draft: React.RefObject<string> }) {
+  const { snapshot } = editor;
+  return <header><h3><Glyph name={snapshot?.kind === 'Spreadsheet' ? 'table-line' : 'file-text-line'} size={19} /> {snapshot?.title ?? props.title}</h3>
+    {snapshot && !props.readOnly && <div className="difm-editor-file-actions">
+      {props.extra}<HistoryActions snapshot={snapshot} editor={editor} />
+      {snapshot.kind === 'Document' && <DocumentActions snapshot={snapshot} editor={editor} draft={draft} />}
+    </div>}
+  </header>;
 }

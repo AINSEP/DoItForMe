@@ -40,11 +40,12 @@ function attachmentAwareUser({ history }: Pick<StartRunInput, 'history'>) {
 }
 
 function selectedModel({ context }: Pick<StartRunInput, 'context'>) {
-  const { model, reasoning, activeViewId } = context ?? {};
+  const { model, reasoning, activeViewId, activeOfficeId } = context ?? {};
   return {
     ...(typeof model === 'string' ? { model } : {}),
     ...(typeof reasoning === 'string' ? { reasoning } : {}),
     ...(typeof activeViewId === 'string' ? { activeViewId } : {}),
+    ...(typeof activeOfficeId === 'string' ? { activeOfficeId } : {}),
   };
 }
 

@@ -121,6 +121,8 @@ export async function saveXlsx({ bytes, edits }: { bytes: Uint8Array; edits: She
 
 export async function exportXlsx(sheets: ReturnType<typeof readSheets>, original?: Uint8Array) {
   const workbook = original ? await workbookFrom({ bytes: original }) : new ExcelJS.Workbook();
+  const names = new Set(sheets.map(({ name }) => name));
+  for (const existing of workbook.worksheets) if (!names.has(existing.name)) workbook.removeWorksheet(existing.id);
   for (const sheet of sheets) putWorksheet(workbook, sheet);
   workbook.calcProperties.fullCalcOnLoad = true;
   const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());

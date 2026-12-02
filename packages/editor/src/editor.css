@@ -77,3 +77,57 @@
   color: #222;
   border: 1px solid #d1d5db;
 }
+
+/* Simple Editor toolbar and groups, adapted from Tiptap UI Components. */
+.difm-word-processor { margin: 0; display: block; min-width: 0; background: var(--surface, white); }
+.tiptap-toolbar { display: flex; align-items: center; gap: 4px; color: var(--fg-2, #333); }
+.tiptap-toolbar[data-variant='fixed'] {
+  flex-wrap: wrap; min-height: 46px; padding: 6px 12px; background: var(--surface, white); border-bottom: 1px solid var(--border, #ddd);
+}
+.tiptap-toolbar-group { display: flex; align-items: center; gap: 2px; }
+.tiptap-toolbar-group + .tiptap-toolbar-group { border-inline-start: 1px solid var(--border, #ddd); padding-inline-start: 5px; }
+.tiptap-toolbar[data-variant='floating'], .difm-slash-menu {
+  padding: 4px; border: 1px solid var(--border, #ddd); border-radius: var(--r-md, 10px);
+  background: var(--surface, white); box-shadow: var(--shadow-md, 0 4px 14px #0002);
+}
+.difm-simple-tool { display: inline-flex; align-items: center; justify-content: center; gap: 1px; min-width: 32px; height: 32px;
+  border: 1px solid transparent; border-radius: var(--r-sm, 6px); background: transparent; color: var(--fg-2, #333); cursor: pointer; padding: 0 5px; font: inherit; }
+.difm-simple-tool > svg, .difm-simple-menu-panel button > svg { width: 17px; height: 17px; }
+.difm-simple-tool > .difm-menu-chevron { width: 10px; height: 10px; opacity: .68; }
+.difm-simple-tool:hover:not(:disabled), .difm-simple-menu-panel button:hover, .difm-slash-menu [aria-selected='true'] { background: var(--surface-3, #eee); }
+.difm-simple-tool[aria-pressed='true'], .difm-simple-tool[aria-expanded='true'] { background: var(--accent-dim, #eadbd5); color: var(--selected-text-on-tint, #79452e); }
+.difm-simple-tool:disabled { opacity: .35; cursor: default; }
+.difm-font-icon { font: 600 15px/1 var(--font-ui, sans-serif); }
+.difm-simple-menu { position: relative; }
+.difm-simple-menu-panel, .difm-slash-menu { display: grid; min-width: 170px; padding: 5px; max-height: 20rem; overflow: auto; }
+.difm-slash-menu { z-index: 40; width: 240px; max-height: 296px; }
+.difm-simple-menu-panel { position: absolute; z-index: 30; inset-block-start: calc(100% + 5px); inset-inline-start: 0;
+  border: 1px solid var(--border, #ddd); border-radius: var(--r-md, 10px); background: var(--surface, white);
+  box-shadow: var(--shadow-md, 0 4px 14px #0002); }
+.difm-simple-menu-panel button, .difm-slash-menu button { text-align: start; border: 0; background: transparent; color: var(--fg, #222);
+  border-radius: var(--r-sm, 6px); font: inherit; font-size: .82rem; padding: 7px 9px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.difm-simple-menu-panel > span, .difm-slash-menu > span { font-size: .8rem; padding: 7px 9px; }
+.difm-simple-fields { display: grid; gap: 7px; padding: 6px; min-width: 205px; font-size: .8rem; color: var(--fg, #333); }
+.difm-simple-fields label { display: grid; align-items: center; gap: 3px; }
+.difm-simple-fields input, .difm-simple-fields select { border: 1px solid var(--border-strong, #ddd); border-radius: var(--r-sm, 6px);
+  background: var(--surface, white); color: var(--fg, #222); min-height: 30px; padding: 3px 7px; font: inherit; }
+.difm-simple-fields > div { display: flex; gap: 3px; flex-wrap: wrap; }
+.difm-word-canvas { background: var(--bg, #f6f7f9); padding: clamp(14px, 3vw, 33px); min-width: 0; }
+.difm-word-processor .tiptap.ProseMirror {
+  width: min(100%, 790px); min-height: 420px; box-sizing: border-box; margin: 0 auto;
+  border-radius: 3px; border: 1px solid var(--border, #ddd); background: var(--surface, white); color: var(--fg, #242424);
+  padding: clamp(22px, 5%, 62px); font: 16px/1.68 var(--font-ui, system-ui, sans-serif); box-shadow: var(--shadow-sm);
+}
+.difm-word-processor[data-paged='false'] .tiptap.ProseMirror { width: 100%; padding: 12px; box-shadow: none; border-color: transparent; }
+.difm-word-processor .tiptap.ProseMirror h1 { font-size: 2em; }
+.difm-word-processor .tiptap.ProseMirror h2 { font-size: 1.56em; }
+.difm-word-processor .tiptap.ProseMirror h3 { font-size: 1.22em; }
+.difm-word-processor .tiptap.ProseMirror :is(h1,h2,h3,h4,h5,h6) { line-height: 1.22; margin: 1.18em 0 .45em; font-family: var(--font-display, system-ui); }
+.difm-word-processor .tiptap.ProseMirror > :first-child { margin-top: 0; }
+.difm-word-processor .tiptap.ProseMirror p { margin: .5em 0; }
+.difm-word-processor .tiptap.ProseMirror blockquote { margin-inline: 0; padding-inline-start: 1em; border-inline-start: 3px solid var(--accent, #a85a38); }
+.difm-word-processor .tiptap.ProseMirror img { max-width: 100%; }
+.difm-word-processor .tiptap.ProseMirror table { table-layout: fixed; width: 100%; border-collapse: collapse; }
+.difm-word-processor .tiptap.ProseMirror th, .difm-word-processor .tiptap.ProseMirror td { border: 1px solid var(--border-strong, #ddd); padding: 6px; }
+.difm-word-status { display: flex; align-items: center; justify-content: flex-end; gap: 9px; padding: 2px 12px;
+  border-top: 1px solid var(--border, #ddd); color: var(--muted, #555); font: 12px var(--font-ui, sans-serif); }

@@ -1,6 +1,6 @@
 import { CellValueType, type ICellData, type IWorkbookData, type IWorksheetData } from '@univerjs/core';
-import { sheetLimits } from '../limits.js';
-import type { SheetCell, Worksheet } from '../ports.js';
+import { checkSheetSize, sheetLimits } from '../limits.js';
+import type { SheetCell, SheetDocument, Worksheet } from '../ports.js';
 
 export function idFor({ index }: { index: number }) { return `sheet-${index}`; }
 
@@ -34,4 +34,109 @@ export function readGridCell({ row, column, cell }: { row: number; column: numbe
   const value = cell.p?.body?.dataStream?.replace(/\r\n$/u, '') ?? cell.v ?? null;
   return { row, column, value: cell.t === CellValueType.BOOLEAN ? value === true || value === 1 : value,
     formula: cell.f || undefined };
+}
+
+function workbookGrid(grid?: string): Partial<IWorkbookData> {
+  return grid ? JSON.parse(grid) as Partial<IWorkbookData> : {};
+}
+
+function worksheetId(name: string, index: number, previous: Partial<IWorkbookData>) {
+  const found = previous.sheetOrder?.find((id) => previous.sheets?.[id]?.name === name);
+  return found ?? `difm-sheet-${index}-${encodeURIComponent(name)}`;
+}
+
+function cellStyles(base: Partial<IWorksheetData>) {
+  const data: IWorksheetData['cellData'] = {};
+  for (const [row, cells] of Object.entries(base.cellData ?? {})) {
+    for (const [column, cell] of Object.entries(cells as Record<string, ICellData | undefined>)) {
+      if (!cell) continue;
+      const { f: _formula, v: _value, t: _type, p: _rich, si: _sharedFormula, ...style } = cell;
+      if (Object.keys(style).length) (data[Number(row)] ??= {})[Number(column)] = style;
+    }
+  }
+  return data;
+}
+
+function currentCell(existing: ICellData | undefined, entry: SheetCell) {
+  if (!existing) return toGridCell(entry);
+  const original = readGridCell({ ...entry, cell: existing });
+  return original.formula === entry.formula && original.value === entry.value ? existing : toGridCell(entry);
+}
+
+function mergeGridSheet(base: Partial<IWorksheetData> | undefined, id: string, tab: Worksheet) {
+  const clean = gridSheet(id, tab);
+  if (!base) return clean;
+  return { ...base, ...clean, ...worksheetDimensions(base, clean), cellData: mergedCells(base, tab) };
+}
+
+function worksheetDimensions(base: Partial<IWorksheetData>, clean: Partial<IWorksheetData>) {
+  return { rowCount: Math.max(base.rowCount ?? 0, clean.rowCount ?? 0),
+    columnCount: Math.max(base.columnCount ?? 0, clean.columnCount ?? 0) };
+}
+
+function mergedCells(base: Partial<IWorksheetData>, tab: Worksheet) {
+  const data = cellStyles(base);
+  for (const entry of tab.cells) {
+    const row = data[entry.row] ??= {};
+    row[entry.column] = { ...row[entry.column], ...currentCell(base.cellData?.[entry.row]?.[entry.column], entry) };
+  }
+  return data;
+}
+
+export function restoreWorkbook(document: SheetDocument, name: string): Partial<IWorkbookData> {
+  if (!document.grid) return initialWorkbook({ name, worksheets: document.worksheets });
+  const previous = workbookGrid(document.grid);
+  const order = document.worksheets.map(({ name }, index) => worksheetId(name, index, previous));
+  const sheets = Object.fromEntries(document.worksheets.map((tab, index) => {
+    const id = order[index]!;
+    return [id, mergeGridSheet(previous.sheets?.[id], id, tab)];
+  }));
+  const { id: _id, ...rest } = previous;
+  return { ...rest, name, sheetOrder: order, sheets };
+}
+
+function projectedWorksheet(source: Partial<IWorksheetData>): Worksheet {
+  const name = source.name;
+  if (typeof name !== 'string' || !name.trim() || name.length > 31) throw new Error('Enter a worksheet name up to 31 characters.');
+  const cells = projectCells(source);
+  const rows = cells.reduce((max, cell) => Math.max(max, cell.row + 1), 0);
+  const columns = cells.reduce((max, cell) => Math.max(max, cell.column + 1), 0);
+  checkSheetSize({ rows, columns });
+  return { name, cells, rows, columns };
+}
+
+function projectCells({ cellData }: Partial<IWorksheetData>) {
+  const cells: SheetCell[] = [];
+  for (const [row, columns] of Object.entries(cellData ?? {})) {
+    for (const [column, cell] of Object.entries(columns)) {
+      if (!cell) continue;
+      const entry = readGridCell({ row: Number(row), column: Number(column), cell });
+      validateCell(entry);
+      if (entry.value !== null || entry.formula) cells.push(entry);
+    }
+  }
+  return cells;
+}
+
+function gridCoordinate(index: number, limit: number) {
+  return Number.isInteger(index) && index >= 0 && index < limit;
+}
+
+function validateCell({ row, column, value, formula }: SheetCell) {
+  if (!gridCoordinate(row, sheetLimits.rows) || !gridCoordinate(column, sheetLimits.columns)) {
+    throw new Error('This cell exceeds the workbook bounds.');
+  }
+  if (value !== null && !['string', 'number', 'boolean'].includes(typeof value)) throw new Error('This cell has an unsupported value.');
+  if (String(value ?? '').length > sheetLimits.cellChars || (formula?.length ?? 0) > sheetLimits.formulaChars) throw new Error('This cell exceeds the text limit.');
+}
+
+export function captureWorkbook(grid: string, format: SheetDocument['format']): SheetDocument {
+  const { sheetOrder, sheets } = workbookGrid(grid);
+  if (!Array.isArray(sheetOrder) || !sheetOrder.length || sheetOrder.length > sheetLimits.sheets || !sheets) throw new Error('Use 1 to 20 worksheets.');
+  const worksheets = sheetOrder.map((id) => {
+    if (typeof id !== 'string' || !Object.hasOwn(sheets, id) || !sheets[id]) throw new Error('This workbook contains an invalid sheet.');
+    return projectedWorksheet(sheets[id]!);
+  });
+  if (new Set(worksheets.map(({ name }) => name.toLowerCase())).size !== worksheets.length) throw new Error('Use unique names for worksheet tabs.');
+  return { format, grid, worksheets };
 }

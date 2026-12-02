@@ -1,10 +1,10 @@
 import { sheetLimits, type SheetDocument } from '@difm/sheets';
 import { z } from 'zod';
 
-export const spreadsheetReference = z.string().regex(/^LIB:[a-f0-9-]{36}$/u);
-export const documentReference = z.string().regex(/^(NOTE|DOC|LIB):[a-f0-9-]{36}$/u);
+export const spreadsheetReference = z.string().regex(/^(LIB|OFFICE):[a-f0-9-]{36}$/u);
+export const documentReference = z.string().regex(/^(NOTE|DOC|LIB|OFFICE):[a-f0-9-]{36}$/u);
 export const embeddedTitle = z.string().trim().min(1).max(120).optional();
-export const editorAddress = z.strictObject({ id: z.uuid(), node: z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/u) });
+export const editorAddress = z.strictObject({ id: z.uuid(), node: z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/u).optional() });
 export const editorRevision = z.number().int().positive();
 export const sheetName = z.string().trim().min(1).max(31).regex(/^[^\\/*?:[\]]+$/u);
 export const a1Range = z.string().trim().regex(/^\$?[A-Z]{1,3}\$?[1-9][0-9]{0,4}(?::\$?[A-Z]{1,3}\$?[1-9][0-9]{0,4})?$/iu);
@@ -28,6 +28,7 @@ const markdown = z.string().trim().min(1).max(40_000);
 const section = z.number().int().min(1).max(5_000);
 
 export const embeddedPatch = z.discriminatedUnion('op', [
+  z.strictObject({ op: z.literal('sheet.capture'), grid: z.string().min(2).max(6_000_000) }),
   z.strictObject({ op: z.literal('sheet.edit'), edits: z.array(edit).max(sheetLimits.cells) }),
   rangeInput.extend({ op: z.literal('sheet.set_range'), values: rows }),
   z.strictObject({ op: z.literal('sheet.add_rows'), sheet: sheetName.optional(), values: rows }),

@@ -1,3 +1,4 @@
+import { officeCommand, type OfficeReply } from './office.ts';
 import { z } from 'zod';
 import { embeddedCommand, type EditorDownload, type EditorSnapshot } from './embedded-editors.ts';
 import { pluginPageRuntimeRequest, type EffectReceipt, type FrameCommandResult, type PluginPageMount } from './plugin-pages.ts';
@@ -62,6 +63,7 @@ export const viewUpdate = viewTarget.extend({ patches: z.array(viewPatch).min(1)
 export const viewRequest = z.discriminatedUnion('type', [
   ...pluginPageRuntimeRequest,
   ...embeddedCommand.options,
+  z.strictObject({ type: z.literal('office'), command: officeCommand }),
   pageList.extend({ type: z.literal('list') }),
   catalogSearch.extend({ type: z.literal('templateSearch') }),
   catalogSearch.extend({ type: z.literal('widgetSearch') }),
@@ -107,6 +109,7 @@ export type PageMetadata = z.infer<typeof pageMetadataSchema>;
 export type ViewSummary = Pick<PersistedView, 'id' | 'pinned' | 'revision' | 'source' | 'pinOrder' | 'trashed'> & { title: string };
 export type TemplateUpgrade = { version: string; digest?: string; conflicts: string[]; draft?: ViewDraft; applied?: PersistedView };
 export type ViewReply<R extends ViewRequest> =
+  R extends { type: 'office'; command: infer C extends import('./office.ts').OfficeCommand } ? OfficeReply<C> :
   R extends { type: 'editorOpen' | 'editorPatch' } ? EditorSnapshot :
   R extends { type: 'editorExport' } ? EditorDownload :
   R extends { type: 'editorSelection' } ? { complete: true } :

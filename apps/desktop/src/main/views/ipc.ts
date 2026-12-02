@@ -30,7 +30,7 @@ function writeRecord({ store, records }: Ports, input: RecordWrite) {
 }
 
 type EmbeddedRequest = z.infer<typeof embeddedCommand>;
-type PageRequest = Exclude<ViewRequest, PluginRuntimeRequest | EmbeddedRequest>;
+type PageRequest = Exclude<ViewRequest, PluginRuntimeRequest | EmbeddedRequest | { type: 'office' }>;
 
 function isEditorRequest(input: ViewRequest): input is EmbeddedRequest {
   return input.type.startsWith('editor');
@@ -132,6 +132,7 @@ export function registerViewsIpc({ ipcMain, assertSender, ...ports }: Ports & {
     assertSender({ event });
     await ports.catalog.ready;
     const input = viewRequest.parse(raw);
+    if (input.type === 'office') return ports.editors.officeRequest(input.command);
     if (isEditorRequest(input)) return ports.editors.request(input);
     return isRuntimeRequest(input) ? ports.pages.request(input) : handleView(ports, input);
   });

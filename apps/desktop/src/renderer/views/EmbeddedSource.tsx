@@ -5,21 +5,10 @@ import { describeError } from './live-data.ts';
 type Option = { reference: string; name: string };
 
 async function findSources(kind: 'Spreadsheet' | 'Document', query: string): Promise<Option[]> {
-  const bridge = readBridge({ win: window });
-  if (!bridge) return [];
-  if (kind === 'Spreadsheet') {
-    const { sheets } = bridge;
-    if (!sheets) return [];
-    const lists = await Promise.all((['csv', 'xlsx'] as const).map((format) => sheets.request({ type: 'list', format, query, offset: 0 })));
-    return lists.flatMap(({ items }) => items.map(({ id, name }) => ({ reference: `LIB:${id}`, name })));
-  }
-  const [notes, files] = await Promise.all([
-    bridge.notes.listLibrary({ query }),
-    bridge.library.request({ type: 'list', filter: { query: query || '.docx', limit: 100, offset: 0 } }),
-  ]);
-  return [...notes.filter(({ kind, image }) => (kind === 'note' || kind === 'document') && !image)
-    .map(({ kind, id, title }) => ({ reference: `${kind === 'note' ? 'NOTE' : 'DOC'}:${id}`, name: title })),
-  ...files.items.filter(({ name }) => /\.docx$/iu.test(name)).map(({ id, name }) => ({ reference: `LIB:${id}`, name }))];
+  const views = readBridge({ win: window })?.views;
+  if (!views) return [];
+  const items = await views.request({ type: 'office', command: { type: 'list', kind, search: query } });
+  return items.map(({ id, title }) => ({ reference: `OFFICE:${id}`, name: title }));
 }
 
 export function EmbeddedSource({ kind, initial }: { kind: 'Spreadsheet' | 'Document'; initial: string }) {

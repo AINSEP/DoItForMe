@@ -1,3 +1,5 @@
+import { officeFileKind, officeHref } from '../../../contracts/office.ts';
+import { readBridge } from '../../bridge.ts';
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { sheetFormat } from '@difm/sheets';
 import type { SheetsBridge } from '../../../contracts/sheets.ts';
@@ -8,22 +10,31 @@ import { useTaskQuery } from '../tasks/task-query.ts';
 import { formatSize, useLibraryAction, useLibraryQuery, type LibrarySurface } from './library-state.ts';
 import { LibraryVideo, MediaThumbnail } from './MediaPreview.tsx';
 
-const SheetEditor = lazy(() => import('../sheets/SheetEditor.tsx'));
 const PdfPreview = lazy(() => import('./LibraryPdfPreview.tsx'));
 
 type ItemPorts = LibrarySurface & { item: LibraryItem; sheets?: SheetsBridge };
 type ItemDialog = ItemPorts & { tasks?: TasksBridge; onClose: () => void };
 
-function ItemPreview({ item, library, pdf, sheets }: ItemPorts) {
-  if (sheets && sheetFormat(item)) return <Suspense fallback={<p role="status">Loading spreadsheet editor…</p>}>
-    <SheetEditor item={item} sheets={sheets} />
-  </Suspense>;
+function ItemPreview({ item, library, pdf }: ItemPorts) {
+  if (officeFileKind(item)) return <OpenInOffice item={item} />;
   if (item.mime === 'application/pdf') {
     return <Suspense fallback={<p role="status">Loading PDF viewer…</p>}><PdfPreview id={item.id} pdf={pdf} /></Suspense>;
   }
   if (item.kind === 'video') return <LibraryVideo id={item.id} library={library} />;
   if (item.kind === 'image') return <MediaThumbnail item={item} library={library} />;
   return <p className="difm-library-preview-note">Preview unavailable. Save a copy to open this file.</p>;
+}
+
+function OpenInOffice({ item }: { item: LibraryItem }) {
+  const action = useLibraryAction();
+  const open = () => void action.run({ work: async () => {
+    const views = readBridge({ win: window })?.views;
+    if (!views) throw new Error('Office is unavailable.');
+    const office = await views.request({ type: 'office', command: { type: 'library', id: item.id } });
+    location.hash = officeHref(office);
+  } });
+  return <div className="difm-library-controls"><button type="button" className="difm-button is-primary" disabled={action.busy} onClick={open}>Open in Office</button>
+    {action.error && <p role="alert">{action.error}</p>}</div>;
 }
 
 function TagEditor({ item, library, action }: Pick<ItemPorts, 'item' | 'library'> & { action: ReturnType<typeof useLibraryAction> }) {

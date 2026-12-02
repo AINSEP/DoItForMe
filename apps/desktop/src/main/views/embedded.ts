@@ -1,3 +1,5 @@
+import { bindOfficeCatalog, type OfficeBlock } from './office.ts';
+import type { OfficeCommand } from '../../contracts/office.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Library } from '@difm/library';
 import type { ViewStore } from './store.ts';
@@ -17,7 +19,8 @@ import { exportDocument } from './embedded-exports.ts';
 export type EmbeddedSources = { library: Library; files: LibraryFileStore; sheets: DesktopSheets; notes: DesktopNotes };
 type Ports = EmbeddedSources & { db: DatabaseSync; store: ViewStore; changed: () => void };
 type Request = z.infer<typeof embeddedCommand>;
-type Block = { key: string; title: string; reference?: string; component: 'Spreadsheet' | 'Document' };
+type Block = OfficeBlock;
+type OfficeCatalog = ReturnType<typeof bindOfficeCatalog>;
 
 function location(node: ViewNode, address: EditorAddress): Block {
   if (node.component !== 'Spreadsheet' && node.component !== 'Document') throw new Error('Choose a Spreadsheet or Document component.');
@@ -61,11 +64,19 @@ function noteSource({ notes }: EmbeddedSources, { reference }: Block) {
   if (reference?.startsWith('NOTE:')) return notes.notes.get({ id: reference.slice(5) });
 }
 
-function boundBlock(store: ViewStore, address: EditorAddress) {
+function boundBlock(store: ViewStore, office: OfficeCatalog, address: EditorAddress) {
+  if (!address.node) return office.block(address.id);
   const { view } = store.get(address);
   const node = view.spec.nodes.find(({ id }) => id === address.node);
   if (!node) throw new Error('This embedded component is no longer on the page.');
-  return location(node, address);
+  const block = location(node, address);
+  if (block.reference?.startsWith('OFFICE:')) {
+    const resource = office.block(block.reference.slice(7));
+    if (resource.component !== block.component) throw new Error('Choose an Office source of the same type.');
+    return { ...resource, title: node.props['title'] ? block.title : resource.title };
+  }
+  const resource = office.block(office.ensure(block).id);
+  return { ...resource, title: node.props['title'] || node.label ? block.title : resource.title };
 }
 
 function downloads(ports: EmbeddedSources) {
@@ -81,7 +92,7 @@ function downloads(ports: EmbeddedSources) {
 }
 
 async function originalWorkbook(ports: EmbeddedSources, reference?: string) {
-  if (!reference) return;
+  if (!reference?.startsWith('LIB:')) return;
   const item = ports.library.get({ id: reference.slice(4) });
   if (!item) return;
   const original = await ports.sheets.load({ item });
@@ -93,8 +104,9 @@ type Write = { address: EditorAddress; revision: number; patch: EmbeddedPatch; a
 export function bindEmbeddedEditors(ports: Ports) {
   const engine = bindEditorStore(ports.db, ports.changed);
   const select = new Map<string, { revision: number; selection: EditorSelection }>();
-  const open = openEditor(ports, engine);
-  const execute = executeEdit(ports, engine, open, select);
+  const office = bindOfficeCatalog({ ...ports, engine });
+  const open = openEditor(ports, engine, office);
+  const execute = executeEdit(ports, engine, open, select, office);
   const download = downloads(ports);
   const request = async (input: Request) => {
     if (input.type === 'editorPatch') return execute({ address: input, revision: input.revision, patch: input.patch });
@@ -110,7 +122,11 @@ export function bindEmbeddedEditors(ports: Ports) {
     else select.delete(key);
     return { complete: true } as const;
   };
-  return { open, execute, request, selection: (address: EditorAddress, revision: number) => selected(select, address, revision) };
+  const officeRequest = (command: OfficeCommand) => {
+    if (command.type === 'list') indexPageBlocks(ports.store, office);
+    return office.request(command, async (id) => (await open({ id })).state);
+  };
+  return { open, execute, request, officeRequest, officeItem: office.get, selection: (address: EditorAddress, revision: number) => selected(select, address, revision) };
 }
 
 const selectionKey = ({ id, node }: EditorAddress) => `${id}/${node}`;
@@ -121,26 +137,43 @@ const selected = (map: Selections, address: EditorAddress, revision: number) => 
 };
 const staleEditor = () => new Error('The editor changed. Open the current revision and retry.');
 
-function openEditor(ports: Ports, engine: ReturnType<typeof bindEditorStore>) {
+function openEditor(ports: Ports, engine: ReturnType<typeof bindEditorStore>, office: OfficeCatalog) {
   return async (address: EditorAddress) => {
-    const block = boundBlock(ports.store, address);
+    const block = boundBlock(ports.store, office, address);
     const note = noteSource(ports, block);
     let state = engine.get(block.key);
     if (!state) {
       const content = await loadBlock(ports, block);
-      assertTarget(ports, address, block);
+      assertTarget(ports, office, address, block);
       state = engine.open(block.key, content, note?.revision ?? null);
     }
     if (note && state.sourceRevision !== note.revision) {
-      state = engine.commit({ key: block.key, state, next: { kind: 'Document', html: fromMarkdown(note.body) }, pending: 0,
-        label: 'Note changed', sync: () => note.revision, reset: true });
+      state = syncSourceRevision(engine, block, state, note);
     }
     return { block, state, snapshot: engine.snapshot(block.key, block.title, state) };
   };
 }
 
-function assertTarget(ports: Ports, address: EditorAddress, block: Block) {
-  if (boundBlock(ports.store, address).key !== block.key) throw staleEditor();
+function syncSourceRevision(engine: ReturnType<typeof bindEditorStore>, block: Block, state: State, note: NonNullable<ReturnType<typeof noteSource>>) {
+  const unchanged = state.content.kind === 'Document' && (state.content.html === fromMarkdown(note.body) || (!state.pending && toMarkdown(state.content.html) === note.body));
+  const next = unchanged ? state.content : { kind: 'Document' as const, html: fromMarkdown(note.body) };
+  return engine.commit({ key: block.key, state, next, pending: unchanged ? state.pending : 0,
+    label: 'Note changed', sync: () => note.revision, reset: !unchanged, log: false });
+}
+
+function indexPageBlocks(store: ViewStore, office: OfficeCatalog) {
+  for (const { id } of store.list()) {
+    const { view } = store.get({ id });
+    for (const node of view.spec.nodes) {
+      if (node.component !== 'Spreadsheet' && node.component !== 'Document') continue;
+      const block = location(node, { id, node: node.id });
+      if (!block.reference?.startsWith('OFFICE:')) office.ensure(block);
+    }
+  }
+}
+
+function assertTarget(ports: Ports, office: OfficeCatalog, address: EditorAddress, block: Block) {
+  if (boundBlock(ports.store, office, address).key !== block.key) throw staleEditor();
 }
 
 function syncNote(ports: Ports, block: Block, state: { sourceRevision: number | null }, content: EmbeddedContent) {
@@ -155,17 +188,18 @@ function syncNote(ports: Ports, block: Block, state: { sourceRevision: number | 
   };
 }
 
-function executeEdit(ports: Ports, engine: ReturnType<typeof bindEditorStore>, open: ReturnType<typeof openEditor>, select: Selections) {
+function executeEdit(ports: Ports, engine: ReturnType<typeof bindEditorStore>, open: ReturnType<typeof openEditor>, select: Selections, office: OfficeCatalog) {
   return async ({ address, revision, patch, ai = false, validate }: Write) => {
     const { block, state, snapshot } = await open(address);
     if (state.revision !== revision) throw staleEditor();
     const edit = await nextEdit(engine, block, state, patch, ai, selected(select, address, revision));
-    assertTarget(ports, address, block);
+    assertTarget(ports, office, address, block);
     validate?.();
     if (!edit) return snapshot;
     const { next, pending } = edit;
     const sync = pending === 0 && !(state.pending && patch.op === 'undo') ? syncNote(ports, block, state, next) : undefined;
     const saved = engine.commit({ ...edit, key: block.key, state, label: ai ? `AI · ${patch.op}` : patch.op, sync });
+    office.touch(block.key);
     select.delete(selectionKey(address));
     if (sync) ports.notes.changed();
     return engine.snapshot(block.key, block.title, saved);
@@ -196,7 +230,7 @@ async function applyContentEdit(state: State, patch: Exclude<EmbeddedPatch, { op
 
 function patchContent(content: EmbeddedContent, patch: Exclude<EmbeddedPatch, { op: 'accept' | 'undo' }>, selection?: EditorSelection) {
   switch (patch.op) {
-    case 'sheet.edit': case 'sheet.set_range': case 'sheet.add_rows': case 'sheet.add_sheet': case 'sheet.add_chart': case 'sheet.recalc':
+    case 'sheet.capture': case 'sheet.edit': case 'sheet.set_range': case 'sheet.add_rows': case 'sheet.add_sheet': case 'sheet.add_chart': case 'sheet.recalc':
       if (content.kind === 'Spreadsheet') return patchWorkbook(content, patch);
       break;
     default:

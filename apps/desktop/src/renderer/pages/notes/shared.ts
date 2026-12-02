@@ -1,3 +1,4 @@
+import { officeHref } from '../../../contracts/office.ts';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { noteId, type NoteLink } from '@difm/notes';
 import type { EditorImageSource } from '@difm/editor';
@@ -21,7 +22,7 @@ export function useRecordId({ route }: { route: string }) {
 export function linkHref({ kind, id }: NoteLink) {
   switch (kind) {
     case 'task': return `#/tasks/${id}`;
-    case 'note': return `#/notes/${id}`;
+    case 'note': return officeHref({ id, kind: 'Document' });
     case 'pdf': return `#/pdfs/${id}`;
     case 'document': return `#/library/${id}`;
   }

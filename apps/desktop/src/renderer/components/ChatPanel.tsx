@@ -1,3 +1,4 @@
+import { currentOfficeId } from '../pages/office/routes.ts';
 import { useT } from '@jini-ai/ui';
 import { useMemo, useState } from 'react';
 import type { ComposerDiscoverySelection } from '@jini-ai/chat/react';
@@ -27,7 +28,7 @@ type Session = ReturnType<typeof useSessionChats>;
 type History = { open: boolean; toggle: () => void };
 
 function agentRunContext({ selection }: ChatPaneRunContextInput) {
-  return { model: selection.model, reasoning: selection.reasoning, activeViewId: currentViewId() };
+  return { model: selection.model, reasoning: selection.reasoning, activeViewId: currentViewId(), activeOfficeId: currentOfficeId() };
 }
 
 function ChatNotices({ notices }: { notices: (string | null)[] }) {

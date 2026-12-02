@@ -1,3 +1,5 @@
+import { officeFileKind, officeHref } from '../../../contracts/office.ts';
+import { readBridge } from '../../bridge.ts';
 import { useCallback, useState } from 'react';
 import type { DragEvent } from 'react';
 import type { LibraryItem, LibraryKind } from '@difm/library';
@@ -32,7 +34,9 @@ function DocumentList({ items, onOpen }: ItemList) {
   return <table className="difm-library-table">
     <thead><tr><th scope="col">Name</th><th scope="col">Tags</th><th scope="col">Size</th></tr></thead>
     <tbody>{items.map((item) => <tr key={item.id}>
-      <td><button className="difm-library-document" onClick={() => onOpen(item.id)}>{item.name}</button></td>
+      <td><button className="difm-library-document" onClick={() => onOpen(item.id)}>{item.name}</button>
+        {officeFileKind(item) && <button type="button" className="difm-button difm-library-details" aria-label={`File details for ${item.name}`}
+          onClick={() => onOpen(`details:${item.id}`)}>Details</button>}</td>
       <td>{item.tags.join(' · ')}</td><td>{formatSize(item)}</td>
     </tr>)}</tbody>
   </table>;
@@ -94,17 +98,28 @@ export default function LibraryPage({ media, library, pdf, sheets, tasks }: Libr
   const [selected, setSelected] = useState<LibraryItem>();
   const find = ({ id }: { id?: string }) => state.result?.data?.items.find((item) => item.id === id);
   const item = find({ id: selected?.id }) ?? selected;
+  const open = (id: string) => {
+    const details = id.startsWith('details:');
+    const item = find({ id: details ? id.slice(8) : id });
+    const views = readBridge({ win: window })?.views;
+    if (!details && item && views && officeFileKind(item)) {
+      void action.run({ work: async () => {
+        const office = await views.request({ type: 'office', command: { type: 'library', id: item.id } });
+        location.hash = officeHref(office);
+      } });
+    } else setSelected(item);
+  };
   const pick = () => action.run({ work: async () => importMessage(await library.request({ type: 'pick' })) });
   return <div className="difm-library-page" onDragOver={(event) => event.preventDefault()}
     onDrop={(event) => dropFiles({ event, library, ...action })}>
-    <PageHeading title={media ? 'Media' : 'Documents'}
+    <PageHeading title={media ? 'Media' : 'Library Files'}
       actions={<button className="difm-button is-primary" disabled={action.busy}
         onClick={() => void pick()}>Import files</button>} />
     <p className="difm-library-drop">{action.busy ? 'Importing files…' : 'Drop files here to import them.'}</p>
     {action.error && <p role="alert">{action.error}</p>}
     {action.status && <p role="status">{action.status}</p>}
     <LibraryFilters state={state} />
-    <LibraryResults state={state} media={media} library={library} onOpen={(id) => setSelected(find({ id }))} />
+    <LibraryResults state={state} media={media} library={library} onOpen={open} />
     {item && <LibraryItemDialog key={item.id} item={item} library={library} pdf={pdf} sheets={sheets} tasks={tasks} onClose={() => setSelected(undefined)} />}
   </div>;
 }

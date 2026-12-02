@@ -70,6 +70,7 @@ export type ChatStart = AgentSelection & {
   readonly messageId?: string;
   readonly attachmentRefs?: string[];
   readonly activeViewId?: string;
+  readonly activeOfficeId?: string;
 };
 export type ChatSurfaceEvent = { readonly kind: 'ext'; readonly name: 'a2ui' | 'mcp-ui'; readonly data: unknown };
 

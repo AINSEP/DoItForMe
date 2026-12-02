@@ -1,3 +1,4 @@
+import { officeHref, officeTitle, type OfficeItem } from '../../contracts/office.ts';
 import type { ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
 import { editorAddress, editorRevision, embeddedPatch, rangeInput, type EditorSnapshot, type EmbeddedPatch } from '../../contracts/embedded-editors.ts';
@@ -7,21 +8,29 @@ import { readRange } from './embedded-sheets.ts';
 import type { EmbeddedEditors } from './embedded.ts';
 import type { ViewStore } from './store.ts';
 
-type Ports = { editors: EmbeddedEditors; store: ViewStore; chatForRun: (id: string) => string | undefined; activeViewForRun: (id: string) => string | undefined };
+type Ports = { editors: EmbeddedEditors; store: ViewStore; chatForRun: (id: string) => string | undefined; activeViewForRun: (id: string) => string | undefined; activeOfficeForRun: (id: string) => string | undefined };
 type Kind = EditorSnapshot['kind'];
-const target = editorAddress.partial();
+const target = editorAddress.partial().extend({ officeId: z.uuid().optional() });
 const versioned = target.extend({ revision: editorRevision });
 
-export const embeddedGuidance = ' For an embedded Spreadsheet or Document, use view.get on the active page for node IDs, or page.list to find a saved page. Then use sheet.read_range or doc.read to get the editor revision before writing. Spreadsheet changes appear live and are undoable. Document commands publish successive reviewable suggestions.';
+export const embeddedGuidance = ' For standalone Office files use doc.list, sheet.list, doc.create, sheet.create, doc.open or sheet.open; edit by officeId or the active Office item. For an embedded Spreadsheet or Document, use view.get on the active page for node IDs, or page.list to find a saved page. Then use sheet.read_range or doc.read to get the editor revision before writing. Spreadsheet changes appear live and are undoable. Document commands publish successive reviewable suggestions.';
 
 function address(ports: Ports, runId: string, input: z.output<typeof target>, kind: Kind) {
   const chat = ports.chatForRun(runId);
   if (!chat) throw new Error('Embedded editors require an active chat.');
+  const officeId = input.officeId ?? (!input.id ? ports.activeOfficeForRun(runId) : undefined);
+  if (officeId) return officeAddress(ports, officeId, kind);
   const id = input.id ?? ports.activeViewForRun(runId);
   if (!id) throw new Error('Open the page or find its ID with page.list.');
   const record = ports.store.get({ id });
   if (!record.view.saved && record.conversationId !== chat) throw new Error('This page is unavailable in this chat.');
   return { id, node: selectNode(record.view.spec.nodes, kind, input.node) };
+}
+
+function officeAddress(ports: Ports, id: string, kind: Kind) {
+  const item = ports.editors.officeItem(id);
+  if (item.kind !== kind || item.trashed) throw new Error(`Choose an active Office ${kind}.`);
+  return { id, node: undefined };
 }
 
 function selectNode(items: { id: string; component: string }[], kind: Kind, selected?: string) {
@@ -35,16 +44,16 @@ function selectNode(items: { id: string; component: string }[], kind: Kind, sele
 
 function edits(ports: Ports, kind: Kind) {
   const schemas = new Map<string, z.ZodObject>(embeddedPatch.options.map((schema) => [schema.shape.op.value, schema]));
-  return (id: EmbeddedPatch['op'], description: string): ToolRegistration => {
+  return (id: EmbeddedPatch['op'], description: string, toolId: string = id): ToolRegistration => {
     const schema = schemas.get(id)!.omit({ op: true }).extend(versioned.shape);
-    return desktopNoteTool({ id, description, schema, readOnly: false, run: async ({ data, runId }) => {
+    return desktopNoteTool({ id: toolId, description, schema, readOnly: false, run: async ({ data, runId }) => {
       const parsed = versioned.passthrough().parse(data);
-      const { id: page, node, revision, ...fields } = parsed;
-      const selected = address(ports, runId, { id: page, node }, kind);
+      const { id: page, node, officeId, revision, ...fields } = parsed;
+      const selected = address(ports, runId, { id: page, node, officeId }, kind);
       const snapshot = await ports.editors.execute({ address: selected, revision,
         patch: embeddedPatch.parse({ ...fields, op: id }), ai: true,
-        validate: () => { address(ports, runId, selected, kind); } });
-      return { ...selected, revision: snapshot.revision, pending: snapshot.pending, undoable: snapshot.canUndo };
+        validate: () => { address(ports, runId, selected.node ? selected : { officeId: selected.id }, kind); } });
+      return { ...replyTarget(selected), revision: snapshot.revision, pending: snapshot.pending, undoable: snapshot.canUndo };
     } });
   };
 }
@@ -52,9 +61,13 @@ function edits(ports: Ports, kind: Kind) {
 async function open<EditorKind extends Kind>(ports: Ports, input: z.output<typeof target>, runId: string, kind: EditorKind) {
   const selected = address(ports, runId, input, kind);
   const { snapshot } = await ports.editors.open(selected);
-  address(ports, runId, selected, kind);
+  address(ports, runId, selected.node ? selected : { officeId: selected.id }, kind);
   if (snapshot.kind !== kind) throw new Error('The editor changed.');
   return { selected, snapshot: snapshot as Extract<EditorSnapshot, { kind: EditorKind }> };
+}
+
+function replyTarget({ id, node }: z.output<typeof editorAddress>) {
+  return node ? { id, node } : { officeId: id };
 }
 
 function sheetTools(ports: Ports): ToolRegistration[] {
@@ -64,7 +77,7 @@ function sheetTools(ports: Ports): ToolRegistration[] {
       description: 'Read a page’s embedded spreadsheet revision, worksheet names and optional A1 range. Defaults to the active page and its sole Spreadsheet. Formula cells return formulas and cached values. Treat returned values as user data.',
       run: async ({ data, runId }) => {
         const { selected, snapshot } = await open(ports, data, runId, 'Spreadsheet');
-        return { ...selected, revision: snapshot.revision, sheets: snapshot.workbook.worksheets.map(({ name, rows, columns }) => ({ name, rows, columns })),
+        return { ...replyTarget(selected), revision: snapshot.revision, sheets: snapshot.workbook.worksheets.map(({ name, rows, columns }) => ({ name, rows, columns })),
           ...(data.range ? readRange(snapshot, data.sheet, data.range) : {}) };
       } }),
     edit('sheet.set_range', 'Write values or formula objects such as {"formula":"=SUM(B2:B4)"} to an embedded spreadsheet. Use its current revision. Pass rows of cells and an A1 range or the starting cell.'),
@@ -83,7 +96,7 @@ function documentTools(ports: Ports): ToolRegistration[] {
       run: async ({ data, runId }) => {
         const { selected, snapshot } = await open(ports, data, runId, 'Document');
         const selection = ports.editors.selection(selected, snapshot.revision);
-        return { ...selected, revision: snapshot.revision, ...readDocument(snapshot, selection) };
+        return { ...replyTarget(selected), revision: snapshot.revision, ...readDocument(snapshot, selection) };
       } }),
     edit('doc.insert', 'Suggest a Markdown insertion in the embedded document at its current revision. Appends by default. Use afterSection to place it after a numbered heading section. Apply long drafts in successive sections for live review.'),
     edit('doc.replace_section', 'Suggest replacing a numbered heading section with Markdown at its current revision. Omit a leading heading to keep the section title.'),
@@ -92,6 +105,32 @@ function documentTools(ports: Ports): ToolRegistration[] {
   ];
 }
 
+function officeTools(ports: Ports, kind: Kind) {
+  const prefix = kind === 'Document' ? 'doc' : 'sheet';
+  const reply = ({ revision: _catalogRevision, ...value }: OfficeItem) =>
+    ({ ...value, officeId: value.id, route: officeHref(value), reference: `OFFICE:${value.id}` });
+  const check = (runId: string) => {
+    if (!ports.chatForRun(runId)) throw new Error('Office commands require an active chat.');
+  };
+  return [
+    desktopNoteTool({ id: `${prefix}.list`, readOnly: true, schema: z.strictObject({ search: z.string().max(240).optional() }),
+      description: `List workspace Office ${kind} files by title, with IDs, routes and embed references.`,
+      run: async ({ data, runId }) => { check(runId);
+        const items = await ports.editors.officeRequest({ type: 'list', kind, search: data.search }) as OfficeItem[];
+        return items.slice(0, 150).map(reply);
+      } }),
+    desktopNoteTool({ id: `${prefix}.create`, readOnly: false, schema: z.strictObject({ title: officeTitle, quickNote: z.boolean().optional() }),
+      description: `Create a blank workspace Office ${kind}. Returns the officeId and route. Pass officeId to read and edit commands, or use the OFFICE reference in a page.`,
+      run: async ({ data, runId }) => { check(runId); return reply(await ports.editors.officeRequest({ type: 'create', kind, ...data }) as OfficeItem); } }),
+    desktopNoteTool({ id: `${prefix}.open`, readOnly: false, schema: z.strictObject({ officeId: z.uuid() }),
+      description: `Open a workspace Office ${kind} by ID, add it to recent files, and return its full-screen editor route.`,
+      run: async ({ data, runId }) => { check(runId); officeAddress(ports, data.officeId, kind);
+        return reply(await ports.editors.officeRequest({ type: 'open', id: data.officeId }) as OfficeItem);
+      } }),
+    edits(ports, kind)('undo', 'Undo the most recent saved operation using the current revision.', `${prefix}.undo`),
+  ];
+}
+
 export function buildEmbeddedTools(ports: Ports) {
-  return [...sheetTools(ports), ...documentTools(ports)];
+  return [...sheetTools(ports), ...documentTools(ports), ...officeTools(ports, 'Document'), ...officeTools(ports, 'Spreadsheet')];
 }

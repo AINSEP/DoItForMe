@@ -7,7 +7,7 @@ import { renderNoteWorkspace } from './pages/notes/workspace-routes.tsx';
 import type { MemoryBridge } from '../contracts/memory.ts';
 import { MEMORY_PANEL_ID } from './pages/memory/panel.ts';
 import type { SheetsBridge } from '../contracts/sheets.ts';
-import { sheetsPanel } from './pages/sheets/panel.ts';
+import { legacyOfficeRoute } from './pages/office/routes.ts';
 import type { LibraryBridge } from '../contracts/library.ts';
 import { isLibraryPanel, MEDIA_PANEL_ID } from './pages/library/panels.ts';
 import type { SchedulesBridge } from '../contracts/schedules.ts';
@@ -68,6 +68,7 @@ function workspacePanel(model: NavModel<PageContent>, id: string) {
 
 export function App({ model: baseModel, bridge }: AppProps) {
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
+  useLegacyOfficeRoute();
   const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute });
   const panel = workspacePanel(model, activeId);
   const version = useAppVersion({ bridge });
@@ -75,25 +76,9 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const inventory = useAgentInventory({ bridge: chat });
   const presentation = useInterfacePreferences({ bridge: appData });
   const t = useT();
-  const assistantButton = useRef<HTMLButtonElement>(null);
-  const [dockOpen, setDockOpen] = useState(false);
   const chatPage = activeId === HOME_PANEL_ID;
-  const viewPage = renderViewsPage({ panel, bridge: views, saved });
-  const closeChat = useCallback(() => {
-    setDockOpen(false);
-    assistantButton.current?.focus();
-  }, []);
-  useEffect(() => {
-    if (chatPage) setDockOpen(false);
-    if (chatPage || !dockOpen) return;
-    document.getElementById(assistantId)?.focus();
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) closeChat();
-    };
-    document.addEventListener('keydown', onEscape);
-    return () => document.removeEventListener('keydown', onEscape);
-  }, [chatPage, dockOpen, closeChat]);
-  const expandChat = () => { setDockOpen(false); location.hash = `/${HOME_PANEL_ID}`; };
+  const { assistantButton, dockOpen, setDockOpen, closeChat, expandChat } = useChatDock(chatPage);
+  const viewPage = renderOffice(activeId, views) ?? renderViewsPage({ panel, bridge: views, saved });
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
       <a href="#main-content" className="difm-skip" onClick={(event) => {
@@ -117,6 +102,53 @@ export function App({ model: baseModel, bridge }: AppProps) {
   );
 }
 
+function useChatDock(chatPage: boolean) {
+  const assistantButton = useRef<HTMLButtonElement>(null);
+  const [dockOpen, setDockOpen] = useState(false);
+  useOfficeAssistant(setDockOpen);
+  const closeChat = useCallback(() => {
+    setDockOpen(false);
+    assistantButton.current?.focus();
+  }, []);
+  useEffect(() => {
+    if (chatPage) setDockOpen(false);
+    if (chatPage || !dockOpen) return;
+    document.getElementById(assistantId)?.focus();
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) closeChat();
+    };
+    document.addEventListener('keydown', onEscape);
+    return () => document.removeEventListener('keydown', onEscape);
+  }, [chatPage, dockOpen, closeChat]);
+  const expandChat = () => { setDockOpen(false); location.hash = `/${HOME_PANEL_ID}`; };
+  return { assistantButton, dockOpen, setDockOpen, closeChat, expandChat };
+}
+
+function useOfficeAssistant(setOpen: (open: boolean) => void) {
+  useEffect(() => {
+    const open = () => setOpen(true);
+    window.addEventListener('difm:office-assist', open);
+    return () => window.removeEventListener('difm:office-assist', open);
+  }, [setOpen]);
+}
+
+function useLegacyOfficeRoute() {
+  useEffect(() => {
+    const redirect = () => {
+      const route = legacyOfficeRoute();
+      if (route) location.replace(route);
+    };
+    redirect();
+    window.addEventListener('hashchange', redirect);
+    return () => window.removeEventListener('hashchange', redirect);
+  }, []);
+}
+
+function renderOffice(id: string, bridge: DifmBridge['views']) {
+  const kind = id === 'office-docs' ? 'Document' : id === 'office-sheets' ? 'Spreadsheet' : undefined;
+  if (bridge && kind) return <Suspense fallback={<p role="status">Opening Office…</p>}><OfficePage kind={kind} bridge={bridge} /></Suspense>;
+}
+
 function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: DifmBridge['views']; saved: ReturnType<typeof useSavedViews> }) {
   if (panel.id === customPanelId && bridge) return <AdminPresentation><CustomPage bridge={bridge} pages={saved.views} error={saved.error} /></AdminPresentation>;
   if (bridge && pluginPageRoute.safeParse(panel.id).success) {
@@ -136,7 +168,7 @@ const MemoryPage = lazy(() => import('./pages/memory/MemoryPage.tsx'));
 
 const LibraryPage = lazy(() => import('./pages/library/LibraryPage.tsx'));
 
-const SheetsPage = lazy(() => import('./pages/sheets/SheetsPage.tsx'));
+const OfficePage = lazy(() => import('./pages/office/OfficePage.tsx'));
 
 function renderLocalFilePage({ panel, pdf, library, sheets, tasks, t }: {
   panel: DifmPanel; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; tasks?: TasksBridge;
@@ -144,9 +176,6 @@ function renderLocalFilePage({ panel, pdf, library, sheets, tasks, t }: {
 }) {
   if (panel.id === PDF_PANEL_ID && pdf) return <AdminPresentation>
     <Suspense fallback={<p role="status">{t('Loading PDF library…')}</p>}><PdfPage bridge={pdf} /></Suspense>
-  </AdminPresentation>;
-  if (panel.id === sheetsPanel.id && library && pdf && sheets) return <AdminPresentation>
-    <Suspense fallback={<p role="status">{t('Loading Sheets…')}</p>}><SheetsPage library={library} pdf={pdf} sheets={sheets} /></Suspense>
   </AdminPresentation>;
   if (isLibraryPanel(panel) && library && pdf) return <AdminPresentation>
     <Suspense fallback={<p role="status">{t('Loading Library…')}</p>}>

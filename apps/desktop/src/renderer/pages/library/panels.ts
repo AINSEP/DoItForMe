@@ -10,8 +10,8 @@ export const libraryPanels: readonly DifmPanel[] = [
   },
   {
     id: DOCUMENTS_PANEL_ID, description: 'Imported and generated documents and files.',
-    render: { title: 'Documents', summary: '' },
-    nav: { label: 'Documents', group: 'Files', order: 20, icon: '<path d="M4 2h7l3 3v11H4z M11 2v4h3 M6 9h6 M6 12h6"/>' },
+    render: { title: 'Library Files', summary: '' },
+    nav: { label: 'Library Files', group: 'Files', order: 20, icon: '<path d="M4 2h7l3 3v11H4z M11 2v4h3 M6 9h6 M6 12h6"/>' },
   },
 ];
 

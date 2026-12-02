@@ -1,13 +1,13 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Extension, generateJSON, Mark } from '@tiptap/core';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import { TableKit } from '@tiptap/extension-table';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import StarterKit from '@tiptap/starter-kit';
 import { libraryImage, type EditorImageSource } from './images.js';
-import { FormattingToolbar, safeLink } from './toolbar.js';
+import { safeLink, type EditorIcon } from './toolbar.js';
+import { SimpleMenus, SimpleToolbar, ToolMenu } from './simple-controls.js';
 
-const fonts = ['Arial', 'Georgia', 'Verdana', 'Courier New', 'Times New Roman'];
 const alignments = ['left', 'center', 'right', 'justify'];
 
 const Typeface = Mark.create({
@@ -37,7 +37,7 @@ const Alignment = Extension.create({
 
 type Selection = { from: number; to: number; text: string };
 type Props = {
-  html: string; readOnly?: boolean; label: string; imageSource?: EditorImageSource;
+  html: string; readOnly?: boolean; label: string; imageSource?: EditorImageSource; Glyph: EditorIcon;
   onChange: (html: string) => void; onSelection: (selection: Selection | null) => void;
 };
 
@@ -46,9 +46,7 @@ function selectedText(editor: Editor) {
   return empty ? null : { from, to, text: editor.state.doc.textBetween(from, to, '\n') };
 }
 
-function FindReplace({ editor }: { editor: Editor }) {
-  const id = useId();
-  const [open, setOpen] = useState(false);
+function FindReplace({ editor, Glyph }: { editor: Editor; Glyph: EditorIcon }) {
   const [query, find] = useState('');
   const [replacement, replace] = useState('');
   const [status, report] = useState('');
@@ -68,50 +66,18 @@ function FindReplace({ editor }: { editor: Editor }) {
     else editor.chain().focus().setTextSelection({ from, to: from + query.length }).run();
     report(edit ? 'Replaced match.' : `Match ${matches.indexOf(from) + 1} of ${matches.length}.`);
   };
-  return <>
-    <button type="button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>Find and replace</button>
-    {open && <div id={id} className="difm-editor-link" role="group" aria-label="Find and replace">
+  return <ToolMenu label="Find and replace" icon={<Glyph name="search-line" />}>
+    <div className="difm-simple-fields" role="group" aria-label="Find and replace">
       <label>Find <input value={query} onChange={(event) => find(event.target.value)} /></label>
       <label>Replace with <input value={replacement} onChange={(event) => replace(event.target.value)} /></label>
-      <button type="button" onClick={() => next(false)}>Find next</button>
-      <button type="button" onClick={() => next(true)}>Replace</button>
-      <span role="status">{status}</span>
-    </div>}
-  </>;
+      <div><button type="button" onClick={() => next(false)}>Find next</button>
+        <button type="button" onClick={() => next(true)}>Replace</button></div>
+      {status && <span role="status">{status}</span>}
+    </div>
+  </ToolMenu>;
 }
 
-function DocumentStyles({ editor }: { editor: Editor }) {
-  const state = useEditorState({ editor, selector: ({ editor: active }) => ({
-    font: active.getAttributes('typeface')['font'] as string | null,
-    size: active.getAttributes('typeface')['size'] as string | null,
-    align: (active.getAttributes('heading')['align'] ?? active.getAttributes('paragraph')['align']) as string | null,
-    underline: active.isActive('underline'),
-  }) });
-  return <div className="difm-editor-toolbar" role="group" aria-label="Document styles">
-    <select aria-label="Font" value={state.font ?? ''} onChange={(event) =>
-      editor.chain().focus().setMark('typeface', { font: event.target.value || null }).run()}>
-      <option value="">Default font</option>
-      {[...new Set([...fonts, ...(state.font ? [state.font] : [])])].map((font) => <option key={font}>{font}</option>)}
-    </select>
-    <select aria-label="Font size" value={state.size ?? ''} onChange={(event) =>
-      editor.chain().focus().setMark('typeface', { size: event.target.value || null }).run()}>
-      <option value="">Default size</option>
-      {[...new Set(['10pt', '12pt', '14pt', '18pt', '24pt', '36pt', ...(state.size ? [state.size] : [])])].map((size) => <option key={size}>{size}</option>)}
-    </select>
-    <select aria-label="Alignment" value={state.align ?? 'left'} onChange={(event) => {
-      const align = event.target.value;
-      editor.chain().focus().updateAttributes('paragraph', { align }).updateAttributes('heading', { align }).run();
-    }}>
-      {alignments.map((align) => <option key={align} value={align}>{align[0]!.toUpperCase() + align.slice(1)}</option>)}
-    </select>
-    <button type="button" aria-pressed={state.underline} onClick={() => editor.chain().focus().toggleUnderline().run()}>Underline</button>
-    <FindReplace editor={editor} />
-    <ImageUpload editor={editor} />
-  </div>;
-}
-
-function ImageUpload({ editor }: { editor: Editor }) {
-  const input = useRef<HTMLInputElement>(null);
+function ImageUpload({ editor, input }: { editor: Editor; input: React.RefObject<HTMLInputElement | null> }) {
   const [issue, report] = useState('');
   const insert = (image?: File) => {
     if (!image) return;
@@ -128,7 +94,6 @@ function ImageUpload({ editor }: { editor: Editor }) {
     reader.readAsDataURL(image);
   };
   return <>
-    <button type="button" onClick={() => input.current?.click()}>Insert image</button>
     <input hidden ref={input} type="file" accept="image/png,image/jpeg,image/gif,image/webp" aria-label="Choose image"
       onChange={(event) => { insert(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} />
     {issue && <span role="alert">{issue}</span>}
@@ -140,10 +105,11 @@ function WordCount({ editor }: { editor: Editor }) {
   return <span>{words} {words === 1 ? 'word' : 'words'}</span>;
 }
 
-export function WordProcessor({ html, label, readOnly, imageSource, onChange, onSelection }: Props) {
+export function WordProcessor({ html, label, readOnly, imageSource, Glyph, onChange, onSelection }: Props) {
   const source = useRef(imageSource);
   source.current = imageSource;
-  const [paged, setPaged] = useState(false);
+  const [paged, setPaged] = useState(true);
+  const upload = useRef<HTMLInputElement>(null);
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ link: { openOnClick: false, isAllowedUri: (href) => safeLink({ href }) } }),
@@ -162,12 +128,19 @@ export function WordProcessor({ html, label, readOnly, imageSource, onChange, on
   }, [editor, html]);
   useEffect(() => { editor?.setEditable(!readOnly, false); }, [editor, readOnly]);
   return <div className="difm-editor difm-word-processor" data-paged={paged}>
-    <div className="difm-editor-toolbar" role="group" aria-label="Document view">
-      <button type="button" aria-pressed={paged} onClick={() => setPaged(!paged)}>Page view</button>
+    {editor && !readOnly && <>
+      <SimpleToolbar editor={editor} images={imageSource?.images ?? []} upload={() => upload.current?.click()} Glyph={Glyph}
+        extras={<FindReplace editor={editor} Glyph={Glyph} />} />
+      <SimpleMenus editor={editor} />
+      <ImageUpload editor={editor} input={upload} />
+    </>}
+    <div className="difm-word-canvas"><EditorContent editor={editor} /></div>
+    <footer className="difm-word-status">
       {editor && <WordCount editor={editor} />}
-    </div>
-    {editor && !readOnly && <><FormattingToolbar editor={editor} images={imageSource?.images ?? []} /><DocumentStyles editor={editor} /></>}
-    <EditorContent editor={editor} />
+      <button className="difm-simple-tool" type="button" aria-label="Page view" title="Page view" aria-pressed={paged} onClick={() => setPaged(!paged)}>
+        <Glyph name="file-list-2-line" />
+      </button>
+    </footer>
   </div>;
 }
 

@@ -65,7 +65,7 @@ function checkAgentSources(ports: Ports, draft: ViewDraft, runId: string, previo
 
 function checkEditorSource(ports: Ports, node: ViewDraft['spec']['nodes'][number], runId: string, previous?: ViewDraft) {
   const reference = node.props['reference'];
-  if (typeof reference !== 'string' || reference.startsWith('NOTE:')) return;
+  if (typeof reference !== 'string' || (reference.startsWith('NOTE:') || reference.startsWith('OFFICE:'))) return;
   const existing = previous?.spec.nodes.find(({ id, component }) => id === node.id && component === node.component);
   if (existing?.props['reference'] === reference) return;
   if (!ports.allowedSource?.(runId, reference)) throw new Error('Use a shared Library file or a document attached to the current chat.');

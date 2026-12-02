@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Worksheet } from '@difm/sheets';
-import { chartInput, sheetName, type EditorSnapshot, type SheetChart } from '../../contracts/embedded-editors.ts';
+import { MenuAction, ToolMenu } from '@difm/editor';
+import type { SheetDocument, Worksheet } from '@difm/sheets';
+import { mountSheetGrid } from '@difm/sheets/univer';
+import type { EditorSnapshot, SheetChart } from '../../contracts/embedded-editors.ts';
+import { Glyph, IconButton } from '../components/IconButton.tsx';
 import { NumericChart } from '../components/ChatCharts.tsx';
-import { useSheetGrid } from '../pages/sheets/SheetEditor.tsx';
 import type { EditorControls } from './EmbeddedEditor.tsx';
-import { PageDialog } from './PageDialog.tsx';
+import { describeError } from './live-data.ts';
 
 type Snapshot = Extract<EditorSnapshot, { kind: 'Spreadsheet' }>;
-type Form = 'worksheet' | 'chart';
+type Grid = ReturnType<typeof mountSheetGrid>;
 
 function chartData(tab: Worksheet | undefined, range: string) {
   if (!tab) return [];
@@ -40,75 +42,151 @@ function ChartFigure({ chart, worksheet }: { chart: SheetChart; worksheet?: Work
   </figure>;
 }
 
-function SheetDialog({ form, editor, sheet, close }: { form: Form; editor: EditorControls; sheet: string; close: () => void }) {
+function useNativeSave(editor: EditorControls, grid: React.RefObject<Grid | undefined>) {
+  const timer = useRef<number | undefined>(undefined);
+  const captured = useRef<string | undefined>(undefined);
+  const latest = useRef(editor);
+  latest.current = editor;
+  const save = () => {
+    const active = grid.current;
+    if (!active || latest.current.incoming || active.editing()) return;
+    if (latest.current.busy) {
+      timer.current = window.setTimeout(save, 150);
+      return;
+    }
+    const value = active.capture();
+    captured.current = value;
+    void latest.current.patch({ op: 'sheet.capture', grid: value });
+  };
+  const edited = () => {
+    latest.current.markDirty(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(save, 400);
+  };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  return { captured, edited, save };
+}
+
+function useMountInput(workbook: SheetDocument, captured: React.RefObject<string | undefined>) {
+  const previous = useRef(workbook);
+  const input = useRef(workbook);
+  if (previous.current !== workbook) {
+    if (!workbook.grid || workbook.grid !== captured.current) {
+      if (JSON.stringify(previous.current) !== JSON.stringify(workbook)) input.current = workbook;
+    } else if (previous.current.grid === workbook.grid && JSON.stringify(previous.current.worksheets) !== JSON.stringify(workbook.worksheets)) {
+      input.current = workbook;
+    }
+    previous.current = workbook;
+  }
+  return input.current;
+}
+
+function useNativeGrid(snapshot: Snapshot, editor: EditorControls, readOnly: boolean) {
+  const host = useRef<HTMLDivElement>(null);
+  const grid = useRef<Grid | undefined>(undefined);
+  const local = useNativeSave(editor, grid);
+  const initial = useMountInput(snapshot.workbook, local.captured);
+  const change = useRef(local.edited);
+  change.current = local.edited;
+  const [ready, setReady] = useState(false);
   const [error, report] = useState('');
-  const chart = form === 'chart';
-  return <PageDialog title={chart ? 'Add chart' : 'Add worksheet'} close={close}>
-    <form className="difm-block-settings" onSubmit={(event) => {
-      event.preventDefault();
-      const fields = Object.fromEntries(new FormData(event.currentTarget));
-      try {
-        if (chart) void editor.patch({ op: 'sheet.add_chart', ...chartInput.parse({ ...fields, sheet }) });
-        else void editor.patch({ op: 'sheet.add_sheet', name: sheetName.parse(fields['name']) });
-        close();
-      } catch (problem) { report(problem instanceof Error ? 'Enter a valid name or two-column A1 range.' : 'Check the fields.'); }
-    }}>
-      {chart ? <>
-        <label>Title <input name="title" maxLength={120} required /></label>
-        <label>Data range <input name="range" placeholder="A1:B5" maxLength={25} required /></label>
-        <label>Chart style <select name="style"><option value="bar">Bar</option><option value="line">Line</option>
-          <option value="area">Area</option><option value="pie">Pie</option></select></label>
-      </> : <label>Worksheet name <input name="name" maxLength={31} required /></label>}
-      {error && <p role="alert">{error}</p>}
-      <div className="difm-view-controls">
-        <button type="submit" className="difm-button">Add {chart ? 'chart' : 'worksheet'}</button>
-        <button type="button" className="difm-button" onClick={close}>Cancel</button>
-      </div>
-    </form>
-  </PageDialog>;
+  useEffect(() => {
+    const parent = host.current;
+    if (!parent) return;
+    return attachGrid({ parent, grid, snapshot: initial, title: snapshot.title, readOnly, change, setReady, report });
+  }, [initial, snapshot.title, readOnly]);
+  return { host, grid, ready, error, save: local.save };
+}
+
+function attachGrid({ parent, grid, snapshot, title, readOnly, change, setReady, report }: {
+  parent: HTMLElement; grid: React.RefObject<Grid | undefined>; snapshot: SheetDocument; title: string; readOnly: boolean;
+  change: React.RefObject<() => void>; setReady: (value: boolean) => void; report: (message: string) => void;
+}) {
+  const surface = document.createElement('div');
+  surface.className = 'difm-univer-surface';
+  parent.append(surface);
+  const isDark = () => document.documentElement.dataset['theme'] === 'dark';
+  let active: Grid | undefined;
+  let attempted = false;
+  const mount = () => {
+    if (attempted || !parent.clientWidth || !parent.clientHeight) return;
+    attempted = true;
+    try {
+      const changed = readOnly ? undefined : () => change.current();
+      active = mountSheetGrid({ name: title, container: surface, document: snapshot, full: true, dark: isDark(), onChange: changed, onEditing: changed });
+      grid.current = active;
+      setReady(true);
+      report('');
+    } catch (problem) { report(describeError(problem, 'Could not initialize Univer.')); }
+  };
+  const resize = new ResizeObserver(mount);
+  resize.observe(parent);
+  const theme = new MutationObserver(() => active?.setDark(isDark()));
+  theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  setReady(false);
+  return () => {
+    resize.disconnect();
+    theme.disconnect();
+    if (grid.current === active) grid.current = undefined;
+    queueMicrotask(() => { active?.dispose({}); surface.remove(); });
+  };
+}
+
+function SheetActions({ editor, grid, ready }: { editor: EditorControls; grid: React.RefObject<Grid | undefined>; ready: boolean }) {
+  const disabled = !ready || editor.busy || editor.dirty || Boolean(editor.incoming);
+  return <div className="difm-sheet-actions" aria-label="Workbook actions">
+    <IconButton label="AI fill" icon="sparkling-2-line" onClick={() => window.dispatchEvent(new Event('difm:office-assist'))} />
+    <ToolMenu label="Export workbook" icon={<Glyph name="download-2-line" size={17} />}>
+      {disabled ? <span>Wait for the workbook to finish saving.</span> : <>
+        <MenuAction name="Export XLSX" run={() => void editor.exportFile('xlsx')} />
+        <MenuAction name="Export active tab as CSV" run={() => void editor.exportFile('csv', grid.current?.activeSheet())} />
+      </>}
+    </ToolMenu>
+  </div>;
+}
+
+function SheetPreview({ snapshot }: { snapshot: Snapshot }) {
+  const { worksheets } = snapshot.workbook;
+  const tab = worksheets[0];
+  return <div className="difm-sheet-preview">
+    {tab && <PreviewCells tab={tab} />}
+    <SheetCharts snapshot={snapshot} />
+  </div>;
+}
+
+function PreviewCells({ tab }: { tab: Worksheet }) {
+  const columns = Math.min(tab.columns, 8);
+  const rows = Math.min(tab.rows, 8);
+  if (!columns || !rows) return <p>{tab.name} is empty.</p>;
+  const preview = new Map(tab.cells.filter(({ row, column }) => row < rows && column < columns)
+    .map(({ row, column, value, formula }) => [row * 8 + column, value ?? formula ?? '']));
+  return <table aria-label={tab.name}><thead><tr>{Array.from({ length: columns }, (_, i) =>
+    <th key={i} scope="col">{String.fromCharCode(65 + i)}</th>)}</tr></thead>
+    <tbody>{Array.from({ length: rows }, (_, row) => <tr key={row}>
+      {Array.from({ length: columns }, (_, column) => <td key={column}>{String(preview.get(row * 8 + column) ?? '')}</td>)}
+    </tr>)}</tbody>
+  </table>;
+}
+
+function SheetCharts({ snapshot }: { snapshot: Snapshot }) {
+  if (!snapshot.charts.length) return null;
+  return <div className="difm-sheet-charts">
+    {snapshot.charts.map((chart, i) => <ChartFigure key={i} chart={chart} worksheet={snapshot.workbook.worksheets.find(({ name }) => name === chart.sheet)} />)}
+  </div>;
 }
 
 export function EmbeddedSheet({ snapshot, editor, readOnly }: { snapshot: Snapshot; editor: EditorControls; readOnly: boolean }) {
-  const [selected, select] = useState(0);
-  const [form, setForm] = useState<Form>();
-  const focused = useRef(false);
-  const { container, grid, loadError, ready } = useSheetGrid({ name: snapshot.title, data: snapshot.workbook,
-    onChange: () => { if (!readOnly && focused.current) editor.markDirty(true); } });
-  const { worksheets } = snapshot.workbook;
-  const index = Math.min(selected, worksheets.length - 1);
-  const sheet = worksheets[index]!.name;
-  const blocked = !ready || editor.busy || Boolean(editor.incoming);
-  useEffect(() => { if (ready) grid.current?.choose({ index }); }, [grid, index, ready, snapshot.workbook]);
-  const save = () => void editor.patch(async () => {
-    const edits = await grid.current?.edits({});
-    if (!edits) throw new Error('Wait for the spreadsheet to open.');
-    return { op: 'sheet.edit', edits };
-  });
-  return <>
-    <div className="difm-view-controls" aria-label="Spreadsheet controls">
-      <label>Worksheet <select value={index} onChange={(event) => select(Number(event.currentTarget.value))}>
-        {worksheets.map(({ name }, offset) => <option key={name} value={offset}>{name}</option>)}
-      </select></label>
-      {!readOnly && <SheetActions editor={editor} blocked={blocked} sheet={sheet} save={save} open={setForm} />}
-    </div>
-    {loadError && <p role="alert">{loadError}</p>}
-    <div inert={readOnly || editor.busy} className="difm-sheet-grid" ref={container}
-      onFocusCapture={() => { focused.current = true; }} onPointerDownCapture={() => { focused.current = true; }} />
-    {snapshot.charts.map((chart, i) => <ChartFigure key={i} chart={chart} worksheet={worksheets.find(({ name }) => name === chart.sheet)} />)}
-    {form && <SheetDialog form={form} editor={editor} sheet={sheet} close={() => setForm(undefined)} />}
-  </>;
+  return readOnly ? <SheetPreview snapshot={snapshot} /> : <EditableSheet snapshot={snapshot} editor={editor} />;
 }
 
-function SheetActions({ editor, blocked, sheet, save, open }: {
-  editor: EditorControls; blocked: boolean; sheet: string; save: () => void; open: (form: Form) => void;
-}) {
-  const locked = blocked || editor.dirty;
-  return <>
-    <button type="button" disabled={blocked} onClick={save}>Save cells</button>
-    <button type="button" disabled={locked} onClick={() => open('worksheet')}>Add worksheet</button>
-    <button type="button" disabled={locked} onClick={() => open('chart')}>Add chart</button>
-    <button type="button" disabled={locked} onClick={() => void editor.patch({ op: 'sheet.recalc' })}>Recalculate</button>
-    <button type="button" disabled={locked} onClick={() => void editor.exportFile('csv', sheet)}>Export CSV</button>
-    <button type="button" disabled={locked} onClick={() => void editor.exportFile('xlsx')}>Export XLSX</button>
-  </>;
+function EditableSheet({ snapshot, editor }: { snapshot: Snapshot; editor: EditorControls }) {
+  const { host, grid, ready, error, save } = useNativeGrid(snapshot, editor, false);
+  return <div className="difm-native-workbook">
+    <SheetActions editor={editor} grid={grid} ready={ready} />
+    {error && <p className="difm-sheet-message" role="alert">{error}</p>}
+    {!ready && !error && <p className="difm-sheet-message" role="status">Opening workbook…</p>}
+    <div className="difm-sheet-grid difm-native-grid" ref={host} aria-label="Univer workbook" />
+    {editor.dirty && !editor.busy && editor.error && <button type="button" className="difm-button" onClick={save}>Retry saving workbook</button>}
+    <SheetCharts snapshot={snapshot} />
+  </div>;
 }

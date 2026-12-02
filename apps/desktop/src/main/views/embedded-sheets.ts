@@ -1,5 +1,5 @@
 import { checkSheetSize, sheetLimits, type SheetCell, type SheetEdit, type Worksheet } from '@difm/sheets';
-import { calculateWorkbook, exportCsv, exportXlsx } from '@difm/sheets/node';
+import { calculateWorkbook, captureWorkbook, exportCsv, exportXlsx } from '@difm/sheets/node';
 import type { EmbeddedPatch, WorkbookContent } from '../../contracts/embedded-editors.ts';
 
 export const emptyWorksheet = (name = 'Sheet1'): Worksheet => ({ name, rows: 0, columns: 0, cells: [] });
@@ -109,6 +109,7 @@ function addSheet({ workbook }: WorkbookContent, name: string) {
 
 export async function patchWorkbook(content: WorkbookContent, patch: SheetPatch) {
   const next = structuredClone(content);
+  if (patch.op === 'sheet.capture') return captureNative(next, patch.grid);
   switch (patch.op) {
     case 'sheet.edit':
     case 'sheet.set_range':
@@ -117,10 +118,24 @@ export async function patchWorkbook(content: WorkbookContent, patch: SheetPatch)
     case 'sheet.add_chart': addChart(next, patch); break;
     case 'sheet.recalc': break;
   }
+  checkWorkbookSize(next);
+  if (patch.op !== 'sheet.add_chart') next.workbook = await calculateWorkbook(next.workbook);
+  return next;
+}
+
+function checkWorkbookSize(next: WorkbookContent) {
   if (next.workbook.worksheets.reduce((sum, tab) => sum + tab.rows * tab.columns, 0) > sheetLimits.cells) {
     throw new Error('This workbook exceeds its total cell limit.');
   }
-  if (patch.op !== 'sheet.add_chart') next.workbook = await calculateWorkbook(next.workbook);
+}
+
+function captureNative(next: WorkbookContent, grid: string) {
+  const previous = next.workbook;
+  next.workbook = captureWorkbook(grid, previous.format);
+  checkWorkbookSize(next);
+  const oldTabs = new Set(previous.worksheets.map(({ name }) => name));
+  const currentTabs = new Set(next.workbook.worksheets.map(({ name }) => name));
+  next.charts = next.charts.filter(({ sheet }) => !sheet || !oldTabs.has(sheet) || currentTabs.has(sheet));
   return next;
 }
 

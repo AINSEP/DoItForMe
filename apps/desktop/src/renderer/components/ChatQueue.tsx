@@ -1,3 +1,4 @@
+import { currentOfficeId } from '../pages/office/routes.ts';
 import { useI18n } from '@jini-ai/ui';
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useChatPane, type UseChatPaneOptions, type UseChatPaneResult } from '@jini-ai/chat/react/chat-pane';
@@ -20,7 +21,7 @@ function useQueueControls({ messages, update }: { messages: readonly HeldMessage
     setSending(true);
     const { agentId, model, reasoning } = current.selection;
     try {
-      await current.conversation.sendMessage(message.text, { agentId, context: { model, reasoning, activeViewId: currentViewId() },
+      await current.conversation.sendMessage(message.text, { agentId, context: { model, reasoning, activeViewId: currentViewId(), activeOfficeId: currentOfficeId() },
         onAccepted: () => discard(message) });
     } finally {
       submitting.current = false;
