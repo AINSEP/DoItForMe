@@ -18,8 +18,8 @@
     "test": "node --import tsx --disable-warning=ExperimentalWarning --test \"src/**/*.test.ts\"",
     "package": "npm run build && electron-builder",
     "gates": "npm run typecheck && npm run build",
-    "prebuild:main": "npm run build --workspace @difm/commands && npm run build --workspace @difm/pdf && npm run build --workspace @difm/mcp-oauth && npm run build --workspace @difm/memory && npm run build --workspace @difm/editor && npm run build --workspace @difm/notes && npm run build --workspace @difm/library && npm run build --workspace @difm/sheets && npm run build --workspace @difm/tasks && npm run build --workspace @difm/scheduler && npm run build --workspace @difm/notifications && npm run build --workspace @difm/messaging",
-    "pretypecheck": "npm run build --workspace @difm/commands && npm run lint --workspace @difm/pdf && npm run build --workspace @difm/pdf && npm run build --workspace @difm/mcp-oauth && npm run build --workspace @difm/memory && npm run build --workspace @difm/editor && npm run build --workspace @difm/notes && npm run typecheck --workspace @difm/library && npm run build --workspace @difm/library && npm run typecheck --workspace @difm/sheets && npm run build --workspace @difm/sheets && npm run build --workspace @difm/tasks && npm run build --workspace @difm/scheduler && npm run build --workspace @difm/notifications && npm run build --workspace @difm/messaging"
+    "prebuild:main": "npm run build --workspace @difm/commands && npm run build --workspace @difm/pdf && npm run build --workspace @difm/mcp-oauth && npm run build --workspace @difm/memory && npm run build --workspace @difm/editor && npm run build --workspace @difm/notes && npm run build --workspace @difm/library && npm run build --workspace @difm/sheets && npm run build --workspace @difm/tasks && npm run build --workspace @difm/scheduler && npm run build --workspace @difm/notifications && npm run build --workspace @difm/messaging && npm run build --workspace @difm/sortable-nav",
+    "pretypecheck": "npm run build --workspace @difm/commands && npm run lint --workspace @difm/pdf && npm run build --workspace @difm/pdf && npm run build --workspace @difm/mcp-oauth && npm run build --workspace @difm/memory && npm run build --workspace @difm/editor && npm run build --workspace @difm/notes && npm run typecheck --workspace @difm/library && npm run build --workspace @difm/library && npm run typecheck --workspace @difm/sheets && npm run build --workspace @difm/sheets && npm run build --workspace @difm/tasks && npm run build --workspace @difm/scheduler && npm run build --workspace @difm/notifications && npm run build --workspace @difm/messaging && npm run build --workspace @difm/sortable-nav"
   },
   "engines": {
     "node": ">=22.18"
@@ -67,6 +67,7 @@
     "@difm/messaging": "*",
     "@difm/notes": "*",
     "@difm/notifications": "*",
+    "@difm/sortable-nav": "*",
     "@difm/pdf": "*",
     "@difm/scheduler": "*",
     "@difm/sheets": "*",
@@ -101,6 +102,9 @@
     "parse5": "8.0.1",
     "pdf-lib": "1.17.1",
     "pptxgenjs": "4.0.1",
+    "@dnd-kit/core": "6.3.1",
+    "@dnd-kit/sortable": "10.0.0",
+    "@dnd-kit/utilities": "3.2.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "recharts": "3.8.1",
