@@ -1,6 +1,7 @@
 import type { IpcMain, IpcMainInvokeEvent, Shell } from 'electron';
 import { z } from 'zod';
-import { registerNativeAction } from '../commands/actions.ts';
+import type { TrashService } from '../trash/service.ts';
+import { registerAction, registerNativeAction } from '../commands/actions.ts';
 import { userCall, type DesktopRegistry } from '../commands/service.ts';
 import { publicViewLink, viewAction, viewKey } from '../../contracts/view-catalog.ts';
 import { draftOf, viewChannels, viewRequest, type ViewRequest } from '../../contracts/views.ts';
@@ -26,7 +27,7 @@ async function runViewAction({ store, shell }: Ports, input: Action) {
   return { complete: true as const };
 }
 
-function handleView(ports: Ports, input: ViewRequest) {
+function handleView(ports: Ports, input: Exclude<ViewRequest, { type: 'delete' }>) {
   const { store } = ports;
   switch (input.type) {
     case 'list': return store.list();
@@ -50,19 +51,29 @@ function interactWithView(ports: Ports, input: Extract<ViewRequest, { type: 'res
   }
 }
 
-export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: Ports & {
-  registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+export function registerViewsIpc({ ipcMain, assertSender, registry, trash, ...ports }: Ports & {
+  registry: DesktopRegistry; trash: TrashService; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
   const viewerCommand = { get: 'readLocal', list: 'listLocal' } as const;
   const nameFor = (type: ViewRequest['type']) => 'view.' + (type in viewerCommand ? viewerCommand[type as keyof typeof viewerCommand] : type);
   for (const input of viewRequest.options) {
     const type = input.shape.type.value;
+    if (type === 'delete') continue;
     registerNativeAction(registry, { id: nameFor(type), input, description: 'View workspace action: ' + type,
-      risk: ['get', 'list', 'resolve'].includes(type) ? 'read' : 'local-reversible', apply: (request) => handleView(ports, request) });
+      risk: ['get', 'list', 'resolve'].includes(type) ? 'read' : 'local-reversible', apply: (request) => { if (request.type !== 'delete') return handleView(ports, request); } });
   }
+  const remove = z.strictObject({ id: z.uuid(), revision: z.number().int().positive() });
+  registerAction(registry, { id: 'view.delete', description: 'Move a saved view or pinned custom page to Trash.',
+    input: remove, risk: 'local-reversible',
+    apply: (input, caller) => {
+      const { view } = ports.store.current(input);
+      if (!view.saved) throw new Error('Only saved views can be moved to Trash.');
+      trash.move('view', [view.id], caller);
+    } });
   ipcMain.handle(viewChannels.request, (event, raw: unknown) => {
     assertSender({ event });
     const request = viewRequest.parse(raw);
+    if (request.type === 'delete') return registry.invoke('view.delete', { id: request.id, revision: request.revision }, userCall());
     return registry.invoke(nameFor(request.type), request, userCall());
   });
 }

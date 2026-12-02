@@ -36,6 +36,7 @@ export function buildNotesBridge({ call, subscribe }: BrowserTransport): DifmBri
     backlinks: (input) => call({ channel: NOTES_CHANNELS.backlinks, input }),
     listLibrary: (input) => call({ channel: NOTES_CHANNELS.library, input }),
     getDocument: (input) => call({ channel: NOTES_CHANNELS.getDocument, input }),
+    deleteDocument: (input) => call({ channel: NOTES_CHANNELS.deleteDocument, input }),
     importFile: async () => {
       const files = await chooseFiles({ accept: '.txt,.md,.vtt,.srt,.doc,.docx,.png,.jpg,.jpeg,.webp,.gif' });
       return files.length ? call({ channel: NOTES_CHANNELS.import, files }) : null;

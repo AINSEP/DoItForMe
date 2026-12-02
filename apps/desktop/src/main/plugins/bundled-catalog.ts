@@ -40,7 +40,7 @@ async function seedOne({ registry, agent, taskData, entry }: Ports & { entry: En
   const id = pluginId.parse(preview.pluginId);
   const version = requireVersion({ expected: entry.id, id, version: preview.version });
   const installed = registry.get({ id });
-  if (installed && await isCurrent({ installed, digest: sha256, sourceDir: entry.sourceDir })) return;
+  if (await skipSeed({ registry, id, installed, digest: sha256, sourceDir: entry.sourceDir })) return;
   const files = await agent.files(archive);
   const contributions = readPluginContributions({ files });
   if (installed && !canReplace({ installed, version, digest: sha256, replaces: contributions?.replacesDigests })) return;
@@ -51,6 +51,12 @@ async function seedOne({ registry, agent, taskData, entry }: Ports & { entry: En
     description: result.summary ?? result.description ?? '', files: result.files, mcpServers,
     skills: result.skills.map(({ name, skillPath }) => ({ name, file: skillPath })) },
   definitions: taskDefinitions({ content: files.get('plugin.json')?.toString('utf8') }) });
+}
+
+async function skipSeed({ registry, id, installed, digest, sourceDir }: {
+  registry: PluginRegistry; id: string; installed?: PluginRecord; digest: string; sourceDir: string;
+}) {
+  return registry.reserved({ id }) || Boolean(installed && await isCurrent({ installed, digest, sourceDir }));
 }
 
 function displayName({ entry, declared, preview, id }: { entry: Entry; declared?: string; preview?: string; id: string }) {

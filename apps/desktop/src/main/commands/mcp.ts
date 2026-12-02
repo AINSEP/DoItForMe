@@ -45,7 +45,7 @@ function session({ scopeOf, registry, context, options }: {
   const scope = scopeOf({ runId: context.run.id });
   const caller: CommandCaller = {
     actor: 'agent', scope: scope?.libraryChatId ?? context.run.id, turn: context.run.id,
-    signal: context.signal, tool: { context, options },
+    signal: context.signal, timeZone: scope?.workspace?.timeZone, tool: { context, options },
   };
   const permitted = (id: string) => allowed(scopeOf({ runId: context.run.id }), id, registry.describe(id)?.uiOnly === true);
   return {
@@ -68,7 +68,10 @@ export function buildCommandTools({ registry, scopeOf, installedKeywords }: {
 }) {
   const catalog = desktopCatalog({ list: () => registry.list().map((info) => ({ ...info, readOnly: info.risk === 'read' })),
     keywords: () => mergeKeywordMaps({ maps: [
-      { ...legacyKeywords, 'task.update': 'update task set status', 'note.update': 'edit save replace note' },
+      { ...legacyKeywords, 'task.update': 'update task set status', 'note.update': 'edit save replace note',
+        'trash.list': 'trash recycle bin recently deleted yesterday find lost file',
+        'trash.restore': 'undelete recover restore bring back deleted doc note task chat',
+        'trash.purge': 'permanently delete selected trash item', 'trash.empty': 'empty clear all trash bin' },
       ...installedKeywords().map((declaration) => Object.fromEntries(Object.entries(declaration).flatMap(([raw, words]) => {
         const id = aliases.get(raw) ?? raw;
         return registry.describe(id) ? [[id, words]] : [];

@@ -1,3 +1,4 @@
+import { liveRecord } from './trash/service.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Library } from '@difm/library';
 import type { Notes } from '@difm/notes';
@@ -18,7 +19,7 @@ export function createChatReferences({ db, library, notes }: { db: DatabaseSync;
     conversation_id TEXT NOT NULL REFERENCES ai_chats(id) ON DELETE CASCADE,
     reference TEXT NOT NULL, PRIMARY KEY (conversation_id, reference)
   ) STRICT`);
-  const conversation = db.prepare('SELECT 1 FROM ai_chats WHERE id = ?');
+  const conversation = db.prepare(`SELECT 1 FROM ai_chats WHERE id = ? AND ${liveRecord('chat', 'ai_chats.id')}`);
   const list = db.prepare('SELECT reference FROM desktop_chat_references WHERE conversation_id = ? ORDER BY rowid');
   const clear = db.prepare('DELETE FROM desktop_chat_references WHERE conversation_id = ?');
   const insert = db.prepare('INSERT INTO desktop_chat_references (conversation_id, reference) VALUES (?, ?)');
@@ -30,7 +31,7 @@ export function createChatReferences({ db, library, notes }: { db: DatabaseSync;
     const item = library.get({ id: reference.slice(4) });
     return item && { reference, name: item.name, kind: item.kind, mime: item.mime };
   };
-  const get = ({ conversationId }: { conversationId: string }) => (list.all(conversationId) as { reference: string }[])
+  const get = ({ conversationId }: { conversationId: string }) => !conversation.get(conversationId) ? [] : (list.all(conversationId) as { reference: string }[])
     .flatMap(({ reference }) => describe(reference) ?? []);
   const updateGrants = (raw: unknown) => {
     const { conversationId, references } = update.parse(raw);

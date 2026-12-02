@@ -20,14 +20,14 @@ function MemoryActions({ entry, busy, onEdit, onMutate }: EntryActions) {
   </div>;
   if (confirming) return <div className="difm-memory-actions">
     <button className="difm-button" type="button" disabled={busy}
-      onClick={() => onMutate({ action: 'delete', id })}>Confirm delete</button>
+      onClick={() => onMutate({ action: 'delete', id })}>Confirm move to Trash</button>
     <button className="difm-button" type="button" disabled={busy} onClick={() => setConfirming(false)}>Cancel</button>
   </div>;
   return <div className="difm-memory-actions">
     <button className="difm-button" type="button" disabled={busy} onClick={() => onEdit({ entry })}>Edit</button>
     <button className="difm-button" type="button" disabled={busy}
       onClick={() => onMutate({ action: 'pin', id, pinned: !entry.pinned })}>{entry.pinned ? 'Unpin' : 'Pin'}</button>
-    <button className="difm-button" type="button" disabled={busy} onClick={() => setConfirming(true)}>Delete</button>
+    <button className="difm-button" type="button" disabled={busy} onClick={() => setConfirming(true)}>Move to Trash</button>
   </div>;
 }
 

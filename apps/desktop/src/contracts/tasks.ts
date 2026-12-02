@@ -68,6 +68,7 @@ export type ReferenceData = { answers: { key: string; answer: string; typeId: st
   sites: { domain: string; notes: string; updatedAt: string }[] };
 
 export const TASK_CHANNELS = {
+  delete: 'difm:tasks:delete',
   list: 'difm:tasks:list', types: 'difm:tasks:types', detail: 'difm:tasks:detail',
   create: 'difm:tasks:create', update: 'difm:tasks:update', step: 'difm:tasks:step',
   approve: 'difm:tasks:approve', references: 'difm:tasks:references', saveReference: 'difm:tasks:save-reference',
@@ -76,6 +77,7 @@ export const TASK_CHANNELS = {
 } as const;
 
 export interface TasksBridge {
+  remove?: (input: { id: string }) => Promise<void>;
   types: () => Promise<ListedTaskType[]>;
   list: (input: z.infer<typeof taskListInput>) => Promise<Task[]>;
   detail: (input: z.infer<typeof taskIdInput>) => Promise<TaskDetail>;

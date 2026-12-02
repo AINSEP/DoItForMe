@@ -1,3 +1,5 @@
+import { liveRecord, type TrashService } from './trash/service.ts';
+import { registerTrashTable } from './trash/sql.ts';
 import type { RemoteToolDescriptor } from '@jini-ai/mcp/federation';
 import type { DatabaseSync } from 'node:sqlite';
 import { mcpSourceInput, type McpCredentialInput, type McpGrantInput, type McpSourceInput } from '../contracts/external-mcp.ts';
@@ -15,7 +17,7 @@ function decodeSource({ id, config }: SourceRow): McpSource {
   return { id, config: mcpSourceInput.parse(input), pluginId, managedStdio };
 }
 
-export function createExternalMcpStore({ db }: { db: DatabaseSync }) {
+function initializeMcpTables(db: DatabaseSync) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS mcp_servers (
       id TEXT PRIMARY KEY, config TEXT NOT NULL
@@ -30,7 +32,15 @@ export function createExternalMcpStore({ db }: { db: DatabaseSync }) {
       PRIMARY KEY (server_id, tool)
     ) STRICT;
   `);
-  const rows = db.prepare('SELECT id, config FROM mcp_servers ORDER BY rowid');
+}
+
+export function createExternalMcpStore({ db, trash }: { db: DatabaseSync; trash?: TrashService }) {
+  initializeMcpTables(db);
+  if (trash) registerTrashTable(trash, 'integration', db, 'mcp_servers', {
+    title: "json_extract(config, '$.label')", kind: "'Integration'", where: "json_extract(config, '$.pluginId') IS NULL", ownerOnlyRestore: true,
+  });
+  const live = trash ? liveRecord('integration', 'mcp_servers.id') : '1';
+  const rows = db.prepare(`SELECT id, config FROM mcp_servers WHERE ${live} ORDER BY rowid`);
   const insert = db.prepare('INSERT INTO mcp_servers (id, config) VALUES (?, ?)');
   const remove = db.prepare('DELETE FROM mcp_servers WHERE id = ?');
   const grants = db.prepare('SELECT tool, mode, fingerprint FROM mcp_grants WHERE server_id = ?');

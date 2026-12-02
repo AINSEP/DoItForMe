@@ -47,6 +47,8 @@ function registerNoteReads({ registry, service }: Ports) {
 function registerDocumentActions({ registry, tasks, service, review, importDocument }: Ports) {
   registerAction(registry, { id: 'task.editDraft', description: 'Edit a saved task draft.', input: editTaskDraftInput, risk: 'local-reversible',
     uiOnly: true, apply: tasks.editDraft });
+  registerAction(registry, { id: 'document.delete', description: 'Move a linked document to Trash.', input: id,
+    risk: 'local-reversible', apply: service.deleteDocument });
   registerAction(registry, { id: 'document.import', description: 'Import a document chosen by the user.', input: emptyInput, risk: 'bulk',
     uiOnly: true, apply: async () => {
       const document = await importDocument();
@@ -58,12 +60,12 @@ function registerDocumentActions({ registry, tasks, service, review, importDocum
   registerAction(registry, { id: 'actionItems.list', description: 'List action items waiting for user review.', input: emptyInput,
     risk: 'read', uiOnly: true, apply: review.list });
   registerAction(registry, { id: 'actionItems.decide', description: 'Accept or dismiss an action item proposal.', input: id.extend({ approve: z.boolean() }),
-    risk: 'local-reversible', uiOnly: true, apply: review.decide });
+    risk: 'local-reversible', uiOnly: true, apply: (input, caller) => review.decide(input, caller) });
 }
 
 const noteCommands = {
   search: 'note.list', get: 'note.get', links: 'note.links', backlinks: 'note.backlinks',
-  library: 'document.list', preview: 'document.preview', image: 'document.image', getDocument: 'document.get',
+  library: 'document.list', preview: 'document.preview', image: 'document.image', getDocument: 'document.get', deleteDocument: 'document.delete',
   editTaskDraft: 'task.editDraft', import: 'document.import', review: 'actionItems.list', decide: 'actionItems.decide',
 } as const;
 

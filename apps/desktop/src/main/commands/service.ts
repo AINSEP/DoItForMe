@@ -8,6 +8,7 @@ import type { ChatAgUi } from '../chat-ipc.ts';
 import { COMMAND_CHANNELS, type CommandUiState } from '../../contracts/commands.ts';
 
 export type CommandCaller = Caller & {
+  timeZone?: string;
   tool?: { context: ToolExecutionContext; options?: ToolExecutionOptions };
 };
 export const command = defineCommand<CommandCaller>();
@@ -40,8 +41,8 @@ function approvalQueue(changed: () => void, relay?: ChatAgUi['approve']) {
       const signal = caller.signal;
       const daemonRunId = caller.turn;
       if (relay && signal) {
-        const approval = relay({ daemonRunId, signal, title: 'Approve command', message: proposal.description,
-          detail: proposal.command + '\n\n' + JSON.stringify(proposal.payload, null, 2) });
+        const preview = proposal.preview ?? { title: 'Approve command', detail: proposal.command + '\n\n' + JSON.stringify(proposal.payload, null, 2) };
+        const approval = relay({ daemonRunId, signal, ...preview, message: proposal.description });
         if (approval) {
           const report = caller.tool?.options?.onApprovalStateChange;
           report?.({ pending: true });

@@ -31,7 +31,9 @@ type Session = ReturnType<typeof useSessionChats>;
 type History = { open: boolean; toggle: () => void };
 
 function agentRunContext({ selection }: ChatPaneRunContextInput) {
-  return { model: selection.model, reasoning: selection.reasoning, activeViewId: currentViewId(), workspace: readWorkspaceContext(location.hash) };
+  const workspace = readWorkspaceContext(location.hash) ?? { page: 'chat' as const };
+  return { model: selection.model, reasoning: selection.reasoning, activeViewId: currentViewId(),
+    workspace: { ...workspace, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } };
 }
 
 function ChatNotices({ notices }: { notices: (string | null)[] }) {

@@ -10,16 +10,17 @@ function decode<Row extends SummaryRow>({ row }: { row: Row }) {
   return { ...row, tags: JSON.parse(row.tags) as string[] };
 }
 
-type Ports = { db: Pick<SqliteClient, 'prepare'>; transaction: (input: { work: () => void }) => void };
+type Visibility = (idColumn: string) => string;
+type Ports = { live?: Visibility; db: Pick<SqliteClient, 'prepare'>; transaction: (input: { work: () => void }) => void };
 
-function bindWrites({ db, transaction }: Ports): Pick<NoteStorage, 'save' | 'remove'> {
+function bindWrites({ db, transaction, live = () => '1' }: Ports): Pick<NoteStorage, 'save' | 'remove'> {
   const insert = db.prepare('INSERT INTO notes(id, title, body, tags, revision, updated_at) VALUES (?, ?, ?, ?, ?, ?)');
-  const update = db.prepare('UPDATE notes SET title=?, body=?, tags=?, revision=?, updated_at=? WHERE id=? AND revision=?');
+  const update = db.prepare(`UPDATE notes SET title=?, body=?, tags=?, revision=?, updated_at=? WHERE id=? AND revision=? AND ${live('notes.id')}`);
   const remove = db.prepare('DELETE FROM notes WHERE id=? AND revision=?');
-  const clearLinks = db.prepare('DELETE FROM notes_links WHERE note_id=?');
+  const clearLinks = db.prepare(`DELETE FROM notes_links WHERE note_id=? AND (kind <> 'note' OR ${live('notes_links.target_id')})`);
   const clearIncoming = db.prepare("DELETE FROM notes_links WHERE kind='note' AND target_id=?");
   const addLink = db.prepare('INSERT INTO notes_links(note_id, kind, target_id) VALUES (?, ?, ?)');
-  const get = db.prepare('SELECT id FROM notes WHERE id = ?');
+  const get = db.prepare(`SELECT id FROM notes WHERE id = ? AND ${live('notes.id')}`);
   return {
     save: ({ note, previous }) => transaction({ work: () => {
       const { id, title, body, tags, revision, updatedAt, links } = note;
@@ -39,14 +40,15 @@ function bindWrites({ db, transaction }: Ports): Pick<NoteStorage, 'save' | 'rem
   };
 }
 
-export function createSqliteNotesStorage({ db, transaction }: Ports): NoteStorage {
-  const detail = db.prepare(`SELECT ${summary}, n.body, n.revision FROM notes n WHERE n.id=?`);
-  const links = db.prepare('SELECT kind, target_id AS id FROM notes_links WHERE note_id=? ORDER BY rowid');
-  const recent = db.prepare(`SELECT ${summary} FROM notes n ORDER BY n.updated_at DESC, n.rowid DESC LIMIT 51`);
+export function createSqliteNotesStorage({ db, transaction, live = () => '1' }: Ports): NoteStorage {
+  const detail = db.prepare(`SELECT ${summary}, n.body, n.revision FROM notes n WHERE n.id=? AND ${live('n.id')}`);
+  const links = db.prepare(`SELECT kind, target_id AS id FROM notes_links WHERE note_id=?
+    AND (kind <> 'note' OR ${live('notes_links.target_id')}) ORDER BY rowid`);
+  const recent = db.prepare(`SELECT ${summary} FROM notes n WHERE ${live('n.id')} ORDER BY n.updated_at DESC, n.rowid DESC LIMIT 51`);
   const search = db.prepare(`SELECT ${summary} FROM notes_fts JOIN notes n ON notes_fts.rowid=n.rowid
-    WHERE notes_fts MATCH ? ORDER BY bm25(notes_fts, 5, 1, 3), n.updated_at DESC LIMIT 51`);
+    WHERE notes_fts MATCH ? AND ${live('n.id')} ORDER BY bm25(notes_fts, 5, 1, 3), n.updated_at DESC LIMIT 51`);
   const backlinks = db.prepare(`SELECT ${summary} FROM notes_links l JOIN notes n ON n.id=l.note_id
-    WHERE l.kind=? AND l.target_id=? ORDER BY n.updated_at DESC LIMIT 50`);
+    WHERE l.kind=? AND l.target_id=? AND ${live('n.id')} ORDER BY n.updated_at DESC LIMIT 50`);
   return {
     get: ({ id }) => {
       const [row] = detail.all(id) as NoteRow[];
@@ -54,6 +56,6 @@ export function createSqliteNotesStorage({ db, transaction }: Ports): NoteStorag
     },
     find: ({ terms }) => ((terms ? search.all(terms) : recent.all()) as SummaryRow[]).map((row) => decode({ row })),
     backlinks: ({ kind, id }) => (backlinks.all(kind, id) as SummaryRow[]).map((row) => decode({ row })),
-    ...bindWrites({ db, transaction }),
+    ...bindWrites({ db, transaction, live }),
   };
 }

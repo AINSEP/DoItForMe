@@ -1,3 +1,4 @@
+import { initializeTrash, liveRecord } from '../trash/service.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { InstalledPackage } from '../../contracts/plugins.ts';
 import type { PluginServerRecord } from './bundled-stdio.ts';
@@ -12,14 +13,17 @@ function decode({ row }: { row: Row }): PluginRecord {
 }
 
 export function createPluginRegistry({ db }: { db: DatabaseSync }) {
+  initializeTrash(db);
   db.exec(`CREATE TABLE IF NOT EXISTS plugin_installs (
     id TEXT PRIMARY KEY, payload TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0 CHECK (enabled IN (0, 1))
   ) STRICT`);
-  const list = db.prepare('SELECT payload, enabled FROM plugin_installs ORDER BY rowid');
-  const select = db.prepare('SELECT payload, enabled FROM plugin_installs WHERE id = ?');
+  const list = db.prepare(`SELECT payload, enabled FROM plugin_installs WHERE ${liveRecord('plugin', 'plugin_installs.id')} ORDER BY rowid`);
+  const select = db.prepare(`SELECT payload, enabled FROM plugin_installs WHERE id = ? AND ${liveRecord('plugin', 'plugin_installs.id')}`);
   const insert = db.prepare(`INSERT INTO plugin_installs (id, payload) VALUES (?, ?)
     ON CONFLICT(id) DO UPDATE SET payload = excluded.payload`);
-  const remove = db.prepare('DELETE FROM plugin_installs WHERE id = ?');
+  db.exec('CREATE TABLE IF NOT EXISTS trash_plugin_cleanup (id TEXT PRIMARY KEY, family TEXT NOT NULL) STRICT');
+  const reserved = db.prepare(`SELECT 1 FROM plugin_installs WHERE id = ? AND NOT (${liveRecord('plugin', 'plugin_installs.id')})
+    UNION ALL SELECT 1 FROM trash_plugin_cleanup WHERE id = ?`);
   const toggle = db.prepare('UPDATE plugin_installs SET enabled = ? WHERE id = ?');
   return {
     list: () => (list.all() as Row[]).map((row) => decode({ row })),
@@ -27,7 +31,7 @@ export function createPluginRegistry({ db }: { db: DatabaseSync }) {
       const row = select.get(id) as Row | undefined;
       return row && decode({ row });
     },
-    remove: ({ id }: { id: string }) => { remove.run(id); },
+    reserved: ({ id }: { id: string }) => Boolean(reserved.get(id, id)),
     publish: (record: Omit<PluginRecord, 'enabled'>) => { insert.run(record.id, JSON.stringify(record)); },
     toggle: ({ id, enabled }: { id: string; enabled: boolean }) => { toggle.run(Number(enabled), id); },
   };

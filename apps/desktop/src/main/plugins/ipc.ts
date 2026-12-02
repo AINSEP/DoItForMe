@@ -43,21 +43,20 @@ function registerPackageWrites({ registry, packages, mcp, changed }: Ports) {
       if (!config) throw new Error('This server configuration is unavailable in Do It For Me.');
       return mcp.connectPlugin({ pluginId: id, server, config, managedStdio });
     } });
-  registerAction(registry, { id: 'plugin.remove', input: packageId, risk: 'destructive', revision,
-    description: 'Uninstall an installed plugin.', apply: async (input) => {
-      try {
-        await packages.remove(input);
-        mcp.reconcilePlugin({ ...input, servers: [] });
-      } finally { changed(); }
+  registerAction(registry, { id: 'plugin.remove', input: packageId, risk: 'local-reversible',
+    description: 'Move an installed plugin package to Trash. The plugin will be disabled.',
+    apply: async (input, caller) => {
+      try { await packages.remove(input, caller); }
+      finally { mcp.disconnectPlugin(input); changed(); }
     } });
-  registerAction(registry, { id: 'plugin.purge', input: packageId, risk: 'destructive', revision, uiOnly: true,
-    description: 'Purge a plugin’s local task data.', apply: async (input) => { await packages.purge(input); changed(); } });
-  registerAction(registry, { id: 'plugin.removeImprovement', input: packageFile, risk: 'destructive', revision,
+  registerAction(registry, { id: 'plugin.trashData', input: packageId, risk: 'local-reversible', uiOnly: true,
+    description: 'Move a plugin’s local task data and saved answers to Trash.', apply: async (input, caller) => { await packages.trashData(input, caller); changed(); } });
+  registerAction(registry, { id: 'plugin.removeImprovement', input: packageFile, risk: 'local-reversible',
     description: 'Discard a local override for an installed plugin file.', apply: packages.removeImprovement });
   registerAction(registry, { id: 'plugin.saveNotes', input: pluginNotes, risk: 'local-reversible',
-    description: 'Replace a plugin’s local notes. Read its notes first.', apply: (input, { actor }) => {
-      if (actor === 'agent' && !packages.enabled(input)) throw new Error('This plugin is unavailable or disabled.');
-      packages.saveNotes(input);
+    description: 'Replace a plugin’s local notes. Read its notes first.', apply: (input, caller) => {
+      if (caller.actor === 'agent' && !packages.enabled(input)) throw new Error('This plugin is unavailable or disabled.');
+      packages.saveNotes(input, caller);
     } });
   registerAction(registry, { id: 'plugin.saveImprovement', input: pluginImprovement, risk: 'local-reversible',
     description: 'Save a replacement for a plugin skill or prompt as a local override.', apply: (input, { actor }) => {
@@ -70,7 +69,7 @@ function registerPackageWrites({ registry, packages, mcp, changed }: Ports) {
 const ipcActions = {
   list: 'listLocal', search: 'search', preview: 'previewUpload', bundled: 'prepareInstall', toggle: 'enable',
   connect: 'connect', file: 'file', layers: 'layers', saveNotes: 'saveNotes', improvement: 'saveImprovement',
-  removeImprovement: 'removeImprovement', remove: 'remove', purge: 'purge',
+  removeImprovement: 'removeImprovement', remove: 'remove', purge: 'trashData',
 } as const;
 
 export function registerPluginIpc(ports: Ports & {

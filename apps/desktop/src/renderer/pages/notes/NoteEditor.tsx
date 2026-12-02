@@ -56,7 +56,7 @@ function NoteActions({ view, note }: { view: ReturnType<typeof useNoteDraft>; no
     {note && <button className="difm-button" type="button" disabled={view.busy} onClick={() => {
       if (confirm) void view.save({ remove: true });
       else setConfirm(true);
-    }}><Glyph name="delete-bin-line" />{t(confirm ? 'Confirm deletion' : 'Delete note')}</button>}
+    }}><Glyph name="delete-bin-line" />{t(confirm ? 'Confirm move to Trash' : 'Move to Trash')}</button>}
     {confirm && <button className="difm-button" type="button" onClick={() => setConfirm(false)}>{t('Keep note')}</button>}
   </div>;
 }

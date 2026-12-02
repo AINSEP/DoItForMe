@@ -42,6 +42,7 @@ export type NotesMutation = ({ operation: 'create' } & NoteDraft)
   | { operation: 'remove'; id: string; revision: number };
 
 export const NOTES_CHANNELS = {
+  deleteDocument: 'difm:library:delete-document',
   search: 'difm:notes:search', get: 'difm:notes:get', mutate: 'difm:notes:mutate', links: 'difm:notes:links',
   backlinks: 'difm:notes:backlinks', changed: 'difm:notes:changed',
   library: 'difm:library:list', import: 'difm:library:import', preview: 'difm:library:preview',
@@ -50,6 +51,7 @@ export const NOTES_CHANNELS = {
 } as const;
 
 export interface NotesBridge {
+  deleteDocument?: (input: { id: string }) => Promise<void>;
   search(input: { query: string }): Promise<NotePage>;
   get(input: { id: string }): Promise<Note>;
   mutate(input: NotesMutation): Promise<Note | null>;

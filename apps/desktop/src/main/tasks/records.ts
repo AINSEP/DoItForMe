@@ -1,3 +1,4 @@
+import { liveRecord } from '../trash/service.ts';
 import { isDeepStrictEqual } from 'node:util';
 import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
@@ -27,9 +28,9 @@ function validate({ task, type, actor, previous }: { task: Task; type: TaskType;
 }
 
 export function createTaskRecords({ db }: { db: DatabaseSync }) {
-  const select = db.prepare(`SELECT ${taskColumns} FROM tasks WHERE id = ?`);
+  const select = db.prepare(`SELECT ${taskColumns} FROM tasks WHERE id = ? AND ${liveRecord('task', 'tasks.id')}`);
   const list = db.prepare(`SELECT ${taskColumns} FROM tasks
-    WHERE type_id = coalesce(?, type_id) AND status = coalesce(?, status)
+    WHERE ${liveRecord('task', 'tasks.id')} AND type_id = coalesce(?, type_id) AND status = coalesce(?, status)
       AND (? = 0 OR status IN (?, ?)) ORDER BY updated_at DESC, rowid DESC`);
   const insert = db.prepare(`INSERT INTO tasks (id, type_id, title, status, fields, source_url, reason, evidence, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);

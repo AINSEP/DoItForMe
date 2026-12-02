@@ -56,8 +56,8 @@ function ScheduleRow({ schedule, busy, edit, showHistory, act }: {
       <button disabled={busy} onClick={edit}>Edit</button>
       <button onClick={showHistory}>History</button>
       <button disabled={busy} onClick={() => {
-        if (window.confirm(`Delete “${name}”? Its run history will stay available.`)) act({ action: 'delete', id });
-      }}>Delete</button>
+        if (window.confirm(`Move “${name}” and its run history to Trash?`)) act({ action: 'delete', id });
+      }}>Move to Trash</button>
     </div>
   </article>;
 }

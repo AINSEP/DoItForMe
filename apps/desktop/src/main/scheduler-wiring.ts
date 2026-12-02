@@ -1,3 +1,5 @@
+import { liveRecord, type TrashService } from './trash/service.ts';
+import { registerTrashTable } from './trash/sql.ts';
 import { registerAction } from './commands/actions.ts';
 import { userCall, type DesktopRegistry } from './commands/service.ts';
 import { randomUUID } from 'node:crypto';
@@ -19,7 +21,7 @@ import type { PluginPackages } from './plugins/packages.ts';
 import type { LocalPluginMcp } from './plugins/local-mcp.ts';
 
 type Ports = {
-  db: DatabaseSync; chats: ChatDatabasePorts; historyReady: Promise<unknown>; tasks: TaskService;
+  db: DatabaseSync; trash: TrashService; chats: ChatDatabasePorts; historyReady: Promise<unknown>; tasks: TaskService;
   packages: PluginPackages; call: LocalPluginMcp; runEngine: ScheduledEngine;
   engines: () => { id: string; name: string }[];
   protectedChat: () => string | undefined; changed: () => void;
@@ -34,9 +36,8 @@ function bindNotifications({ publish }: { publish: () => void }) {
   };
 }
 
-function bindJobs({ chats, historyReady, tasks, protectedChat, runEngine, watch }: Ports & { watch: ReturnType<typeof bindScheduleWatch> }) {
+function bindJobs({ chats, historyReady, tasks, protectedChat, runEngine, watch, trash }: Ports & { watch: ReturnType<typeof bindScheduleWatch> }) {
   const agent = bindScheduledPrompt({ tasks, runEngine, watch });
-  let retention: ReturnType<typeof bindChatRetention> | undefined;
   return async ({ job, context: original }: { job: Job; context: JobContext }) => {
     const context = { ...original, record: ({ text }: { text: string }) => original.record({ text: redactSecrets({ input: text }) }) };
     if (job.kind === 'agent' && job.handler === 'run-prompt') {
@@ -53,7 +54,7 @@ function bindJobs({ chats, historyReady, tasks, protectedChat, runEngine, watch 
     await historyReady;
     context.check();
     const { thresholdBytes } = chatRetentionInput.parse(job.input);
-    retention ??= bindChatRetention({ db: chats.db, protectedChat });
+    const retention = bindChatRetention({ db: chats.db, protectedChat, trash, runId: context.runId });
     return runChatRetention({ thresholdBytes, chats: retention, context,
       yieldControl: () => new Promise((resolve) => { setImmediate(resolve); }) });
   };
@@ -70,8 +71,31 @@ function validateScheduleJob({ input, tasks, watch, engines }: Pick<Ports, 'task
   templateFor({ tasks, templateId, artifactKind });
 }
 
+function bindScheduleTrash({ db, trash, changed, remove }: Pick<Ports, 'db' | 'trash' | 'changed'> & { remove: (input: { id: string }) => void }) {
+  const resumePaused = db.prepare("UPDATE scheduler_schedules SET deleted = 0, input = json_set(input, '$.enabled', json('false')) WHERE id = ?");
+  const running = db.prepare("SELECT 1 FROM scheduler_runs WHERE schedule_id = ? AND status = 'running'");
+  const removeRunEntries = db.prepare('DELETE FROM scheduler_run_entries WHERE run_id IN (SELECT id FROM scheduler_runs WHERE schedule_id = ?)');
+  const removeRuns = db.prepare('DELETE FROM scheduler_runs WHERE schedule_id = ?');
+  const removeLatest = db.prepare('DELETE FROM scheduler_watch_latest WHERE schedule_id = ?');
+  const removeSeen = db.prepare('DELETE FROM scheduler_watch_seen WHERE schedule_id = ?');
+  registerTrashTable(trash, 'schedule', db, 'scheduler_schedules', {
+    title: "json_extract(input, '$.name')", kind: "'Schedule'", changed,
+    remove: (id) => { remove({ id }); },
+    restore: (id) => { resumePaused.run(id); },
+    beforePurge: (id) => {
+      if (running.get(id)) throw new Error('Wait for the schedule run to finish before purging it.');
+      removeRunEntries.run(id);
+      removeRuns.run(id);
+      removeLatest.run(id);
+      removeSeen.run(id);
+    },
+  });
+  const legacy = db.prepare(`SELECT id FROM scheduler_schedules WHERE deleted = 1 AND ${liveRecord('schedule', 'scheduler_schedules.id')}`);
+  trash.move('schedule', (legacy.all() as { id: string }[]).map(({ id }) => id), { actor: 'system', turn: 'Legacy Trash migration' });
+}
+
 export function createDesktopSchedules(ports: Ports) {
-  const { db, tasks, chats, historyReady } = ports;
+  const { db, tasks, chats, historyReady, trash } = ports;
   const changed = bindNotifications({ publish: ports.changed });
   const { nowMs: now } = createSystemClock();
   migrateScheduler({ db });
@@ -83,6 +107,7 @@ export function createDesktopSchedules(ports: Ports) {
     after: ({ ms, fire }) => { const timer = setTimeout(fire, ms); timer.unref(); return () => clearTimeout(timer); },
     reportError: ({ error }) => console.error('[difm] Schedule settlement failed', error),
   } });
+  bindScheduleTrash({ db, trash, changed, remove: scheduler.remove });
   const validate = ({ input }: { input: DesktopScheduleInput }) => {
     nextOccurrence({ ...input, after: now() });
     validateScheduleJob({ input, tasks, watch, engines: ports.engines });
@@ -97,7 +122,7 @@ export function createDesktopSchedules(ports: Ports) {
     const types = new Map(tasks.types.list().filter(({ enabled }) => enabled).map((type) => [type.id, type]));
     const templates = tasks.list({}).filter(({ typeId }) => types.has(typeId))
       .map(({ id, title, typeId }) => ({ id, title, type: types.get(typeId)!.name, artifacts: types.get(typeId)!.artifacts }));
-    return { templates, engines: ports.engines(), readers: watch.readers(), chats: await chats.pinning.list() };
+    return { templates, engines: ports.engines(), readers: watch.readers(), chats: await chats.pinning.list({}) };
   };
   const pin = async ({ id, pinned }: { id: string; pinned: boolean }) => {
     await historyReady;
@@ -109,7 +134,7 @@ export function createDesktopSchedules(ports: Ports) {
     if (!paused && schedule) validate({ input: { ...schedule, enabled: true } as DesktopScheduleInput });
     return scheduler.pause({ id, paused });
   };
-  return { ...scheduler, save, proposals, context, pin, pause };
+  return { ...scheduler, trash, save, proposals, context, pin, pause };
 }
 
 type Schedules = ReturnType<typeof createDesktopSchedules>;
@@ -137,8 +162,11 @@ function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules
     revision, apply: schedules.pause });
   registerAction(registry, { id: 'schedule.run', description: 'Run an existing schedule now.', input: run.omit({ action: true }),
     risk: 'external', revision, apply: schedules.runNow });
-  registerAction(registry, { id: 'schedule.delete', description: 'Delete an existing schedule.', input: remove.omit({ action: true }),
-    risk: 'destructive', revision, apply: schedules.remove });
+  registerAction(registry, { id: 'schedule.delete', description: 'Move a schedule and its run history to Trash.', input: remove.omit({ action: true }),
+    risk: 'local-reversible', apply: ({ id }, caller) => {
+      if (!schedules.list().some((item) => item.id === id)) throw new Error('This schedule is unavailable.');
+      schedules.trash.move('schedule', [id], caller);
+    } });
   registerAction(registry, { id: 'schedule.pin', description: 'Pin or unpin a chat from the schedule settings.', input: pin.omit({ action: true }),
     risk: 'local-reversible', apply: schedules.pin });
   registerAction(registry, { id: 'schedule.confirm', description: 'Confirm a previously reviewed schedule proposal.',

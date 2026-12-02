@@ -81,6 +81,12 @@ function McpCredentialForm({ source, bridge, busy, run }: { source: McpSourceVie
   </form>;
 }
 
+function RemoveMcpSource({ source, bridge, busy, run }: { source: McpSourceView; bridge: ExternalMcpBridge; busy: boolean; run: Run }) {
+  return <button className="difm-button" type="button" disabled={busy} onClick={() => {
+    if (source.pluginManaged || window.confirm(`Move “${source.label}” to Trash?`)) run(() => bridge.remove({ id: source.id }));
+  }}>{source.pluginManaged ? 'Disconnect plugin account' : 'Move server to Trash'}</button>;
+}
+
 function McpSource({ source, bridge, busy, run, grantsOnly }: { source: McpSourceView; bridge: ExternalMcpBridge; busy: boolean; run: Run; grantsOnly: boolean }) {
   const { id, label, status, tools } = source;
   return <article className="difm-card difm-mcp-source">
@@ -89,7 +95,7 @@ function McpSource({ source, bridge, busy, run, grantsOnly }: { source: McpSourc
     {source.toolsStale && source.verifiedAt && <p>Saved tool catalog · Last verified {new Date(source.verifiedAt).toLocaleString()}</p>}
     <div className="difm-mcp-actions">
       <button className="difm-button" type="button" disabled={busy || status === 'disabled'} onClick={() => run(() => bridge.check({ id }))}>Check connection</button>
-      <button className="difm-button" type="button" disabled={busy} onClick={() => run(() => bridge.remove({ id }))}>Remove server</button>
+      <RemoveMcpSource source={source} bridge={bridge} busy={busy} run={run} />
     </div>
     {!grantsOnly && status !== 'disabled' && !source.pluginOAuth && <McpCredentialForm
       key={JSON.stringify(source.credential)} source={source} bridge={bridge} busy={busy} run={run} />}

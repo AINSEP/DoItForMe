@@ -33,6 +33,7 @@ const notes: DifmBridge['notes'] = {
   backlinks: (input) => ipcRenderer.invoke('difm:notes:backlinks', input),
   listLibrary: (input) => ipcRenderer.invoke('difm:library:list', input),
   getDocument: (input) => ipcRenderer.invoke('difm:library:get-document', input),
+  deleteDocument: (input) => ipcRenderer.invoke('difm:library:delete-document', input),
   importFile: () => ipcRenderer.invoke('difm:library:import'),
   preview: (input) => ipcRenderer.invoke('difm:library:preview', input),
   image: (input) => ipcRenderer.invoke('difm:library:image', input),
@@ -57,6 +58,20 @@ const bridge: DifmBridge = {
       const receive = () => listener();
       ipcRenderer.on('difm:views:changed', receive);
       return () => { ipcRenderer.removeListener('difm:views:changed', receive); };
+    },
+  },
+  trash: {
+    list: () => ipcRenderer.invoke('difm:trash:request', { action: 'list' }),
+    retention: () => ipcRenderer.invoke('difm:trash:request', { action: 'retention' }),
+    setRetention: (input) => ipcRenderer.invoke('difm:trash:request', { action: 'setRetention', input }),
+    restore: (input) => ipcRenderer.invoke('difm:trash:request', { action: 'restore', input }),
+    purge: (input) => ipcRenderer.invoke('difm:trash:request', { action: 'purge', input }),
+    empty: () => ipcRenderer.invoke('difm:trash:request', { action: 'empty' }),
+    audit: (input) => ipcRenderer.invoke('difm:trash:request', { action: 'audit', input }),
+    onChanged: ({ listener }) => {
+      const receive = () => listener();
+      ipcRenderer.on('difm:trash:changed', receive);
+      return () => { ipcRenderer.removeListener('difm:trash:changed', receive); };
     },
   },
   commands: {
@@ -126,6 +141,7 @@ const bridge: DifmBridge = {
     list: (input) => ipcRenderer.invoke('difm:tasks:list', input),
     types: () => ipcRenderer.invoke('difm:tasks:types'),
     detail: (input) => ipcRenderer.invoke('difm:tasks:detail', input),
+    remove: (input) => ipcRenderer.invoke('difm:tasks:delete', input),
     create: (input) => ipcRenderer.invoke('difm:tasks:create', input),
     update: (input) => ipcRenderer.invoke('difm:tasks:update', input),
     step: (input) => ipcRenderer.invoke('difm:tasks:step', input),
@@ -220,6 +236,12 @@ const bridge: DifmBridge = {
       create: () => ipcRenderer.invoke('difm:chat:create-conversation'),
       load: (input) => ipcRenderer.invoke('difm:chat:load-conversation', input),
       rename: (input) => ipcRenderer.invoke('difm:chat:rename-conversation', input),
+      remove: (input) => ipcRenderer.invoke('difm:chat:delete-conversation', input),
+      onChanged: ({ listener }) => {
+        const receive = () => listener();
+        ipcRenderer.on('difm:chat:history-changed', receive);
+        return () => { ipcRenderer.removeListener('difm:chat:history-changed', receive); };
+      },
     },
   },
 };

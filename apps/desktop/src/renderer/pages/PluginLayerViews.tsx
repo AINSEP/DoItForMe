@@ -137,9 +137,9 @@ export function PluginData({ bridge, plugin, layers, error, change, busy, onClos
     {layers && <DataRecords counts={layers.data} onClose={onClose} />}
     {removeError && <p role="alert">{removeError}</p>}
     <div className="difm-page-actions">
-      {!plugin.bundled && <button type="button" className="difm-button" disabled={pending} onClick={() => setConfirm('remove')}>Uninstall plugin</button>}
+      {!plugin.bundled && <button type="button" className="difm-button" disabled={pending} onClick={() => setConfirm('remove')}>Move plugin to Trash</button>}
       {!!layers?.data.some(({ count }) => count > 0) && <button type="button" className="difm-button" disabled={pending}
-        onClick={() => setConfirm('purge')}>Purge task data</button>}
+        onClick={() => setConfirm('purge')}>Move task data to Trash</button>}
     </div>
     {confirm && <ConfirmDataAction action={confirm} busy={pending} onCancel={() => setConfirm(undefined)}
       onConfirm={confirm === 'remove' ? remove : () => change({ operation: async () => {
@@ -154,12 +154,12 @@ function ConfirmDataAction({ action, busy, onCancel, onConfirm }: {
 }) {
   const remove = action === 'remove';
   return <div className="difm-overlay-conflict">
-    <p>{remove ? 'Uninstall this package? Your tasks, notes, and local improvements will be kept.'
-      : 'Permanently delete this plugin’s tasks, drafts, activity, and scoped saved answers?'}</p>
+    <p>{remove ? 'Move this package to Trash? Your tasks, notes, and local improvements will be kept.'
+      : 'Move this plugin’s tasks, drafts, activity, and scoped saved answers to Trash?'}</p>
     <div className="difm-page-actions">
       <button type="button" className="difm-button" disabled={busy} onClick={onCancel}>Cancel</button>
       <button type="button" className="difm-button" disabled={busy} onClick={onConfirm}>
-        {remove ? 'Confirm uninstall' : 'Confirm permanent deletion'}
+        {remove ? 'Confirm move to Trash' : 'Confirm move to Trash'}
       </button>
     </div>
   </div>;

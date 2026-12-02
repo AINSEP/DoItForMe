@@ -1,3 +1,4 @@
+import { initializeTrash, liveRecord } from '../trash/service.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { checkViewDraft, draftOf, lookupBinding, type PersistedView, type ViewDraft, type ViewPatch, type ViewSummary, type ViewTarget } from '../../contracts/views.ts';
@@ -52,12 +53,14 @@ export function updateLiteralSlot({ view, nodeId, slot, value }: {
 }
 
 function openViewRecords({ db, changed }: { db: DatabaseSync; changed: () => void }) {
+  initializeTrash(db);
   db.exec(`CREATE TABLE IF NOT EXISTS editable_views (
     id TEXT PRIMARY KEY, conversation_id TEXT, revision INTEGER NOT NULL,
     saved INTEGER NOT NULL, pinned INTEGER NOT NULL, draft TEXT NOT NULL, history TEXT NOT NULL
   ) STRICT`);
-  const read = db.prepare('SELECT * FROM editable_views WHERE id = ?');
-  const summaries = db.prepare("SELECT id, pinned, revision, json_extract(draft, '$.spec.title') AS title FROM editable_views WHERE saved = 1 ORDER BY rowid DESC");
+  const read = db.prepare(`SELECT * FROM editable_views WHERE id = ? AND ${liveRecord('view', 'editable_views.id')}`);
+  const summaries = db.prepare(`SELECT id, pinned, revision, json_extract(draft, '$.spec.title') AS title FROM editable_views
+    WHERE saved = 1 AND ${liveRecord('view', 'editable_views.id')} ORDER BY rowid DESC`);
   const insert = db.prepare('INSERT INTO editable_views VALUES (?, ?, 1, ?, 0, ?, ?)');
   const update = db.prepare('UPDATE editable_views SET draft = ?, history = ?, saved = ?, pinned = ?, revision = revision + 1 WHERE id = ? AND revision = ?');
   const get = ({ id, conversationId }: { id: string; conversationId?: string }) => {

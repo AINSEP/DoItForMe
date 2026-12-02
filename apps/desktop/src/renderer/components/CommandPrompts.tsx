@@ -36,17 +36,18 @@ export function CommandPrompts({ bridge }: { bridge: CommandBridge | undefined }
     if (!proposal) dialog.current?.close();
   }, [proposal]);
   if (!bridge || !proposal) return null;
+  const preview = proposal.preview ?? { title: 'Approve command', detail: JSON.stringify(proposal.payload, null, 2), confirmLabel: 'Approve' };
   const answer = (approved: boolean) => {
     setError('');
     void bridge.answer({ id: proposal.id, approved }).catch(() => setError('This proposal is no longer available.'));
   };
   return <dialog ref={dialog} aria-labelledby="command-approval-title" onCancel={(event) => { event.preventDefault(); answer(false); }}>
-    <h2 id="command-approval-title">Approve command</h2>
+    <h2 id="command-approval-title">{preview.title}</h2>
     <p>{proposal.description}</p>
-    <p>{proposal.command} · revision {proposal.revision}</p>
-    <pre style={{ maxWidth: 'min(75vw, 55rem)', maxHeight: '50vh', overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{JSON.stringify(proposal.payload, null, 2)}</pre>
+    {!proposal.preview && <p>{proposal.command} · revision {proposal.revision}</p>}
+    <pre style={{ maxWidth: 'min(75vw, 55rem)', maxHeight: '50vh', overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{preview.detail}</pre>
     {error && <p role="alert">{error}</p>}
     <button type="button" autoFocus onClick={() => answer(false)}>Decline</button>
-    <button type="button" onClick={() => answer(true)}>Approve</button>
+    <button type="button" onClick={() => answer(true)}>{preview.confirmLabel}</button>
   </dialog>;
 }

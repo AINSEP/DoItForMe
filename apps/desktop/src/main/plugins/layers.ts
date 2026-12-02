@@ -1,3 +1,6 @@
+import { registerSnapshotTable } from '../trash/sql.ts';
+import type { TrashService } from '../trash/service.ts';
+import type { TrashActor } from '../../contracts/trash.ts';
 import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { PluginLayers, PluginOverlay } from '../../contracts/plugins.ts';
@@ -12,7 +15,7 @@ function hash({ content }: { content: string }) {
   return createHash('sha256').update(content).digest('hex');
 }
 
-export function createPluginLayers({ db }: { db: DatabaseSync }) {
+export function createPluginLayers({ db, trash, changed }: { db: DatabaseSync; trash: TrashService; changed: () => void }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS plugin_overrides (
       plugin_id TEXT NOT NULL, file TEXT NOT NULL, content TEXT NOT NULL,
@@ -26,7 +29,16 @@ export function createPluginLayers({ db }: { db: DatabaseSync }) {
   const read = db.prepare('SELECT content FROM plugin_overrides WHERE plugin_id = ? AND file = ?');
   const put = db.prepare(`INSERT INTO plugin_overrides (plugin_id, file, content, base_hash, base) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(plugin_id, file) DO UPDATE SET content = excluded.content, base_hash = excluded.base_hash, base = excluded.base`);
-  const remove = db.prepare('DELETE FROM plugin_overrides WHERE plugin_id = ? AND file = ?');
+  registerSnapshotTable(trash, 'pluginOverride', db, 'plugin_overrides', {
+    key: 'json_array(plugin_id, file)', columns: ['plugin_id', 'file', 'content', 'base_hash', 'base'],
+    details: ({ plugin_id, file }) => ({ title: String(file), slug: String(plugin_id), kind: 'Plugin override' }),
+    conflict: 'A local override already exists for this file. Move it to Trash before restoring this one.', changed,
+  });
+  registerSnapshotTable(trash, 'pluginNotes', db, 'plugin_notes', {
+    key: 'plugin_id', columns: ['plugin_id', 'content'],
+    details: ({ plugin_id }) => ({ title: String(plugin_id), kind: 'Plugin notes' }),
+    conflict: 'This plugin already has notes. Move the current notes to Trash before restoring these.', changed,
+  });
   const notes = db.prepare('SELECT content FROM plugin_notes WHERE plugin_id = ?');
   const putNotes = db.prepare(`INSERT INTO plugin_notes (plugin_id, content) VALUES (?, ?)
     ON CONFLICT(plugin_id) DO UPDATE SET content = excluded.content`);
@@ -36,9 +48,12 @@ export function createPluginLayers({ db }: { db: DatabaseSync }) {
     save: ({ id, file, content, base }: File & { content: string; base: string }) => {
       put.run(id, file, content, hash({ content: base }), base);
     },
-    remove: ({ id, file }: File) => { remove.run(id, file); },
+    remove: ({ id, file }: File, actor: TrashActor) => trash.move('pluginOverride', [JSON.stringify([id, file])], actor),
     notes: ({ id }: Id) => (notes.get(id) as { content: string } | undefined)?.content ?? '',
-    saveNotes: ({ id, content }: Id & { content: string }) => { putNotes.run(id, content); },
+    saveNotes: ({ id, content }: Id & { content: string }, actor: TrashActor) => {
+      if (content.trim()) putNotes.run(id, content);
+      else if (notes.get(id)) trash.move('pluginNotes', [id], actor);
+    },
   };
 }
 
@@ -82,8 +97,8 @@ export function bindPluginLayers({ layers, get, read, data }: {
       if (expectedUpstream !== undefined && expectedUpstream !== base) throw new Error('The upstream file changed. Refresh the file.');
       layers.save({ id, file, content, base });
     },
-    removeImprovement: ({ id, file }: File) => { get({ id }); layers.remove({ id, file }); },
+    removeImprovement: ({ id, file }: File, actor: TrashActor) => { get({ id }); layers.remove({ id, file }, actor); },
     notes: (input: Id) => { get(input); return layers.notes(input); },
-    saveNotes: (input: Id & { content: string }) => { get(input); layers.saveNotes(input); },
+    saveNotes: (input: Id & { content: string }, actor: TrashActor) => { get(input); return layers.saveNotes(input, actor); },
   };
 }

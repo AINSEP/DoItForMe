@@ -49,6 +49,7 @@ function ViewWorkspace({ bridge, id }: { bridge: ViewsBridge; id: string }) {
   if (error) return <p role="alert">{error}</p>;
   if (!view) return <p role="status">Loading view…</p>;
   const target = { id, revision: view.revision };
+  const blocked = editing || working;
   const pin = async (current: PersistedView) => {
     const updated = await bridge.request({ type: 'pin', ...target, pinned: !current.pinned });
     location.hash = viewHash(id, updated.pinned);
@@ -61,14 +62,23 @@ function ViewWorkspace({ bridge, id }: { bridge: ViewsBridge; id: string }) {
     catch (problem) { report(describeError(problem, 'Could not update the view.')); }
     finally { setWorking(false); }
   };
+  const remove = () => {
+    if (!window.confirm(`Move “${view.spec.title}” to Trash?`)) return;
+    void change(async () => {
+      await bridge.request({ type: 'delete', ...target });
+      location.hash = '#/views';
+      return view;
+    });
+  };
   return <section className="difm-views-page">
     <a href="#/views">All views</a>
     <PageHeading title={view.spec.title} actions={<div className="difm-view-controls">
-      <button type="button" className="difm-button" disabled={editing || working} onClick={() => edit(true)}>Edit view</button>
-      <button type="button" className="difm-button" disabled={editing || working || !view.canUndo} onClick={() =>
+      <button type="button" className="difm-button" disabled={blocked} onClick={() => edit(true)}>Edit view</button>
+      <button type="button" className="difm-button" disabled={blocked || !view.canUndo} onClick={() =>
         void change(() => bridge.request({ type: 'undo', ...target }))}>Undo edit</button>
-      <button type="button" className="difm-button" disabled={editing || working} onClick={() =>
+      <button type="button" className="difm-button" disabled={blocked} onClick={() =>
         void change(() => pin(view))}>{view.pinned ? 'Unpin' : 'Pin to sidebar'}</button>
+      <button type="button" className="difm-button" disabled={blocked} onClick={remove}>Move to Trash</button>
     </div>} />
     {status && <p role="alert">{status}</p>}
     {editing ? <ViewEditor view={view} onClose={() => edit(false)} onSave={async (draft, revision) => {

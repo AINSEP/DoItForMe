@@ -47,6 +47,25 @@ function useInitialChats({ history }: { history: ConversationBridge | undefined 
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
   }, [history]);
+  useEffect(() => {
+    if (!history?.onChanged) return;
+    let current = true;
+    let sequence = 0;
+    const refresh = () => {
+      const request = ++sequence;
+      void history.list().then((chats) => {
+        if (!current || request !== sequence) return;
+        setSession((state) => {
+          const ids = new Set(chats.map(({ id }) => id));
+          const activeId = state.activeId && ids.has(state.activeId) ? state.activeId : null;
+          const transcripts = Object.fromEntries(Object.entries(state.transcripts).filter(([id]) => ids.has(id)));
+          return { chats, activeId, transcripts };
+        });
+      }).catch(() => { if (current) setError('Could not refresh your chats.'); });
+    };
+    const off = history.onChanged({ listener: refresh });
+    return () => { current = false; off(); };
+  }, [history]);
   return { session, setSession, loading, setLoading, error, setError };
 }
 
@@ -82,7 +101,22 @@ function useChatActions({ history, state }: { history: ConversationBridge | unde
       setError(null);
     } catch { setError('Could not rename the conversation.'); }
   }
-  return { select, create, rename };
+  const remove = history?.remove;
+  const trash = remove && ((id: string) => {
+    if (!window.confirm('Move this conversation to Trash?')) return;
+    void change({ work: async () => {
+      await remove({ id });
+      const chats = await history.list();
+      if (id !== session.activeId) {
+        setSession((current) => ({ ...current, chats }));
+        return;
+      }
+      const first = chats[0] ?? await history.create();
+      const messages = await history.load({ conversationId: first.id });
+      setSession({ chats: chats.length ? chats : [first], activeId: first.id, transcripts: { [first.id]: messages } });
+    } });
+  });
+  return { select, create, rename, trash };
 }
 
 export function useSessionChats({ history }: { history: ConversationBridge | undefined }) {

@@ -1,3 +1,5 @@
+import type { TrashActor } from '../../contracts/trash.ts';
+import { liveRecord, type TrashService } from '../trash/service.ts';
 import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { ActionCandidate, ActionItem, SourceRef } from '../../contracts/notes.ts';
@@ -19,20 +21,21 @@ function fingerprint({ source, item }: { source: SourceRef; item: ActionItem }) 
   return createHash('sha256').update(JSON.stringify(terms)).digest('hex');
 }
 
-type Ports = { db: DatabaseSync; tasks: TaskService; newId: () => string; changed: () => void };
+type Ports = { trash?: TrashService; db: DatabaseSync; tasks: TaskService; newId: () => string; changed: () => void };
 
-function bindDecisions({ db, tasks, changed }: Pick<Ports, 'db' | 'tasks' | 'changed'>) {
-  const select = db.prepare(`SELECT ${columns} FROM action_items WHERE id=?`);
+function bindDecisions({ db, tasks, changed, trash }: Pick<Ports, 'db' | 'tasks' | 'changed' | 'trash'>) {
+  const live = trash ? liveRecord('actionItem', 'action_items.id') : '1';
+  const select = db.prepare(`SELECT ${columns} FROM action_items WHERE id=? AND ${live}`);
   const dismiss = db.prepare("UPDATE action_items SET state='dismissed' WHERE id=? AND state='pending'");
   const approveRow = db.prepare("UPDATE action_items SET state='approved', task_id=? WHERE id=? AND state='pending'");
-  return ({ id, approve }: { id: string; approve: boolean }) => {
+  return ({ id, approve }: { id: string; approve: boolean }, actor: TrashActor = { actor: 'user' }) => {
     const row = select.get(id) as Row | undefined;
     if (!row) throw new Error('This proposal is unavailable.');
     if (row.state === 'approved') return { taskId: row.taskId };
     if (row.state === 'dismissed') return { taskId: null };
     if (!approve) {
-      dismiss.run(id);
-      changed();
+      if (trash) trash.move('actionItem', [id], actor);
+      else { dismiss.run(id); changed(); }
       return { taskId: null };
     }
     const task = createReviewedTodo({ tasks, item: decode({ row }), record: ({ task }) => {
@@ -43,8 +46,8 @@ function bindDecisions({ db, tasks, changed }: Pick<Ports, 'db' | 'tasks' | 'cha
   };
 }
 
-export function createActionReview({ db, tasks, newId, changed }: Ports) {
-  const list = db.prepare(`SELECT ${columns} FROM action_items WHERE state='pending' ORDER BY rowid DESC LIMIT ?`);
+export function createActionReview({ db, tasks, newId, changed, trash }: Ports) {
+  const list = db.prepare(`SELECT ${columns} FROM action_items WHERE state='pending' AND ${trash ? liveRecord('actionItem', 'action_items.id') : '1'} ORDER BY rowid DESC LIMIT ?`);
   const insert = db.prepare(`INSERT INTO action_items(id,fingerprint,source_kind,source_id,source_title,title,owner,due_date,quote,location,page)
     VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(fingerprint) DO NOTHING`);
   return {
@@ -53,7 +56,7 @@ export function createActionReview({ db, tasks, newId, changed }: Ports) {
       const rows = list.all(101) as Row[];
       return { items: rows.slice(0, 100).map((row) => decode({ row })), truncated: rows.length > 100 };
     },
-    decide: bindDecisions({ db, tasks, changed }),
+    decide: bindDecisions({ db, tasks, changed, trash }),
     propose: ({ source, sourceTitle, items }: { source: SourceRef; sourceTitle: string; items: ActionItem[] }) => {
       let queued = 0;
       sqliteTransaction({ db, work: () => {

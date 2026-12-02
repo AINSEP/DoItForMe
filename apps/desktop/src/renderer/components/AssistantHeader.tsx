@@ -35,6 +35,8 @@ function DockChatActions({ dock, session, blocked, createDisabled }: {
       conversations={chats.map((chat) => ({ ...chat, title: chat.title ?? t('New chat') }))}
       activeConversationId={active?.id ?? null} onSelect={(id) => { if (!blocked) select({ id }); }} onCreate={create}
       onRename={(id, title) => rename({ id, title })} createDisabled={createDisabled} />
+    {active && session.trash && <IconButton label="Move chat to Trash" icon="delete-bin-line"
+      disabled={blocked} onClick={() => session.trash?.(active.id)} />}
     <IconButton label={t('Expand to Chat')} icon="expand-diagonal-line" onClick={dock.onExpand} />
     <IconButton label={t('Close assistant')} icon="close-line" onClick={dock.onClose} />
   </div>;
@@ -69,6 +71,8 @@ export function ChatHistory({ session, busy, open }: { session: Session; busy: b
           <li key={id}>
             <button type="button" title={title ?? t('New chat')} aria-current={active?.id === id ? 'true' : undefined}
               disabled={blocked} onClick={() => select({ id })}>{title ?? t('New chat')}</button>
+            {session.trash && <IconButton label={`Move ${title ?? 'chat'} to Trash`} icon="delete-bin-line"
+              disabled={blocked} onClick={() => session.trash?.(id)} />}
           </li>
         ))}
       </ul>

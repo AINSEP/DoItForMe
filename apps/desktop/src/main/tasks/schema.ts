@@ -1,7 +1,9 @@
+import { initializeTrash } from '../trash/service.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { taskStatuses } from '../../contracts/tasks.ts';
 
 export function initializeTasks({ db }: { db: DatabaseSync }) {
+  initializeTrash(db);
   const statuses = taskStatuses.map((status) => "'" + status + "'").join(', ');
   db.exec(`
     CREATE TABLE IF NOT EXISTS task_types (

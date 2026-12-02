@@ -42,6 +42,8 @@ export const notesEs = {
   'Save note': 'Guardar nota',
   'Save draft': 'Guardar borrador',
   'Cancel': 'Cancelar',
+  'Move to Trash': 'Mover a la papelera',
+  'Confirm move to Trash': 'Confirmar traslado a la papelera',
   'Delete note': 'Eliminar nota',
   'Confirm deletion': 'Confirmar eliminación',
   'Keep note': 'Conservar nota',

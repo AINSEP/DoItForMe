@@ -102,6 +102,14 @@ export function createTaskService({ db, pluginState, changed }: Ports, { newId =
       artifacts: activity.artifacts.list({ id }), events: activity.events({ id }),
     }),
     typeFor,
+    assertDeletable: ({ id, actor }: Id & { actor: Actor }) => {
+      const type = typeFor({ id, actor });
+      const { status } = records.get({ id });
+      guard.write({ id, actor, step: true });
+      if (actor === 'agent' && (status === 'submitted' || type.humanStatuses.includes(status))) {
+        throw new Error('Only the user can delete this confirmed task.');
+      }
+    },
     createDraftFromTemplate: bindDraftTemplate({ write, records, types, writes, activity }),
     ...bindReviewedWrites({ writes, write, activity, guard }),
     ...bindActivityWrites({ activity, typeFor, write, guard }),

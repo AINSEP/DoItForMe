@@ -64,14 +64,14 @@ function SecretRow({ row, bridge, busy, run }: { row: SecretSummary; bridge: Sec
     {row.worksFor?.length ? <p>Works for {row.worksFor.join(', ')}</p> : null}
     <div className="difm-mcp-actions">
       <button className="difm-button" type="button" onClick={() => setAction('rotate')} disabled={busy}>Rotate</button>
-      <button className="difm-button" type="button" onClick={() => setAction('delete')} disabled={busy}>Delete</button>
+      <button className="difm-button" type="button" onClick={() => setAction('delete')} disabled={busy}>Move to Trash</button>
     </div>
     {action === 'rotate' && <SecretForm row={row} busy={busy} cancel={() => setAction(undefined)}
       save={({ value }) => run(async () => { await bridge.rotate({ ...version, value }); setAction(undefined); })} />}
     {action === 'delete' && <div className="difm-secret-form">
-      <p>Delete this secret{row.usedBy.length ? ' and remove it from its connections' : ''}?</p>
+      <p>Move this secret to Trash{row.usedBy.length ? ' and disconnect it from its integrations' : ''}?</p>
       <div className="difm-mcp-actions">
-        <button className="difm-button is-primary" type="button" disabled={busy} onClick={() => run(() => bridge.delete(version))}>Delete secret</button>
+        <button className="difm-button is-primary" type="button" disabled={busy} onClick={() => run(() => bridge.delete(version))}>Confirm move to Trash</button>
         <button className="difm-button" type="button" disabled={busy} onClick={() => setAction(undefined)}>Cancel</button>
       </div>
     </div>}

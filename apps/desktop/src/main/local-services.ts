@@ -1,3 +1,9 @@
+import { TRASH_CHANNELS } from '../contracts/trash.ts';
+import { CHAT_CHANNELS } from '../contracts/bridge.ts';
+import { createTrashService, type TrashService } from './trash/service.ts';
+import { bindLibraryTrash, bindWorkspaceTrash } from './trash/bindings.ts';
+import { bindChatTrash } from './trash/chat.ts';
+import { readTrashRetention, registerTrashIpc, startTrashPurge } from './trash/ipc.ts';
 import { APP_DATA_CHANNELS } from '../contracts/app-data.ts';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
 import { createDesktopCommands, registerCommandIpc, type DesktopRegistry } from './commands/service.ts';
@@ -94,13 +100,13 @@ type ServicePorts = {
   logger: Pick<Console, 'error'>;
 };
 
-function startTaskPlugins({ db, userData, bundledDir, publishChange }: Pick<ServicePorts, 'userData' | 'bundledDir' | 'publishChange'> & { db: ReturnType<typeof openDesktopDatabase>['db'] }) {
+function startTaskPlugins({ db, userData, bundledDir, publishChange, trash }: Pick<ServicePorts, 'userData' | 'bundledDir' | 'publishChange'> & { db: ReturnType<typeof openDesktopDatabase>['db']; trash: TrashService }) {
   const registry = createPluginRegistry({ db });
   const tasks = createTaskService({ db, pluginState: (input) => input.id === desktopTaskPluginId ? desktopTaskState : registry.get(input), changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
   tasks.types.register({ pluginId: desktopTaskPluginId, definitions: [todoDefinition] });
-  const packages = createPluginPackages({ db, userData, registry, layers: createPluginLayers({ db }),
+  const packages = createPluginPackages({ db, userData, registry, trash, changed: () => publishChange({ channel: PLUGIN_CHANNELS.changed }), layers: createPluginLayers({ db, trash, changed: () => publishChange({ channel: PLUGIN_CHANNELS.changed }) }),
     bundledDir,
-    taskData: bindPluginTaskData({ db, tasks, registry }),
+    taskData: bindPluginTaskData({ db, tasks, registry, trash }),
   });
   return { tasks, packages };
 }
@@ -109,9 +115,12 @@ function createDesktopIntegrations({ env, approve, ...ports }: ServicePorts & { 
   const { userData, appVersion, dialog, shell, window, fetch } = ports;
   registerAppVersionIpc({ ipcMain: ports.ipcMain, app: { getVersion: () => appVersion }, isTrustedFrame: ports.sender.isTrustedFrame });
   const { db, file } = openDesktopDatabase({ userData, name: 'app.db' });
-  const { tasks, packages } = startTaskPlugins({ db, ...ports });
-  const secrets = createDesktopSecrets({ db, file, userData, env });
-  const mcpStore = createExternalMcpStore({ db });
+  const values = createAppValues({ db });
+  const trashChanged = () => ports.publishChange({ channel: TRASH_CHANNELS.changed });
+  const trash = createTrashService({ db, changed: trashChanged, retention: () => readTrashRetention(values) });
+  const { tasks, packages } = startTaskPlugins({ db, ...ports, trash });
+  const secrets = createDesktopSecrets({ db, file, userData, env, trash });
+  const mcpStore = createExternalMcpStore({ db, trash });
   const mcpRefs = bindMcpCredentials({ db });
   const pluginRefs = bindPluginSecretRefs({ db });
   const cards = createSecretCards();
@@ -122,7 +131,7 @@ function createDesktopIntegrations({ env, approve, ...ports }: ServicePorts & { 
     ports.publishChange({ channel: PLUGIN_CHANNELS.changed });
   };
   const confirm = bindDesktopConfirmation({ dialog, window, approve });
-  return { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs, pluginsChanged, confirm };
+  return { db, file, values, trash, trashChanged, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs, pluginsChanged, confirm };
 }
 
 function openChatHistory({ userData, packages }: Parameters<typeof createChatDatabase>[0]) {
@@ -183,11 +192,11 @@ function libraryChange({ publishChange }: Pick<ServicePorts, 'publishChange'>) {
   };
 }
 
-function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, registry, pluginTools }: Pick<ServicePorts, 'publishChange' | 'ipcMain' | 'sender' | 'shell'> &
-  Pick<ReturnType<typeof createDesktopIntegrations>, 'db' | 'mcp' | 'tasks'> & { registry: DesktopRegistry; pluginTools: Parameters<typeof bindPluginToolRead>[0] }) {
+function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, registry, pluginTools, trash }: Pick<ServicePorts, 'publishChange' | 'ipcMain' | 'sender' | 'shell'> &
+  Pick<ReturnType<typeof createDesktopIntegrations>, 'db' | 'mcp' | 'tasks' | 'trash'> & { registry: DesktopRegistry; pluginTools: Parameters<typeof bindPluginToolRead>[0] }) {
   const store = createViewStore({ db, changed: () => publishChange({ channel: viewChannels.changed }) });
   const resolve = bindViewResolution({ store, tasks, mcp, pluginRead: bindPluginToolRead(pluginTools) });
-  registerViewsIpc({ registry, store, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
+  registerViewsIpc({ registry, store, resolve, shell, ipcMain, trash, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
   return store;
 }
 
@@ -201,8 +210,8 @@ function wireChatFiles({ library, conversations, references, userData, ipcMain, 
 }
 
 function registerWorkspaceIpc({ registry, ipcMain, assertSender, db, packages, mcp, secrets, cards, mcpRefs, pluginRefs,
-  messaging, publishChange, tasks, tracker, memory, notes }: Pick<ReturnType<typeof createDesktopIntegrations>,
-    'db' | 'packages' | 'mcp' | 'secrets' | 'cards' | 'mcpRefs' | 'pluginRefs' | 'tasks'> &
+  messaging, publishChange, tasks, tracker, memory, notes, trash }: Pick<ReturnType<typeof createDesktopIntegrations>,
+    'db' | 'packages' | 'mcp' | 'secrets' | 'cards' | 'mcpRefs' | 'pluginRefs' | 'tasks' | 'trash'> &
   Pick<ServicePorts, 'ipcMain' | 'publishChange'> & {
     registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
     messaging: ReturnType<typeof startDesktopMessaging>; tracker: ReturnType<typeof bindTrackerImport>;
@@ -210,9 +219,9 @@ function registerWorkspaceIpc({ registry, ipcMain, assertSender, db, packages, m
   }) {
   registerApiKeysIpc({ registry, ipcMain, assertSender, request: bindApiKeys({ db, packages, mcp, secrets, pluginRefs, messaging }),
     open: () => publishChange({ channel: API_KEY_CHANNELS.open }) });
-  registerExternalMcpIpc({ registry, ipcMain, mcp, assertSender });
+  registerExternalMcpIpc({ registry, ipcMain, mcp, assertSender, trash });
   registerSecretsIpc({ registry, ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp });
-  registerTaskIpc({ registry, ipcMain, tasks, tracker, assertSender });
+  registerTaskIpc({ registry, ipcMain, tasks, tracker, assertSender, trash });
   memory.registerIpc({ registry, ipcMain, assertSender });
   notes.registerIpc({ registry, ipcMain, assertSender });
 }
@@ -226,21 +235,51 @@ function wireAgentRuntime({ userData, runtimeEnv, values, publishInventory }:
   return { readyRuntime, inventory };
 }
 
+type PluginPackagesForCleanup = Pick<ReturnType<typeof createPluginPackages>, 'cleanup'>;
+
+function wireTrashCollections({ db, trash, library, chats, runs, publishChange, packages, mcp, logger }: {
+  db: ReturnType<typeof openDesktopDatabase>['db']; trash: TrashService; library: Awaited<ReturnType<typeof startDesktopLibrary>>;
+  chats: ReturnType<typeof createChatDatabase>; runs: ReturnType<typeof createChatRunStore>; publishChange: ServicePorts['publishChange'];
+  packages: PluginPackagesForCleanup; mcp: ReturnType<typeof bindDesktopMcp>; logger: ServicePorts['logger'];
+}) {
+  bindWorkspaceTrash({ db, trash, refresh: {
+    notes: () => publishChange({ channel: NOTES_CHANNELS.changed }),
+    tasks: () => publishChange({ channel: TASK_CHANNELS.changed }),
+    views: () => publishChange({ channel: viewChannels.changed }),
+  } });
+  bindChatTrash({ db: chats.db, trash, protectedChat: runs.protectedChat,
+    changed: () => { publishChange({ channel: CHAT_CHANNELS.historyChanged }); publishChange({ channel: scheduleChangedChannel }); } });
+  const cleanupLibrary = bindLibraryTrash({ db, trash, library: library.library, changed: libraryChange({ publishChange }) });
+  let pending = Promise.resolve();
+  return () => {
+    pending = pending.then(async () => {
+      const results = await Promise.allSettled([cleanupLibrary(), packages.cleanup((input) => mcp.reconcilePlugin({ ...input, servers: [] }))]);
+      for (const result of results) if (result.status === 'rejected') logger.error('[difm] Trash file cleanup will retry', result.reason);
+    });
+    return pending;
+  };
+}
+
+function wireTrashMaintenance(ports: Parameters<typeof registerTrashIpc>[0] & { logger: ServicePorts['logger']; historyReady: Promise<unknown> }) {
+  registerTrashIpc(ports);
+  return startTrashPurge(ports);
+}
+
 export async function startServices(ports: ServicePorts) {
   const { userData, appVersion, publishChange, dialog, window, word, ipcMain, protocol, sender, runtimeEnv, logger } = ports;
   let chat: ChatAgUi | undefined;
-  const { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs, pluginsChanged, confirm } =
+  const { db, file, values, trash, trashChanged, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs, pluginsChanged, confirm } =
     createDesktopIntegrations({ ...ports, approve: (request) => chat?.approve(request) });
   const library = await startDesktopLibrary({ db, file, userData, changed: libraryChange({ publishChange }), readWord: bindWordReader({ process: word }) });
   const { commands, registry } = bindCommands({ db, tasks, packages, mcp, pluginsChanged, publishChange, approve: (request) => chat?.approve(request) });
-  const values = createAppValues({ db });
   const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets, pluginRefs } };
-  const views = wireViews({ ...ports, db, tasks, mcp, registry, pluginTools });
+  const views = wireViews({ ...ports, db, tasks, mcp, registry, pluginTools, trash });
   const { readyRuntime, inventory } = wireAgentRuntime({ ...ports, values });
   const { chats, conversations, runs, historyReady } = openChatHistory({ userData, packages });
   const pdf = { api: createNodePdf(), library: library.pdf };
-  const memory = wireDesktopMemory({ db, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
-  const notes = wireDesktopNotes({ db, file, library, pdf, packages, tasks, dialog, word, window, confirm, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
+  const memory = wireDesktopMemory({ db, trash, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
+  const notes = wireDesktopNotes({ db, file, trash, library, pdf, packages, tasks, dialog, word, window, confirm, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
+  const cleanup = wireTrashCollections({ db, trash, library, chats, runs, publishChange, packages, mcp, logger });
   await packages.ready;
   const selection = createAgentSelectionStore({ userData, values });
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
@@ -248,7 +287,7 @@ export async function startServices(ports: ServicePorts) {
   const incoming = bindIncomingChat({ conversations, selection, chat: () => ready });
   const messaging = startDesktopMessaging({ registry, db, userData, tasks, ipcMain, assertSender, packages, call: mcp.callPlugin, receive: incoming.receive });
   const schedules = createDesktopSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
-    packages, call: mcp.callPlugin, engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
+    trash, packages, call: mcp.callPlugin, engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
   const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, views,
     credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool(pluginTools)],
@@ -261,19 +300,20 @@ export async function startServices(ports: ServicePorts) {
   const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, selected: selection.read, assertSender });
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
   registerWorkspaceIpc({ registry, ipcMain, assertSender, db, packages, mcp, secrets, cards, mcpRefs, pluginRefs,
-    messaging, publishChange, tasks, tracker, memory, notes });
-  const libraryIpc = registerDesktopLibrary({ registry, ...library, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, env: runtimeEnv, platform: ports.platform });
+    messaging, publishChange, tasks, tracker, memory, notes, trash });
+  const libraryIpc = registerDesktopLibrary({ registry, trash, ...library, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, env: runtimeEnv, platform: ports.platform });
   registerSheetsIpc({ ipcMain, assertSender, registry, sheets: library.sheets, library: library.library });
   registerScheduleIpc({ registry, ipcMain, schedules, assertSender });
   registerPdfIpc({ registry, ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }) });
   registerPluginIpc({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged });
   void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', error));
   chat = wireChat({
-    ipcMain, ready, registry, conversations, runs, historyReady, listAgents: inventory.listAgents, modelsReady: inventory.modelsReady, selection, files: chatFiles, references,
+    ipcMain, ready, registry, conversations, runs, historyReady, trash, listAgents: inventory.listAgents, modelsReady: inventory.modelsReady, selection, files: chatFiles, references,
     ...sender,
   });
   const close = bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, stopTracker: tracker.stop, logger });
-  return { chat, close: () => { commands.close(); return close(); } };
+  const stopTrash = wireTrashMaintenance({ registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady });
+  return { chat, close: async () => { commands.close(); await stopTrash(); await cleanup(); await close(); } };
 }
 
 function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, stopTracker, logger }: {

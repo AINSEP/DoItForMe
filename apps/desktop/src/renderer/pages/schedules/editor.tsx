@@ -127,7 +127,7 @@ function JobConfiguration({ job, handler, context, tokens }: {
   if (handler === 'watch-url') return <WatchFields input={job?.handler === handler ? job.input : undefined} readers={context.readers} />;
   return <label>Chat database threshold (GB)<input name="threshold" type="number" required min={0.000000001} max={1000} step="any"
     defaultValue={job?.handler === handler ? job.input.thresholdBytes / 1_000_000_000 : 2} />
-    <small>Permanently removes the oldest unpinned, inactive chats to free space for reuse.</small></label>;
+    <small>Moves the oldest unpinned, inactive chats to Trash when active chat content exceeds this threshold.</small></label>;
 }
 
 function LimitsAndOptions({ initial }: { initial?: DesktopScheduleInput }) {

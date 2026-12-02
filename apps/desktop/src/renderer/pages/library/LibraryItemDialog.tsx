@@ -149,7 +149,9 @@ function ItemActions({ item, library, sheets, action, onClose }: Pick<ItemDialog
     <button className="difm-button" disabled={action.busy} onClick={() => void save()}>{sheets && sheetFormat(item) ? 'Export original' : 'Save a copy'}</button>
     <button className="difm-button" disabled={action.busy} onClick={() => void share()}>{shared ? 'Stop sharing' : 'Share with assistant'}</button>
     {shared && <button className="difm-button" disabled={action.busy} onClick={() => void copy()}>Copy reference</button>}
-    <button className="difm-button difm-library-delete" disabled={action.busy} onClick={() => void remove()}>Delete</button>
+    <button className="difm-button difm-library-delete" disabled={action.busy} onClick={() => {
+      if (window.confirm(`Move “${item.name}” to Trash?`)) void remove();
+    }}>Move to Trash</button>
   </div>;
 }
 

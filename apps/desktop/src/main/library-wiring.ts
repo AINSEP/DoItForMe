@@ -1,3 +1,4 @@
+import { liveRecord } from './trash/service.ts';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
@@ -18,7 +19,7 @@ import { bindLibraryVideo } from './library/video-protocol.ts';
 export async function startDesktopLibrary({ db, file, userData, changed, readWord }: {
   db: DatabaseSync; file: string; userData: string; changed: () => void; readWord?: ReturnType<typeof bindWordReader>;
 }) {
-  const repository = createSqliteLibraryRepository({ db: sqliteClient({ db, file }) });
+  const repository = createSqliteLibraryRepository({ db: sqliteClient({ db, file }), live: liveRecord('library', 'library_items.id') });
   const files = createLibraryFiles({ root: path.join(userData, 'library') });
   const cleanupFailed = () => console.error('[difm] Could not clean up a Library blob.');
   await files.recover({ hasBlob: repository.hasBlob }).catch(cleanupFailed);
