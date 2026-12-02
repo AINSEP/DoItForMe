@@ -1,8 +1,8 @@
 .difm-package-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); overflow: hidden; }
 .difm-package-list > li + li { border-top: 1px solid var(--border); }
 .difm-package-note { margin: 0; color: var(--muted); font-size: 13px; }
-:is(.jini-plugin-row-main, .jini-agent-plugin-row-main) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding-right: 14px; }
-:is(.jini-plugin-row-summary, .jini-agent-plugin-row-summary) { display: flex; align-items: center; gap: 12px; flex: 1 1 10rem; min-width: 0; padding: 13px 8px 13px 17px; border: 0; border-radius: var(--r-sm); background: transparent; color: inherit; text-align: left; cursor: pointer; }
+:is(.jini-plugin-row-main, .jini-agent-plugin-row-main) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding-inline-end: 14px; }
+:is(.jini-plugin-row-summary, .jini-agent-plugin-row-summary) { display: flex; align-items: center; gap: 12px; flex: 1 1 10rem; min-width: 0; padding-block: 13px; padding-inline: 17px 8px; border: 0; border-radius: var(--r-sm); background: transparent; color: inherit; text-align: start; cursor: pointer; }
 :is(.jini-plugin-row-summary, .jini-agent-plugin-row-summary):hover, :is(.jini-plugin-icon-btn, .jini-agent-plugin-icon-btn):hover:not(:disabled) { background: var(--surface-2); }
 :is(.jini-plugin-row-glyph, .jini-agent-plugin-row-glyph) { display: grid; place-items: center; flex: none; width: 34px; height: 34px; color: var(--muted); background: var(--surface-3); border: 1px solid var(--border); border-radius: var(--r-sm); }
 .jini-plugin-row[data-enabled='true'] :is(.jini-plugin-row-glyph, .jini-agent-plugin-row-glyph) { color: var(--fg); border-color: var(--fg); }
@@ -13,10 +13,10 @@
 :is(.jini-plugin-row-subline, .jini-agent-plugin-row-desc) { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(.jini-plugin-row-chevron, .jini-agent-plugin-row-chevron) { display: inline-flex; flex: none; color: var(--faint); }
 .jini-plugin-row-summary[aria-expanded='true'] .jini-plugin-chevron-glyph { transform: rotate(90deg); }
-:is(.jini-plugin-row-actions, .jini-agent-plugin-row-actions) { display: flex; align-items: center; gap: 8px; align-self: stretch; margin-left: auto; padding-left: 14px; border-left: 1px solid var(--border); }
+:is(.jini-plugin-row-actions, .jini-agent-plugin-row-actions) { display: flex; align-items: center; gap: 8px; align-self: stretch; margin-inline-start: auto; padding-inline-start: 14px; border-inline-start: 1px solid var(--border); }
 :is(.jini-plugin-row-actions, .jini-agent-plugin-row-actions) > .difm-button { min-width: 88px; }
 :is(.jini-plugin-icon-btn, .jini-agent-plugin-icon-btn) { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fg-2); cursor: pointer; }
-:is(.jini-plugin-row-detail, .jini-agent-plugin-row-detail) { padding: 2px 17px 16px 63px; }
+:is(.jini-plugin-row-detail, .jini-agent-plugin-row-detail) { padding-block: 2px 16px; padding-inline: 63px 17px; }
 .jini-plugin-row-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0; gap: 4px 14px; font-size: 13px; }
 .jini-plugin-row-fact { display: contents; }
 .jini-plugin-row-fact dt { color: var(--muted); }

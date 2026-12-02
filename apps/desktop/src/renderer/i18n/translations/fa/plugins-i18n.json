@@ -1,0 +1,66 @@
+{
+  "Add a plugin": {
+    "text": "افزودن افزونه",
+    "source": "98bbc50a6300f9ec"
+  },
+  "Choose a file": {
+    "text": "انتخاب فایل",
+    "source": "3e10c3cd6e0d1448"
+  },
+  "Upload a .zip": {
+    "text": "بارگذاری .zip",
+    "source": "5d4a1d27647f0413"
+  },
+  "Install plugin": {
+    "text": "نصب افزونه",
+    "source": "2364766974ef175a"
+  },
+  "Installed": {
+    "text": "نصب‌شده",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Downloaded": {
+    "text": "دانلودشده",
+    "source": "f0b0738f75b8bcd1"
+  },
+  "Marketplace": {
+    "text": "بازار",
+    "source": "c608981d8d68fa4f"
+  },
+  "Connect": {
+    "text": "اتصال",
+    "source": "1a2303ede07493ac"
+  },
+  "Plugin details": {
+    "text": "جزئیات افزونه",
+    "source": "1ac4217fbe606f46"
+  },
+  "Enabled": {
+    "text": "فعال",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Disabled": {
+    "text": "غیرفعال",
+    "source": "75081b593d15cf6e"
+  },
+  "Package files": {
+    "text": "فایل‌های بسته",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Close preview": {
+    "text": "بستن پیش‌نمایش",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Fullscreen": {
+    "text": "تمام‌صفحه",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "خروج از تمام‌صفحه",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Available": {
+    "text": "در دسترس",
+    "source": "e674447337e83c13"
+  }
+}

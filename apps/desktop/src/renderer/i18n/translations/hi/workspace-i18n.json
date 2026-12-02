@@ -1,0 +1,26 @@
+{
+  "Not installed": {
+    "text": "इंस्टॉल नहीं है",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "API key": {
+    "text": "API कुंजी",
+    "source": "16f0ee47f993d627"
+  },
+  "Back": {
+    "text": "पीछे",
+    "source": "76900f1bfd16c8d4"
+  },
+  "Restore…": {
+    "text": "पुनर्स्थापित करें…",
+    "source": "8ff03437c77a3264"
+  },
+  "Off": {
+    "text": "बंद",
+    "source": "ca7981b46ecf2c17"
+  },
+  "Download": {
+    "text": "डाउनलोड करें",
+    "source": "d6eafe8235910042"
+  }
+}

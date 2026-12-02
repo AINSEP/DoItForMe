@@ -1,0 +1,66 @@
+{
+  "Add a plugin": {
+    "text": "Adicionar um plugin",
+    "source": "98bbc50a6300f9ec"
+  },
+  "Choose a file": {
+    "text": "Escolher um arquivo",
+    "source": "3e10c3cd6e0d1448"
+  },
+  "Upload a .zip": {
+    "text": "Enviar um .zip",
+    "source": "5d4a1d27647f0413"
+  },
+  "Install plugin": {
+    "text": "Instalar plugin",
+    "source": "2364766974ef175a"
+  },
+  "Installed": {
+    "text": "Instalado",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Downloaded": {
+    "text": "Baixado",
+    "source": "f0b0738f75b8bcd1"
+  },
+  "Marketplace": {
+    "text": "Marketplace",
+    "source": "c608981d8d68fa4f"
+  },
+  "Connect": {
+    "text": "Conectar",
+    "source": "1a2303ede07493ac"
+  },
+  "Plugin details": {
+    "text": "Detalhes do plugin",
+    "source": "1ac4217fbe606f46"
+  },
+  "Enabled": {
+    "text": "Ativado",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Disabled": {
+    "text": "Desativado",
+    "source": "75081b593d15cf6e"
+  },
+  "Package files": {
+    "text": "Arquivos do pacote",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Close preview": {
+    "text": "Fechar visualização",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Fullscreen": {
+    "text": "Tela cheia",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "Sair da tela cheia",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Available": {
+    "text": "Disponível",
+    "source": "e674447337e83c13"
+  }
+}

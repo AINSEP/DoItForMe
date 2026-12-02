@@ -1,4 +1,5 @@
 import { useT } from '@jini-ai/ui';
+import { useFormats } from '../../i18n/index.ts';
 import { useCallback, useState } from 'react';
 import { phoneRunHash, type PhoneReview, type PhoneRunDetail, type PhoneRunsBridge, type PhoneRunSummary } from '../../../contracts/phone-runs.ts';
 import { useTaskAction, useTaskQuery } from './task-query.ts';
@@ -11,7 +12,7 @@ function runLabel({ waiting, status }: PhoneRunSummary) {
 }
 
 export function PhoneRunList({ bridge }: { bridge: PhoneRunsBridge }) {
-  const t = useT();
+  const { t, date } = useFormats();
   const [pages, setPages] = useState<number[]>([]);
   const before = pages.at(-1);
   const read = useCallback(() => bridge.list({ before }), [bridge, before]);
@@ -22,7 +23,7 @@ export function PhoneRunList({ bridge }: { bridge: PhoneRunsBridge }) {
     {error && <p role="alert">{error}</p>}
     {data && <ul>{data.runs.map((run) => <li key={run.id}>
       <a href={phoneRunHash(run.id)}>{run.title}</a>
-      <small>{run.channel} · {runLabel(run)} · <time dateTime={new Date(run.at).toISOString()}>{new Date(run.at).toLocaleString()}</time></small>
+      <small>{run.channel} · {t(runLabel(run))} · <time dateTime={new Date(run.at).toISOString()}>{date(run.at, { dateStyle: 'medium', timeStyle: 'short' })}</time></small>
     </li>)}</ul>}
     <div className="difm-page-actions">
       {!!pages.length && <button type="button" className="difm-button" onClick={() => setPages(pages.slice(0, -1))}>{t('Newer runs')}</button>}
@@ -35,10 +36,11 @@ function ReviewCard({ review, busy, decide }: {
   review: PhoneReview; busy: boolean; decide: (approvalId: string, decision: 'approve' | 'reject') => void;
 }) {
   const t = useT();
+  const { date } = useFormats();
   const expiry = new Date(review.expiresAt);
   return <li>
     <strong>{review.server} · {review.tool}</strong>
-    <small>{t('Review')} {review.id} · {review.state} {t('· Expires')} <time dateTime={expiry.toISOString()}>{expiry.toLocaleTimeString()}</time></small>
+    <small>{t('Review')} {review.id} · {review.state} {t('· Expires')} <time dateTime={expiry.toISOString()}>{date(expiry, { timeStyle: 'short' })}</time></small>
     <pre>{review.args}</pre>
     {review.state === 'pending' && <div className="difm-page-actions">
       <button type="button" className="difm-button" disabled={busy} onClick={() => decide(review.id, 'reject')}>{t('Deny action')}</button>

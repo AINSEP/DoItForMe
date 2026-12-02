@@ -1,0 +1,54 @@
+{
+  "Deleted by": {
+    "text": "ลบโดย",
+    "source": "fe6b105f6211e7df"
+  },
+  "Days left": {
+    "text": "วันที่เหลือ",
+    "source": "e939c6c656dad5f0"
+  },
+  "Refreshing…": {
+    "text": "กำลังรีเฟรช…",
+    "source": "1c0def7be0607b96"
+  },
+  "Restore": {
+    "text": "กู้คืน",
+    "source": "a76e13b9839270eb"
+  },
+  "Delete permanently": {
+    "text": "ลบอย่างถาวร",
+    "source": "280b10c89cc41d57"
+  },
+  "The Trash is empty.": {
+    "text": "ถังขยะว่างเปล่า",
+    "source": "a57414fb58e5eeae"
+  },
+  "{count} selected": {
+    "text": "เลือกแล้ว {count} รายการ",
+    "source": "529aacfdfd2b17bf"
+  },
+  "Loading Trash…": {
+    "text": "กำลังโหลดถังขยะ…",
+    "source": "c2756ae34c10f34a"
+  },
+  "Trash retention": {
+    "text": "ระยะเวลาเก็บในถังขยะ",
+    "source": "01e7118d71594c7d"
+  },
+  "Empty Trash": {
+    "text": "ล้างถังขยะ",
+    "source": "b85cf0888f791b8d"
+  },
+  "{days} days": {
+    "text": "{days} วัน",
+    "source": "a2246fbc2542d1dd"
+  },
+  "Automatically delete after": {
+    "text": "ลบโดยอัตโนมัติหลังจาก",
+    "source": "4be5fea8524fd1c5"
+  },
+  "New items stay in Trash until you delete them permanently.": {
+    "text": "รายการใหม่จะอยู่ในถังขยะจนกว่าคุณจะลบอย่างถาวร",
+    "source": "d23435d7917e447a"
+  }
+}

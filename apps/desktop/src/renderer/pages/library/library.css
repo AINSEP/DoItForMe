@@ -15,7 +15,7 @@
   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
 }
 .difm-library-tile {
-  width: 100%; display: grid; gap: var(--space-2); color: inherit; text-align: left; cursor: pointer;
+  width: 100%; display: grid; gap: var(--space-2); color: inherit; text-align: start; cursor: pointer;
 }
 .difm-library-tile:hover { background: var(--surface-2); }
 .difm-library-filename, .difm-library-tile small {
@@ -30,14 +30,14 @@
 .difm-library-file-icon { color: var(--muted); font-size: 2rem; }
 .difm-library-preview-note { display: grid; justify-items: center; gap: .3rem; text-align: center; padding: .6rem; font-size: .85rem; }
 .difm-library-preview-note .ri { font-size: 1.35em; }
-.difm-library-duration { position: absolute; bottom: .4rem; right: .4rem; padding: .12rem .36rem; background: #15171be6; color: white; border-radius: .25rem; }
+.difm-library-duration { position: absolute; bottom: .4rem; inset-inline-end: .4rem; padding: .12rem .36rem; background: #15171be6; color: white; border-radius: .25rem; }
 .difm-library-text {
   margin: 0; max-height: 36rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
   padding: .85rem; border: 1px solid var(--border-strong); border-radius: .5rem;
 }
 .difm-library-document {
   border: 0; background: none; color: inherit; font: inherit; padding: 0; cursor: pointer;
-  font-weight: 600; text-align: left; overflow-wrap: anywhere;
+  font-weight: 600; text-align: start; overflow-wrap: anywhere;
 }
 .difm-library-document:hover { text-decoration: underline; }
 .difm-library-file-meta { margin: 0 0 var(--space-3); color: var(--muted); }

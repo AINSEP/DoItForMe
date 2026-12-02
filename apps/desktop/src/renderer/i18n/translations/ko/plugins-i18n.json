@@ -1,0 +1,66 @@
+{
+  "Add a plugin": {
+    "text": "플러그인 추가",
+    "source": "98bbc50a6300f9ec"
+  },
+  "Choose a file": {
+    "text": "파일 선택",
+    "source": "3e10c3cd6e0d1448"
+  },
+  "Upload a .zip": {
+    "text": ".zip 업로드",
+    "source": "5d4a1d27647f0413"
+  },
+  "Install plugin": {
+    "text": "플러그인 설치",
+    "source": "2364766974ef175a"
+  },
+  "Installed": {
+    "text": "설치됨",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Downloaded": {
+    "text": "다운로드됨",
+    "source": "f0b0738f75b8bcd1"
+  },
+  "Marketplace": {
+    "text": "마켓플레이스",
+    "source": "c608981d8d68fa4f"
+  },
+  "Connect": {
+    "text": "연결",
+    "source": "1a2303ede07493ac"
+  },
+  "Plugin details": {
+    "text": "플러그인 세부 정보",
+    "source": "1ac4217fbe606f46"
+  },
+  "Enabled": {
+    "text": "사용함",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Disabled": {
+    "text": "사용 안 함",
+    "source": "75081b593d15cf6e"
+  },
+  "Package files": {
+    "text": "패키지 파일",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Close preview": {
+    "text": "미리보기 닫기",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Fullscreen": {
+    "text": "전체 화면",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "전체 화면 종료",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Available": {
+    "text": "사용 가능",
+    "source": "e674447337e83c13"
+  }
+}

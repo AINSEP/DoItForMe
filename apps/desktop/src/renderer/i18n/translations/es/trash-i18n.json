@@ -1,0 +1,170 @@
+{
+  "Select all items": {
+    "text": "Seleccionar todos los elementos",
+    "source": "afc54263a06dccc4"
+  },
+  "Trash items": {
+    "text": "Elementos de la papelera",
+    "source": "bac20d732bfc2719"
+  },
+  "Deleted at": {
+    "text": "Fecha de eliminación",
+    "source": "7584dfb14678af95"
+  },
+  "Deleted by": {
+    "text": "Eliminado por",
+    "source": "fe6b105f6211e7df"
+  },
+  "Days left": {
+    "text": "Días restantes",
+    "source": "e939c6c656dad5f0"
+  },
+  "Select {title}": {
+    "text": "Seleccionar {title}",
+    "source": "feaae900731e9dde"
+  },
+  "View deletion audit entry": {
+    "text": "Ver el registro de eliminación",
+    "source": "0727358951de082c"
+  },
+  "Never": {
+    "text": "Nunca",
+    "source": "6300ef800bb88429"
+  },
+  "Purge date: {value1}": {
+    "text": "Fecha de eliminación definitiva: {value1}",
+    "source": "486da11884ae64ec"
+  },
+  "Deletion audit": {
+    "text": "Registro de eliminación",
+    "source": "3d894778ddbf8d27"
+  },
+  "This audit entry is unavailable.": {
+    "text": "Este registro no está disponible.",
+    "source": "51f7266ce2ddd458"
+  },
+  "Loading audit entry…": {
+    "text": "Cargando registro…",
+    "source": "6b08dfd1b246ce65"
+  },
+  "Audit ID": {
+    "text": "ID del registro",
+    "source": "88dde6adee8e8249"
+  },
+  "Item ID": {
+    "text": "ID del elemento",
+    "source": "2e5ffe2ca6851003"
+  },
+  "AI run ID": {
+    "text": "ID de la ejecución de IA",
+    "source": "71f051a6bf3e6cd8"
+  },
+  "Command operation ID": {
+    "text": "ID de la operación de comando",
+    "source": "d5d1ade41339ff82"
+  },
+  "Refreshing…": {
+    "text": "Actualizando…",
+    "source": "1c0def7be0607b96"
+  },
+  "Restore": {
+    "text": "Restaurar",
+    "source": "a76e13b9839270eb"
+  },
+  "Delete permanently": {
+    "text": "Eliminar definitivamente",
+    "source": "280b10c89cc41d57"
+  },
+  "Empty Trash": {
+    "text": "Vaciar la papelera",
+    "source": "b85cf0888f791b8d"
+  },
+  "Loading Trash…": {
+    "text": "Cargando la papelera…",
+    "source": "c2756ae34c10f34a"
+  },
+  "The Trash is empty.": {
+    "text": "La papelera está vacía.",
+    "source": "a57414fb58e5eeae"
+  },
+  "Trash is unavailable.": {
+    "text": "La papelera no está disponible.",
+    "source": "1e345a3884d70f69"
+  },
+  "Trash retention is unavailable.": {
+    "text": "Los ajustes de retención de la papelera no están disponibles.",
+    "source": "85b086049d1a389b"
+  },
+  "Trash retention": {
+    "text": "Retención de la papelera",
+    "source": "01e7118d71594c7d"
+  },
+  "Changes apply to newly deleted items. Existing items keep their purge dates.": {
+    "text": "Los cambios se aplican a los nuevos elementos eliminados. Los elementos existentes conservan su fecha de eliminación definitiva.",
+    "source": "eb43b4996107417b"
+  },
+  "Trash retention saved.": {
+    "text": "Retención de la papelera guardada.",
+    "source": "f8e90a90affc5956"
+  },
+  "Automatically delete after": {
+    "text": "Eliminar automáticamente después de",
+    "source": "4be5fea8524fd1c5"
+  },
+  "{days} days": {
+    "text": "{days} días",
+    "source": "a2246fbc2542d1dd"
+  },
+  "You": {
+    "text": "Tú",
+    "source": "08b041935798fbf6"
+  },
+  "AI run": {
+    "text": "Ejecución de IA",
+    "source": "a19c0c93ddb211f2"
+  },
+  "Background job": {
+    "text": "Tarea en segundo plano",
+    "source": "aba36067563d6c44"
+  },
+  "{count} selected": {
+    "text": "{count} seleccionados",
+    "source": "529aacfdfd2b17bf"
+  },
+  "New items stay in Trash until you delete them permanently.": {
+    "text": "Los elementos nuevos se quedan en la papelera hasta que los elimines definitivamente.",
+    "source": "d23435d7917e447a"
+  },
+  "New items are permanently deleted after {days} days. Each item keeps its original purge date.": {
+    "text": "Los elementos nuevos se eliminan definitivamente después de {days} días. Cada elemento conserva su fecha original de eliminación.",
+    "source": "6f99333864c562ad"
+  },
+  "Restored {count} item.": {
+    "text": "Se restauró {count} elemento.",
+    "source": "fe1a5ae36db49490"
+  },
+  "Restored {count} items.": {
+    "text": "Se restauraron {count} elementos.",
+    "source": "d9ff685176dedcfb"
+  },
+  "Permanently deleted {count} item.": {
+    "text": "Se eliminó definitivamente {count} elemento.",
+    "source": "a0032a5aa7d18f21"
+  },
+  "Permanently deleted {count} items.": {
+    "text": "Se eliminaron definitivamente {count} elementos.",
+    "source": "bb841f8b0a92ba37"
+  },
+  "Could not load Trash.": {
+    "text": "No se pudo cargar la papelera.",
+    "source": "ad39ed99c4bcfb10"
+  },
+  "Could not save Trash retention.": {
+    "text": "No se pudo guardar la retención de la papelera.",
+    "source": "2275fa41af3f38ff"
+  },
+  "The Trash action could not be completed.": {
+    "text": "No se pudo completar la acción en la papelera.",
+    "source": "adf59a56ed3cea38"
+  }
+}

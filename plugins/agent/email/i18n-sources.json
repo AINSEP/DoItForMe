@@ -1,0 +1,11 @@
+{
+  "es": {
+    "Read authenticated mail from one paired sender and send results back in the same email thread.": "b67b8c580a5038e8",
+    "Paste one-line JSON with address, imap, smtp, and authservId. See the channel-setup skill for the fields and mail server requirements.": "9718de16c51b5a22",
+    "IMAP and SMTP credentials": "8c44f1668493a964",
+    "mailbox": "92bea4d52a1d53f0",
+    "Email this command as the subject or plain-text body to {account}": "3391c46677d4bd74",
+    "Email sender authentication setup": "6dc6e856e2c26f1c",
+    "Email": "969ccbd3cf6300ec"
+  }
+}

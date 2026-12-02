@@ -1,0 +1,66 @@
+{
+  "Add a plugin": {
+    "text": "پلگ اِن شامل کریں",
+    "source": "98bbc50a6300f9ec"
+  },
+  "Choose a file": {
+    "text": "فائل منتخب کریں",
+    "source": "3e10c3cd6e0d1448"
+  },
+  "Upload a .zip": {
+    "text": ".zip اپ لوڈ کریں",
+    "source": "5d4a1d27647f0413"
+  },
+  "Install plugin": {
+    "text": "پلگ ان انسٹال کریں",
+    "source": "2364766974ef175a"
+  },
+  "Installed": {
+    "text": "انسٹال شدہ",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Downloaded": {
+    "text": "ڈاؤن لوڈ شدہ",
+    "source": "f0b0738f75b8bcd1"
+  },
+  "Marketplace": {
+    "text": "مارکیٹ پلیس",
+    "source": "c608981d8d68fa4f"
+  },
+  "Connect": {
+    "text": "منسلک کریں",
+    "source": "1a2303ede07493ac"
+  },
+  "Plugin details": {
+    "text": "پلگ ان کی تفصیلات",
+    "source": "1ac4217fbe606f46"
+  },
+  "Enabled": {
+    "text": "فعال",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Disabled": {
+    "text": "غیر فعال",
+    "source": "75081b593d15cf6e"
+  },
+  "Package files": {
+    "text": "پیکیج فائلیں",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Close preview": {
+    "text": "پیش نظارہ بند کریں",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Fullscreen": {
+    "text": "فل اسکرین",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "فل اسکرین سے باہر نکلیں",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Available": {
+    "text": "دستیاب",
+    "source": "e674447337e83c13"
+  }
+}

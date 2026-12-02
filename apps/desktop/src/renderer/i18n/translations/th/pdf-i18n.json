@@ -1,0 +1,46 @@
+{
+  "Required": {
+    "text": "จำเป็น",
+    "source": "4850b174b713d88c"
+  },
+  "Remove field": {
+    "text": "นำฟิลด์ออก",
+    "source": "7afbf56864f2313d"
+  },
+  "Optional": {
+    "text": "ไม่บังคับ",
+    "source": "59be71333c960fd0"
+  },
+  "Clear": {
+    "text": "ล้าง",
+    "source": "83b12c2216efb4fd"
+  },
+  "Start": {
+    "text": "เริ่ม",
+    "source": "e4bb9f1ece9af926"
+  },
+  "Date": {
+    "text": "วันที่",
+    "source": "99c40ab405926cb5"
+  },
+  "Name": {
+    "text": "ชื่อ",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Upload": {
+    "text": "อัปโหลด",
+    "source": "865e89de78d94c74"
+  },
+  "required": {
+    "text": "จำเป็น",
+    "source": "d0a3630555bbec7f"
+  },
+  "optional": {
+    "text": "ไม่บังคับ",
+    "source": "ec91fdd9256cb75a"
+  },
+  "Type": {
+    "text": "ประเภท",
+    "source": "baaddf70fb5d432b"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "Theme": {
+    "text": "थीम",
+    "source": "efb52e7172b77731"
+  },
+  "Exit full screen": {
+    "text": "पूर्ण स्क्रीन से बाहर निकलें",
+    "source": "897e0cf78b808edd"
+  },
+  "Move up": {
+    "text": "ऊपर ले जाएँ",
+    "source": "c66feb5eb8f217c7"
+  },
+  "Move down": {
+    "text": "नीचे ले जाएँ",
+    "source": "40bb50da160cdc21"
+  },
+  "Working…": {
+    "text": "कार्य हो रहा है…",
+    "source": "5474eef8d0f179c7"
+  },
+  "Replace": {
+    "text": "बदलें",
+    "source": "95e154398a4bc009"
+  },
+  "Layout": {
+    "text": "लेआउट",
+    "source": "a511909161e1b84f"
+  }
+}

@@ -1,0 +1,1030 @@
+{
+  "Folders ({count})": {
+    "text": "ফোল্ডার ({count})",
+    "source": "614fb733a881ab16"
+  },
+  "Copy folder path: {path}": {
+    "text": "ফোল্ডারের পাথ কপি করুন: {path}",
+    "source": "e5d90af8034c8d3f"
+  },
+  "Remove folder: {path}": {
+    "text": "ফোল্ডার সরান: {path}",
+    "source": "63a757e5648164c8"
+  },
+  "I removed what looked like a key from your message. If it was real, rotate it. Use the secure form to save it.": {
+    "text": "আপনার বার্তা থেকে কী বলে মনে হওয়া অংশটি সরিয়ে দিয়েছি। সেটি আসল হলে বদলে ফেলুন। সংরক্ষণ করতে নিরাপদ ফর্ম ব্যবহার করুন।",
+    "source": "db941c54ab836bc8"
+  },
+  "Use the secure form to save keys, tokens, passwords, and secrets. Chat answers are sent to the assistant.": {
+    "text": "কী, টোকেন, পাসওয়ার্ড ও গোপন তথ্য সংরক্ষণ করতে নিরাপদ ফর্ম ব্যবহার করুন। চ্যাটের উত্তর সহকারীকে পাঠানো হয়।",
+    "source": "78feaf83f3571119"
+  },
+  "# My skill\n\n1. Explain the workflow.\n2. Describe the inputs and outputs.": {
+    "text": "# আমার স্কিল\n\n1. ওয়ার্কফ্লো ব্যাখ্যা করুন।\n2. ইনপুট এবং আউটপুট বর্ণনা করুন।",
+    "source": "9311b3cd6cc7e933"
+  },
+  "A custom path override did not work, so this used the automatically detected binary instead.": {
+    "text": "একটি কাস্টম পাথ ওভাররাইড কাজ করেনি, তাই এর পরিবর্তে স্বয়ংক্রিয়ভাবে শনাক্ত করা বাইনারি ব্যবহার করা হয়েছে।",
+    "source": "c88eca588f443041"
+  },
+  "API key": {
+    "text": "API কী",
+    "source": "16f0ee47f993d627"
+  },
+  "About": {
+    "text": "সম্পর্কে",
+    "source": "4efca0d10c5feb8e"
+  },
+  "Accent color": {
+    "text": "হাইলাইট রং",
+    "source": "baeefbad50a33e7c"
+  },
+  "Account": {
+    "text": "অ্যাকাউন্ট",
+    "source": "7e1b0d5641f2640c"
+  },
+  "Advanced": {
+    "text": "উন্নত",
+    "source": "9f088dbebd6c3c70"
+  },
+  "Advanced: proxy & custom paths": {
+    "text": "উন্নত: প্রক্সি ও কাস্টম পাথ",
+    "source": "36a2965186bded73"
+  },
+  "Agent check failed": {
+    "text": "এজেন্ট পরীক্ষা ব্যর্থ হয়েছে",
+    "source": "6c1d07ef6bbfe66d"
+  },
+  "Agent is ready.": {
+    "text": "এজেন্ট প্রস্তুত।",
+    "source": "f752d87ac26e9381"
+  },
+  "All": {
+    "text": "সব",
+    "source": "a52ace420f2175d0"
+  },
+  "An anonymous id used to group your shared data.": {
+    "text": "আপনার শেয়ার করা ডেটা গোষ্ঠীবদ্ধ করতে ব্যবহৃত একটি বেনামী আইডি।",
+    "source": "5c0133806dfc5c66"
+  },
+  "Anonymous metrics": {
+    "text": "বেনামী মেট্রিকস",
+    "source": "9d336ff66d5dcfb9"
+  },
+  "Appearance": {
+    "text": "চেহারা",
+    "source": "3907fa7f80722a6f"
+  },
+  "Auth status unknown": {
+    "text": "প্রমাণীকরণের অবস্থা অজানা",
+    "source": "ad02707468045c11"
+  },
+  "Authentication required": {
+    "text": "প্রমাণীকরণ প্রয়োজন",
+    "source": "0fcfb12dfad07ba0"
+  },
+  "Authorization in progress": {
+    "text": "অনুমোদন প্রক্রিয়াধীন",
+    "source": "3e95783893062b26"
+  },
+  "Authorization in progress. It should finish shortly.": {
+    "text": "অনুমোদন প্রক্রিয়াধীন। এটি শীঘ্রই সম্পন্ন হয়ে যাবে।",
+    "source": "107c000d071589ad"
+  },
+  "Authorization pending": {
+    "text": "অনুমোদন মুলতুবি",
+    "source": "8a955053c89e9a75"
+  },
+  "BYOK": {
+    "text": "BYOK",
+    "source": "5f3435ac78a09eb5"
+  },
+  "Base URL": {
+    "text": "বেস URL",
+    "source": "70589413a3c97933"
+  },
+  "Body": {
+    "text": "বিষয়বস্তু",
+    "source": "6ccaa6415b5ee449"
+  },
+  "Body is required.": {
+    "text": "বিষয়বস্তু আবশ্যক।",
+    "source": "52e741350c327568"
+  },
+  "Build the server first.": {
+    "text": "প্রথমে সার্ভার তৈরি করুন।",
+    "source": "ec898c36b2750515"
+  },
+  "Built-in list": {
+    "text": "বিল্ট-ইন তালিকা",
+    "source": "3742641b9f272192"
+  },
+  "Cancel": {
+    "text": "বাতিল করুন",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Cancel authorization": {
+    "text": "অনুমোদন বাতিল করুন",
+    "source": "00d20bc4b4ffe135"
+  },
+  "Cap on the response length. Leave blank to use the model default.": {
+    "text": "প্রতিক্রিয়ার দৈর্ঘ্যের সীমা। মডেলের ডিফল্ট মান ব্যবহার করতে এটি খালি রাখুন।",
+    "source": "29be256cb6ddd084"
+  },
+  "Category": {
+    "text": "বিভাগ",
+    "source": "292c06f0045a45d0"
+  },
+  "Choose what you share. You can change this anytime.": {
+    "text": "আপনি কী শেয়ার করেন তা বেছে নিন। আপনি এটি যেকোনো সময় পরিবর্তন করতে পারেন।",
+    "source": "f0a1cd762ab3ece2"
+  },
+  "Clear": {
+    "text": "সাফ করুন",
+    "source": "83b12c2216efb4fd"
+  },
+  "Clear custom path": {
+    "text": "কাস্টম পাথ সাফ করুন",
+    "source": "44e84c21b090291e"
+  },
+  "Clear search": {
+    "text": "অনুসন্ধান সাফ করুন",
+    "source": "3b7ea51793e9d906"
+  },
+  "Close": {
+    "text": "বন্ধ করুন",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Collapse": {
+    "text": "সংক্ষিপ্ত করুন",
+    "source": "be6eb1fc3b05bf9d"
+  },
+  "Collapse settings sidebar": {
+    "text": "সেটিংস সাইডবার সংক্ষিপ্ত করুন",
+    "source": "97856d26c1b114da"
+  },
+  "Completion sound": {
+    "text": "সমাপ্তির শব্দ",
+    "source": "e421de94c218275e"
+  },
+  "Configured": {
+    "text": "কনফিগার করা হয়েছে",
+    "source": "84aebc69a1bf739a"
+  },
+  "Confirm delete": {
+    "text": "মুছে ফেলা নিশ্চিত করুন",
+    "source": "da00fa968bd87b3d"
+  },
+  "Connect": {
+    "text": "সংযুক্ত করুন",
+    "source": "1a2303ede07493ac"
+  },
+  "Connect third-party tools and services.": {
+    "text": "তৃতীয়-পক্ষের টুল ও পরিষেবা সংযুক্ত করুন।",
+    "source": "0c709e01208b5bf1"
+  },
+  "Connection succeeded": {
+    "text": "সংযোগ সফল হয়েছে",
+    "source": "7e61fdd53a974093"
+  },
+  "Connector provider": {
+    "text": "কানেক্টর প্রদানকারী",
+    "source": "20d3e260f392aa10"
+  },
+  "Connectors": {
+    "text": "কানেক্টর",
+    "source": "c3d2e79ebdd046c6"
+  },
+  "Continue in browser": {
+    "text": "ব্রাউজারে চালিয়ে যান",
+    "source": "d8631d8aaebe5f92"
+  },
+  "Conversation and tool content": {
+    "text": "কথোপকথন ও টুল কন্টেন্ট",
+    "source": "682e3305f1c53ac0"
+  },
+  "Copied": {
+    "text": "কপি হয়েছে",
+    "source": "8d525e5f158b9afe"
+  },
+  "Copy": {
+    "text": "কপি করুন",
+    "source": "e21f935f11d7e966"
+  },
+  "Copy to clipboard": {
+    "text": "ক্লিপবোর্ডে কপি করুন",
+    "source": "b749e205302cc219"
+  },
+  "Could not load live models: {message}": {
+    "text": "লাইভ মডেল লোড করা যায়নি: {message}",
+    "source": "609bf8cb4d64fd3f"
+  },
+  "No API key saved. Save one to test the connection.": {
+    "text": "কোনো API কী সংরক্ষিত নেই। সংযোগ পরীক্ষা করতে একটি কী সংরক্ষণ করুন।",
+    "source": "69181c6b2020ae00"
+  },
+  "No API key saved. Save one to load models.": {
+    "text": "কোনো API কী সংরক্ষিত নেই। মডেল লোড করতে একটি কী সংরক্ষণ করুন।",
+    "source": "e9abd300eb437619"
+  },
+  "Could not load skills: {error}": {
+    "text": "স্কিল লোড করা যায়নি: {error}",
+    "source": "b01370800ec560e8"
+  },
+  "Could not reach the daemon: {error}": {
+    "text": "ডিমনে পৌঁছানো যায়নি: {error}",
+    "source": "3c8e3f90931956e5"
+  },
+  "Could not reach the server. Showing local changes only.": {
+    "text": "সার্ভারে পৌঁছানো যায়নি। শুধু স্থানীয় পরিবর্তন দেখানো হচ্ছে।",
+    "source": "ffff4c0e4514fe9e"
+  },
+  "Could not resolve install paths.": {
+    "text": "ইনস্টল পাথ নির্ধারণ করা যায়নি।",
+    "source": "2998e75b8bb8e6fd"
+  },
+  "Could not save media providers.": {
+    "text": "মিডিয়া প্রদানকারী সংরক্ষণ করা যায়নি।",
+    "source": "406415d2213ef6dc"
+  },
+  "Could not send a test notification.": {
+    "text": "পরীক্ষামূলক বিজ্ঞপ্তি পাঠানো যায়নি।",
+    "source": "6a4e32822e974751"
+  },
+  "Couldn't cancel authorization. Try again.": {
+    "text": "অনুমোদন বাতিল করা যায়নি। আবার চেষ্টা করুন।",
+    "source": "890f3d5b878f3571"
+  },
+  "Create": {
+    "text": "তৈরি করুন",
+    "source": "4759498ac2a719c6"
+  },
+  "Create override": {
+    "text": "ওভাররাইড তৈরি করুন",
+    "source": "fcd7bfc4de8a19b9"
+  },
+  "Credentials this host uses to generate images and video.": {
+    "text": "ছবি ও ভিডিও তৈরি করতে এই হোস্ট যে ক্রেডেনশিয়াল ব্যবহার করে।",
+    "source": "2d737f30f07056d3"
+  },
+  "Custom accent color": {
+    "text": "কাস্টম হাইলাইট রং",
+    "source": "7f703ce8604424ba"
+  },
+  "Custom endpoint": {
+    "text": "কাস্টম এন্ডপয়েন্ট",
+    "source": "5fb0795eaf2ee446"
+  },
+  "Custom instructions": {
+    "text": "কাস্টম নির্দেশনা",
+    "source": "60d5d5b0b9ab69ab"
+  },
+  "Custom model id": {
+    "text": "কাস্টম মডেল আইডি",
+    "source": "0b001714b04f4dd9"
+  },
+  "Custom…": {
+    "text": "কাস্টম…",
+    "source": "c4e69d543a4475d6"
+  },
+  "Charcoal": {
+    "text": "কয়লা",
+    "source": "2632c885aa43c30f"
+  },
+  "Clay": {
+    "text": "মাটি",
+    "source": "05947b7bdbad0f30"
+  },
+  "Violet": {
+    "text": "বেগুনি",
+    "source": "2a36428839a37e68"
+  },
+  "Green": {
+    "text": "সবুজ",
+    "source": "d486dfbd5fb57834"
+  },
+  "Red": {
+    "text": "লাল",
+    "source": "ba19e9c3d5f49882"
+  },
+  "Amber": {
+    "text": "অ্যাম্বার",
+    "source": "a5cccbcead7dcd65"
+  },
+  "Teal": {
+    "text": "নীলচে সবুজ",
+    "source": "fa15a5c1d6101055"
+  },
+  "Pink": {
+    "text": "গোলাপি",
+    "source": "bd38ed7732402b1a"
+  },
+  "Default accent color": {
+    "text": "ডিফল্ট হাইলাইট রং",
+    "source": "a58abefe0b6abc50"
+  },
+  "Default endpoint. Usually no need to change this.": {
+    "text": "ডিফল্ট এন্ডপয়েন্ট। সাধারণত এটি পরিবর্তনের প্রয়োজন হয় না।",
+    "source": "c6e5943e8ab23f0c"
+  },
+  "Default model": {
+    "text": "ডিফল্ট মডেল",
+    "source": "3840d9d29421c46c"
+  },
+  "Delete": {
+    "text": "মুছুন",
+    "source": "e2d0a54968ead24e"
+  },
+  "Delete my data": {
+    "text": "আমার ডেটা মুছুন",
+    "source": "5c4653236b30f9f0"
+  },
+  "Description": {
+    "text": "বিবরণ",
+    "source": "526e0087cc3f254d"
+  },
+  "Desktop notifications": {
+    "text": "ডেস্কটপ বিজ্ঞপ্তি",
+    "source": "04c55b3101186345"
+  },
+  "Desktop notifications are blocked. Enable them in your browser settings.": {
+    "text": "ডেস্কটপ বিজ্ঞপ্তি ব্লক করা আছে। আপনার ব্রাউজার সেটিংসে সেগুলো সক্রিয় করুন।",
+    "source": "f851721dd5b5b4fc"
+  },
+  "Desktop notifications are not supported in this browser.": {
+    "text": "এই ব্রাউজারে ডেস্কটপ বিজ্ঞপ্তি সমর্থিত নয়।",
+    "source": "6bbef6e0765a0508"
+  },
+  "Details": {
+    "text": "বিস্তারিত",
+    "source": "45989de49fb7f66d"
+  },
+  "Disconnect": {
+    "text": "সংযোগ বিচ্ছিন্ন করুন",
+    "source": "acfc5be785a9bb3d"
+  },
+  "Docs": {
+    "text": "ডকুমেন্টেশন",
+    "source": "7af023c43013b9a5"
+  },
+  "Don't share": {
+    "text": "শেয়ার করবেন না",
+    "source": "8e68964be889930d"
+  },
+  "Edit": {
+    "text": "সম্পাদনা করুন",
+    "source": "464c4ffd019e1e96"
+  },
+  "Enabled": {
+    "text": "সক্রিয়",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Enter an absolute http(s) URL.": {
+    "text": "একটি সম্পূর্ণ http(s) URL লিখুন।",
+    "source": "4b3648e8cc6dd121"
+  },
+  "Environment variables passed to this CLI when it runs.": {
+    "text": "চলার সময় এই CLI-কে দেওয়া এনভায়রনমেন্ট ভেরিয়েবল।",
+    "source": "de17f0bc952a7a74"
+  },
+  "Error": {
+    "text": "ত্রুটি",
+    "source": "54a0e8c17ebb21a1"
+  },
+  "Execution mode": {
+    "text": "এক্সিকিউশন মোড",
+    "source": "c21e7c7c38e7f923"
+  },
+  "Exit fullscreen": {
+    "text": "ফুলস্ক্রিন থেকে বের হোন",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Expand": {
+    "text": "সম্প্রসারণ করুন",
+    "source": "07548c2c6511d4d1"
+  },
+  "Expand settings sidebar": {
+    "text": "সেটিংস সাইডবার সম্প্রসারণ করুন",
+    "source": "cf0b599dc87b93d9"
+  },
+  "Extra instructions applied to every conversation, in addition to any per-project instructions.": {
+    "text": "প্রতি-প্রকল্প নির্দেশনার পাশাপাশি প্রতিটি কথোপকথনে প্রযোজ্য অতিরিক্ত নির্দেশনা।",
+    "source": "decbe0ce8d0b0d05"
+  },
+  "Failure sound": {
+    "text": "ব্যর্থতার শব্দ",
+    "source": "eb8461606836d21d"
+  },
+  "Feature usage and performance data, with no personal content.": {
+    "text": "ফিচার ব্যবহার ও পারফরম্যান্স ডেটা, কোনো ব্যক্তিগত কন্টেন্ট ছাড়াই।",
+    "source": "669ed5271b4536a9"
+  },
+  "Files": {
+    "text": "ফাইল",
+    "source": "abc7e9892806b047"
+  },
+  "Fullscreen": {
+    "text": "ফুলস্ক্রিন",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Gateways": {
+    "text": "গেটওয়ে",
+    "source": "9e4635769f0aaf0d"
+  },
+  "Get key": {
+    "text": "কী নিন",
+    "source": "e0beec38b8847ca5"
+  },
+  "Get started": {
+    "text": "শুরু করুন",
+    "source": "61e8d44ad423a4a0"
+  },
+  "Help improve this product": {
+    "text": "এই পণ্যটি উন্নত করতে সাহায্য করুন",
+    "source": "fe0a7c80b68cf9f9"
+  },
+  "Helps improve model quality. Off by default.": {
+    "text": "মডেলের মান উন্নত করতে সাহায্য করে। ডিফল্টভাবে বন্ধ।",
+    "source": "103eaebcb4b2d8af"
+  },
+  "Hide": {
+    "text": "লুকান",
+    "source": "ac20a57bfde0bbc4"
+  },
+  "Install": {
+    "text": "ইনস্টল করুন",
+    "source": "569ca49f4aaf7846"
+  },
+  "Install failed: {error}": {
+    "text": "ইনস্টল ব্যর্থ হয়েছে: {error}",
+    "source": "d0cffe1702f82294"
+  },
+  "Installation ID": {
+    "text": "ইনস্টলেশন আইডি",
+    "source": "a20e85bba3cf890f"
+  },
+  "Installed": {
+    "text": "ইনস্টল করা হয়েছে",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Language": {
+    "text": "ভাষা",
+    "source": "a4fe65264ef7dbb3"
+  },
+  "Live from CLI": {
+    "text": "CLI থেকে লাইভ",
+    "source": "cb6d53558d7b8dea"
+  },
+  "Load more tools": {
+    "text": "আরও টুল লোড করুন",
+    "source": "44edff2aa2f98fd1"
+  },
+  "Loading install paths…": {
+    "text": "ইনস্টল পাথ লোড হচ্ছে…",
+    "source": "a185822273f651ec"
+  },
+  "Loading tools…": {
+    "text": "টুল লোড হচ্ছে…",
+    "source": "ff20973001c13ece"
+  },
+  "Loading…": {
+    "text": "লোড হচ্ছে…",
+    "source": "ba3bbbe10d8bef66"
+  },
+  "Local CLI": {
+    "text": "লোকাল CLI",
+    "source": "dcebb4200f6e0e38"
+  },
+  "MCP server installed.": {
+    "text": "MCP সার্ভার ইনস্টল করা হয়েছে।",
+    "source": "20c7af53b813ebca"
+  },
+  "MCP server uninstalled.": {
+    "text": "MCP সার্ভার আনইনস্টল করা হয়েছে।",
+    "source": "75467fbb0ce93550"
+  },
+  "Max tokens (optional)": {
+    "text": "সর্বোচ্চ টোকেন (ঐচ্ছিক)",
+    "source": "d9fccd4ad9159822"
+  },
+  "Media providers": {
+    "text": "মিডিয়া প্রদানকারী",
+    "source": "04cdf3f4a8586ce4"
+  },
+  "Model": {
+    "text": "মডেল",
+    "source": "5e2c614c23f02239"
+  },
+  "Model list comes from this CLI. Default uses the CLI's own config.": {
+    "text": "মডেলের তালিকা এই CLI থেকে আসে। ডিফল্ট CLI-এর নিজস্ব কনফিগারেশন ব্যবহার করে।",
+    "source": "2992f49a830adc6c"
+  },
+  "Most MCP clients only pick up new servers on restart.": {
+    "text": "বেশিরভাগ MCP ক্লায়েন্ট শুধু পুনরায় চালু করলেই নতুন সার্ভার শনাক্ত করে।",
+    "source": "ade9525007cc654c"
+  },
+  "Name": {
+    "text": "নাম",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Name is required.": {
+    "text": "নাম আবশ্যক।",
+    "source": "f83a4bc1f3f469ca"
+  },
+  "New skill": {
+    "text": "নতুন স্কিল",
+    "source": "9bf06a86c934b7de"
+  },
+  "No agent CLIs detected.": {
+    "text": "কোনো এজেন্ট CLI শনাক্ত হয়নি।",
+    "source": "7bdab60b37117fb3"
+  },
+  "No connectors match \"{query}\"": {
+    "text": "\"{query}\"-এর সাথে কোনো কানেক্টর মেলে না",
+    "source": "47ab49f6d470b2c2"
+  },
+  "No files.": {
+    "text": "কোনো ফাইল নেই।",
+    "source": "e2dd6edb1a0d1b23"
+  },
+  "No media providers configured yet.": {
+    "text": "এখনো কোনো মিডিয়া প্রদানকারী কনফিগার করা হয়নি।",
+    "source": "88441c8dbc6fa372"
+  },
+  "No skills match these filters.": {
+    "text": "এই ফিল্টারগুলোর সাথে কোনো স্কিল মেলে না।",
+    "source": "40436c35c4774845"
+  },
+  "No tools available": {
+    "text": "কোনো টুল উপলব্ধ নেই",
+    "source": "0ec9813e343bb4e3"
+  },
+  "Node.js was not found.": {
+    "text": "Node.js পাওয়া যায়নি।",
+    "source": "b196804c41062363"
+  },
+  "Not available for this daemon.": {
+    "text": "এই ডিমনের জন্য উপলব্ধ নয়।",
+    "source": "21c364749b4f7c3f"
+  },
+  "Not configured": {
+    "text": "কনফিগার করা হয়নি",
+    "source": "dd1841d295024256"
+  },
+  "Not installed": {
+    "text": "ইনস্টল করা নেই",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "Show {count} not installed": {
+    "text": "{count}টি ইনস্টল না করা দেখান",
+    "source": "0fc501cbffc4cb3c"
+  },
+  "Hide not installed": {
+    "text": "ইনস্টল না করা লুকান",
+    "source": "89d0bdde5af66e73"
+  },
+  "Show not-installed CLIs": {
+    "text": "ইনস্টল না করা CLI দেখান",
+    "source": "b9f9775cb3dddb4c"
+  },
+  "Not sharing": {
+    "text": "শেয়ার করা হচ্ছে না",
+    "source": "e64d43ff030ce5e4"
+  },
+  "Nothing is shared unless you opt in.": {
+    "text": "আপনি সম্মতি না দেওয়া পর্যন্ত কিছুই শেয়ার করা হয় না।",
+    "source": "0796773deb2f1663"
+  },
+  "Off": {
+    "text": "বন্ধ",
+    "source": "ca7981b46ecf2c17"
+  },
+  "On": {
+    "text": "চালু",
+    "source": "130011756125313c"
+  },
+  "One-click install": {
+    "text": "এক-ক্লিক ইনস্টল",
+    "source": "21983083214e2a44"
+  },
+  "Open details for {name}": {
+    "text": "{name}-এর বিস্তারিত খুলুন",
+    "source": "3c34c035e10571ba"
+  },
+  "Paste your API key": {
+    "text": "আপনার API কী পেস্ট করুন",
+    "source": "e35b296bc80433d2"
+  },
+  "Pick the CLI that runs your prompts.": {
+    "text": "যে CLI আপনার প্রম্পট চালাবে সেটি বেছে নিন।",
+    "source": "e3c557c55bc333e2"
+  },
+  "Play a sound when a task finishes.": {
+    "text": "কাজ শেষ হলে শব্দ বাজান।",
+    "source": "2dcc66ccaf0a8695"
+  },
+  "Protocols": {
+    "text": "প্রোটোকল",
+    "source": "1019490835bd3d49"
+  },
+  "Provider": {
+    "text": "প্রদানকারী",
+    "source": "472590ae974d4c1f"
+  },
+  "Pull context into the conversation": {
+    "text": "কথোপকথনে প্রাসঙ্গিক তথ্য যুক্ত করুন",
+    "source": "9ce8bf6b6a88f155"
+  },
+  "Read your project files": {
+    "text": "আপনার প্রকল্পের ফাইল পড়ুন",
+    "source": "735caed7c4f96c01"
+  },
+  "Reasoning effort": {
+    "text": "যুক্তির মাত্রা",
+    "source": "3236aeec43e563ca"
+  },
+  "Reload": {
+    "text": "পুনরায় লোড করুন",
+    "source": "bdc090ec61e3fcfc"
+  },
+  "Reloading…": {
+    "text": "পুনরায় লোড হচ্ছে…",
+    "source": "ea456dcf3d908b4e"
+  },
+  "Rescan": {
+    "text": "পুনরায় স্ক্যান করুন",
+    "source": "ec4b3ecb7ae2ed8f"
+  },
+  "Restart your client after installing.": {
+    "text": "ইনস্টল করার পর আপনার ক্লায়েন্ট পুনরায় চালু করুন।",
+    "source": "35df8c57402efc12"
+  },
+  "Run an agent installed on this machine": {
+    "text": "এই মেশিনে ইনস্টল করা এজেন্ট চালান",
+    "source": "c63d3a7d8d427843"
+  },
+  "Runs a code-agent CLI detected by the host.": {
+    "text": "হোস্ট দ্বারা শনাক্ত করা কোড-এজেন্ট CLI চালায়।",
+    "source": "eb74b2937559e319"
+  },
+  "SKILL.md": {
+    "text": "SKILL.md",
+    "source": "0e95f5a3666031d6"
+  },
+  "Save": {
+    "text": "সংরক্ষণ করুন",
+    "source": "1509f561f2416598"
+  },
+  "Save as override": {
+    "text": "ওভাররাইড হিসেবে সংরক্ষণ করুন",
+    "source": "68fcdaf66a1aba82"
+  },
+  "Save changes": {
+    "text": "পরিবর্তনগুলি সংরক্ষণ করুন",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Saved ({mask})": {
+    "text": "সংরক্ষিত হয়েছে ({mask})",
+    "source": "28cfb74f508036bb"
+  },
+  "Saved.": {
+    "text": "সংরক্ষিত হয়েছে।",
+    "source": "fca046ccd586c67f"
+  },
+  "Saving…": {
+    "text": "সংরক্ষণ করা হচ্ছে…",
+    "source": "23e39291d6135814"
+  },
+  "Scanning for installed agents…": {
+    "text": "ইনস্টল করা এজেন্টের জন্য স্ক্যান করা হচ্ছে…",
+    "source": "5571782ef36e7a7d"
+  },
+  "Scanning…": {
+    "text": "স্ক্যান করা হচ্ছে…",
+    "source": "38d96da6e8b253d2"
+  },
+  "Search connectors": {
+    "text": "কানেক্টর অনুসন্ধান করুন",
+    "source": "706a6068c6a0dcbe"
+  },
+  "Search models": {
+    "text": "মডেল অনুসন্ধান করুন",
+    "source": "10421935232f54e0"
+  },
+  "Search skills…": {
+    "text": "স্কিল অনুসন্ধান করুন…",
+    "source": "fc11a0ccf1c6b0b6"
+  },
+  "See your host application for build instructions.": {
+    "text": "বিল্ড নির্দেশনার জন্য আপনার হোস্ট অ্যাপ্লিকেশন দেখুন।",
+    "source": "91aeecab8b14dff8"
+  },
+  "Send test notification": {
+    "text": "পরীক্ষামূলক বিজ্ঞপ্তি পাঠান",
+    "source": "d0ef86e220fc4cc2"
+  },
+  "Set up your preferences before you begin.": {
+    "text": "শুরু করার আগে আপনার পছন্দসমূহ সেট করুন।",
+    "source": "71fed59cde52b961"
+  },
+  "Settings": {
+    "text": "সেটিংস",
+    "source": "74a883a037bc227f"
+  },
+  "Settings sections": {
+    "text": "সেটিংসের বিভাগ",
+    "source": "e26d51d36781ba17"
+  },
+  "Share usage": {
+    "text": "ব্যবহার শেয়ার করুন",
+    "source": "0aaa849b4f9663cf"
+  },
+  "Show": {
+    "text": "দেখান",
+    "source": "0df6f1cad36c49da"
+  },
+  "Show a system notification when a task finishes.": {
+    "text": "কাজ শেষ হলে সিস্টেম বিজ্ঞপ্তি দেখান।",
+    "source": "002e905c04eeda44"
+  },
+  "Showing built-in defaults. Click Rescan to pull live models from the CLI.": {
+    "text": "বিল্ট-ইন ডিফল্ট দেখানো হচ্ছে। CLI থেকে লাইভ মডেল আনতে পুনরায় স্ক্যান করুন-এ ক্লিক করুন।",
+    "source": "35a4a677ebf80942"
+  },
+  "Source": {
+    "text": "উৎস",
+    "source": "0e570ca6fabe24f9"
+  },
+  "Status": {
+    "text": "অবস্থা",
+    "source": "920e413c7d411b61"
+  },
+  "Stored only by this host.": {
+    "text": "শুধুমাত্র এই হোস্ট দ্বারা সংরক্ষিত।",
+    "source": "7741d2bc31481f99"
+  },
+  "Success sound": {
+    "text": "সাফল্যের শব্দ",
+    "source": "fea4ae6a3bfc98c4"
+  },
+  "Test": {
+    "text": "পরীক্ষা করুন",
+    "source": "532eaabd9574880d"
+  },
+  "Test connection": {
+    "text": "সংযোগ পরীক্ষা করুন",
+    "source": "5bcf311b19d80c56"
+  },
+  "Test notification sent.": {
+    "text": "পরীক্ষামূলক বিজ্ঞপ্তি পাঠানো হয়েছে।",
+    "source": "4aee53af21cd555e"
+  },
+  "Test successful": {
+    "text": "পরীক্ষা সফল",
+    "source": "cbcd1622e8309a53"
+  },
+  "Testing…": {
+    "text": "পরীক্ষা করা হচ্ছে…",
+    "source": "407b7a04662f2aab"
+  },
+  "This is shorter than any provider API key — check that the whole key was pasted. You can still save and test it.": {
+    "text": "এটি যেকোনো প্রদানকারীর API কী-এর চেয়ে ছোট — পুরো কী পেস্ট করা হয়েছে কিনা যাচাই করুন। আপনি তবুও এটি সংরক্ষণ ও পরীক্ষা করতে পারেন।",
+    "source": "61b3a48ed628ca3f"
+  },
+  "This is what a completion notification looks like.": {
+    "text": "সমাপ্তির বিজ্ঞপ্তি দেখতে এমন হয়।",
+    "source": "15d9827906357ee6"
+  },
+  "This looks like an API key for {vendor}, not {provider}. You can still save and test it.": {
+    "text": "এটি {provider}-এর নয়, বরং {vendor}-এর API কী বলে মনে হচ্ছে। আপনি তবুও এটি সংরক্ষণ ও পরীক্ষা করতে পারেন।",
+    "source": "bdeab2ad4e0dee6b"
+  },
+  "This skill ships with the host. Editing it creates your own copy — the original is unaffected.": {
+    "text": "এই স্কিলটি হোস্টের সাথে আসে। এটি সম্পাদনা করলে আপনার নিজস্ব কপি তৈরি হয় — মূলটি অপরিবর্তিত থাকে।",
+    "source": "209363839843c04b"
+  },
+  "Tool details unavailable ({count})": {
+    "text": "টুলের বিস্তারিত পাওয়া যায়নি ({count})",
+    "source": "f2f8c6b874f224b5"
+  },
+  "Tools": {
+    "text": "টুল",
+    "source": "ea93d6a262ecb87a"
+  },
+  "Triggers": {
+    "text": "ট্রিগার",
+    "source": "e62f2148a64d96bb"
+  },
+  "Try a different search term.": {
+    "text": "ভিন্ন কোনো অনুসন্ধান শব্দ চেষ্টা করুন।",
+    "source": "36b89662c2f6a001"
+  },
+  "Type": {
+    "text": "ধরন",
+    "source": "baaddf70fb5d432b"
+  },
+  "Uninstall": {
+    "text": "আনইনস্টল করুন",
+    "source": "fe199528850a4e24"
+  },
+  "Unsaved": {
+    "text": "অসংরক্ষিত",
+    "source": "6250d5725dda6d9f"
+  },
+  "Use default, safe tool permissions": {
+    "text": "ডিফল্ট, নিরাপদ টুল অনুমতি ব্যবহার করুন",
+    "source": "ba45e8337d95cf16"
+  },
+  "Use detected path": {
+    "text": "শনাক্ত করা পাথ ব্যবহার করুন",
+    "source": "d30bb5880fb12950"
+  },
+  "Use your own API credentials": {
+    "text": "আপনার নিজস্ব API ক্রেডেনশিয়াল ব্যবহার করুন",
+    "source": "895b6a8b47d5135a"
+  },
+  "Uses {url} by default.": {
+    "text": "ডিফল্টভাবে {url} ব্যবহার করে।",
+    "source": "56a427bbdedc23da"
+  },
+  "Welcome": {
+    "text": "স্বাগতম",
+    "source": "0e2226b5235f0ff9"
+  },
+  "What does this skill do? When should it be used?": {
+    "text": "এই স্কিলটি কী করে? এটি কখন ব্যবহার করা উচিত?",
+    "source": "160cffd0907eba44"
+  },
+  "What this server can do": {
+    "text": "এই সার্ভার কী করতে পারে",
+    "source": "5fd9e54b0a042196"
+  },
+  "Working…": {
+    "text": "কাজ চলছে…",
+    "source": "5474eef8d0f179c7"
+  },
+  "Your CLIs": {
+    "text": "আপনার CLI",
+    "source": "1b5d9165a04242aa"
+  },
+  "Your editor will ask you to approve the install.": {
+    "text": "আপনার এডিটর ইনস্টল অনুমোদনের জন্য জিজ্ঞাসা করবে।",
+    "source": "9dbd54b335d72269"
+  },
+  "e.g. Always respond concisely and avoid unnecessary caveats.": {
+    "text": "যেমন: সর্বদা সংক্ষিপ্তভাবে উত্তর দিন এবং অপ্রয়োজনীয় সতর্কতা এড়িয়ে চলুন।",
+    "source": "b400f55e3b8db7dc"
+  },
+  "e.g. my-fine-tuned-model": {
+    "text": "যেমন: my-fine-tuned-model",
+    "source": "bc4322da3802c4b1"
+  },
+  "https://api.example.com": {
+    "text": "https://api.example.com",
+    "source": "137b9e5e4e13211c"
+  },
+  "my-skill": {
+    "text": "my-skill",
+    "source": "830fad2258ad7faa"
+  },
+  "search the web, summarize": {
+    "text": "ওয়েবে অনুসন্ধান করুন, সারাংশ তৈরি করুন",
+    "source": "4374e9917ac95ce5"
+  },
+  "user": {
+    "text": "ব্যবহারকারী",
+    "source": "04f8996da763b7a9"
+  },
+  "↻ Rescan": {
+    "text": "↻ পুনরায় স্ক্যান করুন",
+    "source": "309f6f4b2474d719"
+  },
+  "System": {
+    "text": "সিস্টেম",
+    "source": "6725e7bbcd28f3a8"
+  },
+  "Light": {
+    "text": "লাইট",
+    "source": "dbcd5e7bb7a0f538"
+  },
+  "Dark": {
+    "text": "ডার্ক",
+    "source": "60acc53f13a5d1bf"
+  },
+  "Claude Code": {
+    "text": "Claude Code",
+    "source": "246ef8c1130d56f5"
+  },
+  "Codex": {
+    "text": "Codex",
+    "source": "616efbe96852d8c9"
+  },
+  "Cursor": {
+    "text": "Cursor",
+    "source": "2c014f8f8986f1b2"
+  },
+  "VS Code": {
+    "text": "VS Code",
+    "source": "af437cf8caed3e51"
+  },
+  "Antigravity": {
+    "text": "Antigravity",
+    "source": "4da276f5f11d050f"
+  },
+  "Zed": {
+    "text": "Zed",
+    "source": "a90e4dc685583c72"
+  },
+  "Windsurf": {
+    "text": "Windsurf",
+    "source": "da30d04dca8e2ba1"
+  },
+  "CLI command": {
+    "text": "CLI কমান্ড",
+    "source": "7873e5bb204f8866"
+  },
+  "TOML config": {
+    "text": "TOML কনফিগারেশন",
+    "source": "23b5e442f28e2a3e"
+  },
+  "JSON config": {
+    "text": "JSON কনফিগারেশন",
+    "source": "9c58f49981e466de"
+  },
+  "Run this command in your terminal.": {
+    "text": "এই কমান্ডটি আপনার টার্মিনালে চালান।",
+    "source": "6e6ec2ff1e67a6b9"
+  },
+  "Paste this into {path}.": {
+    "text": "এটি {path}-এ পেস্ট করুন।",
+    "source": "a47fa8bdc8e2ea84"
+  },
+  "Paste this into {path}, or use one-click install below.": {
+    "text": "এটি {path}-এ পেস্ট করুন, অথবা নিচের এক-ক্লিক ইনস্টল ব্যবহার করুন।",
+    "source": "b0dde8a7a58b6c4b"
+  },
+  "Open the command palette ({shortcut}), run \"MCP: Add Server\", and paste this.": {
+    "text": "কমান্ড প্যালেট খুলুন ({shortcut}), \"MCP: Add Server\" চালান, এবং এটি পেস্ট করুন।",
+    "source": "3726ee6e6baa3941"
+  },
+  "Add this to your MCP server configuration.": {
+    "text": "এটি আপনার MCP সার্ভার কনফিগারেশনে যোগ করুন।",
+    "source": "90448ad3c5a57f10"
+  },
+  "Open settings ({shortcut}) and paste this into your context servers.": {
+    "text": "সেটিংস খুলুন ({shortcut}) এবং এটি আপনার কনটেক্সট সার্ভারে পেস্ট করুন।",
+    "source": "1173e5d733cf5aaa"
+  },
+  "No tools": {
+    "text": "কোনো টুল নেই",
+    "source": "a77bd5462a4fec62"
+  },
+  "1 tool": {
+    "text": "1টি টুল",
+    "source": "a9ba045d76a1f76a"
+  },
+  "{count} tools": {
+    "text": "{count}টি টুল",
+    "source": "8967f65fd94c3169"
+  },
+  "Available": {
+    "text": "উপলব্ধ",
+    "source": "e674447337e83c13"
+  },
+  "Connected": {
+    "text": "সংযুক্ত",
+    "source": "22965568d22a14ee"
+  },
+  "Disabled": {
+    "text": "নিষ্ক্রিয়",
+    "source": "75081b593d15cf6e"
+  },
+  "notifications.sound.ding": {
+    "text": "ঘণ্টি",
+    "source": "96d857fe185e23c0"
+  },
+  "notifications.sound.chime": {
+    "text": "ঝংকার",
+    "source": "9519c88e513f3dd3"
+  },
+  "notifications.sound.twoToneUp": {
+    "text": "দুই সুর ঊর্ধ্বমুখী",
+    "source": "344edd1b2095529a"
+  },
+  "notifications.sound.pluck": {
+    "text": "তারের সুর",
+    "source": "0be0a33be90f6265"
+  },
+  "notifications.sound.buzz": {
+    "text": "গুঞ্জন",
+    "source": "bd59f1d6cdeb179a"
+  },
+  "notifications.sound.twoToneDown": {
+    "text": "দুই সুর নিম্নমুখী",
+    "source": "3a0bdf08da468881"
+  },
+  "notifications.sound.thud": {
+    "text": "ধপাস",
+    "source": "68e5c5d395673107"
+  }
+}

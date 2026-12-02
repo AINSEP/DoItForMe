@@ -1,0 +1,30 @@
+{
+  "Theme": {
+    "text": "Tema",
+    "source": "efb52e7172b77731"
+  },
+  "Exit full screen": {
+    "text": "Tam ekrandan çık",
+    "source": "897e0cf78b808edd"
+  },
+  "Move up": {
+    "text": "Yukarı taşı",
+    "source": "c66feb5eb8f217c7"
+  },
+  "Move down": {
+    "text": "Aşağı taşı",
+    "source": "40bb50da160cdc21"
+  },
+  "Working…": {
+    "text": "Çalışıyor…",
+    "source": "5474eef8d0f179c7"
+  },
+  "Replace": {
+    "text": "Değiştir",
+    "source": "95e154398a4bc009"
+  },
+  "Layout": {
+    "text": "Düzen",
+    "source": "a511909161e1b84f"
+  }
+}

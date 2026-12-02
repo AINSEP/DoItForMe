@@ -1,0 +1,106 @@
+{
+  "Settings sections": {
+    "text": "설정 섹션",
+    "source": "e26d51d36781ba17"
+  },
+  "Language": {
+    "text": "언어",
+    "source": "a4fe65264ef7dbb3"
+  },
+  "User Interface": {
+    "text": "사용자 인터페이스",
+    "source": "480a0f132f51e9fd"
+  },
+  "Appearance": {
+    "text": "모양",
+    "source": "3907fa7f80722a6f"
+  },
+  "Color scheme": {
+    "text": "색 구성표",
+    "source": "10ee94005bb99845"
+  },
+  "System": {
+    "text": "시스템",
+    "source": "6725e7bbcd28f3a8"
+  },
+  "Light": {
+    "text": "라이트",
+    "source": "dbcd5e7bb7a0f538"
+  },
+  "Dark": {
+    "text": "다크",
+    "source": "60acc53f13a5d1bf"
+  },
+  "Wrap tabs instead of scrolling": {
+    "text": "탭을 스크롤하지 않고 줄바꿈",
+    "source": "ff5213ccbd19897b"
+  },
+  "AI agent": {
+    "text": "AI 에이전트",
+    "source": "92c7d7f84c3ecbd9"
+  },
+  "Choose Local CLI or BYOK.": {
+    "text": "로컬 CLI 또는 BYOK 중에서 선택하세요.",
+    "source": "207d567c2982f063"
+  },
+  "Instructions": {
+    "text": "지침",
+    "source": "934652dce41d62d3"
+  },
+  "Privacy": {
+    "text": "개인정보 보호",
+    "source": "54a57c3147c49f33"
+  },
+  "Workspace": {
+    "text": "워크스페이스",
+    "source": "87bb59ba2f92f2a5"
+  },
+  "Info": {
+    "text": "정보",
+    "source": "170322a32f3c35b2"
+  },
+  "No tools": {
+    "text": "도구 없음",
+    "source": "a77bd5462a4fec62"
+  },
+  "Detected on this computer.": {
+    "text": "이 컴퓨터에서 감지되었습니다.",
+    "source": "1dac7837b01f1b0a"
+  },
+  "Execution mode": {
+    "text": "실행 모드",
+    "source": "c21e7c7c38e7f923"
+  },
+  "Local CLI": {
+    "text": "로컬 CLI",
+    "source": "dcebb4200f6e0e38"
+  },
+  "BYOK": {
+    "text": "BYOK",
+    "source": "5f3435ac78a09eb5"
+  },
+  "Interface language": {
+    "text": "인터페이스 언어",
+    "source": "8027f432a7fb7c27"
+  },
+  "System language": {
+    "text": "시스템 언어",
+    "source": "6ae0ffc6f1b78e87"
+  },
+  "Choose the language used throughout Do It For Me.": {
+    "text": "Do It For Me에서 사용할 언어를 선택하세요.",
+    "source": "b554defc24683a63"
+  },
+  "Choose how Do It For Me looks on this computer.": {
+    "text": "이 컴퓨터에서 Do It For Me의 모양을 선택하세요.",
+    "source": "1928b6d4bbc43d8e"
+  },
+  "Could not load saved interface preferences.": {
+    "text": "저장된 인터페이스 설정을 불러오지 못했습니다.",
+    "source": "b42661a476566e19"
+  },
+  "Could not save interface preferences.": {
+    "text": "인터페이스 설정을 저장하지 못했습니다.",
+    "source": "baedd48bc9e67852"
+  }
+}

@@ -7,11 +7,13 @@
     "desktop": "npm --prefix apps/desktop run desktop",
     "start": "npm --prefix apps/desktop start",
     "gates": "npm run parity && npm run i18n:check && npm --prefix apps/desktop run gates",
-    "i18n:check": "node apps/desktop/scripts/i18n-check.mjs",
+    "i18n:check": "node apps/desktop/scripts/i18n-check.mjs && npm run i18n:translate -- --check",
     "test": "npm --prefix apps/desktop test",
     "typecheck": "npm --prefix apps/desktop run typecheck",
     "build": "npm --prefix apps/desktop run build",
-    "parity": "node --import tsx development/scripts/check-route-tool-parity.ts"
+    "parity": "node --import tsx development/scripts/check-route-tool-parity.ts",
+    "i18n:translate": "node apps/desktop/scripts/i18n/translate.mjs",
+    "i18n:missing": "node apps/desktop/scripts/i18n/translate.mjs"
   },
   "workspaces": [
     "apps/desktop",

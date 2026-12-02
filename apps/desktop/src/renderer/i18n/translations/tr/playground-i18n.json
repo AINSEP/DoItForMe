@@ -1,0 +1,42 @@
+{
+  "Saved": {
+    "text": "Kaydedildi",
+    "source": "b5c120b316c237a0"
+  },
+  "Collection": {
+    "text": "Koleksiyon",
+    "source": "7b790708ff1b1713"
+  },
+  "Line": {
+    "text": "Satır",
+    "source": "d7852cd0d2453e8c"
+  },
+  "Open {title}": {
+    "text": "{title} öğesini aç",
+    "source": "7944e5ee09b9de0d"
+  },
+  "Rename": {
+    "text": "Yeniden adlandır",
+    "source": "3064d79a295cefe4"
+  },
+  "Cancel": {
+    "text": "İptal",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Duplicate": {
+    "text": "Çoğalt",
+    "source": "02cdaabfca805d6a"
+  },
+  "Trash": {
+    "text": "Çöp kutusu",
+    "source": "c560122ac4706dcb"
+  },
+  "Retry": {
+    "text": "Yeniden dene",
+    "source": "942087cc2d41e013"
+  },
+  "Value": {
+    "text": "Değer",
+    "source": "8e37953d23daca5f"
+  }
+}

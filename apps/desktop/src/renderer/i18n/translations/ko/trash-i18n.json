@@ -1,0 +1,54 @@
+{
+  "Deleted by": {
+    "text": "삭제한 사람",
+    "source": "fe6b105f6211e7df"
+  },
+  "Days left": {
+    "text": "남은 일수",
+    "source": "e939c6c656dad5f0"
+  },
+  "Refreshing…": {
+    "text": "새로고침 중…",
+    "source": "1c0def7be0607b96"
+  },
+  "Restore": {
+    "text": "복원",
+    "source": "a76e13b9839270eb"
+  },
+  "Delete permanently": {
+    "text": "영구 삭제",
+    "source": "280b10c89cc41d57"
+  },
+  "The Trash is empty.": {
+    "text": "휴지통이 비어 있습니다.",
+    "source": "a57414fb58e5eeae"
+  },
+  "{count} selected": {
+    "text": "{count}개 선택됨",
+    "source": "529aacfdfd2b17bf"
+  },
+  "Loading Trash…": {
+    "text": "휴지통 불러오는 중…",
+    "source": "c2756ae34c10f34a"
+  },
+  "Trash retention": {
+    "text": "휴지통 보관 기간",
+    "source": "01e7118d71594c7d"
+  },
+  "Empty Trash": {
+    "text": "휴지통 비우기",
+    "source": "b85cf0888f791b8d"
+  },
+  "{days} days": {
+    "text": "{days}일",
+    "source": "a2246fbc2542d1dd"
+  },
+  "Automatically delete after": {
+    "text": "다음 기간 후 자동 삭제",
+    "source": "4be5fea8524fd1c5"
+  },
+  "New items stay in Trash until you delete them permanently.": {
+    "text": "새 항목은 영구 삭제할 때까지 휴지통에 보관됩니다.",
+    "source": "d23435d7917e447a"
+  }
+}

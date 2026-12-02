@@ -1,0 +1,26 @@
+{
+  "Not installed": {
+    "text": "نصب‌نشده",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "API key": {
+    "text": "کلید API",
+    "source": "16f0ee47f993d627"
+  },
+  "Back": {
+    "text": "بازگشت",
+    "source": "76900f1bfd16c8d4"
+  },
+  "Restore…": {
+    "text": "بازیابی…",
+    "source": "8ff03437c77a3264"
+  },
+  "Off": {
+    "text": "خاموش",
+    "source": "ca7981b46ecf2c17"
+  },
+  "Download": {
+    "text": "دانلود",
+    "source": "d6eafe8235910042"
+  }
+}

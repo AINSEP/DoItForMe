@@ -1,0 +1,330 @@
+{
+  "Chat is unavailable.": {
+    "text": "El chat no está disponible.",
+    "source": "94ee2fdd8c2e4906"
+  },
+  "The chat endpoint is unavailable.": {
+    "text": "El punto de conexión del chat no está disponible.",
+    "source": "ac43bcf237cffc14"
+  },
+  "Enter a message first.": {
+    "text": "Escribe un mensaje primero.",
+    "source": "6ec8c38cc25eeb2e"
+  },
+  "Messages are limited to 32,000 characters.": {
+    "text": "Los mensajes no pueden superar los 32.000 caracteres.",
+    "source": "030c641920f5fd08"
+  },
+  "Choose an installed agent.": {
+    "text": "Elige un agente instalado.",
+    "source": "2e13429694e4f0d9"
+  },
+  "Review the attached files.": {
+    "text": "Revisa los archivos adjuntos.",
+    "source": "0fd790e459529517"
+  },
+  "This approval expired.": {
+    "text": "Esta aprobación ha caducado.",
+    "source": "fa2410f1ef690587"
+  },
+  "Could not send your approval.": {
+    "text": "No se pudo enviar tu aprobación.",
+    "source": "4f67bc0ebb818ab4"
+  },
+  "Decline": {
+    "text": "Rechazar",
+    "source": "a2d285b352873457"
+  },
+  "Confirm this request": {
+    "text": "Confirmar esta solicitud",
+    "source": "2282c094fae9dd96"
+  },
+  "This confirmation is no longer available.": {
+    "text": "Esta confirmación ya no está disponible.",
+    "source": "6950a89088169eff"
+  },
+  "Pie charts need nonnegative values and a positive total.": {
+    "text": "Los gráficos circulares necesitan valores no negativos y un total positivo.",
+    "source": "b241c31a683c8a15"
+  },
+  "Value": {
+    "text": "Valor",
+    "source": "8e37953d23daca5f"
+  },
+  "Could not open this link.": {
+    "text": "No se pudo abrir este enlace.",
+    "source": "23a817150296dde8"
+  },
+  "Copied. Paste the values into chat when ready.": {
+    "text": "Valores copiados. Pégalos en el chat cuando quieras.",
+    "source": "2b48120f8b2bdedf"
+  },
+  "Could not copy the values.": {
+    "text": "No se pudieron copiar los valores.",
+    "source": "03f8f0c3ced3bb94"
+  },
+  "Copy form values": {
+    "text": "Copiar valores del formulario",
+    "source": "1e1469cc3b28bee1"
+  },
+  "· Preview unavailable": {
+    "text": "· Vista previa no disponible",
+    "source": "bd69cfcc6b5845d3"
+  },
+  "This data card could not be displayed.": {
+    "text": "No se pudo mostrar esta tarjeta de datos.",
+    "source": "034616808c1c0302"
+  },
+  "Assistant data": {
+    "text": "Datos del asistente",
+    "source": "37c3417cc3ae4ea3"
+  },
+  "Yes": {
+    "text": "Sí",
+    "source": "85a39ab345d672ff"
+  },
+  "interactive data": {
+    "text": "datos interactivos",
+    "source": "4932f09faf6024ae"
+  },
+  "Pie chart": {
+    "text": "Gráfico circular",
+    "source": "9899e8baa953e351"
+  },
+  "Library file": {
+    "text": "Archivo de la biblioteca",
+    "source": "19e38ce563635b03"
+  },
+  "This request has closed or the key is invalid.": {
+    "text": "Esta solicitud se ha cerrado o la clave no es válida.",
+    "source": "72515cf7f70db61e"
+  },
+  "API key": {
+    "text": "Clave de API",
+    "source": "16f0ee47f993d627"
+  },
+  "Save key": {
+    "text": "Guardar clave",
+    "source": "b6e0aef2a9f1eda5"
+  },
+  "Submitting…": {
+    "text": "Enviando…",
+    "source": "49195f559e4a9f5b"
+  },
+  "MCP credential request": {
+    "text": "Solicitud de credenciales MCP",
+    "source": "5257e12d9e482103"
+  },
+  "Key saved.": {
+    "text": "Clave guardada.",
+    "source": "ab7f74a324af8a8f"
+  },
+  "Credential request closed.": {
+    "text": "Solicitud de credenciales cerrada.",
+    "source": "6acb32cb5d960d02"
+  },
+  "Could not save the key. Check the value and vault settings.": {
+    "text": "No se pudo guardar la clave. Revisa el valor y la configuración de la bóveda.",
+    "source": "a6be48db5126234b"
+  },
+  "Could not save this chart.": {
+    "text": "No se pudo guardar este gráfico.",
+    "source": "3b17c8874d7afc71"
+  },
+  "Open in Playground": {
+    "text": "Abrir en la zona de pruebas",
+    "source": "bfe8cac174c62627"
+  },
+  "pie chart": {
+    "text": "gráfico circular",
+    "source": "f78aabb5462595d0"
+  },
+  "This proposal is no longer available.": {
+    "text": "Esta propuesta ya no está disponible.",
+    "source": "62bd352a12c7ab2d"
+  },
+  "Approve command": {
+    "text": "Aprobar comando",
+    "source": "627fbbfbaff54f49"
+  },
+  "· revision": {
+    "text": "· revisión",
+    "source": "c281c642339e1eb5"
+  },
+  "Approve": {
+    "text": "Aprobar",
+    "source": "6007acbe30b2cd98"
+  },
+  "Attach up to 12 files and 48 MiB at a time.": {
+    "text": "Adjunta hasta 12 archivos con un máximo de 48 MiB en total.",
+    "source": "9ae1523641a94aa3"
+  },
+  "Could not load your chats.": {
+    "text": "No se pudieron cargar tus chats.",
+    "source": "53262c0cd61a2da8"
+  },
+  "Could not open the conversation.": {
+    "text": "No se pudo abrir la conversación.",
+    "source": "237c385666b7e059"
+  },
+  "Could not rename the conversation.": {
+    "text": "No se pudo cambiar el nombre de la conversación.",
+    "source": "2bfc9c89d7408ce6"
+  },
+  "No": {
+    "text": "No",
+    "source": "1ea442a134b2a184"
+  },
+  "No matching references.": {
+    "text": "No hay referencias que coincidan.",
+    "source": "7f10e46689d181c1"
+  },
+  "Library files and notes": {
+    "text": "Archivos y notas de la biblioteca",
+    "source": "57aeb3e7078270b2"
+  },
+  "References for this chat": {
+    "text": "Referencias de este chat",
+    "source": "07ef79095ac089a9"
+  },
+  "Give this conversation access to selected files and notes. Edit the selection here at any time.": {
+    "text": "Da a esta conversación acceso a los archivos y notas seleccionados. Puedes editar la selección aquí en cualquier momento.",
+    "source": "6adcd9fc16b90b6c"
+  },
+  "Search files and notes": {
+    "text": "Buscar archivos y notas",
+    "source": "aaee92a0b0e9810b"
+  },
+  "Save references": {
+    "text": "Guardar referencias",
+    "source": "5d1db93e6986f1a7"
+  },
+  "Open Library": {
+    "text": "Abrir biblioteca",
+    "source": "11e9037f6de21cf3"
+  },
+  "Choose chat references": {
+    "text": "Elegir referencias para el chat",
+    "source": "994ed3c07444e5e3"
+  },
+  "{command} · revision {revision}": {
+    "text": "{command} · revisión {revision}",
+    "source": "16fc9d62d95b07f4"
+  },
+  "Confirm {name} request": {
+    "text": "Confirmar solicitud de {name}",
+    "source": "f749dd35b0519007"
+  },
+  "plugin": {
+    "text": "plugin",
+    "source": "5e689e2b01672bf3"
+  },
+  "action item review": {
+    "text": "revisión de acciones pendientes",
+    "source": "5581e267e095b491"
+  },
+  "external message": {
+    "text": "mensaje externo",
+    "source": "2efa270287710fbf"
+  },
+  "Change the enabled state of this installed plugin?": {
+    "text": "¿Cambiar el estado de activación de este plugin instalado?",
+    "source": "a3249847971307ad"
+  },
+  "Review the external action and its exact arguments.": {
+    "text": "Revisa la acción externa y sus argumentos exactos.",
+    "source": "66a4378def224c78"
+  },
+  "Confirm this decision for the pending Action Item.": {
+    "text": "Confirma esta decisión para la acción pendiente.",
+    "source": "5756ab465a3e6e2d"
+  },
+  "Send this exact message to the paired recipient?": {
+    "text": "¿Enviar este mensaje exacto al destinatario vinculado?",
+    "source": "927f2a42f295b022"
+  },
+  "Review the exact arguments for this protected tool call.": {
+    "text": "Revisa los argumentos exactos de esta llamada a una herramienta protegida.",
+    "source": "5426981618327141"
+  },
+  "This request takes an action outside Do It For Me.": {
+    "text": "Esta solicitud realiza una acción fuera de Do It For Me.",
+    "source": "bb20fdd0d05b2cd1"
+  },
+  "Messages are limited to {limit} characters.": {
+    "text": "Los mensajes no pueden superar los {limit} caracteres.",
+    "source": "7cb5f3c1b372d6f8"
+  },
+  "Attach up to {files} files and {size} at a time.": {
+    "text": "Adjunta hasta {files} archivos con un máximo de {size} en total.",
+    "source": "2af2ac2d95a21715"
+  },
+  "Choose up to 20 local files at a time.": {
+    "text": "Elige hasta 20 archivos locales a la vez.",
+    "source": "92d6ab786b83389c"
+  },
+  "Could not stop the assistant reply.": {
+    "text": "No se pudo detener la respuesta del asistente.",
+    "source": "fbc998b173ce1e75"
+  },
+  "Invalid link.": {
+    "text": "El enlace no es válido.",
+    "source": "b2c586b993fb29ae"
+  },
+  "Move chat to Trash": {
+    "text": "Mover el chat a la papelera",
+    "source": "cf68c6e4b3dcccbd"
+  },
+  "Move {value1} to Trash": {
+    "text": "Mover {value1} a la papelera",
+    "source": "116f952360b0fde1"
+  },
+  "Could not search chat history.": {
+    "text": "No se pudo buscar en el historial de chats.",
+    "source": "5a88904f7bc24538"
+  },
+  "No matching messages.": {
+    "text": "No se encontraron mensajes.",
+    "source": "572c0db02e178562"
+  },
+  "Search chat messages": {
+    "text": "Buscar mensajes del chat",
+    "source": "eac909e26ad48499"
+  },
+  "Use": {
+    "text": "Usar",
+    "source": "c36d819e7bc6d2b7"
+  },
+  "Open Skills": {
+    "text": "Abrir Habilidades",
+    "source": "7aebbafca025c898"
+  },
+  "Retry skill review": {
+    "text": "Volver a intentar la revisión de la habilidad",
+    "source": "2d355e0e07c851cc"
+  },
+  "Mark successful": {
+    "text": "Marcar como exitosa",
+    "source": "7fe03fe2dae7d2e6"
+  },
+  "Reply": {
+    "text": "Responder",
+    "source": "c253f451bdd56431"
+  },
+  "Manage credentials": {
+    "text": "Gestionar credenciales",
+    "source": "9bf52eb48b1acde0"
+  },
+  "Open API Keys": {
+    "text": "Abrir Claves de API",
+    "source": "53c52cc5f24c2e3f"
+  },
+  "Open Secrets": {
+    "text": "Abrir Secretos",
+    "source": "88f5a8fac17eb7a1"
+  },
+  "Credential request": {
+    "text": "Solicitud de credenciales",
+    "source": "7122d850877a5a0f"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "Tool": {
+    "text": "Eszköz",
+    "source": "2e53bdcd0740867b"
+  },
+  "Outcome": {
+    "text": "Eredmény",
+    "source": "4e80abb5b14656d4"
+  },
+  "Apply filters": {
+    "text": "Szűrők alkalmazása",
+    "source": "d80ab19b7edb8272"
+  },
+  "Refresh": {
+    "text": "Frissítés",
+    "source": "0e91610117029a62"
+  },
+  "Attempts": {
+    "text": "Kísérletek",
+    "source": "06e70139fcf5e5c7"
+  },
+  "Time": {
+    "text": "Idő",
+    "source": "33b93476cf597a33"
+  },
+  "Destructive": {
+    "text": "Destruktív",
+    "source": "c3e58a73609d1094"
+  },
+  "Required": {
+    "text": "Kötelező",
+    "source": "4850b174b713d88c"
+  },
+  "Unknown": {
+    "text": "Ismeretlen",
+    "source": "b764cdc0eab71374"
+  },
+  "Failed": {
+    "text": "Sikertelen",
+    "source": "031a8f0f659df890"
+  }
+}

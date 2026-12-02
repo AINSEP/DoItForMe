@@ -1,0 +1,90 @@
+{
+  "Plugins": {
+    "text": "플러그인",
+    "source": "9514b7ff4860ead7"
+  },
+  "Close": {
+    "text": "닫기",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Try again": {
+    "text": "다시 시도",
+    "source": "d8b8392e2c542950"
+  },
+  "Save": {
+    "text": "저장",
+    "source": "1509f561f2416598"
+  },
+  "Connect": {
+    "text": "연결",
+    "source": "1a2303ede07493ac"
+  },
+  "Test": {
+    "text": "테스트",
+    "source": "532eaabd9574880d"
+  },
+  "Remove": {
+    "text": "제거",
+    "source": "c3812fc4acb861d5"
+  },
+  "Cancel": {
+    "text": "취소",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "API key": {
+    "text": "API 키",
+    "source": "16f0ee47f993d627"
+  },
+  "Works for": {
+    "text": "호환 대상",
+    "source": "dd8110e999575051"
+  },
+  "Add your API keys": {
+    "text": "API 키 추가",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "키를 붙여넣거나 로그인하여 제공업체 또는 플러그인에 연결하세요.",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "AI 모델 제공업체",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "사용자 지정 키",
+    "source": "eef6e3f53420b93e"
+  },
+  "Loading credentials…": {
+    "text": "인증 정보 불러오는 중…",
+    "source": "f95763a4d76c6868"
+  },
+  "Could not load credentials.": {
+    "text": "인증 정보를 불러오지 못했습니다.",
+    "source": "bff6d847fea4629b"
+  },
+  "Add key": {
+    "text": "키 추가",
+    "source": "12626d65b219dd74"
+  },
+  "Replace key": {
+    "text": "키 교체",
+    "source": "548dca59aca6ba0f"
+  },
+  "Key name": {
+    "text": "키 이름",
+    "source": "6f245e973f7ecc2b"
+  },
+  "Paste your key": {
+    "text": "키를 붙여넣으세요",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "모든 비밀 정보 관리",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "키는 보호된 보관함에 저장됩니다.",
+    "source": "2855869f54cb914a"
+  }
+}

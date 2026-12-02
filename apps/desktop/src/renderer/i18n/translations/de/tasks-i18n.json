@@ -1,0 +1,70 @@
+{
+  "Type": {
+    "text": "Typ",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "Status",
+    "source": "920e413c7d411b61"
+  },
+  "List": {
+    "text": "Liste",
+    "source": "6f202f54a7b2d8fe"
+  },
+  "Updated": {
+    "text": "Aktualisiert",
+    "source": "3a5ecca188c0579c"
+  },
+  "Draft": {
+    "text": "Entwurf",
+    "source": "ebf12ef47cf575b3"
+  },
+  "Activity": {
+    "text": "Aktivität",
+    "source": "38da1505ca837328"
+  },
+  "Done": {
+    "text": "Fertig",
+    "source": "11a6767d5674c7e4"
+  },
+  "Failed": {
+    "text": "Fehlgeschlagen",
+    "source": "031a8f0f659df890"
+  },
+  "Save": {
+    "text": "Speichern",
+    "source": "1509f561f2416598"
+  },
+  "Category": {
+    "text": "Kategorie",
+    "source": "292c06f0045a45d0"
+  },
+  "New entry": {
+    "text": "Neuer Eintrag",
+    "source": "a62a7c03d828b67d"
+  },
+  "No tasks waiting for you": {
+    "text": "Keine Aufgaben warten auf Sie",
+    "source": "9a560918eb9ca669"
+  },
+  "No tasks match this view": {
+    "text": "Keine Aufgaben entsprechen dieser Ansicht",
+    "source": "1a4645f40aec40a9"
+  },
+  "Loading tasks…": {
+    "text": "Aufgaben werden geladen…",
+    "source": "9ae9f7d835d95a2c"
+  },
+  "New task": {
+    "text": "Neue Aufgabe",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "Aufgabe erstellen",
+    "source": "6f541e1b25319db5"
+  },
+  "Back to tasks": {
+    "text": "Zurück zu Aufgaben",
+    "source": "f94dc68f394256c3"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "Required": {
+    "text": "Erforderlich",
+    "source": "4850b174b713d88c"
+  },
+  "Remove field": {
+    "text": "Feld entfernen",
+    "source": "7afbf56864f2313d"
+  },
+  "Optional": {
+    "text": "Optional",
+    "source": "59be71333c960fd0"
+  },
+  "Clear": {
+    "text": "Löschen",
+    "source": "83b12c2216efb4fd"
+  },
+  "Start": {
+    "text": "Starten",
+    "source": "e4bb9f1ece9af926"
+  },
+  "Date": {
+    "text": "Datum",
+    "source": "99c40ab405926cb5"
+  },
+  "Name": {
+    "text": "Name",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Upload": {
+    "text": "Hochladen",
+    "source": "865e89de78d94c74"
+  },
+  "required": {
+    "text": "erforderlich",
+    "source": "d0a3630555bbec7f"
+  },
+  "optional": {
+    "text": "Optional",
+    "source": "ec91fdd9256cb75a"
+  },
+  "Type": {
+    "text": "Typ",
+    "source": "baaddf70fb5d432b"
+  }
+}

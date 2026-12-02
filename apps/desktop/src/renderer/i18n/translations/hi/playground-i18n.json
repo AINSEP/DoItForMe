@@ -1,0 +1,42 @@
+{
+  "Saved": {
+    "text": "सहेजा गया",
+    "source": "b5c120b316c237a0"
+  },
+  "Collection": {
+    "text": "संग्रह",
+    "source": "7b790708ff1b1713"
+  },
+  "Line": {
+    "text": "पंक्ति",
+    "source": "d7852cd0d2453e8c"
+  },
+  "Open {title}": {
+    "text": "{title} खोलें",
+    "source": "7944e5ee09b9de0d"
+  },
+  "Rename": {
+    "text": "नाम बदलें",
+    "source": "3064d79a295cefe4"
+  },
+  "Cancel": {
+    "text": "रद्द करें",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Duplicate": {
+    "text": "डुप्लिकेट करें",
+    "source": "02cdaabfca805d6a"
+  },
+  "Trash": {
+    "text": "ट्रैश",
+    "source": "c560122ac4706dcb"
+  },
+  "Retry": {
+    "text": "फिर प्रयास करें",
+    "source": "942087cc2d41e013"
+  },
+  "Value": {
+    "text": "मान",
+    "source": "8e37953d23daca5f"
+  }
+}

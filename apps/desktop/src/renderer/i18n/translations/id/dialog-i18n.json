@@ -1,0 +1,118 @@
+{
+  "Close": {
+    "text": "Tutup",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Cancel": {
+    "text": "Batal",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Close preview": {
+    "text": "Tutup pratinjau",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Package files": {
+    "text": "Berkas paket",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Fullscreen": {
+    "text": "Layar penuh",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "Keluar dari layar penuh",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Label": {
+    "text": "Label",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Delete": {
+    "text": "Hapus",
+    "source": "e2d0a54968ead24e"
+  },
+  "Pin": {
+    "text": "Sematkan",
+    "source": "ff1cee74414621d8"
+  },
+  "Unpin": {
+    "text": "Lepas sematan",
+    "source": "ee3c716130546a45"
+  },
+  "Save changes": {
+    "text": "Simpan perubahan",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Name": {
+    "text": "Nama",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Enabled": {
+    "text": "Aktif",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Title": {
+    "text": "Judul",
+    "source": "7e8cd2056da73a7f"
+  },
+  "Type": {
+    "text": "Jenis",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "Status",
+    "source": "920e413c7d411b61"
+  },
+  "Approve": {
+    "text": "Setujui",
+    "source": "6007acbe30b2cd98"
+  },
+  "API key": {
+    "text": "Kunci API",
+    "source": "16f0ee47f993d627"
+  },
+  "Save": {
+    "text": "Simpan",
+    "source": "1509f561f2416598"
+  },
+  "Remove": {
+    "text": "Hapus",
+    "source": "c3812fc4acb861d5"
+  },
+  "Add your API keys": {
+    "text": "Tambahkan kunci API Anda",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "Tempel kunci atau masuk untuk menghubungkan penyedia atau plugin.",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "Penyedia model AI",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "Kunci khusus",
+    "source": "eef6e3f53420b93e"
+  },
+  "Paste your key": {
+    "text": "Tempel kunci Anda",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "Kelola semua rahasia",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "Kunci disimpan di brankas terenkripsi Anda.",
+    "source": "2855869f54cb914a"
+  },
+  "New task": {
+    "text": "Tugas baru",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "Buat tugas",
+    "source": "6f541e1b25319db5"
+  }
+}

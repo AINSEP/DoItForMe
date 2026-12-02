@@ -1,0 +1,26 @@
+{
+  "Not installed": {
+    "text": "ইনস্টল করা নেই",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "API key": {
+    "text": "API কী",
+    "source": "16f0ee47f993d627"
+  },
+  "Back": {
+    "text": "ফিরে যান",
+    "source": "76900f1bfd16c8d4"
+  },
+  "Restore…": {
+    "text": "পুনরুদ্ধার করুন…",
+    "source": "8ff03437c77a3264"
+  },
+  "Off": {
+    "text": "বন্ধ",
+    "source": "ca7981b46ecf2c17"
+  },
+  "Download": {
+    "text": "ডাউনলোড",
+    "source": "d6eafe8235910042"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "Saved": {
+    "text": "Gespeichert",
+    "source": "b5c120b316c237a0"
+  },
+  "Collection": {
+    "text": "Sammlung",
+    "source": "7b790708ff1b1713"
+  },
+  "Line": {
+    "text": "Zeile",
+    "source": "d7852cd0d2453e8c"
+  },
+  "Open {title}": {
+    "text": "{title} öffnen",
+    "source": "7944e5ee09b9de0d"
+  },
+  "Rename": {
+    "text": "Umbenennen",
+    "source": "3064d79a295cefe4"
+  },
+  "Cancel": {
+    "text": "Abbrechen",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Duplicate": {
+    "text": "Duplizieren",
+    "source": "02cdaabfca805d6a"
+  },
+  "Trash": {
+    "text": "Papierkorb",
+    "source": "c560122ac4706dcb"
+  },
+  "Retry": {
+    "text": "Erneut versuchen",
+    "source": "942087cc2d41e013"
+  },
+  "Value": {
+    "text": "Wert",
+    "source": "8e37953d23daca5f"
+  }
+}

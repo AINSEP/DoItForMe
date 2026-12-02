@@ -1,0 +1,302 @@
+{
+  "Skip to content": {
+    "text": "コンテンツに移動",
+    "source": "ac576a66d4563e60"
+  },
+  "Soon": {
+    "text": "近日公開",
+    "source": "cf0ee3547a4e51a5"
+  },
+  "Coming soon": {
+    "text": "近日公開",
+    "source": "4f7d64017689437e"
+  },
+  "Docs": {
+    "text": "ドキュメント",
+    "source": "7af023c43013b9a5"
+  },
+  "Files": {
+    "text": "ファイル",
+    "source": "abc7e9892806b047"
+  },
+  "Studio": {
+    "text": "スタジオ",
+    "source": "0aa91af2ec4c1fd7"
+  },
+  "Administration": {
+    "text": "管理",
+    "source": "4b42c6690ebeb867"
+  },
+  "Library": {
+    "text": "ライブラリ",
+    "source": "dc20b3d5d2cddf82"
+  },
+  "Memory": {
+    "text": "メモリー",
+    "source": "c3963aedaac6c83c"
+  },
+  "Media": {
+    "text": "メディア",
+    "source": "d357175cfe8978d3"
+  },
+  "Documents": {
+    "text": "ドキュメント",
+    "source": "b4e929d8bcfe0418"
+  },
+  "All": {
+    "text": "すべて",
+    "source": "a52ace420f2175d0"
+  },
+  "Images": {
+    "text": "画像",
+    "source": "be7e2f20129365c2"
+  },
+  "Videos": {
+    "text": "動画",
+    "source": "c9a9639463c21952"
+  },
+  "Installed": {
+    "text": "インストール済み",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Downloaded": {
+    "text": "ダウンロード済み",
+    "source": "f0b0738f75b8bcd1"
+  },
+  "Add a plugin": {
+    "text": "プラグインを追加",
+    "source": "98bbc50a6300f9ec"
+  },
+  "Marketplace": {
+    "text": "マーケットプレイス",
+    "source": "c608981d8d68fa4f"
+  },
+  "External MCP": {
+    "text": "外部 MCP",
+    "source": "c098711cc3f35809"
+  },
+  "Always allow": {
+    "text": "常に許可",
+    "source": "977618bd8bc7eef4"
+  },
+  "MCP Server": {
+    "text": "MCP サーバー",
+    "source": "960e444e99771619"
+  },
+  "Webhooks": {
+    "text": "Webhook",
+    "source": "45808d75bf8911fa"
+  },
+  "Playground": {
+    "text": "プレイグラウンド",
+    "source": "a6273fb551f223ce"
+  },
+  "Plugins": {
+    "text": "プラグイン",
+    "source": "9514b7ff4860ead7"
+  },
+  "Agent Plugins": {
+    "text": "エージェントプラグイン",
+    "source": "3ff77eaf8d8f561a"
+  },
+  "Skills": {
+    "text": "スキル",
+    "source": "66d0f523a379b2de"
+  },
+  "Integrations": {
+    "text": "連携",
+    "source": "090512d93fcc3c0d"
+  },
+  "Settings": {
+    "text": "設定",
+    "source": "74a883a037bc227f"
+  },
+  "Secrets": {
+    "text": "シークレット",
+    "source": "d8707d411d997657"
+  },
+  "Assistant": {
+    "text": "アシスタント",
+    "source": "391e405152779acc"
+  },
+  "Close assistant": {
+    "text": "アシスタントを閉じる",
+    "source": "5ff71d6b661cbfa1"
+  },
+  "Conversations": {
+    "text": "会話",
+    "source": "1d432f58690c2b4a"
+  },
+  "Chats": {
+    "text": "チャット",
+    "source": "ef5b4049bb367b05"
+  },
+  "Rename chat": {
+    "text": "チャットの名前を変更",
+    "source": "26076241b3226d1d"
+  },
+  "Double-click to rename": {
+    "text": "ダブルクリックで名前を変更",
+    "source": "2836c1fad7764204"
+  },
+  "Search conversations": {
+    "text": "会話を検索",
+    "source": "8abdf3b226e73179"
+  },
+  "No conversations yet": {
+    "text": "まだ会話はありません",
+    "source": "0d60084f056eb4cf"
+  },
+  "No matches": {
+    "text": "一致する項目がありません",
+    "source": "2df01a03ff43400b"
+  },
+  "New": {
+    "text": "新規",
+    "source": "18fdd549b2ed367a"
+  },
+  "Untitled": {
+    "text": "無題",
+    "source": "f59ab8d1331b7b16"
+  },
+  "Send": {
+    "text": "送信",
+    "source": "f6f4688ff23d50c6"
+  },
+  "Discard": {
+    "text": "破棄",
+    "source": "eb1a70e39274bb76"
+  },
+  "Ask the assistant to do something…": {
+    "text": "アシスタントに何かを依頼する…",
+    "source": "e32baaaf5f1be7e5"
+  },
+  "Notifications": {
+    "text": "通知",
+    "source": "788011833a5a0f22"
+  },
+  "Owner": {
+    "text": "オーナー",
+    "source": "4b1b8aa3608a26da"
+  },
+  "Source": {
+    "text": "ソース",
+    "source": "0e570ca6fabe24f9"
+  },
+  "Dismiss": {
+    "text": "閉じる",
+    "source": "48845bff334a50a5"
+  },
+  "Loading memory…": {
+    "text": "メモリを読み込み中…",
+    "source": "bdb69c13aae85ef1"
+  },
+  "Loading workspace…": {
+    "text": "ワークスペースを読み込み中…",
+    "source": "86ffadbbcc8f0e31"
+  },
+  "Show {label}": {
+    "text": "{label}を表示",
+    "source": "333cda2ed291df7b"
+  },
+  "Hide {label}": {
+    "text": "{label}を隠す",
+    "source": "466a69d37a669973"
+  },
+  "Main navigation": {
+    "text": "メインナビゲーション",
+    "source": "eb355944b92d1058"
+  },
+  "App controls": {
+    "text": "アプリの操作",
+    "source": "6d2b371871155ae9"
+  },
+  "Expand sidebar": {
+    "text": "サイドバーを展開",
+    "source": "37a5d6485e109bf6"
+  },
+  "Collapse sidebar": {
+    "text": "サイドバーを折りたたむ",
+    "source": "aab31cde23ba9783"
+  },
+  "Work": {
+    "text": "作業",
+    "source": "104ab9213e28e4ff"
+  },
+  "Tasks": {
+    "text": "タスク",
+    "source": "b3a60e61a5233d05"
+  },
+  "All Tasks": {
+    "text": "すべてのタスク",
+    "source": "0799351bbf2c6777"
+  },
+  "Office": {
+    "text": "オフィス",
+    "source": "9e380d9991e6b742"
+  },
+  "Chat": {
+    "text": "チャット",
+    "source": "460b3a7da007b7af"
+  },
+  "Inbox": {
+    "text": "受信トレイ",
+    "source": "94835ea2fcf775cd"
+  },
+  "Library Files": {
+    "text": "ライブラリのファイル",
+    "source": "261f6dd3b6cdd65c"
+  },
+  "Notes": {
+    "text": "ノート",
+    "source": "8a7525b1492fb848"
+  },
+  "Sheets": {
+    "text": "スプレッドシート",
+    "source": "10e78b267d721ec5"
+  },
+  "Schedules": {
+    "text": "スケジュール",
+    "source": "221ff19c904c30d0"
+  },
+  "Add-ons": {
+    "text": "アドオン",
+    "source": "ccfc53fcbd494330"
+  },
+  "Action Items": {
+    "text": "アクション項目",
+    "source": "20965cdee97a4761"
+  },
+  "New chat": {
+    "text": "新しいチャット",
+    "source": "db18382a249e0206"
+  },
+  "Show conversations": {
+    "text": "会話を表示",
+    "source": "a50e7d6fd1d79071"
+  },
+  "Hide conversations": {
+    "text": "会話を非表示",
+    "source": "6124c83b03c79bd5"
+  },
+  "What can I help you with?": {
+    "text": "何をお手伝いしましょうか？",
+    "source": "e6ca54f982426dcd"
+  },
+  "Open assistant": {
+    "text": "アシスタントを開く",
+    "source": "d95e0aaca4773591"
+  },
+  "Hide assistant": {
+    "text": "アシスタントを非表示",
+    "source": "ef8be262ba932d30"
+  },
+  "Do It For Me": {
+    "text": "Do It For Me",
+    "source": "92df186300bd0e07"
+  },
+  "D": {
+    "text": "D",
+    "source": "3f39d5c348e5b79d"
+  }
+}

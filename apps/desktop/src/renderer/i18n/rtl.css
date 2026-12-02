@@ -1,0 +1,13 @@
+/* Root direction belongs to I18nProvider. Flex/grid and logical properties follow it. */
+:dir(rtl) :is(.ri-arrow-left-line, .ri-arrow-right-line, .ri-arrow-left-s-line,
+  .ri-arrow-right-s-line, .ri-arrow-left-double-line, .ri-arrow-right-double-line,
+  .ri-layout-left-line, .ri-layout-right-line, .ri-side-bar-line) {
+  transform: scaleX(-1);
+}
+/* Keep credential values and identifiers readable within RTL forms. */
+.difm-key-field input[name="value"] { direction: ltr; text-align: start; }
+.jini-settings-language-tile-code { direction: ltr; unicode-bidi: isolate; }
+
+/* Code stays LTR inside the mirrored source browser. */
+.jini-agent-plugin-source-content { direction: ltr; }
+.difm-key-details code { direction: ltr; unicode-bidi: isolate; }

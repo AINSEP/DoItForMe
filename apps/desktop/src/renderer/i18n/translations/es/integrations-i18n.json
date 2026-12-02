@@ -1,0 +1,270 @@
+{
+  "Enter a name and a valid endpoint or command. Stdio arguments must be a JSON array of strings.": {
+    "text": "Introduce un nombre y un punto de conexión o comando válidos. Los argumentos de stdio deben ser un arreglo JSON de cadenas.",
+    "source": "2931a131e608a295"
+  },
+  "Add MCP server": {
+    "text": "Añadir servidor MCP",
+    "source": "0e3e58f90d67e11c"
+  },
+  "Name": {
+    "text": "Nombre",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Transport": {
+    "text": "Transporte",
+    "source": "aaead4abf5d0fd5e"
+  },
+  "Streamable HTTP": {
+    "text": "HTTP con transmisión",
+    "source": "e885e4421e6a6afb"
+  },
+  "Stdio": {
+    "text": "Stdio",
+    "source": "001543d9572bef91"
+  },
+  "URL": {
+    "text": "URL",
+    "source": "e7a241debad56609"
+  },
+  "Command": {
+    "text": "Comando",
+    "source": "713166971d730f81"
+  },
+  "Arguments": {
+    "text": "Argumentos",
+    "source": "7f816072c1c6a23b"
+  },
+  "Adding a stdio server runs the command on this computer. Use a command you trust.": {
+    "text": "Si añades un servidor stdio, el comando se ejecutará en este equipo. Usa un comando de confianza.",
+    "source": "00d5e8967cd8d3b6"
+  },
+  "Assign a saved secret after adding the server.": {
+    "text": "Asigna un secreto guardado después de añadir el servidor.",
+    "source": "d5458e348abcc74d"
+  },
+  "For bundled plugins that ask you to sign in, use the connect card in Agent Plugins.": {
+    "text": "Para iniciar sesión en un plugin incluido, usa su tarjeta de conexión en Plugins del agente.",
+    "source": "3bd12d1a3b852bac"
+  },
+  "Add server": {
+    "text": "Añadir servidor",
+    "source": "1099b2a9965f4c54"
+  },
+  "Could not list saved secrets.": {
+    "text": "No se pudieron enumerar los secretos guardados.",
+    "source": "269d06a88d6ad892"
+  },
+  "Environment secret": {
+    "text": "Secreto de entorno",
+    "source": "8748ff824b70c261"
+  },
+  "Bearer token": {
+    "text": "Token de acceso",
+    "source": "b22ac30e61f624d5"
+  },
+  "None": {
+    "text": "Ninguno",
+    "source": "dc937b59892604f5"
+  },
+  "Environment variable": {
+    "text": "Variable de entorno",
+    "source": "b86ad17151ebe272"
+  },
+  "Save credential": {
+    "text": "Guardar credencial",
+    "source": "a88c299ab989cdde"
+  },
+  "Saved tool catalog · Last verified": {
+    "text": "Catálogo de herramientas guardado · Última verificación",
+    "source": "d657a46fd5386bf1"
+  },
+  "Check connection": {
+    "text": "Comprobar conexión",
+    "source": "be5dff52eeb0fd5b"
+  },
+  "Remove server": {
+    "text": "Eliminar servidor",
+    "source": "357349c91d60edbc"
+  },
+  "No tools advertised.": {
+    "text": "El servidor no anuncia herramientas.",
+    "source": "9d4b875736301bb2"
+  },
+  "Grant for {v1}": {
+    "text": "Permiso para {v1}",
+    "source": "07b3d794d6d6c567"
+  },
+  "No access": {
+    "text": "Sin acceso",
+    "source": "9b1f0823459d06f7"
+  },
+  "Allow read": {
+    "text": "Permitir lectura",
+    "source": "ca9cfc062fe30ddb"
+  },
+  "Allow writes": {
+    "text": "Permitir escritura",
+    "source": "5d3c3bfe7fbfb777"
+  },
+  "Could not load MCP servers.": {
+    "text": "No se pudieron cargar los servidores MCP.",
+    "source": "18223d3fc0176707"
+  },
+  "Enter arguments as a JSON array of strings.": {
+    "text": "Introduce los argumentos como un arreglo JSON de cadenas.",
+    "source": "6439915d116cf270"
+  },
+  "No tools are always allowed": {
+    "text": "Ninguna herramienta tiene permiso permanente",
+    "source": "3b347b593f8224f3"
+  },
+  "No MCP servers configured": {
+    "text": "No hay servidores MCP configurados",
+    "source": "013e6b9db9d264cf"
+  },
+  "Use External MCP to manage connections and choose which tools to grant.": {
+    "text": "Usa MCP externo para gestionar conexiones y elegir qué herramientas autorizar.",
+    "source": "727139a40773c605"
+  },
+  "Open Do It For Me in Electron to manage MCP servers": {
+    "text": "Abre Do It For Me en Electron para gestionar los servidores MCP",
+    "source": "0aeb7af443227f28"
+  },
+  "Updating MCP connections…": {
+    "text": "Actualizando conexiones MCP…",
+    "source": "0169ef464f402c34"
+  },
+  "Ready": {
+    "text": "Listo",
+    "source": "5fa7aac5375c5815"
+  },
+  "Plugin disabled": {
+    "text": "Plugin desactivado",
+    "source": "a7600976da827cce"
+  },
+  "Offline": {
+    "text": "Sin conexión",
+    "source": "a1794783aab72d20"
+  },
+  "Stale": {
+    "text": "Desactualizado",
+    "source": "40c9e59c5e152b0a"
+  },
+  "Checking": {
+    "text": "Comprobando",
+    "source": "0dfe1d63c9d86896"
+  },
+  "Sign-in required": {
+    "text": "Debes iniciar sesión",
+    "source": "288685d3684c345a"
+  },
+  "External MCP": {
+    "text": "MCP externo",
+    "source": "c098711cc3f35809"
+  },
+  "Always allow": {
+    "text": "Permitir siempre",
+    "source": "977618bd8bc7eef4"
+  },
+  "MCP Server": {
+    "text": "Servidor MCP",
+    "source": "960e444e99771619"
+  },
+  "Webhooks": {
+    "text": "Webhooks",
+    "source": "45808d75bf8911fa"
+  },
+  "MCP Server is coming soon": {
+    "text": "El servidor MCP estará disponible próximamente",
+    "source": "e595e03527b32225"
+  },
+  "Connect compatible apps to this workspace.": {
+    "text": "Conecta aplicaciones compatibles a este espacio de trabajo.",
+    "source": "4b67f594b5d06d28"
+  },
+  "Webhooks are coming soon": {
+    "text": "Los webhooks estarán disponibles próximamente",
+    "source": "0cf672111d255aae"
+  },
+  "Send workspace events to another application.": {
+    "text": "Envía eventos del espacio de trabajo a otra aplicación.",
+    "source": "bafdc40f90557614"
+  },
+  "Outside connections in both directions — external MCP tool servers, this workspace’s MCP server, and outbound webhooks.": {
+    "text": "Conexiones en ambos sentidos con servidores de herramientas MCP externos, el servidor MCP de este espacio y webhooks salientes.",
+    "source": "b80e55d37eeff688"
+  },
+  "Saved tool catalog · Last verified {date}": {
+    "text": "Catálogo de herramientas guardado · Última verificación {date}",
+    "source": "2f822f52d52284ab"
+  },
+  "https://example.com/mcp": {
+    "text": "https://example.com/mcp",
+    "source": "c3d80a4ed901ee05"
+  },
+  "[\"/path/to/server.js\"]": {
+    "text": "[\"/ruta/al/servidor.js\"]",
+    "source": "27ea578129ab1db9"
+  },
+  "MCP server was removed.": {
+    "text": "Se eliminó el servidor MCP.",
+    "source": "1709093934939245"
+  },
+  "Check the connection before granting access.": {
+    "text": "Comprueba la conexión antes de conceder acceso.",
+    "source": "c2241347cf6c0346"
+  },
+  "This tool requires a write grant.": {
+    "text": "Esta herramienta necesita permiso de escritura.",
+    "source": "458b326f3abb0e65"
+  },
+  "Enable the agent plugin before connecting.": {
+    "text": "Activa el plugin del agente antes de conectar.",
+    "source": "0f948d2f1ece7e55"
+  },
+  "Remove the old MCP connection before reconnecting.": {
+    "text": "Elimina la conexión MCP anterior antes de volver a conectar.",
+    "source": "cf1cb70d57ce6e65"
+  },
+  "This MCP server is unavailable.": {
+    "text": "Este servidor MCP no está disponible.",
+    "source": "a0b25a0eb73a575d"
+  },
+  "Use the plugin sign-in card for this server.": {
+    "text": "Usa la tarjeta de inicio de sesión del plugin para este servidor.",
+    "source": "27853085b06b20a4"
+  },
+  "This MCP server already has a credential.": {
+    "text": "Este servidor MCP ya tiene una credencial.",
+    "source": "deee3765e0803c11"
+  },
+  "Stdio credentials require an environment variable name.": {
+    "text": "Las credenciales de stdio necesitan un nombre de variable de entorno.",
+    "source": "a8af849b296b80be"
+  },
+  "Could not unlock the MCP credential.": {
+    "text": "No se pudo desbloquear la credencial MCP.",
+    "source": "67dad4883902cfc0"
+  },
+  "Sign in using the plugin connect card.": {
+    "text": "Inicia sesión desde la tarjeta de conexión del plugin.",
+    "source": "5aa5016ae87952f3"
+  },
+  "Set up the OAuth client credentials first.": {
+    "text": "Configura primero las credenciales del cliente OAuth.",
+    "source": "5d13128e4b17f393"
+  },
+  "Sign-in did not complete. Open the connect card to try again.": {
+    "text": "No se completó el inicio de sesión. Abre la tarjeta de conexión para intentarlo de nuevo.",
+    "source": "28a5d837dade1f99"
+  },
+  "Disconnect plugin account": {
+    "text": "Desconectar la cuenta del plugin",
+    "source": "81db5295b99e5e88"
+  },
+  "Move server to Trash": {
+    "text": "Mover el servidor a la papelera",
+    "source": "7fdce0d49f8a6167"
+  }
+}

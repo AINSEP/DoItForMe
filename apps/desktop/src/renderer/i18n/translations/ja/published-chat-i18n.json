@@ -1,0 +1,150 @@
+{
+  "Running {name}…": {
+    "text": "{name} を実行中…",
+    "source": "5215b5abee61fdd7"
+  },
+  "Used 1 tool": {
+    "text": "1 個のツールを使用",
+    "source": "74f10f8cf0fd552d"
+  },
+  "Used {count} tools": {
+    "text": "{count} 個のツールを使用",
+    "source": "90c580b04254f8c5"
+  },
+  "{count} failed": {
+    "text": "{count} 件失敗",
+    "source": "cd8f5051cba3686a"
+  },
+  "Loading…": {
+    "text": "読み込み中…",
+    "source": "ba3bbbe10d8bef66"
+  },
+  "File": {
+    "text": "ファイル",
+    "source": "50009ce1da4d15e1"
+  },
+  "Size": {
+    "text": "サイズ",
+    "source": "1af851907331c0ed"
+  },
+  "Remove {name}": {
+    "text": "{name}を削除",
+    "source": "e6a3c4a1250a6ad3"
+  },
+  "Uploading…": {
+    "text": "アップロード中…",
+    "source": "5ce44dd77dae789f"
+  },
+  "Set": {
+    "text": "設定済み",
+    "source": "b6f6f3ad07b3c05f"
+  },
+  "Delete \"{title}\"? This cannot be undone.": {
+    "text": "「{title}」を削除しますか？ この操作は元に戻せません。",
+    "source": "92d2655cde89b465"
+  },
+  "No conversations match": {
+    "text": "一致する会話がありません",
+    "source": "aca92ab94cd7b6c3"
+  },
+  "Delete conversation": {
+    "text": "会話を削除",
+    "source": "f60b953e65120998"
+  },
+  "Copied": {
+    "text": "コピーしました",
+    "source": "8d525e5f158b9afe"
+  },
+  "Copy folder path: {path}": {
+    "text": "フォルダーのパスをコピー: {path}",
+    "source": "e5d90af8034c8d3f"
+  },
+  "Remove folder: {path}": {
+    "text": "フォルダーを削除: {path}",
+    "source": "63a757e5648164c8"
+  },
+  "Folders ({count})": {
+    "text": "フォルダー（{count}）",
+    "source": "614fb733a881ab16"
+  },
+  "none": {
+    "text": "なし",
+    "source": "140bedbf9c3f6d56"
+  },
+  "Expires in {time}": {
+    "text": "残り {time} で期限切れ",
+    "source": "43315d79d02c7823"
+  },
+  "Thinking": {
+    "text": "思考",
+    "source": "a20d12c5e9c428c3"
+  },
+  "required": {
+    "text": "必須",
+    "source": "d0a3630555bbec7f"
+  },
+  "Show": {
+    "text": "表示",
+    "source": "0df6f1cad36c49da"
+  },
+  "Hide": {
+    "text": "非表示",
+    "source": "ac20a57bfde0bbc4"
+  },
+  "Remove from canvas": {
+    "text": "キャンバスから削除",
+    "source": "3e4656c48e2a2332"
+  },
+  "Search tools": {
+    "text": "ツールを検索",
+    "source": "fbd165231fa1ce0d"
+  },
+  "Open": {
+    "text": "開く",
+    "source": "ed077f3d8125d60d"
+  },
+  "Error": {
+    "text": "エラー",
+    "source": "54a0e8c17ebb21a1"
+  },
+  "Running": {
+    "text": "実行中",
+    "source": "f4ccae29e1bb0c20"
+  },
+  "This question expired": {
+    "text": "この質問は期限切れです",
+    "source": "35382998dfac8bb1"
+  },
+  "Using:": {
+    "text": "使用中：",
+    "source": "8c916e49f09e7e00"
+  },
+  "Stop using": {
+    "text": "使用を停止",
+    "source": "ef22ba68c9e447df"
+  },
+  "Stops future use in this chat. Guidance already loaded stays in the current context.": {
+    "text": "このチャットでの今後の使用を停止します。読み込み済みのガイダンスは現在のコンテキストに残ります。",
+    "source": "66a65178d7ee7623"
+  },
+  "Workspace chat": {
+    "text": "ワークスペースチャット",
+    "source": "3c2a93ed62ca7fab"
+  },
+  "Retry": {
+    "text": "再試行",
+    "source": "942087cc2d41e013"
+  },
+  "active": {
+    "text": "有効",
+    "source": "96879611650f80a8"
+  },
+  "Model": {
+    "text": "モデル",
+    "source": "5e2c614c23f02239"
+  },
+  "Search models": {
+    "text": "モデルを検索",
+    "source": "10421935232f54e0"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "Pause": {
+    "text": "暂停",
+    "source": "858e4ba7a29fd38b"
+  },
+  "Resume": {
+    "text": "恢复",
+    "source": "d640c7421da06661"
+  },
+  "(optional)": {
+    "text": "（可选）",
+    "source": "0059798b7f7023e4"
+  },
+  "Save changes": {
+    "text": "保存更改",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Copy": {
+    "text": "复制",
+    "source": "e21f935f11d7e966"
+  },
+  "Scheduled": {
+    "text": "已排定",
+    "source": "4724f344c1c0e4a1"
+  },
+  "failed": {
+    "text": "失败",
+    "source": "5d28a90f4498a814"
+  }
+}

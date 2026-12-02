@@ -1,0 +1,158 @@
+{
+  "Edit memory": {
+    "text": "Editar recuerdo",
+    "source": "b38b78726a7028ea"
+  },
+  "Add memory": {
+    "text": "Añadir recuerdo",
+    "source": "a1d1a4171a64f24b"
+  },
+  "Kind": {
+    "text": "Tipo",
+    "source": "f5387f9bb6ed7031"
+  },
+  "Memory text": {
+    "text": "Texto del recuerdo",
+    "source": "5594d62033dd5035"
+  },
+  "Save memory": {
+    "text": "Guardar recuerdo",
+    "source": "26ddf55db7840e2e"
+  },
+  "Fact": {
+    "text": "Dato",
+    "source": "2558566c5e58d4c6"
+  },
+  "Preference": {
+    "text": "Preferencia",
+    "source": "a0dc191bc1d4b7f4"
+  },
+  "Instruction": {
+    "text": "Instrucción",
+    "source": "112f3ccb1b36a86a"
+  },
+  "Accept": {
+    "text": "Aceptar",
+    "source": "89713b9c9c1b8f65"
+  },
+  "Reject": {
+    "text": "Rechazar",
+    "source": "ab604a360777735f"
+  },
+  "Confirm delete": {
+    "text": "Confirmar eliminación",
+    "source": "da00fa968bd87b3d"
+  },
+  "Edit": {
+    "text": "Editar",
+    "source": "464c4ffd019e1e96"
+  },
+  "Pin": {
+    "text": "Fijar",
+    "source": "ff1cee74414621d8"
+  },
+  "· Pinned": {
+    "text": "· Fijado",
+    "source": "31097d1c5d6ce77f"
+  },
+  "Added by you": {
+    "text": "Añadido por ti",
+    "source": "330ef2d3dbe92fed"
+  },
+  "Proposed by assistant": {
+    "text": "Propuesto por el asistente",
+    "source": "73f552bc7b9db270"
+  },
+  "Created": {
+    "text": "Creado",
+    "source": "d70b9e24bca26b40"
+  },
+  " · Last used {v1}": {
+    "text": " · Último uso {v1}",
+    "source": "ba0319e3754c5142"
+  },
+  "No matching entries": {
+    "text": "No hay entradas que coincidan",
+    "source": "9c940e9dbe17d1e4"
+  },
+  "No candidates to review": {
+    "text": "No hay sugerencias para revisar",
+    "source": "2ed42bfc483f741d"
+  },
+  "No saved memory here": {
+    "text": "No hay recuerdos guardados aquí",
+    "source": "990145a10ed9d8d0"
+  },
+  "Memory results": {
+    "text": "Resultados de memoria",
+    "source": "98b55c27d0b85bb5"
+  },
+  "Memory status": {
+    "text": "Estado de la memoria",
+    "source": "7725c1b2381e441b"
+  },
+  "Saved": {
+    "text": "Guardados",
+    "source": "b5c120b316c237a0"
+  },
+  "Candidates": {
+    "text": "Sugerencias",
+    "source": "fdc9c0f69d6aa8ea"
+  },
+  "Search memory": {
+    "text": "Buscar en la memoria",
+    "source": "2ef51f84fc9c0d91"
+  },
+  "Saved entries can be recalled in chats across assistant engines.": {
+    "text": "Los recuerdos guardados se pueden recuperar en chats con distintos motores de asistencia.",
+    "source": "80c1382d58fe4baa"
+  },
+  "Accept a suggestion to make it available to assistants.": {
+    "text": "Acepta una sugerencia para que los asistentes puedan usarla.",
+    "source": "94a6b9ece948f663"
+  },
+  "Open Do It For Me in Electron to manage memory": {
+    "text": "Abre Do It For Me en Electron para gestionar la memoria",
+    "source": "56ed6b1b8b13e11a"
+  },
+  "The memory operation could not finish.": {
+    "text": "No se pudo completar la operación de memoria.",
+    "source": "65a8140628653206"
+  },
+  "Created {date}": {
+    "text": "Creado el {date}",
+    "source": "e0c0a13ea2c2b42f"
+  },
+  "Last used {date}": {
+    "text": "Último uso el {date}",
+    "source": "01c033196f662056"
+  },
+  "All runs": {
+    "text": "Todas las ejecuciones",
+    "source": "33866ac35e69f8f5"
+  },
+  "Unavailable chat": {
+    "text": "Chat no disponible",
+    "source": "734c27c853b18ef9"
+  },
+  "Edit or change scope": {
+    "text": "Editar o cambiar el ámbito",
+    "source": "4f890a5eac65ed33"
+  },
+  "Forget": {
+    "text": "Olvidar",
+    "source": "a6bd489d95504499"
+  },
+  " · Pinned": {
+    "text": " · Fijada",
+    "source": "9cd70bcf21598651"
+  },
+  "Scope ·": {
+    "text": "Ámbito ·",
+    "source": "4ecfdae5e2a507c8"
+  },
+  "Accepted entries are available to assistant engines within their scope.": {
+    "text": "Las entradas aceptadas están disponibles para los motores del asistente dentro de su ámbito.",
+    "source": "950ae1daa8d1a991"
+  }
+}

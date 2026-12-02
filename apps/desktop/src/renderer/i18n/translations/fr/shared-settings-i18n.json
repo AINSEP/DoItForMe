@@ -1,0 +1,1030 @@
+{
+  "Folders ({count})": {
+    "text": "Dossiers ({count})",
+    "source": "614fb733a881ab16"
+  },
+  "Copy folder path: {path}": {
+    "text": "Copier le chemin du dossier : {path}",
+    "source": "e5d90af8034c8d3f"
+  },
+  "Remove folder: {path}": {
+    "text": "Retirer le dossier : {path}",
+    "source": "63a757e5648164c8"
+  },
+  "I removed what looked like a key from your message. If it was real, rotate it. Use the secure form to save it.": {
+    "text": "J’ai supprimé de votre message ce qui ressemblait à une clé. Si elle était réelle, remplacez-la. Utilisez le formulaire sécurisé pour l’enregistrer.",
+    "source": "db941c54ab836bc8"
+  },
+  "Use the secure form to save keys, tokens, passwords, and secrets. Chat answers are sent to the assistant.": {
+    "text": "Utilisez le formulaire sécurisé pour enregistrer les clés, jetons, mots de passe et secrets. Les réponses du chat sont envoyées à l’assistant.",
+    "source": "78feaf83f3571119"
+  },
+  "# My skill\n\n1. Explain the workflow.\n2. Describe the inputs and outputs.": {
+    "text": "# Ma compétence\n\n1. Expliquez le déroulement.\n2. Décrivez les entrées et sorties.",
+    "source": "9311b3cd6cc7e933"
+  },
+  "A custom path override did not work, so this used the automatically detected binary instead.": {
+    "text": "Le chemin personnalisé n'a pas fonctionné ; le binaire détecté automatiquement a donc été utilisé à la place.",
+    "source": "c88eca588f443041"
+  },
+  "API key": {
+    "text": "Clé API",
+    "source": "16f0ee47f993d627"
+  },
+  "About": {
+    "text": "À propos",
+    "source": "4efca0d10c5feb8e"
+  },
+  "Accent color": {
+    "text": "Couleur d'accent",
+    "source": "baeefbad50a33e7c"
+  },
+  "Account": {
+    "text": "Compte",
+    "source": "7e1b0d5641f2640c"
+  },
+  "Advanced": {
+    "text": "Avancé",
+    "source": "9f088dbebd6c3c70"
+  },
+  "Advanced: proxy & custom paths": {
+    "text": "Avancé : proxy et chemins personnalisés",
+    "source": "36a2965186bded73"
+  },
+  "Agent check failed": {
+    "text": "Échec de la vérification de l'agent",
+    "source": "6c1d07ef6bbfe66d"
+  },
+  "Agent is ready.": {
+    "text": "L'agent est prêt.",
+    "source": "f752d87ac26e9381"
+  },
+  "All": {
+    "text": "Tous",
+    "source": "a52ace420f2175d0"
+  },
+  "An anonymous id used to group your shared data.": {
+    "text": "Un identifiant anonyme utilisé pour regrouper les données que vous partagez.",
+    "source": "5c0133806dfc5c66"
+  },
+  "Anonymous metrics": {
+    "text": "Statistiques anonymes",
+    "source": "9d336ff66d5dcfb9"
+  },
+  "Appearance": {
+    "text": "Apparence",
+    "source": "3907fa7f80722a6f"
+  },
+  "Auth status unknown": {
+    "text": "État d'authentification inconnu",
+    "source": "ad02707468045c11"
+  },
+  "Authentication required": {
+    "text": "Authentification requise",
+    "source": "0fcfb12dfad07ba0"
+  },
+  "Authorization in progress": {
+    "text": "Autorisation en cours",
+    "source": "3e95783893062b26"
+  },
+  "Authorization in progress. It should finish shortly.": {
+    "text": "Autorisation en cours. Cela devrait se terminer sous peu.",
+    "source": "107c000d071589ad"
+  },
+  "Authorization pending": {
+    "text": "Autorisation en attente",
+    "source": "8a955053c89e9a75"
+  },
+  "BYOK": {
+    "text": "BYOK",
+    "source": "5f3435ac78a09eb5"
+  },
+  "Base URL": {
+    "text": "URL de base",
+    "source": "70589413a3c97933"
+  },
+  "Body": {
+    "text": "Corps",
+    "source": "6ccaa6415b5ee449"
+  },
+  "Body is required.": {
+    "text": "Le corps est obligatoire.",
+    "source": "52e741350c327568"
+  },
+  "Build the server first.": {
+    "text": "Compilez d'abord le serveur.",
+    "source": "ec898c36b2750515"
+  },
+  "Built-in list": {
+    "text": "Liste intégrée",
+    "source": "3742641b9f272192"
+  },
+  "Cancel": {
+    "text": "Annuler",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Cancel authorization": {
+    "text": "Annuler l'autorisation",
+    "source": "00d20bc4b4ffe135"
+  },
+  "Cap on the response length. Leave blank to use the model default.": {
+    "text": "Limite de longueur de la réponse. Laissez vide pour utiliser la valeur par défaut du modèle.",
+    "source": "29be256cb6ddd084"
+  },
+  "Category": {
+    "text": "Catégorie",
+    "source": "292c06f0045a45d0"
+  },
+  "Choose what you share. You can change this anytime.": {
+    "text": "Choisissez ce que vous partagez. Vous pouvez le modifier à tout moment.",
+    "source": "f0a1cd762ab3ece2"
+  },
+  "Clear": {
+    "text": "Effacer",
+    "source": "83b12c2216efb4fd"
+  },
+  "Clear custom path": {
+    "text": "Effacer le chemin personnalisé",
+    "source": "44e84c21b090291e"
+  },
+  "Clear search": {
+    "text": "Effacer la recherche",
+    "source": "3b7ea51793e9d906"
+  },
+  "Close": {
+    "text": "Fermer",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Collapse": {
+    "text": "Réduire",
+    "source": "be6eb1fc3b05bf9d"
+  },
+  "Collapse settings sidebar": {
+    "text": "Réduire la barre latérale des paramètres",
+    "source": "97856d26c1b114da"
+  },
+  "Completion sound": {
+    "text": "Son de fin de tâche",
+    "source": "e421de94c218275e"
+  },
+  "Configured": {
+    "text": "Configuré",
+    "source": "84aebc69a1bf739a"
+  },
+  "Confirm delete": {
+    "text": "Confirmer la suppression",
+    "source": "da00fa968bd87b3d"
+  },
+  "Connect": {
+    "text": "Connecter",
+    "source": "1a2303ede07493ac"
+  },
+  "Connect third-party tools and services.": {
+    "text": "Connectez des outils et services tiers.",
+    "source": "0c709e01208b5bf1"
+  },
+  "Connection succeeded": {
+    "text": "Connexion réussie",
+    "source": "7e61fdd53a974093"
+  },
+  "Connector provider": {
+    "text": "Fournisseur de connecteur",
+    "source": "20d3e260f392aa10"
+  },
+  "Connectors": {
+    "text": "Connecteurs",
+    "source": "c3d2e79ebdd046c6"
+  },
+  "Continue in browser": {
+    "text": "Continuer dans le navigateur",
+    "source": "d8631d8aaebe5f92"
+  },
+  "Conversation and tool content": {
+    "text": "Contenu des conversations et des outils",
+    "source": "682e3305f1c53ac0"
+  },
+  "Copied": {
+    "text": "Copié",
+    "source": "8d525e5f158b9afe"
+  },
+  "Copy": {
+    "text": "Copier",
+    "source": "e21f935f11d7e966"
+  },
+  "Copy to clipboard": {
+    "text": "Copier dans le presse-papiers",
+    "source": "b749e205302cc219"
+  },
+  "Could not load live models: {message}": {
+    "text": "Impossible de charger les modèles en direct : {message}",
+    "source": "609bf8cb4d64fd3f"
+  },
+  "No API key saved. Save one to test the connection.": {
+    "text": "Aucune clé API enregistrée. Enregistrez-en une pour tester la connexion.",
+    "source": "69181c6b2020ae00"
+  },
+  "No API key saved. Save one to load models.": {
+    "text": "Aucune clé API enregistrée. Enregistrez-en une pour charger les modèles.",
+    "source": "e9abd300eb437619"
+  },
+  "Could not load skills: {error}": {
+    "text": "Impossible de charger les compétences : {error}",
+    "source": "b01370800ec560e8"
+  },
+  "Could not reach the daemon: {error}": {
+    "text": "Impossible de contacter le daemon : {error}",
+    "source": "3c8e3f90931956e5"
+  },
+  "Could not reach the server. Showing local changes only.": {
+    "text": "Impossible de contacter le serveur. Affichage des modifications locales uniquement.",
+    "source": "ffff4c0e4514fe9e"
+  },
+  "Could not resolve install paths.": {
+    "text": "Impossible de résoudre les chemins d'installation.",
+    "source": "2998e75b8bb8e6fd"
+  },
+  "Could not save media providers.": {
+    "text": "Impossible d'enregistrer les fournisseurs de médias.",
+    "source": "406415d2213ef6dc"
+  },
+  "Could not send a test notification.": {
+    "text": "Impossible d'envoyer une notification de test.",
+    "source": "6a4e32822e974751"
+  },
+  "Couldn't cancel authorization. Try again.": {
+    "text": "Impossible d'annuler l'autorisation. Réessayez.",
+    "source": "890f3d5b878f3571"
+  },
+  "Create": {
+    "text": "Créer",
+    "source": "4759498ac2a719c6"
+  },
+  "Create override": {
+    "text": "Créer une substitution",
+    "source": "fcd7bfc4de8a19b9"
+  },
+  "Credentials this host uses to generate images and video.": {
+    "text": "Identifiants utilisés par cet hôte pour générer des images et des vidéos.",
+    "source": "2d737f30f07056d3"
+  },
+  "Custom accent color": {
+    "text": "Couleur d'accent personnalisée",
+    "source": "7f703ce8604424ba"
+  },
+  "Custom endpoint": {
+    "text": "Point de terminaison personnalisé",
+    "source": "5fb0795eaf2ee446"
+  },
+  "Custom instructions": {
+    "text": "Instructions personnalisées",
+    "source": "60d5d5b0b9ab69ab"
+  },
+  "Custom model id": {
+    "text": "Identifiant de modèle personnalisé",
+    "source": "0b001714b04f4dd9"
+  },
+  "Custom…": {
+    "text": "Personnalisé…",
+    "source": "c4e69d543a4475d6"
+  },
+  "Charcoal": {
+    "text": "Anthracite",
+    "source": "2632c885aa43c30f"
+  },
+  "Clay": {
+    "text": "Argile",
+    "source": "05947b7bdbad0f30"
+  },
+  "Violet": {
+    "text": "Violet",
+    "source": "2a36428839a37e68"
+  },
+  "Green": {
+    "text": "Vert",
+    "source": "d486dfbd5fb57834"
+  },
+  "Red": {
+    "text": "Rouge",
+    "source": "ba19e9c3d5f49882"
+  },
+  "Amber": {
+    "text": "Ambre",
+    "source": "a5cccbcead7dcd65"
+  },
+  "Teal": {
+    "text": "Bleu canard",
+    "source": "fa15a5c1d6101055"
+  },
+  "Pink": {
+    "text": "Rose",
+    "source": "bd38ed7732402b1a"
+  },
+  "Default accent color": {
+    "text": "Couleur d'accent par défaut",
+    "source": "a58abefe0b6abc50"
+  },
+  "Default endpoint. Usually no need to change this.": {
+    "text": "Point de terminaison par défaut. Il n'est généralement pas nécessaire de le modifier.",
+    "source": "c6e5943e8ab23f0c"
+  },
+  "Default model": {
+    "text": "Modèle par défaut",
+    "source": "3840d9d29421c46c"
+  },
+  "Delete": {
+    "text": "Supprimer",
+    "source": "e2d0a54968ead24e"
+  },
+  "Delete my data": {
+    "text": "Supprimer mes données",
+    "source": "5c4653236b30f9f0"
+  },
+  "Description": {
+    "text": "Description",
+    "source": "526e0087cc3f254d"
+  },
+  "Desktop notifications": {
+    "text": "Notifications de bureau",
+    "source": "04c55b3101186345"
+  },
+  "Desktop notifications are blocked. Enable them in your browser settings.": {
+    "text": "Les notifications de bureau sont bloquées. Activez-les dans les paramètres de votre navigateur.",
+    "source": "f851721dd5b5b4fc"
+  },
+  "Desktop notifications are not supported in this browser.": {
+    "text": "Ce navigateur ne prend pas en charge les notifications de bureau.",
+    "source": "6bbef6e0765a0508"
+  },
+  "Details": {
+    "text": "Détails",
+    "source": "45989de49fb7f66d"
+  },
+  "Disconnect": {
+    "text": "Déconnecter",
+    "source": "acfc5be785a9bb3d"
+  },
+  "Docs": {
+    "text": "Documentation",
+    "source": "7af023c43013b9a5"
+  },
+  "Don't share": {
+    "text": "Ne pas partager",
+    "source": "8e68964be889930d"
+  },
+  "Edit": {
+    "text": "Modifier",
+    "source": "464c4ffd019e1e96"
+  },
+  "Enabled": {
+    "text": "Activé",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Enter an absolute http(s) URL.": {
+    "text": "Saisissez une URL http(s) absolue.",
+    "source": "4b3648e8cc6dd121"
+  },
+  "Environment variables passed to this CLI when it runs.": {
+    "text": "Variables d'environnement transmises à cette CLI lors de son exécution.",
+    "source": "de17f0bc952a7a74"
+  },
+  "Error": {
+    "text": "Erreur",
+    "source": "54a0e8c17ebb21a1"
+  },
+  "Execution mode": {
+    "text": "Mode d'exécution",
+    "source": "c21e7c7c38e7f923"
+  },
+  "Exit fullscreen": {
+    "text": "Quitter le plein écran",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Expand": {
+    "text": "Développer",
+    "source": "07548c2c6511d4d1"
+  },
+  "Expand settings sidebar": {
+    "text": "Développer la barre latérale des paramètres",
+    "source": "cf0b599dc87b93d9"
+  },
+  "Extra instructions applied to every conversation, in addition to any per-project instructions.": {
+    "text": "Instructions supplémentaires appliquées à chaque conversation, en plus des instructions propres à chaque projet.",
+    "source": "decbe0ce8d0b0d05"
+  },
+  "Failure sound": {
+    "text": "Son d'échec",
+    "source": "eb8461606836d21d"
+  },
+  "Feature usage and performance data, with no personal content.": {
+    "text": "Données d'utilisation des fonctionnalités et de performance, sans contenu personnel.",
+    "source": "669ed5271b4536a9"
+  },
+  "Files": {
+    "text": "Fichiers",
+    "source": "abc7e9892806b047"
+  },
+  "Fullscreen": {
+    "text": "Plein écran",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Gateways": {
+    "text": "Passerelles",
+    "source": "9e4635769f0aaf0d"
+  },
+  "Get key": {
+    "text": "Obtenir une clé",
+    "source": "e0beec38b8847ca5"
+  },
+  "Get started": {
+    "text": "Commencer",
+    "source": "61e8d44ad423a4a0"
+  },
+  "Help improve this product": {
+    "text": "Aider à améliorer ce produit",
+    "source": "fe0a7c80b68cf9f9"
+  },
+  "Helps improve model quality. Off by default.": {
+    "text": "Aide à améliorer la qualité du modèle. Désactivé par défaut.",
+    "source": "103eaebcb4b2d8af"
+  },
+  "Hide": {
+    "text": "Masquer",
+    "source": "ac20a57bfde0bbc4"
+  },
+  "Install": {
+    "text": "Installer",
+    "source": "569ca49f4aaf7846"
+  },
+  "Install failed: {error}": {
+    "text": "Échec de l'installation : {error}",
+    "source": "d0cffe1702f82294"
+  },
+  "Installation ID": {
+    "text": "Identifiant d'installation",
+    "source": "a20e85bba3cf890f"
+  },
+  "Installed": {
+    "text": "Installé",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Language": {
+    "text": "Langue",
+    "source": "a4fe65264ef7dbb3"
+  },
+  "Live from CLI": {
+    "text": "En direct depuis la CLI",
+    "source": "cb6d53558d7b8dea"
+  },
+  "Load more tools": {
+    "text": "Charger plus d'outils",
+    "source": "44edff2aa2f98fd1"
+  },
+  "Loading install paths…": {
+    "text": "Chargement des chemins d'installation…",
+    "source": "a185822273f651ec"
+  },
+  "Loading tools…": {
+    "text": "Chargement des outils…",
+    "source": "ff20973001c13ece"
+  },
+  "Loading…": {
+    "text": "Chargement…",
+    "source": "ba3bbbe10d8bef66"
+  },
+  "Local CLI": {
+    "text": "CLI locale",
+    "source": "dcebb4200f6e0e38"
+  },
+  "MCP server installed.": {
+    "text": "Serveur MCP installé.",
+    "source": "20c7af53b813ebca"
+  },
+  "MCP server uninstalled.": {
+    "text": "Serveur MCP désinstallé.",
+    "source": "75467fbb0ce93550"
+  },
+  "Max tokens (optional)": {
+    "text": "Nombre max. de tokens (facultatif)",
+    "source": "d9fccd4ad9159822"
+  },
+  "Media providers": {
+    "text": "Fournisseurs de médias",
+    "source": "04cdf3f4a8586ce4"
+  },
+  "Model": {
+    "text": "Modèle",
+    "source": "5e2c614c23f02239"
+  },
+  "Model list comes from this CLI. Default uses the CLI's own config.": {
+    "text": "La liste des modèles provient de cette CLI. Le paramètre par défaut utilise la configuration propre à la CLI.",
+    "source": "2992f49a830adc6c"
+  },
+  "Most MCP clients only pick up new servers on restart.": {
+    "text": "La plupart des clients MCP ne détectent les nouveaux serveurs qu'au redémarrage.",
+    "source": "ade9525007cc654c"
+  },
+  "Name": {
+    "text": "Nom",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Name is required.": {
+    "text": "Le nom est obligatoire.",
+    "source": "f83a4bc1f3f469ca"
+  },
+  "New skill": {
+    "text": "Nouvelle compétence",
+    "source": "9bf06a86c934b7de"
+  },
+  "No agent CLIs detected.": {
+    "text": "Aucune CLI d'agent détectée.",
+    "source": "7bdab60b37117fb3"
+  },
+  "No connectors match \"{query}\"": {
+    "text": "Aucun connecteur ne correspond à « {query} »",
+    "source": "47ab49f6d470b2c2"
+  },
+  "No files.": {
+    "text": "Aucun fichier.",
+    "source": "e2dd6edb1a0d1b23"
+  },
+  "No media providers configured yet.": {
+    "text": "Aucun fournisseur de médias configuré pour le moment.",
+    "source": "88441c8dbc6fa372"
+  },
+  "No skills match these filters.": {
+    "text": "Aucune compétence ne correspond à ces filtres.",
+    "source": "40436c35c4774845"
+  },
+  "No tools available": {
+    "text": "Aucun outil disponible",
+    "source": "0ec9813e343bb4e3"
+  },
+  "Node.js was not found.": {
+    "text": "Node.js est introuvable.",
+    "source": "b196804c41062363"
+  },
+  "Not available for this daemon.": {
+    "text": "Non disponible pour ce daemon.",
+    "source": "21c364749b4f7c3f"
+  },
+  "Not configured": {
+    "text": "Non configuré",
+    "source": "dd1841d295024256"
+  },
+  "Not installed": {
+    "text": "Non installé",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "Show {count} not installed": {
+    "text": "Afficher {count} non installés",
+    "source": "0fc501cbffc4cb3c"
+  },
+  "Hide not installed": {
+    "text": "Masquer les non installés",
+    "source": "89d0bdde5af66e73"
+  },
+  "Show not-installed CLIs": {
+    "text": "Afficher les CLIs non installés",
+    "source": "b9f9775cb3dddb4c"
+  },
+  "Not sharing": {
+    "text": "Pas de partage",
+    "source": "e64d43ff030ce5e4"
+  },
+  "Nothing is shared unless you opt in.": {
+    "text": "Rien n'est partagé tant que vous ne l'activez pas.",
+    "source": "0796773deb2f1663"
+  },
+  "Off": {
+    "text": "Désactivé",
+    "source": "ca7981b46ecf2c17"
+  },
+  "On": {
+    "text": "Activé",
+    "source": "130011756125313c"
+  },
+  "One-click install": {
+    "text": "Installation en un clic",
+    "source": "21983083214e2a44"
+  },
+  "Open details for {name}": {
+    "text": "Ouvrir les détails de {name}",
+    "source": "3c34c035e10571ba"
+  },
+  "Paste your API key": {
+    "text": "Collez votre clé API",
+    "source": "e35b296bc80433d2"
+  },
+  "Pick the CLI that runs your prompts.": {
+    "text": "Choisissez la CLI qui exécute vos prompts.",
+    "source": "e3c557c55bc333e2"
+  },
+  "Play a sound when a task finishes.": {
+    "text": "Jouer un son à la fin d'une tâche.",
+    "source": "2dcc66ccaf0a8695"
+  },
+  "Protocols": {
+    "text": "Protocoles",
+    "source": "1019490835bd3d49"
+  },
+  "Provider": {
+    "text": "Fournisseur",
+    "source": "472590ae974d4c1f"
+  },
+  "Pull context into the conversation": {
+    "text": "Importer du contexte dans la conversation",
+    "source": "9ce8bf6b6a88f155"
+  },
+  "Read your project files": {
+    "text": "Lire les fichiers de votre projet",
+    "source": "735caed7c4f96c01"
+  },
+  "Reasoning effort": {
+    "text": "Niveau de raisonnement",
+    "source": "3236aeec43e563ca"
+  },
+  "Reload": {
+    "text": "Recharger",
+    "source": "bdc090ec61e3fcfc"
+  },
+  "Reloading…": {
+    "text": "Rechargement…",
+    "source": "ea456dcf3d908b4e"
+  },
+  "Rescan": {
+    "text": "Relancer l'analyse",
+    "source": "ec4b3ecb7ae2ed8f"
+  },
+  "Restart your client after installing.": {
+    "text": "Redémarrez votre client après l'installation.",
+    "source": "35df8c57402efc12"
+  },
+  "Run an agent installed on this machine": {
+    "text": "Exécuter un agent installé sur cette machine",
+    "source": "c63d3a7d8d427843"
+  },
+  "Runs a code-agent CLI detected by the host.": {
+    "text": "Exécute une CLI d'agent de code détectée par l'hôte.",
+    "source": "eb74b2937559e319"
+  },
+  "SKILL.md": {
+    "text": "SKILL.md",
+    "source": "0e95f5a3666031d6"
+  },
+  "Save": {
+    "text": "Enregistrer",
+    "source": "1509f561f2416598"
+  },
+  "Save as override": {
+    "text": "Enregistrer comme substitution",
+    "source": "68fcdaf66a1aba82"
+  },
+  "Save changes": {
+    "text": "Enregistrer les modifications",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Saved ({mask})": {
+    "text": "Enregistré ({mask})",
+    "source": "28cfb74f508036bb"
+  },
+  "Saved.": {
+    "text": "Enregistré.",
+    "source": "fca046ccd586c67f"
+  },
+  "Saving…": {
+    "text": "Enregistrement…",
+    "source": "23e39291d6135814"
+  },
+  "Scanning for installed agents…": {
+    "text": "Recherche des agents installés…",
+    "source": "5571782ef36e7a7d"
+  },
+  "Scanning…": {
+    "text": "Analyse…",
+    "source": "38d96da6e8b253d2"
+  },
+  "Search connectors": {
+    "text": "Rechercher des connecteurs",
+    "source": "706a6068c6a0dcbe"
+  },
+  "Search models": {
+    "text": "Rechercher des modèles",
+    "source": "10421935232f54e0"
+  },
+  "Search skills…": {
+    "text": "Rechercher des compétences…",
+    "source": "fc11a0ccf1c6b0b6"
+  },
+  "See your host application for build instructions.": {
+    "text": "Consultez votre application hôte pour les instructions de compilation.",
+    "source": "91aeecab8b14dff8"
+  },
+  "Send test notification": {
+    "text": "Envoyer une notification de test",
+    "source": "d0ef86e220fc4cc2"
+  },
+  "Set up your preferences before you begin.": {
+    "text": "Configurez vos préférences avant de commencer.",
+    "source": "71fed59cde52b961"
+  },
+  "Settings": {
+    "text": "Paramètres",
+    "source": "74a883a037bc227f"
+  },
+  "Settings sections": {
+    "text": "Rubriques des paramètres",
+    "source": "e26d51d36781ba17"
+  },
+  "Share usage": {
+    "text": "Partager l'utilisation",
+    "source": "0aaa849b4f9663cf"
+  },
+  "Show": {
+    "text": "Afficher",
+    "source": "0df6f1cad36c49da"
+  },
+  "Show a system notification when a task finishes.": {
+    "text": "Afficher une notification système à la fin d'une tâche.",
+    "source": "002e905c04eeda44"
+  },
+  "Showing built-in defaults. Click Rescan to pull live models from the CLI.": {
+    "text": "Affichage des valeurs par défaut intégrées. Cliquez sur Relancer l'analyse pour récupérer les modèles en direct depuis la CLI.",
+    "source": "35a4a677ebf80942"
+  },
+  "Source": {
+    "text": "Source",
+    "source": "0e570ca6fabe24f9"
+  },
+  "Status": {
+    "text": "État",
+    "source": "920e413c7d411b61"
+  },
+  "Stored only by this host.": {
+    "text": "Stocké uniquement par cet hôte.",
+    "source": "7741d2bc31481f99"
+  },
+  "Success sound": {
+    "text": "Son de réussite",
+    "source": "fea4ae6a3bfc98c4"
+  },
+  "Test": {
+    "text": "Tester",
+    "source": "532eaabd9574880d"
+  },
+  "Test connection": {
+    "text": "Tester la connexion",
+    "source": "5bcf311b19d80c56"
+  },
+  "Test notification sent.": {
+    "text": "Notification de test envoyée.",
+    "source": "4aee53af21cd555e"
+  },
+  "Test successful": {
+    "text": "Test réussi",
+    "source": "cbcd1622e8309a53"
+  },
+  "Testing…": {
+    "text": "Test en cours…",
+    "source": "407b7a04662f2aab"
+  },
+  "This is shorter than any provider API key — check that the whole key was pasted. You can still save and test it.": {
+    "text": "Ceci est plus court que n'importe quelle clé API de fournisseur — vérifiez que la clé entière a bien été collée. Vous pouvez quand même l'enregistrer et la tester.",
+    "source": "61b3a48ed628ca3f"
+  },
+  "This is what a completion notification looks like.": {
+    "text": "Voici à quoi ressemble une notification de fin de tâche.",
+    "source": "15d9827906357ee6"
+  },
+  "This looks like an API key for {vendor}, not {provider}. You can still save and test it.": {
+    "text": "Cela ressemble à une clé API pour {vendor}, pas pour {provider}. Vous pouvez quand même l'enregistrer et la tester.",
+    "source": "bdeab2ad4e0dee6b"
+  },
+  "This skill ships with the host. Editing it creates your own copy — the original is unaffected.": {
+    "text": "Cette compétence est fournie avec l'hôte. La modifier crée votre propre copie — l'original n'est pas affecté.",
+    "source": "209363839843c04b"
+  },
+  "Tool details unavailable ({count})": {
+    "text": "Détails de l'outil indisponibles ({count})",
+    "source": "f2f8c6b874f224b5"
+  },
+  "Tools": {
+    "text": "Outils",
+    "source": "ea93d6a262ecb87a"
+  },
+  "Triggers": {
+    "text": "Déclencheurs",
+    "source": "e62f2148a64d96bb"
+  },
+  "Try a different search term.": {
+    "text": "Essayez un autre terme de recherche.",
+    "source": "36b89662c2f6a001"
+  },
+  "Type": {
+    "text": "Type",
+    "source": "baaddf70fb5d432b"
+  },
+  "Uninstall": {
+    "text": "Désinstaller",
+    "source": "fe199528850a4e24"
+  },
+  "Unsaved": {
+    "text": "Non enregistré",
+    "source": "6250d5725dda6d9f"
+  },
+  "Use default, safe tool permissions": {
+    "text": "Utiliser les autorisations d'outils sûres par défaut",
+    "source": "ba45e8337d95cf16"
+  },
+  "Use detected path": {
+    "text": "Utiliser le chemin détecté",
+    "source": "d30bb5880fb12950"
+  },
+  "Use your own API credentials": {
+    "text": "Utilisez vos propres identifiants API",
+    "source": "895b6a8b47d5135a"
+  },
+  "Uses {url} by default.": {
+    "text": "Utilise {url} par défaut.",
+    "source": "56a427bbdedc23da"
+  },
+  "Welcome": {
+    "text": "Bienvenue",
+    "source": "0e2226b5235f0ff9"
+  },
+  "What does this skill do? When should it be used?": {
+    "text": "Que fait cette compétence ? Quand doit-elle être utilisée ?",
+    "source": "160cffd0907eba44"
+  },
+  "What this server can do": {
+    "text": "Ce que ce serveur peut faire",
+    "source": "5fd9e54b0a042196"
+  },
+  "Working…": {
+    "text": "Traitement en cours…",
+    "source": "5474eef8d0f179c7"
+  },
+  "Your CLIs": {
+    "text": "Vos CLIs",
+    "source": "1b5d9165a04242aa"
+  },
+  "Your editor will ask you to approve the install.": {
+    "text": "Votre éditeur vous demandera d'approuver l'installation.",
+    "source": "9dbd54b335d72269"
+  },
+  "e.g. Always respond concisely and avoid unnecessary caveats.": {
+    "text": "p. ex. Répondez toujours de façon concise et évitez les réserves inutiles.",
+    "source": "b400f55e3b8db7dc"
+  },
+  "e.g. my-fine-tuned-model": {
+    "text": "p. ex. mon-modele-affine",
+    "source": "bc4322da3802c4b1"
+  },
+  "https://api.example.com": {
+    "text": "https://api.example.com",
+    "source": "137b9e5e4e13211c"
+  },
+  "my-skill": {
+    "text": "my-skill",
+    "source": "830fad2258ad7faa"
+  },
+  "search the web, summarize": {
+    "text": "rechercher sur le web, résumer",
+    "source": "4374e9917ac95ce5"
+  },
+  "user": {
+    "text": "utilisateur",
+    "source": "04f8996da763b7a9"
+  },
+  "↻ Rescan": {
+    "text": "↻ Relancer l'analyse",
+    "source": "309f6f4b2474d719"
+  },
+  "System": {
+    "text": "Système",
+    "source": "6725e7bbcd28f3a8"
+  },
+  "Light": {
+    "text": "Clair",
+    "source": "dbcd5e7bb7a0f538"
+  },
+  "Dark": {
+    "text": "Sombre",
+    "source": "60acc53f13a5d1bf"
+  },
+  "Claude Code": {
+    "text": "Claude Code",
+    "source": "246ef8c1130d56f5"
+  },
+  "Codex": {
+    "text": "Codex",
+    "source": "616efbe96852d8c9"
+  },
+  "Cursor": {
+    "text": "Cursor",
+    "source": "2c014f8f8986f1b2"
+  },
+  "VS Code": {
+    "text": "VS Code",
+    "source": "af437cf8caed3e51"
+  },
+  "Antigravity": {
+    "text": "Antigravity",
+    "source": "4da276f5f11d050f"
+  },
+  "Zed": {
+    "text": "Zed",
+    "source": "a90e4dc685583c72"
+  },
+  "Windsurf": {
+    "text": "Windsurf",
+    "source": "da30d04dca8e2ba1"
+  },
+  "CLI command": {
+    "text": "Commande CLI",
+    "source": "7873e5bb204f8866"
+  },
+  "TOML config": {
+    "text": "Configuration TOML",
+    "source": "23b5e442f28e2a3e"
+  },
+  "JSON config": {
+    "text": "Configuration JSON",
+    "source": "9c58f49981e466de"
+  },
+  "Run this command in your terminal.": {
+    "text": "Exécutez cette commande dans votre terminal.",
+    "source": "6e6ec2ff1e67a6b9"
+  },
+  "Paste this into {path}.": {
+    "text": "Collez ceci dans {path}.",
+    "source": "a47fa8bdc8e2ea84"
+  },
+  "Paste this into {path}, or use one-click install below.": {
+    "text": "Collez ceci dans {path}, ou utilisez l'installation en un clic ci-dessous.",
+    "source": "b0dde8a7a58b6c4b"
+  },
+  "Open the command palette ({shortcut}), run \"MCP: Add Server\", and paste this.": {
+    "text": "Ouvrez la palette de commandes ({shortcut}), exécutez « MCP: Add Server », puis collez ceci.",
+    "source": "3726ee6e6baa3941"
+  },
+  "Add this to your MCP server configuration.": {
+    "text": "Ajoutez ceci à la configuration de votre serveur MCP.",
+    "source": "90448ad3c5a57f10"
+  },
+  "Open settings ({shortcut}) and paste this into your context servers.": {
+    "text": "Ouvrez les paramètres ({shortcut}) et collez ceci dans vos serveurs de contexte.",
+    "source": "1173e5d733cf5aaa"
+  },
+  "No tools": {
+    "text": "Aucun outil",
+    "source": "a77bd5462a4fec62"
+  },
+  "1 tool": {
+    "text": "1 outil",
+    "source": "a9ba045d76a1f76a"
+  },
+  "{count} tools": {
+    "text": "{count} outils",
+    "source": "8967f65fd94c3169"
+  },
+  "Available": {
+    "text": "Disponible",
+    "source": "e674447337e83c13"
+  },
+  "Connected": {
+    "text": "Connecté",
+    "source": "22965568d22a14ee"
+  },
+  "Disabled": {
+    "text": "Désactivé",
+    "source": "75081b593d15cf6e"
+  },
+  "notifications.sound.ding": {
+    "text": "Ding",
+    "source": "96d857fe185e23c0"
+  },
+  "notifications.sound.chime": {
+    "text": "Carillon",
+    "source": "9519c88e513f3dd3"
+  },
+  "notifications.sound.twoToneUp": {
+    "text": "Deux tons ascendant",
+    "source": "344edd1b2095529a"
+  },
+  "notifications.sound.pluck": {
+    "text": "Pincement",
+    "source": "0be0a33be90f6265"
+  },
+  "notifications.sound.buzz": {
+    "text": "Bourdonnement",
+    "source": "bd59f1d6cdeb179a"
+  },
+  "notifications.sound.twoToneDown": {
+    "text": "Deux tons descendant",
+    "source": "3a0bdf08da468881"
+  },
+  "notifications.sound.thud": {
+    "text": "Bruit sourd",
+    "source": "68e5c5d395673107"
+  }
+}

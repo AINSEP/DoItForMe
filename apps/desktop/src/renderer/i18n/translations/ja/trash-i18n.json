@@ -1,0 +1,54 @@
+{
+  "Deleted by": {
+    "text": "削除者",
+    "source": "fe6b105f6211e7df"
+  },
+  "Days left": {
+    "text": "残り日数",
+    "source": "e939c6c656dad5f0"
+  },
+  "Refreshing…": {
+    "text": "更新中…",
+    "source": "1c0def7be0607b96"
+  },
+  "Restore": {
+    "text": "復元",
+    "source": "a76e13b9839270eb"
+  },
+  "Delete permanently": {
+    "text": "完全に削除",
+    "source": "280b10c89cc41d57"
+  },
+  "The Trash is empty.": {
+    "text": "ゴミ箱は空です。",
+    "source": "a57414fb58e5eeae"
+  },
+  "{count} selected": {
+    "text": "{count} 件選択済み",
+    "source": "529aacfdfd2b17bf"
+  },
+  "Loading Trash…": {
+    "text": "ゴミ箱を読み込み中…",
+    "source": "c2756ae34c10f34a"
+  },
+  "Trash retention": {
+    "text": "ゴミ箱の保存期間",
+    "source": "01e7118d71594c7d"
+  },
+  "Empty Trash": {
+    "text": "ゴミ箱を空にする",
+    "source": "b85cf0888f791b8d"
+  },
+  "{days} days": {
+    "text": "{days} 日",
+    "source": "a2246fbc2542d1dd"
+  },
+  "Automatically delete after": {
+    "text": "自動削除までの期間",
+    "source": "4be5fea8524fd1c5"
+  },
+  "New items stay in Trash until you delete them permanently.": {
+    "text": "新しい項目は、完全に削除するまでゴミ箱に残ります。",
+    "source": "d23435d7917e447a"
+  }
+}

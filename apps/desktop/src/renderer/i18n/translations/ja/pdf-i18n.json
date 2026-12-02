@@ -1,0 +1,46 @@
+{
+  "Required": {
+    "text": "必須",
+    "source": "4850b174b713d88c"
+  },
+  "Remove field": {
+    "text": "フィールドを削除",
+    "source": "7afbf56864f2313d"
+  },
+  "Optional": {
+    "text": "任意",
+    "source": "59be71333c960fd0"
+  },
+  "Clear": {
+    "text": "クリア",
+    "source": "83b12c2216efb4fd"
+  },
+  "Start": {
+    "text": "開始",
+    "source": "e4bb9f1ece9af926"
+  },
+  "Date": {
+    "text": "日付",
+    "source": "99c40ab405926cb5"
+  },
+  "Name": {
+    "text": "名前",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Upload": {
+    "text": "アップロード",
+    "source": "865e89de78d94c74"
+  },
+  "required": {
+    "text": "必須",
+    "source": "d0a3630555bbec7f"
+  },
+  "optional": {
+    "text": "任意",
+    "source": "ec91fdd9256cb75a"
+  },
+  "Type": {
+    "text": "種類",
+    "source": "baaddf70fb5d432b"
+  }
+}

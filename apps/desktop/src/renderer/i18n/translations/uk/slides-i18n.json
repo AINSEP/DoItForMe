@@ -1,0 +1,30 @@
+{
+  "Theme": {
+    "text": "Тема",
+    "source": "efb52e7172b77731"
+  },
+  "Exit full screen": {
+    "text": "Вийти з повноекранного режиму",
+    "source": "897e0cf78b808edd"
+  },
+  "Move up": {
+    "text": "Перемістити вгору",
+    "source": "c66feb5eb8f217c7"
+  },
+  "Move down": {
+    "text": "Перемістити вниз",
+    "source": "40bb50da160cdc21"
+  },
+  "Working…": {
+    "text": "Виконання…",
+    "source": "5474eef8d0f179c7"
+  },
+  "Replace": {
+    "text": "Замінити",
+    "source": "95e154398a4bc009"
+  },
+  "Layout": {
+    "text": "Макет",
+    "source": "a511909161e1b84f"
+  }
+}

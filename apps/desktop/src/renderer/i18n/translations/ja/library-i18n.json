@@ -1,0 +1,34 @@
+{
+  "Close": {
+    "text": "閉じる",
+    "source": "7d9eb7acb13e2462"
+  },
+  "All": {
+    "text": "すべて",
+    "source": "a52ace420f2175d0"
+  },
+  "Images": {
+    "text": "画像",
+    "source": "be7e2f20129365c2"
+  },
+  "Videos": {
+    "text": "動画",
+    "source": "c9a9639463c21952"
+  },
+  "Loading preview…": {
+    "text": "プレビューを読み込み中…",
+    "source": "c4cf2b2ccb5d8dec"
+  },
+  "Details": {
+    "text": "詳細",
+    "source": "45989de49fb7f66d"
+  },
+  "Field": {
+    "text": "フィールド",
+    "source": "f45fc1dfdc96db27"
+  },
+  "Add": {
+    "text": "追加",
+    "source": "9fd728c66c9a256b"
+  }
+}

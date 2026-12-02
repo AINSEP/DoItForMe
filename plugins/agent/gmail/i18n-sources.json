@@ -1,0 +1,10 @@
+{
+  "es": {
+    "Search and triage Gmail, read threads, and prepare or send replies through Do It For Me.": "12952a7aa57e9dda",
+    "Connect Gmail": "aec1100fb18bc861",
+    "Gmail OAuth client": "f7e402b14e36de41",
+    "Add your Google Desktop OAuth client under Gmail OAuth client in Secrets, then sign in to the Gmail account you want to use. Sending requires approval.": "5467df67cf9fae78",
+    "inbox-triage": "51cc9f50c8576031",
+    "draft-reply": "b706ba8bb514d407"
+  }
+}

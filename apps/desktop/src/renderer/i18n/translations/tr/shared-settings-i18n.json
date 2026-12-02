@@ -1,0 +1,1030 @@
+{
+  "Folders ({count})": {
+    "text": "Klasörler ({count})",
+    "source": "614fb733a881ab16"
+  },
+  "Copy folder path: {path}": {
+    "text": "Klasör yolunu kopyala: {path}",
+    "source": "e5d90af8034c8d3f"
+  },
+  "Remove folder: {path}": {
+    "text": "Klasörü kaldır: {path}",
+    "source": "63a757e5648164c8"
+  },
+  "I removed what looked like a key from your message. If it was real, rotate it. Use the secure form to save it.": {
+    "text": "Mesajınızdan anahtara benzeyen metni kaldırdım. Gerçekse yenileyin. Kaydetmek için güvenli formu kullanın.",
+    "source": "db941c54ab836bc8"
+  },
+  "Use the secure form to save keys, tokens, passwords, and secrets. Chat answers are sent to the assistant.": {
+    "text": "Anahtarları, tokenları, parolaları ve gizli bilgileri kaydetmek için güvenli formu kullanın. Sohbet yanıtları asistana gönderilir.",
+    "source": "78feaf83f3571119"
+  },
+  "# My skill\n\n1. Explain the workflow.\n2. Describe the inputs and outputs.": {
+    "text": "# Becerim\n\n1. İş akışını açıkla.\n2. Girdileri ve çıktıları tanımla.",
+    "source": "9311b3cd6cc7e933"
+  },
+  "A custom path override did not work, so this used the automatically detected binary instead.": {
+    "text": "Özel bir yol geçersiz kılması işe yaramadı, bu yüzden bunun yerine otomatik olarak algılanan ikili dosya kullanıldı.",
+    "source": "c88eca588f443041"
+  },
+  "API key": {
+    "text": "API anahtarı",
+    "source": "16f0ee47f993d627"
+  },
+  "About": {
+    "text": "Hakkında",
+    "source": "4efca0d10c5feb8e"
+  },
+  "Accent color": {
+    "text": "Vurgu rengi",
+    "source": "baeefbad50a33e7c"
+  },
+  "Account": {
+    "text": "Hesap",
+    "source": "7e1b0d5641f2640c"
+  },
+  "Advanced": {
+    "text": "Gelişmiş",
+    "source": "9f088dbebd6c3c70"
+  },
+  "Advanced: proxy & custom paths": {
+    "text": "Gelişmiş: proxy ve özel yollar",
+    "source": "36a2965186bded73"
+  },
+  "Agent check failed": {
+    "text": "Aracı kontrolü başarısız oldu",
+    "source": "6c1d07ef6bbfe66d"
+  },
+  "Agent is ready.": {
+    "text": "Aracı hazır.",
+    "source": "f752d87ac26e9381"
+  },
+  "All": {
+    "text": "Tümü",
+    "source": "a52ace420f2175d0"
+  },
+  "An anonymous id used to group your shared data.": {
+    "text": "Paylaştığınız verileri gruplamak için kullanılan anonim bir kimlik.",
+    "source": "5c0133806dfc5c66"
+  },
+  "Anonymous metrics": {
+    "text": "Anonim metrikler",
+    "source": "9d336ff66d5dcfb9"
+  },
+  "Appearance": {
+    "text": "Görünüm",
+    "source": "3907fa7f80722a6f"
+  },
+  "Auth status unknown": {
+    "text": "Kimlik doğrulama durumu bilinmiyor",
+    "source": "ad02707468045c11"
+  },
+  "Authentication required": {
+    "text": "Kimlik doğrulama gerekli",
+    "source": "0fcfb12dfad07ba0"
+  },
+  "Authorization in progress": {
+    "text": "Yetkilendirme devam ediyor",
+    "source": "3e95783893062b26"
+  },
+  "Authorization in progress. It should finish shortly.": {
+    "text": "Yetkilendirme devam ediyor. Kısa süre içinde tamamlanacak.",
+    "source": "107c000d071589ad"
+  },
+  "Authorization pending": {
+    "text": "Yetkilendirme bekleniyor",
+    "source": "8a955053c89e9a75"
+  },
+  "BYOK": {
+    "text": "BYOK",
+    "source": "5f3435ac78a09eb5"
+  },
+  "Base URL": {
+    "text": "Temel URL",
+    "source": "70589413a3c97933"
+  },
+  "Body": {
+    "text": "Gövde",
+    "source": "6ccaa6415b5ee449"
+  },
+  "Body is required.": {
+    "text": "Gövde gereklidir.",
+    "source": "52e741350c327568"
+  },
+  "Build the server first.": {
+    "text": "Önce sunucuyu derleyin.",
+    "source": "ec898c36b2750515"
+  },
+  "Built-in list": {
+    "text": "Yerleşik liste",
+    "source": "3742641b9f272192"
+  },
+  "Cancel": {
+    "text": "İptal",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Cancel authorization": {
+    "text": "Yetkilendirmeyi iptal et",
+    "source": "00d20bc4b4ffe135"
+  },
+  "Cap on the response length. Leave blank to use the model default.": {
+    "text": "Yanıt uzunluğu için üst sınır. Modelin varsayılanını kullanmak için boş bırakın.",
+    "source": "29be256cb6ddd084"
+  },
+  "Category": {
+    "text": "Kategori",
+    "source": "292c06f0045a45d0"
+  },
+  "Choose what you share. You can change this anytime.": {
+    "text": "Neyi paylaşacağınızı seçin. Bunu istediğiniz zaman değiştirebilirsiniz.",
+    "source": "f0a1cd762ab3ece2"
+  },
+  "Clear": {
+    "text": "Temizle",
+    "source": "83b12c2216efb4fd"
+  },
+  "Clear custom path": {
+    "text": "Özel yolu temizle",
+    "source": "44e84c21b090291e"
+  },
+  "Clear search": {
+    "text": "Aramayı temizle",
+    "source": "3b7ea51793e9d906"
+  },
+  "Close": {
+    "text": "Kapat",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Collapse": {
+    "text": "Daralt",
+    "source": "be6eb1fc3b05bf9d"
+  },
+  "Collapse settings sidebar": {
+    "text": "Ayarlar kenar çubuğunu daralt",
+    "source": "97856d26c1b114da"
+  },
+  "Completion sound": {
+    "text": "Tamamlanma sesi",
+    "source": "e421de94c218275e"
+  },
+  "Configured": {
+    "text": "Yapılandırıldı",
+    "source": "84aebc69a1bf739a"
+  },
+  "Confirm delete": {
+    "text": "Silmeyi onayla",
+    "source": "da00fa968bd87b3d"
+  },
+  "Connect": {
+    "text": "Bağlan",
+    "source": "1a2303ede07493ac"
+  },
+  "Connect third-party tools and services.": {
+    "text": "Üçüncü taraf araçları ve hizmetleri bağlayın.",
+    "source": "0c709e01208b5bf1"
+  },
+  "Connection succeeded": {
+    "text": "Bağlantı başarılı",
+    "source": "7e61fdd53a974093"
+  },
+  "Connector provider": {
+    "text": "Bağlayıcı sağlayıcısı",
+    "source": "20d3e260f392aa10"
+  },
+  "Connectors": {
+    "text": "Bağlayıcılar",
+    "source": "c3d2e79ebdd046c6"
+  },
+  "Continue in browser": {
+    "text": "Tarayıcıda devam et",
+    "source": "d8631d8aaebe5f92"
+  },
+  "Conversation and tool content": {
+    "text": "Konuşma ve araç içeriği",
+    "source": "682e3305f1c53ac0"
+  },
+  "Copied": {
+    "text": "Kopyalandı",
+    "source": "8d525e5f158b9afe"
+  },
+  "Copy": {
+    "text": "Kopyala",
+    "source": "e21f935f11d7e966"
+  },
+  "Copy to clipboard": {
+    "text": "Panoya kopyala",
+    "source": "b749e205302cc219"
+  },
+  "Could not load live models: {message}": {
+    "text": "Canlı modeller yüklenemedi: {message}",
+    "source": "609bf8cb4d64fd3f"
+  },
+  "No API key saved. Save one to test the connection.": {
+    "text": "Kayıtlı API anahtarı yok. Bağlantıyı test etmek için bir anahtar kaydedin.",
+    "source": "69181c6b2020ae00"
+  },
+  "No API key saved. Save one to load models.": {
+    "text": "Kayıtlı API anahtarı yok. Modelleri yüklemek için bir anahtar kaydedin.",
+    "source": "e9abd300eb437619"
+  },
+  "Could not load skills: {error}": {
+    "text": "Beceriler yüklenemedi: {error}",
+    "source": "b01370800ec560e8"
+  },
+  "Could not reach the daemon: {error}": {
+    "text": "Arka plan sürecine ulaşılamadı: {error}",
+    "source": "3c8e3f90931956e5"
+  },
+  "Could not reach the server. Showing local changes only.": {
+    "text": "Sunucuya ulaşılamadı. Yalnızca yerel değişiklikler gösteriliyor.",
+    "source": "ffff4c0e4514fe9e"
+  },
+  "Could not resolve install paths.": {
+    "text": "Kurulum yolları çözümlenemedi.",
+    "source": "2998e75b8bb8e6fd"
+  },
+  "Could not save media providers.": {
+    "text": "Medya sağlayıcıları kaydedilemedi.",
+    "source": "406415d2213ef6dc"
+  },
+  "Could not send a test notification.": {
+    "text": "Test bildirimi gönderilemedi.",
+    "source": "6a4e32822e974751"
+  },
+  "Couldn't cancel authorization. Try again.": {
+    "text": "Yetkilendirme iptal edilemedi. Tekrar deneyin.",
+    "source": "890f3d5b878f3571"
+  },
+  "Create": {
+    "text": "Oluştur",
+    "source": "4759498ac2a719c6"
+  },
+  "Create override": {
+    "text": "Geçersiz kılma oluştur",
+    "source": "fcd7bfc4de8a19b9"
+  },
+  "Credentials this host uses to generate images and video.": {
+    "text": "Bu ana bilgisayarın görsel ve video oluşturmak için kullandığı kimlik bilgileri.",
+    "source": "2d737f30f07056d3"
+  },
+  "Custom accent color": {
+    "text": "Özel vurgu rengi",
+    "source": "7f703ce8604424ba"
+  },
+  "Custom endpoint": {
+    "text": "Özel uç nokta",
+    "source": "5fb0795eaf2ee446"
+  },
+  "Custom instructions": {
+    "text": "Özel talimatlar",
+    "source": "60d5d5b0b9ab69ab"
+  },
+  "Custom model id": {
+    "text": "Özel model kimliği",
+    "source": "0b001714b04f4dd9"
+  },
+  "Custom…": {
+    "text": "Özel…",
+    "source": "c4e69d543a4475d6"
+  },
+  "Charcoal": {
+    "text": "Kömür",
+    "source": "2632c885aa43c30f"
+  },
+  "Clay": {
+    "text": "Kil",
+    "source": "05947b7bdbad0f30"
+  },
+  "Violet": {
+    "text": "Mor",
+    "source": "2a36428839a37e68"
+  },
+  "Green": {
+    "text": "Yeşil",
+    "source": "d486dfbd5fb57834"
+  },
+  "Red": {
+    "text": "Kırmızı",
+    "source": "ba19e9c3d5f49882"
+  },
+  "Amber": {
+    "text": "Kehribar",
+    "source": "a5cccbcead7dcd65"
+  },
+  "Teal": {
+    "text": "Camgöbeği",
+    "source": "fa15a5c1d6101055"
+  },
+  "Pink": {
+    "text": "Pembe",
+    "source": "bd38ed7732402b1a"
+  },
+  "Default accent color": {
+    "text": "Varsayılan vurgu rengi",
+    "source": "a58abefe0b6abc50"
+  },
+  "Default endpoint. Usually no need to change this.": {
+    "text": "Varsayılan uç nokta. Genellikle bunu değiştirmeye gerek yoktur.",
+    "source": "c6e5943e8ab23f0c"
+  },
+  "Default model": {
+    "text": "Varsayılan model",
+    "source": "3840d9d29421c46c"
+  },
+  "Delete": {
+    "text": "Sil",
+    "source": "e2d0a54968ead24e"
+  },
+  "Delete my data": {
+    "text": "Verilerimi sil",
+    "source": "5c4653236b30f9f0"
+  },
+  "Description": {
+    "text": "Açıklama",
+    "source": "526e0087cc3f254d"
+  },
+  "Desktop notifications": {
+    "text": "Masaüstü bildirimleri",
+    "source": "04c55b3101186345"
+  },
+  "Desktop notifications are blocked. Enable them in your browser settings.": {
+    "text": "Masaüstü bildirimleri engellendi. Tarayıcı ayarlarınızdan etkinleştirin.",
+    "source": "f851721dd5b5b4fc"
+  },
+  "Desktop notifications are not supported in this browser.": {
+    "text": "Bu tarayıcı masaüstü bildirimlerini desteklemiyor.",
+    "source": "6bbef6e0765a0508"
+  },
+  "Details": {
+    "text": "Ayrıntılar",
+    "source": "45989de49fb7f66d"
+  },
+  "Disconnect": {
+    "text": "Bağlantıyı kes",
+    "source": "acfc5be785a9bb3d"
+  },
+  "Docs": {
+    "text": "Belgeler",
+    "source": "7af023c43013b9a5"
+  },
+  "Don't share": {
+    "text": "Paylaşma",
+    "source": "8e68964be889930d"
+  },
+  "Edit": {
+    "text": "Düzenle",
+    "source": "464c4ffd019e1e96"
+  },
+  "Enabled": {
+    "text": "Etkin",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Enter an absolute http(s) URL.": {
+    "text": "Mutlak bir http(s) URL'si girin.",
+    "source": "4b3648e8cc6dd121"
+  },
+  "Environment variables passed to this CLI when it runs.": {
+    "text": "Bu CLI çalıştırıldığında ona aktarılan ortam değişkenleri.",
+    "source": "de17f0bc952a7a74"
+  },
+  "Error": {
+    "text": "Hata",
+    "source": "54a0e8c17ebb21a1"
+  },
+  "Execution mode": {
+    "text": "Çalıştırma modu",
+    "source": "c21e7c7c38e7f923"
+  },
+  "Exit fullscreen": {
+    "text": "Tam ekrandan çık",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Expand": {
+    "text": "Genişlet",
+    "source": "07548c2c6511d4d1"
+  },
+  "Expand settings sidebar": {
+    "text": "Ayarlar kenar çubuğunu genişlet",
+    "source": "cf0b599dc87b93d9"
+  },
+  "Extra instructions applied to every conversation, in addition to any per-project instructions.": {
+    "text": "Projeye özgü talimatlara ek olarak her konuşmaya uygulanan ek talimatlar.",
+    "source": "decbe0ce8d0b0d05"
+  },
+  "Failure sound": {
+    "text": "Hata sesi",
+    "source": "eb8461606836d21d"
+  },
+  "Feature usage and performance data, with no personal content.": {
+    "text": "Kişisel içerik barındırmayan, özellik kullanımı ve performans verileri.",
+    "source": "669ed5271b4536a9"
+  },
+  "Files": {
+    "text": "Dosyalar",
+    "source": "abc7e9892806b047"
+  },
+  "Fullscreen": {
+    "text": "Tam ekran",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Gateways": {
+    "text": "Ağ geçitleri",
+    "source": "9e4635769f0aaf0d"
+  },
+  "Get key": {
+    "text": "Anahtar al",
+    "source": "e0beec38b8847ca5"
+  },
+  "Get started": {
+    "text": "Başlayın",
+    "source": "61e8d44ad423a4a0"
+  },
+  "Help improve this product": {
+    "text": "Bu ürünü geliştirmeye yardımcı olun",
+    "source": "fe0a7c80b68cf9f9"
+  },
+  "Helps improve model quality. Off by default.": {
+    "text": "Model kalitesini artırmaya yardımcı olur. Varsayılan olarak kapalıdır.",
+    "source": "103eaebcb4b2d8af"
+  },
+  "Hide": {
+    "text": "Gizle",
+    "source": "ac20a57bfde0bbc4"
+  },
+  "Install": {
+    "text": "Yükle",
+    "source": "569ca49f4aaf7846"
+  },
+  "Install failed: {error}": {
+    "text": "Yükleme başarısız oldu: {error}",
+    "source": "d0cffe1702f82294"
+  },
+  "Installation ID": {
+    "text": "Kurulum kimliği",
+    "source": "a20e85bba3cf890f"
+  },
+  "Installed": {
+    "text": "Yüklendi",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Language": {
+    "text": "Dil",
+    "source": "a4fe65264ef7dbb3"
+  },
+  "Live from CLI": {
+    "text": "CLI'den canlı",
+    "source": "cb6d53558d7b8dea"
+  },
+  "Load more tools": {
+    "text": "Daha fazla araç yükle",
+    "source": "44edff2aa2f98fd1"
+  },
+  "Loading install paths…": {
+    "text": "Kurulum yolları yükleniyor…",
+    "source": "a185822273f651ec"
+  },
+  "Loading tools…": {
+    "text": "Araçlar yükleniyor…",
+    "source": "ff20973001c13ece"
+  },
+  "Loading…": {
+    "text": "Yükleniyor…",
+    "source": "ba3bbbe10d8bef66"
+  },
+  "Local CLI": {
+    "text": "Yerel CLI",
+    "source": "dcebb4200f6e0e38"
+  },
+  "MCP server installed.": {
+    "text": "MCP sunucusu yüklendi.",
+    "source": "20c7af53b813ebca"
+  },
+  "MCP server uninstalled.": {
+    "text": "MCP sunucusu kaldırıldı.",
+    "source": "75467fbb0ce93550"
+  },
+  "Max tokens (optional)": {
+    "text": "Maksimum token (isteğe bağlı)",
+    "source": "d9fccd4ad9159822"
+  },
+  "Media providers": {
+    "text": "Medya sağlayıcıları",
+    "source": "04cdf3f4a8586ce4"
+  },
+  "Model": {
+    "text": "Model",
+    "source": "5e2c614c23f02239"
+  },
+  "Model list comes from this CLI. Default uses the CLI's own config.": {
+    "text": "Model listesi bu CLI'den gelir. Varsayılan, CLI'nin kendi yapılandırmasını kullanır.",
+    "source": "2992f49a830adc6c"
+  },
+  "Most MCP clients only pick up new servers on restart.": {
+    "text": "Çoğu MCP istemcisi yeni sunucuları yalnızca yeniden başlatıldığında algılar.",
+    "source": "ade9525007cc654c"
+  },
+  "Name": {
+    "text": "Ad",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Name is required.": {
+    "text": "Ad gereklidir.",
+    "source": "f83a4bc1f3f469ca"
+  },
+  "New skill": {
+    "text": "Yeni beceri",
+    "source": "9bf06a86c934b7de"
+  },
+  "No agent CLIs detected.": {
+    "text": "Hiçbir aracı CLI'si algılanmadı.",
+    "source": "7bdab60b37117fb3"
+  },
+  "No connectors match \"{query}\"": {
+    "text": "\"{query}\" ile eşleşen bağlayıcı yok",
+    "source": "47ab49f6d470b2c2"
+  },
+  "No files.": {
+    "text": "Dosya yok.",
+    "source": "e2dd6edb1a0d1b23"
+  },
+  "No media providers configured yet.": {
+    "text": "Henüz yapılandırılmış medya sağlayıcısı yok.",
+    "source": "88441c8dbc6fa372"
+  },
+  "No skills match these filters.": {
+    "text": "Bu filtrelerle eşleşen beceri yok.",
+    "source": "40436c35c4774845"
+  },
+  "No tools available": {
+    "text": "Kullanılabilir araç yok",
+    "source": "0ec9813e343bb4e3"
+  },
+  "Node.js was not found.": {
+    "text": "Node.js bulunamadı.",
+    "source": "b196804c41062363"
+  },
+  "Not available for this daemon.": {
+    "text": "Bu arka plan süreci için kullanılamaz.",
+    "source": "21c364749b4f7c3f"
+  },
+  "Not configured": {
+    "text": "Yapılandırılmadı",
+    "source": "dd1841d295024256"
+  },
+  "Not installed": {
+    "text": "Yüklenmedi",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "Show {count} not installed": {
+    "text": "Yüklü olmayan {count} öğeyi göster",
+    "source": "0fc501cbffc4cb3c"
+  },
+  "Hide not installed": {
+    "text": "Yüklü olmayanları gizle",
+    "source": "89d0bdde5af66e73"
+  },
+  "Show not-installed CLIs": {
+    "text": "Yüklü olmayan CLI'ları göster",
+    "source": "b9f9775cb3dddb4c"
+  },
+  "Not sharing": {
+    "text": "Paylaşılmıyor",
+    "source": "e64d43ff030ce5e4"
+  },
+  "Nothing is shared unless you opt in.": {
+    "text": "Siz etkinleştirmedikçe hiçbir şey paylaşılmaz.",
+    "source": "0796773deb2f1663"
+  },
+  "Off": {
+    "text": "Kapalı",
+    "source": "ca7981b46ecf2c17"
+  },
+  "On": {
+    "text": "Açık",
+    "source": "130011756125313c"
+  },
+  "One-click install": {
+    "text": "Tek tıkla kurulum",
+    "source": "21983083214e2a44"
+  },
+  "Open details for {name}": {
+    "text": "{name} için ayrıntıları aç",
+    "source": "3c34c035e10571ba"
+  },
+  "Paste your API key": {
+    "text": "API anahtarınızı yapıştırın",
+    "source": "e35b296bc80433d2"
+  },
+  "Pick the CLI that runs your prompts.": {
+    "text": "İsteklerinizi çalıştıracak CLI'yi seçin.",
+    "source": "e3c557c55bc333e2"
+  },
+  "Play a sound when a task finishes.": {
+    "text": "Bir görev tamamlandığında ses çal.",
+    "source": "2dcc66ccaf0a8695"
+  },
+  "Protocols": {
+    "text": "Protokoller",
+    "source": "1019490835bd3d49"
+  },
+  "Provider": {
+    "text": "Sağlayıcı",
+    "source": "472590ae974d4c1f"
+  },
+  "Pull context into the conversation": {
+    "text": "Bağlamı konuşmaya dahil et",
+    "source": "9ce8bf6b6a88f155"
+  },
+  "Read your project files": {
+    "text": "Proje dosyalarınızı okuyun",
+    "source": "735caed7c4f96c01"
+  },
+  "Reasoning effort": {
+    "text": "Akıl yürütme çabası",
+    "source": "3236aeec43e563ca"
+  },
+  "Reload": {
+    "text": "Yeniden yükle",
+    "source": "bdc090ec61e3fcfc"
+  },
+  "Reloading…": {
+    "text": "Yeniden yükleniyor…",
+    "source": "ea456dcf3d908b4e"
+  },
+  "Rescan": {
+    "text": "Yeniden tara",
+    "source": "ec4b3ecb7ae2ed8f"
+  },
+  "Restart your client after installing.": {
+    "text": "Kurulumdan sonra istemcinizi yeniden başlatın.",
+    "source": "35df8c57402efc12"
+  },
+  "Run an agent installed on this machine": {
+    "text": "Bu makinede yüklü bir aracıyı çalıştır",
+    "source": "c63d3a7d8d427843"
+  },
+  "Runs a code-agent CLI detected by the host.": {
+    "text": "Ana bilgisayar tarafından algılanan bir kod aracısı CLI'sini çalıştırır.",
+    "source": "eb74b2937559e319"
+  },
+  "SKILL.md": {
+    "text": "SKILL.md",
+    "source": "0e95f5a3666031d6"
+  },
+  "Save": {
+    "text": "Kaydet",
+    "source": "1509f561f2416598"
+  },
+  "Save as override": {
+    "text": "Geçersiz kılma olarak kaydet",
+    "source": "68fcdaf66a1aba82"
+  },
+  "Save changes": {
+    "text": "Değişiklikleri kaydet",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Saved ({mask})": {
+    "text": "Kaydedildi ({mask})",
+    "source": "28cfb74f508036bb"
+  },
+  "Saved.": {
+    "text": "Kaydedildi.",
+    "source": "fca046ccd586c67f"
+  },
+  "Saving…": {
+    "text": "Kaydediliyor…",
+    "source": "23e39291d6135814"
+  },
+  "Scanning for installed agents…": {
+    "text": "Yüklü aracılar taranıyor…",
+    "source": "5571782ef36e7a7d"
+  },
+  "Scanning…": {
+    "text": "Taranıyor…",
+    "source": "38d96da6e8b253d2"
+  },
+  "Search connectors": {
+    "text": "Bağlayıcı ara",
+    "source": "706a6068c6a0dcbe"
+  },
+  "Search models": {
+    "text": "Model ara",
+    "source": "10421935232f54e0"
+  },
+  "Search skills…": {
+    "text": "Beceri ara…",
+    "source": "fc11a0ccf1c6b0b6"
+  },
+  "See your host application for build instructions.": {
+    "text": "Derleme talimatları için ana uygulamanıza bakın.",
+    "source": "91aeecab8b14dff8"
+  },
+  "Send test notification": {
+    "text": "Test bildirimi gönder",
+    "source": "d0ef86e220fc4cc2"
+  },
+  "Set up your preferences before you begin.": {
+    "text": "Başlamadan önce tercihlerinizi ayarlayın.",
+    "source": "71fed59cde52b961"
+  },
+  "Settings": {
+    "text": "Ayarlar",
+    "source": "74a883a037bc227f"
+  },
+  "Settings sections": {
+    "text": "Ayar bölümleri",
+    "source": "e26d51d36781ba17"
+  },
+  "Share usage": {
+    "text": "Kullanımı paylaş",
+    "source": "0aaa849b4f9663cf"
+  },
+  "Show": {
+    "text": "Göster",
+    "source": "0df6f1cad36c49da"
+  },
+  "Show a system notification when a task finishes.": {
+    "text": "Bir görev tamamlandığında sistem bildirimi göster.",
+    "source": "002e905c04eeda44"
+  },
+  "Showing built-in defaults. Click Rescan to pull live models from the CLI.": {
+    "text": "Yerleşik varsayılanlar gösteriliyor. CLI'den canlı modelleri almak için Yeniden Tara'ya tıklayın.",
+    "source": "35a4a677ebf80942"
+  },
+  "Source": {
+    "text": "Kaynak",
+    "source": "0e570ca6fabe24f9"
+  },
+  "Status": {
+    "text": "Durum",
+    "source": "920e413c7d411b61"
+  },
+  "Stored only by this host.": {
+    "text": "Yalnızca bu ana bilgisayar tarafından depolanır.",
+    "source": "7741d2bc31481f99"
+  },
+  "Success sound": {
+    "text": "Başarı sesi",
+    "source": "fea4ae6a3bfc98c4"
+  },
+  "Test": {
+    "text": "Test et",
+    "source": "532eaabd9574880d"
+  },
+  "Test connection": {
+    "text": "Bağlantıyı test et",
+    "source": "5bcf311b19d80c56"
+  },
+  "Test notification sent.": {
+    "text": "Test bildirimi gönderildi.",
+    "source": "4aee53af21cd555e"
+  },
+  "Test successful": {
+    "text": "Test başarılı",
+    "source": "cbcd1622e8309a53"
+  },
+  "Testing…": {
+    "text": "Test ediliyor…",
+    "source": "407b7a04662f2aab"
+  },
+  "This is shorter than any provider API key — check that the whole key was pasted. You can still save and test it.": {
+    "text": "Bu, herhangi bir sağlayıcının API anahtarından daha kısa — anahtarın tamamının yapıştırıldığından emin olun. Yine de kaydedip test edebilirsiniz.",
+    "source": "61b3a48ed628ca3f"
+  },
+  "This is what a completion notification looks like.": {
+    "text": "Tamamlanma bildirimi böyle görünür.",
+    "source": "15d9827906357ee6"
+  },
+  "This looks like an API key for {vendor}, not {provider}. You can still save and test it.": {
+    "text": "Bu, {provider} için değil {vendor} için bir API anahtarına benziyor. Yine de kaydedip test edebilirsiniz.",
+    "source": "bdeab2ad4e0dee6b"
+  },
+  "This skill ships with the host. Editing it creates your own copy — the original is unaffected.": {
+    "text": "Bu beceri ana bilgisayarla birlikte gelir. Düzenlemek kendi kopyanızı oluşturur — orijinali etkilenmez.",
+    "source": "209363839843c04b"
+  },
+  "Tool details unavailable ({count})": {
+    "text": "Araç ayrıntıları kullanılamıyor ({count})",
+    "source": "f2f8c6b874f224b5"
+  },
+  "Tools": {
+    "text": "Araçlar",
+    "source": "ea93d6a262ecb87a"
+  },
+  "Triggers": {
+    "text": "Tetikleyiciler",
+    "source": "e62f2148a64d96bb"
+  },
+  "Try a different search term.": {
+    "text": "Farklı bir arama terimi deneyin.",
+    "source": "36b89662c2f6a001"
+  },
+  "Type": {
+    "text": "Tür",
+    "source": "baaddf70fb5d432b"
+  },
+  "Uninstall": {
+    "text": "Kaldır",
+    "source": "fe199528850a4e24"
+  },
+  "Unsaved": {
+    "text": "Kaydedilmedi",
+    "source": "6250d5725dda6d9f"
+  },
+  "Use default, safe tool permissions": {
+    "text": "Varsayılan, güvenli araç izinlerini kullan",
+    "source": "ba45e8337d95cf16"
+  },
+  "Use detected path": {
+    "text": "Algılanan yolu kullan",
+    "source": "d30bb5880fb12950"
+  },
+  "Use your own API credentials": {
+    "text": "Kendi API kimlik bilgilerinizi kullanın",
+    "source": "895b6a8b47d5135a"
+  },
+  "Uses {url} by default.": {
+    "text": "Varsayılan olarak {url} kullanır.",
+    "source": "56a427bbdedc23da"
+  },
+  "Welcome": {
+    "text": "Hoş geldiniz",
+    "source": "0e2226b5235f0ff9"
+  },
+  "What does this skill do? When should it be used?": {
+    "text": "Bu beceri ne işe yarar? Ne zaman kullanılmalı?",
+    "source": "160cffd0907eba44"
+  },
+  "What this server can do": {
+    "text": "Bu sunucunun yapabilecekleri",
+    "source": "5fd9e54b0a042196"
+  },
+  "Working…": {
+    "text": "Çalışıyor…",
+    "source": "5474eef8d0f179c7"
+  },
+  "Your CLIs": {
+    "text": "CLI'leriniz",
+    "source": "1b5d9165a04242aa"
+  },
+  "Your editor will ask you to approve the install.": {
+    "text": "Düzenleyiciniz kurulumu onaylamanızı isteyecek.",
+    "source": "9dbd54b335d72269"
+  },
+  "e.g. Always respond concisely and avoid unnecessary caveats.": {
+    "text": "örn. Her zaman kısa ve öz yanıt ver, gereksiz uyarılardan kaçın.",
+    "source": "b400f55e3b8db7dc"
+  },
+  "e.g. my-fine-tuned-model": {
+    "text": "örn. ince-ayarli-modelim",
+    "source": "bc4322da3802c4b1"
+  },
+  "https://api.example.com": {
+    "text": "https://api.example.com",
+    "source": "137b9e5e4e13211c"
+  },
+  "my-skill": {
+    "text": "my-skill",
+    "source": "830fad2258ad7faa"
+  },
+  "search the web, summarize": {
+    "text": "web'de ara, özetle",
+    "source": "4374e9917ac95ce5"
+  },
+  "user": {
+    "text": "kullanıcı",
+    "source": "04f8996da763b7a9"
+  },
+  "↻ Rescan": {
+    "text": "↻ Yeniden tara",
+    "source": "309f6f4b2474d719"
+  },
+  "System": {
+    "text": "Sistem",
+    "source": "6725e7bbcd28f3a8"
+  },
+  "Light": {
+    "text": "Açık",
+    "source": "dbcd5e7bb7a0f538"
+  },
+  "Dark": {
+    "text": "Koyu",
+    "source": "60acc53f13a5d1bf"
+  },
+  "Claude Code": {
+    "text": "Claude Code",
+    "source": "246ef8c1130d56f5"
+  },
+  "Codex": {
+    "text": "Codex",
+    "source": "616efbe96852d8c9"
+  },
+  "Cursor": {
+    "text": "Cursor",
+    "source": "2c014f8f8986f1b2"
+  },
+  "VS Code": {
+    "text": "VS Code",
+    "source": "af437cf8caed3e51"
+  },
+  "Antigravity": {
+    "text": "Antigravity",
+    "source": "4da276f5f11d050f"
+  },
+  "Zed": {
+    "text": "Zed",
+    "source": "a90e4dc685583c72"
+  },
+  "Windsurf": {
+    "text": "Windsurf",
+    "source": "da30d04dca8e2ba1"
+  },
+  "CLI command": {
+    "text": "CLI komutu",
+    "source": "7873e5bb204f8866"
+  },
+  "TOML config": {
+    "text": "TOML yapılandırması",
+    "source": "23b5e442f28e2a3e"
+  },
+  "JSON config": {
+    "text": "JSON yapılandırması",
+    "source": "9c58f49981e466de"
+  },
+  "Run this command in your terminal.": {
+    "text": "Bu komutu terminalinizde çalıştırın.",
+    "source": "6e6ec2ff1e67a6b9"
+  },
+  "Paste this into {path}.": {
+    "text": "Bunu {path} içine yapıştırın.",
+    "source": "a47fa8bdc8e2ea84"
+  },
+  "Paste this into {path}, or use one-click install below.": {
+    "text": "Bunu {path} içine yapıştırın veya aşağıdaki tek tıkla kurulumu kullanın.",
+    "source": "b0dde8a7a58b6c4b"
+  },
+  "Open the command palette ({shortcut}), run \"MCP: Add Server\", and paste this.": {
+    "text": "Komut paletini açın ({shortcut}), \"MCP: Add Server\" komutunu çalıştırın ve bunu yapıştırın.",
+    "source": "3726ee6e6baa3941"
+  },
+  "Add this to your MCP server configuration.": {
+    "text": "Bunu MCP sunucu yapılandırmanıza ekleyin.",
+    "source": "90448ad3c5a57f10"
+  },
+  "Open settings ({shortcut}) and paste this into your context servers.": {
+    "text": "Ayarları açın ({shortcut}) ve bunu bağlam sunucularınıza yapıştırın.",
+    "source": "1173e5d733cf5aaa"
+  },
+  "No tools": {
+    "text": "Araç yok",
+    "source": "a77bd5462a4fec62"
+  },
+  "1 tool": {
+    "text": "1 araç",
+    "source": "a9ba045d76a1f76a"
+  },
+  "{count} tools": {
+    "text": "{count} araç",
+    "source": "8967f65fd94c3169"
+  },
+  "Available": {
+    "text": "Kullanılabilir",
+    "source": "e674447337e83c13"
+  },
+  "Connected": {
+    "text": "Bağlı",
+    "source": "22965568d22a14ee"
+  },
+  "Disabled": {
+    "text": "Devre dışı",
+    "source": "75081b593d15cf6e"
+  },
+  "notifications.sound.ding": {
+    "text": "Ding",
+    "source": "96d857fe185e23c0"
+  },
+  "notifications.sound.chime": {
+    "text": "Çan sesi",
+    "source": "9519c88e513f3dd3"
+  },
+  "notifications.sound.twoToneUp": {
+    "text": "İki tonlu yükselen",
+    "source": "344edd1b2095529a"
+  },
+  "notifications.sound.pluck": {
+    "text": "Tıngırtı",
+    "source": "0be0a33be90f6265"
+  },
+  "notifications.sound.buzz": {
+    "text": "Vızıltı",
+    "source": "bd59f1d6cdeb179a"
+  },
+  "notifications.sound.twoToneDown": {
+    "text": "İki tonlu alçalan",
+    "source": "3a0bdf08da468881"
+  },
+  "notifications.sound.thud": {
+    "text": "Küt sesi",
+    "source": "68e5c5d395673107"
+  }
+}

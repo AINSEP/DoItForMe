@@ -1,0 +1,70 @@
+{
+  "Type": {
+    "text": "Tipo",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "Stato",
+    "source": "920e413c7d411b61"
+  },
+  "List": {
+    "text": "Elenco",
+    "source": "6f202f54a7b2d8fe"
+  },
+  "Updated": {
+    "text": "Aggiornato",
+    "source": "3a5ecca188c0579c"
+  },
+  "Draft": {
+    "text": "Bozza",
+    "source": "ebf12ef47cf575b3"
+  },
+  "Activity": {
+    "text": "Attività",
+    "source": "38da1505ca837328"
+  },
+  "Done": {
+    "text": "Fatto",
+    "source": "11a6767d5674c7e4"
+  },
+  "Failed": {
+    "text": "Non riuscito",
+    "source": "031a8f0f659df890"
+  },
+  "Save": {
+    "text": "Salva",
+    "source": "1509f561f2416598"
+  },
+  "Category": {
+    "text": "Categoria",
+    "source": "292c06f0045a45d0"
+  },
+  "New entry": {
+    "text": "Nuova voce",
+    "source": "a62a7c03d828b67d"
+  },
+  "No tasks waiting for you": {
+    "text": "Nessuna attività in attesa del tuo intervento",
+    "source": "9a560918eb9ca669"
+  },
+  "No tasks match this view": {
+    "text": "Nessuna attività corrisponde a questa vista",
+    "source": "1a4645f40aec40a9"
+  },
+  "Loading tasks…": {
+    "text": "Caricamento delle attività…",
+    "source": "9ae9f7d835d95a2c"
+  },
+  "New task": {
+    "text": "Nuova attività",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "Crea attività",
+    "source": "6f541e1b25319db5"
+  },
+  "Back to tasks": {
+    "text": "Torna alle attività",
+    "source": "f94dc68f394256c3"
+  }
+}

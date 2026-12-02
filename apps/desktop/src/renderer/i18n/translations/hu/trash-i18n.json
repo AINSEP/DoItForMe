@@ -1,0 +1,54 @@
+{
+  "Deleted by": {
+    "text": "Törölte",
+    "source": "fe6b105f6211e7df"
+  },
+  "Days left": {
+    "text": "Hátralévő napok",
+    "source": "e939c6c656dad5f0"
+  },
+  "Refreshing…": {
+    "text": "Frissítés…",
+    "source": "1c0def7be0607b96"
+  },
+  "Restore": {
+    "text": "Visszaállítás",
+    "source": "a76e13b9839270eb"
+  },
+  "Delete permanently": {
+    "text": "Végleges törlés",
+    "source": "280b10c89cc41d57"
+  },
+  "The Trash is empty.": {
+    "text": "A kuka üres.",
+    "source": "a57414fb58e5eeae"
+  },
+  "{count} selected": {
+    "text": "{count} kiválasztva",
+    "source": "529aacfdfd2b17bf"
+  },
+  "Loading Trash…": {
+    "text": "Kuka betöltése…",
+    "source": "c2756ae34c10f34a"
+  },
+  "Trash retention": {
+    "text": "Kuka megőrzési ideje",
+    "source": "01e7118d71594c7d"
+  },
+  "Empty Trash": {
+    "text": "Kuka ürítése",
+    "source": "b85cf0888f791b8d"
+  },
+  "{days} days": {
+    "text": "{days} nap",
+    "source": "a2246fbc2542d1dd"
+  },
+  "Automatically delete after": {
+    "text": "Automatikus törlés ennyi idő után",
+    "source": "4be5fea8524fd1c5"
+  },
+  "New items stay in Trash until you delete them permanently.": {
+    "text": "Az új elemek a végleges törlésig a kukában maradnak.",
+    "source": "d23435d7917e447a"
+  }
+}

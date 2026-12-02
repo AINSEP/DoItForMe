@@ -1,0 +1,106 @@
+{
+  "Settings sections": {
+    "text": "หมวดการตั้งค่า",
+    "source": "e26d51d36781ba17"
+  },
+  "Language": {
+    "text": "ภาษา",
+    "source": "a4fe65264ef7dbb3"
+  },
+  "User Interface": {
+    "text": "ส่วนติดต่อผู้ใช้",
+    "source": "480a0f132f51e9fd"
+  },
+  "Appearance": {
+    "text": "รูปลักษณ์",
+    "source": "3907fa7f80722a6f"
+  },
+  "Color scheme": {
+    "text": "โทนสี",
+    "source": "10ee94005bb99845"
+  },
+  "System": {
+    "text": "ตามระบบ",
+    "source": "6725e7bbcd28f3a8"
+  },
+  "Light": {
+    "text": "สว่าง",
+    "source": "dbcd5e7bb7a0f538"
+  },
+  "Dark": {
+    "text": "มืด",
+    "source": "60acc53f13a5d1bf"
+  },
+  "Wrap tabs instead of scrolling": {
+    "text": "ตัดแท็บขึ้นบรรทัดใหม่แทนการเลื่อน",
+    "source": "ff5213ccbd19897b"
+  },
+  "AI agent": {
+    "text": "เอเจนต์ AI",
+    "source": "92c7d7f84c3ecbd9"
+  },
+  "Choose Local CLI or BYOK.": {
+    "text": "เลือก CLI ในเครื่อง หรือ BYOK",
+    "source": "207d567c2982f063"
+  },
+  "Instructions": {
+    "text": "คำสั่ง",
+    "source": "934652dce41d62d3"
+  },
+  "Privacy": {
+    "text": "ความเป็นส่วนตัว",
+    "source": "54a57c3147c49f33"
+  },
+  "Workspace": {
+    "text": "พื้นที่ทำงาน",
+    "source": "87bb59ba2f92f2a5"
+  },
+  "Info": {
+    "text": "ข้อมูล",
+    "source": "170322a32f3c35b2"
+  },
+  "No tools": {
+    "text": "ไม่มีเครื่องมือ",
+    "source": "a77bd5462a4fec62"
+  },
+  "Detected on this computer.": {
+    "text": "ตรวจพบบนคอมพิวเตอร์เครื่องนี้",
+    "source": "1dac7837b01f1b0a"
+  },
+  "Execution mode": {
+    "text": "โหมดการทำงาน",
+    "source": "c21e7c7c38e7f923"
+  },
+  "Local CLI": {
+    "text": "CLI ในเครื่อง",
+    "source": "dcebb4200f6e0e38"
+  },
+  "BYOK": {
+    "text": "BYOK",
+    "source": "5f3435ac78a09eb5"
+  },
+  "Interface language": {
+    "text": "ภาษาของส่วนติดต่อ",
+    "source": "8027f432a7fb7c27"
+  },
+  "System language": {
+    "text": "ภาษาของระบบ",
+    "source": "6ae0ffc6f1b78e87"
+  },
+  "Choose the language used throughout Do It For Me.": {
+    "text": "เลือกภาษาที่ใช้ใน Do It For Me",
+    "source": "b554defc24683a63"
+  },
+  "Choose how Do It For Me looks on this computer.": {
+    "text": "เลือกรูปลักษณ์ของ Do It For Me บนคอมพิวเตอร์เครื่องนี้",
+    "source": "1928b6d4bbc43d8e"
+  },
+  "Could not load saved interface preferences.": {
+    "text": "โหลดการตั้งค่าส่วนติดต่อที่บันทึกไว้ไม่ได้",
+    "source": "b42661a476566e19"
+  },
+  "Could not save interface preferences.": {
+    "text": "บันทึกการตั้งค่าส่วนติดต่อไม่ได้",
+    "source": "baedd48bc9e67852"
+  }
+}

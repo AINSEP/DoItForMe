@@ -1,0 +1,98 @@
+{
+  "Quiet hours": {
+    "text": "Horas de silencio",
+    "source": "bf0671dd69c663bf"
+  },
+  "Pause desktop alerts during quiet hours": {
+    "text": "Pausar avisos de escritorio durante las horas de silencio",
+    "source": "93d6312f1231f2c2"
+  },
+  "Start": {
+    "text": "Inicio",
+    "source": "e4bb9f1ece9af926"
+  },
+  "End": {
+    "text": "Fin",
+    "source": "f4db1e48476f6075"
+  },
+  "Uses this computer’s local time. New items still appear in the notification inbox.": {
+    "text": "Se usa la hora local de este equipo. Los elementos nuevos siguen apareciendo en la bandeja de notificaciones.",
+    "source": "db232314f24fb6a4"
+  },
+  "Notification preferences saved.": {
+    "text": "Preferencias de notificación guardadas.",
+    "source": "579e65a677e66426"
+  },
+  "Notify me when": {
+    "text": "Avisarme cuando",
+    "source": "aae4c47657d6bb5a"
+  },
+  "Save preferences": {
+    "text": "Guardar preferencias",
+    "source": "089e57e38f9325bd"
+  },
+  "Open Do It For Me in Electron to manage notification preferences.": {
+    "text": "Abre Do It For Me en Electron para gestionar las preferencias de notificación.",
+    "source": "841a5d45481325fa"
+  },
+  "Loading notification preferences…": {
+    "text": "Cargando preferencias de notificación…",
+    "source": "960e8d54b4042aa0"
+  },
+  "{count}+": {
+    "text": "{count}+",
+    "source": "4af395b8d907e1cc"
+  },
+  "Task waiting on you": {
+    "text": "Tarea en espera de tu intervención",
+    "source": "e300a68e49673b93"
+  },
+  "Task completed": {
+    "text": "Tarea completada",
+    "source": "71fea45d263e0906"
+  },
+  "Task failed": {
+    "text": "Falló la tarea",
+    "source": "973420f51104f963"
+  },
+  "Schedule run finished": {
+    "text": "Terminó la ejecución programada",
+    "source": "d5ad8d64728ea221"
+  },
+  "Approval expires soon": {
+    "text": "La aprobación caduca pronto",
+    "source": "e23a1bcb6a388427"
+  },
+  "Schedule run completed": {
+    "text": "Ejecución programada completada",
+    "source": "d7c3a43793c3f4ea"
+  },
+  "Schedule run failed": {
+    "text": "Falló la ejecución programada",
+    "source": "491b657ebb3aa12d"
+  },
+  "Schedule run interrupted": {
+    "text": "Ejecución programada interrumpida",
+    "source": "b05554c9d0d43533"
+  },
+  "Schedule run reached its limit": {
+    "text": "La ejecución programada alcanzó su límite",
+    "source": "5a8fba0e0c4ae4f0"
+  },
+  "Schedule": {
+    "text": "Programación",
+    "source": "f4830a1dae298044"
+  },
+  "Task review ready": {
+    "text": "Revisión de tarea lista",
+    "source": "00ff32b4d75ca049"
+  },
+  "Open Work in DIFM to review the task.": {
+    "text": "Abre Trabajo en DIFM para revisar la tarea.",
+    "source": "ff50a24a81cf0ab7"
+  },
+  "Choose different start and end times.": {
+    "text": "Elige horas de inicio y fin distintas.",
+    "source": "fac7bf2f0e39daf7"
+  }
+}

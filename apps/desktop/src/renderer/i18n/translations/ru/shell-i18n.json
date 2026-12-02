@@ -1,0 +1,302 @@
+{
+  "Skip to content": {
+    "text": "Перейти к содержимому",
+    "source": "ac576a66d4563e60"
+  },
+  "Soon": {
+    "text": "Скоро",
+    "source": "cf0ee3547a4e51a5"
+  },
+  "Coming soon": {
+    "text": "Скоро",
+    "source": "4f7d64017689437e"
+  },
+  "Docs": {
+    "text": "Документация",
+    "source": "7af023c43013b9a5"
+  },
+  "Files": {
+    "text": "Файлы",
+    "source": "abc7e9892806b047"
+  },
+  "Studio": {
+    "text": "Студия",
+    "source": "0aa91af2ec4c1fd7"
+  },
+  "Administration": {
+    "text": "Администрирование",
+    "source": "4b42c6690ebeb867"
+  },
+  "Library": {
+    "text": "Библиотека",
+    "source": "dc20b3d5d2cddf82"
+  },
+  "Memory": {
+    "text": "Память",
+    "source": "c3963aedaac6c83c"
+  },
+  "Media": {
+    "text": "Медиа",
+    "source": "d357175cfe8978d3"
+  },
+  "Documents": {
+    "text": "Документы",
+    "source": "b4e929d8bcfe0418"
+  },
+  "All": {
+    "text": "Все",
+    "source": "a52ace420f2175d0"
+  },
+  "Images": {
+    "text": "Изображения",
+    "source": "be7e2f20129365c2"
+  },
+  "Videos": {
+    "text": "Видео",
+    "source": "c9a9639463c21952"
+  },
+  "Installed": {
+    "text": "Установлено",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Downloaded": {
+    "text": "Загружено",
+    "source": "f0b0738f75b8bcd1"
+  },
+  "Add a plugin": {
+    "text": "Добавить плагин",
+    "source": "98bbc50a6300f9ec"
+  },
+  "Marketplace": {
+    "text": "Маркетплейс",
+    "source": "c608981d8d68fa4f"
+  },
+  "External MCP": {
+    "text": "Внешний MCP",
+    "source": "c098711cc3f35809"
+  },
+  "Always allow": {
+    "text": "Всегда разрешать",
+    "source": "977618bd8bc7eef4"
+  },
+  "MCP Server": {
+    "text": "MCP-сервер",
+    "source": "960e444e99771619"
+  },
+  "Webhooks": {
+    "text": "Вебхуки",
+    "source": "45808d75bf8911fa"
+  },
+  "Playground": {
+    "text": "Песочница",
+    "source": "a6273fb551f223ce"
+  },
+  "Plugins": {
+    "text": "Плагины",
+    "source": "9514b7ff4860ead7"
+  },
+  "Agent Plugins": {
+    "text": "Плагины агентов",
+    "source": "3ff77eaf8d8f561a"
+  },
+  "Skills": {
+    "text": "Навыки",
+    "source": "66d0f523a379b2de"
+  },
+  "Integrations": {
+    "text": "Интеграции",
+    "source": "090512d93fcc3c0d"
+  },
+  "Settings": {
+    "text": "Настройки",
+    "source": "74a883a037bc227f"
+  },
+  "Secrets": {
+    "text": "Секреты",
+    "source": "d8707d411d997657"
+  },
+  "Assistant": {
+    "text": "Помощник",
+    "source": "391e405152779acc"
+  },
+  "Close assistant": {
+    "text": "Закрыть ассистента",
+    "source": "5ff71d6b661cbfa1"
+  },
+  "Conversations": {
+    "text": "Беседы",
+    "source": "1d432f58690c2b4a"
+  },
+  "Chats": {
+    "text": "Чаты",
+    "source": "ef5b4049bb367b05"
+  },
+  "Rename chat": {
+    "text": "Переименовать чат",
+    "source": "26076241b3226d1d"
+  },
+  "Double-click to rename": {
+    "text": "Дважды щёлкните, чтобы переименовать",
+    "source": "2836c1fad7764204"
+  },
+  "Search conversations": {
+    "text": "Поиск бесед",
+    "source": "8abdf3b226e73179"
+  },
+  "No conversations yet": {
+    "text": "Пока нет бесед",
+    "source": "0d60084f056eb4cf"
+  },
+  "No matches": {
+    "text": "Совпадений нет",
+    "source": "2df01a03ff43400b"
+  },
+  "New": {
+    "text": "Новая",
+    "source": "18fdd549b2ed367a"
+  },
+  "Untitled": {
+    "text": "Без названия",
+    "source": "f59ab8d1331b7b16"
+  },
+  "Send": {
+    "text": "Отправить",
+    "source": "f6f4688ff23d50c6"
+  },
+  "Discard": {
+    "text": "Отбросить",
+    "source": "eb1a70e39274bb76"
+  },
+  "Ask the assistant to do something…": {
+    "text": "Попросите ассистента что-нибудь сделать…",
+    "source": "e32baaaf5f1be7e5"
+  },
+  "Notifications": {
+    "text": "Уведомления",
+    "source": "788011833a5a0f22"
+  },
+  "Owner": {
+    "text": "Владелец",
+    "source": "4b1b8aa3608a26da"
+  },
+  "Source": {
+    "text": "Источник",
+    "source": "0e570ca6fabe24f9"
+  },
+  "Dismiss": {
+    "text": "Закрыть",
+    "source": "48845bff334a50a5"
+  },
+  "Loading memory…": {
+    "text": "Загрузка памяти…",
+    "source": "bdb69c13aae85ef1"
+  },
+  "Loading workspace…": {
+    "text": "Загрузка рабочей области…",
+    "source": "86ffadbbcc8f0e31"
+  },
+  "Show {label}": {
+    "text": "Показать: {label}",
+    "source": "333cda2ed291df7b"
+  },
+  "Hide {label}": {
+    "text": "Скрыть: {label}",
+    "source": "466a69d37a669973"
+  },
+  "Main navigation": {
+    "text": "Основная навигация",
+    "source": "eb355944b92d1058"
+  },
+  "App controls": {
+    "text": "Элементы управления приложением",
+    "source": "6d2b371871155ae9"
+  },
+  "Expand sidebar": {
+    "text": "Развернуть боковую панель",
+    "source": "37a5d6485e109bf6"
+  },
+  "Collapse sidebar": {
+    "text": "Свернуть боковую панель",
+    "source": "aab31cde23ba9783"
+  },
+  "Work": {
+    "text": "Работа",
+    "source": "104ab9213e28e4ff"
+  },
+  "Tasks": {
+    "text": "Задачи",
+    "source": "b3a60e61a5233d05"
+  },
+  "All Tasks": {
+    "text": "Все задачи",
+    "source": "0799351bbf2c6777"
+  },
+  "Office": {
+    "text": "Офис",
+    "source": "9e380d9991e6b742"
+  },
+  "Chat": {
+    "text": "Чат",
+    "source": "460b3a7da007b7af"
+  },
+  "Inbox": {
+    "text": "Входящие",
+    "source": "94835ea2fcf775cd"
+  },
+  "Library Files": {
+    "text": "Файлы библиотеки",
+    "source": "261f6dd3b6cdd65c"
+  },
+  "Notes": {
+    "text": "Заметки",
+    "source": "8a7525b1492fb848"
+  },
+  "Sheets": {
+    "text": "Таблицы",
+    "source": "10e78b267d721ec5"
+  },
+  "Schedules": {
+    "text": "Расписания",
+    "source": "221ff19c904c30d0"
+  },
+  "Add-ons": {
+    "text": "Дополнения",
+    "source": "ccfc53fcbd494330"
+  },
+  "Action Items": {
+    "text": "Пункты действий",
+    "source": "20965cdee97a4761"
+  },
+  "New chat": {
+    "text": "Новый чат",
+    "source": "db18382a249e0206"
+  },
+  "Show conversations": {
+    "text": "Показать переписки",
+    "source": "a50e7d6fd1d79071"
+  },
+  "Hide conversations": {
+    "text": "Скрыть переписки",
+    "source": "6124c83b03c79bd5"
+  },
+  "What can I help you with?": {
+    "text": "Чем я могу помочь?",
+    "source": "e6ca54f982426dcd"
+  },
+  "Open assistant": {
+    "text": "Открыть помощника",
+    "source": "d95e0aaca4773591"
+  },
+  "Hide assistant": {
+    "text": "Скрыть помощника",
+    "source": "ef8be262ba932d30"
+  },
+  "Do It For Me": {
+    "text": "Do It For Me",
+    "source": "92df186300bd0e07"
+  },
+  "D": {
+    "text": "D",
+    "source": "3f39d5c348e5b79d"
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "Sign in with browser": {
+    "text": "Iniciar sesión en el navegador",
+    "source": "0bba8a733e06ec3d"
+  },
+  "Computer use audit log": {
+    "text": "Registro de control del equipo",
+    "source": "b6a1b23476854932"
+  },
+  "Audit log": {
+    "text": "Registro de auditoría",
+    "source": "e4d36f9a4e22d3a2"
+  },
+  "Refresh audit log": {
+    "text": "Actualizar registro de auditoría",
+    "source": "4689a841d3809ee7"
+  },
+  "Window at the time of the request": {
+    "text": "Ventana en el momento de la solicitud",
+    "source": "77dd3912a99f1683"
+  },
+  "No window capture": {
+    "text": "Sin captura de la ventana",
+    "source": "310c2fedbfbb1427"
+  },
+  "No computer operations recorded.": {
+    "text": "No hay operaciones registradas en el equipo.",
+    "source": "a48d2c4b05384fd4"
+  },
+  "Allowed apps for this session": {
+    "text": "Aplicaciones permitidas para esta sesión",
+    "source": "5d423d563a086ec1"
+  },
+  "Open the apps you want to grant, then refresh the app list.": {
+    "text": "Abre las aplicaciones a las que quieras dar acceso y actualiza la lista.",
+    "source": "60f4a7ecb385c14f"
+  },
+  "Enable the bundled plugin to change settings or start computer control.": {
+    "text": "Activa el plugin incluido para cambiar los ajustes o iniciar el control del equipo.",
+    "source": "b78cee87a9208a5c"
+  },
+  "Live computer control requires the macOS or Windows desktop app and its global Stop shortcut.": {
+    "text": "El control en directo requiere la aplicación de escritorio para macOS o Windows y su atajo global para detenerlo.",
+    "source": "ea1979904862f173"
+  },
+  "The selected provider has no desktop adapter. Select a working provider to start a session.": {
+    "text": "El proveedor seleccionado no tiene un adaptador de escritorio. Elige un proveedor compatible para iniciar una sesión.",
+    "source": "baef0e101a04f955"
+  },
+  "AI is controlling your computer. Stop with": {
+    "text": "La IA está controlando tu equipo. Detén el control con",
+    "source": "724c5ae10ee7002d"
+  },
+  "Allowed apps:": {
+    "text": "Aplicaciones permitidas:",
+    "source": "a8b98a59a1c9999f"
+  },
+  "Stop": {
+    "text": "Detener",
+    "source": "cae7d57bc067a514"
+  },
+  "Refresh app list": {
+    "text": "Actualizar lista de aplicaciones",
+    "source": "4eb0652cc448e7b3"
+  },
+  "Start computer control": {
+    "text": "Iniciar control del equipo",
+    "source": "7cee8ac37a67755f"
+  },
+  "Provider": {
+    "text": "Proveedor",
+    "source": "472590ae974d4c1f"
+  },
+  "External MCP configuration": {
+    "text": "Configuración de MCP externo",
+    "source": "328c5eb910a874e0"
+  },
+  "Use this configuration with an engine running on this computer. Refresh its configuration after restarting the desktop app.": {
+    "text": "Usa esta configuración con un motor que se ejecute en este equipo. Actualiza su configuración tras reiniciar la aplicación de escritorio.",
+    "source": "1a84f506e13766ab"
+  },
+  "MCP configuration JSON": {
+    "text": "Configuración de MCP en JSON",
+    "source": "1b549307a1e79370"
+  },
+  "Computer Use settings": {
+    "text": "Ajustes de control del equipo",
+    "source": "f1f430447062b91f"
+  },
+  "Connected to": {
+    "text": "Conectado a",
+    "source": "34e3fb3910508360"
+  },
+  ". Replacing this connection clears its control grants and first-use approvals.": {
+    "text": ". Si sustituyes esta conexión, se borrarán sus permisos de control y aprobaciones de primer uso.",
+    "source": "59cb098947f585d4"
+  },
+  "Replace connection": {
+    "text": "Sustituir conexión",
+    "source": "b416cc694a4002ac"
+  },
+  "Updating connection…": {
+    "text": "Actualizando conexión…",
+    "source": "d1c3bcaf4eac6057"
+  },
+  "Control grants": {
+    "text": "Permisos de control",
+    "source": "e1498a2532068189"
+  },
+  "Grant access to individual targets or all eligible targets in a group. Each target needs approval on its first use.": {
+    "text": "Concede acceso a destinos individuales o a todos los destinos válidos de un grupo. Cada destino requiere aprobación al usarlo por primera vez.",
+    "source": "94a8c70b04d1a5e5"
+  },
+  "Refresh grants": {
+    "text": "Actualizar permisos",
+    "source": "0e0bb86b38d8f86f"
+  },
+  "Load grants": {
+    "text": "Cargar permisos",
+    "source": "a6c076999102fad0"
+  },
+  "Updating grants…": {
+    "text": "Actualizando permisos…",
+    "source": "9ec3f072158dd1ed"
+  },
+  "No control targets were found on this page.": {
+    "text": "No se encontraron destinos de control en esta página.",
+    "source": "940a55113013e41e"
+  },
+  "Enable the plugin to connect and manage control grants.": {
+    "text": "Activa el plugin para conectarte y gestionar los permisos de control.",
+    "source": "21dc288fc0712527"
+  },
+  "Loading connection…": {
+    "text": "Cargando conexión…",
+    "source": "ca5b56e4cc0be238"
+  }
+}

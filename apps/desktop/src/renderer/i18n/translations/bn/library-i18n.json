@@ -1,0 +1,34 @@
+{
+  "Close": {
+    "text": "বন্ধ করুন",
+    "source": "7d9eb7acb13e2462"
+  },
+  "All": {
+    "text": "সব",
+    "source": "a52ace420f2175d0"
+  },
+  "Images": {
+    "text": "ছবি",
+    "source": "be7e2f20129365c2"
+  },
+  "Videos": {
+    "text": "ভিডিও",
+    "source": "c9a9639463c21952"
+  },
+  "Loading preview…": {
+    "text": "প্রাকদর্শন লোড হচ্ছে…",
+    "source": "c4cf2b2ccb5d8dec"
+  },
+  "Details": {
+    "text": "বিস্তারিত",
+    "source": "45989de49fb7f66d"
+  },
+  "Field": {
+    "text": "ফিল্ড",
+    "source": "f45fc1dfdc96db27"
+  },
+  "Add": {
+    "text": "যোগ করুন",
+    "source": "9fd728c66c9a256b"
+  }
+}

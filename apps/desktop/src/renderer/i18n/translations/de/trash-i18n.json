@@ -1,0 +1,54 @@
+{
+  "Deleted by": {
+    "text": "Gelöscht von",
+    "source": "fe6b105f6211e7df"
+  },
+  "Days left": {
+    "text": "Verbleibende Tage",
+    "source": "e939c6c656dad5f0"
+  },
+  "Refreshing…": {
+    "text": "Wird aktualisiert…",
+    "source": "1c0def7be0607b96"
+  },
+  "Restore": {
+    "text": "Wiederherstellen",
+    "source": "a76e13b9839270eb"
+  },
+  "Delete permanently": {
+    "text": "Endgültig löschen",
+    "source": "280b10c89cc41d57"
+  },
+  "The Trash is empty.": {
+    "text": "Der Papierkorb ist leer.",
+    "source": "a57414fb58e5eeae"
+  },
+  "{count} selected": {
+    "text": "{count} ausgewählt",
+    "source": "529aacfdfd2b17bf"
+  },
+  "Loading Trash…": {
+    "text": "Papierkorb wird geladen…",
+    "source": "c2756ae34c10f34a"
+  },
+  "Trash retention": {
+    "text": "Aufbewahrung im Papierkorb",
+    "source": "01e7118d71594c7d"
+  },
+  "Empty Trash": {
+    "text": "Papierkorb leeren",
+    "source": "b85cf0888f791b8d"
+  },
+  "{days} days": {
+    "text": "{days} Tage",
+    "source": "a2246fbc2542d1dd"
+  },
+  "Automatically delete after": {
+    "text": "Automatisch löschen nach",
+    "source": "4be5fea8524fd1c5"
+  },
+  "New items stay in Trash until you delete them permanently.": {
+    "text": "Neue Elemente bleiben im Papierkorb, bis Sie sie endgültig löschen.",
+    "source": "d23435d7917e447a"
+  }
+}

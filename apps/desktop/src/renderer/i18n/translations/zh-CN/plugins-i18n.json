@@ -1,0 +1,66 @@
+{
+  "Add a plugin": {
+    "text": "添加插件",
+    "source": "98bbc50a6300f9ec"
+  },
+  "Choose a file": {
+    "text": "选择文件",
+    "source": "3e10c3cd6e0d1448"
+  },
+  "Upload a .zip": {
+    "text": "上传 .zip",
+    "source": "5d4a1d27647f0413"
+  },
+  "Install plugin": {
+    "text": "安装插件",
+    "source": "2364766974ef175a"
+  },
+  "Installed": {
+    "text": "已安装",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Downloaded": {
+    "text": "已下载",
+    "source": "f0b0738f75b8bcd1"
+  },
+  "Marketplace": {
+    "text": "应用市场",
+    "source": "c608981d8d68fa4f"
+  },
+  "Connect": {
+    "text": "连接",
+    "source": "1a2303ede07493ac"
+  },
+  "Plugin details": {
+    "text": "插件详情",
+    "source": "1ac4217fbe606f46"
+  },
+  "Enabled": {
+    "text": "已启用",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Disabled": {
+    "text": "已禁用",
+    "source": "75081b593d15cf6e"
+  },
+  "Package files": {
+    "text": "软件包文件",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Close preview": {
+    "text": "关闭预览",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Fullscreen": {
+    "text": "全屏",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "退出全屏",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Available": {
+    "text": "可用",
+    "source": "e674447337e83c13"
+  }
+}

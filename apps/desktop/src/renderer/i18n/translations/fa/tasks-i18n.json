@@ -1,0 +1,70 @@
+{
+  "Type": {
+    "text": "نوع",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "وضعیت",
+    "source": "920e413c7d411b61"
+  },
+  "List": {
+    "text": "فهرست",
+    "source": "6f202f54a7b2d8fe"
+  },
+  "Updated": {
+    "text": "به‌روزرسانی شد",
+    "source": "3a5ecca188c0579c"
+  },
+  "Draft": {
+    "text": "پیش‌نویس",
+    "source": "ebf12ef47cf575b3"
+  },
+  "Activity": {
+    "text": "فعالیت",
+    "source": "38da1505ca837328"
+  },
+  "Done": {
+    "text": "تمام",
+    "source": "11a6767d5674c7e4"
+  },
+  "Failed": {
+    "text": "ناموفق",
+    "source": "031a8f0f659df890"
+  },
+  "Save": {
+    "text": "ذخیره",
+    "source": "1509f561f2416598"
+  },
+  "Category": {
+    "text": "دسته",
+    "source": "292c06f0045a45d0"
+  },
+  "New entry": {
+    "text": "ورودی جدید",
+    "source": "a62a7c03d828b67d"
+  },
+  "No tasks waiting for you": {
+    "text": "کاری در انتظار شما نیست",
+    "source": "9a560918eb9ca669"
+  },
+  "No tasks match this view": {
+    "text": "کاری با این نما مطابقت ندارد",
+    "source": "1a4645f40aec40a9"
+  },
+  "Loading tasks…": {
+    "text": "در حال بارگیری کارها…",
+    "source": "9ae9f7d835d95a2c"
+  },
+  "New task": {
+    "text": "کار جدید",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "ایجاد کار",
+    "source": "6f541e1b25319db5"
+  },
+  "Back to tasks": {
+    "text": "بازگشت به کارها",
+    "source": "f94dc68f394256c3"
+  }
+}

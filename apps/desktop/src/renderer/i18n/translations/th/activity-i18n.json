@@ -1,0 +1,42 @@
+{
+  "Tool": {
+    "text": "เครื่องมือ",
+    "source": "2e53bdcd0740867b"
+  },
+  "Outcome": {
+    "text": "ผลลัพธ์",
+    "source": "4e80abb5b14656d4"
+  },
+  "Apply filters": {
+    "text": "ใช้ตัวกรอง",
+    "source": "d80ab19b7edb8272"
+  },
+  "Refresh": {
+    "text": "รีเฟรช",
+    "source": "0e91610117029a62"
+  },
+  "Attempts": {
+    "text": "จำนวนครั้งที่พยายาม",
+    "source": "06e70139fcf5e5c7"
+  },
+  "Time": {
+    "text": "เวลา",
+    "source": "33b93476cf597a33"
+  },
+  "Destructive": {
+    "text": "ทำลายข้อมูล",
+    "source": "c3e58a73609d1094"
+  },
+  "Required": {
+    "text": "จำเป็น",
+    "source": "4850b174b713d88c"
+  },
+  "Unknown": {
+    "text": "ไม่ทราบ",
+    "source": "b764cdc0eab71374"
+  },
+  "Failed": {
+    "text": "ล้มเหลว",
+    "source": "031a8f0f659df890"
+  }
+}

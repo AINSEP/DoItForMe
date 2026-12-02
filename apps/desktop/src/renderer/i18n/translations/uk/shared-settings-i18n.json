@@ -1,0 +1,1030 @@
+{
+  "Folders ({count})": {
+    "text": "Теки ({count})",
+    "source": "614fb733a881ab16"
+  },
+  "Copy folder path: {path}": {
+    "text": "Копіювати шлях теки: {path}",
+    "source": "e5d90af8034c8d3f"
+  },
+  "Remove folder: {path}": {
+    "text": "Прибрати теку: {path}",
+    "source": "63a757e5648164c8"
+  },
+  "I removed what looked like a key from your message. If it was real, rotate it. Use the secure form to save it.": {
+    "text": "Я видалив із повідомлення те, що було схоже на ключ. Якщо він справжній, замініть його. Збережіть його через захищену форму.",
+    "source": "db941c54ab836bc8"
+  },
+  "Use the secure form to save keys, tokens, passwords, and secrets. Chat answers are sent to the assistant.": {
+    "text": "Використовуйте захищену форму для збереження ключів, токенів, паролів і секретів. Відповіді в чаті надсилаються асистенту.",
+    "source": "78feaf83f3571119"
+  },
+  "# My skill\n\n1. Explain the workflow.\n2. Describe the inputs and outputs.": {
+    "text": "# Моя навичка\n\n1. Опишіть робочий процес.\n2. Опишіть вхідні та вихідні дані.",
+    "source": "9311b3cd6cc7e933"
+  },
+  "A custom path override did not work, so this used the automatically detected binary instead.": {
+    "text": "Користувацький шлях не спрацював, тому натомість було використано автоматично визначений виконуваний файл.",
+    "source": "c88eca588f443041"
+  },
+  "API key": {
+    "text": "Ключ API",
+    "source": "16f0ee47f993d627"
+  },
+  "About": {
+    "text": "Про програму",
+    "source": "4efca0d10c5feb8e"
+  },
+  "Accent color": {
+    "text": "Акцентний колір",
+    "source": "baeefbad50a33e7c"
+  },
+  "Account": {
+    "text": "Обліковий запис",
+    "source": "7e1b0d5641f2640c"
+  },
+  "Advanced": {
+    "text": "Додатково",
+    "source": "9f088dbebd6c3c70"
+  },
+  "Advanced: proxy & custom paths": {
+    "text": "Додатково: проксі та власні шляхи",
+    "source": "36a2965186bded73"
+  },
+  "Agent check failed": {
+    "text": "Перевірку агента не пройдено",
+    "source": "6c1d07ef6bbfe66d"
+  },
+  "Agent is ready.": {
+    "text": "Агент готовий.",
+    "source": "f752d87ac26e9381"
+  },
+  "All": {
+    "text": "Усі",
+    "source": "a52ace420f2175d0"
+  },
+  "An anonymous id used to group your shared data.": {
+    "text": "Анонімний ідентифікатор, який використовується для групування ваших спільних даних.",
+    "source": "5c0133806dfc5c66"
+  },
+  "Anonymous metrics": {
+    "text": "Анонімні метрики",
+    "source": "9d336ff66d5dcfb9"
+  },
+  "Appearance": {
+    "text": "Зовнішній вигляд",
+    "source": "3907fa7f80722a6f"
+  },
+  "Auth status unknown": {
+    "text": "Стан автентифікації невідомий",
+    "source": "ad02707468045c11"
+  },
+  "Authentication required": {
+    "text": "Потрібна автентифікація",
+    "source": "0fcfb12dfad07ba0"
+  },
+  "Authorization in progress": {
+    "text": "Триває авторизація",
+    "source": "3e95783893062b26"
+  },
+  "Authorization in progress. It should finish shortly.": {
+    "text": "Триває авторизація. Вона має скоро завершитися.",
+    "source": "107c000d071589ad"
+  },
+  "Authorization pending": {
+    "text": "Авторизація очікується",
+    "source": "8a955053c89e9a75"
+  },
+  "BYOK": {
+    "text": "BYOK",
+    "source": "5f3435ac78a09eb5"
+  },
+  "Base URL": {
+    "text": "Базова URL-адреса",
+    "source": "70589413a3c97933"
+  },
+  "Body": {
+    "text": "Тіло",
+    "source": "6ccaa6415b5ee449"
+  },
+  "Body is required.": {
+    "text": "Тіло обов'язкове.",
+    "source": "52e741350c327568"
+  },
+  "Build the server first.": {
+    "text": "Спочатку зберіть сервер.",
+    "source": "ec898c36b2750515"
+  },
+  "Built-in list": {
+    "text": "Вбудований список",
+    "source": "3742641b9f272192"
+  },
+  "Cancel": {
+    "text": "Скасувати",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Cancel authorization": {
+    "text": "Скасувати авторизацію",
+    "source": "00d20bc4b4ffe135"
+  },
+  "Cap on the response length. Leave blank to use the model default.": {
+    "text": "Обмеження довжини відповіді. Залиште порожнім, щоб використати значення моделі за замовчуванням.",
+    "source": "29be256cb6ddd084"
+  },
+  "Category": {
+    "text": "Категорія",
+    "source": "292c06f0045a45d0"
+  },
+  "Choose what you share. You can change this anytime.": {
+    "text": "Виберіть, чим ви ділитеся. Ви можете змінити це будь-коли.",
+    "source": "f0a1cd762ab3ece2"
+  },
+  "Clear": {
+    "text": "Очистити",
+    "source": "83b12c2216efb4fd"
+  },
+  "Clear custom path": {
+    "text": "Очистити користувацький шлях",
+    "source": "44e84c21b090291e"
+  },
+  "Clear search": {
+    "text": "Очистити пошук",
+    "source": "3b7ea51793e9d906"
+  },
+  "Close": {
+    "text": "Закрити",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Collapse": {
+    "text": "Згорнути",
+    "source": "be6eb1fc3b05bf9d"
+  },
+  "Collapse settings sidebar": {
+    "text": "Згорнути бічну панель налаштувань",
+    "source": "97856d26c1b114da"
+  },
+  "Completion sound": {
+    "text": "Звук завершення",
+    "source": "e421de94c218275e"
+  },
+  "Configured": {
+    "text": "Налаштовано",
+    "source": "84aebc69a1bf739a"
+  },
+  "Confirm delete": {
+    "text": "Підтвердити видалення",
+    "source": "da00fa968bd87b3d"
+  },
+  "Connect": {
+    "text": "Підключити",
+    "source": "1a2303ede07493ac"
+  },
+  "Connect third-party tools and services.": {
+    "text": "Підключіть сторонні інструменти та сервіси.",
+    "source": "0c709e01208b5bf1"
+  },
+  "Connection succeeded": {
+    "text": "З'єднання встановлено",
+    "source": "7e61fdd53a974093"
+  },
+  "Connector provider": {
+    "text": "Постачальник конектора",
+    "source": "20d3e260f392aa10"
+  },
+  "Connectors": {
+    "text": "Конектори",
+    "source": "c3d2e79ebdd046c6"
+  },
+  "Continue in browser": {
+    "text": "Продовжити в браузері",
+    "source": "d8631d8aaebe5f92"
+  },
+  "Conversation and tool content": {
+    "text": "Вміст розмов та інструментів",
+    "source": "682e3305f1c53ac0"
+  },
+  "Copied": {
+    "text": "Скопійовано",
+    "source": "8d525e5f158b9afe"
+  },
+  "Copy": {
+    "text": "Копіювати",
+    "source": "e21f935f11d7e966"
+  },
+  "Copy to clipboard": {
+    "text": "Копіювати в буфер обміну",
+    "source": "b749e205302cc219"
+  },
+  "Could not load live models: {message}": {
+    "text": "Не вдалося завантажити актуальні моделі: {message}",
+    "source": "609bf8cb4d64fd3f"
+  },
+  "No API key saved. Save one to test the connection.": {
+    "text": "API-ключ не збережено. Збережіть ключ, щоб перевірити підключення.",
+    "source": "69181c6b2020ae00"
+  },
+  "No API key saved. Save one to load models.": {
+    "text": "API-ключ не збережено. Збережіть ключ, щоб завантажити моделі.",
+    "source": "e9abd300eb437619"
+  },
+  "Could not load skills: {error}": {
+    "text": "Не вдалося завантажити навички: {error}",
+    "source": "b01370800ec560e8"
+  },
+  "Could not reach the daemon: {error}": {
+    "text": "Не вдалося з'єднатися з демоном: {error}",
+    "source": "3c8e3f90931956e5"
+  },
+  "Could not reach the server. Showing local changes only.": {
+    "text": "Не вдалося з'єднатися з сервером. Показано лише локальні зміни.",
+    "source": "ffff4c0e4514fe9e"
+  },
+  "Could not resolve install paths.": {
+    "text": "Не вдалося визначити шляхи встановлення.",
+    "source": "2998e75b8bb8e6fd"
+  },
+  "Could not save media providers.": {
+    "text": "Не вдалося зберегти медіапостачальників.",
+    "source": "406415d2213ef6dc"
+  },
+  "Could not send a test notification.": {
+    "text": "Не вдалося надіслати тестове сповіщення.",
+    "source": "6a4e32822e974751"
+  },
+  "Couldn't cancel authorization. Try again.": {
+    "text": "Не вдалося скасувати авторизацію. Спробуйте ще раз.",
+    "source": "890f3d5b878f3571"
+  },
+  "Create": {
+    "text": "Створити",
+    "source": "4759498ac2a719c6"
+  },
+  "Create override": {
+    "text": "Створити перевизначення",
+    "source": "fcd7bfc4de8a19b9"
+  },
+  "Credentials this host uses to generate images and video.": {
+    "text": "Облікові дані, які цей хост використовує для створення зображень і відео.",
+    "source": "2d737f30f07056d3"
+  },
+  "Custom accent color": {
+    "text": "Власний акцентний колір",
+    "source": "7f703ce8604424ba"
+  },
+  "Custom endpoint": {
+    "text": "Власна кінцева точка",
+    "source": "5fb0795eaf2ee446"
+  },
+  "Custom instructions": {
+    "text": "Власні інструкції",
+    "source": "60d5d5b0b9ab69ab"
+  },
+  "Custom model id": {
+    "text": "Власний ідентифікатор моделі",
+    "source": "0b001714b04f4dd9"
+  },
+  "Custom…": {
+    "text": "Власний…",
+    "source": "c4e69d543a4475d6"
+  },
+  "Charcoal": {
+    "text": "Вугільний",
+    "source": "2632c885aa43c30f"
+  },
+  "Clay": {
+    "text": "Глиняний",
+    "source": "05947b7bdbad0f30"
+  },
+  "Violet": {
+    "text": "Фіолетовий",
+    "source": "2a36428839a37e68"
+  },
+  "Green": {
+    "text": "Зелений",
+    "source": "d486dfbd5fb57834"
+  },
+  "Red": {
+    "text": "Червоний",
+    "source": "ba19e9c3d5f49882"
+  },
+  "Amber": {
+    "text": "Бурштиновий",
+    "source": "a5cccbcead7dcd65"
+  },
+  "Teal": {
+    "text": "Бірюзовий",
+    "source": "fa15a5c1d6101055"
+  },
+  "Pink": {
+    "text": "Рожевий",
+    "source": "bd38ed7732402b1a"
+  },
+  "Default accent color": {
+    "text": "Акцентний колір за замовчуванням",
+    "source": "a58abefe0b6abc50"
+  },
+  "Default endpoint. Usually no need to change this.": {
+    "text": "Кінцева точка за замовчуванням. Зазвичай змінювати її не потрібно.",
+    "source": "c6e5943e8ab23f0c"
+  },
+  "Default model": {
+    "text": "Модель за замовчуванням",
+    "source": "3840d9d29421c46c"
+  },
+  "Delete": {
+    "text": "Видалити",
+    "source": "e2d0a54968ead24e"
+  },
+  "Delete my data": {
+    "text": "Видалити мої дані",
+    "source": "5c4653236b30f9f0"
+  },
+  "Description": {
+    "text": "Опис",
+    "source": "526e0087cc3f254d"
+  },
+  "Desktop notifications": {
+    "text": "Сповіщення на робочому столі",
+    "source": "04c55b3101186345"
+  },
+  "Desktop notifications are blocked. Enable them in your browser settings.": {
+    "text": "Сповіщення на робочому столі заблоковано. Увімкніть їх у налаштуваннях браузера.",
+    "source": "f851721dd5b5b4fc"
+  },
+  "Desktop notifications are not supported in this browser.": {
+    "text": "Цей браузер не підтримує сповіщення на робочому столі.",
+    "source": "6bbef6e0765a0508"
+  },
+  "Details": {
+    "text": "Деталі",
+    "source": "45989de49fb7f66d"
+  },
+  "Disconnect": {
+    "text": "Відключити",
+    "source": "acfc5be785a9bb3d"
+  },
+  "Docs": {
+    "text": "Документація",
+    "source": "7af023c43013b9a5"
+  },
+  "Don't share": {
+    "text": "Не ділитися",
+    "source": "8e68964be889930d"
+  },
+  "Edit": {
+    "text": "Редагувати",
+    "source": "464c4ffd019e1e96"
+  },
+  "Enabled": {
+    "text": "Увімкнено",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Enter an absolute http(s) URL.": {
+    "text": "Введіть абсолютну URL-адресу http(s).",
+    "source": "4b3648e8cc6dd121"
+  },
+  "Environment variables passed to this CLI when it runs.": {
+    "text": "Змінні середовища, що передаються цьому CLI під час запуску.",
+    "source": "de17f0bc952a7a74"
+  },
+  "Error": {
+    "text": "Помилка",
+    "source": "54a0e8c17ebb21a1"
+  },
+  "Execution mode": {
+    "text": "Режим виконання",
+    "source": "c21e7c7c38e7f923"
+  },
+  "Exit fullscreen": {
+    "text": "Вийти з повноекранного режиму",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Expand": {
+    "text": "Розгорнути",
+    "source": "07548c2c6511d4d1"
+  },
+  "Expand settings sidebar": {
+    "text": "Розгорнути бічну панель налаштувань",
+    "source": "cf0b599dc87b93d9"
+  },
+  "Extra instructions applied to every conversation, in addition to any per-project instructions.": {
+    "text": "Додаткові інструкції, що застосовуються до кожної розмови, на додаток до будь-яких інструкцій для конкретного проєкту.",
+    "source": "decbe0ce8d0b0d05"
+  },
+  "Failure sound": {
+    "text": "Звук помилки",
+    "source": "eb8461606836d21d"
+  },
+  "Feature usage and performance data, with no personal content.": {
+    "text": "Дані про використання функцій і продуктивність, без особистого вмісту.",
+    "source": "669ed5271b4536a9"
+  },
+  "Files": {
+    "text": "Файли",
+    "source": "abc7e9892806b047"
+  },
+  "Fullscreen": {
+    "text": "Повноекранний режим",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Gateways": {
+    "text": "Шлюзи",
+    "source": "9e4635769f0aaf0d"
+  },
+  "Get key": {
+    "text": "Отримати ключ",
+    "source": "e0beec38b8847ca5"
+  },
+  "Get started": {
+    "text": "Почати",
+    "source": "61e8d44ad423a4a0"
+  },
+  "Help improve this product": {
+    "text": "Допоможіть покращити цей продукт",
+    "source": "fe0a7c80b68cf9f9"
+  },
+  "Helps improve model quality. Off by default.": {
+    "text": "Допомагає покращити якість моделі. Вимкнено за замовчуванням.",
+    "source": "103eaebcb4b2d8af"
+  },
+  "Hide": {
+    "text": "Приховати",
+    "source": "ac20a57bfde0bbc4"
+  },
+  "Install": {
+    "text": "Встановити",
+    "source": "569ca49f4aaf7846"
+  },
+  "Install failed: {error}": {
+    "text": "Помилка встановлення: {error}",
+    "source": "d0cffe1702f82294"
+  },
+  "Installation ID": {
+    "text": "Ідентифікатор встановлення",
+    "source": "a20e85bba3cf890f"
+  },
+  "Installed": {
+    "text": "Встановлено",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Language": {
+    "text": "Мова",
+    "source": "a4fe65264ef7dbb3"
+  },
+  "Live from CLI": {
+    "text": "Наживо з CLI",
+    "source": "cb6d53558d7b8dea"
+  },
+  "Load more tools": {
+    "text": "Завантажити більше інструментів",
+    "source": "44edff2aa2f98fd1"
+  },
+  "Loading install paths…": {
+    "text": "Завантаження шляхів встановлення…",
+    "source": "a185822273f651ec"
+  },
+  "Loading tools…": {
+    "text": "Завантаження інструментів…",
+    "source": "ff20973001c13ece"
+  },
+  "Loading…": {
+    "text": "Завантаження…",
+    "source": "ba3bbbe10d8bef66"
+  },
+  "Local CLI": {
+    "text": "Локальний CLI",
+    "source": "dcebb4200f6e0e38"
+  },
+  "MCP server installed.": {
+    "text": "Сервер MCP встановлено.",
+    "source": "20c7af53b813ebca"
+  },
+  "MCP server uninstalled.": {
+    "text": "Сервер MCP видалено.",
+    "source": "75467fbb0ce93550"
+  },
+  "Max tokens (optional)": {
+    "text": "Максимум токенів (необов'язково)",
+    "source": "d9fccd4ad9159822"
+  },
+  "Media providers": {
+    "text": "Медіапостачальники",
+    "source": "04cdf3f4a8586ce4"
+  },
+  "Model": {
+    "text": "Модель",
+    "source": "5e2c614c23f02239"
+  },
+  "Model list comes from this CLI. Default uses the CLI's own config.": {
+    "text": "Список моделей надходить із цього CLI. За замовчуванням використовується власна конфігурація CLI.",
+    "source": "2992f49a830adc6c"
+  },
+  "Most MCP clients only pick up new servers on restart.": {
+    "text": "Більшість клієнтів MCP виявляють нові сервери лише після перезапуску.",
+    "source": "ade9525007cc654c"
+  },
+  "Name": {
+    "text": "Назва",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Name is required.": {
+    "text": "Назва обов'язкова.",
+    "source": "f83a4bc1f3f469ca"
+  },
+  "New skill": {
+    "text": "Нова навичка",
+    "source": "9bf06a86c934b7de"
+  },
+  "No agent CLIs detected.": {
+    "text": "CLI агентів не виявлено.",
+    "source": "7bdab60b37117fb3"
+  },
+  "No connectors match \"{query}\"": {
+    "text": "Жоден конектор не відповідає запиту «{query}»",
+    "source": "47ab49f6d470b2c2"
+  },
+  "No files.": {
+    "text": "Немає файлів.",
+    "source": "e2dd6edb1a0d1b23"
+  },
+  "No media providers configured yet.": {
+    "text": "Медіапостачальників ще не налаштовано.",
+    "source": "88441c8dbc6fa372"
+  },
+  "No skills match these filters.": {
+    "text": "Жодна навичка не відповідає цим фільтрам.",
+    "source": "40436c35c4774845"
+  },
+  "No tools available": {
+    "text": "Немає доступних інструментів",
+    "source": "0ec9813e343bb4e3"
+  },
+  "Node.js was not found.": {
+    "text": "Node.js не знайдено.",
+    "source": "b196804c41062363"
+  },
+  "Not available for this daemon.": {
+    "text": "Недоступно для цього демона.",
+    "source": "21c364749b4f7c3f"
+  },
+  "Not configured": {
+    "text": "Не налаштовано",
+    "source": "dd1841d295024256"
+  },
+  "Not installed": {
+    "text": "Не встановлено",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "Show {count} not installed": {
+    "text": "Показати невстановлені ({count})",
+    "source": "0fc501cbffc4cb3c"
+  },
+  "Hide not installed": {
+    "text": "Сховати невстановлені",
+    "source": "89d0bdde5af66e73"
+  },
+  "Show not-installed CLIs": {
+    "text": "Показати невстановлені CLI",
+    "source": "b9f9775cb3dddb4c"
+  },
+  "Not sharing": {
+    "text": "Не поширюється",
+    "source": "e64d43ff030ce5e4"
+  },
+  "Nothing is shared unless you opt in.": {
+    "text": "Нічого не поширюється, доки ви не увімкнете це самостійно.",
+    "source": "0796773deb2f1663"
+  },
+  "Off": {
+    "text": "Вимкнено",
+    "source": "ca7981b46ecf2c17"
+  },
+  "On": {
+    "text": "Увімкнено",
+    "source": "130011756125313c"
+  },
+  "One-click install": {
+    "text": "Встановлення в один клік",
+    "source": "21983083214e2a44"
+  },
+  "Open details for {name}": {
+    "text": "Відкрити деталі для {name}",
+    "source": "3c34c035e10571ba"
+  },
+  "Paste your API key": {
+    "text": "Вставте свій ключ API",
+    "source": "e35b296bc80433d2"
+  },
+  "Pick the CLI that runs your prompts.": {
+    "text": "Виберіть CLI, який виконуватиме ваші запити.",
+    "source": "e3c557c55bc333e2"
+  },
+  "Play a sound when a task finishes.": {
+    "text": "Відтворювати звук після завершення завдання.",
+    "source": "2dcc66ccaf0a8695"
+  },
+  "Protocols": {
+    "text": "Протоколи",
+    "source": "1019490835bd3d49"
+  },
+  "Provider": {
+    "text": "Постачальник",
+    "source": "472590ae974d4c1f"
+  },
+  "Pull context into the conversation": {
+    "text": "Додати контекст до розмови",
+    "source": "9ce8bf6b6a88f155"
+  },
+  "Read your project files": {
+    "text": "Читати файли вашого проєкту",
+    "source": "735caed7c4f96c01"
+  },
+  "Reasoning effort": {
+    "text": "Рівень міркування",
+    "source": "3236aeec43e563ca"
+  },
+  "Reload": {
+    "text": "Перезавантажити",
+    "source": "bdc090ec61e3fcfc"
+  },
+  "Reloading…": {
+    "text": "Перезавантаження…",
+    "source": "ea456dcf3d908b4e"
+  },
+  "Rescan": {
+    "text": "Повторне сканування",
+    "source": "ec4b3ecb7ae2ed8f"
+  },
+  "Restart your client after installing.": {
+    "text": "Перезапустіть клієнт після встановлення.",
+    "source": "35df8c57402efc12"
+  },
+  "Run an agent installed on this machine": {
+    "text": "Запустити агента, встановленого на цьому комп'ютері",
+    "source": "c63d3a7d8d427843"
+  },
+  "Runs a code-agent CLI detected by the host.": {
+    "text": "Запускає CLI агента коду, виявлений хостом.",
+    "source": "eb74b2937559e319"
+  },
+  "SKILL.md": {
+    "text": "SKILL.md",
+    "source": "0e95f5a3666031d6"
+  },
+  "Save": {
+    "text": "Зберегти",
+    "source": "1509f561f2416598"
+  },
+  "Save as override": {
+    "text": "Зберегти як перевизначення",
+    "source": "68fcdaf66a1aba82"
+  },
+  "Save changes": {
+    "text": "Зберегти зміни",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Saved ({mask})": {
+    "text": "Збережено ({mask})",
+    "source": "28cfb74f508036bb"
+  },
+  "Saved.": {
+    "text": "Збережено.",
+    "source": "fca046ccd586c67f"
+  },
+  "Saving…": {
+    "text": "Збереження…",
+    "source": "23e39291d6135814"
+  },
+  "Scanning for installed agents…": {
+    "text": "Пошук встановлених агентів…",
+    "source": "5571782ef36e7a7d"
+  },
+  "Scanning…": {
+    "text": "Сканування…",
+    "source": "38d96da6e8b253d2"
+  },
+  "Search connectors": {
+    "text": "Пошук конекторів",
+    "source": "706a6068c6a0dcbe"
+  },
+  "Search models": {
+    "text": "Пошук моделей",
+    "source": "10421935232f54e0"
+  },
+  "Search skills…": {
+    "text": "Пошук навичок…",
+    "source": "fc11a0ccf1c6b0b6"
+  },
+  "See your host application for build instructions.": {
+    "text": "Перегляньте свій хост-додаток для отримання інструкцій зі збирання.",
+    "source": "91aeecab8b14dff8"
+  },
+  "Send test notification": {
+    "text": "Надіслати тестове сповіщення",
+    "source": "d0ef86e220fc4cc2"
+  },
+  "Set up your preferences before you begin.": {
+    "text": "Налаштуйте свої параметри перед початком роботи.",
+    "source": "71fed59cde52b961"
+  },
+  "Settings": {
+    "text": "Налаштування",
+    "source": "74a883a037bc227f"
+  },
+  "Settings sections": {
+    "text": "Розділи налаштувань",
+    "source": "e26d51d36781ba17"
+  },
+  "Share usage": {
+    "text": "Ділитися використанням",
+    "source": "0aaa849b4f9663cf"
+  },
+  "Show": {
+    "text": "Показати",
+    "source": "0df6f1cad36c49da"
+  },
+  "Show a system notification when a task finishes.": {
+    "text": "Показувати системне сповіщення після завершення завдання.",
+    "source": "002e905c04eeda44"
+  },
+  "Showing built-in defaults. Click Rescan to pull live models from the CLI.": {
+    "text": "Показано вбудовані значення за замовчуванням. Натисніть «Повторне сканування», щоб отримати актуальні моделі з CLI.",
+    "source": "35a4a677ebf80942"
+  },
+  "Source": {
+    "text": "Джерело",
+    "source": "0e570ca6fabe24f9"
+  },
+  "Status": {
+    "text": "Стан",
+    "source": "920e413c7d411b61"
+  },
+  "Stored only by this host.": {
+    "text": "Зберігається лише цим хостом.",
+    "source": "7741d2bc31481f99"
+  },
+  "Success sound": {
+    "text": "Звук успіху",
+    "source": "fea4ae6a3bfc98c4"
+  },
+  "Test": {
+    "text": "Перевірити",
+    "source": "532eaabd9574880d"
+  },
+  "Test connection": {
+    "text": "Перевірити з'єднання",
+    "source": "5bcf311b19d80c56"
+  },
+  "Test notification sent.": {
+    "text": "Тестове сповіщення надіслано.",
+    "source": "4aee53af21cd555e"
+  },
+  "Test successful": {
+    "text": "Перевірку пройдено",
+    "source": "cbcd1622e8309a53"
+  },
+  "Testing…": {
+    "text": "Перевірка…",
+    "source": "407b7a04662f2aab"
+  },
+  "This is shorter than any provider API key — check that the whole key was pasted. You can still save and test it.": {
+    "text": "Це коротше, ніж будь-який ключ API постачальника — перевірте, чи вставлено весь ключ повністю. Ви все одно можете зберегти й перевірити його.",
+    "source": "61b3a48ed628ca3f"
+  },
+  "This is what a completion notification looks like.": {
+    "text": "Ось як виглядає сповіщення про завершення.",
+    "source": "15d9827906357ee6"
+  },
+  "This looks like an API key for {vendor}, not {provider}. You can still save and test it.": {
+    "text": "Схоже, це ключ API для {vendor}, а не для {provider}. Ви все одно можете зберегти й перевірити його.",
+    "source": "bdeab2ad4e0dee6b"
+  },
+  "This skill ships with the host. Editing it creates your own copy — the original is unaffected.": {
+    "text": "Ця навичка постачається разом із хостом. Редагування створює вашу власну копію — оригінал залишається без змін.",
+    "source": "209363839843c04b"
+  },
+  "Tool details unavailable ({count})": {
+    "text": "Деталі інструмента недоступні ({count})",
+    "source": "f2f8c6b874f224b5"
+  },
+  "Tools": {
+    "text": "Інструменти",
+    "source": "ea93d6a262ecb87a"
+  },
+  "Triggers": {
+    "text": "Тригери",
+    "source": "e62f2148a64d96bb"
+  },
+  "Try a different search term.": {
+    "text": "Спробуйте інший пошуковий запит.",
+    "source": "36b89662c2f6a001"
+  },
+  "Type": {
+    "text": "Тип",
+    "source": "baaddf70fb5d432b"
+  },
+  "Uninstall": {
+    "text": "Видалити",
+    "source": "fe199528850a4e24"
+  },
+  "Unsaved": {
+    "text": "Не збережено",
+    "source": "6250d5725dda6d9f"
+  },
+  "Use default, safe tool permissions": {
+    "text": "Використовувати безпечні дозволи інструментів за замовчуванням",
+    "source": "ba45e8337d95cf16"
+  },
+  "Use detected path": {
+    "text": "Використати визначений шлях",
+    "source": "d30bb5880fb12950"
+  },
+  "Use your own API credentials": {
+    "text": "Використовуйте власні облікові дані API",
+    "source": "895b6a8b47d5135a"
+  },
+  "Uses {url} by default.": {
+    "text": "За замовчуванням використовує {url}.",
+    "source": "56a427bbdedc23da"
+  },
+  "Welcome": {
+    "text": "Ласкаво просимо",
+    "source": "0e2226b5235f0ff9"
+  },
+  "What does this skill do? When should it be used?": {
+    "text": "Що робить ця навичка? Коли її слід використовувати?",
+    "source": "160cffd0907eba44"
+  },
+  "What this server can do": {
+    "text": "Що вміє цей сервер",
+    "source": "5fd9e54b0a042196"
+  },
+  "Working…": {
+    "text": "Виконання…",
+    "source": "5474eef8d0f179c7"
+  },
+  "Your CLIs": {
+    "text": "Ваші CLI",
+    "source": "1b5d9165a04242aa"
+  },
+  "Your editor will ask you to approve the install.": {
+    "text": "Ваш редактор попросить підтвердити встановлення.",
+    "source": "9dbd54b335d72269"
+  },
+  "e.g. Always respond concisely and avoid unnecessary caveats.": {
+    "text": "напр. Завжди відповідай стисло й уникай зайвих застережень.",
+    "source": "b400f55e3b8db7dc"
+  },
+  "e.g. my-fine-tuned-model": {
+    "text": "напр. моя-донавчена-модель",
+    "source": "bc4322da3802c4b1"
+  },
+  "https://api.example.com": {
+    "text": "https://api.example.com",
+    "source": "137b9e5e4e13211c"
+  },
+  "my-skill": {
+    "text": "my-skill",
+    "source": "830fad2258ad7faa"
+  },
+  "search the web, summarize": {
+    "text": "шукати в інтернеті, підсумовувати",
+    "source": "4374e9917ac95ce5"
+  },
+  "user": {
+    "text": "користувач",
+    "source": "04f8996da763b7a9"
+  },
+  "↻ Rescan": {
+    "text": "↻ Повторне сканування",
+    "source": "309f6f4b2474d719"
+  },
+  "System": {
+    "text": "Системна",
+    "source": "6725e7bbcd28f3a8"
+  },
+  "Light": {
+    "text": "Світла",
+    "source": "dbcd5e7bb7a0f538"
+  },
+  "Dark": {
+    "text": "Темна",
+    "source": "60acc53f13a5d1bf"
+  },
+  "Claude Code": {
+    "text": "Claude Code",
+    "source": "246ef8c1130d56f5"
+  },
+  "Codex": {
+    "text": "Codex",
+    "source": "616efbe96852d8c9"
+  },
+  "Cursor": {
+    "text": "Cursor",
+    "source": "2c014f8f8986f1b2"
+  },
+  "VS Code": {
+    "text": "VS Code",
+    "source": "af437cf8caed3e51"
+  },
+  "Antigravity": {
+    "text": "Antigravity",
+    "source": "4da276f5f11d050f"
+  },
+  "Zed": {
+    "text": "Zed",
+    "source": "a90e4dc685583c72"
+  },
+  "Windsurf": {
+    "text": "Windsurf",
+    "source": "da30d04dca8e2ba1"
+  },
+  "CLI command": {
+    "text": "Команда CLI",
+    "source": "7873e5bb204f8866"
+  },
+  "TOML config": {
+    "text": "Конфігурація TOML",
+    "source": "23b5e442f28e2a3e"
+  },
+  "JSON config": {
+    "text": "Конфігурація JSON",
+    "source": "9c58f49981e466de"
+  },
+  "Run this command in your terminal.": {
+    "text": "Виконайте цю команду в терміналі.",
+    "source": "6e6ec2ff1e67a6b9"
+  },
+  "Paste this into {path}.": {
+    "text": "Вставте це в {path}.",
+    "source": "a47fa8bdc8e2ea84"
+  },
+  "Paste this into {path}, or use one-click install below.": {
+    "text": "Вставте це в {path} або скористайтеся встановленням в один клік нижче.",
+    "source": "b0dde8a7a58b6c4b"
+  },
+  "Open the command palette ({shortcut}), run \"MCP: Add Server\", and paste this.": {
+    "text": "Відкрийте палітру команд ({shortcut}), виконайте «MCP: Add Server» і вставте це.",
+    "source": "3726ee6e6baa3941"
+  },
+  "Add this to your MCP server configuration.": {
+    "text": "Додайте це до конфігурації свого сервера MCP.",
+    "source": "90448ad3c5a57f10"
+  },
+  "Open settings ({shortcut}) and paste this into your context servers.": {
+    "text": "Відкрийте налаштування ({shortcut}) і вставте це у свої контекстні сервери.",
+    "source": "1173e5d733cf5aaa"
+  },
+  "No tools": {
+    "text": "Немає інструментів",
+    "source": "a77bd5462a4fec62"
+  },
+  "1 tool": {
+    "text": "1 інструмент",
+    "source": "a9ba045d76a1f76a"
+  },
+  "{count} tools": {
+    "text": "{count} інструментів",
+    "source": "8967f65fd94c3169"
+  },
+  "Available": {
+    "text": "Доступно",
+    "source": "e674447337e83c13"
+  },
+  "Connected": {
+    "text": "Підключено",
+    "source": "22965568d22a14ee"
+  },
+  "Disabled": {
+    "text": "Вимкнено",
+    "source": "75081b593d15cf6e"
+  },
+  "notifications.sound.ding": {
+    "text": "Дзінь",
+    "source": "96d857fe185e23c0"
+  },
+  "notifications.sound.chime": {
+    "text": "Дзвіночок",
+    "source": "9519c88e513f3dd3"
+  },
+  "notifications.sound.twoToneUp": {
+    "text": "Два тони вгору",
+    "source": "344edd1b2095529a"
+  },
+  "notifications.sound.pluck": {
+    "text": "Щипок",
+    "source": "0be0a33be90f6265"
+  },
+  "notifications.sound.buzz": {
+    "text": "Дзижчання",
+    "source": "bd59f1d6cdeb179a"
+  },
+  "notifications.sound.twoToneDown": {
+    "text": "Два тони вниз",
+    "source": "3a0bdf08da468881"
+  },
+  "notifications.sound.thud": {
+    "text": "Глухий удар",
+    "source": "68e5c5d395673107"
+  }
+}

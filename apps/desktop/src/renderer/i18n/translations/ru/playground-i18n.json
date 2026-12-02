@@ -1,0 +1,42 @@
+{
+  "Saved": {
+    "text": "Сохранено",
+    "source": "b5c120b316c237a0"
+  },
+  "Collection": {
+    "text": "Коллекция",
+    "source": "7b790708ff1b1713"
+  },
+  "Line": {
+    "text": "Строка",
+    "source": "d7852cd0d2453e8c"
+  },
+  "Open {title}": {
+    "text": "Открыть {title}",
+    "source": "7944e5ee09b9de0d"
+  },
+  "Rename": {
+    "text": "Переименовать",
+    "source": "3064d79a295cefe4"
+  },
+  "Cancel": {
+    "text": "Отмена",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Duplicate": {
+    "text": "Дублировать",
+    "source": "02cdaabfca805d6a"
+  },
+  "Trash": {
+    "text": "Корзина",
+    "source": "c560122ac4706dcb"
+  },
+  "Retry": {
+    "text": "Повторить",
+    "source": "942087cc2d41e013"
+  },
+  "Value": {
+    "text": "Значение",
+    "source": "8e37953d23daca5f"
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "Close": {
+    "text": "Schließen",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Cancel": {
+    "text": "Abbrechen",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Close preview": {
+    "text": "Vorschau schließen",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Package files": {
+    "text": "Paketdateien",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Fullscreen": {
+    "text": "Vollbild",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "Vollbild beenden",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Label": {
+    "text": "Bezeichnung",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Delete": {
+    "text": "Löschen",
+    "source": "e2d0a54968ead24e"
+  },
+  "Pin": {
+    "text": "Anheften",
+    "source": "ff1cee74414621d8"
+  },
+  "Unpin": {
+    "text": "Lösen",
+    "source": "ee3c716130546a45"
+  },
+  "Save changes": {
+    "text": "Änderungen speichern",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Name": {
+    "text": "Name",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Enabled": {
+    "text": "Aktiviert",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Title": {
+    "text": "Titel",
+    "source": "7e8cd2056da73a7f"
+  },
+  "Type": {
+    "text": "Typ",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "Status",
+    "source": "920e413c7d411b61"
+  },
+  "Approve": {
+    "text": "Genehmigen",
+    "source": "6007acbe30b2cd98"
+  },
+  "API key": {
+    "text": "API-Schlüssel",
+    "source": "16f0ee47f993d627"
+  },
+  "Save": {
+    "text": "Speichern",
+    "source": "1509f561f2416598"
+  },
+  "Remove": {
+    "text": "Entfernen",
+    "source": "c3812fc4acb861d5"
+  },
+  "Add your API keys": {
+    "text": "API-Schlüssel hinzufügen",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "Fügen Sie einen Schlüssel ein oder melden Sie sich an, um einen Anbieter oder ein Plugin zu verbinden.",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "KI-Modellanbieter",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "Eigene Schlüssel",
+    "source": "eef6e3f53420b93e"
+  },
+  "Paste your key": {
+    "text": "Schlüssel einfügen",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "Alle Geheimnisse verwalten",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "Schlüssel werden in Ihrem verschlossenen Tresor gespeichert.",
+    "source": "2855869f54cb914a"
+  },
+  "New task": {
+    "text": "Neue Aufgabe",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "Aufgabe erstellen",
+    "source": "6f541e1b25319db5"
+  }
+}

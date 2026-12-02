@@ -1,0 +1,34 @@
+{
+  "Add memory": {
+    "text": "স্মৃতি যোগ করুন",
+    "source": "a1d1a4171a64f24b"
+  },
+  "Kind": {
+    "text": "ধরন",
+    "source": "f5387f9bb6ed7031"
+  },
+  "Confirm delete": {
+    "text": "মুছে ফেলা নিশ্চিত করুন",
+    "source": "da00fa968bd87b3d"
+  },
+  "Edit": {
+    "text": "সম্পাদনা করুন",
+    "source": "464c4ffd019e1e96"
+  },
+  "Pin": {
+    "text": "পিন করুন",
+    "source": "ff1cee74414621d8"
+  },
+  "Created": {
+    "text": "তৈরি হয়েছে",
+    "source": "d70b9e24bca26b40"
+  },
+  "Saved": {
+    "text": "সংরক্ষিত",
+    "source": "b5c120b316c237a0"
+  },
+  "Created {date}": {
+    "text": "তৈরি {date}",
+    "source": "e0c0a13ea2c2b42f"
+  }
+}

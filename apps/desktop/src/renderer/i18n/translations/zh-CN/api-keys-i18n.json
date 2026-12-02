@@ -1,0 +1,90 @@
+{
+  "Plugins": {
+    "text": "插件",
+    "source": "9514b7ff4860ead7"
+  },
+  "Close": {
+    "text": "关闭",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Try again": {
+    "text": "重试",
+    "source": "d8b8392e2c542950"
+  },
+  "Save": {
+    "text": "保存",
+    "source": "1509f561f2416598"
+  },
+  "Connect": {
+    "text": "连接",
+    "source": "1a2303ede07493ac"
+  },
+  "Test": {
+    "text": "测试",
+    "source": "532eaabd9574880d"
+  },
+  "Remove": {
+    "text": "移除",
+    "source": "c3812fc4acb861d5"
+  },
+  "Cancel": {
+    "text": "取消",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "API key": {
+    "text": "API 密钥",
+    "source": "16f0ee47f993d627"
+  },
+  "Works for": {
+    "text": "适用于",
+    "source": "dd8110e999575051"
+  },
+  "Add your API keys": {
+    "text": "添加 API 密钥",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "粘贴密钥或登录以连接服务提供商或插件。",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "AI 模型提供商",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "自定义密钥",
+    "source": "eef6e3f53420b93e"
+  },
+  "Loading credentials…": {
+    "text": "正在加载凭据…",
+    "source": "f95763a4d76c6868"
+  },
+  "Could not load credentials.": {
+    "text": "无法加载凭据。",
+    "source": "bff6d847fea4629b"
+  },
+  "Add key": {
+    "text": "添加密钥",
+    "source": "12626d65b219dd74"
+  },
+  "Replace key": {
+    "text": "替换密钥",
+    "source": "548dca59aca6ba0f"
+  },
+  "Key name": {
+    "text": "密钥名称",
+    "source": "6f245e973f7ecc2b"
+  },
+  "Paste your key": {
+    "text": "粘贴密钥",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "管理所有机密",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "密钥存储在您的加密保险库中。",
+    "source": "2855869f54cb914a"
+  }
+}

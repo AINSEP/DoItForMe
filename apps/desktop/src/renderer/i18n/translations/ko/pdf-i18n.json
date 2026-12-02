@@ -1,0 +1,46 @@
+{
+  "Required": {
+    "text": "필수",
+    "source": "4850b174b713d88c"
+  },
+  "Remove field": {
+    "text": "필드 제거",
+    "source": "7afbf56864f2313d"
+  },
+  "Optional": {
+    "text": "선택 사항",
+    "source": "59be71333c960fd0"
+  },
+  "Clear": {
+    "text": "지우기",
+    "source": "83b12c2216efb4fd"
+  },
+  "Start": {
+    "text": "시작",
+    "source": "e4bb9f1ece9af926"
+  },
+  "Date": {
+    "text": "날짜",
+    "source": "99c40ab405926cb5"
+  },
+  "Name": {
+    "text": "이름",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Upload": {
+    "text": "업로드",
+    "source": "865e89de78d94c74"
+  },
+  "required": {
+    "text": "필수",
+    "source": "d0a3630555bbec7f"
+  },
+  "optional": {
+    "text": "선택",
+    "source": "ec91fdd9256cb75a"
+  },
+  "Type": {
+    "text": "유형",
+    "source": "baaddf70fb5d432b"
+  }
+}

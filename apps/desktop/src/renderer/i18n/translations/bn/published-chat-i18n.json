@@ -1,0 +1,150 @@
+{
+  "Running {name}…": {
+    "text": "{name} চলছে…",
+    "source": "5215b5abee61fdd7"
+  },
+  "Used 1 tool": {
+    "text": "1টি টুল ব্যবহৃত",
+    "source": "74f10f8cf0fd552d"
+  },
+  "Used {count} tools": {
+    "text": "{count}টি টুল ব্যবহৃত",
+    "source": "90c580b04254f8c5"
+  },
+  "{count} failed": {
+    "text": "{count}টি ব্যর্থ",
+    "source": "cd8f5051cba3686a"
+  },
+  "Loading…": {
+    "text": "লোড হচ্ছে…",
+    "source": "ba3bbbe10d8bef66"
+  },
+  "File": {
+    "text": "ফাইল",
+    "source": "50009ce1da4d15e1"
+  },
+  "Size": {
+    "text": "আকার",
+    "source": "1af851907331c0ed"
+  },
+  "Remove {name}": {
+    "text": "{name} সরান",
+    "source": "e6a3c4a1250a6ad3"
+  },
+  "Uploading…": {
+    "text": "আপলোড হচ্ছে…",
+    "source": "5ce44dd77dae789f"
+  },
+  "Set": {
+    "text": "সেট করা আছে",
+    "source": "b6f6f3ad07b3c05f"
+  },
+  "Delete \"{title}\"? This cannot be undone.": {
+    "text": "\"{title}\" মুছবেন? এটি পূর্বাবস্থায় ফেরানো যাবে না।",
+    "source": "92d2655cde89b465"
+  },
+  "No conversations match": {
+    "text": "কোনো কথোপকথন মেলে না",
+    "source": "aca92ab94cd7b6c3"
+  },
+  "Delete conversation": {
+    "text": "কথোপকথন মুছুন",
+    "source": "f60b953e65120998"
+  },
+  "Copied": {
+    "text": "কপি হয়েছে",
+    "source": "8d525e5f158b9afe"
+  },
+  "Copy folder path: {path}": {
+    "text": "ফোল্ডারের পাথ কপি করুন: {path}",
+    "source": "e5d90af8034c8d3f"
+  },
+  "Remove folder: {path}": {
+    "text": "ফোল্ডার সরান: {path}",
+    "source": "63a757e5648164c8"
+  },
+  "Folders ({count})": {
+    "text": "ফোল্ডার ({count})",
+    "source": "614fb733a881ab16"
+  },
+  "none": {
+    "text": "কোনোটি না",
+    "source": "140bedbf9c3f6d56"
+  },
+  "Expires in {time}": {
+    "text": "{time} পরে মেয়াদ শেষ",
+    "source": "43315d79d02c7823"
+  },
+  "Thinking": {
+    "text": "চিন্তা",
+    "source": "a20d12c5e9c428c3"
+  },
+  "required": {
+    "text": "প্রয়োজনীয়",
+    "source": "d0a3630555bbec7f"
+  },
+  "Show": {
+    "text": "দেখান",
+    "source": "0df6f1cad36c49da"
+  },
+  "Hide": {
+    "text": "লুকান",
+    "source": "ac20a57bfde0bbc4"
+  },
+  "Remove from canvas": {
+    "text": "ক্যানভাস থেকে সরান",
+    "source": "3e4656c48e2a2332"
+  },
+  "Search tools": {
+    "text": "টুল খুঁজুন",
+    "source": "fbd165231fa1ce0d"
+  },
+  "Open": {
+    "text": "খুলুন",
+    "source": "ed077f3d8125d60d"
+  },
+  "Error": {
+    "text": "ত্রুটি",
+    "source": "54a0e8c17ebb21a1"
+  },
+  "Running": {
+    "text": "চলছে",
+    "source": "f4ccae29e1bb0c20"
+  },
+  "This question expired": {
+    "text": "এই প্রশ্নের মেয়াদ শেষ হয়েছে",
+    "source": "35382998dfac8bb1"
+  },
+  "Using:": {
+    "text": "ব্যবহৃত হচ্ছে:",
+    "source": "8c916e49f09e7e00"
+  },
+  "Stop using": {
+    "text": "ব্যবহার বন্ধ করুন",
+    "source": "ef22ba68c9e447df"
+  },
+  "Stops future use in this chat. Guidance already loaded stays in the current context.": {
+    "text": "এই চ্যাটে পরবর্তী ব্যবহার বন্ধ করে। ইতিমধ্যে লোড করা নির্দেশনা বর্তমান প্রসঙ্গে থেকে যায়।",
+    "source": "66a65178d7ee7623"
+  },
+  "Workspace chat": {
+    "text": "ওয়ার্কস্পেস চ্যাট",
+    "source": "3c2a93ed62ca7fab"
+  },
+  "Retry": {
+    "text": "আবার চেষ্টা করুন",
+    "source": "942087cc2d41e013"
+  },
+  "active": {
+    "text": "সক্রিয়",
+    "source": "96879611650f80a8"
+  },
+  "Model": {
+    "text": "মডেল",
+    "source": "5e2c614c23f02239"
+  },
+  "Search models": {
+    "text": "মডেল অনুসন্ধান করুন",
+    "source": "10421935232f54e0"
+  }
+}

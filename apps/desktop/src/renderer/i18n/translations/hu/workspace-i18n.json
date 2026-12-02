@@ -1,0 +1,26 @@
+{
+  "Not installed": {
+    "text": "Nincs telepítve",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "API key": {
+    "text": "API-kulcs",
+    "source": "16f0ee47f993d627"
+  },
+  "Back": {
+    "text": "Vissza",
+    "source": "76900f1bfd16c8d4"
+  },
+  "Restore…": {
+    "text": "Visszaállítás…",
+    "source": "8ff03437c77a3264"
+  },
+  "Off": {
+    "text": "Ki",
+    "source": "ca7981b46ecf2c17"
+  },
+  "Download": {
+    "text": "Letöltés",
+    "source": "d6eafe8235910042"
+  }
+}

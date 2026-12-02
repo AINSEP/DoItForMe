@@ -1,0 +1,54 @@
+{
+  "Deleted by": {
+    "text": "Supprimé par",
+    "source": "fe6b105f6211e7df"
+  },
+  "Days left": {
+    "text": "Jours restants",
+    "source": "e939c6c656dad5f0"
+  },
+  "Refreshing…": {
+    "text": "Actualisation…",
+    "source": "1c0def7be0607b96"
+  },
+  "Restore": {
+    "text": "Restaurer",
+    "source": "a76e13b9839270eb"
+  },
+  "Delete permanently": {
+    "text": "Supprimer définitivement",
+    "source": "280b10c89cc41d57"
+  },
+  "The Trash is empty.": {
+    "text": "La corbeille est vide.",
+    "source": "a57414fb58e5eeae"
+  },
+  "{count} selected": {
+    "text": "{count} sélectionné(s)",
+    "source": "529aacfdfd2b17bf"
+  },
+  "Loading Trash…": {
+    "text": "Chargement de la corbeille…",
+    "source": "c2756ae34c10f34a"
+  },
+  "Trash retention": {
+    "text": "Conservation dans la corbeille",
+    "source": "01e7118d71594c7d"
+  },
+  "Empty Trash": {
+    "text": "Vider la corbeille",
+    "source": "b85cf0888f791b8d"
+  },
+  "{days} days": {
+    "text": "{days} jours",
+    "source": "a2246fbc2542d1dd"
+  },
+  "Automatically delete after": {
+    "text": "Supprimer automatiquement après",
+    "source": "4be5fea8524fd1c5"
+  },
+  "New items stay in Trash until you delete them permanently.": {
+    "text": "Les nouveaux éléments restent dans la corbeille jusqu’à leur suppression définitive.",
+    "source": "d23435d7917e447a"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "Not installed": {
+    "text": "未インストール",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "API key": {
+    "text": "APIキー",
+    "source": "16f0ee47f993d627"
+  },
+  "Back": {
+    "text": "戻る",
+    "source": "76900f1bfd16c8d4"
+  },
+  "Restore…": {
+    "text": "復元…",
+    "source": "8ff03437c77a3264"
+  },
+  "Off": {
+    "text": "オフ",
+    "source": "ca7981b46ecf2c17"
+  },
+  "Download": {
+    "text": "ダウンロード",
+    "source": "d6eafe8235910042"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "Type": {
+    "text": "类型",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "状态",
+    "source": "920e413c7d411b61"
+  },
+  "List": {
+    "text": "列表",
+    "source": "6f202f54a7b2d8fe"
+  },
+  "Updated": {
+    "text": "已更新",
+    "source": "3a5ecca188c0579c"
+  },
+  "Draft": {
+    "text": "草稿",
+    "source": "ebf12ef47cf575b3"
+  },
+  "Activity": {
+    "text": "活动",
+    "source": "38da1505ca837328"
+  },
+  "Done": {
+    "text": "完成",
+    "source": "11a6767d5674c7e4"
+  },
+  "Failed": {
+    "text": "失败",
+    "source": "031a8f0f659df890"
+  },
+  "Save": {
+    "text": "保存",
+    "source": "1509f561f2416598"
+  },
+  "Category": {
+    "text": "类别",
+    "source": "292c06f0045a45d0"
+  },
+  "New entry": {
+    "text": "新建条目",
+    "source": "a62a7c03d828b67d"
+  },
+  "No tasks waiting for you": {
+    "text": "没有待您处理的任务",
+    "source": "9a560918eb9ca669"
+  },
+  "No tasks match this view": {
+    "text": "没有符合此视图的任务",
+    "source": "1a4645f40aec40a9"
+  },
+  "Loading tasks…": {
+    "text": "正在加载任务…",
+    "source": "9ae9f7d835d95a2c"
+  },
+  "New task": {
+    "text": "新建任务",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "创建任务",
+    "source": "6f541e1b25319db5"
+  },
+  "Back to tasks": {
+    "text": "返回任务",
+    "source": "f94dc68f394256c3"
+  }
+}

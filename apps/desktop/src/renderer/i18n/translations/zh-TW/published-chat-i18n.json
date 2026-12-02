@@ -1,0 +1,150 @@
+{
+  "Running {name}…": {
+    "text": "正在執行 {name}…",
+    "source": "5215b5abee61fdd7"
+  },
+  "Used 1 tool": {
+    "text": "使用了 1 個工具",
+    "source": "74f10f8cf0fd552d"
+  },
+  "Used {count} tools": {
+    "text": "使用了 {count} 個工具",
+    "source": "90c580b04254f8c5"
+  },
+  "{count} failed": {
+    "text": "{count} 個失敗",
+    "source": "cd8f5051cba3686a"
+  },
+  "Loading…": {
+    "text": "載入中…",
+    "source": "ba3bbbe10d8bef66"
+  },
+  "File": {
+    "text": "檔案",
+    "source": "50009ce1da4d15e1"
+  },
+  "Size": {
+    "text": "大小",
+    "source": "1af851907331c0ed"
+  },
+  "Remove {name}": {
+    "text": "移除{name}",
+    "source": "e6a3c4a1250a6ad3"
+  },
+  "Uploading…": {
+    "text": "上傳中…",
+    "source": "5ce44dd77dae789f"
+  },
+  "Set": {
+    "text": "已設定",
+    "source": "b6f6f3ad07b3c05f"
+  },
+  "Delete \"{title}\"? This cannot be undone.": {
+    "text": "刪除「{title}」？此操作無法復原。",
+    "source": "92d2655cde89b465"
+  },
+  "No conversations match": {
+    "text": "沒有符合的對話",
+    "source": "aca92ab94cd7b6c3"
+  },
+  "Delete conversation": {
+    "text": "刪除對話",
+    "source": "f60b953e65120998"
+  },
+  "Copied": {
+    "text": "已複製",
+    "source": "8d525e5f158b9afe"
+  },
+  "Copy folder path: {path}": {
+    "text": "複製資料夾路徑：{path}",
+    "source": "e5d90af8034c8d3f"
+  },
+  "Remove folder: {path}": {
+    "text": "移除資料夾：{path}",
+    "source": "63a757e5648164c8"
+  },
+  "Folders ({count})": {
+    "text": "資料夾（{count}）",
+    "source": "614fb733a881ab16"
+  },
+  "none": {
+    "text": "無",
+    "source": "140bedbf9c3f6d56"
+  },
+  "Expires in {time}": {
+    "text": "{time} 後過期",
+    "source": "43315d79d02c7823"
+  },
+  "Thinking": {
+    "text": "思考過程",
+    "source": "a20d12c5e9c428c3"
+  },
+  "required": {
+    "text": "必填",
+    "source": "d0a3630555bbec7f"
+  },
+  "Show": {
+    "text": "顯示",
+    "source": "0df6f1cad36c49da"
+  },
+  "Hide": {
+    "text": "隱藏",
+    "source": "ac20a57bfde0bbc4"
+  },
+  "Remove from canvas": {
+    "text": "從畫布移除",
+    "source": "3e4656c48e2a2332"
+  },
+  "Search tools": {
+    "text": "搜尋工具",
+    "source": "fbd165231fa1ce0d"
+  },
+  "Open": {
+    "text": "開啟",
+    "source": "ed077f3d8125d60d"
+  },
+  "Error": {
+    "text": "錯誤",
+    "source": "54a0e8c17ebb21a1"
+  },
+  "Running": {
+    "text": "執行中",
+    "source": "f4ccae29e1bb0c20"
+  },
+  "This question expired": {
+    "text": "此問題已過期",
+    "source": "35382998dfac8bb1"
+  },
+  "Using:": {
+    "text": "正在使用：",
+    "source": "8c916e49f09e7e00"
+  },
+  "Stop using": {
+    "text": "停止使用",
+    "source": "ef22ba68c9e447df"
+  },
+  "Stops future use in this chat. Guidance already loaded stays in the current context.": {
+    "text": "停止在此聊天中繼續使用。已載入的指引仍保留在目前的上下文中。",
+    "source": "66a65178d7ee7623"
+  },
+  "Workspace chat": {
+    "text": "工作區聊天",
+    "source": "3c2a93ed62ca7fab"
+  },
+  "Retry": {
+    "text": "重試",
+    "source": "942087cc2d41e013"
+  },
+  "active": {
+    "text": "啟用中",
+    "source": "96879611650f80a8"
+  },
+  "Model": {
+    "text": "模型",
+    "source": "5e2c614c23f02239"
+  },
+  "Search models": {
+    "text": "搜尋模型",
+    "source": "10421935232f54e0"
+  }
+}

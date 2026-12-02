@@ -1,0 +1,150 @@
+{
+  "Running {name}…": {
+    "text": "{name} 실행 중…",
+    "source": "5215b5abee61fdd7"
+  },
+  "Used 1 tool": {
+    "text": "도구 1개 사용",
+    "source": "74f10f8cf0fd552d"
+  },
+  "Used {count} tools": {
+    "text": "도구 {count}개 사용",
+    "source": "90c580b04254f8c5"
+  },
+  "{count} failed": {
+    "text": "{count}개 실패",
+    "source": "cd8f5051cba3686a"
+  },
+  "Loading…": {
+    "text": "불러오는 중…",
+    "source": "ba3bbbe10d8bef66"
+  },
+  "File": {
+    "text": "파일",
+    "source": "50009ce1da4d15e1"
+  },
+  "Size": {
+    "text": "크기",
+    "source": "1af851907331c0ed"
+  },
+  "Remove {name}": {
+    "text": "{name} 제거",
+    "source": "e6a3c4a1250a6ad3"
+  },
+  "Uploading…": {
+    "text": "업로드 중…",
+    "source": "5ce44dd77dae789f"
+  },
+  "Set": {
+    "text": "설정됨",
+    "source": "b6f6f3ad07b3c05f"
+  },
+  "Delete \"{title}\"? This cannot be undone.": {
+    "text": "\"{title}\"을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+    "source": "92d2655cde89b465"
+  },
+  "No conversations match": {
+    "text": "일치하는 대화가 없습니다",
+    "source": "aca92ab94cd7b6c3"
+  },
+  "Delete conversation": {
+    "text": "대화 삭제",
+    "source": "f60b953e65120998"
+  },
+  "Copied": {
+    "text": "복사됨",
+    "source": "8d525e5f158b9afe"
+  },
+  "Copy folder path: {path}": {
+    "text": "폴더 경로 복사: {path}",
+    "source": "e5d90af8034c8d3f"
+  },
+  "Remove folder: {path}": {
+    "text": "폴더 제거: {path}",
+    "source": "63a757e5648164c8"
+  },
+  "Folders ({count})": {
+    "text": "폴더 ({count})",
+    "source": "614fb733a881ab16"
+  },
+  "none": {
+    "text": "없음",
+    "source": "140bedbf9c3f6d56"
+  },
+  "Expires in {time}": {
+    "text": "{time} 후 만료",
+    "source": "43315d79d02c7823"
+  },
+  "Thinking": {
+    "text": "사고 과정",
+    "source": "a20d12c5e9c428c3"
+  },
+  "required": {
+    "text": "필수",
+    "source": "d0a3630555bbec7f"
+  },
+  "Show": {
+    "text": "표시",
+    "source": "0df6f1cad36c49da"
+  },
+  "Hide": {
+    "text": "숨기기",
+    "source": "ac20a57bfde0bbc4"
+  },
+  "Remove from canvas": {
+    "text": "캔버스에서 제거",
+    "source": "3e4656c48e2a2332"
+  },
+  "Search tools": {
+    "text": "도구 검색",
+    "source": "fbd165231fa1ce0d"
+  },
+  "Open": {
+    "text": "열기",
+    "source": "ed077f3d8125d60d"
+  },
+  "Error": {
+    "text": "오류",
+    "source": "54a0e8c17ebb21a1"
+  },
+  "Running": {
+    "text": "실행 중",
+    "source": "f4ccae29e1bb0c20"
+  },
+  "This question expired": {
+    "text": "이 질문은 만료되었습니다",
+    "source": "35382998dfac8bb1"
+  },
+  "Using:": {
+    "text": "사용 중:",
+    "source": "8c916e49f09e7e00"
+  },
+  "Stop using": {
+    "text": "사용 중지",
+    "source": "ef22ba68c9e447df"
+  },
+  "Stops future use in this chat. Guidance already loaded stays in the current context.": {
+    "text": "이 채팅에서 앞으로 사용하지 않습니다. 이미 불러온 지침은 현재 컨텍스트에 남아 있습니다.",
+    "source": "66a65178d7ee7623"
+  },
+  "Workspace chat": {
+    "text": "워크스페이스 채팅",
+    "source": "3c2a93ed62ca7fab"
+  },
+  "Retry": {
+    "text": "다시 시도",
+    "source": "942087cc2d41e013"
+  },
+  "active": {
+    "text": "활성",
+    "source": "96879611650f80a8"
+  },
+  "Model": {
+    "text": "모델",
+    "source": "5e2c614c23f02239"
+  },
+  "Search models": {
+    "text": "모델 검색",
+    "source": "10421935232f54e0"
+  }
+}

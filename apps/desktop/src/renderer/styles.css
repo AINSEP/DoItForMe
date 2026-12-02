@@ -1,6 +1,7 @@
 @import './theme.css';
 @import './pages/pages.css';
 @import './components/assistant.css';
+@import './i18n/rtl.css';
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }

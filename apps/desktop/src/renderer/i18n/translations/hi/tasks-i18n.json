@@ -1,0 +1,70 @@
+{
+  "Type": {
+    "text": "प्रकार",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "स्थिति",
+    "source": "920e413c7d411b61"
+  },
+  "List": {
+    "text": "सूची",
+    "source": "6f202f54a7b2d8fe"
+  },
+  "Updated": {
+    "text": "अपडेट किया गया",
+    "source": "3a5ecca188c0579c"
+  },
+  "Draft": {
+    "text": "ड्राफ़्ट",
+    "source": "ebf12ef47cf575b3"
+  },
+  "Activity": {
+    "text": "गतिविधि",
+    "source": "38da1505ca837328"
+  },
+  "Done": {
+    "text": "हो गया",
+    "source": "11a6767d5674c7e4"
+  },
+  "Failed": {
+    "text": "विफल",
+    "source": "031a8f0f659df890"
+  },
+  "Save": {
+    "text": "सहेजें",
+    "source": "1509f561f2416598"
+  },
+  "Category": {
+    "text": "श्रेणी",
+    "source": "292c06f0045a45d0"
+  },
+  "New entry": {
+    "text": "नई प्रविष्टि",
+    "source": "a62a7c03d828b67d"
+  },
+  "No tasks waiting for you": {
+    "text": "आपके लिए कोई कार्य लंबित नहीं है",
+    "source": "9a560918eb9ca669"
+  },
+  "No tasks match this view": {
+    "text": "इस दृश्य से मेल खाने वाला कोई कार्य नहीं है",
+    "source": "1a4645f40aec40a9"
+  },
+  "Loading tasks…": {
+    "text": "कार्य लोड हो रहे हैं…",
+    "source": "9ae9f7d835d95a2c"
+  },
+  "New task": {
+    "text": "नया कार्य",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "कार्य बनाएँ",
+    "source": "6f541e1b25319db5"
+  },
+  "Back to tasks": {
+    "text": "कार्यों पर वापस जाएँ",
+    "source": "f94dc68f394256c3"
+  }
+}

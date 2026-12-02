@@ -1,0 +1,74 @@
+{
+  "Text": {
+    "text": "टेक्स्ट",
+    "source": "71988c4d8e0803ba"
+  },
+  "Label": {
+    "text": "लेबल",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Widget": {
+    "text": "विजेट",
+    "source": "7dd7a28c2ff9e308"
+  },
+  "Unpin": {
+    "text": "अनपिन करें",
+    "source": "ee3c716130546a45"
+  },
+  "Pinned": {
+    "text": "पिन की गई",
+    "source": "f20c879465551f0d"
+  },
+  "Canvas": {
+    "text": "कैनवास",
+    "source": "3824a9f4dafe92c6"
+  },
+  "Nothing drawn yet — ask the assistant.": {
+    "text": "अभी कुछ नहीं बनाया गया — सहायक से पूछें।",
+    "source": "3e3a4424b797ca11"
+  },
+  "Widget content": {
+    "text": "विजेट सामग्री",
+    "source": "e8f3c1d16ed48890"
+  },
+  "Grid": {
+    "text": "ग्रिड",
+    "source": "0d7d12ac624c66e6"
+  },
+  "Form": {
+    "text": "फ़ॉर्म",
+    "source": "2e0e960ab3204127"
+  },
+  "Timeline": {
+    "text": "टाइमलाइन",
+    "source": "9dcff98e275f0cb9"
+  },
+  "Actions": {
+    "text": "कार्रवाइयां",
+    "source": "ff8059dc6752afdd"
+  },
+  "Page title": {
+    "text": "पेज शीर्षक",
+    "source": "02660ffe391c0147"
+  },
+  "Trash is empty.": {
+    "text": "ट्रैश खाली है।",
+    "source": "4ff140671613ca58"
+  },
+  "Loading template…": {
+    "text": "टेम्पलेट लोड हो रहा है…",
+    "source": "6f02c69b6f149347"
+  },
+  "Custom": {
+    "text": "कस्टम",
+    "source": "494ca78f7374e46f"
+  },
+  "Page": {
+    "text": "पेज",
+    "source": "0a30a815d67d7dd2"
+  },
+  "Unsaved changes": {
+    "text": "बिना सहेजे गए बदलाव",
+    "source": "a710c2b90913b537"
+  }
+}

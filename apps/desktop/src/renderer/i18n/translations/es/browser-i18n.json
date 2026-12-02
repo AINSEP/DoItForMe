@@ -1,0 +1,38 @@
+{
+  "Notification": {
+    "text": "Notificación",
+    "source": "7d31b83313991d4c"
+  },
+  "Open Do It For Me for details.": {
+    "text": "Abre Do It For Me para ver los detalles.",
+    "source": "f855fbbdc22ae15e"
+  },
+  "Select OK to {v1}.": {
+    "text": "Selecciona Aceptar para {v1}.",
+    "source": "7fff26c7f1c1b7ca"
+  },
+  "Select OK to {action}.": {
+    "text": "Selecciona Aceptar para {action}.",
+    "source": "125795b6be53d934"
+  },
+  "The local DIFM connection closed. Reload if the browser host restarted.": {
+    "text": "Se cerró la conexión local de DIFM. Recarga la página si el servidor del navegador se reinició.",
+    "source": "a74a94fddfcfc0d1"
+  },
+  "The local DIFM connection is unavailable. Reload the page and try again.": {
+    "text": "La conexión local de DIFM no está disponible. Recarga la página e inténtalo de nuevo.",
+    "source": "de44351cfd53de0b"
+  },
+  "The local DIFM host returned an unexpected response.": {
+    "text": "El servidor local de DIFM devolvió una respuesta inesperada.",
+    "source": "1ce831509b2e2497"
+  },
+  "The local DIFM host restarted. Reload to reconnect.": {
+    "text": "El servicio local de DIFM se reinició. Recarga la página para volver a conectarte.",
+    "source": "60c097b6dd21cdc8"
+  },
+  "Reload DIFM": {
+    "text": "Recargar DIFM",
+    "source": "fc0a69f1725dc52b"
+  }
+}

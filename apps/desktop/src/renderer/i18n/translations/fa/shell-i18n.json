@@ -1,0 +1,302 @@
+{
+  "Skip to content": {
+    "text": "پرش به محتوا",
+    "source": "ac576a66d4563e60"
+  },
+  "Soon": {
+    "text": "به‌زودی",
+    "source": "cf0ee3547a4e51a5"
+  },
+  "Coming soon": {
+    "text": "به‌زودی",
+    "source": "4f7d64017689437e"
+  },
+  "Docs": {
+    "text": "مستندات",
+    "source": "7af023c43013b9a5"
+  },
+  "Files": {
+    "text": "فایل‌ها",
+    "source": "abc7e9892806b047"
+  },
+  "Studio": {
+    "text": "استودیو",
+    "source": "0aa91af2ec4c1fd7"
+  },
+  "Administration": {
+    "text": "مدیریت",
+    "source": "4b42c6690ebeb867"
+  },
+  "Library": {
+    "text": "کتابخانه",
+    "source": "dc20b3d5d2cddf82"
+  },
+  "Memory": {
+    "text": "حافظه",
+    "source": "c3963aedaac6c83c"
+  },
+  "Media": {
+    "text": "رسانه",
+    "source": "d357175cfe8978d3"
+  },
+  "Documents": {
+    "text": "اسناد",
+    "source": "b4e929d8bcfe0418"
+  },
+  "All": {
+    "text": "همه",
+    "source": "a52ace420f2175d0"
+  },
+  "Images": {
+    "text": "تصاویر",
+    "source": "be7e2f20129365c2"
+  },
+  "Videos": {
+    "text": "ویدئوها",
+    "source": "c9a9639463c21952"
+  },
+  "Installed": {
+    "text": "نصب‌شده",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Downloaded": {
+    "text": "دانلودشده",
+    "source": "f0b0738f75b8bcd1"
+  },
+  "Add a plugin": {
+    "text": "افزودن افزونه",
+    "source": "98bbc50a6300f9ec"
+  },
+  "Marketplace": {
+    "text": "بازار",
+    "source": "c608981d8d68fa4f"
+  },
+  "External MCP": {
+    "text": "MCP خارجی",
+    "source": "c098711cc3f35809"
+  },
+  "Always allow": {
+    "text": "همیشه مجاز",
+    "source": "977618bd8bc7eef4"
+  },
+  "MCP Server": {
+    "text": "سرور MCP",
+    "source": "960e444e99771619"
+  },
+  "Webhooks": {
+    "text": "وب‌هوک",
+    "source": "45808d75bf8911fa"
+  },
+  "Playground": {
+    "text": "محیط آزمایشی",
+    "source": "a6273fb551f223ce"
+  },
+  "Plugins": {
+    "text": "افزونه‌ها",
+    "source": "9514b7ff4860ead7"
+  },
+  "Agent Plugins": {
+    "text": "افزونه‌های ایجنت",
+    "source": "3ff77eaf8d8f561a"
+  },
+  "Skills": {
+    "text": "مهارت‌ها",
+    "source": "66d0f523a379b2de"
+  },
+  "Integrations": {
+    "text": "یکپارچه‌سازی‌ها",
+    "source": "090512d93fcc3c0d"
+  },
+  "Settings": {
+    "text": "تنظیمات",
+    "source": "74a883a037bc227f"
+  },
+  "Secrets": {
+    "text": "اسرار",
+    "source": "d8707d411d997657"
+  },
+  "Assistant": {
+    "text": "دستیار",
+    "source": "391e405152779acc"
+  },
+  "Close assistant": {
+    "text": "بستن دستیار",
+    "source": "5ff71d6b661cbfa1"
+  },
+  "Conversations": {
+    "text": "گفتگوها",
+    "source": "1d432f58690c2b4a"
+  },
+  "Chats": {
+    "text": "گفتگوها",
+    "source": "ef5b4049bb367b05"
+  },
+  "Rename chat": {
+    "text": "تغییر نام گفتگو",
+    "source": "26076241b3226d1d"
+  },
+  "Double-click to rename": {
+    "text": "برای تغییر نام دوبار کلیک کنید",
+    "source": "2836c1fad7764204"
+  },
+  "Search conversations": {
+    "text": "جستجوی گفتگوها",
+    "source": "8abdf3b226e73179"
+  },
+  "No conversations yet": {
+    "text": "هنوز گفتگویی وجود ندارد",
+    "source": "0d60084f056eb4cf"
+  },
+  "No matches": {
+    "text": "مطابقتی یافت نشد",
+    "source": "2df01a03ff43400b"
+  },
+  "New": {
+    "text": "جدید",
+    "source": "18fdd549b2ed367a"
+  },
+  "Untitled": {
+    "text": "بدون عنوان",
+    "source": "f59ab8d1331b7b16"
+  },
+  "Send": {
+    "text": "ارسال",
+    "source": "f6f4688ff23d50c6"
+  },
+  "Discard": {
+    "text": "دور انداختن",
+    "source": "eb1a70e39274bb76"
+  },
+  "Ask the assistant to do something…": {
+    "text": "از دستیار بخواهید کاری انجام دهد…",
+    "source": "e32baaaf5f1be7e5"
+  },
+  "Notifications": {
+    "text": "اعلان‌ها",
+    "source": "788011833a5a0f22"
+  },
+  "Owner": {
+    "text": "مالک",
+    "source": "4b1b8aa3608a26da"
+  },
+  "Source": {
+    "text": "منبع",
+    "source": "0e570ca6fabe24f9"
+  },
+  "Dismiss": {
+    "text": "بستن",
+    "source": "48845bff334a50a5"
+  },
+  "Loading memory…": {
+    "text": "در حال بارگذاری حافظه…",
+    "source": "bdb69c13aae85ef1"
+  },
+  "Loading workspace…": {
+    "text": "در حال بارگذاری فضای کاری…",
+    "source": "86ffadbbcc8f0e31"
+  },
+  "Show {label}": {
+    "text": "نمایش {label}",
+    "source": "333cda2ed291df7b"
+  },
+  "Hide {label}": {
+    "text": "پنهان کردن {label}",
+    "source": "466a69d37a669973"
+  },
+  "Main navigation": {
+    "text": "ناوبری اصلی",
+    "source": "eb355944b92d1058"
+  },
+  "App controls": {
+    "text": "کنترل‌های برنامه",
+    "source": "6d2b371871155ae9"
+  },
+  "Expand sidebar": {
+    "text": "گسترش نوار کناری",
+    "source": "37a5d6485e109bf6"
+  },
+  "Collapse sidebar": {
+    "text": "جمع کردن نوار کناری",
+    "source": "aab31cde23ba9783"
+  },
+  "Work": {
+    "text": "کار",
+    "source": "104ab9213e28e4ff"
+  },
+  "Tasks": {
+    "text": "کارها",
+    "source": "b3a60e61a5233d05"
+  },
+  "All Tasks": {
+    "text": "همهٔ کارها",
+    "source": "0799351bbf2c6777"
+  },
+  "Office": {
+    "text": "دفتر کار",
+    "source": "9e380d9991e6b742"
+  },
+  "Chat": {
+    "text": "گفتگو",
+    "source": "460b3a7da007b7af"
+  },
+  "Inbox": {
+    "text": "صندوق ورودی",
+    "source": "94835ea2fcf775cd"
+  },
+  "Library Files": {
+    "text": "پرونده‌های کتابخانه",
+    "source": "261f6dd3b6cdd65c"
+  },
+  "Notes": {
+    "text": "یادداشت‌ها",
+    "source": "8a7525b1492fb848"
+  },
+  "Sheets": {
+    "text": "صفحه‌گسترده‌ها",
+    "source": "10e78b267d721ec5"
+  },
+  "Schedules": {
+    "text": "زمان‌بندی‌ها",
+    "source": "221ff19c904c30d0"
+  },
+  "Add-ons": {
+    "text": "افزونه‌ها",
+    "source": "ccfc53fcbd494330"
+  },
+  "Action Items": {
+    "text": "موارد اقدام",
+    "source": "20965cdee97a4761"
+  },
+  "New chat": {
+    "text": "گفتگوی جدید",
+    "source": "db18382a249e0206"
+  },
+  "Show conversations": {
+    "text": "نمایش گفتگوها",
+    "source": "a50e7d6fd1d79071"
+  },
+  "Hide conversations": {
+    "text": "پنهان کردن گفتگوها",
+    "source": "6124c83b03c79bd5"
+  },
+  "What can I help you with?": {
+    "text": "چطور می‌توانم کمک کنم؟",
+    "source": "e6ca54f982426dcd"
+  },
+  "Open assistant": {
+    "text": "باز کردن دستیار",
+    "source": "d95e0aaca4773591"
+  },
+  "Hide assistant": {
+    "text": "پنهان کردن دستیار",
+    "source": "ef8be262ba932d30"
+  },
+  "Do It For Me": {
+    "text": "Do It For Me",
+    "source": "92df186300bd0e07"
+  },
+  "D": {
+    "text": "D",
+    "source": "3f39d5c348e5b79d"
+  }
+}

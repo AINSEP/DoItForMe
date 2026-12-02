@@ -1,0 +1,42 @@
+{
+  "Saved": {
+    "text": "저장됨",
+    "source": "b5c120b316c237a0"
+  },
+  "Collection": {
+    "text": "컬렉션",
+    "source": "7b790708ff1b1713"
+  },
+  "Line": {
+    "text": "줄",
+    "source": "d7852cd0d2453e8c"
+  },
+  "Open {title}": {
+    "text": "{title} 열기",
+    "source": "7944e5ee09b9de0d"
+  },
+  "Rename": {
+    "text": "이름 바꾸기",
+    "source": "3064d79a295cefe4"
+  },
+  "Cancel": {
+    "text": "취소",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Duplicate": {
+    "text": "복제",
+    "source": "02cdaabfca805d6a"
+  },
+  "Trash": {
+    "text": "휴지통",
+    "source": "c560122ac4706dcb"
+  },
+  "Retry": {
+    "text": "다시 시도",
+    "source": "942087cc2d41e013"
+  },
+  "Value": {
+    "text": "값",
+    "source": "8e37953d23daca5f"
+  }
+}

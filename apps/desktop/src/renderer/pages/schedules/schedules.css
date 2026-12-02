@@ -5,7 +5,7 @@
 .difm-schedules h2 { font-size: 1.1rem; }
 .difm-schedules h3 { font-size: 1rem; }
 .difm-schedules p { color: var(--fg-2); overflow-wrap: anywhere; }
-.difm-schedules [role="alert"] { color: var(--fg); padding: 10px; border-left: 3px solid var(--accent); }
+.difm-schedules [role="alert"] { color: var(--fg); padding: 10px; border-inline-start: 3px solid var(--accent); }
 .difm-schedule-section, .difm-schedule-card { display: grid; gap: 10px; }
 .difm-schedule-card { border: 1px solid var(--border); border-radius: var(--r-sm); padding: 14px; background: var(--surface); }
 .difm-schedules dl, .difm-schedule-actions { display: flex; flex-wrap: wrap; gap: 8px 16px; }

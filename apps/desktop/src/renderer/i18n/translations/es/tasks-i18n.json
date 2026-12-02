@@ -1,0 +1,406 @@
+{
+  "Type": {
+    "text": "Tipo",
+    "source": "baaddf70fb5d432b"
+  },
+  "All types": {
+    "text": "Todos los tipos",
+    "source": "f10988e79e8d9a49"
+  },
+  "Status": {
+    "text": "Estado",
+    "source": "920e413c7d411b61"
+  },
+  "All statuses": {
+    "text": "Todos los estados",
+    "source": "8ee57323a6f24cc7"
+  },
+  "Task view": {
+    "text": "Vista de tareas",
+    "source": "14b762a77552285a"
+  },
+  "List": {
+    "text": "Lista",
+    "source": "6f202f54a7b2d8fe"
+  },
+  "Board": {
+    "text": "Tablero",
+    "source": "4816cbfd74aa8297"
+  },
+  "Updated": {
+    "text": "Actualización",
+    "source": "3a5ecca188c0579c"
+  },
+  "Task board": {
+    "text": "Tablero de tareas",
+    "source": "8aec510a3b332efc"
+  },
+  "No tasks waiting for you": {
+    "text": "No hay tareas que requieran tu intervención",
+    "source": "9a560918eb9ca669"
+  },
+  "No tasks match this view": {
+    "text": "Ninguna tarea coincide con esta vista",
+    "source": "1a4645f40aec40a9"
+  },
+  "Steps": {
+    "text": "Pasos",
+    "source": "1de3df70ddf4faab"
+  },
+  "Artifacts": {
+    "text": "Entregables",
+    "source": "314ae71b8c8dc9c9"
+  },
+  "Approved": {
+    "text": "Aprobado",
+    "source": "87b42e40c2a290e0"
+  },
+  "Draft": {
+    "text": "Borrador",
+    "source": "ebf12ef47cf575b3"
+  },
+  "Approve draft": {
+    "text": "Aprobar borrador",
+    "source": "3806b92d80f4ea10"
+  },
+  "Activity": {
+    "text": "Actividad",
+    "source": "38da1505ca837328"
+  },
+  "You": {
+    "text": "Tú",
+    "source": "08b041935798fbf6"
+  },
+  "Source URL": {
+    "text": "URL de origen",
+    "source": "1adf66b33f7971af"
+  },
+  "Reason": {
+    "text": "Motivo",
+    "source": "f81ab834de5f8491"
+  },
+  "Confirmation": {
+    "text": "Confirmación",
+    "source": "d743070540a1268e"
+  },
+  "Back to tasks": {
+    "text": "Volver a tareas",
+    "source": "f94dc68f394256c3"
+  },
+  "Loading task…": {
+    "text": "Cargando tarea…",
+    "source": "d417ed357866b211"
+  },
+  "Edit task": {
+    "text": "Editar tarea",
+    "source": "cf1368a3d1f60767"
+  },
+  "To do": {
+    "text": "Pendiente",
+    "source": "100ec1bc78a4cc83"
+  },
+  "In progress": {
+    "text": "En curso",
+    "source": "c1f88e9d6c4145cf"
+  },
+  "Done": {
+    "text": "Hecha",
+    "source": "11a6767d5674c7e4"
+  },
+  "Failed": {
+    "text": "Con error",
+    "source": "031a8f0f659df890"
+  },
+  "Reason for skipping": {
+    "text": "Motivo de la omisión",
+    "source": "409361c60aff37af"
+  },
+  "Submission confirmation": {
+    "text": "Confirmación del envío",
+    "source": "d2cb22f99d550ca4"
+  },
+  "Confirmation URL, reference number, or screenshot reference": {
+    "text": "URL de confirmación, número de referencia o referencia de captura",
+    "source": "64748f902003a50d"
+  },
+  "No task type is available for creation.": {
+    "text": "No hay ningún tipo de tarea disponible para la creación.",
+    "source": "5d92618e9357469c"
+  },
+  "New task": {
+    "text": "Nueva tarea",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "Crear tarea",
+    "source": "6f541e1b25319db5"
+  },
+  "Saved answers": {
+    "text": "Respuestas guardadas",
+    "source": "08cdd249091b9d01"
+  },
+  "Profile facts": {
+    "text": "Datos de perfil",
+    "source": "4296a57a89eae143"
+  },
+  "Site notes": {
+    "text": "Notas sobre sitios",
+    "source": "38467b518ab03f9d"
+  },
+  "This task type": {
+    "text": "Este tipo de tarea",
+    "source": "0363df88d84728e2"
+  },
+  "Global": {
+    "text": "Global",
+    "source": "a258b30f88c30650"
+  },
+  "Scope": {
+    "text": "Ámbito",
+    "source": "b073f6c68ef87211"
+  },
+  "Answer": {
+    "text": "Respuesta",
+    "source": "b2a3aa602762a782"
+  },
+  "Save": {
+    "text": "Guardar",
+    "source": "1509f561f2416598"
+  },
+  "Reference data": {
+    "text": "Datos de referencia",
+    "source": "368119601cee43c1"
+  },
+  "Category": {
+    "text": "Categoría",
+    "source": "292c06f0045a45d0"
+  },
+  "Edit entry": {
+    "text": "Editar entrada",
+    "source": "93231772b2034613"
+  },
+  "New entry": {
+    "text": "Nueva entrada",
+    "source": "a62a7c03d828b67d"
+  },
+  "Question": {
+    "text": "Pregunta",
+    "source": "289aff12b04274cb"
+  },
+  "Domain": {
+    "text": "Dominio",
+    "source": "79fa33618d8eaa1f"
+  },
+  "Enable this task type to create tasks or use its assistant tools.": {
+    "text": "Activa este tipo de tarea para crear tareas o usar sus herramientas del asistente.",
+    "source": "e5591314cf87a98d"
+  },
+  "Install a task type to get started.": {
+    "text": "Instala un tipo de tarea para empezar.",
+    "source": "02984175f31af746"
+  },
+  "Loading tasks…": {
+    "text": "Cargando tareas…",
+    "source": "9ae9f7d835d95a2c"
+  },
+  "Open Do It For Me in Electron to manage tasks": {
+    "text": "Abre Do It For Me en Electron para gestionar tareas",
+    "source": "de4bf0b17cdc94fe"
+  },
+  "Tracker status": {
+    "text": "Estado en el registro",
+    "source": "0e6a37f5cbddeacb"
+  },
+  "Import as": {
+    "text": "Importar como",
+    "source": "ab3fa4e6af9d1f40"
+  },
+  "Already tracked": {
+    "text": "Ya registrada",
+    "source": "ba4f08436196e744"
+  },
+  "Choose a markdown tracker up to 1 MiB.": {
+    "text": "Elige un registro Markdown de hasta 1 MiB.",
+    "source": "3b7b0f7abec8fc8e"
+  },
+  "Import from markdown tracker": {
+    "text": "Importar desde un registro Markdown",
+    "source": "247dc6a53ff6fc27"
+  },
+  "Review tracker import": {
+    "text": "Revisar importación del registro",
+    "source": "094a5d5879e59705"
+  },
+  "to import ·": {
+    "text": "por importar ·",
+    "source": "45fb6d53b197d84d"
+  },
+  "already tracked ·": {
+    "text": "ya registradas ·",
+    "source": "f84fd280c9996e26"
+  },
+  "unreadable or incomplete": {
+    "text": "ilegibles o incompletas",
+    "source": "c55977649f354cb3"
+  },
+  "Confirm import": {
+    "text": "Confirmar importación",
+    "source": "4ca48b4230a55dc0"
+  },
+  "Imported {v1} {v2}.{v3}": {
+    "text": "Se importaron {v1} {v2}.{v3}",
+    "source": "11af58045a4e0813"
+  },
+  " {v1} already tracked.": {
+    "text": " {v1} ya registradas.",
+    "source": "aeef013f1efd3ac5"
+  },
+  "The task operation could not finish.": {
+    "text": "No se pudo completar la operación de tareas.",
+    "source": "9375ffc2f77c03dd"
+  },
+  "Imported {count} task.": {
+    "text": "Se importó {count} tarea.",
+    "source": "6c0863caf6a3a535"
+  },
+  "Imported {count} tasks.": {
+    "text": "Se importaron {count} tareas.",
+    "source": "3f79517b892909c8"
+  },
+  "{count} already tracked.": {
+    "text": "{count} ya registradas.",
+    "source": "b75f5fd07f6239c9"
+  },
+  "{imported} to import · {tracked} already tracked · {ignored} unreadable or incomplete": {
+    "text": "{imported} por importar · {tracked} ya registradas · {ignored} ilegibles o incompletas",
+    "source": "c32e078d1573717c"
+  },
+  "To-do": {
+    "text": "Tarea pendiente",
+    "source": "0eb4a3e4bd2cf049"
+  },
+  "To-dos": {
+    "text": "Tareas pendientes",
+    "source": "4c5f6d477e4fd852"
+  },
+  "Source location": {
+    "text": "Ubicación en la fuente",
+    "source": "4cb9abf77887168e"
+  },
+  "Source quote": {
+    "text": "Cita de la fuente",
+    "source": "29e2d933a3b51a78"
+  },
+  "Screening": {
+    "text": "Evaluación",
+    "source": "4c4f03abfa8d1f77"
+  },
+  "Skipped": {
+    "text": "Omitida",
+    "source": "12698ce1ea5cd4ab"
+  },
+  "Drafting": {
+    "text": "En preparación",
+    "source": "1f91c1e4695436ee"
+  },
+  "Ready for you to submit": {
+    "text": "Lista para que la envíes",
+    "source": "c5862d6634f0b845"
+  },
+  "Submitted (confirmed)": {
+    "text": "Enviada (confirmado)",
+    "source": "58bc2368c553dc1c"
+  },
+  "Follow-up": {
+    "text": "Seguimiento",
+    "source": "09b2d9cd1123792a"
+  },
+  "This task type is unavailable.": {
+    "text": "Este tipo de tarea no está disponible.",
+    "source": "b3b8a995b61e41f7"
+  },
+  "Enable the task type’s plugin to use it.": {
+    "text": "Activa el plugin del tipo de tarea para usarlo.",
+    "source": "921e34a4efdacd40"
+  },
+  "Field and step keys must be unique.": {
+    "text": "Las claves de campos y pasos deben ser únicas.",
+    "source": "771642f568113a62"
+  },
+  "{field} is required.": {
+    "text": "El campo {field} es obligatorio.",
+    "source": "d00e5b6dc60676f3"
+  },
+  "Unknown field: {field}.": {
+    "text": "Campo desconocido: {field}.",
+    "source": "f15021660dcb25cf"
+  },
+  "Draft saved: {kind}.": {
+    "text": "Se guardó el borrador: {kind}.",
+    "source": "ad1995200d7172c2"
+  },
+  "Draft edited: {kind}.": {
+    "text": "Se editó el borrador: {kind}.",
+    "source": "7bb46d898dbf8c4b"
+  },
+  "Draft approved.": {
+    "text": "Borrador aprobado.",
+    "source": "21936e357135aef5"
+  },
+  "Step {name}: {state}.": {
+    "text": "Paso {name}: {state}.",
+    "source": "ebd093cd0e728629"
+  },
+  "Phone runs": {
+    "text": "Ejecuciones desde el teléfono",
+    "source": "9c7749f4d76ef549"
+  },
+  "Newer runs": {
+    "text": "Ejecuciones más recientes",
+    "source": "30f9801bce0418c6"
+  },
+  "Older runs": {
+    "text": "Ejecuciones más antiguas",
+    "source": "5a0522cb269a08f8"
+  },
+  "· Expires": {
+    "text": "· Vence",
+    "source": "f871602befd8743f"
+  },
+  "Deny action": {
+    "text": "Denegar acción",
+    "source": "2f0cbd537167279b"
+  },
+  "Approve action": {
+    "text": "Aprobar acción",
+    "source": "c2d47e3e74d6be20"
+  },
+  "Transcript": {
+    "text": "Transcripción",
+    "source": "721164f0dc7096a8"
+  },
+  "You ·": {
+    "text": "Tú ·",
+    "source": "b5ed973d144ec746"
+  },
+  "Tool activity": {
+    "text": "Actividad de herramientas",
+    "source": "b2b8db00243fa6ca"
+  },
+  "Attachments": {
+    "text": "Archivos adjuntos",
+    "source": "634de114775082f0"
+  },
+  "Back to Inbox": {
+    "text": "Volver a la bandeja de entrada",
+    "source": "fae453ce54e4994f"
+  },
+  "Loading phone run…": {
+    "text": "Cargando ejecución desde el teléfono…",
+    "source": "2970c0d52b3d2bd1"
+  },
+  "Action reviews": {
+    "text": "Revisión de acciones",
+    "source": "b737f3d9d28614e7"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "Close": {
+    "text": "Bezárás",
+    "source": "7d9eb7acb13e2462"
+  },
+  "All": {
+    "text": "Összes",
+    "source": "a52ace420f2175d0"
+  },
+  "Images": {
+    "text": "Képek",
+    "source": "be7e2f20129365c2"
+  },
+  "Videos": {
+    "text": "Videók",
+    "source": "c9a9639463c21952"
+  },
+  "Loading preview…": {
+    "text": "Előnézet betöltése…",
+    "source": "c4cf2b2ccb5d8dec"
+  },
+  "Details": {
+    "text": "Részletek",
+    "source": "45989de49fb7f66d"
+  },
+  "Field": {
+    "text": "Mező",
+    "source": "f45fc1dfdc96db27"
+  },
+  "Add": {
+    "text": "Hozzáadás",
+    "source": "9fd728c66c9a256b"
+  }
+}

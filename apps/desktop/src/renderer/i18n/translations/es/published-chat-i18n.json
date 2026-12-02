@@ -1,0 +1,590 @@
+{
+  "Running {name}…": {
+    "text": "Ejecutando {name}…",
+    "source": "5215b5abee61fdd7"
+  },
+  "Used 1 tool": {
+    "text": "Se usó 1 herramienta",
+    "source": "74f10f8cf0fd552d"
+  },
+  "Used {count} tools": {
+    "text": "Se usaron {count} herramientas",
+    "source": "90c580b04254f8c5"
+  },
+  "{count} failed": {
+    "text": "{count} con error",
+    "source": "cd8f5051cba3686a"
+  },
+  "(no return value)": {
+    "text": "(sin valor de retorno)",
+    "source": "357c589ef534e24c"
+  },
+  "A2UI surface refused: {reason}": {
+    "text": "Se rechazó la superficie A2UI: {reason}",
+    "source": "073c0d07bb39fac9"
+  },
+  "Waiting for the agent to send a root component…": {
+    "text": "Esperando a que el agente envíe un componente raíz…",
+    "source": "e752380ba79b0e8b"
+  },
+  "Action refused: {reason}": {
+    "text": "Se rechazó la acción: {reason}",
+    "source": "ae72cf44abb21b64"
+  },
+  "This action is meant for the agent, but this host has not wired up a live agent-action relay yet.": {
+    "text": "Esta acción corresponde al agente, pero esta aplicación aún no puede enviársela en directo.",
+    "source": "873040a1c0a2824b"
+  },
+  "This action could not be delivered: {reason}": {
+    "text": "No se pudo enviar esta acción: {reason}",
+    "source": "92de5378c76c9294"
+  },
+  "Local action resolved: {value}": {
+    "text": "Acción local resuelta: {value}",
+    "source": "3c4cf166b0e8c1b9"
+  },
+  "{name} preview": {
+    "text": "Vista previa de {name}",
+    "source": "6a434cf48ce65f1c"
+  },
+  "Loading…": {
+    "text": "Cargando…",
+    "source": "ba3bbbe10d8bef66"
+  },
+  "Preview truncated — this file is larger than the preview limit.": {
+    "text": "Vista previa incompleta. El archivo supera el límite de tamaño.",
+    "source": "f6e80f7b941c0b45"
+  },
+  "File": {
+    "text": "Archivo",
+    "source": "50009ce1da4d15e1"
+  },
+  "Size": {
+    "text": "Tamaño",
+    "source": "1af851907331c0ed"
+  },
+  "A preview is not available for this file.": {
+    "text": "No hay vista previa para este archivo.",
+    "source": "3243d5835d4edfc0"
+  },
+  "{index} / {count}": {
+    "text": "{index} / {count}",
+    "source": "5772182f6d155ccb"
+  },
+  "Previous image": {
+    "text": "Imagen anterior",
+    "source": "f0a859a7ecd77183"
+  },
+  "Next image": {
+    "text": "Imagen siguiente",
+    "source": "a4903f732746e9e1"
+  },
+  "Remove {name}": {
+    "text": "Quitar {name}",
+    "source": "e6a3c4a1250a6ad3"
+  },
+  "Uploading…": {
+    "text": "Subiendo…",
+    "source": "5ce44dd77dae789f"
+  },
+  "Open {name}": {
+    "text": "Abrir {name}",
+    "source": "f687d18152a5b541"
+  },
+  "Display": {
+    "text": "Visualización",
+    "source": "34e108c0896d0158"
+  },
+  "Agent permissions": {
+    "text": "Permisos del agente",
+    "source": "f4a9c6e5220e8ee8"
+  },
+  "Full CLI access": {
+    "text": "Acceso completo a la CLI",
+    "source": "406d1c871d76af39"
+  },
+  "Turn every capability below on or off at once.": {
+    "text": "Activa o desactiva todos los permisos de abajo a la vez.",
+    "source": "8dbaf4282fb9de89"
+  },
+  "Message draft": {
+    "text": "Borrador de mensaje",
+    "source": "fe4ef2fc9e0d255d"
+  },
+  "Send a message…": {
+    "text": "Enviar un mensaje…",
+    "source": "b5cb8000475d6056"
+  },
+  "Attaching files…": {
+    "text": "Adjuntando archivos…",
+    "source": "b4179f253674fca4"
+  },
+  "Attach files": {
+    "text": "Adjuntar archivos",
+    "source": "e697cc1e45afa541"
+  },
+  "Set working directory": {
+    "text": "Configurar directorio de trabajo",
+    "source": "30fcdc918df9b661"
+  },
+  "Working directory: {dir}": {
+    "text": "Directorio de trabajo: {dir}",
+    "source": "740560db158df727"
+  },
+  "Stop run": {
+    "text": "Detener ejecución",
+    "source": "b7ec68a21ea3795d"
+  },
+  "Working directory": {
+    "text": "Directorio de trabajo",
+    "source": "865e85c6fbf9d3b2"
+  },
+  "Working directory path": {
+    "text": "Ruta del directorio de trabajo",
+    "source": "9b9ab6703f31bdde"
+  },
+  "Set": {
+    "text": "Establecer",
+    "source": "b6f6f3ad07b3c05f"
+  },
+  "New desktop chat": {
+    "text": "Nuevo chat de escritorio",
+    "source": "9c4e536c4d3311a6"
+  },
+  "New site chat": {
+    "text": "Nuevo chat del sitio",
+    "source": "7282e14503e87a08"
+  },
+  "Delete \"{title}\"? This cannot be undone.": {
+    "text": "¿Eliminar «{title}»? Esta acción es irreversible.",
+    "source": "92d2655cde89b465"
+  },
+  "No conversations match": {
+    "text": "Ninguna conversación coincide",
+    "source": "aca92ab94cd7b6c3"
+  },
+  "Delete conversation": {
+    "text": "Eliminar conversación",
+    "source": "f60b953e65120998"
+  },
+  "Select": {
+    "text": "Seleccionar",
+    "source": "2a78025de6aae5e7"
+  },
+  "Copied": {
+    "text": "Copiado",
+    "source": "8d525e5f158b9afe"
+  },
+  "Copied to clipboard": {
+    "text": "Copiado al portapapeles",
+    "source": "d37078fe6a1faa15"
+  },
+  "Copy folder path: {path}": {
+    "text": "Copiar ruta de carpeta: {path}",
+    "source": "e5d90af8034c8d3f"
+  },
+  "Remove folder: {path}": {
+    "text": "Quitar carpeta: {path}",
+    "source": "63a757e5648164c8"
+  },
+  "Folders ({count})": {
+    "text": "Carpetas ({count})",
+    "source": "614fb733a881ab16"
+  },
+  "Copy code": {
+    "text": "Copiar código",
+    "source": "49a0053f3b0d5045"
+  },
+  "A confirmation is pending human response: \"{title}\". Buttons: {actions}.": {
+    "text": "Una confirmación espera una respuesta humana: «{title}». Botones: {actions}.",
+    "source": "a3d676aff221f984"
+  },
+  "none": {
+    "text": "ninguno",
+    "source": "140bedbf9c3f6d56"
+  },
+  "Answered": {
+    "text": "Respondido",
+    "source": "665590354e719bcf"
+  },
+  "Declined": {
+    "text": "Rechazado",
+    "source": "dce083a2c47ffdc4"
+  },
+  "This MCP-UI event carried no renderable resource.": {
+    "text": "Este evento MCP-UI no incluía ningún recurso que se pueda mostrar.",
+    "source": "5bc82f439f81fb81"
+  },
+  "Expires in {time}": {
+    "text": "Caduca en {time}",
+    "source": "43315d79d02c7823"
+  },
+  "Jump to latest": {
+    "text": "Ir al último mensaje",
+    "source": "867524581f012f0b"
+  },
+  "Jump to top": {
+    "text": "Ir arriba",
+    "source": "dca71e742c7e5912"
+  },
+  "Message queued — not yet sent, will send once the current run finishes": {
+    "text": "Mensaje en cola. Se enviará al terminar la ejecución actual.",
+    "source": "a0e70d5b6708c8cb"
+  },
+  "Queued — sends when this reply finishes": {
+    "text": "En cola. Se envía al terminar esta respuesta.",
+    "source": "ad44ab29773f859e"
+  },
+  "Cancel queued message": {
+    "text": "Cancelar mensaje en cola",
+    "source": "6437c87da46ccc5f"
+  },
+  "Thinking": {
+    "text": "Pensando",
+    "source": "a20d12c5e9c428c3"
+  },
+  "Copy message": {
+    "text": "Copiar mensaje",
+    "source": "457efe538b254dfb"
+  },
+  "Sending…": {
+    "text": "Enviando…",
+    "source": "b8ed5279e897be5d"
+  },
+  "{n} output tokens": {
+    "text": "{n} tokens de salida",
+    "source": "7c7d9e4633fa92cf"
+  },
+  "Queued — read after the current step": {
+    "text": "En cola. Se leerá después del paso actual.",
+    "source": "e33b3b52fead63f7"
+  },
+  "You answered this": {
+    "text": "Ya respondiste",
+    "source": "ae0096135c2d6f93"
+  },
+  "A newer message answered this": {
+    "text": "Un mensaje más reciente respondió a esto",
+    "source": "e7060d0bfad01a9a"
+  },
+  "Answer above, then continue": {
+    "text": "Responde arriba para continuar",
+    "source": "e38b18934c0ec159"
+  },
+  "Submit your answers": {
+    "text": "Enviar tus respuestas",
+    "source": "9be4f1feefc8a8cf"
+  },
+  "Answer the required questions first": {
+    "text": "Responde primero las preguntas obligatorias",
+    "source": "0b96218b6eaea32f"
+  },
+  "required": {
+    "text": "obligatorio",
+    "source": "d0a3630555bbec7f"
+  },
+  "Something else": {
+    "text": "Otra opción",
+    "source": "cc72843144841a6f"
+  },
+  "Type your own answer": {
+    "text": "Escribe tu propia respuesta",
+    "source": "55919e2f60c16e21"
+  },
+  "Choose one": {
+    "text": "Elige una opción",
+    "source": "0b24aed53ab654ea"
+  },
+  "Show": {
+    "text": "Mostrar",
+    "source": "0df6f1cad36c49da"
+  },
+  "Hide": {
+    "text": "Ocultar",
+    "source": "ac20a57bfde0bbc4"
+  },
+  "Selected": {
+    "text": "Seleccionado",
+    "source": "57fd7a0cf33f2666"
+  },
+  "The quick brown fox": {
+    "text": "El veloz murciélago hindú",
+    "source": "5cac4f980fedc3d3"
+  },
+  "References:": {
+    "text": "Referencias:",
+    "source": "0933110bae7fed93"
+  },
+  "Still generating…": {
+    "text": "Aún generando…",
+    "source": "3e104d19127c570a"
+  },
+  "Skip": {
+    "text": "Omitir",
+    "source": "28d03596d24eeb4e"
+  },
+  "Remove from canvas": {
+    "text": "Quitar del lienzo",
+    "source": "3e4656c48e2a2332"
+  },
+  "Collapse todos": {
+    "text": "Contraer tareas",
+    "source": "e319a6d86a769c60"
+  },
+  "Expand todos": {
+    "text": "Expandir tareas",
+    "source": "4a3708a5c575b78d"
+  },
+  "Todos": {
+    "text": "Tareas pendientes",
+    "source": "bd02b9a7d71dac67"
+  },
+  "A step failed": {
+    "text": "Falló un paso",
+    "source": "7058133a8690eac6"
+  },
+  "Tool call": {
+    "text": "Llamada a herramienta",
+    "source": "17011048725fe0aa"
+  },
+  "Search tools": {
+    "text": "Buscar herramientas",
+    "source": "fbd165231fa1ce0d"
+  },
+  "Describe tool": {
+    "text": "Describir herramienta",
+    "source": "9a1bd96d5fb92b50"
+  },
+  "Open {name} in a tab": {
+    "text": "Abrir {name} en una pestaña",
+    "source": "1cff1f56bd903f81"
+  },
+  "Open": {
+    "text": "Abrir",
+    "source": "ed077f3d8125d60d"
+  },
+  "Write": {
+    "text": "Escribir",
+    "source": "3f00927a719345ed"
+  },
+  "{n} lines": {
+    "text": "{n} líneas",
+    "source": "2f37d7f854c77657"
+  },
+  "change": {
+    "text": "cambio",
+    "source": "12ea12eace7d655f"
+  },
+  "Read": {
+    "text": "Leer",
+    "source": "9b9a8d05a7ec353b"
+  },
+  "Bash": {
+    "text": "Bash",
+    "source": "d1e9567da9a8a4b0"
+  },
+  "Search files": {
+    "text": "Buscar archivos",
+    "source": "179fed85ec50a433"
+  },
+  "Search content": {
+    "text": "Buscar contenido",
+    "source": "e93651a4848e4499"
+  },
+  "Fetch": {
+    "text": "Obtener",
+    "source": "cd7d61bf7e38c7c2"
+  },
+  "Search": {
+    "text": "Buscar",
+    "source": "49c266baaaa70981"
+  },
+  "Retried": {
+    "text": "Reintentado",
+    "source": "2146f24a9115d375"
+  },
+  "Error": {
+    "text": "Error",
+    "source": "54a0e8c17ebb21a1"
+  },
+  "Running": {
+    "text": "En ejecución",
+    "source": "f4ccae29e1bb0c20"
+  },
+  "This question expired": {
+    "text": "Esta pregunta ha caducado",
+    "source": "35382998dfac8bb1"
+  },
+  "Cancelled": {
+    "text": "Cancelado",
+    "source": "d353a99eb4556847"
+  },
+  "Choose model": {
+    "text": "Elegir modelo",
+    "source": "f6e05dcfcfa80baf"
+  },
+  "Cached": {
+    "text": "En caché",
+    "source": "a251c18205f10e5c"
+  },
+  "Offline fallback": {
+    "text": "Modo sin conexión",
+    "source": "3de8243f9c3cfdcd"
+  },
+  "Using:": {
+    "text": "En uso:",
+    "source": "8c916e49f09e7e00"
+  },
+  "Stop using": {
+    "text": "Dejar de usar",
+    "source": "ef22ba68c9e447df"
+  },
+  "Stops future use in this chat. Guidance already loaded stays in the current context.": {
+    "text": "Interrumpe su uso en este chat. Las instrucciones ya cargadas siguen en el contexto actual.",
+    "source": "66a65178d7ee7623"
+  },
+  "Choose AI runtime": {
+    "text": "Elegir motor de IA",
+    "source": "cb2d2455b6817bad"
+  },
+  "API · BYOK": {
+    "text": "API · Clave propia",
+    "source": "22df439d3287b55c"
+  },
+  "Code agent": {
+    "text": "Agente de código",
+    "source": "681f220bbe520a18"
+  },
+  "Select working directory": {
+    "text": "Elegir directorio de trabajo",
+    "source": "325057dc917ce812"
+  },
+  "Drop files to attach": {
+    "text": "Suelta archivos para adjuntarlos",
+    "source": "1ab1b095c1ed143e"
+  },
+  "Workspace chat": {
+    "text": "Chat del espacio de trabajo",
+    "source": "3c2a93ed62ca7fab"
+  },
+  "New thread": {
+    "text": "Nuevo hilo",
+    "source": "73d023a30e4e7b50"
+  },
+  "Example prompts": {
+    "text": "Ejemplos de instrucciones",
+    "source": "8be077001804cf47"
+  },
+  "No usable CLI is selected.": {
+    "text": "No se ha seleccionado una CLI utilizable.",
+    "source": "fda2136396d0f3d6"
+  },
+  "No usable CLI is selected — switch to BYOK to use your own API key.": {
+    "text": "No se ha seleccionado una CLI utilizable. Cambia a Clave propia para usar tu clave de API.",
+    "source": "5db46e25d95069f4"
+  },
+  "Switch to BYOK": {
+    "text": "Cambiar a Clave propia",
+    "source": "9789c65c76f98ee3"
+  },
+  "Connecting to the assistant…": {
+    "text": "Conectando con el asistente…",
+    "source": "e590d527d1a0d9e7"
+  },
+  "Loading available CLIs": {
+    "text": "Cargando las CLI disponibles",
+    "source": "b15d65e4e14ae9dd"
+  },
+  "Checking working directory…": {
+    "text": "Comprobando el directorio de trabajo…",
+    "source": "bda6efeaecd6b659"
+  },
+  "Working directory is unavailable.": {
+    "text": "El directorio de trabajo no está disponible.",
+    "source": "c17e9d64f869e292"
+  },
+  "Details:": {
+    "text": "Detalles:",
+    "source": "a4a61b7a2453815f"
+  },
+  "Not sent:": {
+    "text": "No enviado:",
+    "source": "7ea6cecd6da2b5ee"
+  },
+  "Retry": {
+    "text": "Volver a intentar",
+    "source": "942087cc2d41e013"
+  },
+  "Full computer access": {
+    "text": "Acceso completo al equipo",
+    "source": "3910b5ed5803bd25"
+  },
+  "Agent permissions required": {
+    "text": "Se necesitan permisos del agente",
+    "source": "b28cdade29439055"
+  },
+  "active": {
+    "text": "activo",
+    "source": "96879611650f80a8"
+  },
+  "Use Local CLI": {
+    "text": "Usar CLI local",
+    "source": "6b3810befadb0c09"
+  },
+  "offline": {
+    "text": "sin conexión",
+    "source": "8e2c7ac508139a02"
+  },
+  "Use API · BYOK": {
+    "text": "Usar API · Clave propia",
+    "source": "7fe0575d44d39571"
+  },
+  "not configured": {
+    "text": "sin configurar",
+    "source": "9f33f06843e745c0"
+  },
+  "No available code agents": {
+    "text": "No hay agentes de código disponibles",
+    "source": "60864b276952182d"
+  },
+  "This CLI has no MCP support, so it cannot use this app's tools.": {
+    "text": "Esta CLI no admite MCP, así que no puede usar las herramientas de esta aplicación.",
+    "source": "a16667ffb2595fe8"
+  },
+  "selected": {
+    "text": "seleccionado",
+    "source": "d7cbbb688b2e506c"
+  },
+  "Model": {
+    "text": "Modelo",
+    "source": "5e2c614c23f02239"
+  },
+  "Reasoning": {
+    "text": "Razonamiento",
+    "source": "d8211e24e83d1600"
+  },
+  "Search models": {
+    "text": "Buscar modelos",
+    "source": "10421935232f54e0"
+  },
+  "No model configured": {
+    "text": "No hay ningún modelo configurado",
+    "source": "1f0a5246c4816006"
+  },
+  "Set a model in the BYOK settings before sending a message.": {
+    "text": "Configura un modelo en Clave propia antes de enviar un mensaje.",
+    "source": "e0dc829865ac4c5a"
+  },
+  "Scanning PATH…": {
+    "text": "Explorando el PATH…",
+    "source": "27048f1e95a20f6d"
+  },
+  "No agent selected": {
+    "text": "No se ha seleccionado ningún agente",
+    "source": "e3a63ea1caf4ef99"
+  },
+  "Choose agent": {
+    "text": "Elegir agente",
+    "source": "f7c0bf69c3cf5ad9"
+  }
+}

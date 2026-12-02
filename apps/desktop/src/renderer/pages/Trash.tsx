@@ -165,13 +165,13 @@ function TrashRows({ data, error, actions, selectAudit }: {
   return <TrashTable items={data.items} ids={actions.ids} toggle={actions.toggle} selectAll={actions.selectAll} openAudit={selectAudit} />;
 }
 
-function actionStatus({ action, count }: { action: Action; count: number }) {
-  if (action === 'restore') return count === 1 ? 'Restored {count} item.' : 'Restored {count} items.';
-  return count === 1 ? 'Permanently deleted {count} item.' : 'Permanently deleted {count} items.';
+function actionMessages(action: Action) {
+  if (action === 'restore') return { one: 'Restored {count} item.', other: 'Restored {count} items.' };
+  return { one: 'Permanently deleted {count} item.', other: 'Permanently deleted {count} items.' };
 }
 
 export function Trash({ bridge }: { bridge?: TrashBridge }) {
-  const { t, number } = useFormats();
+  const { t, plural } = useFormats();
   const { data, error, refreshing, load } = useTrashData(bridge);
   const items = data?.items ?? [];
   const actions = useTrashActions(bridge, items, load);
@@ -182,7 +182,7 @@ export function Trash({ bridge }: { bridge?: TrashBridge }) {
     <PageHeading kicker={t('Administration')} title={t('Trash')} description={retentionDescription(data?.retention, t)} />
     <TrashToolbar refreshing={refreshing} load={load} count={items.length} actions={actions} />
     {alert && <p role="alert" className="difm-trash-error">{t(alert)}</p>}
-    {actions.status && <p role="status">{t(actionStatus(actions.status), { count: number(actions.status.count) })}</p>}
+    {actions.status && <p role="status">{plural(actions.status.count, actionMessages(actions.status.action))}</p>}
     <TrashRows data={data} error={error} actions={actions} selectAudit={setAudit} />
     {audit && <AuditDialog key={audit.id} item={audit} bridge={bridge} close={() => setAudit(undefined)} />}
   </section>;

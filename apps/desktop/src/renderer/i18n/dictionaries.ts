@@ -1,3 +1,4 @@
+import { translatedCatalogs } from './translated-catalogs.ts';
 import { slidesEs } from '../pages/slides/slides-i18n.ts';
 import { officeEs } from '../pages/office/office-i18n.ts';
 import { trashEs } from '../pages/trash-i18n.ts';
@@ -34,7 +35,7 @@ function mergeCatalogs(...catalogs: (Readonly<Record<string, string>> | undefine
   return Object.assign(Object.create(null) as Record<string, string>, ...catalogs);
 }
 
-export const dictionaries = {
+const baseDictionaries = {
   en: mergeCatalogs(SETTINGS_DIALOG_DICTIONARIES.en),
   es: mergeCatalogs(
     SETTINGS_DIALOG_DICTIONARIES.es,
@@ -69,4 +70,10 @@ export const dictionaries = {
     playgroundEs,
     workspaceEs,
   ),
+};
+
+export const dictionaries: Record<string, Record<string, string>> & { en: Record<string, string> } = {
+  ...translatedCatalogs,
+  en: baseDictionaries.en,
+  es: { ...baseDictionaries.es, ...translatedCatalogs.es },
 };

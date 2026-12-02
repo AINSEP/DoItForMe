@@ -1,0 +1,118 @@
+{
+  "Close": {
+    "text": "닫기",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Cancel": {
+    "text": "취소",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Close preview": {
+    "text": "미리보기 닫기",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Package files": {
+    "text": "패키지 파일",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Fullscreen": {
+    "text": "전체 화면",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "전체 화면 종료",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Label": {
+    "text": "라벨",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Delete": {
+    "text": "삭제",
+    "source": "e2d0a54968ead24e"
+  },
+  "Pin": {
+    "text": "고정",
+    "source": "ff1cee74414621d8"
+  },
+  "Unpin": {
+    "text": "고정 해제",
+    "source": "ee3c716130546a45"
+  },
+  "Save changes": {
+    "text": "변경 사항 저장",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Name": {
+    "text": "이름",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Enabled": {
+    "text": "사용함",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Title": {
+    "text": "제목",
+    "source": "7e8cd2056da73a7f"
+  },
+  "Type": {
+    "text": "유형",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "상태",
+    "source": "920e413c7d411b61"
+  },
+  "Approve": {
+    "text": "승인",
+    "source": "6007acbe30b2cd98"
+  },
+  "API key": {
+    "text": "API 키",
+    "source": "16f0ee47f993d627"
+  },
+  "Save": {
+    "text": "저장",
+    "source": "1509f561f2416598"
+  },
+  "Remove": {
+    "text": "제거",
+    "source": "c3812fc4acb861d5"
+  },
+  "Add your API keys": {
+    "text": "API 키 추가",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "키를 붙여넣거나 로그인하여 제공업체 또는 플러그인에 연결하세요.",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "AI 모델 제공업체",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "사용자 지정 키",
+    "source": "eef6e3f53420b93e"
+  },
+  "Paste your key": {
+    "text": "키를 붙여넣으세요",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "모든 비밀 정보 관리",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "키는 보호된 보관함에 저장됩니다.",
+    "source": "2855869f54cb914a"
+  },
+  "New task": {
+    "text": "새 작업",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "작업 만들기",
+    "source": "6f541e1b25319db5"
+  }
+}

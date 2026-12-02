@@ -1,0 +1,110 @@
+{
+  "Move “": {
+    "text": "¿Mover «",
+    "source": "11aad16d990c8c32"
+  },
+  "” to Office Trash?": {
+    "text": "» a la papelera de Office?",
+    "source": "812eece48376cc2f"
+  },
+  "Quick note": {
+    "text": "Nota rápida",
+    "source": "b7fc47179f675d16"
+  },
+  "Create": {
+    "text": "Crear",
+    "source": "4759498ac2a719c6"
+  },
+  "Workbook": {
+    "text": "Libro de cálculo",
+    "source": "26b91175df9d2ec0"
+  },
+  "Restore {title}": {
+    "text": "Restaurar {title}",
+    "source": "81e206f7f3722a95"
+  },
+  "Rename {title}": {
+    "text": "Renombrar {title}",
+    "source": "a968cd7ac8f31e76"
+  },
+  "Duplicate {title}": {
+    "text": "Duplicar {title}",
+    "source": "af8a6bbe3068c51f"
+  },
+  "Trash {title}": {
+    "text": "Mover {title} a la papelera",
+    "source": "ff73a8c4be28692e"
+  },
+  "Open Office files": {
+    "text": "Abrir archivos de Office",
+    "source": "e2b664d714355982"
+  },
+  "Close {title}": {
+    "text": "Cerrar {title}",
+    "source": "6301612e18a5625c"
+  },
+  "Opening Office file…": {
+    "text": "Abriendo archivo de Office…",
+    "source": "f2b75fa9e6d7876e"
+  },
+  "Opening editor…": {
+    "text": "Abriendo editor…",
+    "source": "f470db58978fe9c9"
+  },
+  "New document": {
+    "text": "Nuevo documento",
+    "source": "1b26844054631e28"
+  },
+  "New workbook": {
+    "text": "Nuevo libro de cálculo",
+    "source": "e3077e26a0093638"
+  },
+  "Office list": {
+    "text": "Lista de Office",
+    "source": "59bfd2d40b6b2d1e"
+  },
+  "All files": {
+    "text": "Todos los archivos",
+    "source": "866956901fd15362"
+  },
+  "Recent": {
+    "text": "Recientes",
+    "source": "690dbe9dc0993c42"
+  },
+  "Search Office": {
+    "text": "Buscar en Office",
+    "source": "76c662a302e4f4b5"
+  },
+  "Search by name": {
+    "text": "Buscar por nombre",
+    "source": "4ae2b33364bca975"
+  },
+  "Loading Office files…": {
+    "text": "Cargando archivos de Office…",
+    "source": "d3352e3cd9a8568e"
+  },
+  "Trash is empty": {
+    "text": "La papelera está vacía",
+    "source": "52a78027bdd9684e"
+  },
+  "Create a file or change your search.": {
+    "text": "Crea un archivo o cambia la búsqueda.",
+    "source": "5b4370e8e49e110b"
+  },
+  "Note links and tags": {
+    "text": "Enlaces y etiquetas de la nota",
+    "source": "ff349d1bd5d17288"
+  },
+  "Opening note details…": {
+    "text": "Abriendo detalles de la nota…",
+    "source": "0b71e7c665854def"
+  },
+  "Save details": {
+    "text": "Guardar detalles",
+    "source": "bb76faabfd0b8e65"
+  },
+  "Opening Office…": {
+    "text": "Abriendo Office…",
+    "source": "936e3a813e69b919"
+  }
+}

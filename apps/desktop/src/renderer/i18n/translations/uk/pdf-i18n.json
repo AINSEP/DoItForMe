@@ -1,0 +1,46 @@
+{
+  "Required": {
+    "text": "Обов'язкове",
+    "source": "4850b174b713d88c"
+  },
+  "Remove field": {
+    "text": "Видалити поле",
+    "source": "7afbf56864f2313d"
+  },
+  "Optional": {
+    "text": "Необов’язково",
+    "source": "59be71333c960fd0"
+  },
+  "Clear": {
+    "text": "Очистити",
+    "source": "83b12c2216efb4fd"
+  },
+  "Start": {
+    "text": "Запустити",
+    "source": "e4bb9f1ece9af926"
+  },
+  "Date": {
+    "text": "Дата",
+    "source": "99c40ab405926cb5"
+  },
+  "Name": {
+    "text": "Назва",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Upload": {
+    "text": "Завантажити",
+    "source": "865e89de78d94c74"
+  },
+  "required": {
+    "text": "обов’язково",
+    "source": "d0a3630555bbec7f"
+  },
+  "optional": {
+    "text": "Необов'язкові",
+    "source": "ec91fdd9256cb75a"
+  },
+  "Type": {
+    "text": "Тип",
+    "source": "baaddf70fb5d432b"
+  }
+}

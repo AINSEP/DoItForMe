@@ -1,0 +1,66 @@
+{
+  "Add a plugin": {
+    "text": "プラグインを追加",
+    "source": "98bbc50a6300f9ec"
+  },
+  "Choose a file": {
+    "text": "ファイルを選択",
+    "source": "3e10c3cd6e0d1448"
+  },
+  "Upload a .zip": {
+    "text": ".zip をアップロード",
+    "source": "5d4a1d27647f0413"
+  },
+  "Install plugin": {
+    "text": "プラグインをインストール",
+    "source": "2364766974ef175a"
+  },
+  "Installed": {
+    "text": "インストール済み",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Downloaded": {
+    "text": "ダウンロード済み",
+    "source": "f0b0738f75b8bcd1"
+  },
+  "Marketplace": {
+    "text": "マーケットプレイス",
+    "source": "c608981d8d68fa4f"
+  },
+  "Connect": {
+    "text": "接続",
+    "source": "1a2303ede07493ac"
+  },
+  "Plugin details": {
+    "text": "プラグインの詳細",
+    "source": "1ac4217fbe606f46"
+  },
+  "Enabled": {
+    "text": "有効",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Disabled": {
+    "text": "無効",
+    "source": "75081b593d15cf6e"
+  },
+  "Package files": {
+    "text": "パッケージファイル",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Close preview": {
+    "text": "プレビューを閉じる",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Fullscreen": {
+    "text": "全画面表示",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "全画面表示を終了",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Available": {
+    "text": "利用可能",
+    "source": "e674447337e83c13"
+  }
+}

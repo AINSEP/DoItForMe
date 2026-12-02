@@ -1,0 +1,90 @@
+{
+  "Plugins": {
+    "text": "Eklentiler",
+    "source": "9514b7ff4860ead7"
+  },
+  "Close": {
+    "text": "Kapat",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Try again": {
+    "text": "Tekrar dene",
+    "source": "d8b8392e2c542950"
+  },
+  "Save": {
+    "text": "Kaydet",
+    "source": "1509f561f2416598"
+  },
+  "Connect": {
+    "text": "Bağlan",
+    "source": "1a2303ede07493ac"
+  },
+  "Test": {
+    "text": "Test et",
+    "source": "532eaabd9574880d"
+  },
+  "Remove": {
+    "text": "Kaldır",
+    "source": "c3812fc4acb861d5"
+  },
+  "Cancel": {
+    "text": "İptal",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "API key": {
+    "text": "API anahtarı",
+    "source": "16f0ee47f993d627"
+  },
+  "Works for": {
+    "text": "Şunlarla çalışır",
+    "source": "dd8110e999575051"
+  },
+  "Add your API keys": {
+    "text": "API anahtarlarınızı ekleyin",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "Bir sağlayıcı veya eklenti bağlamak için anahtar yapıştırın veya oturum açın.",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "Yapay zekâ modeli sağlayıcıları",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "Özel anahtarlar",
+    "source": "eef6e3f53420b93e"
+  },
+  "Loading credentials…": {
+    "text": "Kimlik bilgileri yükleniyor…",
+    "source": "f95763a4d76c6868"
+  },
+  "Could not load credentials.": {
+    "text": "Kimlik bilgileri yüklenemedi.",
+    "source": "bff6d847fea4629b"
+  },
+  "Add key": {
+    "text": "Anahtar ekle",
+    "source": "12626d65b219dd74"
+  },
+  "Replace key": {
+    "text": "Anahtarı değiştir",
+    "source": "548dca59aca6ba0f"
+  },
+  "Key name": {
+    "text": "Anahtar adı",
+    "source": "6f245e973f7ecc2b"
+  },
+  "Paste your key": {
+    "text": "Anahtarınızı yapıştırın",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "Tüm gizli bilgileri yönet",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "Anahtarlar korumalı kasanızda saklanır.",
+    "source": "2855869f54cb914a"
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "Plugins": {
+    "text": "প্লাগইন",
+    "source": "9514b7ff4860ead7"
+  },
+  "Close": {
+    "text": "বন্ধ করুন",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Try again": {
+    "text": "আবার চেষ্টা করুন",
+    "source": "d8b8392e2c542950"
+  },
+  "Save": {
+    "text": "সংরক্ষণ করুন",
+    "source": "1509f561f2416598"
+  },
+  "Connect": {
+    "text": "সংযুক্ত করুন",
+    "source": "1a2303ede07493ac"
+  },
+  "Test": {
+    "text": "পরীক্ষা করুন",
+    "source": "532eaabd9574880d"
+  },
+  "Remove": {
+    "text": "সরান",
+    "source": "c3812fc4acb861d5"
+  },
+  "Cancel": {
+    "text": "বাতিল করুন",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "API key": {
+    "text": "API কী",
+    "source": "16f0ee47f993d627"
+  },
+  "Works for": {
+    "text": "এগুলোর জন্য",
+    "source": "dd8110e999575051"
+  },
+  "Add your API keys": {
+    "text": "আপনার API কী যোগ করুন",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "প্রদানকারী বা প্লাগইন সংযোগ করতে কী পেস্ট করুন বা সাইন ইন করুন।",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "AI মডেল প্রদানকারী",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "কাস্টম কী",
+    "source": "eef6e3f53420b93e"
+  },
+  "Loading credentials…": {
+    "text": "শংসাপত্র লোড হচ্ছে…",
+    "source": "f95763a4d76c6868"
+  },
+  "Could not load credentials.": {
+    "text": "শংসাপত্র লোড করা যায়নি।",
+    "source": "bff6d847fea4629b"
+  },
+  "Add key": {
+    "text": "কী যোগ করুন",
+    "source": "12626d65b219dd74"
+  },
+  "Replace key": {
+    "text": "কী প্রতিস্থাপন করুন",
+    "source": "548dca59aca6ba0f"
+  },
+  "Key name": {
+    "text": "কী-এর নাম",
+    "source": "6f245e973f7ecc2b"
+  },
+  "Paste your key": {
+    "text": "আপনার কী পেস্ট করুন",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "সব গোপন তথ্য পরিচালনা করুন",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "কীগুলো আপনার সুরক্ষিত ভল্টে রাখা হয়।",
+    "source": "2855869f54cb914a"
+  }
+}

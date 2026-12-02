@@ -1,0 +1,26 @@
+{
+  "Not installed": {
+    "text": "Yüklenmedi",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "API key": {
+    "text": "API anahtarı",
+    "source": "16f0ee47f993d627"
+  },
+  "Back": {
+    "text": "Geri",
+    "source": "76900f1bfd16c8d4"
+  },
+  "Restore…": {
+    "text": "Geri yükle…",
+    "source": "8ff03437c77a3264"
+  },
+  "Off": {
+    "text": "Kapalı",
+    "source": "ca7981b46ecf2c17"
+  },
+  "Download": {
+    "text": "İndir",
+    "source": "d6eafe8235910042"
+  }
+}

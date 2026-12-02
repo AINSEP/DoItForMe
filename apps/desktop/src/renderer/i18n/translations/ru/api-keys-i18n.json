@@ -1,0 +1,90 @@
+{
+  "Plugins": {
+    "text": "Плагины",
+    "source": "9514b7ff4860ead7"
+  },
+  "Close": {
+    "text": "Закрыть",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Try again": {
+    "text": "Повторить",
+    "source": "d8b8392e2c542950"
+  },
+  "Save": {
+    "text": "Сохранить",
+    "source": "1509f561f2416598"
+  },
+  "Connect": {
+    "text": "Подключить",
+    "source": "1a2303ede07493ac"
+  },
+  "Test": {
+    "text": "Тест",
+    "source": "532eaabd9574880d"
+  },
+  "Remove": {
+    "text": "Удалить",
+    "source": "c3812fc4acb861d5"
+  },
+  "Cancel": {
+    "text": "Отмена",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "API key": {
+    "text": "Ключ API",
+    "source": "16f0ee47f993d627"
+  },
+  "Works for": {
+    "text": "Подходит для",
+    "source": "dd8110e999575051"
+  },
+  "Add your API keys": {
+    "text": "Добавьте ключи API",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "Вставьте ключ или войдите, чтобы подключить провайдера или плагин.",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "Провайдеры моделей ИИ",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "Пользовательские ключи",
+    "source": "eef6e3f53420b93e"
+  },
+  "Loading credentials…": {
+    "text": "Загрузка учётных данных…",
+    "source": "f95763a4d76c6868"
+  },
+  "Could not load credentials.": {
+    "text": "Не удалось загрузить учётные данные.",
+    "source": "bff6d847fea4629b"
+  },
+  "Add key": {
+    "text": "Добавить ключ",
+    "source": "12626d65b219dd74"
+  },
+  "Replace key": {
+    "text": "Заменить ключ",
+    "source": "548dca59aca6ba0f"
+  },
+  "Key name": {
+    "text": "Название ключа",
+    "source": "6f245e973f7ecc2b"
+  },
+  "Paste your key": {
+    "text": "Вставьте ключ",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "Управление всеми секретами",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "Ключи хранятся в вашем защищённом хранилище.",
+    "source": "2855869f54cb914a"
+  }
+}

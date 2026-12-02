@@ -1,0 +1,298 @@
+{
+  "Playground sections": {
+    "text": "Secciones de la zona de pruebas",
+    "source": "c27244bb9e526414"
+  },
+  "Saved": {
+    "text": "Guardados",
+    "source": "b5c120b316c237a0"
+  },
+  "Developer playground": {
+    "text": "Zona de pruebas para desarrolladores",
+    "source": "3ef133bf18ec1748"
+  },
+  "Loading Playground…": {
+    "text": "Cargando la zona de pruebas…",
+    "source": "fa68d4583f0c72c8"
+  },
+  "Saved charts are unavailable.": {
+    "text": "Los gráficos guardados no están disponibles.",
+    "source": "838789c56e8187e4"
+  },
+  "Pasted data": {
+    "text": "Datos pegados",
+    "source": "5abdffb7b4bcc00f"
+  },
+  "Sheet range": {
+    "text": "Rango de celdas",
+    "source": "6a2e7331389a14a4"
+  },
+  "Collection": {
+    "text": "Colección",
+    "source": "7b790708ff1b1713"
+  },
+  "Find a spreadsheet": {
+    "text": "Buscar una hoja de cálculo",
+    "source": "3c74b52848bc74ef"
+  },
+  "Spreadsheet": {
+    "text": "Hoja de cálculo",
+    "source": "f3befcc6b14eaf32"
+  },
+  "Select a spreadsheet": {
+    "text": "Selecciona una hoja de cálculo",
+    "source": "102578a7ee5dbb2f"
+  },
+  "Worksheet": {
+    "text": "Hoja",
+    "source": "5f33b0ac178573bb"
+  },
+  "Cell range": {
+    "text": "Rango de celdas",
+    "source": "8e8f526b3d3ce811"
+  },
+  "Loading worksheets…": {
+    "text": "Cargando hojas…",
+    "source": "7a67b73fef102372"
+  },
+  "Could not open the spreadsheet.": {
+    "text": "No se pudo abrir la hoja de cálculo.",
+    "source": "746d5bc8f605c4b0"
+  },
+  "Could not list Library spreadsheets.": {
+    "text": "No se pudieron listar las hojas de cálculo de la biblioteca.",
+    "source": "6e4e380431744056"
+  },
+  "No matching spreadsheets in Library.": {
+    "text": "No hay hojas de cálculo que coincidan en la biblioteca.",
+    "source": "6663ee081ca0ddf1"
+  },
+  "CSV or tab-separated data": {
+    "text": "Datos CSV o separados por tabulaciones",
+    "source": "60eb50fa3344f6f4"
+  },
+  "Category,Value\nBooks,45\nTravel,30": {
+    "text": "Categoría,Valor\nLibros,45\nViajes,30",
+    "source": "234127e8c55da6ac"
+  },
+  "Use one label column and one or two numeric columns.": {
+    "text": "Usa una columna de etiquetas y una o dos columnas numéricas.",
+    "source": "89962a0d7efb7624"
+  },
+  "Library tag": {
+    "text": "Etiqueta de la biblioteca",
+    "source": "34ffe8a8e7a48891"
+  },
+  "Use the same range on the first worksheet of each spreadsheet with this tag. Matching headers are included once.": {
+    "text": "Se usa el mismo rango en la primera hoja de cada archivo con esta etiqueta. Los encabezados iguales se incluyen una sola vez.",
+    "source": "40d28e683bf59682"
+  },
+  "Data source": {
+    "text": "Fuente de datos",
+    "source": "548c5b4d99727c76"
+  },
+  "Chart title": {
+    "text": "Título del gráfico",
+    "source": "f11cdc8d1a1d325d"
+  },
+  "Chart type": {
+    "text": "Tipo de gráfico",
+    "source": "30e43125e8a0ef5b"
+  },
+  "Bar": {
+    "text": "Barras",
+    "source": "95d64cacce0f0e5b"
+  },
+  "Line": {
+    "text": "Líneas",
+    "source": "d7852cd0d2453e8c"
+  },
+  "Area": {
+    "text": "Áreas",
+    "source": "024dc204d7ba77a8"
+  },
+  "Pie": {
+    "text": "Circular",
+    "source": "5c9659bd1a6daf09"
+  },
+  "Donut": {
+    "text": "Anillo",
+    "source": "cf27745b0afa6d34"
+  },
+  "First row contains headers": {
+    "text": "La primera fila contiene encabezados",
+    "source": "7b10e982b37b4150"
+  },
+  "Preview chart": {
+    "text": "Vista previa",
+    "source": "53cfe01c7ed5d4aa"
+  },
+  "Ask the assistant to chart your data. Use Open in Playground on the chart to save it here.": {
+    "text": "Pídele al asistente que grafique tus datos. Pulsa Abrir en la zona de pruebas en el gráfico para guardarlo aquí.",
+    "source": "61138ce022dacdc5"
+  },
+  "Go to chat": {
+    "text": "Ir al chat",
+    "source": "435760070a20227c"
+  },
+  "Save chart": {
+    "text": "Guardar gráfico",
+    "source": "df8c7bbf6bf550bc"
+  },
+  "Could not save this chart.": {
+    "text": "No se pudo guardar este gráfico.",
+    "source": "3b17c8874d7afc71"
+  },
+  "Could not preview the chart.": {
+    "text": "No se pudo mostrar una vista previa del gráfico.",
+    "source": "b3710a49811ed7d6"
+  },
+  "Could not load saved visualizations.": {
+    "text": "No se pudieron cargar los gráficos guardados.",
+    "source": "7adb30363f61e8ca"
+  },
+  "Could not update this chart.": {
+    "text": "No se pudo actualizar este gráfico.",
+    "source": "3739d0194adab528"
+  },
+  "Chart moved to trash.": {
+    "text": "Gráfico movido a la papelera.",
+    "source": "75b3151489ad978e"
+  },
+  "Loading saved charts…": {
+    "text": "Cargando gráficos guardados…",
+    "source": "4401d9b95b2f2749"
+  },
+  "This saved chart is unavailable.": {
+    "text": "Este gráfico guardado no está disponible.",
+    "source": "6f8d7f401847723b"
+  },
+  "No saved charts": {
+    "text": "No hay gráficos guardados",
+    "source": "28d83b03f0bee743"
+  },
+  "Create a chart": {
+    "text": "Crear un gráfico",
+    "source": "e51851933df4cd5f"
+  },
+  "Back to saved charts": {
+    "text": "Volver a los gráficos guardados",
+    "source": "db74c1b2a0c2b583"
+  },
+  "Open View": {
+    "text": "Abrir vista",
+    "source": "7a5b444ec3259207"
+  },
+  "Open {title}": {
+    "text": "Abrir {title}",
+    "source": "7944e5ee09b9de0d"
+  },
+  "Open in Playground": {
+    "text": "Abrir en la zona de pruebas",
+    "source": "bfe8cac174c62627"
+  },
+  "Rename": {
+    "text": "Cambiar nombre",
+    "source": "3064d79a295cefe4"
+  },
+  "Cancel": {
+    "text": "Cancelar",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "{title} (copy)": {
+    "text": "{title} (copia)",
+    "source": "edae16dbfb17a147"
+  },
+  "Duplicate": {
+    "text": "Duplicar",
+    "source": "02cdaabfca805d6a"
+  },
+  "Pin as View": {
+    "text": "Fijar como vista",
+    "source": "2627f3d0162ddd4e"
+  },
+  "Trash": {
+    "text": "Papelera",
+    "source": "c560122ac4706dcb"
+  },
+  "Retry": {
+    "text": "Reintentar",
+    "source": "942087cc2d41e013"
+  },
+  "Undo": {
+    "text": "Deshacer",
+    "source": "a8283ade31856f71"
+  },
+  "Chart": {
+    "text": "Gráfico",
+    "source": "3e5b90ae053ff3e7"
+  },
+  "Scrollable chart": {
+    "text": "Gráfico desplazable",
+    "source": "df51ccc145d99273"
+  },
+  "Value": {
+    "text": "Valor",
+    "source": "8e37953d23daca5f"
+  },
+  "Comparison": {
+    "text": "Comparación",
+    "source": "571527339d0e3e34"
+  },
+  "Use CSV or tab-separated rows with the same number of columns.": {
+    "text": "Usa filas CSV o separadas por tabulaciones con el mismo número de columnas.",
+    "source": "6a91b6cbcd9587a0"
+  },
+  "Enter a range such as A1:B20.": {
+    "text": "Introduce un rango como A1:B20.",
+    "source": "5ff42fb7ca7d1832"
+  },
+  "Select two or three columns and at most 101 rows.": {
+    "text": "Selecciona dos o tres columnas y un máximo de 101 filas.",
+    "source": "850e5426d5e6c783"
+  },
+  "The worksheet is unavailable.": {
+    "text": "La hoja no está disponible.",
+    "source": "724573ce33e21d3c"
+  },
+  "Collection sheets must have matching headers in the selected range.": {
+    "text": "Las hojas de la colección deben tener los mismos encabezados en el rango seleccionado.",
+    "source": "f35c3e23ced01f4f"
+  },
+  "Spreadsheets are unavailable.": {
+    "text": "Las hojas de cálculo no están disponibles.",
+    "source": "884562976ddb6c9f"
+  },
+  "No spreadsheets use this Library tag.": {
+    "text": "Ninguna hoja de cálculo usa esta etiqueta.",
+    "source": "5573897669113541"
+  },
+  "Use a tag that matches at most 20 spreadsheets.": {
+    "text": "Usa una etiqueta que coincida con un máximo de 20 hojas de cálculo.",
+    "source": "16d9c9ad89b806bc"
+  },
+  "Add data to preview a chart.": {
+    "text": "Añade datos para ver una vista previa.",
+    "source": "4f2d524423269937"
+  },
+  "A chart needs between 1 and 100 data rows.": {
+    "text": "Un gráfico necesita entre 1 y 100 filas de datos.",
+    "source": "b352ff0a367a4023"
+  },
+  "Give each row a label and a number in every value column.": {
+    "text": "Añade una etiqueta en cada fila y un número en cada columna de valores.",
+    "source": "42d0d9c758ba7d2d"
+  },
+  "Use a title and column labels of at most 120 characters.": {
+    "text": "Usa un título y etiquetas de columna de un máximo de 120 caracteres.",
+    "source": "7a6696301199345e"
+  },
+  "Use one numeric column for a pie or donut chart.": {
+    "text": "Usa una columna numérica para un gráfico circular o de anillo.",
+    "source": "a7a8247243c2f79a"
+  },
+  "Pie and donut charts need nonnegative values and a finite, positive total.": {
+    "text": "Los gráficos circulares y de anillo requieren valores no negativos y un total positivo y finito.",
+    "source": "e20e9efea2723e7d"
+  }
+}

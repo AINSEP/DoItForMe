@@ -1,0 +1,74 @@
+{
+  "Text": {
+    "text": "텍스트",
+    "source": "71988c4d8e0803ba"
+  },
+  "Label": {
+    "text": "라벨",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Widget": {
+    "text": "위젯",
+    "source": "7dd7a28c2ff9e308"
+  },
+  "Unpin": {
+    "text": "고정 해제",
+    "source": "ee3c716130546a45"
+  },
+  "Pinned": {
+    "text": "고정됨",
+    "source": "f20c879465551f0d"
+  },
+  "Canvas": {
+    "text": "캔버스",
+    "source": "3824a9f4dafe92c6"
+  },
+  "Nothing drawn yet — ask the assistant.": {
+    "text": "아직 그려진 것이 없습니다. 도우미에게 요청하세요.",
+    "source": "3e3a4424b797ca11"
+  },
+  "Widget content": {
+    "text": "위젯 콘텐츠",
+    "source": "e8f3c1d16ed48890"
+  },
+  "Grid": {
+    "text": "그리드",
+    "source": "0d7d12ac624c66e6"
+  },
+  "Form": {
+    "text": "양식",
+    "source": "2e0e960ab3204127"
+  },
+  "Timeline": {
+    "text": "타임라인",
+    "source": "9dcff98e275f0cb9"
+  },
+  "Actions": {
+    "text": "작업",
+    "source": "ff8059dc6752afdd"
+  },
+  "Page title": {
+    "text": "페이지 제목",
+    "source": "02660ffe391c0147"
+  },
+  "Trash is empty.": {
+    "text": "휴지통이 비어 있습니다.",
+    "source": "4ff140671613ca58"
+  },
+  "Loading template…": {
+    "text": "템플릿을 불러오는 중…",
+    "source": "6f02c69b6f149347"
+  },
+  "Custom": {
+    "text": "사용자 지정",
+    "source": "494ca78f7374e46f"
+  },
+  "Page": {
+    "text": "페이지",
+    "source": "0a30a815d67d7dd2"
+  },
+  "Unsaved changes": {
+    "text": "저장되지 않은 변경 사항",
+    "source": "a710c2b90913b537"
+  }
+}

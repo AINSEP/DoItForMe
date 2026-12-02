@@ -1,0 +1,42 @@
+{
+  "Saved": {
+    "text": "সংরক্ষিত",
+    "source": "b5c120b316c237a0"
+  },
+  "Collection": {
+    "text": "সংগ্রহ",
+    "source": "7b790708ff1b1713"
+  },
+  "Line": {
+    "text": "লাইন",
+    "source": "d7852cd0d2453e8c"
+  },
+  "Open {title}": {
+    "text": "{title} খুলুন",
+    "source": "7944e5ee09b9de0d"
+  },
+  "Rename": {
+    "text": "নাম পরিবর্তন করুন",
+    "source": "3064d79a295cefe4"
+  },
+  "Cancel": {
+    "text": "বাতিল করুন",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Duplicate": {
+    "text": "ডুপ্লিকেট করুন",
+    "source": "02cdaabfca805d6a"
+  },
+  "Trash": {
+    "text": "ট্র্যাশ",
+    "source": "c560122ac4706dcb"
+  },
+  "Retry": {
+    "text": "আবার চেষ্টা করুন",
+    "source": "942087cc2d41e013"
+  },
+  "Value": {
+    "text": "মান",
+    "source": "8e37953d23daca5f"
+  }
+}

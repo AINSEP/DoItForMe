@@ -1,0 +1,70 @@
+{
+  "Type": {
+    "text": "Jenis",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "Status",
+    "source": "920e413c7d411b61"
+  },
+  "List": {
+    "text": "Daftar",
+    "source": "6f202f54a7b2d8fe"
+  },
+  "Updated": {
+    "text": "Diperbarui",
+    "source": "3a5ecca188c0579c"
+  },
+  "Draft": {
+    "text": "Draf",
+    "source": "ebf12ef47cf575b3"
+  },
+  "Activity": {
+    "text": "Aktivitas",
+    "source": "38da1505ca837328"
+  },
+  "Done": {
+    "text": "Selesai",
+    "source": "11a6767d5674c7e4"
+  },
+  "Failed": {
+    "text": "Gagal",
+    "source": "031a8f0f659df890"
+  },
+  "Save": {
+    "text": "Simpan",
+    "source": "1509f561f2416598"
+  },
+  "Category": {
+    "text": "Kategori",
+    "source": "292c06f0045a45d0"
+  },
+  "New entry": {
+    "text": "Entri baru",
+    "source": "a62a7c03d828b67d"
+  },
+  "No tasks waiting for you": {
+    "text": "Tidak ada tugas yang menunggu Anda",
+    "source": "9a560918eb9ca669"
+  },
+  "No tasks match this view": {
+    "text": "Tidak ada tugas yang cocok dengan tampilan ini",
+    "source": "1a4645f40aec40a9"
+  },
+  "Loading tasks…": {
+    "text": "Memuat tugas…",
+    "source": "9ae9f7d835d95a2c"
+  },
+  "New task": {
+    "text": "Tugas baru",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "Buat tugas",
+    "source": "6f541e1b25319db5"
+  },
+  "Back to tasks": {
+    "text": "Kembali ke tugas",
+    "source": "f94dc68f394256c3"
+  }
+}

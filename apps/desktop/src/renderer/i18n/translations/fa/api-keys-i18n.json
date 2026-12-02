@@ -1,0 +1,90 @@
+{
+  "Plugins": {
+    "text": "افزونه‌ها",
+    "source": "9514b7ff4860ead7"
+  },
+  "Close": {
+    "text": "بستن",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Try again": {
+    "text": "تلاش دوباره",
+    "source": "d8b8392e2c542950"
+  },
+  "Save": {
+    "text": "ذخیره",
+    "source": "1509f561f2416598"
+  },
+  "Connect": {
+    "text": "اتصال",
+    "source": "1a2303ede07493ac"
+  },
+  "Test": {
+    "text": "آزمایش",
+    "source": "532eaabd9574880d"
+  },
+  "Remove": {
+    "text": "حذف",
+    "source": "c3812fc4acb861d5"
+  },
+  "Cancel": {
+    "text": "لغو",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "API key": {
+    "text": "کلید API",
+    "source": "16f0ee47f993d627"
+  },
+  "Works for": {
+    "text": "قابل استفاده برای",
+    "source": "dd8110e999575051"
+  },
+  "Add your API keys": {
+    "text": "کلیدهای API خود را اضافه کنید",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "برای اتصال ارائه‌دهنده یا افزونه، کلیدی جای‌گذاری کنید یا وارد شوید.",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "ارائه‌دهندگان مدل هوش مصنوعی",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "کلیدهای سفارشی",
+    "source": "eef6e3f53420b93e"
+  },
+  "Loading credentials…": {
+    "text": "در حال بارگیری اطلاعات ورود…",
+    "source": "f95763a4d76c6868"
+  },
+  "Could not load credentials.": {
+    "text": "اطلاعات ورود بارگیری نشد.",
+    "source": "bff6d847fea4629b"
+  },
+  "Add key": {
+    "text": "افزودن کلید",
+    "source": "12626d65b219dd74"
+  },
+  "Replace key": {
+    "text": "جایگزینی کلید",
+    "source": "548dca59aca6ba0f"
+  },
+  "Key name": {
+    "text": "نام کلید",
+    "source": "6f245e973f7ecc2b"
+  },
+  "Paste your key": {
+    "text": "کلید خود را جای‌گذاری کنید",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "مدیریت همهٔ اسرار",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "کلیدها در گاوصندوق محافظت‌شدهٔ شما ذخیره می‌شوند.",
+    "source": "2855869f54cb914a"
+  }
+}

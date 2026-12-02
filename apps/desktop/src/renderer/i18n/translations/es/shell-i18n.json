@@ -1,0 +1,654 @@
+{
+  "Skip to content": {
+    "text": "Saltar al contenido",
+    "source": "ac576a66d4563e60"
+  },
+  "App controls": {
+    "text": "Controles de la aplicación",
+    "source": "6d2b371871155ae9"
+  },
+  "Main navigation": {
+    "text": "Navegación principal",
+    "source": "eb355944b92d1058"
+  },
+  "Soon": {
+    "text": "Próximamente",
+    "source": "cf0ee3547a4e51a5"
+  },
+  "Coming soon": {
+    "text": "Próximamente",
+    "source": "4f7d64017689437e"
+  },
+  "Expand sidebar": {
+    "text": "Expandir barra lateral",
+    "source": "37a5d6485e109bf6"
+  },
+  "Collapse sidebar": {
+    "text": "Contraer barra lateral",
+    "source": "aab31cde23ba9783"
+  },
+  "Work": {
+    "text": "Trabajo",
+    "source": "104ab9213e28e4ff"
+  },
+  "Office": {
+    "text": "Oficina",
+    "source": "9e380d9991e6b742"
+  },
+  "Docs": {
+    "text": "Documentos",
+    "source": "7af023c43013b9a5"
+  },
+  "Library Files": {
+    "text": "Archivos de biblioteca",
+    "source": "261f6dd3b6cdd65c"
+  },
+  "Tasks": {
+    "text": "Tareas",
+    "source": "b3a60e61a5233d05"
+  },
+  "Files": {
+    "text": "Archivos",
+    "source": "abc7e9892806b047"
+  },
+  "Studio": {
+    "text": "Estudio",
+    "source": "0aa91af2ec4c1fd7"
+  },
+  "Add-ons": {
+    "text": "Complementos",
+    "source": "ccfc53fcbd494330"
+  },
+  "Administration": {
+    "text": "Administración",
+    "source": "4b42c6690ebeb867"
+  },
+  "Chat": {
+    "text": "Chat",
+    "source": "460b3a7da007b7af"
+  },
+  "Inbox": {
+    "text": "Bandeja de entrada",
+    "source": "94835ea2fcf775cd"
+  },
+  "PDFs": {
+    "text": "Archivos PDF",
+    "source": "211eae3ffd874bcb"
+  },
+  "Library": {
+    "text": "Biblioteca",
+    "source": "dc20b3d5d2cddf82"
+  },
+  "Notes": {
+    "text": "Notas",
+    "source": "8a7525b1492fb848"
+  },
+  "Action Items": {
+    "text": "Acciones pendientes",
+    "source": "20965cdee97a4761"
+  },
+  "Schedules": {
+    "text": "Programaciones",
+    "source": "221ff19c904c30d0"
+  },
+  "Memory": {
+    "text": "Memoria",
+    "source": "c3963aedaac6c83c"
+  },
+  "All Tasks": {
+    "text": "Todas las tareas",
+    "source": "0799351bbf2c6777"
+  },
+  "Media": {
+    "text": "Multimedia",
+    "source": "d357175cfe8978d3"
+  },
+  "Documents": {
+    "text": "Documentos",
+    "source": "b4e929d8bcfe0418"
+  },
+  "All": {
+    "text": "Todo",
+    "source": "a52ace420f2175d0"
+  },
+  "Images": {
+    "text": "Imágenes",
+    "source": "be7e2f20129365c2"
+  },
+  "Videos": {
+    "text": "Vídeos",
+    "source": "c9a9639463c21952"
+  },
+  "File types": {
+    "text": "Tipos de archivo",
+    "source": "696bc9a7b5d8d2c4"
+  },
+  "View tabs": {
+    "text": "Pestañas de la vista",
+    "source": "38809db6c3d84ca9"
+  },
+  "Tab {number}": {
+    "text": "Pestaña {number}",
+    "source": "6c2b7a5f4dc8402d"
+  },
+  "Installed": {
+    "text": "Instalados",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Downloaded": {
+    "text": "Descargados",
+    "source": "f0b0738f75b8bcd1"
+  },
+  "Add a plugin": {
+    "text": "Añadir un plugin",
+    "source": "98bbc50a6300f9ec"
+  },
+  "Marketplace": {
+    "text": "Catálogo",
+    "source": "c608981d8d68fa4f"
+  },
+  "Skills sections": {
+    "text": "Secciones de habilidades",
+    "source": "317dd5112a83bb81"
+  },
+  "Import from Hermes": {
+    "text": "Importar desde Hermes",
+    "source": "e403467732d6d10e"
+  },
+  "Add a skill": {
+    "text": "Añadir una habilidad",
+    "source": "132fe030413679f3"
+  },
+  "External MCP": {
+    "text": "MCP externo",
+    "source": "c098711cc3f35809"
+  },
+  "Always allow": {
+    "text": "Permitir siempre",
+    "source": "977618bd8bc7eef4"
+  },
+  "MCP Server": {
+    "text": "Servidor MCP",
+    "source": "960e444e99771619"
+  },
+  "Webhooks": {
+    "text": "Webhooks",
+    "source": "45808d75bf8911fa"
+  },
+  "Sheets": {
+    "text": "Hojas de cálculo",
+    "source": "10e78b267d721ec5"
+  },
+  "Playground": {
+    "text": "Zona de pruebas",
+    "source": "a6273fb551f223ce"
+  },
+  "Plugins": {
+    "text": "Plugins",
+    "source": "9514b7ff4860ead7"
+  },
+  "Agent Plugins": {
+    "text": "Plugins del agente",
+    "source": "3ff77eaf8d8f561a"
+  },
+  "Skills": {
+    "text": "Habilidades",
+    "source": "66d0f523a379b2de"
+  },
+  "Integrations": {
+    "text": "Integraciones",
+    "source": "090512d93fcc3c0d"
+  },
+  "Settings": {
+    "text": "Configuración",
+    "source": "74a883a037bc227f"
+  },
+  "Secrets": {
+    "text": "Secretos",
+    "source": "d8707d411d997657"
+  },
+  "Ask for an outcome, drop in files, and follow each run.": {
+    "text": "Pide un resultado, añade archivos y sigue cada ejecución.",
+    "source": "79c17cc6f7adbd3f"
+  },
+  "Start a chat or continue a conversation.": {
+    "text": "Inicia un chat o continúa una conversación.",
+    "source": "5b2944e94ba583a6"
+  },
+  "Tasks that need your attention.": {
+    "text": "Tareas que requieren tu atención.",
+    "source": "a128a48ad0fc15f7"
+  },
+  "View PDFs, fill forms, and review assistant drafts.": {
+    "text": "Consulta archivos PDF, rellena formularios y revisa borradores del asistente.",
+    "source": "0b75a2a883c13ec8"
+  },
+  "Your PDF library.": {
+    "text": "Tu biblioteca de archivos PDF.",
+    "source": "76cb1e884d15888b"
+  },
+  "Write and search linked notes.": {
+    "text": "Escribe y busca notas enlazadas.",
+    "source": "2f02bc322f9dcbae"
+  },
+  "Write and search notes.": {
+    "text": "Escribe y busca notas.",
+    "source": "f5579b36e1325c1d"
+  },
+  "Open PDFs, notes, documents and images.": {
+    "text": "Abre archivos PDF, notas, documentos e imágenes.",
+    "source": "0e344c6a55ca45ff"
+  },
+  "Source documents and images.": {
+    "text": "Documentos e imágenes de referencia.",
+    "source": "90b1187cd64a8a1d"
+  },
+  "Review suggested tasks from Library documents.": {
+    "text": "Revisa las tareas sugeridas a partir de documentos de la biblioteca.",
+    "source": "131fbf0ce6ecf73e"
+  },
+  "Review suggested tasks.": {
+    "text": "Revisa las tareas sugeridas.",
+    "source": "f1a33d68c5d41f07"
+  },
+  "Create schedules and review their runs.": {
+    "text": "Crea programaciones y revisa sus ejecuciones.",
+    "source": "0dfdb66b2152e31b"
+  },
+  "Schedules run while Do It For Me is open.": {
+    "text": "Las programaciones se ejecutan mientras Do It For Me está abierto.",
+    "source": "5bc2aa066c38a73c"
+  },
+  "Review what your assistants remember.": {
+    "text": "Revisa lo que recuerdan tus asistentes.",
+    "source": "ed8dd7d06981ea89"
+  },
+  "Manage facts, preferences, and instructions shared across assistants.": {
+    "text": "Gestiona los datos, las preferencias y las instrucciones que comparten tus asistentes.",
+    "source": "2a934a70a9abbc53"
+  },
+  "Browse tasks across all types.": {
+    "text": "Explora tareas de todos los tipos.",
+    "source": "641373f658ad6123"
+  },
+  "Imported images and videos.": {
+    "text": "Imágenes y vídeos importados.",
+    "source": "8cd0b851be0ebfc1"
+  },
+  "Imported and generated documents and files.": {
+    "text": "Documentos y archivos importados o generados.",
+    "source": "a6711cc8c7d89c26"
+  },
+  "Edit CSV and Excel files in your Library.": {
+    "text": "Edita archivos CSV y Excel en tu biblioteca.",
+    "source": "cddb0744891509c9"
+  },
+  "Open a visualization from Chat or start a new one.": {
+    "text": "Abre una visualización desde el chat o crea una nueva.",
+    "source": "b664a88ef18d7965"
+  },
+  "An empty canvas for charts and other interactive views.": {
+    "text": "Un espacio para gráficos y otras vistas interactivas.",
+    "source": "37b0c358d769cc36"
+  },
+  "Install and enable app plugins.": {
+    "text": "Instala y activa plugins de la aplicación.",
+    "source": "fe38a50c5406e3b1"
+  },
+  "Preview the installed and downloaded app plugin catalog.": {
+    "text": "Consulta el catálogo de plugins instalados y descargados.",
+    "source": "ee93158c5d225a11"
+  },
+  "Guidance and tools that teach and equip the assistant.": {
+    "text": "Guías y herramientas para el asistente.",
+    "source": "e9036f8712c773ca"
+  },
+  "Preview portable packages for the assistant.": {
+    "text": "Consulta los paquetes portátiles del asistente.",
+    "source": "57579faee717456f"
+  },
+  "Reusable instructions the assistant can apply.": {
+    "text": "Instrucciones reutilizables que el asistente puede aplicar.",
+    "source": "ed28982c8380832f"
+  },
+  "Browse installed skills or preview a skill source.": {
+    "text": "Consulta las habilidades instaladas o inspecciona su código fuente.",
+    "source": "db7c02fdc85e1193"
+  },
+  "External MCP connections and their readiness.": {
+    "text": "Conexiones MCP externas y su estado.",
+    "source": "665215ab1bf54729"
+  },
+  "Preview configuration for MCP servers and other integrations.": {
+    "text": "Consulta la configuración de servidores MCP y otras integraciones.",
+    "source": "7032848b225327ad"
+  },
+  "Agents, local data, and Chrome pairing.": {
+    "text": "Agentes, datos locales y vinculación con Chrome.",
+    "source": "720374d33edddff2"
+  },
+  "Configure the desktop interface and review the local agent.": {
+    "text": "Configura la interfaz de escritorio y consulta el agente local.",
+    "source": "daca98db49b6ba16"
+  },
+  "Manage encrypted API keys and credentials.": {
+    "text": "Gestiona claves de API y credenciales cifradas.",
+    "source": "813bed3284c5ecec"
+  },
+  "View and update saved secrets.": {
+    "text": "Consulta y actualiza los secretos guardados.",
+    "source": "20e45df70fa41d16"
+  },
+  "Assistant": {
+    "text": "Asistente",
+    "source": "391e405152779acc"
+  },
+  "Open assistant": {
+    "text": "Abrir asistente",
+    "source": "d95e0aaca4773591"
+  },
+  "Close assistant": {
+    "text": "Cerrar asistente",
+    "source": "5ff71d6b661cbfa1"
+  },
+  "Hide assistant": {
+    "text": "Ocultar asistente",
+    "source": "ef8be262ba932d30"
+  },
+  "Drag to move": {
+    "text": "Arrastra para mover",
+    "source": "f9408bf8e7a86e7d"
+  },
+  "Current context": {
+    "text": "Contexto actual",
+    "source": "7af875844862cb5e"
+  },
+  "Expand to Chat": {
+    "text": "Abrir en Chat",
+    "source": "2078ba2fe1c955ba"
+  },
+  "Conversations": {
+    "text": "Conversaciones",
+    "source": "1d432f58690c2b4a"
+  },
+  "Chats": {
+    "text": "Chats",
+    "source": "ef5b4049bb367b05"
+  },
+  "Rename chat": {
+    "text": "Cambiar nombre del chat",
+    "source": "26076241b3226d1d"
+  },
+  "Double-click to rename": {
+    "text": "Haz doble clic para cambiar el nombre",
+    "source": "2836c1fad7764204"
+  },
+  "Search conversations": {
+    "text": "Buscar conversaciones",
+    "source": "8abdf3b226e73179"
+  },
+  "No conversations yet": {
+    "text": "Aún no hay conversaciones",
+    "source": "0d60084f056eb4cf"
+  },
+  "No matches": {
+    "text": "Sin resultados",
+    "source": "2df01a03ff43400b"
+  },
+  "New": {
+    "text": "Nuevo",
+    "source": "18fdd549b2ed367a"
+  },
+  "Untitled": {
+    "text": "Sin título",
+    "source": "f59ab8d1331b7b16"
+  },
+  "Queued message held after Stop": {
+    "text": "Mensaje en cola retenido al detener el envío",
+    "source": "ae25e73817e15b30"
+  },
+  "Send": {
+    "text": "Enviar",
+    "source": "f6f4688ff23d50c6"
+  },
+  "Discard": {
+    "text": "Descartar",
+    "source": "eb1a70e39274bb76"
+  },
+  "Up to {count} characters per turn, including queued messages.": {
+    "text": "Hasta {count} caracteres por turno, incluidos los mensajes en cola.",
+    "source": "19c6dd33bdb45ebe"
+  },
+  "New chat": {
+    "text": "Nuevo chat",
+    "source": "db18382a249e0206"
+  },
+  "Show conversations": {
+    "text": "Mostrar conversaciones",
+    "source": "a50e7d6fd1d79071"
+  },
+  "Hide conversations": {
+    "text": "Ocultar conversaciones",
+    "source": "6124c83b03c79bd5"
+  },
+  "Ask the assistant to do something…": {
+    "text": "Pídele al asistente que haga algo…",
+    "source": "e32baaaf5f1be7e5"
+  },
+  "What can I help you with?": {
+    "text": "¿En qué puedo ayudarte?",
+    "source": "e6ca54f982426dcd"
+  },
+  "Loading chats…": {
+    "text": "Cargando chats…",
+    "source": "c275c298d1c7d87d"
+  },
+  "Loading agent selection…": {
+    "text": "Cargando la selección del agente…",
+    "source": "20cb2fb9980ee917"
+  },
+  "Could not save your agent selection.": {
+    "text": "No se pudo guardar la selección del agente.",
+    "source": "bac0c06c1569fccf"
+  },
+  "Open Do It For Me in Electron to chat.": {
+    "text": "Abre Do It For Me en Electron para chatear.",
+    "source": "4559a3fe12289540"
+  },
+  "Open PDF library": {
+    "text": "Abrir biblioteca de archivos PDF",
+    "source": "1dc9abac04962369"
+  },
+  "Browse skills": {
+    "text": "Explorar habilidades",
+    "source": "41daa6e18c492a14"
+  },
+  "Browse integrations": {
+    "text": "Explorar integraciones",
+    "source": "44914b252750d042"
+  },
+  "Notifications": {
+    "text": "Notificaciones",
+    "source": "788011833a5a0f22"
+  },
+  "Notifications, {count} unread notification": {
+    "text": "Notificaciones, {count} sin leer",
+    "source": "5d0dc5890beaee56"
+  },
+  "Notifications, {count} unread notifications": {
+    "text": "Notificaciones, {count} sin leer",
+    "source": "240ff3a4058310f0"
+  },
+  "Notification inbox": {
+    "text": "Bandeja de notificaciones",
+    "source": "9c29c1c5a488920b"
+  },
+  "Recent notifications": {
+    "text": "Notificaciones recientes",
+    "source": "11bc041452e3cc3f"
+  },
+  "Mark all read": {
+    "text": "Marcar todas como leídas",
+    "source": "3bc62a9e6a39484a"
+  },
+  "Loading notifications…": {
+    "text": "Cargando notificaciones…",
+    "source": "eae12e0d3bab022d"
+  },
+  "No notifications yet.": {
+    "text": "Aún no hay notificaciones.",
+    "source": "ca02c722b0986174"
+  },
+  "Desktop delivery queued": {
+    "text": "Entrega al escritorio en cola",
+    "source": "68b2498f52d70ef3"
+  },
+  "Sending to desktop": {
+    "text": "Enviando al escritorio",
+    "source": "b1df6370f2cf2da8"
+  },
+  "Sent to desktop": {
+    "text": "Enviada al escritorio",
+    "source": "2582361fa7dceebf"
+  },
+  "Desktop delivery skipped": {
+    "text": "Entrega al escritorio omitida",
+    "source": "438d774c14ac9ee9"
+  },
+  "Desktop delivery failed": {
+    "text": "Falló la entrega al escritorio",
+    "source": "818ec90e5b2e0202"
+  },
+  "Desktop delivery unknown": {
+    "text": "Estado de entrega al escritorio desconocido",
+    "source": "a651e23f8f8c20af"
+  },
+  "Retry delivery": {
+    "text": "Reintentar entrega",
+    "source": "a9e1b443d1646885"
+  },
+  "{count} attempts": {
+    "text": "{count} intentos",
+    "source": "98c22f516faa183e"
+  },
+  "Expires {date}": {
+    "text": "Caduca el {date}",
+    "source": "4bd9e42fe2cf7983"
+  },
+  "Owner": {
+    "text": "Responsable",
+    "source": "4b1b8aa3608a26da"
+  },
+  "Due date": {
+    "text": "Fecha límite",
+    "source": "e1cb6d30fa3f17ee"
+  },
+  "Source": {
+    "text": "Fuente",
+    "source": "0e570ca6fabe24f9"
+  },
+  "Unresolved": {
+    "text": "Sin definir",
+    "source": "36afca802c4d6f01"
+  },
+  "Approve and create To-do": {
+    "text": "Aprobar y crear tarea",
+    "source": "b4f22a9252016a53"
+  },
+  "Dismiss": {
+    "text": "Descartar",
+    "source": "48845bff334a50a5"
+  },
+  "To-do created.": {
+    "text": "Tarea creada.",
+    "source": "5ff458070de99012"
+  },
+  "Open task": {
+    "text": "Abrir tarea",
+    "source": "6b5c9394cb7f900b"
+  },
+  "Proposal dismissed.": {
+    "text": "Propuesta descartada.",
+    "source": "2d9c17d86b7d6f72"
+  },
+  "Loading action items…": {
+    "text": "Cargando acciones pendientes…",
+    "source": "b5f994211a754820"
+  },
+  "No action items to review": {
+    "text": "No hay acciones pendientes de revisión",
+    "source": "7cafbda11d7c4131"
+  },
+  "Copy a document reference from Library and ask the assistant to extract action items.": {
+    "text": "Copia la referencia de un documento de la biblioteca y pide al asistente que extraiga las acciones pendientes.",
+    "source": "c45634f94fa81eab"
+  },
+  "Open Do It For Me in Electron to review action items": {
+    "text": "Abre Do It For Me en Electron para revisar las acciones pendientes.",
+    "source": "dfe03badafcf02e3"
+  },
+  "Loading PDF library…": {
+    "text": "Cargando la biblioteca de archivos PDF…",
+    "source": "5eb7271224e42dcd"
+  },
+  "Loading Sheets…": {
+    "text": "Cargando hojas de cálculo…",
+    "source": "adff3a614ce8a3c5"
+  },
+  "Loading Library…": {
+    "text": "Cargando la biblioteca…",
+    "source": "158564f734aec46c"
+  },
+  "Loading memory…": {
+    "text": "Cargando la memoria…",
+    "source": "bdb69c13aae85ef1"
+  },
+  "Loading schedules…": {
+    "text": "Cargando programaciones…",
+    "source": "77307df7176ceadc"
+  },
+  "Loading workspace…": {
+    "text": "Cargando el espacio de trabajo…",
+    "source": "86ffadbbcc8f0e31"
+  },
+  "Could not scan PATH.": {
+    "text": "No se pudo explorar el PATH.",
+    "source": "7dfc765c879ed355"
+  },
+  "Show {label}": {
+    "text": "Mostrar {label}",
+    "source": "333cda2ed291df7b"
+  },
+  "Hide {label}": {
+    "text": "Ocultar {label}",
+    "source": "466a69d37a669973"
+  },
+  "Do It For Me": {
+    "text": "Do It For Me",
+    "source": "92df186300bd0e07"
+  },
+  "D": {
+    "text": "D",
+    "source": "3f39d5c348e5b79d"
+  },
+  "Import into Library": {
+    "text": "Importar a la biblioteca",
+    "source": "9ddb8d1638ff8b77"
+  },
+  "Open PDFs": {
+    "text": "Abrir archivos PDF",
+    "source": "68414ba67d9dcbe9"
+  },
+  "Save PDF as a copy": {
+    "text": "Guardar una copia del PDF",
+    "source": "e42fb2adb771ba45"
+  },
+  "PDF documents": {
+    "text": "Documentos PDF",
+    "source": "ec1ff70ca44b2526"
+  },
+  "Application files": {
+    "text": "Archivos de aplicación",
+    "source": "03e30c3aec7a12d7"
+  }
+}

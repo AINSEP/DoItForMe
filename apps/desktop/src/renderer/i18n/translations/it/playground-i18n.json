@@ -1,0 +1,42 @@
+{
+  "Saved": {
+    "text": "Salvato",
+    "source": "b5c120b316c237a0"
+  },
+  "Collection": {
+    "text": "Raccolta",
+    "source": "7b790708ff1b1713"
+  },
+  "Line": {
+    "text": "Riga",
+    "source": "d7852cd0d2453e8c"
+  },
+  "Open {title}": {
+    "text": "Apri {title}",
+    "source": "7944e5ee09b9de0d"
+  },
+  "Rename": {
+    "text": "Rinomina",
+    "source": "3064d79a295cefe4"
+  },
+  "Cancel": {
+    "text": "Annulla",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Duplicate": {
+    "text": "Duplica",
+    "source": "02cdaabfca805d6a"
+  },
+  "Trash": {
+    "text": "Cestino",
+    "source": "c560122ac4706dcb"
+  },
+  "Retry": {
+    "text": "Riprova",
+    "source": "942087cc2d41e013"
+  },
+  "Value": {
+    "text": "Valore",
+    "source": "8e37953d23daca5f"
+  }
+}

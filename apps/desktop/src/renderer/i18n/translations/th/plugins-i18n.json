@@ -1,0 +1,66 @@
+{
+  "Add a plugin": {
+    "text": "เพิ่มปลั๊กอิน",
+    "source": "98bbc50a6300f9ec"
+  },
+  "Choose a file": {
+    "text": "เลือกไฟล์",
+    "source": "3e10c3cd6e0d1448"
+  },
+  "Upload a .zip": {
+    "text": "อัปโหลด .zip",
+    "source": "5d4a1d27647f0413"
+  },
+  "Install plugin": {
+    "text": "ติดตั้งปลั๊กอิน",
+    "source": "2364766974ef175a"
+  },
+  "Installed": {
+    "text": "ติดตั้งแล้ว",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Downloaded": {
+    "text": "ดาวน์โหลดแล้ว",
+    "source": "f0b0738f75b8bcd1"
+  },
+  "Marketplace": {
+    "text": "มาร์เก็ตเพลส",
+    "source": "c608981d8d68fa4f"
+  },
+  "Connect": {
+    "text": "เชื่อมต่อ",
+    "source": "1a2303ede07493ac"
+  },
+  "Plugin details": {
+    "text": "รายละเอียดปลั๊กอิน",
+    "source": "1ac4217fbe606f46"
+  },
+  "Enabled": {
+    "text": "เปิดใช้งาน",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Disabled": {
+    "text": "ปิดใช้งาน",
+    "source": "75081b593d15cf6e"
+  },
+  "Package files": {
+    "text": "ไฟล์แพ็กเกจ",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Close preview": {
+    "text": "ปิดตัวอย่าง",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Fullscreen": {
+    "text": "เต็มหน้าจอ",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "ออกจากโหมดเต็มหน้าจอ",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Available": {
+    "text": "พร้อมใช้งาน",
+    "source": "e674447337e83c13"
+  }
+}

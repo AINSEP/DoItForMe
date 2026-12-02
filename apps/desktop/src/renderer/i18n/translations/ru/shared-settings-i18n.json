@@ -1,0 +1,1030 @@
+{
+  "Folders ({count})": {
+    "text": "Папки ({count})",
+    "source": "614fb733a881ab16"
+  },
+  "Copy folder path: {path}": {
+    "text": "Копировать путь папки: {path}",
+    "source": "e5d90af8034c8d3f"
+  },
+  "Remove folder: {path}": {
+    "text": "Убрать папку: {path}",
+    "source": "63a757e5648164c8"
+  },
+  "I removed what looked like a key from your message. If it was real, rotate it. Use the secure form to save it.": {
+    "text": "Я удалил из сообщения то, что было похоже на ключ. Если он настоящий, замените его. Сохраните его через защищённую форму.",
+    "source": "db941c54ab836bc8"
+  },
+  "Use the secure form to save keys, tokens, passwords, and secrets. Chat answers are sent to the assistant.": {
+    "text": "Используйте защищённую форму для сохранения ключей, токенов, паролей и секретов. Ответы в чате отправляются ассистенту.",
+    "source": "78feaf83f3571119"
+  },
+  "# My skill\n\n1. Explain the workflow.\n2. Describe the inputs and outputs.": {
+    "text": "# Мой навык\n\n1. Опишите рабочий процесс.\n2. Опишите входные и выходные данные.",
+    "source": "9311b3cd6cc7e933"
+  },
+  "A custom path override did not work, so this used the automatically detected binary instead.": {
+    "text": "Переопределение пользовательского пути не сработало, поэтому был использован автоматически обнаруженный бинарный файл.",
+    "source": "c88eca588f443041"
+  },
+  "API key": {
+    "text": "Ключ API",
+    "source": "16f0ee47f993d627"
+  },
+  "About": {
+    "text": "О программе",
+    "source": "4efca0d10c5feb8e"
+  },
+  "Accent color": {
+    "text": "Акцентный цвет",
+    "source": "baeefbad50a33e7c"
+  },
+  "Account": {
+    "text": "Аккаунт",
+    "source": "7e1b0d5641f2640c"
+  },
+  "Advanced": {
+    "text": "Дополнительно",
+    "source": "9f088dbebd6c3c70"
+  },
+  "Advanced: proxy & custom paths": {
+    "text": "Дополнительно: прокси и пользовательские пути",
+    "source": "36a2965186bded73"
+  },
+  "Agent check failed": {
+    "text": "Проверка агента не удалась",
+    "source": "6c1d07ef6bbfe66d"
+  },
+  "Agent is ready.": {
+    "text": "Агент готов.",
+    "source": "f752d87ac26e9381"
+  },
+  "All": {
+    "text": "Все",
+    "source": "a52ace420f2175d0"
+  },
+  "An anonymous id used to group your shared data.": {
+    "text": "Анонимный идентификатор, используемый для группировки передаваемых вами данных.",
+    "source": "5c0133806dfc5c66"
+  },
+  "Anonymous metrics": {
+    "text": "Анонимная статистика",
+    "source": "9d336ff66d5dcfb9"
+  },
+  "Appearance": {
+    "text": "Внешний вид",
+    "source": "3907fa7f80722a6f"
+  },
+  "Auth status unknown": {
+    "text": "Статус авторизации неизвестен",
+    "source": "ad02707468045c11"
+  },
+  "Authentication required": {
+    "text": "Требуется аутентификация",
+    "source": "0fcfb12dfad07ba0"
+  },
+  "Authorization in progress": {
+    "text": "Идёт авторизация",
+    "source": "3e95783893062b26"
+  },
+  "Authorization in progress. It should finish shortly.": {
+    "text": "Идёт авторизация. Она должна скоро завершиться.",
+    "source": "107c000d071589ad"
+  },
+  "Authorization pending": {
+    "text": "Авторизация ожидается",
+    "source": "8a955053c89e9a75"
+  },
+  "BYOK": {
+    "text": "BYOK",
+    "source": "5f3435ac78a09eb5"
+  },
+  "Base URL": {
+    "text": "Базовый URL",
+    "source": "70589413a3c97933"
+  },
+  "Body": {
+    "text": "Тело",
+    "source": "6ccaa6415b5ee449"
+  },
+  "Body is required.": {
+    "text": "Тело обязательно.",
+    "source": "52e741350c327568"
+  },
+  "Build the server first.": {
+    "text": "Сначала соберите сервер.",
+    "source": "ec898c36b2750515"
+  },
+  "Built-in list": {
+    "text": "Встроенный список",
+    "source": "3742641b9f272192"
+  },
+  "Cancel": {
+    "text": "Отмена",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Cancel authorization": {
+    "text": "Отменить авторизацию",
+    "source": "00d20bc4b4ffe135"
+  },
+  "Cap on the response length. Leave blank to use the model default.": {
+    "text": "Ограничение длины ответа. Оставьте пустым, чтобы использовать значение модели по умолчанию.",
+    "source": "29be256cb6ddd084"
+  },
+  "Category": {
+    "text": "Категория",
+    "source": "292c06f0045a45d0"
+  },
+  "Choose what you share. You can change this anytime.": {
+    "text": "Выберите, чем вы делитесь. Вы можете изменить это в любой момент.",
+    "source": "f0a1cd762ab3ece2"
+  },
+  "Clear": {
+    "text": "Очистить",
+    "source": "83b12c2216efb4fd"
+  },
+  "Clear custom path": {
+    "text": "Очистить пользовательский путь",
+    "source": "44e84c21b090291e"
+  },
+  "Clear search": {
+    "text": "Очистить поиск",
+    "source": "3b7ea51793e9d906"
+  },
+  "Close": {
+    "text": "Закрыть",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Collapse": {
+    "text": "Свернуть",
+    "source": "be6eb1fc3b05bf9d"
+  },
+  "Collapse settings sidebar": {
+    "text": "Свернуть боковую панель настроек",
+    "source": "97856d26c1b114da"
+  },
+  "Completion sound": {
+    "text": "Звук завершения",
+    "source": "e421de94c218275e"
+  },
+  "Configured": {
+    "text": "Настроено",
+    "source": "84aebc69a1bf739a"
+  },
+  "Confirm delete": {
+    "text": "Подтвердить удаление",
+    "source": "da00fa968bd87b3d"
+  },
+  "Connect": {
+    "text": "Подключить",
+    "source": "1a2303ede07493ac"
+  },
+  "Connect third-party tools and services.": {
+    "text": "Подключайте сторонние инструменты и сервисы.",
+    "source": "0c709e01208b5bf1"
+  },
+  "Connection succeeded": {
+    "text": "Подключение успешно",
+    "source": "7e61fdd53a974093"
+  },
+  "Connector provider": {
+    "text": "Поставщик коннектора",
+    "source": "20d3e260f392aa10"
+  },
+  "Connectors": {
+    "text": "Коннекторы",
+    "source": "c3d2e79ebdd046c6"
+  },
+  "Continue in browser": {
+    "text": "Продолжить в браузере",
+    "source": "d8631d8aaebe5f92"
+  },
+  "Conversation and tool content": {
+    "text": "Содержимое диалогов и инструментов",
+    "source": "682e3305f1c53ac0"
+  },
+  "Copied": {
+    "text": "Скопировано",
+    "source": "8d525e5f158b9afe"
+  },
+  "Copy": {
+    "text": "Копировать",
+    "source": "e21f935f11d7e966"
+  },
+  "Copy to clipboard": {
+    "text": "Копировать в буфер обмена",
+    "source": "b749e205302cc219"
+  },
+  "Could not load live models: {message}": {
+    "text": "Не удалось загрузить актуальные модели: {message}",
+    "source": "609bf8cb4d64fd3f"
+  },
+  "No API key saved. Save one to test the connection.": {
+    "text": "API-ключ не сохранён. Сохраните ключ, чтобы проверить подключение.",
+    "source": "69181c6b2020ae00"
+  },
+  "No API key saved. Save one to load models.": {
+    "text": "API-ключ не сохранён. Сохраните ключ, чтобы загрузить модели.",
+    "source": "e9abd300eb437619"
+  },
+  "Could not load skills: {error}": {
+    "text": "Не удалось загрузить навыки: {error}",
+    "source": "b01370800ec560e8"
+  },
+  "Could not reach the daemon: {error}": {
+    "text": "Не удалось связаться с демоном: {error}",
+    "source": "3c8e3f90931956e5"
+  },
+  "Could not reach the server. Showing local changes only.": {
+    "text": "Не удалось связаться с сервером. Показаны только локальные изменения.",
+    "source": "ffff4c0e4514fe9e"
+  },
+  "Could not resolve install paths.": {
+    "text": "Не удалось определить пути установки.",
+    "source": "2998e75b8bb8e6fd"
+  },
+  "Could not save media providers.": {
+    "text": "Не удалось сохранить поставщиков медиа.",
+    "source": "406415d2213ef6dc"
+  },
+  "Could not send a test notification.": {
+    "text": "Не удалось отправить тестовое уведомление.",
+    "source": "6a4e32822e974751"
+  },
+  "Couldn't cancel authorization. Try again.": {
+    "text": "Не удалось отменить авторизацию. Попробуйте снова.",
+    "source": "890f3d5b878f3571"
+  },
+  "Create": {
+    "text": "Создать",
+    "source": "4759498ac2a719c6"
+  },
+  "Create override": {
+    "text": "Создать переопределение",
+    "source": "fcd7bfc4de8a19b9"
+  },
+  "Credentials this host uses to generate images and video.": {
+    "text": "Учётные данные, которые этот хост использует для создания изображений и видео.",
+    "source": "2d737f30f07056d3"
+  },
+  "Custom accent color": {
+    "text": "Пользовательский акцентный цвет",
+    "source": "7f703ce8604424ba"
+  },
+  "Custom endpoint": {
+    "text": "Пользовательская конечная точка",
+    "source": "5fb0795eaf2ee446"
+  },
+  "Custom instructions": {
+    "text": "Пользовательские инструкции",
+    "source": "60d5d5b0b9ab69ab"
+  },
+  "Custom model id": {
+    "text": "Пользовательский id. модели",
+    "source": "0b001714b04f4dd9"
+  },
+  "Custom…": {
+    "text": "Другое…",
+    "source": "c4e69d543a4475d6"
+  },
+  "Charcoal": {
+    "text": "Угольный",
+    "source": "2632c885aa43c30f"
+  },
+  "Clay": {
+    "text": "Глиняный",
+    "source": "05947b7bdbad0f30"
+  },
+  "Violet": {
+    "text": "Фиолетовый",
+    "source": "2a36428839a37e68"
+  },
+  "Green": {
+    "text": "Зелёный",
+    "source": "d486dfbd5fb57834"
+  },
+  "Red": {
+    "text": "Красный",
+    "source": "ba19e9c3d5f49882"
+  },
+  "Amber": {
+    "text": "Янтарный",
+    "source": "a5cccbcead7dcd65"
+  },
+  "Teal": {
+    "text": "Бирюзовый",
+    "source": "fa15a5c1d6101055"
+  },
+  "Pink": {
+    "text": "Розовый",
+    "source": "bd38ed7732402b1a"
+  },
+  "Default accent color": {
+    "text": "Акцентный цвет по умолчанию",
+    "source": "a58abefe0b6abc50"
+  },
+  "Default endpoint. Usually no need to change this.": {
+    "text": "Конечная точка по умолчанию. Обычно менять её не требуется.",
+    "source": "c6e5943e8ab23f0c"
+  },
+  "Default model": {
+    "text": "Модель по умолчанию",
+    "source": "3840d9d29421c46c"
+  },
+  "Delete": {
+    "text": "Удалить",
+    "source": "e2d0a54968ead24e"
+  },
+  "Delete my data": {
+    "text": "Удалить мои данные",
+    "source": "5c4653236b30f9f0"
+  },
+  "Description": {
+    "text": "Описание",
+    "source": "526e0087cc3f254d"
+  },
+  "Desktop notifications": {
+    "text": "Уведомления на рабочем столе",
+    "source": "04c55b3101186345"
+  },
+  "Desktop notifications are blocked. Enable them in your browser settings.": {
+    "text": "Уведомления на рабочем столе заблокированы. Включите их в настройках браузера.",
+    "source": "f851721dd5b5b4fc"
+  },
+  "Desktop notifications are not supported in this browser.": {
+    "text": "Этот браузер не поддерживает уведомления на рабочем столе.",
+    "source": "6bbef6e0765a0508"
+  },
+  "Details": {
+    "text": "Подробности",
+    "source": "45989de49fb7f66d"
+  },
+  "Disconnect": {
+    "text": "Отключить",
+    "source": "acfc5be785a9bb3d"
+  },
+  "Docs": {
+    "text": "Документация",
+    "source": "7af023c43013b9a5"
+  },
+  "Don't share": {
+    "text": "Не делиться",
+    "source": "8e68964be889930d"
+  },
+  "Edit": {
+    "text": "Изменить",
+    "source": "464c4ffd019e1e96"
+  },
+  "Enabled": {
+    "text": "Включено",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Enter an absolute http(s) URL.": {
+    "text": "Введите абсолютный URL по протоколу http(s).",
+    "source": "4b3648e8cc6dd121"
+  },
+  "Environment variables passed to this CLI when it runs.": {
+    "text": "Переменные окружения, передаваемые в эту CLI при запуске.",
+    "source": "de17f0bc952a7a74"
+  },
+  "Error": {
+    "text": "Ошибка",
+    "source": "54a0e8c17ebb21a1"
+  },
+  "Execution mode": {
+    "text": "Режим выполнения",
+    "source": "c21e7c7c38e7f923"
+  },
+  "Exit fullscreen": {
+    "text": "Выйти из полноэкранного режима",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Expand": {
+    "text": "Развернуть",
+    "source": "07548c2c6511d4d1"
+  },
+  "Expand settings sidebar": {
+    "text": "Развернуть боковую панель настроек",
+    "source": "cf0b599dc87b93d9"
+  },
+  "Extra instructions applied to every conversation, in addition to any per-project instructions.": {
+    "text": "Дополнительные инструкции, применяемые к каждому диалогу, в дополнение к любым инструкциям для конкретного проекта.",
+    "source": "decbe0ce8d0b0d05"
+  },
+  "Failure sound": {
+    "text": "Звук ошибки",
+    "source": "eb8461606836d21d"
+  },
+  "Feature usage and performance data, with no personal content.": {
+    "text": "Данные об использовании функций и производительности без личного содержимого.",
+    "source": "669ed5271b4536a9"
+  },
+  "Files": {
+    "text": "Файлы",
+    "source": "abc7e9892806b047"
+  },
+  "Fullscreen": {
+    "text": "Полноэкранный режим",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Gateways": {
+    "text": "Шлюзы",
+    "source": "9e4635769f0aaf0d"
+  },
+  "Get key": {
+    "text": "Получить ключ",
+    "source": "e0beec38b8847ca5"
+  },
+  "Get started": {
+    "text": "Начать",
+    "source": "61e8d44ad423a4a0"
+  },
+  "Help improve this product": {
+    "text": "Помогите улучшить продукт",
+    "source": "fe0a7c80b68cf9f9"
+  },
+  "Helps improve model quality. Off by default.": {
+    "text": "Помогает улучшить качество модели. По умолчанию отключено.",
+    "source": "103eaebcb4b2d8af"
+  },
+  "Hide": {
+    "text": "Скрыть",
+    "source": "ac20a57bfde0bbc4"
+  },
+  "Install": {
+    "text": "Установить",
+    "source": "569ca49f4aaf7846"
+  },
+  "Install failed: {error}": {
+    "text": "Ошибка установки: {error}",
+    "source": "d0cffe1702f82294"
+  },
+  "Installation ID": {
+    "text": "ID установки",
+    "source": "a20e85bba3cf890f"
+  },
+  "Installed": {
+    "text": "Установлено",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Language": {
+    "text": "Язык",
+    "source": "a4fe65264ef7dbb3"
+  },
+  "Live from CLI": {
+    "text": "В реальном времени из CLI",
+    "source": "cb6d53558d7b8dea"
+  },
+  "Load more tools": {
+    "text": "Загрузить больше инструментов",
+    "source": "44edff2aa2f98fd1"
+  },
+  "Loading install paths…": {
+    "text": "Загрузка путей установки…",
+    "source": "a185822273f651ec"
+  },
+  "Loading tools…": {
+    "text": "Загрузка инструментов…",
+    "source": "ff20973001c13ece"
+  },
+  "Loading…": {
+    "text": "Загрузка…",
+    "source": "ba3bbbe10d8bef66"
+  },
+  "Local CLI": {
+    "text": "Локальный CLI",
+    "source": "dcebb4200f6e0e38"
+  },
+  "MCP server installed.": {
+    "text": "Сервер MCP установлен.",
+    "source": "20c7af53b813ebca"
+  },
+  "MCP server uninstalled.": {
+    "text": "Сервер MCP удалён.",
+    "source": "75467fbb0ce93550"
+  },
+  "Max tokens (optional)": {
+    "text": "Максимум токенов (необязательно)",
+    "source": "d9fccd4ad9159822"
+  },
+  "Media providers": {
+    "text": "Поставщики медиа",
+    "source": "04cdf3f4a8586ce4"
+  },
+  "Model": {
+    "text": "Модель",
+    "source": "5e2c614c23f02239"
+  },
+  "Model list comes from this CLI. Default uses the CLI's own config.": {
+    "text": "Список моделей поступает из этой CLI. По умолчанию используется собственная конфигурация CLI.",
+    "source": "2992f49a830adc6c"
+  },
+  "Most MCP clients only pick up new servers on restart.": {
+    "text": "Большинство клиентов MCP обнаруживают новые серверы только после перезапуска.",
+    "source": "ade9525007cc654c"
+  },
+  "Name": {
+    "text": "Имя",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Name is required.": {
+    "text": "Имя обязательно.",
+    "source": "f83a4bc1f3f469ca"
+  },
+  "New skill": {
+    "text": "Новый навык",
+    "source": "9bf06a86c934b7de"
+  },
+  "No agent CLIs detected.": {
+    "text": "CLI агентов не обнаружены.",
+    "source": "7bdab60b37117fb3"
+  },
+  "No connectors match \"{query}\"": {
+    "text": "Нет коннекторов, соответствующих запросу \"{query}\"",
+    "source": "47ab49f6d470b2c2"
+  },
+  "No files.": {
+    "text": "Нет файлов.",
+    "source": "e2dd6edb1a0d1b23"
+  },
+  "No media providers configured yet.": {
+    "text": "Поставщики медиа ещё не настроены.",
+    "source": "88441c8dbc6fa372"
+  },
+  "No skills match these filters.": {
+    "text": "Нет навыков, соответствующих этим фильтрам.",
+    "source": "40436c35c4774845"
+  },
+  "No tools available": {
+    "text": "Нет доступных инструментов",
+    "source": "0ec9813e343bb4e3"
+  },
+  "Node.js was not found.": {
+    "text": "Node.js не найден.",
+    "source": "b196804c41062363"
+  },
+  "Not available for this daemon.": {
+    "text": "Недоступно для этого демона.",
+    "source": "21c364749b4f7c3f"
+  },
+  "Not configured": {
+    "text": "Не настроено",
+    "source": "dd1841d295024256"
+  },
+  "Not installed": {
+    "text": "Не установлено",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "Show {count} not installed": {
+    "text": "Показать неустановленные ({count})",
+    "source": "0fc501cbffc4cb3c"
+  },
+  "Hide not installed": {
+    "text": "Скрыть неустановленные",
+    "source": "89d0bdde5af66e73"
+  },
+  "Show not-installed CLIs": {
+    "text": "Показать неустановленные CLI",
+    "source": "b9f9775cb3dddb4c"
+  },
+  "Not sharing": {
+    "text": "Не передаётся",
+    "source": "e64d43ff030ce5e4"
+  },
+  "Nothing is shared unless you opt in.": {
+    "text": "Ничего не передаётся, пока вы не включите это.",
+    "source": "0796773deb2f1663"
+  },
+  "Off": {
+    "text": "Выкл.",
+    "source": "ca7981b46ecf2c17"
+  },
+  "On": {
+    "text": "Вкл.",
+    "source": "130011756125313c"
+  },
+  "One-click install": {
+    "text": "Установка в один клик",
+    "source": "21983083214e2a44"
+  },
+  "Open details for {name}": {
+    "text": "Открыть подробности для {name}",
+    "source": "3c34c035e10571ba"
+  },
+  "Paste your API key": {
+    "text": "Вставьте свой ключ API",
+    "source": "e35b296bc80433d2"
+  },
+  "Pick the CLI that runs your prompts.": {
+    "text": "Выберите CLI, который будет выполнять ваши запросы.",
+    "source": "e3c557c55bc333e2"
+  },
+  "Play a sound when a task finishes.": {
+    "text": "Воспроизводить звук по завершении задачи.",
+    "source": "2dcc66ccaf0a8695"
+  },
+  "Protocols": {
+    "text": "Протоколы",
+    "source": "1019490835bd3d49"
+  },
+  "Provider": {
+    "text": "Поставщик",
+    "source": "472590ae974d4c1f"
+  },
+  "Pull context into the conversation": {
+    "text": "Подтягивать контекст в диалог",
+    "source": "9ce8bf6b6a88f155"
+  },
+  "Read your project files": {
+    "text": "Читать файлы вашего проекта",
+    "source": "735caed7c4f96c01"
+  },
+  "Reasoning effort": {
+    "text": "Уровень рассуждений",
+    "source": "3236aeec43e563ca"
+  },
+  "Reload": {
+    "text": "Перезагрузить",
+    "source": "bdc090ec61e3fcfc"
+  },
+  "Reloading…": {
+    "text": "Перезагрузка…",
+    "source": "ea456dcf3d908b4e"
+  },
+  "Rescan": {
+    "text": "Пересканировать",
+    "source": "ec4b3ecb7ae2ed8f"
+  },
+  "Restart your client after installing.": {
+    "text": "Перезапустите клиент после установки.",
+    "source": "35df8c57402efc12"
+  },
+  "Run an agent installed on this machine": {
+    "text": "Запустить агента, установленного на этом компьютере",
+    "source": "c63d3a7d8d427843"
+  },
+  "Runs a code-agent CLI detected by the host.": {
+    "text": "Запускает CLI кодового агента, обнаруженный хостом.",
+    "source": "eb74b2937559e319"
+  },
+  "SKILL.md": {
+    "text": "SKILL.md",
+    "source": "0e95f5a3666031d6"
+  },
+  "Save": {
+    "text": "Сохранить",
+    "source": "1509f561f2416598"
+  },
+  "Save as override": {
+    "text": "Сохранить как переопределение",
+    "source": "68fcdaf66a1aba82"
+  },
+  "Save changes": {
+    "text": "Сохранить изменения",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Saved ({mask})": {
+    "text": "Сохранено ({mask})",
+    "source": "28cfb74f508036bb"
+  },
+  "Saved.": {
+    "text": "Сохранено.",
+    "source": "fca046ccd586c67f"
+  },
+  "Saving…": {
+    "text": "Сохранение…",
+    "source": "23e39291d6135814"
+  },
+  "Scanning for installed agents…": {
+    "text": "Поиск установленных агентов…",
+    "source": "5571782ef36e7a7d"
+  },
+  "Scanning…": {
+    "text": "Сканирование…",
+    "source": "38d96da6e8b253d2"
+  },
+  "Search connectors": {
+    "text": "Поиск коннекторов",
+    "source": "706a6068c6a0dcbe"
+  },
+  "Search models": {
+    "text": "Поиск моделей",
+    "source": "10421935232f54e0"
+  },
+  "Search skills…": {
+    "text": "Поиск навыков…",
+    "source": "fc11a0ccf1c6b0b6"
+  },
+  "See your host application for build instructions.": {
+    "text": "См. инструкции по сборке в вашем хост-приложении.",
+    "source": "91aeecab8b14dff8"
+  },
+  "Send test notification": {
+    "text": "Отправить тестовое уведомление",
+    "source": "d0ef86e220fc4cc2"
+  },
+  "Set up your preferences before you begin.": {
+    "text": "Настройте параметры перед началом работы.",
+    "source": "71fed59cde52b961"
+  },
+  "Settings": {
+    "text": "Настройки",
+    "source": "74a883a037bc227f"
+  },
+  "Settings sections": {
+    "text": "Разделы настроек",
+    "source": "e26d51d36781ba17"
+  },
+  "Share usage": {
+    "text": "Делиться статистикой использования",
+    "source": "0aaa849b4f9663cf"
+  },
+  "Show": {
+    "text": "Показать",
+    "source": "0df6f1cad36c49da"
+  },
+  "Show a system notification when a task finishes.": {
+    "text": "Показывать системное уведомление по завершении задачи.",
+    "source": "002e905c04eeda44"
+  },
+  "Showing built-in defaults. Click Rescan to pull live models from the CLI.": {
+    "text": "Показаны встроенные значения по умолчанию. Нажмите \"Пересканировать\", чтобы получить актуальные модели из CLI.",
+    "source": "35a4a677ebf80942"
+  },
+  "Source": {
+    "text": "Источник",
+    "source": "0e570ca6fabe24f9"
+  },
+  "Status": {
+    "text": "Статус",
+    "source": "920e413c7d411b61"
+  },
+  "Stored only by this host.": {
+    "text": "Хранится только на этом хосте.",
+    "source": "7741d2bc31481f99"
+  },
+  "Success sound": {
+    "text": "Звук успеха",
+    "source": "fea4ae6a3bfc98c4"
+  },
+  "Test": {
+    "text": "Тест",
+    "source": "532eaabd9574880d"
+  },
+  "Test connection": {
+    "text": "Проверить соединение",
+    "source": "5bcf311b19d80c56"
+  },
+  "Test notification sent.": {
+    "text": "Тестовое уведомление отправлено.",
+    "source": "4aee53af21cd555e"
+  },
+  "Test successful": {
+    "text": "Тест пройден успешно",
+    "source": "cbcd1622e8309a53"
+  },
+  "Testing…": {
+    "text": "Проверка…",
+    "source": "407b7a04662f2aab"
+  },
+  "This is shorter than any provider API key — check that the whole key was pasted. You can still save and test it.": {
+    "text": "Это короче, чем любой API-ключ провайдера — проверьте, что вставлен весь ключ целиком. Вы всё равно можете сохранить и протестировать его.",
+    "source": "61b3a48ed628ca3f"
+  },
+  "This is what a completion notification looks like.": {
+    "text": "Так выглядит уведомление о завершении.",
+    "source": "15d9827906357ee6"
+  },
+  "This looks like an API key for {vendor}, not {provider}. You can still save and test it.": {
+    "text": "Похоже, это API-ключ для {vendor}, а не для {provider}. Вы всё равно можете сохранить и протестировать его.",
+    "source": "bdeab2ad4e0dee6b"
+  },
+  "This skill ships with the host. Editing it creates your own copy — the original is unaffected.": {
+    "text": "Этот навык поставляется вместе с хостом. При редактировании создаётся ваша собственная копия — оригинал не изменяется.",
+    "source": "209363839843c04b"
+  },
+  "Tool details unavailable ({count})": {
+    "text": "Подробности об инструментах недоступны ({count})",
+    "source": "f2f8c6b874f224b5"
+  },
+  "Tools": {
+    "text": "Инструменты",
+    "source": "ea93d6a262ecb87a"
+  },
+  "Triggers": {
+    "text": "Триггеры",
+    "source": "e62f2148a64d96bb"
+  },
+  "Try a different search term.": {
+    "text": "Попробуйте другой поисковый запрос.",
+    "source": "36b89662c2f6a001"
+  },
+  "Type": {
+    "text": "Тип",
+    "source": "baaddf70fb5d432b"
+  },
+  "Uninstall": {
+    "text": "Удалить",
+    "source": "fe199528850a4e24"
+  },
+  "Unsaved": {
+    "text": "Не сохранено",
+    "source": "6250d5725dda6d9f"
+  },
+  "Use default, safe tool permissions": {
+    "text": "Использовать безопасные права инструментов по умолчанию",
+    "source": "ba45e8337d95cf16"
+  },
+  "Use detected path": {
+    "text": "Использовать обнаруженный путь",
+    "source": "d30bb5880fb12950"
+  },
+  "Use your own API credentials": {
+    "text": "Используйте собственные учётные данные API",
+    "source": "895b6a8b47d5135a"
+  },
+  "Uses {url} by default.": {
+    "text": "По умолчанию используется {url}.",
+    "source": "56a427bbdedc23da"
+  },
+  "Welcome": {
+    "text": "Добро пожаловать",
+    "source": "0e2226b5235f0ff9"
+  },
+  "What does this skill do? When should it be used?": {
+    "text": "Что делает этот навык? Когда его следует использовать?",
+    "source": "160cffd0907eba44"
+  },
+  "What this server can do": {
+    "text": "Что умеет этот сервер",
+    "source": "5fd9e54b0a042196"
+  },
+  "Working…": {
+    "text": "Обработка…",
+    "source": "5474eef8d0f179c7"
+  },
+  "Your CLIs": {
+    "text": "Ваши CLI",
+    "source": "1b5d9165a04242aa"
+  },
+  "Your editor will ask you to approve the install.": {
+    "text": "Ваш редактор попросит подтвердить установку.",
+    "source": "9dbd54b335d72269"
+  },
+  "e.g. Always respond concisely and avoid unnecessary caveats.": {
+    "text": "например: всегда отвечай кратко и избегай ненужных оговорок.",
+    "source": "b400f55e3b8db7dc"
+  },
+  "e.g. my-fine-tuned-model": {
+    "text": "например: my-fine-tuned-model",
+    "source": "bc4322da3802c4b1"
+  },
+  "https://api.example.com": {
+    "text": "https://api.example.com",
+    "source": "137b9e5e4e13211c"
+  },
+  "my-skill": {
+    "text": "my-skill",
+    "source": "830fad2258ad7faa"
+  },
+  "search the web, summarize": {
+    "text": "искать в интернете, суммировать",
+    "source": "4374e9917ac95ce5"
+  },
+  "user": {
+    "text": "пользователь",
+    "source": "04f8996da763b7a9"
+  },
+  "↻ Rescan": {
+    "text": "↻ Пересканировать",
+    "source": "309f6f4b2474d719"
+  },
+  "System": {
+    "text": "Системная",
+    "source": "6725e7bbcd28f3a8"
+  },
+  "Light": {
+    "text": "Светлая",
+    "source": "dbcd5e7bb7a0f538"
+  },
+  "Dark": {
+    "text": "Тёмная",
+    "source": "60acc53f13a5d1bf"
+  },
+  "Claude Code": {
+    "text": "Claude Code",
+    "source": "246ef8c1130d56f5"
+  },
+  "Codex": {
+    "text": "Codex",
+    "source": "616efbe96852d8c9"
+  },
+  "Cursor": {
+    "text": "Cursor",
+    "source": "2c014f8f8986f1b2"
+  },
+  "VS Code": {
+    "text": "VS Code",
+    "source": "af437cf8caed3e51"
+  },
+  "Antigravity": {
+    "text": "Antigravity",
+    "source": "4da276f5f11d050f"
+  },
+  "Zed": {
+    "text": "Zed",
+    "source": "a90e4dc685583c72"
+  },
+  "Windsurf": {
+    "text": "Windsurf",
+    "source": "da30d04dca8e2ba1"
+  },
+  "CLI command": {
+    "text": "Команда CLI",
+    "source": "7873e5bb204f8866"
+  },
+  "TOML config": {
+    "text": "Конфигурация TOML",
+    "source": "23b5e442f28e2a3e"
+  },
+  "JSON config": {
+    "text": "Конфигурация JSON",
+    "source": "9c58f49981e466de"
+  },
+  "Run this command in your terminal.": {
+    "text": "Выполните эту команду в терминале.",
+    "source": "6e6ec2ff1e67a6b9"
+  },
+  "Paste this into {path}.": {
+    "text": "Вставьте это в {path}.",
+    "source": "a47fa8bdc8e2ea84"
+  },
+  "Paste this into {path}, or use one-click install below.": {
+    "text": "Вставьте это в {path} или используйте установку в один клик ниже.",
+    "source": "b0dde8a7a58b6c4b"
+  },
+  "Open the command palette ({shortcut}), run \"MCP: Add Server\", and paste this.": {
+    "text": "Откройте палитру команд ({shortcut}), выполните \"MCP: Add Server\" и вставьте это.",
+    "source": "3726ee6e6baa3941"
+  },
+  "Add this to your MCP server configuration.": {
+    "text": "Добавьте это в конфигурацию своего сервера MCP.",
+    "source": "90448ad3c5a57f10"
+  },
+  "Open settings ({shortcut}) and paste this into your context servers.": {
+    "text": "Откройте настройки ({shortcut}) и вставьте это в свои контекстные серверы.",
+    "source": "1173e5d733cf5aaa"
+  },
+  "No tools": {
+    "text": "Нет инструментов",
+    "source": "a77bd5462a4fec62"
+  },
+  "1 tool": {
+    "text": "1 инструмент",
+    "source": "a9ba045d76a1f76a"
+  },
+  "{count} tools": {
+    "text": "{count} инструментов",
+    "source": "8967f65fd94c3169"
+  },
+  "Available": {
+    "text": "Доступно",
+    "source": "e674447337e83c13"
+  },
+  "Connected": {
+    "text": "Подключено",
+    "source": "22965568d22a14ee"
+  },
+  "Disabled": {
+    "text": "Отключено",
+    "source": "75081b593d15cf6e"
+  },
+  "notifications.sound.ding": {
+    "text": "Дзинь",
+    "source": "96d857fe185e23c0"
+  },
+  "notifications.sound.chime": {
+    "text": "Перезвон",
+    "source": "9519c88e513f3dd3"
+  },
+  "notifications.sound.twoToneUp": {
+    "text": "Два тона вверх",
+    "source": "344edd1b2095529a"
+  },
+  "notifications.sound.pluck": {
+    "text": "Щипок",
+    "source": "0be0a33be90f6265"
+  },
+  "notifications.sound.buzz": {
+    "text": "Жужжание",
+    "source": "bd59f1d6cdeb179a"
+  },
+  "notifications.sound.twoToneDown": {
+    "text": "Два тона вниз",
+    "source": "3a0bdf08da468881"
+  },
+  "notifications.sound.thud": {
+    "text": "Глухой удар",
+    "source": "68e5c5d395673107"
+  }
+}

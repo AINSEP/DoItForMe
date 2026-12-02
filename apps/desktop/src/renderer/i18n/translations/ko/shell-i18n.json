@@ -1,0 +1,302 @@
+{
+  "Skip to content": {
+    "text": "콘텐츠로 건너뛰기",
+    "source": "ac576a66d4563e60"
+  },
+  "Soon": {
+    "text": "준비 중",
+    "source": "cf0ee3547a4e51a5"
+  },
+  "Coming soon": {
+    "text": "곧 제공",
+    "source": "4f7d64017689437e"
+  },
+  "Docs": {
+    "text": "문서",
+    "source": "7af023c43013b9a5"
+  },
+  "Files": {
+    "text": "파일",
+    "source": "abc7e9892806b047"
+  },
+  "Studio": {
+    "text": "스튜디오",
+    "source": "0aa91af2ec4c1fd7"
+  },
+  "Administration": {
+    "text": "관리",
+    "source": "4b42c6690ebeb867"
+  },
+  "Library": {
+    "text": "라이브러리",
+    "source": "dc20b3d5d2cddf82"
+  },
+  "Memory": {
+    "text": "메모리",
+    "source": "c3963aedaac6c83c"
+  },
+  "Media": {
+    "text": "미디어",
+    "source": "d357175cfe8978d3"
+  },
+  "Documents": {
+    "text": "문서",
+    "source": "b4e929d8bcfe0418"
+  },
+  "All": {
+    "text": "전체",
+    "source": "a52ace420f2175d0"
+  },
+  "Images": {
+    "text": "이미지",
+    "source": "be7e2f20129365c2"
+  },
+  "Videos": {
+    "text": "동영상",
+    "source": "c9a9639463c21952"
+  },
+  "Installed": {
+    "text": "설치됨",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Downloaded": {
+    "text": "다운로드됨",
+    "source": "f0b0738f75b8bcd1"
+  },
+  "Add a plugin": {
+    "text": "플러그인 추가",
+    "source": "98bbc50a6300f9ec"
+  },
+  "Marketplace": {
+    "text": "마켓플레이스",
+    "source": "c608981d8d68fa4f"
+  },
+  "External MCP": {
+    "text": "외부 MCP",
+    "source": "c098711cc3f35809"
+  },
+  "Always allow": {
+    "text": "항상 허용",
+    "source": "977618bd8bc7eef4"
+  },
+  "MCP Server": {
+    "text": "MCP 서버",
+    "source": "960e444e99771619"
+  },
+  "Webhooks": {
+    "text": "Webhook",
+    "source": "45808d75bf8911fa"
+  },
+  "Playground": {
+    "text": "플레이그라운드",
+    "source": "a6273fb551f223ce"
+  },
+  "Plugins": {
+    "text": "플러그인",
+    "source": "9514b7ff4860ead7"
+  },
+  "Agent Plugins": {
+    "text": "에이전트 플러그인",
+    "source": "3ff77eaf8d8f561a"
+  },
+  "Skills": {
+    "text": "스킬",
+    "source": "66d0f523a379b2de"
+  },
+  "Integrations": {
+    "text": "통합",
+    "source": "090512d93fcc3c0d"
+  },
+  "Settings": {
+    "text": "설정",
+    "source": "74a883a037bc227f"
+  },
+  "Secrets": {
+    "text": "비밀",
+    "source": "d8707d411d997657"
+  },
+  "Assistant": {
+    "text": "도우미",
+    "source": "391e405152779acc"
+  },
+  "Close assistant": {
+    "text": "어시스턴트 닫기",
+    "source": "5ff71d6b661cbfa1"
+  },
+  "Conversations": {
+    "text": "대화",
+    "source": "1d432f58690c2b4a"
+  },
+  "Chats": {
+    "text": "채팅",
+    "source": "ef5b4049bb367b05"
+  },
+  "Rename chat": {
+    "text": "채팅 이름 변경",
+    "source": "26076241b3226d1d"
+  },
+  "Double-click to rename": {
+    "text": "더블클릭하여 이름 바꾸기",
+    "source": "2836c1fad7764204"
+  },
+  "Search conversations": {
+    "text": "대화 검색",
+    "source": "8abdf3b226e73179"
+  },
+  "No conversations yet": {
+    "text": "아직 대화가 없습니다",
+    "source": "0d60084f056eb4cf"
+  },
+  "No matches": {
+    "text": "일치하는 항목 없음",
+    "source": "2df01a03ff43400b"
+  },
+  "New": {
+    "text": "새로 만들기",
+    "source": "18fdd549b2ed367a"
+  },
+  "Untitled": {
+    "text": "제목 없음",
+    "source": "f59ab8d1331b7b16"
+  },
+  "Send": {
+    "text": "보내기",
+    "source": "f6f4688ff23d50c6"
+  },
+  "Discard": {
+    "text": "버리기",
+    "source": "eb1a70e39274bb76"
+  },
+  "Ask the assistant to do something…": {
+    "text": "어시스턴트에게 작업을 요청하세요…",
+    "source": "e32baaaf5f1be7e5"
+  },
+  "Notifications": {
+    "text": "알림",
+    "source": "788011833a5a0f22"
+  },
+  "Owner": {
+    "text": "소유자",
+    "source": "4b1b8aa3608a26da"
+  },
+  "Source": {
+    "text": "소스",
+    "source": "0e570ca6fabe24f9"
+  },
+  "Dismiss": {
+    "text": "닫기",
+    "source": "48845bff334a50a5"
+  },
+  "Loading memory…": {
+    "text": "메모리 로딩 중…",
+    "source": "bdb69c13aae85ef1"
+  },
+  "Loading workspace…": {
+    "text": "워크스페이스 로드 중…",
+    "source": "86ffadbbcc8f0e31"
+  },
+  "Show {label}": {
+    "text": "{label} 표시",
+    "source": "333cda2ed291df7b"
+  },
+  "Hide {label}": {
+    "text": "{label} 숨기기",
+    "source": "466a69d37a669973"
+  },
+  "Main navigation": {
+    "text": "주 탐색",
+    "source": "eb355944b92d1058"
+  },
+  "App controls": {
+    "text": "앱 제어",
+    "source": "6d2b371871155ae9"
+  },
+  "Expand sidebar": {
+    "text": "사이드바 펼치기",
+    "source": "37a5d6485e109bf6"
+  },
+  "Collapse sidebar": {
+    "text": "사이드바 접기",
+    "source": "aab31cde23ba9783"
+  },
+  "Work": {
+    "text": "업무",
+    "source": "104ab9213e28e4ff"
+  },
+  "Tasks": {
+    "text": "작업",
+    "source": "b3a60e61a5233d05"
+  },
+  "All Tasks": {
+    "text": "모든 작업",
+    "source": "0799351bbf2c6777"
+  },
+  "Office": {
+    "text": "오피스",
+    "source": "9e380d9991e6b742"
+  },
+  "Chat": {
+    "text": "채팅",
+    "source": "460b3a7da007b7af"
+  },
+  "Inbox": {
+    "text": "받은 편지함",
+    "source": "94835ea2fcf775cd"
+  },
+  "Library Files": {
+    "text": "라이브러리 파일",
+    "source": "261f6dd3b6cdd65c"
+  },
+  "Notes": {
+    "text": "노트",
+    "source": "8a7525b1492fb848"
+  },
+  "Sheets": {
+    "text": "스프레드시트",
+    "source": "10e78b267d721ec5"
+  },
+  "Schedules": {
+    "text": "일정",
+    "source": "221ff19c904c30d0"
+  },
+  "Add-ons": {
+    "text": "추가 기능",
+    "source": "ccfc53fcbd494330"
+  },
+  "Action Items": {
+    "text": "실행 항목",
+    "source": "20965cdee97a4761"
+  },
+  "New chat": {
+    "text": "새 채팅",
+    "source": "db18382a249e0206"
+  },
+  "Show conversations": {
+    "text": "대화 표시",
+    "source": "a50e7d6fd1d79071"
+  },
+  "Hide conversations": {
+    "text": "대화 숨기기",
+    "source": "6124c83b03c79bd5"
+  },
+  "What can I help you with?": {
+    "text": "무엇을 도와드릴까요?",
+    "source": "e6ca54f982426dcd"
+  },
+  "Open assistant": {
+    "text": "어시스턴트 열기",
+    "source": "d95e0aaca4773591"
+  },
+  "Hide assistant": {
+    "text": "어시스턴트 숨기기",
+    "source": "ef8be262ba932d30"
+  },
+  "Do It For Me": {
+    "text": "Do It For Me",
+    "source": "92df186300bd0e07"
+  },
+  "D": {
+    "text": "D",
+    "source": "3f39d5c348e5b79d"
+  }
+}

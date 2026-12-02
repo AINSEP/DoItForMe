@@ -1,0 +1,70 @@
+{
+  "Type": {
+    "text": "類型",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "狀態",
+    "source": "920e413c7d411b61"
+  },
+  "List": {
+    "text": "清單",
+    "source": "6f202f54a7b2d8fe"
+  },
+  "Updated": {
+    "text": "已更新",
+    "source": "3a5ecca188c0579c"
+  },
+  "Draft": {
+    "text": "草稿",
+    "source": "ebf12ef47cf575b3"
+  },
+  "Activity": {
+    "text": "活動",
+    "source": "38da1505ca837328"
+  },
+  "Done": {
+    "text": "完成",
+    "source": "11a6767d5674c7e4"
+  },
+  "Failed": {
+    "text": "失敗",
+    "source": "031a8f0f659df890"
+  },
+  "Save": {
+    "text": "儲存",
+    "source": "1509f561f2416598"
+  },
+  "Category": {
+    "text": "類別",
+    "source": "292c06f0045a45d0"
+  },
+  "New entry": {
+    "text": "新增項目",
+    "source": "a62a7c03d828b67d"
+  },
+  "No tasks waiting for you": {
+    "text": "沒有待您處理的任務",
+    "source": "9a560918eb9ca669"
+  },
+  "No tasks match this view": {
+    "text": "沒有符合此檢視的任務",
+    "source": "1a4645f40aec40a9"
+  },
+  "Loading tasks…": {
+    "text": "正在載入任務…",
+    "source": "9ae9f7d835d95a2c"
+  },
+  "New task": {
+    "text": "新增任務",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "建立任務",
+    "source": "6f541e1b25319db5"
+  },
+  "Back to tasks": {
+    "text": "返回任務",
+    "source": "f94dc68f394256c3"
+  }
+}

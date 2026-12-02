@@ -1,0 +1,90 @@
+{
+  "Plugins": {
+    "text": "प्लगइन",
+    "source": "9514b7ff4860ead7"
+  },
+  "Close": {
+    "text": "बंद करें",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Try again": {
+    "text": "फिर से कोशिश करें",
+    "source": "d8b8392e2c542950"
+  },
+  "Save": {
+    "text": "सहेजें",
+    "source": "1509f561f2416598"
+  },
+  "Connect": {
+    "text": "कनेक्ट करें",
+    "source": "1a2303ede07493ac"
+  },
+  "Test": {
+    "text": "जाँच करें",
+    "source": "532eaabd9574880d"
+  },
+  "Remove": {
+    "text": "हटाएँ",
+    "source": "c3812fc4acb861d5"
+  },
+  "Cancel": {
+    "text": "रद्द करें",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "API key": {
+    "text": "API कुंजी",
+    "source": "16f0ee47f993d627"
+  },
+  "Works for": {
+    "text": "इनके लिए",
+    "source": "dd8110e999575051"
+  },
+  "Add your API keys": {
+    "text": "अपनी API कुंजियाँ जोड़ें",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "प्रदाता या प्लगइन से जुड़ने के लिए कुंजी पेस्ट करें या साइन इन करें।",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "AI मॉडल प्रदाता",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "कस्टम कुंजियाँ",
+    "source": "eef6e3f53420b93e"
+  },
+  "Loading credentials…": {
+    "text": "क्रेडेंशियल लोड हो रहे हैं…",
+    "source": "f95763a4d76c6868"
+  },
+  "Could not load credentials.": {
+    "text": "क्रेडेंशियल लोड नहीं हो सके।",
+    "source": "bff6d847fea4629b"
+  },
+  "Add key": {
+    "text": "कुंजी जोड़ें",
+    "source": "12626d65b219dd74"
+  },
+  "Replace key": {
+    "text": "कुंजी बदलें",
+    "source": "548dca59aca6ba0f"
+  },
+  "Key name": {
+    "text": "कुंजी का नाम",
+    "source": "6f245e973f7ecc2b"
+  },
+  "Paste your key": {
+    "text": "अपनी कुंजी पेस्ट करें",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "सभी गोपनीय जानकारी प्रबंधित करें",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "कुंजियाँ आपके सुरक्षित वॉल्ट में रखी जाती हैं।",
+    "source": "2855869f54cb914a"
+  }
+}

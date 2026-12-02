@@ -1,0 +1,54 @@
+{
+  "Deleted by": {
+    "text": "刪除者",
+    "source": "fe6b105f6211e7df"
+  },
+  "Days left": {
+    "text": "剩餘天數",
+    "source": "e939c6c656dad5f0"
+  },
+  "Refreshing…": {
+    "text": "重新整理中…",
+    "source": "1c0def7be0607b96"
+  },
+  "Restore": {
+    "text": "還原",
+    "source": "a76e13b9839270eb"
+  },
+  "Delete permanently": {
+    "text": "永久刪除",
+    "source": "280b10c89cc41d57"
+  },
+  "The Trash is empty.": {
+    "text": "垃圾桶是空的。",
+    "source": "a57414fb58e5eeae"
+  },
+  "{count} selected": {
+    "text": "已選取 {count} 項",
+    "source": "529aacfdfd2b17bf"
+  },
+  "Loading Trash…": {
+    "text": "正在載入垃圾桶…",
+    "source": "c2756ae34c10f34a"
+  },
+  "Trash retention": {
+    "text": "垃圾桶保留期限",
+    "source": "01e7118d71594c7d"
+  },
+  "Empty Trash": {
+    "text": "清空垃圾桶",
+    "source": "b85cf0888f791b8d"
+  },
+  "{days} days": {
+    "text": "{days} 天",
+    "source": "a2246fbc2542d1dd"
+  },
+  "Automatically delete after": {
+    "text": "自動刪除期限",
+    "source": "4be5fea8524fd1c5"
+  },
+  "New items stay in Trash until you delete them permanently.": {
+    "text": "新項目會保留在垃圾桶中，直到您將其永久刪除。",
+    "source": "d23435d7917e447a"
+  }
+}

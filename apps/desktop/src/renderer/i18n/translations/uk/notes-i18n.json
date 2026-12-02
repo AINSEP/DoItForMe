@@ -1,0 +1,82 @@
+{
+  "Formatting": {
+    "text": "Форматування",
+    "source": "29d4198e41d8221a"
+  },
+  "Insert": {
+    "text": "Вставити",
+    "source": "8aa318eb7eaa233a"
+  },
+  "History": {
+    "text": "Історія",
+    "source": "0e76960093379060"
+  },
+  "Bold": {
+    "text": "Жирний",
+    "source": "94fee62e68e257c0"
+  },
+  "Italic": {
+    "text": "Курсив",
+    "source": "9bf37cb58a694456"
+  },
+  "Strikethrough": {
+    "text": "Закреслений",
+    "source": "9aabbcb2c18def7b"
+  },
+  "Inline code": {
+    "text": "Вбудований код",
+    "source": "e767deee633e3545"
+  },
+  "Bullet list": {
+    "text": "Маркований список",
+    "source": "a2b5baef0f36f6b9"
+  },
+  "Numbered list": {
+    "text": "Нумерований список",
+    "source": "cc62f6c7b2a82fd1"
+  },
+  "Quote": {
+    "text": "Цитата",
+    "source": "eb4cdebd82bf1194"
+  },
+  "Code block": {
+    "text": "Блок коду",
+    "source": "7545380a2996b3b3"
+  },
+  "Insert table": {
+    "text": "Вставити таблицю",
+    "source": "67318ec2002d6370"
+  },
+  "Title": {
+    "text": "Заголовок",
+    "source": "7e8cd2056da73a7f"
+  },
+  "Save note": {
+    "text": "Зберегти нотатку",
+    "source": "6501e1ced8da0bff"
+  },
+  "Cancel": {
+    "text": "Скасувати",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Move to Trash": {
+    "text": "У кошик",
+    "source": "9adcdf33dce13da7"
+  },
+  "Note saved.": {
+    "text": "Нотатку збережено.",
+    "source": "2a4a9548cd5f9090"
+  },
+  "Loading editor…": {
+    "text": "Завантаження редактора…",
+    "source": "fafb50ef95a20680"
+  },
+  "Add link": {
+    "text": "Додати посилання",
+    "source": "dfe9ca4d0f96ed0a"
+  },
+  "Note": {
+    "text": "Нотатка",
+    "source": "d8da2c49df39d91d"
+  }
+}

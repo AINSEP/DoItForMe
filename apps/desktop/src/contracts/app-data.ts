@@ -3,7 +3,7 @@ import { pieChartComponentId } from './chat-chart.ts';
 import { circularChart, validSlices, viewChart, viewLabel, type CatalogProps } from './view-catalog.ts';
 
 export const displaySettings = z.object({
-  locale: z.enum(['system', 'en', 'es']),
+  locale: z.enum(['system', 'en', 'es', 'id', 'de', 'zh-CN', 'zh-TW', 'pt-BR', 'ru', 'fa', 'ar', 'ja', 'ko', 'pl', 'hu', 'fr', 'uk', 'tr', 'th', 'it', 'hi', 'ur', 'bn']),
   theme: z.enum(['light', 'dark', 'system']),
   wrapTabs: z.boolean(),
   hideAssistantButton: z.boolean(),

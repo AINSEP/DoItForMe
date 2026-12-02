@@ -1,0 +1,82 @@
+{
+  "Formatting": {
+    "text": "Biçimlendirme",
+    "source": "29d4198e41d8221a"
+  },
+  "Insert": {
+    "text": "Ekle",
+    "source": "8aa318eb7eaa233a"
+  },
+  "History": {
+    "text": "Geçmiş",
+    "source": "0e76960093379060"
+  },
+  "Bold": {
+    "text": "Kalın",
+    "source": "94fee62e68e257c0"
+  },
+  "Italic": {
+    "text": "İtalik",
+    "source": "9bf37cb58a694456"
+  },
+  "Strikethrough": {
+    "text": "Üstü çizili",
+    "source": "9aabbcb2c18def7b"
+  },
+  "Inline code": {
+    "text": "Satır içi kod",
+    "source": "e767deee633e3545"
+  },
+  "Bullet list": {
+    "text": "Madde işaretli liste",
+    "source": "a2b5baef0f36f6b9"
+  },
+  "Numbered list": {
+    "text": "Numaralı liste",
+    "source": "cc62f6c7b2a82fd1"
+  },
+  "Quote": {
+    "text": "Alıntı",
+    "source": "eb4cdebd82bf1194"
+  },
+  "Code block": {
+    "text": "Kod bloğu",
+    "source": "7545380a2996b3b3"
+  },
+  "Insert table": {
+    "text": "Tablo ekle",
+    "source": "67318ec2002d6370"
+  },
+  "Title": {
+    "text": "Başlık",
+    "source": "7e8cd2056da73a7f"
+  },
+  "Save note": {
+    "text": "Notu kaydet",
+    "source": "6501e1ced8da0bff"
+  },
+  "Cancel": {
+    "text": "İptal",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Move to Trash": {
+    "text": "Çöp kutusuna taşı",
+    "source": "9adcdf33dce13da7"
+  },
+  "Note saved.": {
+    "text": "Not kaydedildi.",
+    "source": "2a4a9548cd5f9090"
+  },
+  "Loading editor…": {
+    "text": "Düzenleyici yükleniyor…",
+    "source": "fafb50ef95a20680"
+  },
+  "Add link": {
+    "text": "Bağlantı ekle",
+    "source": "dfe9ca4d0f96ed0a"
+  },
+  "Note": {
+    "text": "Not",
+    "source": "d8da2c49df39d91d"
+  }
+}

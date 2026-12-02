@@ -1,0 +1,10 @@
+{
+  "es": {
+    "Receive private messages and return results through your own signal-cli REST endpoint.": "e7eddd71942568d6",
+    "Paste one-line JSON with baseUrl and number. Add bearerToken if your HTTPS endpoint requires it. Use polling mode.": "ba496105ea38b3d2",
+    "Signal REST credentials": "91ad6e1ca3795532",
+    "Signal account": "7b818910e6ea4f5d",
+    "Send this command in a private Signal message to {account}": "df75aa2d7728dad8",
+    "signal-cli REST setup": "a23bef5e59f3a429"
+  }
+}

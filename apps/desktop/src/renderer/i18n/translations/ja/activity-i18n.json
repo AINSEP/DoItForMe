@@ -1,0 +1,42 @@
+{
+  "Tool": {
+    "text": "ツール",
+    "source": "2e53bdcd0740867b"
+  },
+  "Outcome": {
+    "text": "結果",
+    "source": "4e80abb5b14656d4"
+  },
+  "Apply filters": {
+    "text": "フィルターを適用",
+    "source": "d80ab19b7edb8272"
+  },
+  "Refresh": {
+    "text": "更新",
+    "source": "0e91610117029a62"
+  },
+  "Attempts": {
+    "text": "試行回数",
+    "source": "06e70139fcf5e5c7"
+  },
+  "Time": {
+    "text": "時刻",
+    "source": "33b93476cf597a33"
+  },
+  "Destructive": {
+    "text": "破壊的",
+    "source": "c3e58a73609d1094"
+  },
+  "Required": {
+    "text": "必須",
+    "source": "4850b174b713d88c"
+  },
+  "Unknown": {
+    "text": "不明",
+    "source": "b764cdc0eab71374"
+  },
+  "Failed": {
+    "text": "失敗",
+    "source": "031a8f0f659df890"
+  }
+}

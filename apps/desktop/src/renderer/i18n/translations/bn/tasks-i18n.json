@@ -1,0 +1,70 @@
+{
+  "Type": {
+    "text": "ধরন",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "অবস্থা",
+    "source": "920e413c7d411b61"
+  },
+  "List": {
+    "text": "তালিকা",
+    "source": "6f202f54a7b2d8fe"
+  },
+  "Updated": {
+    "text": "হালনাগাদ করা হয়েছে",
+    "source": "3a5ecca188c0579c"
+  },
+  "Draft": {
+    "text": "খসড়া",
+    "source": "ebf12ef47cf575b3"
+  },
+  "Activity": {
+    "text": "কার্যকলাপ",
+    "source": "38da1505ca837328"
+  },
+  "Done": {
+    "text": "সম্পন্ন",
+    "source": "11a6767d5674c7e4"
+  },
+  "Failed": {
+    "text": "ব্যর্থ",
+    "source": "031a8f0f659df890"
+  },
+  "Save": {
+    "text": "সংরক্ষণ করুন",
+    "source": "1509f561f2416598"
+  },
+  "Category": {
+    "text": "বিভাগ",
+    "source": "292c06f0045a45d0"
+  },
+  "New entry": {
+    "text": "নতুন এন্ট্রি",
+    "source": "a62a7c03d828b67d"
+  },
+  "No tasks waiting for you": {
+    "text": "আপনার অপেক্ষায় কোনো কাজ নেই",
+    "source": "9a560918eb9ca669"
+  },
+  "No tasks match this view": {
+    "text": "এই দৃশ্যের সঙ্গে মেলে এমন কোনো কাজ নেই",
+    "source": "1a4645f40aec40a9"
+  },
+  "Loading tasks…": {
+    "text": "কাজ লোড হচ্ছে…",
+    "source": "9ae9f7d835d95a2c"
+  },
+  "New task": {
+    "text": "নতুন কাজ",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "কাজ তৈরি করুন",
+    "source": "6f541e1b25319db5"
+  },
+  "Back to tasks": {
+    "text": "কাজে ফিরে যান",
+    "source": "f94dc68f394256c3"
+  }
+}
