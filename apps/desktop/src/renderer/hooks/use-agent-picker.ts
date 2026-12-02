@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AgentSelection, ChatBridge } from '../../contracts/bridge.ts';
-
-const defaultSelection: AgentSelection = { agentId: 'codex' };
+import { defaultAgentSelection, type AgentSelection, type ChatBridge } from '../../contracts/bridge.ts';
 
 export function useAgentPicker({ bridge }: { bridge: ChatBridge }) {
   const [selection, setSelection] = useState<AgentSelection>();
@@ -10,8 +8,8 @@ export function useAgentPicker({ bridge }: { bridge: ChatBridge }) {
   useEffect(() => {
     let active = true;
     void bridge.readSelection().then(
-      (saved) => { if (active) setSelection(saved ?? defaultSelection); },
-      () => { if (active) setSelection(defaultSelection); },
+      (saved) => { if (active) setSelection(saved ?? defaultAgentSelection); },
+      () => { if (active) setSelection(defaultAgentSelection); },
     );
     return () => { active = false; };
   }, [bridge]);

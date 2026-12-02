@@ -55,6 +55,7 @@ import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { createAgentSelectionStore } from './desktop-agent-selection.ts';
 import { startDesktopInventory } from './desktop-inventory-cache.ts';
 import { LIBRARY_CHANNELS } from '../contracts/library.ts';
+import { bindScanVision } from './ocr/vision.ts';
 import { startDesktopLibrary, registerDesktopLibrary } from './library-wiring.ts';
 import { bindWordReader } from './notes/adapters/word.ts';
 import { registerSheetsIpc } from './sheets/ipc.ts';
@@ -177,8 +178,10 @@ function wireChatFiles({ library, conversations, userData, ipcMain, assertSender
 export async function startServices(ports: ServicePorts) {
   const { userData, appVersion, publishChange, publishInventory, dialog, window, word, ipcMain, protocol, sender, runtimeEnv, logger } = ports;
   const { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs, pluginsChanged, pluginToggle, confirm } = createDesktopIntegrations(ports);
-  const library = await startDesktopLibrary({ db, file, userData, changed: libraryChange({ publishChange }), readWord: bindWordReader({ process: word }) });
   const values = createAppValues({ db });
+  const selection = createAgentSelectionStore({ userData, values });
+  const library = await startDesktopLibrary({ db, file, userData, changed: libraryChange({ publishChange }),
+    readWord: bindWordReader({ process: word }), vision: bindScanVision({ current: selection.read, chat: () => ready, userData }) });
   const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets, pluginRefs } };
   const views = wireViews({ ...ports, db, tasks, mcp, pluginTools });
   const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: runtimeEnv }) });
@@ -190,7 +193,6 @@ export async function startServices(ports: ServicePorts) {
   const memory = wireDesktopMemory({ db, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
   const notes = wireDesktopNotes({ db, file, pdf, packages, tasks, dialog, word, window, confirm, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
   await packages.ready;
-  const selection = createAgentSelectionStore({ userData, values });
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   const incoming = bindIncomingChat({ conversations, selection, chat: () => ready });
   const messaging = startDesktopMessaging({ db, userData, tasks, ipcMain, assertSender, packages, call: mcp.callPlugin, receive: incoming.receive });

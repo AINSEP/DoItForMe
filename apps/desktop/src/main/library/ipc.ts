@@ -1,6 +1,9 @@
 import { libraryKinds, libraryLinkKinds, type Library } from '@difm/library';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
+import { fieldsSchema, pageNumber, pageRange, reviewSubmission, scanEngine, tableSchema } from '../../contracts/ocr.ts';
+import type { ScanService } from '../ocr/service.ts';
+import { ocrExcerpt } from '../ocr/excerpt.ts';
 import { LIBRARY_CHANNELS } from '../../contracts/library.ts';
 import type { TaskService } from '../tasks/service.ts';
 import type { bindWordReader } from '../notes/adapters/word.ts';
@@ -27,17 +30,23 @@ const command = z.discriminatedUnion('type', [
   z.strictObject({ type: z.enum(['link', 'unlink']), id, link: targetLink }),
   z.strictObject({ type: z.literal('tags'), id, tags: libraryTags }),
   z.strictObject({ type: z.literal('share'), id, shared: z.boolean() }),
+  z.strictObject({ type: z.literal('ocr'), id, range: pageRange.optional(), engine: scanEngine }),
+  z.strictObject({ type: z.literal('ocr-state'), id }),
+  z.strictObject({ type: z.literal('ocr-preview'), id, page: pageNumber }),
+  z.strictObject({ type: z.literal('extract-fields'), id, range: pageRange.optional(), schema: fieldsSchema }),
+  z.strictObject({ type: z.literal('extract-table'), id, range: pageRange.optional(), schema: tableSchema }),
+  z.strictObject({ type: z.literal('extract-save'), id, submission: reviewSubmission }),
 ]);
 const drop = z.strictObject({ filePaths: z.array(z.string().min(1).max(32_768)).min(1).max(20), taskId });
 
 type LibraryIpc = LibraryDialogs & {
   ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
-  library: Library; files: LibraryFileStore; tasks: TaskService; previews: LibraryPreviews;
+  library: Library; files: LibraryFileStore; scan: ScanService; tasks: TaskService; previews: LibraryPreviews;
   readWord?: ReturnType<typeof bindWordReader>;
   play: (input: { id: string }) => string;
 };
 
-function requests({ library, tasks, previews, play, readWord, ...ports }: LibraryIpc) {
+function requests({ library, tasks, previews, play, readWord, scan, ...ports }: LibraryIpc) {
   const actions = bindLibraryFileActions({ ...ports, library, tasks });
   const changeLink = (input: { id: string; link: z.infer<typeof targetLink> }) => {
     if (input.link.kind !== 'task') throw new Error('Choose a task to attach this item to.');
@@ -47,7 +56,16 @@ function requests({ library, tasks, previews, play, readWord, ...ports }: Librar
     ...actions, play, link: changeLink, unlink: library.unlink, links: library.links, tags: library.tags, share: library.share,
     list: (input: { filter: z.infer<typeof filter> }) => library.list(input.filter),
     get: ({ id }: { id: string }) => library.get({ id }) ?? null,
-    text: ({ id }: { id: string }) => readLibraryText({ item: libraryItem({ library, id }), files: ports.files, readWord, maxChars: 120_000 }),
+    text: ({ id }: { id: string }) => {
+      const item = libraryItem({ library, id });
+      return ocrExcerpt({ scan, id, maxChars: 120_000 }) ?? readLibraryText({ item, files: ports.files, readWord, maxChars: 120_000 });
+    },
+    ocr: scan.scan,
+    'ocr-state': scan.state,
+    'ocr-preview': scan.preview,
+    'extract-fields': (input: Extract<z.infer<typeof command>, { type: 'extract-fields' }>) => scan.extract({ ...input, mode: 'fields' }),
+    'extract-table': (input: Extract<z.infer<typeof command>, { type: 'extract-table' }>) => scan.extract({ ...input, mode: 'table' }),
+    'extract-save': scan.save,
     preview: ({ id }: { id: string }) => previews.read(libraryItem({ library, id })),
   };
   return {

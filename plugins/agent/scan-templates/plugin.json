@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "scan-templates",
+  "version": "1.0.0",
+  "description": "Prepare expense rows from receipt photos and line-item rows from scanned invoices for field review.",
+  "extensions": {
+    "difm": {
+      "displayName": "Scan Templates",
+      "desktopGuidance": "For a receipt expense or invoice line-item extraction, read the receipts or invoices skill in scan-templates. Use the Library reference in the user's request and prepare a review with the file tools."
+    }
+  }
+}

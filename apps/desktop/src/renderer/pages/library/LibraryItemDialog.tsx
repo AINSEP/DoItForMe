@@ -3,6 +3,7 @@ import { sheetFormat } from '@difm/sheets';
 import type { SheetsBridge } from '../../../contracts/sheets.ts';
 import type { LibraryItem, LibraryLink } from '@difm/library';
 import type { ConversationBridge } from '../../../contracts/bridge.ts';
+import { canScan } from '../../../contracts/ocr.ts';
 import { legacyDocumentSource, libraryReference, type LibraryBridge } from '../../../contracts/library.ts';
 import type { NotesBridge } from '../../../contracts/notes.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
@@ -12,6 +13,7 @@ import { copySource, useNotesRead } from '../notes/shared.ts';
 import { formatSize, useLibraryAction, useLibraryQuery, type LibrarySurface } from './library-state.ts';
 import { LibraryVideo, MediaThumbnail } from './MediaPreview.tsx';
 
+const ScanDialog = lazy(() => import('./ocr/ScanDialog.tsx').then(({ ScanDialog }) => ({ default: ScanDialog })));
 const SheetEditor = lazy(() => import('../sheets/SheetEditor.tsx'));
 const PdfFile = lazy(() => import('../pdf/PdfFile.tsx'));
 
@@ -157,6 +159,7 @@ export function LibraryItemDialog({ item, library, pdf, sheets, tasks, notes, co
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const action = useLibraryAction();
+  const [showScan, setShowScan] = useState(false);
   useEffect(() => { dialog.current?.showModal(); }, []);
   const spreadsheet = sheets && sheetFormat(item);
   const classes = ['difm-library-dialog', spreadsheet && 'difm-sheet-dialog', item.mime === 'application/pdf' && 'difm-pdf-dialog'];
@@ -166,6 +169,12 @@ export function LibraryItemDialog({ item, library, pdf, sheets, tasks, notes, co
       <button className="difm-button" onClick={onClose}>Close</button>
     </header>
     <ItemPreview item={item} library={library} pdf={pdf} sheets={sheets} notes={notes} />
+    {canScan(item) && <div className="difm-library-controls">
+      <button className="difm-button" disabled={action.busy} onClick={() => setShowScan(true)}>Scan &amp; extract</button>
+    </div>}
+    {showScan && <Suspense fallback={<p role="status">Loading scan tools…</p>}>
+      <ScanDialog item={item} library={library} onClose={() => setShowScan(false)} />
+    </Suspense>}
     <ItemActions item={item} library={library} sheets={sheets} action={action} onClose={onClose} />
     <TagEditor item={item} library={library} action={action} />
     <ItemReferences item={item} library={library} tasks={tasks} conversations={conversations} action={action} />

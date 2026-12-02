@@ -82,10 +82,12 @@
     "@jini-ai/ui": "0.7.3-next.3",
     "@jini-ai/ui-kit": "0.7.3-next.2",
     "@mcp-ui/client": "7.1.1",
+    "@tesseract.js-data/eng": "1.0.0",
     "parse5": "7.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "recharts": "3.8.1",
+    "tesseract.js": "7.0.0",
     "word-extractor": "1.0.4",
     "yauzl": "3.4.0",
     "zod": "4.6.7"
