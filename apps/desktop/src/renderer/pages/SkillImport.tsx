@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useI18n } from '@jini-ai/ui';
 import type { PluginBridge } from '../../contracts/plugins.ts';
 import type { SkillCatalogEntry } from '../../contracts/skill-import.ts';
 import { readBridge } from '../bridge.ts';
+import { WorkspaceConfirmation } from '../components/WorkspaceDialog.tsx';
 import './packages.css';
 
 const source = 'hermes';
@@ -10,12 +12,18 @@ function errorText(error: unknown) {
   return error instanceof Error ? error.message : 'The skill request failed.';
 }
 
-function SkillGrant({ item, busy, cancel, submit }: { item: SkillCatalogEntry; busy: boolean; cancel: () => void; submit: () => void }) {
-  return <div className="difm-skill-grant" role="group" aria-label={`Grant access to ${item.name}`}>
-    <p>Allow <strong>{item.name}</strong> to request {item.capabilities.join(' and ')} access when selected in chat. DIFM asks you to approve each operation.</p>
-    <button className="difm-button" onClick={cancel}>Cancel</button>
-    <button className="difm-button" disabled={busy} onClick={submit}>Grant access and enable</button>
-  </div>;
+function SkillGrant({ item, busy, error, cancel, submit }: {
+  item: SkillCatalogEntry; busy: boolean; error: string; cancel: () => void; submit: () => void;
+}) {
+  const { locale, t } = useI18n();
+  const access = new Intl.ListFormat(locale, { type: 'conjunction' })
+    .format(item.capabilities.map((capability) => t(capability === 'files' ? 'file access' : 'terminal access')));
+  return <WorkspaceConfirmation title={t('Grant access to {name}', { name: item.name })}
+    confirmLabel={t('Grant access and enable')} pending={busy} onCancel={cancel} onConfirm={submit}
+    body={<>
+      <p>{t('Allow {name} to request {access} when selected in chat. DIFM asks you to approve each operation.', { name: item.name, access })}</p>
+      {error && <p role="alert">{error}</p>}
+    </>} />;
 }
 
 function rowAction(item: SkillCatalogEntry) {
@@ -23,8 +31,8 @@ function rowAction(item: SkillCatalogEntry) {
   return item.installed ? 'Enable' : 'Import';
 }
 
-function SkillImportRow({ item, busy, pending, select, cancel, submit }: {
-  item: SkillCatalogEntry; busy: boolean; pending: boolean; select: () => void; cancel: () => void; submit: () => void;
+function SkillImportRow({ item, busy, error, pending, select, cancel, submit }: {
+  item: SkillCatalogEntry; busy: boolean; error: string; pending: boolean; select: () => void; cancel: () => void; submit: () => void;
 }) {
   const action = rowAction(item);
   const request = item.capabilities.length && item.installed ? select : submit;
@@ -38,9 +46,9 @@ function SkillImportRow({ item, busy, pending, select, cancel, submit }: {
     </div>
     <div className="difm-skill-import-actions">
       <span className="difm-skill-status">{item.enabled && item.status === 'works' ? 'Works · Enabled' : item.status}</span>
-      {action && !pending && <button className="difm-button" disabled={busy} aria-label={`${action} ${item.name}`} onClick={request}>{action}</button>}
+      {action && <button type="button" className="difm-button" disabled={busy} aria-label={`${action} ${item.name}`} onClick={request}>{action}</button>}
     </div>
-    {pending && <SkillGrant item={item} busy={busy} cancel={cancel} submit={submit} />}
+    {pending && <SkillGrant item={item} busy={busy} error={error} cancel={cancel} submit={submit} />}
   </li>;
 }
 
@@ -82,7 +90,8 @@ function useSkillImport() {
     } catch (reason) { setError(errorText(reason)); }
     finally { setBusy(false); }
   };
-  return { bridge, items, error, query, setQuery, pending, setPending, busy, notice, apply };
+  const choose = (item?: string) => { setError(''); setPending(item); };
+  return { bridge, items, error, query, setQuery, pending, choose, busy, notice, apply };
 }
 
 function matchSkill(item: SkillCatalogEntry, query: string) {
@@ -98,14 +107,14 @@ function CatalogFeedback({ error, notice, loading, canLoad }: { error: string; n
 }
 
 export function SkillImport() {
-  const { bridge, items, error, query, setQuery, pending, setPending, busy, notice, apply } = useSkillImport();
+  const { bridge, items, error, query, setQuery, pending, choose, busy, notice, apply } = useSkillImport();
   const visible = (items ?? []).filter((item) => matchSkill(item, query));
   return <section className="difm-skill-import">
     <label>Search Hermes skills <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
     <CatalogFeedback error={error} notice={notice} loading={!items && !error} canLoad={Boolean(bridge?.skillCatalog)} />
     {items && visible.length === 0 && <p role="status">No matching skills.</p>}
     {visible.length > 0 && <ul className="difm-package-list">{visible.map((item) => <SkillImportRow key={item.skill}
-      item={item} busy={busy} pending={pending === item.skill} select={() => setPending(item.skill)} cancel={() => setPending(undefined)}
+      item={item} busy={busy} error={error} pending={pending === item.skill} select={() => choose(item.skill)} cancel={() => choose()}
       submit={() => { void apply(item); }} />)}</ul>}
   </section>;
 }

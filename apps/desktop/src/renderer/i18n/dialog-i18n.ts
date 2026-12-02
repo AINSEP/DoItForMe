@@ -140,4 +140,9 @@ export const dialogEs = {
   'Save references': 'Guardar referencias',
   'No matching references.': 'No hay referencias que coincidan.',
   'Library files and notes': 'Archivos y notas de la biblioteca',
+  'file access': 'acceso a archivos',
+  'terminal access': 'acceso a la terminal',
+  'Grant access to {name}': 'Conceder acceso a {name}',
+  'Grant access and enable': 'Conceder acceso y activar',
+  'Allow {name} to request {access} when selected in chat. DIFM asks you to approve each operation.': 'Permite que {name} solicite {access} al seleccionarlo en el chat. DIFM te pide que apruebes cada operación.',
 };
