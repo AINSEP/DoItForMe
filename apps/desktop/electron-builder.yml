@@ -1,5 +1,7 @@
 appId: ai.difm.desktop
 productName: Do It For Me
+# Electron is hoisted to the root node_modules with a caret range; pin what is installed.
+electronVersion: 43.8.13
 protocols:
   - name: Do It For Me result
     schemes: [difm]
