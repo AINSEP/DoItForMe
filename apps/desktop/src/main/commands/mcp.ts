@@ -3,6 +3,7 @@ import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions, t
 import { mergeKeywordMaps } from '@jini-ai/registry/tool-catalog-builder';
 import { z } from 'zod';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
+import { selectedSkillName } from '../skills/service.ts';
 import { desktopCatalog } from './catalog.ts';
 import { legacyAliases, legacyKeywords } from './legacy.ts';
 import type { CommandCaller, DesktopRegistry } from './service.ts';
@@ -45,7 +46,7 @@ function session({ scopeOf, registry, context, options }: {
   const scope = scopeOf({ runId: context.run.id });
   const caller: CommandCaller = {
     actor: 'agent', scope: scope?.libraryChatId ?? context.run.id, turn: context.run.id,
-    signal: context.signal, tool: { context, options },
+    signal: context.signal, skill: selectedSkillName(scope?.memoryQuery ?? ''), tool: { context, options },
   };
   const permitted = (id: string) => allowed(scopeOf({ runId: context.run.id }), id, registry.describe(id)?.uiOnly === true);
   return {

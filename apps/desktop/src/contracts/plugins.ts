@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { PluginContributions, PluginOAuth } from './plugin-contributions.ts';
+import type { SkillCatalogEntry, skillCatalogQuery, skillEnable, skillKey } from './skill-import.ts';
 import type { McpSourceInput } from './external-mcp.ts';
 
 export const pluginFamily = z.enum(['regular', 'agent']);
@@ -64,6 +65,9 @@ export const PLUGIN_CHANNELS = {
 } as const;
 
 export interface PluginBridge {
+  skillCatalog?: (input: z.infer<typeof skillCatalogQuery>) => Promise<SkillCatalogEntry[]>;
+  importSkill?: (input: z.infer<typeof skillKey>) => Promise<{ id: string; enabled: boolean }>;
+  enableSkill?: (input: z.infer<typeof skillEnable>) => Promise<{ id: string; enabled: boolean }>;
   searchCatalog?: (input: z.infer<typeof pluginCatalogQuery>) => Promise<CatalogPlugin[]>;
   list: () => Promise<InstalledPackage[]>;
   onChanged?: (input: { listener: () => void }) => () => void;

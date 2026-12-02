@@ -1,0 +1,304 @@
+{
+  "name": "Hermes",
+  "entries": [
+    {
+      "skill": "apple-notes",
+      "category": "apple"
+    },
+    {
+      "skill": "apple-reminders",
+      "category": "apple"
+    },
+    {
+      "skill": "findmy",
+      "category": "apple",
+      "commands": [
+        "peekaboo"
+      ],
+      "capabilities": [
+        "terminal"
+      ]
+    },
+    {
+      "skill": "imessage",
+      "category": "apple"
+    },
+    {
+      "skill": "claude-code",
+      "category": "autonomous-ai-agents",
+      "commands": [
+        "claude"
+      ],
+      "capabilities": [
+        "terminal"
+      ],
+      "unsupported": "The nested Claude Code workflow depends on interactive PTY and managed background sessions."
+    },
+    {
+      "skill": "codex",
+      "category": "autonomous-ai-agents",
+      "commands": [
+        "codex"
+      ],
+      "capabilities": [
+        "terminal"
+      ],
+      "unsupported": "The nested Codex workflow depends on managed background sessions."
+    },
+    {
+      "skill": "computer-use",
+      "category": "autonomous-ai-agents",
+      "unsupported": "The upstream desktop provider, interactive computer controls, and browser execution have no equivalent across DIFM engines."
+    },
+    {
+      "skill": "hermes-agent",
+      "category": "autonomous-ai-agents",
+      "unsupported": "The workflow configures and runs Hermes Agent itself."
+    },
+    {
+      "skill": "architecture-diagram",
+      "category": "creative",
+      "bundled": "hermes-skills",
+      "toolIds": [
+        "library.import"
+      ]
+    },
+    {
+      "skill": "ascii-video",
+      "category": "creative",
+      "unsupported": "Requires FFmpeg, font assets, and upstream renderer scripts."
+    },
+    {
+      "skill": "baoyu-infographic",
+      "category": "creative",
+      "unsupported": "Requires an image-generation adapter, layout references, and rendered artifact support."
+    },
+    {
+      "skill": "claude-design",
+      "category": "creative",
+      "unsupported": "Requires the referenced design toolkit and artifact-preview hooks."
+    },
+    {
+      "skill": "humanizer",
+      "category": "creative",
+      "bundled": "hermes-skills",
+      "toolIds": [
+        "note.get",
+        "note.update",
+        "library.get"
+      ]
+    },
+    {
+      "skill": "manim-video",
+      "category": "creative",
+      "unsupported": "Requires Python packages, FFmpeg, and a video renderer."
+    },
+    {
+      "skill": "p5js",
+      "category": "creative",
+      "capabilities": [
+        "terminal",
+        "files"
+      ],
+      "unsupported": "The interactive workflow requires a local preview server and a browser control tool."
+    },
+    {
+      "skill": "popular-web-designs",
+      "category": "creative",
+      "unsupported": "Depends on separately shipped design templates and a preview workflow."
+    },
+    {
+      "skill": "songwriting-and-ai-music",
+      "category": "creative",
+      "bundled": "hermes-skills",
+      "toolIds": []
+    },
+    {
+      "skill": "sdlc-review",
+      "category": "devops",
+      "unsupported": "Depends on Hermes Kanban handoffs and review state."
+    },
+    {
+      "skill": "email-inbox-triage",
+      "category": "email",
+      "bundled": "hermes-skills",
+      "toolIds": [
+        "integration.listTools",
+        "integration.call"
+      ]
+    },
+    {
+      "skill": "himalaya",
+      "category": "email"
+    },
+    {
+      "skill": "youtube-content",
+      "category": "media",
+      "bundled": "hermes-skills",
+      "toolIds": [
+        "library.get"
+      ]
+    },
+    {
+      "skill": "obsidian",
+      "category": "note-taking",
+      "bundled": "hermes-skills",
+      "toolIds": [
+        "library.get",
+        "library.import",
+        "note.search",
+        "note.create"
+      ]
+    },
+    {
+      "skill": "document-to-action-items",
+      "category": "productivity",
+      "bundled": "hermes-skills",
+      "toolIds": [
+        "library.get",
+        "pdf.extract",
+        "actionItems.propose"
+      ]
+    },
+    {
+      "skill": "google-workspace",
+      "category": "productivity",
+      "unsupported": "Requires gws OAuth or the upstream Python fallback."
+    },
+    {
+      "skill": "maps",
+      "category": "productivity",
+      "unsupported": "Requires Python scripts for external APIs and service-specific throttling."
+    },
+    {
+      "skill": "meeting-action-items",
+      "category": "productivity",
+      "bundled": "hermes-skills",
+      "toolIds": [
+        "library.get",
+        "actionItems.propose"
+      ]
+    },
+    {
+      "skill": "microsoft-office",
+      "category": "productivity",
+      "unsupported": "Requires upstream Python scripts and local Office document tooling."
+    },
+    {
+      "skill": "pdf",
+      "category": "productivity",
+      "unsupported": "Requires upstream Python dependencies and scripts for its full editing workflow."
+    },
+    {
+      "skill": "product-price-monitor",
+      "category": "productivity",
+      "unsupported": "Requires Hermes watch state, blueprint, and recurring delivery."
+    },
+    {
+      "skill": "teams-meeting-pipeline",
+      "category": "productivity",
+      "unsupported": "Requires the Hermes Teams pipeline and Microsoft Graph setup."
+    },
+    {
+      "skill": "weekly-review-planning",
+      "category": "productivity",
+      "bundled": "hermes-skills",
+      "toolIds": [
+        "actionItems.weeklyTasks",
+        "note.create"
+      ]
+    },
+    {
+      "skill": "arxiv",
+      "category": "research",
+      "bundled": "hermes-skills",
+      "toolIds": [
+        "web.fetch",
+        "plugin.callRead"
+      ]
+    },
+    {
+      "skill": "competitor-news-monitor",
+      "category": "research",
+      "unsupported": "Requires Hermes watch state, scheduling blueprint, and delivery."
+    },
+    {
+      "skill": "grounded-citations",
+      "category": "research",
+      "bundled": "hermes-skills",
+      "toolIds": [
+        "web.fetch",
+        "plugin.callRead"
+      ]
+    },
+    {
+      "skill": "xurl",
+      "category": "social-media"
+    },
+    {
+      "skill": "codebase-inspection",
+      "category": "software-development"
+    },
+    {
+      "skill": "dogfood",
+      "category": "software-development",
+      "unsupported": "Requires an interactive browser tool with actions and screenshot capture."
+    },
+    {
+      "skill": "github",
+      "category": "software-development",
+      "commands": [
+        "gh"
+      ],
+      "capabilities": [
+        "terminal"
+      ]
+    },
+    {
+      "skill": "requesting-code-review",
+      "category": "software-development",
+      "capabilities": [
+        "terminal",
+        "files"
+      ]
+    },
+    {
+      "skill": "simplify-code",
+      "category": "software-development",
+      "unsupported": "Requires parallel agent delegation."
+    },
+    {
+      "skill": "spike",
+      "category": "software-development",
+      "capabilities": [
+        "terminal",
+        "files"
+      ]
+    },
+    {
+      "skill": "systematic-debugging",
+      "category": "software-development",
+      "capabilities": [
+        "terminal",
+        "files"
+      ]
+    },
+    {
+      "skill": "test-driven-development",
+      "category": "software-development",
+      "capabilities": [
+        "terminal",
+        "files"
+      ]
+    },
+    {
+      "skill": "blocked-page-recovery",
+      "category": "web",
+      "bundled": "hermes-skills",
+      "toolIds": [
+        "web.fetch",
+        "plugin.callRead"
+      ]
+    }
+  ]
+}
