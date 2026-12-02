@@ -20,7 +20,6 @@ import { bindWebhookListener } from './messaging-webhook.ts';
 import type { LocalPluginMcp } from './plugins/local-mcp.ts';
 import type { PluginPackages } from './plugins/packages.ts';
 import { sqliteTransaction } from './sqlite-client.ts';
-import type { bindIncomingChat } from './messaging-chat.ts';
 import type { TaskService } from './tasks/service.ts';
 
 type Messaging = ReturnType<typeof createMessaging>;
