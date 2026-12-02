@@ -172,7 +172,7 @@ export function createDesktopSchedules(ports: Ports) {
 type Schedules = ReturnType<typeof createDesktopSchedules>;
 
 function registerScheduleReads(registry: DesktopRegistry, schedules: Schedules) {
-  const [list, context, , , , , , , , history] = scheduleAction.options;
+  const [list, context, , , , , , , , , , history] = scheduleAction.options;
   registerAction(registry, { id: 'schedule.overview', description: 'List schedules and pending proposals.', input: list, risk: 'read',
     apply: () => ({ schedules: schedules.list(), proposals: schedules.proposals.list() }) });
   registerAction(registry, { id: 'schedule.context', description: 'List available schedule templates and pinned chat metadata.',

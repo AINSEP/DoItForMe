@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { fieldsSchema, pageNumber, pageRange, reviewSubmission, scanColumn, scanEngine, tableSchema, type ExtractReview } from '../../contracts/ocr.ts';
 import { registerAction, registerNativeAction } from '../commands/actions.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
-import { libraryToolFileReference, visibleItem } from '../library/tools.ts';
+import { chatFileReference } from '../../contracts/chat-files.ts';
+import { visibleItem } from '../library/tools.ts';
 import type { ScanService } from './service.ts';
 import { ocrExcerpt } from './excerpt.ts';
 
@@ -16,7 +17,8 @@ export const scanGuidance = ' For a shared or attached PDF scan or photo, use fi
 
 const fileId = z.strictObject({ id: z.uuid() });
 const localFile = fileId.extend({ range: pageRange.optional() });
-const source = libraryToolFileReference.extend({ range: pageRange.optional() });
+// Built here, not from library/tools.ts: library/ipc.ts imports this module, so that schema is not initialized yet.
+const source = z.strictObject({ reference: z.string().regex(chatFileReference), range: pageRange.optional() });
 const pages = z.array(pageNumber);
 const previewRegion = z.object({
   page: pageNumber, left: z.number(), top: z.number(), right: z.number(), bottom: z.number(),

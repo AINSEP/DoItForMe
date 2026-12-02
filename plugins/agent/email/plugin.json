@@ -27,7 +27,7 @@
         "pairingMessage": "Email this command as the subject or plain-text body to {account}",
         "pairingCommand": "/pair {code}",
         "setupHelp": {
-          "url": "https://www.rfc-editor.org/rfc/rfc8601#section-5",
+          "url": "https://www.rfc-editor.org/rfc/rfc8601.html",
           "label": "Email sender authentication setup"
         },
         "continuous": true,
