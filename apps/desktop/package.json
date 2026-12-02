@@ -11,7 +11,7 @@
     "desktop": "node --disable-warning=ExperimentalWarning scripts/launch-dev.ts desktop",
     "build:web": "npm run prebuild:main && node --disable-warning=ExperimentalWarning scripts/clean.ts dist/agent-plugins && node scripts/bundle-agent-plugins.ts && node scripts/bundle-browser-companion.ts && tsc -p tsconfig.web.json",
     "start": "npm run build && electron .",
-    "build": "npm run build:main && npm run build:renderer",
+    "build": "npm run build:main && npm run build:renderer && tsc -p tsconfig.main.json",
     "build:main": "node --disable-warning=ExperimentalWarning scripts/clean.ts dist/main dist/preload dist/contracts dist/agent-plugins && node scripts/bundle-agent-plugins.ts && node scripts/bundle-browser-companion.ts && tsc -p tsconfig.main.json && tsc -p tsconfig.preload.json",
     "build:renderer": "vite build",
     "typecheck": "eslint src scripts vite.config.mts && tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.preload.json --noEmit && tsc -p tsconfig.renderer.json && tsc -p tsconfig.scripts.json",
