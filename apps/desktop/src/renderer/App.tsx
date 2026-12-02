@@ -76,7 +76,7 @@ function useAssistantDock(chatPage: boolean) {
     return () => document.removeEventListener('keydown', onEscape);
   }, [chatPage, dockOpen, closeChat]);
   const expandChat = () => { setDockOpen(false); location.hash = `/${HOME_PANEL_ID}`; };
-  return { assistantButton, dockOpen, setDockOpen, closeChat, expandChat };
+  return { assistantButton, dockOpen: dockOpen && !chatPage, setDockOpen, closeChat, expandChat };
 }
 
 export function App({ model: baseModel, bridge }: AppProps) {
@@ -106,7 +106,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
           {!chatPage && <div className="difm-page-content" key={activeId}>
             {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />}
           </div>}
-          {dockOpen && !chatPage && <div className="difm-dock-backdrop" aria-hidden="true" onClick={closeChat} />}
+          {dockOpen && <div className="difm-dock-backdrop" aria-hidden="true" onClick={closeChat} />}
           <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
         </main>
