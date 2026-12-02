@@ -202,8 +202,12 @@ function registerScheduleReads(registry: DesktopRegistry, schedules: Schedules) 
   const [list, context, , , , , , , , , , history] = scheduleAction.options;
   registerAction(registry, { id: 'schedule.overview', description: 'List schedules and pending proposals.', input: list, risk: 'read',
     apply: () => ({ schedules: schedules.list(), proposals: schedules.proposals.list() }) });
-  registerAction(registry, { id: 'schedule.context', description: 'List available schedule templates and pinned chat metadata.',
-    input: context, risk: 'read', apply: schedules.context });
+  registerAction(registry, { id: 'schedule.context', description: 'List available engines, schedule templates, readers, and delivery routes.',
+    input: context.omit({ action: true }), risk: 'read', background: true,
+    apply: async (_input, caller) => {
+      const { chats, ...options } = await schedules.context();
+      return caller.actor === 'user' ? { ...options, chats } : options;
+    } });
   registerAction(registry, { id: 'schedule.history', description: 'Read recent runs from one or all schedules.', input: history, risk: 'read',
     apply: (request) => schedules.history({ ...request, limit: 31 }) });
 }
@@ -213,16 +217,16 @@ function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules
   const revision = ({ id }: { id?: string }) => JSON.stringify(schedules.list().find((item) => item.id === id) ?? null);
   registerAction(registry, { id: 'schedule.create', description: 'Create a schedule that will run while DIFM is open.',
     input: save.omit({ action: true, id: true }), risk: 'external', riskFor: ({ input }) => input.job.kind === 'model-free' ? 'destructive' : 'external',
-    apply: schedules.save });
+    background: true, apply: schedules.save });
   registerAction(registry, { id: 'schedule.update', description: 'Change an existing schedule.', risk: 'external', revision,
-    input: save.omit({ action: true }).required({ id: true }), apply: schedules.save });
+    input: save.omit({ action: true }).required({ id: true }), background: true, apply: schedules.save });
   registerAction(registry, { id: 'schedule.setPaused', description: 'Pause or resume a schedule.',
     input: pause.omit({ action: true }), risk: 'external', riskFor: ({ paused }) => paused ? 'local-reversible' : 'external',
-    revision, apply: schedules.pause });
+    revision, background: true, apply: schedules.pause });
   registerAction(registry, { id: 'schedule.run', description: 'Run an existing schedule now.', input: run.omit({ action: true }),
     risk: 'external', revision, apply: schedules.runNow });
   registerAction(registry, { id: 'schedule.delete', description: 'Move a schedule and its run history to Trash.', input: remove.omit({ action: true }),
-    risk: 'local-reversible', apply: ({ id }, caller) => {
+    risk: 'local-reversible', background: true, apply: ({ id }, caller) => {
       if (!schedules.list().some((item) => item.id === id)) throw new Error('This schedule is unavailable.');
       schedules.trash.move('schedule', [id], caller);
     } });
@@ -245,7 +249,7 @@ export function registerScheduleIpc({ ipcMain, schedules, assertSender, registry
 }) {
   registerScheduleReads(registry, schedules);
   registerScheduleChanges(registry, schedules);
-  const names = { list: 'overview', context: 'context', history: 'history', confirm: 'confirm', dismiss: 'dismiss' } as const;
+  const names = { list: 'overview', history: 'history', confirm: 'confirm', dismiss: 'dismiss' } as const;
   ipcMain.handle(scheduleChannel, (event, raw: unknown) => {
     assertSender({ event });
     const request = scheduleAction.parse(raw);

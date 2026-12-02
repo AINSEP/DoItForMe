@@ -183,8 +183,10 @@ async function createDesktopIntegrations({ env, approve, ...ports }: ServicePort
   const mcpRefs = bindMcpCredentials({ db });
   const pluginRefs = bindPluginSecretRefs({ db });
   const cards = createSecretCards();
+  const commands = createDesktopCommands({ db, approve, changed: () => ports.publishChange({ channel: COMMAND_CHANNELS.changed }) });
+  const review: ChatAgUi['approve'] = (request) => approve(request) ?? (request.daemonRunId ? commands.confirm(request) : undefined);
   const mcp = bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch,
-    credentials: { refs: mcpRefs, secrets }, pluginRefs, store: mcpStore, approve });
+    credentials: { refs: mcpRefs, secrets }, pluginRefs, store: mcpStore, approve: review });
   let browser: BrowserCompanion;
   let notifyPluginTools = () => {};
   const observePluginChange = (listener: () => void) => { notifyPluginTools = listener; };
@@ -194,14 +196,14 @@ async function createDesktopIntegrations({ env, approve, ...ports }: ServicePort
     ports.publishChange({ channel: TASK_CHANNELS.changed });
     ports.publishChange({ channel: PLUGIN_CHANNELS.changed });
   };
-  const confirm = bindDesktopConfirmation({ dialog, window, approve });
+  const confirm = bindDesktopConfirmation({ dialog, window, approve: review });
   const startBrowser = async () => {
     browser = await startBrowserCompanion({ ...ports, assetsDir: ports.browserAssetsDir, packages });
     return browser;
   };
   const controlStore = createPluginControlStore({ db });
   const scoped = bindScopedControls({ store: controlStore, packages, secrets, call: mcp.callPlugin, confirm });
-  return { db, file, values, trash, trashChanged, tasks, packages, skills, mcp, secrets, fastApi, cards, mcpRefs, pluginRefs, pluginsChanged, observePluginChange, confirm, startBrowser, controlStore, scoped };
+  return { db, file, values, trash, trashChanged, tasks, packages, skills, mcp, secrets, fastApi, cards, mcpRefs, pluginRefs, pluginsChanged, observePluginChange, confirm, startBrowser, controlStore, scoped, commands };
 }
 
 function openChatHistory({ userData, packages }: Parameters<typeof createChatDatabase>[0]) {
@@ -239,9 +241,8 @@ function registerChatLink({ ipcMain, shell, assertSender }: Pick<ServicePorts, '
   });
 }
 
-function bindCommands({ db, tasks, packages, mcp, pluginsChanged, scoped, publishChange, approve }: Pick<Awaited<ReturnType<typeof createDesktopIntegrations>>,
-  'db' | 'tasks' | 'packages' | 'mcp' | 'pluginsChanged' | 'scoped'> & Pick<ServicePorts, 'publishChange'> & { approve: ChatAgUi['approve'] }) {
-  const commands = createDesktopCommands({ db, approve, changed: () => publishChange({ channel: COMMAND_CHANNELS.changed }) });
+function bindCommands({ commands, tasks, packages, mcp, pluginsChanged, scoped }: Pick<Awaited<ReturnType<typeof createDesktopIntegrations>>,
+  'commands' | 'tasks' | 'packages' | 'mcp' | 'pluginsChanged' | 'scoped'>) {
   const { registry } = commands;
   registerTaskEdit({ registry, tasks });
   registerNavigation({ commands, tasks });
@@ -268,7 +269,7 @@ function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, pack
   const catalog = bindContributionCatalog(packages, { allows: grants.allows, commands: supportedPageCommands });
   const changed = () => queueMicrotask(() => publishChange({ channel: viewChannels.changed }));
   const records = createRecords(db, changed);
-  const store = createViewStore({ db, changed,
+  const store = createViewStore({ db, trash, changed,
     validateWidgets: (draft) => validateWidgets(catalog, draft) });
   const templates = bindTemplates(catalog, store, records);
   const widgets = bindWidgets(catalog, store);
@@ -285,7 +286,7 @@ function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, pack
     } catch { return false; }
   } });
   const editors = bindEmbeddedEditors({ ...sources, db, store, changed });
-  registerViewsIpc({ registry, trash, editors, pages, effects, bundles, store, records, catalog, templates, widgets, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
+  registerViewsIpc({ registry, editors, pages, effects, bundles, store, records, catalog, templates, widgets, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
   return { store, records, catalog, templates, editors, widgetFrame, refreshPageAccess: pages.revokeUnavailable };
 }
 
@@ -554,7 +555,7 @@ export async function startServices(input: ServicePorts) {
   const selection = createAgentSelectionStore({ userData, values });
   const library = await startDesktopLibrary({ db, file, userData, changed: libraryChange({ publishChange }),
     readWord: bindWordReader({ process: word }), vision: bindScanVision({ current: selection.read, chat: () => ready, userData }) });
-  const { commands, registry } = bindCommands({ db, tasks, packages, mcp, pluginsChanged, scoped, publishChange, approve: (request) => chat?.approve(request) });
+  const { commands, registry } = bindCommands(integrations);
   const { pluginTools, postWrite, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
     assertSender, activity, browser, cleanup, computer } = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection });
   const { incoming, phone, phoneArtifacts, audio, messaging } = wireChannelRuns({ ports, integrations, values, conversations, db: chats.db,

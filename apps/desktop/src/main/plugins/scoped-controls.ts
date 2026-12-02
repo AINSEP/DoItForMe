@@ -12,7 +12,7 @@ type Ports = { store: PluginControlStore; packages: PluginPackages; secrets: Des
 type Connection = NonNullable<ReturnType<PluginControlStore['get']>>;
 type Settings<T extends PluginControlRequest['type']> = Extract<PluginControlRequest, { type: T }>;
 type Args = Record<string, unknown>;
-type Control = { id: string; tool: string; arguments: Args; canWrite: () => boolean };
+type Control = { id: string; tool: string; arguments: Args; canWrite: () => boolean; reviewEveryCall?: boolean };
 type ApprovalContext = Parameters<ReturnType<ReturnType<typeof bindDesktopConfirmation>>>[0]['context'];
 
 function describe(plugin: PluginRecord) {
@@ -86,6 +86,16 @@ function assertGrant(store: PluginControlStore, connectionId: string, { resource
   throw new Error('This target has no control grant. Change its grant in the plugin Settings tab.');
 }
 
+function reviewControl(confirm: ReturnType<typeof bindDesktopConfirmation>, context: ApprovalContext, {
+  label, tool, args, reviewEveryCall, review: { resource, collection, destination },
+}: { label: string; tool: string; args: Args; reviewEveryCall?: boolean; review: z.infer<typeof controlReview> }) {
+  const approve = confirm({ label, confirmation: reviewEveryCall ? 'Apply this exact control request to the target?'
+    : 'Allow this first control request for the target? Future requests still require its control grant.' });
+  return approve({ context, request: { remoteName: tool, arguments: {
+    target: resource.label, destination, ...(collection && { collection: collection.label }), ...(resource.detail && { note: resource.detail }), arguments: args,
+  } } });
+}
+
 async function runScopedControl(ports: Ports, confirm: ReturnType<typeof bindDesktopConfirmation>, input: Control, context: ApprovalContext) {
   const { id, tool, arguments: args, canWrite } = input;
   if (!canWrite()) throw new Error('Plugin controls are unavailable in this run.');
@@ -93,18 +103,16 @@ async function runScopedControl(ports: Ports, confirm: ReturnType<typeof bindDes
   if (!Object.hasOwn(controls.tools, tool)) throw new Error('This plugin control is unavailable.');
   const { signal } = context;
   const review = controlReview.parse(await call(controls.reviewTool, { tool, arguments: args }, signal));
-  const { resource, collection, destination, fingerprint } = review;
+  const { resource, fingerprint } = review;
   const { store } = ports;
   const { connectionId } = saved;
   assertCurrent();
   assertGrant(store, connectionId, review);
-  const needsApproval = !store.approved(connectionId, resource.id);
-  if (needsApproval) {
-    const approve = confirm({ label: ports.packages.get({ id }).name,
-      confirmation: 'Allow this first control request for the target? Future requests still require its control grant.' });
-    const approval = await approve({ context, request: { remoteName: controls.tools[tool]!, arguments: {
-      target: resource.label, destination, ...(collection && { collection: collection.label }), ...(resource.detail && { note: resource.detail }), arguments: args,
-    } } });
+  const firstUse = !input.reviewEveryCall && !store.approved(connectionId, resource.id);
+  if (input.reviewEveryCall || firstUse) {
+    const approval = await reviewControl(confirm, context, {
+      label: ports.packages.get({ id }).name, tool: controls.tools[tool]!, args, reviewEveryCall: input.reviewEveryCall, review,
+    });
     if (!approval.confirmed) return { status: 'declined' };
   }
   let dispatched = false;
@@ -114,7 +122,7 @@ async function runScopedControl(ports: Ports, confirm: ReturnType<typeof bindDes
       if (!canWrite()) throw new Error('Plugin controls are unavailable in this run.');
       assertCurrent();
       assertGrant(store, connectionId, review);
-      if (needsApproval) store.approve(connectionId, resource.id);
+      if (firstUse) store.approve(connectionId, resource.id);
       dispatched = true;
     });
   } catch (error) {

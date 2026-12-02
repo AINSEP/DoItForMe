@@ -52,19 +52,30 @@ export function bindWorkspaceTrash({ db, trash, refresh }: {
     kind: `CASE WHEN type_id = '${todoTypeId}' THEN 'To-do' ELSE 'Task' END`,
     changed: refresh.tasks,
   });
+  bindViewTrash(db, trash, refresh.views);
+}
+
+function bindViewTrash(db: DatabaseSync, trash: TrashService, changed: () => void) {
   const duplicate = db.prepare(`SELECT 1 FROM editable_views active_view JOIN editable_views trashed_view
     ON trashed_view.id = ? AND active_view.id <> trashed_view.id AND active_view.saved = 1
     AND active_view.pinned = 1 AND trashed_view.pinned = 1
     AND lower(json_extract(active_view.draft, '$.spec.title')) = lower(json_extract(trashed_view.draft, '$.spec.title'))
     WHERE ${liveRecord('view', 'active_view.id')}`);
+  const advance = db.prepare(`UPDATE editable_views SET revision = revision + 1,
+    page_meta = json_set(page_meta, '$.trashed', json('false'), '$.publishedRevision', revision + 1) WHERE id = ?`);
+  const advanceRevision = (id: string) => { advance.run(id); };
   registerTrashTable(trash, 'view', db, 'editable_views', {
     title: "json_extract(draft, '$.spec.title')", kind: "CASE WHEN pinned = 1 THEN 'Custom page' ELSE 'View' END",
     slug: "CASE WHEN pinned = 1 THEN 'view-' || id ELSE NULL END",
-    changed: refresh.views,
+    changed, remove: advanceRevision,
     restore: (id) => {
       if (duplicate.get(id)) throw new Error('A live custom page already has this name. Rename or unpin it, then restore this item.');
+      advanceRevision(id);
     },
   });
+  const legacy = db.prepare(`SELECT id FROM editable_views WHERE json_extract(page_meta, '$.trashed') = 1
+    AND ${liveRecord('view', 'editable_views.id')}`);
+  trash.move('view', (legacy.all() as { id: string }[]).map(({ id }) => id), { actor: 'system', turn: 'Legacy Trash migration' });
 }
 
 /** A snapshot permits reusing the live store’s unique keys while a record is in Trash. */

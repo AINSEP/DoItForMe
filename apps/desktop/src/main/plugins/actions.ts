@@ -48,7 +48,7 @@ function prepareAction({ raw, caller, library, call, credentials, scopeOf, plugi
   const args = input.parse(raw);
   const scope = scopeOf({ runId: caller.turn });
   const signal = caller.signal;
-  if (!signal || !scope || scope.task || scope.toolProfile !== 'full' || !available()) throw new Error('This plugin action is unavailable.');
+  if (!signal || !scope || scope.task || (scope.toolProfile !== 'full' && !scope.phone) || !available()) throw new Error('This plugin action is unavailable.');
   if (JSON.stringify(args).length > 8_000) throw new Error('The request is too large.');
   const access = { library, chatId: scope.scheduled ? undefined : scope.libraryChatId, approved: scope.approvedFileIds };
   const base = { id: plugin.id, server, signal, expectedRoot: plugin.root };
@@ -81,6 +81,7 @@ function prepareAction({ raw, caller, library, call, credentials, scopeOf, plugi
       if (!credential || !available() || credentials.pluginRefs.get({ pluginId: plugin.id, target }) !== keyId || source?.id !== sourceId) {
         throw new Error('The plugin, credential, or source image changed. Review a new request.');
       }
+      scope.phone?.check();
       signal.throwIfAborted();
       const result = await generateMedia({ access, source, title, signal, emit: caller.tool?.options?.emitSurface, reportProgress: scope.reportProgress,
         run: (output) => call({ ...base, tool: id, args: approvedRequest!.args, credential, output, callTimeoutMs: 275_000 }) });

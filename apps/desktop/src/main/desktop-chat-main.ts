@@ -131,6 +131,16 @@ function allowExternalWrites({ tasks }: { tasks: TaskService }) {
   return !tasks.types.list().some(({ enabled, readOnlyExternalTools }) => enabled && readOnlyExternalTools);
 }
 
+function runAllowsExternalWrites(scope: DesktopRunScope | null) {
+  scope?.phone?.check();
+  return Boolean(scope && (scope.externalWritesAllowed || scope.scheduled || scope.channelMessage || scope.phone));
+}
+
+function exposedToolProfile(scope: DesktopRunScope | null) {
+  const profile = scope?.toolProfile;
+  return profile === 'full' && (scope?.scheduled || scope?.channelMessage) ? 'phone' : profile;
+}
+
 type DesktopCredentialTools = CredentialTools & { request: CredentialRequests['tool'] };
 
 function desktopRegistrations({ packages, tasks, mcp, credentialTools, memory, extraTools, messageTools }: {
@@ -141,7 +151,7 @@ function desktopRegistrations({ packages, tasks, mcp, credentialTools, memory, e
     credentialTools.request,
     ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks }), ...extraTools,
   ];
-  return (ports: Pick<Parameters<typeof buildExternalMcpTools>[0], 'externalWritesAllowed' | 'taskRead' | 'phoneScope'> & { conversationForRun?: (id: string) => string | undefined }) =>
+  return (ports: Pick<Parameters<typeof buildExternalMcpTools>[0], 'externalWritesAllowed' | 'taskRead' | 'phoneScope' | 'backgroundScope'> & { conversationForRun?: (id: string) => string | undefined }) =>
     [...buildExternalMcpTools({ mcp, ...ports, credentials: credentialTools }),
       ...(messageTools?.({ externalWritesAllowed: ports.externalWritesAllowed ?? (() => false) }) ?? []), ...memory.tools(ports.conversationForRun), ...builtIns];
 }
@@ -195,7 +205,7 @@ function chatEffectTools({ registry, scopeOf, library, views, pluginTools, exter
   const viewPorts = views && { ...views, chatForRun, allowedImage, allowedSource, activeViewForRun };
   if (pluginTools) registerPluginRuntimeCommands({ pluginTools, registry, library, scopeOf });
   if (pluginTools) registerPluginInvocationCommands({ ...pluginTools, registry, place: viewPorts && bindViewPlacement(viewPorts),
-    canWrite: (runId) => scopeOf({ runId })?.externalWritesAllowed === true && externalWritesAllowed() });
+    canWrite: (runId) => runAllowsExternalWrites(scopeOf({ runId })) && externalWritesAllowed() });
   return [
     buildChatRenderTool({
       surfaces: ({ runId }) => chatForRun(runId) ? scopeOf({ runId })?.surfaces ?? [] : undefined,
@@ -227,10 +237,11 @@ function domainTools({ registry, pluginTools, registrations, externalWritesAllow
     ...chatEffectTools({ registry, scopeOf, library, views, pluginTools, externalWritesAllowed }),
     buildPluginTool({ packages, scopeOf }),
     ...(phone ? [phone] : []),
-    ...registrations({ externalWritesAllowed: ({ runId }) => {
-      const scope = scopeOf({ runId });
-      return Boolean(scope?.phone || scope?.externalWritesAllowed) && externalWritesAllowed();
-    },
+    ...registrations({ externalWritesAllowed: ({ runId }) => runAllowsExternalWrites(scopeOf({ runId })) && externalWritesAllowed(),
+      backgroundScope: ({ runId }) => {
+        const scope = scopeOf({ runId });
+        return Boolean(scope?.scheduled || scope?.channelMessage);
+      },
       phoneScope: (input) => scopeOf(input)?.phone,
       taskRead: bindTaskExternalReads({ scopeOf, runner: tasks.runner }), conversationForRun: (runId) => chatForRun({ runId }) }),
     ...libraryTools({ chatForRun, approvedFiles: (input) => scopeOf(input)?.approvedFileIds }),
@@ -248,7 +259,7 @@ function bindCommandSurface(ports: ToolPorts, scopeOf: Parameters<typeof domainT
   });
   const [render, ...domain] = domainTools({ ...ports, scopeOf });
   for (const tool of domain) {
-    const definition = legacyCommand(tool, ports.mcp, ({ turn }) => Boolean(scopeOf({ runId: turn })?.phone));
+    const definition = legacyCommand(tool, ports.mcp);
     if (definition) ports.registry.register(definition);
   }
   const tools = buildCommandTools({ registry: ports.registry, scopeOf, installedKeywords: ports.packages.catalog.installedKeywords });
@@ -265,7 +276,8 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity }) {
     if (scope?.skillLearning) return [];
     const visible = visibleDesktopTools({ scope, toolIds });
     const available = scope?.browserChat && ports.browser?.enabled() ? visible : visible.filter((id) => !id.startsWith('tab.'));
-    return scope?.task ? available : desktopToolsForRun({ profile: scope?.toolProfile, toolIds: available });
+    if (scope?.task) return available;
+    return desktopToolsForRun({ profile: exposedToolProfile(scope), toolIds: available });
   };
   const tools: AssistantHostRequired<DesktopRunScope, null, ChatMessage>['tools'] = {
     build: ({ scopeOf }) => {
@@ -326,7 +338,7 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
       skillInstructions: (prompt, scopedTools) => selectedSkillInstructions(packages, prompt, scopedTools),
       isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + describeLearnedSkills({ skills })
-        + (scope.scheduled || scope.channelMessage ? '' : taskGuidance(scope) + embeddedGuidance + (library ? libraryGuidance + sheetGuidance + scanGuidance : '') + ' ' + deckGuidance) }),
+        + (scope.scheduled || scope.channelMessage || scope.phone ? '' : taskGuidance(scope) + embeddedGuidance + (library ? libraryGuidance + sheetGuidance + scanGuidance : '') + ' ' + deckGuidance) }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.4' },
       createReporter: desktopReporter,

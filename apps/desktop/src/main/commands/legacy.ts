@@ -7,6 +7,10 @@ import { command, type CommandCaller } from './service.ts';
 import { names } from './aliases.ts';
 
 const recordedInverses = new WeakMap<object, Inverse>();
+const backgroundCommands = new Set([
+  'integration.listTools', 'integration.call', 'web.fetch', 'weather.forecast',
+  'messaging.send', 'messaging.receipt', 'schedule.list', 'schedule.propose', 'schedule.pause',
+]);
 const reversible = new Set([
   'view.update', 'page.update', 'page.rename',
   'doc.create', 'doc.rename', 'doc.duplicate', 'doc.trash', 'doc.insert', 'doc.replace_section', 'doc.rewrite_selection', 'doc.format',
@@ -40,18 +44,17 @@ export function jsonResult(value: unknown): z.infer<ReturnType<typeof z.json>> {
   return JSON.parse(JSON.stringify(value ?? null));
 }
 
-function externalRisk(mcp: ExternalMcp, hasPhoneReview: (caller: CommandCaller) => boolean) {
+function externalRisk(mcp: ExternalMcp) {
   return {
-    riskFor: (input: unknown, caller: CommandCaller) => {
+    riskFor: (input: unknown) => {
       if (target(mcp, input).grant === 'read') return 'read' as const;
-      // The phone workflow binds its own approval to the original pairing and tool arguments.
-      return hasPhoneReview(caller) ? 'local-reversible' as const : 'external' as const;
+      return 'external' as const;
     },
     revision: (input: unknown) => target(mcp, input).revision,
   };
 }
 
-export function legacyCommand(registration: ToolRegistration, mcp: ExternalMcp, hasPhoneReview: (caller: CommandCaller) => boolean): Command<CommandCaller> | undefined {
+export function legacyCommand(registration: ToolRegistration, mcp: ExternalMcp): Command<CommandCaller> | undefined {
   const { descriptor, policy, handler } = registration;
   const known = names[descriptor.id];
   if (!known) return undefined;
@@ -59,9 +62,10 @@ export function legacyCommand(registration: ToolRegistration, mcp: ExternalMcp, 
   const inputSchema = z.record(z.string(), z.unknown()).parse(descriptor.inputSchema);
   const external = id === 'integration.call';
   const definition = command({
-    id, description: descriptor.description ?? id, inputSchema,
+    id, description: descriptor.description ?? id, inputSchema, background: backgroundCommands.has(id),
     input: z.json(), output: z.json(), risk: explicitRisk ?? (descriptor.readOnly ? 'read' : 'local-reversible'),
-    ...(external ? externalRisk(mcp, hasPhoneReview) : {}),
+    handlesApproval: id === 'messaging.send' ? true : undefined,
+    ...(external ? externalRisk(mcp) : {}),
     apply: async (input, caller) => {
       const result = await call(input, caller);
       return jsonResult(result);
@@ -90,7 +94,9 @@ export function legacyCommand(registration: ToolRegistration, mcp: ExternalMcp, 
   return { ...definition, prepare: (input, caller) => {
     const prepared = definition.prepare(input, caller);
     const expected = prepared.revision();
-    return { ...prepared, apply: () => {
+    const scope = caller.chatScope;
+    const handlesApproval = scope?.phone || scope?.scheduled || scope?.channelMessage ? true : undefined;
+    return { ...prepared, handlesApproval, apply: () => {
       if (prepared.revision() !== expected) throw new Error('The external connection or grant changed.');
       return prepared.apply();
     } };

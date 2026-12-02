@@ -10,7 +10,6 @@ import { viewChannels, viewRequest, type ViewRequest } from '../../contracts/vie
 import type { PluginRuntimeRequest } from '../../contracts/plugin-pages.ts';
 import { simulation, type bindPageEffects } from './effects.ts';
 import type { bindPluginPageRuntime } from './plugin-page-runtime.ts';
-import type { TrashService } from '../trash/service.ts';
 import { registerAction, registerNativeAction } from '../commands/actions.ts';
 import { userCall, type DesktopRegistry } from '../commands/service.ts';
 import { viewKey } from '../../contracts/view-catalog.ts';
@@ -86,7 +85,7 @@ function managePage(ports: Ports, input: Exclude<PageRequest, { type: 'list' | '
     case 'pageImportReview': return ports.bundles.review(input.source);
     case 'pageImport': return ports.bundles.apply(input.token, input.choices);
     case 'duplicate': return store.duplicate(input);
-    case 'trash': return store.trash(input, input.trashed);
+    case 'trash': return store.trash(input, input.trashed, userCall());
     case 'reorder': return store.reorder(input, input.direction);
     default: return useContribution(ports, input);
   }
@@ -137,8 +136,8 @@ async function dispatchView(ports: Ports, input: Exclude<ViewRequest, { type: 'd
   return isRuntimeRequest(input) ? ports.pages.request(input) : handleView(ports, input);
 }
 
-export function registerViewsIpc({ ipcMain, assertSender, registry, trash, ...ports }: Ports & {
-  registry: DesktopRegistry; trash: TrashService; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: Ports & {
+  registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
   const viewerCommand = { get: 'readLocal', list: 'listLocal' } as const;
   const nameFor = (type: ViewRequest['type']) => 'view.' + (type in viewerCommand ? viewerCommand[type as keyof typeof viewerCommand] : type);
@@ -146,16 +145,13 @@ export function registerViewsIpc({ ipcMain, assertSender, registry, trash, ...po
     const type = input.shape.type.value;
     if (type === 'delete') continue;
     registerNativeAction(registry, { id: nameFor(type), input, description: 'View workspace action: ' + type,
-      risk: ['get', 'list', 'resolve'].includes(type) ? 'read' : 'local-reversible', apply: (request) => { if (request.type !== 'delete') return dispatchView(ports, request); } });
+      risk: ['get', 'list', 'resolve', 'pluginPages'].includes(type) ? 'read' : 'local-reversible',
+      apply: (request) => { if (request.type !== 'delete') return dispatchView(ports, request); } });
   }
   const remove = z.strictObject({ id: z.uuid(), revision: z.number().int().positive() });
   registerAction(registry, { id: 'view.delete', description: 'Move a saved view or pinned custom page to Trash.',
     input: remove, risk: 'local-reversible',
-    apply: (input, caller) => {
-      const { view } = ports.store.current(input);
-      if (!view.saved) throw new Error('Only saved views can be moved to Trash.');
-      trash.move('view', [view.id], caller);
-    } });
+    apply: (input, caller) => { ports.store.trash(input, true, caller); } });
   ipcMain.handle(viewChannels.request, (event, raw: unknown) => {
     assertSender({ event });
     const request = viewRequest.parse(raw);

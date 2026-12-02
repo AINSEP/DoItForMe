@@ -102,23 +102,39 @@ export function registerPluginInvocationCommands(ports: PluginToolPorts & {
   const read = bindPluginToolRead(ports);
   ports.registry.register(command({ id: 'plugin.callRead',
     description: 'Invoke a read-only tool declared by an enabled bundled plugin. Read its skill for arguments.',
-    input, output: z.json(), risk: 'read', apply: async (request, caller) => {
+    input, output: z.json(), risk: 'read', background: true, ...reviewMeteredReads(ports), apply: async (request, caller) => {
       if (!caller.tool || !caller.chatScope?.libraryChatId) throw new Error('This action requires an active chat.');
       const { context, options } = caller.tool;
-      await ensureCredential(ports, request, caller.tool, ports.requestCredential);
+      if (!backgroundRun(caller.chatScope)) await ensureCredential(ports, request, caller.tool, ports.requestCredential);
       const result = await read(request, context.signal);
       if (!ports.packages.get(request).contributions?.scopedControls) return jsonResult(result);
       return jsonResult(await placePluginView(result, { place: ports.place, runId: context.run.id, emit: options?.emitSurface }));
     } }));
-  ports.registry.register(command({ id: 'plugin.control', input, output: z.json(), risk: 'external', handlesApproval: true,
-    description: 'Apply a declared plugin control with a current grant and first-use owner approval for the target. Check live state if the outcome is unknown.',
+  ports.registry.register(command({ id: 'plugin.control', input, output: z.json(), risk: 'external', handlesApproval: true, background: true,
+    description: 'Apply a declared plugin control with a current grant. Background controls require owner approval every time. Check live state if the outcome is unknown.',
     apply: async (request, caller) => {
       if (!caller.tool || !caller.chatScope?.libraryChatId) throw new Error('This action requires an active chat.');
       const { context, options } = caller.tool;
       const { run, signal } = context;
-      const result = await ports.scoped.control({ ...request, canWrite: () => ports.canWrite(run.id) }, {
+      const result = await ports.scoped.control({ ...request, canWrite: () => ports.canWrite(run.id), reviewEveryCall: backgroundRun(caller.chatScope) }, {
         run, signal, onApprovalStateChange: options?.onApprovalStateChange,
       });
       return jsonResult(await placePluginView(result, { place: ports.place, runId: run.id, emit: options?.emitSurface }));
     } }));
+}
+
+function reviewMeteredReads({ packages, credentials }: PluginToolPorts) {
+  const targetFor = ({ id, tool, arguments: args }: PluginCall) => credentialTarget({ plugin: packages.get({ id }), tool, args });
+  return {
+    riskFor: (request: PluginCall, caller: CommandCaller) =>
+      caller.chatScope && backgroundRun(caller.chatScope) && targetFor(request) ? 'external' as const : 'read' as const,
+    revision: (request: PluginCall) => {
+      const target = targetFor(request);
+      return target ? JSON.stringify([packages.get(request).digest, credentials.pluginRefs.get(target)]) : '';
+    },
+  };
+}
+
+function backgroundRun(scope: NonNullable<CommandCaller['chatScope']>) {
+  return Boolean(scope.scheduled || scope.channelMessage || scope.phone);
 }

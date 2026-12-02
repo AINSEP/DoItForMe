@@ -34,21 +34,23 @@ function surfaceTool<S extends z.ZodType>(id: ToolId, description: string, input
 
 const phoneCommands = new Set(['web.fetch', 'integration.listTools', 'integration.call', 'phone.saveAttachment']);
 
-const backgroundReads = new Set(['plugin.search', 'plugin.describe', 'plugin.readFile', 'library.search', 'library.get']);
+const pluginReads = new Set(['plugin.search', 'plugin.describe', 'plugin.readFile', 'plugin.readNotes', 'skill.read']);
+const backgroundReads = new Set([...pluginReads, 'library.search', 'library.get']);
 
 function isBackground(scope: DesktopRunScope) {
-  return Boolean(scope.scheduled || scope.channelMessage) && scope.toolProfile !== 'skills';
+  return Boolean(scope.scheduled || scope.channelMessage);
 }
 
-function backgroundAllowed(scope: DesktopRunScope, id: string, info: CommandInfo) {
-  return scope.toolProfile === 'full' && (info.background === true || backgroundReads.has(id));
+function phoneAllowed(id: string, info: CommandInfo) {
+  return phoneCommands.has(id) || info.background === true || pluginReads.has(id);
 }
 
 // Task, phone and background runs each have a closed allowlist.
 function restrictedRun(scope: DesktopRunScope, id: string, info: CommandInfo) {
   if (scope.task) return /^(taskRun\.|integration\.(call|listTools)$)/u.test(id);
-  if (scope.phone) return phoneCommands.has(id);
-  return isBackground(scope) ? backgroundAllowed(scope, id, info) : undefined;
+  if (scope.phone) return phoneAllowed(id, info);
+  if (scope.scheduled && id.startsWith('schedule.')) return false;
+  return isBackground(scope) ? scope.toolProfile === 'full' && (info.background === true || backgroundReads.has(id)) : undefined;
 }
 
 function allowed(scope: DesktopRunScope | null, id: string, info: CommandInfo) {
@@ -85,7 +87,7 @@ function session({ scopeOf, registry, context, options }: {
       return registry.invoke(id, input, caller);
     },
     undo: () => {
-      if (!scope?.libraryChatId || scope.toolProfile !== 'full' || scope.task) throw new Error('Undo is available in a full chat.');
+      if (!scope?.libraryChatId || scope.toolProfile !== 'full' || scope.task || isBackground(scope)) throw new Error('Undo is available in a full chat.');
       return registry.undo(caller, permitted);
     },
   };

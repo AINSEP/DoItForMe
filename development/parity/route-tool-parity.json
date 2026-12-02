@@ -609,10 +609,14 @@
       "chatless": "Human approval for a proposed schedule."
     },
     "ipc difm:schedules:request/context": {
-      "chatless": "Owner editor metadata."
+      "tools": [
+        "schedule.context"
+      ]
     },
     "ipc difm:schedules:request/delete": {
-      "chatless": "Owner deletes a schedule."
+      "tools": [
+        "schedule.delete"
+      ]
     },
     "ipc difm:schedules:request/dismiss": {
       "chatless": "Human decision on proposed schedule."
@@ -629,8 +633,8 @@
       ]
     },
     "ipc difm:schedules:request/pause": {
-      "note": "Resuming is owner-controlled.",
       "tools": [
+        "schedule.setPaused",
         "schedule_pause"
       ]
     },
@@ -644,8 +648,10 @@
       "chatless": "Owner starts an immediate run outside the schedule."
     },
     "ipc difm:schedules:request/save": {
-      "note": "Chat proposes new schedules. The owner edits existing ones.",
+      "note": "Creation and edits require owner approval. Chat can also propose a schedule for later review.",
       "tools": [
+        "schedule.create",
+        "schedule.update",
         "schedule_create"
       ]
     },
@@ -1200,11 +1206,14 @@
       ]
     },
     "route /schedules": {
-      "note": "Creation is a proposal that requires human confirmation.",
+      "note": "Creation, edits, and resuming require owner approval.",
       "tools": [
         "schedule_list",
-        "schedule_create",
-        "schedule_pause"
+        "schedule.context",
+        "schedule.create",
+        "schedule.update",
+        "schedule.setPaused",
+        "schedule.delete"
       ]
     },
     "route /schedules?run=:cursor": {

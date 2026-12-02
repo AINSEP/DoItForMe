@@ -223,7 +223,7 @@ function manageSavedPage(ports: Ports) {
       switch (request.action) {
         case 'save': return pageResult(store.mark(versioned));
         case 'duplicate': return pageResult(store.duplicate(versioned));
-        case 'trash': return pageResult(store.trash(versioned, request.trashed));
+        case 'trash': return pageResult(store.trash(versioned, request.trashed, { actor: 'agent', turn: runId }));
         case 'move': return pageResult(store.reorder(versioned, request.direction));
         case 'undo_move': return pageResult(store.undoReorder(versioned));
       }

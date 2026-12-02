@@ -178,7 +178,12 @@ export function createTrashService({ db, retention, changed, now = Date.now }: {
     if (!repositories.has(collection.db)) repositories.set(collection.db, repository(collection.db));
     collections.set(name, collection);
   };
-  return { register, retention, move: bindMove({ repositories, collections, now, retention, changed }),
+  const idFor = (name: string, recordId: string) => {
+    const collection = collections.get(name);
+    const row = collection && repositories.get(collection.db)?.existing.get(name, recordId);
+    return row?.['id'] as string | undefined;
+  };
+  return { register, idFor, retention, move: bindMove({ repositories, collections, now, retention, changed }),
     ...bindTrashReads({ repositories, now }), ...bindTrashChanges({ repositories, collections, changed }) };
 }
 

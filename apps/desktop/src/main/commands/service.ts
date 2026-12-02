@@ -42,6 +42,7 @@ function approvalQueue(changed: () => void, relay?: ChatAgUi['approve']) {
     changed();
   });
   return {
+    queue,
     approve: async (proposal: Approval, caller: CommandCaller) => {
       const signal = caller.signal;
       const daemonRunId = caller.turn;
@@ -86,6 +87,9 @@ export function createDesktopCommands({ db, changed, approve }: { db: DatabaseSy
   let navigation: CommandUiState['navigation'] = null;
   return {
     registry,
+    confirm: ({ title, message, detail, signal, daemonRunId }: Parameters<ChatAgUi['approve']>[0]) =>
+      approvals.queue({ id: randomUUID(), command: title, description: message, payload: {}, targetRevision: '', revision: 0,
+        preview: { title, detail, confirmLabel: 'Confirm this request' } }, { actor: 'agent', scope: 'desktop', turn: daemonRunId ?? '', signal }),
     navigate: ({ page }: { page: string }) => {
       navigation = { id: randomUUID(), page };
       changed();

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useT } from '@jini-ai/ui';
 import type { Timing } from '@difm/scheduler';
 import type { DesktopScheduleInput, ScheduleContext, ScheduleDelivery, ScheduleHistory, ScheduleProposal } from '../../../contracts/schedules.ts';
 
@@ -65,6 +66,7 @@ function JobProposal({ job, context }: { job: DesktopScheduleInput['job']; conte
 export function ChatPins({ chats, busy, pin }: {
   chats: ScheduleContext['chats']; busy: boolean; pin: (input: { id: string; pinned: boolean }) => void;
 }) {
+  const t = useT();
   const [filter, setFilter] = useState('');
   const [limit, setLimit] = useState(20);
   const matches = chats.filter(({ id, title }) => `${title ?? ''} ${id}`.toLowerCase().includes(filter.toLowerCase()));
@@ -74,12 +76,16 @@ export function ChatPins({ chats, busy, pin }: {
       setFilter(event.currentTarget.value); setLimit(20);
     }} /></label>
     {!matches.length && <p>No chats found.</p>}
-    <ul className="difm-schedule-plain">{matches.slice(0, limit).map(({ id, title, pinned }) => <li key={id}>
-      <span>{title ?? 'Untitled chat'}</span>
-      <button disabled={busy} onClick={() => pin({ id, pinned: !pinned })} aria-label={`${pinned ? 'Unpin' : 'Pin'} ${title ?? id}`}>
-        {pinned ? 'Unpin' : 'Pin'}
-      </button>
-    </li>)}</ul>
+    <ul className="difm-schedule-plain">{matches.slice(0, limit).map(({ id, title, pinned }) => {
+      const label = title?.trim() || t('Untitled chat');
+      return <li key={id}>
+        <span>{label}</span>
+        <button disabled={busy} onClick={() => pin({ id, pinned: !pinned })}
+          aria-label={pinned ? t('Unpin {title}', { title: label }) : t('Pin {title}', { title: label })}>
+          {pinned ? t('Unpin') : t('Pin')}
+        </button>
+      </li>;
+    })}</ul>
     {matches.length > limit && <button onClick={() => setLimit(limit + 20)}>Show more chats</button>}
   </details>;
 }

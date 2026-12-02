@@ -13,7 +13,7 @@ export type CommandInfo = {
   risk: Risk;
   undoable: boolean;
   uiOnly?: boolean;
-  /** Plugin actions that scheduled and paired-message runs may invoke. */
+  /** Commands that scheduled and paired-message runs may invoke. */
   background?: boolean;
 };
 
@@ -22,7 +22,7 @@ export function defineCommand<C extends Caller>() {
   return <I extends z.ZodType, O extends z.ZodType>(spec: {
     id: string; description: string; risk: Risk;
     input: I; output: O;
-    inputSchema?: Schema; outputSchema?: Schema; uiOnly?: boolean;
+    inputSchema?: Schema; outputSchema?: Schema; uiOnly?: boolean; background?: boolean;
     apply: (input: z.output<I>, caller: C) => z.input<O> | Promise<z.input<O>>;
     inverse?: (input: z.output<I>, caller: C) => (output: z.output<O>) => Inverse;
     revision?: (input: z.output<I>, caller: C) => string;
@@ -33,7 +33,7 @@ export function defineCommand<C extends Caller>() {
     handlesApproval?: true;
   }): Command<C> => ({
     info: {
-      id: spec.id, description: spec.description, risk: spec.risk, undoable: Boolean(spec.inverse), uiOnly: spec.uiOnly,
+      id: spec.id, description: spec.description, risk: spec.risk, undoable: Boolean(spec.inverse), uiOnly: spec.uiOnly, background: spec.background,
       inputSchema: spec.inputSchema ?? z.toJSONSchema(spec.input, { io: 'input' }),
       outputSchema: spec.outputSchema ?? z.toJSONSchema(spec.output),
     },

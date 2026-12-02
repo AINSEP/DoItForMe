@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useT } from '@jini-ai/ui';
 import type { CatalogMatch, TemplateReview } from '../../contracts/plugin-ui.ts';
 import type { PersistedView, ViewRequest, ViewSummary, ViewsBridge } from '../../contracts/views.ts';
 import { PageHeading } from '../pages/PageLayout.tsx';
@@ -25,6 +26,7 @@ function useCustomRoute() {
 }
 
 function PageRow({ page, run, busy, up, down }: { page: ViewSummary; run: Run; busy: boolean; up: boolean; down: boolean }) {
+  const t = useT();
   const [renaming, setRenaming] = useState(false);
   const { id, revision, title, pinned } = page;
   const target = { id, revision };
@@ -33,8 +35,6 @@ function PageRow({ page, run, busy, up, down }: { page: ViewSummary; run: Run; b
     const next = String(new FormData(event.currentTarget).get('title') ?? '');
     void run({ type: 'rename', ...target, title: next }).then((updated) => { if (updated) setRenaming(false); });
   };
-  if (page.trashed) return <li><strong>{title}</strong><button className="difm-button" disabled={busy} type="button"
-    onClick={() => void run({ type: 'trash', ...target, trashed: false })}>Restore</button></li>;
   return <li>
     {renaming ? <form className="difm-view-controls" onSubmit={submit}>
       <input aria-label="Page title" name="title" defaultValue={title} maxLength={120} required autoFocus />
@@ -48,12 +48,13 @@ function PageRow({ page, run, busy, up, down }: { page: ViewSummary; run: Run; b
       <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ type: 'duplicate', ...target })}>Duplicate</button>
       <button className="difm-button" type="button" disabled={busy || !up} onClick={() => void run({ type: 'reorder', ...target, direction: 'up' })}>Move up</button>
       <button className="difm-button" type="button" disabled={busy || !down} onClick={() => void run({ type: 'reorder', ...target, direction: 'down' })}>Move down</button>
-      <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ type: 'trash', ...target, trashed: true })}>Trash</button>
+      <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ type: 'trash', ...target, trashed: true })}>{t('Move to Trash')}</button>
     </div>
   </li>;
 }
 
-function SavedPageList({ bridge, pages, trashed }: { bridge: ViewsBridge; pages: ViewSummary[]; trashed: boolean }) {
+function SavedPageList({ bridge, pages }: { bridge: ViewsBridge; pages: ViewSummary[] }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [notice, report] = useState('');
   const [undo, setUndo] = useState<PersistedView>();
@@ -68,7 +69,7 @@ function SavedPageList({ bridge, pages, trashed }: { bridge: ViewsBridge; pages:
       switch (input.type) {
         case 'trash':
           setUndo(updated.trashed ? updated : undefined);
-          report(updated.trashed ? 'Page moved to Trash.' : 'Page restored.');
+          report(updated.trashed ? t('Page moved to Trash.') : t('Page restored.'));
           break;
         case 'reorder':
           if (updated.revision !== input.revision) setMove(updated);
@@ -85,10 +86,10 @@ function SavedPageList({ bridge, pages, trashed }: { bridge: ViewsBridge; pages:
   return <>
     {notice && <p role="status">{notice} {move && <button className="difm-button" type="button" disabled={busy}
       onClick={() => void run({ type: 'undoReorder', id: move.id, revision: move.revision })}>Undo move</button>} {undo && <button className="difm-button" type="button" disabled={busy}
-      onClick={() => void run({ type: 'trash', id: undo.id, revision: undo.revision, trashed: false })}>Undo trash</button>}</p>}
+      onClick={() => void run({ type: 'trash', id: undo.id, revision: undo.revision, trashed: false })}>{t('Undo trash')}</button>}</p>}
     {pages.length ? <ul className="difm-custom-list">{pages.map((page, index) => <PageRow key={page.id} page={page}
       run={run} busy={busy} up={page.pinned && index > 0} down={page.pinned && index < pinCount - 1} />)}</ul>
-      : <p>{trashed ? 'Trash is empty.' : 'Save a page from chat or add a template to get started.'}</p>}
+      : <p>{t('Save a page from chat or add a template to get started.')}</p>}
   </>;
 }
 
@@ -176,21 +177,8 @@ function TemplateReviewPanel({ bridge, contribution }: { bridge: ViewsBridge; co
 export function CustomPage({ bridge, pages, error }: { bridge: ViewsBridge; pages: ViewSummary[]; error: string }) {
   const route = useCustomRoute();
   const contribution = route.get('template');
-  const trashed = route.has('trash');
   const catalog = route.has('catalog');
   const [dialog, setDialog] = useState<'new' | 'import'>();
-  const [trash, setTrash] = useState<ViewSummary[]>([]);
-  const [trashError, reportTrash] = useState('');
-  useEffect(() => {
-    if (!trashed) return;
-    let active = true;
-    const read = () => void bridge.request({ type: 'list', trashed: true }).then((rows) => {
-      if (active) { setTrash(rows); reportTrash(''); }
-    }).catch((problem: unknown) => { if (active) reportTrash(describeError(problem, 'Could not load Trash.')); });
-    const off = bridge.onChanged({ listener: read });
-    read();
-    return () => { active = false; off(); };
-  }, [bridge, trashed]);
   return <section className="difm-views-page">
     <PageHeading title="Custom" actions={<div className="difm-view-controls">
       <button type="button" className="difm-button" onClick={() => setDialog('new')}>New page</button>
@@ -199,21 +187,19 @@ export function CustomPage({ bridge, pages, error }: { bridge: ViewsBridge; page
     {dialog === 'new' && <NewPage bridge={bridge} close={() => setDialog(undefined)} />}
     {dialog === 'import' && <ImportPage bridge={bridge} close={() => setDialog(undefined)} />}
     <nav className="difm-view-controls" aria-label="Custom pages">
-      <a href="#/custom" className="difm-button" aria-current={!catalog && !contribution && !trashed ? 'page' : undefined}>Saved pages</a>
+      <a href="#/custom" className="difm-button" aria-current={!catalog && !contribution ? 'page' : undefined}>Saved pages</a>
       <a href="#/custom?catalog=1" className="difm-button" aria-current={catalog || contribution ? 'page' : undefined}>Template catalog</a>
-      <a href="#/custom?trash=1" className="difm-button" aria-current={trashed ? 'page' : undefined}>Trash</a>
     </nav>
-    <CustomContent bridge={bridge} pages={pages} error={trashed ? trashError : error}
-      trash={trash} trashed={trashed} catalog={catalog} contribution={contribution} />
+    <CustomContent bridge={bridge} pages={pages} error={error} catalog={catalog} contribution={contribution} />
   </section>;
 }
 
-function CustomContent({ bridge, pages, error, trash, trashed, catalog, contribution }: {
-  bridge: ViewsBridge; pages: ViewSummary[]; error: string; trash: ViewSummary[]; trashed: boolean; catalog: boolean; contribution: string | null;
+function CustomContent({ bridge, pages, error, catalog, contribution }: {
+  bridge: ViewsBridge; pages: ViewSummary[]; error: string; catalog: boolean; contribution: string | null;
 }) {
   if (contribution) return <TemplateReviewPanel key={contribution} bridge={bridge} contribution={contribution} />;
   if (catalog) return <CatalogList bridge={bridge} />;
-  return <>{error && <p role="alert">{error}</p>}<SavedPageList key={String(trashed)} bridge={bridge} pages={trashed ? trash : pages} trashed={trashed} /></>;
+  return <>{error && <p role="alert">{error}</p>}<SavedPageList bridge={bridge} pages={pages} /></>;
 }
 
 function NewPage({ bridge, close }: { bridge: ViewsBridge; close: () => void }) {

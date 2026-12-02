@@ -62,7 +62,7 @@ export const names: Record<string, [id: string, risk?: Risk]> = {
   list_pending_action_items: ['actionItems.pending'],
   review_action_item: ['actionItems.review'],
   phone_save_attachment: ['phone.saveAttachment'],
-  message_send: ['messaging.send'],
+  message_send: ['messaging.send', 'external'],
   message_status: ['messaging.receipt'],
 };
 

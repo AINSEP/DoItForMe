@@ -1,15 +1,16 @@
-import { initializeTrash, liveRecord } from '../trash/service.ts';
+import { initializeTrash, liveRecord, type TrashService } from '../trash/service.ts';
+import type { TrashActor } from '../../contracts/trash.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { checkViewDraft, draftOf, lookupBinding, pageMetadataSchema, type PageMetadata, type PersistedView, type ViewDraft, type ViewPatch, type ViewSummary, type ViewTarget } from '../../contracts/views.ts';
 
 type ViewRow = { id: string; conversation_id: string | null; revision: number; saved: number; pinned: number;
-  draft: string; history: string; page_meta: string | null; pin_order: number };
+  draft: string; history: string; page_meta: string | null; pin_order: number; trashed: number };
 type PageOrigin = Pick<PageMetadata, 'source' | 'template'>;
 type HistoryEntry = { draft: ViewDraft; origin: PageOrigin };
 type StoredView = { view: PersistedView; history: HistoryEntry[]; conversationId: string | null };
 type PageCreate = { draft: ViewDraft; conversationId?: string; saved: boolean; pinned?: boolean; origin?: PageOrigin; intent?: string };
-type StorePorts = { db: DatabaseSync; changed: () => void; validateWidgets?: (draft: ViewDraft) => void };
+type StorePorts = { db: DatabaseSync; trash: TrashService; changed: () => void; validateWidgets?: (draft: ViewDraft) => void };
 
 const defaultOrigin: PageOrigin = { source: 'ai-composed' };
 const originOf = ({ source, template }: PageOrigin): PageOrigin => ({ source, template });
@@ -21,7 +22,7 @@ function readRow(row: ViewRow): StoredView {
     ...defaultOrigin, trashed: false, pinOrder: row.pin_order, publishedRevision: row.saved ? row.revision : null,
   };
   return { conversationId: row.conversation_id, history, view: {
-    ...JSON.parse(row.draft) as ViewDraft, ...meta, pinOrder: row.pin_order, id: row.id, revision: row.revision,
+    ...JSON.parse(row.draft) as ViewDraft, ...meta, trashed: Boolean(row.trashed), pinOrder: row.pin_order, id: row.id, revision: row.revision,
     saved: Boolean(row.saved), pinned: Boolean(row.pinned), canUndo: history.length > 0,
   } };
 }
@@ -86,12 +87,13 @@ function migratePages(db: DatabaseSync) {
 }
 
 function readPageRecords({ db, changed, validateWidgets }: StorePorts) {
-  const read = db.prepare(`SELECT * FROM editable_views WHERE id = ? AND ${liveRecord('view', 'editable_views.id')}`);
-  const byIntent = db.prepare('SELECT * FROM editable_views WHERE install_intent = ?');
+  const trashed = 'NOT ' + liveRecord('view', 'editable_views.id');
+  const read = db.prepare(`SELECT *, ${trashed} AS trashed FROM editable_views WHERE id = ?`);
+  const byIntent = db.prepare(`SELECT *, ${trashed} AS trashed FROM editable_views WHERE install_intent = ?`);
   const summaries = db.prepare(`SELECT id, pinned, revision, pin_order AS pinOrder,
       COALESCE(json_extract(page_meta, '$.source'), 'ai-composed') AS source,
-      COALESCE(json_extract(page_meta, '$.trashed'), 0) AS trashed, json_extract(draft, '$.spec.title') AS title
-    FROM editable_views WHERE saved = 1 AND COALESCE(json_extract(page_meta, '$.trashed'), 0) = ? AND ${liveRecord('view', 'editable_views.id')}
+      ${trashed} AS trashed, json_extract(draft, '$.spec.title') AS title
+    FROM editable_views WHERE saved = 1 AND (${trashed}) = ?
     ORDER BY pinned DESC, pin_order ASC, rowid DESC`);
   const insert = db.prepare(`INSERT INTO editable_views
     (id, conversation_id, revision, saved, pinned, draft, history, page_meta, pin_order, install_intent)
@@ -239,12 +241,18 @@ function bindPageLifecycle(ports: StorePorts, records: Records, writes: ReturnTy
       const title = `${draft.spec.title.slice(0, 113)} (copy)`;
       return records.create({ saved: true, draft: { ...draft, spec: { ...draft.spec, title } }, origin: originOf(view) });
     },
-    trash: (target: ViewTarget, trashed: boolean) => {
+    trash: (target: ViewTarget, trashed: boolean, actor: TrashActor) => {
       const record = current(target, undefined, true);
       if (!record.view.saved) throw new Error('Save the page before moving it to Trash.');
       if (record.view.trashed === trashed) return record.view;
-      record.view.trashed = trashed;
-      return commit(record);
+      if (trashed) ports.trash.move('view', [target.id], actor);
+      else {
+        const id = ports.trash.idFor('view', target.id);
+        if (!id) throw new Error('This page is no longer in Trash.');
+        const result = ports.trash.restore([id], actor.actor);
+        if (result.failed.length) throw new Error(result.failed[0]!.message);
+      }
+      return records.get({ id: target.id, includeTrash: true }).view;
     },
     undoReorder: (target: ViewTarget) => undoReorder(ports, records, writes, target),
     reorder: (target: ViewTarget, direction: 'up' | 'down') => reorderPage(ports, records, writes, target, direction),

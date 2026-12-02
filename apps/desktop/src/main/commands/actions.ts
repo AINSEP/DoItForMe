@@ -11,7 +11,7 @@ export function registerAction<I extends z.ZodType>(registry: DesktopRegistry, s
   riskFor?: (input: z.output<I>, caller: CommandCaller) => Risk;
   revision?: (input: z.output<I>, caller: CommandCaller) => string;
   approval?: (input: z.output<I>, caller: CommandCaller) => ApprovalPreview;
-  uiOnly?: boolean;
+  uiOnly?: boolean; background?: boolean;
 }) {
   registry.register(command({
     ...spec, output: z.json(),
