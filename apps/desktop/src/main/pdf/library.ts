@@ -6,11 +6,12 @@ export type PdfLibraryFile = PdfLibraryEntry & { bytes: Uint8Array };
 export const maxPdfFileBytes = 64 * 1024 * 1024;
 export const pdfMime = 'application/pdf';
 export const pdfDraftSource = 'pdf-draft';
+const pdfSignedSource = 'pdf-signed';
 type NewFile = Pick<PdfLibraryFile, 'name' | 'bytes'>;
 
 function pdfEntry({ id, name, shared, source }: LibraryItem): PdfLibraryEntry {
   const status = shared ? 'shared' : source === pdfDraftSource ? 'draft' : 'local';
-  return { id, name, status };
+  return { id, name, status, ...(source === pdfSignedSource ? { signed: true } : {}) };
 }
 
 function listPdfs({ library }: { library: Library }) {
@@ -29,7 +30,20 @@ export function createPdfLibrary({ library, files }: { library: Library; files: 
     const item = library.get({ id });
     return item?.mime === pdfMime ? item : undefined;
   };
+  const inputFile = ({ name, bytes }: NewFile) => ({
+    name,
+    stage: ({ name }: { name: string }) => files.stageBytes({ name, bytes, limit: maxPdfFileBytes }),
+    validate: ({ item }: { item: LibraryItem }) => {
+      if (item.mime !== pdfMime) throw new Error('Choose a valid PDF document.');
+    },
+  });
   return {
+    entry: (input: { id: string }) => {
+      const item = get(input);
+      return item && pdfEntry(item);
+    },
+    addSigned: async ({ id, file, onInsert }: { id: string; file: NewFile; onInsert: (item: LibraryItem) => void }) =>
+      pdfEntry(await library.save({ ...inputFile(file), id, source: pdfSignedSource }, onInsert)),
     list: () => listPdfs({ library }),
     read: async (input: { id: string }): Promise<PdfLibraryFile | undefined> => {
       const item = get(input);
@@ -46,13 +60,7 @@ export function createPdfLibrary({ library, files }: { library: Library; files: 
     isShared: (input: { id: string }) => get(input)?.shared === true,
     add: async ({ files: incoming, status, link }: { files: readonly NewFile[]; status: 'local' | 'draft'; link?: LibraryLink }) => {
       const source = status === 'draft' ? pdfDraftSource : 'import';
-      const items = await library.saveBatch({ inputs: incoming.map(({ name, bytes }) => ({
-        name, source, link,
-        stage: ({ name }) => files.stageBytes({ name, bytes, limit: maxPdfFileBytes }),
-        validate: ({ item }) => {
-          if (item.mime !== pdfMime) throw new Error('Choose a valid PDF document.');
-        },
-      })) });
+      const items = await library.saveBatch({ inputs: incoming.map((file) => ({ ...inputFile(file), source, link })) });
       return items.map(pdfEntry);
     },
   };

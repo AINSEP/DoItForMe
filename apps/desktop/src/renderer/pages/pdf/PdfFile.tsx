@@ -4,6 +4,7 @@ import type { PdfBridge } from '../../../contracts/pdf.ts';
 import { RecordBacklinks } from '../notes/task-links.tsx';
 import { bindPdfViewer } from './adapter.ts';
 import { PdfFields } from './PdfFields.tsx';
+import { PdfSigningWorkspace } from './PdfSigningWorkspace.tsx';
 import { PdfViewer } from './PdfViewer.tsx';
 import './pdf.css';
 
@@ -67,16 +68,32 @@ function useFormEdits({ bridge, id }: { bridge: PdfBridge; id: string }) {
 type Edits = ReturnType<typeof useFormEdits>;
 type Viewer = ReturnType<typeof bindPdfViewer>;
 
-function PdfDocumentContent({ file, edits, viewer }: { file: PdfSource; edits: Edits; viewer: Viewer }) {
-  const { inspection, bytes } = file;
-  const info = inspection.kind === 'ok' ? inspection.value : undefined;
-  const notice = pdfNotice({ inspection });
+function canEditPdf(info: PdfInspection, electronicSigned?: boolean) {
+  return !electronicSigned && !info.encrypted && !info.signed && (!info.xfa || info.acroFormFallback);
+}
+
+type DocumentProps = { file: PdfSource; edits: Edits; viewer: Viewer; bridge: PdfBridge; id: string };
+
+function PdfDocumentViewer({ file, edits, viewer, bridge, id, info }: DocumentProps & { info: PdfInspection }) {
+  const source = { bytes: edits.preview ?? file.bytes, viewer, searchable: info.hasTextLayer === true };
+  if (!canEditPdf(info, file.electronicSigned)) return <PdfViewer {...source} />;
+  return <>
+    <PdfSigningWorkspace bridge={bridge} id={id} values={edits.values}>
+      {(navigation) => <PdfViewer {...source} navigation={navigation} />}
+    </PdfSigningWorkspace>
+    <PdfFields fields={info.fields} values={edits.values} onChange={edits.change} />
+  </>;
+}
+
+function PdfDocumentContent(props: DocumentProps) {
+  const { file, edits } = props;
+  const { inspection } = file;
+  const notice = file.electronicSigned ? 'Signed copy with flattened fields and a signing certificate.' : pdfNotice({ inspection });
   return <>
     {notice && <p className="difm-pdf-notice" role="status">{notice}</p>}
     {edits.status && <p className="difm-pdf-notice" role="status">{edits.status}</p>}
-    {info && <div className="difm-pdf-workspace">
-      <PdfViewer bytes={edits.preview ?? bytes} viewer={viewer} searchable={info.hasTextLayer === true} />
-      {!info.encrypted && !info.signed && (!info.xfa || info.acroFormFallback) && <PdfFields fields={info.fields} values={edits.values} onChange={edits.change} />}
+    {inspection.kind === 'ok' && <div className="difm-pdf-workspace">
+      <PdfDocumentViewer {...props} info={inspection.value} />
     </div>}
   </>;
 }
@@ -93,7 +110,7 @@ export default function PdfFile({ id, bridge }: { id: string; bridge: PdfBridge 
       <button disabled={edits.busy} onClick={() => void edits.run({ action: 'preview' })}>Preview changes</button>
       <button disabled={edits.busy} onClick={() => void edits.run({ action: 'save' })}>Save edited copy</button>
     </div>}
-    <PdfDocumentContent file={file} edits={edits} viewer={viewer} />
+    <PdfDocumentContent key={id} file={file} edits={edits} viewer={viewer} id={id} bridge={bridge} />
     <RecordBacklinks kind="pdf" id={id} />
   </section>;
 }

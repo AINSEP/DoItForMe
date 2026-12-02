@@ -10,6 +10,7 @@ import { API_KEY_CHANNELS } from '../contracts/api-keys.ts';
 import { bindApiKeys } from './api-keys.ts';
 import { registerApiKeysIpc } from './api-keys-ipc.ts';
 import { randomUUID } from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
 import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
 import { notificationsChangedChannel } from '../contracts/notifications.ts';
 import { startDesktopMessaging } from './messaging-wiring.ts';
@@ -65,9 +66,10 @@ import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { createAgentSelectionStore } from './desktop-agent-selection.ts';
 import { startDesktopInventory } from './desktop-inventory-cache.ts';
 import { LIBRARY_CHANNELS } from '../contracts/library.ts';
-import { startDesktopLibrary, registerDesktopLibrary } from './library-wiring.ts';
+import { startDesktopLibrary, registerDesktopLibrary, type DesktopLibrary } from './library-wiring.ts';
 import { bindWordReader } from './notes/adapters/word.ts';
 import { registerSheetsIpc } from './sheets/ipc.ts';
+import { createPdfSigning } from './pdf/signing.ts';
 import { registerPdfIpc } from './pdf/ipc.ts';
 import { bindPdfDialogs } from './pdf/dialogs.ts';
 import { scheduleChangedChannel } from '../contracts/schedules.ts';
@@ -226,6 +228,11 @@ function wireAgentRuntime({ userData, runtimeEnv, values, publishInventory }:
   return { readyRuntime, inventory };
 }
 
+function wirePdf({ db, library, publishChange }: { db: DatabaseSync; library: DesktopLibrary['pdf']; publishChange: ServicePorts['publishChange'] }) {
+  const api = createNodePdf();
+  return { api, library, signing: createPdfSigning({ db, library, api, changed: () => publishChange({ channel: PDF_CHANNELS.changed }) }) };
+}
+
 export async function startServices(ports: ServicePorts) {
   const { userData, appVersion, publishChange, dialog, window, word, ipcMain, protocol, sender, runtimeEnv, logger } = ports;
   let chat: ChatAgUi | undefined;
@@ -238,7 +245,7 @@ export async function startServices(ports: ServicePorts) {
   const views = wireViews({ ...ports, db, tasks, mcp, registry, pluginTools });
   const { readyRuntime, inventory } = wireAgentRuntime({ ...ports, values });
   const { chats, conversations, runs, historyReady } = openChatHistory({ userData, packages });
-  const pdf = { api: createNodePdf(), library: library.pdf };
+  const pdf = wirePdf({ db, library: library.pdf, publishChange });
   const memory = wireDesktopMemory({ db, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
   const notes = wireDesktopNotes({ db, file, library, pdf, packages, tasks, dialog, word, window, confirm, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
   await packages.ready;

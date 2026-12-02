@@ -109,6 +109,13 @@ const bridge: DifmBridge = {
     },
   },
   pdf: {
+    signing: {
+      state: (input) => ipcRenderer.invoke('difm:pdf:sign-state', input),
+      detect: (input) => ipcRenderer.invoke('difm:pdf:sign-detect', input),
+      update: (input) => ipcRenderer.invoke('difm:pdf:sign-update', input),
+      adopt: (input) => ipcRenderer.invoke('difm:pdf:sign-adopt', input),
+      finish: (input) => ipcRenderer.invoke('difm:pdf:sign-finish', input),
+    },
     list: (input) => ipcRenderer.invoke('difm:pdf:list', input),
     onChanged: ({ listener }) => {
       const receive = () => listener();

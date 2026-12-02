@@ -21,3 +21,87 @@
 .difm-pdf-field { display: grid; gap: 3px; align-items: center; overflow-wrap: anywhere; }
 .difm-pdf-field span { display: flex; gap: 6px; align-items: baseline; }
 .difm-pdf-field input[type='checkbox'] { justify-self: start; }
+
+@font-face {
+  font-family: "Great Vibes";
+  src: url("../../../../../../packages/pdf/assets/signature-fonts/GreatVibes-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Allura";
+  src: url("../../../../../../packages/pdf/assets/signature-fonts/Allura-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Sacramento";
+  src: url("../../../../../../packages/pdf/assets/signature-fonts/Sacramento-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
+.difm-pdf-canvas-frame { position: relative; width: fit-content; max-width: 100%; margin-inline: auto; }
+.difm-sign-workspace { flex: 3 1 340px; min-width: 0; display: grid; gap: 8px; }
+.difm-sign-workspace p, .difm-sign-dialog p { margin: 0; }
+.difm-sign-controls, .difm-sign-palette { display: grid; gap: 8px; padding: 10px; background: var(--surface-2); border-radius: var(--r-sm); }
+.difm-sign-controls label { display: flex; align-items: center; gap: 8px; }
+.difm-sign-palette p, .difm-sign-review li, .difm-sign-workspace > p { font-size: 13px; }
+.difm-pdf-document .difm-sign-palette-tab {
+  border-color: #ae810a; background: #fff1b6; color: #332305; font-weight: 650; cursor: grab;
+}
+.difm-pdf-document .difm-sign-palette-tab:hover:enabled,
+.difm-pdf-document .difm-sign-palette-tab[aria-pressed="true"] { background: #ffe182; color: #29200e; }
+.difm-sign-layer { position: absolute; inset: 0; pointer-events: none; }
+.difm-sign-layer[data-drop="true"] { pointer-events: auto; }
+.difm-sign-layer[data-placement="true"] { cursor: crosshair; }
+.difm-sign-tab, .difm-sign-suggestion { position: absolute; box-sizing: border-box; }
+.difm-sign-suggestion { border: 2px dashed #7861bb; background: #ae98fc45; }
+.difm-sign-tab {
+  pointer-events: auto; container-type: size; background: #fff3b9e8; color: #312200;
+  border: 1.5px solid #a77a01; border-radius: 3px; min-width: 0; min-height: 0;
+}
+.difm-sign-tab[data-completed="true"] { background: #fcfff0bd; border-color: #687240; color: #17220e; }
+.difm-sign-tab[data-active="true"] { z-index: 2; outline: 3px solid #573ba9; outline-offset: 2px; }
+.difm-pdf-document .difm-sign-tab button {
+  border: 0; padding: 0; color: inherit; background: transparent; border-radius: 0;
+}
+.difm-pdf-document .difm-sign-tab .difm-sign-tab-value {
+  display: block; width: 100%; height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: clamp(8px, 49cqh, 13px); padding-inline: 3px; line-height: 1;
+}
+.difm-sign-tab .difm-sign-script { font-size: clamp(8px, 82cqh, 42px); }
+.difm-sign-tab .difm-sign-preview { width: 100%; height: 100%; object-fit: contain; }
+.difm-pdf-document .difm-sign-tab .difm-sign-move, .difm-pdf-document .difm-sign-tab .difm-sign-resize {
+  position: absolute; touch-action: none; border: 1px solid #a77a01; background: #ffffef;
+}
+.difm-pdf-document .difm-sign-tab .difm-sign-move { right: 0; top: 0; line-height: 1; font-size: 11px; cursor: grab; }
+.difm-pdf-document .difm-sign-tab .difm-sign-resize { right: -2px; bottom: -2px; width: 10px; height: 10px; cursor: nwse-resize; }
+.difm-sign-workspace button:focus-visible, .difm-sign-dialog button:focus-visible { outline: 2px solid #7353be; outline-offset: 2px; }
+
+.difm-sign-dialog {
+  box-sizing: border-box; width: min(620px, 94vw); max-height: 88dvh; overflow: auto;
+  padding: 20px; color: var(--fg); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-md);
+}
+.difm-sign-dialog::backdrop { background: #15132366; }
+.difm-sign-dialog h3 { margin: 0 0 12px; }
+.difm-sign-dialog > p, .difm-sign-dialog > .difm-pdf-controls { margin-top: 10px; }
+.difm-sign-form, .difm-sign-images { display: grid; gap: 12px; }
+.difm-sign-form label:not(.difm-sign-check) { display: grid; gap: 4px; }
+.difm-sign-check { display: inline-flex; align-items: center; gap: 6px; }
+.difm-sign-fonts, .difm-sign-art, .difm-sign-bounds, .difm-sign-review { min-width: 0; margin: 0; padding: 9px; border: 1px solid var(--border); border-radius: var(--r-sm); }
+.difm-sign-form .difm-sign-fonts label {
+  display: grid; grid-template-columns: auto minmax(82px, .45fr) minmax(0, 1fr) minmax(0, .4fr);
+  align-items: center; gap: 8px; padding: 6px;
+}
+.difm-sign-fonts label:has(input:checked), .difm-sign-dialog [aria-pressed="true"] { background: var(--surface-3); }
+.difm-sign-fonts .difm-sign-script { font-size: clamp(18px, 4vw, 32px); overflow-wrap: anywhere; }
+.difm-sign-art canvas, .difm-sign-art img, .difm-sign-apply-preview {
+  display: block; max-width: 100%; max-height: 150px; background: #fff; color: #17212a; border: 1px solid var(--border); border-radius: 3px;
+}
+.difm-sign-art canvas { width: 100%; aspect-ratio: 640 / 168; margin-bottom: 6px; touch-action: none; }
+.difm-sign-art img { margin-top: 6px; }
+.difm-sign-bounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.difm-sign-review ul { display: grid; gap: 6px; max-height: 200px; overflow: auto; list-style: none; margin: 3px 0 10px; padding: 0; }
+.difm-sign-review li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.difm-sign-review li button { flex-shrink: 0; }
+.difm-sign-apply-preview { padding: 8px; }
+.difm-sign-apply-preview .difm-sign-script { font-size: 40px; overflow-wrap: anywhere; }
+.difm-sign-apply-preview .difm-sign-preview { display: block; max-width: 100%; max-height: 130px; }

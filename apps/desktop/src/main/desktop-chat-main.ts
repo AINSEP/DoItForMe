@@ -1,3 +1,5 @@
+import { registerSigningCommands } from './pdf/signing-commands.ts';
+import type { PdfSigningService } from './pdf/signing.ts';
 import type { PdfApi } from '@difm/pdf';
 import { desktopCatalog } from './commands/catalog.ts';
 import { legacyCommand } from './commands/legacy.ts';
@@ -80,7 +82,7 @@ function bindDesktopExecutor({ startupToolIds, onLifecycle }: {
   };
 }
 
-type DesktopPdf = { api: PdfApi; library: PdfLibrary };
+type DesktopPdf = { api: PdfApi; library: PdfLibrary; signing?: PdfSigningService };
 
 type DesktopRuntime = Awaited<ReturnType<typeof createDesktopAgentRuntime>>;
 
@@ -171,6 +173,11 @@ function domainTools({ registrations, externalWritesAllowed, pdf, notes, library
 }
 
 function bindCommandSurface(ports: ToolPorts, scopeOf: Parameters<typeof domainTools>[0]['scopeOf']) {
+  const { pdf, registry, library } = ports;
+  if (pdf?.signing) registerSigningCommands({
+    registry, signing: pdf.signing, library: pdf.library,
+    allowed: ({ runId, id }) => allowChatPdf({ scope: scopeOf({ runId }), id, pdf, library }),
+  });
   const [render, ...domain] = domainTools({ ...ports, scopeOf });
   for (const tool of domain) {
     const definition = legacyCommand(tool, ports.mcp);

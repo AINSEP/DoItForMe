@@ -1,6 +1,7 @@
 import type { DifmBridge } from '../../contracts/bridge.ts';
 import { LIBRARY_CHANNELS, type LibraryCommand, type LibraryReplies } from '../../contracts/library.ts';
 import { NOTES_CHANNELS } from '../../contracts/notes.ts';
+import { PDF_SIGNING_CHANNELS } from '../../contracts/pdf-signing.ts';
 import { PDF_CHANNELS } from '../../contracts/pdf.ts';
 import type { BrowserTransport } from './browser-rpc.ts';
 import { chooseFiles } from './browser-files.ts';
@@ -51,6 +52,13 @@ export function buildNotesBridge({ call, subscribe }: BrowserTransport): DifmBri
 
 export function buildPdfBridge({ call, subscribe }: BrowserTransport): DifmBridge['pdf'] {
   return {
+    signing: {
+      state: (input) => call({ channel: PDF_SIGNING_CHANNELS.state, input }),
+      detect: (input) => call({ channel: PDF_SIGNING_CHANNELS.detect, input }),
+      update: (input) => call({ channel: PDF_SIGNING_CHANNELS.update, input }),
+      adopt: (input) => call({ channel: PDF_SIGNING_CHANNELS.adopt, input }),
+      finish: (input) => call({ channel: PDF_SIGNING_CHANNELS.finish, input }),
+    },
     list: (input) => call({ channel: PDF_CHANNELS.list, input }),
     onChanged: ({ listener }) => subscribe({ channel: PDF_CHANNELS.changed, listener }),
     import: async (input) => {

@@ -1,3 +1,5 @@
+import { findSignatureWidgets, removeBlankSignatureWidgets, renderSignedCopy } from './pdf-lib-signing.js';
+import type { PdfSignatureFont } from '../signing.js';
 import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, PDFName, StandardFonts, degrees, type PDFFont, type PDFForm, type PDFObject } from 'pdf-lib';
 import { unsupported, type PdfBytes, type PdfEditPort, type PdfFailure, type PdfFillInput,
@@ -210,9 +212,17 @@ async function changePages({ input, change }: {
   } });
 }
 
-export function createPdfLibEdits({ loadFont }: { loadFont?: FontLoader }): PdfEditPort {
+export function createPdfLibEdits({ loadFont, loadSignatureFont }: {
+  loadFont?: FontLoader; loadSignatureFont?: (font: PdfSignatureFont) => Promise<Uint8Array>;
+}): PdfEditPort {
   return {
     inspectStructure,
+    signatureWidgets: (input) => withEdit({ input, edit: async ({ doc }) => ok({ value: findSignatureWidgets(doc) }) }),
+    signCopy: (input) => withEdit({ input, edit: async ({ doc }) => {
+      removeBlankSignatureWidgets(doc);
+      const failure = await flattenForm({ doc, loadFont });
+      return failure ?? renderSignedCopy({ doc, input, fonts: { loadFont, loadSignatureFont } });
+    } }),
     fillForm: (input) => fill({ input, loadFont }),
     merge: ({ files }) => merge({ files, loadFont }),
     split: (input) => split({ input, loadFont }),
