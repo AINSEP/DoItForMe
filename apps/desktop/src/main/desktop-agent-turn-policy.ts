@@ -83,7 +83,7 @@ function bindChatPlan({ toolIds, pluginGuidance, memoryDigest }: ChatPlanPorts) 
         ...(input.agentId === 'claude' ? { disallowedTools: ['WebFetch'], allowedTools: approvedTools } : {}),
         systemPromptOverlay: [`You are the Do It For Me chat assistant. ${guidance}${scopedMcp ? pluginGuidance(scope ?? { externalWritesAllowed: false }) : ''}`,
           workspaceGuidance(scope, scopedMcp),
-          dataGuidance, scopedMcp ? viewGuidance : '', memoryGuidance, digest].filter(Boolean).join('\n\n'),
+          dataGuidance, scopedMcp ? viewGuidance : '', scopedMcp ? 'When the user asks to add API keys, invoke ui.open_keys with an empty object. Direct the user to enter credentials in the dialog.' : '', memoryGuidance, digest].filter(Boolean).join('\n\n'),
       },
     };
   };

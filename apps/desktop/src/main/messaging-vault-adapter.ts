@@ -20,22 +20,26 @@ function openMessagingVault({ userData, scope }: { userData: string; scope: Vaul
   }
 }
 
-export function bindMessagingVault({ userData, id: provider, binding }: { userData: string; id: string; binding: string }): ChannelVault & { close: () => void } {
+export function bindMessagingVault({ userData, id: provider, binding }: { userData: string; id: string; binding: string }): ChannelVault & { close: () => void; last4: () => string | null } {
   const scope = { workspaceId: 'desktop', kind: 'vendor', ownerKey: `messaging:${provider}`, principalId: null, binding } as const satisfies VaultContext;
   const vaultId = ({ id }: Pick<Account, 'id'>) => `${provider}:${id}`;
   const { db, vault } = openMessagingVault({ userData, scope });
-  const find = db.prepare(`SELECT id, label, revision FROM secrets_vault WHERE workspace_id = ? AND kind = ?
+  const find = db.prepare(`SELECT id, label, revision, last4, token_length AS tokenLength FROM secrets_vault WHERE workspace_id = ? AND kind = ?
     AND owner_key = ? AND principal_id IS NULL AND binding = ? AND provider = ? LIMIT 1`);
   const current = () => find.get(scope.workspaceId, scope.kind, scope.ownerKey, scope.binding, provider) as
-    { id: string; label: string; revision: number } | undefined;
+    { id: string; label: string; revision: number; last4: string | null; tokenLength: number | null } | undefined;
   return {
+    last4: () => {
+      const row = current();
+      return (row?.tokenLength ?? 0) >= 12 ? row?.last4?.slice(-4) ?? null : null;
+    },
     account: () => {
       const row = current();
       return row && { id: row.id.slice(provider.length + 1), label: row.label };
     },
     save: async ({ account, credential }) => {
       await vault.put({ ...scope, id: vaultId(account), label: account.label, provider, expectedRevision: null,
-        meta: { credentialType: 'vendor', worksFor: [provider] }, payload: { token: credential } });
+        meta: { credentialType: 'vendor', worksFor: [provider] }, payload: { token: credential }, hintToken: credential });
     },
     open: async ({ account }) => {
       const result = await vault.get({ ...scope, id: vaultId(account) }, { provider });

@@ -119,9 +119,8 @@ function previousMessages({ messages, messageId }: {
   return index === -1 ? messages : messages.slice(0, index);
 }
 
-async function prepareConversationTurn({ input, conversations, runs, files, references }: ChatTurnPorts & { input: ChatStart }) {
+async function prepareConversationTurn({ input, conversations, files, references }: ChatTurnPorts & { input: ChatStart }) {
   const conversationId = input.conversationId ?? (await conversations.create({})).id;
-  runs?.protect?.({ requestId: input.requestId, id: conversationId });
   const messageId = input.messageId ?? randomUUID();
   const history = previousMessages({ messages: await conversations.loadMessages({ conversationId }), messageId });
   const prompt = promptWithHistory({ prompt: input.prompt, history });

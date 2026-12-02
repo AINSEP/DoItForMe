@@ -4,6 +4,7 @@ import type { McpSource } from './external-mcp-store.ts';
 export type McpConnectionAdapter = {
   authorize: (source: McpSource) => Promise<void>;
   bearerFor: (source: McpSource) => McpBearerTokenSupplier | undefined;
+  configured?: (source: McpSource) => boolean;
   forget: (source: McpSource) => void;
   cancel: (input: { pluginId: string }) => void;
   requiresWrite: (input: { source: McpSource; tool: RemoteToolDescriptor }) => boolean;

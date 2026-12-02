@@ -10,9 +10,15 @@ import { sqliteClient } from './sqlite-client.ts';
 
 type Ports = ReturnType<typeof openDesktopDatabase> & { userData: string; authorize: VaultServiceDeps['authorize'] };
 
-export function createDesktopVault({ db, file, userData, authorize }: Ports) {
+export const apiKeysVaultScope = {
+  workspaceId: 'desktop', kind: 'vendor', ownerKey: 'desktop-api-keys', principalId: null, binding: null,
+} as const;
+
+export function createDesktopVaultStore({ db, file, userData, authorize }: Ports) {
   migrateDesktopVault({ db });
-  const initialized = db.prepare("SELECT 1 FROM secrets_vault WHERE workspace_id = 'desktop' AND owner_key LIKE 'messaging:%' AND sealed_key_id IS NOT NULL LIMIT 1").get();
+  const initialized = db.prepare(`SELECT 1 FROM secrets_vault WHERE workspace_id = ?
+    AND (owner_key = ? OR owner_key LIKE 'messaging:%') AND sealed_key_id IS NOT NULL LIMIT 1`)
+    .get(apiKeysVaultScope.workspaceId, apiKeysVaultScope.ownerKey);
   // The HKDF salt is part of the vault format. Changing it prevents existing credentials from opening.
   const keyring = new EnvOrFileKeyring({
     env: { read: () => undefined }, envVarName: 'DIFM_VAULT_KEY', keyFilePath: path.join(userData, 'app-vault-key.hex'),
@@ -20,8 +26,13 @@ export function createDesktopVault({ db, file, userData, authorize }: Ports) {
   });
   const kernel = sqliteKernel<SecretsVaultDatabase>({ source: sqliteClient({ db, file }) });
   const repo = new SqlSecretsVaultRepo({ kernel });
-  return new SecretsVaultService({
+  const vault = new SecretsVaultService({
     repo, keyring, sealer: new AesGcmSecretSealer({ keyring }), authorize,
     metaParsers: createVaultMetaParsers({}), now: () => new Date().toISOString(), newId: randomUUID,
   });
+  return { vault, kernel, repo };
+}
+
+export function createDesktopVault(ports: Ports) {
+  return createDesktopVaultStore(ports).vault;
 }

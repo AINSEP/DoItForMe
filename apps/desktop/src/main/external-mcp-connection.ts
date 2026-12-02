@@ -26,7 +26,7 @@ export function bindMcpConnection({ appVersion, credentials, bearerFor, stdioBea
       return guard({ session });
     }
     const launch = (env: Record<string, string>) => open({ connection: { launch: { command: config.command, args: config.args, env }, config: common } });
-    if (source.managedStdio) return bindManagedStdio({ launch, token: () => stdioBearer?.(source) ?? Promise.resolve(undefined) });
+    if (source.managedStdio) return bindManagedStdio({ launch: async (env) => guard({ session: await launch(env), token: env['DIFM_MCP_ACCESS_TOKEN'] }), token: () => stdioBearer?.(source) ?? Promise.resolve(undefined) });
     const token = await readMcpToken({ credentials, id, env: true });
     const session = await launch(token?.envName ? { [token.envName]: token.value } : {});
     return guard({ session, token: token?.value });

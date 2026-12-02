@@ -78,7 +78,7 @@ function openChannel({ db, userData, tasks, packages, call, receive, channel, si
   });
   const receiver = webhook ? bindWebhookListener({ id, config: webhook, active: () => enabled() && Boolean(vault.account({})),
     receive: messaging.webhook, signal }) : bindPolling({ messaging, enabled, signal });
-  return { view: { id, name, ...labels }, enabled, receiver, messaging, events, close: vault.close,
+  return { view: { id, name, ...labels }, enabled, receiver, messaging, events, last4: vault.last4, close: vault.close,
     notifications: bindMessagingNotifications({ db, messaging, now, channel: id, legacyEvents: legacyAccounts, enabled }) };
 }
 
@@ -90,26 +90,29 @@ function registerMessagingIpc({ ipcMain, assertSender, channels, signal, registr
     signal.throwIfAborted();
     const request = messagingRequest.parse(input);
     if (request.action === 'list') return channels.filter((channel) => channel.enabled()).map(({ view }) => view);
-    const channel = channels.find(({ view, enabled }) => view.id === request.id && enabled());
+    const channel = channels.find(({ view, enabled }) => view.id === request.id && (enabled() || request.action === 'disconnect'));
     if (!channel) throw new Error('Enable the channel plugin to manage its settings.');
     await applyMessagingAction({ messaging: channel.messaging, request });
     return { ...channel.messaging.status(), pollingProblem: request.action === 'status' ? channel.receiver.problem() : null };
   };
   for (const input of messagingRequest.options) {
     const action = input.shape.action.value;
-    registerAction(registry, { id: 'messaging.' + action, input, uiOnly: true,
+    registerAction(registry, { id: 'messaging.' + action, input, uiOnly: true, description: 'Manage the local messaging channel.',
       risk: action === 'list' || action === 'status' ? 'read' : action === 'connect' ? 'secret' : 'local-reversible',
       apply: handle });
   }
-  ipcMain.handle(messagingChannel, async (event, input: unknown) => {
-    assertSender({ event });
-    const request = messagingRequest.parse(input);
-    const work = registry.invoke('messaging.' + request.action, request, userCall());
+  const request = async (input: unknown) => {
+    const command = messagingRequest.parse(input);
+    const work = registry.invoke('messaging.' + command.action, command, userCall());
     pending.add(work);
     try { return await work; }
     finally { pending.delete(work); }
+  };
+  ipcMain.handle(messagingChannel, (event, input: unknown) => {
+    assertSender({ event });
+    return request(input);
   });
-  return () => Promise.allSettled(pending);
+  return { request, drain: () => Promise.allSettled(pending) };
 }
 
 export function startDesktopMessaging(ports: Ports) {
@@ -119,9 +122,14 @@ export function startDesktopMessaging(ports: Ports) {
   const controller = new AbortController();
   const channels = packages.list().flatMap(({ id, name, bundled, contributions }) => bundled && contributions?.channel
     ? [openChannel({ ...ports, channel: { id, name, config: contributions.channel }, signal: controller.signal })] : []);
-  const drainIpc = registerMessagingIpc({ ...ports, channels, signal: controller.signal });
+  const ipc = registerMessagingIpc({ ...ports, channels, signal: controller.signal });
   const find = (id: string) => channels.find((channel) => channel.view.id === id && channel.enabled());
   return {
+    request: ipc.request,
+    credential: ({ id }: { id: string }) => {
+      const channel = channels.find(({ view }) => view.id === id);
+      return { connected: Boolean(channel?.messaging.status().account), last4: channel?.last4() ?? null };
+    },
     notifications: channels.map(({ notifications }) => notifications),
     target: ({ id }: { id: string }) => {
       const channel = find(id);
@@ -149,7 +157,7 @@ export function startDesktopMessaging(ports: Ports) {
       return channel && peer && channel.events.lookup({ pairingId: peer.id, messageId, at: Date.now() }) || { state: 'unavailable' };
     },
     stop: () => { controller.abort(); for (const { receiver } of channels) receiver.stop(); },
-    drain: () => Promise.all([drainIpc(), ...channels.flatMap(({ receiver, messaging }) => [receiver.drain(), messaging.drainSends()])]),
+    drain: () => Promise.all([ipc.drain(), ...channels.flatMap(({ receiver, messaging }) => [receiver.drain(), messaging.drainSends()])]),
     close: () => { for (const channel of channels) channel.close(); },
   };
 }

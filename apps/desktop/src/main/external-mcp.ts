@@ -221,6 +221,10 @@ export function createExternalMcp(ports: McpPorts, { newId = randomUUID } = {}) 
   };
   const refreshGrantedRead = bindReadRefresh({ catalog, check });
   return { list, check, close, remove, catalog, refreshGrantedRead, policy: (source: Source) => adapter?.policy(source),
+    oauthConfigured: ({ id }: { id: string }) => {
+      const source = find(id);
+      return Boolean(source && adapter?.configured?.(source));
+    },
     ...bindCredentialControls({ credentials, find, read, disconnect }),
     grant: bindGrant({ read, store, find, canRead }),
     disconnectPlugin: ({ id }: { id: string }) => {

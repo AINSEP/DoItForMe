@@ -34,7 +34,7 @@ export function bindDesktopMcp({ db, userData, appVersion, packages, dialog, win
     },
     confirmCall: confirm, declarations });
   const managed = bindBundledStdioOAuth({ vault, secrets: credentials.secrets, fetch, openBrowser });
-  const adapter = combineMcpAdapters({ hosted, managed, confirmCall: confirm({ label: "plugin", confirmation: "Review the external action and its exact arguments." }) });
+  const adapter = combineMcpAdapters({ hosted, managed, managedConfigured: ({ id }) => vault.configured({ binding: `stdio:${id}` }), confirmCall: confirm({ label: "plugin", confirmation: "Review the external action and its exact arguments." }) });
   const call = bindLocalPluginMcp({ packages, appVersion });
   const connect = withPluginOAuthProxy({ connect: bindMcpConnection({ appVersion, credentials, bearerFor: adapter.bearerFor,
     stdioBearer: (source) => isManagedStdio(source) ? managed.bearer(source) : Promise.resolve(undefined) }),
@@ -46,13 +46,15 @@ export function bindDesktopMcp({ db, userData, appVersion, packages, dialog, win
   return { ...mcp, callPlugin: call, close: async () => { await ready; await adapter.close(); await mcp.close(); } };
 }
 
-function combineMcpAdapters({ hosted, managed, confirmCall }: {
+function combineMcpAdapters({ hosted, managed, managedConfigured, confirmCall }: {
   hosted: McpConnectionAdapter; managed: ReturnType<typeof bindBundledStdioOAuth>;
+  managedConfigured: NonNullable<McpConnectionAdapter['configured']>;
   confirmCall: NonNullable<ReturnType<McpConnectionAdapter['policy']>['confirmCall']>;
 }): McpConnectionAdapter {
   return {
     authorize: (source) => isManagedStdio(source) ? managed.authorize(source) : hosted.authorize(source),
     bearerFor: hosted.bearerFor,
+    configured: (source) => isManagedStdio(source) ? managedConfigured(source) : Boolean(hosted.configured?.(source)),
     forget: (source) => isManagedStdio(source) ? managed.forget(source) : hosted.forget(source),
     cancel: (input) => { managed.cancel(input); hosted.cancel(input); },
     requiresWrite: ({ source, tool }) => isManagedStdio(source)

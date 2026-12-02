@@ -4,6 +4,7 @@ import { CommandRegistry, defineCommand, type Approval, type Caller, type Operat
 import type { ToolExecutionContext, ToolExecutionOptions } from '@jini-ai/core';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
+import type { ChatAgUi } from '../chat-ipc.ts';
 import { COMMAND_CHANNELS, type CommandUiState } from '../../contracts/commands.ts';
 
 export type CommandCaller = Caller & {
@@ -13,10 +14,9 @@ export const command = defineCommand<CommandCaller>();
 export type DesktopRegistry = CommandRegistry<CommandCaller>;
 export const userCall = (): CommandCaller => ({ actor: 'user', scope: 'desktop', turn: randomUUID() });
 
-function approvalQueue(changed: () => void) {
+function approvalQueue(changed: () => void, relay?: ChatAgUi['approve']) {
   const pending = new Map<string, { proposal: Approval; finish: (approved: boolean) => void }>();
-  return {
-    approve: (proposal: Approval, caller: CommandCaller) => new Promise<boolean>((resolve) => {
+  const queue = (proposal: Approval, caller: CommandCaller) => new Promise<boolean>((resolve) => {
       if (caller.signal?.aborted) { resolve(false); return; }
       const expire = () => finish(false, 'expired');
       const timer = setTimeout(expire, 90_000);
@@ -34,7 +34,24 @@ function approvalQueue(changed: () => void) {
       report?.({ pending: true });
       caller.signal?.addEventListener('abort', expire, { once: true });
       changed();
-    }),
+  });
+  return {
+    approve: async (proposal: Approval, caller: CommandCaller) => {
+      const signal = caller.signal;
+      const daemonRunId = caller.tool?.context.run.id;
+      if (relay && signal && daemonRunId) {
+        const approval = relay({ daemonRunId, signal, title: 'Approve command', message: proposal.description,
+          detail: proposal.command + '\n\n' + JSON.stringify(proposal.payload, null, 2) });
+        if (approval) {
+          const report = caller.tool?.options?.onApprovalStateChange;
+          report?.({ pending: true });
+          let approved = false;
+          try { return approved = await approval; }
+          finally { report?.({ pending: false, decision: approved ? 'approved' : 'declined' }); }
+        }
+      }
+      return queue(proposal, caller);
+    },
     list: () => [...pending.values()].map(({ proposal: { targetRevision: _targetRevision, ...proposal } }) => proposal),
     answer: ({ id, approved }: { id: string; approved: boolean }) => {
       const request = pending.get(id);
@@ -56,8 +73,8 @@ function operationLog(db: DatabaseSync) {
     { write.run(id, name, actor, scope, turn, risk, at, state); };
 }
 
-export function createDesktopCommands({ db, changed }: { db: DatabaseSync; changed: () => void }) {
-  const approvals = approvalQueue(changed);
+export function createDesktopCommands({ db, changed, approve }: { db: DatabaseSync; changed: () => void; approve?: ChatAgUi['approve'] }) {
+  const approvals = approvalQueue(changed, approve);
   const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: operationLog(db), approve: approvals.approve });
   let navigation: CommandUiState['navigation'] = null;
   return {

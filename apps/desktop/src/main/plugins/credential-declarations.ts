@@ -1,0 +1,13 @@
+import { parsePluginCredentialCards } from '@jini-ai/agent-plugins/connect';
+import type { PluginPackages } from './packages.ts';
+
+export async function readPluginCredentialCards({ packages, pluginId }: { packages: PluginPackages; pluginId: string }) {
+  const { family } = packages.get({ id: pluginId });
+  const raw = await packages.file({ id: pluginId, file: family === 'agent' ? 'plugin.json' : 'jini.plugin.json' });
+  const onWarning = () => {};
+  const portable = parsePluginCredentialCards({ raw }, { onWarning });
+  const declarations = portable.ok && !portable.descriptors.length
+    ? parsePluginCredentialCards({ raw }, { identityNamespace: 'difm', onWarning }) : portable;
+  if (!declarations.ok) throw new Error('The plugin credential cards are invalid.');
+  return declarations.descriptors;
+}

@@ -1,0 +1,103 @@
+import type { PluginCredentialCard } from '@jini-ai/core/contracts/credentials';
+import type { ApiKeyRow } from '../contracts/api-keys.ts';
+import { apiKeyProviders, type ApiKeyProbe } from '../contracts/api-key-providers.ts';
+import type { InstalledPackage } from '../contracts/plugins.ts';
+import type { McpSourceInput } from '../contracts/external-mcp.ts';
+import { readAgentPackageServers } from './plugins/agent-packages.ts';
+import { readPluginCredentialCards } from './plugins/credential-declarations.ts';
+import type { PluginPackages } from './plugins/packages.ts';
+
+type Server = { pluginId: string; server: string; config: McpSourceInput };
+type Declaration = Omit<ApiKeyRow, 'status' | 'credential'>;
+export type KeyDeclaration = Declaration & { provider?: string; target?: string; server?: Server; probe?: ApiKeyProbe };
+
+export const providerKeyDeclarations: readonly KeyDeclaration[] = apiKeyProviders.map((preset) => ({
+  id: `provider:${preset.id}`, provider: preset.id, group: 'providers', label: preset.title,
+  mode: preset.requiresApiKey === false ? 'none' : 'key', helpUrl: preset.apiKeyConsoleUrl, probe: preset.probe,
+}));
+
+function pluginMeta({ id, name, enabled }: InstalledPackage) {
+  return { id, name, enabled };
+}
+
+function pluginKey(plugin: InstalledPackage, card: PluginCredentialCard): KeyDeclaration {
+  return { id: `plugin:${plugin.id}:${card.providerId}`, group: 'plugins', plugin: pluginMeta(plugin), target: card.providerId,
+    mode: 'key', label: card.title, helpUrl: card.helpUrl, helpLabel: card.helpLabel,
+    description: card.keyHint ?? card.intro, fields: card.fields, probe: bearerProbe(card.probeUrl) };
+}
+
+function bearerProbe(url: string | undefined): ApiKeyProbe | undefined {
+  return url ? { url, header: 'Authorization', prefix: 'Bearer ' } : undefined;
+}
+
+function oauthServerKey({ plugin, server, oauth, connection, cards }: {
+  plugin: InstalledPackage; server: string; oauth: NonNullable<InstalledPackage['mcpServers'][number]['oauth']>;
+  connection: Server; cards: readonly PluginCredentialCard[];
+}): KeyDeclaration {
+  const card = cards.find((card) => card.saveKind === 'oauth' && (card.saveTarget ?? card.providerId) === server);
+  return { id: `oauth:${plugin.id}:${server}`, group: 'plugins', plugin: pluginMeta(plugin), mode: 'oauth', requiresEnabled: true,
+    label: oauth.title, description: oauth.description, helpUrl: oauth.helpUrl ?? card?.helpUrl, helpLabel: card?.helpLabel, server: connection };
+}
+
+function bearerDetails(card: PluginCredentialCard | undefined, tokenAuth: InstalledPackage['mcpServers'][number]['tokenAuth']) {
+  const { helpUrl, helpLabel, keyHint, intro, probeUrl } = card ?? {};
+  return {
+    helpUrl: helpUrl ?? tokenAuth?.helpUrl, helpLabel, description: keyHint ?? intro,
+    probe: bearerProbe(tokenAuth?.probeUrl ?? probeUrl),
+  };
+}
+
+function serverKey(plugin: InstalledPackage, server: InstalledPackage['mcpServers'][number], cards: readonly PluginCredentialCard[]): KeyDeclaration[] {
+  const { config, name, oauth, bearer, tokenAuth } = server;
+  if (!config) return [];
+  const connection = { pluginId: plugin.id, server: name, config };
+  if (oauth) return [oauthServerKey({ plugin, server: name, oauth, connection, cards })];
+  const card = cards.find((card) => card.saveKind === 'agent-plugin-token' && (card.saveTarget ?? card.providerId) === name);
+  if (!bearer && !card) return [];
+  return [{ id: `bearer:${plugin.id}:${name}`, group: 'plugins', plugin: pluginMeta(plugin), mode: 'key', requiresEnabled: true,
+    label: card?.title ?? config.label, ...bearerDetails(card, tokenAuth), server: connection }];
+}
+
+function channelKey(plugin: InstalledPackage): KeyDeclaration[] {
+  const channel = plugin.contributions?.channel;
+  if (!plugin.bundled || !channel) return [];
+  return [{ id: `channel:${plugin.id}`, group: 'plugins', plugin: pluginMeta(plugin), mode: 'channel', requiresEnabled: true,
+    label: plugin.name, description: channel.credentialInstructions, keyLabel: channel.credentialLabel, helpUrl: channel.helpUrl }];
+}
+
+function cardOnlyRows(plugin: InstalledPackage, cards: readonly PluginCredentialCard[], servers: KeyDeclaration[]) {
+  const oauthServers = new Set(servers.filter(({ mode }) => mode === 'oauth').map(({ server }) => server?.server));
+  return cards.flatMap((card): KeyDeclaration[] => {
+    if (card.saveKind === 'oauth' && !oauthServers.has(card.saveTarget ?? card.providerId)) {
+      return [{ id: `oauth:${plugin.id}:${card.providerId}`, group: 'plugins', plugin: pluginMeta(plugin), mode: 'oauth',
+        label: card.title, description: card.intro, helpUrl: card.helpUrl, helpLabel: card.helpLabel }];
+    }
+    if (!card.saveKind || card.saveKind === 'api' || card.saveKind === 'provider-settings') return [pluginKey(plugin, card)];
+    return [];
+  });
+}
+
+async function installedServers(plugin: InstalledPackage, packages: PluginPackages) {
+  // Older package records predate the persisted token-auth help and probe URLs.
+  const fallback = plugin.mcpServers.some((server) => server.config?.transport === 'http' && !server.tokenAuth && !server.oauth);
+  if (!fallback || !plugin.files.includes('mcp.json')) return plugin.mcpServers;
+  const files = await Promise.all(['mcp.json', 'plugin.json'].map(async (file) => {
+    const content = await packages.file({ id: plugin.id, file });
+    return [file, Buffer.from(content)] as const;
+  }));
+  const declarations = readAgentPackageServers({ id: plugin.id, files: new Map(files) });
+  return plugin.mcpServers.map((server) => {
+    const auth = declarations.find(({ name }) => name === server.name)?.tokenAuth;
+    return auth ? { ...server, bearer: true, tokenAuth: auth } : server;
+  });
+}
+
+export async function pluginKeyDeclarations(packages: PluginPackages): Promise<KeyDeclaration[]> {
+  const plugins = await Promise.all(packages.list().map(async (plugin) => {
+    const cards = await readPluginCredentialCards({ packages, pluginId: plugin.id }).catch(() => []);
+    const installed = await installedServers(plugin, packages).catch(() => plugin.mcpServers);
+    const servers = installed.flatMap((server) => serverKey(plugin, server, cards));
+    return [...channelKey(plugin), ...servers, ...cardOnlyRows(plugin, cards, servers)];
+  }));
+  return plugins.flat();
+}
