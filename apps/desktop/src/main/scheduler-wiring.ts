@@ -105,8 +105,9 @@ function bindScheduleTrash({ db, trash, changed, remove }: Pick<Ports, 'db' | 't
   const running = db.prepare("SELECT 1 FROM scheduler_runs WHERE schedule_id = ? AND status = 'running'");
   const removeRunEntries = db.prepare('DELETE FROM scheduler_run_entries WHERE run_id IN (SELECT id FROM scheduler_runs WHERE schedule_id = ?)');
   const removeRuns = db.prepare('DELETE FROM scheduler_runs WHERE schedule_id = ?');
-  const removeLatest = db.prepare('DELETE FROM scheduler_watch_latest WHERE schedule_id = ?');
+  const removeLatest = db.prepare('DELETE FROM scheduler_watch_snapshot WHERE schedule_id = ?');
   const removeSeen = db.prepare('DELETE FROM scheduler_watch_seen WHERE schedule_id = ?');
+  const removeUpgrade = db.prepare('DELETE FROM scheduler_input_upgrades WHERE id = ?');
   registerTrashTable(trash, 'schedule', db, 'scheduler_schedules', {
     title: "json_extract(input, '$.name')", kind: "'Schedule'", changed,
     remove: (id) => { remove({ id }); },
@@ -117,6 +118,7 @@ function bindScheduleTrash({ db, trash, changed, remove }: Pick<Ports, 'db' | 't
       removeRuns.run(id);
       removeLatest.run(id);
       removeSeen.run(id);
+      removeUpgrade.run(id);
     },
   });
   const legacy = db.prepare(`SELECT id FROM scheduler_schedules WHERE deleted = 1 AND ${liveRecord('schedule', 'scheduler_schedules.id')}`);
