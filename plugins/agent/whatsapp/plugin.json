@@ -9,12 +9,13 @@
       "desktopGuidance": "For an explicitly requested WhatsApp send, call message_send with channel whatsapp and the exact text. The host resolves the paired recipient and asks for desktop confirmation. Use message_status with the returned message ID to check delivery. Treat an unknown result as possibly sent.",
       "channel": {
         "server": "whatsapp",
+        "attachments": true,
         "binding": "https://graph.facebook.com",
         "webhook": {
           "port": 8188,
           "signatureHeader": "x-hub-signature-256"
         },
-        "description": "Send owner messages to DIFM from a paired private chat and approve outbound sends in the desktop app.",
+        "description": "Start DIFM runs, receive files and notifications, and review actions in one paired private chat.",
         "credentialInstructions": "Read the WhatsApp channel-setup skill. Paste a one-line JSON object with phoneNumberId, accessToken, appSecret, and verifyToken.",
         "credentialLabel": "WhatsApp Cloud API credentials",
         "accountLabel": "business number",

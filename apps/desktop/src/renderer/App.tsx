@@ -97,7 +97,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-content" key={activeId}>
-            {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />}
+            {viewPage ?? <WorkspacePage phoneRuns={bridge?.phoneRuns} panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />}
           </div>}
           <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
@@ -143,8 +143,8 @@ function renderWorkPage({ panel, notes, memory, schedules, t }: {
   if (panel.id === SCHEDULES_PANEL_ID && schedules) return <AdminPresentation><Suspense fallback={<p role="status">{t('Loading schedules…')}</p>}><SchedulesPage bridge={schedules} /></Suspense></AdminPresentation>;
 }
 
-function WorkspacePage({ panel, context, tasks, pdf, library, sheets, memory, notes, schedules, chat }: {
-  panel: DifmPanel; context: SettingsProps; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; memory?: MemoryBridge; notes?: NotesBridge; schedules?: SchedulesBridge; chat?: ChatBridge; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };
+function WorkspacePage({ panel, context, tasks, pdf, library, sheets, memory, notes, schedules, chat, phoneRuns }: {
+  phoneRuns?: DifmBridge['phoneRuns']; panel: DifmPanel; context: SettingsProps; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; memory?: MemoryBridge; notes?: NotesBridge; schedules?: SchedulesBridge; chat?: ChatBridge; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };
 }) {
   const t = useT();
   const workPage = renderWorkPage({ panel, notes, memory, schedules, t });
@@ -154,7 +154,7 @@ function WorkspacePage({ panel, context, tasks, pdf, library, sheets, memory, no
   const view = panel.render.taskView;
   if (view) return <AdminPresentation>
     {tasks.error && <p role="alert">{tasks.error}</p>}
-    <TasksPage library={library && pdf ? { library, pdf } : undefined} bridge={tasks.bridge} types={tasks.types} inbox={view.inbox} typeId={view.typeId} />
+    <TasksPage phoneRuns={phoneRuns} library={library && pdf ? { library, pdf } : undefined} bridge={tasks.bridge} types={tasks.types} inbox={view.inbox} typeId={view.typeId} />
   </AdminPresentation>;
   const Page = Object.hasOwn(pages, panel.id) ? pages[panel.id as keyof typeof pages] : undefined;
   return Page ? <AdminPresentation><Page {...context} /></AdminPresentation> : <PagePlaceholder content={panel.render} description={panel.description} />;

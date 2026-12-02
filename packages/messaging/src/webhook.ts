@@ -1,4 +1,4 @@
-import { bindInbound, type Challenge } from './inbound.js';
+import { bindInbound, isApprovalReply, type Challenge } from './inbound.js';
 import type { Session } from './outbound.js';
 import type { Account, MessagingPorts, Pairing, WebhookMessage, WebhookReceipt, WebhookRequest, WebhookResponse } from './ports.js';
 
@@ -51,7 +51,7 @@ function bindWebhookMessages(ports: MessagingPorts & { sessions: Sessions }) {
     const key = { accountId, id: message.id };
     const command = message.text.trim().toLowerCase();
     if (!admit({ command, claim: () => events.claim({ ...key, at }), canReceive })) return;
-    if (command === 'approve' || command === 'reject') {
+    if (isApprovalReply(command)) {
       apply();
       return;
     }
@@ -95,6 +95,6 @@ export function bindWebhook(ports: MessagingPorts & { sessions: Sessions; sendin
     if (!active()) return { status: 503 };
     if (status !== 200 || request.method !== 'POST') return { status, body };
 
-    return apply({ active, account, messages, receipts, signal: combined });
+    return apply({ active, account, messages, receipts, signal: session.signal });
   };
 }

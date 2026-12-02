@@ -53,3 +53,5 @@ export function createNodePdf({ loadFont = defaultFont }: { loadFont?: () => Pro
     },
   });
 }
+
+export { createTextPdf } from './text-pdf.js';

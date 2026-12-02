@@ -3,6 +3,7 @@ import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
 import { chatFileChannels } from '../../contracts/chat-files.ts';
 import { MCP_CHANNELS } from '../../contracts/external-mcp.ts';
 import { MEMORY_CHANNELS } from '../../contracts/memory.ts';
+import { phoneRunsChannel, phoneRunsChanged } from '../../contracts/phone-runs.ts';
 import { messagingChannel } from '../../contracts/messaging.ts';
 import { notificationChannel, notificationsChangedChannel } from '../../contracts/notifications.ts';
 import { PLUGIN_CHANNELS } from '../../contracts/plugins.ts';
@@ -124,6 +125,13 @@ function buildBrowserBridge(transport: BrowserTransport): DifmBridge {
     schedules: {
       request: (input) => call({ channel: scheduleChannel, input }),
       onChanged: ({ listener }) => subscribe({ channel: scheduleChangedChannel, listener }),
+    },
+    phoneRuns: {
+      list: (input) => call({ channel: phoneRunsChannel, input: { action: 'list', ...input } }),
+      detail: (input) => call({ channel: phoneRunsChannel, input: { action: 'detail', ...input } }),
+      stop: (input) => call({ channel: phoneRunsChannel, input: { action: 'stop', ...input } }),
+      decide: (input) => call({ channel: phoneRunsChannel, input: { action: 'decide', ...input } }),
+      onChanged: ({ listener }) => subscribe({ channel: phoneRunsChanged, listener }),
     },
     notifications: {
       request: (input) => {

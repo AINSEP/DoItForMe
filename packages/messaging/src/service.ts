@@ -1,5 +1,5 @@
-import { bindInbound, type Challenge } from './inbound.js';
-import { bindOutbound, type Outbound, type SendResult, type Session } from './outbound.js';
+import { bindInbound, isApprovalReply, type Challenge } from './inbound.js';
+import { bindAttachment, bindOutbound, type Outbound, type SendResult, type Session } from './outbound.js';
 import type { Account, Delivery, MessagingPorts } from './ports.js';
 import { bindWebhook } from './webhook.js';
 
@@ -87,9 +87,19 @@ function bindPolling({ channel, vault, store, now, sessions, sending, ...ports }
     const cursor = store.cursor({ accountId: account.id, at: now() });
     const updates = await channel.poll({ credential, cursor, signal });
     await Promise.allSettled(sending);
-    for (const { cursor, message } of updates) {
+    for (const { cursor, message, at } of updates) {
       if (signal.aborted) break;
-      handle({ message, account, challenge: sessions.activeChallenge(), consume: sessions.consume });
+      const pairing = store.pairing({ accountId: account.id });
+      const fence = pairing?.pairedAt ?? sessions.activeChallenge()?.createdAt;
+      if (at === undefined || (fence !== undefined && at >= Math.floor(fence / 1000) * 1000)) {
+        if (ports.events && message && pairing?.chatId === message.chatId && pairing.userId === message.userId && !isApprovalReply(message.text)) {
+          const key = { accountId: account.id, id: 'poll:' + cursor };
+          if (ports.events.claim({ ...key, at: now() })) {
+            try { await ports.events.receive({ pairing, text: message.text, signal }); }
+            catch (error) { ports.events.release(key); throw error; }
+          }
+        } else handle({ message, account, challenge: sessions.activeChallenge(), consume: sessions.consume });
+      }
       store.advance({ accountId: account.id, cursor, at: now() });
     }
   };
@@ -129,5 +139,6 @@ export function createMessaging(ports: MessagingPorts) {
     drainSends: () => Promise.allSettled(sending),
     send: async (input: Outbound) => ({ kind: (await sendWithReceipt(input)).kind }),
     sendWithReceipt,
+    attach: bindAttachment({ ...ports, read: sessions.read }),
   };
 }

@@ -1,5 +1,6 @@
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import type { TurnInput, TurnPlan } from '@jini-ai/daemon/host';
+import { desktopToolsForRun } from './memory/run.ts';
 import { taskSystemPrompt } from './task-runner-context.ts';
 import { taskToolIds } from './task-runner-tools.ts';
 import type { DesktopRunScope } from './desktop-agent-turn-policy.ts';
@@ -24,6 +25,12 @@ export function scopeDesktopTools({ tools, scopeOf }: { tools: readonly ToolRegi
       const scope = scopeOf({ runId: context.run.id });
       if (!scope || (scope.task && !taskExternalIds.includes(tool.descriptor.id))) {
         throw new ToolInputError({ message: 'This tool is unavailable in the current run.' });
+      }
+      if (scope.phone) {
+        if (!desktopToolsForRun({ profile: 'phone', toolIds: [tool.descriptor.id] }).length) {
+          throw new ToolInputError({ message: 'This tool is unavailable in phone runs.' });
+        }
+        scope.phone.check();
       }
       return tool.handler(context, options);
     },

@@ -4,7 +4,11 @@ import { randomUUID } from 'node:crypto';
 import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
 import { notificationsChangedChannel } from '../contracts/notifications.ts';
 import { startDesktopMessaging } from './messaging-wiring.ts';
-import { bindIncomingChat } from './messaging-chat.ts';
+import { phoneRunsChanged } from '../contracts/phone-runs.ts';
+import { bindPhoneArtifacts } from './phone-artifacts.ts';
+import { registerPhoneRunIpc } from './phone-run-ipc.ts';
+import { createPhoneRunStore } from './phone-run-store.ts';
+import { bindIncomingChat, phoneResultLink } from './messaging-chat.ts';
 import { bindMessageTools } from './messaging-tools.ts';
 import { bindDesktopConfirmation } from './external-mcp-confirmation.ts';
 import { createDesktopNotifications, registerNotificationIpc, type NotificationHost } from './notifications-wiring.ts';
@@ -67,7 +71,7 @@ import { bindScheduleTools } from './scheduler/tools.ts';
 
 
 type ServicePorts = {
-  userData: string; appVersion: string; bundledDir: string;
+  userData: string; appVersion: string; bundledDir: string; browserUrl?: string;
   env: NodeJS.ProcessEnv; runtimeEnv: NodeJS.ProcessEnv; platform: NodeJS.Platform;
   ipcMain: Pick<IpcMain, 'handle'>;
   sender: Pick<Parameters<typeof assertChatSender>[0]['ports'], 'ownContents' | 'isTrustedFrame'>;
@@ -174,6 +178,19 @@ function wireChatFiles({ library, conversations, userData, ipcMain, assertSender
   return files;
 }
 
+function wirePhoneRuns({ ports, db, library, history, selection, chat, assertSender }: {
+  ports: ServicePorts; db: ReturnType<typeof createChatDatabase>['db']; library: Awaited<ReturnType<typeof startDesktopLibrary>>;
+  history: ReturnType<typeof openChatHistory>['historyReady']; selection: ReturnType<typeof createAgentSelectionStore>;
+  chat: () => Promise<DesktopChat>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+}) {
+  const store = createPhoneRunStore({ db, changed: () => ports.publishChange({ channel: phoneRunsChanged }) });
+  const phoneArtifacts = bindPhoneArtifacts({ ...library, store });
+  const link = phoneResultLink({ configured: ports.env['DIFM_PHONE_RESULT_URL'], browser: ports.browserUrl });
+  const incoming = bindIncomingChat({ store, selection, chat, history, artifacts: phoneArtifacts, link });
+  registerPhoneRunIpc({ ipcMain: ports.ipcMain, assertSender, store, incoming });
+  return { incoming, phoneArtifacts };
+}
+
 export async function startServices(ports: ServicePorts) {
   const { userData, appVersion, publishChange, publishInventory, dialog, window, word, ipcMain, protocol, sender, runtimeEnv, logger } = ports;
   const { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs, pluginsChanged, pluginToggle, confirm } = createDesktopIntegrations(ports);
@@ -192,12 +209,12 @@ export async function startServices(ports: ServicePorts) {
   await packages.ready;
   const selection = createAgentSelectionStore({ userData, values });
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
-  const incoming = bindIncomingChat({ conversations, selection, chat: () => ready });
-  const messaging = startDesktopMessaging({ db, userData, tasks, ipcMain, assertSender, packages, call: mcp.callPlugin, receive: incoming.receive });
+  const { incoming, phoneArtifacts } = wirePhoneRuns({ ports, db: chats.db, library, history: historyReady, selection, chat: () => ready, assertSender });
+  const messaging = startDesktopMessaging({ db, userData, tasks, ipcMain, assertSender, packages, call: mcp.callPlugin, incoming });
   const schedules = createDesktopSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
     packages, call: mcp.callPlugin, engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
-  const ready: Promise<DesktopChat> = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, views,
+  const ready: Promise<DesktopChat> = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, views, phoneArtifacts,
     credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool(pluginTools), pluginToggle],
     messageTools: ({ externalWritesAllowed }) => bindMessageTools({ messaging, confirm, externalWritesAllowed }),
   });
@@ -239,7 +256,7 @@ function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages,
     const schedulesClosed = schedules.close();
     const notificationsClosed = notifications.close();
     await ready.then((chat) => chat.close()).catch((error: unknown) => logger.error('[difm] Chat shutdown failed', error));
-    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), packages.ready, libraryIpc.close(), drainTasks(), schedulesClosed, notificationsClosed, messaging.drain(), incoming.drain()]);
+    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), packages.ready, incoming.drain().then(libraryIpc.close), drainTasks(), schedulesClosed, notificationsClosed, messaging.drain()]);
     messaging.close();
     db.close();
     chats.db.close();

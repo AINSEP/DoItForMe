@@ -83,6 +83,17 @@ const bridge: DifmBridge = {
     },
   },
   messaging: { list: () => ipcRenderer.invoke('difm:messaging:request', { action: 'list' }), request: (input) => ipcRenderer.invoke('difm:messaging:request', input) },
+  phoneRuns: {
+    list: (input) => ipcRenderer.invoke('difm:phone-runs:request', { action: 'list', ...input }),
+    detail: (input) => ipcRenderer.invoke('difm:phone-runs:request', { action: 'detail', ...input }),
+    stop: (input) => ipcRenderer.invoke('difm:phone-runs:request', { action: 'stop', ...input }),
+    decide: (input) => ipcRenderer.invoke('difm:phone-runs:request', { action: 'decide', ...input }),
+    onChanged: ({ listener }) => {
+      const receive = () => listener();
+      ipcRenderer.on('difm:phone-runs:changed', receive);
+      return () => { ipcRenderer.removeListener('difm:phone-runs:changed', receive); };
+    },
+  },
   notifications: {
     request: (input) => ipcRenderer.invoke('difm:notifications:request', input),
     onChanged: ({ listener }) => {

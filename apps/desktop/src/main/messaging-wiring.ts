@@ -14,12 +14,13 @@ import { bindWebhookListener } from './messaging-webhook.ts';
 import type { LocalPluginMcp } from './plugins/local-mcp.ts';
 import type { PluginPackages } from './plugins/packages.ts';
 import { sqliteTransaction } from './sqlite-client.ts';
+import type { bindIncomingChat } from './messaging-chat.ts';
 import type { TaskService } from './tasks/service.ts';
 
 type Messaging = ReturnType<typeof createMessaging>;
 type IpcPorts = { ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void };
 type Ports = IpcPorts & { userData: string; db: DatabaseSync; tasks: TaskService; packages: PluginPackages; call: LocalPluginMcp;
-  receive: (input: { channel: string; text: string; signal: AbortSignal }) => Promise<void> };
+  incoming: ReturnType<typeof bindIncomingChat> };
 type Channel = { id: string; name: string; config: PluginChannel };
 
 function bindPolling({ messaging, enabled, signal }: { messaging: Messaging; enabled: () => boolean; signal: AbortSignal }) {
@@ -55,24 +56,34 @@ function restoreLegacyChannel({ db, channel, hasAccount }: { db: DatabaseSync; c
   } });
 }
 
-function openChannel({ db, userData, tasks, packages, call, receive, channel, signal }: Omit<Ports, keyof IpcPorts> & {
+function openChannel({ db, userData, tasks, packages, call, incoming, channel, signal }: Omit<Ports, keyof IpcPorts> & {
   channel: Channel; signal: AbortSignal;
 }) {
   const { id, name, config } = channel;
-  const { server, binding, legacyAccounts, webhook, ...labels } = config;
+  const { server, binding, legacyAccounts, webhook, attachments, ...labels } = config;
   const vault = bindMessagingVault({ userData, id, binding });
   restoreLegacyChannel({ db, channel, hasAccount: Boolean(vault.account({})) });
   const enabled = () => packages.enabled({ id });
   const now = Date.now;
   const events = createMessagingEvents({ db, channel: id });
-  const messaging = createMessaging({
-    channel: bindPluginChannel({ call, id, server, enabled, useWebhook: Boolean(webhook) }), vault,
+  const legacyApprovals = bindMessagingApprovals({ db, tasks, now });
+  const messaging: Messaging = createMessaging({
+    channel: bindPluginChannel({ call, id, server, enabled, useWebhook: Boolean(webhook), attachments }), vault,
     store: createSqliteMessagingStore({ db, ...(legacyAccounts ? {} : { namespace: id }) }),
-    approvals: bindMessagingApprovals({ db, tasks, now }), now, newId: randomUUID,
+    approvals: {
+      pending: (target) => incoming.reviews.isPending(target) || legacyApprovals.pending(target),
+      decide: ({ decision, ...target }) => incoming.reviews.decide({ ...target, decision, pairingId: messaging.pairing()?.id ?? '' })
+        || legacyApprovals.decide({ ...target, decision }),
+    }, now, newId: randomUUID,
     pairingCommand: (code) => config.pairingCommand.replace('{code}', code),
     newCode: () => randomBytes(16).toString('hex'), signal, enabled,
     logIgnored: ({ reason }) => console.info('[difm] Ignored messaging update', reason),
-    events: { ...events, receive: (input) => receive({ ...input, channel: name }) },
+    events: { ...events, receive: ({ pairing, text, signal }) => incoming.receive({ text, route: {
+      channel: name, pairing, signal,
+      current: () => messaging.pairing()?.id === pairing.id,
+      send: (input) => messaging.send({ ...input, pairingId: pairing.id }),
+      attach: (attachment) => messaging.attach({ pairingId: pairing.id, attachment }),
+    } }) },
   });
   const receiver = webhook ? bindWebhookListener({ id, config: webhook, active: () => enabled() && Boolean(vault.account({})),
     receive: messaging.webhook, signal }) : bindPolling({ messaging, enabled, signal });

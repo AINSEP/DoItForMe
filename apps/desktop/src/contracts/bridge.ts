@@ -13,6 +13,7 @@ import type { MemoryBridge } from './memory.ts';
 import type { SheetsBridge } from './sheets.ts';
 import type { LibraryBridge } from './library.ts';
 import type { SchedulesBridge } from './schedules.ts';
+import type { PhoneRunsBridge } from './phone-runs.ts';
 import type { MessagingBridge } from './messaging.ts';
 import type { NotificationsBridge } from './notifications.ts';
 import type { TasksBridge } from './tasks.ts';
@@ -124,4 +125,5 @@ export interface DifmBridge {
   readonly schedules?: SchedulesBridge;
   readonly notifications?: NotificationsBridge;
   readonly messaging?: MessagingBridge;
+  readonly phoneRuns?: PhoneRunsBridge;
 }

@@ -7,7 +7,7 @@ const identity = z.object({ id: identifier, label: identifier });
 const peer = { chatId: identifier, userId: identifier };
 const message = z.object({ ...peer, text: z.string().max(512),
   replyTo: z.object({ messageId: identifier, userId: identifier }).optional() });
-const received = z.object({ updates: z.array(z.object({ cursor: z.number().int().nonnegative(),
+const received = z.object({ updates: z.array(z.object({ cursor: z.number().int().nonnegative(), at: z.number().int().nonnegative().optional(),
   message: message.optional() })).max(50) });
 const at = z.number().int().nonnegative();
 const webhookResult = z.object({
@@ -22,12 +22,14 @@ const delivery = z.discriminatedUnion('kind', [
   z.object({ kind: z.enum(['permanent-failure', 'confirmed-no-effect', 'uncertain']) }),
 ]);
 
-export function bindPluginChannel({ call, id, server, enabled, useWebhook }: {
-  call: LocalPluginMcp; id: string; server: string; enabled: () => boolean; useWebhook?: boolean;
+export function bindPluginChannel({ call, id, server, enabled, useWebhook, attachments }: {
+  call: LocalPluginMcp; id: string; server: string; enabled: () => boolean; useWebhook?: boolean; attachments?: boolean;
 }): ChannelAdapter {
   const invoke = async (tool: string, { signal, ...args }: Record<string, unknown> & { signal: AbortSignal }) => {
     if (!enabled()) throw new Error('This channel is disabled.');
-    const result = await call({ id, server, tool, args, signal, ...(tool === 'channel_webhook' ? { maxResultBytes: 128_000 } : {}) });
+    const limits = tool === 'channel_receive' ? { maxResultBytes: 256_000, maxResultChars: 180_000 }
+      : tool === 'channel_webhook' ? { maxResultBytes: 128_000 } : {};
+    const result = await call({ id, server, tool, args, signal, ...limits });
     if (!enabled()) throw new Error('This channel is disabled.');
     return result;
   };
@@ -43,6 +45,10 @@ export function bindPluginChannel({ call, id, server, enabled, useWebhook }: {
       try { return received.parse(await invoke('channel_receive', args)).updates; }
       catch { throw new Error('Could not receive messages. Check the channel connection and vault.'); }
     } }),
+    ...(attachments ? { attach: async (args) => {
+      try { return delivery.parse(await invoke('channel_attach', args)); }
+      catch { return { kind: 'uncertain' as const }; }
+    } } : {}),
     send: async (args) => {
       try { return delivery.parse(await invoke('channel_deliver', args)); }
       catch { return { kind: 'uncertain' }; }
