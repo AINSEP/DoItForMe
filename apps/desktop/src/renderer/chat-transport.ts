@@ -83,16 +83,16 @@ function attachmentAwareUser(history: StartRunInput['history']) {
   const attachmentRefs = user?.attachments?.map(({ path }) => path) ?? [];
   if (!user || (!user.content && !attachmentRefs.length)) throw new Error('Enter a message first.');
   if (user.content.trim().length > MAX_CHAT_PROMPT_LENGTH) throw new Error('Messages are limited to 32,000 characters.');
-  return { id: user.id, content: user.content || 'Review the attached files.', attachmentRefs };
+  return { id: user.id, content: user.content || 'Review the attached files.', attachmentRefs, secretRedaction: user.secretRedaction };
 }
 
 function startInput({ input, threadId }: { input: StartRunInput; threadId: string }): RunAgentInput {
-  const { id, content, attachmentRefs } = attachmentAwareUser(input.history);
+  const { id, content, attachmentRefs, secretRedaction } = attachmentAwareUser(input.history);
   if (!input.agentId) throw new Error('Choose an installed agent.');
   const { model, reasoning, activeViewId, workspace } = input.context ?? {};
   return { ...emptyInput({ threadId, runId: crypto.randomUUID() }),
     messages: [{ id, role: 'user', content }],
-    forwardedProps: { agentId: input.agentId, model, reasoning, activeViewId, workspace, attachmentRefs },
+    forwardedProps: { agentId: input.agentId, model, reasoning, activeViewId, workspace, attachmentRefs, secretRedaction },
   };
 }
 

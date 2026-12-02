@@ -221,6 +221,7 @@ export function createExternalMcp(ports: McpPorts, { newId = randomUUID } = {}) 
   };
   const refreshGrantedRead = bindReadRefresh({ catalog, check });
   return { list, check, close, remove, catalog, refreshGrantedRead, policy: (source: Source) => adapter?.policy(source),
+    externalSources: () => store.list().flatMap(({ id, pluginId, config }) => pluginId ? [] : [{ id, config }]),
     oauthConfigured: ({ id }: { id: string }) => {
       const source = find(id);
       return Boolean(source && adapter?.configured?.(source));

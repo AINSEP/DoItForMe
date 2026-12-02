@@ -27,8 +27,7 @@ import { buildTaskRunTools } from './task-runner-tools.ts';
 import { buildTaskTools } from './tasks/tools.ts';
 import type { TaskService } from './tasks/service.ts';
 import { buildPluginLayerTools, buildPluginTool, describePluginGuidance } from './plugins/tools.ts';
-import { buildPluginCredentialTool } from './plugins/credential-tool.ts';
-import type { PluginSecretRefs } from './secret-refs.ts';
+import type { CredentialRequests } from './plugins/credential-tool.ts';
 import type { CredentialTools } from './external-mcp-elicitation.ts';
 import type { PluginPackages } from './plugins/packages.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
@@ -94,14 +93,14 @@ function allowExternalWrites({ tasks }: { tasks: TaskService }) {
   return !tasks.types.list().some(({ enabled, readOnlyExternalTools }) => enabled && readOnlyExternalTools);
 }
 
-type DesktopCredentialTools = CredentialTools & { pluginRefs: PluginSecretRefs };
+type DesktopCredentialTools = CredentialTools & { request: CredentialRequests['tool'] };
 
 function desktopRegistrations({ packages, tasks, mcp, credentialTools, memory, extraTools, messageTools }: {
   packages: PluginPackages; tasks: TaskService; mcp: ExternalMcp; credentialTools: DesktopCredentialTools; memory: DesktopMemory; extraTools: ToolRegistration[];
   messageTools?: (ports: Pick<Parameters<typeof bindMessageTools>[0], 'externalWritesAllowed'>) => ToolRegistration[];
 }) {
   const builtIns = [
-    buildPluginTool({ packages }), buildPluginCredentialTool({ packages, mcp, ...credentialTools }),
+    buildPluginTool({ packages }), credentialTools.request,
     ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks }), ...memory.tools, ...extraTools,
   ];
   return (ports: Pick<Parameters<typeof buildExternalMcpTools>[0], 'externalWritesAllowed' | 'taskRead'>) =>

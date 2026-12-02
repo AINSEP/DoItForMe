@@ -7,6 +7,7 @@ import { registerTaskEdit } from './commands/edits.ts';
 import type { BrowserWindow, IpcMain, IpcMainInvokeEvent, Shell } from 'electron';
 import { API_KEY_CHANNELS } from '../contracts/api-keys.ts';
 import { bindApiKeys } from './api-keys.ts';
+import { bindCredentialRequests } from './plugins/credential-tool.ts';
 import { registerApiKeysIpc } from './api-keys-ipc.ts';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
@@ -202,15 +203,15 @@ function wireChatFiles({ library, conversations, references, userData, ipcMain, 
   return files;
 }
 
-function registerWorkspaceIpc({ registry, ipcMain, assertSender, db, packages, mcp, secrets, cards, mcpRefs, pluginRefs,
-  messaging, publishChange, tasks, tracker, memory, notes }: Pick<ReturnType<typeof createDesktopIntegrations>,
-    'db' | 'packages' | 'mcp' | 'secrets' | 'cards' | 'mcpRefs' | 'pluginRefs' | 'tasks'> &
+function registerWorkspaceIpc({ registry, ipcMain, assertSender, mcp, secrets, cards, mcpRefs, pluginRefs,
+  apiKeys, publishChange, tasks, tracker, memory, notes }: Pick<ReturnType<typeof createDesktopIntegrations>,
+    'mcp' | 'secrets' | 'cards' | 'mcpRefs' | 'pluginRefs' | 'tasks'> &
   Pick<ServicePorts, 'ipcMain' | 'publishChange'> & {
     registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
-    messaging: ReturnType<typeof startDesktopMessaging>; tracker: ReturnType<typeof bindTrackerImport>;
+    apiKeys: ReturnType<typeof bindApiKeys>; tracker: ReturnType<typeof bindTrackerImport>;
     memory: ReturnType<typeof wireDesktopMemory>; notes: ReturnType<typeof wireDesktopNotes>;
   }) {
-  registerApiKeysIpc({ registry, ipcMain, assertSender, request: bindApiKeys({ db, packages, mcp, secrets, pluginRefs, messaging }),
+  registerApiKeysIpc({ registry, ipcMain, assertSender, request: apiKeys,
     open: () => publishChange({ channel: API_KEY_CHANNELS.open }) });
   registerExternalMcpIpc({ registry, ipcMain, mcp, assertSender });
   registerSecretsIpc({ registry, ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp });
@@ -231,6 +232,11 @@ function wireAgentRuntime({ userData, runtimeEnv, values, publishInventory }:
 function wirePluginCommands(ports: Parameters<typeof registerPluginIpc>[0]) {
   registerPluginIpc(ports);
   registerSkillImports(ports);
+}
+
+function bindWorkspaceCredentials(ports: Parameters<typeof bindApiKeys>[0] & { cards: ReturnType<typeof createSecretCards> }) {
+  const apiKeys = bindApiKeys(ports);
+  return { apiKeys, credentialRequests: bindCredentialRequests({ cards: ports.cards, apiKeys }) };
 }
 
 export async function startServices(ports: ServicePorts) {
@@ -255,11 +261,13 @@ export async function startServices(ports: ServicePorts) {
   registerCommandIpc({ commands, ipcMain, assertSender });
   const incoming = bindIncomingChat({ conversations, selection, chat: () => ready });
   const messaging = startDesktopMessaging({ registry, db, userData, tasks, ipcMain, assertSender, packages, call: mcp.callPlugin, receive: incoming.receive });
+  const { apiKeys, credentialRequests } = bindWorkspaceCredentials({ db, packages, mcp, secrets, pluginRefs, messaging, cards });
   const schedules = createDesktopSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
     packages, call: mcp.callPlugin, engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
   const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, views,
-    credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool(pluginTools)],
+    credentialTools: { cards, secrets, request: credentialRequests.tool },
+    extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool(pluginTools, credentialRequests.tool.handler)],
     messageTools: ({ externalWritesAllowed }) => bindMessageTools({ messaging, confirm, externalWritesAllowed }),
   });
   const references = createChatReferences({ db: chats.db, library: library.library, notes: notes.notes });
@@ -268,17 +276,15 @@ export async function startServices(ports: ServicePorts) {
   registerAppDataIpc({ db, ipcMain, assertSender, values, registry, views, publishChange });
   const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, selected: selection.read, assertSender });
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
-  registerWorkspaceIpc({ registry, ipcMain, assertSender, db, packages, mcp, secrets, cards, mcpRefs, pluginRefs,
-    messaging, publishChange, tasks, tracker, memory, notes });
+  registerWorkspaceIpc({ registry, ipcMain, assertSender, mcp, secrets, cards, mcpRefs, pluginRefs, apiKeys, publishChange, tasks, tracker, memory, notes });
   const libraryIpc = registerDesktopLibrary({ registry, ...library, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, env: runtimeEnv, platform: ports.platform });
   registerSheetsIpc({ ipcMain, assertSender, registry, sheets: library.sheets, library: library.library });
   registerScheduleIpc({ registry, ipcMain, schedules, assertSender });
   registerPdfIpc({ registry, ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }) });
   wirePluginCommands({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged });
   void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', error));
-  chat = wireChat({
+  chat = wireChat({ credentialRequests, ...sender,
     ipcMain, ready, registry, conversations, runs, historyReady, listAgents: inventory.listAgents, modelsReady: inventory.modelsReady, selection, files: chatFiles, references,
-    ...sender,
   });
   const close = bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, stopTracker: tracker.stop, logger });
   return { chat, close: () => { commands.close(); return close(); } };

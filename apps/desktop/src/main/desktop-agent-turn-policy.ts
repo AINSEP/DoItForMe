@@ -8,6 +8,7 @@ import type { SurfaceSnapshot } from '../contracts/chat-ui-events.ts';
 import { pieChartComponentId, renderUiToolId } from '../contracts/chat-chart.ts';
 import { memoryToolGuidance, type DesktopToolProfile } from './memory/run.ts';
 import { describeWorkspace, type WorkspaceContext } from '../contracts/workspace-context.ts';
+import { credentialCardDirective } from '../contracts/chat-credentials.ts';
 
 export function usesScopedChatMcp({ id }: { id: string }) {
   return id === 'codex' || id === 'claude';
@@ -48,7 +49,15 @@ function textTurn({ prompt, workDir, path, channelMessage }: { prompt: string; w
   };
 }
 
-const viewGuidance = 'Use view.place for new interactive data views and view.update for changes to those views. Discover components and slot schemas with view.catalog. To edit an existing editable view, read its id with view.get, then call view.update with its current revision and patches. Call invoke with these command IDs. Keep unchanged data and sources. The view can be saved, reopened and pinned by the user. When the user asks to add API keys, invoke ui.open_keys with an empty object. Direct the user to enter credentials in the dialog.';
+const viewGuidance = 'Use view.place for new interactive data views and view.update for changes to those views. Discover components and slot schemas with view.catalog. To edit an existing editable view, read its id with view.get, then call view.update with its current revision and patches. Call invoke with these command IDs. Keep unchanged data and sources. The view can be saved, reopened and pinned by the user.';
+const credentialGuidance = 'Whenever you need a key, token, password, or OAuth client credential, or the user asks to save one, open the secure in-chat card. Never ask for or repeat a credential in chat, tool arguments, files, or logs. If a credential was removed from the message, offer the card with an empty field. A card accepts only the value the user enters into it. Use browser sign-in separately for OAuth consent. The API Keys dialog is for reviewing and managing keys.';
+const credentialArguments = 'Use {"provider":"openai"} for a BYOK provider ID, {"pluginId":"web-search","target":"brave-search"} for a declared plugin credential, {"mcpId":"server-id"} for a configured external MCP server, or {"label":"My service"} for a custom key. Pass only public identifiers or a label.';
+function credentialInstructions(scopedMcp: boolean) {
+  const how = scopedMcp
+    ? 'Call invoke with command secrets.requestCredential (alias credential_save) and the credential destination as input.'
+    : `To open the card, output exactly one line beginning with ${credentialCardDirective.trim()} followed by a space and the credential destination JSON object.`;
+  return [credentialGuidance, how, credentialArguments].join(' ');
+}
 
 const pdfGuidance = ' For an attached or shared PDF, pass the UUID without the reference prefix to the PDF tools. If the required PDF is unavailable, ask the user to attach it or supply its shared reference. Tell the user that draft copies are in Library → Documents for review.';
 
@@ -58,7 +67,7 @@ function workspaceGuidance(scope: Pick<DesktopRunScope, 'workspace'> | null, too
   return [
     describeWorkspace(workspace),
     tools && 'If asked to switch tabs, invoke navigation.selectSection. Its result acknowledges the request.',
-    workspace.page === 'secrets' && 'The Secrets page shows masked summaries only. A saved value cannot be revealed through chat or the page. For a change, direct the user to Rotate and have them enter the replacement in the app form.',
+    workspace.page === 'secrets' && 'The Secrets page shows masked summaries only. Use the secure credential card for a new or replacement credential.',
   ].filter(Boolean).join(' ');
 }
 
@@ -84,7 +93,7 @@ function bindChatPlan({ toolIds, pluginGuidance, memoryDigest }: ChatPlanPorts) 
         ...(input.agentId === 'claude' ? { disallowedTools: ['WebFetch'], allowedTools: approvedTools } : {}),
         systemPromptOverlay: [`You are the Do It For Me chat assistant. ${guidance}${scopedMcp ? pluginGuidance(scope ?? { externalWritesAllowed: false }) : ''}`,
           workspaceGuidance(scope, scopedMcp),
-          dataGuidance, scopedMcp ? viewGuidance : '', memoryGuidance, digest].filter(Boolean).join('\n\n'),
+          credentialInstructions(scopedMcp), dataGuidance, scopedMcp ? viewGuidance : '', memoryGuidance, digest].filter(Boolean).join('\n\n'),
       },
     };
   };

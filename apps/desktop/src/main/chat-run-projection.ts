@@ -2,9 +2,10 @@ import { viewRevisionPath } from '../contracts/chat-ag-ui.ts';
 import { secretCard } from '../contracts/secrets.ts';
 import type { RunEndPayload, RunProtocolEvent } from '@jini-ai/protocol';
 import type { ChatReplyEvent, ChatSurfaceEvent } from '../contracts/bridge.ts';
+import { credentialCardDirective } from '../contracts/chat-credentials.ts';
 
 type Status = NonNullable<RunEndPayload['status']>;
-export type Reply = { content: string; events: ChatReplyEvent[]; status: Status };
+export type Reply = { content: string; events: ChatReplyEvent[]; status: Status; credentialRequest?: string };
 type Event = Pick<Extract<RunProtocolEvent, { kind: 'agent' }>, 'kind' | 'payload'>
   | Pick<Extract<RunProtocolEvent, { kind: 'error' }>, 'kind' | 'payload'>;
 type Publish = (event: { kind: 'text'; text: string } | ChatSurfaceEvent) => void;
@@ -29,7 +30,11 @@ function signInRequired({ status, explicit, text }: { status?: Status; explicit:
 function projectSurface({ payload }: { payload: Extract<Event, { kind: 'agent' }>['payload'] }): ChatSurfaceEvent | undefined {
   if (payload.type === 'a2ui') return { kind: 'ext', name: 'a2ui', data: payload.message };
   if (payload.type !== 'mcp-ui') return;
-  const data = (payload.resource as { difmSecretCard?: unknown } | null)?.difmSecretCard;
+  return projectCredentialCard(payload.resource);
+}
+
+export function projectCredentialCard(resource: unknown): ChatSurfaceEvent | undefined {
+  const data = (resource as { difmSecretCard?: unknown } | null)?.difmSecretCard;
   const parsed = secretCard.safeParse(data);
   if (parsed.success) return { kind: 'ext', name: 'mcp-ui', data: parsed.data };
 }
@@ -50,7 +55,19 @@ function persistentSurface(event: ChatSurfaceEvent) {
   return event.name !== 'a2ui' || body?.updateDataModel?.path !== viewRevisionPath;
 }
 
-export function createChatRunProjection({ agentId, push }: { agentId: string; push?: Publish }) {
+function couldBeCredentialDirective(text: string) {
+  const start = text.trimStart();
+  return credentialCardDirective.startsWith(start) || start.startsWith(credentialCardDirective);
+}
+
+function credentialReply({ held, events, status }: { held: string; events: ChatReplyEvent[]; status?: Status }): Reply | undefined {
+  const directive = held.trimStart();
+  if (!directive.startsWith(credentialCardDirective)) return;
+  const credentialRequest = directive.slice(credentialCardDirective.length).trim();
+  return { content: '', events, status: status ?? 'failed', ...(status === 'succeeded' ? { credentialRequest } : {}) };
+}
+
+export function createChatRunProjection({ agentId, push, allowCredentialDirective }: { agentId: string; push?: Publish; allowCredentialDirective?: boolean }) {
   let content = '';
   let held = '';
   let error = '';
@@ -59,6 +76,10 @@ export function createChatRunProjection({ agentId, push }: { agentId: string; pu
   const text = ({ delta }: { delta: string }) => {
     if (!content) {
       held += delta;
+      if (allowCredentialDirective && couldBeCredentialDirective(held)) {
+        held = held.slice(0, 1024);
+        return;
+      }
       if (possibleAuthText({ text: held })) return;
       delta = held;
       held = '';
@@ -92,5 +113,6 @@ export function createChatRunProjection({ agentId, push }: { agentId: string; pu
     if (status === 'failed' && failure) events.push({ kind: 'status', code: 'run_terminal', label: failure });
     return { content, events, status: status ?? 'failed' };
   };
-  return { accept, finish };
+  return { accept, finish: (input: Parameters<typeof finish>[0]) =>
+    (allowCredentialDirective && credentialReply({ held, events, status: input.status })) || finish(input) };
 }

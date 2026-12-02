@@ -8,7 +8,7 @@ import { resolveAgUiRunInput } from '@jini-ai/chat/server/ag-ui/run-input';
 import { redactSecrets } from '@jini-ai/core';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import { translateRunAgentPayload } from '@jini-ai/chat/core/run-events';
-import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH, type ChatMessage } from '@jini-ai/chat';
+import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH, redactUserHistory, type ChatMessage } from '@jini-ai/chat';
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
 import { CHAT_CHANNELS, MAX_CHAT_PROMPT_LENGTH, type AgentSelection } from '../contracts/bridge.ts';
 import { documentReferences } from '../contracts/notes.ts';
@@ -20,17 +20,21 @@ import { pdfIdsInMessage } from '../contracts/pdf.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import { sessionFromEvent, type ChatRunStore, type RunLink } from './chat-runs.ts';
 import type { DesktopChat } from './desktop-chat-main.ts';
-import { desktopToolProfile } from './desktop-agent-turn-policy.ts';
+import { desktopToolProfile, usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
 import { readAgentSelection, type createAgentSelectionStore } from './desktop-agent-selection.ts';
 import type { startDesktopInventory } from './desktop-inventory-cache.ts';
-import type { Reply } from './chat-run-projection.ts';
+import { projectCredentialCard, type Reply } from './chat-run-projection.ts';
 import { streamChatRun } from './chat-run-stream.ts';
 import { workspaceContext } from '../contracts/workspace-context.ts';
 import { type ChatAgUiRequest, isAgUiTerminal } from '../contracts/chat-ag-ui.ts';
 import { ChatAgUiTurn } from './chat-ag-ui-turn.ts';
 import { type ChatAgUiApprovals, type ChatApproval } from './chat-ag-ui-approvals.ts';
+import { redactChatCredentials } from '../contracts/chat-credentials.ts';
+import type { CredentialRequests } from './plugins/credential-tool.ts';
+import { credentialPrincipalId } from './secret-cards.ts';
 
-type ChatStart = AgentSelection & { requestId: string; conversationId: string; messageId: string; prompt: string; attachmentRefs?: string[]; activeViewId?: string; workspace?: z.infer<typeof workspaceContext> };
+type ChatStart = AgentSelection & { requestId: string; conversationId: string; messageId: string; prompt: string;
+  secretRedaction?: ChatMessage['secretRedaction']; attachmentRefs?: string[]; activeViewId?: string; workspace?: z.infer<typeof workspaceContext> };
 
 interface ChatIpcPorts {
   ipcMain: Pick<IpcMain, 'handle'>;
@@ -38,6 +42,7 @@ interface ChatIpcPorts {
   ready: Promise<DesktopChat>;
   files?: ChatFiles;
   references?: ChatReferences;
+  credentialRequests?: CredentialRequests;
   modelsReady?: ReturnType<typeof startDesktopInventory>['modelsReady'];
   conversations: ChatDatabasePorts['conversations'];
   runs?: ChatRunStore;
@@ -83,11 +88,14 @@ function readStart({ input, selection }: { input: RunAgentInput; selection: Chat
   const selected = run.agentId === undefined ? selection.read() : readAgentSelection({ input: props });
   if (!selected) throw new Error('Choose a supported agent and model.');
   const activeViewId = z.uuid().optional().parse(props.activeViewId);
+  const redacted = redactChatCredentials({ text: readPrompt({ value: user.content }) });
+  const reported = z.object({ secretRedacted: z.literal(true), count: z.int().positive() }).safeParse(props.secretRedaction);
   return {
     workspace: workspaceContext.optional().parse(props.workspace),
     ...(activeViewId === undefined ? {} : { activeViewId }),
     requestId: readId({ value: input.runId }), conversationId: readId({ value: input.threadId }),
-    messageId: readId({ value: user.id }), prompt: readPrompt({ value: user.content }),
+    messageId: readId({ value: user.id }), prompt: redacted.text,
+    secretRedaction: redacted.secretRedacted ? { secretRedacted: true, count: redacted.count } : reported.data,
     ...selected, attachmentRefs: validatedAttachmentRefs({ values: props.attachmentRefs }),
   };
 }
@@ -97,7 +105,7 @@ function promptWithHistory({ prompt, history }: { prompt: string; history: Await
   const heading = '\n\n## Latest user message\n';
   const budget = MAX_CHAT_PROMPT_LENGTH - prompt.length - intro.length - heading.length;
   if (budget <= 0 || !history.length) return prompt;
-  const transcript = buildTranscript({ history: history.slice(-12) }, { maxMessageChars: 2000 });
+  const transcript = buildTranscript({ history: redactUserHistory({ history: history.slice(-12) }, { redactUserText: redactChatCredentials }) }, { maxMessageChars: 2000 });
   return `${intro}${transcript.slice(-budget)}${heading}${prompt}`;
 }
 
@@ -127,7 +135,8 @@ async function prepareConversationTurn({ input, conversations, files, references
   const approved = referenceContext({ references: references?.get({ conversationId }) ?? [] });
   const prepared = await prepareChatAttachments({ input, conversationId, files, approved: approved.files });
   try {
-    await conversations.saveMessage({ conversationId, message: { id: messageId, role: 'user', content: input.prompt, attachments: prepared?.files } });
+    await conversations.saveMessage({ conversationId, message: { id: messageId, role: 'user', content: input.prompt,
+      attachments: prepared?.files, secretRedaction: input.secretRedaction } });
     const referenceText = attachmentContext(prepared);
     const surfaces = existingSurfaceContext({ history });
     const priorAttachments = recentAttachmentRefs({ history });
@@ -223,7 +232,9 @@ async function streamChat({ chat, turn, ports, link, signal }: {
   let reject!: (error: unknown) => void;
   const outcome = new Promise<Parameters<ChatAgUiTurn['finish']>[0]>((done, fail) => { resolve = done; reject = fail; });
   void outcome.catch(() => {});
+  const requests = turn.owner === 'app' ? ports.credentialRequests : undefined;
   await streamChatRun({ lifecycle: chat.host.lifecycle, runId, agentId, stopSignal: signal,
+    allowCredentialDirective: Boolean(requests && !usesScopedChatMcp({ id: agentId })),
     push: (event) => turn.project(event),
     observe: (event) => {
       const sessionId = sessionFromEvent({ event });
@@ -232,6 +243,10 @@ async function streamChat({ chat, turn, ports, link, signal }: {
     },
     finish: async (reply, forced) => {
       try {
+        if (requests && reply.credentialRequest !== undefined) {
+          await appendCredentialCards({ requests, reply, turn, signal, destinations: async () =>
+            [await requests.resolveInput(JSON.parse(reply.credentialRequest!))] });
+        }
         await saveReply({ ...ports, link, reply });
         const notice = reply.events.find((entry) => entry.kind === 'status');
         resolve({ status: reply.status, ...(notice ? { message: notice.label } : {}) });
@@ -253,6 +268,8 @@ function logChatWriteError(error: unknown) {
 }
 
 async function executeChat({ ports, input, turn, signal }: { ports: ChatIpcPorts; input: ChatStart; turn: ChatAgUiTurn; signal: AbortSignal }) {
+  const handled = await executeCredentialTurn({ ports, input, turn, signal });
+  if (handled) return handled;
   const [chat] = await Promise.all([ports.ready, ports.modelsReady?.()]);
   if (!chat.isAgentInstalled({ id: input.agentId })) throw new Error('The selected agent is no longer installed. Rescan PATH.');
   await ports.runs?.drain();
@@ -275,6 +292,55 @@ async function executeChat({ ports, input, turn, signal }: { ports: ChatIpcPorts
     signal.removeEventListener('abort', abort);
     await dispose?.().catch(logChatWriteError);
   }
+}
+
+async function executeCredentialTurn({ ports, input, turn, signal }: {
+  ports: ChatIpcPorts; input: ChatStart; turn: ChatAgUiTurn; signal: AbortSignal;
+}): Promise<Parameters<ChatAgUiTurn['finish']>[0] | undefined> {
+  const requests = ports.credentialRequests;
+  if (!requests || turn.owner !== 'app') return;
+  const destinations = await requests.resolve({ prompt: input.prompt, secretRedacted: input.secretRedaction?.secretRedacted });
+  if (!destinations.length) return;
+  await ports.runs?.drain();
+  signal.throwIfAborted();
+  const { conversationId, agentId } = input;
+  const { prepared } = await prepareConversationTurn({ input, ...ports });
+  const reply: Reply = { content: input.secretRedaction
+    ? 'I removed a credential from your message. Enter the value in the secure card to save it.' : '', events: [], status: 'succeeded' };
+  if (reply.content) turn.project({ kind: 'text', text: reply.content });
+  try { await appendCredentialCards({ requests, reply, turn, signal, destinations: async () => destinations }); }
+  finally { await prepared?.dispose().catch(logChatWriteError); }
+  await saveReply({ conversations: ports.conversations, link: { runId: turn.runId, conversationId, messageId: turn.messageId!, agentId }, reply });
+  return { status: reply.status };
+}
+
+async function appendCredentialCards({ requests, reply, turn, signal, destinations }: {
+  requests: CredentialRequests; reply: Reply; turn: ChatAgUiTurn; signal: AbortSignal;
+  destinations: () => ReturnType<CredentialRequests['resolve']>;
+}) {
+  const say = (message: string) => {
+    const text = reply.content ? '\n\n' + message : message;
+    reply.content += text;
+    turn.project({ kind: 'text', text });
+  };
+  try {
+    for (const destination of await destinations()) {
+      if (signal.aborted) break;
+      const result = await requests.open(destination, {
+        context: { executionId: randomUUID(), principal: { id: credentialPrincipalId, roles: ['owner'] },
+          run: { id: turn.runId }, input: {}, signal },
+        options: { emitSurface: async ({ payload }) => {
+          const event = projectCredentialCard(payload['resource']);
+          if (event) { reply.events.push(event); turn.project(event); }
+        } },
+      });
+      if (result.status === 'closed' || result.status === 'failed') break;
+    }
+  } catch {
+    reply.status = 'failed';
+    say('Could not open the credential card. Check the credential target and try again.');
+  }
+  if (signal.aborted) reply.status = 'canceled';
 }
 
 type ActiveRun = { turn: ChatAgUiTurn; cancel: AbortController };
@@ -349,7 +415,7 @@ export class ChatAgUi {
 
   async load({ conversationId }: { conversationId: string }): Promise<ChatMessage[]> {
     const turn = this.#active?.turn;
-    const messages = [...await this.#ports.conversations.loadMessages({ conversationId })];
+    const messages = redactUserHistory({ history: await this.#ports.conversations.loadMessages({ conversationId }) }, { redactUserText: redactChatCredentials });
     if (turn?.owner === 'app' && turn.threadId === conversationId && turn.messageId &&
       !messages.some(({ id }) => id === turn.messageId)) {
       messages.push({ id: turn.messageId, role: 'assistant', content: '', runId: turn.runId, runStatus: 'running' });

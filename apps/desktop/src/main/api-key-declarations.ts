@@ -10,7 +10,18 @@ import type { PluginPackages } from './plugins/packages.ts';
 
 type Server = { pluginId: string; server: string; config: McpSourceInput; managedStdio?: ManagedStdio };
 type Declaration = Omit<ApiKeyRow, 'status' | 'credential'>;
-export type KeyDeclaration = Declaration & { provider?: string; target?: string; server?: Server; probe?: ApiKeyProbe };
+export type KeyDeclaration = Declaration & { provider?: string; target?: string; server?: Server; externalId?: string;
+  externalConfig?: McpSourceInput; card?: PluginCredentialCard; probe?: ApiKeyProbe };
+
+export function externalKeyDeclaration({ id, config }: { id: string; config: McpSourceInput }): KeyDeclaration {
+  const stdio = config.transport === 'stdio';
+  return { id: `mcp:${id}`, group: 'plugins', mode: 'key', externalId: id, externalConfig: config, label: config.label,
+    keyLabel: stdio ? 'Token' : 'Bearer token',
+    description: stdio ? 'Choose the environment variable that the configured MCP server reads.'
+      : `Do It For Me sends this token to ${new URL(config.url).origin} when using this MCP server.`,
+    fields: stdio ? [{ name: 'envName', label: 'Environment variable name', required: true }] : undefined,
+  };
+}
 
 export const providerKeyDeclarations: readonly KeyDeclaration[] = apiKeyProviders.map((preset) => ({
   id: `provider:${preset.id}`, provider: preset.id, group: 'providers', label: preset.title,
@@ -23,7 +34,7 @@ function pluginMeta({ id, name, enabled }: InstalledPackage) {
 
 function pluginKey(plugin: InstalledPackage, card: PluginCredentialCard): KeyDeclaration {
   return { id: `plugin:${plugin.id}:${card.providerId}`, group: 'plugins', plugin: pluginMeta(plugin), target: card.providerId,
-    mode: 'key', label: card.title, helpUrl: card.helpUrl, helpLabel: card.helpLabel,
+    mode: 'key', card, label: card.title, helpUrl: card.helpUrl, helpLabel: card.helpLabel,
     description: card.keyHint ?? card.intro, fields: card.fields, probe: bearerProbe(card.probeUrl) };
 }
 
@@ -58,13 +69,13 @@ function serverKey(plugin: InstalledPackage, server: PluginServerRecord, cards: 
   const card = cards.find((card) => card.saveKind === 'agent-plugin-token' && (card.saveTarget ?? card.providerId) === name);
   if (!bearer && !card) return [];
   return [{ id: `bearer:${plugin.id}:${name}`, group: 'plugins', plugin: pluginMeta(plugin), mode: 'key', requiresEnabled: true,
-    label: card?.title ?? config.label, ...bearerDetails(card, tokenAuth), server: connection }];
+    label: card?.title ?? config.label, ...bearerDetails(card, tokenAuth), card, server: connection }];
 }
 
 function channelKey(plugin: InstalledPackage): KeyDeclaration[] {
   const channel = plugin.contributions?.channel;
   if (!plugin.bundled || !channel) return [];
-  return [{ id: `channel:${plugin.id}`, group: 'plugins', plugin: pluginMeta(plugin), mode: 'channel', requiresEnabled: true,
+  return [{ id: `channel:${plugin.id}`, group: 'plugins', plugin: pluginMeta(plugin), mode: 'channel', target: 'channel-token', requiresEnabled: true,
     label: plugin.name, description: channel.credentialInstructions, keyLabel: channel.credentialLabel, helpUrl: channel.helpUrl }];
 }
 
@@ -75,7 +86,7 @@ function cardOnlyRows(plugin: InstalledPackage, cards: readonly PluginCredential
       return [{ id: `oauth:${plugin.id}:${card.providerId}`, group: 'plugins', plugin: pluginMeta(plugin), mode: 'oauth',
         label: card.title, description: card.intro, helpUrl: card.helpUrl, helpLabel: card.helpLabel }];
     }
-    if (!card.saveKind || card.saveKind === 'api' || card.saveKind === 'provider-settings') return [pluginKey(plugin, card)];
+    if (card.saveKind !== 'oauth' && card.saveKind !== 'agent-plugin-token') return [pluginKey(plugin, card)];
     return [];
   });
 }

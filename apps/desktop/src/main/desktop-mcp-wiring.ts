@@ -27,13 +27,12 @@ export function bindDesktopMcp({ db, userData, appVersion, packages, dialog, win
   const vault = bindDesktopMcpVault({ db, userData, env });
   const openBrowser = ({ url }: { url: string }) => shell.openExternal(url);
   const confirm = bindMcpConfirmation({ dialog, window, approve });
-  const hosted = bindMcpOAuth({ vault, fetch, openBrowser,
-    resolveClientField: async (input) => {
-      const id = pluginRefs.get(input);
-      return id ? credentials.secrets.resolve({ id }) : undefined;
-    },
-    confirmCall: confirm, declarations });
-  const managed = bindBundledStdioOAuth({ vault, secrets: credentials.secrets, fetch, openBrowser });
+  const resolveClientField: Parameters<typeof bindMcpOAuth>[0]['resolveClientField'] = async (input) => {
+    const id = pluginRefs.get(input);
+    return id ? credentials.secrets.resolve({ id }) : undefined;
+  };
+  const hosted = bindMcpOAuth({ vault, fetch, openBrowser, resolveClientField, confirmCall: confirm, declarations });
+  const managed = bindBundledStdioOAuth({ vault, secrets: credentials.secrets, fetch, openBrowser, resolveClientField });
   const adapter = combineMcpAdapters({ hosted, managed, managedConfigured: ({ id }) => vault.configured({ binding: `stdio:${id}` }), confirmCall: confirm({ label: "plugin", confirmation: "Review the external action and its exact arguments." }) });
   const call = bindLocalPluginMcp({ packages, appVersion });
   const connect = withPluginOAuthProxy({ connect: bindMcpConnection({ appVersion, credentials, bearerFor: adapter.bearerFor,

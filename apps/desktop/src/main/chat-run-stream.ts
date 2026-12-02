@@ -9,13 +9,14 @@ type StreamPorts = {
   push?: Parameters<typeof createChatRunProjection>[0]['push'];
   observe?: (event: RunProtocolEvent) => void;
   stopSignal?: AbortSignal;
+  allowCredentialDirective?: boolean;
   finish: (reply: Reply, forced: boolean) => void | Promise<void>;
 };
 
-function projectChatStream({ agentId, push, finish, observe, stopSignal }: StreamPorts) {
+function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCredentialDirective }: StreamPorts) {
   let ended: Promise<void> | undefined;
   let unsubscribe: (() => void) | undefined;
-  const projection = createChatRunProjection({ agentId, push });
+  const projection = createChatRunProjection({ agentId, push, allowCredentialDirective });
   const settle = async (status: Reply['status'], forced = false) => {
     await finish(projection.finish({ status, forced }), forced);
   };

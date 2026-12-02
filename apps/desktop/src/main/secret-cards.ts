@@ -6,13 +6,15 @@ import { askThenReport, createSurfaceExchangeStore } from '@jini-ai/daemon/surfa
 import { createSystemClock } from '@jini-ai/platform/system';
 import { parseUIResource } from '@jini-ai/protocol/mcp-ui';
 import { defineSecretCardTool } from '@jini-ai/ui/mcp-ui/secret-card';
+import { type secretAnswer } from '../contracts/secrets.ts';
+import type { z } from 'zod';
 
 export const credentialSaveId = 'credential_save';
-const principalId = 'desktop-operator';
+export const credentialPrincipalId = 'desktop-operator';
 
 type CardRequest = {
   form: SurfaceCardSecretForm;
-  save: (input: { value: string; signal: AbortSignal }) => Promise<string>;
+  save: (input: { value: string; fields: Record<string, string>; signal: AbortSignal }) => Promise<string>;
 };
 
 const app = { appName: 'DoItForMe', appVersion: '1' };
@@ -24,18 +26,24 @@ function bindCard({ request, surfaceExchanges }: { request: CardRequest; surface
   let status: 'pending' | 'saved' | 'closed' | 'failed' = 'pending';
   const card = defineSecretCardTool({
     toolId: credentialSaveId, prepare: async () => ({}), form: () => form,
-    save: ({ values, signal }) => save({ value: String(values['token']), signal }),
+    save: ({ values, signal }) => {
+      const { token, ...fields } = values;
+      return save({ value: String(token), fields: Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, String(value ?? '')])), signal });
+    },
     result: ({ run }) => {
       status = run.status === 'saved' ? 'saved' : 'closed';
       if (run.status === 'failed' || run.status === 'blank') status = 'failed';
       return run.status === 'saved' ? { credentialId: run.saved } : { status };
     },
-    outcome: () => ({ app, title: 'Credential', state: 'success', message: 'Credential form closed.' }),
+    outcome: () => ({ app, title: form.title, state: status === 'failed' ? 'failure' : 'success',
+      message: status === 'saved' ? 'Credential saved.' : status === 'failed' ? 'Could not save the credential.' : 'Credential request closed.' }),
   }, { uriHost: 'difm' });
   return {
     run: card.handler({ surfaceExchanges, askThenReport }),
     projection: ({ id }: { id: string }) => status === 'pending'
-      ? { id, status, title: form.title, description: form.description ?? '' } : { id, status },
+      ? { id, status, title: form.title, description: form.description ?? '',
+        fields: form.fields.map(({ name, label, hint, required, secret }) => ({ name, label, hint, required, secret: secret === true })) }
+      : { id, status, title: form.title },
   };
 }
 
@@ -59,9 +67,10 @@ export function createSecretCards() {
   });
   return {
     ask: (input: Omit<Parameters<typeof openCard>[0], 'surfaceExchanges'>) => openCard({ ...input, surfaceExchanges }),
-    answer: ({ id, value }: { id: string; value: string | null }) => {
+    answer: ({ id, value, fields }: z.infer<typeof secretAnswer>) => {
       const result = surfaceExchanges.deliver({
-        exchangeId: id, principalId, params: value === null ? { [SURFACE_DISMISSED_PARAM]: true } : { token: value },
+        exchangeId: id, principalId: credentialPrincipalId,
+        params: value === null ? { [SURFACE_DISMISSED_PARAM]: true } : { ...fields, token: value, [SURFACE_DISMISSED_PARAM]: false },
       }, { toolId: credentialSaveId, channel: 'mcp-ui' });
       if (!result.ok) throw new Error('Credential card has closed.');
     },

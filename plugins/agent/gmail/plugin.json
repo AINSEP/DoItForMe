@@ -7,6 +7,28 @@
   "extensions": {
     "difm": {
       "displayName": "Gmail",
+      "desktopGuidance": "To connect Gmail, request the oauth-client-id and oauth-client-secret cards with secrets.requestCredential and pluginId gmail. Have the user enter each value in its card, then sign in using Connect Gmail in API Keys.",
+      "credentialCards": [
+        {
+          "target": "oauth-client-id",
+          "title": "Save the Gmail OAuth client ID",
+          "label": "Gmail OAuth client ID",
+          "category": "general",
+          "intro": "Use a Google Cloud Desktop app OAuth client with the Gmail API enabled.",
+          "keyHint": "Enter the client ID from Google Auth Platform → Clients.",
+          "saveKind": "api",
+          "baseUrl": "https://oauth2.googleapis.com"
+        },
+        {
+          "target": "oauth-client-secret",
+          "title": "Save the Gmail OAuth client secret",
+          "label": "Gmail OAuth client secret",
+          "category": "general",
+          "intro": "Use the client secret for the same Google Cloud Desktop app OAuth client.",
+          "saveKind": "api",
+          "baseUrl": "https://oauth2.googleapis.com"
+        }
+      ],
       "managedStdio": {
         "gmail": {
           "oauth": {
@@ -21,7 +43,7 @@
           },
           "connectCard": {
             "title": "Connect Gmail",
-            "description": "Add your Google Desktop OAuth client under Gmail OAuth client in Secrets, then sign in to the Gmail account you want to use. Sending requires approval."
+            "description": "Save the Gmail OAuth client ID and client secret, then sign in to the Gmail account you want to use. Sending requires approval."
           },
           "externalRiskTools": ["mail.send_draft"]
         }

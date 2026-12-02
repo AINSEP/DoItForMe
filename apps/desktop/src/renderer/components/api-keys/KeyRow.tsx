@@ -107,8 +107,8 @@ function canRemoveKey({ credential, mode, status }: ApiKeyRow) {
 function availableActions(row: ApiKeyRow) {
   const { mode, credential, status, plugin, canTest } = row;
   const remove = canRemoveKey(row);
-  const edit = mode === 'key' || (mode === 'channel' && !remove);
-  const connect = mode === 'oauth' && status !== 'unavailable';
+  const edit = mode === 'key' || (mode === 'channel' && status !== 'connected');
+  const connect = (mode === 'oauth' && status !== 'unavailable') || (mode === 'channel' && status === 'saved');
   const locked = Boolean(row.requiresEnabled && !plugin?.enabled);
   return { remove, edit, connect, locked, test: Boolean(canTest && credential), hint: locked && status !== 'unavailable' };
 }
@@ -119,7 +119,7 @@ function KeyActions({ row, busy, edit, remove, test, connect }: {
   const available = availableActions(row);
   const actions = [
     { show: available.edit, label: row.credential ? 'keys.replace' : 'keys.add', run: edit, locked: available.locked },
-    { show: available.connect, label: available.remove ? 'keys.reconnect' : 'keys.connect', run: connect, locked: available.locked },
+    { show: available.connect, label: available.remove && row.mode === 'oauth' ? 'keys.reconnect' : 'keys.connect', run: connect, locked: available.locked },
     { show: available.test, label: 'keys.test', run: test, locked: available.locked },
     { show: available.remove, label: 'keys.remove', run: remove, locked: false },
   ] as const;

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComposerDiscoverySelection } from '@jini-ai/chat/react';
 import { ChatPane, type ChatPaneActivity, type ChatPaneRunContextInput } from '@jini-ai/chat/react/chat-pane';
 import type { ChatBridge } from '../../contracts/bridge.ts';
+import { redactChatCredentials } from '../../contracts/chat-credentials.ts';
 import { createChatTransport } from '../chat-transport.ts';
 import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
 import { useAttachmentAccess } from '../hooks/use-attachment-access.ts';
@@ -60,6 +61,7 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
   return <>
     <ChatApproval approval={transport.approval} />
     <ChatPane useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={session.active?.id ?? null}
+      redactUserText={redactChatCredentials}
       initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
       agents={inventory.agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
       selection={picker.selection} onSelectionChange={picker.changeSelection} runContext={agentRunContext}

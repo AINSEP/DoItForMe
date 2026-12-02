@@ -5,10 +5,14 @@ export const secretValue = z.string().max(8192).refine((value) => value.trim().l
 export const secretCreate = z.strictObject({ label: z.string().trim().min(1).max(120), value: secretValue });
 export const secretVersion = z.strictObject({ id: secretId, expectedRevision: z.int().positive() });
 export const secretRotate = secretVersion.extend({ value: secretValue });
-export const secretAnswer = z.strictObject({ id: z.uuid(), value: secretValue.nullable() });
+export const secretAnswer = z.strictObject({ id: z.uuid(), value: secretValue.nullable(),
+  fields: z.record(z.string().min(1).max(80), z.union([z.literal(''), secretValue])).optional() });
+const cardField = z.strictObject({ name: z.string(), label: z.string(), hint: z.string().optional(), required: z.boolean().optional(),
+  secret: z.boolean().optional() });
+const cardTitle = { id: z.uuid(), title: z.string() };
 export const secretCard = z.discriminatedUnion('status', [
-  z.strictObject({ id: z.uuid(), status: z.literal('pending'), title: z.string(), description: z.string() }),
-  z.strictObject({ id: z.uuid(), status: z.enum(['saved', 'closed', 'failed']) }),
+  z.strictObject({ ...cardTitle, status: z.literal('pending'), description: z.string(), fields: z.array(cardField).optional() }),
+  z.strictObject({ ...cardTitle, title: z.string().optional(), status: z.enum(['saved', 'closed', 'failed']) }),
 ]);
 
 export type SecretSummary = {
@@ -19,6 +23,8 @@ export type SecretSummary = {
   usedBy: readonly string[];
   worksFor?: readonly string[];
 };
+
+export const secretCardSavedEvent = 'difm:secret-card:saved';
 
 export const SECRET_CHANNELS = {
   list: 'difm:secrets:list',

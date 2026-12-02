@@ -19,5 +19,11 @@ const settings = new Map<string, { apiKeyConsoleUrl: string; probe?: ApiKeyProbe
   } }],
 ]);
 
+const deepInfra: ProviderPreset = {
+  id: 'deepinfra', title: 'DeepInfra', kind: 'gateway', protocol: 'openai',
+  baseUrl: 'https://api.deepinfra.com/v1/openai', preferredModels: [], apiKeyConsoleUrl: 'https://deepinfra.com/dash/keys',
+};
+
 export const apiKeyProviders: readonly (ProviderPreset & { probe?: ApiKeyProbe })[] =
-  DEFAULT_PROVIDER_PRESETS.map((preset: ProviderPreset) => ({ ...settings.get(preset.id), ...preset }));
+  [...DEFAULT_PROVIDER_PRESETS, ...(!DEFAULT_PROVIDER_PRESETS.some(({ id }) => id === deepInfra.id) ? [deepInfra] : [])]
+    .map((preset: ProviderPreset) => ({ ...settings.get(preset.id), ...preset }));

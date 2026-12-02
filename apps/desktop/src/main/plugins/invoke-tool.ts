@@ -10,14 +10,17 @@ import type { PluginRecord } from './registry.ts';
 const input = z.strictObject({ id: pluginId, tool: z.string().max(64), arguments: z.record(z.string(), z.unknown()) });
 
 type Credentials = { pluginRefs: PluginSecretRefs; secrets: Pick<DesktopSecrets, 'resolve'> };
+type PluginCall = z.infer<typeof input>;
 
-async function resolveCredential({ plugin, tool, args, pluginRefs, secrets }: Credentials & {
-  plugin: PluginRecord; tool: string; args: Record<string, unknown>;
-}) {
+function credentialTarget({ plugin, tool, args }: { plugin: PluginRecord; tool: string; args: Record<string, unknown> }) {
   const bindings = plugin.contributions?.chatToolCredentials;
   const binding = bindings && Object.hasOwn(bindings, tool) ? bindings[tool] : undefined;
-  if (!binding || args[binding.argument] !== binding.value) return;
-  const scope = { pluginId: plugin.id, target: binding.target };
+  if (binding && args[binding.argument] === binding.value) return { pluginId: plugin.id, target: binding.target };
+}
+
+async function resolveCredential({ plugin, tool, args, pluginRefs, secrets }: Credentials & Parameters<typeof credentialTarget>[0]) {
+  const scope = credentialTarget({ plugin, tool, args });
+  if (!scope) return;
   const id = pluginRefs.get(scope);
   if (!id) throw new Error('Connect the plugin API key before using this option.');
   const value = await secrets.resolve({ id }).catch(() => undefined);
@@ -44,12 +47,27 @@ export function bindPluginToolRead({ packages, call, credentials }: PluginToolPo
   };
 }
 
-export function buildInvokePluginTool(ports: PluginToolPorts): ToolRegistration {
+function missingCredential({ packages, credentials }: PluginToolPorts, { id, tool, arguments: args }: PluginCall) {
+  const plugin = packages.get({ id });
+  if (!plugin.enabled || !plugin.bundled || !plugin.contributions?.chatTools || !Object.hasOwn(plugin.contributions.chatTools, tool)) return;
+  const scope = credentialTarget({ plugin, tool, args });
+  if (scope && !credentials.pluginRefs.get(scope)) return scope;
+}
+
+export function buildInvokePluginTool(ports: PluginToolPorts, requestCredential?: ToolRegistration['handler']): ToolRegistration {
   const read = bindPluginToolRead(ports);
   return {
     descriptor: { id: 'invoke_plugin_tool', description: 'Invoke a read-only tool declared by an enabled bundled agent plugin. Read its skill for arguments.',
       readOnly: true, inputSchema: z.toJSONSchema(input) },
     policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
-    handler: async ({ input: raw, signal }) => read(input.parse(raw), signal),
+    handler: async (context, options) => {
+      const call = input.parse(context.input);
+      const scope = requestCredential && options?.emitSurface && missingCredential(ports, call);
+      if (scope) {
+        await requestCredential({ ...context, input: scope }, options);
+        if (!ports.credentials.pluginRefs.get(scope)) throw new ToolInputError({ message: 'No plugin credential was saved.' });
+      }
+      return read(call, context.signal);
+    },
   };
 }

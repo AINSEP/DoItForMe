@@ -1,7 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { VaultSummary } from '@jini-ai/core/contracts/vault';
 import type { ApiKeyInventory, ApiKeyRequest, ApiKeyRow } from '../contracts/api-keys.ts';
-import { pluginKeyDeclarations, providerKeyDeclarations, type KeyDeclaration } from './api-key-declarations.ts';
+import { mcpCredentialInput } from '../contracts/external-mcp.ts';
+import { externalKeyDeclaration, pluginKeyDeclarations, providerKeyDeclarations, type KeyDeclaration } from './api-key-declarations.ts';
 import { bindApiKeyChecks } from './api-key-status.ts';
 import { apiKeysVaultScope } from './desktop-vault.ts';
 import { assertBearerToken } from './external-mcp-elicitation.ts';
@@ -23,9 +24,9 @@ function reference({ id, revision, last4 }: VaultSummary) {
 function keyRow({ declaration, summaries, mcp, pluginRefs }: Pick<Ports, 'mcp' | 'pluginRefs'> & {
   declaration: KeyDeclaration; summaries: VaultSummary[];
 }) {
-  const { provider, server, plugin, target } = declaration;
+  const { provider, server, plugin, target, externalId } = declaration;
   if (provider) return summaries.find((row) => row.ownerKey === apiKeysVaultScope.ownerKey && row.provider === provider);
-  const secretId = server ? mcp.credentialRef({ id: mcp.pluginServerId(server) })
+  const secretId = externalId ? mcp.credentialRef({ id: externalId }) : server ? mcp.credentialRef({ id: mcp.pluginServerId(server) })
     : plugin && target ? pluginRefs.get({ pluginId: plugin.id, target }) : undefined;
   return secretId ? summaries.find(({ id }) => id === secretId) : undefined;
 }
@@ -45,7 +46,17 @@ function configuredFields(declaration: KeyDeclaration, values: Save['fields']) {
   }));
 }
 
-function attachPlugin({ mcp, pluginRefs, packages }: Ports, { plugin, target, server }: KeyDeclaration) {
+function attachKey({ mcp, pluginRefs, packages }: Ports, { plugin, target, server, externalId, externalConfig }: KeyDeclaration,
+  envName?: string) {
+  if (externalId) {
+    return ({ id }: { id: string }) => {
+      const latest = mcp.catalog({ id: externalId })?.source;
+      if (!latest || JSON.stringify(latest.config) !== JSON.stringify(externalConfig)) {
+        throw new Error('The MCP server changed.');
+      }
+      mcp.attachCredential({ id: externalId, credentialId: id, envName }, { onlyIfEmpty: true });
+    };
+  }
   if (!plugin) return;
   const { root } = packages.get({ id: plugin.id });
   return ({ id }: { id: string }) => {
@@ -61,33 +72,48 @@ function labelForKey({ plugin, target, server, label }: KeyDeclaration) {
   return plugin ? `${plugin.id} / ${target ?? server?.server}`.slice(0, 120) : label;
 }
 
-async function saveKey(ports: Ports, declaration: KeyDeclaration, input: Save, row: VaultSummary | undefined) {
-  const { secrets, mcp, messaging } = ports;
-  const { mode, plugin, server } = declaration;
+function usesBearer({ server, externalConfig }: KeyDeclaration) {
+  return Boolean(server) || externalConfig?.transport === 'http';
+}
+
+async function saveKey(ports: Ports, declaration: KeyDeclaration, input: Save, row: VaultSummary | undefined, signal?: AbortSignal) {
+  const { mode, plugin } = declaration;
   const value = input.value.trim();
-  if (mode === 'channel' && plugin) {
-    await messaging.request({ id: plugin.id, action: 'connect', credential: value });
-    return;
+  signal?.throwIfAborted();
+  if (mode === 'channel' && plugin && !signal && !row) {
+    await ports.messaging.request({ id: plugin.id, action: 'connect', credential: value });
+    return '';
   }
-  if (mode !== 'key') throw new Error('This connection cannot accept an API key.');
-  if (server) assertBearerToken({ value });
-  const fields = configuredFields(declaration, input.fields);
+  if (mode !== 'key' && mode !== 'channel') throw new Error('This connection cannot accept an API key.');
+  if (usesBearer(declaration)) assertBearerToken({ value });
   assertVersion(row, input.current);
+  return writeKey(ports, declaration, { ...input, value }, signal);
+}
+
+async function writeKey(ports: Ports, declaration: KeyDeclaration, input: Save, signal?: AbortSignal) {
+  const { secrets, mcp } = ports;
+  const { plugin, provider } = declaration;
+  const { value } = input;
+  const fields = input.current && declaration.externalConfig?.transport === 'stdio' ? undefined : configuredFields(declaration, input.fields);
   if (input.current) {
     await secrets.rotate({ ...input.current, value, fields });
     mcp.disconnectSecret(input.current);
-    return;
+    return input.current.id;
   }
   const label = labelForKey(declaration);
-  const worksFor = declaration.provider ? [declaration.provider] : plugin ? [`plugin:${plugin.id}`] : [];
-  await secrets.saveKey({ label, value, provider: declaration.provider, fields, worksFor, attach: attachPlugin(ports, declaration) });
+  const worksFor = provider ? [provider] : plugin ? [`plugin:${plugin.id}`] : [];
+  const attach = attachKey(ports, declaration, mcpCredentialInput.shape.envName.parse(fields?.envName));
+  return secrets.saveKey({ label, value, provider, fields, worksFor, attach: ({ id }) => {
+    signal?.throwIfAborted();
+    attach?.({ id });
+  } });
 }
 
 async function removeKey({ secrets, mcp, messaging }: Ports, declaration: KeyDeclaration, current: Remove['current'], row: VaultSummary | undefined) {
   const { mode, server, plugin } = declaration;
   if (mode === 'oauth' && server) { mcp.remove({ id: mcp.pluginServerId(server) }); return; }
-  if (mode === 'channel' && plugin) { await messaging.request({ id: plugin.id, action: 'disconnect' }); return; }
   assertVersion(row, current);
+  if (mode === 'channel' && plugin) await messaging.request({ id: plugin.id, action: 'disconnect' });
   if (!current) return;
   const users = mcp.list().filter(({ credential }) => credential?.id === current.id);
   if (await secrets.delete(current)) for (const user of users) mcp.disconnectServer(user);
@@ -100,16 +126,20 @@ function oauthStatus(mcp: ExternalMcp, server: KeyDeclaration['server']) {
   return mcp.list().find((source) => source.id === id)?.status === 'sign-in-required' ? 'invalid' : 'connected';
 }
 
+function readChannelRow(ports: Ports, view: Omit<ApiKeyRow, 'status'>, row: VaultSummary | undefined): ApiKeyRow {
+  const account = ports.messaging.credential({ id: view.plugin!.id });
+  return { ...view, status: account.connected ? 'connected' : row ? 'saved' : 'missing',
+    credential: row && reference(row), last4: account.last4 };
+}
+
 function readRow(ports: Ports, declaration: KeyDeclaration, summaries: VaultSummary[], checks: ReturnType<typeof bindApiKeyChecks>): ApiKeyRow {
-  const { provider: _provider, target: _target, probe, server, ...view } = declaration;
+  const { provider: _provider, target: _target, externalId: _externalId, externalConfig: _externalConfig, card: _card, probe, server, ...view } = declaration;
   if (view.mode === 'none') return { ...view, status: 'noKey' };
   if (view.mode === 'oauth') return { ...view, status: oauthStatus(ports.mcp, server) };
-  if (view.mode === 'channel' && view.plugin) {
-    const account = ports.messaging.credential({ id: view.plugin.id });
-    return { ...view, status: account.connected ? 'connected' : 'missing', last4: account.last4 };
-  }
   const row = keyRow({ ...ports, declaration, summaries });
-  return { ...view, status: checks.status(row), canTest: Boolean(probe), credential: row && reference(row) };
+  if (view.mode === 'channel' && view.plugin) return readChannelRow(ports, view, row);
+  return { ...view, fields: row && _externalConfig?.transport === 'stdio' ? undefined : view.fields,
+    status: checks.status(row), canTest: Boolean(probe), credential: row && reference(row) };
 }
 
 function customRows(summaries: VaultSummary[], targets: ApiKeyInventory['targets']): ApiKeyRow[] {
@@ -124,16 +154,39 @@ function listTargets(declarations: readonly KeyDeclaration[], packages: PluginPa
     ...packages.list().map(({ id, name }) => ({ id: `plugin:${id}`, label: name }))];
 }
 
+function bindCardCapture(ports: Ports, declarationsFor: () => Promise<KeyDeclaration[]>) {
+  const { packages, secrets } = ports;
+  return async (declaration: KeyDeclaration) => {
+    const row = keyRow({ ...ports, declaration, summaries: await secrets.list() });
+    const root = declaration.plugin && packages.get(declaration.plugin).root;
+    const current = row ? reference(row) : null;
+    return { current, save: async ({ value, fields, signal }: {
+      value: string; fields: Record<string, string>; signal: AbortSignal;
+    }) => {
+      const latest = (await declarationsFor()).find(({ id }) => id === declaration.id);
+      if (!latest || JSON.stringify(latest) !== JSON.stringify(declaration) ||
+        (latest.plugin && packages.get(latest.plugin).root !== root)) throw new Error('The credential target changed.');
+      if (latest.requiresEnabled && latest.mode !== 'channel' && !latest.plugin?.enabled) throw new Error('Enable this plugin before connecting.');
+      const now = keyRow({ ...ports, declaration: latest, summaries: await secrets.list() });
+      return saveKey(ports, latest, { action: 'save', target: latest.id, current, value, fields }, now, signal);
+    } };
+  };
+}
+
 export function bindApiKeys(ports: Ports) {
-  const { db, packages, secrets } = ports;
+  const { db, packages, secrets, mcp } = ports;
   const checks = bindApiKeyChecks({ db });
+  const declarationsFor = async (): Promise<KeyDeclaration[]> => [
+    ...providerKeyDeclarations, ...await pluginKeyDeclarations(packages),
+    ...mcp.externalSources().map(externalKeyDeclaration),
+  ];
   const inventory = async () => {
-    const declarations = [...providerKeyDeclarations, ...await pluginKeyDeclarations(packages)];
+    const declarations = await declarationsFor();
     const summaries = await secrets.list();
     const targets = listTargets(declarations, packages);
     return { declarations, summaries, targets, custom: customRows(summaries, targets) };
   };
-  return async (input: ApiKeyRequest) => {
+  const request = async (input: ApiKeyRequest) => {
     const { declarations, summaries, targets, custom } = await inventory();
     if (input.action === 'list') {
       const rows = [...declarations.map((row) => readRow(ports, row, summaries, checks)), ...custom];
@@ -151,24 +204,36 @@ export function bindApiKeys(ports: Ports) {
     const row = customRow ? summaries.find(({ id }) => id === customRow.id) : keyRow({ ...ports, declaration, summaries });
     return applyKeyAction(ports, checks, declaration, row, input);
   };
+  return Object.assign(request, {
+    declarations: declarationsFor,
+    capture: bindCardCapture(ports, declarationsFor),
+    captureCustom: ({ label, value, signal }: { label: string; value: string; signal: AbortSignal }) =>
+      secrets.saveKey({ label, value, category: 'desktop-custom', attach: () => signal.throwIfAborted() }),
+  });
 }
 
 async function applyKeyAction(ports: Ports, checks: ReturnType<typeof bindApiKeyChecks>, declaration: KeyDeclaration,
   row: VaultSummary | undefined, input: Exclude<ApiKeyRequest, { action: 'list' } | { action: 'custom' }>) {
-  const { secrets, mcp } = ports;
+  const { secrets } = ports;
   if (input.action === 'remove') return removeKey(ports, declaration, input.current, row);
   if (declaration.requiresEnabled && !declaration.plugin?.enabled) {
     throw new Error('Enable the plugin to manage this connection.');
   }
-  if (input.action === 'save') return saveKey(ports, declaration, input, row);
-  if (input.action === 'connect') return connectOAuth(mcp, declaration);
+  if (input.action === 'save') { await saveKey(ports, declaration, input, row); return; }
+  if (input.action === 'connect') return connectKey(ports, declaration, row);
   assertVersion(row, input);
   if (!row || !declaration.probe) throw new Error('This credential has no test.');
   const value = await secrets.resolve({ id: row.id, expectedRevision: row.revision });
   return value ? checks.test({ row, probe: declaration.probe, value }) : 'unavailable';
 }
 
-async function connectOAuth(mcp: ExternalMcp, { mode, server }: KeyDeclaration) {
+async function connectKey({ mcp, messaging, secrets }: Ports, { mode, plugin, server }: KeyDeclaration, row: VaultSummary | undefined) {
+  if (mode === 'channel' && plugin && row) {
+    const credential = await secrets.resolve({ id: row.id, expectedRevision: row.revision });
+    if (!credential) throw new Error('The saved credential changed.');
+    await messaging.request({ id: plugin.id, action: 'connect', credential });
+    return;
+  }
   if (mode !== 'oauth' || !server) throw new Error('This connection cannot sign in.');
   await mcp.connectPlugin(server);
   if (!mcp.oauthConfigured({ id: mcp.pluginServerId(server) })) throw new Error('Sign-in was incomplete.');

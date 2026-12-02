@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useT } from '@jini-ai/ui';
 import { DialogForm, WorkspaceConfirmation, WorkspaceDialog } from '../components/WorkspaceDialog.tsx';
 import { SecretInput } from '@jini-ai/ui-kit/react';
-import type { SecretSummary, SecretsBridge } from '../../contracts/secrets.ts';
+import { secretCardSavedEvent, type SecretSummary, type SecretsBridge } from '../../contracts/secrets.ts';
 import { readBridge } from '../bridge.ts';
 import { EmptyState, PageHeading } from './PageLayout.tsx';
 
@@ -14,10 +14,12 @@ function useSecrets({ bridge }: { bridge: SecretsBridge | undefined }) {
   const [error, setError] = useState('');
   useEffect(() => {
     let current = true;
-    void bridge?.list().then((value) => { if (current) setRows(value); }).catch(() => {
+    const read = () => void bridge?.list().then((value) => { if (current) setRows(value); }).catch(() => {
       if (current) setError('Could not list saved secrets.');
     });
-    return () => { current = false; };
+    read();
+    window.addEventListener(secretCardSavedEvent, read);
+    return () => { current = false; window.removeEventListener(secretCardSavedEvent, read); };
   }, [bridge]);
   const run: Run = (operation) => {
     if (!bridge || busy) return;

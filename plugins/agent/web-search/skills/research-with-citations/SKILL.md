@@ -3,7 +3,7 @@ name: research-with-citations
 description: Search the public web, verify claims against sources, and cite results in chat.
 ---
 
-Use `invoke_plugin_tool` with `id` set to `web-search`, `tool` set to `web.search`, and `arguments` containing a focused public search `query`. DuckDuckGo HTML is the keyless default. Set `provider` to `brave` when the user chooses Brave. At the user's request, open `credential_save` with `pluginId` set to `web-search` and `target` set to `brave-search`. The user enters the API key in the credential card.
+Use `invoke_plugin_tool` with `id` set to `web-search`, `tool` set to `web.search`, and `arguments` containing a focused public search `query`. DuckDuckGo HTML is the keyless default. Set `provider` to `brave` when the user chooses Brave. When a Brave key is needed or the user asks to connect Brave, open `secrets.requestCredential` (alias `credential_save`) with `pluginId` set to `web-search` and `target` set to `brave-search`. The user enters the API key in the credential card. Keep the value out of chat and tool arguments.
 
 `limit` defaults to five and accepts one through ten. Pass `allowDomains` and `denyDomains` when the user asks to include or exclude domains. Each list matches the named hosts and their subdomains. Deny rules take precedence. Keep the user's domain rules on follow-up searches. Filtering the provider's results can leave fewer rows than the requested limit.
 

@@ -9,6 +9,7 @@ import type { DesktopSecrets } from '../secrets.ts';
 type Ports = {
   vault: McpOAuthVault; secrets: Pick<DesktopSecrets, 'list' | 'resolve'>;
   fetch: typeof globalThis.fetch; openBrowser: (input: { url: string }) => Promise<void>;
+  resolveClientField?: (input: { pluginId: string; target: string }) => Promise<string | undefined>;
 };
 type ManagedSource = McpSource & { managedStdio: NonNullable<McpSource['managedStdio']> };
 const clientField = z.string().min(1).max(1024).regex(/^[\x21-\x7e]+$/);
@@ -21,6 +22,19 @@ async function resolveClient({ secrets, label }: Pick<Ports, 'secrets'> & { labe
   const value = await secrets.resolve({ id: entry.id });
   const client = clientSetup.parse(JSON.parse(value ?? 'null'));
   return { ...client, authMethod: client.clientSecret ? 'client_secret_post' : 'none' };
+}
+
+async function resolveSourceClient({ ports, source }: { ports: Ports; source: ManagedSource }) {
+  const { pluginId } = source;
+  if (pluginId && ports.resolveClientField) {
+    const [clientId, clientSecret] = await Promise.all(['oauth-client-id', 'oauth-client-secret'].map((target) =>
+      ports.resolveClientField!({ pluginId, target })));
+    if (clientId || clientSecret) {
+      const client = clientSetup.required().parse({ clientId, clientSecret });
+      return { ...client, authMethod: 'client_secret_post' as const };
+    }
+  }
+  return resolveClient({ secrets: ports.secrets, label: source.managedStdio.oauth.clientSecretLabel });
 }
 
 function createConnection({ source, client, vault, fetch, openBrowser }: Omit<Ports, 'secrets'> & {
@@ -41,7 +55,7 @@ export function bindBundledStdioOAuth(ports: Ports) {
   const get = (source: ManagedSource) => {
     let entry = connections.get(source.id);
     if (!entry) {
-      const client = () => resolveClient({ secrets: ports.secrets, label: source.managedStdio.oauth.clientSecretLabel });
+      const client = () => resolveSourceClient({ ports, source });
       entry = { pluginId: source.pluginId, oauth: createConnection({ ...ports, source, client }) };
       connections.set(source.id, entry);
     }
