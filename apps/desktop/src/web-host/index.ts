@@ -1,3 +1,4 @@
+import { recoverWorkspaceRestore } from '../main/backups/restore.ts';
 import { readFileSync, realpathSync } from 'node:fs';
 import type { Server } from 'node:http';
 import path from 'node:path';
@@ -100,6 +101,7 @@ async function main({ env, appRoot }: { env: NodeJS.ProcessEnv; appRoot: string 
   delete process.env['DIFM_AG_UI_EXTERNAL_TOKEN'];
   try {
     const lease = claimProfile({ mode: 'Browser', userData });
+    await recoverWorkspaceRestore(userData);
     const host = await startWebHost({ appRoot, origin, port, userData: realpathSync(userData), version, env });
     lease.ready({ port });
     handleShutdown(host);

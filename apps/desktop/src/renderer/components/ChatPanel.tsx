@@ -52,6 +52,9 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
   const groups = discovery.map((group) => ({
     ...group, label: t(group.label), items: group.items.map((item) => ({ ...item, label: t(item.label) })),
   }));
+  useEffect(() => {
+    if (session.sample) session.clearSample();
+  }, [session]);
   const fileAccess = useAttachmentAccess({ bridge: files, conversationId: session.active?.id });
   const composer = useRef<ChatPaneComposerHandle | null>(null);
   const voice = useChatAudio({ bridge: audio, settings: audioSettings, active: !hidden && !session.loading,
@@ -67,7 +70,7 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
   return <>
     <ChatApproval approval={transport.approval} />
     <ChatPane useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={session.active?.id ?? null}
-      initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
+      initialDraft={session.sample?.prompt} initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
       agents={inventory.agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
       selection={picker.selection} onSelectionChange={picker.changeSelection} runContext={agentRunContext}
       agentHandle="difm-assistant" workingDirectoryControlPlacement="none" disabled={session.loading || inventory.loading}
@@ -103,7 +106,18 @@ function useLinkedChat({ session, busy }: { session: Session; busy: boolean }) {
   }, [busy, hash, id, session]);
 }
 
-function AssistantChat({ bridge, inventory, dock, history, ...audio }: Audio & { bridge: ChatBridge; inventory: Inventory; dock?: DockControls; history: History }) {
+type Sample = { prompt: string };
+
+function useSampleChat({ sample, session, busy }: { sample?: Sample; session: Session; busy: boolean }) {
+  const handled = useRef<Sample | undefined>(undefined);
+  useEffect(() => {
+    if (!sample || handled.current === sample || busy || session.loading) return;
+    handled.current = sample;
+    session.createSample(sample.prompt);
+  }, [sample, busy, session]);
+}
+
+function AssistantChat({ bridge, inventory, dock, history, sample, ...audio }: Audio & { bridge: ChatBridge; inventory: Inventory; dock?: DockControls; history: History; sample?: Sample }) {
   const t = useT();
   const listen = useRef<ReplyListener['current']>(null);
   const picker = useAgentPicker({ bridge });
@@ -112,6 +126,7 @@ function AssistantChat({ bridge, inventory, dock, history, ...audio }: Audio & {
   const [activity, setActivity] = useState<ChatPaneActivity>('ready');
   const busy = activity === 'queued' || activity === 'streaming';
   useLinkedChat({ session, busy });
+  useSampleChat({ sample, session, busy });
   const chatId = session.active?.id;
   const transport = useMemo(() => createChatTransport({ bridge, threadId: chatId ?? '', onReply: (reply) => listen.current?.(reply) }), [bridge, chatId]);
   const header = <AssistantHeader dock={dock} session={session} busy={busy} history={dock ? undefined : history} />;
@@ -137,12 +152,12 @@ function AssistantChat({ bridge, inventory, dock, history, ...audio }: Audio & {
   </DesktopChatSurfaces>;
 }
 
-export function ChatPanel({ bridge, inventory, hidden, dock, history, audio, audioSettings }: Audio & {
-  bridge: ChatBridge | undefined; inventory: Inventory; dock?: DockControls; history: History;
+export function ChatPanel({ bridge, inventory, hidden, dock, history, audio, audioSettings, sample }: Audio & {
+  bridge: ChatBridge | undefined; inventory: Inventory; dock?: DockControls; history: History; sample?: Sample;
 }) {
   const t = useT();
   return <section id={dock ? assistantId : undefined} tabIndex={dock ? -1 : undefined} className="difm-chat" aria-label={t(dock ? 'Assistant' : 'Chat')} hidden={hidden} data-view={dock ? 'dock' : 'page'}>
-    {bridge ? <AssistantChat bridge={bridge} inventory={inventory} dock={dock} history={history} hidden={hidden} audio={audio} audioSettings={audioSettings} /> : <div className="difm-chat-conversation">
+    {bridge ? <AssistantChat bridge={bridge} inventory={inventory} dock={dock} history={history} sample={sample} hidden={hidden} audio={audio} audioSettings={audioSettings} /> : <div className="difm-chat-conversation">
       {dock && <header className="difm-chat-head"><strong>{t('Assistant')}</strong>
         <IconButton label={t('Close assistant')} icon="close-line" onClick={dock.onClose} /></header>}
       <p className="difm-chat-note">{t('Open Do It For Me in Electron to chat.')}</p>

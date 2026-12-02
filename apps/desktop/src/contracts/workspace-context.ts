@@ -14,7 +14,7 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
   plugins: packageSections, 'agent-plugins': packageSections,
   skills: ['skills', 'add'],
   integrations: ['external-mcp', 'always-allow', 'mcp-server', 'webhooks'],
-  settings: ['execution', 'instructions', 'notifications', 'messaging', 'privacy', 'language', 'interface', 'memory', 'workspace', 'about'],
+  settings: ['execution', 'instructions', 'notifications', 'messaging', 'voice', 'privacy', 'language', 'interface', 'memory', 'workspace', 'about'],
 };
 
 const pageId = z.enum(Object.keys(pageNames) as [keyof typeof pageNames, ...(keyof typeof pageNames)[]]);

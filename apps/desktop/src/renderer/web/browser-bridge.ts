@@ -2,6 +2,7 @@ import { COMMAND_CHANNELS } from '../../contracts/commands.ts';
 import { API_KEY_CHANNELS } from '../../contracts/api-keys.ts';
 import { audioChannels } from '../../contracts/audio.ts';
 import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS, type DifmBridge } from '../../contracts/bridge.ts';
+import { setupChannels } from '../../contracts/workspace-setup.ts';
 import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
 import { agUiAccept, agUiPath } from '../../contracts/chat-ag-ui.ts';
 import { chatFileChannels } from '../../contracts/chat-files.ts';
@@ -18,7 +19,7 @@ import { TASK_CHANNELS } from '../../contracts/tasks.ts';
 import { deckChannels } from '../../contracts/slides.ts';
 import { viewChannels } from '../../contracts/views.ts';
 import { webBridge } from '../../contracts/web-transport.ts';
-import { buildLibraryBridge, buildNotesBridge, buildPdfBridge } from './browser-bridge-files.ts';
+import { buildBackupBridge, buildLibraryBridge, buildNotesBridge, buildPdfBridge } from './browser-bridge-files.ts';
 import { createBrowserEvents } from './browser-events.ts';
 import { createBrowserRpc, type BrowserTransport } from './browser-rpc.ts';
 
@@ -126,6 +127,12 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
   const { call, subscribe } = transport;
   return {
     ...buildIntegrations(transport),
+    backups: buildBackupBridge(transport),
+    setup: {
+      read: () => call({ channel: setupChannels.read }),
+      engines: () => call({ channel: setupChannels.engines }),
+      complete: () => call({ channel: setupChannels.complete }),
+    },
     chat: buildChatBridge(transport),
     tasks: buildTasksBridge(transport),
     notes: buildNotesBridge(transport),

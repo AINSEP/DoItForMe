@@ -55,7 +55,7 @@ const scopedControls = z.strictObject({
 });
 
 export const pluginContributions = z.object({
-  displayName: text.optional(), desktopGuidance: z.string().max(3000).optional(),
+  displayName: text.optional(), recommendedForSetup: z.boolean().optional(), desktopGuidance: z.string().max(3000).optional(),
   chatTools: z.record(name, text).optional(),
   chatToolCredentials: z.record(name, z.object({ target: name, argument: name, value: text })).optional(),
   speechToText: speechToTextProvider.optional(),

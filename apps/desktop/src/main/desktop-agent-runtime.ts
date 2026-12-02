@@ -4,7 +4,7 @@ import { createProcessControlPort, nodeCommandShell, nodeSpawnPort } from '@jini
 import { backupOriginalOnce, withFileLock, writeFileAtomicAsync, writeJsonFileAtomicAsync } from '@jini-ai/platform/fs';
 import { readLoginShellEnvironment } from '@jini-ai/platform/child-environment';
 import { listProcessSnapshots, stopProcesses, waitForProcessExit } from '@jini-ai/platform/process';
-import { bindAgentScan, desktopAgentDef, type ScanAgents } from './desktop-agent-inventory.ts';
+import { bindAgentScan, desktopAgentDef, scanSetupEngines, type ScanAgents } from './desktop-agent-inventory.ts';
 import { bindDesktopCliCapabilities } from './adapters/cli-capabilities.ts';
 import { usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
 
@@ -88,6 +88,10 @@ function bindInventory({ runtime, readEnv }: { runtime: NativeRuntime; readEnv: 
   return {
     readEnv: () => env,
     scanAgents,
+    setupEngines: async () => {
+      env = await readEnv();
+      return scanSetupEngines({ env, resolveLaunch: (required) => resolveAgentLaunch(required, { env, state: runtime.state }) });
+    },
   };
 }
 
@@ -98,10 +102,10 @@ export async function createDesktopAgentRuntime({ baseEnv }: { baseEnv: NodeJS.P
   const loginEnv = (): Promise<NodeJS.ProcessEnv> => explicitPath ? Promise.resolve({ ...baseEnv, PATH: explicitPath }) : readAgentEnv({ baseEnv, readLogin });
   const hostEnv = await loginEnv();
   const runtime = createNativeAgentRuntime({ env: hostEnv }, { codex: { disablePlugins: true } });
-  const { readEnv, scanAgents } = bindInventory({ runtime, readEnv: loginEnv });
+  const { readEnv, scanAgents, setupEngines } = bindInventory({ runtime, readEnv: loginEnv });
   const bindings = bindDesktopRuntime({ runtime, readEnv });
   return {
-    hostEnv, bindings, scanAgents, dispose: () => runtime.dispose({}),
+    hostEnv, bindings, scanAgents, setupEngines, dispose: () => runtime.dispose({}),
     execution: bindDesktopExecution({ env: hostEnv }),
     readPath: () => readEnv().PATH,
     isAgentInstalled: ({ id }: { id: string }) => {

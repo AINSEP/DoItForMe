@@ -1,3 +1,4 @@
+import { recoverWorkspaceRestore } from './backups/restore.ts';
 /** Electron window and application lifecycle. */
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -94,6 +95,7 @@ if (!app.requestSingleInstanceLock()) {
   void app.whenReady().then(async () => {
     const userData = app.getPath('userData');
     claimProfile({ userData, mode: 'Desktop' });
+    await recoverWorkspaceRestore(userData);
     const env = { ...process.env };
     delete process.env[masterKeyEnv];
     const services = await startServices({

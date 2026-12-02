@@ -24,6 +24,7 @@
       ]
     },
     "difm": {
+      "recommendedForSetup": true,
       "displayName": "Web Search",
       "desktopGuidance": "For public web research, current information, or finding sources, read research-with-citations and use its search tool. For comparing products or prices, read compare-products as well.",
       "chatTools": {

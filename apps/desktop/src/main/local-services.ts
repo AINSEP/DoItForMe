@@ -52,6 +52,10 @@ import { createPluginControlStore } from './plugins/control-store.ts';
 import { bindScopedControls } from './plugins/scoped-controls.ts';
 import { PLUGIN_CHANNELS } from '../contracts/plugins.ts';
 import { registerPluginIpc } from './plugins/ipc.ts';
+import { backupChannels } from '../contracts/workspace-backup.ts';
+import { registerBackupIpc } from './backups/ipc.ts';
+import { startWorkspaceBackups } from './backups/service.ts';
+import { registerSetupIpc } from './workspace-setup.ts';
 import { registerAppDataIpc } from './app-data-ipc.ts';
 import { createAppValues } from './app-values.ts';
 import { openDesktopDatabase } from './desktop-database.ts';
@@ -212,6 +216,14 @@ function wireChatFiles({ library, conversations, references, userData, ipcMain, 
   return files;
 }
 
+async function wireWorkspaceManagement(ports: ServicePorts, assertSender: (input: { event: IpcMainInvokeEvent }) => void,
+  registry: DesktopRegistry, values: ReturnType<typeof createAppValues>, readyRuntime: ReturnType<typeof createDesktopAgentRuntime>) {
+  registerSetupIpc({ registry, ipcMain: ports.ipcMain, assertSender, values, engines: async () => (await readyRuntime).setupEngines() });
+  const backups = await startWorkspaceBackups({ ...ports, changed: () => ports.publishChange({ channel: backupChannels.changed }) });
+  registerBackupIpc({ ...ports, registry, backups, assertSender, getWindow: ports.window });
+  return backups.close;
+}
+
 function wireDecks({ db, publishChange, ipcMain, assertSender, library, registry }: Pick<ServicePorts, 'publishChange' | 'ipcMain'> & {
   db: ReturnType<typeof openDesktopDatabase>['db']; registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
   library: Awaited<ReturnType<typeof startDesktopLibrary>>;
@@ -285,6 +297,7 @@ export async function startServices(ports: ServicePorts) {
   const notifications = wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry });
   registerAppDataIpc({ db, ipcMain, assertSender, values, registry, changed: () => publishChange({ channel: APP_DATA_CHANNELS.changed }) });
   const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, selected: selection.read, assertSender });
+  const closeBackups = await wireWorkspaceManagement(ports, assertSender, registry, values, readyRuntime);
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
   registerWorkspaceIpc({ registry, ipcMain, assertSender, db, packages, mcp, secrets, cards, mcpRefs, pluginRefs,
     messaging, publishChange, tasks, tracker, memory, notes, controlStore, scoped });
@@ -298,19 +311,21 @@ export async function startServices(ports: ServicePorts) {
     ipcMain, ready, registry, conversations, runs, historyReady, listAgents: inventory.listAgents, modelsReady: inventory.modelsReady, selection, files: chatFiles, references,
     ...sender,
   });
-  const close = bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, audio, stopTracker: tracker.stop, logger });
+  const close = bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, audio, stopTracker: tracker.stop, logger, closeBackups });
   return { chat, close: () => { commands.close(); return close(); } };
 }
 
-function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, audio, stopTracker, logger }: {
+function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, audio, stopTracker, logger, closeBackups }: {
   ready: Promise<DesktopChat>; db: ReturnType<typeof openDesktopDatabase>['db']; chats: ReturnType<typeof createChatDatabase>;
   inventory: ReturnType<typeof startDesktopInventory>; mcp: ReturnType<typeof bindDesktopMcp>; runs: ReturnType<typeof createChatRunStore>;
   packages: ReturnType<typeof createPluginPackages>; libraryIpc: ReturnType<typeof registerDesktopLibrary>;
   drainTasks: () => Promise<void>; schedules: ReturnType<typeof createDesktopSchedules>;
   notifications: ReturnType<typeof createDesktopNotifications>; messaging: ReturnType<typeof startDesktopMessaging>; stopTracker: () => void; logger: ServicePorts['logger'];
   incoming: ReturnType<typeof bindIncomingChat>; audio: ReturnType<typeof wireAudio>;
+  closeBackups: () => Promise<void>;
 }) {
   return async () => {
+    await closeBackups();
     stopTracker();
     messaging.stop();
     incoming.stop();

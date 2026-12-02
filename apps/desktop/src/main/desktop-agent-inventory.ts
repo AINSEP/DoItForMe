@@ -1,10 +1,11 @@
-import { AGENT_DEFS, runtimeSupportsExternalTools, type ProbedAgentModels } from '@jini-ai/agent-runtime';
+import { AGENT_DEFS, probeAgentAuthStatus, runtimeSupportsExternalTools, type ProbedAgentModels } from '@jini-ai/agent-runtime';
 import { summarizeAgent, type AgentRuntimePorts } from '@jini-ai/agent-runtime/inventory';
 import { concreteModelOptions } from '@jini-ai/agent-runtime/model-selection';
 import type { RuntimeAgentDef } from '@jini-ai/core/contracts/agents';
 import type { AgentInventorySummary } from '@jini-ai/core/contracts/agents/inventory';
 import { orFallback } from '@jini-ai/core/errors/idioms';
 import { isAgentExecutorSupported } from '@jini-ai/daemon';
+import type { SetupEngine } from '../contracts/workspace-setup.ts';
 import type { DesktopAgentSummary } from '../contracts/bridge.ts';
 
 const mainAgents = ['claude', 'codex', 'antigravity'];
@@ -90,4 +91,14 @@ export function bindAgentScan(ports: InventoryPorts): ScanAgents {
       return pickerAgent({ row, def, probe });
     }));
   };
+}
+
+export async function scanSetupEngines({ resolveLaunch, env }: Pick<InventoryPorts, 'resolveLaunch'> & { env: NodeJS.ProcessEnv }): Promise<SetupEngine[]> {
+  return Promise.all(desktopDefs.map(async (def) => {
+    const { id, name, bin: command } = def;
+    const { launchPath } = resolveLaunch({ def });
+    if (!launchPath) return { id, name, command, status: 'missing-cli' };
+    const auth = await probeAgentAuthStatus({ def, resolvedBin: launchPath, env }, { hostName: 'Do It For Me' });
+    return { id, name, command, status: auth?.status ?? 'unknown' };
+  }));
 }
