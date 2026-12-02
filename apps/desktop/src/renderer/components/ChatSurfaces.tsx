@@ -1,5 +1,5 @@
 import React, { useState, type ReactNode } from 'react';
-import { useI18n } from '@jini-ai/ui';
+import { useT, useI18n } from '@jini-ai/ui';
 import type { ChatTransport } from '@jini-ai/chat';
 import { A2uiSurfaceCard, ChatSurfacesProvider, createExtEventRendererRegistry, JiniChatProvider, type ChatSurfaces } from '@jini-ai/chat/react';
 import { a2uiSurfaceIdOf } from '@jini-ai/protocol/a2ui';
@@ -14,6 +14,7 @@ import { readBridge } from '../bridge.ts';
 import { pieChartComponentId, pieChartProps } from '../../contracts/chat-chart.ts';
 
 function ChatPieChart(props: z.infer<typeof pieChartProps>) {
+  const t = useT();
   const bridge = readBridge({ win: window })?.appData;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -28,8 +29,8 @@ function ChatPieChart(props: z.infer<typeof pieChartProps>) {
   };
   return <div>
     <PieChartFigure {...props} />
-    {bridge && <button className="difm-button" type="button" disabled={busy} onClick={openChart}>Open in Playground</button>}
-    {error && <p role="alert">{error}</p>}
+    {bridge && <button className="difm-button" type="button" disabled={busy} onClick={openChart}>{t('Open in Playground')}</button>}
+    {error && <p role="alert">{t(error)}</p>}
   </div>;
 }
 

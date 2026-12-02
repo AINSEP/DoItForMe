@@ -1,3 +1,6 @@
+import { displayValue } from '../i18n/numbers.ts';
+import { useFormats } from '../i18n/index.ts';
+import { useT } from '@jini-ai/ui';
 import { useId, useState, type ReactNode } from 'react';
 import { Markdown } from '@jini-ai/chat/react';
 import { publicViewLink, viewCatalog, type CatalogProps } from '../../contracts/view-catalog.ts';
@@ -17,14 +20,15 @@ type Controls = { act: Action; write: Write; writable: (slot: 'rows' | 'items') 
 type Children = { id: string; label?: string; content: ReactNode }[];
 
 function ViewTabs({ children }: { children: Children }) {
+  const { t, number } = useFormats();
   const group = useId();
   const [selected, setSelected] = useState<string>();
   const active = children.find(({ id }) => id === selected) ?? children[0];
   if (!active) return null;
   return <div className="difm-view-tabs">
-    <div className="difm-view-controls" aria-label="View tabs">
+    <div className="difm-view-controls" aria-label={t('View tabs')}>
       {children.map(({ id, label }, index) => <button key={id} type="button" aria-controls={group} aria-pressed={id === active.id}
-        onClick={() => setSelected(id)}>{label ?? `Tab ${index + 1}`}</button>)}
+        onClick={() => setSelected(id)}>{label ?? t('Tab {v1}', { v1: number(index + 1) })}</button>)}
     </div>
     <div id={group}>{active.content}</div>
   </div>;
@@ -73,7 +77,11 @@ function layout({ node, props, children }: { node: ViewNode; props: Props; child
 }
 
 function Stat({ label, value, unit, detail }: CatalogProps<'Stat'>) {
-  return <div className="difm-view-stat"><span>{label}</span><strong>{value}{unit && <small> {unit}</small>}</strong>{detail && <span>{detail}</span>}</div>;
+  const { locale } = useFormats();
+  return <div className="difm-view-stat"><span>{label}</span>
+    <strong>{typeof value === 'number' ? displayValue(value, locale, unit) : value}{typeof value === 'string' && unit && <small> {unit}</small>}</strong>
+    {detail && <span>{detail}</span>}
+  </div>;
 }
 
 function content(component: ViewNode['component'], props: Props) {
@@ -158,6 +166,7 @@ function bindNode({ node, view, slots, bridge, report }: NodePorts & { node: Vie
 }
 
 function CanvasNode({ id, ports }: { id: string; ports: NodePorts }) {
+  const t = useT();
   const node = ports.nodes.get(id);
   if (!node) return null;
   const { props, failures, controls, hasBindings } = bindNode({ ...ports, node });
@@ -167,20 +176,21 @@ function CanvasNode({ id, ports }: { id: string; ports: NodePorts }) {
   }));
   return <div className="difm-view-node">
     {ready ? layout({ node, props, children }) ?? content(node.component, props) ?? detail(node.component, props) ?? interactive(node.component, props, controls)
-      : <p role="status">{hasBindings ? 'Waiting for bound data.' : 'This component has invalid properties.'}</p>}
-    {failures.map((error) => <p key={error} role="status">{error}</p>)}
+      : <p role="status">{hasBindings ? t('Waiting for bound data.') : t('This component has invalid properties.')}</p>}
+    {failures.map((error) => <p key={error} role="status">{t(error)}</p>)}
   </div>;
 }
 
 export function ViewCanvas({ bridge, view, visible }: { bridge: ViewsBridge; view: PersistedView; visible: boolean }) {
+  const t = useT();
   const { slots, hasBindings, refresh } = useLiveData({ bridge, view, visible });
   const [status, report] = useState('');
   const nodes = new Map(view.spec.nodes.map((node) => [node.id, node]));
   return <div className="difm-view-canvas">
     {hasBindings && <button type="button" className="difm-button" onClick={refresh}>
-      Refresh data
+      {t('Refresh data')}
     </button>}
     <CanvasNode id={view.spec.root} ports={{ bridge, view, nodes, slots, report }} />
-    {status && <p role="status">{status}</p>}
+    {status && <p role="status">{t(status)}</p>}
   </div>;
 }

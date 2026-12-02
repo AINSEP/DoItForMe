@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useT } from '@jini-ai/ui';
+import { useI18n, useT } from '@jini-ai/ui';
+import { pluginTranslator } from './i18n/plugin-text.ts';
 import type { ListedTaskType, TasksBridge } from '../contracts/tasks.ts';
 import type { PdfBridge } from '../contracts/pdf.ts';
 import type { NotesBridge } from '../contracts/notes.ts';
@@ -44,9 +45,10 @@ export interface AppProps {
 function useTaskNav({ model, bridge }: { model: NavModel<PageContent>; bridge: TasksBridge | undefined }) {
   const read = useCallback(() => bridge?.types(), [bridge]);
   const { data, error } = useTaskQuery({ bridge, read });
+  const i18n = useI18n();
   const expanded = useMemo(() => data ? createNavModel({
-    panels: [...model.panels, ...taskTypePanels({ types: data })], defaultPanelId: model.defaultPanelId,
-  }) : model, [data, model]);
+    panels: [...model.panels, ...taskTypePanels({ types: data.map((type) => ({ ...type, plural: pluginTranslator(type.i18n, i18n)(type.plural) })) })], defaultPanelId: model.defaultPanelId,
+  }) : model, [data, model, i18n]);
   return { model: expanded, types: data ?? [], error };
 }
 
@@ -174,7 +176,7 @@ function WorkspacePage({ panel, context, tasks, pdf, library, sheets, memory, no
   if (filePage) return filePage;
   const view = panel.render.taskView;
   if (view) return <AdminPresentation>
-    {tasks.error && <p role="alert">{tasks.error}</p>}
+    {tasks.error && <p role="alert">{t(tasks.error)}</p>}
     <TasksPage library={library && pdf ? { library, pdf } : undefined} bridge={tasks.bridge} types={tasks.types} inbox={view.inbox} typeId={view.typeId} />
   </AdminPresentation>;
   const Page = Object.hasOwn(pages, panel.id) ? pages[panel.id as keyof typeof pages] : undefined;

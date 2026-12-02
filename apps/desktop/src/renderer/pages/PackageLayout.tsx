@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { InstalledTabIcon, DownloadedTabIcon, MarketplaceTabIcon } from '@jini-ai/admin/screens/plugins/plugins-visuals';
 import { UploadIcon } from '@jini-ai/admin/screens/plugins/agent-plugins-visuals';
 import type { PluginFamily } from '../../contracts/plugins.ts';
@@ -16,9 +17,10 @@ export const packageTabs = [
 export const packageTabIds = packageTabs.map(({ id }) => id);
 
 export function PackagePanel({ family, tab }: { family: PluginFamily; tab: string }) {
+  const t = useT();
   const bridge = readBridge({ win: window })?.plugins;
-  if (tab === 'marketplace') return <div className="difm-card"><EmptyState title="Marketplace is coming soon" /></div>;
-  if (!bridge) return <div className="difm-card"><EmptyState title="Open Do It For Me in Electron to manage plugins" /></div>;
+  if (tab === 'marketplace') return <div className="difm-card"><EmptyState title={t('Marketplace is coming soon')} /></div>;
+  if (!bridge) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in Electron to manage plugins')} /></div>;
   if (tab === 'add') return <PackageInstall bridge={bridge} family={family} />;
   return <PackageList bridge={bridge} family={family} downloaded={tab === 'downloaded'}
     includeAgentPlugins={family === 'regular' && tab === 'installed'} />;

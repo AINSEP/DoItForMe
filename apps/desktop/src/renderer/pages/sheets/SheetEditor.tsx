@@ -1,3 +1,5 @@
+import { diagnostic } from '../../i18n/diagnostics.ts';
+import { useFormats } from '../../i18n/index.ts';
 import { useEffect, useRef, useState } from 'react';
 import type { LibraryItem } from '@difm/library';
 import type { SheetDocument } from '@difm/sheets';
@@ -21,6 +23,9 @@ function useSheetDocument({ item, sheets }: EditorInput) {
 }
 
 function useSheetGrid({ item, data }: Pick<EditorInput, 'item'> & { data: SheetDocument }) {
+  const { locale } = useFormats();
+  const activeLocale = useRef(locale);
+  activeLocale.current = locale;
   const host = useRef<HTMLDivElement>(null);
   const grid = useRef<ReturnType<typeof mountSheetGrid> | undefined>(undefined);
   const [loadError, setLoadError] = useState('');
@@ -36,7 +41,7 @@ function useSheetGrid({ item, data }: Pick<EditorInput, 'item'> & { data: SheetD
     queueMicrotask(() => {
       if (!mounted) return;
       try {
-        instance = mountSheetGrid({ container: surface, name: item.name, document: data });
+        instance = mountSheetGrid({ container: surface, name: item.name, document: data, locale: activeLocale.current });
         grid.current = instance;
         setLoadError('');
         setReady(true);
@@ -52,10 +57,12 @@ function useSheetGrid({ item, data }: Pick<EditorInput, 'item'> & { data: SheetD
       queueMicrotask(() => { instance?.dispose({}); surface.remove(); });
     };
   }, [data, item.name]);
+  useEffect(() => { grid.current?.setLocale(locale); }, [locale]);
   return { container: host, grid, loadError, ready };
 }
 
 function SheetGrid({ item, sheets, data }: EditorInput & { data: SheetDocument }) {
+  const { t, number } = useFormats();
   const { container, grid, loadError, ready } = useSheetGrid({ item, data });
   const [sheet, setSheet] = useState(0);
   const action = useLibraryAction();
@@ -63,32 +70,33 @@ function SheetGrid({ item, sheets, data }: EditorInput & { data: SheetDocument }
     const edits = await grid.current?.edits({});
     if (!edits) return;
     const copy = await sheets.request({ type: 'save', id: item.id, edits });
-    return `Saved “${copy.name}” to Library → Documents.`;
+    return t('Saved “{name}” to Library → Documents.', { name: copy.name });
   } });
   const choose = ({ index }: { index: number }) => {
     grid.current?.choose({ index });
     setSheet(index);
   };
-  return <section className="difm-sheet-editor" aria-label="Spreadsheet editor">
+  return <section className="difm-sheet-editor" aria-label={t('Spreadsheet editor')}>
     <div className="difm-library-controls">
-      {data.worksheets.length > 1 && <label>Worksheet <select value={sheet} disabled={!ready}
+      {data.worksheets.length > 1 && <label>{t('Worksheet')}{' '}<select value={sheet} disabled={!ready}
         onChange={(event) => choose({ index: Number(event.target.value) })}>
         {data.worksheets.map(({ name }, index) => <option key={name} value={index}>{name}</option>)}
       </select></label>}
       <button type="button" className="difm-button is-primary" disabled={!ready || action.busy} onClick={() => void save()}>
-        {action.busy ? 'Saving…' : 'Save as copy'}
+        {action.busy ? t('Saving…') : t('Save as copy')}
       </button>
     </div>
-    {loadError ? <p role="alert">{loadError}</p> : <div ref={container} className="difm-sheet-grid" />}
-    <p className="difm-sheet-hint">{data.format === 'csv' ? 'CSV copies store cell values.' : 'Edit cell values and formulas. Excel recalculates formulas when you open an edited copy.'}</p>
-    {action.status && <p role="status">{action.status}</p>}
-    {action.error && <p role="alert">{action.error}</p>}
+    {loadError ? <p role="alert">{diagnostic(loadError, t, number)}</p> : <div ref={container} className="difm-sheet-grid" />}
+    <p className="difm-sheet-hint">{data.format === 'csv' ? t('CSV copies store cell values.') : t('Edit cell values and formulas. Excel recalculates formulas when you open an edited copy.')}</p>
+    {action.status && <p role="status">{t(action.status)}</p>}
+    {action.error && <p role="alert">{diagnostic(action.error, t, number)}</p>}
   </section>;
 }
 
 export default function SheetEditor(input: EditorInput) {
+  const { t, number } = useFormats();
   const { data, error } = useSheetDocument(input);
-  if (error) return <p role="alert">{error}</p>;
-  if (!data) return <p role="status">Opening spreadsheet…</p>;
+  if (error) return <p role="alert">{diagnostic(error, t, number)}</p>;
+  if (!data) return <p role="status">{t('Opening spreadsheet…')}</p>;
   return <SheetGrid {...input} data={data} />;
 }

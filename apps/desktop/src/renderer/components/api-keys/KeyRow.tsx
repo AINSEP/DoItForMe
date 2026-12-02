@@ -1,16 +1,19 @@
+import { useFormats } from '../../i18n/index.ts';
+import { usePluginText } from '../../i18n/plugin-text.ts';
 import { useId, useState, type FormEvent } from 'react';
-import { apiKeyFormatWarning } from '@jini-ai/ui';
+import { useT, apiKeyFormatWarning } from '@jini-ai/ui';
 import type { ApiKeyRow, ApiKeysBridge } from '../../../contracts/api-keys.ts';
 import { apiKeyProviders } from '../../../contracts/api-key-providers.ts';
-import { t } from '../../i18n/index.ts';
+import { keyText, type KeyText } from './api-keys-i18n.ts';
 
-export type KeyRun = (work: () => Promise<unknown>, error: Parameters<typeof t>[0]) => void;
+export type KeyRun = (work: () => Promise<unknown>, error: KeyText) => void;
 
 export function KeyInput({ id, label, disabled, onBlur, autoFocus }: {
   id: string; label: string; disabled: boolean; autoFocus?: boolean; onBlur?: (value: string) => void;
 }) {
+  const t = useT();
   return <label className="difm-key-field" htmlFor={id}>{label}
-    <input type="password" id={id} name="value" placeholder={t('keys.paste')} autoComplete="new-password"
+    <input type="password" id={id} name="value" placeholder={t(keyText.paste)} autoComplete="new-password"
       autoCapitalize="none" spellCheck={false} maxLength={8192} required disabled={disabled} autoFocus={autoFocus}
       onBlur={onBlur && ((event) => onBlur(event.currentTarget.value))} />
   </label>;
@@ -18,18 +21,20 @@ export function KeyInput({ id, label, disabled, onBlur, autoFocus }: {
 
 function advisory({ id, value }: { id: string; value: string }) {
   const preset = apiKeyProviders.find((candidate) => id === `provider:${candidate.id}`);
-  if (!preset || !value.trim()) return '';
+  if (!preset || !value.trim()) return;
   const warning = apiKeyFormatWarning({ preset, config: { protocol: preset.protocol, providerId: preset.id,
     apiKey: value, baseUrl: preset.baseUrl, model: '' } }, { presets: apiKeyProviders });
-  if (!warning) return '';
-  return warning.vars['vendor'] ? t('keys.foreign', warning.vars) : t('keys.short');
+  if (!warning) return;
+  return { key: warning.vars['vendor'] ? keyText.foreign : keyText.short, vars: warning.vars };
 }
 
 function KeyForm({ row, disabled, save, cancel }: {
   row: ApiKeyRow; disabled: boolean; save: (value: string, fields: Record<string, string>) => void; cancel: () => void;
 }) {
+  const t = useT();
+  const pluginText = usePluginText(row.plugin?.i18n);
   const fieldId = useId();
-  const [warning, setWarning] = useState('');
+  const [warning, setWarning] = useState<ReturnType<typeof advisory>>();
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -37,21 +42,21 @@ function KeyForm({ row, disabled, save, cancel }: {
     const fields = Object.fromEntries(row.fields?.map(({ name }) => [name, String(values.get(`field:${name}`) ?? '')]) ?? []);
     const value = String(values.get('value') ?? '');
     form.reset();
-    setWarning('');
+    setWarning(undefined);
     save(value, fields);
   };
   return <form className="difm-key-form" onSubmit={submit}>
     {row.fields?.map(({ name, label, hint, required }, index) => <label className="difm-key-field" key={name}>
-      {label}
+      {pluginText(label)}
       <input name={`field:${name}`} maxLength={8192} required={required} disabled={disabled} autoFocus={index === 0} autoComplete="off" />
-      {hint && <small>{hint}</small>}
+      {hint && <small>{pluginText(hint)}</small>}
     </label>)}
-    <KeyInput id={fieldId} label={row.keyLabel ?? t('keys.value')} disabled={disabled} autoFocus={!row.fields?.length}
+    <KeyInput id={fieldId} label={row.keyLabel ? pluginText(row.keyLabel) : t(keyText.value)} disabled={disabled} autoFocus={!row.fields?.length}
       onBlur={(value) => setWarning(advisory({ id: row.id, value }))} />
-    {warning && <p className="difm-key-feedback" role="status">{warning}</p>}
+    {warning && <p className="difm-key-feedback" role="status">{t(warning.key, warning.vars)}</p>}
     <div className="difm-key-actions">
-      <button type="submit" className="difm-button is-primary" disabled={disabled}>{t('keys.save')}</button>
-      <button type="button" className="difm-button" onClick={cancel} disabled={disabled}>{t('keys.cancel')}</button>
+      <button type="submit" className="difm-button is-primary" disabled={disabled}>{t(keyText.save)}</button>
+      <button type="button" className="difm-button" onClick={cancel} disabled={disabled}>{t(keyText.cancel)}</button>
     </div>
   </form>;
 }
@@ -59,6 +64,8 @@ function KeyForm({ row, disabled, save, cancel }: {
 type OpenLink = (input: { url: string }) => Promise<void>;
 
 function CredentialHelp({ row, openLink }: { row: ApiKeyRow; openLink?: OpenLink }) {
+  const t = useT();
+  const pluginText = usePluginText(row.plugin?.i18n);
   const { helpUrl, helpLabel, mode } = row;
   const [failed, setFailed] = useState(false);
   if (!helpUrl) return null;
@@ -67,29 +74,32 @@ function CredentialHelp({ row, openLink }: { row: ApiKeyRow; openLink?: OpenLink
       event.preventDefault();
       setFailed(false);
       void openLink({ url: helpUrl }).catch(() => setFailed(true));
-    })}>{helpLabel || t(mode === 'oauth' ? 'keys.oauthHelp' : 'keys.help')}</a>
-    {failed && <small role="alert">{t('keys.linkError')}</small>}
+    })}>{helpLabel ? pluginText(helpLabel) : t(mode === 'oauth' ? keyText.oauthHelp : keyText.help)}</a>
+    {failed && <small role="alert">{t(keyText.linkError)}</small>}
   </>;
 }
 
 function MaskedKey({ row }: { row: ApiKeyRow }) {
+  const t = useT();
   const { credential, mode, status, last4 } = row;
   if (!credential && (mode !== 'channel' || status !== 'connected')) return null;
   const ending = credential?.last4 ?? last4;
-  return <code aria-label={ending ? t('keys.ending', { last4: ending }) : t('keys.masked')}>••••••••{ending}</code>;
+  return <code aria-label={ending ? t(keyText.ending, { last4: ending }) : t(keyText.masked)}>••••••••{ending}</code>;
 }
 
 function RowDetails({ row, openLink }: { row: ApiKeyRow; openLink?: OpenLink }) {
+  const { t, list } = useFormats();
   const { status, worksFor, plugin, description } = row;
+  const pluginText = usePluginText(plugin?.i18n);
   return <div className="difm-key-details">
     <div className="difm-key-row-title">
-      <h3>{row.label}</h3><span className="difm-key-status" data-status={status}>{t(`keys.${status}`)}</span>
+      <h3>{row.group === 'custom' ? row.label : pluginText(row.label)}</h3><span className="difm-key-status" data-status={status}>{t(keyText[status])}</span>
     </div>
-    {plugin && plugin.name !== row.label && <small>{plugin.name}</small>}
+    {plugin && plugin.name !== row.label && <small>{pluginText(plugin.name)}</small>}
     <MaskedKey row={row} />
-    {worksFor?.length ? <small>{t('keys.worksFor')} · {worksFor.join(', ')}</small> : null}
-    {description && <small>{description}</small>}
-    {status === 'unavailable' && <small>{t('keys.oauthUnavailable')}</small>}
+    {worksFor?.length ? <small>{t(keyText.worksFor)} · {list(worksFor)}</small> : null}
+    {description && <small>{pluginText(description)}</small>}
+    {status === 'unavailable' && <small>{t(keyText.oauthUnavailable)}</small>}
     <CredentialHelp row={row} openLink={openLink} />
   </div>;
 }
@@ -110,21 +120,23 @@ function availableActions(row: ApiKeyRow) {
 function KeyActions({ row, busy, edit, remove, test, connect }: {
   row: ApiKeyRow; busy: boolean; edit: () => void; remove: () => void; test: () => void; connect: () => void;
 }) {
+  const t = useT();
   const available = availableActions(row);
   const actions = [
-    { show: available.edit, label: row.credential ? 'keys.replace' : 'keys.add', run: edit, locked: available.locked },
-    { show: available.connect, label: available.remove ? 'keys.reconnect' : 'keys.connect', run: connect, locked: available.locked },
-    { show: available.test, label: 'keys.test', run: test, locked: available.locked },
-    { show: available.remove, label: 'keys.remove', run: remove, locked: false },
+    { show: available.edit, label: row.credential ? keyText.replace : keyText.add, run: edit, locked: available.locked },
+    { show: available.connect, label: available.remove ? keyText.reconnect : keyText.connect, run: connect, locked: available.locked },
+    { show: available.test, label: keyText.test, run: test, locked: available.locked },
+    { show: available.remove, label: keyText.remove, run: remove, locked: false },
   ] as const;
   return <div className="difm-key-actions">
     {actions.filter(({ show }) => show).map(({ label, run, locked }) =>
       <button type="button" className="difm-button" key={label} onClick={run} disabled={busy || locked}>{t(label)}</button>)}
-    {available.hint && <small>{t('keys.enablePlugin')}</small>}
+    {available.hint && <small>{t(keyText.enablePlugin)}</small>}
   </div>;
 }
 
 export function KeyRow({ row, bridge, busy, run, openLink }: { row: ApiKeyRow; bridge: ApiKeysBridge; busy: boolean; run: KeyRun; openLink?: OpenLink }) {
+  const t = useT();
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [checked, setChecked] = useState<string>();
@@ -134,31 +146,31 @@ export function KeyRow({ row, bridge, busy, run, openLink }: { row: ApiKeyRow; b
     await bridge.update({ action: 'save', target, value, fields, current });
     setChecked(undefined);
     setEditing(false);
-  }, mode === 'channel' ? 'keys.channelError' : 'keys.saveError');
+  }, mode === 'channel' ? keyText.channelError : keyText.saveError);
   const remove = () => run(async () => {
     await bridge.update({ action: 'remove', target, current });
     setChecked(undefined);
     setConfirm(false);
-  }, 'keys.removeError');
+  }, keyText.removeError);
   const test = () => {
     if (!credential) return;
     run(async () => {
       const result = await bridge.test({ target, id: credential.id, expectedRevision: credential.expectedRevision });
-      setChecked(t(result === 'connected' ? 'keys.testPassed' : result === 'invalid' ? 'keys.testRejected' : 'keys.testError'));
-    }, 'keys.testError');
+      setChecked(result === 'connected' ? keyText.testPassed : result === 'invalid' ? keyText.testRejected : keyText.testError);
+    }, keyText.testError);
   };
   return <article className="difm-key-row">
     <RowDetails row={row} openLink={openLink} />
     {!editing && !confirm && <KeyActions row={row} busy={busy} edit={() => setEditing(true)}
-      remove={() => setConfirm(true)} test={test} connect={() => run(() => bridge.update({ action: 'connect', target }), 'keys.connectError')} />}
+      remove={() => setConfirm(true)} test={test} connect={() => run(() => bridge.update({ action: 'connect', target }), keyText.connectError)} />}
     {editing && <KeyForm row={row} disabled={busy} save={save} cancel={() => setEditing(false)} />}
     {confirm && <div className="difm-key-form">
-      <p>{t('keys.removeConfirm')}</p>
+      <p>{t(keyText.removeConfirm)}</p>
       <div className="difm-key-actions">
-        <button type="button" className="difm-button is-primary" onClick={remove} disabled={busy}>{t('keys.remove')}</button>
-        <button type="button" className="difm-button" onClick={() => setConfirm(false)} disabled={busy}>{t('keys.cancel')}</button>
+        <button type="button" className="difm-button is-primary" onClick={remove} disabled={busy}>{t(keyText.remove)}</button>
+        <button type="button" className="difm-button" onClick={() => setConfirm(false)} disabled={busy}>{t(keyText.cancel)}</button>
       </div>
     </div>}
-    {checked && <p className="difm-key-feedback" role="status">{checked}</p>}
+    {checked && <p className="difm-key-feedback" role="status">{t(checked)}</p>}
   </article>;
 }

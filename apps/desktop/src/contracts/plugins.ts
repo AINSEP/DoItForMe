@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { pluginCatalogs, type PluginCatalogs } from './plugin-i18n.ts';
 import type { PluginContributions, PluginOAuth } from './plugin-contributions.ts';
 import type { McpSourceInput } from './external-mcp.ts';
 
@@ -20,7 +21,7 @@ export const catalogPlugin = z.strictObject({
   status: z.enum(['available', 'installed', 'enabled']), available: z.boolean(),
   skills: z.array(z.strictObject({ name: z.string(), description: z.string() })),
   toolKeywords: z.record(z.string(), z.string()), keywords: z.array(z.string()), questions: z.array(z.string()),
-  score: z.number().optional(),
+  score: z.number().optional(), i18n: pluginCatalogs.optional(),
 });
 export type CatalogPlugin = z.infer<typeof catalogPlugin>;
 export const maxPackageBytes = 32 * 1024 * 1024;
@@ -38,10 +39,11 @@ export type InstalledPackage = {
   skills: readonly { name: string; file: string }[];
   taskTypeIds?: readonly string[];
   contributions?: PluginContributions;
+  i18n?: PluginCatalogs;
   mcpServers: readonly { name: string; config: McpSourceInput | null; bearer?: boolean; tokenAuth?: { helpUrl: string; probeUrl: string }; localEntry?: string; oauth?: PluginOAuth;
     connectCard?: { title: string; description: string } }[];
 };
-export type PackagePreview = Pick<InstalledPackage, 'id' | 'name' | 'version' | 'family'> & { token: string; update?: boolean };
+export type PackagePreview = Pick<InstalledPackage, 'id' | 'name' | 'version' | 'family' | 'i18n'> & { token: string; update?: boolean };
 export type PackageUpload = { family: PluginFamily; bytes: Uint8Array };
 
 export type PluginOverlay = { file: string; base: string; content: string; upstream: string | null; conflict: boolean };

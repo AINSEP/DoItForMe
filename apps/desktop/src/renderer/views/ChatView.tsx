@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod/v3';
 import { editableViewComponentId, type PersistedView, type ViewsBridge } from '../../contracts/views.ts';
@@ -22,6 +23,7 @@ function useVisible() {
 }
 
 function ChatViewControls({ bridge, view }: { bridge: ViewsBridge; view: PersistedView }) {
+  const t = useT();
   const [status, report] = useState('');
   const [working, setWorking] = useState(false);
   const target = { id: view.id, revision: view.revision };
@@ -36,16 +38,17 @@ function ChatViewControls({ bridge, view }: { bridge: ViewsBridge; view: Persist
   };
   return <>
     <div className="difm-view-controls">
-      {view.saved ? <a className="difm-button" href={viewHash(view.id, view.pinned)}>Open view</a>
-        : <button className="difm-button" type="button" disabled={working} onClick={() => void apply('save')}>Save view</button>}
-      {!view.pinned && <button className="difm-button" type="button" disabled={working} onClick={() => void apply('pin')}>Pin to sidebar</button>}
-      {view.canUndo && <button className="difm-button" type="button" disabled={working} onClick={() => void apply('undo')}>Undo edit</button>}
+      {view.saved ? <a className="difm-button" href={viewHash(view.id, view.pinned)}>{t('Open view')}</a>
+        : <button className="difm-button" type="button" disabled={working} onClick={() => void apply('save')}>{t('Save view')}</button>}
+      {!view.pinned && <button className="difm-button" type="button" disabled={working} onClick={() => void apply('pin')}>{t('Pin to sidebar')}</button>}
+      {view.canUndo && <button className="difm-button" type="button" disabled={working} onClick={() => void apply('undo')}>{t('Undo edit')}</button>}
     </div>
-    {status && <p role="alert">{status}</p>}
+    {status && <p role="alert">{t(status)}</p>}
   </>;
 }
 
 function ChatView({ viewId, title }: { viewId: string; title: string }) {
+  const t = useT();
   const bridge = readBridge({ win: window })?.views;
   const { view, error } = useView(bridge, viewId);
   const { element, visible } = useVisible();
@@ -54,7 +57,7 @@ function ChatView({ viewId, title }: { viewId: string; title: string }) {
     {view && bridge ? <>
       <ViewCanvas view={view} bridge={bridge} visible={visible} />
       <ChatViewControls view={view} bridge={bridge} />
-    </> : <p role="status">{error || (bridge ? 'Opening view…' : 'Views are unavailable.')}</p>}
+    </> : <p role="status">{error ? t(error) : (bridge ? t('Opening view…') : t('Views are unavailable.'))}</p>}
   </section>;
 }
 

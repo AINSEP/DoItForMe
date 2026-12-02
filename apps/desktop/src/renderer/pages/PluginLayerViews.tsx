@@ -1,3 +1,5 @@
+import { useFormats } from '../i18n/index.ts';
+import { useT } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
 import type { InstalledPackage, PluginBridge, PluginLayers, PluginOverlay } from '../../contracts/plugins.ts';
 import { packageError } from './PackageInstall.tsx';
@@ -26,23 +28,26 @@ export function usePluginLayers({ bridge, plugin }: Ports) {
 }
 
 function LayerStatus({ error, layers }: Pick<ReturnType<typeof usePluginLayers>, 'error' | 'layers'>) {
-  if (error) return <p role="alert">{error}</p>;
-  if (!layers) return <p role="status">Reading plugin layers…</p>;
+  const t = useT();
+  if (error) return <p role="alert">{t(error)}</p>;
+  if (!layers) return <p role="status">{t('Reading plugin layers…')}</p>;
   return null;
 }
 
 function OverlaySources({ overlay }: { overlay: PluginOverlay }) {
+  const t = useT();
   if (!overlay.conflict) return null;
   return <div className="difm-overlay-conflict">
-    <p role="status">{overlay.upstream === null ? 'This file was removed upstream. Your local copy is retained.' : 'The upstream file changed. Your local improvement is still active.'}</p>
-    <details><summary>Original package</summary><pre>{overlay.base}</pre></details>
-    {overlay.upstream !== null && <details><summary>Current package</summary><pre>{overlay.upstream}</pre></details>}
+    <p role="status">{overlay.upstream === null ? t('This file was removed upstream. Your local copy is retained.') : t('The upstream file changed. Your local improvement is still active.')}</p>
+    <details><summary>{t('Original package')}</summary><pre>{overlay.base}</pre></details>
+    {overlay.upstream !== null && <details><summary>{t('Current package')}</summary><pre>{overlay.upstream}</pre></details>}
   </div>;
 }
 
 function OverlayEditor({ bridge, plugin, file, overlay, change, busy }: Ports & {
   file: string; overlay: PluginOverlay | undefined; change: Change; busy: boolean;
 }) {
+  const t = useT();
   const [upstream, setUpstream] = useState<string>();
   const [content, setContent] = useState<string>();
   const [error, setError] = useState('');
@@ -55,9 +60,9 @@ function OverlayEditor({ bridge, plugin, file, overlay, change, busy }: Ports & 
   }, [bridge, file, overlay?.upstream, plugin.id]);
   const value = content ?? overlay?.content ?? upstream ?? '';
   return <>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
     {overlay && <OverlaySources overlay={overlay} />}
-    <label>Local text<textarea rows={12} maxLength={16000} value={value} onChange={(event) => setContent(event.target.value)} /></label>
+    <label>{t('Local text')}<textarea rows={12} maxLength={16000} value={value} onChange={(event) => setContent(event.target.value)} /></label>
     <OverlayActions value={value} upstream={upstream} overlay={overlay} busy={busy}
       onSave={(expectedUpstream) => change({ operation: async () => {
         await bridge.saveImprovement({ id: plugin.id, file, content: value, expectedUpstream });
@@ -74,12 +79,13 @@ function OverlayActions({ value, upstream, overlay, busy, onSave, onRemove }: {
   value: string; upstream: string | undefined; overlay: PluginOverlay | undefined; busy: boolean;
   onSave: (upstream: string) => void; onRemove: () => void;
 }) {
+  const t = useT();
   const canSave = upstream !== undefined && !!value.trim() && value.length <= 16000;
   return <div className="difm-page-actions">
     <button type="button" className="difm-button is-primary" disabled={busy || !canSave}
-      onClick={() => { if (upstream !== undefined) onSave(upstream); }}>Save improvement</button>
+      onClick={() => { if (upstream !== undefined) onSave(upstream); }}>{t('Save improvement')}</button>
     {overlay && <button type="button" className="difm-button" disabled={busy} onClick={onRemove}>
-      {overlay.upstream === null ? 'Delete local copy' : 'Use package version'}
+      {overlay.upstream === null ? t('Delete local copy') : t('Use package version')}
     </button>}
   </div>;
 }
@@ -88,6 +94,7 @@ type LayerState = ReturnType<typeof usePluginLayers>;
 type LayerProps = Ports & LayerState;
 
 export function PluginImprovements({ bridge, plugin, layers, error, change, busy }: LayerProps) {
+  const t = useT();
   const [selected, select] = useState('');
   const files = new Set([
     ...plugin.skills.map(({ file }) => file),
@@ -99,23 +106,24 @@ export function PluginImprovements({ bridge, plugin, layers, error, change, busy
   return <div className="difm-plugin-layer">
     <LayerStatus error={error} layers={layers} />
     {layers && (file ? <>
-      <label>Skill or prompt<select value={file} onChange={(event) => select(event.target.value)}>
-        {[...files].map((path) => <option key={path} value={path}>{path}{layers.overrides.some((entry) => entry.file === path && entry.conflict) ? ' (conflict)' : ''}</option>)}
+      <label>{t('Skill or prompt')}<select value={file} onChange={(event) => select(event.target.value)}>
+        {[...files].map((path) => <option key={path} value={path}>{path}{layers.overrides.some((entry) => entry.file === path && entry.conflict) ? t('(conflict)') : ''}</option>)}
       </select></label>
       <OverlayEditor key={file} bridge={bridge} plugin={plugin} file={file} overlay={overlay} change={change} busy={busy} />
-    </> : <p>This package has no editable skills or prompts.</p>)}
+    </> : <p>{t('This package has no editable skills or prompts.')}</p>)}
   </div>;
 }
 
 export function PluginNotes({ bridge, plugin, layers, error, change, busy }: LayerProps) {
+  const t = useT();
   const [content, setContent] = useState<string>();
   const value = content ?? layers?.notes ?? '';
   return <div className="difm-plugin-layer">
     <LayerStatus error={error} layers={layers} />
     {layers && <>
-      <label>Plugin notes<textarea rows={12} maxLength={16000} value={value} onChange={(event) => setContent(event.target.value)} /></label>
+      <label>{t('Plugin notes')}<textarea rows={12} maxLength={16000} value={value} onChange={(event) => setContent(event.target.value)} /></label>
       <button type="button" className="difm-button is-primary" disabled={busy || value === layers.notes}
-        onClick={() => change({ operation: async () => { await bridge.saveNotes({ id: plugin.id, content: value }); setContent(undefined); } })}>Save notes</button>
+        onClick={() => change({ operation: async () => { await bridge.saveNotes({ id: plugin.id, content: value }); setContent(undefined); } })}>{t('Save notes')}</button>
     </>}
   </div>;
 }
@@ -123,6 +131,7 @@ export function PluginNotes({ bridge, plugin, layers, error, change, busy }: Lay
 export function PluginData({ bridge, plugin, layers, error, change, busy, onClose, onRemoved }: LayerProps & {
   onClose: () => void; onRemoved: () => void;
 }) {
+  const t = useT();
   const [confirm, setConfirm] = useState<'purge' | 'remove'>();
   const [removeError, setRemoveError] = useState('');
   const [removing, setRemoving] = useState(false);
@@ -135,11 +144,11 @@ export function PluginData({ bridge, plugin, layers, error, change, busy, onClos
   return <div className="difm-plugin-layer">
     <LayerStatus error={error} layers={layers} />
     {layers && <DataRecords counts={layers.data} onClose={onClose} />}
-    {removeError && <p role="alert">{removeError}</p>}
+    {removeError && <p role="alert">{t(removeError)}</p>}
     <div className="difm-page-actions">
-      {!plugin.bundled && <button type="button" className="difm-button" disabled={pending} onClick={() => setConfirm('remove')}>Uninstall plugin</button>}
+      {!plugin.bundled && <button type="button" className="difm-button" disabled={pending} onClick={() => setConfirm('remove')}>{t('Uninstall plugin')}</button>}
       {!!layers?.data.some(({ count }) => count > 0) && <button type="button" className="difm-button" disabled={pending}
-        onClick={() => setConfirm('purge')}>Purge task data</button>}
+        onClick={() => setConfirm('purge')}>{t('Purge task data')}</button>}
     </div>
     {confirm && <ConfirmDataAction action={confirm} busy={pending} onCancel={() => setConfirm(undefined)}
       onConfirm={confirm === 'remove' ? remove : () => change({ operation: async () => {
@@ -152,22 +161,24 @@ export function PluginData({ bridge, plugin, layers, error, change, busy, onClos
 function ConfirmDataAction({ action, busy, onCancel, onConfirm }: {
   action: 'remove' | 'purge'; busy: boolean; onCancel: () => void; onConfirm: () => void;
 }) {
+  const t = useT();
   const remove = action === 'remove';
   return <div className="difm-overlay-conflict">
-    <p>{remove ? 'Uninstall this package? Your tasks, notes, and local improvements will be kept.'
-      : 'Permanently delete this plugin’s tasks, drafts, activity, and scoped saved answers?'}</p>
+    <p>{remove ? t('Uninstall this package? Your tasks, notes, and local improvements will be kept.')
+      : t('Permanently delete this plugin’s tasks, drafts, activity, and scoped saved answers?')}</p>
     <div className="difm-page-actions">
-      <button type="button" className="difm-button" disabled={busy} onClick={onCancel}>Cancel</button>
+      <button type="button" className="difm-button" disabled={busy} onClick={onCancel}>{t('Cancel')}</button>
       <button type="button" className="difm-button" disabled={busy} onClick={onConfirm}>
-        {remove ? 'Confirm uninstall' : 'Confirm permanent deletion'}
+        {remove ? t('Confirm uninstall') : t('Confirm permanent deletion')}
       </button>
     </div>
   </div>;
 }
 
 function DataRecords({ counts, onClose }: { counts: PluginLayers['data']; onClose: () => void }) {
-  if (!counts.length) return <p>This plugin has no task data.</p>;
+  const { t, number } = useFormats();
+  if (!counts.length) return <p>{t('This plugin has no task data.')}</p>;
   return <ul>{counts.map(({ typeId, label, count, installed }) => <li key={typeId}>
-    {installed ? <a href={`#/tasks-${typeId}`} onClick={onClose}>{label}</a> : label} · {count} {count === 1 ? 'task' : 'tasks'}
+    {installed ? <a href={`#/tasks-${typeId}`} onClick={onClose}>{label}</a> : label} · {t(count === 1 ? '{count} task' : '{count} tasks', { count: number(count) })}
   </li>)}</ul>;
 }

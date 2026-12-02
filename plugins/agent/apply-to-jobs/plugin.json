@@ -5,6 +5,34 @@
   "description": "Screen opportunities, draft application materials, and track submissions you confirm.",
   "extensions": {
     "difm": {
+      "i18n": {
+        "es": {
+          "Apply to Jobs": "Solicitudes de empleo",
+          "Screen opportunities, draft application materials, and track submissions you confirm.": "Evalúa oportunidades, prepara borradores para solicitudes de empleo y registra los envíos que confirmes.",
+          "Job Application": "Solicitud de empleo",
+          "Job Applications": "Solicitudes de empleo",
+          "Company": "Empresa",
+          "Role": "Puesto",
+          "Job / req ID": "Identificador de la vacante",
+          "ATS": "ATS",
+          "Deadline": "Fecha límite",
+          "Pay": "Remuneración",
+          "Location / schedule": "Ubicación y horario",
+          "Key terms": "Términos clave",
+          "Posting text": "Texto de la oferta",
+          "Interview": "Entrevista",
+          "Record the opportunity": "Registrar la oportunidad",
+          "Screen for fit": "Evaluar si el puesto encaja",
+          "Draft application materials": "Preparar borradores para la solicitud",
+          "Review drafts and handle protected questions": "Revisar borradores y responder preguntas protegidas",
+          "Submit and record confirmation": "Enviar y registrar la confirmación",
+          "Screening": "Evaluación",
+          "Cover letter": "Carta de presentación",
+          "Application answer": "Respuesta de la solicitud",
+          "PDF": "PDF",
+          "Greenhouse job feed": "Fuente de ofertas de Greenhouse"
+        }
+      },
       "displayName": "Apply to Jobs",
       "desktopGuidance": "Use the relevant skill before screening an opportunity or drafting application materials.",
       "chatTools": {

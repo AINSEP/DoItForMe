@@ -1,3 +1,5 @@
+import { usePluginText } from '../i18n/plugin-text.ts';
+import { useT } from '@jini-ai/ui';
 import { useId, useRef, useState } from 'react';
 import { InstallTabCard, InstallTabOption, ZipDropZone } from '@jini-ai/admin/shell/components/InstallTabCard/InstallTabCard';
 import { useZipDrop } from '@jini-ai/admin/shell/components/InstallTabCard/use-zip-drop.hooks';
@@ -6,7 +8,7 @@ import { maxPackageBytes, type PackagePreview, type PluginBridge, type PluginFam
 import { PluginCatalog } from './PluginCatalog.tsx';
 import { Glyph } from '../components/ShellChrome.tsx';
 
-type InstallState = { phase: 'idle' | 'busy' | 'error' | 'installed'; message?: string } | { phase: 'review'; preview: PackagePreview };
+type InstallState = { phase: 'idle' | 'busy' | 'error'; message?: string } | { phase: 'review'; preview: PackagePreview } | { phase: 'complete'; preview: PackagePreview };
 
 function usePackageInstall({ bridge, family }: { bridge: PluginBridge; family: PluginFamily }) {
   const [state, setState] = useState<InstallState>({ phase: 'idle' });
@@ -34,7 +36,7 @@ function usePackageInstall({ bridge, family }: { bridge: PluginBridge; family: P
     }) }),
     install: ({ preview }: { preview: PackagePreview }) => void run({ operation: async () => {
       await bridge.install({ token: preview.token });
-      return { phase: 'installed', message: preview.update ? `${preview.name} updated.` : `${preview.name} installed and switched off.` };
+      return { phase: 'complete', preview };
     } }),
   };
 }
@@ -45,28 +47,37 @@ export function packageError({ error }: { error: unknown }) {
 }
 
 export function PackageInstall({ bridge, family }: { bridge: PluginBridge; family: PluginFamily }) {
+  const t = useT();
   const titleId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const { state, preview, previewBundled, install, pending } = usePackageInstall({ bridge, family });
   const busy = state.phase === 'busy';
   const drop = useZipDrop({ onDropFiles: preview, isLocked: () => pending.current });
-  return <InstallTabCard titleId={titleId} title={family === 'agent' ? 'Add an agent plugin' : 'Add a plugin'}
-    lede="Review a package before installing or updating it. New plugins start disabled.">
+  return <InstallTabCard titleId={titleId} title={family === 'agent' ? t('Add an agent plugin') : t('Add a plugin')}
+    lede={t('Review a package before installing or updating it. New plugins start disabled.')}>
     {family === 'agent' && <InstallTabOption><PluginCatalog bridge={bridge} busy={busy} preview={previewBundled} /></InstallTabOption>}
     <InstallTabOption>
-      <ZipDropZone drop={drop} glyph={<Glyph name="upload-cloud-2-line" />} title="Drop a .zip package here"
-        hint="Up to 32 MiB" busy={busy} chooseLabel="Choose a file" inputLabel="Upload a .zip"
+      <ZipDropZone drop={drop} glyph={<Glyph name="upload-cloud-2-line" />} title={t('Drop a .zip package here')}
+        hint={t('Up to 32 MiB')} busy={busy} chooseLabel={t('Choose a file')} inputLabel={t('Upload a .zip')}
         chooseProps={{ className: 'difm-button' }} onChoose={() => inputRef.current?.click()} inputRef={inputRef} onFileChange={({ currentTarget }) => {
           const files = Array.from(currentTarget.files ?? []);
           currentTarget.value = '';
           if (files.length) preview({ files });
         }} />
-      {busy && <p role="status">Reading package…</p>}
-      {state.phase === 'review' ? <div className="jini-install-tab-review difm-package-review">
-        <div><strong>{state.preview.name}</strong><p>{state.preview.id} · {state.preview.version}</p></div>
-        <button type="button" className="difm-button is-primary" onClick={() => install({ preview: state.preview })}>{state.preview.update ? 'Update plugin' : 'Install plugin'}</button>
-      </div> : state.message && <p className={state.phase === 'error' ? 'jini-install-tab-alert' : 'jini-install-tab-success'}
-        role={state.phase === 'error' ? 'alert' : 'status'}>{state.message}</p>}
+      {busy && <p role="status">{t('Reading package…')}</p>}
+      <InstallResult state={state} install={install} />
     </InstallTabOption>
   </InstallTabCard>;
+}
+
+
+function InstallResult({ state, install }: { state: InstallState; install: (input: { preview: PackagePreview }) => void }) {
+  const t = useT();
+  const pluginText = usePluginText('preview' in state ? state.preview.i18n : undefined);
+  return state.phase === 'review' ? <div className="jini-install-tab-review difm-package-review">
+        <div><strong>{pluginText(state.preview.name)}</strong><p>{state.preview.id} · {t(state.preview.version)}</p></div>
+        <button type="button" className="difm-button is-primary" onClick={() => install({ preview: state.preview })}>{state.preview.update ? t('Update plugin') : t('Install plugin')}</button>
+      </div> : state.phase === 'complete' ? <p className="jini-install-tab-success" role="status">
+        {t(state.preview.update ? '{name} updated.' : '{name} installed and switched off.', { name: pluginText(state.preview.name) })}
+      </p> : state.message && <p className="jini-install-tab-alert" role="alert">{t(state.message)}</p>;
 }

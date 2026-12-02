@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { PluginCatalogs } from './plugin-i18n.ts';
 import { secretCreate, secretValue, secretVersion } from './secrets.ts';
 
 const rowId = z.string().min(1).max(256);
@@ -21,7 +22,7 @@ export type ApiKeyRow = {
   id: string;
   group: 'providers' | 'plugins' | 'custom';
   label: string;
-  plugin?: { id: string; name: string; enabled: boolean };
+  plugin?: { id: string; name: string; enabled: boolean; i18n?: PluginCatalogs };
   mode: 'key' | 'oauth' | 'channel' | 'none';
   status: ApiKeyStatus;
   helpUrl?: string;

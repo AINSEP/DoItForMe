@@ -1,12 +1,15 @@
+import { useFormats } from '../i18n/index.ts';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { ReactNode } from 'react';
 import type { CatalogProps } from '../../contracts/view-catalog.ts';
+import { displayValue } from '../i18n/numbers.ts';
 import { PieChartFigure } from './ChatPieChart.tsx';
 
 type Chart = CatalogProps<'Chart'>;
 
 function ChartSeries({ chart, axes }: { chart: Chart; axes: ReactNode }) {
-  const { style, rows, series = 'Value', comparisonSeries } = chart;
+  const { t } = useFormats();
+  const { style, rows, series = t('Value'), comparisonSeries } = chart;
   if (style === 'bar') return <BarChart data={rows}>
     {axes}
     <Bar dataKey="value" name={series} fill="#426bd1" isAnimationActive={false} />
@@ -25,18 +28,19 @@ function ChartSeries({ chart, axes }: { chart: Chart; axes: ReactNode }) {
 }
 
 export function NumericChart(chart: Chart) {
+  const { locale, t } = useFormats();
   const { style, rows, comparisonSeries, unit } = chart;
   if (style === 'pie') {
     if (rows.some(({ value }) => value < 0) || rows.every(({ value }) => value === 0)) {
-      return <p role="status">Pie charts need nonnegative values and a positive total.</p>;
+      return <p role="status">{t('Pie charts need nonnegative values and a positive total.')}</p>;
     }
-    return <PieChartFigure data={rows} />;
+    return <PieChartFigure data={rows} unit={unit} />;
   }
   const axes = <>
     <CartesianGrid strokeDasharray="3 3" vertical={false} />
     <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-    <YAxis width={44} unit={unit} domain={['auto', 'auto']} />
-    <Tooltip />
+    <YAxis width={64} tickFormatter={(value: number) => displayValue(value, locale, unit)} domain={['auto', 'auto']} />
+    <Tooltip formatter={(value) => typeof value === 'number' ? displayValue(value, locale, unit) : String(value ?? '')} />
     {comparisonSeries && <Legend />}
   </>;
   return <div className="difm-data-chart">

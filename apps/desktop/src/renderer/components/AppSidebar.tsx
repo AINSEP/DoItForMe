@@ -1,10 +1,11 @@
 import { Sidebar, useNavSections } from '@jini-ai/admin/react';
 import type { AdminNavGroup } from '@jini-ai/core/contracts/site/nav';
 import { useT } from '@jini-ai/ui';
+import { viewsPanelId } from '../views/routes.ts';
 import { DIFM_PANELS } from '../nav/panels.ts';
 
-const builtInIds = new Set(DIFM_PANELS.map(({ id }) => id));
-const sectionKeys = new Set(DIFM_PANELS.flatMap(({ nav }) => nav?.group ? [nav.group] : []));
+const builtInIds = new Set([...DIFM_PANELS.map(({ id }) => id), viewsPanelId]);
+const sectionKeys = new Set(['Pinned views', ...DIFM_PANELS.flatMap(({ nav }) => nav?.group ? [nav.group] : [])]);
 
 const useLocalizedSections: typeof useNavSections = (ports, options) => {
   const t = useT();

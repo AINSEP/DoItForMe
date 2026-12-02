@@ -98,7 +98,7 @@ if (!app.requestSingleInstanceLock()) {
     delete process.env[masterKeyEnv];
     const services = await startServices({
       userData, appVersion: app.getVersion(), bundledDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'agent-plugins'),
-      env, runtimeEnv: process.env, platform: process.platform, ipcMain, protocol, dialog, shell, word: utilityProcess,
+      env, runtimeEnv: process.env, platform: process.platform, ipcMain, protocol, dialog, systemLocale: () => app.getLocale(), shell, word: utilityProcess,
       window: () => mainWindow, sender: { ownContents: () => mainWindow?.webContents, isTrustedFrame },
       notification: { native: { Notification, platform: process.platform, setWindowsAppId: ({ id }) => app.setAppUserModelId(id) } },
       focus: focusExistingWindow, publishChange, publishInventory, fetch, logger: console,

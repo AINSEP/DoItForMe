@@ -3,8 +3,7 @@ export const settingsEs = {
   'Language': 'Idioma',
   'Interface language': 'Idioma de la interfaz',
   'System language': 'Idioma del sistema',
-  'The app shell, Action Items, and Notes are available in English and Spanish.':
-    'La navegación, las acciones pendientes y las notas están disponibles en inglés y español.',
+  'Choose the language used throughout Do It For Me.': 'Elige el idioma de Do It For Me.',
   'User Interface': 'Interfaz',
   'Appearance': 'Apariencia',
   'Color scheme': 'Esquema de colores',
@@ -41,4 +40,5 @@ export const settingsEs = {
   'BYOK is unavailable in this preview': 'El modo con clave propia no está disponible en esta versión preliminar.',
   'Could not load saved interface preferences.': 'No se pudieron cargar las preferencias de la interfaz.',
   'Could not save interface preferences.': 'No se pudieron guardar las preferencias de la interfaz.',
+  'BYOK': 'Clave propia',
 };

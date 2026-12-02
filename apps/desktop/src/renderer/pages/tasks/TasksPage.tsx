@@ -1,3 +1,5 @@
+import { usePluginText } from '../../i18n/plugin-text.ts';
+import { useT } from '@jini-ai/ui';
 import type { LibrarySurface } from '../library/library-state.ts';
 import { useCallback, useState } from 'react';
 import { taskStatus, type ListedTaskType, type TasksBridge } from '../../../contracts/tasks.ts';
@@ -40,20 +42,23 @@ function useTasksView({ bridge, inbox, typeId, linkedTask }: Props) {
 function TaskPageHeader({ inbox, type, canCreate, onNew, onReferences }: {
   inbox: boolean; type: ListedTaskType | undefined; canCreate: boolean; onNew: () => void; onReferences: () => void;
 }) {
-  if (inbox) return <PageHeading title="Inbox" description="Tasks that need your attention." />;
-  return <PageHeading title={type?.plural ?? 'All Tasks'} actions={<>
-    <button type="button" className="difm-button" onClick={onReferences}>Reference data</button>
+  const t = useT();
+  const typeText = usePluginText(type?.i18n);
+  if (inbox) return <PageHeading title={t('Inbox')} description={t('Tasks that need your attention.')} />;
+  return <PageHeading title={type ? typeText(type.plural) : t('All Tasks')} actions={<>
+    <button type="button" className="difm-button" onClick={onReferences}>{t('Reference data')}</button>
     {canCreate && <button type="button" className="difm-button is-primary" onClick={onNew}>
-      <Glyph name="add-line" /> New task
+      <Glyph name="add-line" /> {' '}{t('New task')}
     </button>}
   </>} />;
 }
 
 function TaskTypeNotice({ types, type, inbox }: { types: readonly ListedTaskType[]; type: ListedTaskType | undefined; inbox: boolean }) {
+  const t = useT();
   const disabled = type && !type.enabled;
   if (inbox || (!disabled && types.length)) return null;
-  return <p className="difm-task-notice">{disabled ? 'Enable this task type to create tasks or use its assistant tools.' : 'Install a task type to get started.'}
-    {' '}<a href="#/agent-plugins">Agent Plugins</a></p>;
+  return <p className="difm-task-notice">{disabled ? t('Enable this task type to create tasks or use its assistant tools.') : t('Install a task type to get started.')}
+    {' '}<a href="#/agent-plugins">{t('Agent Plugins')}</a></p>;
 }
 
 function TaskView({ bridge, types, inbox, typeId, library, linkedTask }: Props) {
@@ -81,21 +86,23 @@ function TaskWorkspace({ bridge, types, inbox, type, filterType, view, canCreate
   type: ListedTaskType | undefined; filterType: ListedTaskType | undefined;
   view: ReturnType<typeof useTasksView>; canCreate: boolean;
 }) {
+  const t = useT();
   return <div className="difm-page difm-task-page">
     <TaskPageHeader inbox={inbox} type={type} canCreate={canCreate} onNew={() => view.setMode('new')} onReferences={() => view.setMode('references')} />
     <TaskTypeNotice types={types} type={type} inbox={inbox} />
     {type?.trackerImport && type.enabled && <TrackerImport bridge={bridge} type={type} />}
     <TaskControls types={types} currentType={type} inbox={inbox} typeId={view.typeFilter} status={view.status} board={view.board}
       onType={view.setTypeFilter} onStatus={view.setStatus} onBoard={view.setBoard} />
-    {view.list.error && <p role="alert">{view.list.error}</p>}
+    {view.list.error && <p role="alert">{t(view.list.error)}</p>}
     {view.list.data ? <TaskResults rows={view.list.data} types={types} inbox={inbox} board={view.board}
       status={view.status} type={filterType} onSelect={view.setSelected} />
-      : !view.list.error && <p role="status">Loading tasks…</p>}
+      : !view.list.error && <p role="status">{t('Loading tasks…')}</p>}
   </div>;
 }
 
 export function TasksPage({ bridge, ...props }: Omit<Props, 'bridge' | 'linkedTask'> & { bridge: TasksBridge | undefined }) {
+  const t = useT();
   const linkedTask = useNotificationParameter({ key: 'task' });
-  if (!bridge) return <div className="difm-card"><EmptyState title="Open Do It For Me in Electron to manage tasks" /></div>;
+  if (!bridge) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in Electron to manage tasks')} /></div>;
   return <TaskView key={linkedTask} bridge={bridge} linkedTask={linkedTask} {...props} />;
 }

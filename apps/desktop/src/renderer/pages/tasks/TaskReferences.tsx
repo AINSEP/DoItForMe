@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useCallback, useState, type FormEvent } from 'react';
 import type { ReferenceData, TasksBridge } from '../../../contracts/tasks.ts';
 import { useTaskAction, useTaskQuery } from './task-query.ts';
@@ -31,6 +32,7 @@ function readReference({ fields, kind, typeId }: { fields: FormData; kind: Kind;
 function ReferenceForm({ bridge, kind, typeId, entry, onSaved }: {
   bridge: TasksBridge; kind: Kind; typeId: string | undefined; entry: Entry | undefined; onSaved: () => void;
 }) {
+  const t = useT();
   const { run, busy, error } = useTaskAction();
   const values: Entry = entry ?? { key: '', value: '' };
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -40,21 +42,22 @@ function ReferenceForm({ bridge, kind, typeId, entry, onSaved }: {
   };
   return <form className="difm-task-form" onSubmit={submit}>
     <fieldset disabled={busy}>
-      <label>{labels[kind].key}<input name="key" required readOnly={Boolean(entry)} defaultValue={values.key} maxLength={kind === 'site' ? 253 : 120} /></label>
-      {kind === 'answer' && typeId && <label>Scope<select name="scope" defaultValue={values.typeId === null ? 'global' : 'type'}>
-        <option value="global">Global</option><option value="type">This task type</option>
+      <label>{t(labels[kind].key)}<input name="key" required readOnly={Boolean(entry)} defaultValue={values.key} maxLength={kind === 'site' ? 253 : 120} /></label>
+      {kind === 'answer' && typeId && <label>{t('Scope')}<select name="scope" defaultValue={values.typeId === null ? 'global' : 'type'}>
+        <option value="global">{t('Global')}</option><option value="type">{t('This task type')}</option>
       </select></label>}
-      {kind === 'fact' && <label>Source<input name="source" defaultValue={values.detail} required maxLength={120} /></label>}
-      <label className="difm-task-wide">{kind === 'answer' ? 'Answer' : 'Text'}
+      {kind === 'fact' && <label>{t('Source')}<input name="source" defaultValue={values.detail} required maxLength={120} /></label>}
+      <label className="difm-task-wide">{kind === 'answer' ? t('Answer') : t('Text')}
         <textarea name="value" required defaultValue={values.value} maxLength={16000} rows={4} />
       </label>
     </fieldset>
-    {error && <p role="alert">{error}</p>}
-    <button type="submit" className="difm-button is-primary" disabled={busy}>Save</button>
+    {error && <p role="alert">{t(error)}</p>}
+    <button type="submit" className="difm-button is-primary" disabled={busy}>{t('Save')}</button>
   </form>;
 }
 
 export function TaskReferences({ bridge, typeId, onClose }: { bridge: TasksBridge; typeId: string | undefined; onClose: () => void }) {
+  const t = useT();
   const [kind, setKind] = useState<Kind>('answer');
   const [entry, setEntry] = useState<Entry>();
   const [revision, setRevision] = useState(0);
@@ -62,19 +65,19 @@ export function TaskReferences({ bridge, typeId, onClose }: { bridge: TasksBridg
   const { data, error, refresh } = useTaskQuery({ bridge, read });
   const reset = () => { setEntry(undefined); setRevision((value) => value + 1); };
   return <section className="difm-card difm-task-section">
-    <div className="difm-task-section-heading"><h2>Reference data</h2>
-      <button type="button" className="difm-button" onClick={onClose}>Back to tasks</button></div>
-    <label>Category<select value={kind} onChange={(event) => { setKind(event.target.value as Kind); reset(); }}>
-      {Object.entries(labels).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}
+    <div className="difm-task-section-heading"><h2>{t('Reference data')}</h2>
+      <button type="button" className="difm-button" onClick={onClose}>{t('Back to tasks')}</button></div>
+    <label>{t('Category')}<select value={kind} onChange={(event) => { setKind(event.target.value as Kind); reset(); }}>
+      {Object.entries(labels).map(([key, value]) => <option key={key} value={key}>{t(value.label)}</option>)}
     </select></label>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
     {data && <div className="difm-task-reference-list">{entriesFor({ data, kind }).map((entry) =>
       <button type="button" className="difm-button" key={JSON.stringify([entry.key, entry.typeId])}
         onClick={() => { setEntry(entry); setRevision((value) => value + 1); }}>
-        {entry.key}{entry.detail && <small>{entry.detail}</small>}
+        {entry.key}{entry.detail && <small>{kind === 'answer' ? t(entry.detail) : entry.detail}</small>}
       </button>)}</div>}
-    <div className="difm-task-section-heading"><h3>{entry ? 'Edit entry' : 'New entry'}</h3>
-      {entry && <button type="button" className="difm-button" onClick={reset}>New entry</button>}</div>
+    <div className="difm-task-section-heading"><h3>{entry ? t('Edit entry') : t('New entry')}</h3>
+      {entry && <button type="button" className="difm-button" onClick={reset}>{t('New entry')}</button>}</div>
     <ReferenceForm key={revision} bridge={bridge} kind={kind} typeId={typeId} entry={entry} onSaved={() => { reset(); refresh(); }} />
   </section>;
 }

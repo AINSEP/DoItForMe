@@ -6,6 +6,8 @@ import { pluginId, type InstalledPackage, type PackagePreview, type PackageUploa
 import { readAgentPackageServers, type bindAgentPackages } from './agent-packages.ts';
 import type { bindRegularPackages } from './regular-packages.ts';
 import type { PluginRecord, PluginRegistry } from './registry.ts';
+import { readPluginCatalogs } from './catalog-i18n.ts';
+import { readText } from './search-metadata.ts';
 import { catalogSources } from './search-index.ts';
 import { taskDefinitions, type bindPluginTaskData } from './task-contributions.ts';
 
@@ -25,9 +27,11 @@ async function previewPackage({ agent, regular, input }: Installers & { input: C
     const info = await agent.load({ ...archive, previewOnly: true });
     const id = pluginId.parse(info.pluginId);
     const files = await agent.files(archive);
-    const definitions = taskDefinitions({ content: files.get('plugin.json')?.toString('utf8') });
+    const content = files.get('plugin.json')?.toString('utf8');
+    const definitions = taskDefinitions({ content });
+    const i18n = content && readPluginCatalogs(JSON.parse(content));
     return { ...input, id, name: info.displayName ?? id, version: info.version ?? 'Unversioned', digest: info.archiveDigest,
-      mcpServers: readAgentPackageServers({ files, id }, { namespace: input.namespace }), definitions };
+      mcpServers: readAgentPackageServers({ files, id }, { namespace: input.namespace }), definitions, i18n: i18n || undefined };
   }
   const { id, name, version, digest } = await regular.preview({ bytes: input.bytes });
   return { ...input, id: pluginId.parse(id), name, version, digest, mcpServers: [], definitions: [] };
@@ -39,12 +43,14 @@ async function savePackage({ agent, regular, draft }: Installers & { draft: Draf
     const result = await agent.load({ bytes, bundled: draft.bundledArchive === true, previewOnly: false });
     const { packageRoot: root, files, skills } = result;
     return { root, id, name, version, family, digest, description: result.summary ?? result.description ?? '',
-      files, skills: skills.map(({ name, skillPath }) => ({ name, file: skillPath })), mcpServers: draft.mcpServers };
+      files, i18n: draft.i18n, skills: skills.map(({ name, skillPath }) => ({ name, file: skillPath })), mcpServers: draft.mcpServers };
   }
   await regular.install({ bytes, digest });
   const root = regular.location({ id, version });
   const files = [...(await snapshotSitePluginPackage({ sourceDir: root })).keys()];
-  return { root, id, name, version, family, digest, description: '', files, skills: [], mcpServers: [] };
+  const raw = readText(root, 'jini.plugin.json');
+  return { root, id, name, version, family, digest, description: '', files, skills: [], mcpServers: [],
+    i18n: raw ? readPluginCatalogs(JSON.parse(raw)) : undefined };
 }
 
 function validateReplacement({ draft, installed }: { draft: Draft; installed: PluginRecord | undefined }) {
@@ -69,7 +75,7 @@ export function bindPackageInstall({ registry, agent, regular, taskData, bundled
     const { id, name, version, family } = draft;
     const token = newId();
     selected = { ...draft, currentRoot: installed?.root, token };
-    return { id, name, version, family, digest: draft.digest, token, update: Boolean(installed) };
+    return { id, name, version, family, digest: draft.digest, token, update: Boolean(installed), i18n: draft.i18n };
   } });
   return {
     preview: (input: PackageUpload) => preview({ input: () => input }),

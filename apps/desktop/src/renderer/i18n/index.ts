@@ -1,11 +1,26 @@
-import { createDictionaryTranslator } from '@jini-ai/core/text';
-import { en } from './en.ts';
+import { useI18n, type I18nContextValue } from '@jini-ai/ui';
+import { dictionaries } from './dictionaries.ts';
+import { fallbackLocale } from './locales.ts';
 
-const translate = createDictionaryTranslator({ featureDictionary: { en } });
+export type Translate = I18nContextValue['t'];
 
-export function t(key: keyof typeof en, values: Readonly<Record<string, string>> = {}) {
-  const locale = document.documentElement.lang.toLowerCase().split('-')[0] || 'en';
-  const message = translate({ locale, key });
-  return (message === key ? en[key] : message)
-    .replace(/\{(\w+)\}/gu, (match, name: string) => values[name] ?? match);
+export function interpolate(template: string, values?: Parameters<Translate>[1]) {
+  return template.replace(/\{(\w+)\}/gu, (match, name: string) => String(values?.[name] ?? match));
+}
+
+// Browser transport events can arrive outside the React tree.
+export const browserText: Translate = (key, values) => {
+  const locale = document.documentElement.lang;
+  const selected = Object.hasOwn(dictionaries, locale) ? dictionaries[locale as keyof typeof dictionaries] : undefined;
+  return interpolate(selected?.[key] ?? dictionaries[fallbackLocale][key] ?? key, values);
+};
+
+export function useFormats() {
+  const { locale, t } = useI18n();
+  return {
+    locale, t,
+    number: (value: number, options?: Intl.NumberFormatOptions) => new Intl.NumberFormat(locale, options).format(value),
+    date: (value: Date | number, options?: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, options).format(value),
+    list: (values: readonly string[]) => new Intl.ListFormat(locale).format(values),
+  };
 }

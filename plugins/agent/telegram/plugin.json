@@ -5,6 +5,17 @@
   "description": "Send notifications and receive approval replies in a paired private chat.",
   "extensions": {
     "difm": {
+      "i18n": {
+        "es": {
+          "Send notifications and receive approval replies in a paired private chat.": "Envía notificaciones y recibe respuestas de aprobación en un chat privado vinculado.",
+          "Get DIFM notifications in one private chat while the app is running. Reply to a review message to approve or reject it.": "Recibe avisos de DIFM en un chat privado mientras la aplicación esté abierta. Responde a un mensaje de revisión para aprobarlo o rechazarlo.",
+          "Create a bot with @BotFather in Telegram and dedicate it to this DIFM installation.": "Crea un bot con @BotFather en Telegram y dedícalo a esta instalación de DIFM.",
+          "Bot token": "Token del bot",
+          "bot": "bot",
+          "Send this command in a private message to {account}": "Envía este comando en un mensaje privado a {account}",
+          "channel-setup": "Configurar canal"
+        }
+      },
       "displayName": "Telegram",
       "channel": {
         "server": "telegram",

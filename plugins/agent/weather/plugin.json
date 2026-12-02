@@ -5,6 +5,20 @@
   "description": "Live US forecasts, presented as tables and charts.",
   "extensions": {
     "difm": {
+      "i18n": {
+        "es": {
+          "Weather": "Tiempo",
+          "Live US forecasts, presented as tables and charts.": "Pronósticos actualizados de EE. UU., presentados en tablas y gráficos.",
+          "Day": "Día",
+          "Date": "Fecha",
+          "High": "Máxima",
+          "Low": "Mínima",
+          "Conditions": "Condiciones",
+          "Precipitation (%)": "Precipitación (%)",
+          "National Weather Service forecast": "Pronóstico del Servicio Meteorológico Nacional de EE. UU.",
+          "us-forecast": "Pronóstico de EE. UU."
+        }
+      },
       "displayName": "Weather",
       "desktopGuidance": "For US weather, read us-forecast and use its live forecast tool. Also use this skill for weather unit edits.",
       "chatTools": {

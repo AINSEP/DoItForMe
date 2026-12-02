@@ -1,3 +1,5 @@
+import { usePluginText } from '../i18n/plugin-text.ts';
+import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { InstalledPackage, PluginBridge, PluginFamily } from '../../contracts/plugins.ts';
 import { Glyph } from '../components/ShellChrome.tsx';
@@ -42,51 +44,56 @@ export function useInstalledPackages({ bridge }: { bridge: PluginBridge | undefi
 }
 
 function PluginMcpServers({ plugin, bridge, run, busy }: RowPorts) {
+  const t = useT();
   const servers = plugin.mcpServers.filter(({ localEntry }) => !localEntry);
   if (!servers.length) return null;
   return <div className="difm-plugin-servers">
-    <strong>MCP servers</strong>
+    <strong>{t('MCP servers')}</strong>
     {servers.map((server) => <PluginServer key={server.name} server={server} plugin={plugin} busy={busy} run={run} bridge={bridge} />)}
-    <small>{plugin.enabled ? 'Manage per-tool grants in Integrations after connecting.' : 'Enable this plugin to connect its servers.'}</small>
+    <small>{plugin.enabled ? t('Manage per-tool grants in Integrations after connecting.') : t('Enable this plugin to connect its servers.')}</small>
   </div>;
 }
 
 function PluginServer({ server, plugin, busy, run, bridge }: RowPorts & { server: InstalledPackage['mcpServers'][number] }) {
+  const t = useT();
+  const pluginText = usePluginText(plugin.i18n);
   const { name, config, connectCard } = server;
   const connect = () => run(async () => {
     await bridge.connect({ id: plugin.id, server: name });
     location.hash = '/integrations';
   });
-  if (connectCard) return <PluginConnectCard {...connectCard} id={`${plugin.id}-${name}-connect`} enabled={plugin.enabled}
+  if (connectCard) return <PluginConnectCard title={pluginText(connectCard.title)} description={pluginText(connectCard.description)} id={`${plugin.id}-${name}-connect`} enabled={plugin.enabled}
     busy={busy} connect={connect} />;
   return <div className="difm-plugin-server">
     <span>{name}{config && <code>{config.transport === 'stdio' ? JSON.stringify([config.command, ...config.args]) : config.url}</code>}</span>
     {config ? <button type="button" className="difm-button" disabled={busy || !plugin.enabled} onClick={connect}>
-      {config.transport === 'stdio' ? 'Run and connect' : 'Connect'}</button>
-      : <small>Connection setup is unavailable for this configuration.</small>}
+      {config.transport === 'stdio' ? t('Run and connect') : t('Connect')}</button>
+      : <small>{t('Connection setup is unavailable for this configuration.')}</small>}
   </div>;
 }
 
 type RowPorts = { plugin: InstalledPackage; bridge: PluginBridge; busy: boolean; run: ReturnType<typeof useInstalledPackages>['run'] };
 
 function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void }) {
+  const t = useT();
   const { plugin, bridge, busy, run } = ports;
+  const pluginText = usePluginText(plugin.i18n);
   return <li className="jini-plugin-row difm-installed-package" data-enabled={plugin.enabled}>
     <div className="jini-plugin-row-main">
       <div className="jini-plugin-row-summary">
         <span className="jini-plugin-row-glyph"><Glyph name="archive-line" /></span>
         <div className="jini-plugin-row-text">
-          <div className="jini-plugin-row-heading"><strong className="jini-plugin-row-name">{plugin.name}</strong>
-            <span className="jini-plugin-row-version">{plugin.version}{plugin.bundled && ' · Bundled'}</span></div>
-          <span className="jini-plugin-row-subline">{plugin.description || plugin.id}</span>
+          <div className="jini-plugin-row-heading"><strong className="jini-plugin-row-name">{pluginText(plugin.name)}</strong>
+            <span className="jini-plugin-row-version">{plugin.version}{plugin.bundled && t('· Bundled')}</span></div>
+          <span className="jini-plugin-row-subline">{plugin.description ? pluginText(plugin.description) : plugin.id}</span>
         </div>
       </div>
       <div className="jini-plugin-row-actions">
-        <button type="button" className="jini-plugin-icon-btn" aria-label={`Details for ${plugin.name}`} title="Plugin details"
+        <button type="button" className="jini-plugin-icon-btn" aria-label={t('Details for {v1}', { v1: pluginText(plugin.name) })} title={t('Plugin details')}
           onClick={onInspect}><Glyph name="eye-line" /></button>
-        <button type="button" className="difm-button" role="switch" aria-label={`Enable ${plugin.name}`} aria-checked={plugin.enabled}
+        <button type="button" className="difm-button" role="switch" aria-label={t('Enable {v1}', { v1: pluginText(plugin.name) })} aria-checked={plugin.enabled}
           disabled={busy} onClick={() => run(() => bridge.toggle({ id: plugin.id, enabled: !plugin.enabled }))}>
-          {plugin.enabled ? 'Enabled' : 'Disabled'}
+          {plugin.enabled ? t('Enabled') : t('Disabled')}
         </button>
       </div>
     </div>
@@ -95,10 +102,13 @@ function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void 
 }
 
 function NoPackages({ family, downloaded }: { family: PluginFamily; downloaded: boolean }) {
-  const type = family === 'agent' ? 'agent plugins' : 'plugins';
-  const status = downloaded ? 'downloaded' : 'installed';
-  return <div className="difm-card"><EmptyState title={`No ${type} ${status} yet`}
-    hint="Choose a ZIP package in Add a plugin." /></div>;
+  const t = useT();
+  const agent = family === 'agent';
+  const title = downloaded
+    ? t(agent ? 'No downloaded agent plugins yet' : 'No downloaded plugins yet')
+    : t(agent ? 'No installed agent plugins yet' : 'No installed plugins yet');
+  return <div className="difm-card"><EmptyState title={title}
+    hint={t('Choose a ZIP package in Add a plugin.')} /></div>;
 }
 
 function packageRows(packages: InstalledPackage[] | undefined, family: PluginFamily, includeAgentPlugins?: boolean) {
@@ -108,12 +118,13 @@ function packageRows(packages: InstalledPackage[] | undefined, family: PluginFam
 export function PackageList({ bridge, family, downloaded, includeAgentPlugins }: {
   bridge: PluginBridge; family: PluginFamily; downloaded: boolean; includeAgentPlugins?: boolean;
 }) {
+  const t = useT();
   const { packages, error, busy, run } = useInstalledPackages({ bridge });
   const [inspected, setInspected] = useState<InstalledPackage>();
   const rows = packageRows(packages, family, includeAgentPlugins);
   return <div className="difm-package-panel" aria-busy={busy}>
-    {error && <p role="alert">{error}</p>}
-    {!packages && !error && <p role="status">Loading packages…</p>}
+    {error && <p role="alert">{t(error)}</p>}
+    {!packages && !error && <p role="status">{t('Loading packages…')}</p>}
     {rows?.length === 0 && <NoPackages family={family} downloaded={downloaded} />}
     {!!rows?.length && <ul className="difm-package-list">
       {rows.map((plugin) => <PackageRow key={plugin.id} plugin={plugin} bridge={bridge} busy={busy} run={run} onInspect={() => setInspected(plugin)} />)}

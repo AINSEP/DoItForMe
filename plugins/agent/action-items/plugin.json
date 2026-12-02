@@ -5,6 +5,14 @@
   "description": "Prepare cited To-dos from Library documents and meeting notes, and write weekly review notes.",
   "extensions": {
     "difm": {
+      "i18n": {
+        "es": {
+          "Action Items": "Acciones pendientes",
+          "Prepare cited To-dos from Library documents and meeting notes, and write weekly review notes.": "Prepara tareas con citas de documentos de la biblioteca y notas de reuniones, y escribe notas de revisión semanal.",
+          "extract-action-items": "Extraer acciones pendientes",
+          "weekly-review": "Revisión semanal"
+        }
+      },
       "displayName": "Action Items",
       "desktopGuidance": "Use read_action_source and propose_action_items with the active conversation’s approved source reference or the one supplied by the user. The user approves each To-do under Work \u2192 Action Items. For a weekly review call read_weekly_tasks and include its pending Action Items with review and source links. Show unresolved owners and due dates explicitly. Use note_create for a saved review."
     }

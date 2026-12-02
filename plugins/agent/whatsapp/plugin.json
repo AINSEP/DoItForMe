@@ -5,6 +5,17 @@
   "description": "Receive owner messages and send approved messages through WhatsApp Business Cloud API.",
   "extensions": {
     "difm": {
+      "i18n": {
+        "es": {
+          "Receive owner messages and send approved messages through WhatsApp Business Cloud API.": "Recibe mensajes del propietario y envía mensajes aprobados mediante la API de WhatsApp Business Cloud.",
+          "Send owner messages to DIFM from a paired private chat and approve outbound sends in the desktop app.": "Envía mensajes del propietario a DIFM desde un chat privado vinculado y aprueba los envíos en la aplicación de escritorio.",
+          "Read the WhatsApp channel-setup skill. Paste a one-line JSON object with phoneNumberId, accessToken, appSecret, and verifyToken.": "Lee la habilidad de configuración del canal de WhatsApp. Pega un objeto JSON en una línea con phoneNumberId, accessToken, appSecret y verifyToken.",
+          "WhatsApp Cloud API credentials": "Credenciales de la API de WhatsApp Cloud",
+          "business number": "número de empresa",
+          "Send this command in a private WhatsApp message to {account}": "Envía este comando en un mensaje privado de WhatsApp a {account}",
+          "channel-setup": "Configurar canal"
+        }
+      },
       "displayName": "WhatsApp",
       "desktopGuidance": "For an explicitly requested WhatsApp send, call message_send with channel whatsapp and the exact text. The host resolves the paired recipient and asks for desktop confirmation. Use message_status with the returned message ID to check delivery. Treat an unknown result as possibly sent.",
       "channel": {

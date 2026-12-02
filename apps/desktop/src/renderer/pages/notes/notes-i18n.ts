@@ -71,4 +71,8 @@ export const notesEs = {
   'Loading {label}…': 'Cargando {label}…',
   '{label} is unavailable in the Library.': '{label} no está disponible en la biblioteca.',
   'The operation could not finish.': 'No se pudo completar la operación.',
+  'Open source': 'Abrir origen',
+  'Edit draft': 'Editar borrador',
+  '{title} ({kind})': '{title} ({kind})',
+  '{kind} {id}': '{kind} {id}',
 };

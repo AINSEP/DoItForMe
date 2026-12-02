@@ -27,6 +27,6 @@ export default function TaskArtifactDraft({ artifact, bridge, close }: { artifac
       <button type="button" className="difm-button is-primary" disabled={busy || !body.trim() || body === artifact.content} onClick={() => void save()}><Glyph name="save-line" />{t('Save draft')}</button>
       <button type="button" className="difm-button" disabled={busy} onClick={close}>{t('Cancel')}</button>
     </div>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
   </div>;
 }

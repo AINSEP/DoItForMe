@@ -1,8 +1,9 @@
+import type { PluginCatalogs } from '../../contracts/plugin-i18n.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { taskTypeDefinition, type ListedTaskType, type Task, type TaskType, type TaskTypeDefinition } from '../../contracts/tasks.ts';
 
 type Row = { pluginId: string; definition: string };
-type PluginState = (input: { id: string }) => { enabled: boolean; digest?: string; taskTypeIds?: readonly string[] } | undefined;
+type PluginState = (input: { id: string }) => { enabled: boolean; digest?: string; taskTypeIds?: readonly string[]; i18n?: PluginCatalogs } | undefined;
 
 function decodeType({ row }: { row: Row }): TaskType {
   return { ...taskTypeDefinition.parse(JSON.parse(row.definition)), pluginId: row.pluginId };
@@ -43,7 +44,7 @@ export function createTaskTypes({ db, pluginState }: { db: DatabaseSync; pluginS
     list: (): ListedTaskType[] => (list.all() as Row[]).map((row) => {
       const state = pluginState({ id: row.pluginId });
       const type = decodeType({ row });
-      return { ...type, installed: state?.taskTypeIds?.includes(type.id) === true, enabled: enabledFor({ state, typeId: type.id }) };
+      return { ...type, i18n: state?.i18n, installed: state?.taskTypeIds?.includes(type.id) === true, enabled: enabledFor({ state, typeId: type.id }) };
     }),
     register: ({ pluginId, definitions }: { pluginId: string; definitions: readonly TaskTypeDefinition[] }) => {
       for (const definition of definitions) {

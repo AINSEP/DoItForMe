@@ -1,3 +1,5 @@
+import { useFormats } from '../../i18n/index.ts';
+import { useT } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
 import type { DesktopSchedule, DesktopScheduleInput, ScheduleContext, ScheduleOverview, SchedulesBridge } from '../../../contracts/schedules.ts';
 import { taskError } from '../tasks/task-query.ts';
@@ -41,23 +43,24 @@ function useSchedulePage({ bridge }: { bridge: SchedulesBridge }) {
 function ScheduleRow({ schedule, busy, edit, showHistory, act }: {
   schedule: DesktopSchedule; busy: boolean; edit: () => void; showHistory: () => void; act: (request: Request) => void;
 }) {
+  const { t, locale } = useFormats();
   const { id, name, timezone, enabled, lastRunAt, nextRunAt, lastStatus, job } = schedule;
   const needsEngine = job.handler === 'run-prompt' && !job.input.engine;
   return <article className="difm-schedule-card">
     <h3>{name}</h3>
-    <p>{jobLabels[job.handler]} · {repeat(schedule)} · {timezone} · {enabled ? 'Enabled' : 'Paused'}</p>
-    <dl><div><dt>Next run</dt><dd>{when({ at: nextRunAt, timezone })}</dd></div>
-      <div><dt>Last result</dt><dd>{lastStatus ? `${lastStatus} · ${when({ at: lastRunAt, timezone })}` : 'No runs yet'}</dd></div></dl>
-    {needsEngine && <p>Edit this schedule to choose an engine before resuming it.</p>}
-    {schedule.lastSummary && <p>{schedule.lastSummary}</p>}
+    <p>{t(jobLabels[job.handler])} · {repeat(locale, t, schedule)} · {timezone} · {enabled ? t('Enabled') : t('Paused')}</p>
+    <dl><div><dt>{t('Next run')}</dt><dd>{when(locale, { at: nextRunAt, timezone })}</dd></div>
+      <div><dt>{t('Last result')}</dt><dd>{lastStatus ? `${t(lastStatus)} · ${when(locale, { at: lastRunAt, timezone })}` : t('No runs yet')}</dd></div></dl>
+    {needsEngine && <p>{t('Edit this schedule to choose an engine before resuming it.')}</p>}
+    {schedule.lastSummary && <p>{t(schedule.lastSummary)}</p>}
     <div className="difm-schedule-actions">
-      <button disabled={busy || lastStatus === 'running' || needsEngine} onClick={() => act({ action: 'run', id })}>Run now</button>
-      <button disabled={busy} onClick={() => act({ action: 'pause', id, paused: enabled })}>{enabled ? 'Pause' : 'Resume'}</button>
-      <button disabled={busy} onClick={edit}>Edit</button>
-      <button onClick={showHistory}>History</button>
+      <button disabled={busy || lastStatus === 'running' || needsEngine} onClick={() => act({ action: 'run', id })}>{t('Run now')}</button>
+      <button disabled={busy} onClick={() => act({ action: 'pause', id, paused: enabled })}>{enabled ? t('Pause') : t('Resume')}</button>
+      <button disabled={busy} onClick={edit}>{t('Edit')}</button>
+      <button onClick={showHistory}>{t('History')}</button>
       <button disabled={busy} onClick={() => {
-        if (window.confirm(`Delete “${name}”? Its run history will stay available.`)) act({ action: 'delete', id });
-      }}>Delete</button>
+        if (window.confirm(t('Delete “{name}”? Its run history will stay available.', { name }))) act({ action: 'delete', id });
+      }}>{t('Delete')}</button>
     </div>
   </article>;
 }
@@ -75,31 +78,33 @@ function useEditor({ run }: { run: ReturnType<typeof useSchedulePage>['run'] }) 
 function ScheduleHistoryPanel({ bridge, id, name, revision, showAll }: {
   bridge: SchedulesBridge; id?: string; name?: string; revision: number; showAll: () => void;
 }) {
+  const t = useT();
   const { selected, error, busy, more } = useScheduleHistory({ bridge, id, revision });
   return <>
-    {id && <button onClick={showAll}>Show all run history</button>}
-    <History items={selected?.items} title={name ? `Run history · ${name}` : 'Run history'}
+    {id && <button onClick={showAll}>{t('Show all run history')}</button>}
+    <History items={selected?.items} title={name ? t('Run history · {v1}', { v1: name }) : t('Run history')}
       busy={busy} more={selected?.more ? more : undefined} />
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
   </>;
 }
 
 function SchedulesWorkspace({ bridge }: { bridge: SchedulesBridge }) {
+  const t = useT();
   const [historyId, setHistoryId] = useState<string>();
   const { overview, context, error, busy, run, revision } = useSchedulePage({ bridge });
   const { editor, initial, setEditor, close, save } = useEditor({ run });
   const { schedules, proposals } = overview ?? emptyOverview;
   const act = (request: Request) => run({ request });
   return <div className="difm-schedules">
-    <header><div><h1>Schedules</h1><p>Schedules run only while Do It For Me is open.</p></div>
-      <button disabled={busy} onClick={() => setEditor('new')}>New schedule</button>
+    <header><div><h1>{t('Schedules')}</h1><p>{t('Schedules run only while Do It For Me is open.')}</p></div>
+      <button disabled={busy} onClick={() => setEditor('new')}>{t('New schedule')}</button>
     </header>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
     {editor && <ScheduleEditor key={initial?.id ?? 'new'} initial={initial} context={context} busy={busy}
       onSave={save} onClose={close} />}
     <Proposals proposals={proposals} context={context} busy={busy} act={act} />
-    <section className="difm-schedule-section" aria-label="Saved schedules">
-      {overview && !schedules.length && <p>No schedules yet.</p>}
+    <section className="difm-schedule-section" aria-label={t('Saved schedules')}>
+      {overview && !schedules.length && <p>{t('No schedules yet.')}</p>}
       {schedules.map((schedule) => <ScheduleRow key={schedule.id} schedule={schedule} busy={busy} act={act}
         edit={() => setEditor(schedule)} showHistory={() => setHistoryId(schedule.id)} />)}
     </section>

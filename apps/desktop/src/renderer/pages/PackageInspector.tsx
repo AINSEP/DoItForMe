@@ -1,3 +1,5 @@
+import { usePluginText } from '../i18n/plugin-text.ts';
+import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PackageFilesModal } from '@jini-ai/admin/screens/plugins/PackageFilesModal';
@@ -25,6 +27,8 @@ function useInspectorFocus() {
 export function PackageInspector({ bridge, plugin, onClose, onRemoved }: {
   bridge: PluginBridge; plugin: InstalledPackage; onClose: () => void; onRemoved: () => void;
 }) {
+  const t = useT();
+  const pluginText = usePluginText(plugin.i18n);
   const wrapper = useInspectorFocus();
   const layerProps = { bridge, plugin, ...usePluginLayers({ bridge, plugin }) };
   const [file, setFile] = useState(() => plugin.files.includes('plugin.json') ? 'plugin.json' : plugin.files[0]);
@@ -40,14 +44,14 @@ export function PackageInspector({ bridge, plugin, onClose, onRemoved }: {
     return () => { current = false; };
   }, [bridge, file, plugin.id]);
   const selected = result?.file === file ? result : undefined;
-  return createPortal(<div ref={wrapper}><PackageFilesModal title={plugin.name} subtitle={`${plugin.id} · ${plugin.version}`} onClose={onClose}
+  return createPortal(<div ref={wrapper}><PackageFilesModal title={pluginText(plugin.name)} subtitle={`${plugin.id} · ${plugin.version}`} onClose={onClose}
     additionalViews={[
-      { id: 'improvements', label: 'Local improvements', custom: <PluginImprovements {...layerProps} /> },
-      { id: 'notes', label: 'Notes', custom: <PluginNotes {...layerProps} /> },
-      { id: 'data', label: 'Data', custom: <PluginData {...layerProps} onClose={onClose} onRemoved={onRemoved} /> },
+      { id: 'improvements', label: t('Local improvements'), custom: <PluginImprovements {...layerProps} /> },
+      { id: 'notes', label: t('Notes'), custom: <PluginNotes {...layerProps} /> },
+      { id: 'data', label: t('Data'), custom: <PluginData {...layerProps} onClose={onClose} onRemoved={onRemoved} /> },
     ]}
-    handlePrefix={`${plugin.family}-plugin-file`} t={(key) => key} onSelectFile={setFile}
+    handlePrefix={`${plugin.family}-plugin-file`} t={t} onSelectFile={setFile}
     files={plugin.files.map((relativePath) => ({ relativePath, content: null }))}
-    selectedFile={selected ? { ...selected, relativePath: selected.file } : null}
-    status={{ role: 'status', text: file ? 'Reading file…' : 'This package contains no files.' }} /></div>, document.body);
+    selectedFile={selected ? { ...selected, relativePath: selected.file, unavailableReason: selected.unavailableReason && t(selected.unavailableReason) } : null}
+    status={{ role: 'status', text: file ? t('Reading file…') : t('This package contains no files.') }} /></div>, document.body);
 }

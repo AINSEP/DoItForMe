@@ -5,6 +5,7 @@ import { planAgentPluginUpdate } from '@jini-ai/agent-plugins/lifecycle';
 import { z } from 'zod';
 import { pluginId } from '../../contracts/plugins.ts';
 import { readAgentPackageServers, type bindAgentPackages } from './agent-packages.ts';
+import { readAgentPluginCatalogs } from './catalog-i18n.ts';
 import { readPluginContributions } from './contributions.ts';
 import type { PluginRecord, PluginRegistry } from './registry.ts';
 import { taskDefinitions, type bindPluginTaskData } from './task-contributions.ts';
@@ -48,6 +49,7 @@ async function seedOne({ registry, agent, taskData, entry }: Ports & { entry: En
   const result = await agent.load({ ...archive, previewOnly: false });
   taskData.publish({ record: { id, name: displayName({ entry, declared: contributions?.displayName, preview: preview.displayName, id }),
     version, digest: sha256, root: result.packageRoot, family: 'agent', bundled: true, contributions,
+    i18n: readAgentPluginCatalogs(files),
     description: result.summary ?? result.description ?? '', files: result.files, mcpServers,
     skills: result.skills.map(({ name, skillPath }) => ({ name, file: skillPath })) },
   definitions: taskDefinitions({ content: files.get('plugin.json')?.toString('utf8') }) });

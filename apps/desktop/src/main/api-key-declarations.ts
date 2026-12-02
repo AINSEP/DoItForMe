@@ -17,8 +17,8 @@ export const providerKeyDeclarations: readonly KeyDeclaration[] = apiKeyProvider
   mode: preset.requiresApiKey === false ? 'none' : 'key', helpUrl: preset.apiKeyConsoleUrl, probe: preset.probe,
 }));
 
-function pluginMeta({ id, name, enabled }: InstalledPackage) {
-  return { id, name, enabled };
+function pluginMeta({ id, name, enabled, i18n }: InstalledPackage) {
+  return { id, name, enabled, i18n };
 }
 
 function pluginKey(plugin: InstalledPackage, card: PluginCredentialCard): KeyDeclaration {

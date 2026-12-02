@@ -1,3 +1,5 @@
+import { confirmationTitle } from '../i18n/confirmation-text.ts';
+import { browserText } from '../i18n/index.ts';
 import { decode, encode } from '@msgpack/msgpack';
 import { webBridge, type BrowserAction, type BrowserEvent, type BrowserReply } from '../../contracts/web-transport.ts';
 
@@ -6,7 +8,7 @@ type Subscriber = (...args: unknown[]) => void;
 function showNotification({ action, send }: { action: Extract<BrowserAction, { type: 'notify' }>; send: (reply: BrowserReply) => void }) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return false;
   try {
-    const toast = new Notification(action.title, { body: 'Open Do It For Me for details.', tag: action.id });
+    const toast = new Notification(browserText(action.title), { body: browserText('Open Do It For Me for details.'), tag: action.id });
     toast.onclick = () => {
       window.focus();
       toast.close();
@@ -21,7 +23,7 @@ function handleAction({ id, action, socket }: Extract<BrowserEvent, { kind: 'act
     if (socket.readyState === WebSocket.OPEN) socket.send(encode(message));
   };
   const accepted = action.type === 'notify' ? showNotification({ action, send })
-    : window.confirm([action.title, action.message, action.detail, `Select OK to ${action.accept.toLowerCase()}.`].filter(Boolean).join('\n\n'));
+    : window.confirm([action.title && confirmationTitle(action.title, browserText), action.message && browserText(action.message), action.detail, browserText('Select OK to {action}.', { action: browserText(action.accept).toLocaleLowerCase(document.documentElement.lang) })].filter(Boolean).join('\n\n'));
   send({ kind: 'answer', id, accepted });
 }
 

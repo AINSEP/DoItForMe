@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useT } from '@jini-ai/ui';
+import { useFormats } from '../i18n/index.ts';
 import { locales } from '../i18n/locales.ts';
 import type { DesktopAgentSummary } from '../../contracts/bridge.ts';
 import type { MessagingBridge } from '../../contracts/messaging.ts';
@@ -41,19 +42,19 @@ function AgentCard({ agent }: { agent: DesktopAgentSummary }) {
 }
 
 function CliInventory({ inventory: { agents, loading, error, rescan }, canScan }: AgentSettingsProps) {
-  const t = useT();
-  const notice = error ?? (!loading && agents.length === 0 ? t('No local agent CLIs detected.') : null);
+  const { t, number } = useFormats();
+  const notice = error ?? (!loading && agents.length === 0 ? 'No local agent CLIs detected.' : null);
   return (
     <div className="jini-settings-section difm-cli-inventory">
       <div className="jini-section-head">
-        <div><h3>{t('Your CLIs ({count})', { count: agents.length })}</h3><p>{t('Local agents available for your prompts.')}</p></div>
+        <div><h3>{t('Your CLIs ({count})', { count: number(agents.length) })}</h3><p>{t('Local agents available for your prompts.')}</p></div>
         <button className="difm-button" type="button" onClick={rescan} disabled={loading || !canScan}>
           <Glyph name="refresh-line" /> {t('Rescan PATH')}
         </button>
       </div>
       <p className="difm-cli-scope">{t('Detected on this computer.')}</p>
       {loading && <p role="status">{t('Scanning for local CLIs…')}</p>}
-      {notice && <p role="status" className="difm-settings-note">{notice}</p>}
+      {notice && <p role="status" className="difm-settings-note">{t(notice)}</p>}
       <div className="jini-agent-grid">{agents.map((agent) => <AgentCard key={agent.id} agent={agent} />)}</div>
     </div>
   );
@@ -66,7 +67,7 @@ function AgentSettings(props: AgentSettingsProps) {
     <div>
       <div className="jini-seg-control" role="group" aria-label={t('Execution mode')}>
         <button type="button" className={`jini-seg-btn${local ? ' active' : ''}`} aria-pressed={local} onClick={() => setLocal(true)}>{t('Local CLI')}</button>
-        <button type="button" className={`jini-seg-btn${local ? '' : ' active'}`} aria-pressed={!local} onClick={() => setLocal(false)}>BYOK</button>
+        <button type="button" className={`jini-seg-btn${local ? '' : ' active'}`} aria-pressed={!local} onClick={() => setLocal(false)}>{t('BYOK')}</button>
       </div>
       {local ? <CliInventory {...props} /> : <SettingsEmpty title={t('BYOK is unavailable in this preview')} />}
     </div>
@@ -113,7 +114,7 @@ function LanguageSettings({ selected, onSelect }: {
   const choices = { system: t('System language'), ...locales };
   return <fieldset className="difm-card difm-language-settings">
     <legend>{t('Interface language')}</legend>
-    <p>{t('The app shell, Action Items, and Notes are available in English and Spanish.')}</p>
+    <p>{t('Choose the language used throughout Do It For Me.')}</p>
     <div className="jini-settings-language-grid">
       {(Object.keys(choices) as (keyof typeof choices)[]).map((code) => <label key={code}
         className={`jini-settings-language-tile${selected === code ? ' active' : ''}`}>
@@ -143,6 +144,6 @@ export function Settings({ inventory, canScan, version, notifications, messaging
     { id: 'memory', label: t('Memory'), icon: <Glyph name="time-line" />, panel: <SettingsEmpty title={t('No saved memories')} /> },
     { id: 'workspace', label: t('Workspace'), icon: <Glyph name="layout-top-line" />, panel: <SettingsEmpty title={t('Local workspace')} /> },
     { id: 'about', label: t('Info'), icon: <Glyph name="information-line" />,
-      panel: <SettingsEmpty title="Do It For Me" hint={version ? t('Version {version}', { version }) : undefined} /> },
+      panel: <SettingsEmpty title={t('Do It For Me')} hint={version ? t('Version {version}', { version }) : undefined} /> },
   ]} />;
 }

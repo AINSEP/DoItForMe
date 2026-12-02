@@ -1,28 +1,23 @@
-import { Suspense, useEffect, useState } from 'react';
-import { createAdmin } from '@jini-ai/admin/core/module';
-import { playground } from '@jini-ai/admin/playground/react';
-import { createMemoryPlaygroundTargets } from '@jini-ai/admin/playground/adapters/memory';
+import { useT } from '@jini-ai/ui';
+import { useEffect, useState } from 'react';
 import type { SavedChart } from '../../contracts/app-data.ts';
 import { readBridge } from '../bridge.ts';
 import { PieChartFigure } from '../components/ChatSurfaces.tsx';
 import { PageHeading } from './PageLayout.tsx';
 import './playground.css';
 
-const module = playground({});
-const admin = createAdmin({ modules: [module], ports: { playgroundTargets: createMemoryPlaygroundTargets({}) } },
-  { permissions: ['playground.read'] });
-const description = admin.describe().pages.find(({ path }) => path === module.pages.playground.path);
-const { Page, tabs } = module.react.pages.playground;
-
 function PlaygroundCanvas() {
-  if (!description) throw new Error('The Jini Playground page is missing.');
-  return (
-    <module.react.Provider admin={admin}>
-      <Suspense fallback={<p role="status">Loading Playground…</p>}>
-        <Page description={description} tabs={tabs} />
-      </Suspense>
-    </module.react.Provider>
-  );
+  const t = useT();
+  return <section data-jini-part="playground.page">
+    <p>{t('Studio')}</p>
+    <h1>{t('Playground')}</h1>
+    <p>{t('Ask the assistant to build anything — try “Show a pie chart of my data.”')}</p>
+    <section>
+      <h2>{t('Canvas')}</h2>
+      <div data-jini-part="playground.canvas" className="jini-playground-canvas" />
+      <p data-jini-part="playground.empty" className="jini-playground-empty">{t('Nothing drawn yet — ask the assistant.')}</p>
+    </section>
+  </section>;
 }
 
 function chartFromHash() {
@@ -49,14 +44,15 @@ function useSavedCharts() {
 }
 
 export function Playground() {
+  const t = useT();
   const { charts, active, notice } = useSavedCharts();
   if (!charts.length && !notice) return <PlaygroundCanvas />;
   return <section className="difm-page">
-    <PageHeading title="Playground" kicker="Studio" />
-    {notice && <p role="alert">{notice}</p>}
+    <PageHeading title={t('Playground')} kicker={t('Studio')} />
+    {notice && <p role="alert">{t(notice)}</p>}
     {active && <div className="difm-card"><PieChartFigure {...active.spec.components[0]} /></div>}
     {charts.length > 0 && <section className="difm-card">
-      <h2>Saved charts</h2>
+      <h2>{t('Saved charts')}</h2>
       <ul>{charts.map(({ id, spec }) => <li key={id}>
         <a href={`#/playground?chart=${id}`}>{spec.components[0].title ?? spec.components[0].data.map(({ name }) => name).join(', ')}</a>
       </li>)}</ul>

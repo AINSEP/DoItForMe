@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useId, type ReactNode } from 'react';
 import type { PdfField, PdfValue } from '@difm/pdf';
 
@@ -8,6 +9,7 @@ interface FieldProps {
 }
 
 function ChoiceInput({ field, value, change }: FieldProps) {
+  const t = useT();
   const options = field.options;
   const selected = typeof value === 'string' ? [value] : Array.isArray(value) ? value : [];
   const indices = options.flatMap((option, index) => selected.includes(option) ? [String(index)] : []);
@@ -17,14 +19,15 @@ function ChoiceInput({ field, value, change }: FieldProps) {
       const values = chosen.filter((index) => index !== '').map((index) => options[Number(index)]!);
       change(field.multiple ? values : values[0] ?? null);
     }}>
-    {!field.multiple && <option value="">Choose…</option>}
+    {!field.multiple && <option value="">{t('Choose…')}</option>}
     {options.map((option, index) => <option key={index} value={index}>{field.optionLabels?.[index] ?? option}</option>)}
   </select>;
 }
 
 function FieldLabel({ field, children }: { field: PdfField; children: ReactNode }) {
+  const t = useT();
   return <label className="difm-pdf-field">
-    <span>{field.name}{field.required && <small>Required</small>}</span>
+    <span>{field.name}{field.required && <small>{t('Required')}</small>}</span>
     {children}
   </label>;
 }
@@ -48,10 +51,11 @@ function FieldInput({ field, value, change }: FieldProps) {
 export function PdfFields({ fields, values, onChange }: {
   fields: readonly PdfField[]; values: Readonly<Record<string, PdfValue>>; onChange: (input: { name: string; value: PdfValue }) => void;
 }) {
+  const t = useT();
   const editable = fields.filter(({ readOnly, type }) => !readOnly && ['text', 'checkbox', 'radio', 'dropdown', 'list'].includes(type));
   if (!editable.length) return null;
-  return <aside className="difm-pdf-fields" aria-label="Form fields">
-    <h2>Form fields</h2>
+  return <aside className="difm-pdf-fields" aria-label={t('Form fields')}>
+    <h2>{t('Form fields')}</h2>
     {editable.map((field) => <FieldInput key={field.name} field={field}
       value={Object.hasOwn(values, field.name) ? values[field.name]! : field.value}
       change={(value) => onChange({ name: field.name, value })} />)}

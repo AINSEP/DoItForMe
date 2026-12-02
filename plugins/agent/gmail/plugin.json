@@ -6,6 +6,16 @@
   "keywords": ["email", "mail", "inbox", "draft replies"],
   "extensions": {
     "difm": {
+      "i18n": {
+        "es": {
+          "Search and triage Gmail, read threads, and prepare or send replies through Do It For Me.": "Busca y organiza mensajes en Gmail, lee conversaciones y prepara o envía respuestas desde Do It For Me.",
+          "Connect Gmail": "Conectar Gmail",
+          "Gmail OAuth client": "Cliente OAuth de Gmail",
+          "Add your Google Desktop OAuth client under Gmail OAuth client in Secrets, then sign in to the Gmail account you want to use. Sending requires approval.": "Añade el cliente OAuth de escritorio de Google en Cliente OAuth de Gmail, dentro de Secretos. Después inicia sesión en la cuenta de Gmail que quieras usar. Los envíos requieren aprobación.",
+          "inbox-triage": "Organizar la bandeja de entrada",
+          "draft-reply": "Redactar una respuesta"
+        }
+      },
       "displayName": "Gmail",
       "managedStdio": {
         "gmail": {

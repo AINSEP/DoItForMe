@@ -86,6 +86,7 @@ export function ChatReferencePicker(props: PickerProps) {
   const result = useReferenceResults(query.trim());
   const draft = useReferenceDraft(props);
   useEffect(() => { dialog.current?.showModal(); }, []);
+  const error = draft.error || result?.error;
   return <dialog ref={dialog} className="difm-library-dialog difm-chat-references" aria-labelledby="difm-reference-title"
     onCancel={(event) => { event.preventDefault(); if (!draft.saving) props.close(); }}>
     <h2 id="difm-reference-title">{t('References for this chat')}</h2>
@@ -95,7 +96,7 @@ export function ChatReferencePicker(props: PickerProps) {
         onChange={(event) => setQuery(event.target.value)} /></label>
       {!result && <p role="status">{t('Loading references…')}</p>}
       <ReferenceChoices rows={result?.rows ?? []} draft={draft} />
-      {(draft.error || result?.error) && <p role="alert">{draft.error || result?.error}</p>}
+      {error && <p role="alert">{t(error)}</p>}
       <div className="difm-page-actions">
         <button type="button" className="difm-button" onClick={props.close} disabled={draft.saving}>{t('Cancel')}</button>
         <button type="button" className="difm-button is-primary" disabled={!draft.selected || draft.saving} onClick={() => void draft.save()}>{t('Save references')}</button>

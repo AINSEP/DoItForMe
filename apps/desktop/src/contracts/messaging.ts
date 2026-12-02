@@ -1,5 +1,6 @@
 import type { MessagingStatus } from '@difm/messaging';
 import { z } from 'zod';
+import type { PluginCatalogs } from './plugin-i18n.ts';
 import type { PluginChannel } from './plugin-contributions.ts';
 import { pluginId } from './plugins.ts';
 
@@ -18,7 +19,7 @@ export const messagingRequest = z.discriminatedUnion('action', [
 export type MessagingRequest = Exclude<z.input<typeof messagingRequest>, { action: 'list' }>;
 export type MessagingAction = MessagingRequest extends infer R ? R extends MessagingRequest ? Omit<R, 'id'> : never : never;
 export type MessagingSettings = MessagingStatus & { pollingProblem: string | null };
-export type MessagingChannelView = Omit<PluginChannel, 'server' | 'binding' | 'legacyAccounts' | 'webhook'> & { id: string; name: string };
+export type MessagingChannelView = Omit<PluginChannel, 'server' | 'binding' | 'legacyAccounts' | 'webhook'> & { id: string; name: string; i18n?: PluginCatalogs };
 
 export interface MessagingBridge {
   list(): Promise<MessagingChannelView[]>;

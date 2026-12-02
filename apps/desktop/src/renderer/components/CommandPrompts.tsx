@@ -1,3 +1,4 @@
+import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { CommandBridge, CommandUiState } from '../../contracts/commands.ts';
 
@@ -27,6 +28,7 @@ function useCommandState(bridge: CommandBridge | undefined) {
 }
 
 export function CommandPrompts({ bridge }: { bridge: CommandBridge | undefined }) {
+  const t = useT();
   const { approvals } = useCommandState(bridge);
   const proposal = approvals[0];
   const dialog = useRef<HTMLDialogElement>(null);
@@ -41,12 +43,12 @@ export function CommandPrompts({ bridge }: { bridge: CommandBridge | undefined }
     void bridge.answer({ id: proposal.id, approved }).catch(() => setError('This proposal is no longer available.'));
   };
   return <dialog ref={dialog} aria-labelledby="command-approval-title" onCancel={(event) => { event.preventDefault(); answer(false); }}>
-    <h2 id="command-approval-title">Approve command</h2>
-    <p>{proposal.description}</p>
-    <p>{proposal.command} · revision {proposal.revision}</p>
+    <h2 id="command-approval-title">{t('Approve command')}</h2>
+    <p>{t(proposal.description)}</p>
+    <p>{t('{command} · revision {revision}', { command: proposal.command, revision: proposal.revision })}</p>
     <pre style={{ maxWidth: 'min(75vw, 55rem)', maxHeight: '50vh', overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{JSON.stringify(proposal.payload, null, 2)}</pre>
-    {error && <p role="alert">{error}</p>}
-    <button type="button" autoFocus onClick={() => answer(false)}>Decline</button>
-    <button type="button" onClick={() => answer(true)}>Approve</button>
+    {error && <p role="alert">{t(error)}</p>}
+    <button type="button" autoFocus onClick={() => answer(false)}>{t('Decline')}</button>
+    <button type="button" onClick={() => answer(true)}>{t('Approve')}</button>
   </dialog>;
 }

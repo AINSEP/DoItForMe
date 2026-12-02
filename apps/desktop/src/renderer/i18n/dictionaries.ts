@@ -2,8 +2,53 @@ import { SETTINGS_DIALOG_DICTIONARIES } from '@jini-ai/ui';
 import { notesEs } from '../pages/notes/notes-i18n.ts';
 import { settingsEs } from '../pages/settings-i18n.ts';
 import { shellEs } from './shell-i18n.ts';
+import { apiKeysEs } from '../components/api-keys/api-keys-i18n.ts';
+import { chatEs } from '../components/chat-i18n.ts';
+import { publishedChatEs } from '../components/published-chat-i18n.ts';
+import { pluginsEs } from '../pages/plugins-i18n.ts';
+import { integrationsEs } from '../pages/integrations-i18n.ts';
+import { viewsEs } from '../views/views-i18n.ts';
+import { secretsEs } from '../pages/secrets-i18n.ts';
+import { agentPluginsEs } from '../pages/agent-plugins/agent-plugins-i18n.ts';
+import { libraryEs } from '../pages/library/library-i18n.ts';
+import { memoryEs } from '../pages/memory/memory-i18n.ts';
+import { messagingEs } from '../pages/messaging/messaging-i18n.ts';
+import { notificationsEs } from '../pages/notifications/notifications-i18n.ts';
+import { pdfEs } from '../pages/pdf/pdf-i18n.ts';
+import { schedulesEs } from '../pages/schedules/schedules-i18n.ts';
+import { sheetsEs } from '../pages/sheets/sheets-i18n.ts';
+import { taskRunnerEs } from '../pages/task-runner/task-runner-i18n.ts';
+import { tasksEs } from '../pages/tasks/tasks-i18n.ts';
+import { browserEs } from '../web/browser-i18n.ts';
+
+function mergeCatalogs(...catalogs: (Readonly<Record<string, string>> | undefined)[]) {
+  return Object.assign(Object.create(null) as Record<string, string>, ...catalogs);
+}
 
 export const dictionaries = {
-  en: SETTINGS_DIALOG_DICTIONARIES.en ?? {},
-  es: { ...SETTINGS_DIALOG_DICTIONARIES.es, ...shellEs, ...settingsEs, ...notesEs },
+  en: mergeCatalogs(SETTINGS_DIALOG_DICTIONARIES.en),
+  es: mergeCatalogs(
+    SETTINGS_DIALOG_DICTIONARIES.es,
+    shellEs,
+    settingsEs,
+    apiKeysEs,
+    publishedChatEs,
+    chatEs,
+    pluginsEs,
+    agentPluginsEs,
+    integrationsEs,
+    secretsEs,
+    libraryEs,
+    memoryEs,
+    messagingEs,
+    notesEs,
+    notificationsEs,
+    pdfEs,
+    sheetsEs,
+    schedulesEs,
+    taskRunnerEs,
+    tasksEs,
+    viewsEs,
+    browserEs,
+  ),
 };

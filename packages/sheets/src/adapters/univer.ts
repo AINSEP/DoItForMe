@@ -1,5 +1,6 @@
 import { UniverSheetsCorePreset } from '@univerjs/preset-sheets-core';
 import enUS from '@univerjs/preset-sheets-core/locales/en-US';
+import esES from '@univerjs/preset-sheets-core/locales/es-ES';
 import { CellValueType, createUniver, LocaleType, mergeLocales, type ICellData, type IWorkbookData, type IWorksheetData } from '@univerjs/presets';
 import { sheetLimits } from '../limits.js';
 import type { SheetCell, SheetDocument, SheetEdit, Worksheet } from '../ports.js';
@@ -73,15 +74,22 @@ function collectEdits({ grid, sheet }: { grid: Partial<IWorksheetData>; sheet: W
   return edits;
 }
 
-export function mountSheetGrid({ container, name, document }: { container: HTMLElement; name: string; document: SheetDocument }) {
+function gridLocale(locale: string) {
+  return locale.split('-')[0] === 'es' ? LocaleType.ES_ES : LocaleType.EN_US;
+}
+
+export function mountSheetGrid({ container, name, document, locale = 'en' }: {
+  container: HTMLElement; name: string; document: SheetDocument; locale?: string;
+}) {
   const { univer, univerAPI } = createUniver({
-    locale: LocaleType.EN_US, locales: { [LocaleType.EN_US]: mergeLocales(enUS) },
+    locale: gridLocale(locale), locales: { [LocaleType.EN_US]: mergeLocales(enUS), [LocaleType.ES_ES]: mergeLocales(esES) },
     presets: [UniverSheetsCorePreset({ container, header: false, toolbar: false, contextMenu: false, footer: false,
       sheets: { enableFillHandle: false }, formula: { functionScreenTips: false } })],
   });
   try {
     const workbook = univerAPI.createWorkbook(initialWorkbook({ name, worksheets: document.worksheets }));
     return {
+      setLocale: (next: string) => univer.setLocale(gridLocale(next)),
       choose: ({ index }: { index: number }) => { workbook.setActiveSheet(idFor({ index })); },
       edits: async (_input: Record<string, never>) => {
         if (workbook.isCellEditing() && !await workbook.endEditingAsync(true)) throw new Error('Finish the active cell edit to save.');
