@@ -4,7 +4,6 @@ import type { McpConnectionAdapter } from '../external-mcp-adapter.ts';
 import type { bindMcpConnection } from '../external-mcp-connection.ts';
 import { scrubCredentialValues } from '../external-mcp-credentials.ts';
 import type { OAuthDeclaration } from '../external-mcp-oauth.ts';
-import { scrubDiscovery } from '../external-mcp-credentials.ts';
 import type { McpSource } from '../external-mcp-store.ts';
 import type { LocalPluginMcp } from './local-mcp.ts';
 

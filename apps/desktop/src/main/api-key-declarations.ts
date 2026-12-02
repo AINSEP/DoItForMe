@@ -5,9 +5,10 @@ import type { InstalledPackage } from '../contracts/plugins.ts';
 import type { McpSourceInput } from '../contracts/external-mcp.ts';
 import { readAgentPackageServers } from './plugins/agent-packages.ts';
 import { readPluginCredentialCards } from './plugins/credential-declarations.ts';
+import type { ManagedStdio, PluginServerRecord } from './plugins/bundled-stdio.ts';
 import type { PluginPackages } from './plugins/packages.ts';
 
-type Server = { pluginId: string; server: string; config: McpSourceInput };
+type Server = { pluginId: string; server: string; config: McpSourceInput; managedStdio?: ManagedStdio };
 type Declaration = Omit<ApiKeyRow, 'status' | 'credential'>;
 export type KeyDeclaration = Declaration & { provider?: string; target?: string; server?: Server; probe?: ApiKeyProbe };
 
@@ -47,10 +48,12 @@ function bearerDetails(card: PluginCredentialCard | undefined, tokenAuth: Instal
   };
 }
 
-function serverKey(plugin: InstalledPackage, server: InstalledPackage['mcpServers'][number], cards: readonly PluginCredentialCard[]): KeyDeclaration[] {
-  const { config, name, oauth, bearer, tokenAuth } = server;
+function serverKey(plugin: InstalledPackage, server: PluginServerRecord, cards: readonly PluginCredentialCard[]): KeyDeclaration[] {
+  const { config, name, oauth, bearer, tokenAuth, managedStdio, connectCard } = server;
   if (!config) return [];
-  const connection = { pluginId: plugin.id, server: name, config };
+  const connection = { pluginId: plugin.id, server: name, config, managedStdio };
+  if (managedStdio && connectCard) return [{ id: `oauth:${plugin.id}:${name}`, group: 'plugins', plugin: pluginMeta(plugin),
+    mode: 'oauth', requiresEnabled: true, label: connectCard.title, description: connectCard.description, server: connection }];
   if (oauth) return [oauthServerKey({ plugin, server: name, oauth, connection, cards })];
   const card = cards.find((card) => card.saveKind === 'agent-plugin-token' && (card.saveTarget ?? card.providerId) === name);
   if (!bearer && !card) return [];

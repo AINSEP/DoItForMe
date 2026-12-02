@@ -79,16 +79,16 @@ function readStart({ input, selection }: { input: RunAgentInput; selection: Chat
   const run = resolveAgUiRunInput({ body: input, maxHistoryMessages: 1, ids: { newId: randomUUID } });
   const user = input.messages.at(-1);
   if (!run || user?.role !== 'user') throw new Error('Send a user message.');
-  const props = input.forwardedProps as Record<string, unknown> | undefined | null;
+  const props = (input.forwardedProps ?? {}) as Record<string, unknown>;
   const selected = run.agentId === undefined ? selection.read() : readAgentSelection({ input: props });
   if (!selected) throw new Error('Choose a supported agent and model.');
-  const activeViewId = z.uuid().optional().parse(props?.activeViewId);
+  const activeViewId = z.uuid().optional().parse(props.activeViewId);
   return {
-    workspace: workspaceContext.optional().parse(props?.workspace),
+    workspace: workspaceContext.optional().parse(props.workspace),
     ...(activeViewId === undefined ? {} : { activeViewId }),
     requestId: readId({ value: input.runId }), conversationId: readId({ value: input.threadId }),
-    messageId: readId({ value: user.id }), prompt: readPrompt({ value: run.messages.at(-1)?.content }),
-    ...selected, attachmentRefs: validatedAttachmentRefs({ values: props?.attachmentRefs }),
+    messageId: readId({ value: user.id }), prompt: readPrompt({ value: user.content }),
+    ...selected, attachmentRefs: validatedAttachmentRefs({ values: props.attachmentRefs }),
   };
 }
 
@@ -173,7 +173,7 @@ function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttac
     attachments: prepared?.attachments, scope: { externalWritesAllowed: false, workspace: input.workspace, selectWorkspaceSection, ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt })], memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
 }
 
-function saveReply({ link, reply, runs, conversations }: Pick<ChatTurnPorts, 'conversations' | 'runs'> & { link: RunLink; reply: Reply }) {
+async function saveReply({ link, reply, runs, conversations }: Pick<ChatTurnPorts, 'conversations' | 'runs'> & { link: RunLink; reply: Reply }) {
   if (runs) return runs.finish({ link, reply });
   const { conversationId, agentId, messageId } = link;
   const { content, events, status } = reply;
@@ -357,9 +357,9 @@ export class ChatAgUi {
     return messages;
   }
 
-  approve({ daemonRunId, ...request }: ChatApproval & { daemonRunId: string }) {
+  approve({ daemonRunId, ...request }: ChatApproval & { daemonRunId?: string }) {
     const turn = this.#active?.turn;
-    if (turn?.daemonRunId === daemonRunId) return this.#approvals.request({ ...request, turn });
+    if (turn && turn.daemonRunId === daemonRunId && daemonRunId) return this.#approvals.request({ ...request, turn });
   }
 }
 
@@ -434,7 +434,7 @@ function registerConversationIpc(ports: ChatIpcPorts, agUi: ChatAgUi): void {
   });
   ipcMain.handle(CHAT_CHANNELS.loadConversation, async (event, input: unknown) => {
     assertChatSender({ event, ports });
-      return registry ? registry.invoke('chat.history', input, userCall()) : load(conversation.parse(input));
+    return registry ? registry.invoke('chat.history', input, userCall()) : load(conversation.parse(input));
   });
   ipcMain.handle(CHAT_CHANNELS.renameConversation, (event, input: unknown) => {
     assertChatSender({ event, ports });

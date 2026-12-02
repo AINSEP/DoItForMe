@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { catalogInstall, catalogPlugin, packageId, packageToggle, pluginCatalogQuery } from '../../contracts/plugins.ts';
 import type { ExternalMcp } from '../external-mcp.ts';
+import { bindTogglePlugin } from '../plugins/ipc.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
 import { registerAction } from './actions.ts';
 import { command, type DesktopRegistry } from './service.ts';
@@ -39,10 +40,5 @@ export function registerPluginCatalog({ registry, packages, mcp, changed }: {
     input: packageToggle, risk: 'external', revision: (input) => {
       const { root, digest, version, enabled } = packages.get(input);
       return JSON.stringify([root, digest, version, enabled]);
-    }, apply: async (input) => {
-      await packages.toggle(input);
-      if (!input.enabled) mcp.disconnectPlugin(input);
-      changed();
-      return input;
-    } });
+    }, apply: bindTogglePlugin({ packages, mcp, changed }) });
 }

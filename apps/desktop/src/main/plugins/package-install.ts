@@ -9,7 +9,7 @@ import type { PluginRecord, PluginRegistry } from './registry.ts';
 import { catalogSources } from './search-index.ts';
 import { taskDefinitions, type bindPluginTaskData } from './task-contributions.ts';
 
-type CatalogUpload = PackageUpload & { namespace?: string };
+type CatalogUpload = PackageUpload & { bundledArchive?: true; namespace?: string };
 type Draft = CatalogUpload & Omit<PackagePreview, 'token'> & { digest: string; mcpServers: InstalledPackage['mcpServers'];
   definitions: ReturnType<typeof taskDefinitions> };
 type Package = Omit<PluginRecord, 'enabled'>;
@@ -21,7 +21,7 @@ type Ports = Installers & {
 
 async function previewPackage({ agent, regular, input }: Installers & { input: CatalogUpload }): Promise<Draft> {
   if (input.family === 'agent') {
-    const archive = { bytes: input.bytes, bundled: false };
+    const archive = { bytes: input.bytes, bundled: input.bundledArchive === true };
     const info = await agent.load({ ...archive, previewOnly: true });
     const id = pluginId.parse(info.pluginId);
     const files = await agent.files(archive);
@@ -36,7 +36,7 @@ async function previewPackage({ agent, regular, input }: Installers & { input: C
 async function savePackage({ agent, regular, draft }: Installers & { draft: Draft }): Promise<Package> {
   const { bytes, id, family, version, name, digest } = draft;
   if (family === 'agent') {
-    const result = await agent.load({ bytes, bundled: false, previewOnly: false });
+    const result = await agent.load({ bytes, bundled: draft.bundledArchive === true, previewOnly: false });
     const { packageRoot: root, files, skills } = result;
     return { root, id, name, version, family, digest, description: result.summary ?? result.description ?? '',
       files, skills: skills.map(({ name, skillPath }) => ({ name, file: skillPath })), mcpServers: draft.mcpServers };
@@ -77,7 +77,7 @@ export function bindPackageInstall({ registry, agent, regular, taskData, bundled
       const source = catalogSources(bundledDir).get(id);
       if (!source) throw new Error('This catalog plugin is unavailable.');
       const { bytes } = await agent.pack({ sourceDir: source.root }, { excludeNames: ['__tests__', 'node_modules', '.DS_Store'] });
-      return { family: 'agent', bytes, namespace: source.namespace };
+      return { family: 'agent', bytes, bundledArchive: true, namespace: source.namespace };
     } }),
     installDetails: ({ token }: { token: string }) => {
       if (!selected || selected.token !== token) throw new Error('Choose and preview the package again.');

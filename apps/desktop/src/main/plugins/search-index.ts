@@ -54,7 +54,7 @@ function bindFts(db: DatabaseSync) {
   };
 }
 
-const queryFiller = new Set(['a', 'an', 'the', 'with', 'can', 'could', 'i', 'my', 'me', 'do', 'does', 'how', 'what', 'which', 'plugin', 'plugins', 'for', 'to', 'help']);
+const queryFiller = new Set(['a', 'an', 'the', 'with', 'can', 'could', 'i', 'my', 'me', 'do', 'does', 'how', 'what', 'which', 'plugin', 'plugins', 'is', 'there', 'for', 'to', 'help']);
 function searchTerms(query: string) {
   const words = [...new Set(query.toLowerCase().match(/[\p{L}\p{N}\p{M}]+/gu) ?? [])].slice(0, 24);
   const meaningful = words.filter((word) => !queryFiller.has(word));

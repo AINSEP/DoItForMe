@@ -17,29 +17,29 @@ export const userCall = (): CommandCaller => ({ actor: 'user', scope: 'desktop',
 function approvalQueue(changed: () => void, relay?: ChatAgUi['approve']) {
   const pending = new Map<string, { proposal: Approval; finish: (approved: boolean) => void }>();
   const queue = (proposal: Approval, caller: CommandCaller) => new Promise<boolean>((resolve) => {
-      if (caller.signal?.aborted) { resolve(false); return; }
-      const expire = () => finish(false, 'expired');
-      const timer = setTimeout(expire, 90_000);
-      timer.unref();
-      const report = caller.tool?.options?.onApprovalStateChange;
-      const finish = (approved: boolean, decision: 'approved' | 'declined' | 'expired' = approved ? 'approved' as const : 'declined' as const) => {
-        pending.delete(proposal.id);
-        clearTimeout(timer);
-        caller.signal?.removeEventListener('abort', expire);
-        report?.({ pending: false, decision });
-        resolve(approved);
-        changed();
-      };
-      pending.set(proposal.id, { proposal, finish });
-      report?.({ pending: true });
-      caller.signal?.addEventListener('abort', expire, { once: true });
+    if (caller.signal?.aborted) { resolve(false); return; }
+    const expire = () => finish(false, 'expired');
+    const timer = setTimeout(expire, 90_000);
+    timer.unref();
+    const report = caller.tool?.options?.onApprovalStateChange;
+    const finish = (approved: boolean, decision: 'approved' | 'declined' | 'expired' = approved ? 'approved' as const : 'declined' as const) => {
+      pending.delete(proposal.id);
+      clearTimeout(timer);
+      caller.signal?.removeEventListener('abort', expire);
+      report?.({ pending: false, decision });
+      resolve(approved);
       changed();
+    };
+    pending.set(proposal.id, { proposal, finish });
+    report?.({ pending: true });
+    caller.signal?.addEventListener('abort', expire, { once: true });
+    changed();
   });
   return {
     approve: async (proposal: Approval, caller: CommandCaller) => {
       const signal = caller.signal;
-      const daemonRunId = caller.tool?.context.run.id;
-      if (relay && signal && daemonRunId) {
+      const daemonRunId = caller.turn;
+      if (relay && signal) {
         const approval = relay({ daemonRunId, signal, title: 'Approve command', message: proposal.description,
           detail: proposal.command + '\n\n' + JSON.stringify(proposal.payload, null, 2) });
         if (approval) {

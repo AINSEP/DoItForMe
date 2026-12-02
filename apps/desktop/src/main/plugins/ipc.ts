@@ -8,6 +8,15 @@ import type { ExternalMcp } from '../external-mcp.ts';
 import type { PluginPackages } from './packages.ts';
 
 type Ports = { registry: DesktopRegistry; packages: PluginPackages; mcp: ExternalMcp; changed: () => void };
+export function bindTogglePlugin({ packages, mcp, changed }: Omit<Ports, 'registry'>) {
+  return async (input: { id: string; enabled: boolean }) => {
+    await packages.toggle(input);
+    if (!input.enabled) mcp.disconnectPlugin(input);
+    changed();
+    return input;
+  };
+}
+
 const upload = z.strictObject({ family: pluginFamily, bytes: z.instanceof(Uint8Array).refine((bytes) => bytes.length > 0 && bytes.length <= maxPackageBytes) });
 
 function registerPackageReads({ registry, packages }: Ports) {

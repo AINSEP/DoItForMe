@@ -2,6 +2,13 @@ import type { FederationDeps } from '@jini-ai/mcp/federation';
 import type { BrowserWindow, Dialog } from 'electron';
 import type { ChatAgUi } from './chat-ipc.ts';
 
+type Confirmation = NonNullable<FederationDeps['confirmCall']>;
+type Review = Parameters<Confirmation>[0];
+type ConfirmationInput = {
+  context: Pick<Review['context'], 'signal' | 'onApprovalStateChange'> & { run?: { id: string } };
+  request: Pick<Review['request'], 'arguments' | 'remoteName'>;
+};
+
 export function bindMcpConfirmation({ dialog, window, approve }: {
   dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined; approve?: ChatAgUi['approve'];
 }) {
@@ -19,24 +26,28 @@ export function bindMcpConfirmation({ dialog, window, approve }: {
     } finally { busy = false; }
   }
 
-  return ({ label, confirmation }: { label: string; confirmation: string }): NonNullable<FederationDeps['confirmCall']> => async ({ context, request }) => {
+  return ({ label, confirmation }: { label: string; confirmation: string }) => async ({ context, request }: ConfirmationInput): ReturnType<Confirmation> => {
     const review = formatArguments({ args: request.arguments });
     if (review.length > 3_000) return { confirmed: false, result: { reason: 'Use a shorter request so the arguments fit in the confirmation.' } };
     if (context.signal.aborted) return { confirmed: false, result: { cancelled: true } };
-    const report = context.onApprovalStateChange ?? (() => {});
+    const report = context.onApprovalStateChange;
     const detail = `${request.remoteName}\n\n${review}`;
     const title = `Confirm ${label} request`;
     let approved = false;
     try {
-      report({ pending: true });
-      const local = approve?.({ daemonRunId: context.run?.id ?? '', title, message: confirmation, detail, signal: context.signal });
+      report?.({ pending: true });
+      const local = approve?.({ daemonRunId: context.run?.id, title, message: confirmation, detail, signal: context.signal });
       approved = await (local ?? reviewInWindow({ title, message: confirmation, detail,
         signal: AbortSignal.any([context.signal, AbortSignal.timeout(120_000)]) }));
       return approved && !context.signal.aborted ? { confirmed: true } : { confirmed: false, result: { cancelled: true } };
     } finally {
-      report({ pending: false, decision: approved ? 'approved' : 'declined' });
+      report?.({ pending: false, decision: approvalDecision(approved) });
     }
   };
+}
+
+function approvalDecision(approved: boolean) {
+  return approved ? 'approved' : 'declined';
 }
 
 export const bindDesktopConfirmation = bindMcpConfirmation;

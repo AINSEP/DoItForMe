@@ -1,4 +1,4 @@
-import { noteId, noteQuery } from '@difm/notes';
+import { noteDraft, noteId, noteQuery } from '@difm/notes';
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
 import type { DesktopNotes } from './service.ts';

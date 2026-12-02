@@ -17,17 +17,7 @@ function projectChatStream({ agentId, push, finish, observe, stopSignal }: Strea
   let unsubscribe: (() => void) | undefined;
   const projection = createChatRunProjection({ agentId, push });
   const settle = async (status: Reply['status'], forced = false) => {
-    const reply = projection.finish({ status, forced });
-    try {
-      await finish(reply, forced);
-      const notice = reply.events.find((entry) => entry.kind === 'status');
-      if (notice) push({ requestId, kind: 'error', message: notice.label });
-      push({ requestId, kind: 'end', status: reply.status });
-    } catch (error) {
-      console.error('[difm] Could not finish the assistant reply', error);
-      push({ requestId, kind: 'error', message: 'Could not save the assistant reply. You can retry your message.' });
-      push({ requestId, kind: 'end', status: 'failed' });
-    }
+    await finish(projection.finish({ status, forced }), forced);
   };
   const end = (status: Reply['status'], forced = false) => {
     if (ended) return;

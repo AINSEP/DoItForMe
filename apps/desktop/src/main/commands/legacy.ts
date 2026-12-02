@@ -62,9 +62,12 @@ const externalInput = z.object({ id: z.string(), tool: z.string() });
 function target(mcp: ExternalMcp, raw: unknown) {
   const { id, tool } = externalInput.parse(raw);
   const connection = mcp.catalog({ id });
-  const descriptor = connection?.tools.find(({ name }) => name === tool);
-  const grant = descriptor && connection?.grantFor(descriptor);
-  if (!connection || !grant || (grant === 'write' && !connection.session)) throw new ToolInputError({ message: 'This MCP tool has no current grant.' });
+  const noGrant = () => new ToolInputError({ message: 'This MCP tool has no current grant.' });
+  if (!connection) throw noGrant();
+  const descriptor = connection.tools.find(({ name }) => name === tool);
+  if (!descriptor) throw noGrant();
+  const grant = connection.grantFor(descriptor);
+  if (!grant || (grant === 'write' && !connection.session)) throw noGrant();
   const { session } = connection;
   if (session && !sessionIds.has(session)) sessionIds.set(session, ++sessionCount);
   return { grant, revision: JSON.stringify([session && sessionIds.get(session), grant, descriptor, mcp.credentialRef({ id })]) };

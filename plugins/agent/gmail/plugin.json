@@ -3,6 +3,7 @@
   "name": "gmail",
   "version": "1.0.0",
   "description": "Search and triage Gmail, read threads, and prepare or send replies through Do It For Me.",
+  "keywords": ["email", "mail", "inbox", "draft replies"],
   "extensions": {
     "difm": {
       "displayName": "Gmail",

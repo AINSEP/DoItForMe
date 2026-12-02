@@ -65,19 +65,9 @@ function showChat(bridge: DifmBridge['commands']) {
   else fallback();
 }
 
-export function App({ model: baseModel, bridge }: AppProps) {
-  const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
-  const activeId = useHashRoute({ model, aliases: libraryRouteAliases });
-  const panel = findPanel({ model, id: activeId });
-  const version = useAppVersion({ bridge });
-  const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views, commands } = bridge ?? {};
-  const inventory = useAgentInventory({ bridge: chat });
-  const presentation = useInterfacePreferences({ bridge: appData });
-  const t = useT();
+function useAssistantDock(chatPage: boolean, commands: DifmBridge['commands']) {
   const assistantButton = useRef<HTMLButtonElement>(null);
   const [dockOpen, setDockOpen] = useState(false);
-  const chatPage = activeId === HOME_PANEL_ID;
-  const viewPage = renderViewsPage({ panel, bridge: views, saved });
   const closeChat = useCallback(() => {
     setDockOpen(false);
     assistantButton.current?.focus();
@@ -93,6 +83,21 @@ export function App({ model: baseModel, bridge }: AppProps) {
     return () => document.removeEventListener('keydown', onEscape);
   }, [chatPage, dockOpen, closeChat]);
   const expandChat = () => { setDockOpen(false); showChat(commands); };
+  return { assistantButton, dockOpen, setDockOpen, closeChat, expandChat };
+}
+
+export function App({ model: baseModel, bridge }: AppProps) {
+  const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
+  const activeId = useHashRoute({ model, aliases: libraryRouteAliases });
+  const panel = findPanel({ model, id: activeId });
+  const version = useAppVersion({ bridge });
+  const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views, commands } = bridge ?? {};
+  const inventory = useAgentInventory({ bridge: chat });
+  const presentation = useInterfacePreferences({ bridge: appData });
+  const t = useT();
+  const chatPage = activeId === HOME_PANEL_ID;
+  const viewPage = renderViewsPage({ panel, bridge: views, saved });
+  const { assistantButton, dockOpen, setDockOpen, closeChat, expandChat } = useAssistantDock(chatPage, commands);
   const [secretsVersion, refreshSecrets] = useState(0);
   const manageSecrets = () => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); };
   return (

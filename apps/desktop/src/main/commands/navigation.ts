@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { DIFM_PANELS, taskTypePanels } from '../../renderer/nav/panels.ts';
+import { viewsPanel } from '../../renderer/views/routes.ts';
 import type { TaskService } from '../tasks/service.ts';
 import { emptyInput, registerAction } from './actions.ts';
 import type { DesktopCommands } from './service.ts';
 
 export function registerNavigation({ commands, tasks }: { commands: DesktopCommands; tasks: TaskService }) {
   const { registry } = commands;
-  const panels = () => [...DIFM_PANELS, ...taskTypePanels({ types: tasks.types.list() })];
+  const panels = () => [...DIFM_PANELS, viewsPanel, ...taskTypePanels({ types: tasks.types.list() })];
   registerAction(registry, {
     id: 'navigation.list', description: 'List the available Do It For Me pages and their page IDs.', input: emptyInput, risk: 'read',
     apply: () => panels().map(({ id, nav, description }) => ({ id, label: nav?.label, description })),

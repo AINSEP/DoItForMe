@@ -30,7 +30,7 @@ function bindAnswer({ conversations, selection, chat }: Ports) {
       deadline.throwIfAborted();
       let finish!: (reply: Reply) => void;
       const result = new Promise<Reply>((resolve) => { finish = resolve; });
-      await streamChatRun({ lifecycle: host.lifecycle, runId, requestId: runId, agentId, push: () => {}, finish });
+      await streamChatRun({ lifecycle: host.lifecycle, runId, agentId, stopSignal: deadline, finish });
       await host.lifecycle.waitForTerminal({ runId }, { signal: deadline });
       deadline.throwIfAborted();
       const { content, status, events } = await result;
