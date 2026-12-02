@@ -5,6 +5,7 @@ import { EmptyState } from './PageLayout.tsx';
 import { PackageInspector } from './PackageInspector.tsx';
 import { packageError } from './PackageInstall.tsx';
 import { PluginConnectCard } from './agent-plugins/PluginConnectCard.tsx';
+import { ChannelSetupHelp } from './messaging/ChannelSetupHelp.tsx';
 
 export function useInstalledPackages({ bridge }: { bridge: PluginBridge | undefined }) {
   const [packages, setPackages] = useState<InstalledPackage[]>();
@@ -71,6 +72,7 @@ type RowPorts = { plugin: InstalledPackage; bridge: PluginBridge; busy: boolean;
 
 function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void }) {
   const { plugin, bridge, busy, run } = ports;
+  const help = plugin.contributions?.channel?.setupHelp;
   return <li className="jini-plugin-row difm-installed-package" data-enabled={plugin.enabled}>
     <div className="jini-plugin-row-main">
       <div className="jini-plugin-row-summary">
@@ -79,6 +81,7 @@ function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void 
           <div className="jini-plugin-row-heading"><strong className="jini-plugin-row-name">{plugin.name}</strong>
             <span className="jini-plugin-row-version">{plugin.version}{plugin.bundled && ' · Bundled'}</span></div>
           <span className="jini-plugin-row-subline">{plugin.description || plugin.id}</span>
+          {help && <ChannelSetupHelp {...help} />}
         </div>
       </div>
       <div className="jini-plugin-row-actions">

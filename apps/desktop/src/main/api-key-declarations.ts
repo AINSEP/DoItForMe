@@ -65,7 +65,7 @@ function channelKey(plugin: InstalledPackage): KeyDeclaration[] {
   const channel = plugin.contributions?.channel;
   if (!plugin.bundled || !channel) return [];
   return [{ id: `channel:${plugin.id}`, group: 'plugins', plugin: pluginMeta(plugin), mode: 'channel', requiresEnabled: true,
-    label: plugin.name, description: channel.credentialInstructions, keyLabel: channel.credentialLabel, helpUrl: channel.helpUrl }];
+    label: plugin.name, description: channel.credentialInstructions, keyLabel: channel.credentialLabel, helpUrl: channel.setupHelp?.url ?? channel.helpUrl, helpLabel: channel.setupHelp?.label }];
 }
 
 function cardOnlyRows(plugin: InstalledPackage, cards: readonly PluginCredentialCard[], servers: KeyDeclaration[]) {

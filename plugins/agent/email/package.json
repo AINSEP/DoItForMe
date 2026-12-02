@@ -1,0 +1,11 @@
+{
+  "name": "@difm/email-channel",
+  "private": true,
+  "type": "module",
+  "main": "server.mjs",
+  "dependencies": {
+    "imapflow": "^1.2.0",
+    "mailparser": "^3.9.0",
+    "nodemailer": "^10.6.2"
+  }
+}
