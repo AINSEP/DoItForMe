@@ -12,6 +12,7 @@ export function createReplyStream(append: Append) {
   };
   return {
     preview: (raw: string) => publish(replyPreview(raw)),
+    /** Publish all text so far. Use at the end of the reply and where a tool call ends a message. */
     finish: (raw: string) => publish(redactSecrets({ input: raw })),
   };
 }
