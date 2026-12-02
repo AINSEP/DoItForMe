@@ -20,7 +20,7 @@ export function scopeDesktopTools({ tools, scopeOf }: { tools: readonly ToolRegi
     ...tool,
     handler: async (context, options) => {
       const scope = scopeOf({ runId: context.run.id });
-      if (!scope || scope.task) {
+      if (!scope || scope.task || scope.ocrVision) {
         throw new ToolInputError({ message: 'This tool is unavailable in the current run.' });
       }
       return tool.handler(context, options);

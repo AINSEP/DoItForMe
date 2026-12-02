@@ -118,3 +118,28 @@ export async function saveXlsx({ bytes, edits }: { bytes: Uint8Array; edits: She
   readSheets({ workbook });
   return new Uint8Array(await workbook.xlsx.writeBuffer());
 }
+
+export async function writeSheetRows({ columns, rows }: {
+  columns: string[]; rows: (SheetValue | Date)[][];
+}) {
+  checkSheetSize({ rows: rows.length + 1, columns: columns.length });
+  let size = 0;
+  for (const row of [columns, ...rows]) {
+    if (row.length !== columns.length) throw new Error('Every row must match the column count.');
+    for (const value of row) {
+      if (typeof value === 'string' && value.length > sheetLimits.cellChars) throw new Error('A workbook cell is too long.');
+      size += typeof value === 'string' ? Buffer.byteLength(value) : 16;
+    }
+  }
+  if (size > sheetLimits.bytes) throw new Error('The rows exceed the workbook size limit.');
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet('Extracted data');
+  sheet.addRow(columns);
+  for (const values of rows) {
+    const row = sheet.addRow(values);
+    row.eachCell((cell) => { if (cell.value instanceof Date) cell.numFmt = 'yyyy-mm-dd'; });
+  }
+  const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
+  if (bytes.byteLength > sheetLimits.bytes) throw new Error('The workbook exceeds the file size limit.');
+  return bytes;
+}

@@ -13,10 +13,12 @@ import { registerLibraryIpc } from './library/ipc.ts';
 import { migrateLinkedDocuments } from './library/document-migration.ts';
 import { migratePdfLibrary } from './library/pdf-migration.ts';
 import { createLibraryPreviews } from './library/previews.ts';
+import { createScanService } from './ocr/service.ts';
+import type { bindScanVision } from './ocr/vision.ts';
 import { bindLibraryVideo } from './library/video-protocol.ts';
 
-export async function startDesktopLibrary({ db, file, userData, changed, readWord }: {
-  db: DatabaseSync; file: string; userData: string; changed: () => void; readWord?: ReturnType<typeof bindWordReader>;
+export async function startDesktopLibrary({ db, file, userData, changed, readWord, vision }: {
+  db: DatabaseSync; file: string; userData: string; changed: () => void; vision: ReturnType<typeof bindScanVision>; readWord?: ReturnType<typeof bindWordReader>;
 }) {
   const repository = createSqliteLibraryRepository({ db: sqliteClient({ db, file }) });
   const files = createLibraryFiles({ root: path.join(userData, 'library') });
@@ -26,7 +28,9 @@ export async function startDesktopLibrary({ db, file, userData, changed, readWor
     now: () => new Date().toISOString(), changed, cleanupFailed });
   await migratePdfLibrary({ db, library, files });
   await migrateLinkedDocuments({ db, library, files });
-  return { library, files, readWord, pdf: createPdfLibrary({ library, files }), sheets: createDesktopSheets({ library, files }) };
+  const sheets = createDesktopSheets({ library, files });
+  const scan = createScanService({ db, library, files, sheets, changed, vision });
+  return { library, files, readWord, pdf: createPdfLibrary({ library, files }), sheets, scan };
 }
 
 export function registerDesktopLibrary({
@@ -37,7 +41,7 @@ export function registerDesktopLibrary({
   const { library, files } = ports;
   const previews = createLibraryPreviews({ files, env, platform });
   registerLibraryIpc({ ...ports, previews, play: bindLibraryVideo({ protocol, library, files, token: randomUUID() }) });
-  return { close: async () => { previews.close(); await library.close(); } };
+  return { close: async () => { previews.close(); await ports.scan.close(); await library.close(); } };
 }
 
 export type DesktopLibrary = Awaited<ReturnType<typeof startDesktopLibrary>>;

@@ -1,6 +1,8 @@
 import type { LibraryItem, LibraryLink, LibraryPage, LibraryQuery } from '@difm/library';
 import { z } from 'zod';
 
+import type { ExtractReview, ExtractState, FieldsSchema, ReviewSubmission, ScanEngine, ScanRange, TableSchema } from './ocr.ts';
+
 export const LIBRARY_CHANNELS = {
   changed: 'difm:library:changed',
   request: 'difm:library:request',
@@ -31,7 +33,13 @@ export type LibraryCommand =
   | ({ type: 'links' } & Id)
   | ({ type: 'link' | 'unlink' } & Link)
   | ({ type: 'tags'; tags: string[] } & Id)
-  | ({ type: 'share'; shared: boolean } & Id);
+  | ({ type: 'share'; shared: boolean } & Id)
+  | ({ type: 'ocr'; range?: ScanRange; engine: ScanEngine } & Id)
+  | ({ type: 'ocr-state' } & Id)
+  | ({ type: 'ocr-preview'; page: number } & Id)
+  | ({ type: 'extract-fields'; range?: ScanRange; schema: FieldsSchema } & Id)
+  | ({ type: 'extract-table'; range?: ScanRange; schema: TableSchema } & Id)
+  | ({ type: 'extract-save'; submission: ReviewSubmission } & Id);
 
 export interface LibraryReplies {
   list: LibraryPage;
@@ -47,6 +55,12 @@ export interface LibraryReplies {
   unlink: void;
   tags: void;
   share: void;
+  ocr: { pageCount: number; pages: { page: number; hasText: boolean }[] };
+  'ocr-state': ExtractState;
+  'ocr-preview': { bytes: Uint8Array; width: number; height: number; text: string };
+  'extract-fields': ExtractReview;
+  'extract-table': ExtractReview;
+  'extract-save': LibraryItem;
 }
 
 export interface LibraryBridge {

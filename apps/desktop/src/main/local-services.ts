@@ -72,6 +72,7 @@ import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { createAgentSelectionStore } from './desktop-agent-selection.ts';
 import { startDesktopInventory } from './desktop-inventory-cache.ts';
 import { LIBRARY_CHANNELS } from '../contracts/library.ts';
+import { bindScanVision } from './ocr/vision.ts';
 import { startDesktopLibrary, registerDesktopLibrary } from './library-wiring.ts';
 import { bindWordReader } from './notes/adapters/word.ts';
 import { registerSheetsIpc } from './sheets/ipc.ts';
@@ -247,9 +248,11 @@ export async function startServices(ports: ServicePorts) {
   let chat: ChatAgUi | undefined;
   const { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs, pluginsChanged, confirm } =
     createDesktopIntegrations({ ...ports, approve: (request) => chat?.approve(request) });
-  const library = await startDesktopLibrary({ db, file, userData, changed: libraryChange({ publishChange }), readWord: bindWordReader({ process: word }) });
-  const { commands, registry } = bindCommands({ db, tasks, packages, mcp, pluginsChanged, publishChange, approve: (request) => chat?.approve(request) });
   const values = createAppValues({ db });
+  const selection = createAgentSelectionStore({ userData, values });
+  const library = await startDesktopLibrary({ db, file, userData, changed: libraryChange({ publishChange }),
+    readWord: bindWordReader({ process: word }), vision: bindScanVision({ current: selection.read, chat: () => ready, userData }) });
+  const { commands, registry } = bindCommands({ db, tasks, packages, mcp, pluginsChanged, publishChange, approve: (request) => chat?.approve(request) });
   const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets, pluginRefs } };
   const views = wireViews({ ...ports, db, tasks, mcp, registry, pluginTools });
   const { readyRuntime, inventory } = wireAgentRuntime({ ...ports, values });
@@ -258,7 +261,6 @@ export async function startServices(ports: ServicePorts) {
   const memory = wireDesktopMemory({ db, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
   const notes = wireDesktopNotes({ db, file, library, pdf, packages, tasks, dialog, word, window, confirm, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
   await packages.ready;
-  const selection = createAgentSelectionStore({ userData, values });
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   registerCommandIpc({ commands, ipcMain, assertSender });
   wireDecks({ db, publishChange, ipcMain, assertSender, library, registry });

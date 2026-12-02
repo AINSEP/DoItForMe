@@ -59,6 +59,8 @@ export interface AgentSelection {
   readonly reasoning?: string;
 }
 
+export const defaultAgentSelection: AgentSelection = { agentId: 'codex' };
+
 type DesktopModel = AgentInventoryOption & Pick<DiscoveredModel, 'resolvedId'> & Partial<Pick<DiscoveredModel, 'identityKind'>>;
 
 export interface DesktopAgentSummary extends AgentInventorySummary {

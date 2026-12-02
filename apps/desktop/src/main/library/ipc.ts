@@ -4,6 +4,10 @@ import { visibleItem } from './tools.ts';
 import { libraryKinds, libraryLinkKinds, type Library } from '@difm/library';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
+import { fieldsSchema, pageNumber, pageRange, reviewSubmission, scanEngine, tableSchema } from '../../contracts/ocr.ts';
+import { registerScanCommands, scanCommandIds } from '../ocr/tools.ts';
+import type { ScanService } from '../ocr/service.ts';
+import { ocrExcerpt } from '../ocr/excerpt.ts';
 import { LIBRARY_CHANNELS } from '../../contracts/library.ts';
 import type { TaskService } from '../tasks/service.ts';
 import type { bindWordReader } from '../notes/adapters/word.ts';
@@ -30,13 +34,19 @@ const command = z.discriminatedUnion('type', [
   z.strictObject({ type: z.enum(['link', 'unlink']), id, link: targetLink }),
   z.strictObject({ type: z.literal('tags'), id, tags: libraryTags }),
   z.strictObject({ type: z.literal('share'), id, shared: z.boolean() }),
+  z.strictObject({ type: z.literal('ocr'), id, range: pageRange.optional(), engine: scanEngine }),
+  z.strictObject({ type: z.literal('ocr-state'), id }),
+  z.strictObject({ type: z.literal('ocr-preview'), id, page: pageNumber }),
+  z.strictObject({ type: z.literal('extract-fields'), id, range: pageRange.optional(), schema: fieldsSchema }),
+  z.strictObject({ type: z.literal('extract-table'), id, range: pageRange.optional(), schema: tableSchema }),
+  z.strictObject({ type: z.literal('extract-save'), id, submission: reviewSubmission }),
 ]);
 const drop = z.strictObject({ filePaths: z.array(z.string().min(1).max(32_768)).min(1).max(20), taskId });
 
 type LibraryIpc = LibraryDialogs & {
   registry: DesktopRegistry;
   ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
-  library: Library; files: LibraryFileStore; tasks: TaskService; previews: LibraryPreviews;
+  library: Library; files: LibraryFileStore; scan: ScanService; tasks: TaskService; previews: LibraryPreviews;
   readWord?: ReturnType<typeof bindWordReader>;
   play: (input: { id: string }) => string;
 };
@@ -82,7 +92,7 @@ function registerLibraryEdits({ registry, library, tasks }: LibraryIpc) {
     } });
 }
 
-function registerLibraryNative({ registry, library, previews, play, readWord, ...ports }: LibraryIpc) {
+function registerLibraryNative({ registry, library, previews, play, readWord, scan, ...ports }: LibraryIpc) {
   const actions = bindLibraryFileActions({ ...ports, library });
   registerNativeAction(registry, { id: 'library.pick', input: z.strictObject({ taskId }), risk: 'bulk',
     description: 'Import files selected by the user.', apply: actions.pick });
@@ -97,7 +107,10 @@ function registerLibraryNative({ registry, library, previews, play, readWord, ..
   registerNativeAction(registry, { id: 'library.getLocal', input: fileId, risk: 'read',
     description: 'Read a local Library item for the renderer.', apply: (input) => library.get(input) ?? null });
   registerNativeAction(registry, { id: 'library.text', input: fileId, risk: 'read',
-    description: 'Load text in the Library viewer.', apply: ({ id }) => readLibraryText({ item: libraryItem({ library, id }), files: ports.files, readWord, maxChars: 120_000 }) });
+    description: 'Load text in the Library viewer.', apply: ({ id }) => {
+      const item = libraryItem({ library, id });
+      return ocrExcerpt({ scan, id, maxChars: 120_000 }) ?? readLibraryText({ item, files: ports.files, readWord, maxChars: 120_000 });
+    } });
   registerNativeAction(registry, { id: 'library.listLocal', input: z.strictObject({ filter }), risk: 'read',
     description: 'List all local Library items for the renderer.', apply: (input) => library.list(input.filter) });
 }
@@ -106,9 +119,13 @@ export function registerLibraryIpc(ports: LibraryIpc) {
   const { ipcMain, assertSender, registry } = ports;
   registerLibraryEdits(ports);
   registerLibraryNative(ports);
+  registerScanCommands(ports);
   ipcMain.handle(LIBRARY_CHANNELS.request, async (event, raw: unknown) => {
     assertSender({ event });
     const { type, ...input } = command.parse(raw);
+    if (type in scanCommandIds) {
+      return registry.invoke(scanCommandIds[type as keyof typeof scanCommandIds], input, userCall());
+    }
     const native = { list: 'listLocal', link: 'linkTask', get: 'getLocal' } as const;
     const operation = type in native ? native[type as keyof typeof native] : type;
     return registry.invoke('library.' + operation, input, userCall());
