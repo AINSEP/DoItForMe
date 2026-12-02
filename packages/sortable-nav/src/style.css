@@ -1,1 +1,134 @@
-/* Optional base styles for @difm/sortable-nav/react. Filled in with the React adapter. */
+/*
+ * Optional base styles for @difm/sortable-nav/react. Everything is keyed on `jini-sortable-*`
+ * classes and `data-part` attributes; override the custom properties to theme it.
+ */
+.jini-sortable {
+  --jini-sortable-accent: Highlight;
+  --jini-sortable-surface: Canvas;
+  --jini-sortable-text: CanvasText;
+  --jini-sortable-muted: GrayText;
+  --jini-sortable-hover: color-mix(in srgb, CanvasText 8%, transparent);
+  --jini-sortable-border: color-mix(in srgb, CanvasText 15%, transparent);
+  --jini-sortable-radius: 6px;
+  --jini-sortable-shadow: 0 6px 20px rgb(0 0 0 / 18%);
+  --jini-sortable-menu-inset: 4px;
+  --jini-sortable-header-menu-inset: 4px;
+  position: relative;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.jini-sortable :is([data-part='item'], [data-part='header']) { position: relative; touch-action: manipulation; }
+.jini-sortable :is(a, img) { -webkit-user-drag: none; }
+.jini-sortable[data-dragging], .jini-sortable[data-dragging] * { cursor: grabbing; }
+
+/* The row being dragged stays in the list as the drop line: dimmed, with a line on its top edge. */
+.jini-sortable [data-part='item'][data-dragging],
+.jini-sortable [data-part='group'][data-dragging] { z-index: 1; }
+.jini-sortable [data-part='item'][data-dragging] > :not([data-part='menu-button']),
+.jini-sortable [data-part='group'][data-dragging] > * { opacity: .35; }
+.jini-sortable [data-dragging]::before {
+  content: '';
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--jini-sortable-accent);
+  pointer-events: none;
+}
+
+/* A closed group an item will drop into. */
+.jini-sortable [data-part='group'][data-drop='inside'] > [data-part='header'] {
+  border-radius: var(--jini-sortable-radius);
+  box-shadow: inset 0 0 0 2px var(--jini-sortable-accent);
+}
+
+[data-part='menu-button'].jini-sortable-menu-button {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--jini-sortable-menu-inset);
+  z-index: 2;
+  display: none;
+  place-items: center;
+  width: 24px;
+  margin: auto 0;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--jini-sortable-radius);
+  background: var(--jini-sortable-surface);
+  color: var(--jini-sortable-muted);
+  cursor: pointer;
+}
+[data-part='header'] > [data-part='menu-button'].jini-sortable-menu-button { inset-inline-end: var(--jini-sortable-header-menu-inset); }
+.jini-sortable:not([data-dragging]) :is([data-part='item'], [data-part='header']):hover > [data-part='menu-button'] { display: grid; }
+[data-part='menu-button'].jini-sortable-menu-button:hover { background: var(--jini-sortable-hover); color: var(--jini-sortable-text); }
+
+.jini-sortable-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 220px;
+  padding: 6px 10px;
+  border: 1px solid var(--jini-sortable-border, rgb(0 0 0 / 15%));
+  border-radius: var(--jini-sortable-radius, 6px);
+  background: var(--jini-sortable-surface, Canvas);
+  box-shadow: var(--jini-sortable-shadow, 0 6px 20px rgb(0 0 0 / 18%));
+  color: var(--jini-sortable-text, CanvasText);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: grabbing;
+}
+.jini-sortable-preview [data-part='preview-label'] { overflow: hidden; text-overflow: ellipsis; }
+.jini-sortable-preview [data-part='preview-icon']:empty { display: none; }
+.jini-sortable-preview [data-part='preview-icon'] svg { display: block; width: 16px; height: 16px; flex: none; }
+.jini-sortable-preview[data-kind='group'] { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+
+.jini-sortable-menu {
+  position: fixed;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 4px;
+  border: 1px solid var(--jini-sortable-border, rgb(0 0 0 / 15%));
+  border-radius: var(--jini-sortable-radius, 6px);
+  background: var(--jini-sortable-surface, Canvas);
+  box-shadow: var(--jini-sortable-shadow, 0 6px 20px rgb(0 0 0 / 18%));
+}
+.jini-sortable-menu [role='menuitem'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: calc(var(--jini-sortable-radius, 6px) - 2px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+.jini-sortable-menu [role='menuitem']:is(:hover, :focus-visible, [aria-expanded='true']):not([aria-disabled]) { background: var(--jini-sortable-hover, rgb(0 0 0 / 8%)); }
+.jini-sortable-menu [role='menuitem']:focus-visible { outline: 2px solid var(--jini-sortable-accent, Highlight); outline-offset: -2px; }
+.jini-sortable-menu [role='menuitem'][aria-disabled] { opacity: .45; cursor: default; }
+.jini-sortable-menu [role='separator'] { height: 1px; margin: 4px 6px; background: var(--jini-sortable-border, rgb(0 0 0 / 15%)); }
+
+.jini-sortable-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .jini-sortable [data-dragging]::before { background: Highlight; }
+  .jini-sortable [data-part='group'][data-drop='inside'] > [data-part='header'] { outline: 2px solid Highlight; }
+}
