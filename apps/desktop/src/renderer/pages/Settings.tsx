@@ -11,6 +11,8 @@ import { Glyph } from '../components/ShellChrome.tsx';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
 import { InlinePageTabs } from './InlinePageTabs.tsx';
 import { EmptyState } from './PageLayout.tsx';
+import type { BackupBridge } from '../../contracts/workspace-backup.ts';
+import { WorkspaceSettings } from './workspace/WorkspaceSettings.tsx';
 import './settings.css';
 
 export interface SettingsProps extends ReturnType<typeof useInterfacePreferences> {
@@ -19,6 +21,8 @@ export interface SettingsProps extends ReturnType<typeof useInterfacePreferences
   version: string | null;
   notifications?: NotificationsBridge;
   messaging?: MessagingBridge;
+  backups?: BackupBridge;
+  openSetup?: () => void;
 }
 
 type AgentInventory = ReturnType<typeof useAgentInventory>;
@@ -128,7 +132,7 @@ function LanguageSettings({ selected, onSelect }: {
   </fieldset>;
 }
 
-export function Settings({ inventory, canScan, version, notifications, messaging, ...appearance }: SettingsProps) {
+export function Settings({ inventory, canScan, version, notifications, messaging, backups, openSetup, ...appearance }: SettingsProps) {
   const t = useT();
   return <InlinePageTabs route="settings" label={t('Settings sections')} kicker={t('Settings')} tabs={[
     { id: 'execution', label: t('AI agent'), subtitle: t('Choose Local CLI or BYOK.'), icon: <Glyph name="robot-2-line" />, panel: <AgentSettings inventory={inventory} canScan={canScan} /> },
@@ -141,7 +145,7 @@ export function Settings({ inventory, canScan, version, notifications, messaging
       panel: <LanguageSettings selected={appearance.preferences.locale} onSelect={appearance.onLocaleChange} /> },
     { id: 'interface', label: t('User Interface'), subtitle: t('How controls behave for you.'), icon: <Glyph name="window-line" />, panel: <InterfaceSettings {...appearance} /> },
     { id: 'memory', label: t('Memory'), icon: <Glyph name="time-line" />, panel: <SettingsEmpty title={t('No saved memories')} /> },
-    { id: 'workspace', label: t('Workspace'), icon: <Glyph name="layout-top-line" />, panel: <SettingsEmpty title={t('Local workspace')} /> },
+    { id: 'workspace', label: t('Workspace'), icon: <Glyph name="layout-top-line" />, panel: <WorkspaceSettings backups={backups} openSetup={openSetup} /> },
     { id: 'about', label: t('Info'), icon: <Glyph name="information-line" />,
       panel: <SettingsEmpty title="Do It For Me" hint={version ? t('Version {version}', { version }) : undefined} /> },
   ]} />;

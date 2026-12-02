@@ -1,0 +1,158 @@
+import { constants } from 'node:fs';
+import { copyFile, lstat, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
+import path from 'node:path';
+import { backupId, maxBackupBytes, type BackupIndex, type BackupInterval, type BackupRecord } from '../../contracts/workspace-backup.ts';
+import { backupFileName, verifyArchive, writeArchive } from './archive.ts';
+import { moveWorkspacePath, syncFile } from './disk.ts';
+import { decryptArchive, encryptArchive } from './encryption.ts';
+import { exists, publishRestore, restorePaths } from './restore.ts';
+import { nextBackup, readBackupSchedule, saveBackupSchedule } from './schedule.ts';
+import { captureWorkspace, verifyCapturedData, verifyWorkspace } from './snapshot.ts';
+
+type Context = { userData: string; env: NodeJS.ProcessEnv };
+type BackupPorts = Context & { changed: () => void; logger: Pick<Console, 'error'> };
+
+async function fileRecord(root: string, id: string): Promise<BackupRecord> {
+  const info = await lstat(path.join(root, backupId.parse(id)));
+  if (!info.isFile()) throw new Error('That backup is unavailable.');
+  const createdAt = id.replace(/^difm-(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)(\d{3})Z-.*$/u, '$1-$2-$3T$4:$5:$6.$7Z');
+  return { id, bytes: info.size, createdAt, encrypted: id.endsWith('-encrypted.difmbackup') };
+}
+
+async function createArchive(ports: Context, root: string, staging: string, passphrase?: string) {
+  const createdAt = new Date().toISOString();
+  const includesSecrets = passphrase !== undefined;
+  const plain = path.join(staging, 'workspace');
+  const encrypted = path.join(staging, 'encrypted');
+  const decrypted = path.join(staging, 'decrypted');
+  await writeArchive({ file: plain, includesSecrets, createdAt, sources: captureWorkspace({ ...ports, staging, includesSecrets }) });
+  if (passphrase) {
+    await encryptArchive(plain, encrypted, passphrase);
+    await rm(plain);
+    await decryptArchive(encrypted, decrypted, passphrase);
+  }
+  const manifest = await verifyArchive({ source: includesSecrets ? decrypted : plain, encrypted: includesSecrets });
+  verifyCapturedData({ staging, entries: manifest.entries, userData: ports.userData });
+  const id = backupFileName(createdAt, includesSecrets);
+  const output = includesSecrets ? encrypted : plain;
+  await syncFile(output);
+  await moveWorkspacePath(output, path.join(root, id));
+  return fileRecord(root, id);
+}
+
+async function stageArchive({ source, work, passphrase, pending, ...ports }: Context & {
+  source: string; work: string; passphrase?: string; pending: string;
+}) {
+  const info = await lstat(source);
+  if (!info.isFile() || info.size > maxBackupBytes) throw new Error('Choose a regular workspace backup file up to 32 GiB.');
+  const privateCopy = path.join(work, 'archive');
+  const decoded = path.join(work, 'decoded');
+  const target = path.join(work, 'staged');
+  await copyFile(source, privateCopy, constants.COPYFILE_EXCL);
+  const encrypted = await decryptArchive(privateCopy, decoded, passphrase);
+  await mkdir(target, { mode: 0o700 });
+  const { entries } = await verifyArchive({ source: encrypted ? decoded : privateCopy, target, encrypted });
+  await verifyWorkspace({ root: target, entries, encrypted, ...ports, prepareRestore: true });
+  await publishRestore({ target, pending });
+}
+
+async function listBackups(root: string, pending: string): Promise<BackupIndex> {
+  const names = (await readdir(root, { withFileTypes: true })).filter(({ name, isFile }) => isFile() && backupId.safeParse(name).success);
+  const backups = await Promise.all(names.map(({ name }) => fileRecord(root, name)));
+  backups.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return {
+    backups, schedule: await readBackupSchedule(root), pendingRestore: await exists(pending),
+    restoreFailed: await exists(path.join(pending, '.restore-failed')),
+  };
+}
+
+function exclusiveWork() {
+  let active: Promise<unknown> | undefined;
+  let closing = false;
+  return {
+    busy: () => Boolean(active),
+    run: async <T,>(work: () => Promise<T>) => {
+      if (closing || active) throw new Error('A backup or restore is already in progress.');
+      const operation = work();
+      active = operation;
+      try { return await operation; } finally { active = undefined; }
+    },
+    close: async () => {
+      closing = true;
+      await active?.catch(() => {});
+    },
+  };
+}
+
+async function inWorkingDirectory<T>(root: string, work: (directory: string) => Promise<T>) {
+  const directory = await mkdtemp(path.join(root, '.work-'));
+  try { return await work(directory); }
+  finally { await rm(directory, { recursive: true, force: true }); }
+}
+
+function startAutomaticBackups({ root, create, work, changed, logger }: {
+  root: string; create: () => Promise<BackupRecord>; work: ReturnType<typeof exclusiveWork>;
+  changed: () => void; logger: BackupPorts['logger'];
+}) {
+  const tick = async () => {
+    if (work.busy()) return;
+    const { nextAt } = await readBackupSchedule(root);
+    if (!nextAt || Date.parse(nextAt) > Date.now() || work.busy()) return;
+    await work.run(async () => {
+      const { interval, nextAt } = await readBackupSchedule(root);
+      if (interval === 'off' || !nextAt || Date.parse(nextAt) > Date.now()) return;
+      const failed = await create().then(() => undefined, () => {
+        logger.error('[difm] Automatic workspace backup failed.');
+        return true as const;
+      });
+      await saveBackupSchedule(root, nextBackup(interval, failed));
+      changed();
+    });
+  };
+  const check = () => { void tick().catch(() => logger.error('[difm] Could not process the workspace backup schedule.')); };
+  const timer = setInterval(check, 60_000);
+  timer.unref();
+  check();
+  return () => clearInterval(timer);
+}
+
+export async function startWorkspaceBackups(ports: BackupPorts) {
+  const { root, pending } = restorePaths(ports.userData);
+  await mkdir(root, { recursive: true, mode: 0o700 });
+  const work = exclusiveWork();
+  const create = (passphrase?: string) => inWorkingDirectory(root, (staging) => createArchive(ports, root, staging, passphrase));
+  const stop = startAutomaticBackups({ ...ports, root, work, create });
+  return {
+    list: () => listBackups(root, pending),
+    create: (passphrase?: string) => work.run(async () => {
+      const record = await create(passphrase);
+      ports.changed();
+      return record;
+    }),
+    schedule: (interval: BackupInterval) => work.run(async () => {
+      await saveBackupSchedule(root, nextBackup(interval));
+      ports.changed();
+    }),
+    download: async (id: string, target: string) => {
+      await fileRecord(root, id);
+      await copyFile(path.join(root, id), target, constants.COPYFILE_EXCL);
+    },
+    restore: (input: { id?: string; file?: string; passphrase?: string }) => work.run(async () => {
+      if (await exists(pending)) throw new Error('Cancel the staged restore before starting another.');
+      const source = input.id ? path.join(root, backupId.parse(input.id)) : input.file;
+      if (!source) return false;
+      await inWorkingDirectory(root, (directory) => stageArchive({ ...ports, source, work: directory, passphrase: input.passphrase, pending }));
+      ports.changed();
+      return true;
+    }),
+    cancelRestore: () => work.run(async () => {
+      if (await exists(pending)) {
+        const discarded = await mkdtemp(path.join(root, '.cancelled-'));
+        await moveWorkspacePath(pending, path.join(discarded, 'staged'));
+        await rm(discarded, { recursive: true, force: true });
+        ports.changed();
+      }
+    }),
+    close: async () => { stop(); await work.close(); },
+  };
+}

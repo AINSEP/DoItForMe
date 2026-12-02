@@ -5,6 +5,7 @@
   "description": "Live US forecasts, presented as tables and charts.",
   "extensions": {
     "difm": {
+      "recommendedForSetup": true,
       "displayName": "Weather",
       "desktopGuidance": "For US weather, read us-forecast and use its live forecast tool. Also use this skill for weather unit edits.",
       "chatTools": {

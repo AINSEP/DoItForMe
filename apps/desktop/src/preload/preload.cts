@@ -58,6 +58,24 @@ const bridge: DifmBridge = {
       return () => { ipcRenderer.removeListener('difm:views:changed', receive); };
     },
   },
+  setup: {
+    read: () => ipcRenderer.invoke('difm:setup:read'),
+    engines: () => ipcRenderer.invoke('difm:setup:engines'),
+    complete: () => ipcRenderer.invoke('difm:setup:complete'),
+  },
+  backups: {
+    list: () => ipcRenderer.invoke('difm:backup:list'),
+    create: (input) => ipcRenderer.invoke('difm:backup:create', input),
+    schedule: (input) => ipcRenderer.invoke('difm:backup:schedule', input),
+    download: (input) => ipcRenderer.invoke('difm:backup:download', input),
+    restore: (input) => ipcRenderer.invoke('difm:backup:restore', input),
+    cancelRestore: () => ipcRenderer.invoke('difm:backup:cancel-restore'),
+    onChanged: ({ listener }) => {
+      const notify = () => listener();
+      ipcRenderer.on('difm:backup:changed', notify);
+      return () => { ipcRenderer.removeListener('difm:backup:changed', notify); };
+    },
+  },
   appData: {
     readDisplay: (legacy) => ipcRenderer.invoke('difm:app:read-display', legacy),
     saveDisplay: (settings) => ipcRenderer.invoke('difm:app:save-display', settings),

@@ -1,3 +1,4 @@
+import { backupChannels, maxBackupBytes, type BackupBridge } from '../../contracts/workspace-backup.ts';
 import type { DifmBridge } from '../../contracts/bridge.ts';
 import { LIBRARY_CHANNELS, type LibraryCommand, type LibraryReplies } from '../../contracts/library.ts';
 import { NOTES_CHANNELS } from '../../contracts/notes.ts';
@@ -62,5 +63,23 @@ export function buildPdfBridge({ call, subscribe }: BrowserTransport): DifmBridg
     preview: (input) => call({ channel: PDF_CHANNELS.preview, input }),
     save: (input) => call({ channel: PDF_CHANNELS.save, input }),
     loadAsset: (input) => call({ channel: PDF_CHANNELS.loadAsset, input }),
+  };
+}
+
+export function buildBackupBridge({ call, subscribe }: BrowserTransport): BackupBridge {
+  return {
+    list: () => call({ channel: backupChannels.list }),
+    create: (input) => call({ channel: backupChannels.create, input }),
+    schedule: (input) => call({ channel: backupChannels.schedule, input }),
+    download: (input) => call({ channel: backupChannels.download, input }),
+    restore: async (input) => {
+      if (input.id) return call({ channel: backupChannels.restore, input });
+      const files = await chooseFiles({ accept: '.difmbackup' });
+      if (!files.length) return false;
+      if (files.some(({ size }) => size > maxBackupBytes)) throw new Error('Choose a workspace backup file up to 32 GiB.');
+      return call({ channel: backupChannels.restore, input, files });
+    },
+    cancelRestore: () => call({ channel: backupChannels.cancelRestore }),
+    onChanged: ({ listener }) => subscribe({ channel: backupChannels.changed, listener }),
   };
 }

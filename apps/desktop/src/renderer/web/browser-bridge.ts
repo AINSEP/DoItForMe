@@ -1,4 +1,5 @@
 import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS, type DifmBridge } from '../../contracts/bridge.ts';
+import { setupChannels } from '../../contracts/workspace-setup.ts';
 import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
 import { chatFileChannels } from '../../contracts/chat-files.ts';
 import { MCP_CHANNELS } from '../../contracts/external-mcp.ts';
@@ -13,7 +14,7 @@ import { taskExecutionChannel } from '../../contracts/task-execution.ts';
 import { TASK_CHANNELS } from '../../contracts/tasks.ts';
 import { viewChannels } from '../../contracts/views.ts';
 import { webBridge } from '../../contracts/web-transport.ts';
-import { buildLibraryBridge, buildNotesBridge, buildPdfBridge } from './browser-bridge-files.ts';
+import { buildBackupBridge, buildLibraryBridge, buildNotesBridge, buildPdfBridge } from './browser-bridge-files.ts';
 import { createBrowserEvents } from './browser-events.ts';
 import { createBrowserRpc, type BrowserTransport } from './browser-rpc.ts';
 
@@ -101,6 +102,12 @@ function buildBrowserBridge(transport: BrowserTransport): DifmBridge {
   const { call, subscribe } = transport;
   return {
     ...buildIntegrations(transport),
+    backups: buildBackupBridge(transport),
+    setup: {
+      read: () => call({ channel: setupChannels.read }),
+      engines: () => call({ channel: setupChannels.engines }),
+      complete: () => call({ channel: setupChannels.complete }),
+    },
     chat: buildChatBridge(transport),
     tasks: buildTasksBridge(transport),
     notes: buildNotesBridge(transport),

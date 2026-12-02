@@ -5,6 +5,7 @@
   "description": "Prepare cited To-dos from Library documents and meeting notes, and write weekly review notes.",
   "extensions": {
     "difm": {
+      "recommendedForSetup": true,
       "displayName": "Action Items",
       "desktopGuidance": "Use read_action_source and propose_action_items with the Library reference in the latest user message. The user approves each To-do under Work \u2192 Action Items. For a weekly review use read_weekly_tasks and note_create."
     }

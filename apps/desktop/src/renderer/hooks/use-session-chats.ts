@@ -7,6 +7,7 @@ interface Session {
   chats: readonly ChatSummary[];
   activeId: string | null;
   transcripts: Readonly<Partial<Record<string, ChatMessage[]>>>;
+  sample?: { id: string; prompt: string };
 }
 
 const emptyMessages: ChatMessage[] = [];
@@ -68,10 +69,13 @@ function useChatActions({ history, state }: { history: ConversationBridge | unde
       setSession((current) => ({ ...current, activeId: id, transcripts: { ...current.transcripts, [id]: messages } }));
     } });
   }
-  function create() {
+  function create(draft?: string) {
     void change({ work: async () => {
       const chat = await history?.create() ?? localChat();
-      setSession((current) => ({ ...current, chats: [chat, ...current.chats], activeId: chat.id }));
+      setSession((current) => ({
+        ...current, chats: [chat, ...current.chats], activeId: chat.id,
+        sample: draft ? { id: chat.id, prompt: draft } : undefined,
+      }));
     } });
   }
   async function rename({ id, title }: { id: string; title: string }) {
@@ -81,7 +85,7 @@ function useChatActions({ history, state }: { history: ConversationBridge | unde
       setError(null);
     } catch { setError('Could not rename the conversation.'); }
   }
-  return { select, create, rename };
+  return { select, create: () => create(), createSample: (prompt: string) => create(prompt), rename };
 }
 
 export function useSessionChats({ history }: { history: ConversationBridge | undefined }) {
@@ -92,5 +96,7 @@ export function useSessionChats({ history }: { history: ConversationBridge | und
   const setMessages = useCallback((messages: ChatMessage[]) => {
     if (activeId) setSession((current) => withMessages({ session: current, id: activeId, messages }));
   }, [activeId, setSession]);
-  return { chats, active, messages: activeId ? transcripts[activeId] ?? emptyMessages : emptyMessages, setMessages, loading, error, ...actions };
+  const sample = state.session.sample;
+  const clearSample = () => setSession((current) => current.sample === sample ? { ...current, sample: undefined } : current);
+  return { chats, active, sample: sample?.id === activeId ? sample : undefined, clearSample, messages: activeId ? transcripts[activeId] ?? emptyMessages : emptyMessages, setMessages, loading, error, ...actions };
 }

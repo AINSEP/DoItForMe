@@ -18,6 +18,8 @@ import type { NotificationsBridge } from './notifications.ts';
 import type { TasksBridge } from './tasks.ts';
 import type { SecretsBridge } from './secrets.ts';
 import type { ViewsBridge } from './views.ts';
+import type { SetupBridge } from './workspace-setup.ts';
+import type { BackupBridge } from './workspace-backup.ts';
 import type { AppDataBridge } from './app-data.ts';
 import type { PluginBridge } from './plugins.ts';
 import type { ExternalMcpBridge } from './external-mcp.ts';
@@ -114,6 +116,8 @@ export interface DifmBridge {
   readonly plugins: PluginBridge;
   readonly tasks: TasksBridge;
   readonly appData: AppDataBridge;
+  readonly setup?: SetupBridge;
+  readonly backups?: BackupBridge;
   readonly views?: ViewsBridge;
   readonly secrets: SecretsBridge;
   readonly pdf: PdfBridge;
