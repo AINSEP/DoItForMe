@@ -1,3 +1,4 @@
+import { redactSecrets } from '../contracts/redaction.ts';
 import { viewRevisionPath } from '../contracts/chat-ag-ui.ts';
 import { secretCard } from '../contracts/secrets.ts';
 import type { RunEndPayload, RunProtocolEvent } from '@jini-ai/protocol';
@@ -57,6 +58,7 @@ export function createChatRunProjection({ agentId, push }: { agentId: string; pu
   let needsSignIn = false;
   const events: ChatReplyEvent[] = [];
   const text = ({ delta }: { delta: string }) => {
+    if (!delta) return;
     if (!content) {
       held += delta;
       if (possibleAuthText({ text: held })) return;
@@ -87,9 +89,10 @@ export function createChatRunProjection({ agentId, push }: { agentId: string; pu
       content += held;
       push?.({ kind: 'text', text: held });
     }
+    content = redactSecrets({ input: content });
     if (!status) content = [content, 'This reply was interrupted when Do It For Me closed.'].filter(Boolean).join('\n\n');
     const failure = replyFailure({ agentId, auth, error, forced });
-    if (status === 'failed' && failure) events.push({ kind: 'status', code: 'run_terminal', label: failure });
+    if (status === 'failed' && failure) events.push({ kind: 'status', code: 'run_terminal', label: redactSecrets({ input: failure }) });
     return { content, events, status: status ?? 'failed' };
   };
   return { accept, finish };

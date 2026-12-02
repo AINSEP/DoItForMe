@@ -4,7 +4,7 @@ import { mergeKeywordMaps } from '@jini-ai/registry/tool-catalog-builder';
 import { z } from 'zod';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import { desktopCatalog } from './catalog.ts';
-import { legacyAliases, legacyKeywords } from './legacy.ts';
+import { legacyAliases, legacyKeywords } from './aliases.ts';
 import type { CommandCaller, DesktopRegistry } from './service.ts';
 
 export const commandToolIds = ['find', 'get', 'search_commands', 'describe_command', 'invoke', 'undo'] as const;
@@ -15,7 +15,8 @@ const target = z.strictObject({ command: identifier });
 const operation = target.extend({ input: z.record(z.string(), z.unknown()) });
 const search = z.strictObject({ query: z.string().max(240), limit: z.number().int().min(1).max(40).optional() });
 const empty = z.strictObject({});
-const aliases = new Map(Object.entries({ ...legacyAliases, update_task: 'task.update', note_create: 'note.create' }));
+const aliases = new Map(Object.entries(legacyAliases));
+export const resolveCommandId = (id: string) => aliases.get(id) ?? id;
 
 function surfaceTool<S extends z.ZodType>(id: ToolId, description: string, input: S, run: (
   data: z.output<S>, context: ToolExecutionContext, options?: ToolExecutionOptions,
@@ -51,7 +52,7 @@ function session({ scopeOf, registry, context, options }: {
   return {
     permitted,
     invoke: ({ command, input }: z.infer<typeof operation>, readOnly: boolean) => {
-      const id = aliases.get(command) ?? command;
+      const id = resolveCommandId(command);
       const info = registry.describe(id);
       if (!info || !permitted(id) || (readOnly && info.risk !== 'read')) throw new Error('This command is unavailable in the current run.');
       return registry.invoke(id, input, caller);
@@ -70,7 +71,7 @@ export function buildCommandTools({ registry, scopeOf, installedKeywords }: {
     keywords: () => mergeKeywordMaps({ maps: [
       { ...legacyKeywords, 'task.update': 'update task set status', 'note.update': 'edit save replace note' },
       ...installedKeywords().map((declaration) => Object.fromEntries(Object.entries(declaration).flatMap(([raw, words]) => {
-        const id = aliases.get(raw) ?? raw;
+        const id = resolveCommandId(raw);
         return registry.describe(id) ? [[id, words]] : [];
       }))),
     ] }) });
@@ -91,7 +92,7 @@ export function buildCommandTools({ registry, scopeOf, installedKeywords }: {
       }).slice(0, limit);
     }),
     surfaceTool('describe_command', 'Get the input schema, output schema and risk of a command.', target, ({ command }, context) => {
-      const id = aliases.get(command) ?? command;
+      const id = resolveCommandId(command);
       return access(context).permitted(id) ? registry.describe(id) : null;
     }),
     surfaceTool('invoke', 'Apply one command by ID. External writes and destructive changes require user approval.', operation,

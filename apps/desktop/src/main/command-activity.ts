@@ -1,0 +1,191 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+import type { ToolDescriptor, ToolRegistration } from '@jini-ai/core';
+import type { AssistantBridgeAppPort } from '@jini-ai/daemon/host';
+import type { ActivityRow } from '../contracts/activity.ts';
+import { redactData } from '../contracts/redaction.ts';
+import { resolveCommandId } from './commands/mcp.ts';
+import type { DesktopRegistry } from './commands/service.ts';
+import { isBrowserTool, type ToolActivity } from './tool-activity.ts';
+
+type Auth = Extract<ReturnType<Parameters<AssistantBridgeAppPort['prepare']>[0]['authenticate']>, { allowed: true }>['caller'];
+const executePath = '/api/delegated-tool-calls';
+export const commandBodyLimit = 64 * 1024;
+export const gapListDescriptor = { id: 'tool_gaps_list', readOnly: true } as const;
+
+function object(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' ? value as Record<string, unknown> : {};
+}
+
+async function readCall(request: Request) {
+  const reader = request.clone().body?.getReader();
+  if (!reader) return {};
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return object(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      size += value.byteLength;
+      if (size > commandBodyLimit) return {};
+      chunks.push(value);
+    }
+  } catch { return {}; }
+  finally { void reader.cancel().catch(() => {}); }
+}
+
+function envelopeCommand(id: string, args: Record<string, unknown>) {
+  if (['invoke', 'find', 'get'].includes(id) && typeof args.command === 'string') return resolveCommandId(args.command);
+}
+
+async function commandInput(request: Request) {
+  const call = await readCall(request);
+  const id = typeof call.toolId === 'string' ? call.toolId.trim() || '(invalid command)' : '(invalid command)';
+  const args = object(call.input);
+  const command = envelopeCommand(id, args);
+  const input = command === undefined ? call.input : args.input;
+  const target = object(input);
+  const candidate = target.tool ?? target.toolName;
+  const browser = typeof candidate === 'string' && isBrowserTool(candidate)
+    && ['integration.call', 'plugin.callRead', 'call_external_mcp_tool', 'invoke_plugin_tool'].includes(command ?? id);
+  return { id, command, tool: browser ? candidate : command ?? id, source: browser ? 'browser' as const : 'command' as const, input };
+}
+
+const toolStatuses = [
+  ['unknown', 'unknown'], ['timed-out', 'timed-out'], ['cancelled', 'cancelled'], ['partial_failure', 'partial-failure'],
+  ['closed', 'denied'], ['declined', 'denied'], ['denied', 'denied'], ['not_sent', 'denied'], ['rate_limited', 'failed'], ['failed', 'failed'], ['error', 'failed'],
+] as const;
+
+function resultOutcome(result: Record<string, unknown>): ActivityRow['outcome'] | undefined {
+  const output = object(result.output);
+  const nested = object(output.data);
+  const statuses = [result.status, result.outcome, output.status, output.outcome, nested.status, nested.outcome];
+  return toolStatuses.find(([status]) => statuses.includes(status))?.[1] ?? (result.isError || output.isError ? 'failed' : undefined);
+}
+
+function responseOutcome(response: Response, body: Record<string, unknown>, approval?: ActivityRow['approval']): ActivityRow['outcome'] {
+  const error = object(body.error);
+  if (error.code === 'UNKNOWN_TOOL') return 'unknown-tool';
+  if ([401, 403].includes(response.status) || approval === 'declined') return 'denied';
+  if ([400, 413, 422].includes(response.status)) return 'invalid';
+  if (['expired', 'abandoned'].includes(approval ?? '') || response.status >= 500) return 'unknown';
+  return resultOutcome(object(body.result)) ?? (response.ok ? 'completed' : 'failed');
+}
+
+function safeObservation(work: () => void) {
+  try { work(); }
+  catch { console.error('[difm] Could not record assistant activity.'); }
+}
+
+function isJson(response: Response) {
+  return response.headers.get('content-type')?.includes('application/json');
+}
+
+function safeResponse(response: Response, body: Record<string, unknown>) {
+  if (!isJson(response)) return response;
+  const safe = response.ok ? { ...body, result: redactData(body.result) } : redactData(body);
+  const headers = new Headers(response.headers);
+  headers.delete('content-length');
+  return Response.json(safe, { status: response.status, headers });
+}
+
+type CurrentCommand = {
+  id?: string; updateRisk?: (risk: ActivityRow['risk']) => void; tool: string; approval?: ActivityRow['approval']; outcome?: ActivityRow['outcome'];
+};
+const active = new AsyncLocalStorage<CurrentCommand>();
+export function observeExternalRisk(risk: 'read' | 'write') {
+  active.getStore()?.updateRisk?.(risk);
+}
+
+type CommandRequest = { request: Request; caller: Auth; handle: () => Promise<Response> };
+
+function reportApproval({ activity, current, approval }: { activity: ToolActivity; current: CurrentCommand; approval: ActivityRow['approval'] }) {
+  current.approval = approval;
+  const { id } = current;
+  if (id) safeObservation(() => activity.approval(id, approval));
+}
+
+function wrapRegistration({ registration, activity }: { registration: ToolRegistration; activity: ToolActivity }): ToolRegistration {
+  const { descriptor, handler } = registration;
+  return { ...registration, handler: async (context, options) => {
+    const current = active.getStore();
+    if (!current || current.tool !== descriptor.id) return handler(context, options);
+    const output = await handler(context, { ...options, onApprovalStateChange: (state, optional) => {
+      options?.onApprovalStateChange?.(state, optional);
+      reportApproval({ activity, current, approval: state.pending ? 'pending' : state.decision ?? 'unknown' });
+    } });
+    current.outcome = resultOutcome({ output });
+    return output;
+  } };
+}
+
+function observeResult(data: { content: string; isError?: boolean; outcome?: 'unknown' }) {
+  const current = active.getStore();
+  if (!current) return;
+  if (data.outcome === 'unknown') current.outcome = 'unknown';
+  if (!data.isError) return;
+  const terminal = new Map<string, ActivityRow['outcome']>([
+    ['Tool execution timed out.', 'timed-out'], ['Tool execution cancelled.', 'cancelled'],
+    ['Tool execution denied by policy.', 'denied'], ['Tool execution denied during confirmation.', 'denied'],
+  ]);
+  current.outcome ??= terminal.get(data.content) ?? 'failed';
+}
+
+async function readResponse(response: Response) {
+  return isJson(response) ? object(await response.json()) : {};
+}
+
+function settledOutcome({ response, body, current, aborted }: {
+  response: Response; body: Record<string, unknown>; current: CurrentCommand; aborted: boolean;
+}) {
+  const outcome = responseOutcome(response, body, current.approval);
+  if (current.outcome && (outcome === 'completed' || outcome === 'unknown')) return current.outcome;
+  return aborted && !current.outcome ? 'unknown' : outcome;
+}
+
+/** Observe the authenticated Jini request before its validation and policy gates run. */
+export function bindCommandActivity({ activity, registry, agentForRun }: { activity: ToolActivity; registry: DesktopRegistry; agentForRun: (runId: string) => string }) {
+  const descriptors = new Map<string, ToolDescriptor>([[gapListDescriptor.id, gapListDescriptor]]);
+  const wrap = (registrations: readonly ToolRegistration[]) => registrations.map((registration) => {
+    descriptors.set(registration.descriptor.id, registration.descriptor);
+    return wrapRegistration({ activity, registration });
+  });
+  async function execute({ request, caller, handle }: CommandRequest) {
+    const call = await commandInput(request);
+    const { runId, principalId } = caller;
+    const started = performance.now();
+    const current: CurrentCommand = { tool: call.id };
+    const command = call.command === undefined ? undefined : registry.describe(call.command);
+    const risk = command && ({
+      read: 'read', 'local-reversible': 'write', bulk: 'write', external: 'write', destructive: 'destructive', secret: 'credential',
+    }[command.risk] as ActivityRow['risk']);
+    safeObservation(() => {
+      current.id = activity.begin({ runId, principal: principalId, agent: agentForRun(runId),
+        tool: call.tool, source: call.source, input: call.input, descriptor: call.command === undefined ? descriptors.get(call.id) : undefined });
+      if (risk) activity.risk(current.id, risk);
+      if (command) activity.approval(current.id, ['external', 'destructive', 'secret', 'bulk'].includes(command.risk) ? 'required' : 'not-required');
+    });
+    const { id } = current;
+    if (id) current.updateRisk = (risk) => safeObservation(() => activity.risk(id, risk));
+    let outcome: ActivityRow['outcome'] = 'unknown';
+    try {
+      const response = await active.run(current, handle);
+      const body = await readResponse(response);
+      outcome = settledOutcome({ response, body, current, aborted: request.signal.aborted });
+      if (call.command !== undefined && !command && outcome !== 'denied') outcome = 'unknown-tool';
+      if (object(body.error).message === 'this operation was denied during confirmation') {
+        reportApproval({ activity, current, approval: 'declined' });
+      }
+      return safeResponse(response, body);
+    } finally {
+      if (id) safeObservation(() => activity.finish(id, outcome, performance.now() - started));
+    }
+  }
+  async function dispatch(input: CommandRequest) {
+    if (new URL(input.request.url).pathname === executePath && input.request.method === 'POST') return execute(input);
+    const response = await input.handle();
+    return response.ok ? response : safeResponse(response, await readResponse(response));
+  }
+  return { wrap, dispatch, observeResult };
+}
+
+export type CommandActivity = ReturnType<typeof bindCommandActivity>;

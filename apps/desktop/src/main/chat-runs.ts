@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { EventLog, RunAgentPayload, RunEndPayload, RunErrorPayload, RunProtocolEvent } from '@jini-ai/protocol';
 import { chatOwner } from './chat-migration.ts';
+import { terminalReplyText } from './run-activity.ts';
 import { createChatRunProjection, type Reply } from './chat-run-projection.ts';
 
 type Status = NonNullable<RunEndPayload['status']>;
@@ -27,6 +28,8 @@ function recoveredRun({ entries, agentId }: { entries: Extract<Awaited<ReturnTyp
     if (event === 'error') projection.accept({ kind: 'error', payload: data as RunErrorPayload });
     if (event === 'end') {
       const payload = data as RunEndPayload;
+      const text = terminalReplyText(payload);
+      if (text) projection.accept({ kind: 'agent', payload: { type: 'text_delta', delta: text } });
       status = payload.status ?? 'failed';
       sessionId = payload.sessionRef ?? sessionId;
     }

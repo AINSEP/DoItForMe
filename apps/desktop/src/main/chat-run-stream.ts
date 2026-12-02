@@ -1,5 +1,6 @@
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import type { DesktopChat } from './desktop-chat-main.ts';
+import { terminalReplyText } from './run-activity.ts';
 import { createChatRunProjection, type Reply } from './chat-run-projection.ts';
 import { watchChatRun } from './chat-run-watchdog.ts';
 
@@ -35,7 +36,11 @@ function projectChatStream({ agentId, push, finish, observe, stopSignal }: Strea
       observe?.(event);
       watchdog?.observe(event);
       if (event.kind === 'agent' || event.kind === 'error') projection.accept(event);
-      if (event.kind === 'end') end(event.payload.status ?? 'failed');
+      if (event.kind === 'end') {
+        const text = terminalReplyText(event.payload);
+        if (text) projection.accept({ kind: 'agent', payload: { type: 'text_delta', delta: text } });
+        end(event.payload.status ?? 'failed');
+      }
     },
     attached: (stop: () => void) => { unsubscribe = stop; if (ended) unsubscribe(); return ended; },
     fail: () => { watchdog?.close(); unsubscribe?.(); },

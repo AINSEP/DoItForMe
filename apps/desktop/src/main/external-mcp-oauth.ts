@@ -1,3 +1,4 @@
+import { rememberSecret } from '../contracts/redaction.ts';
 import { randomBytes } from 'node:crypto';
 import { createMcpOAuth, type McpOAuthVault } from '@difm/mcp-oauth';
 import { createOAuthUrlGuard, startLoopbackAuthorizationReceiver } from '@jini-ai/oauth';
@@ -69,6 +70,7 @@ export function bindMcpOAuth(ports: Ports): McpConnectionAdapter {
       return source.config.transport === 'http' && oauth ? async ({ url }, { signal } = {}) => {
         if (source.config.transport !== 'http' || url !== source.config.url || signal?.aborted) return;
         const token = await oauth.bearer().catch(() => undefined);
+        rememberSecret(token);
         return signal?.aborted ? undefined : token;
       } : undefined;
     },

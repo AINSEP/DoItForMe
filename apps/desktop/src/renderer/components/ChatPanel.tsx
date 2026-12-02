@@ -98,7 +98,7 @@ function useLinkedChat({ session, busy }: { session: Session; busy: boolean }) {
 function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridge; inventory: Inventory; dock?: DockControls; history: History }) {
   const t = useT();
   const picker = useAgentPicker({ bridge });
-  const session = useSessionChats({ history: bridge.history });
+  const session = useSessionChats({ history: bridge.history, redact: bridge.redact });
   const [held, setHeld] = useState<ReadonlyMap<string, readonly HeldMessage[]>>(() => new Map());
   const [activity, setActivity] = useState<ChatPaneActivity>('ready');
   const busy = activity === 'queued' || activity === 'streaming';
@@ -109,7 +109,7 @@ function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridg
   return <DesktopChatSurfaces transport={transport}>
     <div className="difm-chat-conversation">
       {picker.selection && chatId
-        ? <ChatQueueBoundary key={chatId} messages={held.get(chatId) ?? []} update={(apply) => setHeld((current) => {
+        ? <ChatQueueBoundary key={chatId} redact={bridge.redact} messages={held.get(chatId) ?? []} update={(apply) => setHeld((current) => {
           const next = new Map(current);
           const messages = apply(current.get(chatId) ?? []);
           if (messages.length) next.set(chatId, messages);

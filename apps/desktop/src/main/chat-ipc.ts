@@ -1,3 +1,4 @@
+import { redactSecrets } from '../contracts/redaction.ts';
 import { z } from 'zod';
 import { emptyInput, registerAction } from './commands/actions.ts';
 import { userCall, type DesktopRegistry } from './commands/service.ts';
@@ -5,7 +6,6 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { AGUIEvent, RunAgentInput } from '@ag-ui/core';
 import { RunAgentInputSchema } from '@ag-ui/core/schemas';
 import { resolveAgUiRunInput } from '@jini-ai/chat/server/ag-ui/run-input';
-import { redactSecrets } from '@jini-ai/core';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import { translateRunAgentPayload } from '@jini-ai/chat/core/run-events';
 import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH, type ChatMessage } from '@jini-ai/chat';
@@ -87,7 +87,7 @@ function readStart({ input, selection }: { input: RunAgentInput; selection: Chat
     workspace: workspaceContext.optional().parse(props.workspace),
     ...(activeViewId === undefined ? {} : { activeViewId }),
     requestId: readId({ value: input.runId }), conversationId: readId({ value: input.threadId }),
-    messageId: readId({ value: user.id }), prompt: readPrompt({ value: user.content }),
+    messageId: readId({ value: user.id }), prompt: redactSecrets({ input: readPrompt({ value: user.content }) }),
     ...selected, attachmentRefs: validatedAttachmentRefs({ values: props.attachmentRefs }),
   };
 }
@@ -366,6 +366,14 @@ export class ChatAgUi {
 export function registerChatIpc(ports: ChatIpcPorts, agUi: ChatAgUi): void {
   const readers = new Map<string, { sender: WebContents; detach: () => void }>();
   const owner = 'app';
+  const redact = z.strictObject({ text: z.string().max(MAX_CHAT_PROMPT_LENGTH) });
+  if (ports.registry) registerAction(ports.registry, { id: 'chat.redact', input: redact, risk: 'read', uiOnly: true,
+    description: 'Redact credentials from text.', apply: ({ text }) => redactSecrets({ input: text }) });
+  ports.ipcMain.handle(CHAT_CHANNELS.redact, (event, text: unknown) => {
+    assertChatSender({ event, ports });
+    return ports.registry ? ports.registry.invoke('chat.redact', { text }, userCall())
+      : redactSecrets({ input: redact.parse({ text }).text });
+  });
   ports.ipcMain.handle(CHAT_CHANNELS.start, async (event, request: ChatAgUiRequest) => {
     assertChatSender({ event, ports });
     const deliveryId = readId({ value: request?.deliveryId });

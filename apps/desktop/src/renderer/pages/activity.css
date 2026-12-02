@@ -1,0 +1,55 @@
+.difm-activity {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.difm-activity-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  align-items: end;
+  gap: .75rem;
+  padding: 1rem;
+}
+
+.difm-activity-filters label {
+  display: grid;
+  gap: .25rem;
+  font-size: .875rem;
+}
+
+.difm-activity-filters :is(input, select) {
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  padding: .375rem;
+}
+
+.difm-activity-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.difm-activity-filters .difm-activity-actions {
+  grid-column: 1 / -1;
+}
+
+.difm-activity [aria-pressed="true"] {
+  font-weight: 700;
+  border-color: currentColor;
+}
+
+.difm-activity-table {
+  overflow: auto;
+}
+
+.difm-activity-table :is(th, td) {
+  vertical-align: top;
+}
+
+.difm-activity-table code {
+  display: block;
+  width: 11rem;
+  overflow-wrap: anywhere;
+}

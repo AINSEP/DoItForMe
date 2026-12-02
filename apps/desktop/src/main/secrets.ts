@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { chmodSync, existsSync, lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import { redactSecrets } from '@jini-ai/core';
+import { redactSecrets, rememberSecret } from '../contracts/redaction.ts';
 import type { SecretSealerPort, VaultContext, VaultSummary } from '@jini-ai/core/contracts/vault';
 import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { SqlSecretsVaultRepo, type SecretsVaultDatabase } from '@jini-ai/db/secrets-vault';
@@ -27,6 +27,7 @@ function validateMasterKey({ raw }: { raw: string }): string {
 function makeKeyring({ db, userData, env }: { db: DatabaseSync; userData: string; env: NodeJS.ProcessEnv }) {
   const keyFilePath = path.join(userData, 'secrets-master.hex');
   const override = env[masterKeyEnv];
+  rememberSecret(override?.trim());
   const hasRows = db.prepare('SELECT 1 FROM secrets_vault WHERE workspace_id = ? AND owner_key = ? LIMIT 1');
   const read = () => {
     if (override !== undefined) return validateMasterKey({ raw: override });
@@ -36,7 +37,7 @@ function makeKeyring({ db, userData, env }: { db: DatabaseSync; userData: string
     }
     if (!lstatSync(keyFilePath).isFile()) throw new Error('Invalid DoItForMe master key file.');
     if (process.platform !== 'win32') chmodSync(keyFilePath, 0o600);
-    validateMasterKey({ raw: readFileSync(keyFilePath, 'utf8') });
+    rememberSecret(validateMasterKey({ raw: readFileSync(keyFilePath, 'utf8') }));
   };
   return new EnvOrFileKeyring({
     env: { read }, envVarName: masterKeyEnv, keyFilePath, hkdfSalt,
@@ -93,9 +94,18 @@ function tokenInput({ id, expectedRevision, label, value, provider = null, categ
   };
 }
 
+function rememberFields(fields: unknown) {
+  if (!fields || typeof fields !== 'object') return;
+  for (const [field, value] of Object.entries(fields)) {
+    if (typeof value === 'string' && /password|token|key|secret|credential/i.test(field)) rememberSecret(value);
+  }
+}
+
 function bindStore({ vault, kernel, repo }: VaultWrite, context: VaultContext) {
   const write = async (change: Write, attach?: Attach) => {
     const input = tokenInput(change, context);
+    rememberSecret(change.value);
+    rememberFields(change.fields);
     if (!attach) return (await vault.put(input)).id;
     const record = await vault.prepare(input);
     return kernel.transaction(async () => {
@@ -107,7 +117,14 @@ function bindStore({ vault, kernel, repo }: VaultWrite, context: VaultContext) {
   return {
     write, list: () => vault.list(context),
     delete: (input: { id: string; expectedRevision: number }) => vault.delete({ ...context, ...input }),
-    read: ({ id }: { id: string }) => vault.get({ ...context, id }),
+    read: async ({ id }: { id: string }) => {
+      const opened = await vault.get({ ...context, id });
+      const token = opened?.payload?.['token'];
+      if (typeof token === 'string') rememberSecret(token);
+      const fields = opened?.payload?.['fields'];
+      rememberFields(fields);
+      return opened;
+    },
   };
 }
 
@@ -151,6 +168,13 @@ function bindSecrets({ legacy, keys, db }: { legacy: SecretStore; keys: SecretSt
     return row && (row.owner === apiKeysVaultScope.ownerKey ? keys : legacy);
   };
   return {
+    loadRedactionSecrets: async () => {
+      try {
+        for (const store of [legacy, keys]) {
+          for (const { id } of await store.list()) await store.read({ id }).catch(() => {});
+        }
+      } catch { console.warn('[difm] Could not load saved credential redactions.'); }
+    },
     create: ({ label, value, attach }: { label: string; value: string; attach?: Attach }) =>
       legacy.write({ label, value, expectedRevision: null }, attach),
     saveKey: (input: Omit<Write, 'expectedRevision' | 'id'> & { attach?: Attach }) =>

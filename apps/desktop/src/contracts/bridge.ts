@@ -8,6 +8,7 @@ import type { ApiKeysBridge } from './api-keys.ts';
  */
 import type { DefaultModelResolution, DiscoveredModel, ModelCatalogSnapshot } from '@jini-ai/core/contracts/agents';
 import type { AgentInventoryOption, AgentInventorySummary } from '@jini-ai/core/contracts/agents/inventory';
+import type { ActivityBridge } from './activity.ts';
 import type { ChatFilesBridge } from './chat-files.ts';
 import type { NotesBridge } from './notes.ts';
 import type { PdfBridge } from './pdf.ts';
@@ -37,6 +38,7 @@ export const BRIDGE_GLOBAL = 'difm';
 
 export const CHAT_CHANNELS = {
   start: 'difm:chat:start',
+  redact: 'difm:chat:redact',
   stop: 'difm:chat:stop',
   detach: 'difm:chat:detach',
   event: 'difm:chat:event',
@@ -81,6 +83,7 @@ export interface ConversationBridge {
 }
 
 export interface ChatBridge {
+  redact?: (text: string) => Promise<string>;
   agUiIpc?: {
     start: (input: ChatAgUiRequest) => Promise<void>;
     detach: (input: { deliveryId: string }) => Promise<void>;
@@ -102,6 +105,7 @@ export interface ChatBridge {
 export interface DifmBridge {
   readonly getAppVersion: () => Promise<string>;
   readonly chat: ChatBridge;
+  readonly activity?: ActivityBridge;
   readonly mcp: ExternalMcpBridge;
   readonly plugins: PluginBridge;
   readonly tasks: TasksBridge;

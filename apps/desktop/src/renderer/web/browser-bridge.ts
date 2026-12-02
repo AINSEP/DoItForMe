@@ -1,5 +1,6 @@
 import { COMMAND_CHANNELS } from '../../contracts/commands.ts';
 import { API_KEY_CHANNELS } from '../../contracts/api-keys.ts';
+import { activityChannel } from '../../contracts/activity.ts';
 import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS, type DifmBridge } from '../../contracts/bridge.ts';
 import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
 import { agUiAccept, agUiPath } from '../../contracts/chat-ag-ui.ts';
@@ -22,6 +23,7 @@ import { createBrowserRpc, type BrowserTransport } from './browser-rpc.ts';
 
 function buildChatBridge({ call, subscribe, token }: BrowserTransport & { token: string }): DifmBridge['chat'] {
   return {
+    redact: (text) => call({ channel: CHAT_CHANNELS.redact, input: text }),
     agUiHttp: ({ input, signal }) => fetch(agUiPath, {
       method: 'POST', headers: { Accept: agUiAccept, 'Content-Type': 'application/json', [webBridge.authHeader]: token },
       body: JSON.stringify(input), signal,
@@ -124,6 +126,7 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
   return {
     ...buildIntegrations(transport),
     chat: buildChatBridge(transport),
+    activity: { list: (input) => call({ channel: activityChannel, input }) },
     tasks: buildTasksBridge(transport),
     notes: buildNotesBridge(transport),
     library: buildLibraryBridge(transport),

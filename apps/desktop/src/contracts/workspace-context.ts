@@ -5,7 +5,7 @@ const pageNames = {
   schedules: 'Schedules', memory: 'Memory', tasks: 'All Tasks',
   'tasks-job-application': 'Job Applications', 'tasks-to-do': 'To-dos',
   playground: 'Playground', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
-  'agent-plugins': 'Agent Plugins', skills: 'Skills', integrations: 'Integrations', settings: 'Settings', secrets: 'Secrets',
+  'agent-plugins': 'Agent Plugins', skills: 'Skills', integrations: 'Integrations', settings: 'Settings', secrets: 'Secrets', activity: 'Activity',
 } as const;
 
 const packageSections = ['installed', 'downloaded', 'add', 'marketplace'] as const;

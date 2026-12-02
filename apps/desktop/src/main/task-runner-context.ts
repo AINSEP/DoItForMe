@@ -1,4 +1,4 @@
-import { redactSecrets } from '@jini-ai/core';
+import { redactSecrets } from '../contracts/redaction.ts';
 import type { TaskType } from '../contracts/tasks.ts';
 import type { PluginPackages } from './plugins/packages.ts';
 import type { TaskService } from './tasks/service.ts';

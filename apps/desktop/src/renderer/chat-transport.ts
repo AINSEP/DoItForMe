@@ -1,4 +1,5 @@
 import { EventType, type AGUIEvent, type RunAgentInput } from '@ag-ui/core';
+import { redactError } from '../contracts/redaction.ts';
 import type { ChatTransport, RunHandlers, StartRunInput } from '@jini-ai/chat';
 import { createAgUiApprovalRelay } from '@jini-ai/chat/core/assistant-client/ag-ui-approval-relay';
 import { createAgUiFetchAgent, createAgUiRunClient, type AgUiClient } from '@jini-ai/chat/transports/ag-ui';
@@ -195,7 +196,9 @@ export function createChatTransport({ bridge, threadId }: { bridge: ChatBridge; 
   const stopRun = (runId: string) => {
     relay.release({ runId });
     approval.set(null);
-    stopWork ??= bridge.stop({ runId }).finally(() => { stopWork = undefined; });
+    stopWork ??= bridge.stop({ runId }).catch((error: unknown) => {
+      throw new Error(redactError(error));
+    }).finally(() => { stopWork = undefined; });
     return stopWork;
   };
 

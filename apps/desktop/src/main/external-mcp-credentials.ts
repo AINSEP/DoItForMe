@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { redactSecrets } from '@jini-ai/core';
+import { redactData, redactSecrets, rememberSecret } from '../contracts/redaction.ts';
 import type { Logger } from '@jini-ai/core/primitives';
 import type { McpSessionPort } from '@jini-ai/mcp/federation';
 import type { McpCredentials } from './external-mcp-store.ts';
@@ -21,6 +21,7 @@ export async function readMcpToken({ credentials, id, env }: {
     if (!value || (!env && !/^[\x21-\x7e]+$/.test(value))) throw new Error();
     const current = credentials.refs.get({ id });
     if (!current || current.id !== reference.id || current.envName !== reference.envName) throw new Error();
+    rememberSecret(value);
     return { value, envName: reference.envName };
   } catch {
     throw new Error('Could not unlock the MCP credential.');
@@ -63,7 +64,7 @@ export function createMcpResponseGuard() {
   const guard = ({ session, token }: { session: McpSessionPort; token?: string }): McpSessionPort => ({
     listTools: () => {
       const exactSecrets = token === undefined ? [] : [token];
-      return active.run(exactSecrets, async () => scrubCredentialValues({ result: await session.listTools(), exactSecrets }));
+      return active.run(exactSecrets, async () => redactData(await session.listTools(), { exactSecrets, policy: 'exact-only' }));
     },
     callTool: guardToolCall({ session, active, token }),
     close: (input) => session.close(input),

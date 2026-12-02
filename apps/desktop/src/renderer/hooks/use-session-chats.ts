@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatMessage } from '@jini-ai/chat';
-import type { ConversationBridge } from '../../contracts/bridge.ts';
+import type { ChatBridge, ConversationBridge } from '../../contracts/bridge.ts';
 
 type ChatSummary = Pick<Awaited<ReturnType<ConversationBridge['create']>>, 'id' | 'title' | 'messageCount'>;
 interface Session {
@@ -50,7 +50,7 @@ function useInitialChats({ history }: { history: ConversationBridge | undefined 
   return { session, setSession, loading, setLoading, error, setError };
 }
 
-function useChatActions({ history, state }: { history: ConversationBridge | undefined; state: ReturnType<typeof useInitialChats> }) {
+function useChatActions({ history, state, redact }: { history: ConversationBridge | undefined; redact?: ChatBridge['redact']; state: ReturnType<typeof useInitialChats> }) {
   const { session, setSession, loading, setLoading, setError } = state;
   const changing = useRef(false);
   async function change({ work }: { work: () => Promise<void> }) {
@@ -75,8 +75,9 @@ function useChatActions({ history, state }: { history: ConversationBridge | unde
       setSession((current) => ({ ...current, chats: [chat, ...current.chats], activeId: chat.id }));
     } });
   }
-  async function rename({ id, title }: { id: string; title: string }) {
+  async function rename({ id, title: input }: { id: string; title: string }) {
     try {
+      const title = await redact?.(input) ?? input;
       await history?.rename({ id, title });
       setSession((current) => ({ ...current, chats: current.chats.map((chat) => chat.id === id ? { ...chat, title } : chat) }));
       setError(null);
@@ -85,10 +86,10 @@ function useChatActions({ history, state }: { history: ConversationBridge | unde
   return { select, create, rename };
 }
 
-export function useSessionChats({ history }: { history: ConversationBridge | undefined }) {
+export function useSessionChats({ history, redact }: { history: ConversationBridge | undefined; redact?: ChatBridge['redact'] }) {
   const state = useInitialChats({ history });
   const { session: { chats, activeId, transcripts }, setSession, loading, error } = state;
-  const actions = useChatActions({ history, state });
+  const actions = useChatActions({ history, state, redact });
   const active = chats.find(({ id }) => id === activeId);
   useEffect(() => { if (history && activeId) sessionStorage.setItem('difm-active-chat', activeId); }, [history, activeId]);
   const setMessages = useCallback((messages: ChatMessage[]) => {

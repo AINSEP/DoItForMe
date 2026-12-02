@@ -1,3 +1,4 @@
+import { redactSecrets } from '../contracts/redaction.ts';
 import { randomUUID } from 'node:crypto';
 import { MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
 import type { ChatDatabasePorts } from './chat-database.ts';
@@ -50,7 +51,8 @@ export function bindIncomingChat(ports: Ports) {
   const controller = new AbortController();
   let pending: Promise<void> | undefined;
   return {
-    receive: async ({ channel, text, signal }: { channel: string; text: string; signal: AbortSignal }) => {
+    receive: async ({ channel, text: rawText, signal }: { channel: string; text: string; signal: AbortSignal }) => {
+      const text = redactSecrets({ input: rawText });
       signal.throwIfAborted();
       const { id: conversationId } = await conversations.create({});
       try {

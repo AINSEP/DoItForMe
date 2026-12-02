@@ -5,7 +5,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { createScheduler, nextOccurrence, runChatRetention, type Job, type JobContext } from '@difm/scheduler';
 import { createSqliteSchedulerStore, migrateScheduler } from '@difm/scheduler/sqlite';
-import { redactSecrets } from '@jini-ai/core';
+import { redactError, redactSecrets } from '../contracts/redaction.ts';
 import { createSystemClock } from '@jini-ai/platform/system';
 import { scheduleAction, scheduleChannel, scheduleInput, chatRetentionInput, scheduledPromptInput, watchInput, type DesktopScheduleInput } from '../contracts/schedules.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
@@ -81,7 +81,7 @@ export function createDesktopSchedules(ports: Ports) {
   const scheduler = createScheduler({ ports: {
     store: createSqliteSchedulerStore({ db }), now, newId: randomUUID, run: bindJobs({ ...ports, watch }), changed,
     after: ({ ms, fire }) => { const timer = setTimeout(fire, ms); timer.unref(); return () => clearTimeout(timer); },
-    reportError: ({ error }) => console.error('[difm] Schedule settlement failed', error),
+    reportError: ({ error }) => console.error('[difm] Schedule settlement failed', redactError(error)),
   } });
   const validate = ({ input }: { input: DesktopScheduleInput }) => {
     nextOccurrence({ ...input, after: now() });

@@ -1,3 +1,4 @@
+import { redactError } from '../contracts/redaction.ts';
 /** Electron window and application lifecycle. */
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -42,7 +43,7 @@ function closeServicesOnQuit({ close }: { close: () => Promise<void> }): void {
     event.preventDefault();
     if (closing) return;
     closing = true;
-    void close().catch((error: unknown) => console.error('[difm] Desktop shutdown failed', error)).finally(() => {
+    void close().catch((error: unknown) => console.error('[difm] Desktop shutdown failed', redactError(error))).finally(() => {
       app.removeListener('before-quit', drain);
       app.quit();
     });
@@ -107,7 +108,7 @@ if (!app.requestSingleInstanceLock()) {
     desktopServicesReady = true;
     openMainWindow();
   }).catch((error: unknown) => {
-    console.error('[difm]', error instanceof ProfileInUse ? error.message : error);
+    console.error('[difm]', redactError(error));
     app.exit(1);
   });
 }

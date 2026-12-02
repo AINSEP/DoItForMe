@@ -1,5 +1,6 @@
 import { registerAction } from './commands/actions.ts';
 import { userCall, type DesktopRegistry } from './commands/service.ts';
+import { redactError } from '../contracts/redaction.ts';
 import type { Claim } from '@difm/tasks';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import type { AgentSelection } from '../contracts/bridge.ts';
@@ -51,7 +52,7 @@ function bindStart({ tasks, packages, ready, selected }: Ports) {
     if (claim.state !== 'running') return;
     const running: Promise<void> = startAgent({ claim, tasks, packages, chat, selection, shutdown: shutdown.signal }).catch(() => {
       tasks.runner.finish({ ...claim, interrupted: shutdown.signal.aborted, notes: 'The task run could not start or settle. Check the selected agent and plugin.' });
-    }).catch((error: unknown) => console.error('[difm] Could not settle task attempt', error)).finally(() => { pending.delete(running); });
+    }).catch((error: unknown) => console.error('[difm] Could not settle task attempt', redactError(error))).finally(() => { pending.delete(running); });
     pending.add(running);
   };
   const drain = async () => {

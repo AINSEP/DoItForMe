@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { redactSecrets } from '@jini-ai/core';
+import { redactSecrets } from '../contracts/redaction.ts';
 import { triggerLabels, type DesktopNotification } from '../contracts/notifications.ts';
 import { sqliteTransaction } from './sqlite-client.ts';
 

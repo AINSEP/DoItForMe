@@ -1,0 +1,968 @@
+{
+  "routes": {
+    "ipc difm:action-items:decide": {
+      "chatless": "Human gate for suggested tasks."
+    },
+    "ipc difm:action-items:list": {
+      "chatless": "Human review queue for suggested tasks."
+    },
+    "ipc difm:activity:list": {
+      "note": "Chat can list gaps. Filtering and the full audit are owner UI only.",
+      "tools": [
+        "tool_gaps_list"
+      ]
+    },
+    "ipc difm:api-keys:open": {
+      "chatless": "Opens the private API keys dialog."
+    },
+    "ipc difm:api-keys:request": {
+      "chatless": "Owner-only API key, credential and OAuth administration."
+    },
+    "ipc difm:app:display-changed": {
+      "chatless": "Signals app display settings changes to the renderer."
+    },
+    "ipc difm:app:get-version": {
+      "chatless": "Shell metadata."
+    },
+    "ipc difm:app:list-charts": {
+      "gap": "Chat can place charts but cannot enumerate saved Playground charts."
+    },
+    "ipc difm:app:read-display": {
+      "chatless": "Personal presentation preference."
+    },
+    "ipc difm:app:save-chart": {
+      "note": "Chat renders a chart surface through a different persistence path.",
+      "tools": [
+        "assistant_render_ui"
+      ]
+    },
+    "ipc difm:app:save-display": {
+      "chatless": "Personal presentation preference."
+    },
+    "ipc difm:chat:create-conversation": {
+      "chatless": "Owner navigation through local chat history."
+    },
+    "ipc difm:chat:detach": {
+      "chatless": "Detaches an AG-UI stream reader."
+    },
+    "ipc difm:chat:event": {
+      "chatless": "Streaming event transport."
+    },
+    "ipc difm:chat:inventory": {
+      "chatless": "Local agent picker."
+    },
+    "ipc difm:chat:inventory-changed": {
+      "chatless": "Agent picker change notification."
+    },
+    "ipc difm:chat:list-conversations": {
+      "chatless": "Owner navigation through local chat history."
+    },
+    "ipc difm:chat:load-conversation": {
+      "chatless": "Owner navigation through local chat history."
+    },
+    "ipc difm:chat:open-public-link": {
+      "chatless": "User opens a link in the browser; web_fetch is a separate read."
+    },
+    "ipc difm:chat:read-selection": {
+      "chatless": "Personal agent preference."
+    },
+    "ipc difm:chat:redact": {
+      "chatless": "Transcript redaction transport."
+    },
+    "ipc difm:chat:references": {
+      "chatless": "Reads the attached context for the current workspace chat."
+    },
+    "ipc difm:chat:rename-conversation": {
+      "chatless": "Owner navigation through local chat history."
+    },
+    "ipc difm:chat:rescan-agents": {
+      "chatless": "Local agent picker."
+    },
+    "ipc difm:chat:resolve-files": {
+      "chatless": "Renderer attachment hydration."
+    },
+    "ipc difm:chat:save-references": {
+      "chatless": "Saves the user-approved context for the current workspace chat."
+    },
+    "ipc difm:chat:save-selection": {
+      "chatless": "Personal agent preference."
+    },
+    "ipc difm:chat:start": {
+      "chatless": "Chat turn transport."
+    },
+    "ipc difm:chat:stop": {
+      "chatless": "Owner interrupt for the current chat turn."
+    },
+    "ipc difm:chat:upload-files": {
+      "chatless": "Owner file selection and consent boundary."
+    },
+    "ipc difm:commands:answer": {
+      "chatless": "Answers a command proposal on behalf of the owner."
+    },
+    "ipc difm:commands:changed": {
+      "chatless": "Notifies the renderer of command state changes."
+    },
+    "ipc difm:commands:navigate": {
+      "chatless": "Opens a page from the renderer command palette."
+    },
+    "ipc difm:commands:state": {
+      "chatless": "Reads owner command proposals and navigation state."
+    },
+    "ipc difm:library:changed": {
+      "chatless": "Library change notification."
+    },
+    "ipc difm:library:drop": {
+      "chatless": "User-selected local files."
+    },
+    "ipc difm:library:get-document": {
+      "note": "Supported text excerpts.",
+      "tools": [
+        "library_get"
+      ]
+    },
+    "ipc difm:library:image": {
+      "chatless": "Human image byte transport."
+    },
+    "ipc difm:library:import": {
+      "chatless": "User-selected local file."
+    },
+    "ipc difm:library:list": {
+      "note": "Searches only Library records visible to chat.",
+      "tools": [
+        "library_search"
+      ]
+    },
+    "ipc difm:library:preview": {
+      "note": "Metadata and supported text only.",
+      "tools": [
+        "library_get"
+      ]
+    },
+    "ipc difm:library:request": {
+      "chatless": "Multiplexed transport. See the action entries below."
+    },
+    "ipc difm:library:request/delete": {
+      "chatless": "Owner deletion of local files."
+    },
+    "ipc difm:library:request/export": {
+      "chatless": "Owner chooses the local export path."
+    },
+    "ipc difm:library:request/get": {
+      "tools": [
+        "library_get"
+      ]
+    },
+    "ipc difm:library:request/link": {
+      "tools": [
+        "library_link"
+      ]
+    },
+    "ipc difm:library:request/links": {
+      "gap": "No command lists an item's existing links."
+    },
+    "ipc difm:library:request/list": {
+      "tools": [
+        "library_search"
+      ]
+    },
+    "ipc difm:library:request/pick": {
+      "chatless": "User-selected local files."
+    },
+    "ipc difm:library:request/play": {
+      "chatless": "Local media playback."
+    },
+    "ipc difm:library:request/preview": {
+      "chatless": "Local media preview."
+    },
+    "ipc difm:library:request/share": {
+      "chatless": "User decides what the assistant can access."
+    },
+    "ipc difm:library:request/tags": {
+      "gap": "Chat can search by tag. No command changes an item's tags."
+    },
+    "ipc difm:library:request/text": {
+      "tools": [
+        "library_get"
+      ]
+    },
+    "ipc difm:library:request/unlink": {
+      "gap": "No command unlinks an item."
+    },
+    "ipc difm:mcp:add": {
+      "chatless": "Owner sets up integrations."
+    },
+    "ipc difm:mcp:check": {
+      "chatless": "Owner checks integration readiness."
+    },
+    "ipc difm:mcp:credential": {
+      "note": "Human-only credential flow where offered by a tool.",
+      "tools": [
+        "credential_save"
+      ]
+    },
+    "ipc difm:mcp:grant": {
+      "chatless": "Owner controls the assistant's permissions."
+    },
+    "ipc difm:mcp:list": {
+      "note": "Lists granted tool capabilities only.",
+      "tools": [
+        "list_external_mcp_tools"
+      ]
+    },
+    "ipc difm:mcp:remove": {
+      "chatless": "Owner controls integration removal."
+    },
+    "ipc difm:memory:changed": {
+      "chatless": "Memory change notification."
+    },
+    "ipc difm:memory:list": {
+      "note": "Only accepted memory is searchable through chat.",
+      "tools": [
+        "memory_search"
+      ]
+    },
+    "ipc difm:memory:mutate": {
+      "chatless": "Multiplexed transport. See the action entries below."
+    },
+    "ipc difm:memory:mutate/create": {
+      "note": "Chat proposes a memory for user approval.",
+      "tools": [
+        "memory_propose"
+      ]
+    },
+    "ipc difm:memory:mutate/decide": {
+      "chatless": "Human approval for proposed memory."
+    },
+    "ipc difm:memory:mutate/delete": {
+      "chatless": "Owner deletes stored memory."
+    },
+    "ipc difm:memory:mutate/edit": {
+      "chatless": "Owner edits stored memory."
+    },
+    "ipc difm:memory:mutate/pin": {
+      "chatless": "Owner prioritizes stored memory."
+    },
+    "ipc difm:messaging:request": {
+      "chatless": "Multiplexed transport. See the action entries below."
+    },
+    "ipc difm:messaging:request/connect": {
+      "chatless": "Owner connects credentials."
+    },
+    "ipc difm:messaging:request/disconnect": {
+      "chatless": "Owner disconnects the account."
+    },
+    "ipc difm:messaging:request/list": {
+      "chatless": "Owner lists configured messaging connections."
+    },
+    "ipc difm:messaging:request/pair": {
+      "chatless": "Owner pairs a recipient."
+    },
+    "ipc difm:messaging:request/status": {
+      "chatless": "Owner checks connection and pairing status. Chat can check receipts for individual sends."
+    },
+    "ipc difm:messaging:request/unpair": {
+      "chatless": "Owner unpairs a recipient."
+    },
+    "ipc difm:notes:backlinks": {
+      "gap": "No command lists inbound links."
+    },
+    "ipc difm:notes:changed": {
+      "chatless": "Notes change notification."
+    },
+    "ipc difm:notes:edit-task-draft": {
+      "note": "Chat can save a draft for user review.",
+      "tools": [
+        "save_task_draft"
+      ]
+    },
+    "ipc difm:notes:get": {
+      "note": "Set the note ID to read it.",
+      "tools": [
+        "note_search"
+      ]
+    },
+    "ipc difm:notes:links": {
+      "gap": "No command lists all link candidates."
+    },
+    "ipc difm:notes:mutate": {
+      "chatless": "Multiplexed transport. See the action entries below."
+    },
+    "ipc difm:notes:mutate/create": {
+      "tools": [
+        "note_create"
+      ]
+    },
+    "ipc difm:notes:mutate/remove": {
+      "chatless": "Owner deletes notes."
+    },
+    "ipc difm:notes:mutate/update": {
+      "note": "Chat can rename and append. Replacing the entire body is owner-only.",
+      "tools": [
+        "note_rename",
+        "note_append"
+      ]
+    },
+    "ipc difm:notes:search": {
+      "tools": [
+        "note_search"
+      ]
+    },
+    "ipc difm:notifications:changed": {
+      "chatless": "Notifications change event."
+    },
+    "ipc difm:notifications:request": {
+      "chatless": "Multiplexed transport. See the action entries below."
+    },
+    "ipc difm:notifications:request/acknowledge": {
+      "chatless": "Local notification acknowledgement transport."
+    },
+    "ipc difm:notifications:request/inbox": {
+      "chatless": "Owner notification inbox."
+    },
+    "ipc difm:notifications:request/preferences": {
+      "chatless": "Owner notification preferences."
+    },
+    "ipc difm:notifications:request/read": {
+      "chatless": "Owner acknowledges unread state."
+    },
+    "ipc difm:notifications:request/retry": {
+      "chatless": "Owner decides whether to retry delivery."
+    },
+    "ipc difm:notifications:request/save": {
+      "chatless": "Owner notification preferences."
+    },
+    "ipc difm:pdf:changed": {
+      "chatless": "PDF change notification."
+    },
+    "ipc difm:pdf:import": {
+      "chatless": "User-selected local file."
+    },
+    "ipc difm:pdf:list": {
+      "note": "Search Library for PDFs available to chat.",
+      "tools": [
+        "library_search"
+      ]
+    },
+    "ipc difm:pdf:load-asset": {
+      "chatless": "PDF viewer asset transport."
+    },
+    "ipc difm:pdf:preview": {
+      "note": "Creates a draft for user review rather than the viewer's inline preview.",
+      "tools": [
+        "pdf_fill_form"
+      ]
+    },
+    "ipc difm:pdf:read": {
+      "note": "Available for shared or current-chat PDFs. Raw bytes stay with the viewer.",
+      "tools": [
+        "pdf_inspect",
+        "pdf_extract_text"
+      ]
+    },
+    "ipc difm:pdf:save": {
+      "chatless": "Owner chooses the local export path."
+    },
+    "ipc difm:pdf:share": {
+      "chatless": "User decides what the assistant can access."
+    },
+    "ipc difm:plugins:changed": {
+      "chatless": "Plugin change notification."
+    },
+    "ipc difm:plugins:connect": {
+      "chatless": "Owner grants access through a frontend credential or consent flow."
+    },
+    "ipc difm:plugins:file": {
+      "tools": [
+        "read_installed_plugin"
+      ]
+    },
+    "ipc difm:plugins:install": {
+      "chatless": "Owner controls installation."
+    },
+    "ipc difm:plugins:layers": {
+      "note": "Chat reads effective files and notes.",
+      "tools": [
+        "read_installed_plugin",
+        "read_plugin_notes"
+      ]
+    },
+    "ipc difm:plugins:list": {
+      "note": "Chat reads an enabled plugin when given its ID.",
+      "tools": [
+        "read_installed_plugin"
+      ]
+    },
+    "ipc difm:plugins:preview": {
+      "chatless": "User previews a package before allowing installation."
+    },
+    "ipc difm:plugins:preview-bundled": {
+      "chatless": "Previews a bundled plugin in the renderer."
+    },
+    "ipc difm:plugins:purge": {
+      "chatless": "Owner controls deletion of plugin data."
+    },
+    "ipc difm:plugins:remove": {
+      "chatless": "Owner controls plugin removal."
+    },
+    "ipc difm:plugins:remove-improvement": {
+      "gap": "No command removes an existing improvement overlay."
+    },
+    "ipc difm:plugins:save-improvement": {
+      "tools": [
+        "save_plugin_improvement"
+      ]
+    },
+    "ipc difm:plugins:save-notes": {
+      "tools": [
+        "save_plugin_notes"
+      ]
+    },
+    "ipc difm:plugins:search": {
+      "chatless": "Searches the plugin catalog from the renderer."
+    },
+    "ipc difm:plugins:toggle": {
+      "tools": [
+        "set_plugin_enabled"
+      ]
+    },
+    "ipc difm:schedules:changed": {
+      "chatless": "Schedules change notification."
+    },
+    "ipc difm:schedules:request": {
+      "chatless": "Multiplexed transport. See the action entries below."
+    },
+    "ipc difm:schedules:request/confirm": {
+      "chatless": "Human approval for a proposed schedule."
+    },
+    "ipc difm:schedules:request/context": {
+      "chatless": "Owner editor metadata."
+    },
+    "ipc difm:schedules:request/delete": {
+      "chatless": "Owner deletes a schedule."
+    },
+    "ipc difm:schedules:request/dismiss": {
+      "chatless": "Human decision on proposed schedule."
+    },
+    "ipc difm:schedules:request/history": {
+      "note": "Includes the last result, rather than the full run history.",
+      "tools": [
+        "schedule_list"
+      ]
+    },
+    "ipc difm:schedules:request/list": {
+      "tools": [
+        "schedule_list"
+      ]
+    },
+    "ipc difm:schedules:request/pause": {
+      "note": "Resuming is owner-controlled.",
+      "tools": [
+        "schedule_pause"
+      ]
+    },
+    "ipc difm:schedules:request/pin": {
+      "chatless": "Personal navigation preference."
+    },
+    "ipc difm:schedules:request/run": {
+      "chatless": "Owner starts an immediate run outside the schedule."
+    },
+    "ipc difm:schedules:request/save": {
+      "note": "Chat proposes new schedules. The owner edits existing ones.",
+      "tools": [
+        "schedule_create"
+      ]
+    },
+    "ipc difm:secrets:answer": {
+      "chatless": "Private human-only credential card submission."
+    },
+    "ipc difm:secrets:create": {
+      "note": "Starts a human-only credential form where applicable.",
+      "tools": [
+        "credential_save"
+      ]
+    },
+    "ipc difm:secrets:delete": {
+      "chatless": "Owner deletes a saved value."
+    },
+    "ipc difm:secrets:list": {
+      "chatless": "Owner sees masked metadata."
+    },
+    "ipc difm:secrets:rotate": {
+      "chatless": "Owner rotates a saved value."
+    },
+    "ipc difm:sheets:request": {
+      "chatless": "Multiplexed transport. See the action entries below."
+    },
+    "ipc difm:sheets:request/list": {
+      "note": "Searches shared or current-chat spreadsheets.",
+      "tools": [
+        "library_search"
+      ]
+    },
+    "ipc difm:sheets:request/open": {
+      "tools": [
+        "sheet_inspect",
+        "sheet_query"
+      ]
+    },
+    "ipc difm:sheets:request/save": {
+      "note": "Saves a generated result as a Library item. Spreadsheet editor changes remain user-applied.",
+      "tools": [
+        "sheet_save_result"
+      ]
+    },
+    "ipc difm:tasks:approve": {
+      "chatless": "Human-only task approval."
+    },
+    "ipc difm:tasks:changed": {
+      "chatless": "Task change notification."
+    },
+    "ipc difm:tasks:confirm-tracker": {
+      "chatless": "Human confirms what to import."
+    },
+    "ipc difm:tasks:create": {
+      "tools": [
+        "create_task"
+      ]
+    },
+    "ipc difm:tasks:detail": {
+      "tools": [
+        "read_task"
+      ]
+    },
+    "ipc difm:tasks:execute": {
+      "chatless": "Owner starts a task attempt. The assistant receives scoped task commands during execution."
+    },
+    "ipc difm:tasks:list": {
+      "tools": [
+        "list_tasks"
+      ]
+    },
+    "ipc difm:tasks:preview-tracker": {
+      "chatless": "Human reviews a tracker before importing it."
+    },
+    "ipc difm:tasks:references": {
+      "note": "Reads supported types of task context.",
+      "tools": [
+        "read_task_answers",
+        "read_site_notes"
+      ]
+    },
+    "ipc difm:tasks:save-reference": {
+      "chatless": "Owner manages task reference data."
+    },
+    "ipc difm:tasks:step": {
+      "tools": [
+        "update_task_step"
+      ]
+    },
+    "ipc difm:tasks:types": {
+      "tools": [
+        "list_task_types"
+      ]
+    },
+    "ipc difm:tasks:update": {
+      "tools": [
+        "update_task"
+      ]
+    },
+    "ipc difm:views:changed": {
+      "chatless": "Saved-view change notification."
+    },
+    "ipc difm:views:request": {
+      "chatless": "Multiplexed transport. See the action entries below."
+    },
+    "ipc difm:views:request/action": {
+      "chatless": "User action on an existing configured binding."
+    },
+    "ipc difm:views:request/create": {
+      "tools": [
+        "view.place"
+      ]
+    },
+    "ipc difm:views:request/edit": {
+      "tools": [
+        "view.update"
+      ]
+    },
+    "ipc difm:views:request/get": {
+      "tools": [
+        "view.get"
+      ]
+    },
+    "ipc difm:views:request/list": {
+      "gap": "No command lists saved views."
+    },
+    "ipc difm:views:request/pin": {
+      "chatless": "Personal navigation preference."
+    },
+    "ipc difm:views:request/resolve": {
+      "chatless": "Renderer refresh for an existing configured binding."
+    },
+    "ipc difm:views:request/save": {
+      "chatless": "User explicitly saves a live view."
+    },
+    "ipc difm:views:request/undo": {
+      "gap": "No command restores the previous revision."
+    },
+    "ipc difm:views:request/writeSlot": {
+      "note": "Chat uses typed patches on the view.",
+      "tools": [
+        "view.update"
+      ]
+    },
+    "route /": {
+      "chatless": "Default location opens the chat shell."
+    },
+    "route /action-items": {
+      "chatless": "Human review of suggested tasks."
+    },
+    "route /activity": {
+      "note": "Lists tool gaps in chat. The complete audit and filters are owner UI only.",
+      "tools": [
+        "tool_gaps_list"
+      ]
+    },
+    "route /agent-plugins": {
+      "note": "Installation and removal remain owner actions.",
+      "tools": [
+        "read_installed_plugin",
+        "set_plugin_enabled",
+        "read_plugin_notes",
+        "save_plugin_notes",
+        "save_plugin_improvement"
+      ]
+    },
+    "route /agent-plugins?tab=add": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /agent-plugins?tab=downloaded": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /agent-plugins?tab=installed": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /agent-plugins?tab=marketplace": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /chat": {
+      "chatless": "Chat composer and conversation shell."
+    },
+    "route /chat?conversation=:id": {
+      "chatless": "Open a local conversation in the chat shell."
+    },
+    "route /integrations": {
+      "note": "Discovery is scoped to granted tools. Setup is owner-controlled.",
+      "tools": [
+        "list_external_mcp_tools"
+      ]
+    },
+    "route /integrations?tab=always-allow": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /integrations?tab=external-mcp": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /integrations?tab=mcp-server": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /integrations?tab=webhooks": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /library": {
+      "note": "Limited to items shared with or available to the current chat.",
+      "tools": [
+        "library_search"
+      ]
+    },
+    "route /library-documents": {
+      "chatless": "Legacy Library alias."
+    },
+    "route /library-documents/:id": {
+      "chatless": "Legacy alias for a Library item deep link."
+    },
+    "route /library-media": {
+      "chatless": "Legacy Library alias."
+    },
+    "route /library-media/:id": {
+      "chatless": "Legacy alias for a Library item deep link."
+    },
+    "route /library/:id": {
+      "note": "Limited to items visible to the current chat.",
+      "tools": [
+        "library_get"
+      ]
+    },
+    "route /library?tab=all": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /library?tab=documents": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /library?tab=images": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /library?tab=videos": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /memory": {
+      "note": "Acceptance and editing stay in Memory.",
+      "tools": [
+        "memory_search",
+        "memory_propose"
+      ]
+    },
+    "route /notes": {
+      "tools": [
+        "note_search",
+        "note_create"
+      ]
+    },
+    "route /notes/:id": {
+      "note": "Chat supports reading, renaming and appending.",
+      "tools": [
+        "note_search",
+        "note_rename",
+        "note_append"
+      ]
+    },
+    "route /pdfs": {
+      "chatless": "Legacy Library alias for documents."
+    },
+    "route /pdfs/:id": {
+      "chatless": "Legacy alias for a Library item deep link."
+    },
+    "route /playground": {
+      "note": "Chat can render supported surfaces.",
+      "tools": [
+        "assistant_render_ui"
+      ]
+    },
+    "route /plugins": {
+      "note": "Installed enabled plugin content and confirmation-gated toggling.",
+      "tools": [
+        "read_installed_plugin",
+        "set_plugin_enabled"
+      ]
+    },
+    "route /plugins?tab=add": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /plugins?tab=downloaded": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /plugins?tab=installed": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /plugins?tab=marketplace": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /schedules": {
+      "note": "Creation is a proposal that requires human confirmation.",
+      "tools": [
+        "schedule_list",
+        "schedule_create",
+        "schedule_pause"
+      ]
+    },
+    "route /schedules?run=:cursor": {
+      "gap": "Chat can list the latest schedule results but cannot open a specific run."
+    },
+    "route /secrets": {
+      "note": "Starts a human-only credential card. Chat cannot retrieve the value.",
+      "tools": [
+        "credential_save"
+      ]
+    },
+    "route /settings": {
+      "chatless": "Host preferences and local administration."
+    },
+    "route /settings?tab=about": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /settings?tab=execution": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /settings?tab=instructions": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /settings?tab=interface": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /settings?tab=language": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /settings?tab=memory": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /settings?tab=messaging": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /settings?tab=notifications": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /settings?tab=privacy": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /settings?tab=workspace": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /sheets": {
+      "chatless": "Legacy Library alias for documents."
+    },
+    "route /sheets/:id": {
+      "chatless": "Legacy alias for a Library item deep link."
+    },
+    "route /skills": {
+      "note": "Reads skills for enabled plugins.",
+      "tools": [
+        "read_installed_plugin"
+      ]
+    },
+    "route /skills?tab=add": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /skills?tab=skills": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /tasks": {
+      "tools": [
+        "list_tasks"
+      ]
+    },
+    "route /tasks-:type": {
+      "tools": [
+        "list_tasks"
+      ]
+    },
+    "route /tasks-:type?task=:id": {
+      "tools": [
+        "read_task"
+      ]
+    },
+    "route /tasks/:id": {
+      "tools": [
+        "read_task"
+      ]
+    },
+    "route /tasks?task=:id": {
+      "tools": [
+        "read_task"
+      ]
+    },
+    "route /view-:id": {
+      "tools": [
+        "view.get",
+        "view.update"
+      ]
+    },
+    "route /views": {
+      "note": "Chat can create or update an active view. Browsing the saved-view index has no command.",
+      "tools": [
+        "view.place",
+        "view.get",
+        "view.update"
+      ]
+    },
+    "route /views?view=:id": {
+      "tools": [
+        "view.get",
+        "view.update"
+      ]
+    },
+    "route /work-inbox": {
+      "tools": [
+        "list_tasks"
+      ]
+    },
+    "route /work-inbox?task=:id": {
+      "tools": [
+        "read_task"
+      ]
+    }
+  }
+}

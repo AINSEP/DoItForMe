@@ -1,3 +1,4 @@
+import { rememberSecret } from '../../contracts/redaction.ts';
 import { McpAuthFailedError, type McpSessionPort } from '@jini-ai/mcp/federation';
 import { z } from 'zod';
 import type { McpConnectionAdapter } from '../external-mcp-adapter.ts';
@@ -24,6 +25,7 @@ function bindProxySession({ call, adapter, source, proxy }: {
     const combined = signal === controller.signal ? signal : AbortSignal.any([signal, controller.signal]);
     const credential = await bearer?.({ url: endpoint }, { signal: combined });
     if (!credential) throw new McpAuthFailedError({ message: 'Connect the plugin account first.' });
+    rememberSecret(credential);
     const parsed = result.parse(await call({ id, server, tool, args: { ...args, credential }, signal: combined }));
     if (parsed.signInRequired) throw new McpAuthFailedError({ message: 'Reconnect the plugin account.' });
     return scrubCredentialValues({ result: parsed.value, exactSecrets: [credential] });

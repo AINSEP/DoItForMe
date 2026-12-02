@@ -6,12 +6,11 @@
     "dev": "npm --prefix apps/desktop run dev",
     "desktop": "npm --prefix apps/desktop run desktop",
     "start": "npm --prefix apps/desktop start",
-    "gates": "npm --prefix apps/desktop run gates",
+    "gates": "npm run parity && npm --prefix apps/desktop run gates",
     "test": "npm --prefix apps/desktop test",
-    "gates": "npm --prefix apps/desktop run gates",
     "typecheck": "npm --prefix apps/desktop run typecheck",
     "build": "npm --prefix apps/desktop run build",
-    "gates": "npm --prefix apps/desktop run gates"
+    "parity": "node --import tsx development/scripts/check-route-tool-parity.ts"
   },
   "workspaces": [
     "apps/desktop",

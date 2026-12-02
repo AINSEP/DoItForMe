@@ -1,3 +1,4 @@
+import { rememberSecret } from '../contracts/redaction.ts';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { createSqliteMcpOAuthVault } from '@difm/mcp-oauth/sqlite';
@@ -10,6 +11,7 @@ export function omitDesktopVaultKey({ env }: { env: NodeJS.ProcessEnv }) {
 }
 
 export function bindDesktopMcpVault({ db, userData, env }: { db: DatabaseSync; userData: string; env: NodeJS.ProcessEnv }) {
+  rememberSecret(env[keyEnvironmentName]?.trim());
   const keyring = new EnvOrFileKeyring({
     env: { read: ({ name }) => env[name] }, envVarName: keyEnvironmentName,
     keyFilePath: path.join(userData, 'vault.key'), hkdfSalt: 'ai.difm.desktop/vault/v1',

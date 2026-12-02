@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { encode } from '@msgpack/msgpack';
-import { redactSecrets } from '@jini-ai/core';
+import { redactSecrets } from '../contracts/redaction.ts';
 import { LIBRARY_CHANNELS } from '../contracts/library.ts';
 import { PDF_CHANNELS } from '../contracts/pdf.ts';
 import { webBridge } from '../contracts/web-transport.ts';

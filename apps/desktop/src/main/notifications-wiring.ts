@@ -1,5 +1,6 @@
 import { userCall, type DesktopRegistry } from './commands/service.ts';
 import { registerAction } from './commands/actions.ts';
+import { redactError } from '../contracts/redaction.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
@@ -45,7 +46,7 @@ function bindNotificationPump({ service, sources, now, changed, extra }: {
     if (closed || pending) return;
     pending = Promise.resolve().then(collect).then(drain).then((changedCount) => {
       if (changedCount) changed();
-    }).catch((error: unknown) => console.error('[difm] Notification processing failed', error)).finally(() => { pending = undefined; });
+    }).catch((error: unknown) => console.error('[difm] Notification processing failed', redactError(error))).finally(() => { pending = undefined; });
   };
   const timer = setInterval(wake, 4_000);
   timer.unref();
