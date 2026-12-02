@@ -1,5 +1,0 @@
-.difm-inline-tabs { gap: var(--space-4); min-inline-size: 0; }
-.difm-inline-tabs > [role='tabpanel'] { min-inline-size: 0; }
-.difm-inline-tabs .jini-ui-tab-bar-item:focus-visible { outline-offset: -2px; }
-.difm-shell[data-wrap-tabs='false'] .jini-ui-tab-bar { flex-wrap: nowrap; overflow-x: auto; }
-.difm-shell[data-wrap-tabs='false'] .jini-ui-tab-bar-item { flex-shrink: 0; }

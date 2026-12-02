@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { chartStyle } from './view-catalog.ts';
 
 export const dataViewComponentId = 'difm.data-view';
 
@@ -9,7 +10,7 @@ const title = label.optional();
 const link = z.strictObject({ label, url });
 const chartRow = z.strictObject({ name: label, value: z.number(), comparison: z.number().optional() });
 export const chartBlock = z.strictObject({
-  type: z.literal('chart'), title, style: z.enum(['line', 'bar', 'pie']),
+  type: z.literal('chart'), title, style: chartStyle,
   series: label.optional(), comparisonSeries: label.optional(), unit: z.string().max(12).optional(),
   rows: z.array(chartRow).min(1).max(32),
 });

@@ -58,7 +58,7 @@ function openViewRecords({ db, changed }: { db: DatabaseSync; changed: () => voi
   ) STRICT`);
   const read = db.prepare('SELECT * FROM editable_views WHERE id = ?');
   const summaries = db.prepare("SELECT id, pinned, revision, json_extract(draft, '$.spec.title') AS title FROM editable_views WHERE saved = 1 ORDER BY rowid DESC");
-  const insert = db.prepare('INSERT INTO editable_views VALUES (?, ?, 1, ?, 0, ?, ?)');
+  const insert = db.prepare('INSERT INTO editable_views VALUES (?, ?, 1, ?, ?, ?, ?)');
   const update = db.prepare('UPDATE editable_views SET draft = ?, history = ?, saved = ?, pinned = ?, revision = revision + 1 WHERE id = ? AND revision = ?');
   const get = ({ id, conversationId }: { id: string; conversationId?: string }) => {
     const row = read.get(id) as ViewRow | undefined;
@@ -81,9 +81,9 @@ function openViewRecords({ db, changed }: { db: DatabaseSync; changed: () => voi
     list: (): ViewSummary[] => (summaries.all() as (Omit<ViewSummary, 'pinned'> & { pinned: number })[])
       .map((row) => ({ ...row, pinned: Boolean(row.pinned) })),
     get, current,
-    create: ({ draft, conversationId, saved }: { draft: ViewDraft; conversationId?: string; saved: boolean }) => {
+    create: ({ draft, conversationId, saved, pinned = false }: { draft: ViewDraft; conversationId?: string; saved: boolean; pinned?: boolean }) => {
       const id = randomUUID();
-      insert.run(id, conversationId ?? null, Number(saved), JSON.stringify(checkViewDraft(draft)), '[]');
+      insert.run(id, conversationId ?? null, Number(saved), Number(pinned), JSON.stringify(checkViewDraft(draft)), '[]');
       changed();
       return get({ id }).view;
     },

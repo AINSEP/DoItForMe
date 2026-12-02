@@ -1,4 +1,3 @@
-import { APP_DATA_CHANNELS } from '../contracts/app-data.ts';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
 import { createDesktopCommands, registerCommandIpc, type DesktopRegistry } from './commands/service.ts';
 import { registerNavigation } from './commands/navigation.ts';
@@ -266,7 +265,7 @@ export async function startServices(ports: ServicePorts) {
   const references = createChatReferences({ db: chats.db, library: library.library, notes: notes.notes });
   const chatFiles = wireChatFiles({ ...ports, library, conversations, references, assertSender });
   const notifications = wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry });
-  registerAppDataIpc({ db, ipcMain, assertSender, values, registry, changed: () => publishChange({ channel: APP_DATA_CHANNELS.changed }) });
+  registerAppDataIpc({ db, ipcMain, assertSender, values, registry, views, publishChange });
   const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, selected: selection.read, assertSender });
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
   registerWorkspaceIpc({ registry, ipcMain, assertSender, db, packages, mcp, secrets, cards, mcpRefs, pluginRefs,
