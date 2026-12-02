@@ -1,0 +1,30 @@
+import { useEffect, useRef, useState } from 'react';
+import type { AudioBridge, AudioSettings } from '../../contracts/audio.ts';
+import type { PluginBridge } from '../../contracts/plugins.ts';
+
+export function useAudioSettings({ audio, plugins }: { audio?: AudioBridge; plugins?: PluginBridge }) {
+  const [settings, setSettings] = useState<AudioSettings>();
+  const [error, setError] = useState(false);
+  const revision = useRef(0);
+  useEffect(() => {
+    if (!audio) return;
+    const refresh = () => {
+      const current = ++revision.current;
+      void audio.read().then((value) => {
+        if (current !== revision.current) return;
+        setSettings(value);
+        setError(false);
+      }).catch(() => {
+        if (current === revision.current) setError(true);
+      });
+    };
+    const unsubscribe = audio.onChanged({ listener: refresh });
+    const unsubscribePlugins = plugins?.onChanged?.({ listener: refresh });
+    refresh();
+    return () => { revision.current++; unsubscribe(); unsubscribePlugins?.(); };
+  }, [audio, plugins]);
+  const accept = (value: AudioSettings) => { revision.current++; setSettings(value); setError(false); };
+  return { settings, error, accept };
+}
+
+export type AudioState = ReturnType<typeof useAudioSettings>;

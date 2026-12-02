@@ -29,7 +29,7 @@ export function serve(tools) {
     active.set(id, controller);
     try {
       const result = await tool.run(params.arguments ?? {}, controller.signal);
-      reply(id, { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result });
+      reply(id, { content: [{ type: 'text', text: params.name === 'channel_audio' ? 'Audio downloaded.' : JSON.stringify(result) }], structuredContent: result });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'The request failed.';
       reply(id, { isError: true, content: [{ type: 'text', text: message }] });

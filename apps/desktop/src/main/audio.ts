@@ -1,0 +1,143 @@
+import type { DatabaseSync } from 'node:sqlite';
+import type { IpcMain, IpcMainInvokeEvent } from 'electron';
+import { z } from 'zod';
+import { MAX_CHAT_PROMPT_LENGTH } from '../contracts/bridge.ts';
+import { audioChannels, audioPreferences, audioRequest, pluginAudioData, type AudioData, type AudioPreferences, type AudioSettings } from '../contracts/audio.ts';
+import type { AppValues } from './app-values.ts';
+import type { LocalPluginMcp } from './plugins/local-mcp.ts';
+import type { PluginPackages } from './plugins/packages.ts';
+import type { PluginSecretRefs } from './secret-refs.ts';
+import type { DesktopSecrets } from './secrets.ts';
+import { sqliteTransaction } from './sqlite-client.ts';
+
+const key = 'audio-preferences';
+const target = 'audio-api-key';
+const defaults: AudioPreferences = { microphone: null, replies: null, voiceNotes: null, voice: '', speed: 1 };
+const transcript = z.object({ text: z.string().trim().min(1).max(MAX_CHAT_PROMPT_LENGTH) });
+type Request = z.infer<typeof audioRequest>;
+type Save = Extract<Request, { action: 'save' }>;
+type Ports = { db: DatabaseSync; values: AppValues; packages: PluginPackages; call: LocalPluginMcp;
+  refs: PluginSecretRefs; secrets: DesktopSecrets; changed: () => void };
+
+function bindSettings({ db, values, packages, refs, secrets, changed }: Ports) {
+  const preferences = (): AudioPreferences => audioPreferences.safeParse(values.read({ key })).data ?? defaults;
+  const providers = (): AudioSettings['providers'] => packages.list().flatMap(({ id, name, enabled, bundled, contributions }) => {
+    const audio = bundled ? contributions?.audio : undefined;
+    if (!audio) return [];
+    return [{ id, name, enabled, kind: audio.kind, transcribe: Boolean(audio.transcribe), synthesize: Boolean(audio.synthesize),
+      ...(audio.kind === 'server' ? { credentialLabel: audio.credentialLabel, voices: audio.voices,
+        credentialId: refs.get({ pluginId: id, target }) } : {}) }];
+  });
+  const read = () => ({ preferences: preferences(), providers: providers() });
+  const save = async ({ preferences: next, credentials }: Save) => {
+    const savedSecrets = Object.keys(credentials).length ? new Set((await secrets.list()).map(({ id }) => id)) : new Set<string>();
+    const available = providers();
+    validatePreferences({ next, previous: preferences(), available });
+    for (const [id, secretId] of Object.entries(credentials)) {
+      if (!available.some((provider) => provider.id === id && provider.enabled && provider.credentialLabel)
+          || (secretId !== null && !savedSecrets.has(secretId))) throw new Error('Choose a saved vault secret for an enabled provider.');
+    }
+    sqliteTransaction({ db, work: () => {
+      for (const [pluginId, id] of Object.entries(credentials)) refs.set({ pluginId, target, id });
+      values.set({ key, value: next });
+    } });
+    changed();
+    return read();
+  };
+  return { preferences, read, save };
+}
+
+function validatePreferences({ next, previous, available }: {
+  next: AudioPreferences; previous: AudioPreferences; available: AudioSettings['providers'];
+}) {
+  const fields = [['microphone', 'transcribe'], ['voiceNotes', 'transcribe'], ['replies', 'synthesize']] as const;
+  for (const [field, capability] of fields) {
+    const id = next[field];
+    if (id !== null && id !== previous[field] && !available.some((provider) =>
+      provider.id === id && provider.enabled && provider[capability] && (field !== 'voiceNotes' || provider.kind === 'server'))) {
+      throw new Error('Choose an enabled voice provider.');
+    }
+  }
+}
+
+async function providerCredential({ id, label, refs, secrets }: {
+  id: string; label?: string; refs: PluginSecretRefs; secrets: DesktopSecrets;
+}) {
+  if (!label) return;
+  const reference = { pluginId: id, target };
+  const secretId = refs.get(reference);
+  const credential = secretId ? await secrets.resolve({ id: secretId }).catch(() => undefined) : undefined;
+  if (!credential || refs.get(reference) !== secretId) throw new Error('Select a saved vault secret for this provider in Voice settings.');
+  return credential;
+}
+
+function bindProviderCall({ packages, call, refs, secrets }: Ports) {
+  return async ({ id, capability, args, signal }: {
+    id: string; capability: 'transcribe' | 'synthesize'; args: Record<string, unknown>; signal: AbortSignal;
+  }) => {
+    const plugin = packages.get({ id });
+    const audio = plugin.contributions?.audio;
+    if (!plugin.enabled || !plugin.bundled || audio?.kind !== 'server') throw new Error('Enable the selected voice plugin.');
+    const tool = audio[capability];
+    if (!tool) throw new Error('Choose a provider that supports this voice operation.');
+    const credential = await providerCredential({ id, label: audio.credentialLabel, refs, secrets });
+    signal.throwIfAborted();
+    try {
+      return await call({ id, server: audio.server, tool, args, credential, expectedRoot: plugin.root, signal,
+        maxResultBytes: 3 * 1024 * 1024, maxResultChars: 3 * 1024 * 1024 });
+    } catch {
+      throw new Error('The voice provider could not complete the request. Check its vault secret and connection.');
+    }
+  };
+}
+
+function bindOperations({ settings, invoke }: { settings: ReturnType<typeof bindSettings>; invoke: ReturnType<typeof bindProviderCall> }) {
+  const transcribe = async ({ provider, audio, signal }: { provider: string; audio: AudioData; signal: AbortSignal }) => {
+    const result = await invoke({ id: provider, capability: 'transcribe', args: { audio }, signal });
+    const parsed = transcript.safeParse(result);
+    if (!parsed.success) throw new Error('The provider returned no usable transcript.');
+    return parsed.data.text;
+  };
+  return {
+    noteProvider: () => settings.preferences().voiceNotes,
+    transcribeNote: async ({ provider, audio, signal }: { provider: string; audio: AudioData; signal: AbortSignal }) => {
+      if (settings.preferences().voiceNotes !== provider) throw new Error('The voice-note provider changed.');
+      const text = await transcribe({ provider, audio, signal });
+      if (settings.preferences().voiceNotes !== provider) throw new Error('The voice-note provider changed.');
+      return text;
+    },
+    request: async ({ request, signal }: { request: Request; signal: AbortSignal }) => {
+      if (request.action === 'read') return settings.read();
+      if (request.action === 'save') return settings.save(request);
+      const { microphone, replies, voice, speed } = settings.preferences();
+      if (request.action === 'transcribe' && microphone === request.provider) return transcribe({ ...request, signal });
+      if (request.action === 'synthesize' && replies === request.provider) {
+        const result = await invoke({ id: request.provider, capability: 'synthesize', args: { text: request.text, voice, speed }, signal });
+        const parsed = pluginAudioData.safeParse(result);
+        if (!parsed.success) throw new Error('The provider returned no playable audio.');
+        return parsed.data;
+      }
+      throw new Error('The selected voice provider changed.');
+    },
+  };
+}
+
+export function wireAudio({ ipcMain, assertSender, ...ports }: Ports & {
+  ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+}) {
+  const controller = new AbortController();
+  const pending = new Set<Promise<unknown>>();
+  const audio = bindOperations({ settings: bindSettings(ports), invoke: bindProviderCall(ports) });
+  ipcMain.handle(audioChannels.request, async (event, input: unknown) => {
+    assertSender({ event });
+    controller.signal.throwIfAborted();
+    const request = audioRequest.safeParse(input);
+    if (!request.success) throw new Error('Invalid voice request. Audio is limited to 2 MB per clip.');
+    const work = audio.request({ request: request.data, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)]) });
+    pending.add(work);
+    try { return await work; }
+    finally { pending.delete(work); }
+  });
+  return { noteProvider: audio.noteProvider, transcribeNote: audio.transcribeNote,
+    stop: () => controller.abort(), drain: () => Promise.allSettled(pending) };
+}

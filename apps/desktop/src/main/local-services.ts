@@ -3,6 +3,8 @@ import type { BrowserWindow, IpcMain, IpcMainInvokeEvent, Shell } from 'electron
 import { randomUUID } from 'node:crypto';
 import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
 import { notificationsChangedChannel } from '../contracts/notifications.ts';
+import { audioChannels } from '../contracts/audio.ts';
+import { wireAudio } from './audio.ts';
 import { startDesktopMessaging } from './messaging-wiring.ts';
 import { bindIncomingChat } from './messaging-chat.ts';
 import { bindMessageTools } from './messaging-tools.ts';
@@ -193,7 +195,9 @@ export async function startServices(ports: ServicePorts) {
   const selection = createAgentSelectionStore({ userData, values });
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   const incoming = bindIncomingChat({ conversations, selection, chat: () => ready });
-  const messaging = startDesktopMessaging({ db, userData, tasks, ipcMain, assertSender, packages, call: mcp.callPlugin, receive: incoming.receive });
+  const audio = wireAudio({ db, values, ipcMain, assertSender, packages, call: mcp.callPlugin, refs: pluginRefs, secrets,
+    changed: () => publishChange({ channel: audioChannels.changed }) });
+  const messaging = startDesktopMessaging({ db, userData, tasks, ipcMain, assertSender, packages, call: mcp.callPlugin, audio, receive: incoming.receive });
   const schedules = createDesktopSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
     packages, call: mcp.callPlugin, engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
@@ -201,7 +205,6 @@ export async function startServices(ports: ServicePorts) {
     credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool(pluginTools), pluginToggle],
     messageTools: ({ externalWritesAllowed }) => bindMessageTools({ messaging, confirm, externalWritesAllowed }),
   });
-  const chatFiles = wireChatFiles({ ...ports, library, conversations, assertSender });
   const notifications = wireDesktopNotifications({ ...ports, db, messaging, assertSender });
   registerExternalMcpIpc({ ipcMain, mcp, assertSender });
   registerSecretsIpc({ ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp });
@@ -218,28 +221,29 @@ export async function startServices(ports: ServicePorts) {
   registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: pluginsChanged });
   void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', error));
   registerChatIpc({
-    ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection, files: chatFiles,
+    ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection, files: wireChatFiles({ ...ports, library, conversations, assertSender }),
     ...sender,
   });
-  return { close: bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, stopTracker: tracker.stop, logger }) };
+  return { close: bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, audio, stopTracker: tracker.stop, logger }) };
 }
 
-function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, stopTracker, logger }: {
+function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, audio, stopTracker, logger }: {
   ready: Promise<DesktopChat>; db: ReturnType<typeof openDesktopDatabase>['db']; chats: ReturnType<typeof createChatDatabase>;
   inventory: ReturnType<typeof startDesktopInventory>; mcp: ReturnType<typeof bindDesktopMcp>; runs: ReturnType<typeof createChatRunStore>;
   packages: ReturnType<typeof createPluginPackages>; libraryIpc: ReturnType<typeof registerDesktopLibrary>;
   drainTasks: () => Promise<void>; schedules: ReturnType<typeof createDesktopSchedules>;
   notifications: ReturnType<typeof createDesktopNotifications>; messaging: ReturnType<typeof startDesktopMessaging>; stopTracker: () => void; logger: ServicePorts['logger'];
-  incoming: ReturnType<typeof bindIncomingChat>;
+  incoming: ReturnType<typeof bindIncomingChat>; audio: ReturnType<typeof wireAudio>;
 }) {
   return async () => {
     stopTracker();
     messaging.stop();
     incoming.stop();
+    audio.stop();
     const schedulesClosed = schedules.close();
     const notificationsClosed = notifications.close();
     await ready.then((chat) => chat.close()).catch((error: unknown) => logger.error('[difm] Chat shutdown failed', error));
-    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), packages.ready, libraryIpc.close(), drainTasks(), schedulesClosed, notificationsClosed, messaging.drain(), incoming.drain()]);
+    await Promise.all([inventory.drain(), mcp.close(), runs.drain(), packages.ready, libraryIpc.close(), drainTasks(), schedulesClosed, notificationsClosed, messaging.drain(), incoming.drain(), audio.drain()]);
     messaging.close();
     db.close();
     chats.db.close();

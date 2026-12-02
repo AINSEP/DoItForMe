@@ -1,7 +1,10 @@
 import { useT } from '@jini-ai/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComposerDiscoverySelection } from '@jini-ai/chat/react';
-import { ChatPane, type ChatPaneActivity, type ChatPaneRunContextInput } from '@jini-ai/chat/react/chat-pane';
+import { ChatPane, type ChatPaneActivity, type ChatPaneRunContextInput, type ChatPaneComposerHandle } from '@jini-ai/chat/react/chat-pane';
+import type { AudioBridge, AudioSettings } from '../../contracts/audio.ts';
+import { useChatAudio } from '../audio/ChatAudio.tsx';
+import type { ReplyListener } from '../audio/use-spoken-reply.ts';
 import type { ChatBridge } from '../../contracts/bridge.ts';
 import { createChatTransport } from '../chat-transport.ts';
 import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
@@ -27,6 +30,7 @@ type Inventory = ReturnType<typeof useAgentInventory>;
 type Picker = ReturnType<typeof useAgentPicker>;
 type Session = ReturnType<typeof useSessionChats>;
 type History = { open: boolean; toggle: () => void };
+type Audio = { audio?: AudioBridge; audioSettings?: AudioSettings; hidden: boolean };
 
 function agentRunContext({ selection }: ChatPaneRunContextInput) {
   return { model: selection.model, reasoning: selection.reasoning, activeViewId: currentViewId(), workspace: readWorkspaceContext(location.hash) };
@@ -36,15 +40,18 @@ function ChatNotices({ notices }: { notices: (string | null)[] }) {
   return notices.filter(Boolean).map((notice) => <p key={notice} className="difm-chat-note" role="status">{notice}</p>);
 }
 
-function AssistantPane({ session, inventory, picker, transport, header, onActivityChange, busy, files }: {
+function AssistantPane({ session, inventory, picker, transport, header, onActivityChange, busy, files, audio, audioSettings, hidden, listen }: Audio & {
   session: Session; inventory: Inventory; picker: Picker; transport: ReturnType<typeof createChatTransport>;
-  files?: ChatBridge['files']; header: React.ReactNode; busy: boolean; onActivityChange: (activity: ChatPaneActivity) => void;
+  listen: ReplyListener; files?: ChatBridge['files']; header: React.ReactNode; busy: boolean; onActivityChange: (activity: ChatPaneActivity) => void;
 }) {
   const t = useT();
   const groups = discovery.map((group) => ({
     ...group, label: t(group.label), items: group.items.map((item) => ({ ...item, label: t(item.label) })),
   }));
   const fileAccess = useAttachmentAccess({ bridge: files, conversationId: session.active?.id });
+  const composer = useRef<ChatPaneComposerHandle | null>(null);
+  const voice = useChatAudio({ bridge: audio, settings: audioSettings, active: !hidden && !session.loading,
+    conversationId: session.active?.id, listen, insert: (text) => composer.current?.insertText(text) });
   function selectContext({ item }: ComposerDiscoverySelection) {
     location.hash = `/${item.id}`;
   }
@@ -57,8 +64,9 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
       agentPluginsMode="off" toolCallDisplay="hidden" showUsageLine={false} header={header}
       placeholder={t('Ask the assistant to do something…')}
       emptyState={<h1 className="difm-chat-welcome">{t('What can I help you with?')}</h1>}
-      {...fileAccess} composerSlots={{ discoveryGroups: groups, onDiscoverySelect: selectContext }}
+      {...fileAccess} composerHandle={composer} leadingAccessory={voice.controls} composerSlots={{ discoveryGroups: groups, onDiscoverySelect: selectContext }}
       footer={<div className="difm-chat-notices">
+        {voice.status}
         <ChatQueueFooter busy={busy} />
         <ChatNotices notices={[inventory.error, session.error, picker.saveError ? t('Could not save your agent selection.') : null]} />
       </div>}
@@ -82,9 +90,10 @@ function useLinkedChat({ session, busy }: { session: Session; busy: boolean }) {
   }, [busy, hash, id, session]);
 }
 
-function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridge; inventory: Inventory; dock?: DockControls; history: History }) {
+function AssistantChat({ bridge, inventory, dock, history, ...audio }: Audio & { bridge: ChatBridge; inventory: Inventory; dock?: DockControls; history: History }) {
   const t = useT();
-  const transport = useMemo(() => createChatTransport({ bridge }), [bridge]);
+  const listen = useRef<ReplyListener['current']>(null);
+  const transport = useMemo(() => createChatTransport({ bridge, onReply: (reply) => listen.current?.(reply) }), [bridge]);
   const picker = useAgentPicker({ bridge });
   const session = useSessionChats({ history: bridge.history });
   const [held, setHeld] = useState<ReadonlyMap<string, readonly HeldMessage[]>>(() => new Map());
@@ -104,7 +113,7 @@ function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridg
           return next;
         })}>
           <AssistantPane session={session} inventory={inventory} picker={picker} busy={busy}
-            transport={transport} header={header} onActivityChange={setActivity} files={bridge.files} />
+            transport={transport} header={header} onActivityChange={setActivity} files={bridge.files} listen={listen} {...audio} />
         </ChatQueueBoundary>
         : <>{header}<div className="difm-chat-notices">
           <ChatNotices notices={[session.error, session.loading ? t('Loading chats…') : null,
@@ -115,12 +124,12 @@ function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridg
   </DesktopChatSurfaces>;
 }
 
-export function ChatPanel({ bridge, inventory, hidden, dock, history }: {
-  bridge: ChatBridge | undefined; inventory: Inventory; hidden: boolean; dock?: DockControls; history: History;
+export function ChatPanel({ bridge, inventory, hidden, dock, history, audio, audioSettings }: Audio & {
+  bridge: ChatBridge | undefined; inventory: Inventory; dock?: DockControls; history: History;
 }) {
   const t = useT();
   return <section id={dock ? assistantId : undefined} tabIndex={dock ? -1 : undefined} className="difm-chat" aria-label={t(dock ? 'Assistant' : 'Chat')} hidden={hidden} data-view={dock ? 'dock' : 'page'}>
-    {bridge ? <AssistantChat bridge={bridge} inventory={inventory} dock={dock} history={history} /> : <div className="difm-chat-conversation">
+    {bridge ? <AssistantChat bridge={bridge} inventory={inventory} dock={dock} history={history} hidden={hidden} audio={audio} audioSettings={audioSettings} /> : <div className="difm-chat-conversation">
       {dock && <header className="difm-chat-head"><strong>{t('Assistant')}</strong>
         <IconButton label={t('Close assistant')} icon="close-line" onClick={dock.onClose} /></header>}
       <p className="difm-chat-note">{t('Open Do It For Me in Electron to chat.')}</p>

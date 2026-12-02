@@ -13,8 +13,10 @@ function switchWorkspaceSection({ section, originalHash }: { section: string; or
   location.hash = `${path}?${params}`;
 }
 
-function subscribe({ bridge, requestId, handlers, signal }: {
-  bridge: ChatBridge; requestId: string; handlers: RunHandlers; signal: AbortSignal;
+type Reply = (text: string) => void;
+
+function subscribe({ bridge, requestId, handlers, signal, reply }: {
+  bridge: ChatBridge; requestId: string; handlers: RunHandlers; signal: AbortSignal; reply?: Reply;
 }): () => void {
   const events: AgentEvent[] = [];
   const originalHash = location.hash;
@@ -25,6 +27,7 @@ function subscribe({ bridge, requestId, handlers, signal }: {
     if (status === 'failed') handlers.onError(new Error(failure ?? 'The assistant reply failed.'));
     if (status === 'canceled') handlers.onCheckpoint?.({ id: requestId, role: 'assistant', content: '', runStatus: 'canceled', events });
     handlers.onDone(events);
+    if (status === 'succeeded' && reply) reply(events.flatMap((event) => event.kind === 'text' ? [event.text] : []).join(''));
   };
   const receive = (message: ChatEvent) => {
     if (message.requestId !== requestId) return;
@@ -79,11 +82,11 @@ function readChatStart({ bridge, input, requestId }: { bridge: ChatBridge; input
   };
 }
 
-async function startRun({ bridge, input, handlers }: { bridge: ChatBridge; input: StartRunInput; handlers: RunHandlers }) {
+async function startRun({ bridge, input, handlers, reply }: { bridge: ChatBridge; input: StartRunInput; handlers: RunHandlers; reply?: Reply }) {
   input.signal.throwIfAborted();
   const requestId = globalThis.crypto.randomUUID();
   const turn = readChatStart({ bridge, input, requestId });
-  const close = subscribe({ bridge, requestId, handlers, signal: input.signal });
+  const close = subscribe({ bridge, requestId, handlers, signal: input.signal, reply });
   try {
     return await bridge.start(turn);
   } catch (error) {
@@ -94,7 +97,9 @@ async function startRun({ bridge, input, handlers }: { bridge: ChatBridge; input
 
 // The published bridged hook requires attachment and directory ports. Bind ChatTransport
 // directly to keep those ports outside the desktop preload.
-export function createChatTransport({ bridge }: { bridge: ChatBridge }): ChatTransport {
+export function createChatTransport({ bridge, onReply }: {
+  bridge: ChatBridge; onReply?: (input: { conversationId?: string; text: string }) => void;
+}): ChatTransport {
   let pendingStop: Promise<void> | undefined;
   const holdStop = ({ stop }: { stop: () => Promise<void> }) => {
     if (pendingStop) return pendingStop;
@@ -108,7 +113,7 @@ export function createChatTransport({ bridge }: { bridge: ChatBridge }): ChatTra
   return {
     startRun: async (input, handlers) => {
       await pendingStop;
-      const request = startRun({ bridge, input, handlers });
+      const request = startRun({ bridge, input, handlers, reply: onReply && ((text) => onReply({ text, conversationId: input.conversationId ?? undefined })) });
       const stopOnAccept = () => {
         void holdStop({ stop: () => request.then(({ runId }) => bridge.stop({ runId }), () => {}) })
           .catch((error: unknown) => console.error('Could not stop the assistant reply.', error));

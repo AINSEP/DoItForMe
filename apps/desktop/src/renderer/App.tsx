@@ -27,6 +27,7 @@ import { useTaskQuery } from './pages/tasks/task-query.ts';
 import { Playground } from './pages/Playground.tsx';
 import { ViewsPage, useSavedViews } from './views/ViewsPage.tsx';
 import { viewPanels, viewsPanel, viewsPanelId } from './views/routes.ts';
+import { useAudioSettings } from './audio/use-audio-settings.ts';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useAgentInventory } from './hooks/use-agent-inventory.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
@@ -57,19 +58,9 @@ function useWorkspaceNav({ model: base, bridge }: AppProps) {
   return { model, types, error, saved };
 }
 
-export function App({ model: baseModel, bridge }: AppProps) {
-  const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
-  const activeId = useHashRoute({ model, aliases: libraryRouteAliases });
-  const panel = findPanel({ model, id: activeId });
-  const version = useAppVersion({ bridge });
-  const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views } = bridge ?? {};
-  const inventory = useAgentInventory({ bridge: chat });
-  const presentation = useInterfacePreferences({ bridge: appData });
-  const t = useT();
+function useAssistantDock(chatPage: boolean) {
   const assistantButton = useRef<HTMLButtonElement>(null);
   const [dockOpen, setDockOpen] = useState(false);
-  const chatPage = activeId === HOME_PANEL_ID;
-  const viewPage = renderViewsPage({ panel, bridge: views, saved });
   const closeChat = useCallback(() => {
     setDockOpen(false);
     assistantButton.current?.focus();
@@ -85,6 +76,22 @@ export function App({ model: baseModel, bridge }: AppProps) {
     return () => document.removeEventListener('keydown', onEscape);
   }, [chatPage, dockOpen, closeChat]);
   const expandChat = () => { setDockOpen(false); location.hash = `/${HOME_PANEL_ID}`; };
+  return { assistantButton, dockOpen, setDockOpen, closeChat, expandChat };
+}
+
+export function App({ model: baseModel, bridge }: AppProps) {
+  const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
+  const activeId = useHashRoute({ model, aliases: libraryRouteAliases });
+  const panel = findPanel({ model, id: activeId });
+  const version = useAppVersion({ bridge });
+  const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views, audio, plugins, secrets } = bridge ?? {};
+  const inventory = useAgentInventory({ bridge: chat });
+  const presentation = useInterfacePreferences({ bridge: appData });
+  const audioState = useAudioSettings({ audio, plugins });
+  const t = useT();
+  const chatPage = activeId === HOME_PANEL_ID;
+  const { assistantButton, dockOpen, setDockOpen, closeChat, expandChat } = useAssistantDock(chatPage);
+  const viewPage = renderViewsPage({ panel, bridge: views, saved });
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
       <a href="#main-content" className="difm-skip" onClick={(event) => {
@@ -97,9 +104,9 @@ export function App({ model: baseModel, bridge }: AppProps) {
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-content" key={activeId}>
-            {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />}
+            {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets }} />}
           </div>}
-          <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
+          <ChatPanel bridge={chat} audio={audio} audioSettings={audioState.settings} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
         </main>
         {presentation.saveError && <p role="status" className="difm-preference-status">{presentation.saveError}</p>}

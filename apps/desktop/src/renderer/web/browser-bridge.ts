@@ -1,3 +1,4 @@
+import { audioChannels } from '../../contracts/audio.ts';
 import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS, type DifmBridge } from '../../contracts/bridge.ts';
 import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
 import { chatFileChannels } from '../../contracts/chat-files.ts';
@@ -108,6 +109,13 @@ function buildBrowserBridge(transport: BrowserTransport): DifmBridge {
     pdf: buildPdfBridge(transport),
     getAppVersion: () => call({ channel: APP_VERSION_CHANNEL }),
     sheets: { request: (input) => call({ channel: SHEETS_CHANNEL, input }) },
+    audio: {
+      read: () => call({ channel: audioChannels.request, input: { action: 'read' } }),
+      save: (input) => call({ channel: audioChannels.request, input: { ...input, action: 'save' } }),
+      transcribe: (input) => call({ channel: audioChannels.request, input: { ...input, action: 'transcribe' } }),
+      synthesize: (input) => call({ channel: audioChannels.request, input: { ...input, action: 'synthesize' } }),
+      onChanged: ({ listener }) => subscribe({ channel: audioChannels.changed, listener }),
+    },
     messaging: { list: () => call({ channel: messagingChannel, input: { action: 'list' } }), request: (input) => call({ channel: messagingChannel, input }) },
     views: { request: (input) => call({ channel: viewChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: viewChannels.changed, listener }) },
     appData: {
