@@ -1,7 +1,7 @@
 import { noteDraft, noteId, noteLink, noteQuery, noteUpdate } from '@difm/notes';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
-import { NOTES_CHANNELS, editTaskDraftInput, sourceRef } from '../../contracts/notes.ts';
+import { NOTES_CHANNELS, documentSourceRef, editTaskDraftInput } from '../../contracts/notes.ts';
 import type { ActionReview } from '../action-items/review-store.ts';
 import type { TaskService } from '../tasks/service.ts';
 import type { bindDocumentImport } from './adapters/file-import.ts';
@@ -38,7 +38,7 @@ export function registerNotesIpc({ service, tasks, review, importDocument, ...ip
   bind({ channel: NOTES_CHANNELS.links, schema: noteQuery, run: service.links });
   bind({ channel: NOTES_CHANNELS.backlinks, schema: noteLink, run: notes.backlinks });
   bind({ channel: NOTES_CHANNELS.library, schema: noteQuery, run: service.library });
-  bind({ channel: NOTES_CHANNELS.preview, schema: sourceRef, run: service.preview });
+  bind({ channel: NOTES_CHANNELS.preview, schema: documentSourceRef, run: service.preview });
   bind({ channel: NOTES_CHANNELS.image, schema: id, run: documents.image });
   bind({ channel: NOTES_CHANNELS.getDocument, schema: id, run: (input) => {
     const entry = documents.get(input);

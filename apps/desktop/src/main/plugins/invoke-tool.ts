@@ -9,15 +9,19 @@ import type { PluginRecord } from './registry.ts';
 
 const input = z.strictObject({ id: pluginId, tool: z.string().max(64), arguments: z.record(z.string(), z.unknown()) });
 
-type Credentials = { pluginRefs: PluginSecretRefs; secrets: Pick<DesktopSecrets, 'resolve'> };
+export type PluginToolCredentials = { pluginRefs: PluginSecretRefs; secrets: Pick<DesktopSecrets, 'resolve'> };
 
-async function resolveCredential({ plugin, tool, args, pluginRefs, secrets }: Credentials & {
+async function resolveCredential({ plugin, tool, args, ...credentials }: PluginToolCredentials & {
   plugin: PluginRecord; tool: string; args: Record<string, unknown>;
 }) {
   const bindings = plugin.contributions?.chatToolCredentials;
   const binding = bindings && Object.hasOwn(bindings, tool) ? bindings[tool] : undefined;
   if (!binding || args[binding.argument] !== binding.value) return;
-  const scope = { pluginId: plugin.id, target: binding.target };
+  return requirePluginCredential({ ...credentials, pluginId: plugin.id, target: binding.target });
+}
+
+export async function requirePluginCredential({ pluginId, target, pluginRefs, secrets }: PluginToolCredentials & { pluginId: string; target: string }) {
+  const scope = { pluginId, target };
   const id = pluginRefs.get(scope);
   if (!id) throw new Error('Connect the plugin API key before using this option.');
   const value = await secrets.resolve({ id }).catch(() => undefined);
@@ -25,15 +29,19 @@ async function resolveCredential({ plugin, tool, args, pluginRefs, secrets }: Cr
   return value;
 }
 
-type PluginToolPorts = { packages: PluginPackages; call: LocalPluginMcp; credentials: Credentials };
+type PluginToolPorts = { packages: PluginPackages; call: LocalPluginMcp; credentials: PluginToolCredentials };
+
+function isChatTool({ contributions }: PluginRecord, tool: string) {
+  return Boolean(contributions?.chatTools && Object.hasOwn(contributions.chatTools, tool) && tool !== contributions.speechToText?.tool);
+}
 
 export function bindPluginToolRead({ packages, call, credentials }: PluginToolPorts) {
   return async (raw: z.input<typeof input>, signal: AbortSignal) => {
     const { id, tool, arguments: args } = input.parse(raw);
     const plugin = packages.get({ id });
-    const { contributions, mcpServers, bundled, enabled } = plugin;
+    const { mcpServers, bundled, enabled } = plugin;
     const servers = mcpServers.filter(({ localEntry }) => localEntry);
-    if (!bundled || !enabled || !contributions?.chatTools || !Object.hasOwn(contributions.chatTools, tool) || servers.length !== 1) {
+    if (!bundled || !enabled || !isChatTool(plugin, tool) || servers.length !== 1) {
       throw new ToolInputError({ message: 'This plugin tool is unavailable.' });
     }
     try {

@@ -3,15 +3,14 @@ import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
 import { chatAttachmentSource } from '../../contracts/chat-files.ts';
 import type { bindWordReader } from '../notes/adapters/word.ts';
-import { libraryReference } from '../../contracts/library.ts';
+import { libraryFileReference, libraryReference, transcriptSource } from '../../contracts/library.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
 import type { TaskService } from '../tasks/service.ts';
 import type { LibraryFileStore } from './files.ts';
 import { librarySearch, libraryTags } from './ipc.ts';
 import { readLibraryText, wordDocumentFormat } from './text.ts';
 
-const reference = z.string().regex(/^LIB:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u);
-export const libraryToolFileReference = z.strictObject({ reference });
+export const libraryToolFileReference = z.strictObject({ reference: libraryFileReference });
 const search = z.strictObject({ ...librarySearch, offset: z.number().int().min(0).max(10_000).optional() });
 const save = z.strictObject({
   name: z.string().trim().min(1).max(240), encoding: z.enum(['utf8', 'base64']).optional(),
@@ -50,11 +49,15 @@ function describe(item: LibraryItem) {
   return { reference: libraryReference(item), name, mime, kind, size, tags, source, created };
 }
 
+export function linkedToChat({ library, id, chatId }: { library: Library; id: string; chatId: string }) {
+  return library.links({ id }).some(({ kind, targetId }) => kind === 'chat' && targetId === chatId);
+}
+
 export function visibleItem({ library, reference, chatId }: { library: Library; reference: string; chatId: string }) {
   const id = reference.slice(4);
   const item = library.get({ id });
   if (item?.shared) return item;
-  if (item && [artifactSource, chatAttachmentSource, 'pdf-draft'].includes(item.source) && library.links({ id }).some(({ kind, targetId }) => kind === 'chat' && targetId === chatId)) return item;
+  if (item && [artifactSource, chatAttachmentSource, 'pdf-draft', transcriptSource].includes(item.source) && linkedToChat({ library, id, chatId })) return item;
   throw new ToolInputError({ message: 'This Library item is unavailable. Ask the user to share it or use an output from this chat.' });
 }
 

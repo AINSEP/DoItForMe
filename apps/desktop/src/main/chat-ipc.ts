@@ -4,6 +4,7 @@ import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
 import { CHAT_CHANNELS, MAX_CHAT_PROMPT_LENGTH, type ChatEvent, type ChatStart } from '../contracts/bridge.ts';
 import { documentReferences } from '../contracts/notes.ts';
+import { libraryReferences } from '../contracts/library.ts';
 import { chatFileReference, maxChatFiles } from '../contracts/chat-files.ts';
 import type { ChatFiles } from './chat-files.ts';
 import { surfaceSnapshots } from '../contracts/chat-ui-events.ts';
@@ -143,12 +144,15 @@ type PushChatEvent = (event: ChatEvent) => void;
 
 function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttachments, push }: { input: ChatStart; push: PushChatEvent } & PreparedTurn) {
   const { model, reasoning } = input;
-  const attachedFileIds = [...priorAttachments.ids, ...(prepared?.details.map(({ reference }) => reference.slice(4)) ?? [])];
+  const selected = prepared?.details ?? [];
+  const attachedFileIds = [...priorAttachments.ids, ...selected.map(({ reference }) => reference.slice(4))];
   const pdfFileIds = [...pdfIdsInMessage({ prompt: input.prompt }),
-    ...(prepared?.details.filter(({ mime }) => mime === 'application/pdf').map(({ reference }) => reference.slice(4)) ?? [])];
+    ...selected.filter(({ mime }) => mime === 'application/pdf').map(({ reference }) => reference.slice(4))];
+  const documentRefs = [...documentReferences({ prompt: input.prompt }), ...libraryReferences({ prompt: input.prompt }),
+    ...selected.map(({ reference }) => reference)];
   const selectWorkspaceSection = (section: string) => push({ requestId: input.requestId, kind: 'workspace-section', section });
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, workspace: input.workspace, selectWorkspaceSection, ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, surfaces, documentRefs: documentReferences({ prompt: input.prompt }), memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
+    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, workspace: input.workspace, selectWorkspaceSection, ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, surfaces, documentRefs, memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
 }
 
 async function launchChatTurn({ chat, input, conversations, runs, files, push }: {

@@ -3,9 +3,11 @@ import { noteId, noteLink, type Note, type NoteDraft, type NoteLink, type NotePa
 
 export const actionItemsPluginId = 'action-items';
 export const todoTypeId = 'to-do';
-export const sourceRef = noteLink.extend({ kind: z.enum(['pdf', 'document', 'note']) });
+export const documentSourceRef = noteLink.extend({ kind: z.enum(['pdf', 'document', 'note']) });
+export const sourceRef = documentSourceRef.extend({ kind: z.enum(['pdf', 'document', 'note', 'library']) });
 export type SourceRef = z.infer<typeof sourceRef>;
-const prefixes: Record<SourceRef['kind'], string> = { pdf: 'PDF', document: 'DOC', note: 'NOTE' };
+export type DocumentSourceRef = z.infer<typeof documentSourceRef>;
+const prefixes: Record<SourceRef['kind'], string> = { pdf: 'PDF', document: 'DOC', note: 'NOTE', library: 'LIB' };
 export const sourceReference = ({ kind, id }: SourceRef) => `${prefixes[kind]}:${id}`;
 
 export function documentReferences({ prompt }: { prompt: string }) {
@@ -29,7 +31,7 @@ export const actionItem = z.strictObject({
 export type ActionItem = z.infer<typeof actionItem>;
 export type ActionCandidate = ActionItem & { id: string; source: SourceRef; sourceTitle: string; taskId: string | null };
 export type LinkOption = NoteLink & { title: string };
-export type LibraryEntry = SourceRef & { title: string; image: boolean; format: string; shared?: boolean };
+export type LibraryEntry = DocumentSourceRef & { title: string; image: boolean; format: string; shared?: boolean };
 export type LibraryPreview = { title: string; text: string; truncated: boolean; markdown: boolean };
 export type NotesMutation = ({ operation: 'create' } & NoteDraft)
   | ({ operation: 'update'; id: string; revision: number } & NoteDraft)
@@ -51,7 +53,7 @@ export interface NotesBridge {
   backlinks(input: NoteLink): Promise<NoteSummary[]>;
   listLibrary(input: { query: string }): Promise<LibraryEntry[]>;
   importFile(): Promise<LibraryEntry | null>;
-  preview(input: SourceRef): Promise<LibraryPreview>;
+  preview(input: DocumentSourceRef): Promise<LibraryPreview>;
   image(input: { id: string }): Promise<string>;
   getDocument(input: { id: string }): Promise<LibraryEntry>;
   editTaskDraft(input: z.infer<typeof editTaskDraftInput>): Promise<void>;

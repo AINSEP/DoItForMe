@@ -21,14 +21,15 @@ import type { PdfLibrary } from './pdf/library.ts';
 import type { PluginPackages } from './plugins/packages.ts';
 import { sqliteClient, sqliteTransaction } from './sqlite-client.ts';
 import type { TaskService } from './tasks/service.ts';
+import type { DesktopLibrary } from './library-wiring.ts';
 
 type Ports = {
-  db: DatabaseSync; file: string; pdf: { api: PdfApi; library: PdfLibrary }; packages: PluginPackages;
+  db: DatabaseSync; file: string; pdf: { api: PdfApi; library: PdfLibrary }; library: DesktopLibrary; packages: PluginPackages;
   tasks: TaskService; dialog: Pick<Dialog, 'showOpenDialog'>; word: WordProcess; window: () => BrowserWindow | undefined;
   now: () => number; newId: () => string; changed: () => void; confirm?: ReturnType<typeof bindDesktopConfirmation>;
 };
 
-export function wireDesktopNotes({ db, file, pdf, packages, tasks, dialog, word, window, now, newId, changed, confirm }: Ports) {
+export function wireDesktopNotes({ db, file, pdf, library, packages, tasks, dialog, word, window, now, newId, changed, confirm }: Ports) {
   const { api, library: pdfs } = pdf;
   const transaction = ({ work }: { work: () => void }) => sqliteTransaction({ db, work });
   transaction({ work: () => db.exec(notesSchemaV1 + documentLibrarySchemaV1 + actionItemsSchemaV1) });
@@ -36,7 +37,7 @@ export function wireDesktopNotes({ db, file, pdf, packages, tasks, dialog, word,
   const documents = createDocuments({ db, newId });
   const service = createDesktopNotes({ notes, documents, pdfs, tasks, changed });
   const review = createActionReview({ db, tasks, newId, changed });
-  const read = bindActionSources({ notes, documents, pdfs, api });
+  const read = bindActionSources({ notes, documents, pdfs, api, library });
   const importDocument = bindDocumentImport({ dialog, window, word });
   const enabled = () => packages.enabled({ id: actionItemsPluginId }) && packages.get({ id: actionItemsPluginId }).bundled === true;
   const weekly = bindWeeklyTasks({ db, now });
@@ -45,7 +46,7 @@ export function wireDesktopNotes({ db, file, pdf, packages, tasks, dialog, word,
       ...buildNotesTools({ service }),
       ...(confirm ? buildActionReviewTools({ review, confirm, scopeOf }) : []),
       ...buildActionTools({ read, review, enabled, weekly,
-        allowed: (input: { runId: string; source: SourceRef }) => enabled() && mayReadActionSource({ ...input, scopeOf, pdfs }) }),
+        allowed: (input: { runId: string; source: SourceRef }) => enabled() && mayReadActionSource({ ...input, scopeOf, pdfs, library: library.library }) }),
     ],
     registerIpc: (ports: Pick<Parameters<typeof registerNotesIpc>[0], 'ipcMain' | 'assertSender'>) =>
       registerNotesIpc({ ...ports, service, review, tasks, importDocument }),

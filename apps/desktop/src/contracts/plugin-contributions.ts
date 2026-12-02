@@ -33,10 +33,16 @@ const scheduleUpgrade = z.object({
   reader: name, seen: z.object({ table: sqlIdentifier, scheduleColumn: sqlIdentifier, sourceColumn: sqlIdentifier, keyColumn: sqlIdentifier }),
 });
 
+export const speechToTextProvider = z.object({
+  server: name, tool: name, credentialTarget: name, origin: httpsOrigin,
+  maxBytes: z.number().int().positive().max(512 * 1024 * 1024),
+});
+
 export const pluginContributions = z.object({
   displayName: text.optional(), desktopGuidance: z.string().max(3000).optional(),
   chatTools: z.record(name, text).optional(),
   chatToolCredentials: z.record(name, z.object({ target: name, argument: name, value: text })).optional(),
+  speechToText: speechToTextProvider.optional(),
   channel: pluginChannel.optional(),
   feeds: z.record(name, z.object({ server: name, tool: name, label: text, origin: httpsOrigin })).optional(),
   surfaceUpgrades: z.array(z.object({ blockType: name, rows: name, unitField: name.optional(), unitPrefix: z.string().max(5).optional(),

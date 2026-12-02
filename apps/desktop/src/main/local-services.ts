@@ -32,6 +32,7 @@ import { bindViewResolution } from './views/resolve.ts';
 import { createViewStore } from './views/store.ts';
 import { viewChannels } from '../contracts/views.ts';
 import { bindPluginToolRead, buildInvokePluginTool } from './plugins/invoke-tool.ts';
+import { bindTranscriptionTools } from './library/transcription.ts';
 import { PLUGIN_CHANNELS } from '../contracts/plugins.ts';
 import { buildPluginToggleTool } from './plugins/toggle-tool.ts';
 import { bindTogglePlugin, registerPluginIpc } from './plugins/ipc.ts';
@@ -188,7 +189,7 @@ export async function startServices(ports: ServicePorts) {
   const { chats, conversations, runs, historyReady } = openChatHistory({ userData, packages });
   const pdf = { api: createNodePdf(), library: library.pdf };
   const memory = wireDesktopMemory({ db, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
-  const notes = wireDesktopNotes({ db, file, pdf, packages, tasks, dialog, word, window, confirm, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
+  const notes = wireDesktopNotes({ db, file, pdf, library, packages, tasks, dialog, word, window, confirm, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
   await packages.ready;
   const selection = createAgentSelectionStore({ userData, values });
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
@@ -200,6 +201,7 @@ export async function startServices(ports: ServicePorts) {
   const ready: Promise<DesktopChat> = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, views,
     credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool(pluginTools), pluginToggle],
     messageTools: ({ externalWritesAllowed }) => bindMessageTools({ messaging, confirm, externalWritesAllowed }),
+    transcriptionTools: bindTranscriptionTools({ ...library, ...pluginTools, confirm }),
   });
   const chatFiles = wireChatFiles({ ...ports, library, conversations, assertSender });
   const notifications = wireDesktopNotifications({ ...ports, db, messaging, assertSender });

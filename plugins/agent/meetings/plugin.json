@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "meetings",
+  "version": "1.0.0",
+  "description": "Turn a recording or transcript into a summary, decision records, and action items for review.",
+  "keywords": ["meeting recap", "meeting summary", "meeting recording", "transcript", "minutes", "decisions", "follow-up"],
+  "extensions": {
+    "difm": {
+      "displayName": "Meetings",
+      "desktopGuidance": "For a recap, decision log, or follow-up from a meeting recording or transcript, read the meeting-notes skill. Use the existing Action Items review for To-dos.",
+      "taskTypes": [{
+        "id": "meeting-decision",
+        "name": "Meeting Decision",
+        "plural": "Meeting Decisions",
+        "fields": [
+          { "key": "meeting", "label": "Meeting", "required": true },
+          { "key": "source-reference", "label": "Source", "required": true },
+          { "key": "source-location", "label": "Source location", "required": true },
+          { "key": "source-quote", "label": "Source quote", "multiline": true, "required": true }
+        ],
+        "statuses": { "new": "Recorded" },
+        "rules": ["Save confirmed decisions with a source reference, timestamp or line, and exact quote. Propose commitments through Action Items."]
+      }]
+    }
+  }
+}

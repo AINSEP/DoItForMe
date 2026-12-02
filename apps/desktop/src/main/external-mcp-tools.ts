@@ -93,7 +93,7 @@ export function buildExternalMcpTools({ mcp, externalWritesAllowed = () => true,
           const grant = connection.grantFor(tool);
           return grant === 'read' || (writes && grant === 'write');
         })
-          .map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
+          .map((tool) => ({ name: tool.name, description: tool.description, inputSchema: tool.inputSchema, grant: connection.grantFor(tool) }));
         return tools.length ? [{ id, label, tools }] : [];
       }) };
     },

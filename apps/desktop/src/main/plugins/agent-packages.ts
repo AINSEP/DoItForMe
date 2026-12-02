@@ -67,8 +67,14 @@ export function readAgentPackageServers({ files, id }: { files: ReadonlyMap<stri
     const config = Object.hasOwn(parsed.config.servers, name) ? parsed.config.servers[name] : undefined;
     if (!config || name.length > 128) throw new Error(`Invalid MCP server declaration: ${name.slice(0, 128)}.`);
     const oauth = contributions?.oauth && Object.hasOwn(contributions.oauth, name) ? contributions.oauth[name] : undefined;
-    return describeServer({ id, name, config, oauth, localEntry: bundled ? bundledEntry({ config, files }) : undefined });
+    const server = describeServer({ id, name, config, oauth, localEntry: bundled ? bundledEntry({ config, files }) : undefined });
+    return bundled ? addWriteDeclarations(server, config) : server;
   });
+}
+
+function addWriteDeclarations(server: InstalledPackage['mcpServers'][number], config: McpServerConfig) {
+  const writeTools = config.type === 'stdio' ? undefined : config.defaultTools?.write;
+  return writeTools?.length ? { ...server, writeTools } : server;
 }
 
 function oauthSource({ name, config, oauth }: { name: string; config: McpServerConfig; oauth?: PluginOAuth }) {

@@ -1,5 +1,5 @@
 import type { Notes, NoteDraft, NoteLink } from '@difm/notes';
-import type { LibraryPreview, LinkOption, NotesMutation, SourceRef } from '../../contracts/notes.ts';
+import type { DocumentSourceRef, LibraryPreview, LinkOption, NotesMutation } from '../../contracts/notes.ts';
 import type { PdfLibrary } from '../pdf/library.ts';
 import type { TaskService } from '../tasks/service.ts';
 import { documentPreview, listLibrary, type Documents } from './documents.ts';
@@ -48,7 +48,7 @@ export function createDesktopNotes({ notes, documents, pdfs, tasks, changed }: P
     changed();
     return saved;
   };
-  const preview = (source: SourceRef): LibraryPreview => {
+  const preview = (source: DocumentSourceRef): LibraryPreview => {
     if (source.kind === 'pdf') throw new Error('Open this PDF in Library.');
     if (source.kind === 'note') {
       const { title, body } = notes.get(source);

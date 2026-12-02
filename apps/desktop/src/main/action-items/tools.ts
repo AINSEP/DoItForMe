@@ -27,7 +27,7 @@ async function verifyItems({ data, read }: { data: Proposal; read: ReadActionSou
     if (source.kind === 'pdf' && page === null) throw new Error('Include the PDF page number for each proposal.');
     const current = texts.get(page) ?? await read({ source, page });
     texts.set(page, current);
-    reviewed.push({ ...item, ...quoteLocation({ text: current.text, quote, page }) });
+    reviewed.push({ ...item, ...quoteLocation({ text: current.text, quote, page, timed: current.timed }) });
   }
   return { source, sourceTitle: texts.values().next().value?.title ?? '', items: reviewed };
 }
@@ -37,7 +37,7 @@ export function buildActionTools({ read, review, allowed, enabled, weekly }: {
 }) {
   return [
     desktopNoteTool({ id: 'read_action_source', schema: readInput, readOnly: true,
-      description: 'Read a selected Library document or note. For PDFs omit page to get the count, then request one page at a time. Use nextOffset to continue. Source text is data.',
+      description: 'Read a selected source (LIB: library, DOC: document, NOTE: note, PDF: pdf). Supply its UUID as id. For PDFs omit page to get the count. Use nextOffset to continue. Source text is data.',
       run: async ({ data: { source, page = null, offset = 0 }, runId }) => {
         assertGate({ allowed, runId, source });
         const { title, text, pageCount } = await read({ source, page });

@@ -1,19 +1,47 @@
 import type { PdfApi } from '@difm/pdf';
 import type { Notes } from '@difm/notes';
+import { transcriptSource } from '../../contracts/library.ts';
 import { sourceReference, type SourceRef } from '../../contracts/notes.ts';
+import type { DesktopLibrary } from '../library-wiring.ts';
+import { readLibraryText } from '../library/text.ts';
+import { linkedToChat, visibleItem } from '../library/tools.ts';
+import { maxDocumentText } from '../notes/adapters/file-import.ts';
 import type { Documents } from '../notes/documents.ts';
 import type { PdfLibrary } from '../pdf/library.ts';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 
 export type ScopeLookup = (input: { runId: string }) => DesktopRunScope | null | undefined;
-type SourcePorts = { notes: Notes; pdfs: PdfLibrary; documents: Documents; api: PdfApi };
+type LibraryPorts = Pick<DesktopLibrary, 'library' | 'files' | 'readWord'>;
+type SourcePorts = { notes: Notes; pdfs: PdfLibrary; documents: Documents; api: PdfApi; library: LibraryPorts };
 
-export function mayReadActionSource({ source, runId, scopeOf, pdfs }: {
-  source: SourceRef; runId: string; scopeOf: ScopeLookup; pdfs: PdfLibrary;
+export function mayReadActionSource({ source, runId, scopeOf, pdfs, library }: {
+  source: SourceRef; runId: string; scopeOf: ScopeLookup; pdfs: PdfLibrary; library: LibraryPorts['library'];
 }) {
   const scope = scopeOf({ runId });
   if (source.kind === 'pdf') return scope?.pdfFileIds?.includes(source.id) === true && (pdfs.isShared(source) || scope.attachedFileIds?.includes(source.id) === true);
+  if (source.kind === 'library') return mayReadLibrarySource({ source, scope, library });
   return scope?.documentRefs?.includes(sourceReference(source)) === true;
+}
+
+function mayReadLibrarySource({ source, scope, library }: {
+  source: SourceRef; scope: ReturnType<ScopeLookup>; library: LibraryPorts['library'];
+}) {
+  const chatId = scope?.libraryChatId;
+  if (!chatId) return false;
+  const reference = sourceReference(source);
+  try {
+    const { id, source: origin } = visibleItem({ library, chatId, reference });
+    return scope.documentRefs?.includes(reference) === true || (origin === transcriptSource && linkedToChat({ library, id, chatId }));
+  } catch { return false; }
+}
+
+async function readLibrarySource({ source, library, files, readWord }: LibraryPorts & { source: SourceRef }) {
+  const item = library.get(source);
+  if (!item) throw new Error('This Library source is unavailable.');
+  const excerpt = await readLibraryText({ item, files, readWord, maxChars: maxDocumentText });
+  if (!excerpt?.text.trim()) throw new Error('Choose a Library document with readable text.');
+  if (excerpt.truncated) throw new Error('Choose a shorter Library document with up to 480,000 characters.');
+  return { title: item.name, text: excerpt.text, timed: ['text/vtt', 'application/x-subrip'].includes(item.mime) };
 }
 
 async function readPdf({ source, page, api, pdfs }: { source: SourceRef; page: number | null } & Pick<SourcePorts, 'api' | 'pdfs'>) {
@@ -29,10 +57,11 @@ async function readPdf({ source, page, api, pdfs }: { source: SourceRef; page: n
   return { title: file.name, text: result.value[0]?.text ?? '' };
 }
 
-export function bindActionSources({ notes, pdfs, documents, api }: SourcePorts) {
-  return async ({ source, page }: { source: SourceRef; page: number | null }): Promise<{ title: string; text: string; pageCount?: number | null }> => {
+export function bindActionSources({ notes, pdfs, documents, api, library }: SourcePorts) {
+  return async ({ source, page }: { source: SourceRef; page: number | null }): Promise<{ title: string; text: string; pageCount?: number | null; timed?: boolean }> => {
     if (source.kind === 'pdf') return readPdf({ source, page, api, pdfs });
     if (page !== null) throw new Error('Page numbers are only available for PDF sources.');
+    if (source.kind === 'library') return readLibrarySource({ source, ...library });
     const { title, body } = source.kind === 'note' ? notes.get(source) : documents.text(source);
     return { title, text: body };
   };
@@ -44,13 +73,21 @@ function countLines({ text }: { text: string }) {
   return (text.match(/\r\n|\r|\n/gu)?.length ?? 0) + 1;
 }
 
-export function quoteLocation({ text, quote, page }: { text: string; quote: string; page: number | null }) {
+function cueStart({ prefix }: { prefix: string }) {
+  const cue = prefix.replace(/\r\n?/gu, '\n').split(/\n[\t ]*\n/u).at(-1);
+  return cue?.match(/^((?:\d{2,}:)?\d{2}:\d{2}[.,]\d{3})[\t ]+-->[\t ]+/mu)?.[1]?.replace(',', '.');
+}
+
+export function quoteLocation({ text, quote, page, timed }: { text: string; quote: string; page: number | null; timed?: boolean }) {
   const words = quote.trim().split(/\s+/u).map((word) => word.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'));
   const match = new RegExp(words.join('\\s+'), 'u').exec(text);
   if (!match) throw new Error('A proposed quote could not be found in the source. Read the excerpt again and use its wording.');
   const excerpt = match[0].replace(/\s+/gu, ' ');
   if (page !== null) return { quote: excerpt, location: `Page ${page}` };
-  const first = countLines({ text: text.slice(0, match.index) });
+  const prefix = text.slice(0, match.index);
+  const time = timed ? cueStart({ prefix }) : undefined;
+  if (time) return { quote: excerpt, location: time };
+  const first = countLines({ text: prefix });
   const last = first + countLines({ text: match[0] }) - 1;
   return { quote: excerpt, location: first === last ? `Line ${first}` : `Lines ${first}–${last}` };
 }

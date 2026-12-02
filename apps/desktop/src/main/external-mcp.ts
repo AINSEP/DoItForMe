@@ -104,7 +104,7 @@ function validCredentialTransport({ input, source }: { input: McpCredentialInput
 }
 
 type PluginServer = { pluginId: string; server: string };
-function pluginServerId({ pluginId, server }: PluginServer) {
+export function pluginServerId({ pluginId, server }: PluginServer) {
   return createHash('sha256').update(JSON.stringify([pluginId, server])).digest('hex').slice(0, 28);
 }
 
