@@ -82,14 +82,15 @@ function cardOnlyRows(plugin: InstalledPackage, cards: readonly PluginCredential
 
 async function installedServers(plugin: InstalledPackage, packages: PluginPackages) {
   // Older package records predate the persisted token-auth help and probe URLs.
-  const fallback = plugin.mcpServers.some((server) => server.config?.transport === 'http' && !server.tokenAuth && !server.oauth);
-  if (!fallback || !plugin.files.includes('mcp.json')) return plugin.mcpServers;
+  const servers = packages.get({ id: plugin.id }).mcpServers;
+  const fallback = servers.some((server) => server.config?.transport === 'http' && !server.tokenAuth && !server.oauth);
+  if (!fallback || !plugin.files.includes('mcp.json')) return servers;
   const files = await Promise.all(['mcp.json', 'plugin.json'].map(async (file) => {
     const content = await packages.file({ id: plugin.id, file });
     return [file, Buffer.from(content)] as const;
   }));
   const declarations = readAgentPackageServers({ id: plugin.id, files: new Map(files) });
-  return plugin.mcpServers.map((server) => {
+  return servers.map((server) => {
     const auth = declarations.find(({ name }) => name === server.name)?.tokenAuth;
     return auth ? { ...server, bearer: true, tokenAuth: auth } : server;
   });
