@@ -106,6 +106,14 @@
   background: var(--surface); color: var(--fg); width: 100%; font: inherit;
 }
 .difm-plugin-layer textarea { resize: vertical; font-family: var(--font-mono); }
-.difm-plugin-layer > .difm-button { justify-self: start; }
+.difm-plugin-layer-actions {
+  position: sticky;
+  inset-block-end: calc(-1 * var(--overlay-padding));
+  margin: 0 calc(-1 * var(--overlay-padding)) calc(-1 * var(--overlay-padding));
+  padding: var(--space-3) var(--overlay-padding);
+  border-block-start: 1px solid var(--border);
+  background: var(--surface);
+}
+.difm-plugin-layer-actions:empty { display: none; }
 .difm-overlay-conflict { display: grid; gap: 8px; background: var(--surface-2); padding: 12px; border-radius: var(--r-sm); }
 .difm-overlay-conflict pre { white-space: pre-wrap; overflow-wrap: anywhere; }

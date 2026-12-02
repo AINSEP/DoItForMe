@@ -77,7 +77,7 @@ function OverlayActions({ value, upstream, overlay, busy, onSave, onRemove }: {
   onSave: (upstream: string) => void; onRemove: () => void;
 }) {
   const canSave = upstream !== undefined && !!value.trim() && value.length <= 16000;
-  return <div className="difm-page-actions">
+  return <div className="difm-page-actions difm-plugin-layer-actions">
     <button type="button" className="difm-button is-primary" disabled={busy || !canSave}
       onClick={() => { if (upstream !== undefined) onSave(upstream); }}>Save improvement</button>
     {overlay && <button type="button" className="difm-button" disabled={busy} onClick={onRemove}>
@@ -116,8 +116,10 @@ export function PluginNotes({ bridge, plugin, layers, error, change, busy }: Lay
     <LayerStatus error={error} layers={layers} />
     {layers && <>
       <label>Plugin notes<textarea rows={12} maxLength={16000} value={value} onChange={(event) => setContent(event.target.value)} /></label>
-      <button type="button" className="difm-button is-primary" disabled={busy || value === layers.notes}
-        onClick={() => change({ operation: async () => { await bridge.saveNotes({ id: plugin.id, content: value }); setContent(undefined); } })}>Save notes</button>
+      <div className="difm-page-actions difm-plugin-layer-actions">
+        <button type="button" className="difm-button is-primary" disabled={busy || value === layers.notes}
+          onClick={() => change({ operation: async () => { await bridge.saveNotes({ id: plugin.id, content: value }); setContent(undefined); } })}>Save notes</button>
+      </div>
     </>}
   </div>;
 }
@@ -138,7 +140,7 @@ export function PluginData({ bridge, plugin, layers, error, change, busy, onClos
     <LayerStatus error={error} layers={layers} />
     {layers && <DataRecords counts={layers.data} onClose={onClose} />}
     {removeError && <p role="alert">{removeError}</p>}
-    <div className="difm-page-actions">
+    <div className="difm-page-actions difm-plugin-layer-actions">
       {!plugin.bundled && <button type="button" className="difm-button" disabled={pending} onClick={() => setConfirm('remove')}>Uninstall plugin</button>}
       {!!layers?.data.some(({ count }) => count > 0) && <button type="button" className="difm-button" disabled={pending}
         onClick={() => setConfirm('purge')}>Purge task data</button>}

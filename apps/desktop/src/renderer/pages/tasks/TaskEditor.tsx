@@ -28,19 +28,20 @@ function CustomField({ field, task }: { field: ListedTaskType['fields'][number];
 function TaskEditorFields({ type, task, status, onStatus }: {
   type: ListedTaskType; task: Task | undefined; status: TaskStatus; onStatus: (status: TaskStatus) => void;
 }) {
+  const t = useT();
   return <>
-    <label>Title<input name="title" required maxLength={120} data-jini-autofocus defaultValue={task?.title} /></label>
-    <label>Status<select value={status} onChange={(event) => onStatus(event.target.value as TaskStatus)}>
-      {taskStatuses.map((status) => <option key={status} value={status}>{displayStatus({ status, type })}</option>)}
+    <label>{t('Title')}<input name="title" required maxLength={120} data-jini-autofocus defaultValue={task?.title} /></label>
+    <label>{t('Status')}<select value={status} onChange={(event) => onStatus(event.target.value as TaskStatus)}>
+      {taskStatuses.map((status) => <option key={status} value={status}>{t(displayStatus({ status, type }))}</option>)}
     </select></label>
-    <label>Source URL<input name="url" type="url" maxLength={4000} defaultValue={task?.sourceUrl ?? ''} /></label>
+    <label>{t('Source URL')}<input name="url" type="url" maxLength={4000} defaultValue={task?.sourceUrl ?? ''} /></label>
     {type.fields.map((field) => <CustomField key={field.key} field={field} task={task} />)}
-    {status === 'skipped' && <label className="difm-task-wide">Reason for skipping
+    {status === 'skipped' && <label className="difm-task-wide">{t('Reason for skipping')}
       <textarea name="reason" required maxLength={16000} rows={3} defaultValue={task?.reason ?? ''} />
     </label>}
-    {status === 'submitted' && <label className="difm-task-wide">Submission confirmation
+    {status === 'submitted' && <label className="difm-task-wide">{t('Submission confirmation')}
       <textarea name="evidence" required maxLength={16000} rows={3} defaultValue={task?.evidence ?? ''}
-        placeholder="Confirmation URL, reference number, or screenshot reference" />
+        placeholder={t('Confirmation URL, reference number, or screenshot reference')} />
     </label>}
   </>;
 }
@@ -76,7 +77,7 @@ function TaskEditorForm({ bridge, types, task, type, status, onType, onStatus, o
       <button type="submit" className="difm-button is-primary" disabled={busy}>{t(task ? 'Save changes' : 'Create task')}</button>
     </>}>
       <fieldset className="difm-task-form" disabled={busy}>
-        {!task && types.length > 1 && <label>Type<select value={type.id} onChange={(event) => onType(event.target.value)}>
+        {!task && types.length > 1 && <label>{t('Type')}<select value={type.id} onChange={(event) => onType(event.target.value)}>
           {types.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
         </select></label>}
         <TaskEditorFields type={type} task={task} status={status} onStatus={onStatus} />
