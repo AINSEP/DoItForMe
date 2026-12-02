@@ -1,165 +1,115 @@
-import { Sidebar, type NavSections } from '@jini-ai/admin/react';
-import type { AdminNavGroup } from '@jini-ai/core/contracts/site/nav';
+import { Sidebar, useSidebar, type NavSections } from '@jini-ai/admin/react';
+import type { AdminNavGroup, AdminNavItem } from '@jini-ai/core/contracts/site/nav';
 import { useT } from '@jini-ai/ui';
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { SortableGroup, SortableGroups, SortableItem, useSortableOrder, type SortableOrderPort, type SortableTranslate } from '@difm/sortable-nav/react';
+import '@difm/sortable-nav/style.css';
+import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
-import { sidebarSectionByLabel, type SidebarMove, type SidebarSection } from '../../contracts/sidebar.ts';
-import { sidebarLayout } from '../nav/sidebar-layout.ts';
-import { sidebarStep, type SidebarGroups, type SidebarRow } from '../nav/sidebar-steps.ts';
-import { rowElement, rowFromElement } from './sidebar-drop.ts';
-import { SidebarMoreButton, SidebarRowMenu, type MenuRequest } from './SidebarRowMenu.tsx';
-import { useSidebarDnd } from './use-sidebar-dnd.ts';
-import { useSidebarOrder } from './use-sidebar-order.ts';
+import { sidebarGroups, type NamedGroup } from '../nav/sidebar-layout.ts';
 import './sidebar-order.css';
 import { customPanelId, viewsPanelId } from '../views/routes.ts';
 import { DIFM_PANELS } from '../nav/panels.ts';
 
 const builtInIds = new Set([...DIFM_PANELS.map(({ id }) => id), viewsPanelId, customPanelId]);
-const keyShortcuts = 'Shift+F10 Alt+ArrowUp Alt+ArrowDown';
 type SidebarPreferences = ReturnType<typeof useInterfacePreferences>['sidebar'];
 type Translate = ReturnType<typeof useT>;
 
-function sidebarItemLabel(id: string, label: string, t: Translate) {
-  return builtInIds.has(id) ? t(label) : label;
+const alwaysOpen: NavSections = { isOpen: () => true, toggle: () => {} };
+const useAlwaysOpen = () => alwaysOpen;
+/** Without the app-data bridge nothing is stored: the defaults show and reordering is off. */
+const noPort: SortableOrderPort = { load: () => Promise.resolve(undefined), save: () => {} };
+
+/** The package names a "group"; the sidebar calls it a "section". */
+const sidebarKeys: Record<string, string> = {
+  'Move to group': 'Move to section', 'Reset order': 'Reset sidebar order', 'Order reset.': 'Sidebar order reset.',
+  'Moved {name} to {group}.': 'Moved {name} to {section}.',
+};
+
+function sidebarTranslate(t: Translate): SortableTranslate {
+  return (key, vars = {}) => t(sidebarKeys[key] ?? key, { ...vars, section: vars['group'] ?? '' });
 }
 
-/** Marks Jini's rendered heading and page rows so drag, menu and keyboard handlers can find them. */
-function tagRows(host: HTMLElement, ids: readonly string[]) {
-  const heading = host.querySelector('.cms-group');
-  heading?.setAttribute('data-sidebar-heading', '');
-  heading?.setAttribute('aria-keyshortcuts', keyShortcuts);
-  host.querySelectorAll('.cms-section-items > *').forEach((row, index) => {
-    const id = ids[index];
-    if (!id) return;
-    row.setAttribute('data-sidebar-item', id);
-    row.setAttribute('draggable', 'false');
-    if (row.matches('a')) row.setAttribute('aria-keyshortcuts', keyShortcuts);
-  });
+function itemLabel(item: AdminNavItem, t: Translate) {
+  return builtInIds.has(item.id) ? t(item.label) : item.label;
 }
 
-function LocalizedGroup({ group, section, preferences }: { group: AdminNavGroup; section?: SidebarSection; preferences: SidebarPreferences }) {
+const panelId = (name: string) => 'difm-sidebar-section-' + name.toLowerCase().replace(/[^a-z0-9]+/gu, '-');
+
+/** Groups without a section (Chat) stay pinned above the sortable sections. */
+function FixedGroup({ group }: { group: AdminNavGroup }) {
   const t = useT();
-  const root = useRef<HTMLDivElement>(null);
   const label = group.label && t(group.label);
-  const named = group.label && sidebarSectionByLabel.get(group.label);
-  const open = !named || preferences.sections[named] !== false;
-  const sections: NavSections = {
-    isOpen: () => open,
-    toggle: () => { if (named) preferences.setSection(named, !open); },
-  };
-  const items = group.items.map((item) => ({ ...item, label: sidebarItemLabel(item.id, item.label, t) }));
+  const items = group.items.map((item) => ({ ...item, label: itemLabel(item, t) }));
+  return <Sidebar.Nav groups={[{ label, items }]} soonLabel={t('Soon')} useNavSectionsHook={useAlwaysOpen} />;
+}
+
+function SectionHeader({ label, open, rail, controls, onToggle }: { label: string; open: boolean; rail: boolean; controls: string; onToggle: () => void }) {
+  if (rail) return <div className="cms-group">{label}</div>;
+  return <button type="button" className={`cms-group cms-group-toggle${open ? '' : ' is-closed'}`} aria-expanded={open} aria-controls={controls} onClick={onToggle}>
+    <span>{label}</span>
+    <svg className="cms-group-chevron" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <path d="M5 7l4 4 4-4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  </button>;
+}
+
+/** A section as a sortable group: DIFM's own heading, and one Jini `Sidebar.Nav` row per page so icons, active state and rail tooltips stay Jini's. */
+function sectionGroup({ group, rail, preferences, t }: { group: NamedGroup; rail: boolean; preferences: SidebarPreferences; t: Translate }) {
+  const label = t(group.label);
+  const open = rail || preferences.sections[group.section] !== false;
+  const controls = panelId(group.label);
+  return <SortableGroup key={group.section} id={group.section} label={label} collapsed={!open} className="cms-section"
+    itemsProps={{ id: controls, className: 'cms-section-items' }}
+    header={<SectionHeader label={label} open={open} rail={rail} controls={controls} onToggle={() => preferences.setSection(group.section, !open)} />}>
+    {group.items.map((item) => {
+      const name = itemLabel(item, t);
+      return <SortableItem key={item.id} id={item.id} label={name}>
+        <Sidebar.Nav groups={[{ items: [{ ...item, label: name }] }]} soonLabel={t('Soon')} useNavSectionsHook={useAlwaysOpen} />
+      </SortableItem>;
+    })}
+  </SortableGroup>;
+}
+
+/** Each one-row `Sidebar.Nav` renders a panel with the same generated id; only the sections' own panels keep ids. */
+function useUniquePanelIds(root: RefObject<HTMLDivElement | null>) {
   useLayoutEffect(() => {
-    // Jini derives IDs from ASCII letters in the heading, so different translations can share an ID.
     const host = root.current;
-    const panel = host?.querySelector('.cms-section-items');
-    if (!host || !panel) return;
-    panel.id = 'difm-sidebar-section-' + (group.label ?? 'top').toLowerCase().replace(/[^a-z0-9]+/gu, '-');
-    host.querySelector('.cms-group-toggle')?.setAttribute('aria-controls', panel.id);
-    if (section) tagRows(host, group.items.map(({ id }) => id));
+    host?.querySelectorAll('.jini-sortable-item .cms-section-items[id]').forEach((panel) => panel.removeAttribute('id'));
+    const fixed = host?.querySelector(':scope > .cms-section > .cms-section-items');
+    if (fixed) fixed.id = panelId('top');
   });
-  return <div ref={root} data-sidebar-section={section}>
-    <Sidebar.Nav groups={[{ label, items }]} collapsibleGroups={label && named ? [label] : []}
-      soonLabel={t('Soon')} useNavSectionsHook={() => sections} />
-  </div>;
 }
 
-function rowLabel(groups: SidebarGroups, row: SidebarRow, t: Translate) {
-  const group = groups.find(({ section }) => section === row.section);
-  if (row.kind === 'section') return group ? t(group.label) : row.section;
-  const item = group?.items.find(({ id }) => id === row.item);
-  return item ? sidebarItemLabel(item.id, item.label, t) : row.item;
-}
-
-function moveMessage(move: SidebarMove, row: SidebarRow, label: (row: SidebarRow) => string, t: Translate) {
-  if (move.kind === 'item' && move.section !== row.section) {
-    return t('Moved {name} to {section}.', { name: label(row), section: label({ kind: 'section', section: move.section }) });
-  }
-  return t('Moved {name}.', { name: label(row) });
-}
-
-function useSidebarActions({ groups, preferences }: { groups: readonly AdminNavGroup[]; preferences: SidebarPreferences }) {
+function SortableSections({ groups, preferences, root }: { groups: readonly AdminNavGroup[]; preferences: SidebarPreferences; root: RefObject<HTMLDivElement | null> }) {
   const t = useT();
-  const scroll = useRef<HTMLDivElement>(null);
-  const { order, change } = useSidebarOrder({ groups, preferences });
-  const layout = useMemo(() => sidebarLayout(groups, order), [groups, order]);
-  const [status, setStatus] = useState('');
-  const announce = (message: string) => { setStatus(''); requestAnimationFrame(() => setStatus(message)); };
-  const labelFor = (row: SidebarRow) => rowLabel(layout.visible, row, t);
-  const reveal = useRef<{ row: SidebarRow; focus: boolean }>(undefined);
-  const focusRow = (row: SidebarRow) => requestAnimationFrame(() => { if (scroll.current) rowElement(scroll.current, row)?.focus(); });
-  useLayoutEffect(() => {
-    // Runs after a move re-renders the rows, so the moved row is found in its new place.
-    const target = reveal.current;
-    const element = target && scroll.current && rowElement(scroll.current, target.row);
-    reveal.current = undefined;
-    element?.scrollIntoView({ block: 'nearest' });
-    if (target?.focus) element?.focus();
-  }, [layout]);
-  const commit = (move: SidebarMove, row: SidebarRow, focus = false) => {
-    const message = moveMessage(move, row, labelFor, t);
-    reveal.current = { row, focus };
-    void change({ action: 'move', move }).then((saved) => { if (saved) announce(message); });
-  };
-  const reset = () => { void change({ action: 'reset' }).then((saved) => { if (saved) announce(t('Sidebar order reset.')); }); };
-  return { scroll, layout, status, labelFor, focusRow, commit, reset };
-}
-
-function keyAction(event: KeyboardEvent): 'menu' | -1 | 1 | undefined {
-  if ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') return 'menu';
-  if (!event.altKey) return;
-  if (event.key === 'ArrowUp') return -1;
-  if (event.key === 'ArrowDown') return 1;
-}
-
-function useRowKeys({ enabled, groups, commit, openMenu }: {
-  enabled: boolean; groups: SidebarGroups; commit: (move: SidebarMove, row: SidebarRow, focus: boolean) => void; openMenu: (request: MenuRequest) => void;
-}) {
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    const found = enabled ? rowFromElement(event.target as Element) : undefined;
-    const key = keyAction(event);
-    if (!found || !key) return;
-    event.preventDefault();
-    if (key === 'menu') {
-      const rect = found.element.getBoundingClientRect();
-      openMenu({ row: found.row, x: rect.left + 16, y: rect.bottom + 2 });
-      return;
-    }
-    const move = sidebarStep(groups, found.row, key);
-    if (move) commit(move, found.row, true);
-  };
-  const onContextMenu = (event: MouseEvent<HTMLElement>) => {
-    const found = enabled ? rowFromElement(event.target as Element) : undefined;
-    if (!found) return;
-    event.preventDefault();
-    const rect = found.element.getBoundingClientRect();
-    const keyboard = event.clientX === 0 && event.clientY === 0;
-    openMenu({ row: found.row, x: keyboard ? rect.left + 16 : event.clientX, y: keyboard ? rect.bottom + 2 : event.clientY });
-  };
-  return { onKeyDown, onContextMenu };
+  useUniquePanelIds(root);
+  const { collapsed: rail } = useSidebar();
+  const saved = useSortableOrder({ port: preferences.orderPort ?? noPort }, { describeError: () => t('Could not save sidebar order.') });
+  const { named } = useMemo(() => sidebarGroups(groups), [groups]);
+  const translate = useMemo(() => sidebarTranslate(t), [t]);
+  if (!saved.ready) return null;
+  return <>
+    <SortableGroups order={saved.order} onOrderChange={saved.onOrderChange} label={t('Sidebar sections')} translate={translate}
+      disabled={rail || !preferences.orderPort}>
+      {named.map((group) => sectionGroup({ group, rail, preferences, t }))}
+    </SortableGroups>
+    {saved.saveError && <p className="difm-sidebar-error" role="alert">{saved.saveError}</p>}
+  </>;
 }
 
 export function AppSidebar({ groups, activeId, preferences }: {
   groups: readonly AdminNavGroup[]; activeId: string; preferences: SidebarPreferences;
 }) {
   const t = useT();
-  const actions = useSidebarActions({ groups, preferences });
-  const { scroll, layout, labelFor } = actions;
-  const enabled = !preferences.collapsed && Boolean(preferences.changeOrder);
-  const [menu, setMenu] = useState<MenuRequest>();
-  const dnd = useSidebarDnd({ enabled, onDrop: actions.commit, labelFor });
-  const keys = useRowKeys({ enabled, groups: layout.visible, commit: actions.commit, openMenu: setMenu });
-  const closeMenu = (restore: boolean) => { if (menu && restore) actions.focusRow(menu.row); setMenu(undefined); };
+  const scroll = useRef<HTMLDivElement>(null);
+  const fixed = useMemo(() => sidebarGroups(groups).fixed, [groups]);
   return (
     <Sidebar activeId={activeId} base="#" label={t('Main navigation')} id="difm-sidebar" railStorageKey="difm.sidebar.rail"
       railOverride={preferences.collapsed} onRailCollapsedChange={preferences.setCollapsed}>
-      <div ref={scroll} className="difm-sidebar-scroll" data-reorderable={enabled || undefined} {...dnd.containerProps} {...keys}>
-        {layout.fixed.map((group) => <LocalizedGroup key={group.label ?? 'top'} group={group} preferences={preferences} />)}
-        {layout.visible.map((group) => <LocalizedGroup key={group.section} group={group} section={group.section} preferences={preferences} />)}
-        <SidebarMoreButton root={scroll} enabled={enabled && !dnd.dragging && !menu} labelFor={labelFor} onOpen={setMenu} />
+      <div ref={scroll} className="difm-sidebar-scroll">
+        {fixed.map((group) => <FixedGroup key={group.label ?? 'top'} group={group} />)}
+        <SortableSections groups={groups} preferences={preferences} root={scroll} />
       </div>
-      {menu && <SidebarRowMenu request={menu} groups={layout.visible} label={labelFor(menu.row)} onMove={(move, row) => actions.commit(move, row, true)}
-        onReset={actions.reset} onClose={closeMenu} />}
-      <span className="difm-visually-hidden" role="status" aria-live="polite">{actions.status}</span>
       <Sidebar.Footer className="difm-sidebar-footer">
         <Sidebar.RailToggle expandLabel={t('Expand sidebar')} collapseLabel={t('Collapse sidebar')} />
       </Sidebar.Footer>

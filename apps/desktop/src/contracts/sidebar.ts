@@ -1,3 +1,4 @@
+import { addDefaultIds, SORTABLE_ORDER_VERSION, type SortableOrder } from '@difm/sortable-nav';
 import { z } from 'zod';
 
 export const sidebarSectionLabels = {
@@ -10,12 +11,33 @@ export const sidebarSectionByLabel = new Map(Object.entries(sidebarSectionLabels
   .map(([id, label]) => [label, id as SidebarSection] as [string, SidebarSection]));
 
 const itemId = z.string().min(1).max(200);
-export const sidebarOrder = z.strictObject({
+const sectionIds = Object.keys(sidebarSectionLabels) as SidebarSection[];
+
+/** The stored sidebar order: the versioned `@difm/sortable-nav` format, with sections as groups. */
+export const versionedSidebarOrder = z.strictObject({
+  version: z.literal(SORTABLE_ORDER_VERSION),
+  groups: z.array(z.strictObject({ id: itemId, items: z.array(itemId) })),
+});
+export type SidebarOrder = SortableOrder;
+export const defaultSidebarOrder: SidebarOrder = { version: SORTABLE_ORDER_VERSION, groups: [] };
+
+/** The order saved before 2026-12-02: a section list plus item lists by section. */
+const legacySidebarOrder = z.strictObject({
   sections: z.array(sidebarSection),
   items: z.partialRecord(sidebarSection, z.array(itemId)),
 });
-export type SidebarOrder = z.infer<typeof sidebarOrder>;
-export const defaultSidebarOrder: SidebarOrder = { sections: [], items: {} };
+
+/**
+ * Sections the old order left out kept their default place, so they are added beside their default
+ * neighbors (the label table is in default order). Item lists carry over as they were.
+ */
+export function migrateSidebarOrder({ sections, items }: z.infer<typeof legacySidebarOrder>): SidebarOrder {
+  const order = addDefaultIds({ saved: sections, defaults: sectionIds });
+  return { version: SORTABLE_ORDER_VERSION, groups: order.map((id) => ({ id, items: items[id as SidebarSection] ?? [] })) };
+}
+
+/** Reads either format; the old one is migrated on read and written back in the new one on the next move. */
+export const sidebarOrder = z.union([versionedSidebarOrder, legacySidebarOrder.transform(migrateSidebarOrder)]);
 
 const position = z.enum(['before', 'after']);
 export const sidebarMove = z.discriminatedUnion('kind', [

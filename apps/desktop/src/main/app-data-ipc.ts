@@ -10,6 +10,7 @@ import { command, userCall, type DesktopRegistry } from './commands/service.ts';
 import { emptyInput, registerAction } from './commands/actions.ts';
 import type { AppValues } from './app-values.ts';
 import { registerSidebarCommands } from './commands/sidebar.ts';
+import { versionedSidebarOrder } from '../contracts/sidebar.ts';
 
 function applyDisplayUpdates(values: AppValues, { sidebarSections, ...updates }: DisplayUpdates) {
   const entries: [string, unknown][] = Object.entries(updates).filter(([, value]) => value !== undefined);
@@ -22,16 +23,18 @@ function applyDisplayUpdates(values: AppValues, { sidebarSections, ...updates }:
 
 function registerSettings({ registry, values, changed }: { registry: DesktopRegistry; values: AppValues; changed: () => void }) {
   const storedSettings = displaySettings.partial();
+  // Reads migrate an old sidebar order; what the command reports is always the versioned one.
+  const reportedSettings = displaySettings.extend({ sidebarOrder: versionedSidebarOrder.optional() }).partial();
   const keys = Object.keys(displaySettings.shape);
   const read = (names: string[]) => Object.fromEntries(names.map((key) => [key, values.read({ key })]));
-  const saved = () => storedSettings.parse(read(keys));
+  const saved = () => reportedSettings.parse(storedSettings.parse(read(keys)));
   registerAction(registry, {
     id: 'settings.get', description: 'Read the saved app language, theme, layout, chat history and sidebar preferences.', risk: 'read',
     input: emptyInput, apply: saved, background: true,
   });
   registry.register(command({
     id: 'settings.set', description: 'Change app language (locale), theme, tab wrapping, chat history or sidebar visibility. In sidebarSections, true expands a section and false collapses it. Unspecified preferences are preserved.',
-    risk: 'local-reversible', input: displayUpdates, output: storedSettings, background: true,
+    risk: 'local-reversible', input: displayUpdates, output: reportedSettings, background: true,
     apply: (input) => { applyDisplayUpdates(values, input); changed(); return saved(); },
     inverse: (input) => {
       const names = Object.keys(input);
