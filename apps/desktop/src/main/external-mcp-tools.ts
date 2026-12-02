@@ -57,11 +57,10 @@ function resolveExternalTool({ mcp, input, externalWritesAllowed, context, optio
   const connection = mcp.lookup({ id });
   if (!connection) throw new ToolInputError({ message: 'This MCP server is unavailable. Check Integrations.' });
   assertGrant({ mcp, connection, tool });
-  const remote = connection.tools.find(({ name }) => name === tool);
-  const risk = remote && connection.grantFor(remote);
+  const selected = connection.tools.find(({ name }) => name === tool);
+  const risk = selected && connection.grantFor(selected);
   if (risk) observeExternalRisk(risk);
   assertWriteAllowed({ connection, tool, externalWritesAllowed });
-  const selected = connection.tools.find(({ name }) => name === tool);
   if (phone && selected && connection.grantFor(selected) === 'read' && !taskReadAllowed({ connection, tool: selected })) {
     throw new ToolInputError({ message: 'Phone runs require an explicitly read-only tool with a read grant, or a write grant with per-action approval.' });
   }

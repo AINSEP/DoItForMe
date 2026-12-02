@@ -7,7 +7,6 @@ export const memoryToolGuidance = 'Invoke memory.search when more accepted memor
 export type DesktopToolProfile = 'full' | 'memory' | 'skills' | 'phone' | 'none';
 
 const phoneTools = new Set(['find', 'get', 'describe_command', 'search_commands', 'invoke']);
-export const phoneCommandIds = new Set(['web.fetch', 'integration.listTools', 'integration.call', 'phone.saveAttachment']);
 
 export function desktopToolsForRun({ profile, toolIds }: {
   profile: DesktopToolProfile | undefined; toolIds: readonly string[];

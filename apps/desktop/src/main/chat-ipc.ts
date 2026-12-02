@@ -23,7 +23,7 @@ import { pdfIdsInMessage } from '../contracts/pdf.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import { sessionFromEvent, type ChatRunStore, type RunLink } from './chat-runs.ts';
 import type { DesktopChat } from './desktop-chat-main.ts';
-import { desktopToolProfile } from './desktop-agent-turn-policy.ts';
+import { desktopToolProfile, usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
 import { readAgentSelection, type createAgentSelectionStore } from './desktop-agent-selection.ts';
 import type { startDesktopInventory } from './desktop-inventory-cache.ts';
 import type { Reply } from './chat-run-projection.ts';
@@ -167,15 +167,20 @@ function recentAttachmentRefs({ history }: { history: Awaited<ReturnType<ChatIpc
 
 type PreparedTurn = Awaited<ReturnType<typeof prepareConversationTurn>>;
 
+function chatCanShareTab(turn: ChatAgUiTurn, agentId: string): true | undefined {
+  if (turn.owner === 'app' && usesScopedChatMcp({ id: agentId })) return true;
+}
+
 function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttachments, approved, turn }: { input: ChatStart; turn: ChatAgUiTurn } & PreparedTurn) {
   const { model, reasoning } = input;
   const attachedFileIds = [...priorAttachments.ids, ...(prepared?.details.map(({ reference }) => reference.slice(4)) ?? [])];
   const approvedFileIds = approved.files.map((ref) => ref.slice(4));
   const pdfFileIds = [...approved.pdfFileIds, ...pdfIdsInMessage({ prompt: input.prompt }),
     ...(prepared?.details.filter(({ mime }) => mime === 'application/pdf').map(({ reference }) => reference.slice(4)) ?? [])];
+  const browserChat = chatCanShareTab(turn, input.agentId);
   const selectWorkspaceSection = (section: string) => turn.selectSection(section);
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, workspace: input.workspace, selectWorkspaceSection, ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt })], memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
+    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, browserChat, workspace: input.workspace, selectWorkspaceSection, ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt })], memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
 }
 
 async function saveReply({ link, reply, runs, conversations }: Pick<ChatTurnPorts, 'conversations' | 'runs'> & { link: RunLink; reply: Reply }) {

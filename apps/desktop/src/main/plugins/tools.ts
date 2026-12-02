@@ -28,6 +28,13 @@ function readFileName({ plugin, name }: { plugin: ReturnType<typeof enabledPlugi
   return file;
 }
 
+function requestedFile({ plugin, requested, skill }: {
+  plugin: ReturnType<typeof enabledPlugin>; requested?: string; skill?: string;
+}) {
+  if (skill && requested) throw new ToolInputError({ message: 'Choose either a skill or a package-relative file.' });
+  return requested ?? readFileName({ plugin, name: skill });
+}
+
 export function buildPluginTool({ packages, scopeOf }: { packages: PluginPackages; scopeOf?: (input: { runId: string }) => DesktopRunScope | null }): ToolRegistration {
   return {
     descriptor: { id: toolId, description: 'Read an enabled Do It For Me plugin manifest or its effective skill, prompt, or supporting text file.',
@@ -38,8 +45,7 @@ export function buildPluginTool({ packages, scopeOf }: { packages: PluginPackage
       if (!parsed.success) throw new ToolInputError({ message: 'Specify the plugin ID and optional skill name.' });
       const { id, skill, file: requested } = parsed.data;
       const plugin = enabledPlugin({ packages, id });
-      if (skill && requested) throw new ToolInputError({ message: 'Choose either a skill or a package-relative file.' });
-      const file = requested ?? readFileName({ plugin, name: skill });
+      const file = requestedFile({ plugin, requested, skill });
       if (!/\.(?:md|txt|json)$/i.test(file)) throw new ToolInputError({ message: 'Choose an installed text file.' });
       const runId = plugin.skills.some((item) => item.file === file) ? run.id : undefined;
       if (!runId && isSkillRun(scopeOf?.({ runId: run.id }))) throw new ToolInputError({ message: 'Only installed skills are available in this run.' });

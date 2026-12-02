@@ -11,13 +11,14 @@ export const webBridge = {
 } as const;
 
 export type BrowserAction =
-  | { type: 'confirm'; title?: string; message: string; detail?: string; accept: string }
+  | { type: 'confirm'; title?: string; message: string; detail?: string; accept: string; presentation?: 'dialog' }
   | { type: 'notify'; id: string; title: string; body?: string };
 
 export type BrowserEvent =
   | { kind: 'ready'; tab: string }
   | { kind: 'event'; channel: string; args: unknown[] }
-  | { kind: 'action'; id: string; action: BrowserAction };
+  | { kind: 'action'; id: string; action: BrowserAction }
+  | { kind: 'cancel-action'; id: string };
 
 export type BrowserReply =
   | { kind: 'answer'; id: string; accepted: boolean }

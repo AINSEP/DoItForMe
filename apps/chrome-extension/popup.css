@@ -1,0 +1,10 @@
+:root { color-scheme: light dark; font: 14px system-ui, sans-serif; }
+body { width: 300px; margin: 0; }
+main { padding: 16px; }
+h1 { font-size: 17px; margin: 0 0 8px; }
+p { margin: 8px 0; overflow-wrap: anywhere; }
+#site { font-weight: 600; }
+#message { color: light-dark(#922416, #ffb5a8); }
+.actions { display: flex; gap: 8px; margin-top: 12px; }
+button { font: inherit; padding: 5px 10px; cursor: pointer; }
+button:disabled { cursor: default; }

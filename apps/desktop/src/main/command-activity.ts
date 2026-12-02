@@ -42,6 +42,10 @@ function isBrowserCommand(command: string, candidate: unknown): candidate is str
     && ['integration.call', 'plugin.callRead', 'call_external_mcp_tool', 'invoke_plugin_tool'].includes(command);
 }
 
+function commandSource({ id, browser }: { id: string; browser: boolean }) {
+  return browser || id.startsWith('tab.') ? 'browser' as const : 'command' as const;
+}
+
 async function commandInput(request: Request) {
   const call = await readCall(request);
   const id = typeof call.toolId === 'string' ? call.toolId.trim() || '(invalid command)' : '(invalid command)';
@@ -50,12 +54,13 @@ async function commandInput(request: Request) {
   const input = command === undefined ? call.input : args.input;
   const target = object(input);
   const candidate = target.tool ?? target.toolName;
-  const browser = isBrowserCommand(command ?? id, candidate);
-  return { id, command, tool: browser ? candidate : command ?? id, source: browser ? 'browser' as const : 'command' as const, input };
+  const targetId = command ?? id;
+  const browser = isBrowserCommand(targetId, candidate);
+  return { id, command, tool: browser ? candidate : targetId, source: commandSource({ id: targetId, browser }), input };
 }
 
 const toolStatuses = [
-  ['unknown', 'unknown'], ['timed-out', 'timed-out'], ['cancelled', 'cancelled'], ['partial_failure', 'partial-failure'],
+  ['human_action_required', 'denied'], ['unknown', 'unknown'], ['timed-out', 'timed-out'], ['cancelled', 'cancelled'], ['partial_failure', 'partial-failure'],
   ['closed', 'denied'], ['declined', 'denied'], ['denied', 'denied'], ['not_sent', 'denied'], ['rate_limited', 'failed'], ['failed', 'failed'], ['error', 'failed'],
 ] as const;
 

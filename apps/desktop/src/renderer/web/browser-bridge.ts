@@ -115,6 +115,13 @@ function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBrid
       test: (input) => call({ channel: API_KEY_CHANNELS.request, input: { ...input, action: 'test' } }),
       onOpen: ({ listener }) => subscribe({ channel: API_KEY_CHANNELS.open, listener }),
     },
+    phoneRuns: {
+      list: (input) => call({ channel: phoneRunsChannel, input: { action: 'list', ...input } }),
+      detail: (input) => call({ channel: phoneRunsChannel, input: { action: 'detail', ...input } }),
+      stop: (input) => call({ channel: phoneRunsChannel, input: { action: 'stop', ...input } }),
+      decide: (input) => call({ channel: phoneRunsChannel, input: { action: 'decide', ...input } }),
+      onChanged: ({ listener }) => subscribe({ channel: phoneRunsChanged, listener }),
+    },
     skills: {
       request: (input) => call({ channel: skillsChannel, input }),
       onChanged: ({ listener }) => subscribe({ channel: skillsChangedChannel, listener }),
@@ -164,13 +171,6 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
     schedules: {
       request: (input) => call({ channel: scheduleChannel, input }),
       onChanged: ({ listener }) => subscribe({ channel: scheduleChangedChannel, listener }),
-    },
-    phoneRuns: {
-      list: (input) => call({ channel: phoneRunsChannel, input: { action: 'list', ...input } }),
-      detail: (input) => call({ channel: phoneRunsChannel, input: { action: 'detail', ...input } }),
-      stop: (input) => call({ channel: phoneRunsChannel, input: { action: 'stop', ...input } }),
-      decide: (input) => call({ channel: phoneRunsChannel, input: { action: 'decide', ...input } }),
-      onChanged: ({ listener }) => subscribe({ channel: phoneRunsChanged, listener }),
     },
     notifications: {
       request: (input) => {

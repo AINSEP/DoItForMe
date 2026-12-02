@@ -3,7 +3,6 @@ import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions, t
 import { mergeKeywordMaps } from '@jini-ai/registry/tool-catalog-builder';
 import { z } from 'zod';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
-import { phoneCommandIds } from '../memory/run.ts';
 import { desktopCatalog } from './catalog.ts';
 import { legacyAliases, legacyKeywords } from './aliases.ts';
 import type { CommandCaller, DesktopRegistry } from './service.ts';
@@ -32,14 +31,16 @@ function surfaceTool<S extends z.ZodType>(id: ToolId, description: string, input
   };
 }
 
+const phoneCommands = new Set(['web.fetch', 'integration.listTools', 'integration.call', 'phone.saveAttachment']);
+
 function allowed(scope: DesktopRunScope | null, id: string, uiOnly: boolean) {
   if (!scope || uiOnly) return false;
   if (scope.task) return /^(taskRun\.|integration\.(call|listTools)$)/u.test(id);
-  if (id.startsWith('taskRun.')) return false;
-  if (scope.phone) return phoneCommandIds.has(id);
-  if (id.startsWith('phone.')) return false;
+  if (scope.phone) return phoneCommands.has(id);
+  if (id.startsWith('tab.')) return scope.browserChat === true;
+  if (/^(taskRun|phone)\./u.test(id)) return false;
   if (scope.toolProfile === 'skills') return id === 'skill.read' || id === 'plugin.readFile';
-  if (scope.toolProfile === 'memory') return /^(memory|library|pdf|sheet|web|weather)\./u.test(id) && !uiOnly;
+  if (scope.toolProfile === 'memory') return /^(memory|library|pdf|sheet|web|weather)\./u.test(id);
   return scope.toolProfile === 'full';
 }
 
