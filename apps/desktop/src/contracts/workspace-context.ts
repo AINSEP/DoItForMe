@@ -13,6 +13,7 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
   library: ['all', 'media', 'images', 'videos', 'documents'],
   plugins: packageSections, 'agent-plugins': packageSections,
   skills: ['skills', 'add', 'import'],
+  playground: ['new', 'saved'],
   integrations: ['external-mcp', 'always-allow', 'mcp-server', 'webhooks'],
   settings: ['execution', 'instructions', 'notifications', 'messaging', 'privacy', 'language', 'interface', 'memory', 'workspace', 'about'],
 };
@@ -49,10 +50,14 @@ function defaultSection(route: string, sections: readonly string[]) {
   return route === 'pdfs' || route === 'sheets' || route === 'library-documents' ? 'documents' : sections[0];
 }
 
+const recordQuery = new Map([
+  ['views', 'view'], ['playground', 'chart'], ['office-docs', 'id'], ['office-sheets', 'id'],
+]);
+
 function recordFor(route: string, record: string | undefined, query: URLSearchParams) {
   if (route.startsWith('view-')) return route.slice(5);
-  if (route === 'views') return query.get('view');
-  if (route === 'office-docs' || route === 'office-sheets') return query.get('id');
+  const key = recordQuery.get(route);
+  if (key) return query.get(key);
   if (route.startsWith('tasks') || route === 'work-inbox') return query.get('task');
   return route === 'notes' || route === 'library' || routes.has(route) ? record : undefined;
 }
