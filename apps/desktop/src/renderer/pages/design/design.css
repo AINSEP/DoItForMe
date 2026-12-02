@@ -39,7 +39,7 @@
 .difm-design-canvas { position: relative; flex: 1; min-height: 0; }
 .difm-design-canvas .sketch-editor, .difm-design-canvas .sketch-canvas-wrap { position: absolute; inset: 0; }
 /* The assistant designs; the owner pans, zooms and selects. Drawing tools and the style panel appear with Edit by hand. */
-.difm-design-canvas:not(.is-editing) :is(.App-toolbar-container, .App-menu__left, .App-bottom-bar, .layer-ui__wrapper__top-right .sidebar-trigger, .HintViewer) { display: none !important; }
+.difm-design-canvas:not(.is-editing) :is(.App-toolbar-container, .App-menu__left, .App-bottom-bar, .layer-ui__wrapper__top-right .sidebar-trigger, .main-menu-trigger, .HintViewer) { display: none !important; }
 .difm-design-actions .difm-icon-button[aria-pressed='true'] { color: var(--accent); background: var(--accent-dim); }
 
 .difm-design-frame { position: relative; overflow: hidden; background: #fff; border-radius: 32px; }

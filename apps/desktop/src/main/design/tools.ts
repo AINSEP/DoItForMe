@@ -97,7 +97,7 @@ function registerScreenWrites({ registry, store }: DesignPorts) {
       const { html, warnings } = sanitizeScreenHtml(raw);
       const css = await compileScreenCss(html, board.style);
       const previous = after ? board.screens.find(({ id }) => id === after) : undefined;
-      const place = position ?? placeScreen(board.screens, frame, previous);
+      const place = placeScreen(board, frame, { after: previous, position });
       return screenReply(store.screens.add({ boardId, title, frame, html, css, ...place }), [...warnings, ...missingAssets(html, board)]);
     } });
   register(registry, { id: 'design.screen.update', description: 'Replace a screen\'s HTML, title, frame or position.', input: designInputs.screenUpdate, risk: 'local-reversible',
@@ -111,7 +111,7 @@ function registerScreenWrites({ registry, store }: DesignPorts) {
   register(registry, { id: 'design.screen.duplicate', description: 'Duplicate a screen next to the original, for variants.', input: designInputs.screenDuplicate, risk: 'local-reversible',
     apply: ({ boardId, screenId, title }) => {
       const source = store.screen(boardId, screenId);
-      const place = placeScreen(store.listScreens(boardId), source.frame, source);
+      const place = placeScreen(store.get(boardId), source.frame, { after: source });
       const { html, css, frame, width } = source;
       return screenReply(store.screens.add({ boardId, title: title ?? `${source.title} copy`, frame, html, css, width, ...place }), []);
     } });

@@ -1,18 +1,63 @@
 import { randomUUID } from 'node:crypto';
-import { frameSizes, type DesignScreen, type DeviceFrame, type SketchItem, type SketchSpec } from '../../contracts/design.ts';
+import { frameSizes, type DesignBoard, type DesignScreen, type DeviceFrame, type SketchItem, type SketchSpec } from '../../contracts/design.ts';
 
-const gap = 160;
+// Wide enough for an arrow label between two screens: Excalidraw wraps arrow labels at about 176 px.
+const gap = 240;
 const rowGap = 260;
 
-/** New screens continue the current row; a different device starts a new row under the board. */
-export function placeScreen(screens: readonly DesignScreen[], frame: DeviceFrame, after?: DesignScreen) {
-  if (after) return { x: after.x + after.width + gap, y: after.y };
-  if (!screens.length) return { x: 0, y: 0 };
+type Rect = { x: number; y: number; width: number; height: number };
+type Placed = Pick<DesignBoard, 'screens' | 'marks'>;
+
+/** Notes grow with their text; this is a generous estimate of a note's board footprint. */
+const noteRect = (text: string, x: number, y: number): Rect => ({ x, y, width: 280, height: 60 + Math.ceil(text.length / 26) * 24 });
+
+/** Everything a new screen must not cover: screens (with their titles) and the notes, boxes, text and images on the board. */
+function occupied({ screens, marks }: Placed): Rect[] {
+  const frames = screens.map(({ x, y, width, height }) => ({ x, y: y - 40, width, height: height + 40 }));
+  const drawn = marks.flatMap((mark): Rect[] => {
+    switch (mark.type) {
+      case 'note': return [noteRect(mark.text, mark.x, mark.y)];
+      case 'text': return [{ x: mark.x, y: mark.y, width: mark.text.length * 14, height: 48 }];
+      case 'box': case 'image': return [{ x: mark.x, y: mark.y, width: mark.width, height: mark.height }];
+      case 'arrow': return [];
+    }
+  });
+  return [...frames, ...drawn];
+}
+
+const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/** Moves a screen off anything it would cover: along its row (right), or below the board for a new row or a chosen spot. */
+function clearOf(board: Placed, place: { x: number; y: number }, size: { width: number; height: number }, along: boolean) {
+  const taken = occupied(board);
+  let rect = { ...place, ...size };
+  for (let step = 0; step < 50; step += 1) {
+    const hit = taken.find((other) => overlaps(rect, other));
+    if (!hit) break;
+    rect = along ? { ...rect, x: hit.x + hit.width + gap } : { ...rect, y: hit.y + hit.height + rowGap };
+  }
+  return { x: rect.x, y: rect.y };
+}
+
+function rowPlace(screens: readonly DesignScreen[], frame: DeviceFrame, after?: DesignScreen) {
+  if (after) return { place: { x: after.x + after.width + gap, y: after.y }, along: true };
+  if (!screens.length) return { place: { x: 0, y: 0 }, along: true };
   const last = screens.at(-1)!;
   const left = Math.min(...screens.map(({ x }) => x));
-  if (last.frame !== frame) return { x: left, y: Math.max(...screens.map(({ y, height }) => y + height)) + rowGap };
+  if (last.frame !== frame) return { place: { x: left, y: Math.max(...screens.map(({ y, height }) => y + height)) + rowGap }, along: false };
   const row = screens.filter(({ y }) => Math.abs(y - last.y) < 1);
-  return { x: Math.max(...row.map(({ x, width }) => x + width)) + gap, y: last.y };
+  return { place: { x: Math.max(...row.map(({ x, width }) => x + width)) + gap, y: last.y }, along: true };
+}
+
+/**
+ * New screens continue the current row; a different device starts a new row under the board. A position the
+ * assistant picks is kept unless the screen would cover another screen or a note, then it moves below them.
+ */
+export function placeScreen(board: Placed, frame: DeviceFrame, { after, position }: { after?: DesignScreen | undefined; position?: { x: number; y: number } | undefined } = {}) {
+  const size = frameSizes[frame];
+  if (position) return clearOf(board, position, size, false);
+  const { place, along } = rowPlace(board.screens, frame, after);
+  return clearOf(board, place, size, along);
 }
 
 export const frameSize = (frame: DeviceFrame) => frameSizes[frame];
