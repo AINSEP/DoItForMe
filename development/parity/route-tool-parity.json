@@ -33,6 +33,14 @@
       ],
       "note": "Moving a chart to Trash from an assistant run requires approval."
     },
+    "ipc difm:app:change-sidebar": {
+      "tools": [
+        "sidebar.list",
+        "sidebar.move",
+        "sidebar.reset"
+      ],
+      "note": "The sidebar editor and chat commands share the same per-profile order. Display settings retain rail and section visibility."
+    },
     "ipc difm:app:charts-changed": {
       "chatless": "Saved chart change notification."
     },
@@ -1111,6 +1119,13 @@
         "chat.search"
       ]
     },
+    "route /custom": {
+      "tools": [
+        "navigation.list",
+        "navigation.open"
+      ],
+      "note": "Custom includes saved pages and enabled plugin task pages. Task pages keep their existing tasks-:type routes."
+    },
     "route /integrations": {
       "note": "Discovery is scoped to granted tools. Setup is owner-controlled.",
       "tools": [
@@ -1437,8 +1452,10 @@
     },
     "route /tasks-:type": {
       "tools": [
+        "navigation.open",
         "list_tasks"
-      ]
+      ],
+      "note": "To-dos remains in Tasks. Enabled plugin task types appear in Custom at their existing route."
     },
     "route /tasks-:type?task=:id": {
       "tools": [

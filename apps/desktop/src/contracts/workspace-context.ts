@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { pluginId } from './plugins.ts';
 
 const pageNames = {
   chat: 'Chat', 'work-inbox': 'Inbox', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
   schedules: 'Schedules', memory: 'Memory', tasks: 'All Tasks',
-  'tasks-job-application': 'Job Applications', 'tasks-to-do': 'To-dos',
+  'task-type': 'Task list',
   playground: 'Playground', slides: 'Office Slides', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
   'agent-plugins': 'Agent Plugins', skills: 'Skills', integrations: 'Integrations', settings: 'Settings', secrets: 'Secrets', activity: 'Activity', trash: 'Trash',
 } as const;
@@ -23,7 +24,7 @@ const routes = new Map([['pdfs', 'library'], ['sheets', 'library'], ['library-me
 const uuid = z.uuid();
 
 export const workspaceContext = z.strictObject({
-  page: pageId, section: z.string().max(24).optional(), recordId: uuid.optional(), timeZone: z.string().max(80).optional(),
+  page: pageId, section: z.string().max(24).optional(), recordId: uuid.optional(), timeZone: z.string().max(80).optional(), taskTypeId: pluginId.optional(),
 }).refine(({ page, section }) => section === undefined || sectionsFor(page).includes(section));
 
 export type WorkspaceContext = z.infer<typeof workspaceContext>;
@@ -35,14 +36,19 @@ export function sectionsFor(page: keyof typeof pageNames): readonly string[] {
 export function readWorkspaceContext(hash: string): WorkspaceContext | undefined {
   const [path = '', query] = hash.replace(/^#\/?/u, '').split('?', 2);
   const [route = '', record] = path.split('/', 2);
-  const page = pageId.safeParse(route.startsWith('view-') ? 'view' : routes.get(route) ?? route);
+  const taskTypeId = route.startsWith('tasks-') ? pluginId.safeParse(route.slice(6)).data : undefined;
+  const page = pageId.safeParse(taskTypeId ? 'task-type' : workspacePage(route));
   if (!page.success) return;
   const params = new URLSearchParams(query);
   const sections = sectionsFor(page.data);
   const tab = params.get('tab');
   const section = tab && sections.includes(tab) ? tab : defaultSection(route, sections);
   const recordId = uuid.safeParse(recordFor(route, record, params)).data;
-  return { page: page.data, section, recordId };
+  return { page: page.data, section, recordId, ...(taskTypeId ? { taskTypeId } : {}) };
+}
+
+function workspacePage(route: string) {
+  return route.startsWith('view-') ? 'view' : routes.get(route) ?? route;
 }
 
 function defaultSection(route: string, sections: readonly string[]) {
@@ -62,7 +68,7 @@ function recordFor(route: string, record: string | undefined, query: URLSearchPa
   return route === 'slides' || route === 'notes' || route === 'library' || routes.has(route) ? record : undefined;
 }
 
-export function describeWorkspace({ page, section, recordId }: WorkspaceContext) {
+export function describeWorkspace({ page, section, recordId, taskTypeId }: WorkspaceContext) {
   const location = section ? `${pageNames[page]} (section: ${section})` : pageNames[page];
-  return `Workspace page at the time this turn started: ${location}.${recordId ? ` Open record ID: ${recordId}.` : ''}`;
+  return `Workspace page at the time this turn started: ${location}.${taskTypeId ? ` Task type ID: ${taskTypeId}.` : ''}${recordId ? ` Open record ID: ${recordId}.` : ''}`;
 }

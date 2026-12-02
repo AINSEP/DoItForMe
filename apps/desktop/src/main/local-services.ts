@@ -10,8 +10,11 @@ import { APP_DATA_CHANNELS } from '../contracts/app-data.ts';
 import { wireComputerUse } from './computer-use/wiring.ts';
 import type { ComputerControls } from './computer-use/session.ts';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
-import { createDesktopCommands, registerCommandIpc, type DesktopRegistry } from './commands/service.ts';
+import { createDesktopCommands, registerCommandIpc, type DesktopCommands, type DesktopRegistry } from './commands/service.ts';
 import { registerAction } from './commands/actions.ts';
+import { DIFM_PANELS, HOME_PANEL_ID } from '../renderer/nav/panels.ts';
+import { createNavModel } from '../renderer/nav/nav-model.ts';
+import { workspacePanels } from '../renderer/nav/workspace-panels.ts';
 import { registerNavigation } from './commands/navigation.ts';
 import { registerPluginCatalog } from './commands/plugins.ts';
 import { registerTaskEdit } from './commands/edits.ts';
@@ -58,7 +61,7 @@ import { wireDesktopNotes } from './notes-wiring.ts';
 import { desktopTaskPluginId, desktopTaskState, todoDefinition } from './action-items/todo.ts';
 import { MEMORY_CHANNELS } from '../contracts/memory.ts';
 import { wireDesktopMemory } from './memory-wiring.ts';
-import { createTaskService } from './tasks/service.ts';
+import { createTaskService, type TaskService } from './tasks/service.ts';
 import { registerTaskRunnerIpc } from './task-runner-wiring.ts';
 import { bindTrackerImport } from './tasks/tracker.ts';
 import { registerTaskIpc } from './tasks/ipc.ts';
@@ -259,7 +262,6 @@ function bindCommands({ commands, tasks, packages, mcp, pluginsChanged, scoped }
   'commands' | 'tasks' | 'packages' | 'mcp' | 'pluginsChanged' | 'scoped'>) {
   const { registry } = commands;
   registerTaskEdit({ registry, tasks });
-  registerNavigation({ commands, tasks });
   registerPluginCatalog({ registry, packages, mcp, changed: pluginsChanged, scoped });
   return { commands, registry };
 }
@@ -568,6 +570,15 @@ async function wireComputerControl({ ports, integrations, registry, assertSender
   return computer;
 }
 
+function wireAppData({ commands, tasks, views, ...ports }: Omit<Parameters<typeof registerAppDataIpc>[0], 'views' | 'sidebarGroups'> & {
+  commands: DesktopCommands; tasks: TaskService; views: ReturnType<typeof wireViews>;
+}) {
+  const panels = () => workspacePanels(DIFM_PANELS, tasks.types.list(), { saved: views.store.list(), plugins: views.catalog.panels() });
+  registerNavigation({ commands, panels });
+  registerAppDataIpc({ ...ports, views: views.store,
+    sidebarGroups: () => createNavModel({ panels: panels(), defaultPanelId: HOME_PANEL_ID }).groups });
+}
+
 export async function startServices(input: ServicePorts) {
   const ports = { ...input, ipcMain: redactedIpc(input.ipcMain) };
   const { userData, appVersion, publishChange, word, ipcMain, sender, logger } = ports;
@@ -599,7 +610,7 @@ export async function startServices(input: ServicePorts) {
   });
   const references = createChatReferences({ db: chats.db, library: library.library, notes: notes.notes });
   const chatFiles = wireChatFiles({ ...ports, library, conversations, references, assertSender });
-  registerAppDataIpc({ db, ipcMain, assertSender, values, registry, views: views.store, publishChange });
+  wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks });
   const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, selected: selection.readCli, assertSender });
   const closeBackups = await wireWorkspaceManagement({ ...ports, dialog: integrations.dialog }, assertSender, registry, values, readyRuntime);
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });

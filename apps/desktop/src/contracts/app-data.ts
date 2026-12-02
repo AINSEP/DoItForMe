@@ -1,13 +1,8 @@
 import { z } from 'zod';
 import { pieChartComponentId } from './chat-chart.ts';
 import { circularChart, validSlices, viewChart, viewLabel, type CatalogProps } from './view-catalog.ts';
+import { sidebarOrder, sidebarSection, type SidebarRequest } from './sidebar.ts';
 
-export const sidebarSectionLabels = {
-  work: 'Work', office: 'Office', tasks: 'Tasks', files: 'Files', studio: 'Studio',
-  addons: 'Add-ons', administration: 'Administration', custom: 'Custom', pinnedViews: 'Pinned views',
-} as const;
-export const sidebarSection = z.enum(Object.keys(sidebarSectionLabels) as (keyof typeof sidebarSectionLabels)[]);
-export type SidebarSection = z.infer<typeof sidebarSection>;
 export const sidebarSections = z.partialRecord(sidebarSection, z.boolean());
 
 export const displaySettings = z.object({
@@ -18,8 +13,11 @@ export const displaySettings = z.object({
   chatHistoryOpen: z.boolean(),
   sidebarCollapsed: z.boolean().optional(),
   sidebarSections: sidebarSections.optional(),
+  sidebarOrder: sidebarOrder.optional(),
 });
 export type DisplaySettings = z.infer<typeof displaySettings>;
+export const displayUpdates = displaySettings.omit({ sidebarOrder: true }).partial().strict();
+export type DisplayUpdates = z.infer<typeof displayUpdates>;
 const legacyChart = z.strictObject({ components: z.tuple([z.strictObject({
   id: z.literal('root'), component: z.literal(pieChartComponentId),
   title: z.string().trim().min(1).max(120).optional(),
@@ -53,6 +51,7 @@ export const APP_DATA_CHANNELS = {
   changed: 'difm:app:display-changed',
   readDisplay: 'difm:app:read-display',
   saveDisplay: 'difm:app:save-display',
+  changeSidebar: 'difm:app:change-sidebar',
   listCharts: 'difm:app:list-charts',
   saveChart: 'difm:app:save-chart',
   changeChart: 'difm:app:change-chart',
@@ -62,7 +61,8 @@ export const APP_DATA_CHANNELS = {
 export interface AppDataBridge {
   onDisplayChanged?: (input: { listener: () => void }) => () => void;
   readDisplay: (legacy: Omit<DisplaySettings, 'locale'> & Partial<Pick<DisplaySettings, 'locale'>>) => Promise<DisplaySettings>;
-  saveDisplay: (settings: Partial<DisplaySettings>) => Promise<void>;
+  saveDisplay: (settings: DisplayUpdates) => Promise<void>;
+  changeSidebar: (request: SidebarRequest) => Promise<void>;
   onChartsChanged: (input: { listener: () => void }) => () => void;
   changeChart: (change: ChartChange) => Promise<{ id: string }>;
   listCharts: () => Promise<SavedChart[]>;

@@ -12,7 +12,8 @@
 import { officePanels } from '../pages/office/routes.ts';
 import { libraryPanels } from '../pages/library/panels.ts';
 import type { PluginPageEntry } from '../../contracts/plugin-ui.ts';
-import type { ListedTaskType } from '../../contracts/tasks.ts';
+import { sidebarSectionLabels } from '../../contracts/sidebar.ts';
+import { todoTypeId, type ListedTaskType } from '../../contracts/tasks.ts';
 import type { AdminPanel } from '@jini-ai/admin/core';
 import { notesPanels } from '../pages/notes/panels.ts';
 import { slidesPanel } from '../pages/slides/routes.ts';
@@ -123,9 +124,9 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
 ];
 
 export function taskTypePanels({ types }: { types: readonly ListedTaskType[] }): DifmPanel[] {
-  return types.filter(({ installed }) => installed).map(({ id, plural }) => ({
+  return types.filter(({ enabled }) => enabled).map(({ id, plural }) => ({
     id: `tasks-${id}`, description: `Browse ${plural.toLowerCase()}.`,
     render: { title: plural, summary: '', taskView: { inbox: false, typeId: id } },
-    nav: { label: plural, group: GROUP_TASKS, order: 20, icon: '<rect x="3" y="3" width="12" height="12" rx="2"/><path d="M6 9l2 2 4-4"/>' },
+    nav: { label: plural, group: id === todoTypeId ? GROUP_TASKS : sidebarSectionLabels.custom, order: 20, icon: '<rect x="3" y="3" width="12" height="12" rx="2"/><path d="M6 9l2 2 4-4"/>' },
   }));
 }

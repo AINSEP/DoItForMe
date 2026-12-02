@@ -1,6 +1,6 @@
+import { todoTypeId } from '../../contracts/tasks.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { legacyDocumentSource } from '../../contracts/library.ts';
-import { todoTypeId } from '../../contracts/notes.ts';
 import type { DesktopLibrary } from '../library-wiring.ts';
 import { liveRecord, type TrashService } from './service.ts';
 import { registerSnapshotTable, registerTrashTable } from './sql.ts';

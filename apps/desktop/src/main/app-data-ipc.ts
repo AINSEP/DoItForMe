@@ -1,15 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
-import { APP_DATA_CHANNELS, displaySettings, type DisplaySettings } from '../contracts/app-data.ts';
+import type { AdminNavGroup } from '@jini-ai/core/contracts/site/nav';
+import { APP_DATA_CHANNELS, displaySettings, displayUpdates, type DisplayUpdates } from '../contracts/app-data.ts';
 import { z } from 'zod';
 import { registerSavedCharts } from './saved-charts.ts';
 import type { ViewStore } from './views/store.ts';
 import { command, userCall, type DesktopRegistry } from './commands/service.ts';
 import { emptyInput, registerAction } from './commands/actions.ts';
 import type { AppValues } from './app-values.ts';
+import { registerSidebarCommands } from './commands/sidebar.ts';
 
-function applyDisplayUpdates(values: AppValues, { sidebarSections, ...updates }: Partial<DisplaySettings>) {
+function applyDisplayUpdates(values: AppValues, { sidebarSections, ...updates }: DisplayUpdates) {
   const entries: [string, unknown][] = Object.entries(updates).filter(([, value]) => value !== undefined);
   if (sidebarSections) {
     const previous = displaySettings.shape.sidebarSections.parse(values.read({ key: 'sidebarSections' }));
@@ -19,17 +21,17 @@ function applyDisplayUpdates(values: AppValues, { sidebarSections, ...updates }:
 }
 
 function registerSettings({ registry, values, changed }: { registry: DesktopRegistry; values: AppValues; changed: () => void }) {
-  const updates = displaySettings.partial().strict();
+  const storedSettings = displaySettings.partial();
   const keys = Object.keys(displaySettings.shape);
   const read = (names: string[]) => Object.fromEntries(names.map((key) => [key, values.read({ key })]));
-  const saved = () => updates.parse(read(keys));
+  const saved = () => storedSettings.parse(read(keys));
   registerAction(registry, {
     id: 'settings.get', description: 'Read the saved app language, theme, layout, chat history and sidebar preferences.', risk: 'read',
     input: emptyInput, apply: saved, background: true,
   });
   registry.register(command({
     id: 'settings.set', description: 'Change app language (locale), theme, tab wrapping, chat history or sidebar visibility. In sidebarSections, true expands a section and false collapses it. Unspecified preferences are preserved.',
-    risk: 'local-reversible', input: updates, output: updates, background: true,
+    risk: 'local-reversible', input: displayUpdates, output: storedSettings, background: true,
     apply: (input) => { applyDisplayUpdates(values, input); changed(); return saved(); },
     inverse: (input) => {
       const names = Object.keys(input);
@@ -45,8 +47,9 @@ function registerSettings({ registry, values, changed }: { registry: DesktopRegi
   }));
 }
 
-export function registerAppDataIpc({ db, ipcMain, assertSender, values, registry, publishChange, views }: {
+export function registerAppDataIpc({ db, ipcMain, assertSender, values, registry, publishChange, views, sidebarGroups }: {
   db: DatabaseSync; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void; values: AppValues; registry: DesktopRegistry; publishChange: (input: { channel: string }) => void; views: ViewStore;
+  sidebarGroups: () => readonly AdminNavGroup[];
 }, { newId = randomUUID } = {}) {
   const handle = ({ channel, action }: { channel: string; action: (input: unknown) => unknown }) => {
     ipcMain.handle(channel, (event, input: unknown) => {
@@ -55,9 +58,10 @@ export function registerAppDataIpc({ db, ipcMain, assertSender, values, registry
     });
   };
   handle({ channel: APP_DATA_CHANNELS.readDisplay, action: (input) => {
-    const legacy = displaySettings.extend({ locale: displaySettings.shape.locale.default('system') }).parse(input);
+    const legacy = displaySettings.omit({ sidebarOrder: true }).extend({ locale: displaySettings.shape.locale.default('system') }).parse(input);
     const missing: [string, unknown][] = [];
-    const display = Object.fromEntries(Object.entries(legacy).map(([key, fallback]) => {
+    const display = Object.fromEntries(Object.keys(displaySettings.shape).map((key) => {
+      const fallback = legacy[key as keyof typeof legacy];
       const value = values.read({ key });
       if (value === undefined && fallback !== undefined) missing.push([key, fallback]);
       return [key, value ?? fallback];
@@ -65,7 +69,9 @@ export function registerAppDataIpc({ db, ipcMain, assertSender, values, registry
     if (missing.length) values.setAll({ entries: missing });
     return displaySettings.parse(display);
   } });
-  registerSettings({ registry, values, changed: () => publishChange({ channel: APP_DATA_CHANNELS.changed }) });
+  const changed = () => publishChange({ channel: APP_DATA_CHANNELS.changed });
+  registerSettings({ registry, values, changed });
+  handle({ channel: APP_DATA_CHANNELS.changeSidebar, action: registerSidebarCommands({ registry, values, changed, groups: sidebarGroups }) });
   handle({ channel: APP_DATA_CHANNELS.saveDisplay, action: async (input) => { await registry.invoke('settings.set', input, userCall()); } });
   registerSavedCharts({ db, views, changed: () => publishChange({ channel: APP_DATA_CHANNELS.chartsChanged }), newId }, registry).forEach(handle);
 }

@@ -4,6 +4,7 @@ import type { TrackerPreview, TrackerResult } from './tracker.ts';
 import type { TaskExecution, TaskExecutionInput } from './task-execution.ts';
 import { pluginId } from './plugins.ts';
 
+export const todoTypeId = 'to-do';
 export const taskStatuses = ['new', 'screening', 'skipped', 'drafting', 'waiting-on-you', 'in-progress',
   'ready-to-submit', 'submitted', 'follow-up', 'done'] as const;
 export const taskStatus = z.enum(taskStatuses);

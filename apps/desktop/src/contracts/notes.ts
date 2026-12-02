@@ -8,7 +8,6 @@ export function sourcePath({ kind, id }: SourceRef) {
   return kind === 'note' ? `#/notes/${id}` : `#/library/${id}`;
 }
 
-export const todoTypeId = 'to-do';
 export const documentSourceRef = noteLink.extend({ kind: z.enum(['pdf', 'document', 'note']) });
 export const sourceRef = documentSourceRef.extend({ kind: z.enum(['pdf', 'document', 'note', 'library']) });
 export type SourceRef = z.infer<typeof sourceRef>;

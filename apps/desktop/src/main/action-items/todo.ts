@@ -1,5 +1,5 @@
-import { taskTypeDefinition, type Task } from '../../contracts/tasks.ts';
-import { todoTypeId, sourceReference, type ActionCandidate } from '../../contracts/notes.ts';
+import { taskTypeDefinition, todoTypeId, type Task } from '../../contracts/tasks.ts';
+import { sourceReference, type ActionCandidate } from '../../contracts/notes.ts';
 import type { TaskService } from '../tasks/service.ts';
 
 export const desktopTaskPluginId = 'desktop-core';

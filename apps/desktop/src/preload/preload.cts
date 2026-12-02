@@ -136,6 +136,7 @@ const bridge: DifmBridge = {
     },
     readDisplay: (legacy) => ipcRenderer.invoke('difm:app:read-display', legacy),
     saveDisplay: (settings) => ipcRenderer.invoke('difm:app:save-display', settings),
+    changeSidebar: (request) => ipcRenderer.invoke('difm:app:change-sidebar', request),
     onChartsChanged: ({ listener }) => {
       const channel = 'difm:app:charts-changed';
       const receive = () => listener();

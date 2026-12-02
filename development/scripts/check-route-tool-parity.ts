@@ -5,7 +5,7 @@ import ts from 'typescript';
 import { z } from 'zod';
 import { DIFM_PANELS, taskTypePanels } from '../../apps/desktop/src/renderer/nav/panels.ts';
 import { libraryRouteAliases } from '../../apps/desktop/src/renderer/pages/library/panels.ts';
-import { viewPanels, viewsPanel } from '../../apps/desktop/src/renderer/views/routes.ts';
+import { customPanel, viewPanels, viewsPanel } from '../../apps/desktop/src/renderer/views/routes.ts';
 import { readWorkspaceContext, sectionsFor } from '../../apps/desktop/src/contracts/workspace-context.ts';
 
 import { legacyAliases } from '../../apps/desktop/src/main/commands/aliases.ts';
@@ -32,7 +32,7 @@ function literals(node: ts.Node, pattern: RegExp) {
 
 function rendererRoutes() {
   const routes = new Set<string>();
-  for (const panel of [...DIFM_PANELS, viewsPanel]) {
+  for (const panel of [...DIFM_PANELS, viewsPanel, customPanel]) {
     routes.add(`route /${panel.id}`);
     const context = readWorkspaceContext(`#/${panel.id}`);
     for (const tab of context ? sectionsFor(context.page) : []) routes.add(`route /${panel.id}?tab=${tab}`);
@@ -41,7 +41,7 @@ function rendererRoutes() {
     routes.add(`route /${alias}`);
     routes.add(`route /${alias}/:id`);
   }
-  const examples = [{ id: ':type', plural: 'Types', installed: true }];
+  const examples = [{ id: ':type', plural: 'Types', installed: true, enabled: true }];
   for (const panel of taskTypePanels({ types: examples as Parameters<typeof taskTypePanels>[0]['types'] })) routes.add(`route /${panel.id}`);
   const pinned = [{ id: ':id', title: 'View', pinned: true }];
   for (const panel of viewPanels(pinned as Parameters<typeof viewPanels>[0])) routes.add(`route /${panel.id}`);

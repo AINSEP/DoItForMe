@@ -1,14 +1,21 @@
 import { Sidebar, type NavSections } from '@jini-ai/admin/react';
 import type { AdminNavGroup } from '@jini-ai/core/contracts/site/nav';
 import { useT } from '@jini-ai/ui';
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
-import { sidebarSectionByLabel } from '../nav/sidebar-preferences.ts';
+import { sidebarSectionByLabel } from '../../contracts/sidebar.ts';
+import { sidebarLayout } from '../nav/sidebar-layout.ts';
+import { SidebarOrderEditor } from './SidebarOrderEditor.tsx';
+import './sidebar-order.css';
 import { customPanelId, viewsPanelId } from '../views/routes.ts';
 import { DIFM_PANELS } from '../nav/panels.ts';
 
 const builtInIds = new Set([...DIFM_PANELS.map(({ id }) => id), viewsPanelId, customPanelId]);
 type SidebarPreferences = ReturnType<typeof useInterfacePreferences>['sidebar'];
+
+function sidebarItemLabel(id: string, label: string, t: ReturnType<typeof useT>) {
+  return builtInIds.has(id) ? t(label) : label;
+}
 
 function LocalizedGroup({ group, preferences }: { group: AdminNavGroup; preferences: SidebarPreferences }) {
   const t = useT();
@@ -20,7 +27,7 @@ function LocalizedGroup({ group, preferences }: { group: AdminNavGroup; preferen
     isOpen: () => open,
     toggle: () => { if (section) preferences.setSection(section, !open); },
   };
-  const items = group.items.map((item) => builtInIds.has(item.id) ? { ...item, label: t(item.label) } : item);
+  const items = group.items.map((item) => ({ ...item, label: sidebarItemLabel(item.id, item.label, t) }));
   useLayoutEffect(() => {
     // Jini derives IDs from ASCII letters in the heading, so different translations can share an ID.
     const panel = root.current?.querySelector('.cms-section-items');
@@ -38,14 +45,21 @@ export function AppSidebar({ groups, activeId, preferences }: {
   groups: readonly AdminNavGroup[]; activeId: string; preferences: SidebarPreferences;
 }) {
   const t = useT();
+  const [editing, setEditing] = useState(false);
+  const layout = useMemo(() => sidebarLayout(groups, preferences.order), [groups, preferences.order]);
+  const changing = !preferences.collapsed && editing ? preferences.changeOrder : undefined;
   return (
     <Sidebar activeId={activeId} base="#" label={t('Main navigation')} id="difm-sidebar" railStorageKey="difm.sidebar.rail"
       railOverride={preferences.collapsed} onRailCollapsedChange={preferences.setCollapsed}>
       <div className="difm-sidebar-scroll">
-        {groups.map((group) => <LocalizedGroup key={group.label ?? 'top'} group={group} preferences={preferences} />)}
+        {layout.fixed.map((group) => <LocalizedGroup key={group.label ?? 'top'} group={group} preferences={preferences} />)}
+        {changing ? <SidebarOrderEditor groups={layout.visible} change={changing} itemLabel={(item) => sidebarItemLabel(item.id, item.label, t)} />
+          : layout.visible.map((group) => <LocalizedGroup key={group.section} group={group} preferences={preferences} />)}
       </div>
-      <Sidebar.Footer>
+      <Sidebar.Footer className="difm-sidebar-footer">
         <Sidebar.RailToggle expandLabel={t('Expand sidebar')} collapseLabel={t('Collapse sidebar')} />
+        {!preferences.collapsed && preferences.changeOrder && <button type="button" className="difm-sidebar-order-toggle"
+          aria-expanded={editing} aria-controls={editing ? "difm-sidebar-order" : undefined} onClick={() => setEditing((open) => !open)}>{t(editing ? 'Done reordering' : 'Reorder sidebar')}</button>}
       </Sidebar.Footer>
     </Sidebar>
   );

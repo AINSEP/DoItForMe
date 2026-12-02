@@ -48,8 +48,8 @@ A task type may rename these (e.g. "Applied") but maps them onto this shared lis
 ## Nav
 
 - **Work:** an inbox of everything waiting on you, across all task types.
-- **Tasks:** a list or board of every task, filterable by type and status.
-- One nav item per task type, added through the dynamic nav, e.g. Tasks → Job Applications.
+- **Tasks:** All Tasks and To-dos. All Tasks is filterable by type and status.
+- **Custom:** an enabled plugin gets a page for each task type it contributes, such as Job Applications or Meeting Decisions.
 
 ## Lessons from job applying built in
 

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '@jini-ai/ui';
 import { resolveLocale } from '../i18n/locales.ts';
 import { useThemePreference } from '@jini-ai/ui/app-shell';
-import { displaySettings, type AppDataBridge, type DisplaySettings, type SidebarSection } from '../../contracts/app-data.ts';
+import { displaySettings, type AppDataBridge, type DisplaySettings, type DisplayUpdates } from '../../contracts/app-data.ts';
+import { defaultSidebarOrder, type SidebarRequest, type SidebarSection } from '../../contracts/sidebar.ts';
 import { readLegacySidebar } from '../nav/sidebar-preferences.ts';
 
 export type InterfacePreference = 'wrapTabs';
@@ -26,19 +27,20 @@ function useSavedDisplay({ bridge }: { bridge: AppDataBridge | undefined }) {
   const [display, setDisplay] = useState(readLegacyDisplay);
   const revision = useRef(0);
   const [saveError, setSaveError] = useState('');
-  useEffect(() => {
-    let current = true;
-    const refresh = () => {
-      const requested = ++revision.current;
-      void bridge?.readDisplay(readLegacyDisplay()).then((stored) => {
-        if (current && requested === revision.current) setDisplay(stored);
-      }).catch(() => { if (current) setSaveError('Could not load saved interface preferences.'); });
-    };
-    refresh();
-    const unsubscribe = bridge?.onDisplayChanged?.({ listener: refresh });
-    return () => { current = false; unsubscribe?.(); };
+  const refresh = useCallback(async () => {
+    const requested = ++revision.current;
+    const stored = await bridge?.readDisplay(readLegacyDisplay());
+    if (stored && requested === revision.current) setDisplay(stored);
   }, [bridge]);
-  const save = (updates: Partial<DisplaySettings>) => {
+  useEffect(() => {
+    const read = () => {
+      void refresh().catch(() => setSaveError('Could not load saved interface preferences.'));
+    };
+    read();
+    const unsubscribe = bridge?.onDisplayChanged?.({ listener: read });
+    return () => { revision.current++; unsubscribe?.(); };
+  }, [bridge, refresh]);
+  const save = (updates: DisplayUpdates) => {
     setSaveError('');
     revision.current++;
     setDisplay((old) => ({
@@ -47,12 +49,23 @@ function useSavedDisplay({ bridge }: { bridge: AppDataBridge | undefined }) {
     }));
     void bridge?.saveDisplay(updates).catch(() => setSaveError('Could not save interface preferences.'));
   };
-  return { display, save, saveError };
+  const changeSidebar = async (request: SidebarRequest) => {
+    setSaveError('');
+    try {
+      await bridge?.changeSidebar(request);
+      await refresh();
+      return true;
+    } catch {
+      setSaveError('Could not save sidebar order.');
+      return false;
+    }
+  };
+  return { display, save, saveError, changeSidebar };
 }
 
 export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | undefined }) {
   const { setLocale, t } = useI18n();
-  const { display, save, saveError } = useSavedDisplay({ bridge });
+  const { display, save, saveError, changeSidebar } = useSavedDisplay({ bridge });
   const [theme, setTheme] = useThemePreference({
     storage: themeStorage, storageKey: 'difm.theme', defaultPreference: 'system', matchMedia, root: document.documentElement,
   });
@@ -71,6 +84,8 @@ export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | un
     sidebar: {
       collapsed: display.sidebarCollapsed ?? false,
       sections: display.sidebarSections ?? {},
+      order: display.sidebarOrder ?? defaultSidebarOrder,
+      changeOrder: bridge ? changeSidebar : undefined,
       setCollapsed: (sidebarCollapsed: boolean) => save({ sidebarCollapsed }),
       setSection: (section: SidebarSection, open: boolean) => save({ sidebarSections: { [section]: open } }),
     },

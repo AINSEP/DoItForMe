@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "meetings",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Turn a recording or transcript into a summary, decision records, and action items for review.",
   "keywords": ["meeting recap", "meeting summary", "meeting recording", "transcript", "minutes", "decisions", "follow-up"],
   "extensions": {

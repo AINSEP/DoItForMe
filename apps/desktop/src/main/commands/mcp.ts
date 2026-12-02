@@ -101,6 +101,9 @@ export function buildCommandTools({ registry, scopeOf, installedKeywords }: {
     keywords: () => mergeKeywordMaps({ maps: [
       { ...legacyKeywords, 'task.update': 'update task set status', 'note.update': 'edit save replace note',
         'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand tab wrapping chat history',
+        'sidebar.list': 'read sidebar navigation section page order identifiers',
+        'sidebar.move': 'reorder rearrange sidebar navigation move Files above Tasks Work Office Custom drag sort before after',
+        'sidebar.reset': 'restore reset default sidebar section page ordering',
         'notification.save': 'turn notifications on off alerts quiet hours do not disturb',
         'visualization.change': 'edit rename delete remove restore duplicate pin saved chart graph playground',
         'schedule.openRun': 'open exact schedule result run history cursor detail',

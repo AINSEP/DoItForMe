@@ -41,38 +41,40 @@ import { pluginPageRoute } from '../contracts/plugin-pages.ts';
 import { PluginFullPage } from './views/PluginFullPage.tsx';
 import { CustomPage } from './views/CustomPage.tsx';
 import { ViewsPage, usePluginPages, useSavedViews } from './views/ViewsPage.tsx';
-import { customPanel, customPanelId, fallbackViewPanel, isWorkspacePageRoute, pluginPagePanels, viewPanels, viewsPanel, viewsPanelId } from './views/routes.ts';
+import { customPanelId, fallbackViewPanel, isWorkspacePageRoute, viewsPanelId } from './views/routes.ts';
 import { slidesPanelId } from './pages/slides/routes.ts';
 import { useAudioSettings } from './audio/use-audio-settings.ts';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useAgentInventory } from './hooks/use-agent-inventory.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
 import { useInterfacePreferences } from './hooks/use-interface-preferences.ts';
+import { workspacePanels } from './nav/workspace-panels.ts';
 import { createNavModel, findPanel, type NavModel } from './nav/nav-model.ts';
-import { HOME_PANEL_ID, SCHEDULES_PANEL_ID, taskTypePanels, type DifmPanel, type PageContent } from './nav/panels.ts';
+import { HOME_PANEL_ID, SCHEDULES_PANEL_ID, type DifmPanel, type PageContent } from './nav/panels.ts';
 
 export interface AppProps {
   readonly model: NavModel<PageContent>;
   readonly bridge: DifmBridge | undefined;
 }
 
-function useTaskNav({ model, bridge }: { model: NavModel<PageContent>; bridge: TasksBridge | undefined }) {
+function useTaskTypes(bridge: TasksBridge | undefined) {
   const read = useCallback(() => bridge?.types(), [bridge]);
   const { data, error } = useTaskQuery({ bridge, read });
   const i18n = useI18n();
-  const expanded = useMemo(() => data ? createNavModel({
-    panels: [...model.panels, ...taskTypePanels({ types: data.map((type) => ({ ...type, plural: pluginTranslator(type.i18n, i18n)(type.plural) })) })], defaultPanelId: model.defaultPanelId,
-  }) : model, [data, model, i18n]);
-  return { model: expanded, types: data ?? [], error };
+  const localized = useMemo(() => (data ?? []).map((type) => ({
+    ...type, plural: pluginTranslator(type.i18n, i18n)(type.plural),
+  })), [data, i18n]);
+  return { types: data ?? [], localized, error };
 }
 
 function useWorkspaceNav({ model: base, bridge }: AppProps) {
   const saved = useSavedViews(bridge?.views);
   const pluginPages = usePluginPages(bridge?.views);
-  const { model: taskModel, types, error } = useTaskNav({ model: base, bridge: bridge?.tasks });
-  const model = useMemo(() => bridge?.views ? createNavModel({
-    panels: [...taskModel.panels, viewsPanel, customPanel, ...viewPanels(saved.views), ...pluginPagePanels(pluginPages)], defaultPanelId: taskModel.defaultPanelId,
-  }) : taskModel, [bridge?.views, taskModel, saved.views, pluginPages]);
+  const { types, localized, error } = useTaskTypes(bridge?.tasks);
+  const model = useMemo(() => createNavModel({
+    panels: workspacePanels(base.panels, localized, bridge?.views && { saved: saved.views, plugins: pluginPages }),
+    defaultPanelId: base.defaultPanelId,
+  }), [base, bridge?.views, localized, saved.views, pluginPages]);
   return { model, types, error, saved };
 }
 

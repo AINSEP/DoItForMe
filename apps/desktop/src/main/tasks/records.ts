@@ -2,8 +2,7 @@ import { liveRecord } from '../trash/service.ts';
 import { isDeepStrictEqual } from 'node:util';
 import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
-import { todoTypeId } from '../../contracts/notes.ts';
-import { inboxStatuses, type Task, type TaskDetail, type TaskStep, type TaskType, type taskCreateInput,
+import { inboxStatuses, todoTypeId, type Task, type TaskDetail, type TaskStep, type TaskType, type taskCreateInput,
   type taskListInput, type taskUpdateInput } from '../../contracts/tasks.ts';
 import type { createTaskTypes } from './types.ts';
 import { validateFields } from './types.ts';

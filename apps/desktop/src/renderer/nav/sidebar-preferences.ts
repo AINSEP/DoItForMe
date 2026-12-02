@@ -1,8 +1,8 @@
 import { DEFAULT_NAV_SECTIONS_STORAGE_KEY } from '@jini-ai/admin/react';
-import { sidebarSectionLabels, type DisplaySettings, type SidebarSection } from '../../contracts/app-data.ts';
+import type { DisplaySettings } from '../../contracts/app-data.ts';
+import { sidebarSectionLabels, type SidebarSection } from '../../contracts/sidebar.ts';
 
 const entries = Object.entries(sidebarSectionLabels) as [SidebarSection, string][];
-export const sidebarSectionByLabel = new Map(entries.map(([id, label]) => [label, id]));
 
 function legacySections() {
   try {

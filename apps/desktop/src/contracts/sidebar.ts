@@ -1,0 +1,31 @@
+import { z } from 'zod';
+
+export const sidebarSectionLabels = {
+  work: 'Work', office: 'Office', tasks: 'Tasks', files: 'Files', studio: 'Studio',
+  addons: 'Add-ons', administration: 'Administration', custom: 'Custom', pinnedViews: 'Pinned views',
+} as const;
+export const sidebarSection = z.enum(Object.keys(sidebarSectionLabels) as (keyof typeof sidebarSectionLabels)[]);
+export type SidebarSection = z.infer<typeof sidebarSection>;
+export const sidebarSectionByLabel = new Map(Object.entries(sidebarSectionLabels)
+  .map(([id, label]) => [label, id as SidebarSection] as [string, SidebarSection]));
+
+const itemId = z.string().min(1).max(200);
+export const sidebarOrder = z.strictObject({
+  sections: z.array(sidebarSection),
+  items: z.partialRecord(sidebarSection, z.array(itemId)),
+});
+export type SidebarOrder = z.infer<typeof sidebarOrder>;
+export const defaultSidebarOrder: SidebarOrder = { sections: [], items: {} };
+
+const position = z.enum(['before', 'after']);
+export const sidebarMove = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('section'), section: sidebarSection, anchor: sidebarSection, position }),
+  z.strictObject({ kind: z.literal('item'), item: itemId, section: sidebarSection, anchor: itemId.optional(), position: position.default('after') }),
+]);
+export type SidebarMove = z.input<typeof sidebarMove>;
+
+export const sidebarRequest = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('move'), move: sidebarMove }),
+  z.strictObject({ action: z.literal('reset') }),
+]);
+export type SidebarRequest = z.input<typeof sidebarRequest>;

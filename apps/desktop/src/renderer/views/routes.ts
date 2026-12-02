@@ -1,4 +1,5 @@
 import { pluginPageRoute } from '../../contracts/plugin-pages.ts';
+import { sidebarSectionLabels } from '../../contracts/sidebar.ts';
 import { z } from 'zod';
 import type { PluginPageEntry } from '../../contracts/plugin-ui.ts';
 import type { ViewSummary } from '../../contracts/views.ts';
@@ -6,7 +7,7 @@ import type { DifmPanel } from '../nav/panels.ts';
 
 export const viewsPanelId = 'views';
 export const customPanelId = 'custom';
-const customGroup = 'Custom';
+const customGroup = sidebarSectionLabels.custom;
 const viewPrefix = 'view-';
 const viewIcon = '<rect x="2" y="3" width="14" height="12" rx="2"/><path d="M2 7h14M7 7v8"/>';
 export const viewsPanel: DifmPanel = {
