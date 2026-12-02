@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { ChatBridge, ConversationBridge } from '../../contracts/bridge.ts';
 
-type ChatSummary = Pick<Awaited<ReturnType<ConversationBridge['create']>>, 'id' | 'title' | 'messageCount'>;
+type Summary = Awaited<ReturnType<ConversationBridge['create']>>;
+type ChatSummary = Pick<Summary, 'id' | 'title' | 'messageCount'> & Partial<Pick<Summary, 'updatedAt'>>;
 interface Session {
   chats: readonly ChatSummary[];
   activeId: string | null;
@@ -79,8 +80,8 @@ function trashAction({ history, activeId, setSession, change }: {
   if (!history?.remove) return undefined;
   const bridge = history;
   const remove = history.remove;
+  // Callers confirm with translated copy before moving a chat to the shared Trash.
   return (id: string) => {
-    if (!window.confirm('Move this conversation to Trash?')) return;
     void change({ work: async () => {
       await remove({ id });
       const chats = await bridge.list();

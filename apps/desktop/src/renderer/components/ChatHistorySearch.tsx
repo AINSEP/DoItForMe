@@ -1,13 +1,13 @@
 import { useT } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
-import { chatSearchLimit, type ChatSearchHit } from '../../contracts/chat-search.ts';
+import type { ChatSearchHit } from '../../contracts/chat-search.ts';
 import type { ConversationBridge } from '../../contracts/bridge.ts';
 
 type Search = NonNullable<ConversationBridge['search']>;
 type OpenChat = (id: string) => void;
 type Result = { query: string; hits: ChatSearchHit[]; failed?: boolean };
 
-function useSearch({ search, open, term }: { search: Search; open: boolean; term: string }) {
+export function useSearch({ search, open, term }: { search: Search; open: boolean; term: string }) {
   const [result, setResult] = useState<Result>();
   useEffect(() => {
     if (!open || !term) return;
@@ -23,7 +23,7 @@ function useSearch({ search, open, term }: { search: Search; open: boolean; term
   return result?.query === term ? result : undefined;
 }
 
-function SearchResults({ result, blocked, reopen }: { result?: Result; blocked: boolean; reopen: OpenChat }) {
+export function SearchResults({ result, blocked, reopen }: { result?: Result; blocked: boolean; reopen: OpenChat }) {
   const t = useT();
   if (!result) return <p role="status">{t('Searching…')}</p>;
   if (result.failed) return <p role="alert">{t('Could not search chat history.')}</p>;
@@ -41,19 +41,6 @@ function SearchResults({ result, blocked, reopen }: { result?: Result; blocked: 
       </a>
     </li>)}
   </ul>;
-}
-
-export function ChatHistorySearch({ search, open, blocked, reopen }: { search: Search; open: boolean; blocked: boolean; reopen: OpenChat }) {
-  const t = useT();
-  const [query, setQuery] = useState('');
-  const term = query.trim();
-  const result = useSearch({ search, open, term });
-  return <div className="difm-history-search">
-    <label>{t('Search chat messages')}
-      <input type="search" value={query} maxLength={chatSearchLimit} onChange={(event) => setQuery(event.target.value)} />
-    </label>
-    {term && <SearchResults result={result} blocked={blocked} reopen={reopen} />}
-  </div>;
 }
 
 export function focusMessage({ root, message }: { root: Element | null; message: string }) {
