@@ -111,8 +111,7 @@ export function registerLibraryIpc(ports: LibraryIpc) {
     const { type, ...input } = command.parse(raw);
     const native = { list: 'listLocal', link: 'linkTask', get: 'getLocal' } as const;
     const operation = type in native ? native[type as keyof typeof native] : type;
-    const result = await registry.invoke('library.' + operation, input, userCall());
-    return result ?? undefined;
+    return registry.invoke('library.' + operation, input, userCall());
   });
   ipcMain.handle(LIBRARY_CHANNELS.drop, async (event, raw: unknown) => {
     assertSender({ event });
