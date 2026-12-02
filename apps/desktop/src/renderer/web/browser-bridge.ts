@@ -167,6 +167,18 @@ function buildSetupBridge({ call }: BrowserTransport): NonNullable<DifmBridge['s
   };
 }
 
+function buildNotificationsBridge({ call, subscribe }: BrowserTransport): DifmBridge['notifications'] {
+  return {
+    request: (input) => {
+      if (input.action === 'save' && 'Notification' in window && Notification.permission === 'default') {
+        void Notification.requestPermission().catch(() => {});
+      }
+      return call({ channel: notificationChannel, input });
+    },
+    onChanged: ({ listener }) => subscribe({ channel: notificationsChangedChannel, listener }),
+  };
+}
+
 function buildBrowserBridge(transport: BrowserTransport & { token: string }): DifmBridge {
   const { call, subscribe } = transport;
   return {
@@ -210,15 +222,7 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
       request: (input) => call({ channel: scheduleChannel, input }),
       onChanged: ({ listener }) => subscribe({ channel: scheduleChangedChannel, listener }),
     },
-    notifications: {
-      request: (input) => {
-        if (input.action === 'save' && 'Notification' in window && Notification.permission === 'default') {
-          void Notification.requestPermission().catch(() => {});
-        }
-        return call({ channel: notificationChannel, input });
-      },
-      onChanged: ({ listener }) => subscribe({ channel: notificationsChangedChannel, listener }),
-    },
+    notifications: buildNotificationsBridge(transport),
   };
 }
 

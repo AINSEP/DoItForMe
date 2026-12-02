@@ -104,7 +104,6 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const inventory = useAgentInventory({ bridge: chat });
   const presentation = useInterfacePreferences({ bridge: appData });
   const audioState = useAudioSettings({ audio, plugins });
-  const t = useT();
   const { setupModal, openSetup, sample } = useWorkspaceSetup({ bridge, presentation });
   const chatPage = activeId === HOME_PANEL_ID;
   const { assistantButton, dockOpen, toggle, closeChat, expandChat, setDockOpen } = useChatDock(chatPage, commands);
@@ -122,9 +121,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
       <CommandPrompts bridge={commands} showAssistant={showAssistant} />
-      <a href="#main-content" className="difm-skip" onClick={(event) => {
-        event.preventDefault(); document.getElementById('main-content')?.focus();
-      }}>{t('Skip to content')}</a>
+      <SkipLink />
       <Toolbar keys={<ToolbarKeys bridge={bridge} managed={manageSecrets} />} version={version} notifications={notifications} />
       <div className="difm-workspace">
         <AppSidebar groups={model.groups} activeId={activeId} />
@@ -142,6 +139,15 @@ export function App({ model: baseModel, bridge }: AppProps) {
       </div>
       {setupModal}
     </div>
+  );
+}
+
+function SkipLink() {
+  const t = useT();
+  return (
+    <a href="#main-content" className="difm-skip" onClick={(event) => {
+      event.preventDefault(); document.getElementById('main-content')?.focus();
+    }}>{t('Skip to content')}</a>
   );
 }
 

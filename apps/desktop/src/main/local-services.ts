@@ -441,8 +441,25 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   registerCommandIpc({ commands, ipcMain, assertSender });
   const activity = wireActivity({ db, registry, ipcMain, assertSender });
+  const browser = await integrations.startBrowser();
   return { pluginTools, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
-    assertSender, activity };
+    assertSender, activity, browser };
+}
+
+function wireChannelRuns({ ports, integrations, values, conversations, ...phonePorts }: Parameters<typeof wirePhoneRuns>[0] & {
+  integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>; values: ReturnType<typeof createAppValues>;
+  conversations: ReturnType<typeof openChatHistory>['conversations'];
+}) {
+  const { userData, ipcMain, publishChange } = ports;
+  const { db, tasks, packages, mcp, secrets, pluginRefs } = integrations;
+  const { selection, chat, assertSender, registry } = phonePorts;
+  const incoming = bindIncomingChat({ conversations, selection, chat });
+  const { phone, phoneArtifacts } = wirePhoneRuns({ ports, ...phonePorts });
+  const audio = wireAudio({ registry, db, values, ipcMain, assertSender, packages, call: mcp.callPlugin, refs: pluginRefs, secrets,
+    changed: () => publishChange({ channel: audioChannels.changed }) });
+  const messaging = startDesktopMessaging({ registry, db, userData, tasks, ipcMain, assertSender, packages, call: mcp.callPlugin, audio,
+    receive: incoming.receive, phone, usePhoneTasks: () => selection.read()?.agentId !== fastApiId });
+  return { incoming, phone, phoneArtifacts, audio, messaging };
 }
 
 export async function startServices(input: ServicePorts) {
@@ -457,14 +474,9 @@ export async function startServices(input: ServicePorts) {
     readWord: bindWordReader({ process: word }), vision: bindScanVision({ current: selection.read, chat: () => ready, userData }) });
   const { commands, registry } = bindCommands({ db, tasks, packages, mcp, pluginsChanged, scoped, publishChange, approve: (request) => chat?.approve(request) });
   const { pluginTools, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
-    assertSender, activity } = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection });
-  const browser = await integrations.startBrowser();
-  const incoming = bindIncomingChat({ conversations, selection, chat: () => ready });
-  const { phone, phoneArtifacts } = wirePhoneRuns({ ports, db: chats.db, library, history: historyReady, selection, chat: () => ready, assertSender, registry });
-  const audio = wireAudio({ registry, db, values, ipcMain, assertSender, packages, call: mcp.callPlugin, refs: pluginRefs, secrets,
-    changed: () => publishChange({ channel: audioChannels.changed }) });
-  const messaging = startDesktopMessaging({ registry, db, userData, tasks, ipcMain, assertSender, packages, call: mcp.callPlugin, audio,
-    receive: incoming.receive, phone, usePhoneTasks: () => selection.read()?.agentId !== fastApiId });
+    assertSender, activity, browser } = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection });
+  const { incoming, phone, phoneArtifacts, audio, messaging } = wireChannelRuns({ ports, integrations, values, conversations, db: chats.db,
+    library, history: historyReady, selection, chat: () => ready, assertSender, registry });
   const { apiKeys, credentialRequests } = bindWorkspaceCredentials({ db, packages, mcp, secrets, pluginRefs, messaging, cards, fastApi });
   migrateScheduler({ db });
   const notifications = wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry });

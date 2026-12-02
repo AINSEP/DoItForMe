@@ -106,6 +106,18 @@ function OpenApiKeys({ busy }: { busy: boolean }) {
 
 type KeyPorts = { apiKeys?: DifmBridge['apiKeys']; openLink?: DifmBridge['chat']['openPublicLink'] };
 
+function AddSecret({ bridge, apiKeys, openLink, busy, error, run, close }: { bridge: SecretsBridge } & KeyPorts & {
+  busy: boolean; error: string; close: () => void;
+  run: ReturnType<typeof useSecrets>['run'];
+}) {
+  if (apiKeys) return <ApiKeysDialog bridge={apiKeys} openLink={openLink} initialSection="custom"
+    close={close} managed={() => {}} saved={() => run(async () => {})} />;
+  return <SecretForm busy={busy} error={error} cancel={close} save={(input) => run(async () => {
+    await bridge.create(input);
+    close();
+  })} />;
+}
+
 function SecretInventory({ bridge, apiKeys, openLink }: { bridge: SecretsBridge } & KeyPorts) {
   const t = useT();
   const { rows, busy, error, run, clearError } = useSecrets({ bridge });
@@ -118,12 +130,7 @@ function SecretInventory({ bridge, apiKeys, openLink }: { bridge: SecretsBridge 
         <button className="difm-button is-primary" type="button" disabled={busy || adding}
           onClick={() => showAdd(true)}>{t('Add secret')}</button></>} />
     {error && !adding && <p role="alert">{t(error)}</p>}
-    {adding && apiKeys && <ApiKeysDialog bridge={apiKeys} openLink={openLink} initialSection="custom"
-      close={() => showAdd(false)} managed={() => {}} saved={() => run(async () => {})} />}
-    {adding && !apiKeys && <SecretForm busy={busy} error={error} cancel={() => showAdd(false)} save={(input) => run(async () => {
-      await bridge.create(input);
-      showAdd(false);
-    })} />}
+    {adding && <AddSecret {...{ bridge, apiKeys, openLink, busy, error, run }} close={() => showAdd(false)} />}
     {rows?.length === 0 && <div className="difm-card"><EmptyState title={t('No saved secrets')} /></div>}
     {!rows && !error && <p role="status">{t('Loading secrets…')}</p>}
     {rows?.map((row) => <SecretRow key={row.id} {...{ row, bridge, busy, error, clearError, run }} />)}

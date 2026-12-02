@@ -133,9 +133,13 @@ function sharedPdfIds({ scope, isPdfShared }: {
   return { pdfFileIds: scope.pdfFileIds.filter((id) => scope.attachedFileIds?.includes(id) || scope.approvedFileIds?.includes(id) || isPdfShared?.({ id })) };
 }
 
+function skipsMemory(scope: DesktopRunScope | null) {
+  return Boolean(scope?.skillLearning || scope?.ocrVision || scope?.phone);
+}
+
 function addMemory({ plan, scope, prompt, memoryDigest }: { plan: TurnPlan; scope: DesktopRunScope | null; prompt: string;
   memoryDigest: (input: { query: string; conversationId?: string }) => string }) {
-  const digest = scope?.skillLearning || scope?.ocrVision || scope?.phone ? '' : memoryDigest({ query: scope?.memoryQuery ?? prompt, conversationId: scope?.libraryChatId });
+  const digest = skipsMemory(scope) ? '' : memoryDigest({ query: scope?.memoryQuery ?? prompt, conversationId: scope?.libraryChatId });
   if (!digest) return plan;
   return { ...plan, runOptions: { ...plan.runOptions,
     systemPromptOverlay: [plan.runOptions?.systemPromptOverlay, digest].filter(Boolean).join('\n\n') } };

@@ -141,6 +141,23 @@ function registerMessagingIpc({ ipcMain, assertSender, channels, signal, registr
   return { request, drain: () => Promise.allSettled(pending) };
 }
 
+function bindChannelSend(find: (id: string) => ReturnType<typeof openChannel> | undefined) {
+  return async ({ id, pairingId, text, signal }: { id: string; pairingId: string; text: string; signal: AbortSignal }) => {
+    const channel = find(id);
+    if (!channel) return { status: 'not_sent' };
+    const result = await channel.messaging.sendWithReceipt({ pairingId, text, signal }, ({ messageId, confirmation }) => {
+      try { channel.events.record({ pairingId, messageId, state: confirmation ?? 'sent', at: Date.now() }); }
+      catch { console.warn('[difm] Could not save the message receipt.'); }
+    });
+    switch (result.kind) {
+      case 'delivered': return { status: result.confirmation ?? 'sent', messageId: result.messageId };
+      case 'uncertain': return { status: 'unknown' };
+      case 'confirmed-no-effect': return { status: 'rate_limited' };
+      case 'permanent-failure': return { status: 'not_sent' };
+    }
+  };
+}
+
 export function startDesktopMessaging(ports: Ports) {
   const { db, packages } = ports;
   migrateMessaging({ db });
@@ -167,20 +184,7 @@ export function startDesktopMessaging(ports: Ports) {
       const account = channel?.messaging.status().account;
       if (channel && peer && account) return { name: channel.view.name, peer, account: account.label };
     },
-    send: async ({ id, pairingId, text, signal }: { id: string; pairingId: string; text: string; signal: AbortSignal }) => {
-      const channel = find(id);
-      if (!channel) return { status: 'not_sent' };
-      const result = await channel.messaging.sendWithReceipt({ pairingId, text, signal }, ({ messageId, confirmation }) => {
-        try { channel.events.record({ pairingId, messageId, state: confirmation ?? 'sent', at: Date.now() }); }
-        catch { console.warn('[difm] Could not save the message receipt.'); }
-      });
-      switch (result.kind) {
-        case 'delivered': return { status: result.confirmation ?? 'sent', messageId: result.messageId };
-        case 'uncertain': return { status: 'unknown' };
-        case 'confirmed-no-effect': return { status: 'rate_limited' };
-        case 'permanent-failure': return { status: 'not_sent' };
-      }
-    },
+    send: bindChannelSend(find),
     receipt: ({ id, messageId }: { id: string; messageId: string }) => {
       const channel = find(id);
       const peer = channel?.messaging.pairing();

@@ -202,15 +202,7 @@ function completedReply(event: AGUIEvent) {
   return event.type === EventType.RUN_FINISHED && event.outcome?.type !== 'interrupt';
 }
 
-export function createChatTransport({ bridge, threadId, onReply }: { bridge: ChatBridge; threadId: string; onReply?: SpokenReply }) {
-  const approval = approvalState();
-  let stopWork: Promise<void> | undefined;
-  let spoken: ReturnType<typeof trackReply> | undefined;
-  const segment = (params: SegmentInput): Promise<{ runId: string }> =>
-    observeSegment({ bridge, relay, approval, ...params, observeReply: (event) => {
-      if (shouldTrackReply(params.wire)) spoken?.(event);
-      if (completedReply(event) || event.type === EventType.RUN_ERROR) spoken = undefined;
-    } });
+function createResumeRelay(segment: (params: SegmentInput) => Promise<{ runId: string }>) {
   const relay: ReturnType<typeof createAgUiApprovalRelay> = createAgUiApprovalRelay({ ports: {
     isAccepted: () => false,
     copy: { expired: 'This approval expired.', unsent: 'Could not send your approval.' },
@@ -220,6 +212,19 @@ export function createChatTransport({ bridge, threadId, onReply }: { bridge: Cha
       return segment({ wire, signal: input.signal, handlers });
     },
   } });
+  return relay;
+}
+
+export function createChatTransport({ bridge, threadId, onReply }: { bridge: ChatBridge; threadId: string; onReply?: SpokenReply }) {
+  const approval = approvalState();
+  let stopWork: Promise<void> | undefined;
+  let spoken: ReturnType<typeof trackReply> | undefined;
+  const relay = createResumeRelay((params) => segment(params));
+  const segment = (params: SegmentInput): Promise<{ runId: string }> =>
+    observeSegment({ bridge, relay, approval, ...params, observeReply: (event) => {
+      if (shouldTrackReply(params.wire)) spoken?.(event);
+      if (completedReply(event) || event.type === EventType.RUN_ERROR) spoken = undefined;
+    } });
   const stopRun = (runId: string) => {
     spoken = undefined;
     relay.release({ runId });

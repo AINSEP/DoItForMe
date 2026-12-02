@@ -97,7 +97,7 @@ export function bindIncomingChat(ports: Ports) {
       });
       if (voice) await job;
     },
-    drain: answers.drain,
-    stop: answers.stop,
+    drain: () => pending ?? Promise.resolve(),
+    stop: () => controller.abort(),
   };
 }
