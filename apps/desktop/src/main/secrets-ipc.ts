@@ -1,3 +1,4 @@
+import type { FastApiKeys } from './fast-api-keys.ts';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
 import { SECRET_CHANNELS, secretAnswer, secretCreate, secretRotate, secretVersion } from '../contracts/secrets.ts';
@@ -10,9 +11,9 @@ import type { PluginSecretRefs } from './secret-refs.ts';
 import { publicSecret, type DesktopSecrets } from './secrets.ts';
 
 type Ports = { registry: DesktopRegistry; secrets: DesktopSecrets; cards: SecretCards; mcpRefs: McpCredentials;
-  pluginRefs: PluginSecretRefs; mcp: ExternalMcp };
+  pluginRefs: PluginSecretRefs; mcp: ExternalMcp; fastApi: FastApiKeys; keysChanged: () => void };
 
-function bindSecrets({ registry, secrets, mcpRefs, pluginRefs, mcp, cards }: Ports) {
+function bindSecrets({ registry, secrets, mcpRefs, pluginRefs, mcp, cards, fastApi, keysChanged }: Ports) {
   const register = <S extends z.ZodType>(id: string, input: S, description: string, apply: (data: z.output<S>) => unknown) =>
     registerAction(registry, { id, input, description, apply, risk: 'secret', uiOnly: true });
   registerAction(registry, {
@@ -20,6 +21,7 @@ function bindSecrets({ registry, secrets, mcpRefs, pluginRefs, mcp, cards }: Por
     apply: async (_, { actor }) => (await secrets.list()).map((row) => {
       const { last4, ...summary } = publicSecret({ row, usedBy: [
         ...mcpRefs.users(row).map(({ label }) => `MCP · ${label}`),
+        ...fastApi.usedBy(row),
         ...pluginRefs.users(row).map(({ id }) => `Plugin · ${id}`),
       ] });
       return actor === 'user' ? { ...summary, last4 } : summary;
@@ -36,7 +38,9 @@ function bindSecrets({ registry, secrets, mcpRefs, pluginRefs, mcp, cards }: Por
     revision: ({ expectedRevision }) => String(expectedRevision),
     apply: async (change) => {
       const users = mcpRefs.users(change);
-      if (await secrets.delete(change)) for (const user of users) mcp.disconnectServer(user);
+      if (!await secrets.delete(change)) return;
+      for (const user of users) mcp.disconnectServer(user);
+      keysChanged();
     },
   });
 }

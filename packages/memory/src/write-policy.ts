@@ -23,11 +23,12 @@ function looksLikeInjection({ text }: { text: string }) {
   return injectionSignals.some((signal) => signal.test(folded) || signal.test(joined));
 }
 
-export function validateDraft({ text, kind }: MemoryDraft): MemoryDraft {
+export function validateDraft({ text, kind, conversationId = '' }: MemoryDraft): Required<MemoryDraft> {
   if (typeof text !== 'string' || text.length > memoryTextLimit) {
     throw new MemoryInputError(`Memory must contain 1 to ${memoryTextLimit} characters.`);
   }
   if (invisible.test(text)) throw new MemoryInputError('Memory contains invisible or control characters.');
+  if (conversationId.length > 120 || invisible.test(conversationId)) throw new MemoryInputError('Invalid conversation scope.');
   const cleaned = text.replace(/\r\n?/gu, '\n').trim();
   if (!isValidUpsertInput({ name: cleaned, type: kind, isType: ({ type }) => memoryKinds.some((item) => item === type) })) {
     throw new MemoryInputError('Enter memory text and choose a valid kind.');
@@ -38,5 +39,5 @@ export function validateDraft({ text, kind }: MemoryDraft): MemoryDraft {
     redactSecrets({ input: normalized }, { redactPii: false }) !== normalized) {
     throw new MemoryInputError('Memory appears to contain a credential. Store credentials in the encrypted vault.');
   }
-  return { text: cleaned, kind };
+  return { text: cleaned, kind, conversationId };
 }

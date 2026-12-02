@@ -22,10 +22,10 @@ function bindDecision({ store, approvals, now }: InboundPorts) {
   return ({ message, pairing, account }: { message: Message; pairing: Pairing; account: Account }): IgnoredMessage | undefined => {
     if (message.userId !== pairing.userId || message.chatId !== pairing.chatId) return 'unpaired-sender';
     const decision = message.text.trim().toLowerCase();
-    if (decision !== 'approve' && decision !== 'reject') return 'unsupported-reply';
+    if (decision !== 'approve' && decision !== 'reject' && decision !== 'deny') return 'unsupported-reply';
     if (message.replyTo?.userId !== account.id) return 'unsupported-reply';
     const approval = store.replyTarget({ pairingId: pairing.id, messageId: message.replyTo.messageId, at: now() });
-    if (!approval || !approvals.decide({ ...approval, decision })) return 'review-unavailable';
+    if (!approval || !approvals.decide({ ...approval, decision: decision === 'deny' ? 'reject' : decision })) return 'review-unavailable';
   };
 }
 
@@ -40,4 +40,8 @@ export function bindInbound(ports: InboundPorts) {
     const reason = pairing ? decide({ message, pairing, account }) : pair({ account, message, challenge, consume });
     if (reason) ports.logIgnored({ reason });
   };
+}
+
+export function isApprovalReply(text: string) {
+  return ['approve', 'reject', 'deny'].includes(text.trim().toLowerCase());
 }

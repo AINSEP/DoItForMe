@@ -3,12 +3,27 @@ import { memoryKinds, memoryTextLimit, type MemoryDraft, type MemoryEntry } from
 
 export const kindLabels = { fact: 'Fact', preference: 'Preference', instruction: 'Instruction' };
 
-export function MemoryEditor({ entry, busy, onSave, onCancel }: {
-  entry?: MemoryEntry; busy: boolean; onSave: (input: MemoryDraft) => void; onCancel: () => void;
+export type MemoryChats = ReadonlyArray<{ id: string; title: string | null }>;
+
+function ScopeSelector({ chats, conversationId, busy, setConversationId }: {
+  chats: MemoryChats; conversationId: string; busy: boolean; setConversationId: (id: string) => void;
+}) {
+  return <label>Scope
+      <select value={conversationId} disabled={busy} onChange={(event) => setConversationId(event.target.value)}>
+        <option value="">All runs</option>
+        {conversationId && !chats.some(({ id }) => id === conversationId) && <option value={conversationId}>Unavailable chat</option>}
+        {chats.map(({ id, title }) => <option key={id} value={id}>{title ?? 'Untitled chat'} · {id.slice(0, 8)}</option>)}
+      </select>
+    </label>;
+}
+
+export function MemoryEditor({ entry, chats, busy, onSave, onCancel }: {
+  entry?: MemoryEntry; chats: MemoryChats; busy: boolean; onSave: (input: MemoryDraft) => void; onCancel: () => void;
 }) {
   const [text, setText] = useState(entry?.text ?? '');
   const [kind, setKind] = useState(entry?.kind ?? 'fact');
-  return <form className="difm-card difm-memory-editor" onSubmit={(event) => { event.preventDefault(); onSave({ text, kind }); }}>
+  const [conversationId, setConversationId] = useState(entry?.conversationId ?? '');
+  return <form className="difm-card difm-memory-editor" onSubmit={(event) => { event.preventDefault(); onSave({ text, kind, conversationId }); }}>
     <h2>{entry ? 'Edit memory' : 'Add memory'}</h2>
     <label>Kind
       <select value={kind} disabled={busy} onChange={(event) => {
@@ -18,6 +33,7 @@ export function MemoryEditor({ entry, busy, onSave, onCancel }: {
         {memoryKinds.map((item) => <option key={item} value={item}>{kindLabels[item]}</option>)}
       </select>
     </label>
+    <ScopeSelector chats={chats} conversationId={conversationId} busy={busy} setConversationId={setConversationId} />
     <label>Memory text
       <textarea value={text} rows={4} maxLength={memoryTextLimit} required disabled={busy}
         onChange={(event) => setText(event.target.value)} />

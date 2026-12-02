@@ -6,7 +6,7 @@ export function taskError({ error }: { error: unknown }) {
   return error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '');
 }
 
-export function useTaskQuery<T>({ bridge, read }: { bridge: TasksBridge | undefined; read: () => Promise<T> | undefined }) {
+export function useTaskQuery<T>({ bridge, read }: { bridge: Pick<TasksBridge, 'onChanged'> | undefined; read: () => Promise<T> | undefined }) {
   const [result, setResult] = useState<{ read: typeof read; data: T }>();
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);

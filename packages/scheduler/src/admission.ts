@@ -13,7 +13,7 @@ export function admit({ ports, schedule, manual, openedAt, overlap }: {
   const { store, now, newId } = ports;
   return store.atomic({ work: () => {
     const current = store.get({ id: schedule.id });
-    if (!current) return;
+    if (!current || (manual && current.timing.kind === 'once')) return;
     const startedAt = now();
     const slotAt = manual ? null : current.nextRunAt;
     if (!manual && (slotAt === null || slotAt > startedAt)) return;
@@ -40,6 +40,10 @@ function skipReason({ overlap, trigger, catchUp }: { overlap?: boolean; trigger:
 }
 
 function advance({ store, schedule, startedAt }: { store: RuntimePorts['store']; schedule: Schedule; startedAt: number }) {
+  if (schedule.timing.kind === 'once') {
+    store.put({ schedule: { ...schedule, enabled: false, nextRunAt: null } });
+    return;
+  }
   const nextRunAt = nextOccurrence({ ...schedule, after: startedAt });
   store.put({ schedule: { ...schedule, nextRunAt } });
 }

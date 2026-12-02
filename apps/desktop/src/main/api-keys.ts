@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { FastApiKeys } from './fast-api-keys.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { VaultSummary } from '@jini-ai/core/contracts/vault';
 import type { ApiKeyInventory, ApiKeyRequest, ApiKeyRow } from '../contracts/api-keys.ts';
@@ -14,7 +15,7 @@ import type { PluginSecretRefs } from './secret-refs.ts';
 import { credentialWorksFor, type DesktopSecrets } from './secrets.ts';
 
 type Ports = { db: DatabaseSync; packages: PluginPackages; secrets: DesktopSecrets; pluginRefs: PluginSecretRefs;
-  mcp: ExternalMcp; messaging: Pick<ReturnType<typeof startDesktopMessaging>, 'request' | 'credential'> };
+  mcp: ExternalMcp; fastApi: FastApiKeys; messaging: Pick<ReturnType<typeof startDesktopMessaging>, 'request' | 'credential'> };
 type Save = Extract<ApiKeyRequest, { action: 'save' }>;
 type Remove = Extract<ApiKeyRequest, { action: 'remove' }>;
 
@@ -22,11 +23,12 @@ function reference({ id, revision, last4 }: VaultSummary) {
   return { id, expectedRevision: revision, last4 };
 }
 
-function keyRow({ declaration, summaries, mcp, pluginRefs }: Pick<Ports, 'mcp' | 'pluginRefs'> & {
+function keyRow({ declaration, summaries, mcp, pluginRefs, fastApi }: Pick<Ports, 'mcp' | 'pluginRefs' | 'fastApi'> & {
   declaration: KeyDeclaration; summaries: VaultSummary[];
 }) {
   const { provider, server, plugin, target, externalId } = declaration;
-  if (provider) return summaries.find((row) => row.ownerKey === apiKeysVaultScope.ownerKey && row.provider === provider);
+  if (provider) return summaries.find((row) => row.ownerKey === apiKeysVaultScope.ownerKey && row.provider === provider)
+    ?? summaries.find(({ id }) => id === fastApi.legacyIdFor(provider));
   const secretId = externalId ? mcp.credentialRef({ id: externalId }) : server ? mcp.credentialRef({ id: mcp.pluginServerId(server) })
     : plugin && target ? pluginRefs.get({ pluginId: plugin.id, target }) : undefined;
   return secretId ? summaries.find(({ id }) => id === secretId) : undefined;
@@ -141,13 +143,19 @@ function readChannelRow(ports: Ports, view: Omit<ApiKeyRow, 'status'>, row: Vaul
     credential: row && reference(row), last4: account.last4 };
 }
 
+function fastPresetLabels(ports: Ports, provider: KeyDeclaration['provider']) {
+  const preset = provider && ports.fastApi.presetForProvider(provider);
+  return preset ? { description: preset.modelLabel + ' · Fast (API key)', worksFor: ['Fast (API key)'] } : {};
+}
+
 function readRow(ports: Ports, declaration: KeyDeclaration, summaries: VaultSummary[], checks: ReturnType<typeof bindApiKeyChecks>): ApiKeyRow {
-  const { provider: _provider, target: _target, externalId: _externalId, externalConfig: _externalConfig, card: _card, probe, server, ...view } = declaration;
+  const { provider, target: _target, externalId: _externalId, externalConfig: _externalConfig, card: _card, probe, server, ...view } = declaration;
   if (view.mode === 'none') return { ...view, status: 'noKey' };
   if (view.mode === 'oauth') return { ...view, status: oauthStatus(ports.mcp, server) };
   const row = keyRow({ ...ports, declaration, summaries });
   if (view.mode === 'channel' && view.plugin) return readChannelRow(ports, view, row);
-  return { ...view, fields: row && _externalConfig?.transport === 'stdio' ? undefined : view.fields,
+  return { ...view, ...fastPresetLabels(ports, provider),
+    fields: row && _externalConfig?.transport === 'stdio' ? undefined : view.fields,
     status: checks.status(row), canTest: Boolean(probe), credential: row && reference(row) };
 }
 

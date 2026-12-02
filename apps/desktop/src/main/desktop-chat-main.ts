@@ -1,6 +1,11 @@
 import { mediaTools } from './library/media-tools.ts';
 import { buildEmbeddedTools, embeddedGuidance } from './views/embedded-tools.ts';
 import type { EmbeddedEditors } from './views/embedded.ts';
+import { describeLearnedSkills } from './plugins/learned-skill-tool.ts';
+import type { SkillLearningStore } from './plugins/skill-learning-store.ts';
+import { fastApiId } from '../contracts/fast-api.ts';
+import { bindFastApiExecutor } from './fast-api-executor.ts';
+import type { FastApiKeys } from './fast-api-keys.ts';
 import type { PdfApi } from '@difm/pdf';
 import { selectedSkillInstructions } from './skills/service.ts';
 import { desktopCatalog } from './commands/catalog.ts';
@@ -11,7 +16,8 @@ import { randomBytes } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { redactSecrets, type ToolRegistration } from '@jini-ai/core';
+import type { ToolRegistration } from '@jini-ai/core';
+import { redactError, redactSecrets, rememberSecret } from '../contracts/redaction.ts';
 import { createErrorCatalog } from '@jini-ai/core/errors/catalog';
 import { mintToolErrorId } from '@jini-ai/core/errors/error-id';
 import { createErrorReporter, type ErrorReporterPorts } from '@jini-ai/core/errors/reporter';
@@ -36,7 +42,10 @@ import type { PluginPackages } from './plugins/packages.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import type { ExternalMcp } from './external-mcp.ts';
 import { buildExternalMcpTools } from './external-mcp-tools.ts';
-import { assistantBridge } from './assistant-bridge.ts';
+import { bindAssistantBridge } from './assistant-bridge.ts';
+import { bindCommandActivity, gapListDescriptor, type CommandActivity } from './command-activity.ts';
+import { bindRunActivity } from './run-activity.ts';
+import type { ToolActivity } from './tool-activity.ts';
 import { buildChatRenderTool } from './chat-render-tool.ts';
 import { bindPublicWeb } from './adapters/public-web.ts';
 import { buildWebTools } from './web-tools.ts';
@@ -47,7 +56,9 @@ import type { DesktopMemory } from './memory-wiring.ts';
 import { buildWorkspaceSectionTool } from './workspace-tools.ts';
 import { buildViewTools } from './views/tools.ts';
 import { desktopToolsForRun } from './memory/run.ts';
+import type { bindPhoneArtifacts } from './phone-artifacts.ts';
 import type { bindMessageTools } from './messaging-tools.ts';
+import type { BrowserCompanion } from './browser-tab/wiring.ts';
 
 type PageServices = Pick<Parameters<typeof buildViewTools>[0], 'store' | 'catalog' | 'templates' | 'records' | 'openPage'> & { editors?: EmbeddedEditors; openOffice: (route: string) => unknown };
 
@@ -56,14 +67,15 @@ function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
     versions,
     ids: { newId: () => mintToolErrorId({ randomHex: ({ bytes }) => randomBytes(bytes).toString('hex') }) },
     clock: createSystemClock(),
-    logger: console,
+    logger: { error: (error) => console.error(redactError(error)), warn: (error) => console.warn(redactError(error)) },
     observability: { reportError: () => {} },
     catalog: createErrorCatalog({ sentences: [], scopes: [] }),
   });
 }
 
-function bindDesktopExecutor({ startupToolIds, onLifecycle }: {
+function bindDesktopExecutor({ startupToolIds, onLifecycle, catalog, fastApi }: {
   startupToolIds: (input: { runId: string }) => readonly string[]; onLifecycle: (lifecycle: RunLifecycle) => void;
+  catalog: Parameters<typeof bindFastApiExecutor>[0]['catalog']; fastApi?: FastApiKeys;
 }): typeof createAgentExecutor {
   return (required, options = {}) => {
     onLifecycle(required.lifecycle);
@@ -74,14 +86,25 @@ function bindDesktopExecutor({ startupToolIds, onLifecycle }: {
       ...unbridgedOptions,
       mcpJsonInjection: { ...mcpJsonInjection, startupToolIds },
     });
+    const fast = fastApi && bindFastApiExecutor({ keys: fastApi, lifecycle: required.lifecycle, bridge: mcpJsonInjection, catalog });
     return {
       ...isolated,
       run: (input, optional) => {
+        if (input.agentId === fastApiId && fast) return fast({ ...input, prompt: redactSecrets({ input: input.prompt }) }, optional);
         const agent = { id: input.agentId };
-        return (usesScopedChatMcp(agent) ? isolated : unbridged).run(input, optional);
+        return (usesScopedChatMcp(agent) ? isolated : unbridged).run({ ...input, prompt: redactSecrets({ input: input.prompt }) }, optional);
       },
     };
   };
+}
+
+function desktopCredentials() {
+  const crypto = createNodeCredentialCrypto({});
+  return { ...crypto, mintToken: () => {
+    const token = crypto.mintToken({});
+    rememberSecret(token);
+    return token;
+  } };
 }
 
 type DesktopPdf = { api: PdfApi; library: PdfLibrary };
@@ -104,12 +127,12 @@ function desktopRegistrations({ packages, tasks, mcp, credentialTools, memory, e
   messageTools?: (ports: Pick<Parameters<typeof bindMessageTools>[0], 'externalWritesAllowed'>) => ToolRegistration[];
 }) {
   const builtIns = [
-    buildPluginTool({ packages }), credentialTools.request,
-    ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks }), ...memory.tools, ...extraTools,
+    credentialTools.request,
+    ...buildPluginLayerTools({ packages }), ...buildTaskTools({ tasks }), ...extraTools,
   ];
-  return (ports: Pick<Parameters<typeof buildExternalMcpTools>[0], 'externalWritesAllowed' | 'taskRead'>) =>
+  return (ports: Pick<Parameters<typeof buildExternalMcpTools>[0], 'externalWritesAllowed' | 'taskRead' | 'phoneScope'> & { conversationForRun?: (id: string) => string | undefined }) =>
     [...buildExternalMcpTools({ mcp, ...ports, credentials: credentialTools }),
-      ...(messageTools?.({ externalWritesAllowed: ports.externalWritesAllowed ?? (() => false) }) ?? []), ...builtIns];
+      ...(messageTools?.({ externalWritesAllowed: ports.externalWritesAllowed ?? (() => false) }) ?? []), ...memory.tools(ports.conversationForRun), ...builtIns];
 }
 
 function allowChatPdf({ scope, id, pdf, library }: { scope: DesktopRunScope | null; id: string; pdf: DesktopPdf; library?: DesktopLibrary }) {
@@ -162,20 +185,27 @@ function chatEffectTools({ scopeOf, library, views }: {
 }
 
 type ToolPorts = {
-  registry: DesktopRegistry; mcp: ExternalMcp;
+  registry: DesktopRegistry; mcp: ExternalMcp; browser?: BrowserCompanion; phoneArtifacts?: ReturnType<typeof bindPhoneArtifacts>;
   registrations: ReturnType<typeof desktopRegistrations>; externalWritesAllowed: () => boolean; pdf?: DesktopPdf; notes?: DesktopNotesWiring;
   tasks: TaskService; packages: PluginPackages; stop: ReturnType<typeof bindTaskRunStop>; library?: DesktopLibrary; views?: PageServices;
   libraryTools: (input: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun' | 'approvedFiles'>) => ReturnType<typeof buildLibraryTools>;
 };
 
-function domainTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views, scopeOf }: ToolPorts & {
+function domainTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views, phoneArtifacts, scopeOf }: ToolPorts & {
   scopeOf: (input: { runId: string }) => DesktopRunScope | null;
 }) {
   const chatForRun = ({ runId }: { runId: string }) => scopeOf({ runId })?.libraryChatId;
+  const phone = phoneArtifacts?.tool((runId) => scopeOf({ runId })?.phone);
   return [
     ...chatEffectTools({ scopeOf, library, views }),
-    ...registrations({ externalWritesAllowed: ({ runId }) => scopeOf({ runId })?.externalWritesAllowed === true && externalWritesAllowed(),
-      taskRead: bindTaskExternalReads({ scopeOf, runner: tasks.runner }) }),
+    buildPluginTool({ packages, scopeOf }),
+    ...(phone ? [phone] : []),
+    ...registrations({ externalWritesAllowed: ({ runId }) => {
+      const scope = scopeOf({ runId });
+      return Boolean(scope?.phone || scope?.externalWritesAllowed) && externalWritesAllowed();
+    },
+      phoneScope: (input) => scopeOf(input)?.phone,
+      taskRead: bindTaskExternalReads({ scopeOf, runner: tasks.runner }), conversationForRun: (runId) => chatForRun({ runId }) }),
     ...libraryTools({ chatForRun, approvedFiles: (input) => scopeOf(input)?.approvedFileIds }),
     ...(notes?.buildTools({ scopeOf }) ?? []),
     ...(pdf ? buildPdfTools({ ...pdf, chatForRun, allowed: ({ runId, id }) => allowChatPdf({ scope: scopeOf({ runId }), id, pdf, library }) }) : []),
@@ -186,22 +216,24 @@ function domainTools({ registrations, externalWritesAllowed, pdf, notes, library
 function bindCommandSurface(ports: ToolPorts, scopeOf: Parameters<typeof domainTools>[0]['scopeOf']) {
   const [render, ...domain] = domainTools({ ...ports, scopeOf });
   for (const tool of domain) {
-    const definition = legacyCommand(tool, ports.mcp);
+    const definition = legacyCommand(tool, ports.mcp, ({ turn }) => Boolean(scopeOf({ runId: turn })?.phone));
     if (definition) ports.registry.register(definition);
   }
   const tools = buildCommandTools({ registry: ports.registry, scopeOf, installedKeywords: ports.packages.catalog.installedKeywords });
-  return [...(render ? scopeDesktopTools({ scopeOf, tools: [render] }) : []), ...tools];
+  return [...(render ? scopeDesktopTools({ scopeOf, tools: [render] }) : []), ...tools, ...(ports.browser?.tools({ scopeOf, registry: ports.registry }) ?? [])];
 }
 
-function bindDesktopTools(ports: ToolPorts) {
+function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity }) {
   let lookupScope: Parameters<typeof domainTools>[0]['scopeOf'] = () => null;
-  const registrations = bindCommandSurface(ports, (input) => lookupScope(input));
-  const toolIds = registrations.map(({ descriptor }) => descriptor.id);
+  const registrations = ports.audit.wrap(bindCommandSurface(ports, (input) => lookupScope(input)));
+  const toolIds = [...registrations.map(({ descriptor }) => descriptor.id), gapListDescriptor.id];
   const catalog = desktopCatalog({ list: () => registrations.map(({ descriptor }) => descriptor) });
   const startupToolIds = ({ runId }: { runId: string }) => {
     const scope = lookupScope({ runId });
+    if (scope?.skillLearning) return [];
     const visible = visibleDesktopTools({ scope, toolIds });
-    return scope?.task ? visible : desktopToolsForRun({ profile: scope?.toolProfile, toolIds: visible });
+    const available = scope?.browserChat && ports.browser?.enabled() ? visible : visible.filter((id) => !id.startsWith('tab.'));
+    return scope?.task ? available : desktopToolsForRun({ profile: scope?.toolProfile, toolIds: available });
   };
   const tools: AssistantHostRequired<DesktopRunScope, null, ChatMessage>['tools'] = {
     build: ({ scopeOf }) => {
@@ -210,16 +242,29 @@ function bindDesktopTools(ports: ToolPorts) {
     },
     catalog: () => catalog,
     executorOptions: { delegate: { onAuthorize: ({ tool, run }) => startupToolIds({ runId: run.id }).includes(tool.id) ? 'allow' : 'deny' } },
-    auditListDescription: 'Desktop tool audit (not exposed over IPC or HTTP).',
+    auditListDescription: 'List recent browser and native tool gaps in this desktop profile.',
   };
-  return { tools, toolIds, startupToolIds };
+  const fastTools = ({ runId }: { runId: string }) => {
+    const ids = new Set(startupToolIds({ runId }));
+    return registrations.map(({ descriptor }) => descriptor).filter(({ id }) => ids.has(id));
+  };
+  return { tools, toolIds, startupToolIds, fastTools, scopeOf: (input: { runId: string }) => lookupScope(input) };
 }
 
 type MessageTools = Parameters<typeof desktopRegistrations>[0]['messageTools'];
 
-function startHost({ registry, runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools }: {
+function hostRunPorts({ runtime, userData, eventLog }: { runtime: DesktopRuntime; userData: string; eventLog: EventLog }) {
+  return {
+    workDir: path.join(userData, 'chat-work'),
+    ensureDirectory: async ({ path }: { path: string }) => { await mkdir(path, { recursive: true }); },
+    eventLog, lifecycleOptions: {}, executorOptions: {},
+    hostEnv: runtime.hostEnv, runtime: runtime.execution, agentRuntime: runtime.bindings,
+  };
+}
+
+function startHost({ registry, runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser }: {
   registry: DesktopRegistry; tasks: TaskService; credentialTools: DesktopCredentialTools; mcp: ExternalMcp; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary; views?: PageServices; extraTools: ToolRegistration[]; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
-  messageTools?: MessageTools;
+  messageTools?: MessageTools; phoneArtifacts?: ReturnType<typeof bindPhoneArtifacts>; browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore; activity: ToolActivity;
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ tasks });
   const registrations = desktopRegistrations({ mcp, packages, tasks, memory, credentialTools, extraTools, messageTools });
@@ -227,23 +272,17 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
     library ? [...buildLibraryTools({ ...library, tasks, packages, ...access }), ...buildSheetTools({ ...library, ...access })] : [];
   let lifecycle: RunLifecycle | undefined;
   const stop = bindTaskRunStop({ lifecycle: () => lifecycle });
-  const { tools, toolIds, startupToolIds } = bindDesktopTools({ registry, mcp, registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views });
+  const audit = bindCommandActivity({ activity, registry, agentForRun: (id) => activityLog.agentForRun(id) });
+  const activityLog = bindRunActivity({ eventLog, activity, observeResult: audit.observeResult,
+    observePhone: (runId, payload) => scopeOf({ runId })?.phone?.recordActivity(payload) });
+  const { tools, toolIds, startupToolIds, fastTools, scopeOf } = bindDesktopTools({ audit, registry, mcp, registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views, phoneArtifacts, browser });
   return createAssistantHost<DesktopRunScope, null, ChatMessage>({
-    app: assistantBridge,
+    app: bindAssistantBridge(audit),
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
-    run: {
-      workDir: path.join(userData, 'chat-work'),
-      ensureDirectory: async ({ path }) => { await mkdir(path, { recursive: true }); },
-      eventLog,
-      lifecycleOptions: {},
-      hostEnv: runtime.hostEnv,
-      runtime: runtime.execution,
-      agentRuntime: runtime.bindings,
-      executorOptions: {},
-    },
+    run: hostRunPorts({ runtime, userData, eventLog: activityLog.log }),
     tools,
     conversations,
-    credentials: createNodeCredentialCrypto({}),
+    credentials: desktopCredentials(),
     mcp: {
       launch: {
         command: process.execPath, args: [fileURLToPath(import.meta.resolve('@jini-ai/mcp/bin'))],
@@ -253,7 +292,8 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
     },
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
       skillInstructions: (prompt, scopedTools) => selectedSkillInstructions(packages, prompt, scopedTools),
-      isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + taskGuidance(scope) + embeddedGuidance + (library ? libraryGuidance + sheetGuidance : '') }),
+      isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + describeLearnedSkills({ skills })
+        + (scope.scheduled || scope.channelMessage ? '' : taskGuidance(scope) + embeddedGuidance + (library ? libraryGuidance + sheetGuidance : '')) }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.4' },
       createReporter: desktopReporter,
@@ -261,24 +301,25 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
     },
     shutdown: { deadline: () => ({ signal: AbortSignal.timeout(10_000), dispose: () => {} }) },
-  }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds, onLifecycle: (value) => { lifecycle = value; } }) })
+  }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds, fastApi, catalog: fastTools, onLifecycle: (value) => { lifecycle = value; } }) })
     .then((host) => {
       if (!lifecycle) throw new Error('The assistant run lifecycle is unavailable.');
-      return { host, finishRun: lifecycle.finish };
+      return { host, finishRun: lifecycle.finish, bufferedText: activityLog.textForRun };
     });
 }
 
-export async function createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, views, extraTools = [], messageTools }: {
+export async function createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, views, extraTools = [], messageTools, activity, fastApi, skills, phoneArtifacts, browser }: {
   registry: DesktopRegistry; userData: string; appVersion: string; readyRuntime: Promise<DesktopRuntime>; mcp: ExternalMcp; packages: PluginPackages; tasks: TaskService; credentialTools: DesktopCredentialTools; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary;
-  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; views?: PageServices; extraTools?: ToolRegistration[]; messageTools?: MessageTools;
+  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; activity: ToolActivity; views?: PageServices; extraTools?: ToolRegistration[]; messageTools?: MessageTools; phoneArtifacts?: ReturnType<typeof bindPhoneArtifacts>; browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore;
 }) {
   const runtime = await readyRuntime;
   try {
     await packages.ready;
-    const { host, finishRun } = await startHost({ registry, runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools });
+    const { host, finishRun, bufferedText } = await startHost({ registry, runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser });
     return {
-      host, finishRun,
-      isAgentInstalled: runtime.isAgentInstalled,
+      host, finishRun, bufferedText,
+      supportsFastModel: fastApi?.supports,
+      isAgentInstalled: ({ id }: { id: string }) => id === fastApiId ? fastApi?.supports() === true : runtime.isAgentInstalled({ id }),
       close: async () => {
         try { await host.close({}); } finally { await runtime.dispose(); }
       },

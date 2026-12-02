@@ -9,6 +9,7 @@ import type { ApiKeysBridge } from './api-keys.ts';
  */
 import type { DefaultModelResolution, DiscoveredModel, ModelCatalogSnapshot } from '@jini-ai/core/contracts/agents';
 import type { AgentInventoryOption, AgentInventorySummary } from '@jini-ai/core/contracts/agents/inventory';
+import type { ActivityBridge } from './activity.ts';
 import type { ChatFilesBridge } from './chat-files.ts';
 import type { NotesBridge } from './notes.ts';
 import type { PdfBridge } from './pdf.ts';
@@ -16,9 +17,11 @@ import type { MemoryBridge } from './memory.ts';
 import type { SheetsBridge } from './sheets.ts';
 import type { LibraryBridge } from './library.ts';
 import type { SchedulesBridge } from './schedules.ts';
+import type { PhoneRunsBridge } from './phone-runs.ts';
 import type { MessagingBridge } from './messaging.ts';
 import type { NotificationsBridge } from './notifications.ts';
 import type { TasksBridge } from './tasks.ts';
+import type { SkillsBridge } from './skills.ts';
 import type { SecretsBridge } from './secrets.ts';
 import type { ViewsBridge } from './views.ts';
 import type { AppDataBridge } from './app-data.ts';
@@ -26,6 +29,7 @@ import type { PluginBridge } from './plugins.ts';
 import type { ExternalMcpBridge } from './external-mcp.ts';
 import type { RunAgentInput } from '@ag-ui/core';
 import type { ChatAgUiFrame, ChatAgUiRequest } from './chat-ag-ui.ts';
+import type { ChatSearchHit } from './chat-search.ts';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { ConversationSummary } from '@jini-ai/daemon/host';
 import type { WorkspaceContext } from './workspace-context.ts';
@@ -38,6 +42,7 @@ export const BRIDGE_GLOBAL = 'difm';
 
 export const CHAT_CHANNELS = {
   start: 'difm:chat:start',
+  redact: 'difm:chat:redact',
   stop: 'difm:chat:stop',
   detach: 'difm:chat:detach',
   event: 'difm:chat:event',
@@ -75,6 +80,7 @@ export type ChatSurfaceEvent = { readonly kind: 'ext'; readonly name: 'a2ui' | '
 export type ChatReplyEvent = ChatSurfaceEvent | { readonly kind: 'status'; readonly code: 'run_terminal'; readonly label: string };
 
 export interface ConversationBridge {
+  search?: (input: { query: string }) => Promise<ChatSearchHit[]>;
   list: () => Promise<readonly ConversationSummary[]>;
   create: () => Promise<ConversationSummary>;
   load: (input: { conversationId: string }) => Promise<ChatMessage[]>;
@@ -82,6 +88,7 @@ export interface ConversationBridge {
 }
 
 export interface ChatBridge {
+  redact?: (text: string) => Promise<string>;
   agUiIpc?: {
     start: (input: ChatAgUiRequest) => Promise<void>;
     detach: (input: { deliveryId: string }) => Promise<void>;
@@ -103,6 +110,7 @@ export interface ChatBridge {
 export interface DifmBridge {
   readonly getAppVersion: () => Promise<string>;
   readonly chat: ChatBridge;
+  readonly activity?: ActivityBridge;
   readonly mcp: ExternalMcpBridge;
   readonly plugins: PluginBridge;
   readonly tasks: TasksBridge;
@@ -111,6 +119,7 @@ export interface DifmBridge {
   readonly views?: ViewsBridge;
   readonly secrets: SecretsBridge;
   readonly apiKeys?: ApiKeysBridge;
+  readonly skills?: SkillsBridge;
   readonly pdf: PdfBridge;
   readonly memory: MemoryBridge;
   readonly notes: NotesBridge;
@@ -119,4 +128,5 @@ export interface DifmBridge {
   readonly schedules?: SchedulesBridge;
   readonly notifications?: NotificationsBridge;
   readonly messaging?: MessagingBridge;
+  readonly phoneRuns?: PhoneRunsBridge;
 }

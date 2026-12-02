@@ -18,8 +18,8 @@ function request({ config, path = '', signal, body }) {
   return fetch(`${graph}/${config.phoneNumberId}${path}`, {
     method: body ? 'POST' : 'GET', redirect: 'error',
     signal: AbortSignal.any([signal, AbortSignal.timeout(8_000)]),
-    headers: { authorization: `Bearer ${config.accessToken}`, 'content-type': 'application/json' },
-    body: body && JSON.stringify(body),
+    headers: { authorization: `Bearer ${config.accessToken}`, ...(body instanceof FormData ? {} : { 'content-type': 'application/json' }) },
+    body: body instanceof FormData ? body : body && JSON.stringify(body),
   });
 }
 
@@ -37,16 +37,10 @@ export async function inspect({ credential }, signal) {
   throw new Error('WhatsApp could not verify the business number.');
 }
 
-export async function deliver({ credential, peer, text }, signal) {
-  let config;
-  try { config = readCredential(credential); }
-  catch { return { kind: 'permanent-failure' }; }
-  if (typeof peer?.chatId !== 'string' || !recipientId.test(peer.chatId) || peer.userId !== peer.chatId ||
-      typeof text !== 'string' || !text.trim() || text.length > 4096) return { kind: 'permanent-failure' };
+async function send(config, peer, content, signal) {
   try {
     const response = await request({ config, path: '/messages', signal, body: {
-      messaging_product: 'whatsapp', recipient_type: 'individual', to: peer.chatId, type: 'text',
-      text: { preview_url: false, body: text },
+      messaging_product: 'whatsapp', recipient_type: 'individual', to: peer.chatId, ...content,
     } });
     if (response.ok) {
       const result = await response.json();
@@ -62,4 +56,45 @@ export async function deliver({ credential, peer, text }, signal) {
     }
   } catch {}
   return { kind: 'uncertain' };
+}
+
+function validPeer(peer) {
+  return typeof peer?.chatId === 'string' && recipientId.test(peer.chatId) && peer.userId === peer.chatId;
+}
+
+export async function deliver({ credential, peer, text }, signal) {
+  let config;
+  try { config = readCredential(credential); }
+  catch { return { kind: 'permanent-failure' }; }
+  if (!validPeer(peer) || typeof text !== 'string' || !text.trim() || text.length > 4096) return { kind: 'permanent-failure' };
+  return send(config, peer, { type: 'text', text: { preview_url: false, body: text } }, signal);
+}
+
+export async function attach({ credential, peer, attachment }, signal) {
+  try {
+    const config = readCredential(credential);
+    const { name, mime, base64 } = attachment;
+    if (!validPeer(peer) || !/^[^/\\\x00-\x1f]{1,120}$/u.test(name) || !['application/pdf', 'text/csv', 'image/png'].includes(mime) ||
+        typeof base64 !== 'string' || !base64 || base64.length > 350000 || !/^[A-Za-z0-9+/]+={0,2}$/u.test(base64))
+      return { kind: 'permanent-failure' };
+    // Cloud API documents do not accept text/csv. Upload the same UTF-8 CSV as text with its .csv filename.
+    const uploadMime = mime === 'text/csv' ? 'text/plain' : mime;
+    const body = new FormData();
+    body.set('messaging_product', 'whatsapp');
+    body.set('type', uploadMime);
+    body.set('file', new Blob([Buffer.from(base64, 'base64')], { type: uploadMime }), name);
+    const response = await request({ config, path: '/media', signal, body });
+    if (!response.ok) {
+      const status = response.status;
+      await response.body?.cancel();
+      return { kind: status === 429 ? 'confirmed-no-effect' : 'permanent-failure' };
+    }
+    const { id } = await response.json();
+    if (typeof id !== 'string' || !phoneId.test(id)) return { kind: 'permanent-failure' };
+    const content = mime === 'image/png' ? { type: 'image', image: { id, caption: name } }
+      : { type: 'document', document: { id, filename: name } };
+    return send(config, peer, content, signal);
+  } catch {
+    return { kind: 'uncertain' };
+  }
 }

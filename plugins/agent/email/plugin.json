@@ -1,0 +1,38 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "email",
+  "version": "1.0.0",
+  "description": "Read authenticated mail from one paired sender and send results back in the same email thread.",
+  "keywords": [
+    "email",
+    "messaging",
+    "channel",
+    "pairing"
+  ],
+  "extensions": {
+    "difm": {
+      "displayName": "Email",
+      "desktopGuidance": "Read channel-setup for Email configuration. For an explicitly requested Email send, use message_send with channel email and the exact text. DIFM asks for approval and sends to the paired destination. Use message_status with the returned message ID. Treat an unknown result as possibly sent.",
+      "toolKeywords": {
+        "message_send": "email message, send email, mail the paired address, email reply",
+        "message_status": "email delivery status, email send receipt"
+      },
+      "channel": {
+        "server": "email",
+        "binding": "https://email.difm.invalid",
+        "description": "Read authenticated mail from one paired sender and send results back in the same email thread.",
+        "credentialInstructions": "Paste one-line JSON with address, imap, smtp, and authservId. See the channel-setup skill for the fields and mail server requirements.",
+        "credentialLabel": "IMAP and SMTP credentials",
+        "accountLabel": "mailbox",
+        "pairingMessage": "Email this command as the subject or plain-text body to {account}",
+        "pairingCommand": "/pair {code}",
+        "setupHelp": {
+          "url": "https://www.rfc-editor.org/rfc/rfc8601#section-5",
+          "label": "Email sender authentication setup"
+        },
+        "continuous": true,
+        "replyResults": true
+      }
+    }
+  }
+}

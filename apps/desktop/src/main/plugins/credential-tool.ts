@@ -86,7 +86,7 @@ function bindCardRequest({ cards, apiKeys }: { cards: SecretCards; apiKeys: Retu
 
 function bindTool(resolveInput: (raw: unknown) => Promise<Destination>, open: ReturnType<typeof bindCardRequest>): ToolRegistration {
   return {
-    descriptor: { id: credentialSaveId, inputSchema: z.toJSONSchema(parameters), description: credentialToolDescription },
+    descriptor: { id: credentialSaveId, sideEffects: 'mints-token', metadata: { approval: { class: 'replace-secret', confirmation: 'direct', input: 'human-form' } }, inputSchema: z.toJSONSchema(parameters), description: credentialToolDescription },
     policy: { authorize: ({ principal }) => principal.id === credentialPrincipalId ? 'allow' : 'deny' },
     handler: async (context, options) => open(await resolveInput(context.input), { context, options }),
   };

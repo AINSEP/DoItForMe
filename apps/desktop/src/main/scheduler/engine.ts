@@ -1,3 +1,4 @@
+import { fastApiId } from '../../contracts/fast-api.ts';
 import type { JobContext } from '@difm/scheduler';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import type { DesktopChat } from '../desktop-chat-main.ts';
@@ -19,11 +20,12 @@ function monitorUsage({ context, cancel }: { context: JobContext; cancel: () => 
 
 export function bindScheduledEngine({ chat }: { chat: () => Promise<DesktopChat> }): ScheduledEngine {
   return async ({ engine, model, prompt, context }) => {
-    const { host, isAgentInstalled } = await chat();
+    const { host, isAgentInstalled, supportsFastModel } = await chat();
+    if (engine === fastApiId && !supportsFastModel?.(model)) throw new Error('Save an API key for the scheduled preset in Secrets → API keys.');
     if (!isAgentInstalled({ id: engine })) throw new Error('The selected engine is unavailable. Check its installation and sign-in.');
     context.check();
     const { runId } = await host.startTurn({ prompt, agentId: engine }, {
-      model, scope: { externalWritesAllowed: false, scheduled: true },
+      model, scope: { externalWritesAllowed: false, scheduled: true, ...(engine === fastApiId ? { toolProfile: 'skills' } : {}) },
     });
     const cancel = () => { void host.lifecycle.cancel({ runId, reason: 'The schedule stopped.' }).catch(() => {}); };
     const { signal } = context;

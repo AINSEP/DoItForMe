@@ -11,8 +11,9 @@ type Clients = ReturnType<typeof createBrowserClients>;
 type Ipc = ReturnType<typeof createIpcAdapter>;
 type DialogPort = Pick<Dialog, 'showOpenDialog' | 'showSaveDialog' | 'showMessageBox'>;
 
-function confirmation({ title, message, detail, buttons }: MessageBoxOptions): BrowserAction {
-  return { type: 'confirm', title, message, detail, accept: buttons?.[1] ?? 'Confirm', cancel: buttons?.[0] };
+function confirmation({ title, message, detail, buttons, type }: MessageBoxOptions): BrowserAction {
+  return { type: 'confirm', title, message, detail, accept: buttons?.[1] ?? 'Confirm', cancel: buttons?.[0],
+    ...(type === 'question' ? { presentation: 'dialog' } : {}) };
 }
 
 function bindDialog({ ipc, clients }: { ipc: Ipc; clients: Clients }) {
@@ -48,7 +49,7 @@ function bindNotifications({ clients }: { clients: Clients }): NotificationHost 
         send: async ({ deliveryId, event }) => {
           const client = clients.latest();
           if (!client) return { kind: 'confirmed-no-effect' };
-          const accepted = await client.action({ action: { type: 'notify', id: deliveryId, title: event.title },
+          const accepted = await client.action({ action: { type: 'notify', id: deliveryId, title: event.title, ...(event.scheduleDelivery ? { body: event.body.slice(0, 240) } : {}) },
             signal: AbortSignal.timeout(6000) });
           if (accepted === undefined) return { kind: 'uncertain' };
           return { kind: accepted ? 'delivered' : 'confirmed-no-effect' };

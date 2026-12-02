@@ -3,6 +3,9 @@ import { useT } from '@jini-ai/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComposerDiscoverySelection } from '@jini-ai/chat/react';
 import { ChatPane, type ChatPaneActivity, type ChatPaneRunContextInput } from '@jini-ai/chat/react/chat-pane';
+import { fastApiId, fastApiLabel } from '../../contracts/fast-api.ts';
+import { readBridge } from '../bridge.ts';
+import { ChatSkillFeedback } from './ChatSkillFeedback.tsx';
 import type { ChatBridge } from '../../contracts/bridge.ts';
 import { redactChatCredentials } from '../../contracts/chat-credentials.ts';
 import { createChatTransport } from '../chat-transport.ts';
@@ -10,6 +13,7 @@ import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
 import { useAttachmentAccess } from '../hooks/use-attachment-access.ts';
 import { useAgentPicker } from '../hooks/use-agent-picker.ts';
 import { useSessionChats } from '../hooks/use-session-chats.ts';
+import { focusMessage } from './ChatHistorySearch.tsx';
 import { AssistantHeader, ChatHistory, type DockControls } from './AssistantHeader.tsx';
 import { ChatQueueBoundary, ChatQueueFooter, useDesktopChatPane, type HeldMessage } from './ChatQueue.tsx';
 import { ChatReferencePicker } from './ChatReferencePicker.tsx';
@@ -39,6 +43,20 @@ function ChatNotices({ notices }: { notices: (string | null)[] }) {
   return notices.filter(Boolean).map((notice) => <p key={notice} className="difm-chat-note" role="status">{notice}</p>);
 }
 
+function useAssistantEngines({ inventory, picker }: { inventory: Inventory; picker: Picker }) {
+  const fast = inventory.agents.find(({ id }) => id === fastApiId);
+  const fastOnly = fast && inventory.agents.length === 1 && picker.selection?.agentId !== fastApiId;
+  const activateFast = fastOnly ? () => picker.changeSelection({ agentId: fast.id, model: fast.models[0]?.id }) : undefined;
+  return { agents: fastOnly ? [] : inventory.agents, activateFast };
+}
+
+function SkillFeedbackFooter({ busy, session }: { busy: boolean; session: Session }) {
+  const skills = readBridge({ win: window })?.skills;
+  const conversationId = session.active?.id;
+  if (busy || !skills || !conversationId) return null;
+  return <ChatSkillFeedback bridge={skills} messages={session.messages} conversationId={conversationId} />;
+}
+
 function AssistantPane({ session, inventory, picker, transport, header, onActivityChange, busy, files }: {
   session: Session; inventory: Inventory; picker: Picker; transport: ReturnType<typeof createChatTransport>;
   files?: ChatBridge['files']; header: React.ReactNode; busy: boolean; onActivityChange: (activity: ChatPaneActivity) => void;
@@ -49,7 +67,8 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
   const groups = discovery.map((group) => ({
     ...group, label: t(group.label), items: group.items.map((item) => ({ ...item, label: t(item.label) })),
   }));
-  const fileAccess = useAttachmentAccess({ bridge: files, conversationId: session.active?.id });
+  const fileAccess = useAttachmentAccess({ bridge: files, conversationId });
+  const { agents, activateFast } = useAssistantEngines({ inventory, picker });
   function selectContext({ item }: ComposerDiscoverySelection) {
     if (item.id === 'chat-references') {
       if (!busy && !session.loading) setReferencesOpen(true);
@@ -60,10 +79,10 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
 
   return <>
     <ChatApproval approval={transport.approval} />
-    <ChatPane useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={session.active?.id ?? null}
+    <ChatPane useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={conversationId ?? null}
       redactUserText={redactChatCredentials}
       initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
-      agents={inventory.agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
+      agents={agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
       selection={picker.selection} onSelectionChange={picker.changeSelection} runContext={agentRunContext}
       agentHandle="difm-assistant" workingDirectoryControlPlacement="none" disabled={session.loading || inventory.loading}
       agentPluginsMode="off" toolCallDisplay="hidden" showUsageLine={false} header={header}
@@ -71,47 +90,66 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
       emptyState={<h1 className="difm-chat-welcome">{t('What can I help you with?')}</h1>}
       {...fileAccess} composerSlots={{ discoveryGroups: groups, onDiscoverySelect: selectContext }}
       footer={<div className="difm-chat-notices">
+        {activateFast && <button className="difm-button" type="button" disabled={busy} onClick={activateFast}>Use {fastApiLabel}</button>}
+        <SkillFeedbackFooter busy={busy} session={session} />
         <ChatQueueFooter busy={busy} />
         <ChatNotices notices={[inventory.error, session.error, picker.saveError ? t('Could not save your agent selection.') : null]} />
       </div>}
     />
-    {referencesOpen && files && conversationId && <ChatReferencePicker bridge={files} conversationId={conversationId}
-      close={() => setReferencesOpen(false)} />}
+    <ChatReferencesDialog open={referencesOpen} files={files} conversationId={conversationId} close={() => setReferencesOpen(false)} />
     </>;
 }
 
-function useLinkedChat({ session, busy }: { session: Session; busy: boolean }) {
+function ChatReferencesDialog({ open, files, conversationId, close }: {
+  open: boolean; files?: ChatBridge['files']; conversationId?: string; close: () => void;
+}) {
+  if (!open || !files || !conversationId) return null;
+  return <ChatReferencePicker bridge={files} conversationId={conversationId} close={close} />;
+}
+
+function useLinkedChat({ session, busy, dock, transcript, ready }: {
+  session: Session; busy: boolean; dock?: DockControls; transcript: React.RefObject<HTMLDivElement | null>; ready: boolean;
+}) {
   const hash = usePageHash();
-  const id = new URLSearchParams(hash.split('?')[1]).get('conversation');
+  const params = new URLSearchParams(hash.split('?')[1]);
+  const id = params.get('conversation');
+  const message = params.get('message');
   const handled = useRef<string | null>(null);
   useEffect(() => {
-    if (!hash.startsWith('#/chat?') || !id) {
+    if (dock || !hash.startsWith('#/chat?') || !id) {
       handled.current = null;
       return;
     }
-    if (busy || session.loading || handled.current === id) return;
-    if (session.chats.some((chat) => chat.id === id)) {
-      handled.current = id;
-      session.select({ id });
-    }
-  }, [busy, hash, id, session]);
+    if (busy || session.loading || handled.current === hash) return;
+    handled.current = hash;
+    session.select({ id, refresh: Boolean(message) });
+  }, [busy, dock, hash, id, message, session]);
+
+  useEffect(() => {
+    if (dock || !hash.startsWith('#/chat?') || !message || session.active?.id !== id || session.loading || !ready) return;
+    const frame = requestAnimationFrame(() => {
+      focusMessage({ root: transcript.current, message });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [dock, hash, id, message, ready, session.active?.id, session.loading, session.messages, transcript]);
 }
 
 function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridge; inventory: Inventory; dock?: DockControls; history: History }) {
   const t = useT();
-  const picker = useAgentPicker({ bridge });
-  const session = useSessionChats({ history: bridge.history });
+  const picker = useAgentPicker({ bridge, agents: inventory.agents, loading: inventory.loading });
+  const session = useSessionChats({ history: bridge.history, redact: bridge.redact });
   const [held, setHeld] = useState<ReadonlyMap<string, readonly HeldMessage[]>>(() => new Map());
   const [activity, setActivity] = useState<ChatPaneActivity>('ready');
   const busy = activity === 'queued' || activity === 'streaming';
-  useLinkedChat({ session, busy });
+  const transcript = useRef<HTMLDivElement>(null);
+  useLinkedChat({ session, busy, dock, transcript, ready: Boolean(picker.selection) });
   const chatId = session.active?.id;
   const transport = useMemo(() => createChatTransport({ bridge, threadId: chatId ?? '' }), [bridge, chatId]);
   const header = <AssistantHeader dock={dock} session={session} busy={busy} history={dock ? undefined : history} />;
   return <DesktopChatSurfaces transport={transport}>
-    <div className="difm-chat-conversation">
+    <div className="difm-chat-conversation" ref={transcript}>
       {picker.selection && chatId
-        ? <ChatQueueBoundary key={chatId} messages={held.get(chatId) ?? []} update={(apply) => setHeld((current) => {
+        ? <ChatQueueBoundary key={chatId + '/' + session.transcriptRevision} redact={bridge.redact} messages={held.get(chatId) ?? []} update={(apply) => setHeld((current) => {
           const next = new Map(current);
           const messages = apply(current.get(chatId) ?? []);
           if (messages.length) next.set(chatId, messages);
@@ -126,7 +164,7 @@ function AssistantChat({ bridge, inventory, dock, history }: { bridge: ChatBridg
             !picker.selection ? t('Loading agent selection…') : null]} />
         </div></>}
     </div>
-    {!dock && <ChatHistory session={session} busy={busy} open={history.open} />}
+    {!dock && <ChatHistory session={session} busy={busy} open={history.open} history={bridge.history} />}
   </DesktopChatSurfaces>;
 }
 

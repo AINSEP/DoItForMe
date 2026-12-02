@@ -15,3 +15,8 @@ export function createImageThumbnail({ width = 480, height = 360, quality = 77 }
     }
   };
 }
+
+export async function renderLocalSvg(svg: string) {
+  const { default: sharp } = await import('sharp');
+  return sharp(Buffer.from(svg), { limitInputPixels: 1_000_000 }).timeout({ seconds: 6 }).png().toBuffer();
+}

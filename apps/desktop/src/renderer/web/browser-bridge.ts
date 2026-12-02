@@ -1,17 +1,21 @@
 import { COMMAND_CHANNELS } from '../../contracts/commands.ts';
 import { API_KEY_CHANNELS } from '../../contracts/api-keys.ts';
+import { activityChannel } from '../../contracts/activity.ts';
+import { chatSearchChannel } from '../../contracts/chat-search.ts';
 import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS, type DifmBridge } from '../../contracts/bridge.ts';
 import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
 import { agUiAccept, agUiPath } from '../../contracts/chat-ag-ui.ts';
 import { chatFileChannels } from '../../contracts/chat-files.ts';
 import { MCP_CHANNELS } from '../../contracts/external-mcp.ts';
 import { MEMORY_CHANNELS } from '../../contracts/memory.ts';
+import { phoneRunsChannel, phoneRunsChanged } from '../../contracts/phone-runs.ts';
 import { messagingChannel } from '../../contracts/messaging.ts';
 import { notificationChannel, notificationsChangedChannel } from '../../contracts/notifications.ts';
 import { SKILL_CHANNELS } from '../../contracts/skill-import.ts';
 import { PLUGIN_CHANNELS } from '../../contracts/plugins.ts';
 import { scheduleChangedChannel, scheduleChannel } from '../../contracts/schedules.ts';
 import { SECRET_CHANNELS } from '../../contracts/secrets.ts';
+import { skillsChannel, skillsChangedChannel } from '../../contracts/skills.ts';
 import { SHEETS_CHANNEL } from '../../contracts/sheets.ts';
 import { taskExecutionChannel } from '../../contracts/task-execution.ts';
 import { TASK_CHANNELS } from '../../contracts/tasks.ts';
@@ -23,6 +27,7 @@ import { createBrowserRpc, type BrowserTransport } from './browser-rpc.ts';
 
 function buildChatBridge({ call, subscribe, token }: BrowserTransport & { token: string }): DifmBridge['chat'] {
   return {
+    redact: (text) => call({ channel: CHAT_CHANNELS.redact, input: text }),
     agUiHttp: ({ input, signal }) => fetch(agUiPath, {
       method: 'POST', headers: { Accept: agUiAccept, 'Content-Type': 'application/json', [webBridge.authHeader]: token },
       body: JSON.stringify(input), signal,
@@ -40,6 +45,7 @@ function buildChatBridge({ call, subscribe, token }: BrowserTransport & { token:
     readSelection: () => call({ channel: CHAT_CHANNELS.readSelection }),
     saveSelection: (input) => call({ channel: CHAT_CHANNELS.saveSelection, input }),
     history: {
+      search: (input) => call({ channel: chatSearchChannel, input }),
       list: () => call({ channel: CHAT_CHANNELS.listConversations }),
       create: () => call({ channel: CHAT_CHANNELS.createConversation }),
       load: (input) => call({ channel: CHAT_CHANNELS.loadConversation, input }),
@@ -123,11 +129,29 @@ function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBrid
   };
 }
 
+function buildRunBridges({ call, subscribe }: BrowserTransport): Pick<DifmBridge, 'phoneRuns' | 'skills'> {
+  return {
+    phoneRuns: {
+      list: (input) => call({ channel: phoneRunsChannel, input: { action: 'list', ...input } }),
+      detail: (input) => call({ channel: phoneRunsChannel, input: { action: 'detail', ...input } }),
+      stop: (input) => call({ channel: phoneRunsChannel, input: { action: 'stop', ...input } }),
+      decide: (input) => call({ channel: phoneRunsChannel, input: { action: 'decide', ...input } }),
+      onChanged: ({ listener }) => subscribe({ channel: phoneRunsChanged, listener }),
+    },
+    skills: {
+      request: (input) => call({ channel: skillsChannel, input }),
+      onChanged: ({ listener }) => subscribe({ channel: skillsChangedChannel, listener }),
+    },
+  };
+}
+
 function buildBrowserBridge(transport: BrowserTransport & { token: string }): DifmBridge {
   const { call, subscribe } = transport;
   return {
     ...buildIntegrations(transport),
+    ...buildRunBridges(transport),
     chat: buildChatBridge(transport),
+    activity: { list: (input) => call({ channel: activityChannel, input }) },
     tasks: buildTasksBridge(transport),
     notes: buildNotesBridge(transport),
     library: buildLibraryBridge(transport),

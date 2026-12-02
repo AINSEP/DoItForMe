@@ -38,6 +38,7 @@ export const GROUP_SYSTEM = 'Administration';
 /** The home page id; also where an empty or unknown route lands. */
 export const HOME_PANEL_ID = 'chat';
 export const SCHEDULES_PANEL_ID = 'schedules';
+export const ACTIVITY_PANEL_ID = 'activity';
 
 export const DIFM_PANELS: readonly DifmPanel[] = [
   {
@@ -98,6 +99,12 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
     description: 'Agents, local data, and Chrome pairing.',
     render: { title: 'Settings', toolbarIcon: 'settings-3-line', summary: 'Configure the desktop interface and review the local agent.' },
     nav: { label: 'Settings', group: GROUP_SYSTEM, order: 10, icon: '<circle cx="9" cy="9" r="2.25"/><path d="M9 2v2M9 14v2M2 9h2M14 9h2M4 4l1.4 1.4M12.6 12.6L14 14M4 14l1.4-1.4M12.6 5.4L14 4"/>' },
+  },
+  {
+    id: ACTIVITY_PANEL_ID,
+    description: 'Review assistant tool attempts and tool gaps.',
+    render: { title: 'Activity', summary: 'Assistant tool attempts and tool gaps.' },
+    nav: { label: 'Activity', group: GROUP_SYSTEM, order: 30, icon: '<path d="M2 9h3l2-5 3 10 2-5h4"/>' },
   },
   {
     id: 'secrets',

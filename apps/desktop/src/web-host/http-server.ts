@@ -1,3 +1,4 @@
+import { redactError } from '../contracts/redaction.ts';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { widgetFramePath } from '../contracts/plugin-ui.ts';
@@ -104,8 +105,8 @@ export function createHttpServer(ports: Ports, { makeServer = createServer, logg
   makeServer?: typeof createServer; logger?: Pick<Console, 'error'>;
 } = {}) {
   const server = makeServer({ requestTimeout: 180_000 }, (req, res) => {
-    void serve({ req, res, ...ports }).catch((error: unknown) => {
-      logger.error('[difm] Could not serve the browser renderer', error);
+    void Promise.resolve().then(() => serve({ req, res, ...ports })).catch((error: unknown) => {
+      logger.error('[difm] Could not serve the browser renderer', redactError(error));
       if (res.headersSent) res.destroy();
       else reject({ res, code: 500 });
     });

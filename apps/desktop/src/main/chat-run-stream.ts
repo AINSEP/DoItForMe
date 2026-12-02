@@ -1,5 +1,6 @@
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import type { DesktopChat } from './desktop-chat-main.ts';
+import { terminalReplyText } from './run-activity.ts';
 import { createChatRunProjection, type Reply } from './chat-run-projection.ts';
 import { watchChatRun } from './chat-run-watchdog.ts';
 
@@ -10,10 +11,11 @@ type StreamPorts = {
   observe?: (event: RunProtocolEvent) => void;
   stopSignal?: AbortSignal;
   allowCredentialDirective?: boolean;
+  bufferedText?: () => string;
   finish: (reply: Reply, forced: boolean) => void | Promise<void>;
 };
 
-function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCredentialDirective }: StreamPorts) {
+function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCredentialDirective, bufferedText }: StreamPorts) {
   let ended: Promise<void> | undefined;
   let unsubscribe: (() => void) | undefined;
   const projection = createChatRunProjection({ agentId, push, allowCredentialDirective });
@@ -28,6 +30,8 @@ function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCr
   };
   const watchdog = stopSignal && watchChatRun({ signal: stopSignal, settle: ({ status, message }) => {
     if (message) projection.accept({ kind: 'error', payload: { message } });
+    const text = bufferedText?.();
+    if (text) projection.accept({ kind: 'agent', payload: { type: 'text_delta', delta: text } });
     end(status, true);
   } });
   return {
@@ -36,7 +40,11 @@ function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCr
       observe?.(event);
       watchdog?.observe(event);
       if (event.kind === 'agent' || event.kind === 'error') projection.accept(event);
-      if (event.kind === 'end') end(event.payload.status ?? 'failed');
+      if (event.kind === 'end') {
+        const text = terminalReplyText(event.payload);
+        if (text) projection.accept({ kind: 'agent', payload: { type: 'text_delta', delta: text } });
+        end(event.payload.status ?? 'failed');
+      }
     },
     attached: (stop: () => void) => { unsubscribe = stop; if (ended) unsubscribe(); return ended; },
     fail: () => { watchdog?.close(); unsubscribe?.(); },

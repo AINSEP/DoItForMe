@@ -1,5 +1,6 @@
 import { userCall, type DesktopRegistry } from './commands/service.ts';
 import { registerAction } from './commands/actions.ts';
+import { redactError } from '../contracts/redaction.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
@@ -45,7 +46,7 @@ function bindNotificationPump({ service, sources, now, changed, extra }: {
     if (closed || pending) return;
     pending = Promise.resolve().then(collect).then(drain).then((changedCount) => {
       if (changedCount) changed();
-    }).catch((error: unknown) => console.error('[difm] Notification processing failed', error)).finally(() => { pending = undefined; });
+    }).catch((error: unknown) => console.error('[difm] Notification processing failed', redactError(error))).finally(() => { pending = undefined; });
   };
   const timer = setInterval(wake, 4_000);
   timer.unref();
@@ -99,14 +100,14 @@ export function createDesktopNotifications({ db, changed, focus, extra = [], ...
   for (const adapter of extra) channels.set(adapter.id, adapter.adapter);
   const supplemental = new Map(extra.map((adapter) => [adapter.id, adapter]));
   const service = createNotifications<DesktopNotification>({
-    store, defaults, channels, localMinute,
+    store, defaults, channels, localMinute, explicit: (event) => Boolean(event.scheduleDelivery),
     eligible: (input) => sources.eligible(input) && (supplemental.get(input.channel)?.eligible(input) ?? true),
     clock, scheduler: createNodeOutboxScheduler({}), random: Math.random, logger: console,
   });
   const pump = bindNotificationPump({ service, sources, now: clock.nowMs, changed, extra });
   const navigation = bindNativeOpen({ service, changed, focus, isClosed: pump.isClosed, now: clock.nowMs });
   adapter.activate();
-  return { service, navigation, ...pump, changed };
+  return { service, navigation, ...pump, changed, hasChannel: (id: string) => channels.has(id) };
 }
 
 export function registerNotificationIpc({ ipcMain, notifications, assertSender, registry }: {

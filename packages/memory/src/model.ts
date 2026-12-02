@@ -5,9 +5,10 @@ export const memoryPageSize = 20;
 export type MemoryKind = typeof memoryKinds[number];
 export type MemoryState = 'accepted' | 'candidate';
 
-export type MemoryDraft = { text: string; kind: MemoryKind };
+export type MemoryDraft = { text: string; kind: MemoryKind; conversationId?: string };
 export type MemoryEntry = MemoryDraft & {
   id: string;
+  conversationId: string;
   state: MemoryState;
   pinned: boolean;
   source: 'user' | 'assistant';
@@ -21,12 +22,13 @@ export type MemoryPage = { entries: MemoryEntry[]; nextOffset: number | null };
 
 export interface MemoryStorage {
   insert(input: MemoryEntry): 'saved' | 'duplicate' | 'full';
+  getCandidate(input: { id: string }): MemoryEntry | undefined;
   edit(input: MemoryDraft & { id: string }): 'saved' | 'missing' | 'duplicate';
   pin(input: { id: string; pinned: boolean }): boolean;
   decide(input: { id: string; accept: boolean }): boolean;
   delete(input: { id: string }): boolean;
-  list(input: { state: MemoryState; match: string; limit: number; offset: number }): MemoryEntry[];
-  pinned(input: { limit: number }): MemoryEntry[];
-  unpinned(input: { match: string; limit: number }): MemoryEntry[];
+  list(input: { state: MemoryState; match: string; limit: number; offset: number; conversationId?: string }): MemoryEntry[];
+  pinned(input: { limit: number; conversationId: string }): MemoryEntry[];
+  unpinned(input: { match: string; limit: number; conversationId: string }): MemoryEntry[];
   touch(input: { ids: string[]; at: number }): void;
 }

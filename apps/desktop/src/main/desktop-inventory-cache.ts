@@ -1,3 +1,4 @@
+import { redactError } from '../contracts/redaction.ts';
 import { readLegacySetting, type AppValues } from './app-values.ts';
 import type { DesktopAgentSummary } from '../contracts/bridge.ts';
 import { desktopAgentDef, type ScanAgents } from './desktop-agent-inventory.ts';
@@ -11,17 +12,22 @@ function cachedAgents({ value }: { value: unknown }): Agents | undefined {
     && Array.isArray(agent.reasoningOptions));
 }
 
-export function startDesktopInventory({ userData, values, scan, publish }: {
-  userData: string; values: AppValues; scan: ScanAgents; publish?: (agents: Agents) => void;
+export function startDesktopInventory({ userData, values, scan, publish, additional }: {
+  userData: string; values: AppValues; scan: ScanAgents; publish?: (agents: Agents) => void; additional?: () => DesktopAgentSummary | undefined;
 }) {
   const key = 'agent-inventory';
   let latest = cachedAgents({ value: readLegacySetting({ values, userData, key }) });
   let forced: Promise<Agents> | undefined;
   let scanned: Agents | undefined;
 
+  const withAdditional = (agents: Agents) => {
+    const extra = additional?.();
+    return extra ? [...agents, extra] : agents;
+  };
+
   function update({ agents }: { agents: Agents }) {
     latest = agents;
-    publish?.(agents);
+    publish?.(withAdditional(agents));
   }
 
   async function refresh({ rescan }: { rescan: boolean }) {
@@ -29,22 +35,23 @@ export function startDesktopInventory({ userData, values, scan, publish }: {
     scanned = agents;
     update({ agents });
     try { values.set({ key, value: agents }); } catch (error) {
-      console.error('[difm] Could not cache the agent inventory', error);
+      console.error('[difm] Could not cache the agent inventory', redactError(error));
     }
     return agents;
   }
 
   const startup = refresh({ rescan: false });
-  void startup.catch((error: unknown) => console.error('[difm] Could not scan for local agents', error));
+  void startup.catch((error: unknown) => console.error('[difm] Could not scan for local agents', redactError(error)));
   const modelsReady = () => forced ?? (scanned ? Promise.resolve(scanned) : startup);
   return {
     modelsReady,
-    listAgents: ({ rescan }: { rescan: boolean }) => {
-      if (!rescan) return modelsReady();
+    listAgents: async ({ rescan }: { rescan: boolean }) => {
+      if (!rescan) return withAdditional(await modelsReady());
       forced ??= startup.catch(() => {}).then(() => refresh({ rescan: true })).finally(() => { forced = undefined; });
-      return forced;
+      return withAdditional(await forced);
     },
-    available: () => latest ?? [],
+    available: () => withAdditional(latest ?? []),
+    publish: () => publish?.(withAdditional(latest ?? [])),
     drain: async () => { await Promise.allSettled([startup, forced]); },
   };
 }

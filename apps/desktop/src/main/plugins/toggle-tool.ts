@@ -11,7 +11,7 @@ export function buildPluginToggleTool({ packages, toggle, confirm }: {
   const review = confirm({ label: 'plugin', confirmation: 'Change the enabled state of this installed plugin?' });
   return {
     descriptor: { id: 'set_plugin_enabled', description: 'Enable or disable an installed plugin at the user’s request. The user must confirm the change in the app.',
-      readOnly: false, inputSchema: z.toJSONSchema(packageToggle) },
+      readOnly: false, metadata: { approval: { class: 'edit', confirmation: 'direct' } }, inputSchema: z.toJSONSchema(packageToggle) },
     policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
     handler: async ({ input, signal }, options) => {
       const change = packageToggle.parse(input);

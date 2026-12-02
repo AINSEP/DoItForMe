@@ -5,6 +5,7 @@ import type { ToolExecutionContext, ToolExecutionOptions } from '@jini-ai/core';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
 import type { AssistantAction } from '../../contracts/assistant-context.ts';
+import { redactData, redactSecrets } from '../../contracts/redaction.ts';
 import type { ChatAgUi } from '../chat-ipc.ts';
 import { COMMAND_CHANNELS, type CommandUiState } from '../../contracts/commands.ts';
 
@@ -42,8 +43,8 @@ function approvalQueue(changed: () => void, relay?: ChatAgUi['approve']) {
       const signal = caller.signal;
       const daemonRunId = caller.turn;
       if (relay && signal) {
-        const approval = relay({ daemonRunId, signal, title: 'Approve command', message: proposal.description,
-          detail: proposal.command + '\n\n' + JSON.stringify(proposal.payload, null, 2) });
+        const approval = relay({ daemonRunId, signal, title: 'Approve command', message: redactSecrets({ input: proposal.description }),
+          detail: proposal.command + '\n\n' + JSON.stringify(redactData(proposal.payload), null, 2) });
         if (approval) {
           const report = caller.tool?.options?.onApprovalStateChange;
           report?.({ pending: true });
@@ -54,7 +55,7 @@ function approvalQueue(changed: () => void, relay?: ChatAgUi['approve']) {
       }
       return queue(proposal, caller);
     },
-    list: () => [...pending.values()].map(({ proposal: { targetRevision: _targetRevision, ...proposal } }) => proposal),
+    list: () => [...pending.values()].map(({ proposal: { targetRevision: _targetRevision, ...proposal } }) => redactData(proposal)),
     answer: ({ id, approved }: { id: string; approved: boolean }) => {
       const request = pending.get(id);
       if (!request) throw new Error('This command proposal has expired.');

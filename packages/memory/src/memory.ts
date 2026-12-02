@@ -18,11 +18,11 @@ function readPage({ storage, state, query, offset }: MemoryPageInput & { storage
   return { entries: rows.slice(0, memoryPageSize), nextOffset: rows.length > memoryPageSize ? offset + memoryPageSize : null };
 }
 
-function recall({ storage, query, at }: { storage: MemoryStorage; query: string; at: number }) {
+function recall({ storage, query, at, conversationId }: { storage: MemoryStorage; query: string; at: number; conversationId: string }) {
   const match = memoryMatch({ query, mode: 'recall' });
-  const pinned = storage.pinned({ limit: candidatePool });
-  const relevant = match ? storage.unpinned({ limit: candidatePool, match }) : [];
-  const recent = storage.unpinned({ limit: candidatePool, match: '' });
+  const pinned = storage.pinned({ limit: candidatePool, conversationId });
+  const relevant = match ? storage.unpinned({ limit: candidatePool, match, conversationId }) : [];
+  const recent = storage.unpinned({ limit: candidatePool, match: '', conversationId });
   const ranked = new Map([...pinned, ...relevant, ...recent].map((entry) => [entry.id, entry]));
   const digest = renderDigest({ entries: [...ranked.values()] });
   storage.touch({ ids: digest.ids, at });
@@ -49,7 +49,7 @@ function bindWrites({ storage, now, newId }: MemoryPorts) {
       return { id };
     },
     edit: ({ id, ...draft }: MemoryDraft & { id: string }) => {
-      const result = storage.edit({ id, ...validateDraft(draft) });
+      const result = storage.edit({ id, ...validateDraft(draft), conversationId: draft.conversationId });
       if (result === 'duplicate') throw new MemoryInputError(duplicateMessage);
       requireChange({ changed: result === 'saved' });
     },
@@ -58,7 +58,14 @@ function bindWrites({ storage, now, newId }: MemoryPorts) {
       const { id, result } = add({ draft, runId });
       return result === 'duplicate' ? { status: 'duplicate' as const } : { status: 'pending' as const, id };
     },
-    decide: (input: { id: string; accept: boolean }) => requireChange({ changed: storage.decide(input) }),
+    decide: (input: { id: string; accept: boolean }) => {
+      if (input.accept) {
+        const candidate = storage.getCandidate(input);
+        if (!candidate) throw new MemoryInputError(deletedMessage);
+        validateDraft(candidate);
+      }
+      requireChange({ changed: storage.decide(input) });
+    },
     pin: (input: { id: string; pinned: boolean }) => requireChange({ changed: storage.pin(input) }),
     delete: (input: { id: string }) => requireChange({ changed: storage.delete(input) }),
   };
@@ -68,14 +75,14 @@ export function createMemory({ storage, now, newId }: MemoryPorts) {
   return {
     ...bindWrites({ storage, now, newId }),
     list: (input: MemoryPageInput) => readPage({ storage, ...input }),
-    search: ({ query }: { query: string }) => {
+    search: ({ query, conversationId = '' }: { query: string; conversationId?: string }) => {
       const match = memoryMatch({ query, mode: 'search' });
       if (!match) return [];
-      const entries = storage.list({ state: 'accepted', match, offset: 0, limit: searchLimit });
+      const entries = storage.list({ state: 'accepted', match, offset: 0, limit: searchLimit, conversationId });
       storage.touch({ ids: entries.map(({ id }) => id), at: now() });
       return entries;
     },
-    digest: ({ query }: { query: string }) => recall({ storage, query, at: now() }),
+    digest: ({ query, conversationId = '' }: { query: string; conversationId?: string }) => recall({ storage, query, conversationId, at: now() }),
   };
 }
 

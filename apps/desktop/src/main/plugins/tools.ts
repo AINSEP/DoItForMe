@@ -1,6 +1,7 @@
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
+import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import { z } from 'zod';
-import { pluginId, pluginImprovement, pluginNotes } from '../../contracts/plugins.ts';
+import { pluginId } from '../../contracts/plugins.ts';
 import type { PluginPackages } from './packages.ts';
 
 const parameters = z.strictObject({ id: pluginId, skill: z.string().max(80).optional(), file: z.string().min(1).max(512).optional() });
@@ -15,6 +16,10 @@ function enabledPlugin({ packages, id }: { packages: PluginPackages; id: string 
   return record;
 }
 
+function isSkillRun(scope: DesktopRunScope | null | undefined) {
+  return scope?.toolProfile === 'skills';
+}
+
 function readFileName({ plugin, name }: { plugin: ReturnType<typeof enabledPlugin>; name: string | undefined }) {
   const file = name === undefined
     ? (plugin.family === 'agent' ? 'plugin.json' : 'jini.plugin.json')
@@ -23,20 +28,28 @@ function readFileName({ plugin, name }: { plugin: ReturnType<typeof enabledPlugi
   return file;
 }
 
-export function buildPluginTool({ packages }: { packages: PluginPackages }): ToolRegistration {
+function requestedFile({ plugin, requested, skill }: {
+  plugin: ReturnType<typeof enabledPlugin>; requested?: string; skill?: string;
+}) {
+  if (skill && requested) throw new ToolInputError({ message: 'Choose either a skill or a package-relative file.' });
+  return requested ?? readFileName({ plugin, name: skill });
+}
+
+export function buildPluginTool({ packages, scopeOf }: { packages: PluginPackages; scopeOf?: (input: { runId: string }) => DesktopRunScope | null }): ToolRegistration {
   return {
     descriptor: { id: toolId, description: 'Read an enabled Do It For Me plugin manifest or its effective skill, prompt, or supporting text file.',
       readOnly: true, inputSchema: z.toJSONSchema(parameters) },
     policy,
-    handler: async ({ input }) => {
+    handler: async ({ input, run }) => {
       const parsed = parameters.safeParse(input);
       if (!parsed.success) throw new ToolInputError({ message: 'Specify the plugin ID and optional skill name.' });
       const { id, skill, file: requested } = parsed.data;
       const plugin = enabledPlugin({ packages, id });
-      if (skill && requested) throw new ToolInputError({ message: 'Choose either a skill or a package-relative file.' });
-      const file = requested ?? readFileName({ plugin, name: skill });
+      const file = requestedFile({ plugin, requested, skill });
       if (!/\.(?:md|txt|json)$/i.test(file)) throw new ToolInputError({ message: 'Choose an installed text file.' });
-      const content = await packages.effectiveFile({ id, file });
+      const runId = plugin.skills.some((item) => item.file === file) ? run.id : undefined;
+      if (!runId && isSkillRun(scopeOf?.({ runId: run.id }))) throw new ToolInputError({ message: 'Only installed skills are available in this run.' });
+      const content = await packages.effectiveFile({ id, file, runId });
       enabledPlugin({ packages, id });
       const limit = plugin.importedSkill ? 64_000 : 16_000;
       return { id, skill, file, desktopGuidance: plugin.contributions?.desktopGuidance, content: content.slice(0, limit), truncated: content.length > limit };

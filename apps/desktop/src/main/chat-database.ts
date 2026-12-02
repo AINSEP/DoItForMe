@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
+import { redactData, redactSecrets, redactUserText } from '../contracts/redaction.ts';
 import type { ChatMessage } from '@jini-ai/chat';
 import { createSqliteChatStore, ensureChatHistoryTables, type ChatDatabase } from '@jini-ai/chat/store/sqlite';
 import type { ToolGapEntry } from '@jini-ai/core/contracts/site/daemon-tool-audit';
@@ -12,6 +13,8 @@ import { openDesktopDatabase } from './desktop-database.ts';
 import { chatOwner, migrateLegacyChats } from './chat-migration.ts';
 import type { PluginPackages } from './plugins/packages.ts';
 import { upgradeChatSurfaces } from './surface-upgrades.ts';
+import { isBrowserTool } from './tool-activity.ts';
+import { bindChatSearch } from './chat-search.ts';
 import { sqliteClient } from './sqlite-client.ts';
 
 const schema = `
@@ -28,14 +31,24 @@ function titleFrom({ message }: { message: ChatMessage }) {
   return message.role === 'user' ? message.content.trim().split('\n', 1)[0]?.slice(0, 60) : undefined;
 }
 
+function publicGap(entry: ToolGapEntry) {
+  const browser = isBrowserTool(entry.toolUsed);
+  return redactData({ ...entry, ...(browser ? { type: 'tool_gap' as const } : {}),
+    summary: browser ? 'Browser UI tool used' : 'Native tool used', gapLine: null });
+}
+
 function gapStore({ db }: { db: DatabaseSync }): Pick<ConversationStorePort<ChatMessage>, 'appendToolGap' | 'listToolGaps'> {
   const insert = db.prepare('INSERT OR REPLACE INTO desktop_tool_gaps (id, payload) VALUES (?, ?)');
   const list = db.prepare('SELECT payload FROM desktop_tool_gaps ORDER BY rowid DESC LIMIT ?');
   const prune = db.prepare('DELETE FROM desktop_tool_gaps WHERE rowid NOT IN (SELECT rowid FROM desktop_tool_gaps ORDER BY rowid DESC LIMIT 1000)');
   return {
-    appendToolGap: ({ entry }) => { insert.run(entry.id, JSON.stringify(entry)); prune.run(); },
+    appendToolGap: ({ entry }) => {
+      const safe = publicGap(entry);
+      insert.run(safe.id, JSON.stringify(safe));
+      prune.run();
+    },
     listToolGaps: (_, { limit = 100 } = {}) => (list.all(Math.max(1, Math.min(200, Math.trunc(limit)))) as { payload: string }[])
-      .map(({ payload }) => JSON.parse(payload) as ToolGapEntry),
+      .map(({ payload }) => publicGap(JSON.parse(payload) as ToolGapEntry)),
   };
 }
 
@@ -45,19 +58,20 @@ function bindConversations({ db, store, migrationError, packages }: {
   const requireHistory = () => { if (migrationError) throw migrationError; };
   return {
     ...gapStore({ db }),
-    list: () => { requireHistory(); return store.list(); },
+    list: async () => { requireHistory(); return redactData(await store.list()); },
     create: () => { requireHistory(); return store.create({ id: newId() }); },
     ensure: async ({ id }) => { requireHistory(); return await store.get({ id }) ?? store.create({ id }); },
     loadMessages: async (input) => {
       requireHistory();
       const messages = await store.messages(input);
       const definitions = packages?.list().flatMap(({ bundled, contributions }) => bundled ? contributions?.surfaceUpgrades ?? [] : []) ?? [];
-      return upgradeChatSurfaces({ messages, definitions });
+      return redactData(upgradeChatSurfaces({ messages, definitions }));
     },
-    rename: async (input) => { requireHistory(); await store.rename(input); },
+    rename: async (input) => { requireHistory(); await store.rename({ ...input, title: redactSecrets({ input: input.title }) }); },
     remove: (input) => { requireHistory(); return store.delete(input); },
-    saveMessage: async ({ conversationId, message }) => {
+    saveMessage: async ({ conversationId, message: rawMessage }) => {
       requireHistory();
+      const message = redactData(rawMessage);
       const row = await store.appendMessage({ conversationId, message });
       if (!row) throw new Error('This conversation is unavailable.');
       const title = titleFrom({ message });
@@ -78,11 +92,11 @@ export function createChatDatabase({ userData, packages }: { userData: string; p
     let migrationError: unknown;
     try { migrateLegacyChats({ db, userData }); } catch (error) { migrationError = error; }
     const kernel = sqliteKernel<ChatDatabase & AgentSessionDatabase & SqliteEventLogDatabase>({ source: client });
-    const store = createSqliteChatStore({ kernel, clock, scope: chatOwner });
+    const store = createSqliteChatStore({ kernel, clock, scope: chatOwner }, { redactUserText });
     const conversations = bindConversations({ db, store, migrationError, packages });
     const sessions = createSqliteAgentSessionStore({ kernel, clock });
     const eventLog = createKernelSqliteEventLog({ kernel, clock });
-    return { db, conversations, sessions, eventLog, migrationError, pinning: { list: store.list, setPinned: store.setPinned } };
+    return { db, conversations, sessions, eventLog, migrationError, search: bindChatSearch({ db }), pinning: { list: async () => redactData(await store.list()), setPinned: store.setPinned } };
   } catch (error) {
     db.close();
     throw error;

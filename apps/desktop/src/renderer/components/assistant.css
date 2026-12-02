@@ -117,3 +117,35 @@
 .difm-assistant-context { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; flex: none; padding: 7px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); overflow-wrap: anywhere; }
 .difm-assistant-context span, .difm-assistant-context small { font-size: var(--text-xs); color: var(--muted); }
 .difm-assistant-context small { display: block; width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.difm-history-search {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 0;
+  margin-top: 0.75rem;
+}
+
+.difm-history-search label,
+.difm-history-search a {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.difm-history-search input {
+  width: 100%;
+}
+
+.difm-history-search ul {
+  display: grid;
+  gap: 0.6rem;
+  list-style: none;
+  overflow: auto;
+  padding: 0;
+  margin: 0;
+}
+
+.difm-history-search a {
+  color: inherit;
+  overflow-wrap: anywhere;
+}

@@ -7,9 +7,10 @@ const identity = z.object({ id: identifier, label: identifier });
 const peer = { chatId: identifier, userId: identifier };
 const message = z.object({ ...peer, text: z.string().max(512),
   replyTo: z.object({ messageId: identifier, userId: identifier }).optional() });
-const received = z.object({ updates: z.array(z.object({ cursor: z.number().int().nonnegative(),
-  message: message.optional() })).max(50) });
 const at = z.number().int().nonnegative();
+const received = z.object({ updates: z.array(z.object({ cursor: at, at: at.optional(),
+  message: message.extend({ event: z.object({ id: identifier, at, context: z.string().max(1024).optional() }).optional() }).optional(),
+})).max(50), problem: z.boolean().optional() });
 const webhookResult = z.object({
   status: z.union([z.literal(200), z.literal(400), z.literal(403), z.literal(413), z.literal(503)]),
   body: z.string().max(128).optional(),
@@ -22,12 +23,31 @@ const delivery = z.discriminatedUnion('kind', [
   z.object({ kind: z.enum(['permanent-failure', 'confirmed-no-effect', 'uncertain']) }),
 ]);
 
-export function bindPluginChannel({ call, id, server, enabled, useWebhook }: {
-  call: LocalPluginMcp; id: string; server: string; enabled: () => boolean; useWebhook?: boolean;
+function bindReceiveLease() {
+  let active: { owner: AbortSignal; controller: AbortController; signal: AbortSignal } | undefined;
+  const stop = () => { active?.controller.abort(); active = undefined; };
+  return {
+    stop,
+    signal: (owner: AbortSignal) => {
+      if (active?.owner !== owner) {
+        stop();
+        const controller = new AbortController();
+        active = { owner, controller, signal: AbortSignal.any([owner, controller.signal]) };
+      }
+      return active.signal;
+    },
+  };
+}
+
+export function bindPluginChannel({ call, id, server, enabled, useWebhook, continuous, attachments }: {
+  call: LocalPluginMcp; id: string; server: string; enabled: () => boolean; useWebhook?: boolean; continuous?: boolean; attachments?: boolean;
 }): ChannelAdapter {
-  const invoke = async (tool: string, { signal, ...args }: Record<string, unknown> & { signal: AbortSignal }) => {
+  const lease = continuous ? bindReceiveLease() : undefined;
+  const invoke = async (tool: string, { signal, ...args }: Record<string, unknown> & { signal: AbortSignal }, sessionSignal?: AbortSignal) => {
     if (!enabled()) throw new Error('This channel is disabled.');
-    const result = await call({ id, server, tool, args, signal, ...(tool === 'channel_webhook' ? { maxResultBytes: 128_000 } : {}) });
+    const limits = tool === 'channel_receive' ? { maxResultBytes: 256_000, maxResultChars: 180_000 }
+      : tool === 'channel_webhook' ? { maxResultBytes: 128_000 } : {};
+    const result = await call({ id, server, tool, args, signal, sessionSignal, ...limits });
     if (!enabled()) throw new Error('This channel is disabled.');
     return result;
   };
@@ -40,9 +60,18 @@ export function bindPluginChannel({ call, id, server, enabled, useWebhook }: {
       } catch { throw new Error('Could not connect the channel. Check the credential and connection.'); }
     },
     ...(useWebhook ? { webhook: async (args) => webhookResult.parse(await invoke('channel_webhook', args)) } : { poll: async (args) => {
-      try { return received.parse(await invoke('channel_receive', args)).updates; }
+      try {
+        const { updates, problem } = received.parse(await invoke('channel_receive', args, lease?.signal(args.signal)));
+        if (problem && !updates.length) throw new Error('Channel receive is unavailable.');
+        return updates;
+      }
       catch { throw new Error('Could not receive messages. Check the channel connection and vault.'); }
     } }),
+    ...(lease ? { stopPolling: lease.stop } : {}),
+    ...(attachments ? { attach: async (args) => {
+      try { return delivery.parse(await invoke('channel_attach', args)); }
+      catch { return { kind: 'uncertain' as const }; }
+    } } : {}),
     send: async (args) => {
       try { return delivery.parse(await invoke('channel_deliver', args)); }
       catch { return { kind: 'uncertain' }; }

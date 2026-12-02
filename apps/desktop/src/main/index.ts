@@ -1,13 +1,17 @@
+import { redactError } from '../contracts/redaction.ts';
 /** Electron window and application lifecycle. */
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, Notification, protocol, shell, utilityProcess, type Event } from 'electron';
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
+import { phoneRunFromLink, phoneRunHash } from '../contracts/phone-runs.ts';
+import { pathToFileURL } from 'node:url';
 import { startServices } from './local-services.ts';
 import { registerLibraryScheme } from './library/video-protocol.ts';
 import { isTrustedFrameUrl, resolveRendererTarget } from './renderer-target.ts';
 import { masterKeyEnv } from './secrets.ts';
 import { claimProfile, ProfileInUse } from './profile-lease.ts';
+import { bindBackgroundResidency } from './background-residency.ts';
 import { createMainWindow } from './window.ts';
 
 const distDir = path.resolve(import.meta.dirname, '..');
@@ -19,10 +23,33 @@ const target = resolveRendererTarget({
 const isTrustedFrame = ({ frameUrl }: { frameUrl: string }): boolean => isTrustedFrameUrl({ target, frameUrl });
 let mainWindow: BrowserWindow | undefined;
 let desktopServicesReady = false;
+let pendingPhoneRun: string | undefined;
+
+function showPhoneRun() {
+  const window = mainWindow;
+  const id = pendingPhoneRun;
+  if (!window || !id || window.webContents.isLoadingMainFrame()) return;
+  pendingPhoneRun = undefined;
+  const url = new URL(target.kind === 'url' ? target.url : pathToFileURL(target.file));
+  url.hash = phoneRunHash(id);
+  void window.loadURL(url.href).catch((error: unknown) => console.error('[difm] Could not open phone run', redactError(error)));
+}
+
+function acceptPhoneLink(values: readonly string[]) {
+  for (const value of values) {
+    const id = phoneRunFromLink(value);
+    if (!id) continue;
+    pendingPhoneRun = id;
+    if (desktopServicesReady) focusExistingWindow();
+    showPhoneRun();
+    return;
+  }
+}
 
 function openMainWindow(): void {
   if (mainWindow) return;
   mainWindow = createMainWindow({ BrowserWindow, preloadPath: path.join(distDir, 'preload', 'preload.cjs'), target, isTrustedFrame });
+  mainWindow.webContents.on('did-finish-load', showPhoneRun);
   mainWindow.once('closed', () => { mainWindow = undefined; });
 }
 
@@ -42,7 +69,7 @@ function closeServicesOnQuit({ close }: { close: () => Promise<void> }): void {
     event.preventDefault();
     if (closing) return;
     closing = true;
-    void close().catch((error: unknown) => console.error('[difm] Desktop shutdown failed', error)).finally(() => {
+    void close().catch((error: unknown) => console.error('[difm] Desktop shutdown failed', redactError(error))).finally(() => {
       app.removeListener('before-quit', drain);
       app.quit();
     });
@@ -64,29 +91,37 @@ function publishChange({ channel }: { channel: string }): void {
   if (frame && !frame.detached && isTrustedFrame({ frameUrl: frame.url })) contents.send(channel);
 }
 
-function configureDesktopProfile(): void {
+function configureDesktopProfile(): boolean {
   const envOverride = !app.isPackaged && process.env['DIFM_USER_DATA_DIR']?.trim();
   const userDataOverride = envOverride ? path.resolve(envOverride) : app.commandLine.getSwitchValue('user-data-dir');
   if (path.isAbsolute(userDataOverride)) {
     mkdirSync(userDataOverride, { recursive: true, mode: 0o700 });
     app.setPath('userData', userDataOverride);
     app.setPath('sessionData', userDataOverride);
-    return;
+    return false;
   }
   const appData = app.getPath('appData');
   const legacy = path.join(appData, 'DoItForMe');
   const current = app.getPath('userData');
   if (current === path.join(appData, app.getName()) && !existsSync(current) && existsSync(legacy)) app.setPath('userData', legacy);
+  return true;
 }
 
 registerLibraryScheme({ protocol });
-configureDesktopProfile();
+const standardProfile = configureDesktopProfile();
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', focusExistingWindow);
+  const background = bindBackgroundResidency({ app, standardProfile, focus: focusExistingWindow });
+  app.on('second-instance', (_event, args) => { focusExistingWindow(); acceptPhoneLink(args); });
+  app.on('open-url', (event, url) => {
+    if (!phoneRunFromLink(url)) return;
+    event.preventDefault();
+    acceptPhoneLink([url]);
+  });
+  acceptPhoneLink(process.argv);
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit();
+    if (!background.isResident()) app.quit();
   });
   app.on('activate', () => {
     if (desktopServicesReady && BrowserWindow.getAllWindows().length === 0) openMainWindow();
@@ -98,16 +133,18 @@ if (!app.requestSingleInstanceLock()) {
     delete process.env[masterKeyEnv];
     const services = await startServices({
       userData, appVersion: app.getVersion(), bundledDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'agent-plugins'),
+      browserAssetsDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'browser-companion'),
       env, runtimeEnv: process.env, platform: process.platform, ipcMain, protocol, dialog, shell, word: utilityProcess,
       window: () => mainWindow, sender: { ownContents: () => mainWindow?.webContents, isTrustedFrame },
       notification: { native: { Notification, platform: process.platform, setWindowsAppId: ({ id }) => app.setAppUserModelId(id) } },
-      focus: focusExistingWindow, publishChange, publishInventory, fetch, logger: console,
+      focus: focusExistingWindow, background: background.attach, publishChange, publishInventory, fetch, logger: console,
     });
     closeServicesOnQuit(services);
+    if (app.isPackaged) app.setAsDefaultProtocolClient('difm');
     desktopServicesReady = true;
-    openMainWindow();
+    if (!background.startHidden()) openMainWindow();
   }).catch((error: unknown) => {
-    console.error('[difm]', error instanceof ProfileInUse ? error.message : error);
+    console.error('[difm]', redactError(error));
     app.exit(1);
   });
 }

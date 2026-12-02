@@ -48,6 +48,7 @@ const notes: DifmBridge['notes'] = {
 
 const bridge: DifmBridge = {
   notes,
+  activity: { list: (input) => ipcRenderer.invoke('difm:activity:list', input) },
   library,
   sheets: { request: (input) => ipcRenderer.invoke('difm:sheets:request', input) },
   getAppVersion: () => ipcRenderer.invoke('difm:app:get-version') as Promise<string>,
@@ -106,6 +107,17 @@ const bridge: DifmBridge = {
     },
   },
   messaging: { list: () => ipcRenderer.invoke('difm:messaging:request', { action: 'list' }), request: (input) => ipcRenderer.invoke('difm:messaging:request', input) },
+  phoneRuns: {
+    list: (input) => ipcRenderer.invoke('difm:phone-runs:request', { action: 'list', ...input }),
+    detail: (input) => ipcRenderer.invoke('difm:phone-runs:request', { action: 'detail', ...input }),
+    stop: (input) => ipcRenderer.invoke('difm:phone-runs:request', { action: 'stop', ...input }),
+    decide: (input) => ipcRenderer.invoke('difm:phone-runs:request', { action: 'decide', ...input }),
+    onChanged: ({ listener }) => {
+      const receive = () => listener();
+      ipcRenderer.on('difm:phone-runs:changed', receive);
+      return () => { ipcRenderer.removeListener('difm:phone-runs:changed', receive); };
+    },
+  },
   notifications: {
     request: (input) => ipcRenderer.invoke('difm:notifications:request', input),
     onChanged: ({ listener }) => {
@@ -159,6 +171,14 @@ const bridge: DifmBridge = {
       return () => { ipcRenderer.removeListener('difm:api-keys:open', receive); };
     },
   },
+  skills: {
+    request: (input) => ipcRenderer.invoke('difm:skills:request', input),
+    onChanged: ({ listener }) => {
+      const relay = () => listener();
+      ipcRenderer.on('difm:skills:changed', relay);
+      return () => { ipcRenderer.removeListener('difm:skills:changed', relay); };
+    },
+  },
   secrets: {
     list: () => ipcRenderer.invoke('difm:secrets:list'),
     create: (input) => ipcRenderer.invoke('difm:secrets:create', input),
@@ -199,6 +219,7 @@ const bridge: DifmBridge = {
     remove: (input) => ipcRenderer.invoke('difm:mcp:remove', input),
   },
   chat: {
+    redact: (text) => ipcRenderer.invoke('difm:chat:redact', text),
     openPublicLink: (input) => ipcRenderer.invoke('difm:chat:open-public-link', input),
     files: {
       upload: (input) => ipcRenderer.invoke('difm:chat:upload-files', input),
@@ -226,6 +247,7 @@ const bridge: DifmBridge = {
     readSelection: () => ipcRenderer.invoke('difm:chat:read-selection'),
     saveSelection: (input) => ipcRenderer.invoke('difm:chat:save-selection', input),
     history: {
+      search: (input) => ipcRenderer.invoke('difm:chat:search', input),
       list: () => ipcRenderer.invoke('difm:chat:list-conversations'),
       create: () => ipcRenderer.invoke('difm:chat:create-conversation'),
       load: (input) => ipcRenderer.invoke('difm:chat:load-conversation', input),

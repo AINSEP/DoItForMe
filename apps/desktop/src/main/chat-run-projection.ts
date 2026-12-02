@@ -1,3 +1,4 @@
+import { redactSecrets } from '../contracts/redaction.ts';
 import { viewRevisionPath } from '../contracts/chat-ag-ui.ts';
 import { secretCard } from '../contracts/secrets.ts';
 import type { RunEndPayload, RunProtocolEvent } from '@jini-ai/protocol';
@@ -15,6 +16,7 @@ const authError = /\b(?:not logged in|please run \/login|unauthorized|authentica
 const authCodes = new Set(['UNAUTHORIZED', 'AUTH_REQUIRED', 'AGENT_AUTH_REQUIRED', 'AUTHENTICATION_FAILED']);
 const signIn: Readonly<Record<string, string>> = {
   claude: 'Sign in to Claude Code. Run claude in your terminal and enter /login, then send your message again.',
+  'fast-api': 'Check the saved provider key and model access in API keys, then retry.',
   codex: 'Sign in to Codex. Run codex login in your terminal, then send your message again.',
 };
 
@@ -68,12 +70,11 @@ function credentialReply({ held, events, status }: { held: string; events: ChatR
 }
 
 export function createChatRunProjection({ agentId, push, allowCredentialDirective }: { agentId: string; push?: Publish; allowCredentialDirective?: boolean }) {
-  let content = '';
-  let held = '';
-  let error = '';
+  let [content, held, error] = ['', '', ''];
   let needsSignIn = false;
   const events: ChatReplyEvent[] = [];
   const text = ({ delta }: { delta: string }) => {
+    if (!delta) return;
     if (!content) {
       held += delta;
       if (allowCredentialDirective && couldBeCredentialDirective(held)) {
@@ -108,9 +109,10 @@ export function createChatRunProjection({ agentId, push, allowCredentialDirectiv
       content += held;
       push?.({ kind: 'text', text: held });
     }
+    content = redactSecrets({ input: content });
     if (!status) content = [content, 'This reply was interrupted when Do It For Me closed.'].filter(Boolean).join('\n\n');
     const failure = replyFailure({ agentId, auth, error, forced });
-    if (status === 'failed' && failure) events.push({ kind: 'status', code: 'run_terminal', label: failure });
+    if (status === 'failed' && failure) events.push({ kind: 'status', code: 'run_terminal', label: redactSecrets({ input: failure }) });
     return { content, events, status: status ?? 'failed' };
   };
   return { accept, finish: (input: Parameters<typeof finish>[0]) =>

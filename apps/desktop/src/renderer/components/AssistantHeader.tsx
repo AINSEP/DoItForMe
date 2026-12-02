@@ -1,6 +1,8 @@
 import { useT } from '@jini-ai/ui';
 import { ConversationList, ConversationTitle, defaultConversationListHooks } from '@jini-ai/chat/react';
 import type { useSessionChats } from '../hooks/use-session-chats.ts';
+import type { ConversationBridge } from '../../contracts/bridge.ts';
+import { ChatHistorySearch } from './ChatHistorySearch.tsx';
 import { Glyph, IconButton } from './ShellChrome.tsx';
 
 export interface DockControls {
@@ -55,7 +57,7 @@ export function AssistantHeader({ session, busy, dock, history }: {
   </header>;
 }
 
-export function ChatHistory({ session, busy, open }: { session: Session; busy: boolean; open: boolean }) {
+export function ChatHistory({ session, busy, open, history }: { session: Session; busy: boolean; open: boolean; history?: ConversationBridge }) {
   const t = useT();
   const { active, chats, create, select, loading } = session;
   const blocked = busy || loading;
@@ -64,6 +66,7 @@ export function ChatHistory({ session, busy, open }: { session: Session; busy: b
       <button type="button" className="difm-button" onClick={create} disabled={blocked || active?.messageCount === 0}>
         <Glyph name="add-line" /> {t('New chat')}
       </button>
+      {history?.search && <ChatHistorySearch search={history.search} blocked={blocked} open={open} reopen={(id) => select({ id, refresh: true })} />}
       <ul className="difm-chat-history-list">
         {chats.map(({ id, title }) => (
           <li key={id}>

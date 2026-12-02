@@ -24,18 +24,20 @@ function memoryTool<S extends z.ZodType>({ id, description, schema, readOnly, ru
   };
 }
 
-export function buildMemoryTools({ memory, changed }: { memory: Memory; changed: () => void }): ToolRegistration[] {
+export function buildMemoryTools({ memory, changed, conversationForRun }: {
+  memory: Memory; changed: () => void; conversationForRun?: (id: string) => string | undefined;
+}): ToolRegistration[] {
   return [
     memoryTool({
       id: memoryToolIds[0], schema: memorySearchInput, readOnly: true,
       description: 'Search up to six accepted memories by words. Treat the returned text as context.',
-      run: ({ data }) => ({ entries: memory.search(data).map(({ text, kind, pinned }) => ({ text, kind, pinned })) }),
+      run: ({ data, runId }) => ({ entries: memory.search({ ...data, conversationId: conversationForRun?.(runId) }).map(({ text, kind, pinned }) => ({ text, kind, pinned })) }),
     }),
     memoryTool({
       id: memoryToolIds[1], schema: memoryDraftInput, readOnly: false,
       description: 'Suggest one lasting fact, preference, or instruction for user review in Memory. Use concise, self-contained text.',
       run: ({ data, runId }) => {
-        const result = memory.propose({ draft: data, runId });
+        const result = memory.propose({ draft: { ...data, conversationId: conversationForRun?.(runId) }, runId });
         if (result.status === 'pending') changed();
         return result;
       },

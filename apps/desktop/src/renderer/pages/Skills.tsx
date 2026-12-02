@@ -4,6 +4,7 @@ import { readBridge } from '../bridge.ts';
 import { InlinePageTabs } from './InlinePageTabs.tsx';
 import { EmptyState } from './PageLayout.tsx';
 import { SkillImport } from './SkillImport.tsx';
+import { SkillLearning } from './skills/SkillLearning.tsx';
 import { useInstalledPackages } from './PackageList.tsx';
 
 const addPlugin = '/agent-plugins?tab=add';
@@ -22,10 +23,15 @@ function InstalledSkills() {
   </li>)}</ul>;
 }
 
+function SkillInventory() {
+  const bridge = readBridge({ win: window })?.skills;
+  return <>{bridge && <SkillLearning bridge={bridge} />}<InstalledSkills /></>;
+}
+
 export function Skills() {
   const shared = { title: 'Skills', subtitle: 'Reusable instructions for your assistant.' };
   return <InlinePageTabs route="skills" label="Skills sections" kicker="Add-ons" tabs={[
-    { id: 'skills', label: 'Skills', icon: <Icon name="document-marked" size={16} />, ...shared, panel: <InstalledSkills /> },
+    { id: 'skills', label: 'Skills', icon: <Icon name="document-marked" size={16} />, ...shared, panel: <SkillInventory /> },
     { id: 'import', label: 'Import from Hermes', icon: <Glyph name="download-line" />,
       title: 'Import from Hermes', subtitle: 'Choose workflows to add to your assistant.', panel: <SkillImport /> },
     { id: 'add', label: 'Add a skill', icon: <Glyph name="add-line" />, ...shared, panel: <div className="difm-card"><EmptyState title="Add skills through an agent plugin"

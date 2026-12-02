@@ -7,7 +7,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream } from 'node:stream/web';
 import { encode } from '@msgpack/msgpack';
-import { redactSecrets } from '@jini-ai/core';
+import { redactSecrets } from '../contracts/redaction.ts';
 import { LIBRARY_CHANNELS } from '../contracts/library.ts';
 import { PDF_CHANNELS } from '../contracts/pdf.ts';
 import { webBridge } from '../contracts/web-transport.ts';

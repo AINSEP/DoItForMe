@@ -1,4 +1,7 @@
+import { redactSecrets } from '../contracts/redaction.ts';
+import { fastApiId } from '../contracts/fast-api.ts';
 import { randomUUID } from 'node:crypto';
+import type { Delivery } from '@difm/messaging';
 import { MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import { streamChatRun } from './chat-run-stream.ts';
@@ -15,13 +18,13 @@ type Ports = {
 
 function bindAnswer({ conversations, selection, chat }: Ports) {
   return async ({ conversationId, text, signal }: { conversationId: string; text: string; signal: AbortSignal }) => {
-    const selected = selection.read();
-    if (!selected || !usesScopedChatMcp({ id: selected.agentId })) return;
+    const selected = selection.read() ?? { agentId: 'codex' };
+    if (selected.agentId !== fastApiId && !usesScopedChatMcp({ id: selected.agentId })) return;
     const { agentId, model, reasoning } = selected;
     const { host, isAgentInstalled } = await chat();
     if (!isAgentInstalled({ id: agentId }) || signal.aborted) return;
     const { runId } = await host.startTurn({ prompt: text, agentId }, {
-      conversationId, model, reasoning, scope: { externalWritesAllowed: false, channelMessage: true },
+      conversationId, model, reasoning, scope: { externalWritesAllowed: false, channelMessage: true, libraryChatId: conversationId, ...(agentId === fastApiId ? { toolProfile: 'skills' } : {}) },
     });
     const cancel = () => { void host.lifecycle.cancel({ runId, reason: 'The messaging turn stopped.' }).catch(() => {}); };
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(90_000)]);
@@ -34,7 +37,8 @@ function bindAnswer({ conversations, selection, chat }: Ports) {
       await host.lifecycle.waitForTerminal({ runId }, { signal: deadline });
       deadline.throwIfAborted();
       const { content, status, events } = await result;
-      await conversations.saveMessage({ conversationId, message: { id: runId, role: 'assistant', content, runStatus: status, agentId, events } });
+      await conversations.saveMessage({ conversationId, message: { id: runId, runId, role: 'assistant', content, runStatus: status, agentId, events } });
+      return status === 'succeeded' ? content.trim() : undefined;
     } catch (error) {
       cancel();
       throw error;
@@ -44,13 +48,32 @@ function bindAnswer({ conversations, selection, chat }: Ports) {
   };
 }
 
+function channelText(content: string) {
+  if (content.length <= 1800) return content;
+  return content.slice(0, 1799).replace(/[\uD800-\uDBFF]$/u, '') + '…';
+}
+
 export function bindIncomingChat(ports: Ports) {
   const { conversations } = ports;
   const answer = bindAnswer(ports);
   const controller = new AbortController();
   let pending: Promise<void> | undefined;
+  let queued = 0;
+  const queue = (work: () => Promise<void>) => {
+    queued++;
+    const next = (pending ?? Promise.resolve()).then(work).catch(() => {
+      console.warn('[difm] Could not finish an incoming messaging turn.');
+    }).finally(() => {
+      queued--;
+      if (pending === next) pending = undefined;
+    });
+    pending = next;
+  };
   return {
-    receive: async ({ channel, text, signal }: { channel: string; text: string; signal: AbortSignal }) => {
+    receive: async ({ channel, text: rawText, signal, reply }: {
+      channel: string; text: string; signal: AbortSignal; reply?: (text: string) => Promise<Delivery>;
+    }) => {
+      const text = redactSecrets({ input: rawText });
       signal.throwIfAborted();
       const { id: conversationId } = await conversations.create({});
       try {
@@ -62,12 +85,16 @@ export function bindIncomingChat(ports: Ports) {
       }
       const title = `${channel} · ${text.trim().split('\n', 1)[0]}`.slice(0, MAX_CONVERSATION_TITLE_LENGTH);
       await Promise.resolve(conversations.rename({ id: conversationId, title })).catch(() => {});
-      if (!pending && !controller.signal.aborted) {
-        // The webhook request can close as soon as the message is stored.
-        pending = answer({ conversationId, text, signal: controller.signal }).catch(() => {
-          console.warn('[difm] Could not finish an incoming messaging turn.');
-        }).finally(() => { pending = undefined; });
-      }
+      if (controller.signal.aborted || queued >= 24) return;
+      const active = reply ? AbortSignal.any([signal, controller.signal]) : controller.signal;
+      queue(async () => {
+        if (active.aborted) return;
+        const response = await answer({ conversationId, text, signal: active });
+        if (reply && response && !active.aborted) {
+          const delivery = await reply(channelText(response));
+          if (delivery.kind !== 'delivered') console.warn('[difm] Channel reply outcome:', delivery.kind);
+        }
+      });
     },
     drain: () => pending ?? Promise.resolve(),
     stop: () => controller.abort(),

@@ -1,4 +1,7 @@
 import { currentAssistantContext } from '../assistant-context.ts';
+import { flushSync } from 'react-dom';
+import { redactUserText } from '../../contracts/redaction.ts';
+import type { ChatBridge } from '../../contracts/bridge.ts';
 import { useI18n } from '@jini-ai/ui';
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useChatPane, type UseChatPaneOptions, type UseChatPaneResult } from '@jini-ai/chat/react/chat-pane';
@@ -9,7 +12,7 @@ import { MAX_CHAT_PROMPT_LENGTH } from '../../contracts/bridge.ts';
 export type HeldMessage = { id: string; text: string };
 type Update = (change: (messages: readonly HeldMessage[]) => readonly HeldMessage[]) => void;
 
-function useQueueControls({ messages, update }: { messages: readonly HeldMessage[]; update: Update }) {
+function useQueueControls({ messages, update, redact }: { messages: readonly HeldMessage[]; update: Update; redact?: ChatBridge['redact'] }) {
   const pane = useRef<UseChatPaneResult | null>(null);
   const submitting = useRef(false);
   const [sending, setSending] = useState(false);
@@ -28,13 +31,13 @@ function useQueueControls({ messages, update }: { messages: readonly HeldMessage
       setSending(false);
     }
   }
-  return { pane, messages, update, discard, send, sending };
+  return { pane, messages, update, discard, send, sending, redact };
 }
 
 const QueueContext = createContext<ReturnType<typeof useQueueControls> | null>(null);
 
-export function ChatQueueBoundary({ messages, update, children }: { messages: readonly HeldMessage[]; update: Update; children: ReactNode }) {
-  const controls = useQueueControls({ messages, update });
+export function ChatQueueBoundary({ messages, update, children, redact }: { messages: readonly HeldMessage[]; update: Update; children: ReactNode; redact?: ChatBridge['redact'] }) {
+  const controls = useQueueControls({ messages, update, redact });
   return <QueueContext.Provider value={controls}>{children}</QueueContext.Provider>;
 }
 
@@ -44,15 +47,51 @@ function overLimit({ pane }: { pane: UseChatPaneResult }) {
   return joined.length > MAX_CHAT_PROMPT_LENGTH;
 }
 
+function useProtectedSend(pane: UseChatPaneResult, redact: ChatBridge['redact'], conversationId: UseChatPaneOptions['conversationId']) {
+  const latest = useRef({ pane, conversationId });
+  latest.current = { pane, conversationId };
+  const preparing = useRef(false);
+  return async (method: 'send' | 'sendAsNewMessage' | 'retrySend') => {
+    if (preparing.current) return;
+    const draft = pane.composer.draft;
+    if (!draft.trim() || !redact) return pane[method]();
+    preparing.current = true;
+    try {
+      const safe = await redact(draft);
+      const current = latest.current;
+      if (current.conversationId !== conversationId || current.pane.composer.draft !== draft) return;
+      if (safe !== draft) flushSync(() => current.pane.composer.setDraft(safe));
+      await latest.current.pane[method]();
+    } catch {
+      // The draft remains available for a retry if the local bridge was interrupted.
+      console.error('Could not prepare the assistant message.');
+    } finally { preparing.current = false; }
+  };
+}
+
+// Card-aware credential masking runs first; the shared exact-value scrubber runs on its output.
+function composeRedaction(first: UseChatPaneOptions['redactUserText']): NonNullable<UseChatPaneOptions['redactUserText']> {
+  return (input, options) => {
+    const head = first ? first(input, options) : { text: input.text, secretRedacted: false, count: 0 };
+    const tail = redactUserText({ text: head.text }, options);
+    const count = head.count + tail.count;
+    return { text: tail.text, secretRedacted: count > 0, count };
+  };
+}
+
 export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResult {
   const queue = useContext(QueueContext);
-  const pane = useChatPane(options);
+  const firstRedaction = options.redactUserText;
+  const redact = useMemo(() => composeRedaction(firstRedaction), [firstRedaction]);
+  const pane = useChatPane({ ...options, redactUserText: redact });
+  const protectedSend = useProtectedSend(pane, queue?.redact, options.conversationId);
   const messages = useMemo(() => groupSurfaceUpdates({ messages: pane.conversation.messages }), [pane.conversation.messages]);
   if (!queue) return { ...pane, conversation: { ...pane.conversation, messages } };
   queue.pane.current = pane;
   const blocked = overLimit({ pane }) || queue.sending;
-  const send = async () => { if (!blocked) await pane.send(); };
+  const send = async () => { if (!blocked) await protectedSend('send'); };
   return { ...pane, send, interruptSend: () => void send(), canSend: pane.canSend && !blocked,
+    sendAsNewMessage: () => protectedSend('sendAsNewMessage'), retrySend: () => protectedSend('retrySend'),
     sendBlocker: blocked ? null : pane.sendBlocker,
     conversation: { ...pane.conversation, messages, cancel: () => {
       const held = pane.queuedMessages.map(({ id, text }) => ({ id, text }));

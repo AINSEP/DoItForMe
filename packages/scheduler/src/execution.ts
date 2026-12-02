@@ -45,9 +45,9 @@ export function startExecution({ ports, run, job, limits, controller }: {
     },
   };
   const work = Promise.resolve().then(() => { check(); return ports.run({ job, context }); });
-  const outcome = Promise.race([work, abortOn({ signal })]).then(({ summary }) => {
+  const outcome = Promise.race([work, abortOn({ signal })]).then((result) => {
     check();
-    return { status: 'succeeded' as const, summary };
+    return { status: 'succeeded' as const, summary: result.summary, result };
   }).catch((error: unknown) => describeOutcome({ signal, limited, error })).finally(cancelTimer);
   return { work, outcome };
 }
@@ -59,5 +59,5 @@ function validCharge({ amount, remaining }: { amount: number; remaining: number 
 function describeOutcome({ signal, limited, error }: { signal: AbortSignal; limited: boolean; error: unknown }) {
   const status = limited ? 'limited' : signal.aborted ? 'interrupted' : 'failed';
   const reason: unknown = signal.aborted ? signal.reason : error;
-  return { status, summary: reason instanceof Error ? reason.message : 'The job stopped without a result.' } as const;
+  return { status, result: undefined, summary: reason instanceof Error ? reason.message : 'The job stopped without a result.' } as const;
 }

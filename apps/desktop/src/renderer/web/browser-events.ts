@@ -2,13 +2,14 @@ import { decode, encode } from '@msgpack/msgpack';
 import { webBridge, type BrowserAction, type BrowserEvent, type BrowserReply } from '../../contracts/web-transport.ts';
 import { browserConfirmations } from './browser-confirmations.ts';
 
+
 type Subscriber = (...args: unknown[]) => void;
 const reloadMessage = 'The local DIFM host restarted. Reload to reconnect.';
 
 function showNotification({ action, send }: { action: Extract<BrowserAction, { type: 'notify' }>; send: (reply: BrowserReply) => void }) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return false;
   try {
-    const toast = new Notification(action.title, { body: 'Open Do It For Me for details.', tag: action.id });
+    const toast = new Notification(action.title, { body: action.body ?? 'Open Do It For Me for details.', tag: action.id });
     toast.onclick = () => {
       window.focus();
       toast.close();

@@ -12,8 +12,8 @@ export const webBridge = {
 } as const;
 
 export type BrowserAction =
-  | { type: 'confirm'; title?: string; message: string; detail?: string; accept: string; cancel?: string }
-  | { type: 'notify'; id: string; title: string };
+  | { type: 'confirm'; title?: string; message: string; detail?: string; accept: string; cancel?: string; presentation?: 'dialog' }
+  | { type: 'notify'; id: string; title: string; body?: string };
 
 export type BrowserEvent =
   | { kind: 'ready'; tab: string }

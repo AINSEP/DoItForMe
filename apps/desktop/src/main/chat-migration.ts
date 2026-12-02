@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
+import { redactData } from '../contracts/redaction.ts';
 import { z } from 'zod';
 import { sqliteTransaction } from './sqlite-client.ts';
 
@@ -53,7 +54,7 @@ export function migrateLegacyChats({ db, userData }: { db: DatabaseSync; userDat
   if (db.prepare('SELECT 1 FROM desktop_chat_migrations WHERE id = ?').get(migration)) return;
   const legacy = readLegacyChats({ userData });
   sqliteTransaction({ db, work: () => {
-    if (legacy) insertLegacyChats({ db, legacy });
+    if (legacy) insertLegacyChats({ db, legacy: redactData(legacy) });
     db.prepare('INSERT INTO desktop_chat_migrations (id) VALUES (?)').run(migration);
   } });
 }

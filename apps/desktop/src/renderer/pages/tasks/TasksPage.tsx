@@ -6,6 +6,8 @@ import { useRecordId } from '../notes/shared.ts';
 import { EmptyState, PageHeading } from '../PageLayout.tsx';
 import { useNotificationParameter } from '../notifications/notification-location.ts';
 import { TaskControls, TaskResults } from './TaskBoard.tsx';
+import type { PhoneRunsBridge } from '../../../contracts/phone-runs.ts';
+import { PhoneRunList, PhoneRunPage } from './PhoneRuns.tsx';
 import { TaskDetails } from './TaskDetails.tsx';
 import { TaskEditor } from './TaskEditor.tsx';
 import { TaskReferences } from './TaskReferences.tsx';
@@ -13,7 +15,7 @@ import { TrackerImport } from './TrackerImport.tsx';
 import { useTaskQuery } from './task-query.ts';
 import './tasks.css';
 
-type Props = { bridge: TasksBridge; library?: LibrarySurface; types: readonly ListedTaskType[]; inbox: boolean; typeId: string | undefined; linkedTask?: string };
+type Props = { phoneRuns?: PhoneRunsBridge; bridge: TasksBridge; library?: LibrarySurface; types: readonly ListedTaskType[]; inbox: boolean; typeId: string | undefined; linkedTask?: string };
 
 function useTasksView({ bridge, inbox, typeId, linkedTask }: Props) {
   const [status, setStatus] = useState('');
@@ -56,7 +58,7 @@ function TaskTypeNotice({ types, type, inbox }: { types: readonly ListedTaskType
     {' '}<a href="#/agent-plugins">Agent Plugins</a></p>;
 }
 
-function TaskView({ bridge, types, inbox, typeId, library, linkedTask }: Props) {
+function TaskView({ bridge, types, inbox, typeId, library, linkedTask, phoneRuns }: Props) {
   const view = useTasksView({ bridge, types, inbox, typeId, linkedTask });
   const type = types.find(({ id }) => id === typeId);
   const filterType = types.find(({ id }) => id === view.selectedType);
@@ -70,7 +72,7 @@ function TaskView({ bridge, types, inbox, typeId, library, linkedTask }: Props) 
   if (view.selected) return <TaskDetails library={library} key={view.selected} id={view.selected} types={types} bridge={bridge} onClose={closeDetail} />;
   if (view.mode === 'references') return <TaskReferences bridge={bridge} typeId={filterType?.id} onClose={closeMode} />;
   return <>
-    <TaskWorkspace bridge={bridge} types={types} inbox={inbox} type={type} filterType={filterType} view={view}
+    <TaskWorkspace phoneRuns={phoneRuns} bridge={bridge} types={types} inbox={inbox} type={type} filterType={filterType} view={view}
       canCreate={Boolean(createTypes.length)} />
     {view.mode === 'new' && <TaskEditor bridge={bridge} types={createTypes} onClose={closeMode} onSave={(id) => {
       closeMode();
@@ -79,12 +81,13 @@ function TaskView({ bridge, types, inbox, typeId, library, linkedTask }: Props) 
   </>;
 }
 
-function TaskWorkspace({ bridge, types, inbox, type, filterType, view, canCreate }: Omit<Props, 'typeId'> & {
+function TaskWorkspace({ phoneRuns, bridge, types, inbox, type, filterType, view, canCreate }: Omit<Props, 'typeId'> & {
   type: ListedTaskType | undefined; filterType: ListedTaskType | undefined;
   view: ReturnType<typeof useTasksView>; canCreate: boolean;
 }) {
   return <div className="difm-page difm-task-page">
     <TaskPageHeader inbox={inbox} type={type} canCreate={canCreate} onNew={() => view.setMode('new')} onReferences={() => view.setMode('references')} />
+    {inbox && phoneRuns && <PhoneRunList bridge={phoneRuns} />}
     <TaskTypeNotice types={types} type={type} inbox={inbox} />
     {type?.trackerImport && type.enabled && <TrackerImport bridge={bridge} type={type} />}
     <TaskControls types={types} currentType={type} inbox={inbox} typeId={view.typeFilter} status={view.status} board={view.board}
@@ -98,6 +101,8 @@ function TaskWorkspace({ bridge, types, inbox, type, filterType, view, canCreate
 
 export function TasksPage({ bridge, ...props }: Omit<Props, 'bridge' | 'linkedTask'> & { bridge: TasksBridge | undefined }) {
   const linkedTask = useNotificationParameter({ key: 'task' });
+  const phoneRun = useNotificationParameter({ key: 'phoneRun' });
+  if (props.inbox && props.phoneRuns && phoneRun) return <PhoneRunPage key={phoneRun} bridge={props.phoneRuns} id={phoneRun} />;
   if (!bridge) return <div className="difm-card"><EmptyState title="Open Do It For Me in Electron to manage tasks" /></div>;
   return <TaskView key={linkedTask} bridge={bridge} linkedTask={linkedTask} {...props} />;
 }

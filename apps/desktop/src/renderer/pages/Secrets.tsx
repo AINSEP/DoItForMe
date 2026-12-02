@@ -96,6 +96,12 @@ function SecretRow({ row, bridge, busy, error, clearError, run }: {
   </article>;
 }
 
+function OpenApiKeys({ busy }: { busy: boolean }) {
+  const api = readBridge({ win: window })?.apiKeys;
+  if (!api) return null;
+  return <button className="difm-button" type="button" disabled={busy} onClick={() => void api.open().catch(() => {})}>API keys</button>;
+}
+
 function SecretInventory({ bridge }: { bridge: SecretsBridge }) {
   const t = useT();
   const { rows, busy, error, run, clearError } = useSecrets({ bridge });
@@ -103,8 +109,10 @@ function SecretInventory({ bridge }: { bridge: SecretsBridge }) {
   const showAdd = (open: boolean) => { clearError(); setAdding(open); };
   return <>
     <PageHeading kicker={t('Administration')} title={t('Secrets')} description={t('Manage encrypted API keys and credentials.')}
-      actions={<button className="difm-button is-primary" type="button" disabled={busy}
-        onClick={() => showAdd(true)}>{t('Add secret')}</button>} />
+      actions={<>
+        <OpenApiKeys busy={busy} />
+        <button className="difm-button is-primary" type="button" disabled={busy || adding}
+          onClick={() => showAdd(true)}>{t('Add secret')}</button></>} />
     {error && !adding && <p role="alert">{t(error)}</p>}
     {adding && <SecretForm busy={busy} error={error} cancel={() => showAdd(false)} save={(input) => run(async () => {
       await bridge.create(input);

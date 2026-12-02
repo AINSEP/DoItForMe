@@ -1,3 +1,4 @@
+import { redactError } from '../contracts/redaction.ts';
 import { readFileSync, realpathSync } from 'node:fs';
 import type { Server } from 'node:http';
 import path from 'node:path';
@@ -54,7 +55,8 @@ async function startWebHost({ appRoot, origin, port, userData, version, env }: {
     await listen({ server, port });
     services = await startServices({
       ...browser, ipcMain: ipc.ipcMain, sender: ipc.sender, word: createWordProcess({}),
-      userData, appVersion: version, bundledDir: path.join(appRoot, 'dist/agent-plugins'), browserWidgets: true,
+      userData, browserUrl: url, appVersion: version, bundledDir: path.join(appRoot, 'dist', 'agent-plugins'), browserWidgets: true,
+      browserAssetsDir: path.join(appRoot, 'dist', 'browser-companion'), unshareableOrigin: origin.origin,
       env: runtimeEnvironment({ env }), runtimeEnv: runtimeEnvironment({ env: process.env }), platform: process.platform, fetch, logger: console, focus: () => {},
       publishChange: clients.broadcast,
       publishInventory: ({ agents }) => clients.broadcast({ channel: CHAT_CHANNELS.inventoryChanged, args: [agents] }),
@@ -80,7 +82,7 @@ function handleShutdown({ close }: Awaited<ReturnType<typeof startWebHost>>) {
     if (closing) return;
     closing = true;
     void close().then(() => process.exit(0), (error: unknown) => {
-      console.error('[difm] Browser shutdown failed', error);
+      console.error('[difm] Browser shutdown failed', redactError(error));
       process.exit(1);
     });
   };
@@ -118,6 +120,6 @@ async function main({ env, appRoot }: { env: NodeJS.ProcessEnv; appRoot: string 
 }
 
 await main({ env: { ...process.env }, appRoot: process.cwd() }).catch((error: unknown) => {
-  console.error('[difm]', error instanceof Error ? error.message : 'Could not start browser mode.');
+  console.error('[difm]', redactError(error));
   process.exit(1);
 });
