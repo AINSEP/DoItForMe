@@ -17,11 +17,6 @@
   order: -1;
 }
 
-.difm-chat-references {
-  width: min(520px, calc(100vw - 2rem));
-  padding: 1.25rem;
-}
-
 .difm-reference-form,
 .difm-reference-form > label {
   display: grid;
@@ -30,9 +25,11 @@
 
 .difm-reference-choices {
   min-width: 0;
-  max-height: min(40vh, 360px);
-  overflow: auto;
+  margin: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
 }
+.difm-reference-form > p { margin: 0; }
 
 .difm-reference-choices label {
   display: flex;

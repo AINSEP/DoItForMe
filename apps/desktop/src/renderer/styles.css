@@ -9,7 +9,7 @@ button, input, textarea, select { font: inherit; }
 a { color: var(--link); text-decoration: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.difm-shell { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; overflow: hidden; }
+.difm-shell { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: 100%; overflow: hidden; }
 .difm-workspace { display: flex; position: relative; min-height: 0; }
 .difm-main { display: flex; flex: 1; min-width: 0; }
 .difm-page-content { flex: 1; min-width: 0; overflow: auto; padding: var(--space-8) clamp(var(--space-4), 4vw, var(--space-12)); container: difm-content / inline-size; }

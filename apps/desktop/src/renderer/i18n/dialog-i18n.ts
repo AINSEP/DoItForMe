@@ -133,4 +133,11 @@ export const dialogEs = {
   'Remove': 'Quitar',
   'Remove credential?': '¿Quitar la credencial?',
   'Remove this credential from Do It For Me?': '¿Quitar esta credencial de Do It For Me?',
+  'References for this chat': 'Referencias de este chat',
+  'Give this conversation access to selected files and notes. Edit the selection here at any time.': 'Da a esta conversación acceso a los archivos y notas seleccionados. Puedes cambiar la selección aquí en cualquier momento.',
+  'Search files and notes': 'Buscar archivos y notas',
+  'Loading references…': 'Cargando referencias…',
+  'Save references': 'Guardar referencias',
+  'No matching references.': 'No hay referencias que coincidan.',
+  'Library files and notes': 'Archivos y notas de la biblioteca',
 };
