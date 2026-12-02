@@ -30,6 +30,7 @@ import { Playground } from './pages/Playground.tsx';
 import { slidesPanelId } from './pages/slides/routes.ts';
 import { ViewsPage, useSavedViews } from './views/ViewsPage.tsx';
 import { viewPanels, viewsPanel, viewsPanelId } from './views/routes.ts';
+import { useAudioSettings } from './audio/use-audio-settings.ts';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useAgentInventory } from './hooks/use-agent-inventory.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
@@ -92,9 +93,10 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const activeId = useHashRoute({ model, aliases: libraryRouteAliases });
   const panel = findPanel({ model, id: activeId });
   const version = useAppVersion({ bridge });
-  const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views, commands } = bridge ?? {};
+  const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views, commands, audio, plugins, secrets } = bridge ?? {};
   const inventory = useAgentInventory({ bridge: chat });
   const presentation = useInterfacePreferences({ bridge: appData });
+  const audioState = useAudioSettings({ audio, plugins });
   const t = useT();
   const chatPage = activeId === HOME_PANEL_ID;
   const viewPage = renderViewsPage({ panel, bridge: views, saved });
@@ -114,9 +116,9 @@ export function App({ model: baseModel, bridge }: AppProps) {
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-content" key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
-            {renderSlidesPage(activeId, bridge) ?? viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />}
+            {renderSlidesPage(activeId, bridge) ?? viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets }} />}
           </div>}
-          <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
+          <ChatPanel bridge={chat} audio={audio} audioSettings={audioState.settings} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
         </main>
         {presentation.saveError && <p role="status" className="difm-preference-status">{presentation.saveError}</p>}

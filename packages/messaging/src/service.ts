@@ -2,6 +2,7 @@ import { bindInbound, type Challenge } from './inbound.js';
 import { bindOutbound, type Outbound, type SendResult, type Session } from './outbound.js';
 import type { Account, Delivery, MessagingPorts } from './ports.js';
 import { bindWebhook } from './webhook.js';
+import { bindPolledVoice } from './voice.js';
 
 const challengeTtl = 5 * 60_000;
 export type MessagingStatus = {
@@ -77,6 +78,7 @@ function bindPolling({ channel, vault, store, now, sessions, sending, ...ports }
   sessions: Sessions; sending: ReadonlySet<Promise<SendResult>>;
 }) {
   const handle = bindInbound({ store, now, ...ports });
+  const handleVoice = bindPolledVoice({ store, now, events: ports.events });
   return async () => {
     const session = sessions.read();
     if (!channel.poll || !session || (!session.pairing && !sessions.activeChallenge())) return;
@@ -89,7 +91,8 @@ function bindPolling({ channel, vault, store, now, sessions, sending, ...ports }
     await Promise.allSettled(sending);
     for (const { cursor, message } of updates) {
       if (signal.aborted) break;
-      handle({ message, account, challenge: sessions.activeChallenge(), consume: sessions.consume });
+      if (message?.voice) handleVoice({ message, cursor, account, credential, signal });
+      else handle({ message, account, challenge: sessions.activeChallenge(), consume: sessions.consume });
       store.advance({ accountId: account.id, cursor, at: now() });
     }
   };

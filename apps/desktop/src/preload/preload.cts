@@ -107,6 +107,18 @@ const bridge: DifmBridge = {
       return () => { ipcRenderer.removeListener(channel, receive); };
     },
   },
+  audio: {
+    read: () => ipcRenderer.invoke('difm:audio:request', { action: 'read' }),
+    save: (input) => ipcRenderer.invoke('difm:audio:request', { ...input, action: 'save' }),
+    transcribe: (input) => ipcRenderer.invoke('difm:audio:request', { ...input, action: 'transcribe' }),
+    synthesize: (input) => ipcRenderer.invoke('difm:audio:request', { ...input, action: 'synthesize' }),
+    onChanged: ({ listener }) => {
+      const channel = 'difm:audio:changed';
+      const receive = () => listener();
+      ipcRenderer.on(channel, receive);
+      return () => { ipcRenderer.removeListener(channel, receive); };
+    },
+  },
   messaging: { list: () => ipcRenderer.invoke('difm:messaging:request', { action: 'list' }), request: (input) => ipcRenderer.invoke('difm:messaging:request', input) },
   notifications: {
     request: (input) => ipcRenderer.invoke('difm:notifications:request', input),

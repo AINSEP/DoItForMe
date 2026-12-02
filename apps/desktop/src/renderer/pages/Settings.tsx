@@ -10,6 +10,10 @@ import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
 import { Glyph } from '../components/ShellChrome.tsx';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
 import { InlinePageTabs } from './InlinePageTabs.tsx';
+import type { AudioBridge } from '../../contracts/audio.ts';
+import type { SecretsBridge } from '../../contracts/secrets.ts';
+import { VoiceSettings } from '../audio/VoiceSettings.tsx';
+import type { AudioState } from '../audio/use-audio-settings.ts';
 import { EmptyState } from './PageLayout.tsx';
 import './settings.css';
 
@@ -19,6 +23,9 @@ export interface SettingsProps extends ReturnType<typeof useInterfacePreferences
   version: string | null;
   notifications?: NotificationsBridge;
   messaging?: MessagingBridge;
+  audio?: AudioBridge;
+  audioState?: AudioState;
+  secrets?: SecretsBridge;
 }
 
 type AgentInventory = ReturnType<typeof useAgentInventory>;
@@ -128,12 +135,14 @@ function LanguageSettings({ selected, onSelect }: {
   </fieldset>;
 }
 
-export function Settings({ inventory, canScan, version, notifications, messaging, ...appearance }: SettingsProps) {
+export function Settings({ inventory, canScan, version, notifications, messaging, audio, audioState, secrets, ...appearance }: SettingsProps) {
   const t = useT();
   return <InlinePageTabs route="settings" label={t('Settings sections')} kicker={t('Settings')} tabs={[
     { id: 'execution', label: t('AI agent'), subtitle: t('Choose Local CLI or BYOK.'), icon: <Glyph name="robot-2-line" />, panel: <AgentSettings inventory={inventory} canScan={canScan} /> },
     { id: 'instructions', label: t('Instructions'), icon: <Glyph name="file-list-3-line" />, panel: <SettingsEmpty title={t('No custom instructions')} /> },
     { id: 'notifications', label: t('Notifications'), icon: <Glyph name="notification-3-line" />, panel: <NotificationSettings bridge={notifications} /> },
+    { id: 'voice', label: t('Voice'), icon: <Glyph name="mic-line" />,
+      panel: <VoiceSettings bridge={audio} state={audioState} secrets={secrets} /> },
     { id: 'messaging', label: t('Messaging'), icon: <Glyph name="chat-3-line" />, panel: <MessagingSettings bridge={messaging} /> },
     { id: 'privacy', label: t('Privacy'), icon: <Glyph name="shield-check-line" />,
       panel: <SettingsEmpty title={t('Local transcripts')} hint={t('Do It For Me saves your chat transcripts on this computer.')} /> },

@@ -1,0 +1,17 @@
+.difm-voice-controls { display: inline-flex; align-items: center; gap: 2px; }
+.difm-voice-controls .difm-icon-button { touch-action: none; }
+.difm-voice-controls [aria-pressed=true] { color: var(--danger, #b52c35); background: var(--surface-2); }
+.difm-voice-controls [aria-disabled=true] { opacity: 0.55; }
+.difm-voice-status:empty { display: none; }
+.difm-voice-status p { margin: 0; font-size: var(--text-xs); }
+.difm-voice-status a { text-decoration: underline; }
+.difm-voice-settings, .difm-voice-fields { display: grid; gap: var(--space-3); }
+.difm-voice-settings fieldset { min-inline-size: 0; margin: 0; }
+.difm-voice-settings legend { padding-inline: var(--space-2); font: var(--card-title); }
+.difm-voice-settings label { display: grid; gap: var(--space-1); }
+.difm-voice-settings select, .difm-voice-settings input {
+  width: 100%; border: 1px solid var(--border); border-radius: var(--r-sm);
+  background: var(--surface); color: var(--fg); padding: var(--space-2); font: inherit;
+}
+.difm-voice-settings p { margin: 0; }
+.difm-voice-settings a { text-decoration: underline; }

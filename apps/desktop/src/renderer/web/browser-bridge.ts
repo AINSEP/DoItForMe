@@ -1,5 +1,6 @@
 import { COMMAND_CHANNELS } from '../../contracts/commands.ts';
 import { API_KEY_CHANNELS } from '../../contracts/api-keys.ts';
+import { audioChannels } from '../../contracts/audio.ts';
 import { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS, type DifmBridge } from '../../contracts/bridge.ts';
 import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
 import { agUiAccept, agUiPath } from '../../contracts/chat-ag-ui.ts';
@@ -131,6 +132,13 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
     pdf: buildPdfBridge(transport),
     getAppVersion: () => call({ channel: APP_VERSION_CHANNEL }),
     sheets: { request: (input) => call({ channel: SHEETS_CHANNEL, input }) },
+    audio: {
+      read: () => call({ channel: audioChannels.request, input: { action: 'read' } }),
+      save: (input) => call({ channel: audioChannels.request, input: { ...input, action: 'save' } }),
+      transcribe: (input) => call({ channel: audioChannels.request, input: { ...input, action: 'transcribe' } }),
+      synthesize: (input) => call({ channel: audioChannels.request, input: { ...input, action: 'synthesize' } }),
+      onChanged: ({ listener }) => subscribe({ channel: audioChannels.changed, listener }),
+    },
     messaging: { list: () => call({ channel: messagingChannel, input: { action: 'list' } }), request: (input) => call({ channel: messagingChannel, input }) },
     decks: { request: (input) => call({ channel: deckChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: deckChannels.changed, listener }) },
     views: { request: (input) => call({ channel: viewChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: viewChannels.changed, listener }) },

@@ -20,10 +20,15 @@ function privatePeer({ message }) {
         return;
     return { chatId, userId };
 }
-function privateText({ message }) {
+function privateMessage({ message }) {
     const peer = privatePeer({ message });
     if (!peer || message['sender_chat'] || message['forward_origin'] || message['via_bot'])
         return;
+    const voice = record({ value: message['voice'] });
+    const at = message['date'] * 1000;
+    const id = voice?.['file_id'];
+    if (typeof id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/u.test(id) && Number.isSafeInteger(at) && at > 0)
+        return { ...peer, text: '', voice: { id, at } };
     const text = message['text'];
     if (typeof text !== 'string' || text.length > 128)
         return;
@@ -35,5 +40,5 @@ export function parseUpdate({ value }) {
     if (!id)
         return;
     const message = record({ value: update?.['message'] });
-    return { cursor: Number(id), message: message && privateText({ message }) };
+    return { cursor: Number(id), message: message && privateMessage({ message }) };
 }

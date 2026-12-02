@@ -8,8 +8,9 @@ export type Delivery =
   | { kind: 'delivered'; messageId: string; confirmation?: 'accepted' }
   | { kind: 'permanent-failure' | 'confirmed-no-effect' | 'uncertain' };
 
+export type VoiceReference = { id: string; at: number };
 export type Incoming = { cursor: number; message?: Peer & {
-  text: string; replyTo?: { messageId: string; userId: string };
+  text: string; voice?: VoiceReference; replyTo?: { messageId: string; userId: string };
 } };
 export type WebhookMessage = NonNullable<Incoming['message']> & { id: string; at: number };
 export type WebhookReceipt = { messageId: string; chatId: string; state: 'sent' | 'delivered' | 'read' | 'failed'; at: number };
@@ -68,6 +69,7 @@ export type MessagingPorts = {
     claim: (input: { accountId: string; id: string; at: number }) => boolean;
     release: (input: { accountId: string; id: string }) => void;
     receive: (input: { pairing: Pairing; text: string; signal: AbortSignal }) => Promise<void>;
+    voice?: (input: { voice: VoiceReference; credential: string; signal: AbortSignal }) => void;
     receipt: (input: WebhookReceipt & { pairingId: string }) => void;
   };
 };

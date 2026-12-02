@@ -1,6 +1,7 @@
 import type { CommandBridge } from './commands.ts';
 import type { ApiKeysBridge } from './api-keys.ts';
 import type { DecksBridge } from './slides.ts';
+import type { AudioBridge } from './audio.ts';
 /**
  * @file The renderer <-> main contract: the only things the preload exposes.
  *
@@ -120,4 +121,5 @@ export interface DifmBridge {
   readonly schedules?: SchedulesBridge;
   readonly notifications?: NotificationsBridge;
   readonly messaging?: MessagingBridge;
+  readonly audio?: AudioBridge;
 }
