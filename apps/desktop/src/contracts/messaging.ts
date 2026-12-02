@@ -19,7 +19,7 @@ export type MessagingRequest = Exclude<z.input<typeof messagingRequest>, { actio
 export type MessagingAction = MessagingRequest extends infer R ? R extends MessagingRequest ? Omit<R, 'id'> : never : never;
 export type MessagingSettings = MessagingStatus & { pollingProblem: string | null };
 export type MessagingChannelView = Omit<PluginChannel, 'server' | 'binding' | 'legacyAccounts' | 'webhook' |
-  'continuous' | 'replyResults' | 'allowPairedSenderAcrossChats'> & { id: string; name: string };
+  'attachments' | 'phoneTasks' | 'continuous' | 'replyResults' | 'allowPairedSenderAcrossChats'> & { id: string; name: string };
 
 export interface MessagingBridge {
   list(): Promise<MessagingChannelView[]>;

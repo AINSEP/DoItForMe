@@ -4,6 +4,8 @@ import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, Notification, protocol, shell, utilityProcess, type Event } from 'electron';
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
+import { phoneRunFromLink, phoneRunHash } from '../contracts/phone-runs.ts';
+import { pathToFileURL } from 'node:url';
 import { startServices } from './local-services.ts';
 import { registerLibraryScheme } from './library/video-protocol.ts';
 import { isTrustedFrameUrl, resolveRendererTarget } from './renderer-target.ts';
@@ -21,10 +23,33 @@ const target = resolveRendererTarget({
 const isTrustedFrame = ({ frameUrl }: { frameUrl: string }): boolean => isTrustedFrameUrl({ target, frameUrl });
 let mainWindow: BrowserWindow | undefined;
 let desktopServicesReady = false;
+let pendingPhoneRun: string | undefined;
+
+function showPhoneRun() {
+  const window = mainWindow;
+  const id = pendingPhoneRun;
+  if (!window || !id || window.webContents.isLoadingMainFrame()) return;
+  pendingPhoneRun = undefined;
+  const url = new URL(target.kind === 'url' ? target.url : pathToFileURL(target.file));
+  url.hash = phoneRunHash(id);
+  void window.loadURL(url.href).catch((error: unknown) => console.error('[difm] Could not open phone run', redactError(error)));
+}
+
+function acceptPhoneLink(values: readonly string[]) {
+  for (const value of values) {
+    const id = phoneRunFromLink(value);
+    if (!id) continue;
+    pendingPhoneRun = id;
+    if (desktopServicesReady) focusExistingWindow();
+    showPhoneRun();
+    return;
+  }
+}
 
 function openMainWindow(): void {
   if (mainWindow) return;
   mainWindow = createMainWindow({ BrowserWindow, preloadPath: path.join(distDir, 'preload', 'preload.cjs'), target, isTrustedFrame });
+  mainWindow.webContents.on('did-finish-load', showPhoneRun);
   mainWindow.once('closed', () => { mainWindow = undefined; });
 }
 
@@ -88,7 +113,13 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   const background = bindBackgroundResidency({ app, standardProfile, focus: focusExistingWindow });
-  app.on('second-instance', focusExistingWindow);
+  app.on('second-instance', (_event, args) => { focusExistingWindow(); acceptPhoneLink(args); });
+  app.on('open-url', (event, url) => {
+    if (!phoneRunFromLink(url)) return;
+    event.preventDefault();
+    acceptPhoneLink([url]);
+  });
+  acceptPhoneLink(process.argv);
   app.on('window-all-closed', () => {
     if (!background.isResident()) app.quit();
   });
@@ -108,6 +139,7 @@ if (!app.requestSingleInstanceLock()) {
       focus: focusExistingWindow, background: background.attach, publishChange, publishInventory, fetch, logger: console,
     });
     closeServicesOnQuit(services);
+    if (app.isPackaged) app.setAsDefaultProtocolClient('difm');
     desktopServicesReady = true;
     if (!background.startHidden()) openMainWindow();
   }).catch((error: unknown) => {

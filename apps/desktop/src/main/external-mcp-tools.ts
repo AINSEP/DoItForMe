@@ -8,6 +8,8 @@ import { callWithCredential, type CredentialTools } from './external-mcp-elicita
 import type { ExternalMcp } from './external-mcp.ts';
 import { callTaskExternalRead, taskReadAllowed, type ObservedRead, type TaskRead } from './task-runner-external.ts';
 
+import type { PhoneScope } from './phone-chat.ts';
+
 const listId = 'list_external_mcp_tools';
 const callId = 'call_external_mcp_tool';
 
@@ -17,7 +19,7 @@ const policy: ToolRegistration['policy'] = {
 };
 
 export type ExternalWriteGate = (input: { runId: string }) => boolean;
-type McpToolPorts = { mcp: ExternalMcp; externalWritesAllowed?: ExternalWriteGate; credentials?: CredentialTools; taskRead?: TaskRead };
+type McpToolPorts = { mcp: ExternalMcp; externalWritesAllowed?: ExternalWriteGate; credentials?: CredentialTools; taskRead?: TaskRead; phoneScope?: (input: { runId: string }) => PhoneScope | undefined };
 type Connection = NonNullable<ReturnType<ExternalMcp['lookup']>>;
 
 function assertGrant({ mcp, connection, tool }: { mcp: ExternalMcp; connection: Connection; tool: string }) {
@@ -39,9 +41,17 @@ function assertWriteAllowed({ connection, tool, externalWritesAllowed }: {
   }
 }
 
-function resolveExternalTool({ mcp, input, externalWritesAllowed, context, options: executionOptions, credentials, receipt }: {
+function approvalPolicy({ mcp, connection, phone, read }: { mcp: ExternalMcp; connection: Connection; phone?: PhoneScope; read: boolean }) {
+  if (!phone) return mcp.policy(connection.source);
+  return {
+    hostConfirmation: () => read ? 'none' as const : 'confirm' as const,
+    confirmCall: phone.confirm,
+  };
+}
+
+function resolveExternalTool({ mcp, input, externalWritesAllowed, context, options: executionOptions, credentials, receipt, phone }: {
   mcp: ExternalMcp; externalWritesAllowed: () => boolean; input: z.infer<typeof callInput>;
-  context: ToolExecutionContext; options?: ToolExecutionOptions; credentials?: CredentialTools; receipt?: ObservedRead;
+  context: ToolExecutionContext; options?: ToolExecutionOptions; credentials?: CredentialTools; receipt?: ObservedRead; phone?: PhoneScope;
 }) {
   const { id, tool } = input;
   const connection = mcp.lookup({ id });
@@ -51,6 +61,10 @@ function resolveExternalTool({ mcp, input, externalWritesAllowed, context, optio
   const risk = remote && connection.grantFor(remote);
   if (risk) observeExternalRisk(risk);
   assertWriteAllowed({ connection, tool, externalWritesAllowed });
+  const selected = connection.tools.find(({ name }) => name === tool);
+  if (phone && selected && connection.grantFor(selected) === 'read' && !taskReadAllowed({ connection, tool: selected })) {
+    throw new ToolInputError({ message: 'Phone runs require an explicitly read-only tool with a read grant, or a write grant with per-action approval.' });
+  }
   const { session, tools, source, grantFor } = connection;
   const config = { ...mcpLimits, connectionId: id, label: source.config.label,
     allowedToolNames: tools.filter((tool) => grantFor(tool)).map(({ name }) => name),
@@ -61,18 +75,24 @@ function resolveExternalTool({ mcp, input, externalWritesAllowed, context, optio
       ...session, listTools: () => session.listTools(), close: () => session.close({}),
       callTool: (required, options) => {
         const check = () => {
+          phone?.check();
+          context.signal.throwIfAborted();
           assertGrant({ mcp, connection, tool: required.name });
           assertWriteAllowed({ connection, tool: required.name, externalWritesAllowed });
         };
         if (receipt) { check(); return callTaskExternalRead({ connection, required, receipt }, options); }
         const descriptor = tools.find(({ name }) => name === required.name);
-        const send = (call: typeof required) => { check(); return session.callTool(call, options); };
+        const send = (call: typeof required) => {
+          check();
+          const signal = phone ? AbortSignal.any([phone.signal, context.signal]) : options?.signal;
+          return session.callTool(call, { ...options, signal });
+        };
         return callWithCredential({ call: required, source, schema: descriptor?.inputSchema,
-          readOnly: Boolean(descriptor && grantFor(descriptor) === 'read'), credentials, mcp, context, options: executionOptions, check, send });
+          readOnly: Boolean(descriptor && grantFor(descriptor) === 'read'), credentials: phone ? undefined : credentials, mcp, context, options: executionOptions, check, send });
       },
     },
     tools, config, nativeToolIds: new Set(),
-    deps: { ...mcp.policy(source), permissionGate: ({ context }) => {
+    deps: { ...approvalPolicy({ mcp, connection, phone, read: Boolean(selected && taskReadAllowed({ connection, tool: selected })) }), permissionGate: ({ context }) => {
       if (context.principal.id !== 'desktop-operator') throw new ToolInputError({ message: 'This run cannot use desktop MCP tools.' });
     }, messages: defaultFederationMessages, errorCode: 'EXTERNAL_MCP_REFUSED' },
   });
@@ -81,12 +101,13 @@ function resolveExternalTool({ mcp, input, externalWritesAllowed, context, optio
   return registration;
 }
 
-export function buildExternalMcpTools({ mcp, externalWritesAllowed = () => true, credentials, taskRead }: McpToolPorts): readonly ToolRegistration[] {
+export function buildExternalMcpTools({ mcp, externalWritesAllowed = () => true, credentials, taskRead, phoneScope }: McpToolPorts): readonly ToolRegistration[] {
   return [{
     descriptor: { id: listId, description: 'List the external MCP tools the user has granted in Do It For Me.', readOnly: true,
       inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
     policy,
     handler: async ({ run }) => {
+      const phone = Boolean(phoneScope?.({ runId: run.id }));
       const observed = taskRead?.({ runId: run.id });
       return { sources: mcp.list().flatMap(({ label, id }) => {
         const connection = mcp.catalog({ id });
@@ -95,7 +116,7 @@ export function buildExternalMcpTools({ mcp, externalWritesAllowed = () => true,
         const tools = connection.tools.filter((tool) => {
           if (observed) return taskReadAllowed({ connection, tool });
           const grant = connection.grantFor(tool);
-          return grant === 'read' || (writes && connection.status === 'ready' && grant === 'write');
+          return (grant === 'read' && (!phone || taskReadAllowed({ connection, tool }))) || (writes && connection.status === 'ready' && grant === 'write');
         })
           .map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
         return tools.length ? [{ id, label, status: connection.status, stale: connection.status !== 'ready', verifiedAt: connection.verifiedAt, tools }] : [];
@@ -109,9 +130,10 @@ export function buildExternalMcpTools({ mcp, externalWritesAllowed = () => true,
       const checked = callInput.safeParse(context.input);
       if (!checked.success) throw new ToolInputError({ message: 'Provide an MCP server id, tool name, and arguments object.' });
       const receipt = taskRead?.({ runId: context.run.id });
-      await mcp.refreshGrantedRead({ id: checked.data.id, name: checked.data.tool, explicit: Boolean(receipt), signal: context.signal });
+      const phone = phoneScope?.({ runId: context.run.id });
+      await mcp.refreshGrantedRead({ id: checked.data.id, name: checked.data.tool, explicit: Boolean(receipt || phone), signal: context.signal });
       const registration = resolveExternalTool({ mcp, input: checked.data, context, options, credentials,
-        externalWritesAllowed: () => externalWritesAllowed({ runId: context.run.id }), receipt });
+        externalWritesAllowed: () => externalWritesAllowed({ runId: context.run.id }), receipt, phone });
       return registration.handler({ ...context, input: checked.data.arguments }, options);
     },
   }];

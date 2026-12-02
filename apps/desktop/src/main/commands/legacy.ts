@@ -28,7 +28,7 @@ export function jsonResult(value: unknown): z.infer<ReturnType<typeof z.json>> {
   return JSON.parse(JSON.stringify(value ?? null));
 }
 
-export function legacyCommand(registration: ToolRegistration, mcp: ExternalMcp): Command<CommandCaller> | undefined {
+export function legacyCommand(registration: ToolRegistration, mcp: ExternalMcp, hasPhoneReview: (caller: CommandCaller) => boolean): Command<CommandCaller> | undefined {
   const { descriptor, policy, handler } = registration;
   const known = names[descriptor.id];
   if (!known) return undefined;
@@ -39,7 +39,11 @@ export function legacyCommand(registration: ToolRegistration, mcp: ExternalMcp):
     id, description: descriptor.description ?? id, inputSchema,
     input: z.json(), output: z.json(), risk: explicitRisk ?? (descriptor.readOnly ? 'read' : 'local-reversible'),
     ...(external ? {
-      riskFor: (input: unknown) => target(mcp, input).grant === 'read' ? 'read' as const : 'external' as const,
+      riskFor: (input: unknown, caller: CommandCaller) => {
+        if (target(mcp, input).grant === 'read') return 'read';
+        // The phone workflow binds its own approval to the original pairing and tool arguments.
+        return hasPhoneReview(caller) ? 'local-reversible' : 'external';
+      },
       revision: (input: unknown) => target(mcp, input).revision,
     } : {}),
     apply: async (input, { tool }) => {

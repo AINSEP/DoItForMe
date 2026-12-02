@@ -56,7 +56,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env }: {
     await listen({ server, port });
     services = await startServices({
       ...browser, ipcMain: ipc.ipcMain, sender: ipc.sender, word: createWordProcess({}),
-      userData, appVersion: version, bundledDir: path.join(appRoot, 'dist', 'agent-plugins'),
+      userData, browserUrl: url, appVersion: version, bundledDir: path.join(appRoot, 'dist', 'agent-plugins'),
       env: runtimeEnvironment({ env }), runtimeEnv: runtimeEnvironment({ env: process.env }), platform: process.platform, fetch, logger: console, focus: () => {},
       publishChange: clients.broadcast,
       publishInventory: ({ agents }) => clients.broadcast({ channel: CHAT_CHANNELS.inventoryChanged, args: [agents] }),

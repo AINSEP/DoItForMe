@@ -1,5 +1,8 @@
 appId: ai.difm.desktop
 productName: Do It For Me
+protocols:
+  - name: Do It For Me result
+    schemes: [difm]
 directories:
   output: release
   buildResources: build

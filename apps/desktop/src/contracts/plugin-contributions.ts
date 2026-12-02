@@ -13,7 +13,7 @@ const oauthEndpoint = z.url({ protocol: /^https$/u }).refine((value) => {
 });
 
 export const pluginChannel = z.object({
-  server: name, binding: httpsOrigin, legacyAccounts: z.boolean().optional(), description: z.string().max(500), credentialInstructions: z.string().max(500),
+  server: name, binding: httpsOrigin, legacyAccounts: z.boolean().optional(), attachments: z.boolean().optional(), phoneTasks: z.boolean().optional(), description: z.string().max(500), credentialInstructions: z.string().max(500),
   webhook: z.object({ port: z.number().int().min(1024).max(65535), signatureHeader: z.string().regex(/^[a-z0-9-]{1,64}$/u) }).optional(),
   credentialLabel: text, helpUrl: httpsUrl.optional(), accountLabel: text, addressPrefix: z.string().max(10).default(''),
   pairingMessage: text, pairingCommand: text,

@@ -1,4 +1,4 @@
-import { bindInbound, type Challenge } from './inbound.js';
+import { bindInbound, isApprovalReply, type Challenge } from './inbound.js';
 import type { Outbound, Session } from './outbound.js';
 import type { Account, Delivery, MessagingPorts, ReceivedMessage } from './ports.js';
 
@@ -45,7 +45,7 @@ export function bindEventMessages(ports: MessagingPorts & {
     const pairPrefix = (ports.pairingCommand?.('{code}') ?? '/pair {code}').split('{code}')[0]?.trim().toLowerCase();
     if ((pairPrefix && command.startsWith(pairPrefix)) ||
         !events.claim({ ...key, at }) || !canReceive()) return;
-    if (command === 'approve' || command === 'reject') {
+    if (isApprovalReply(command)) {
       if (sameChat) apply();
       return;
     }

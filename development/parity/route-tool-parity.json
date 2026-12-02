@@ -370,6 +370,24 @@
     "ipc difm:pdf:share": {
       "chatless": "User decides what the assistant can access."
     },
+    "ipc difm:phone-runs:changed": {
+      "chatless": "Refreshes Inbox when a paired phone run or review changes."
+    },
+    "ipc difm:phone-runs:request": {
+      "chatless": "Dispatches typed Inbox actions for paired phone runs."
+    },
+    "ipc difm:phone-runs:request/decide": {
+      "chatless": "The owner reads or manages paired runs and reviews from Inbox."
+    },
+    "ipc difm:phone-runs:request/detail": {
+      "chatless": "The owner reads or manages paired runs and reviews from Inbox."
+    },
+    "ipc difm:phone-runs:request/list": {
+      "chatless": "The owner reads or manages paired runs and reviews from Inbox."
+    },
+    "ipc difm:phone-runs:request/stop": {
+      "chatless": "The owner reads or manages paired runs and reviews from Inbox."
+    },
     "ipc difm:plugins:changed": {
       "chatless": "Plugin change notification."
     },
@@ -1010,6 +1028,9 @@
       "tools": [
         "list_tasks"
       ]
+    },
+    "route /work-inbox?phoneRun=:id": {
+      "chatless": "The owner opens and reviews the exact paired run by its local ID."
     },
     "route /work-inbox?task=:id": {
       "tools": [

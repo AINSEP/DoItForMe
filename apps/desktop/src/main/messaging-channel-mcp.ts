@@ -8,7 +8,7 @@ const peer = { chatId: identifier, userId: identifier };
 const message = z.object({ ...peer, text: z.string().max(512),
   replyTo: z.object({ messageId: identifier, userId: identifier }).optional() });
 const at = z.number().int().nonnegative();
-const received = z.object({ updates: z.array(z.object({ cursor: at,
+const received = z.object({ updates: z.array(z.object({ cursor: at, at: at.optional(),
   message: message.extend({ event: z.object({ id: identifier, at, context: z.string().max(1024).optional() }).optional() }).optional(),
 })).max(50), problem: z.boolean().optional() });
 const webhookResult = z.object({
@@ -39,14 +39,15 @@ function bindReceiveLease() {
   };
 }
 
-export function bindPluginChannel({ call, id, server, enabled, useWebhook, continuous }: {
-  call: LocalPluginMcp; id: string; server: string; enabled: () => boolean; useWebhook?: boolean; continuous?: boolean;
+export function bindPluginChannel({ call, id, server, enabled, useWebhook, continuous, attachments }: {
+  call: LocalPluginMcp; id: string; server: string; enabled: () => boolean; useWebhook?: boolean; continuous?: boolean; attachments?: boolean;
 }): ChannelAdapter {
   const lease = continuous ? bindReceiveLease() : undefined;
   const invoke = async (tool: string, { signal, ...args }: Record<string, unknown> & { signal: AbortSignal }, sessionSignal?: AbortSignal) => {
     if (!enabled()) throw new Error('This channel is disabled.');
-    const result = await call({ id, server, tool, args, signal, sessionSignal,
-      ...(tool === 'channel_webhook' || sessionSignal ? { maxResultBytes: 128_000 } : {}) });
+    const limits = tool === 'channel_receive' ? { maxResultBytes: 256_000, maxResultChars: 180_000 }
+      : tool === 'channel_webhook' ? { maxResultBytes: 128_000 } : {};
+    const result = await call({ id, server, tool, args, signal, sessionSignal, ...limits });
     if (!enabled()) throw new Error('This channel is disabled.');
     return result;
   };
@@ -67,6 +68,10 @@ export function bindPluginChannel({ call, id, server, enabled, useWebhook, conti
       catch { throw new Error('Could not receive messages. Check the channel connection and vault.'); }
     } }),
     ...(lease ? { stopPolling: lease.stop } : {}),
+    ...(attachments ? { attach: async (args) => {
+      try { return delivery.parse(await invoke('channel_attach', args)); }
+      catch { return { kind: 'uncertain' as const }; }
+    } } : {}),
     send: async (args) => {
       try { return delivery.parse(await invoke('channel_deliver', args)); }
       catch { return { kind: 'uncertain' }; }

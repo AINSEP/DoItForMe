@@ -33,6 +33,6 @@ export function bindWebhook({ channel, vault, store, events, sessions, sending, 
     if (!active()) return { status: 503 };
     if (status !== 200 || request.method !== 'POST') return { status, body };
 
-    return apply({ active, account, messages, receipts, signal: combined });
+    return apply({ active, account, messages, receipts, signal: session.signal });
   };
 }

@@ -25,7 +25,7 @@ function privateText({ message }) {
     if (!peer || message['sender_chat'] || message['forward_origin'] || message['via_bot'])
         return;
     const text = message['text'];
-    if (typeof text !== 'string' || text.length > 128)
+    if (typeof text !== 'string' || !text.trim() || text.length > 512)
         return;
     return { ...peer, text, replyTo: replyAddress({ value: message['reply_to_message'] }) };
 }
@@ -35,5 +35,7 @@ export function parseUpdate({ value }) {
     if (!id)
         return;
     const message = record({ value: update?.['message'] });
-    return { cursor: Number(id), message: message && privateText({ message }) };
+    const date = message?.['date'];
+    const at = Number.isSafeInteger(date) && date > 0 ? date * 1000 : undefined;
+    return { cursor: Number(id), at, message: message && privateText({ message }) };
 }

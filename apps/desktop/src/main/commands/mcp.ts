@@ -3,6 +3,7 @@ import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions, t
 import { mergeKeywordMaps } from '@jini-ai/registry/tool-catalog-builder';
 import { z } from 'zod';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
+import { phoneCommandIds } from '../memory/run.ts';
 import { desktopCatalog } from './catalog.ts';
 import { legacyAliases, legacyKeywords } from './aliases.ts';
 import type { CommandCaller, DesktopRegistry } from './service.ts';
@@ -35,6 +36,8 @@ function allowed(scope: DesktopRunScope | null, id: string, uiOnly: boolean) {
   if (!scope || uiOnly) return false;
   if (scope.task) return /^(taskRun\.|integration\.(call|listTools)$)/u.test(id);
   if (id.startsWith('taskRun.')) return false;
+  if (scope.phone) return phoneCommandIds.has(id);
+  if (id.startsWith('phone.')) return false;
   if (scope.toolProfile === 'skills') return id === 'skill.read' || id === 'plugin.readFile';
   if (scope.toolProfile === 'memory') return /^(memory|library|pdf|sheet|web|weather)\./u.test(id) && !uiOnly;
   return scope.toolProfile === 'full';
@@ -56,6 +59,7 @@ function session({ scopeOf, registry, context, options }: {
       const id = resolveCommandId(command);
       const info = registry.describe(id);
       if (!info || !permitted(id) || (readOnly && info.risk !== 'read')) throw new Error('This command is unavailable in the current run.');
+      scope?.phone?.check();
       return registry.invoke(id, input, caller);
     },
     undo: () => {

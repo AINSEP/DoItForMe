@@ -72,3 +72,8 @@
 .difm-import > section { width: 100%; }
 .difm-import-table { max-height: 360px; overflow: auto; }
 .difm-import-table th { position: sticky; top: 0; }
+
+.difm-phone-runs ul, .difm-phone-runs ol { display: grid; gap: 12px; padding-inline-start: 22px; }
+.difm-phone-runs small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+.difm-phone-runs pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.difm-phone-runs .difm-task-prose { overflow-wrap: anywhere; }

@@ -8,9 +8,11 @@ export type Delivery =
   | { kind: 'delivered'; messageId: string; confirmation?: 'accepted' }
   | { kind: 'permanent-failure' | 'confirmed-no-effect' | 'uncertain' };
 
+export type ChannelAttachment = { name: string; mime: string; base64: string };
+
 type Message = Peer & { text: string; replyTo?: { messageId: string; userId: string } };
 type MessageEvent = { id: string; at: number; context?: string };
-export type Incoming = { cursor: number; message?: Message & { event?: MessageEvent } };
+export type Incoming = { cursor: number; at?: number; message?: Message & { event?: MessageEvent } };
 export type ReceivedMessage = Message & MessageEvent;
 export type WebhookMessage = NonNullable<Incoming['message']> & { id: string; at: number };
 export type WebhookReceipt = { messageId: string; chatId: string; state: 'sent' | 'delivered' | 'read' | 'failed'; at: number };
@@ -23,6 +25,7 @@ export interface ChannelAdapter {
   poll?(input: { credential: string; cursor?: number; signal: AbortSignal }): Promise<readonly Incoming[]>;
   stopPolling?(): void;
   webhook?(input: { credential: string; request: WebhookRequest; signal: AbortSignal }): Promise<WebhookResult>;
+  attach?(input: { credential: string; peer: Peer; attachment: ChannelAttachment; signal: AbortSignal }): Promise<Delivery>;
   send(input: {
     credential: string; peer: Peer; text: string; requestReply: boolean; context?: string; signal: AbortSignal;
   }): Promise<Delivery>;

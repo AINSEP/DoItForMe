@@ -27,13 +27,13 @@ function bindRequest(ports) {
     return async ({ credential, method, signal, body = {} }) => {
         if (!/^[1-9]\d{0,15}:[\w-]{20,100}$/u.test(credential))
             throw new TelegramError({ reason: 'token' });
-        const ms = method === 'getUpdates' ? 13_000 : 6_000;
+        const ms = method === 'getUpdates' ? 13_000 : body instanceof FormData ? 20_000 : 6_000;
         const combined = AbortSignal.any([signal, ports.timeout({ ms })]);
         let response;
         try {
             response = await ports.fetch(`https://api.telegram.org/bot${credential}/${method}`, {
                 method: 'POST', redirect: 'error', signal: combined,
-                headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+                ...(body instanceof FormData ? { body } : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
             });
         }
         catch {
@@ -105,7 +105,30 @@ function bindSend({ call }) {
         }
     };
 }
+function bindAttach({ call }) {
+    return async ({ peer, attachment, ...input }) => {
+        const { name, mime, base64 } = attachment;
+        if (!/^[^/\\\x00-\x1f]{1,120}$/u.test(name) || !['application/pdf', 'text/csv', 'image/png'].includes(mime) ||
+            typeof base64 !== 'string' || !base64 || base64.length > 350000 || !/^[A-Za-z0-9+/]+={0,2}$/u.test(base64))
+            return { kind: 'permanent-failure' };
+        const body = new FormData();
+        body.set('chat_id', peer.chatId);
+        body.set('protect_content', 'true');
+        const image = mime === 'image/png';
+        body.set(image ? 'photo' : 'document', new Blob([Buffer.from(base64, 'base64')], { type: mime }), name);
+        try {
+            const result = record({ value: await call({ ...input, method: image ? 'sendPhoto' : 'sendDocument', body }) });
+            const messageId = telegramId({ value: result?.['message_id'] });
+            const chat = record({ value: result?.['chat'] });
+            return messageId && telegramId({ value: chat?.['id'] }) === peer.chatId
+                ? { kind: 'delivered', messageId } : { kind: 'uncertain' };
+        }
+        catch (error) {
+            return sendFailure({ error });
+        }
+    };
+}
 export function createTelegramAdapter(ports) {
     const call = bindRequest(ports);
-    return { inspect: bindInspect({ call }), poll: bindPoll({ call }), send: bindSend({ call }) };
+    return { inspect: bindInspect({ call }), poll: bindPoll({ call }), send: bindSend({ call }), attach: bindAttach({ call }) };
 }

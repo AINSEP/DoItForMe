@@ -10,5 +10,7 @@ const args = {
 serve({
   channel_inspect: { inputSchema: args, run: (input, signal) => channel.inspect({ ...input, signal }) },
   channel_receive: { inputSchema: args, run: async (input, signal) => ({ updates: await channel.poll({ ...input, signal }) }) },
+  channel_attach: { inputSchema: { ...args, properties: { ...args.properties, attachment: { type: 'object' } },
+    required: ['credential', 'peer', 'attachment'] }, run: (input, signal) => channel.attach({ ...input, signal }) },
   channel_deliver: { inputSchema: args, run: (input, signal) => channel.send({ ...input, signal }) },
 });
