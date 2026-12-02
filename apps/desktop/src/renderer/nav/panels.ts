@@ -9,7 +9,9 @@
  * Icons are inner SVG markup for an 18x18 stroked glyph (`viewBox="0 0 18 18"`,
  * `stroke="currentColor"`), the convention `@jini-ai/admin`'s Sidebar renders.
  */
-import { libraryPanel } from '../pages/library/panels.ts';
+import { officePanels } from '../pages/office/routes.ts';
+import { libraryPanels } from '../pages/library/panels.ts';
+import type { PluginPageEntry } from '../../contracts/plugin-ui.ts';
 import type { ListedTaskType } from '../../contracts/tasks.ts';
 import type { AdminPanel } from '@jini-ai/admin/core';
 import { notesPanels } from '../pages/notes/panels.ts';
@@ -21,6 +23,7 @@ export interface PageContent {
   readonly summary: string;
   readonly toolbarIcon?: string;
   readonly savedViewId?: string;
+  readonly pluginPage?: PluginPageEntry;
   readonly taskView?: { inbox: boolean; typeId?: string };
 }
 
@@ -49,9 +52,9 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
     render: { title: 'Inbox', summary: 'Tasks that need your attention.', taskView: { inbox: true } },
     nav: { label: 'Inbox', group: GROUP_WORK, order: 10, icon: '<path d="M2 10l3-6h8l3 6v4H2zM2 10h4l1 2h4l1-2h4"/>' },
   },
-  libraryPanel,
   memoryPanel,
-  ...notesPanels,
+  ...notesPanels.filter(({ id }) => id !== 'notes' && id !== 'library'),
+  ...officePanels,
   { id: SCHEDULES_PANEL_ID, description: 'Create schedules and review their runs.', render: { title: 'Schedules', summary: 'Schedules run while Do It For Me is open.' }, nav: { label: 'Schedules', group: GROUP_WORK, order: 30, icon: '<circle cx="9" cy="9" r="6"/><path d="M9 5v4l3 2"/>' } },
   {
     id: 'tasks',
@@ -59,6 +62,7 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
     render: { title: 'All Tasks', summary: 'Browse tasks across all types.', taskView: { inbox: false } },
     nav: { label: 'All Tasks', group: GROUP_TASKS, order: 10, icon: '<path d="M7 4h8M7 9h8M7 14h8M3 4h1M3 9h1M3 14h1"/>' },
   },
+  ...libraryPanels,
   {
     id: 'playground',
     description: 'Open a visualization from Chat or start a new one.',

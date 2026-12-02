@@ -1,0 +1,185 @@
+import { useEffect, useRef, useState } from 'react';
+import { generateJSON, Mark } from '@tiptap/core';
+import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
+import { TableKit } from '@tiptap/extension-table';
+import { TaskItem, TaskList } from '@tiptap/extension-list';
+import StarterKit from '@tiptap/starter-kit';
+import { libraryImage, type EditorImageSource } from './images.js';
+import { safeLink, type EditorIcon } from './toolbar.js';
+import { SimpleMenus, SimpleToolbar, ToolMenu } from './simple-controls.js';
+
+import { Columns, Comment, Contents, defaultPage, Footnote, Highlight, PageBreak, PageProperties, PageRegion, ParagraphOptions, Subscript, Superscript } from './word-extensions.js';
+import { PageTools } from './word-tools.js';
+
+const Typeface = Mark.create({
+  name: 'typeface',
+  addAttributes: () => ({
+    font: { default: null, parseHTML: (element) => element.style.fontFamily.replace(/['"]/gu, '') || null,
+      renderHTML: ({ font }) => font ? { style: `font-family: ${font}` } : {} },
+    size: { default: null, parseHTML: (element) => element.style.fontSize || null,
+      renderHTML: ({ size }) => size ? { style: `font-size: ${size}` } : {} },
+    color: { default: null, parseHTML: (element) => element.style.color || null,
+      renderHTML: ({ color }) => color ? { style: `color: ${color}` } : {} },
+  }),
+  parseHTML: () => ['font-family', 'font-size', 'color'].map((style) => ({ style, consuming: false })),
+  renderHTML: ({ HTMLAttributes }) => ['span', HTMLAttributes, 0],
+});
+
+type Selection = { from: number; to: number; text: string };
+type Props = {
+  html: string; readOnly?: boolean; label: string; imageSource?: EditorImageSource; Glyph: EditorIcon;
+  onChange: (html: string) => void; onSelection: (selection: Selection | null) => void;
+};
+
+function selectedText(editor: Editor) {
+  const { from, to, empty } = editor.state.selection;
+  return empty ? null : { from, to, text: editor.state.doc.textBetween(from, to, '\n') };
+}
+
+function browserSelection(editor: Editor) {
+  const { view } = editor;
+  const selection = view.dom.ownerDocument.getSelection();
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : undefined;
+  if (!range || !view.dom.contains(range.commonAncestorContainer)) return;
+  if (range.collapsed) return null;
+  return {
+    from: view.posAtDOM(range.startContainer, range.startOffset),
+    to: view.posAtDOM(range.endContainer, range.endOffset),
+    text: selection!.toString(),
+  };
+}
+
+function FindReplace({ editor, Glyph }: { editor: Editor; Glyph: EditorIcon }) {
+  const [query, find] = useState('');
+  const [replacement, replace] = useState('');
+  const [status, report] = useState('');
+  const next = (edit: boolean) => {
+    const matches: number[] = [];
+    if (query) editor.state.doc.descendants((node, pos) => {
+      if (!node.isTextblock) return true;
+      const text = node.textBetween(0, node.content.size, '', '\uFFFC');
+      for (let i = text.indexOf(query); i >= 0; i = text.indexOf(query, i + query.length)) matches.push(pos + i + 1);
+      return false;
+    });
+    if (!matches.length) return report(query ? 'No matches.' : 'Enter text to find.');
+    const selection = editor.state.selection;
+    const matchingSelection = matches.includes(selection.from) && selection.to === selection.from + query.length;
+    const from = edit && matchingSelection ? selection.from : (matches.find((position) => position >= selection.to) ?? matches[0]!);
+    if (edit) editor.view.dispatch(editor.state.tr.insertText(replacement, from, from + query.length));
+    else editor.chain().focus().setTextSelection({ from, to: from + query.length }).run();
+    report(edit ? 'Replaced match.' : `Match ${matches.indexOf(from) + 1} of ${matches.length}.`);
+  };
+  return <ToolMenu label="Find and replace" icon={<Glyph name="search-line" />}>
+    <div className="difm-simple-fields" role="group" aria-label="Find and replace">
+      <label>Find <input value={query} onChange={(event) => find(event.target.value)} /></label>
+      <label>Replace with <input value={replacement} onChange={(event) => replace(event.target.value)} /></label>
+      <div><button type="button" onClick={() => next(false)}>Find next</button>
+        <button type="button" onClick={() => next(true)}>Replace</button></div>
+      {status && <span role="status">{status}</span>}
+    </div>
+  </ToolMenu>;
+}
+
+function ImageUpload({ editor, input }: { editor: Editor; input: React.RefObject<HTMLInputElement | null> }) {
+  const [issue, report] = useState('');
+  const insert = (image?: File) => {
+    if (!image) return;
+    if (!/^image\/(?:png|jpeg|gif|webp)$/u.test(image.type) || image.size > 2_000_000) {
+      report('Choose a PNG, JPEG, GIF, or WebP image up to 2 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (!editor.isDestroyed) editor.chain().focus().setImage({ src: String(reader.result), alt: image.name }).run();
+      report('');
+    };
+    reader.onerror = () => report('Could not read the image.');
+    reader.readAsDataURL(image);
+  };
+  return <>
+    <input hidden ref={input} type="file" accept="image/png,image/jpeg,image/gif,image/webp" aria-label="Choose image"
+      onChange={(event) => { insert(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} />
+    {issue && <span role="alert">{issue}</span>}
+  </>;
+}
+
+function WordCount({ editor }: { editor: Editor }) {
+  const text = useEditorState({ editor, selector: ({ editor: current }) => current.getText().trim() });
+  const words = text.match(/\S+/gu)?.length ?? 0;
+  return <span>{words} {words === 1 ? 'word' : 'words'} · {[...text].length} characters</span>;
+}
+
+export function WordProcessor({ html, label, readOnly, imageSource, Glyph, onChange, onSelection }: Props) {
+  const source = useRef(imageSource);
+  source.current = imageSource;
+  const [paged, setPaged] = useState(true);
+  const [zoom, setZoom] = useState(100);
+  const [spellcheck, setSpellcheck] = useState(true);
+  const upload = useRef<HTMLInputElement>(null);
+  const editor = useEditor({
+    extensions: [
+      StarterKit.configure({ link: { openOnClick: false, isAllowedUri: (href) => safeLink({ href }) } }),
+      Typeface, ParagraphOptions, Subscript, Superscript, Highlight, PageBreak, Columns, PageProperties, PageRegion, Footnote, Contents, Comment, TableKit, TaskList, TaskItem.configure({ nested: true }),
+      libraryImage({ resolve: async (input) => source.current?.resolve(input), embedded: true }),
+    ],
+    content: html, immediatelyRender: false,
+    editorProps: {
+      attributes: { role: 'textbox', 'aria-label': label, 'aria-multiline': 'true' },
+      handleKeyDown: (view, event) => {
+        if (!event.altKey || event.key !== 'F10') return false;
+        view.dom.closest('.difm-word-processor')?.querySelector<HTMLElement>('.tiptap-toolbar button:not(:disabled)')?.focus();
+        return true;
+      },
+    },
+    onUpdate: ({ editor: live }) => onChange(live.getHTML()),
+    onSelectionUpdate: ({ editor: live }) => {
+      if (live.view.hasFocus()) onSelection(selectedText(live));
+    },
+  });
+  useEffect(() => {
+    if (!editor || editor.getHTML() === html) return;
+    editor.view.dispatch(editor.state.tr.setMeta('addToHistory', false).setMeta('preventUpdate', true)
+      .replaceWith(0, editor.state.doc.content.size, editor.schema.nodeFromJSON(editorJSON(editor, html)).content));
+  }, [editor, html]);
+  useEffect(() => { editor?.setEditable(!readOnly, false); }, [editor, readOnly]);
+  const signalSelection = useRef(onSelection);
+  signalSelection.current = onSelection;
+  useEffect(() => {
+    if (!editor || readOnly) return;
+    const owner = editor.view.dom.ownerDocument;
+    const read = () => {
+      if (!editor.view.hasFocus()) return;
+      const selected = browserSelection(editor);
+      if (selected !== undefined) signalSelection.current(selected);
+    };
+    owner.addEventListener('selectionchange', read);
+    return () => owner.removeEventListener('selectionchange', read);
+  }, [editor, readOnly]);
+  useEffect(() => { editor?.view.dom.setAttribute('spellcheck', String(spellcheck)); }, [editor, spellcheck]);
+  const setup = useEditorState({ editor, selector: ({ editor: current }) => {
+    const node = current?.state.doc.firstChild;
+    return node?.type.name === 'pageProperties' ? node.attrs : defaultPage;
+  } }) ?? defaultPage;
+  return <div className="difm-editor difm-word-processor" data-paged={paged}
+    data-paper={setup.size} data-orientation={setup.orientation} data-margin={setup.margin}>
+    {editor && !readOnly && <>
+      <SimpleToolbar editor={editor} images={imageSource?.images ?? []} upload={() => upload.current?.click()} Glyph={Glyph}
+        extras={<><FindReplace editor={editor} Glyph={Glyph} />
+          <PageTools editor={editor} Glyph={Glyph} zoom={zoom} setZoom={setZoom} spellcheck={spellcheck} setSpellcheck={setSpellcheck} />
+        </>} />
+      <SimpleMenus editor={editor} />
+      <ImageUpload editor={editor} input={upload} />
+    </>}
+    <div className="difm-word-canvas"><div className="difm-word-zoom" style={{ zoom: zoom / 100 }}><EditorContent editor={editor} /></div></div>
+    <footer className="difm-word-status">
+      {editor && <WordCount editor={editor} />}
+      <button className="difm-simple-tool" type="button" aria-label="Page view" title="Page view" aria-pressed={paged} onClick={() => setPaged(!paged)}>
+        <Glyph name="file-list-2-line" />
+      </button>
+    </footer>
+  </div>;
+}
+
+function editorJSON(editor: Editor, html: string) {
+  return generateJSON(html, editor.extensionManager.extensions);
+}

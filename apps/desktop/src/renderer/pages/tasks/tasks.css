@@ -2,8 +2,9 @@
 .difm-task-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .difm-task-controls label, .difm-task-section label, .difm-task-form label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; }
 .difm-task-controls select, :is(.difm-task-section, .difm-task-form) :is(input, select, textarea) {
-  min-height: 34px; border: 1px solid var(--border-strong); border-radius: var(--r-sm);
-  background: var(--surface); color: var(--fg); padding: 6px 9px; font: inherit;
+  min-height: var(--control-size); border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+  background-color: var(--surface); color: var(--fg); font: inherit;
+  padding-block: 6px; padding-inline: 9px var(--select-padding-end, 9px);
 }
 :is(.difm-task-section, .difm-task-form) textarea { resize: vertical; }
 .difm-task-view { margin-inline-start: auto; display: flex; gap: 4px; }

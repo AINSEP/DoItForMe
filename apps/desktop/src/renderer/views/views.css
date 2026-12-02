@@ -48,3 +48,34 @@
 .difm-data-table th button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: start; }
 .difm-data-table input:not([type='checkbox']) { min-width: 5rem; width: 100%; }
 .difm-data-table caption { text-align: start; font-weight: 600; padding-bottom: 0.4rem; }
+.difm-plugin-widget { display: block; width: 100%; min-height: 14rem; border: 0; border-radius: 0.65rem; background: #f4f7fa; }
+.difm-custom-list { display: grid; gap: 0.65rem; list-style: none; margin: 0; padding: 0; }
+.difm-custom-list > li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; padding: 0.85rem; border: 1px solid currentColor; border-radius: 0.55rem; }
+.difm-custom-list p { margin: 0.25rem 0; }
+.difm-template-catalog { display: grid; gap: 0.8rem; }
+.difm-template-catalog > .difm-button { justify-self: start; }
+.difm-views-page nav [aria-current='page'] { font-weight: 700; text-decoration: underline; }
+
+.difm-record-list { list-style: none; padding: 0; }
+.difm-record-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; }
+.difm-record-list dl { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
+.difm-record-list dt { font-size: .8rem; opacity: .75; }
+.difm-record-list dd { margin: 0; }
+.difm-record-board { display: flex; gap: 12px; overflow-x: auto; }
+.difm-record-board > section { flex: 1 0 172px; }
+.difm-record-scroll { overflow-x: auto; }
+.difm-record-scroll table { width: 100%; text-align: left; border-spacing: 8px; }
+.difm-view-dialog { color: inherit; background: var(--difm-bg, Canvas); border: 1px solid GrayText; border-radius: 12px; width: min(90vw, 640px); }
+.difm-view-dialog::backdrop { background: #0008; }
+.difm-view-dialog fieldset { border: 0; padding: 0; min-inline-size: 0; }
+
+.difm-view-dialog { max-height: min(88vh, 840px); overflow: auto; }
+.difm-block-settings { display: grid; gap: 12px; }
+.difm-block-settings label { display: grid; gap: 4px; }
+.difm-block-settings textarea { width: 100%; box-sizing: border-box; font: .85rem ui-monospace, monospace; }
+.difm-block-toolbar { border: 1px dashed color-mix(in srgb, currentColor 25%, transparent); border-radius: 8px; padding: 6px; margin-bottom: 5px; }
+
+.difm-plugin-page { display: block; width: 100%; min-height: 540px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 12px; }
+.difm-effect-details { display: grid; grid-template-columns: minmax(100px, auto) 1fr; gap: 8px 12px; }
+.difm-effect-details dd { margin: 0; overflow-wrap: anywhere; }
+.difm-view-dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -98,9 +98,10 @@
   min-block-size: var(--control-size);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-sm);
-  padding: var(--space-1) var(--space-2);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2) var(--select-padding-end, var(--space-2));
   color: var(--fg);
-  background: var(--surface);
+  background-color: var(--surface);
   font: inherit;
 }
 .difm-dialog-body :where(textarea) { resize: vertical; }

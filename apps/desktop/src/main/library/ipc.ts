@@ -1,3 +1,4 @@
+import type { MediaEdits } from './media-edits.ts';
 import { registerAction, registerNativeAction } from '../commands/actions.ts';
 import { userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import { visibleItem } from './tools.ts';
@@ -26,6 +27,9 @@ const filter = z.strictObject({
 const command = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('list'), filter }),
   z.strictObject({ type: z.literal('pick'), taskId }),
+  z.strictObject({ type: z.literal('mediaState'), id }),
+  z.strictObject({ type: z.literal('mediaReview'), id, token: z.uuid(), accept: z.boolean() }),
+  z.strictObject({ type: z.literal('mediaUndo'), id, revision: z.string().regex(/^[a-f0-9]{64}$/u) }),
   z.strictObject({ type: z.enum(['get', 'text', 'delete', 'export', 'preview', 'play', 'links']), id }),
   z.strictObject({ type: z.enum(['link', 'unlink']), id, link: targetLink }),
   z.strictObject({ type: z.literal('tags'), id, tags: libraryTags }),
@@ -36,7 +40,7 @@ const drop = z.strictObject({ filePaths: z.array(z.string().min(1).max(32_768)).
 type LibraryIpc = LibraryDialogs & {
   registry: DesktopRegistry;
   ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
-  library: Library; files: LibraryFileStore; tasks: TaskService; previews: LibraryPreviews;
+  library: Library; files: LibraryFileStore; tasks: TaskService; previews: LibraryPreviews; mediaEdits: MediaEdits;
   readWord?: ReturnType<typeof bindWordReader>;
   play: (input: { id: string }) => string;
 };
@@ -84,6 +88,13 @@ function registerLibraryEdits({ registry, library, tasks }: LibraryIpc) {
 
 function registerLibraryNative({ registry, library, previews, play, readWord, ...ports }: LibraryIpc) {
   const actions = bindLibraryFileActions({ ...ports, library });
+  const media = ports.mediaEdits;
+  registerNativeAction(registry, { id: 'library.mediaState', input: fileId, risk: 'read',
+    description: 'Inspect the current Media item.', apply: ({ id }) => media.inspect(id) });
+  registerNativeAction(registry, { id: 'library.mediaReview', input: fileId.extend({ token: z.uuid(), accept: z.boolean() }), risk: 'local-reversible',
+    description: 'Review an image proposal.', apply: ({ id, token, accept }) => media.review(id, token, accept) });
+  registerNativeAction(registry, { id: 'library.mediaUndo', input: fileId.extend({ revision: z.string().regex(/^[a-f0-9]{64}$/u) }), risk: 'local-reversible',
+    description: 'Undo the current image edit.', apply: ({ id, revision }) => media.undo(id, revision) });
   registerNativeAction(registry, { id: 'library.pick', input: z.strictObject({ taskId }), risk: 'bulk',
     description: 'Import files selected by the user.', apply: actions.pick });
   registerNativeAction(registry, { id: 'library.drop', input: drop, risk: 'bulk',

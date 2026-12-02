@@ -1,3 +1,5 @@
+import { officeFileKind, officeHref } from '../../../contracts/office.ts';
+import { readBridge } from '../../bridge.ts';
 import { useCallback, useId, useState } from 'react';
 import type { DragEvent, ReactNode } from 'react';
 import type { LibraryItem, LibraryKind } from '@difm/library';
@@ -14,12 +16,13 @@ import { EmptyState, PageHeading } from '../PageLayout.tsx';
 import { LibraryItemDialog } from './LibraryItemDialog.tsx';
 import { MediaThumbnail } from './MediaPreview.tsx';
 import { formatSize, importMessage, useLibraryAction, useLibraryQuery, type LibrarySurface } from './library-state.ts';
-import { LIBRARY_PANEL_ID } from './panels.ts';
+import { LIBRARY_PANEL_ID, MEDIA_PANEL_ID } from './panels.ts';
 import './library.css';
 
 const pageSize = 24;
 const tabs = [
   { id: 'all', label: 'All', icon: <Glyph name="apps-line" />, kinds: undefined },
+  { id: 'media', label: 'Media', icon: <Glyph name="image-line" />, kinds: ['image', 'video'] },
   { id: 'images', label: 'Images', icon: <Glyph name="image-line" />, kinds: ['image'] },
   { id: 'videos', label: 'Videos', icon: <Glyph name="film-line" />, kinds: ['video'] },
   { id: 'documents', label: 'Documents', icon: <Glyph name="file-text-line" />, kinds: ['document', 'other'] },
@@ -31,15 +34,30 @@ function useLibraryRoute() {
   const [route = '', query] = hash.replace(/^#\/?/u, '').split('?');
   const [panel, candidate] = route.split('/');
   const requestedTab = new URLSearchParams(query).get('tab');
-  const defaultTab = panel === 'pdfs' || panel === 'sheets' || panel === 'library-documents' ? tabs[3] : tabs[0];
+  const defaultTab = panel === MEDIA_PANEL_ID ? tabs[1] : ['pdfs', 'sheets', 'library-documents'].includes(panel ?? '') ? tabs[4] : tabs[0];
   const tab = tabs.find(({ id }) => id === requestedTab) ?? defaultTab;
   const id = noteId.safeParse(candidate);
   const open = ({ itemId, targetTab = tab }: { itemId?: string; targetTab?: LibraryTab }) => {
     const record = itemId ? '/' + itemId : '';
-    const filter = targetTab.id === 'all' ? '' : '?tab=' + targetTab.id;
-    window.location.hash = '#/' + LIBRARY_PANEL_ID + record + filter;
+    const panelId = targetTab.id === 'media' && panel === MEDIA_PANEL_ID ? MEDIA_PANEL_ID : LIBRARY_PANEL_ID;
+    const filter = targetTab.id === 'all' || panelId === MEDIA_PANEL_ID ? '' : '?tab=' + targetTab.id;
+    window.location.hash = '#/' + panelId + record + filter;
   };
   return { tab, itemId: id.success ? id.data : undefined, open };
+}
+
+type ItemList = { items: LibraryItem[]; onOpen: (id: string) => void };
+
+function DocumentList({ items, onOpen }: ItemList) {
+  return <table className="difm-library-table">
+    <thead><tr><th scope="col">Name</th><th scope="col">Tags</th><th scope="col">Size</th></tr></thead>
+    <tbody>{items.map((item) => <tr key={item.id}>
+      <td><button className="difm-library-document" onClick={() => onOpen(item.id)}>{item.name}</button>
+        {officeFileKind(item) && <button type="button" className="difm-button difm-library-details" aria-label={`File details for ${item.name}`}
+          onClick={() => onOpen(`details:${item.id}`)}>Details</button>}</td>
+      <td>{item.tags.join(' · ')}</td><td>{formatSize(item)}</td>
+    </tr>)}</tbody>
+  </table>;
 }
 
 function FileTile({ item, library, onOpen }: { item: LibraryItem; library: LibraryBridge; onOpen: (id: string) => void }) {
@@ -82,15 +100,15 @@ function LibraryFilters({ state }: { state: ReturnType<typeof useFilters> }) {
   </div>;
 }
 
-function LibraryResults({ state, library, onOpen }: {
-  state: ReturnType<typeof useFilters>; library: LibraryBridge; onOpen: (id: string) => void;
+function LibraryResults({ state, documents, library, onOpen }: {
+  state: ReturnType<typeof useFilters>; documents: boolean; library: LibraryBridge; onOpen: (id: string) => void;
 }) {
   if (state.result?.error) return <p role="alert">{state.result.error}</p>;
   const page = state.result?.data;
   if (!page) return <p role="status">Loading files…</p>;
   return <>
     {page.items.length === 0 ? <EmptyState title="No files found" hint="Import a file or clear your filters." />
-      : <ul className="difm-card-list difm-library-grid">{page.items.map((item) => <li key={item.id}>
+      : documents ? <DocumentList items={page.items} onOpen={onOpen} /> : <ul className="difm-card-list difm-library-grid">{page.items.map((item) => <li key={item.id}>
         <FileTile item={item} library={library} onOpen={onOpen} />
       </li>)}</ul>}
     {(state.offset > 0 || page.more) && <nav className="difm-library-controls" aria-label="Library pages">
@@ -133,11 +151,26 @@ export default function LibraryPage({ library, ...ports }: LibraryPageProps) {
     state.resetPage();
     route.open({ targetTab });
   };
+  const open = (id: string) => {
+    const details = id.startsWith('details:');
+    const itemId = details ? id.slice(8) : id;
+    const item = state.result?.data?.items.find((entry) => entry.id === itemId);
+    const views = readBridge({ win: window })?.views;
+    if (!details && item && views && officeFileKind(item)) {
+      void action.run({ work: async () => {
+        const office = await views.request({ type: 'office', command: { type: 'library', id: item.id } });
+        location.hash = officeHref(office);
+      } });
+    } else route.open({ itemId });
+  };
   const pick = () => action.run({ work: async () => importMessage(await library.request({ type: 'pick' })) });
+  const activeImage = state.result?.data?.items.some(({ id, kind }) => id === route.itemId && kind === 'image');
+  const opened = route.itemId && <OpenLibraryItem itemId={route.itemId} library={library} {...ports} onClose={() => route.open({})} />;
+  if (activeImage) return opened;
   return <div className="difm-page difm-library-page" onDragOver={(event) => {
     if (event.dataTransfer.types.includes('Files')) event.preventDefault();
   }} onDrop={(event) => dropFiles({ event, library, ...action })}>
-    <PageHeading title="Library" actions={<button className="difm-button is-primary" disabled={action.busy}
+    <PageHeading title={route.tab.id === 'media' ? 'Media' : 'Library'} actions={<button className="difm-button is-primary" disabled={action.busy}
       onClick={() => void pick()}>Import files</button>} />
     <p className="difm-library-drop">{action.busy ? 'Importing files…' : 'Drop files here to import them.'}</p>
     {action.error && <p role="alert">{action.error}</p>}
@@ -146,8 +179,8 @@ export default function LibraryPage({ library, ...ports }: LibraryPageProps) {
       group={id} label="File types" />
     <LibraryFilters state={state} />
     <TabPanel group={id} active={route.tab.id}>
-      <LibraryResults state={state} library={library} onOpen={(itemId) => route.open({ itemId })} />
+      <LibraryResults state={state} documents={route.tab.id === 'documents'} library={library} onOpen={open} />
     </TabPanel>
-    {route.itemId && <OpenLibraryItem itemId={route.itemId} library={library} {...ports} onClose={() => route.open({})} />}
+    {opened}
   </div>;
 }

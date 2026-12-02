@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { collectionQuery } from '../../contracts/records.ts';
+import type { RecordsService } from '../records/store.ts';
 import { redactSecrets } from '@jini-ai/core';
 import { componentSlots } from '../../contracts/view-catalog.ts';
 import { lookupBinding, type ViewBinding, type ViewDraft, type ViewRequest } from '../../contracts/views.ts';
@@ -9,15 +11,16 @@ import { taskReadAllowed } from '../task-runner-external.ts';
 import type { bindPluginToolRead } from '../plugins/invoke-tool.ts';
 import type { TaskService } from '../tasks/service.ts';
 import { selectViewData, viewArguments } from './arguments.ts';
+import type { bindWidgets } from './widgets.ts';
 import type { ViewStore } from './store.ts';
 
 type Args = ViewDraft['params'];
 type Connector = Extract<ViewBinding['source'], { kind: 'connector' }>;
 type Source = Exclude<ViewBinding['source'], { kind: 'literal' }>;
-type Ports = { store: ViewStore; tasks: TaskService; mcp: ExternalMcp; pluginRead: ReturnType<typeof bindPluginToolRead> };
+type Ports = { records: RecordsService; widgets?: ReturnType<typeof bindWidgets>; store: ViewStore; tasks: TaskService; mcp: ExternalMcp; pluginRead: ReturnType<typeof bindPluginToolRead> };
 type Read = Extract<ViewRequest, { type: 'resolve' }>;
 
-function grantedRead(mcp: ExternalMcp, { id, tool }: Connector) {
+export function grantedRead(mcp: ExternalMcp, { id, tool }: Connector) {
   const connection = mcp.lookup({ id });
   const descriptor = connection?.tools.find(({ name }) => name === tool);
   if (!connection || !descriptor || !taskReadAllowed({ connection, tool: descriptor })) {
@@ -42,9 +45,10 @@ async function readExternal(mcp: ExternalMcp, source: Connector, args: Args, sig
   return data;
 }
 
-function readSource({ tasks, mcp, pluginRead }: Ports, source: Source, args: Args, params: Args) {
+function readSource({ tasks, mcp, pluginRead, records }: Ports, source: Source, args: Args, params: Args) {
   if (source.kind === 'query') {
     if (source.command === 'view.params') return params;
+    if (source.command === 'record.query') return records.query(collectionQuery.parse(args));
     const filter = taskListInput.parse(args);
     if (filter.typeId) tasks.types.requireEnabled({ id: filter.typeId });
     return tasks.list(filter);
@@ -59,7 +63,23 @@ function readSlot(ports: Ports, input: Read) {
   const node = view.spec.nodes.find(({ id }) => id === input.node);
   const binding = lookupBinding(view.bindings, input.node, input.slot);
   if (!node || !binding || binding.source.kind === 'literal') throw new Error('This slot has no live binding.');
-  return { binding, schema: componentSlots(node.component)[input.slot]!, params: view.params };
+  checkCollectionSource(node, input.slot, binding.source);
+  const schema = node.component === 'Widget' ? widgetSlot(ports, node, input.slot) : componentSlots(node.component)[input.slot];
+  if (!schema) throw new Error('This binding is unavailable.');
+  return { binding, schema, params: view.params };
+}
+
+function checkCollectionSource(node: ViewDraft['spec']['nodes'][number], slot: string, source: Source) {
+  if (node.component === 'Collection' && slot === 'data' &&
+    (source.kind !== 'query' || source.command !== 'record.query' ||
+      source.args?.['collection'] !== node.props['collection'])) {
+    throw new Error('Bind the collection view to its own Records query.');
+  }
+}
+ 
+function widgetSlot(ports: Ports, node: ViewDraft['spec']['nodes'][number], slot: string) {
+  const accepts = ports.widgets?.binding(node, slot);
+  return accepts ? z.json().refine(accepts) : undefined;
 }
 
 export function bindViewResolution(ports: Ports) {
@@ -77,7 +97,7 @@ export function bindViewResolution(ports: Ports) {
     }
     try {
       const selected = selectViewData(await work, binding.select);
-      ports.store.current(input);
+      readSlot(ports, input);
       const value = schema.safeParse(selected);
       if (!value.success) throw new Error('The binding result does not match this component slot.');
       return { value: z.json().parse(value.data) };

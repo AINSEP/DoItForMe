@@ -4,7 +4,7 @@ import type { LibraryBridge, LibraryPreview } from '../../../contracts/library.t
 import { Glyph } from '../../components/ShellChrome.tsx';
 import { formatDuration, libraryError } from './library-state.ts';
 
-function useBlobUrl({ bytes }: { bytes?: Uint8Array }) {
+export function useBlobUrl({ bytes }: { bytes?: Uint8Array }) {
   const [url, setUrl] = useState<string>();
   useEffect(() => {
     if (!bytes) return;
@@ -15,7 +15,7 @@ function useBlobUrl({ bytes }: { bytes?: Uint8Array }) {
   return url;
 }
 
-function useThumbnail({ library, id }: { library: LibraryBridge; id: string }) {
+function useThumbnail({ library, id, sha256 }: { library: LibraryBridge; id: string; sha256: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<LibraryPreview>();
   useEffect(() => {
@@ -30,12 +30,12 @@ function useThumbnail({ library, id }: { library: LibraryBridge; id: string }) {
     }, { rootMargin: '140px' });
     observer.observe(element);
     return () => { mounted = false; observer.disconnect(); };
-  }, [library, id]);
+  }, [library, id, sha256]);
   return { ref, preview, url: useBlobUrl({ bytes: preview?.thumbnail }) };
 }
 
 export function MediaThumbnail({ item, library }: { item: LibraryItem; library: LibraryBridge }) {
-  const { ref, preview, url } = useThumbnail({ library, id: item.id });
+  const { ref, preview, url } = useThumbnail({ library, id: item.id, sha256: item.sha256 });
   const video = item.kind === 'video';
   return <div className="difm-library-thumbnail" ref={ref}>
     {url ? <img src={url} alt="" /> : <span className="difm-library-preview-note">

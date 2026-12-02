@@ -1,3 +1,4 @@
+import type { AssistantAction } from './assistant-context.ts';
 import type { Approval } from '@difm/commands';
 
 export const COMMAND_CHANNELS = {
@@ -10,6 +11,7 @@ export const COMMAND_CHANNELS = {
 export type CommandUiState = {
   approvals: Omit<Approval, 'targetRevision'>[];
   navigation: { id: string; page: string } | null;
+  assistant?: { id: string; action: AssistantAction };
 };
 
 export interface CommandBridge {

@@ -19,7 +19,9 @@ function readReference({ value }: { value: unknown }) {
   return match ? match[1] : undefined;
 }
 
-function ImageView({ node, resolve }: NodeViewProps & { resolve: EditorImageSource['resolve'] }) {
+const raster = /^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/iu;
+
+function ImageView({ node, resolve, embedded }: NodeViewProps & { resolve: EditorImageSource['resolve']; embedded: boolean }) {
   const t = useContext(EditorTranslation);
   const id = readReference({ value: node.attrs['src'] });
   const label = String(node.attrs['alt'] ?? '');
@@ -31,20 +33,24 @@ function ImageView({ node, resolve }: NodeViewProps & { resolve: EditorImageSour
     void resolve({ id }).then(show, () => show(undefined));
     return () => { canceled = true; };
   }, [id, resolve]);
+  const inline = embedded && typeof node.attrs['src'] === 'string' && raster.test(node.attrs['src']) ? node.attrs['src'] : undefined;
   return <NodeViewWrapper className="difm-editor-image">
-    {id && asset?.id === id && asset.src ? <img alt={label} src={asset.src} draggable={false} />
+    {inline ? <img alt={label} src={inline} draggable={false} /> : id && asset?.id === id && asset.src ? <img alt={label} src={asset.src} draggable={false} />
       : <span>{t(id && asset?.id !== id ? 'Loading {label}…' : '{label} is unavailable in the Library.', { label: label || t('Image') })}</span>}
   </NodeViewWrapper>;
 }
 
-export function libraryImage({ resolve }: { resolve: EditorImageSource['resolve'] }) {
+export function libraryImage({ resolve, embedded = false }: { resolve: EditorImageSource['resolve']; embedded?: boolean }) {
   return Image.extend({
     parseHTML: () => [{ tag: 'span[data-library-image]', getAttrs: (element) => ({
       src: element.getAttribute('data-library-image'), alt: element.getAttribute('aria-label'),
-    }) }],
-    renderHTML: ({ node }) => ['span', {
-      'data-library-image': node.attrs['src'], 'aria-label': node.attrs['alt'],
-    }],
-    addNodeView: () => ReactNodeViewRenderer((props) => <ImageView {...props} resolve={resolve} />),
+    }) }, ...(embedded ? [{ tag: 'img[src^="data:image/"]', getAttrs: (element: HTMLElement) => {
+      const src = element.getAttribute('src') ?? '';
+      return raster.test(src) ? { src, alt: element.getAttribute('alt'), width: element.getAttribute('width'), height: element.getAttribute('height') } : false as const;
+    } }] : [])],
+    renderHTML: ({ node }) => embedded && raster.test(String(node.attrs['src'])) ? ['img', {
+      src: node.attrs['src'], alt: node.attrs['alt'], width: node.attrs['width'], height: node.attrs['height'],
+    }] : ['span', { 'data-library-image': node.attrs['src'], 'aria-label': node.attrs['alt'] }],
+    addNodeView: () => ReactNodeViewRenderer((props) => <ImageView {...props} resolve={resolve} embedded={embedded} />),
   });
 }

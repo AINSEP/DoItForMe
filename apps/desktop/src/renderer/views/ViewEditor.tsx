@@ -9,7 +9,7 @@ import { describeError } from './live-data.ts';
 const blank: ViewDraft = { spec: { title: 'Untitled view', root: 'root', nodes: [{ id: 'root', component: 'Stack', props: {} }] },
   bindings: [], params: {} };
 
-function defaultProps(component: ViewComponent): ViewDraft['params'] {
+export function defaultProps(component: ViewComponent): ViewDraft['params'] {
   const action = { command: 'view.setParams', args: {} };
   const day = new Date().toISOString().slice(0, 10);
   switch (component) {
@@ -26,16 +26,25 @@ function defaultProps(component: ViewComponent): ViewDraft['params'] {
 
 function otherDefaults(component: ViewComponent, day: string): ViewDraft['params'] {
   switch (component) {
+    case 'Collection': return { collection: '00000000-0000-4000-8000-000000000000' };
     case 'List': return { items: ['First item'] };
     case 'Checklist': return { items: [{ label: 'First item', checked: false }] };
     case 'Form': return { fields: [{ name: 'text', label: 'Text', kind: 'text' }],
       action: { command: 'view.setParams', args: { text: { $value: 'text' } } } };
+
+    case 'Badge': return { label: 'Label' };
+    case 'Diff': return { before: 'Before', after: 'After' };
+    case 'Widget': return { widget: 'plugin/widget', version: '1.0.0', config: {} };
+    case 'McpUi': return { title: 'Widget', resource: { uri: 'ui://example/widget', mimeType: 'text/html', text: '<p>Widget content</p>' } };
+    default: return dateDefaults(component, day);
+  }
+}
+
+function dateDefaults(component: ViewComponent, day: string): ViewDraft['params'] {
+  switch (component) {
     case 'DateTime': return { value: day };
     case 'Timeline': return { entries: [{ date: day, label: 'Event' }] };
     case 'Calendar': return { month: day.slice(0, 7), entries: [] };
-    case 'Badge': return { label: 'Label' };
-    case 'Diff': return { before: 'Before', after: 'After' };
-    case 'McpUi': return { title: 'Widget', resource: { uri: 'ui://example/widget', mimeType: 'text/html', text: '<p>Widget content</p>' } };
     default: return {};
   }
 }
@@ -71,12 +80,12 @@ function ComponentPicker({ add }: { add: (component: ViewComponent) => void }) {
   </div>;
 }
 
-export function ViewEditor({ view, onClose, onSave }: {
-  view?: PersistedView; onClose: () => void; onSave: (draft: ViewDraft, revision?: number) => Promise<void>;
+export function ViewEditor({ view, initial, onClose, onSave }: {
+  view?: PersistedView; initial?: ViewDraft; onClose: () => void; onSave: (draft: ViewDraft, revision?: number) => Promise<void>;
 }) {
   const t = useT();
   const [original, setOriginal] = useState(view?.revision);
-  const [source, setSource] = useState(() => JSON.stringify(view ? draftOf(view) : blank, null, 2));
+  const [source, setSource] = useState(() => JSON.stringify(initial ?? (view ? draftOf(view) : blank), null, 2));
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const stale = original !== view?.revision;

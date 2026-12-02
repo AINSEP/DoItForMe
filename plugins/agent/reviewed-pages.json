@@ -1,0 +1,8 @@
+{
+  "workspace-starter": {
+    "workspace-panel": {
+      "entry": "ui/workspace.js",
+      "sourceDigest": "8c168dd5ccb66b7221b0fb19d83d120acdbb0bfe08c0f5b9d6ecd70ed9cad5e1"
+    }
+  }
+}

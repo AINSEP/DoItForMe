@@ -20,7 +20,9 @@ function useSheetDocument({ item, sheets }: EditorInput) {
   return result;
 }
 
-function useSheetGrid({ item, data }: Pick<EditorInput, 'item'> & { data: SheetDocument }) {
+export function useSheetGrid({ name, data, onChange }: { name: string; data: SheetDocument; onChange?: () => void }) {
+  const change = useRef(onChange);
+  change.current = onChange;
   const host = useRef<HTMLDivElement>(null);
   const grid = useRef<ReturnType<typeof mountSheetGrid> | undefined>(undefined);
   const [loadError, setLoadError] = useState('');
@@ -36,7 +38,7 @@ function useSheetGrid({ item, data }: Pick<EditorInput, 'item'> & { data: SheetD
     queueMicrotask(() => {
       if (!mounted) return;
       try {
-        instance = mountSheetGrid({ container: surface, name: item.name, document: data });
+        instance = mountSheetGrid({ container: surface, name, document: data, onChange: () => change.current?.() });
         grid.current = instance;
         setLoadError('');
         setReady(true);
@@ -51,12 +53,12 @@ function useSheetGrid({ item, data }: Pick<EditorInput, 'item'> & { data: SheetD
       // Univer owns a React root inside this surface. Release it after the parent commit.
       queueMicrotask(() => { instance?.dispose({}); surface.remove(); });
     };
-  }, [data, item.name]);
+  }, [data, name]);
   return { container: host, grid, loadError, ready };
 }
 
 function SheetGrid({ item, sheets, data }: EditorInput & { data: SheetDocument }) {
-  const { container, grid, loadError, ready } = useSheetGrid({ item, data });
+  const { container, grid, loadError, ready } = useSheetGrid({ name: item.name, data });
   const [sheet, setSheet] = useState(0);
   const action = useLibraryAction();
   const save = () => action.run({ work: async () => {

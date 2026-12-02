@@ -43,7 +43,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env }: {
   let resolveReady!: (ready: boolean) => void;
   const ready = new Promise<boolean>((resolve) => { resolveReady = resolve; });
   const rpc = createRpcHandler({ ipc, media: browser.media });
-  const server = createHttpServer({ access, clients, ipc, renderer, ready, chat: () => services?.chat, rpc: rpc.serve });
+  const server = createHttpServer({ access, clients, ipc, renderer, ready, widgetFrame: async (token) => services?.widgetFrame(token), chat: () => services?.chat, rpc: rpc.serve });
   const close = async () => {
     clients.close();
     await closeServer({ server });
@@ -54,7 +54,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env }: {
     await listen({ server, port });
     services = await startServices({
       ...browser, ipcMain: ipc.ipcMain, sender: ipc.sender, word: createWordProcess({}),
-      userData, appVersion: version, bundledDir: path.resolve(appRoot, '../../plugins/agent'),
+      userData, appVersion: version, bundledDir: path.join(appRoot, 'dist/agent-plugins'), browserWidgets: true,
       env: runtimeEnvironment({ env }), runtimeEnv: runtimeEnvironment({ env: process.env }), platform: process.platform, fetch, logger: console, focus: () => {},
       publishChange: clients.broadcast,
       publishInventory: ({ agents }) => clients.broadcast({ channel: CHAT_CHANNELS.inventoryChanged, args: [agents] }),

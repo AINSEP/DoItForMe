@@ -1,42 +1,12 @@
+import { SetSelectionsOperation, type ISetSelectionsOperationParams } from '@univerjs/sheets';
+import type { FWorkbook } from '@univerjs/sheets/facade';
 import { UniverSheetsCorePreset } from '@univerjs/preset-sheets-core';
 import enUS from '@univerjs/preset-sheets-core/locales/en-US';
-import { CellValueType, createUniver, LocaleType, mergeLocales, type ICellData, type IWorkbookData, type IWorksheetData } from '@univerjs/presets';
+import { CommandType, createUniver, LocaleType, mergeLocales, type IRange, type IWorksheetData } from '@univerjs/presets';
+import { idFor, readGridCell, restoreWorkbook } from './workbook.js';
 import { sheetLimits } from '../limits.js';
 import type { SheetCell, SheetDocument, SheetEdit, Worksheet } from '../ports.js';
 import '@univerjs/preset-sheets-core/lib/index.css';
-
-function idFor({ index }: { index: number }) { return `sheet-${index}`; }
-
-function toGridCell({ formula, value }: SheetCell): ICellData {
-  if (formula) return { f: formula, v: value };
-  if (typeof value === 'string') return { v: value, t: CellValueType.FORCE_STRING };
-  return { v: value };
-}
-
-function gridSheet({ id, sheet }: { id: string; sheet: Worksheet }): Partial<IWorksheetData> {
-  const cellData: IWorksheetData['cellData'] = {};
-  for (const cell of sheet.cells) (cellData[cell.row] ??= {})[cell.column] = toGridCell(cell);
-  return {
-    id, name: sheet.name, cellData,
-    rowCount: Math.min(sheetLimits.rows, Math.max(60, sheet.rows + 20)),
-    columnCount: Math.min(sheetLimits.columns, Math.max(26, sheet.columns + 6)),
-  };
-}
-
-function initialWorkbook({ name, worksheets }: { name: string; worksheets: Worksheet[] }): Partial<IWorkbookData> {
-  const sheetOrder = worksheets.map((_sheet, index) => idFor({ index }));
-  const sheets = Object.fromEntries(worksheets.map((sheet, index) => {
-    const id = idFor({ index });
-    return [id, gridSheet({ id, sheet })];
-  }));
-  return { name, sheets, sheetOrder };
-}
-
-function readGridCell({ row, column, cell }: { row: number; column: number; cell: ICellData }): SheetCell {
-  const value = cell.p?.body?.dataStream?.replace(/\r\n$/u, '') ?? cell.v ?? null;
-  return { row, column, value: cell.t === CellValueType.BOOLEAN ? value === true || value === 1 : value,
-    formula: cell.f || undefined };
-}
 
 function cellKey({ row, column }: Pick<SheetCell, 'row' | 'column'>) { return row * sheetLimits.columns + column; }
 
@@ -73,16 +43,80 @@ function collectEdits({ grid, sheet }: { grid: Partial<IWorksheetData>; sheet: W
   return edits;
 }
 
-export function mountSheetGrid({ container, name, document }: { container: HTMLElement; name: string; document: SheetDocument }) {
+type Selection = { sheet: string; range?: string };
+
+type GridOptions = {
+  container: HTMLElement; name: string; document: SheetDocument; onChange?: () => void;
+  onEditing?: () => void; onSelection?: (selection: Selection) => void; initialSelection?: Selection; full?: boolean; dark?: boolean;
+};
+
+function nativeChanges(id: string, type?: CommandType) {
+  return (type === undefined || type === CommandType.MUTATION) && /^(sheet|sheets|numfmt)\.mutation\./u.test(id)
+    && !/(?:selection|active-sheet|set-worksheet-active|formula-calculation)/u.test(id);
+}
+
+function rangeName(range?: IRange) {
+  if (!range) return undefined;
+  const cell = (r: number, c: number) => {
+    let name = '';
+    for (let n = c + 1; n > 0; n = Math.floor((n - 1) / 26)) name = String.fromCharCode(65 + (n - 1) % 26) + name;
+    return name + (r + 1);
+  };
+  const first = cell(range.startRow, range.startColumn);
+  const last = cell(range.endRow, range.endColumn);
+  return first === last ? first : first + ':' + last;
+}
+
+function restoreSelection(workbook: FWorkbook, selection?: Selection) {
+  if (!selection) return;
+  const tab = workbook.getSheetByName(selection.sheet);
+  if (!tab) return;
+  workbook.setActiveSheet(tab);
+  if (selection.range) tab.getRange(selection.range).activate();
+}
+
+function bindSelectionChanges(univerAPI: ReturnType<typeof createUniver>['univerAPI'], workbook: FWorkbook, onSelection?: (selection: Selection) => void) {
+  if (!onSelection) return;
+  const moves = univerAPI.addEvent(univerAPI.Event.SelectionChanged, ({ worksheet, selections }) => {
+    onSelection({ sheet: worksheet.getSheetName(), range: rangeName(selections.at(-1)) });
+  });
+  const commands = workbook.onCommandExecuted(({ id, params }) => {
+    if (id !== SetSelectionsOperation.id) return;
+    const data = params as ISetSelectionsOperationParams;
+    const worksheet = workbook.getSheetBySheetId(data.subUnitId);
+    const range = rangeName(data.selections.at(-1)?.range);
+    if (worksheet && range) onSelection({ sheet: worksheet.getSheetName(), range });
+  });
+  return { dispose: () => { moves?.dispose(); commands.dispose(); } };
+}
+
+export function mountSheetGrid({ container, name, document, onChange, onEditing, onSelection, initialSelection, full = false, dark = false }: GridOptions) {
   const { univer, univerAPI } = createUniver({
-    locale: LocaleType.EN_US, locales: { [LocaleType.EN_US]: mergeLocales(enUS) },
-    presets: [UniverSheetsCorePreset({ container, header: false, toolbar: false, contextMenu: false, footer: false,
-      sheets: { enableFillHandle: false }, formula: { functionScreenTips: false } })],
+    locale: LocaleType.EN_US, locales: { [LocaleType.EN_US]: mergeLocales(enUS) }, darkMode: dark,
+    presets: [UniverSheetsCorePreset({ container, header: full, toolbar: full, contextMenu: full, formulaBar: full,
+      footer: full ? { sheetBar: true, statisticBar: true, menus: true, zoomSlider: true } : false,
+      disableAutoFocus: true, sheets: { enableFillHandle: full }, formula: { functionScreenTips: full } })],
   });
   try {
-    const workbook = univerAPI.createWorkbook(initialWorkbook({ name, worksheets: document.worksheets }));
+    const workbook = univerAPI.createWorkbook(restoreWorkbook(document, name));
+    restoreSelection(workbook, initialSelection);
+    const changes = full
+      ? workbook.onCommandExecuted(({ id, type }) => { if (nativeChanges(id, type)) onChange?.(); })
+      : onChange && univerAPI.addEvent(univerAPI.Event.SheetValueChanged, onChange);
+    const started = onEditing && univerAPI.addEvent(univerAPI.Event.SheetEditStarted, onEditing);
+    const ended = onEditing && univerAPI.addEvent(univerAPI.Event.SheetEditEnded, () => onChange?.());
+    const selection = () => {
+      const active = workbook.getActiveSheet();
+      return { sheet: active.getSheetName(), range: active.getSelection()?.getActiveRange()?.getA1Notation() };
+    };
+    const selected = bindSelectionChanges(univerAPI, workbook, onSelection);
     return {
+      selection,
       choose: ({ index }: { index: number }) => { workbook.setActiveSheet(idFor({ index })); },
+      setDark: (value: boolean) => univerAPI.toggleDarkMode(value),
+      activeSheet: () => workbook.getActiveSheet().getSheetName(),
+      editing: () => workbook.isCellEditing(),
+      capture: () => JSON.stringify(workbook.save()),
       edits: async (_input: Record<string, never>) => {
         if (workbook.isCellEditing() && !await workbook.endEditingAsync(true)) throw new Error('Finish the active cell edit to save.');
         const snapshot = workbook.save();
@@ -92,7 +126,9 @@ export function mountSheetGrid({ container, name, document }: { container: HTMLE
           return collectEdits({ grid, sheet });
         });
       },
-      dispose: (_input: Record<string, never>) => univer.dispose(),
+      dispose: (_input: Record<string, never>) => {
+        selected?.dispose(); changes?.dispose(); started?.dispose(); ended?.dispose(); univer.dispose();
+      },
     };
   } catch (error) {
     univer.dispose();

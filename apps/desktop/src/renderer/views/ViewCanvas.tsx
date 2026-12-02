@@ -1,3 +1,7 @@
+import { selectAssistantObject } from '../assistant-context.ts';
+import { lazy, Suspense } from 'react';
+import type { EffectReceipt } from '../../contracts/plugin-pages.ts';
+import { EffectApproval } from './EffectApproval.tsx';
 import { useId, useState, type ReactNode } from 'react';
 import { Markdown } from '@jini-ai/chat/react';
 import { useT } from '@jini-ai/ui';
@@ -9,14 +13,19 @@ import { readBridge } from '../bridge.ts';
 import { NumericChart } from '../components/ChatCharts.tsx';
 import { LibraryImage } from '../components/ChatDataView.tsx';
 import { Calendar, DateTime, Diff, McpWidget, Timeline } from './ViewDisplay.tsx';
+import { PluginWidget } from './PluginWidget.tsx';
+import { CollectionView } from './CollectionView.tsx';
+import type { RecordMutation } from '../../contracts/records.ts';
 import { ViewForm } from './ViewForm.tsx';
 import { ViewTable } from './ViewTable.tsx';
 import { describeError, useLiveData } from './live-data.ts';
 
+const EmbeddedEditor = lazy(() => import('./EmbeddedEditor.tsx'));
+
 type Props = ViewDraft['params'];
 type Action = (slot: 'action' | 'onChange', values?: Props) => void;
 type Write = (slot: 'rows' | 'items', value: ViewJson) => void;
-type Controls = { act: Action; write: Write; writable: (slot: 'rows' | 'items') => boolean };
+type Controls = { record: (mutation: RecordMutation) => Promise<boolean>; act: Action; write: Write; writable: (slot: 'rows' | 'items') => boolean };
 type Children = { id: string; label?: string; content: ReactNode }[];
 
 function ViewTabs({ children }: { children: Children }) {
@@ -109,7 +118,7 @@ function detail(component: ViewNode['component'], props: Props) {
   }
 }
 
-function interactive(component: ViewNode['component'], props: Props, { act, write, writable }: Controls) {
+function interactive(component: ViewNode['component'], props: Props, { act, write, writable, record }: Controls) {
   const save = (slot: 'rows' | 'items', hasAction: boolean) => {
     if (hasAction) return (value: ViewJson) => act('onChange', { [slot]: value });
     return writable(slot) ? (value: ViewJson) => write(slot, value) : undefined;
@@ -120,6 +129,7 @@ function interactive(component: ViewNode['component'], props: Props, { act, writ
       return <button type="button" role={action.command === 'link.open' ? 'link' : undefined}
         className="difm-button" onClick={() => act('action')}>{label}</button>;
     }
+    case 'Collection': return <CollectionView {...viewCatalog.Collection.parse(props)} write={record} />;
     case 'Form': return <ViewForm {...viewCatalog.Form.parse(props)} submit={(values) => act('action', values)} />;
     case 'DataTable': {
       const table = viewCatalog.DataTable.parse(props);
@@ -133,9 +143,9 @@ function interactive(component: ViewNode['component'], props: Props, { act, writ
 }
 
 type Data = ReturnType<typeof useLiveData>['slots'];
-type NodePorts = { bridge: ViewsBridge; view: PersistedView; slots: Data; nodes: Map<string, ViewNode>; report: (message: string) => void };
+type NodePorts = { decorate?: (node: ViewNode) => ReactNode; context: 'chat' | 'page'; preview: boolean; fixture: boolean; bridge: ViewsBridge; view: PersistedView; slots: Data; nodes: Map<string, ViewNode>; report: (message: string) => void; approve: (receipt: EffectReceipt) => void };
 
-function bindNode({ node, view, slots, bridge, report }: NodePorts & { node: ViewNode }) {
+function bindNode({ node, view, slots, bridge, report, preview, approve }: NodePorts & { node: ViewNode }) {
   const { id } = node;
   const bindings = view.bindings.filter(({ node }) => node === id);
   const props = { ...node.props };
@@ -147,42 +157,100 @@ function bindNode({ node, view, slots, bridge, report }: NodePorts & { node: Vie
     if (state?.error) failures.push(`${binding.slot} · ${state.error}`);
   }
   const run = <R extends ViewRequest>(request: R, message = '') => {
+    if (preview) { report('Change simulated in preview.'); return; }
     report('');
     void bridge.request(request).then(() => report(message)).catch((error: unknown) => report(describeError(error, 'Could not apply the change.')));
   };
   const target = { id: view.id, revision: view.revision, node: id };
   const controls: Controls = {
-    act: (slot, values) => run({ type: 'action', ...target, slot, values }, 'Action completed.'),
+    record: async (mutation) => {
+      if (preview) { report('Change simulated in preview.'); return true; }
+      await bridge.request({ type: 'recordWrite', ...target, mutation });
+      report('Record updated.');
+      return true;
+    },
+    act: (slot, values) => {
+      if (preview) { report('Action simulated in preview.'); return; }
+      report('');
+      void bridge.request({ type: 'action', ...target, slot, values }).then((result) => {
+        if ('approval' in result) approve(result.approval);
+        else report('Action completed.');
+      }).catch((error) => report(describeError(error, 'Could not apply the action.')));
+    },
     write: (slot, value) => run({ type: 'writeSlot', ...target, slot, value }),
     writable: (slot) => !bindings.some((binding) => binding.slot === slot && binding.source.kind !== 'literal'),
   };
   return { props, failures, controls, hasBindings: bindings.length > 0 };
 }
 
+const isFixtureResource = (ports: NodePorts, node: ViewNode) => ports.fixture && ['Image', 'McpUi'].includes(node.component);
+
 function CanvasNode({ id, ports }: { id: string; ports: NodePorts }) {
   const node = ports.nodes.get(id);
   if (!node) return null;
+  const block = node.component === 'Spreadsheet' || node.component === 'Document' ? <EmbeddedBlock node={node} ports={ports} />
+    : <CanvasBlock node={node} ports={ports} />;
+  return <>{ports.decorate?.(node)}{block}</>;
+}
+
+function CanvasBlock({ node, ports }: { node: ViewNode; ports: NodePorts }) {
+  if (node.component === 'Widget') return <WidgetNode node={node} ports={ports} />;
+  if (isFixtureResource(ports, node)) return <div className="difm-view-card">{node.component} resource</div>;
   const { props, failures, controls, hasBindings } = bindNode({ ...ports, node });
   const ready = viewCatalog[node.component].safeParse(props).success;
   const children = (node.children ?? []).map((child) => ({
     id: child, label: ports.nodes.get(child)?.label, content: <CanvasNode id={child} ports={ports} />,
   }));
-  return <div className="difm-view-node">
+  const select = () => {
+    const title = String(props['title'] ?? node.label ?? node.component).slice(0, 160) || node.component;
+    const reference = props['reference'];
+    if (node.component === 'Image' && typeof reference === 'string' && /^LIB:[a-f0-9-]{36}$/u.test(reference)) {
+      selectAssistantObject({ kind: 'media', id: reference.slice(4), title });
+    } else selectAssistantObject({ kind: 'component', id: ports.view.id, node: node.id, title });
+  };
+  return <div className="difm-view-node" onPointerDown={(event) => {
+    if (!ports.preview && ports.context === 'page' && event.target instanceof Element
+      && event.target.closest('.difm-view-node, .difm-embedded-editor') === event.currentTarget) select();
+  }}>
     {ready ? layout({ node, props, children }) ?? content(node.component, props) ?? detail(node.component, props) ?? interactive(node.component, props, controls)
       : <p role="status">{hasBindings ? 'Waiting for bound data.' : 'This component has invalid properties.'}</p>}
     {failures.map((error) => <p key={error} role="status">{error}</p>)}
   </div>;
 }
 
-export function ViewCanvas({ bridge, view, visible }: { bridge: ViewsBridge; view: PersistedView; visible: boolean }) {
-  const { slots, hasBindings, refresh } = useLiveData({ bridge, view, visible });
+function EmbeddedBlock({ node, ports }: { node: ViewNode; ports: NodePorts }) {
+  const title = String(node.props['title'] ?? node.label ?? node.component);
+  if (ports.fixture) return <div className="difm-view-card">{title} · {node.component}</div>;
+  const id = ports.view.id;
+  return <Suspense fallback={<p role="status">Opening {title}…</p>}><EmbeddedEditor
+    key={JSON.stringify([id, node.id, node.component, node.props['reference']])} bridge={ports.bridge} id={id} node={node.id} title={title} readOnly={ports.preview} />
+  </Suspense>;
+}
+
+function WidgetNode({ node, ports }: { node: ViewNode; ports: NodePorts }) {
+  if (ports.fixture) return <div className="difm-view-card">Widget · {String(node.props['widget'])}</div>;
+  const slots = Object.fromEntries(ports.view.bindings.filter((binding) => binding.node === node.id).flatMap((binding) => {
+    const value = binding.source.kind === 'literal' ? binding.source.value : ports.slots[`${node.id}.${binding.slot}`]?.value;
+    return value === undefined ? [] : [[binding.slot, value]];
+  }));
+  const { id, revision } = ports.view;
+  return <PluginWidget node={node} bridge={ports.bridge} target={{ id, revision, node: node.id, context: ports.context }}
+    bindings={slots} preview={ports.preview} report={ports.report} />;
+}
+
+export function ViewCanvas({ bridge, view, visible, context = 'page', preview = false, fixture = false, decorate }: {
+  bridge: ViewsBridge; view: PersistedView; visible: boolean; context?: 'chat' | 'page'; preview?: boolean; fixture?: boolean; decorate?: (node: ViewNode) => ReactNode;
+}) {
+  const { slots, hasBindings, refresh } = useLiveData({ bridge, view, visible: visible && !fixture });
   const [status, report] = useState('');
+  const [approval, approve] = useState<EffectReceipt>();
   const nodes = new Map(view.spec.nodes.map((node) => [node.id, node]));
   return <div className="difm-view-canvas">
-    {hasBindings && <button type="button" className="difm-button" onClick={refresh}>
+    {hasBindings && !fixture && <button type="button" className="difm-button" onClick={refresh}>
       Refresh data
     </button>}
-    <CanvasNode id={view.spec.root} ports={{ bridge, view, nodes, slots, report }} />
+    <CanvasNode id={view.spec.root} ports={{ bridge, view, nodes, slots, report, context, preview, fixture, decorate, approve }} />
     {status && <p role="status">{status}</p>}
+    {approval && <EffectApproval bridge={bridge} initial={approval} finish={() => approve(undefined)} />}
   </div>;
 }

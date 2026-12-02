@@ -4,7 +4,7 @@ import type { InstalledPackage } from '../../contracts/plugins.ts';
 import type { PluginServerRecord } from './bundled-stdio.ts';
 
 export type PluginRecord = Omit<InstalledPackage, 'mcpServers'> & {
-  root: string; digest?: string; importedSkill?: ImportedSkill; mcpServers: readonly PluginServerRecord[];
+  root: string; digest?: string; importedSkill?: ImportedSkill; mcpServers: readonly PluginServerRecord[]; uiFiles?: Record<string, string>; reviewedPages?: Record<string, string>;
 };
 type Row = { payload: string; enabled: number };
 

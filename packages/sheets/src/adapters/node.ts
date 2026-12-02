@@ -51,3 +51,9 @@ export function createNodeSheetCodec(_input: Record<string, never>): SheetCodec 
     result: encodeResult,
   };
 }
+
+export { calculateWorkbook } from './calculate.js';
+export { exportCsv } from './csv.js';
+export { exportXlsx } from './xlsx.js';
+
+export { applyNumberFormat, captureWorkbook, numberFormats } from './workbook.js';

@@ -1,19 +1,31 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { checkViewDraft, draftOf, lookupBinding, type PersistedView, type ViewDraft, type ViewPatch, type ViewSummary, type ViewTarget } from '../../contracts/views.ts';
+import { checkViewDraft, draftOf, lookupBinding, pageMetadataSchema, type PageMetadata, type PersistedView, type ViewDraft, type ViewPatch, type ViewSummary, type ViewTarget } from '../../contracts/views.ts';
 
-type ViewRow = { id: string; conversation_id: string | null; revision: number; saved: number; pinned: number; draft: string; history: string };
-type StoredView = { view: PersistedView; history: ViewDraft[]; conversationId: string | null };
+type ViewRow = { id: string; conversation_id: string | null; revision: number; saved: number; pinned: number;
+  draft: string; history: string; page_meta: string | null; pin_order: number };
+type PageOrigin = Pick<PageMetadata, 'source' | 'template'>;
+type HistoryEntry = { draft: ViewDraft; origin: PageOrigin };
+type StoredView = { view: PersistedView; history: HistoryEntry[]; conversationId: string | null };
+type PageCreate = { draft: ViewDraft; conversationId?: string; saved: boolean; pinned?: boolean; origin?: PageOrigin; intent?: string };
+type StorePorts = { db: DatabaseSync; changed: () => void; validateWidgets?: (draft: ViewDraft) => void };
+
+const defaultOrigin: PageOrigin = { source: 'ai-composed' };
+const originOf = ({ source, template }: PageOrigin): PageOrigin => ({ source, template });
 
 function readRow(row: ViewRow): StoredView {
-  const history = JSON.parse(row.history) as ViewDraft[];
+  const history = (JSON.parse(row.history) as (ViewDraft | HistoryEntry)[])
+    .map((entry) => 'draft' in entry ? entry : { draft: entry, origin: defaultOrigin });
+  const meta: PageMetadata = row.page_meta ? pageMetadataSchema.parse(JSON.parse(row.page_meta)) : {
+    ...defaultOrigin, trashed: false, pinOrder: row.pin_order, publishedRevision: row.saved ? row.revision : null,
+  };
   return { conversationId: row.conversation_id, history, view: {
-    ...JSON.parse(row.draft) as ViewDraft, id: row.id, revision: row.revision,
+    ...JSON.parse(row.draft) as ViewDraft, ...meta, pinOrder: row.pin_order, id: row.id, revision: row.revision,
     saved: Boolean(row.saved), pinned: Boolean(row.pinned), canUndo: history.length > 0,
   } };
 }
 
-export function applyViewPatches(previous: ViewDraft, patches: ViewPatch[]) {
+function applyViewPatches(previous: ViewDraft, patches: ViewPatch[]) {
   const draft = structuredClone(draftOf(previous));
   const nodes = new Map(draft.spec.nodes.map((node) => [node.id, node]));
   const bindings = new Map(draft.bindings.map((binding) => [`${binding.node}.${binding.slot}`, binding]));
@@ -51,77 +63,201 @@ export function updateLiteralSlot({ view, nodeId, slot, value }: {
   return draft;
 }
 
-function openViewRecords({ db, changed }: { db: DatabaseSync; changed: () => void }) {
+function migratePages(db: DatabaseSync) {
   db.exec(`CREATE TABLE IF NOT EXISTS editable_views (
     id TEXT PRIMARY KEY, conversation_id TEXT, revision INTEGER NOT NULL,
     saved INTEGER NOT NULL, pinned INTEGER NOT NULL, draft TEXT NOT NULL, history TEXT NOT NULL
   ) STRICT`);
+  const columns = new Set(db.prepare('PRAGMA table_info(editable_views)').all().map(({ name }) => name));
+  if (!columns.has('page_meta')) db.exec('ALTER TABLE editable_views ADD COLUMN page_meta TEXT');
+  if (!columns.has('install_intent')) db.exec('ALTER TABLE editable_views ADD COLUMN install_intent TEXT');
+  if (!columns.has('pin_order')) {
+    db.exec(`BEGIN;
+      ALTER TABLE editable_views ADD COLUMN pin_order INTEGER NOT NULL DEFAULT 0;
+      UPDATE editable_views SET pin_order = (SELECT MAX(rowid) FROM editable_views) - rowid + 1 WHERE pinned = 1;
+      COMMIT`);
+  }
+  db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS editable_views_install_intent ON editable_views(install_intent);
+    CREATE TABLE IF NOT EXISTS editable_view_pin_moves (
+      id TEXT PRIMARY KEY, revision INTEGER NOT NULL, neighbor TEXT NOT NULL, neighbor_revision INTEGER NOT NULL
+    ) STRICT`);
+}
+
+function readPageRecords({ db, changed, validateWidgets }: StorePorts) {
   const read = db.prepare('SELECT * FROM editable_views WHERE id = ?');
-  const summaries = db.prepare("SELECT id, pinned, revision, json_extract(draft, '$.spec.title') AS title FROM editable_views WHERE saved = 1 ORDER BY rowid DESC");
-  const insert = db.prepare('INSERT INTO editable_views VALUES (?, ?, 1, ?, ?, ?, ?)');
-  const update = db.prepare('UPDATE editable_views SET draft = ?, history = ?, saved = ?, pinned = ?, revision = revision + 1 WHERE id = ? AND revision = ?');
-  const get = ({ id, conversationId }: { id: string; conversationId?: string }) => {
-    const row = read.get(id) as ViewRow | undefined;
-    if (!row || (conversationId !== undefined && row.conversation_id !== conversationId)) throw new Error('This view is unavailable.');
-    return readRow(row);
+  const byIntent = db.prepare('SELECT * FROM editable_views WHERE install_intent = ?');
+  const summaries = db.prepare(`SELECT id, pinned, revision, pin_order AS pinOrder,
+      COALESCE(json_extract(page_meta, '$.source'), 'ai-composed') AS source,
+      COALESCE(json_extract(page_meta, '$.trashed'), 0) AS trashed, json_extract(draft, '$.spec.title') AS title
+    FROM editable_views WHERE saved = 1 AND COALESCE(json_extract(page_meta, '$.trashed'), 0) = ?
+    ORDER BY pinned DESC, pin_order ASC, rowid DESC`);
+  const insert = db.prepare(`INSERT INTO editable_views
+    (id, conversation_id, revision, saved, pinned, draft, history, page_meta, pin_order, install_intent)
+    VALUES (?, ?, 1, ?, ?, ?, '[]', ?, ?, ?)`);
+  const nextOrder = db.prepare('SELECT COALESCE(MAX(pin_order), 0) + 1 AS next FROM editable_views');
+  const validate = (input: unknown) => {
+    const draft = checkViewDraft(input);
+    validateWidgets?.(draft);
+    return draft;
   };
-  const current = ({ id, revision }: ViewTarget, conversationId?: string) => {
-    const record = get({ id, conversationId });
-    if (record.view.revision !== revision) throw new Error('This view changed. Reopen the latest revision and apply your edit again.');
+  const get = ({ id, conversationId, includeTrash = false }: { id: string; conversationId?: string; includeTrash?: boolean }) => {
+    const row = read.get(id) as ViewRow | undefined;
+    if (!row || (conversationId !== undefined && row.conversation_id !== conversationId)) throw new Error('This page is unavailable.');
+    const record = readRow(row);
+    if (record.view.trashed && !includeTrash) throw new Error('This page is in Trash.');
     return record;
   };
-  const commit = ({ view, history }: StoredView, target: ViewTarget) => {
-    const result = update.run(JSON.stringify(draftOf(view)), JSON.stringify(history), Number(view.saved), Number(view.pinned), target.id, target.revision);
-    if (!result.changes) throw new Error('This view changed. Reopen the latest revision and apply your edit again.');
-    changed();
-    return get(target).view;
-  };
   return {
-    commit,
-    list: (): ViewSummary[] => (summaries.all() as (Omit<ViewSummary, 'pinned'> & { pinned: number })[])
-      .map((row) => ({ ...row, pinned: Boolean(row.pinned) })),
-    get, current,
-    create: ({ draft, conversationId, saved, pinned = false }: { draft: ViewDraft; conversationId?: string; saved: boolean; pinned?: boolean }) => {
+    get, validate,
+    nextPinOrder: () => Number(nextOrder.get()?.['next']),
+    list: ({ trashed = false } = {}): ViewSummary[] => (summaries.all(Number(trashed)) as
+      (Omit<ViewSummary, 'pinned' | 'trashed'> & { pinned: number; trashed: number })[])
+      .map((row) => ({ ...row, pinned: Boolean(row.pinned), trashed: Boolean(row.trashed) })),
+    byIntent: (intent: string) => {
+      const row = byIntent.get(intent) as ViewRow | undefined;
+      return row && readRow(row).view;
+    },
+    create: ({ draft, conversationId, saved, pinned = false, origin = defaultOrigin, intent }: PageCreate) => {
       const id = randomUUID();
-      insert.run(id, conversationId ?? null, Number(saved), Number(pinned), JSON.stringify(checkViewDraft(draft)), '[]');
+      const pinOrder = pinned ? Number(nextOrder.get()?.['next']) : 0;
+      const meta: PageMetadata = { ...origin, trashed: false, pinOrder, publishedRevision: saved ? 1 : null };
+      insert.run(id, conversationId ?? null, Number(saved), Number(pinned), JSON.stringify(validate(draft)), JSON.stringify(meta), pinOrder, intent ?? null);
       changed();
       return get({ id }).view;
-    },
-    discardPlacement: ({ id }: { id: string }) => {
-      db.prepare('DELETE FROM editable_views WHERE id = ? AND saved = 0 AND revision = 1').run(id);
-      changed();
     },
   };
 }
 
-export function createViewStore(ports: Parameters<typeof openViewRecords>[0]) {
-  const { commit, ...records } = openViewRecords(ports);
-  const { current } = records;
+type Records = ReturnType<typeof readPageRecords>;
+
+function bindPageWrites({ db, changed }: StorePorts, records: Records) {
+  const update = db.prepare(`UPDATE editable_views SET draft = ?, history = ?, saved = ?, pinned = ?, page_meta = ?, pin_order = ?, revision = revision + 1
+    WHERE id = ? AND revision = ?`);
+  const current = ({ id, revision }: ViewTarget, conversationId?: string, includeTrash = false) => {
+    const record = records.get({ id, conversationId, includeTrash });
+    if (record.view.revision !== revision) throw new Error('This page changed. Reopen the latest revision and apply your edit again.');
+    return record;
+  };
+  const write = ({ view, history }: StoredView) => {
+    const { saved, pinned, pinOrder, revision } = view;
+    const meta = pageMetadataSchema.parse({ ...view, publishedRevision: saved ? revision + 1 : null });
+    const result = update.run(JSON.stringify(draftOf(view)), JSON.stringify(history), Number(saved), Number(pinned),
+      JSON.stringify(meta), pinOrder, view.id, revision);
+    if (!result.changes) throw new Error('This page changed. Reopen the latest revision and apply your edit again.');
+  };
+  const commit = (record: StoredView) => {
+    write(record);
+    changed();
+    return records.get({ id: record.view.id, includeTrash: true }).view;
+  };
+  return { current, write, commit };
+}
+
+function bindPageContent(records: Records, { current, commit }: ReturnType<typeof bindPageWrites>) {
+  const edit = (target: ViewTarget, draft: ViewDraft | ((current: PersistedView) => ViewDraft), conversationId?: string, origin?: PageOrigin) => {
+    const record = current(target, conversationId);
+    const checked = records.validate(typeof draft === 'function' ? draft(record.view) : draft);
+    if (!origin && JSON.stringify(draftOf(record.view)) === JSON.stringify(checked)) return record.view;
+    record.history = [...record.history, { draft: draftOf(record.view), origin: originOf(record.view) }].slice(-20);
+    Object.assign(record.view, checked, origin);
+    return commit(record);
+  };
   return {
-    ...records,
-    edit: (target: ViewTarget, draft: ViewDraft, conversationId?: string) => {
-      const record = current(target, conversationId);
-      const checked = checkViewDraft(draft);
-      if (JSON.stringify(draftOf(record.view)) === JSON.stringify(checked)) return record.view;
-      record.history = [...record.history, draftOf(record.view)].slice(-20);
-      Object.assign(record.view, checked);
-      return commit(record, target);
-    },
-    mark: (target: ViewTarget, pinned?: boolean) => {
-      const record = current(target);
-      if (record.view.saved && (pinned === undefined || pinned === record.view.pinned)) return record.view;
-      record.view.saved = true;
-      if (pinned !== undefined) record.view.pinned = pinned;
-      return commit(record, target);
-    },
+    edit,
+    patch: (target: ViewTarget, patches: ViewPatch[], conversationId?: string,
+      guard?: (draft: ViewDraft, current: PersistedView) => void) => edit(target, (previous) => {
+      const draft = applyViewPatches(previous, patches);
+      guard?.(draft, previous);
+      return draft;
+    }, conversationId),
     undo: (target: ViewTarget) => {
       const record = current(target);
       const previous = record.history.pop();
       if (!previous) throw new Error('There are no edits to undo.');
-      Object.assign(record.view, previous);
-      return commit(record, target);
+      Object.assign(record.view, previous.draft, previous.origin);
+      return commit(record);
     },
   };
+}
+
+type PageWrites = ReturnType<typeof bindPageWrites>;
+function swapPins(ports: StorePorts, writes: PageWrites, record: StoredView, other: StoredView, remember: boolean) {
+  [record.view.pinOrder, other.view.pinOrder] = [other.view.pinOrder, record.view.pinOrder];
+  const { id, revision } = record.view;
+  ports.db.exec('BEGIN IMMEDIATE');
+  try {
+    writes.write(record);
+    writes.write(other);
+    if (remember) {
+      ports.db.prepare('INSERT OR REPLACE INTO editable_view_pin_moves VALUES (?, ?, ?, ?)')
+        .run(id, revision + 1, other.view.id, other.view.revision + 1);
+    } else ports.db.prepare('DELETE FROM editable_view_pin_moves WHERE id = ?').run(id);
+    ports.db.exec('COMMIT');
+  } catch (error) {
+    ports.db.exec('ROLLBACK');
+    throw error;
+  }
+  ports.changed();
+}
+
+function reorderPage(ports: StorePorts, records: Records, writes: PageWrites, target: ViewTarget, direction: 'up' | 'down') {
+  const record = writes.current(target);
+  const pinned = records.list().filter(({ pinned }) => pinned);
+  const index = pinned.findIndex(({ id }) => id === target.id);
+  const neighbor = pinned[index + (direction === 'up' ? -1 : 1)];
+  if (index < 0 || !neighbor) return record.view;
+  swapPins(ports, writes, record, writes.current(neighbor), true);
+  return records.get(target).view;
+}
+
+function undoReorder(ports: StorePorts, records: Records, writes: PageWrites, target: ViewTarget) {
+  const record = writes.current(target);
+  const move = ports.db.prepare('SELECT * FROM editable_view_pin_moves WHERE id = ? AND revision = ?').get(target.id, target.revision);
+  if (!move) throw new Error('This move can no longer be undone.');
+  const other = writes.current({ id: String(move['neighbor']), revision: Number(move['neighbor_revision']) });
+  swapPins(ports, writes, record, other, false);
+  return records.get(target).view;
+}
+
+function bindPageLifecycle(ports: StorePorts, records: Records, writes: ReturnType<typeof bindPageWrites>) {
+  const { current, commit } = writes;
+  return {
+    mark: (target: ViewTarget, pinned?: boolean) => {
+      const record = current(target);
+      const { view } = record;
+      if (view.saved && (pinned === undefined || pinned === view.pinned)) return view;
+      view.saved = true;
+      if (pinned === true && !view.pinned) view.pinOrder = records.nextPinOrder();
+      if (pinned !== undefined) view.pinned = pinned;
+      return commit(record);
+    },
+    duplicate: (target: ViewTarget) => {
+      const { view } = current(target);
+      const draft = draftOf(view);
+      const title = `${draft.spec.title.slice(0, 113)} (copy)`;
+      return records.create({ saved: true, draft: { ...draft, spec: { ...draft.spec, title } }, origin: originOf(view) });
+    },
+    trash: (target: ViewTarget, trashed: boolean) => {
+      const record = current(target, undefined, true);
+      if (!record.view.saved) throw new Error('Save the page before moving it to Trash.');
+      if (record.view.trashed === trashed) return record.view;
+      record.view.trashed = trashed;
+      return commit(record);
+    },
+    undoReorder: (target: ViewTarget) => undoReorder(ports, records, writes, target),
+    reorder: (target: ViewTarget, direction: 'up' | 'down') => reorderPage(ports, records, writes, target, direction),
+    discardPlacement: ({ id }: { id: string }) => {
+      ports.db.prepare('DELETE FROM editable_views WHERE id = ? AND saved = 0 AND revision = 1').run(id);
+      ports.changed();
+    },
+  };
+}
+
+export function createViewStore(ports: StorePorts) {
+  migratePages(ports.db);
+  const records = readPageRecords(ports);
+  const writes = bindPageWrites(ports, records);
+  return { ...records, current: writes.current, ...bindPageContent(records, writes), ...bindPageLifecycle(ports, records, writes) };
 }
 
 export type ViewStore = ReturnType<typeof createViewStore>;

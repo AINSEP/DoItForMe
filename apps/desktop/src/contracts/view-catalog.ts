@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { documentReference, embeddedTitle, spreadsheetReference } from './embedded-editors.ts';
+import { collectionReference, collectionSnapshot } from './records.ts';
+import { contributionId, uiVersion, widgetAction } from './plugin-ui.ts';
 
 export const viewLabel = z.string().trim().min(1).max(120);
 export const viewKey = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/u);
@@ -16,7 +19,7 @@ const calendarDay = z.iso.date();
 const alignment = z.enum(['start', 'center', 'stretch']);
 const tone = z.enum(['neutral', 'positive', 'warning', 'negative']);
 const title = viewLabel.optional();
-export const viewAction = z.strictObject({ command: z.enum(['view.setParams', 'link.open']), args: jsonRecord });
+export const viewAction = z.strictObject({ command: z.enum(['view.setParams', 'link.open', 'record.create', 'effect.simulate']), args: jsonRecord });
 export const viewCell = z.union([shortText, z.number(), z.boolean(), z.null()]);
 export const chartStyle = z.enum(['line', 'bar', 'area', 'pie', 'donut']);
 export const viewChart = z.strictObject({
@@ -59,6 +62,9 @@ export const viewCatalog = {
   List: z.strictObject({ items: z.array(shortText).max(100), ordered: z.boolean().optional() }),
   Checklist: z.strictObject({ items: z.array(z.strictObject({ label: viewLabel, checked: z.boolean() })).max(100),
     onChange: viewAction.optional() }),
+  Collection: z.strictObject({ collection: collectionReference, data: collectionSnapshot.optional(), title }),
+  Spreadsheet: z.strictObject({ title: embeddedTitle, reference: spreadsheetReference.optional() }),
+  Document: z.strictObject({ title: embeddedTitle, reference: documentReference.optional() }),
   Form: z.strictObject({ fields: formFields, submitLabel: title, action: viewAction }),
   DateTime: z.strictObject({ value: z.union([calendarDay, z.iso.datetime({ offset: true }), z.iso.time()]),
     format: z.enum(['date', 'time', 'datetime']).optional(), label: title }),
@@ -67,6 +73,8 @@ export const viewCatalog = {
   Badge: z.strictObject({ label: viewLabel, tone: tone.optional() }),
   Button: z.strictObject({ label: viewLabel, action: viewAction }),
   Diff: z.strictObject({ before: body, after: body, title }),
+  Widget: z.strictObject({ widget: contributionId, version: uiVersion, config: jsonRecord,
+    events: z.record(viewKey, widgetAction).optional() }),
   McpUi: z.strictObject({ title: viewLabel, resource: widgetResource, height: z.number().int().min(120).max(650).optional() }),
 };
 

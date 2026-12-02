@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '@jini-ai/ui';
+import type { AssistantAction } from '../contracts/assistant-context.ts';
 import type { ListedTaskType, TasksBridge } from '../contracts/tasks.ts';
 import type { PdfBridge } from '../contracts/pdf.ts';
 import type { NotesBridge } from '../contracts/notes.ts';
@@ -7,8 +8,9 @@ import { renderNoteWorkspace } from './pages/notes/workspace-routes.tsx';
 import type { MemoryBridge } from '../contracts/memory.ts';
 import { MEMORY_PANEL_ID } from './pages/memory/panel.ts';
 import type { SheetsBridge } from '../contracts/sheets.ts';
+import { legacyOfficeRoute } from './pages/office/routes.ts';
 import type { LibraryBridge } from '../contracts/library.ts';
-import { LIBRARY_PANEL_ID, libraryRouteAliases } from './pages/library/panels.ts';
+import { LIBRARY_PANEL_ID, MEDIA_PANEL_ID, libraryRouteAliases } from './pages/library/panels.ts';
 import type { SchedulesBridge } from '../contracts/schedules.ts';
 import type { ChatBridge, DifmBridge } from '../contracts/bridge.ts';
 import { ApiKeysLauncher } from './components/api-keys/ApiKeysLauncher.tsx';
@@ -16,6 +18,7 @@ import { AppSidebar } from './components/AppSidebar.tsx';
 import { AdminPresentation } from './components/AdminPresentation.tsx';
 import { CommandPrompts } from './components/CommandPrompts.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
+import { AssistantLauncher, useAssistantCorner } from './components/AssistantLauncher.tsx';
 import { hasWorkspaceModal, useWorkspaceModalFocus } from './components/workspace-overlay-focus.ts';
 import { assistantId, Toolbar } from './components/ShellChrome.tsx';
 import { PagePlaceholder } from './components/PagePlaceholder.tsx';
@@ -28,8 +31,11 @@ import { Secrets } from './pages/Secrets.tsx';
 import { TasksPage } from './pages/tasks/TasksPage.tsx';
 import { useTaskQuery } from './pages/tasks/task-query.ts';
 import { Playground } from './pages/Playground.tsx';
-import { ViewsPage, useSavedViews } from './views/ViewsPage.tsx';
-import { viewPanels, viewsPanel, viewsPanelId } from './views/routes.ts';
+import { pluginPageRoute } from '../contracts/plugin-pages.ts';
+import { PluginFullPage } from './views/PluginFullPage.tsx';
+import { CustomPage } from './views/CustomPage.tsx';
+import { ViewsPage, usePluginPages, useSavedViews } from './views/ViewsPage.tsx';
+import { customPanel, customPanelId, fallbackViewPanel, isWorkspacePageRoute, pluginPagePanels, viewPanels, viewsPanel, viewsPanelId } from './views/routes.ts';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useAgentInventory } from './hooks/use-agent-inventory.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
@@ -53,11 +59,16 @@ function useTaskNav({ model, bridge }: { model: NavModel<PageContent>; bridge: T
 
 function useWorkspaceNav({ model: base, bridge }: AppProps) {
   const saved = useSavedViews(bridge?.views);
+  const pluginPages = usePluginPages(bridge?.views);
   const { model: taskModel, types, error } = useTaskNav({ model: base, bridge: bridge?.tasks });
   const model = useMemo(() => bridge?.views ? createNavModel({
-    panels: [...taskModel.panels, viewsPanel, ...viewPanels(saved.views)], defaultPanelId: taskModel.defaultPanelId,
-  }) : taskModel, [bridge?.views, taskModel, saved.views]);
+    panels: [...taskModel.panels, viewsPanel, customPanel, ...viewPanels(saved.views), ...pluginPagePanels(pluginPages)], defaultPanelId: taskModel.defaultPanelId,
+  }) : taskModel, [bridge?.views, taskModel, saved.views, pluginPages]);
   return { model, types, error, saved };
+}
+
+function workspacePanel(model: NavModel<PageContent>, id: string) {
+  return model.panels.find((panel) => panel.id === id) ?? fallbackViewPanel(id) ?? findPanel({ model, id });
 }
 
 function showChat(bridge: DifmBridge['commands']) {
@@ -66,58 +77,46 @@ function showChat(bridge: DifmBridge['commands']) {
   else fallback();
 }
 
-function useAssistantDock(chatPage: boolean, commands: DifmBridge['commands']) {
-  const assistantButton = useRef<HTMLButtonElement>(null);
-  const [dockOpen, setDockOpen] = useState(false);
-  const closeChat = useCallback(() => {
-    setDockOpen(false);
-    assistantButton.current?.focus();
-  }, []);
-  useEffect(() => {
-    if (chatPage) setDockOpen(false);
-    if (chatPage || !dockOpen) return;
-    document.getElementById(assistantId)?.focus();
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented && !hasWorkspaceModal()) closeChat();
-    };
-    document.addEventListener('keydown', onEscape);
-    return () => document.removeEventListener('keydown', onEscape);
-  }, [chatPage, dockOpen, closeChat]);
-  const expandChat = () => { setDockOpen(false); showChat(commands); };
-  return { assistantButton, dockOpen: dockOpen && !chatPage, setDockOpen, closeChat, expandChat };
-}
-
 export function App({ model: baseModel, bridge }: AppProps) {
   useWorkspaceModalFocus();
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
-  const activeId = useHashRoute({ model, aliases: libraryRouteAliases });
-  const panel = findPanel({ model, id: activeId });
+  useLegacyOfficeRoute();
+  const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute, aliases: libraryRouteAliases });
+  const panel = workspacePanel(model, activeId);
   const version = useAppVersion({ bridge });
   const { chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views, commands } = bridge ?? {};
   const inventory = useAgentInventory({ bridge: chat });
   const presentation = useInterfacePreferences({ bridge: appData });
   const t = useT();
   const chatPage = activeId === HOME_PANEL_ID;
-  const viewPage = renderViewsPage({ panel, bridge: views, saved });
-  const { assistantButton, dockOpen, setDockOpen, closeChat, expandChat } = useAssistantDock(chatPage, commands);
+  const { assistantButton, dockOpen, toggle, closeChat, expandChat, setDockOpen } = useChatDock(chatPage, commands);
+  const placement = useAssistantCorner();
+  const moveAssistant = placement.move;
+  const showAssistant = useCallback((action: AssistantAction) => {
+    if (chatPage) return;
+    if (action.type === 'move') moveAssistant(action.corner);
+    else if (action.type === 'close') closeChat();
+    else setDockOpen(true);
+  }, [chatPage, closeChat, moveAssistant, setDockOpen]);
+  const viewPage = renderOffice(activeId, views) ?? renderViewsPage({ panel, bridge: views, saved });
   const [secretsVersion, refreshSecrets] = useState(0);
   const manageSecrets = () => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); };
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
-      <CommandPrompts bridge={commands} />
+      <CommandPrompts bridge={commands} showAssistant={showAssistant} />
       <a href="#main-content" className="difm-skip" onClick={(event) => {
         event.preventDefault(); document.getElementById('main-content')?.focus();
       }}>{t('Skip to content')}</a>
-      <Toolbar keys={<ToolbarKeys bridge={bridge} managed={manageSecrets} />} version={version} notifications={notifications} assistant={chatPage ? undefined : {
-        open: dockOpen, buttonRef: assistantButton, onToggle: () => setDockOpen((open) => !open),
-      }} />
+      <Toolbar keys={<ToolbarKeys bridge={bridge} managed={manageSecrets} />} version={version} notifications={notifications} />
       <div className="difm-workspace">
         <AppSidebar groups={model.groups} activeId={activeId} />
-        <main className="difm-main" id="main-content" tabIndex={-1}>
-          {!chatPage && <div className="difm-page-content" key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
-            {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />}
+        <main className="difm-main" data-chat-page={chatPage} id="main-content" tabIndex={-1}>
+          {!chatPage && <div className="difm-page-frame" data-corner={placement.corner}>
+            <AssistantLauncher button={assistantButton} open={dockOpen} toggle={toggle} placement={placement} />
+            <div className="difm-page-content" key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
+              {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />}
+            </div>
           </div>}
-          <div className="difm-dock-backdrop" hidden={!dockOpen} aria-hidden="true" onClick={closeChat} />
           <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
         </main>
@@ -127,7 +126,74 @@ export function App({ model: baseModel, bridge }: AppProps) {
   );
 }
 
+function useChatDock(chatPage: boolean, commands: DifmBridge['commands']) {
+  const assistantButton = useRef<HTMLButtonElement>(null);
+  const [dockOpen, setDockOpen] = useState(false);
+  useOfficeAssistant(setDockOpen);
+  const closeChat = useCallback(() => {
+    setDockOpen(false);
+    assistantButton.current?.focus();
+  }, []);
+  useEffect(() => {
+    if (chatPage) setDockOpen(false);
+    if (chatPage || !dockOpen) return;
+    document.getElementById(assistantId)?.focus();
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented && !hasWorkspaceModal() && !document.querySelector('[data-menu-panel]')) closeChat();
+    };
+    document.addEventListener('keydown', onEscape);
+    return () => document.removeEventListener('keydown', onEscape);
+  }, [chatPage, dockOpen, closeChat]);
+  const toggle = useCallback(() => {
+    if (!chatPage) setDockOpen((open) => !open);
+  }, [chatPage]);
+  useEffect(() => {
+    if (chatPage) return;
+    const shortcut = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'k') return;
+      if (hasWorkspaceModal()) return;
+      event.preventDefault();
+      toggle();
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [chatPage, toggle]);
+  const expandChat = () => { setDockOpen(false); showChat(commands); };
+  return { assistantButton, dockOpen: dockOpen && !chatPage, toggle, closeChat, expandChat, setDockOpen };
+}
+
+function useOfficeAssistant(setOpen: (open: boolean) => void) {
+  useEffect(() => {
+    const open = () => setOpen(true);
+    window.addEventListener('difm:office-assist', open);
+    return () => window.removeEventListener('difm:office-assist', open);
+  }, [setOpen]);
+}
+
+function useLegacyOfficeRoute() {
+  useEffect(() => {
+    const redirect = () => {
+      const route = legacyOfficeRoute();
+      if (route) location.replace(route);
+    };
+    redirect();
+    window.addEventListener('hashchange', redirect);
+    return () => window.removeEventListener('hashchange', redirect);
+  }, []);
+}
+
+function renderOffice(id: string, bridge: DifmBridge['views']) {
+  const kind = id === 'office-docs' ? 'Document' : id === 'office-sheets' ? 'Spreadsheet' : undefined;
+  if (bridge && kind) return <Suspense fallback={<p role="status">Opening Office…</p>}><OfficePage kind={kind} bridge={bridge} /></Suspense>;
+}
+
 function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: DifmBridge['views']; saved: ReturnType<typeof useSavedViews> }) {
+  if (panel.id === customPanelId && bridge) return <AdminPresentation><CustomPage bridge={bridge} pages={saved.views} error={saved.error} /></AdminPresentation>;
+  if (bridge && pluginPageRoute.safeParse(panel.id).success) {
+    const page = panel.render.pluginPage;
+    if (page?.trust === 'stub') return <AdminPresentation><PagePlaceholder content={panel.render} description={page.description} /></AdminPresentation>;
+    return <AdminPresentation><PluginFullPage bridge={bridge} route={panel.id} page={page} /></AdminPresentation>;
+  }
   if (panel.id !== viewsPanelId && !panel.render.savedViewId) return;
   return <AdminPresentation><ViewsPage bridge={bridge} saved={saved} pinnedId={panel.render.savedViewId} /></AdminPresentation>;
 }
@@ -144,12 +210,13 @@ const MemoryPage = lazy(() => import('./pages/memory/MemoryPage.tsx'));
 
 const LibraryPage = lazy(() => import('./pages/library/LibraryPage.tsx'));
 
-function renderLocalFilePage({ panel, library, pdf, sheets, notes, chat, tasks, t }: {
-  panel: DifmPanel; library?: LibraryBridge; pdf?: PdfBridge; sheets?: SheetsBridge;
-  notes?: NotesBridge; chat?: ChatBridge; tasks?: TasksBridge; t: ReturnType<typeof useT>;
+const OfficePage = lazy(() => import('./pages/office/OfficePage.tsx'));
+
+function renderLocalFilePage({ panel, pdf, library, sheets, notes, chat, tasks, t }: {
+  panel: DifmPanel; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; tasks?: TasksBridge;
+  notes?: NotesBridge; chat?: ChatBridge; t: ReturnType<typeof useT>;
 }) {
-  if (panel.id !== LIBRARY_PANEL_ID || !library || !pdf) return undefined;
-  return <AdminPresentation>
+  if ((panel.id === LIBRARY_PANEL_ID || panel.id === MEDIA_PANEL_ID) && library && pdf) return <AdminPresentation>
     <Suspense fallback={<p role="status">{t('Loading Library…')}</p>}>
       <LibraryPage library={library} pdf={pdf} tasks={tasks} sheets={sheets} notes={notes} conversations={chat?.history} />
     </Suspense>

@@ -1,0 +1,226 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "workspace-starter",
+  "version": "1.1.0",
+  "description": "Editable trackers, a reusable board widget, and a simulated delivery page.",
+  "extensions": {
+    "difm": {
+      "displayName": "Workspace Starter",
+      "ui": {
+        "version": 1,
+        "widgets": [
+          {
+            "id": "board",
+            "version": "1.0.0",
+            "title": "Status Board",
+            "description": "Show cards in named columns and select a card to pass its title back to the page.",
+            "tags": [
+              "kanban",
+              "board",
+              "status",
+              "ideas",
+              "workflow"
+            ],
+            "runtime": {
+              "kind": "sandbox",
+              "entry": "ui/board.js"
+            },
+            "contexts": [
+              "page",
+              "chat"
+            ],
+            "propsSchema": {
+              "type": "object",
+              "required": [
+                "title",
+                "columns"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "columns": {
+                  "type": "array",
+                  "maxItems": 6,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 40
+                  }
+                }
+              }
+            },
+            "bindingSlots": {
+              "cards": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "title",
+                    "column"
+                  ],
+                  "properties": {
+                    "title": {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    "column": {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "detail": {
+                      "type": "string",
+                      "maxLength": 160
+                    }
+                  }
+                }
+              }
+            },
+            "events": {
+              "select": {
+                "payload": {
+                  "type": "object",
+                  "required": [
+                    "title"
+                  ],
+                  "properties": {
+                    "title": {
+                      "type": "string",
+                      "maxLength": 120
+                    }
+                  }
+                },
+                "commands": [
+                  {
+                    "id": "view.setParams",
+                    "version": "1.0.0",
+                    "scope": "local-write"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "templates": [
+          {
+            "id": "tracker",
+            "version": "1.0.0",
+            "title": "Project Tracker",
+            "description": "Track work items and milestones with a status board and an editable log.",
+            "tags": [
+              "tracker",
+              "project",
+              "work",
+              "milestones",
+              "log"
+            ],
+            "requires": [
+              {
+                "kind": "widget",
+                "id": "workspace-starter/board",
+                "version": "1.0.0"
+              }
+            ],
+            "viewSpec": "ui/tracker.json"
+          },
+          {
+            "id": "budget",
+            "version": "1.0.0",
+            "title": "Budget Tracker",
+            "description": "Log expenses and review planned and paid spending in list, board, or grid views.",
+            "tags": [
+              "budget",
+              "expense",
+              "spending",
+              "finance",
+              "money"
+            ],
+            "viewSpec": "ui/budget.json",
+            "collections": [
+              {
+                "id": "expenses",
+                "title": "Expenses",
+                "statusField": "status",
+                "fields": [
+                  {
+                    "id": "description",
+                    "title": "Description",
+                    "type": "text",
+                    "required": true
+                  },
+                  {
+                    "id": "amount",
+                    "title": "Amount",
+                    "type": "number",
+                    "required": true
+                  },
+                  {
+                    "id": "spent-on",
+                    "title": "Date",
+                    "type": "date",
+                    "required": true
+                  },
+                  {
+                    "id": "status",
+                    "title": "Status",
+                    "type": "status",
+                    "required": true,
+                    "options": [
+                      "Planned",
+                      "Paid"
+                    ],
+                    "default": "Planned"
+                  },
+                  {
+                    "id": "essential",
+                    "title": "Essential",
+                    "type": "boolean",
+                    "default": false
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "pages": [
+          {
+            "id": "workspace",
+            "version": "1.0.0",
+            "title": "Workspace Simulator",
+            "description": "Review exact requests and see how approval receipts handle simulated delivery outcomes.",
+            "tags": [
+              "plugin page",
+              "simulator",
+              "delivery",
+              "approval"
+            ],
+            "rendererKey": "workspace-panel",
+            "artifact": "ui/workspace.js",
+            "routeKey": "workspace",
+            "nav": {
+              "label": "Workspace Simulator",
+              "order": 900
+            },
+            "requiresPermissions": [
+              "simulate-delivery"
+            ],
+            "commands": [
+              {
+                "id": "page.session",
+                "version": "1.0.0",
+                "scope": "read"
+              },
+              {
+                "id": "effect.simulate",
+                "version": "1.0.0",
+                "scope": "external"
+              }
+            ],
+            "hostContract": 1
+          }
+        ]
+      }
+    }
+  }
+}

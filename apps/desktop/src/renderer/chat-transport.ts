@@ -1,3 +1,4 @@
+import { assistantContext as contextSchema } from '../contracts/assistant-context.ts';
 import { EventType, type AGUIEvent, type RunAgentInput } from '@ag-ui/core';
 import type { ChatTransport, RunHandlers, StartRunInput } from '@jini-ai/chat';
 import { createAgUiApprovalRelay } from '@jini-ai/chat/core/assistant-client/ag-ui-approval-relay';
@@ -89,10 +90,11 @@ function attachmentAwareUser(history: StartRunInput['history']) {
 function startInput({ input, threadId }: { input: StartRunInput; threadId: string }): RunAgentInput {
   const { id, content, attachmentRefs, secretRedaction } = attachmentAwareUser(input.history);
   if (!input.agentId) throw new Error('Choose an installed agent.');
-  const { model, reasoning, activeViewId, workspace } = input.context ?? {};
+  const { model, reasoning, activeViewId, activeOfficeId, assistantContext, workspace } = input.context ?? {};
   return { ...emptyInput({ threadId, runId: crypto.randomUUID() }),
     messages: [{ id, role: 'user', content }],
-    forwardedProps: { agentId: input.agentId, model, reasoning, activeViewId, workspace, attachmentRefs, secretRedaction },
+    forwardedProps: { agentId: input.agentId, model, reasoning, activeViewId, activeOfficeId,
+      assistantContext: contextSchema.safeParse(assistantContext).data, workspace, attachmentRefs, secretRedaction },
   };
 }
 

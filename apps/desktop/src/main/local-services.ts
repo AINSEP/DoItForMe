@@ -1,3 +1,5 @@
+import { bindEmbeddedEditors, type EmbeddedSources } from './views/embedded.ts';
+import { createRecords } from './records/store.ts';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
 import { createDesktopCommands, registerCommandIpc, type DesktopRegistry } from './commands/service.ts';
 import { registerNavigation } from './commands/navigation.ts';
@@ -37,11 +39,20 @@ import { bindPluginTaskData } from './plugins/task-contributions.ts';
 import { createPluginRegistry } from './plugins/registry.ts';
 import { createPluginPackages } from './plugins/packages.ts';
 import type { bindLocalPluginMcp } from './plugins/local-mcp.ts';
+import { bindPageEffects } from './views/effects.ts';
+import { bindSimulatedProvider } from './views/fake-provider.ts';
+import { bindPageGrants } from './views/page-grants.ts';
+import { bindPluginPageRuntime, supportedPageCommands } from './views/plugin-page-runtime.ts';
+import { bindContributionCatalog } from './views/contribution-catalog.ts';
+import { bindTemplates } from './views/templates.ts';
+import { bindDesktopWidgetFrames } from './views/widget-frame.ts';
+import { bindWidgets, validateWidgets } from './views/widgets.ts';
 import { registerViewsIpc } from './views/ipc.ts';
-import { bindViewResolution } from './views/resolve.ts';
+import { bindPageBundles } from './views/page-bundles.ts';
+import { bindViewResolution, grantedRead } from './views/resolve.ts';
 import { createViewStore } from './views/store.ts';
 import { viewChannels } from '../contracts/views.ts';
-import { bindPluginToolRead, buildInvokePluginTool } from './plugins/invoke-tool.ts';
+import { bindPluginToolRead, buildInvokePluginTool, requirePluginReadTool } from './plugins/invoke-tool.ts';
 import { PLUGIN_CHANNELS } from '../contracts/plugins.ts';
 import { registerSkillImports } from './skills/commands.ts';
 import { registerSkillAccess } from './skills/access.ts';
@@ -88,6 +99,7 @@ type ServicePorts = {
   window: () => BrowserWindow | undefined;
   shell: Pick<Shell, 'openExternal'>;
   word: Parameters<typeof wireDesktopNotes>[0]['word'];
+  browserWidgets?: boolean;
   protocol: Parameters<typeof registerDesktopLibrary>[0]['protocol'];
   notification: NotificationHost;
   focus: () => void;
@@ -186,12 +198,38 @@ function libraryChange({ publishChange }: Pick<ServicePorts, 'publishChange'>) {
   };
 }
 
-function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, registry, pluginTools }: Pick<ServicePorts, 'publishChange' | 'ipcMain' | 'sender' | 'shell'> &
-  Pick<ReturnType<typeof createDesktopIntegrations>, 'db' | 'mcp' | 'tasks'> & { registry: DesktopRegistry; pluginTools: Parameters<typeof bindPluginToolRead>[0] }) {
-  const store = createViewStore({ db, changed: () => publishChange({ channel: viewChannels.changed }) });
-  const resolve = bindViewResolution({ store, tasks, mcp, pluginRead: bindPluginToolRead(pluginTools) });
-  registerViewsIpc({ registry, store, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
-  return store;
+function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, packages, protocol, browserWidgets, image, sources, registry, pluginTools }: Pick<ServicePorts, 'publishChange' | 'ipcMain' | 'sender' | 'shell' | 'protocol' | 'browserWidgets'> &
+  Pick<ReturnType<typeof createDesktopIntegrations>, 'db' | 'mcp' | 'tasks' | 'packages'> & { image: (reference: string) => boolean; sources: EmbeddedSources; registry: DesktopRegistry; pluginTools: Parameters<typeof bindPluginToolRead>[0] }) {
+  const grants = bindPageGrants(db);
+  const catalog = bindContributionCatalog(packages, { allows: grants.allows, commands: supportedPageCommands });
+  const changed = () => queueMicrotask(() => publishChange({ channel: viewChannels.changed }));
+  const records = createRecords(db, changed);
+  const store = createViewStore({ db, changed,
+    validateWidgets: (draft) => validateWidgets(catalog, draft) });
+  const templates = bindTemplates(catalog, store, records);
+  const widgets = bindWidgets(catalog, store);
+  const effects = bindPageEffects(db, bindSimulatedProvider(db));
+  const pages = bindPluginPageRuntime({ catalog, grants, effects, store, changed });
+  const widgetFrame = (token: string) => pages.has(token) ? pages.frame(token) : widgets.frame(token);
+  if (!browserWidgets) bindDesktopWidgetFrames(protocol, widgetFrame);
+  const resolve = bindViewResolution({ store, records, widgets, tasks, mcp, pluginRead: bindPluginToolRead(pluginTools) });
+  const bundles = bindPageBundles({ store, records, catalog, image, connector: (source) => {
+    try {
+      if (source.target === 'plugin') requirePluginReadTool(packages, source.id, source.tool);
+      else grantedRead(mcp, source);
+      return true;
+    } catch { return false; }
+  } });
+  const editors = bindEmbeddedEditors({ ...sources, db, store, changed });
+  registerViewsIpc({ registry, editors, pages, effects, bundles, store, records, catalog, templates, widgets, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
+  return { store, records, catalog, templates, editors, widgetFrame, refreshPageAccess: pages.revokeUnavailable };
+}
+
+function sharedImages(library: Awaited<ReturnType<typeof startDesktopLibrary>>['library']) {
+  return (reference: string) => {
+    const item = library.get({ id: reference.slice(4) });
+    return item?.kind === 'image' && item.shared;
+  };
 }
 
 function wireChatFiles({ library, conversations, references, userData, ipcMain, assertSender, shell }: Parameters<typeof registerChatLink>[0] & { library: Awaited<ReturnType<typeof startDesktopLibrary>>;
@@ -249,12 +287,12 @@ export async function startServices(ports: ServicePorts) {
   registerSkillAccess({ registry, packages, workDir: path.join(userData, 'chat-work') });
   const values = createAppValues({ db });
   const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets, pluginRefs } };
-  const views = wireViews({ ...ports, db, tasks, mcp, registry, pluginTools });
   const { readyRuntime, inventory } = wireAgentRuntime({ ...ports, values });
   const { chats, conversations, runs, historyReady } = openChatHistory({ userData, packages });
   const pdf = { api: createNodePdf(), library: library.pdf };
   const memory = wireDesktopMemory({ db, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
   const notes = wireDesktopNotes({ db, file, library, pdf, packages, tasks, dialog, word, window, confirm, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
+  const views = wireViews({ ...ports, db, tasks, packages, mcp, registry, pluginTools, image: sharedImages(library.library), sources: { ...library, notes: notes.service } });
   await packages.ready;
   const selection = createAgentSelectionStore({ userData, values });
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
@@ -265,7 +303,7 @@ export async function startServices(ports: ServicePorts) {
   const schedules = createDesktopSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
     packages, call: mcp.callPlugin, engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
-  const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, views,
+  const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, views: { ...views, openPage: (route: string) => commands.navigate({ page: route.slice(2) }), openOffice: (route: string) => commands.navigate({ page: route.slice(2) }) },
     credentialTools: { cards, secrets, request: credentialRequests.tool },
     extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool(pluginTools, credentialRequests.tool.handler)],
     messageTools: ({ externalWritesAllowed }) => bindMessageTools({ messaging, confirm, externalWritesAllowed }),
@@ -273,7 +311,7 @@ export async function startServices(ports: ServicePorts) {
   const references = createChatReferences({ db: chats.db, library: library.library, notes: notes.notes });
   const chatFiles = wireChatFiles({ ...ports, library, conversations, references, assertSender });
   const notifications = wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry });
-  registerAppDataIpc({ db, ipcMain, assertSender, values, registry, views, publishChange });
+  registerAppDataIpc({ db, ipcMain, assertSender, values, registry, views: views.store, publishChange });
   const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, selected: selection.read, assertSender });
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
   registerWorkspaceIpc({ registry, ipcMain, assertSender, mcp, secrets, cards, mcpRefs, pluginRefs, apiKeys, publishChange, tasks, tracker, memory, notes });
@@ -281,13 +319,13 @@ export async function startServices(ports: ServicePorts) {
   registerSheetsIpc({ ipcMain, assertSender, registry, sheets: library.sheets, library: library.library });
   registerScheduleIpc({ registry, ipcMain, schedules, assertSender });
   registerPdfIpc({ registry, ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }) });
-  wirePluginCommands({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged });
+  wirePluginCommands({ registry, ipcMain, packages, mcp, assertSender, changed: () => { pluginsChanged(); views.refreshPageAccess(); publishChange({ channel: viewChannels.changed }); } });
   void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', error));
   chat = wireChat({ credentialRequests, ...sender,
     ipcMain, ready, registry, conversations, runs, historyReady, listAgents: inventory.listAgents, modelsReady: inventory.modelsReady, selection, files: chatFiles, references,
   });
   const close = bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, stopTracker: tracker.stop, logger });
-  return { chat, close: () => { commands.close(); return close(); } };
+  return { chat, widgetFrame: views.widgetFrame, close: () => { commands.close(); return close(); } };
 }
 
 function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, stopTracker, logger }: {

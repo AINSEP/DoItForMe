@@ -1,3 +1,4 @@
+import { currentAssistantContext, useAssistantObject } from '../assistant-context.ts';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComposerDiscoverySelection } from '@jini-ai/chat/react';
@@ -14,7 +15,6 @@ import { ChatQueueBoundary, ChatQueueFooter, useDesktopChatPane, type HeldMessag
 import { ChatReferencePicker } from './ChatReferencePicker.tsx';
 import { ChatApproval } from './ChatApproval.tsx';
 import { DesktopChatSurfaces } from './ChatSurfaces.tsx';
-import { currentViewId } from '../views/routes.ts';
 import { LIBRARY_PANEL_ID } from '../pages/library/panels.ts';
 import { usePageHash } from '../pages/notes/shared.ts';
 import { readWorkspaceContext } from '../../contracts/workspace-context.ts';
@@ -32,7 +32,7 @@ type Session = ReturnType<typeof useSessionChats>;
 type History = { open: boolean; toggle: () => void };
 
 function agentRunContext({ selection }: ChatPaneRunContextInput) {
-  return { model: selection.model, reasoning: selection.reasoning, activeViewId: currentViewId(), workspace: readWorkspaceContext(location.hash) };
+  return { model: selection.model, reasoning: selection.reasoning, ...currentAssistantContext(), workspace: readWorkspaceContext(location.hash) };
 }
 
 function ChatNotices({ notices }: { notices: (string | null)[] }) {
@@ -134,11 +134,23 @@ export function ChatPanel({ bridge, inventory, hidden, dock, history }: {
   bridge: ChatBridge | undefined; inventory: Inventory; hidden: boolean; dock?: DockControls; history: History;
 }) {
   const t = useT();
-  return <section id={dock ? assistantId : undefined} tabIndex={dock ? -1 : undefined} className="difm-chat" aria-label={t(dock ? 'Assistant' : 'Chat')} hidden={hidden} data-view={dock ? 'dock' : 'page'}>
+  return <section id={assistantId} tabIndex={dock ? -1 : undefined} className="difm-chat" aria-label={t(dock ? 'Assistant' : 'Chat')} hidden={hidden} data-view={dock ? 'dock' : 'page'}>
+    {dock && <AssistantContextBadge />}
     {bridge ? <AssistantChat bridge={bridge} inventory={inventory} dock={dock} history={history} /> : <div className="difm-chat-conversation">
       {dock && <header className="difm-chat-head"><strong>{t('Assistant')}</strong>
         <IconButton label={t('Close assistant')} icon="close-line" onClick={dock.onClose} /></header>}
       <p className="difm-chat-note">{t('Open Do It For Me in Electron to chat.')}</p>
     </div>}
   </section>;
+}
+
+function AssistantContextBadge() {
+  const object = useAssistantObject();
+  const t = useT();
+  if (!object) return null;
+  const detail = object.kind === 'sheet' ? [object.sheet, object.range].filter(Boolean).join(' · ')
+    : object.kind === 'doc' ? object.text : undefined;
+  return <div className="difm-assistant-context" aria-label={t('Current context')} title={detail}>
+    <span>{t('Current context')}</span><strong>{object.title}</strong>{detail && <small>{detail}</small>}
+  </div>;
 }

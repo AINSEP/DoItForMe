@@ -1,20 +1,93 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { build } from 'vite';
 
 const desktop = path.resolve(import.meta.dirname, '..');
 const source = path.resolve(desktop, '../../plugins/agent');
 const output = path.join(desktop, 'dist', 'agent-plugins');
-mkdirSync(output, { recursive: true });
-for (const entry of readdirSync(source, { withFileTypes: true })) {
-  const directory = path.join(source, entry.name);
-  if (['catalog.json', 'skill-sources'].includes(entry.name)) cpSync(directory, path.join(output, entry.name), { recursive: true });
-  if (entry.isDirectory() && existsSync(path.join(directory, 'plugin.json'))) {
-    for (const script of readdirSync(directory, { recursive: true, withFileTypes: true })) {
-      if (script.isFile() && script.name.endsWith('.mjs')) {
-        execFileSync(process.execPath, ['--check', path.join(script.parentPath, script.name)], { stdio: 'inherit' });
-      }
+
+type WidgetBuild = { runtime: { kind: string; entry?: string; sha256?: string } };
+type PageBuild = { rendererKey: string; artifact?: string; artifactDigest?: string };
+type ReviewedPages = Record<string, Record<string, string>>;
+type SourceReview = Record<string, Record<string, { entry: string; sourceDigest: string }>>;
+const reviewed = JSON.parse(readFileSync(path.join(source, 'reviewed-pages.json'), 'utf8')) as SourceReview;
+const admitted: ReviewedPages = {};
+type Manifest = { extensions?: { difm?: { ui?: { widgets?: WidgetBuild[]; pages?: PageBuild[] } } } };
+
+async function buildScript(directory: string, entry: string) {
+  if (!/^(?:[\w-]+\/)*[\w-]+\.js$/u.test(entry)) throw new Error('Invalid bundled UI entry.');
+  const input = path.join(directory, entry.replace(/\.js$/u, '.tsx'));
+  const result = await build({
+    configFile: false, logLevel: 'warn', envDir: false, define: { 'process.env.NODE_ENV': '"production"' },
+    oxc: { jsx: { runtime: 'automatic' } },
+    build: { write: false, lib: { entry: input, name: 'Widget', formats: ['iife'] }, minify: true, target: 'chrome120' },
+  });
+  const bundle = Array.isArray(result) ? result[0] : result;
+  if (!bundle || !('output' in bundle) || bundle.output.length !== 1) throw new Error('Bundle each contribution as a single script.');
+  const chunk = bundle.output[0]!;
+  if (chunk.type !== 'chunk') throw new Error('Missing contribution script.');
+  return chunk.code;
+}
+
+function checkScripts(directory: string) {
+  for (const script of readdirSync(directory, { recursive: true, withFileTypes: true })) {
+    if (script.isFile() && script.name.endsWith('.mjs')) {
+      execFileSync(process.execPath, ['--check', path.join(script.parentPath, script.name)], { stdio: 'inherit' });
     }
-    cpSync(directory, path.join(output, entry.name), { recursive: true });
   }
 }
+
+async function copyPlugin(name: string) {
+  const directory = path.join(source, name);
+  const target = path.join(output, name);
+  if (!existsSync(path.join(directory, 'plugin.json'))) return;
+  checkScripts(directory);
+  cpSync(directory, target, { recursive: true, filter: (file) => !file.endsWith('.tsx') || !file.startsWith(path.join(directory, 'ui') + path.sep) });
+  const manifestFile = path.join(target, 'plugin.json');
+  const manifest = JSON.parse(readFileSync(manifestFile, 'utf8')) as Manifest;
+  const ui = manifest.extensions?.difm?.ui;
+  const widgets = ui?.widgets ?? [];
+  await buildWidgets(widgets, directory, target);
+  const reviewedPages = await buildReviewedPages(name, ui?.pages ?? [], directory, target);
+  if (reviewedPages || widgets.length) writeFileSync(manifestFile, JSON.stringify(manifest, null, 2));
+}
+
+async function buildWidgets(widgets: WidgetBuild[], directory: string, target: string) {
+  for (const { runtime } of widgets) {
+    if (runtime.kind !== 'sandbox' || !runtime.entry || runtime.sha256) continue;
+    const code = await buildScript(directory, runtime.entry);
+    writeFileSync(path.join(target, runtime.entry), code);
+    runtime.sha256 = createHash('sha256').update(code).digest('hex');
+  }
+}
+
+async function buildReviewedPages(name: string, pages: PageBuild[], directory: string, target: string) {
+  if (!Object.hasOwn(reviewed, name)) return false;
+  const digests: Record<string, string> = {};
+  for (const [rendererKey, { entry, sourceDigest }] of Object.entries(reviewed[name]!)) {
+    const page = pages.find((candidate) => candidate.rendererKey === rendererKey && candidate.artifact === entry);
+    if (!page) throw new Error(`The reviewed page ${name}/${rendererKey} is missing from the bundled manifest.`);
+    const sourceFile = path.join(directory, entry.replace(/\.js$/u, '.tsx'));
+    if (createHash('sha256').update(readFileSync(sourceFile)).digest('hex') !== sourceDigest) {
+      throw new Error(`The source of ${name}/${rendererKey} changed and needs review.`);
+    }
+    const code = await buildScript(directory, entry);
+    writeFileSync(path.join(target, entry), code);
+    page.artifactDigest = createHash('sha256').update(code).digest('hex');
+    digests[rendererKey] = page.artifactDigest;
+  }
+  admitted[name] = digests;
+  return true;
+}
+
+rmSync(output, { recursive: true, force: true });
+mkdirSync(output, { recursive: true });
+for (const entry of readdirSync(source, { withFileTypes: true })) {
+  if (['catalog.json', 'skill-sources'].includes(entry.name)) {
+    cpSync(path.join(source, entry.name), path.join(output, entry.name), { recursive: true });
+  } else if (entry.isDirectory()) await copyPlugin(entry.name);
+}
+
+writeFileSync(path.join(output, 'reviewed-pages.json'), JSON.stringify(admitted, null, 2));

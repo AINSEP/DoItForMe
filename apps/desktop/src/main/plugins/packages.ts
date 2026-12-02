@@ -59,7 +59,7 @@ export function createPluginPackages({ db, registry, userData, bundledDir, layer
     ...bindPackageInstall({ registry, agent, regular, taskData, bundledDir, exclusive }),
     ...bindPluginLayers({ layers, get, read: readPackageFile, data: taskData.data }),
     bundledDir,
-    list: () => registry.list().map(({ root: _root, digest: _digest, importedSkill: _imported, mcpServers, ...record }) => ({
+    list: () => registry.list().map(({ root: _root, digest: _digest, importedSkill: _imported, mcpServers, uiFiles: _uiFiles, reviewedPages: _reviewedPages, ...record }) => ({
       ...record, mcpServers: mcpServers.map(({ managedStdio: _managed, ...server }) => server),
     })),
     listBundled: () => registry.list().filter(({ bundled }) => bundled),

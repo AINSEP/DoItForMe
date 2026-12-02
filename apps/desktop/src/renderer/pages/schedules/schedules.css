@@ -11,7 +11,11 @@
 .difm-schedules dl, .difm-schedule-actions { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .difm-schedules dt, .difm-schedules small { color: var(--fg-2); font-size: .8rem; }
 .difm-schedules dd { margin: 3px 0 0; }
-.difm-schedules :is(button:not(.difm-button, .jini-btn), select, textarea, input:not([type="checkbox"])) { font: inherit; color: var(--fg); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 7px 10px; }
+.difm-schedules :is(button:not(.difm-button, .jini-btn), select, textarea, input:not([type="checkbox"])) {
+  font: inherit; color: var(--fg); background-color: var(--surface-2);
+  border: 1px solid var(--border); border-radius: var(--r-sm);
+  padding-block: 7px; padding-inline: 10px var(--select-padding-end, 10px);
+}
 .difm-schedules button { width: fit-content; cursor: pointer; }
 .difm-schedules button:not(.difm-button, .jini-btn):hover { background: var(--surface-3); }
 .difm-schedules button:disabled { opacity: .55; cursor: default; }

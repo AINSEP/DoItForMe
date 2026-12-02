@@ -6,13 +6,14 @@ import { snapshotSitePluginPackage } from '@jini-ai/plugins/host/node';
 import { pluginId, type InstalledPackage, type PackagePreview, type PackageUpload } from '../../contracts/plugins.ts';
 import { readAgentPackageServers, type bindAgentPackages } from './agent-packages.ts';
 import type { bindRegularPackages } from './regular-packages.ts';
+import { hashUiFiles, readPluginContributions } from './contributions.ts';
 import type { PluginRecord, PluginRegistry } from './registry.ts';
 import { catalogSources } from './search-index.ts';
 import { taskDefinitions, type bindPluginTaskData } from './task-contributions.ts';
 
 type CatalogUpload = PackageUpload & { bundledArchive?: true; namespace?: string };
 type Draft = CatalogUpload & Omit<PackagePreview, 'token'> & { digest: string; mcpServers: InstalledPackage['mcpServers'];
-  definitions: ReturnType<typeof taskDefinitions> };
+  definitions: ReturnType<typeof taskDefinitions>; contributions?: Package['contributions']; uiFiles?: Package['uiFiles'] };
 type Package = Omit<PluginRecord, 'enabled'>;
 type Installers = { agent: ReturnType<typeof bindAgentPackages>; regular: ReturnType<typeof bindRegularPackages> };
 type Ports = Installers & {
@@ -26,9 +27,10 @@ async function previewPackage({ agent, regular, input }: Installers & { input: C
     const info = await agent.load({ ...archive, previewOnly: true });
     const id = pluginId.parse(info.pluginId);
     const files = await agent.files(archive);
+    const ui = readPluginContributions({ files })?.ui;
     const definitions = taskDefinitions({ content: files.get('plugin.json')?.toString('utf8') });
     return { ...input, id, name: info.displayName ?? id, version: info.version ?? 'Unversioned', digest: info.archiveDigest,
-      mcpServers: readAgentPackageServers({ files, id }, { namespace: input.namespace }), definitions };
+      mcpServers: readAgentPackageServers({ files, id }, { namespace: input.namespace }), definitions, contributions: { ui }, uiFiles: hashUiFiles(files, ui) };
   }
   const { id, name, version, digest } = await regular.preview({ bytes: input.bytes });
   return { ...input, id: pluginId.parse(id), name, version, digest, mcpServers: [], definitions: [] };
@@ -40,12 +42,14 @@ async function savePackage({ agent, regular, draft }: Installers & { draft: Draf
     const result = await agent.load({ bytes, bundled: draft.bundledArchive === true, previewOnly: false });
     const { packageRoot: root, files, skills } = result;
     return { root, id, name, version, family, digest, description: result.summary ?? result.description ?? '',
-      files, skills: skills.map(({ name, skillPath }) => ({ name, file: skillPath })), mcpServers: draft.mcpServers };
+      files, contributions: draft.contributions, uiFiles: draft.uiFiles, skills: skills.map(({ name, skillPath }) => ({ name, file: skillPath })), mcpServers: draft.mcpServers };
   }
   await regular.install({ bytes, digest });
   const root = regular.location({ id, version });
-  const files = [...(await snapshotSitePluginPackage({ sourceDir: root })).keys()];
-  return { root, id, name, version, family, digest, description: '', files, skills: [], mcpServers: [] };
+  const snapshot = await snapshotSitePluginPackage({ sourceDir: root });
+  const ui = readPluginContributions({ files: snapshot }, 'regular')?.ui;
+  return { root, id, name, version, family, digest, description: '', files: [...snapshot.keys()], skills: [], mcpServers: [],
+    contributions: { ui }, uiFiles: hashUiFiles(snapshot, ui) };
 }
 
 function validateReplacement({ draft, installed }: { draft: Draft; installed: PluginRecord | undefined }) {

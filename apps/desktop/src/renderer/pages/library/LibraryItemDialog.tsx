@@ -1,4 +1,8 @@
-import { lazy, Suspense, useCallback, useState } from 'react';
+import type { MediaPreviewChange } from '../../../contracts/media-edits.ts';
+import { clearAssistantObject, selectAssistantObject } from '../../assistant-context.ts';
+import { officeFileKind, officeHref } from '../../../contracts/office.ts';
+import { readBridge } from '../../bridge.ts';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useT } from '@jini-ai/ui';
 import { WorkspaceDialog } from '../../components/WorkspaceDialog.tsx';
 import { sheetFormat } from '@difm/sheets';
@@ -12,9 +16,8 @@ import { useTaskQuery } from '../tasks/task-query.ts';
 import { DocumentPane } from './DocumentPane.tsx';
 import { copySource, useNotesRead } from '../notes/shared.ts';
 import { formatSize, useLibraryAction, useLibraryQuery, type LibrarySurface } from './library-state.ts';
-import { LibraryVideo, MediaThumbnail } from './MediaPreview.tsx';
+import { LibraryVideo, MediaThumbnail, useBlobUrl } from './MediaPreview.tsx';
 
-const SheetEditor = lazy(() => import('../sheets/SheetEditor.tsx'));
 const PdfFile = lazy(() => import('../pdf/PdfFile.tsx'));
 
 type ItemPorts = LibrarySurface & { item: LibraryItem; sheets?: SheetsBridge; notes?: NotesBridge };
@@ -40,10 +43,8 @@ function DocumentPreview({ item, library }: Pick<ItemPorts, 'item' | 'library'>)
   </>;
 }
 
-function ItemPreview({ item, library, pdf, sheets, notes }: ItemPorts) {
-  if (sheets && sheetFormat(item)) return <Suspense fallback={<p role="status">Loading spreadsheet editor…</p>}>
-    <SheetEditor item={item} sheets={sheets} />
-  </Suspense>;
+function ItemPreview({ item, library, pdf, notes }: ItemPorts) {
+  if (officeFileKind(item)) return <OpenInOffice item={item} />;
   if (item.mime === 'application/pdf') {
     return <Suspense fallback={<p role="status">Loading PDF viewer…</p>}><PdfFile id={item.id} bridge={pdf} /></Suspense>;
   }
@@ -51,6 +52,18 @@ function ItemPreview({ item, library, pdf, sheets, notes }: ItemPorts) {
   if (notes && item.source === legacyDocumentSource) return <LinkedDocument item={item} notes={notes} />;
   if (item.kind === 'image') return <MediaThumbnail item={item} library={library} />;
   return <DocumentPreview item={item} library={library} />;
+}
+
+function OpenInOffice({ item }: { item: LibraryItem }) {
+  const action = useLibraryAction();
+  const open = () => void action.run({ work: async () => {
+    const views = readBridge({ win: window })?.views;
+    if (!views) throw new Error('Office is unavailable.');
+    const office = await views.request({ type: 'office', command: { type: 'library', id: item.id } });
+    location.hash = officeHref(office);
+  } });
+  return <div className="difm-library-controls"><button type="button" className="difm-button is-primary" disabled={action.busy} onClick={open}>Open in Office</button>
+    {action.error && <p role="alert">{action.error}</p>}</div>;
 }
 
 function TagEditor({ item, library, action }: Pick<ItemPorts, 'item' | 'library'> & { action: ReturnType<typeof useLibraryAction> }) {
@@ -156,7 +169,71 @@ function ItemActions({ item, library, sheets, action, onClose }: Pick<ItemDialog
   </div>;
 }
 
-export function LibraryItemDialog({ item, library, pdf, sheets, tasks, notes, conversations, onClose }: ItemDialog) {
+function ImageProposal({ preview, review, busy }: { preview: MediaPreviewChange; review: (token: string, accept: boolean) => void; busy: boolean }) {
+  const url = useBlobUrl({ bytes: preview.thumbnail });
+  const { name, operation, token, width, height } = preview;
+  return <section className="difm-media-proposal" aria-label="Image edit preview">
+    <h3>Image edit preview</h3><p>{name} · {operation}{width ? ` · ${width} × ${height} px` : ''}</p>
+    {operation === 'tag' && <p>{preview.tags.join(', ')}</p>}
+    {url && <img src={url} alt="Proposed image" />}
+    <div className="difm-library-controls">
+      <button type="button" className="difm-button is-primary" disabled={busy} onClick={() => review(token, true)}>Apply image edit</button>
+      <button type="button" className="difm-button" disabled={busy} onClick={() => review(token, false)}>Dismiss preview</button>
+    </div>
+  </section>;
+}
+
+function ImageReview({ item, library }: Pick<ItemPorts, 'item' | 'library'>) {
+  const id = item.id;
+  const read = useCallback(() => library.request({ type: 'mediaState', id }), [library, id]);
+  const state = useLibraryQuery({ bridge: library, read });
+  const action = useLibraryAction();
+  const { data, error } = state ?? {};
+  const review = (token: string, accept: boolean) => action.run({ work: async () => {
+    await library.request({ type: 'mediaReview', id, token, accept });
+    return accept ? 'Image edit applied.' : 'Preview dismissed.';
+  } });
+  const undo = (revision: string) => action.run({ work: async () => {
+    await library.request({ type: 'mediaUndo', id, revision });
+    return 'Image edit undone.';
+  } });
+  const issue = action.error || error;
+  return <div className="difm-media-review">
+    {data && <ImageReviewState state={data} action={action} review={(token, accept) => { void review(token, accept); }} undo={(revision) => { void undo(revision); }} />}
+    {action.status && <p role="status">{action.status}</p>}
+    {issue && <p role="alert">{issue}</p>}
+  </div>;
+}
+
+function ImageReviewState({ state, action, review, undo }: {
+  state: import('../../../contracts/media-edits.ts').MediaEditState; action: ReturnType<typeof useLibraryAction>;
+  review: (token: string, accept: boolean) => void; undo: (revision: string) => void;
+}) {
+  return <>
+    {state.width && <p>{state.width} × {state.height} px</p>}
+    {state.preview && <ImageProposal preview={state.preview} review={review} busy={action.busy} />}
+    {state.canUndo && <button type="button" className="difm-button" disabled={action.busy} onClick={() => undo(state.revision)}>Undo image edit</button>}
+  </>;
+}
+
+function ImageWorkspace(props: ItemDialog) {
+  const { item, library, onClose } = props;
+  useEffect(() => {
+    selectAssistantObject({ id: item.id, kind: 'media', title: item.name });
+    return () => clearAssistantObject(item.id, 'media');
+  }, [item.id, item.name]);
+  return <section className="difm-library-dialog difm-image-workspace" aria-label={item.name}>
+    <ItemDetails {...props} />
+    <ImageReview item={item} library={library} />
+    <button type="button" className="difm-button" onClick={onClose}>Back to files</button>
+  </section>;
+}
+
+export function LibraryItemDialog(props: ItemDialog) {
+  return props.item.kind === 'image' ? <ImageWorkspace {...props} /> : <FileDialog {...props} />;
+}
+
+function FileDialog({ item, library, pdf, sheets, tasks, notes, conversations, onClose }: ItemDialog) {
   const action = useLibraryAction();
   const size = sheets && sheetFormat(item) ? 'wide' : item.mime === 'application/pdf' ? 'large' : 'medium';
   return <WorkspaceDialog title={item.name} size={size} onClose={onClose}>
@@ -164,7 +241,7 @@ export function LibraryItemDialog({ item, library, pdf, sheets, tasks, notes, co
       <div className="difm-dialog-body difm-library-preview">
         <p className="difm-library-file-meta">{item.mime} · {formatSize(item)}</p>
         <ItemPreview item={item} library={library} pdf={pdf} sheets={sheets} notes={notes} />
-        <TagEditor item={item} library={library} action={action} />
+        <TagEditor key={item.tags.join(',')} item={item} library={library} action={action} />
         <ItemReferences item={item} library={library} tasks={tasks} conversations={conversations} action={action} />
         {action.status && <p role="status">{action.status}</p>}
         {action.error && <p role="alert">{action.error}</p>}
@@ -174,4 +251,20 @@ export function LibraryItemDialog({ item, library, pdf, sheets, tasks, notes, co
       </footer>
     </div>
   </WorkspaceDialog>;
+}
+
+function ItemDetails({ item, library, pdf, sheets, notes, tasks, conversations, onClose }: ItemDialog) {
+  const action = useLibraryAction();
+  return <>
+    <header>
+      <div><h2>{item.name}</h2><p>{item.mime} · {formatSize(item)}</p></div>
+      <button className="difm-button" onClick={onClose}>Close</button>
+    </header>
+    <ItemPreview item={item} library={library} pdf={pdf} sheets={sheets} notes={notes} />
+    <ItemActions item={item} library={library} sheets={sheets} action={action} onClose={onClose} />
+    <TagEditor key={item.tags.join(',')} item={item} library={library} action={action} />
+    <ItemReferences item={item} library={library} tasks={tasks} conversations={conversations} action={action} />
+    {action.status && <p role="status">{action.status}</p>}
+    {action.error && <p role="alert">{action.error}</p>}
+  </>;
 }

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "page-builder",
+  "version": "1.0.0",
+  "description": "Find editable templates or compose, preview, edit, and pin pages to Custom.",
+  "extensions": {
+    "difm": {
+      "displayName": "Page Builder",
+      "desktopGuidance": "For page, tracker, workspace, dashboard or widget requests, read the build-a-page skill before creating or editing.",
+      "toolKeywords": {
+        "template.search": "find page builder template catalog installed dashboard tracker",
+        "template.install": "review install add template to Custom",
+        "widget.search": "discover reusable widgets board view component",
+        "page.create": "create compose custom page builder dashboard view",
+        "page.update": "edit tailor customize page template revision",
+        "page.preview": "preview show draft page",
+        "page.pin": "publish pin save Custom sidebar",
+        "page.list": "list find saved Custom pages",
+        "sheet.read_range": "spreadsheet workbook cells rows read",
+        "sheet.set_range": "fill spreadsheet workbook cells values formula",
+        "doc.read": "embedded document selection sections read",
+        "doc.insert": "draft write append embedded document suggestion"
+      }
+    }
+  }
+}

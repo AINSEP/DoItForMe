@@ -1,3 +1,4 @@
+import { bindMediaEdits } from './library/media-edits.ts';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
@@ -26,7 +27,7 @@ export async function startDesktopLibrary({ db, file, userData, changed, readWor
     now: () => new Date().toISOString(), changed, cleanupFailed });
   await migratePdfLibrary({ db, library, files });
   await migrateLinkedDocuments({ db, library, files });
-  return { library, files, readWord, pdf: createPdfLibrary({ library, files }), sheets: createDesktopSheets({ library, files }) };
+  return { library, files, readWord, mediaEdits: bindMediaEdits({ db, library, files, changed }), pdf: createPdfLibrary({ library, files }), sheets: createDesktopSheets({ library, files }) };
 }
 
 export function registerDesktopLibrary({

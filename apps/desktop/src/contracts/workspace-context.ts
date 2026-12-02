@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const pageNames = {
-  'work-inbox': 'Inbox', library: 'Library', notes: 'Notes', 'action-items': 'Action Items',
+  'work-inbox': 'Inbox', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
   schedules: 'Schedules', memory: 'Memory', tasks: 'All Tasks',
   'tasks-job-application': 'Job Applications', 'tasks-to-do': 'To-dos',
   playground: 'Playground', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
@@ -10,9 +10,10 @@ const pageNames = {
 
 const packageSections = ['installed', 'downloaded', 'add', 'marketplace'] as const;
 const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> = {
-  library: ['all', 'images', 'videos', 'documents'],
+  library: ['all', 'media', 'images', 'videos', 'documents'],
   plugins: packageSections, 'agent-plugins': packageSections,
   skills: ['skills', 'add', 'import'],
+  playground: ['new', 'saved'],
   integrations: ['external-mcp', 'always-allow', 'mcp-server', 'webhooks'],
   settings: ['execution', 'instructions', 'notifications', 'messaging', 'privacy', 'language', 'interface', 'memory', 'workspace', 'about'],
 };
@@ -45,12 +46,18 @@ export function readWorkspaceContext(hash: string): WorkspaceContext | undefined
 }
 
 function defaultSection(route: string, sections: readonly string[]) {
+  if (route === 'library-media') return 'media';
   return route === 'pdfs' || route === 'sheets' || route === 'library-documents' ? 'documents' : sections[0];
 }
 
+const recordQuery = new Map([
+  ['views', 'view'], ['playground', 'chart'], ['office-docs', 'id'], ['office-sheets', 'id'],
+]);
+
 function recordFor(route: string, record: string | undefined, query: URLSearchParams) {
   if (route.startsWith('view-')) return route.slice(5);
-  if (route === 'views') return query.get('view');
+  const key = recordQuery.get(route);
+  if (key) return query.get(key);
   if (route.startsWith('tasks') || route === 'work-inbox') return query.get('task');
   return route === 'notes' || route === 'library' || routes.has(route) ? record : undefined;
 }

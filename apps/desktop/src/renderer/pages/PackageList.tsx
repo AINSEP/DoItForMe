@@ -101,20 +101,26 @@ function NoPackages({ family, downloaded }: { family: PluginFamily; downloaded: 
     hint="Choose a ZIP package in Add a plugin." /></div>;
 }
 
-function packageRows(packages: InstalledPackage[] | undefined, family: PluginFamily, includeAgentPlugins?: boolean) {
-  return includeAgentPlugins ? packages : packages?.filter((plugin) => plugin.family === family);
+function matchesPackage(plugin: InstalledPackage, query: string) {
+  const keywords = Object.values(plugin.contributions?.toolKeywords ?? {}).flat();
+  const text = [plugin.id, plugin.name, plugin.description, ...keywords].join(' ').toLowerCase();
+  return query.toLowerCase().trim().split(/\s+/u).every((word) => text.includes(word));
 }
 
-export function PackageList({ bridge, family, downloaded, includeAgentPlugins }: {
-  bridge: PluginBridge; family: PluginFamily; downloaded: boolean; includeAgentPlugins?: boolean;
-}) {
+function PackageStatus({ error, loading }: { error: string; loading: boolean }) {
+  if (error) return <p role="alert">{error}</p>;
+  if (loading) return <p role="status">Loading packages…</p>;
+}
+
+export function PackageList({ bridge, family, downloaded, includeAgentPlugins }: { bridge: PluginBridge; family: PluginFamily; downloaded: boolean; includeAgentPlugins?: boolean }) {
   const { packages, error, busy, run } = useInstalledPackages({ bridge });
   const [inspected, setInspected] = useState<InstalledPackage>();
-  const rows = packageRows(packages, family, includeAgentPlugins);
+  const [query, setQuery] = useState('');
+  const rows = packages?.filter((plugin) => (includeAgentPlugins || plugin.family === family) && matchesPackage(plugin, query));
   return <div className="difm-package-panel" aria-busy={busy}>
-    {error && <p role="alert">{error}</p>}
-    {!packages && !error && <p role="status">Loading packages…</p>}
-    {rows?.length === 0 && <NoPackages family={family} downloaded={downloaded} />}
+    <label>Search plugins <input type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} /></label>
+    <PackageStatus error={error} loading={!packages} />
+    {rows?.length === 0 && (query.trim() ? <p>No matching plugins.</p> : <NoPackages family={family} downloaded={downloaded} />)}
     {!!rows?.length && <ul className="difm-package-list">
       {rows.map((plugin) => <PackageRow key={plugin.id} plugin={plugin} bridge={bridge} busy={busy} run={run} onInspect={() => setInspected(plugin)} />)}
     </ul>}

@@ -1,23 +1,31 @@
+import { withCommandUndo } from '../commands/legacy.ts';
 import { randomUUID } from 'node:crypto';
 import { validatedA2uiMessage } from '@jini-ai/agentic/render-surface';
 import { ToolInputError, type SurfaceEmitter, type ToolRegistration } from '@jini-ai/core';
 import { A2UI_DISPLAY_ONLY_PROPERTY, createLabCatalog, parseAgentToRendererMessage } from '@jini-ai/protocol/a2ui';
 import { z } from 'zod';
 import { viewRevisionPath } from '../../contracts/chat-ag-ui.ts';
+import { collectionQuery, recordMutation } from '../../contracts/records.ts';
 import { viewCatalog, viewContainers } from '../../contracts/view-catalog.ts';
-import { checkViewDraft, editableViewComponentId, lookupBinding, viewDraft, viewUpdate, type PersistedView, type ViewDraft } from '../../contracts/views.ts';
-import { applyViewPatches, type ViewStore } from './store.ts';
+import { catalogSearch, templateSelection } from '../../contracts/plugin-ui.ts';
+import { checkViewDraft, editableViewComponentId, lookupBinding, viewDraft, viewTarget, viewUpdate, type PersistedView, type ViewDraft } from '../../contracts/views.ts';
+import type { ContributionCatalog } from './contribution-catalog.ts';
+import type { TemplateService } from './templates.ts';
+import type { RecordsService } from '../records/store.ts';
+import { activeWidget } from './contribution-catalog.ts';
+import { type ViewStore } from './store.ts';
 
-type Ports = { store: ViewStore; chatForRun: (runId: string) => string | undefined;
-  activeViewForRun: (runId: string) => string | undefined; allowedImage: (runId: string, reference: string) => boolean };
+type Ports = { openPage?: (route: string) => unknown; records: RecordsService; store: ViewStore; catalog: ContributionCatalog; templates: TemplateService; chatForRun: (runId: string) => string | undefined;
+  activeViewForRun: (runId: string) => string | undefined; allowedImage: (runId: string, reference: string) => boolean; allowedSource?: (runId: string, reference: string) => boolean };
 const catalogId = createLabCatalog({}).catalogId;
 
-function tool<S extends z.ZodType>({ id, description, schema, readOnly = false, run }: {
-  id: string; description: string; schema: S; readOnly?: boolean;
+function tool<S extends z.ZodType>({ id, description, schema, readOnly = false, keywords, run }: {
+  id: string; description: string; schema: S; readOnly?: boolean; keywords?: string;
   run: (input: z.output<S>, runId: string, emit?: SurfaceEmitter) => unknown;
 }): ToolRegistration {
   return {
-    descriptor: { id, description, readOnly, inputSchema: z.toJSONSchema(schema, { target: 'draft-7' }) },
+    descriptor: { id, description, readOnly, inputSchema: z.toJSONSchema(schema, { target: 'draft-7' }),
+      ...(keywords ? { metadata: { search: { keywords } } } : {}) },
     policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
     handler: async ({ input, run: context, signal }, options) => {
       const parsed = schema.safeParse(input);
@@ -44,8 +52,12 @@ function assertAgentImage(ports: Ports, input: ReturnType<typeof imageInput>, ru
   }
 }
 
-function checkAgentImages(ports: Ports, draft: ViewDraft, runId: string, previous?: ViewDraft) {
+function checkAgentSources(ports: Ports, draft: ViewDraft, runId: string, previous?: ViewDraft) {
   for (const node of draft.spec.nodes) {
+    if (node.component === 'Spreadsheet' || node.component === 'Document') {
+      checkEditorSource(ports, node, runId, previous);
+      continue;
+    }
     if (node.component !== 'Image') continue;
     const input = imageInput(draft, node);
     const existing = previous?.spec.nodes.find(({ id, component }) => id === node.id && component === 'Image');
@@ -54,11 +66,19 @@ function checkAgentImages(ports: Ports, draft: ViewDraft, runId: string, previou
   }
 }
 
-async function emitPlacement(emit: SurfaceEmitter, { id, spec }: PersistedView) {
+function checkEditorSource(ports: Ports, node: ViewDraft['spec']['nodes'][number], runId: string, previous?: ViewDraft) {
+  const reference = node.props['reference'];
+  if (typeof reference !== 'string' || (reference.startsWith('NOTE:') || reference.startsWith('OFFICE:'))) return;
+  const existing = previous?.spec.nodes.find(({ id, component }) => id === node.id && component === node.component);
+  if (existing?.props['reference'] === reference) return;
+  if (!ports.allowedSource?.(runId, reference)) throw new Error('Use a shared Library file or a document attached to the current chat.');
+}
+
+async function emitPlacement(emit: SurfaceEmitter, { id, spec }: PersistedView, preview = false) {
   const surfaceId = randomUUID();
   const messages = [
     { createSurface: { surfaceId, catalogId, surfaceProperties: { [A2UI_DISPLAY_ONLY_PROPERTY]: true } } },
-    { updateComponents: { surfaceId, components: [{ id: 'root', component: editableViewComponentId, viewId: id, title: spec.title }] } },
+    { updateComponents: { surfaceId, components: [{ id: 'root', component: editableViewComponentId, viewId: id, title: spec.title, ...(preview ? { preview } : {}) }] } },
   ];
   for (const raw of messages) {
     const message = validatedA2uiMessage({ message: { version: 'v1.0', ...raw }, label: 'view.place', parseAgentMessage: parseAgentToRendererMessage });
@@ -74,7 +94,7 @@ function conversationFor(ports: Ports, runId: string, viewId?: string) {
   return chat;
 }
 
-export function buildViewTools(ports: Ports) {
+function viewTools(ports: Ports) {
   const { store } = ports;
   return [
     tool({ id: 'view.catalog', description: 'Discover editable view components, their property schemas, and the binding contract.', readOnly: true,
@@ -82,34 +102,183 @@ export function buildViewTools(ports: Ports) {
         components: Object.entries(viewCatalog).filter(([name]) => !component || name === component)
           .map(([name, schema]) => ({ name, children: viewContainers.has(name as keyof typeof viewCatalog),
             slots: Object.keys(schema.shape), ...(component ? { props: z.toJSONSchema(schema) } : {}) })),
-        bindings: 'Each binding supplies node, slot, source, and refresh. Node props are literal defaults. A select array walks the response by property or index. A top-level command argument {"$param":"name"} reads a view parameter. An action argument {"$value":"name"} reads a form field or the edited table rows or checklist items.',
+        bindings: 'Each binding supplies node, slot, source, and refresh. Node props are literal defaults. A select array walks the response by property or index. A top-level command argument {"$param":"name"} reads a view parameter. An action argument {"$value":"name"} reads a form field or edited rows. For record.query, pass a collection UUID and optional filter, sort, limit, offset, format or fields. For record.create, pass collection and mapped field arguments.',
       }) }),
     tool({ id: 'view.place', description: 'Place a catalog view in the current chat as a live editable A2UI surface. Supply spec, bindings and params.',
       schema: viewDraft, run: async (input, runId, emit) => {
         const conversationId = conversationFor(ports, runId);
         if (!emit) throw new Error('This run has no A2UI surface channel.');
         const draft = checkViewDraft(input);
-        checkAgentImages(ports, draft, runId);
+        checkAgentSources(ports, draft, runId);
         const view = store.create({ draft, conversationId, saved: false });
         try { return { id: view.id, revision: view.revision, surfaceId: await emitPlacement(emit, view) }; }
         catch (error) { store.discardPlacement(view); throw error; }
       } }),
     tool({ id: 'view.get', description: 'Read the current spec, bindings, params and revision of an editable view in this chat or the active view page.', readOnly: true,
-      schema: z.strictObject({ id: z.uuid() }), run: ({ id }, runId) => store.get({ id, conversationId: conversationFor(ports, runId, id) }).view }),
+      schema: z.strictObject({ id: z.uuid().optional() }), run: ({ id: selected }, runId) => {
+        const id = selected ?? ports.activeViewForRun(runId);
+        if (!id) throw new Error('Open a saved page or provide its page ID.');
+        return store.get({ id, conversationId: conversationFor(ports, runId, id) }).view;
+      } }),
     tool({ id: 'view.update', description: 'Apply patches atomically to a view by id and current revision. The live surface updates in place.',
-      schema: viewUpdate, run: async ({ patches, ...target }, runId, emit) => {
-        const conversationId = conversationFor(ports, runId, target.id);
-        const { view } = store.current(target, conversationId);
-        const draft = applyViewPatches(view, patches);
-        checkAgentImages(ports, draft, runId, view);
-        const updated = store.edit(target, draft, conversationId);
+      schema: viewUpdate, run: async (input, runId, emit) => {
+        const updated = updatePage(ports, input, runId);
         const updateDataModel = { surfaceId: updated.id, path: viewRevisionPath, value: updated.revision };
         const message = validatedA2uiMessage({ message: { version: 'v1.0', updateDataModel },
           label: 'view.update', parseAgentMessage: parseAgentToRendererMessage });
         await emit?.({ channel: 'a2ui', payload: { message } }).catch(() => {
           console.warn('[difm] Could not deliver the saved View revision to chat.');
         });
-        return { id: updated.id, revision: updated.revision };
+        return updated;
       } }),
   ];
+}
+
+function pageResult({ id, revision, spec, source, pinned }: PersistedView) {
+  return { id, revision, title: spec.title, source, pinned, route: pinned ? `#/view-${id}` : `#/views?view=${id}` };
+}
+
+function updatePage(ports: Ports, { patches, ...target }: z.output<typeof viewUpdate>, runId: string) {
+  const conversationId = conversationFor(ports, runId, target.id);
+  const saved = ports.store.patch(target, patches, conversationId,
+    (draft, view) => checkAgentSources(ports, draft, runId, view));
+  const result = pageResult(saved);
+  if (saved.revision === target.revision) return result;
+  return withCommandUndo(result, () => { ports.store.undo({ id: saved.id, revision: saved.revision }); });
+}
+
+function pageId(ports: Ports, runId: string, id?: string) {
+  const selected = id ?? ports.activeViewForRun(runId);
+  if (!selected) throw new Error('Open a saved page or provide a page ID.');
+  return selected;
+}
+
+function pageTools(ports: Ports) {
+  const { store } = ports;
+  return [
+    tool({ id: 'page.create', description: 'Create an editable page draft from a View spec, bindings and params. Use page.preview to show it.',
+      keywords: ports.catalog.keywords('page.create'), schema: viewDraft, run: (input, runId) => {
+        const conversationId = conversationFor(ports, runId);
+        const draft = checkViewDraft(input);
+        checkAgentSources(ports, draft, runId);
+        return pageResult(store.create({ draft, conversationId, saved: false }));
+      } }),
+    tool({ id: 'page.update', description: 'Customize a page in the current chat or the active saved page by applying patches against its current revision. Use view.get for its full spec.',
+      keywords: ports.catalog.keywords('page.update'), schema: viewUpdate,
+      run: (input, runId) => updatePage(ports, input, runId) }),
+    tool({ id: 'page.rename', description: 'Rename the active page or a visible page ID. Read the current revision with view.get.',
+      schema: viewTarget.partial({ id: true }).extend({ title: viewDraft.shape.spec.shape.title }),
+      run: ({ id, revision, title }, runId) => updatePage(ports, { id: pageId(ports, runId, id), revision, patches: [{ op: 'title', value: title }] }, runId) }),
+    tool({ id: 'page.undo', description: 'Undo the latest saved edit on the active page or a visible page ID.',
+      schema: viewTarget.partial({ id: true }), run: ({ id, revision }, runId) => {
+        const target = { id: pageId(ports, runId, id), revision };
+        store.current(target, conversationFor(ports, runId, target.id));
+        return pageResult(store.undo(target));
+      } }),
+    tool({ id: 'page.preview', description: 'Show a revision of a page as a live preview in the current chat. Actions in this preview are simulated.',
+      keywords: ports.catalog.keywords('page.preview'), schema: viewTarget, run: async (target, runId, emit) => {
+        const { view } = store.current(target, conversationFor(ports, runId, target.id));
+        if (!emit) throw new Error('This run has no A2UI preview channel.');
+        return { ...pageResult(view), surfaceId: await emitPlacement(emit, view, true) };
+      } }),
+    tool({ id: 'page.pin', description: 'Save and pin a revision to Custom, or unpin a page, when the user requests it.',
+      keywords: ports.catalog.keywords('page.pin'), schema: viewTarget.extend({ pinned: z.boolean().optional() }),
+      run: ({ pinned = true, ...target }, runId) => {
+        store.current(target, conversationFor(ports, runId, target.id));
+        return pageResult(store.mark(target, pinned));
+      } }),
+    tool({ id: 'page.list', description: 'List local saved pages with titles, page IDs, revisions, provenance and Custom pin state.',
+      readOnly: true, keywords: ports.catalog.keywords('page.list'), schema: z.strictObject({ trashed: z.boolean().optional() }), run: (input, runId) => {
+        conversationFor(ports, runId);
+        return store.list(input);
+      } }),
+  ];
+}
+
+function manageSavedPage(ports: Ports) {
+  const target = viewTarget.partial({ id: true });
+  const input = z.discriminatedUnion('action', [
+    z.strictObject({ action: z.literal('open'), id: z.uuid().optional() }),
+    target.extend({ action: z.literal('save') }),
+    target.extend({ action: z.literal('duplicate') }),
+    target.extend({ action: z.literal('trash'), trashed: z.boolean() }),
+    target.extend({ action: z.literal('move'), direction: z.enum(['up', 'down']) }),
+    target.extend({ action: z.literal('undo_move') }),
+  ]);
+  return tool({ id: 'page.manage', schema: input,
+    description: 'Open, save, duplicate, trash, restore or reorder a page. Read its current revision first for changes. Use page.list to find pages in Trash.',
+    run: (request, runId) => {
+      const id = pageId(ports, runId, request.id);
+      const chat = conversationFor(ports, runId);
+      const { view, conversationId } = ports.store.get({ id, includeTrash: true });
+      if (!view.saved && conversationId !== chat) throw new Error('This page is unavailable in this chat.');
+      if (request.action === 'open') return openSavedPage(ports, view);
+      const versioned = { id, revision: request.revision };
+      const store = ports.store;
+      switch (request.action) {
+        case 'save': return pageResult(store.mark(versioned));
+        case 'duplicate': return pageResult(store.duplicate(versioned));
+        case 'trash': return pageResult(store.trash(versioned, request.trashed));
+        case 'move': return pageResult(store.reorder(versioned, request.direction));
+        case 'undo_move': return pageResult(store.undoReorder(versioned));
+      }
+    } });
+}
+
+function openSavedPage(ports: Ports, view: PersistedView) {
+  if (view.trashed || !view.saved) throw new Error('Choose a saved page outside Trash.');
+  const result = pageResult(view);
+  ports.openPage?.(result.route);
+  return result;
+}
+
+function collectionTools(ports: Ports) {
+  return [
+    tool({ id: 'collection.query', schema: collectionQuery, readOnly: true,
+      description: 'Read a local collection by ID, with filters, sorting and pagination.',
+      run: (input, runId) => { conversationFor(ports, runId); return ports.records.query(input); } }),
+    tool({ id: 'collection.write', schema: z.strictObject({ collection: z.uuid(), mutation: recordMutation }),
+      description: 'Create, update, trash or restore a collection row. Get its revision from collection.query before modifying it.',
+      run: ({ collection, mutation }, runId) => {
+        conversationFor(ports, runId);
+        return ports.records.write(collection, mutation);
+      } }),
+  ];
+}
+
+function discoveryTools(ports: Ports) {
+  return [
+    tool({ id: 'template.search', description: 'Find compatible editable page templates and full plugin pages by name, use or tag. Uses catalog metadata.',
+      readOnly: true, keywords: ports.catalog.keywords('template.search'), schema: catalogSearch,
+      run: async (input, runId) => {
+        conversationFor(ports, runId);
+        await ports.catalog.ready;
+        return ports.catalog.search(input).map(({ qualifiedId, kind, title, description, enabled, compatible, trust, version, requires }) =>
+          ({ qualifiedId, kind, title, description, enabled, compatible, trust, version, requires }));
+      } }),
+    tool({ id: 'template.install', description: 'Prepare a template install review. Give the user the in-app review route where Add to Custom applies the reviewed install.',
+      keywords: ports.catalog.keywords('template.install'), schema: templateSelection,
+      run: async ({ contribution }, runId) => {
+        conversationFor(ports, runId);
+        const { entry, blockers, components } = await ports.templates.review(contribution);
+        return { title: entry.title, blockers, components, collections: entry.collections,
+          route: `#/custom?template=${encodeURIComponent(contribution)}` };
+      } }),
+    tool({ id: 'collection.list', description: 'Find existing workspace collections with typed schemas and stable IDs for page bindings.',
+      readOnly: true, schema: z.strictObject({}), run: (_input, runId) => {
+        conversationFor(ports, runId);
+        return ports.records.list();
+      } }),
+    tool({ id: 'widget.search', description: 'Find plugin widgets and their schemas. Place an enabled sandbox widget with component Widget and props {widget: qualifiedId, version, config}. Bind declared slots by node ID.',
+      readOnly: true, keywords: ports.catalog.keywords('widget.search'), schema: catalogSearch,
+      run: async (input, runId) => {
+        conversationFor(ports, runId);
+        await ports.catalog.ready;
+        return ports.catalog.widgets(input).filter(activeWidget);
+      } }),
+  ];
+}
+
+export function buildViewTools(ports: Ports) {
+  return [...viewTools(ports), ...pageTools(ports), manageSavedPage(ports), ...discoveryTools(ports), ...collectionTools(ports)];
 }

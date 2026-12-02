@@ -1,3 +1,4 @@
+import type { MediaEditState } from './media-edits.ts';
 import type { LibraryItem, LibraryLink, LibraryPage, LibraryQuery } from '@difm/library';
 
 export const LIBRARY_CHANNELS = {
@@ -19,7 +20,9 @@ export type LibraryCommand =
   | ({ type: 'text' } & Id)
   | ({ type: 'pick' } & TaskId)
   | ({ type: 'delete' | 'export' } & Id)
-  | ({ type: 'preview' | 'play' } & Id)
+  | ({ type: 'preview' | 'play' | 'mediaState' | 'get' } & Id)
+  | ({ type: 'mediaReview'; token: string; accept: boolean } & Id)
+  | ({ type: 'mediaUndo'; revision: string } & Id)
   | ({ type: 'links' } & Id)
   | ({ type: 'link' | 'unlink' } & Link)
   | ({ type: 'tags'; tags: string[] } & Id)
@@ -33,6 +36,9 @@ export interface LibraryReplies {
   delete: boolean;
   export: boolean;
   preview: LibraryPreview;
+  mediaState: MediaEditState;
+  mediaReview: void;
+  mediaUndo: void;
   play: string;
   links: LibraryLink[];
   link: void;

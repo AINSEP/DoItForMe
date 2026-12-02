@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
+import { widgetFramePath } from '../contracts/plugin-ui.ts';
 import { CHAT_CHANNELS } from '../contracts/bridge.ts';
 import { agUiPath } from '../contracts/chat-ag-ui.ts';
 import type { ChatAgUi } from '../main/chat-ipc.ts';
@@ -18,6 +19,7 @@ type Ports = {
   clients: ReturnType<typeof createBrowserClients>;
   ipc: ReturnType<typeof createIpcAdapter>;
   rpc: ReturnType<typeof createRpcHandler>['serve'];
+  widgetFrame?: (token: string) => Promise<{ html: string; policy: string } | undefined>;
   chat?: () => ChatAgUi | undefined;
   renderer: ReturnType<typeof createWebRenderer> extends Promise<infer T> ? T : never;
 };
@@ -36,6 +38,18 @@ function handleRpc({ req, res, ...ports }: Request & Omit<Ports, 'renderer'>) {
   const channel = req.url?.slice(webBridge.rpc.length + 1) ?? '';
   if (ipcChatDelivery.has(channel) || !ports.ipc.has({ channel })) return reject({ res, code: 404 });
   return ports.rpc({ req, res, channel, client });
+}
+
+async function serveWidget({ req, res, widgetFrame }: Request & Pick<Ports, 'widgetFrame'>, token: string) {
+  if (req.method !== 'GET' || req.headers['sec-fetch-dest'] !== 'iframe' || req.headers['sec-fetch-site'] !== 'same-origin') {
+    return reject({ res, code: 403 });
+  }
+  const frame = await widgetFrame?.(token).catch(() => undefined);
+  if (!frame) return reject({ res, code: 404 });
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Content-Security-Policy', `${frame.policy}; frame-ancestors 'self'`);
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.end(frame.html);
 }
 
 function handleChat({ req, res, access, chat }: Request & Pick<Ports, 'access' | 'chat'>) {
@@ -60,11 +74,12 @@ async function serve({ req, res, ...ports }: Request & Ports) {
   if (req.url === webBridge.connection) return reject({ res, code: ports.access.rpc({ req }) ? 204 : 403 });
   if (req.url === agUiPath || req.url === agUiPath + '/stop') return handleChat({ req, res, ...ports });
   if (req.url?.startsWith(webBridge.rpc + '/')) return handleRpc({ req, res, ...ports });
-  return serveRenderer({ req, res, access: ports.access, renderer: ports.renderer });
+  return serveRenderer({ req, res, access: ports.access, renderer: ports.renderer, widgetFrame: ports.widgetFrame });
 }
 
-function serveRenderer({ req, res, access, renderer }: Request & Pick<Ports, 'access' | 'renderer'>) {
+function serveRenderer({ req, res, access, renderer, widgetFrame }: Request & Pick<Ports, 'access' | 'renderer' | 'widgetFrame'>) {
   const route = req.url?.split('?')[0];
+  if (route?.startsWith(widgetFramePath)) return serveWidget({ req, res, widgetFrame }, route.slice(widgetFramePath.length));
   if (route === '/' || route === '/index.html') {
     if (!access.document({ req })) return reject({ res, code: 403 });
     return renderer.document({ req, res });

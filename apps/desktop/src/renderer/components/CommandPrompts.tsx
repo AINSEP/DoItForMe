@@ -1,10 +1,12 @@
 import { useT } from '@jini-ai/ui';
 import { WorkspaceConfirmation } from './WorkspaceDialog.tsx';
 import { useEffect, useRef, useState } from 'react';
+import type { AssistantAction } from '../../contracts/assistant-context.ts';
 import type { CommandBridge, CommandUiState } from '../../contracts/commands.ts';
 
-function useCommandState(bridge: CommandBridge | undefined) {
+function useCommandState(bridge: CommandBridge | undefined, showAssistant: (action: AssistantAction) => void) {
   const [state, setState] = useState<CommandUiState>({ approvals: [], navigation: null });
+  const lastAssistant = useRef<string | null | undefined>(undefined);
   const lastNavigation = useRef<string | null>(null);
   useEffect(() => {
     if (!bridge) return;
@@ -15,6 +17,9 @@ function useCommandState(bridge: CommandBridge | undefined) {
       void bridge.state().then((next) => {
         if (!active || request !== sequence) return;
         setState(next);
+        const assistant = next.assistant;
+        if (lastAssistant.current !== undefined && assistant && assistant.id !== lastAssistant.current) showAssistant(assistant.action);
+        lastAssistant.current = assistant?.id ?? null;
         if (next.navigation && next.navigation.id !== lastNavigation.current) {
           lastNavigation.current = next.navigation.id;
           location.hash = '/' + next.navigation.page;
@@ -24,12 +29,12 @@ function useCommandState(bridge: CommandBridge | undefined) {
     const unsubscribe = bridge.onChanged({ listener: refresh });
     refresh();
     return () => { active = false; unsubscribe(); };
-  }, [bridge]);
+  }, [bridge, showAssistant]);
   return state;
 }
 
-export function CommandPrompts({ bridge }: { bridge: CommandBridge | undefined }) {
-  const { approvals } = useCommandState(bridge);
+export function CommandPrompts({ bridge, showAssistant }: { bridge: CommandBridge | undefined; showAssistant: (action: AssistantAction) => void }) {
+  const { approvals } = useCommandState(bridge, showAssistant);
   const proposal = approvals[0];
   if (!bridge || !proposal) return null;
   return <CommandApproval key={proposal.id} bridge={bridge} proposal={proposal} />;

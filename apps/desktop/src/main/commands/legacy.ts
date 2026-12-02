@@ -1,4 +1,4 @@
-import type { Command, Risk } from '@difm/commands';
+import type { Command, Inverse, Risk } from '@difm/commands';
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
 import type { ExternalMcp } from '../external-mcp.ts';
@@ -46,6 +46,20 @@ const names: Record<string, [id: string, risk?: Risk]> = {
   'view.get': ['view.get'],
   'view.place': ['view.place'],
   'view.update': ['view.update'],
+  'page.create': ['page.create'], 'page.update': ['page.update'], 'page.rename': ['page.rename'],
+  'page.undo': ['page.undo'], 'page.preview': ['page.preview'], 'page.pin': ['page.pin'], 'page.list': ['page.list'], 'page.manage': ['page.manage'],
+  'template.search': ['template.search'], 'template.install': ['template.install'],
+  'collection.list': ['collection.list'], 'collection.query': ['collection.query'], 'collection.write': ['collection.write'], 'widget.search': ['widget.search'],
+  'doc.list': ['doc.list'], 'doc.create': ['doc.create'], 'doc.open': ['doc.open'], 'doc.read': ['doc.read'],
+  'doc.insert': ['doc.insert'], 'doc.replace_section': ['doc.replace_section'], 'doc.rewrite_selection': ['doc.rewrite_selection'],
+  'doc.format': ['doc.format'], 'doc.undo': ['doc.undo'],
+  'doc.rename': ['doc.rename'], 'doc.duplicate': ['doc.duplicate'], 'doc.trash': ['doc.trash'],
+  'sheet.list': ['sheet.list'], 'sheet.create': ['sheet.create'], 'sheet.open': ['sheet.open'], 'sheet.read_range': ['sheet.read_range'],
+  'sheet.set_range': ['sheet.set_range'], 'sheet.add_rows': ['sheet.add_rows'], 'sheet.add_sheet': ['sheet.add_sheet'],
+  'sheet.add_chart': ['sheet.add_chart'], 'sheet.recalc': ['sheet.recalc'], 'sheet.format': ['sheet.format'], 'sheet.undo': ['sheet.undo'],
+  'sheet.rename': ['sheet.rename'], 'sheet.duplicate': ['sheet.duplicate'], 'sheet.trash': ['sheet.trash'],
+  'media.read': ['media.read'], 'media.crop': ['media.crop'], 'media.rotate': ['media.rotate'], 'media.resize': ['media.resize'],
+  'media.convert': ['media.convert'], 'media.rename': ['media.rename'], 'media.tag': ['media.tag'], 'media.undo': ['media.undo'],
   workspace_select_section: ['navigation.selectSection'],
   invoke_plugin_tool: ['plugin.callRead'],
   note_rename: ['note.rename'],
@@ -54,6 +68,18 @@ const names: Record<string, [id: string, risk?: Risk]> = {
   message_send: ['messaging.send'],
   message_status: ['messaging.receipt'],
 };
+
+const recordedInverses = new WeakMap<object, Inverse>();
+const reversible = new Set([
+  'view.update', 'page.update', 'page.rename',
+  'doc.create', 'doc.rename', 'doc.duplicate', 'doc.trash', 'doc.insert', 'doc.replace_section', 'doc.rewrite_selection', 'doc.format',
+  'sheet.create', 'sheet.rename', 'sheet.duplicate', 'sheet.trash', 'sheet.set_range', 'sheet.add_rows', 'sheet.add_sheet', 'sheet.add_chart', 'sheet.recalc', 'sheet.format',
+]);
+
+export function withCommandUndo<T extends object>(output: T, inverse: Inverse) {
+  recordedInverses.set(output, inverse);
+  return output;
+}
 
 const sessionIds = new WeakMap<object, number>();
 let sessionCount = 0;
@@ -91,15 +117,30 @@ export function legacyCommand(registration: ToolRegistration, mcp: ExternalMcp):
       riskFor: (input: unknown) => target(mcp, input).grant === 'read' ? 'read' as const : 'external' as const,
       revision: (input: unknown) => target(mcp, input).revision,
     } : {}),
-    apply: async (input, { tool }) => {
-      if (!tool) throw new Error('This command requires a chat run.');
-      const context = { ...tool.context, input };
-      const decision = policy.authorize({ ...context, tool: descriptor });
-      if ((typeof decision === 'string' ? decision : await decision) !== 'allow') throw new Error('Command access denied.');
-      context.signal.throwIfAborted();
-      return jsonResult(await handler(context, tool.options));
+    apply: async (input, caller) => {
+      const result = await call(input, caller);
+      return jsonResult(result);
     },
   });
+  async function call(input: unknown, { tool }: CommandCaller) {
+    if (!tool) throw new Error('This command requires a chat run.');
+    const context = { ...tool.context, input };
+    const decision = policy.authorize({ ...context, tool: descriptor });
+    if ((typeof decision === 'string' ? decision : await decision) !== 'allow') throw new Error('Command access denied.');
+    context.signal.throwIfAborted();
+    return handler(context, tool.options);
+  }
+  if (reversible.has(id)) return {
+    info: { ...definition.info, undoable: true },
+    prepare: (input, caller) => {
+      const prepared = definition.prepare(input, caller);
+      return { ...prepared, apply: async () => {
+        const value = await call(z.json().parse(input), caller);
+        const inverse = value && typeof value === 'object' ? recordedInverses.get(value) : undefined;
+        return { output: jsonResult(value), inverse };
+      } };
+    },
+  };
   if (!external) return definition;
   return { ...definition, prepare: (input, caller) => {
     const prepared = definition.prepare(input, caller);

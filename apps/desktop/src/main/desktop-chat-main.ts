@@ -1,3 +1,6 @@
+import { mediaTools } from './library/media-tools.ts';
+import { buildEmbeddedTools, embeddedGuidance } from './views/embedded-tools.ts';
+import type { EmbeddedEditors } from './views/embedded.ts';
 import type { PdfApi } from '@difm/pdf';
 import { selectedSkillInstructions } from './skills/service.ts';
 import { desktopCatalog } from './commands/catalog.ts';
@@ -43,9 +46,10 @@ import type { DesktopNotesWiring } from './notes-wiring.ts';
 import type { DesktopMemory } from './memory-wiring.ts';
 import { buildWorkspaceSectionTool } from './workspace-tools.ts';
 import { buildViewTools } from './views/tools.ts';
-import type { ViewStore } from './views/store.ts';
 import { desktopToolsForRun } from './memory/run.ts';
 import type { bindMessageTools } from './messaging-tools.ts';
+
+type PageServices = Pick<Parameters<typeof buildViewTools>[0], 'store' | 'catalog' | 'templates' | 'records' | 'openPage'> & { editors?: EmbeddedEditors; openOffice: (route: string) => unknown };
 
 function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   return createErrorReporter({
@@ -125,14 +129,22 @@ function allowLinkedPdf({ scope, id, library }: { scope: DesktopRunScope | null;
 }
 
 function chatEffectTools({ scopeOf, library, views }: {
-  scopeOf: (input: { runId: string }) => DesktopRunScope | null; library?: DesktopLibrary; views?: ViewStore;
+  scopeOf: (input: { runId: string }) => DesktopRunScope | null; library?: DesktopLibrary; views?: PageServices;
 }) {
   const read = bindPublicWeb({});
   const chatForRun = (runId: string) => scopeOf({ runId })?.libraryChatId;
+  const activeViewForRun = (runId: string) => scopeOf({ runId })?.activeViewId;
   const allowedImage = (runId: string, reference: string) => {
     const chatId = chatForRun(runId);
     if (!chatId || !library) return false;
     try { return visibleItem({ library: library.library, chatId, reference, approved: scopeOf({ runId })?.approvedFileIds }).kind === 'image'; }
+    catch { return false; }
+  };
+  const allowedSource = (runId: string, reference: string) => {
+    if (reference.startsWith('DOC:')) return scopeOf({ runId })?.documentRefs?.includes(reference) === true;
+    const chatId = chatForRun(runId);
+    if (!chatId || !library) return false;
+    try { return Boolean(visibleItem({ library: library.library, chatId, reference, approved: scopeOf({ runId })?.approvedFileIds })); }
     catch { return false; }
   };
   return [
@@ -141,8 +153,9 @@ function chatEffectTools({ scopeOf, library, views }: {
       allowedImage: ({ runId, reference }) => allowedImage(runId, reference),
     }),
     buildWorkspaceSectionTool(scopeOf),
-    ...(views ? buildViewTools({ store: views, chatForRun, allowedImage,
-      activeViewForRun: (runId) => scopeOf({ runId })?.activeViewId }) : []),
+    ...(views ? buildViewTools({ ...views, chatForRun, allowedImage, allowedSource, activeViewForRun }) : []),
+    ...(views?.editors ? buildEmbeddedTools({ ...views, editors: views.editors, chatForRun, activeViewForRun, activeOfficeForRun: (id) => scopeOf({ runId: id })?.activeOfficeId, selectionForRun: (id) => scopeOf({ runId: id })?.assistantContext?.object }) : []),
+    ...(library ? mediaTools({ scopeOf, ...library }) : []),
     ...buildWebTools({ read, active: (input) => Boolean(scopeOf(input)?.libraryChatId),
       log: ({ runId, origin, status }) => console.info('[difm] public GET', { runId, origin, status }) }),
   ];
@@ -151,7 +164,7 @@ function chatEffectTools({ scopeOf, library, views }: {
 type ToolPorts = {
   registry: DesktopRegistry; mcp: ExternalMcp;
   registrations: ReturnType<typeof desktopRegistrations>; externalWritesAllowed: () => boolean; pdf?: DesktopPdf; notes?: DesktopNotesWiring;
-  tasks: TaskService; packages: PluginPackages; stop: ReturnType<typeof bindTaskRunStop>; library?: DesktopLibrary; views?: ViewStore;
+  tasks: TaskService; packages: PluginPackages; stop: ReturnType<typeof bindTaskRunStop>; library?: DesktopLibrary; views?: PageServices;
   libraryTools: (input: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun' | 'approvedFiles'>) => ReturnType<typeof buildLibraryTools>;
 };
 
@@ -205,7 +218,7 @@ function bindDesktopTools(ports: ToolPorts) {
 type MessageTools = Parameters<typeof desktopRegistrations>[0]['messageTools'];
 
 function startHost({ registry, runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools }: {
-  registry: DesktopRegistry; tasks: TaskService; credentialTools: DesktopCredentialTools; mcp: ExternalMcp; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary; views?: ViewStore; extraTools: ToolRegistration[]; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
+  registry: DesktopRegistry; tasks: TaskService; credentialTools: DesktopCredentialTools; mcp: ExternalMcp; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary; views?: PageServices; extraTools: ToolRegistration[]; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
   messageTools?: MessageTools;
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ tasks });
@@ -240,7 +253,7 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
     },
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
       skillInstructions: (prompt, scopedTools) => selectedSkillInstructions(packages, prompt, scopedTools),
-      isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + taskGuidance(scope) + (library ? libraryGuidance + sheetGuidance : '') }),
+      isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + taskGuidance(scope) + embeddedGuidance + (library ? libraryGuidance + sheetGuidance : '') }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.4' },
       createReporter: desktopReporter,
@@ -257,7 +270,7 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
 
 export async function createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, views, extraTools = [], messageTools }: {
   registry: DesktopRegistry; userData: string; appVersion: string; readyRuntime: Promise<DesktopRuntime>; mcp: ExternalMcp; packages: PluginPackages; tasks: TaskService; credentialTools: DesktopCredentialTools; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary;
-  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; views?: ViewStore; extraTools?: ToolRegistration[]; messageTools?: MessageTools;
+  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; views?: PageServices; extraTools?: ToolRegistration[]; messageTools?: MessageTools;
 }) {
   const runtime = await readyRuntime;
   try {

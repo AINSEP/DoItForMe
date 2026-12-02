@@ -13,7 +13,7 @@ export const DEV_SERVER = { host: '127.0.0.1', port: Number(process.env['DIFM_DE
  * own bundle and the bundled PDF worker. Dev also allows React refresh and Vite's HMR socket.
  */
 function contentSecurityPolicy(): Plugin {
-  const base = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' difm-media: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-src 'self' https:";
+  const base = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' difm-media: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-src 'self' https: difm-widget:";
   const policies = {
     build: `${base}; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:`,
     // `worker-src blob:`: Vite's dev client pings the server from a blob SharedWorker.
@@ -35,6 +35,8 @@ export default defineConfig({
   base: './',
   // The Admin preview shell imports the parser from the hoisted UI package.
   resolve: { dedupe: ['react', 'react-dom', 'parse5'] },
+  // Prebundle the chart studio parser before the first route loads.
+  optimizeDeps: { include: ['csv-parse/browser/esm/sync'] },
   plugins: [react(), contentSecurityPolicy()],
   worker: { format: 'es' },
   build: {

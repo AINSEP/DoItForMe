@@ -4,6 +4,7 @@ import { CommandRegistry, defineCommand, type Approval, type Caller, type Operat
 import type { ToolExecutionContext, ToolExecutionOptions } from '@jini-ai/core';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
+import type { AssistantAction } from '../../contracts/assistant-context.ts';
 import type { ChatAgUi } from '../chat-ipc.ts';
 import { COMMAND_CHANNELS, type CommandUiState } from '../../contracts/commands.ts';
 
@@ -77,6 +78,7 @@ function operationLog(db: DatabaseSync) {
 export function createDesktopCommands({ db, changed, approve }: { db: DatabaseSync; changed: () => void; approve?: ChatAgUi['approve'] }) {
   const approvals = approvalQueue(changed, approve);
   const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: operationLog(db), approve: approvals.approve });
+  let assistant: CommandUiState['assistant'];
   let navigation: CommandUiState['navigation'] = null;
   return {
     registry,
@@ -85,7 +87,12 @@ export function createDesktopCommands({ db, changed, approve }: { db: DatabaseSy
       changed();
       return navigation;
     },
-    state: (): CommandUiState => ({ approvals: approvals.list(), navigation }),
+    setAssistant: (action: AssistantAction) => {
+      assistant = { id: randomUUID(), action };
+      changed();
+      return action;
+    },
+    state: (): CommandUiState => ({ approvals: approvals.list(), navigation, assistant }),
     answer: approvals.answer,
     close: approvals.close,
   };

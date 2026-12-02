@@ -1,7 +1,7 @@
 import type { SqliteClient } from '@jini-ai/core/contracts/storage';
 import { librarySearchKey } from '../library.js';
 import type { LibraryItem, LibraryLink, LibraryQuery, LibraryRepository } from '../ports.js';
-import { libraryMigration } from './migration.js';
+import { libraryMigration, mediaHistoryMigration } from './migration.js';
 
 type Connection = Pick<SqliteClient, 'exec' | 'prepare'>;
 type Row = Omit<LibraryItem, 'tags' | 'shared'> & { tags: string; shared: number };
@@ -59,10 +59,10 @@ function linkStatements({ db }: { db: Connection }) {
 }
 
 export function createSqliteLibraryRepository({ db }: { db: Connection }): LibraryRepository {
-  db.exec(libraryMigration);
+  db.exec(libraryMigration + mediaHistoryMigration);
   const links = linkStatements({ db });
   const get = db.prepare(`SELECT ${columns} FROM library_items WHERE id = ?`);
-  const hasBlob = db.prepare('SELECT 1 FROM library_items WHERE sha256 = ? LIMIT 1');
+  const hasBlob = db.prepare('SELECT 1 FROM library_items WHERE sha256 = ? UNION ALL SELECT 1 FROM library_media_history WHERE sha256 = ? LIMIT 1');
   const insert = db.prepare(`INSERT INTO library_items (${columns}, name_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const remove = db.prepare('DELETE FROM library_items WHERE id = ?');
   const tags = db.prepare('UPDATE library_items SET tags = ? WHERE id = ?');
@@ -74,7 +74,7 @@ export function createSqliteLibraryRepository({ db }: { db: Connection }): Libra
       return row && decodeItem({ row });
     },
     list: (input) => listItems({ db, input }),
-    hasBlob: ({ sha256 }) => hasBlob.all(sha256).length > 0,
+    hasBlob: ({ sha256 }) => hasBlob.all(sha256, sha256).length > 0,
     tags: ({ id, tags: labels }) => { tags.run(JSON.stringify(labels), id); },
     share: ({ id, shared }) => { share.run(Number(shared), id); },
     insert: ({ entries }) => {

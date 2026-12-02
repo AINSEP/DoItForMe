@@ -1,3 +1,4 @@
+import type { AssistantContext } from './assistant-context.ts';
 import type { CommandBridge } from './commands.ts';
 import type { ApiKeysBridge } from './api-keys.ts';
 /**

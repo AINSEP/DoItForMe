@@ -102,8 +102,9 @@
 .difm-plugin-layer > :is(p, ul), .difm-overlay-conflict p { margin: 0; }
 .difm-plugin-layer label { display: grid; gap: 6px; font-weight: 600; }
 .difm-plugin-layer :is(select, textarea) {
-  border: 1px solid var(--border-strong); border-radius: var(--r-sm); padding: 8px 10px;
-  background: var(--surface); color: var(--fg); width: 100%; font: inherit;
+  border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+  padding-block: 8px; padding-inline: 10px var(--select-padding-end, 10px);
+  background-color: var(--surface); color: var(--fg); width: 100%; font: inherit;
 }
 .difm-plugin-layer textarea { resize: vertical; font-family: var(--font-mono); }
 .difm-plugin-layer-actions {

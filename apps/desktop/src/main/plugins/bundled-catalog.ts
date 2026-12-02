@@ -1,21 +1,25 @@
 import { lstat, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { planAgentPluginUpdate } from '@jini-ai/agent-plugins/lifecycle';
 import { z } from 'zod';
 import { pluginId } from '../../contracts/plugins.ts';
 import { readAgentPackageServers, type bindAgentPackages } from './agent-packages.ts';
-import { readPluginContributions } from './contributions.ts';
+import { hashUiFiles, readPluginContributions } from './contributions.ts';
 import type { PluginRecord, PluginRegistry } from './registry.ts';
 import { taskDefinitions, type bindPluginTaskData } from './task-contributions.ts';
 
 type Ports = { registry: PluginRegistry; agent: ReturnType<typeof bindAgentPackages>; taskData: ReturnType<typeof bindPluginTaskData> };
-type Entry = { sourceDir: string; localDirectory?: string; id?: string; name?: string; namespace?: string };
+type Entry = { sourceDir: string; localDirectory?: string; id?: string; name?: string; namespace?: string; reviewedPages?: Record<string, string> };
+const reviews = z.record(pluginId, z.record(z.string(), z.hash('sha256')));
 const dependencies = z.record(pluginId, z.string().max(120));
 
 async function entries({ bundledDir }: { bundledDir: string }): Promise<Entry[]> {
+  const reviewFile = await readFile(path.join(bundledDir, 'reviewed-pages.json'), 'utf8').catch(() => '{}');
+  const approved = reviews.parse(JSON.parse(reviewFile));
   const local = (await readdir(bundledDir, { withFileTypes: true })).filter((file) => file.isDirectory() && file.name !== 'skill-sources')
-    .map(({ name }) => path.join(bundledDir, name)).map((sourceDir) => ({ sourceDir, localDirectory: sourceDir }));
+    .map(({ name }) => ({ sourceDir: path.join(bundledDir, name), localDirectory: path.join(bundledDir, name), reviewedPages: approved[name] }));
   const index = await readFile(path.join(bundledDir, 'catalog.json'), 'utf8').catch(() => '{}');
   const upstream = Object.entries(dependencies.parse(JSON.parse(index))).map(([id, name]) => ({
     id, name, namespace: 'jini',
@@ -40,17 +44,24 @@ async function seedOne({ registry, agent, taskData, entry }: Ports & { entry: En
   const id = pluginId.parse(preview.pluginId);
   const version = requireVersion({ expected: entry.id, id, version: preview.version });
   const installed = registry.get({ id });
-  if (installed && await isCurrent({ installed, digest: sha256, sourceDir: entry.sourceDir })) return;
+  if (installed && isDeepStrictEqual(installed.reviewedPages, entry.reviewedPages) && await isCurrent({ installed, digest: sha256, sourceDir: entry.sourceDir })) return;
   const files = await agent.files(archive);
   const contributions = readPluginContributions({ files });
   if (installed && !canReplace({ installed, version, digest: sha256, replaces: contributions?.replacesDigests })) return;
+  const uiFiles = hashUiFiles(files, contributions?.ui);
   const mcpServers = readAgentPackageServers({ files, id }, { bundled: true, namespace: entry.namespace, localDirectory: entry.localDirectory });
   const result = await agent.load({ ...archive, previewOnly: false });
-  taskData.publish({ record: { id, name: displayName({ entry, declared: contributions?.displayName, preview: preview.displayName, id }),
-    version, digest: sha256, root: result.packageRoot, family: 'agent', bundled: true, contributions,
+  const name = displayName({ entry, declared: contributions?.displayName, preview: preview.displayName, id });
+  const record = bundledRecord({ result, id, name, version, sha256, contributions, uiFiles, mcpServers, reviewedPages: entry.reviewedPages });
+  taskData.publish({ record, definitions: taskDefinitions({ content: files.get('plugin.json')?.toString('utf8') }) });
+}
+
+function bundledRecord({ result, id, name, version, sha256, contributions, uiFiles, mcpServers, reviewedPages }: {
+  result: Awaited<ReturnType<Ports['agent']['load']>>; id: string; name: string; version: string; sha256: string;
+} & Pick<PluginRecord, 'contributions' | 'uiFiles' | 'mcpServers' | 'reviewedPages'>): Omit<PluginRecord, 'enabled'> {
+  return { id, name, version, digest: sha256, root: result.packageRoot, family: 'agent', bundled: true, contributions, uiFiles, reviewedPages,
     description: result.summary ?? result.description ?? '', files: result.files, mcpServers,
-    skills: result.skills.map(({ name, skillPath }) => ({ name, file: skillPath })) },
-  definitions: taskDefinitions({ content: files.get('plugin.json')?.toString('utf8') }) });
+    skills: result.skills.map(({ name, skillPath }) => ({ name, file: skillPath })) };
 }
 
 function displayName({ entry, declared, preview, id }: { entry: Entry; declared?: string; preview?: string; id: string }) {

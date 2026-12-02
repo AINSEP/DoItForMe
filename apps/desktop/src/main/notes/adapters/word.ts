@@ -15,7 +15,7 @@ function validateOle({ bytes }: { bytes: Buffer }) {
   }
 }
 
-async function validateDocx({ bytes }: { bytes: Buffer }) {
+export async function validateDocx({ bytes }: { bytes: Buffer }) {
   const zip = await yauzl.fromBufferPromise(bytes, { lazyEntries: true, autoClose: false });
   try {
     if (zip.entryCount > 2_000) throw new Error('This Word file contains too many parts.');

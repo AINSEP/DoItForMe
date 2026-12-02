@@ -12,6 +12,15 @@ const input = z.strictObject({ id: pluginId, tool: z.string().max(64), arguments
 type Credentials = { pluginRefs: PluginSecretRefs; secrets: Pick<DesktopSecrets, 'resolve'> };
 type PluginCall = z.infer<typeof input>;
 
+export function requirePluginReadTool(packages: PluginPackages, id: string, tool: string) {
+  const { contributions, mcpServers, bundled, enabled } = packages.get({ id });
+  const servers = mcpServers.filter(({ localEntry }) => localEntry);
+  if (!bundled || !enabled || !contributions?.chatTools || !Object.hasOwn(contributions.chatTools, tool) || servers.length !== 1) {
+    throw new ToolInputError({ message: 'This plugin tool is unavailable.' });
+  }
+  return servers[0]!.name;
+}
+
 function credentialTarget({ plugin, tool, args }: { plugin: PluginRecord; tool: string; args: Record<string, unknown> }) {
   const bindings = plugin.contributions?.chatToolCredentials;
   const binding = bindings && Object.hasOwn(bindings, tool) ? bindings[tool] : undefined;
@@ -48,8 +57,8 @@ export function bindPluginToolRead({ packages, call, credentials }: PluginToolPo
 }
 
 function missingCredential({ packages, credentials }: PluginToolPorts, { id, tool, arguments: args }: PluginCall) {
+  requirePluginReadTool(packages, id, tool);
   const plugin = packages.get({ id });
-  if (!plugin.enabled || !plugin.bundled || !plugin.contributions?.chatTools || !Object.hasOwn(plugin.contributions.chatTools, tool)) return;
   const scope = credentialTarget({ plugin, tool, args });
   if (scope && !credentials.pluginRefs.get(scope)) return scope;
 }

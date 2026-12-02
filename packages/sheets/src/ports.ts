@@ -15,7 +15,7 @@ export interface Worksheet {
   cells: SheetCell[];
 }
 
-export type SheetDocument = { format: SheetFormat; worksheets: Worksheet[] };
+export type SheetDocument = { format: SheetFormat; worksheets: Worksheet[]; grid?: string };
 
 export interface SheetEdit extends SheetCell {
   sheet: string;

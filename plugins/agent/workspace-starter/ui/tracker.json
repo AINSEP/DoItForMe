@@ -1,0 +1,25 @@
+{
+  "spec": {
+    "title": "Project Tracker",
+    "root": "layout",
+    "nodes": [
+      { "id": "layout", "component": "Stack", "props": {}, "children": ["intro", "board", "log"] },
+      { "id": "intro", "component": "Card", "props": { "title": "Work in progress", "text": "Use the example cards to see how the board is organized. Edit the log to keep your own list." } },
+      { "id": "board", "component": "Widget", "props": {
+        "widget": "workspace-starter/board",
+        "version": "1.0.0",
+        "config": { "title": "Status Board", "columns": ["Planned", "In progress", "Done"] },
+        "events": { "select": { "command": "view.setParams", "args": { "selected": { "$value": "title" } } } }
+      } },
+      { "id": "log", "component": "DataTable", "props": { "title": "Work log", "columns": ["Item", "Owner", "Status"], "rows": [["Example milestone", "", "Planned"]], "editable": true } }
+    ]
+  },
+  "params": { "selected": "" },
+  "bindings": [
+    { "node": "board", "slot": "cards", "source": { "kind": "literal", "value": [
+      { "title": "Example milestone", "column": "Planned", "detail": "Add an owner in the log" },
+      { "title": "Example draft", "column": "In progress" },
+      { "title": "Example kickoff", "column": "Done" }
+    ] }, "refresh": { "mode": "manual" } }
+  ]
+}
