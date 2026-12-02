@@ -168,3 +168,9 @@ Turn this supplied YouTube transcript excerpt from our onboarding recording into
 03:12 Dani: Use the project wizard, enter Demo Relay, and turn on test events.
 06:05 Dani: Open the activity log and check that the test event appears once.
 ```
+
+### Gates and cleanup
+
+`npm run gates` passed before the merges and again after merging `origin/main` through `d3b7f9e`. Vite reported its usual chunk-size warning. The walkthrough used browser mode and the gate command covered lint, typechecking, and build.
+
+Stopped the two browser host instances by PID (`51236` and `69255`), and stopped the isolated Chrome instance by PID (`28190`). Confirmed that their recorded child processes had exited and that ports `5189` and `9519` had no listeners.
