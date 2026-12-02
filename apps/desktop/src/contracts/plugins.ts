@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { PluginContributions, PluginOAuth } from './plugin-contributions.ts';
 import type { McpSourceInput } from './external-mcp.ts';
+import type { PluginControlReply, PluginControlRequest } from './plugin-control.ts';
 
 export const pluginFamily = z.enum(['regular', 'agent']);
 export const pluginId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/);
@@ -49,6 +50,7 @@ export const PLUGIN_CHANNELS = {
   saveNotes: 'difm:plugins:save-notes', improvement: 'difm:plugins:save-improvement',
   removeImprovement: 'difm:plugins:remove-improvement', remove: 'difm:plugins:remove',
   purge: 'difm:plugins:purge',
+  controlSettings: 'difm:plugins:control-settings',
 } as const;
 
 export interface PluginBridge {
@@ -65,4 +67,5 @@ export interface PluginBridge {
   toggle: (input: { id: string; enabled: boolean }) => Promise<void>;
   connect: (input: { id: string; server: string }) => Promise<void>;
   file: (input: { id: string; file: string }) => Promise<string>;
+  controlSettings: <R extends PluginControlRequest>(input: R) => Promise<PluginControlReply<R>>;
 }

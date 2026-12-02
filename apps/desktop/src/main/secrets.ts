@@ -93,13 +93,16 @@ export function createDesktopSecrets({ db, file, userData, env }: {
     authorize, now: () => new Date().toISOString(), newId: randomUUID,
   });
   const list = () => service.list(scope);
-  const create = async ({ label, value, attach }: { label: string; value: string; attach?: (input: { id: string }) => void }) => {
+  const create = async ({ label, value, attach, replaces }: {
+    label: string; value: string; attach?: (input: { id: string }) => void; replaces?: { id: string; expectedRevision: number };
+  }) => {
     const input = tokenInput({ label, value, expectedRevision: null });
-    if (!attach) return (await service.put(input)).id;
+    if (!attach && !replaces) return (await service.put(input)).id;
     const record = await service.prepare(input);
     return kernel.transaction(async () => {
       await repo.put({ record, expectedRevision: null });
-      attach({ id: record.id });
+      attach?.({ id: record.id });
+      if (replaces && !await repo.delete({ workspaceId: scope.workspaceId, ...replaces })) throw new Error('The previous secret changed.');
       return record.id;
     });
   };

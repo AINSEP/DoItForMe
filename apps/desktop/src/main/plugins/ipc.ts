@@ -2,6 +2,8 @@ import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { maxPackageBytes, packageFile, packageId, packageInstall, packageServer, packageToggle, PLUGIN_CHANNELS,
   pluginFamily, pluginImprovement, pluginNotes, type PluginFamily } from '../../contracts/plugins.ts';
 import type { ExternalMcp } from '../external-mcp.ts';
+import { pluginControlRequest } from '../../contracts/plugin-control.ts';
+import type { ScopedControls } from './scoped-controls.ts';
 import type { PluginPackages } from './packages.ts';
 
 function readPackageUpload({ input }: { input: unknown }) {
@@ -12,18 +14,22 @@ function readPackageUpload({ input }: { input: unknown }) {
   return { family: pluginFamily.parse(family), bytes };
 }
 
-export function bindTogglePlugin({ packages, mcp, changed }: {
-  packages: PluginPackages; mcp: ExternalMcp; changed: () => void;
+export function bindTogglePlugin({ packages, mcp, changed, scoped }: {
+  packages: PluginPackages; mcp: ExternalMcp; changed: () => void; scoped?: ScopedControls;
 }) {
   return async (toggle: { id: string; enabled: boolean }) => {
     await packages.toggle(toggle);
-    if (!toggle.enabled) mcp.disconnectPlugin({ id: toggle.id });
+    if (!toggle.enabled) {
+      scoped?.invalidate(toggle.id);
+      mcp.disconnectPlugin({ id: toggle.id });
+    }
     changed();
   };
 }
 
-export function registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed }: {
+export function registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed, scoped }: {
   ipcMain: Pick<IpcMain, 'handle'>; packages: PluginPackages; mcp: ExternalMcp; changed: () => void;
+  scoped: ScopedControls;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
   const handle = ({ channel, action }: { channel: string; action: (input: unknown) => unknown }) => {
@@ -40,7 +46,12 @@ export function registerPluginIpc({ ipcMain, packages, mcp, assertSender, change
     if (updated) mcp.reconcilePlugin({ id, servers: packages.get({ id }).mcpServers });
     changed();
   } });
-  handle({ channel: PLUGIN_CHANNELS.toggle, action: (input) => bindTogglePlugin({ packages, mcp, changed })(packageToggle.parse(input)) });
+  handle({ channel: PLUGIN_CHANNELS.toggle, action: (input) => bindTogglePlugin({ packages, mcp, changed, scoped })(packageToggle.parse(input)) });
+  handle({ channel: PLUGIN_CHANNELS.controlSettings, action: (input) => {
+    const request = pluginControlRequest.safeParse(input);
+    if (!request.success) throw new Error('Check the plugin settings. Enter an HTTP or HTTPS URL and a valid token when connecting.');
+    return scoped.settings(request.data);
+  } });
   handle({ channel: PLUGIN_CHANNELS.connect, action: (input) => {
     const { id, server } = packageServer.parse(input);
     const config = packages.get({ id }).mcpServers.find(({ name }) => name === server)?.config;

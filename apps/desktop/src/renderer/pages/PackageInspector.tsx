@@ -4,6 +4,7 @@ import { PackageFilesModal } from '@jini-ai/admin/screens/plugins/PackageFilesMo
 import type { InstalledPackage, PluginBridge } from '../../contracts/plugins.ts';
 import { PluginData, PluginImprovements, PluginNotes, usePluginLayers } from './PluginLayerViews.tsx';
 import { packageError } from './PackageInstall.tsx';
+import { PluginControlSettings } from './agent-plugins/PluginControlSettings.tsx';
 import './package-inspector.css';
 
 function useInspectorFocus() {
@@ -40,8 +41,11 @@ export function PackageInspector({ bridge, plugin, onClose, onRemoved }: {
     return () => { current = false; };
   }, [bridge, file, plugin.id]);
   const selected = result?.file === file ? result : undefined;
+  const controls = plugin.bundled && plugin.contributions?.scopedControls;
   return createPortal(<div ref={wrapper}><PackageFilesModal title={plugin.name} subtitle={`${plugin.id} · ${plugin.version}`} onClose={onClose}
     additionalViews={[
+      ...(controls ? [{ id: 'settings', label: 'Settings', custom: <PluginControlSettings id={plugin.id} enabled={plugin.enabled}
+        controls={controls} bridge={bridge} /> }] : []),
       { id: 'improvements', label: 'Local improvements', custom: <PluginImprovements {...layerProps} /> },
       { id: 'notes', label: 'Notes', custom: <PluginNotes {...layerProps} /> },
       { id: 'data', label: 'Data', custom: <PluginData {...layerProps} onClose={onClose} onRemoved={onRemoved} /> },

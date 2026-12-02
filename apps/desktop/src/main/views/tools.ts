@@ -73,8 +73,21 @@ function conversationFor(ports: Ports, runId: string, viewId?: string) {
   return chat;
 }
 
+export function bindViewPlacement(ports: Ports) {
+  return async ({ input, runId, emit }: { input: unknown; runId: string; emit?: SurfaceEmitter }) => {
+    const conversationId = conversationFor(ports, runId);
+    if (!emit) throw new Error('This run has no A2UI surface channel.');
+    const draft = checkViewDraft(input);
+    checkAgentImages(ports, draft, runId);
+    const view = ports.store.create({ draft, conversationId, saved: false });
+    try { return { id: view.id, revision: view.revision, surfaceId: await emitPlacement(emit, view) }; }
+    catch (error) { ports.store.discardPlacement(view); throw error; }
+  };
+}
+
 export function buildViewTools(ports: Ports) {
   const { store } = ports;
+  const place = bindViewPlacement(ports);
   return [
     tool({ id: 'view.catalog', description: 'Discover editable view components, their property schemas, and the binding contract.', readOnly: true,
       schema: z.strictObject({ component: z.string().optional() }), run: ({ component }) => ({
@@ -84,15 +97,7 @@ export function buildViewTools(ports: Ports) {
         bindings: 'Each binding supplies node, slot, source, and refresh. Node props are literal defaults. A select array walks the response by property or index. A top-level command argument {"$param":"name"} reads a view parameter. An action argument {"$value":"name"} reads a form field or the edited table rows or checklist items.',
       }) }),
     tool({ id: 'view.place', description: 'Place a catalog view in the current chat as a live editable A2UI surface. Supply spec, bindings and params.',
-      schema: viewDraft, run: async (input, runId, emit) => {
-        const conversationId = conversationFor(ports, runId);
-        if (!emit) throw new Error('This run has no A2UI surface channel.');
-        const draft = checkViewDraft(input);
-        checkAgentImages(ports, draft, runId);
-        const view = store.create({ draft, conversationId, saved: false });
-        try { return { id: view.id, revision: view.revision, surfaceId: await emitPlacement(emit, view) }; }
-        catch (error) { store.discardPlacement(view); throw error; }
-      } }),
+      schema: viewDraft, run: (input, runId, emit) => place({ input, runId, emit }) }),
     tool({ id: 'view.get', description: 'Read the current spec, bindings, params and revision of an editable view in this chat or the active view page.', readOnly: true,
       schema: z.strictObject({ id: z.uuid() }), run: ({ id }, runId) => store.get({ id, conversationId: conversationFor(ports, runId, id) }).view }),
     tool({ id: 'view.update', description: 'Apply patches atomically to a view by id and current revision. The live surface updates in place.',

@@ -31,7 +31,9 @@ import { registerViewsIpc } from './views/ipc.ts';
 import { bindViewResolution } from './views/resolve.ts';
 import { createViewStore } from './views/store.ts';
 import { viewChannels } from '../contracts/views.ts';
-import { bindPluginToolRead, buildInvokePluginTool } from './plugins/invoke-tool.ts';
+import { bindPluginToolRead } from './plugins/invoke-tool.ts';
+import { createPluginControlStore } from './plugins/control-store.ts';
+import { bindScopedControls } from './plugins/scoped-controls.ts';
 import { PLUGIN_CHANNELS } from '../contracts/plugins.ts';
 import { buildPluginToggleTool } from './plugins/toggle-tool.ts';
 import { bindTogglePlugin, registerPluginIpc } from './plugins/ipc.ts';
@@ -112,8 +114,10 @@ function createDesktopIntegrations({ env, ...ports }: ServicePorts) {
     ports.publishChange({ channel: PLUGIN_CHANNELS.changed });
   };
   const confirm = bindDesktopConfirmation({ dialog, window });
-  const pluginToggle = buildPluginToggleTool({ packages, toggle: bindTogglePlugin({ packages, mcp, changed: pluginsChanged }), confirm });
-  return { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs, pluginsChanged, pluginToggle, confirm };
+  const controlStore = createPluginControlStore({ db });
+  const scoped = bindScopedControls({ store: controlStore, packages, secrets, call: mcp.callPlugin, confirm });
+  const pluginToggle = buildPluginToggleTool({ packages, toggle: bindTogglePlugin({ packages, mcp, changed: pluginsChanged, scoped }), confirm });
+  return { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs, pluginsChanged, pluginToggle, confirm, controlStore, scoped };
 }
 
 function openChatHistory({ userData, packages }: Parameters<typeof createChatDatabase>[0]) {
@@ -176,10 +180,10 @@ function wireChatFiles({ library, conversations, userData, ipcMain, assertSender
 
 export async function startServices(ports: ServicePorts) {
   const { userData, appVersion, publishChange, publishInventory, dialog, window, word, ipcMain, protocol, sender, runtimeEnv, logger } = ports;
-  const { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs, pluginsChanged, pluginToggle, confirm } = createDesktopIntegrations(ports);
+  const { db, file, tasks, packages, mcp, secrets, cards, mcpRefs, pluginRefs, pluginsChanged, pluginToggle, confirm, controlStore, scoped } = createDesktopIntegrations(ports);
   const library = await startDesktopLibrary({ db, file, userData, changed: libraryChange({ publishChange }), readWord: bindWordReader({ process: word }) });
   const values = createAppValues({ db });
-  const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets, pluginRefs } };
+  const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets, pluginRefs }, scoped };
   const views = wireViews({ ...ports, db, tasks, mcp, pluginTools });
   const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: runtimeEnv }) });
   const inventory = startDesktopInventory({
@@ -198,13 +202,13 @@ export async function startServices(ports: ServicePorts) {
     packages, call: mcp.callPlugin, engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
   const ready: Promise<DesktopChat> = createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, views,
-    credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool(pluginTools), pluginToggle],
+    credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), pluginToggle], pluginTools,
     messageTools: ({ externalWritesAllowed }) => bindMessageTools({ messaging, confirm, externalWritesAllowed }),
   });
   const chatFiles = wireChatFiles({ ...ports, library, conversations, assertSender });
   const notifications = wireDesktopNotifications({ ...ports, db, messaging, assertSender });
   registerExternalMcpIpc({ ipcMain, mcp, assertSender });
-  registerSecretsIpc({ ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp });
+  registerSecretsIpc({ ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp, controlStore, scoped });
   registerAppDataIpc({ db, ipcMain, assertSender, values });
   const drainTasks = registerTaskRunnerIpc({ ipcMain, tasks, packages, ready, selected: selection.read, assertSender });
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
@@ -215,7 +219,7 @@ export async function startServices(ports: ServicePorts) {
   registerSheetsIpc({ ipcMain, assertSender, sheets: library.sheets });
   registerScheduleIpc({ ipcMain, schedules, assertSender });
   registerPdfIpc({ ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }) });
-  registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: pluginsChanged });
+  registerPluginIpc({ ipcMain, packages, mcp, assertSender, changed: pluginsChanged, scoped });
   void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', error));
   registerChatIpc({
     ipcMain, ready, conversations, runs, historyReady, listAgents: inventory.listAgents, selection, files: chatFiles,
