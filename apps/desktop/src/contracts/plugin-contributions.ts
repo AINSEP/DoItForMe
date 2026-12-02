@@ -43,11 +43,16 @@ const pluginAudio = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('server'), server: name, transcribe: name.optional(), synthesize: name.optional(),
     credentialLabel: text.optional(), voices: z.array(audioVoice).max(32).optional() }),
 ]).refine(({ transcribe, synthesize }) => Boolean(transcribe || synthesize));
+export const speechToTextProvider = z.object({
+  server: name, tool: name, credentialTarget: name, origin: httpsOrigin,
+  maxBytes: z.number().int().positive().max(512 * 1024 * 1024),
+});
 
 export const pluginContributions = z.object({
   displayName: text.optional(), desktopGuidance: z.string().max(3000).optional(),
   chatTools: z.record(name, text).optional(),
   chatToolCredentials: z.record(name, z.object({ target: name, argument: name, value: text })).optional(),
+  speechToText: speechToTextProvider.optional(),
   channel: pluginChannel.optional(),
   audio: pluginAudio.optional(),
   feeds: z.record(name, z.object({ server: name, tool: name, label: text, origin: httpsOrigin })).optional(),

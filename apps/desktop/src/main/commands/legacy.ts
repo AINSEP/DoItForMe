@@ -113,6 +113,7 @@ export function legacyCommand(registration: ToolRegistration, mcp: ExternalMcp):
 
 export const legacyAliases = {
   ...Object.fromEntries(Object.entries(names).map(([old, [id]]) => [old, id])),
+  list_transcription_providers: 'library.transcriptionProviders', library_transcribe: 'library.transcribe',
   set_plugin_enabled: 'plugin.enable', note_append: 'note.append', save_plugin_notes: 'plugin.saveNotes', save_plugin_improvement: 'plugin.saveImprovement',
   list_task_types: 'task.types', list_tasks: 'task.list', read_task: 'task.get', create_task: 'task.create', update_task_step: 'task.setStep',
 };

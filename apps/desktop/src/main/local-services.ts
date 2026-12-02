@@ -47,6 +47,7 @@ import { registerDecksIpc } from './slides/ipc.ts';
 import { createDeckStore } from './slides/store.ts';
 import { viewChannels } from '../contracts/views.ts';
 import { bindPluginToolRead, buildInvokePluginTool } from './plugins/invoke-tool.ts';
+import { registerTranscriptionCommands } from './library/transcription.ts';
 import { PLUGIN_CHANNELS } from '../contracts/plugins.ts';
 import { registerPluginIpc } from './plugins/ipc.ts';
 import { registerAppDataIpc } from './app-data-ipc.ts';
@@ -268,6 +269,7 @@ export async function startServices(ports: ServicePorts) {
   const schedules = createDesktopSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
     packages, call: mcp.callPlugin, engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
+  registerTranscriptionCommands({ registry, ...library, ...pluginTools });
   const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, views,
     credentialTools: { cards, secrets, pluginRefs }, extraTools: [...bindScheduleTools({ schedules }), buildInvokePluginTool(pluginTools)],
     messageTools: ({ externalWritesAllowed }) => bindMessageTools({ messaging, confirm, externalWritesAllowed }),

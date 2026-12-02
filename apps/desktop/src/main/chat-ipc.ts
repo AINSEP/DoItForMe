@@ -12,6 +12,7 @@ import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH, type ChatMessage } from
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
 import { CHAT_CHANNELS, MAX_CHAT_PROMPT_LENGTH, type AgentSelection } from '../contracts/bridge.ts';
 import { documentReferences } from '../contracts/notes.ts';
+import { libraryReferences } from '../contracts/library.ts';
 import { chatFileReference, maxChatFiles } from '../contracts/chat-files.ts';
 import { referenceContext, type ChatReferences } from './chat-references.ts';
 import type { ChatFiles } from './chat-files.ts';
@@ -170,7 +171,8 @@ function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttac
     ...(prepared?.details.filter(({ mime }) => mime === 'application/pdf').map(({ reference }) => reference.slice(4)) ?? [])];
   const selectWorkspaceSection = (section: string) => turn.selectSection(section);
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, workspace: input.workspace, selectWorkspaceSection, ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt })], memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
+    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, workspace: input.workspace, selectWorkspaceSection, ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt }),
+      ...libraryReferences({ prompt: input.prompt }), ...(prepared?.details.map(({ reference }) => reference) ?? []), ...approved.files], memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
 }
 
 async function saveReply({ link, reply, runs, conversations }: Pick<ChatTurnPorts, 'conversations' | 'runs'> & { link: RunLink; reply: Reply }) {

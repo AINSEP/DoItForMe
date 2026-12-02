@@ -23,11 +23,11 @@ export async function readLibraryText({ item, files, readWord, maxChars }: {
     return { text: text.slice(0, maxChars), truncated: text.length > maxChars };
   }
   if (!textMimes.has(item.mime)) return null;
-  const bytes = await files.read({ ...item, limit: Math.min(item.size, maxChars) });
+  const bytes = await files.read({ ...item, limit: Math.min(item.size, maxChars * 4) });
   try {
     const truncated = bytes.length < item.size;
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes, { stream: truncated });
-    return { text, truncated };
+    return { text: text.slice(0, maxChars), truncated: truncated || text.length > maxChars };
   } catch {
     return null;
   }

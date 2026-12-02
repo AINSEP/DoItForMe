@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "deepgram-transcription",
+  "version": "1.0.0",
+  "description": "Transcribe approved Library audio and video with timestamped speech and speaker labels.",
+  "extensions": {
+    "difm": {
+      "displayName": "Deepgram Transcription",
+      "desktopGuidance": "For speech-to-text setup, read transcribe-recordings. The host sends recordings only after a per-file confirmation.",
+      "speechToText": {
+        "server": "deepgram-transcription",
+        "tool": "transcription.transcribe",
+        "credentialTarget": "api-key",
+        "origin": "https://api.deepgram.com",
+        "maxBytes": 104857600
+      },
+      "credentialCards": [{
+        "target": "api-key",
+        "title": "Connect Deepgram Transcription",
+        "label": "Deepgram API key",
+        "category": "general",
+        "intro": "Save a Deepgram project key for transcribing recordings you approve.",
+        "keyHint": "Create a project API key in the Deepgram Console and enter it here.",
+        "baseUrl": "https://api.deepgram.com",
+        "helpUrl": "https://console.deepgram.com/",
+        "helpLabel": "Open Deepgram Console",
+        "saveKind": "api"
+      }]
+    }
+  }
+}

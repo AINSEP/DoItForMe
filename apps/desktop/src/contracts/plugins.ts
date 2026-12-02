@@ -39,7 +39,7 @@ export type InstalledPackage = {
   taskTypeIds?: readonly string[];
   contributions?: PluginContributions;
   mcpServers: readonly { name: string; config: McpSourceInput | null; bearer?: boolean; tokenAuth?: { helpUrl: string; probeUrl: string }; localEntry?: string; oauth?: PluginOAuth;
-    connectCard?: { title: string; description: string } }[];
+    connectCard?: { title: string; description: string }; writeTools?: readonly string[] }[];
 };
 export type PackagePreview = Pick<InstalledPackage, 'id' | 'name' | 'version' | 'family'> & { token: string; update?: boolean };
 export type PackageUpload = { family: PluginFamily; bytes: Uint8Array };

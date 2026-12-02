@@ -3,7 +3,7 @@ import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
 import { chatAttachmentSource, chatFileReference } from '../../contracts/chat-files.ts';
 import type { bindWordReader } from '../notes/adapters/word.ts';
-import { libraryReference } from '../../contracts/library.ts';
+import { libraryReference, transcriptSource } from '../../contracts/library.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
 import type { TaskService } from '../tasks/service.ts';
 import type { LibraryFileStore } from './files.ts';
@@ -51,11 +51,15 @@ function describe(item: LibraryItem) {
   return { reference: libraryReference(item), name, mime, kind, size, tags, source, created };
 }
 
+export function linkedToChat({ library, id, chatId }: { library: Library; id: string; chatId: string }) {
+  return library.links({ id }).some(({ kind, targetId }) => kind === 'chat' && targetId === chatId);
+}
+
 export function visibleItem({ library, reference, chatId, approved }: { library: Library; reference: string; chatId: string; approved?: readonly string[] }) {
   const id = reference.slice(4);
   const item = library.get({ id });
   if (item && (item.shared || approved?.includes(id))) return item;
-  if (item && [artifactSource, chatAttachmentSource, 'pdf-draft'].includes(item.source) && library.links({ id }).some(({ kind, targetId }) => kind === 'chat' && targetId === chatId)) return item;
+  if (item && [artifactSource, chatAttachmentSource, 'pdf-draft', transcriptSource].includes(item.source) && linkedToChat({ library, id, chatId })) return item;
   throw new ToolInputError({ message: 'This Library item is unavailable. Ask the user to share it or use an output from this chat.' });
 }
 
