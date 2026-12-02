@@ -2,6 +2,29 @@
 
 Legend: [ ] todo · [~] in progress · [x] done
 
+## CURRENT (Dec 8) — read this first
+Everything from waves 1–3 is on main: command registry, AG-UI chat, key icon + keys modal, in-chat key cards, Page Builder, Office (Docs/Sheets/Slides), FAB + dock, Views, Playground tabs, Hermes memory/recall/triggers, channels (Slack/Discord/Signal/email/WhatsApp/Telegram), phone tasks, browser tab, voice, meetings, OCR, Home Assistant, setup wizard + backups, Trash, PDF signing, image/video/security plugins, computer use (Cua), browser-use + action modes, background plugin use in schedules/phone, English + Spanish.
+
+### Running
+- [~] tools job (Codex 6.2 Sol High, worktree DoItForMe-tools): 12 missing AI tools, open personal settings to the AI (language, theme, notifications), Codex "no assistant text" bug, mic row in composer, sidebar duplicate check. Pushes to main when green.
+
+### Next
+- [ ] Rebuild the Mac app after the tools job lands; launch check with a throwaway data dir (DoItForMe-release worktree; dmg in apps/desktop/release/).
+
+### Open
+- [ ] TODO LATER: finish translations for the other 20 languages (see line below in log; branch codex/translations-22, packets in DoItForMe-research/translations-work/, Sonnet 5.5 Medium one agent per language).
+- [ ] Antigravity schedules are text-only until Jini adds run-scoped MCP: send the request to the Tovu peer.
+- [ ] Live checks not done yet: browser-use install, Cua native computer control, packaged desktop app.
+- [ ] Chat: history panel cut off at the right edge; past-chats list; engine picker limited to Claude Code / Codex / agy.
+- [ ] UI polish: one tabbed Library page, trim top-bar icons, FAB overlap, general visual pass to Tovu level.
+- [ ] Top-100 / Hermes coverage tracker; top-20 gaps from the use-case research (inbox triage first).
+- [ ] Plugins: per-user overlays re-applied on update, uninstall, ffmpeg tools, Tavily key.
+- [ ] Real-tasks stress run (~30 real tasks, report in development/).
+- [ ] Owner questions: "create the tag"? Work vs Tasks sections? AI-Dev-Shop in CLAUDE.md? Build the Hermes desktop app?
+- [ ] Not now: observability like Tovu.
+- [ ] Stray dev server PID 9536 on port 5190 (owner can `kill 9536`).
+
+## LOG (older entries; many [~] items here are finished and merged)
 ## Running now
 - [x] WAVE 3 PUSHED 47b3a32: wave3a + wave3b + trash + pdf-sign (+4 smoke-found fixes). Smoke OK on 25 routes. Leftovers: Trash.tsx strings not in t(); Custom pages keep own trash; harmless 400 on library trash close; schedule pin label shows raw id.
 - [x] WAVE 3 final PUSHED 1776917: hermes-plugins-ts (image/video/security as registry cmds) + computer-use (Cua + UI-TARS stub). 328 routes, smoke OK, Español renders.
