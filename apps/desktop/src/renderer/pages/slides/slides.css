@@ -112,7 +112,7 @@
   border-radius: var(--r-md); padding: var(--space-5); width: min(520px, calc(100% - 32px)); max-height: calc(100dvh - 32px);
   box-shadow: var(--shadow-md);
 }
-.difm-slide-modal::backdrop { background: rgb(7 14 25 / 66%); }
+.difm-slide-modal::backdrop { background: var(--overlay-scrim); }
 .difm-slide-modal h2, .difm-slide-modal h3 { margin: 0; font-family: var(--font-display); }
 .difm-slide-dialog-header {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
