@@ -14,7 +14,7 @@ type Entry = { sourceDir: string; localDirectory?: string; id?: string; name?: s
 const dependencies = z.record(pluginId, z.string().max(120));
 
 async function entries({ bundledDir }: { bundledDir: string }): Promise<Entry[]> {
-  const local = (await readdir(bundledDir, { withFileTypes: true })).filter((file) => file.isDirectory())
+  const local = (await readdir(bundledDir, { withFileTypes: true })).filter((file) => file.isDirectory() && file.name !== 'skill-sources')
     .map(({ name }) => path.join(bundledDir, name)).map((sourceDir) => ({ sourceDir, localDirectory: sourceDir }));
   const index = await readFile(path.join(bundledDir, 'catalog.json'), 'utf8').catch(() => '{}');
   const upstream = Object.entries(dependencies.parse(JSON.parse(index))).map(([id, name]) => ({

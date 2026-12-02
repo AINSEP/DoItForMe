@@ -160,6 +160,9 @@ const bridge: DifmBridge = {
     answer: (input) => ipcRenderer.invoke('difm:secrets:answer', input),
   },
   plugins: {
+    skillCatalog: (input) => ipcRenderer.invoke('difm:skills:catalog', input),
+    importSkill: (input) => ipcRenderer.invoke('difm:skills:import', input),
+    enableSkill: (input) => ipcRenderer.invoke('difm:skills:enable', input),
     previewBundled: (input) => ipcRenderer.invoke('difm:plugins:preview-bundled', input),
     searchCatalog: (input) => ipcRenderer.invoke('difm:plugins:search', input),
     onChanged: ({ listener }) => {

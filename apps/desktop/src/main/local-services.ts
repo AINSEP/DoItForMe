@@ -10,6 +10,7 @@ import { API_KEY_CHANNELS } from '../contracts/api-keys.ts';
 import { bindApiKeys } from './api-keys.ts';
 import { registerApiKeysIpc } from './api-keys-ipc.ts';
 import { randomUUID } from 'node:crypto';
+import path from 'node:path';
 import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
 import { notificationsChangedChannel } from '../contracts/notifications.ts';
 import { startDesktopMessaging } from './messaging-wiring.ts';
@@ -42,6 +43,8 @@ import { createViewStore } from './views/store.ts';
 import { viewChannels } from '../contracts/views.ts';
 import { bindPluginToolRead, buildInvokePluginTool } from './plugins/invoke-tool.ts';
 import { PLUGIN_CHANNELS } from '../contracts/plugins.ts';
+import { registerSkillImports } from './skills/commands.ts';
+import { registerSkillAccess } from './skills/access.ts';
 import { registerPluginIpc } from './plugins/ipc.ts';
 import { registerAppDataIpc } from './app-data-ipc.ts';
 import { createAppValues } from './app-values.ts';
@@ -226,6 +229,11 @@ function wireAgentRuntime({ userData, runtimeEnv, values, publishInventory }:
   return { readyRuntime, inventory };
 }
 
+function wirePluginCommands(ports: Parameters<typeof registerPluginIpc>[0]) {
+  registerPluginIpc(ports);
+  registerSkillImports(ports);
+}
+
 export async function startServices(ports: ServicePorts) {
   const { userData, appVersion, publishChange, dialog, window, word, ipcMain, protocol, sender, runtimeEnv, logger } = ports;
   let chat: ChatAgUi | undefined;
@@ -233,6 +241,7 @@ export async function startServices(ports: ServicePorts) {
     createDesktopIntegrations({ ...ports, approve: (request) => chat?.approve(request) });
   const library = await startDesktopLibrary({ db, file, userData, changed: libraryChange({ publishChange }), readWord: bindWordReader({ process: word }) });
   const { commands, registry } = bindCommands({ db, tasks, packages, mcp, pluginsChanged, publishChange, approve: (request) => chat?.approve(request) });
+  registerSkillAccess({ registry, packages, workDir: path.join(userData, 'chat-work') });
   const values = createAppValues({ db });
   const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets, pluginRefs } };
   const views = wireViews({ ...ports, db, tasks, mcp, registry, pluginTools });
@@ -266,7 +275,7 @@ export async function startServices(ports: ServicePorts) {
   registerSheetsIpc({ ipcMain, assertSender, registry, sheets: library.sheets, library: library.library });
   registerScheduleIpc({ registry, ipcMain, schedules, assertSender });
   registerPdfIpc({ registry, ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }) });
-  registerPluginIpc({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged });
+  wirePluginCommands({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged });
   void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', error));
   chat = wireChat({
     ipcMain, ready, registry, conversations, runs, historyReady, listAgents: inventory.listAgents, modelsReady: inventory.modelsReady, selection, files: chatFiles, references,

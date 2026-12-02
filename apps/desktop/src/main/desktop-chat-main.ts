@@ -1,4 +1,5 @@
 import type { PdfApi } from '@difm/pdf';
+import { selectedSkillInstructions } from './skills/service.ts';
 import { desktopCatalog } from './commands/catalog.ts';
 import { legacyCommand } from './commands/legacy.ts';
 import { buildCommandTools } from './commands/mcp.ts';
@@ -239,6 +240,7 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
       prepare: () => {},
     },
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
+      skillInstructions: (prompt, scopedTools) => selectedSkillInstructions(packages, prompt, scopedTools),
       isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + taskGuidance(scope) + (library ? libraryGuidance + sheetGuidance : '') }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.4' },

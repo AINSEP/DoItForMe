@@ -8,6 +8,7 @@ import { MCP_CHANNELS } from '../../contracts/external-mcp.ts';
 import { MEMORY_CHANNELS } from '../../contracts/memory.ts';
 import { messagingChannel } from '../../contracts/messaging.ts';
 import { notificationChannel, notificationsChangedChannel } from '../../contracts/notifications.ts';
+import { SKILL_CHANNELS } from '../../contracts/skill-import.ts';
 import { PLUGIN_CHANNELS } from '../../contracts/plugins.ts';
 import { scheduleChangedChannel, scheduleChannel } from '../../contracts/schedules.ts';
 import { SECRET_CHANNELS } from '../../contracts/secrets.ts';
@@ -78,6 +79,9 @@ function buildTasksBridge({ call, subscribe }: BrowserTransport): DifmBridge['ta
 function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBridge, 'plugins' | 'mcp' | 'secrets' | 'apiKeys'> {
   return {
     plugins: {
+      skillCatalog: (input) => call({ channel: SKILL_CHANNELS.catalog, input }),
+      importSkill: (input) => call({ channel: SKILL_CHANNELS.import, input }),
+      enableSkill: (input) => call({ channel: SKILL_CHANNELS.enable, input }),
       previewBundled: (input) => call({ channel: PLUGIN_CHANNELS.bundled, input }),
       searchCatalog: (input) => call({ channel: PLUGIN_CHANNELS.search, input }),
       onChanged: ({ listener }) => subscribe({ channel: PLUGIN_CHANNELS.changed, listener }),
