@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { buildSync } from 'esbuild';
+import { buildSync, transformSync } from 'esbuild';
 import { build } from 'vite';
 
 const desktop = path.resolve(import.meta.dirname, '..');
@@ -72,13 +72,27 @@ function bundlePackage({ from, to }: { from: string; to: string }) {
   if (notices) writeFileSync(path.join(to, 'THIRD-PARTY-NOTICES.txt'), notices + '\n');
 }
 
+// Plugins written in TypeScript ship as checked ES modules beside their manifest.
+function transpileModules(directory: string, target: string) {
+  for (const script of readdirSync(directory, { recursive: true, withFileTypes: true })) {
+    if (!script.isFile() || !script.name.endsWith('.mts') || script.name.endsWith('.d.mts')) continue;
+    if (script.parentPath.split(path.sep).includes('node_modules')) continue;
+    const input = path.join(script.parentPath, script.name);
+    const outputFile = path.join(target, path.relative(directory, input).replace(/\.mts$/u, '.mjs'));
+    const { code } = transformSync(readFileSync(input, 'utf8'), { loader: 'ts', format: 'esm', target: 'node22', sourcefile: input });
+    writeFileSync(outputFile, code);
+    execFileSync(process.execPath, ['--check', outputFile], { stdio: 'inherit' });
+  }
+}
+
 async function copyPlugin(name: string) {
   const directory = path.join(source, name);
   const target = path.join(output, name);
   if (!existsSync(path.join(directory, 'plugin.json'))) return;
   checkScripts(directory);
   cpSync(directory, target, { recursive: true, filter: (file) => path.basename(file) !== 'node_modules'
-    && (!file.endsWith('.tsx') || !file.startsWith(path.join(directory, 'ui') + path.sep)) });
+    && !file.endsWith('.mts') && (!file.endsWith('.tsx') || !file.startsWith(path.join(directory, 'ui') + path.sep)) });
+  transpileModules(directory, target);
   bundlePackage({ from: directory, to: target });
   const manifestFile = path.join(target, 'plugin.json');
   const manifest = JSON.parse(readFileSync(manifestFile, 'utf8')) as Manifest;

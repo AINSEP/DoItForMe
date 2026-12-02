@@ -9,12 +9,14 @@ import type { PluginRecord } from './registry.ts';
 
 const resultText = z.array(z.object({ type: z.literal('text'), text: z.string().max(300) })).length(1);
 type Call = { id: string; server: string; tool: string; args: Record<string, unknown>; signal: AbortSignal; maxResultChars?: number; maxResultBytes?: number; callTimeoutMs?: number };
-type LaunchOptions = { credential?: string; endpoint?: string; expectedRoot?: string; beforeCall?: () => void };
+type Output = { directory: string; inputMime?: string };
+type LaunchOptions = { credential?: string; endpoint?: string; expectedRoot?: string; beforeCall?: () => void; output?: Output };
 type HeldSession = { digest: string | undefined; use: Promise<McpSessionPort>; close: () => void };
-type Launch = { plugin: PluginRecord; entry: string; id: string; tool: string; credential?: string; endpoint?: string; maxResultBytes: number; callTimeoutMs: number };
+type Launch = { plugin: PluginRecord; entry: string; id: string; tool: string; credential?: string; endpoint?: string; output?: Output; maxResultBytes: number; callTimeoutMs: number };
 
-function pluginEnvironment({ credential, endpoint }: LaunchOptions): Record<string, string> {
-  return { ...(credential ? { DIFM_PLUGIN_API_KEY: credential } : {}), ...(endpoint ? { DIFM_PLUGIN_ENDPOINT: endpoint } : {}) };
+function pluginEnvironment({ credential, endpoint, output }: LaunchOptions): Record<string, string> {
+  return { ...(credential ? { DIFM_PLUGIN_API_KEY: credential } : {}), ...(endpoint ? { DIFM_PLUGIN_ENDPOINT: endpoint } : {}),
+    ...(output ? { DIFM_PLUGIN_OUTPUT_DIR: output.directory, ...(output.inputMime ? { DIFM_PLUGIN_INPUT_MIME: output.inputMime } : {}) } : {}) };
 }
 
 async function callLocalTool({ session, tool, args, signal, maxResultChars = 64_000 }: Omit<Call, 'id' | 'server'> & { session: McpSessionPort }) {
@@ -69,16 +71,16 @@ export function bindLocalPluginMcp({ packages, appVersion }: { packages: PluginP
   }) };
   const open = createDefaultConnect({ resolver, clientInfo: { name: 'Do It For Me', version: appVersion },
     messages: defaultFederationMessages, bearerToken: async () => undefined }, { logger: mcpLogger });
-  const launch = ({ plugin, entry, id, tool, credential, endpoint, maxResultBytes, callTimeoutMs }: Launch) => open({ connection: {
-    launch: { command: process.execPath, args: [path.join(plugin.root, entry)], cwd: plugin.root, env: pluginEnvironment({ credential, endpoint }) },
+  const launch = ({ plugin, entry, id, tool, credential, endpoint, output, maxResultBytes, callTimeoutMs }: Launch) => open({ connection: {
+    launch: { command: process.execPath, args: [path.join(plugin.root, entry)], cwd: plugin.root, env: pluginEnvironment({ credential, endpoint, output }) },
     config: { ...mcpLimits, maxResultBytes, callTimeoutMs, connectionId: id, label: plugin.name, allowedToolNames: [tool], writeAllowedToolNames: [] },
   } });
   const hold = bindHeldSessions(launch);
-  return async ({ id, server, credential, endpoint, expectedRoot, beforeCall, sessionSignal, maxResultBytes = mcpLimits.maxResultBytes,
+  return async ({ id, server, credential, endpoint, output, expectedRoot, beforeCall, sessionSignal, maxResultBytes = mcpLimits.maxResultBytes,
     callTimeoutMs = mcpLimits.callTimeoutMs, ...request }: Call & LaunchOptions & { sessionSignal?: AbortSignal }) => {
     request.signal.throwIfAborted();
     const { plugin, entry } = localEntry({ packages, id, server, expectedRoot });
-    const input = { plugin, entry, id, tool: request.tool, credential, endpoint, maxResultBytes, callTimeoutMs };
+    const input = { plugin, entry, id, tool: request.tool, credential, endpoint, output, maxResultBytes, callTimeoutMs };
     const invoke = async (session: McpSessionPort) => {
       beforeCall?.();
       const data = await callLocalTool({ ...request, session });

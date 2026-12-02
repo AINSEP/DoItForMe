@@ -60,6 +60,8 @@ import { buildWorkspaceSectionTool } from './workspace-tools.ts';
 import { deckGuidance } from './slides/tools.ts';
 import { bindViewPlacement, buildViewTools } from './views/tools.ts';
 import { registerPluginInvocationCommands } from './plugins/invoke-tool.ts';
+import { registerPluginActions } from './plugins/actions.ts';
+import { inspectNativeWrites, registerPluginInspection, type NativeRun, type PostWrite } from './plugins/post-write.ts';
 import { desktopToolsForRun } from './memory/run.ts';
 import type { bindPhoneArtifacts } from './phone-artifacts.ts';
 import type { bindMessageTools } from './messaging-tools.ts';
@@ -78,16 +80,18 @@ function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   });
 }
 
-function bindDesktopExecutor({ startupToolIds, onLifecycle, catalog, fastApi }: {
+function bindDesktopExecutor({ startupToolIds, onLifecycle, catalog, fastApi, postWrite }: {
   startupToolIds: (input: { runId: string }) => readonly string[]; onLifecycle: (lifecycle: RunLifecycle) => void;
-  catalog: Parameters<typeof bindFastApiExecutor>[0]['catalog']; fastApi?: FastApiKeys;
+  catalog: Parameters<typeof bindFastApiExecutor>[0]['catalog']; fastApi?: FastApiKeys; postWrite?: PostWrite;
 }): typeof createAgentExecutor {
   return (required, options = {}) => {
     onLifecycle(required.lifecycle);
+    const runs = new Map<string, NativeRun>();
+    const driver = postWrite ? { ...required, lifecycle: inspectNativeWrites(required.lifecycle, postWrite, runs) } : required;
     const { mcpJsonInjection, ...unbridgedOptions } = options;
     if (!mcpJsonInjection) throw new Error('The assistant requires staged CLI configuration.');
-    const unbridged = createAgentExecutor(required, unbridgedOptions);
-    const isolated = createAgentExecutor(required, {
+    const unbridged = createAgentExecutor(driver, unbridgedOptions);
+    const isolated = createAgentExecutor(driver, {
       ...unbridgedOptions,
       mcpJsonInjection: { ...mcpJsonInjection, startupToolIds },
     });
@@ -97,7 +101,9 @@ function bindDesktopExecutor({ startupToolIds, onLifecycle, catalog, fastApi }: 
       run: (input, optional) => {
         if (input.agentId === fastApiId && fast) return fast({ ...input, prompt: redactSecrets({ input: input.prompt }) }, optional);
         const agent = { id: input.agentId };
-        return (usesScopedChatMcp(agent) ? isolated : unbridged).run({ ...input, prompt: redactSecrets({ input: input.prompt }) }, optional);
+        if (postWrite) runs.set(input.runId, { cwd: input.cwd, calls: new Map(), pending: new Set() });
+        return (usesScopedChatMcp(agent) ? isolated : unbridged).run({ ...input, prompt: redactSecrets({ input: input.prompt }) }, optional)
+          .catch((error: unknown) => { runs.delete(input.runId); throw error; });
       },
     };
   };
@@ -158,6 +164,14 @@ function allowLinkedPdf({ scope, id, library }: { scope: DesktopRunScope | null;
 
 type PluginTools = Omit<Parameters<typeof registerPluginInvocationCommands>[0], 'registry' | 'place' | 'canWrite'>;
 
+/** Paid plugin actions (image and video generation) and plugin inspections become typed registry commands. */
+function registerPluginRuntimeCommands({ pluginTools, registry, library, scopeOf }: {
+  pluginTools: PluginTools; registry: DesktopRegistry; library?: DesktopLibrary; scopeOf: (input: { runId: string }) => DesktopRunScope | null;
+}) {
+  registerPluginInspection({ registry, packages: pluginTools.packages, call: pluginTools.call });
+  if (library) registerPluginActions({ registry, packages: pluginTools.packages, call: pluginTools.call, credentials: pluginTools.credentials, library, scopeOf });
+}
+
 function chatEffectTools({ registry, scopeOf, library, views, pluginTools, externalWritesAllowed }: {
   scopeOf: (input: { runId: string }) => DesktopRunScope | null; library?: DesktopLibrary; views?: PageServices;
   registry: DesktopRegistry; pluginTools?: PluginTools; externalWritesAllowed: () => boolean;
@@ -179,6 +193,7 @@ function chatEffectTools({ registry, scopeOf, library, views, pluginTools, exter
     catch { return false; }
   };
   const viewPorts = views && { ...views, chatForRun, allowedImage, allowedSource, activeViewForRun };
+  if (pluginTools) registerPluginRuntimeCommands({ pluginTools, registry, library, scopeOf });
   if (pluginTools) registerPluginInvocationCommands({ ...pluginTools, registry, place: viewPorts && bindViewPlacement(viewPorts),
     canWrite: (runId) => scopeOf({ runId })?.externalWritesAllowed === true && externalWritesAllowed() });
   return [
@@ -279,9 +294,9 @@ function hostRunPorts({ runtime, userData, eventLog }: { runtime: DesktopRuntime
   };
 }
 
-function startHost({ registry, runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools }: {
+function startHost({ registry, runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite }: {
   registry: DesktopRegistry; tasks: TaskService; credentialTools: DesktopCredentialTools; mcp: ExternalMcp; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary; views?: PageServices; extraTools: ToolRegistration[]; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
-  messageTools?: MessageTools; phoneArtifacts?: ReturnType<typeof bindPhoneArtifacts>; browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore; activity: ToolActivity;
+  messageTools?: MessageTools; phoneArtifacts?: ReturnType<typeof bindPhoneArtifacts>; browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore; activity: ToolActivity; postWrite?: PostWrite;
   pluginTools?: PluginTools;
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ tasks });
@@ -319,22 +334,22 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
     },
     shutdown: { deadline: () => ({ signal: AbortSignal.timeout(10_000), dispose: () => {} }) },
-  }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds, fastApi, catalog: fastTools, onLifecycle: (value) => { lifecycle = value; } }) })
+  }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds, fastApi, postWrite, catalog: fastTools, onLifecycle: (value) => { lifecycle = value; } }) })
     .then((host) => {
       if (!lifecycle) throw new Error('The assistant run lifecycle is unavailable.');
       return { host, finishRun: lifecycle.finish, bufferedText: activityLog.textForRun };
     });
 }
 
-export async function createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, views, extraTools = [], messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools }: {
+export async function createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, views, extraTools = [], messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite }: {
   registry: DesktopRegistry; userData: string; appVersion: string; readyRuntime: Promise<DesktopRuntime>; mcp: ExternalMcp; packages: PluginPackages; tasks: TaskService; credentialTools: DesktopCredentialTools; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary;
-  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; activity: ToolActivity; views?: PageServices; extraTools?: ToolRegistration[]; messageTools?: MessageTools; phoneArtifacts?: ReturnType<typeof bindPhoneArtifacts>; browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore;
+  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; activity: ToolActivity; views?: PageServices; extraTools?: ToolRegistration[]; messageTools?: MessageTools; phoneArtifacts?: ReturnType<typeof bindPhoneArtifacts>; browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore; postWrite?: PostWrite;
   pluginTools?: PluginTools;
 }) {
   const runtime = await readyRuntime;
   try {
     await packages.ready;
-    const { host, finishRun, bufferedText } = await startHost({ registry, runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools });
+    const { host, finishRun, bufferedText } = await startHost({ registry, runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite });
     return {
       host, finishRun, bufferedText,
       supportsFastModel: fastApi?.supports,

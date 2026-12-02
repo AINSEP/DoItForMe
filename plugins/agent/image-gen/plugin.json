@@ -1,0 +1,63 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "image-gen",
+  "version": "1.0.0",
+  "description": "Generate or edit images and save the results in Library Media.",
+  "extensions": {
+    "jini": {
+      "toolKeywords": {
+        "image.generate": "generate images text to image image to image edit drawing FLUX Qwen OpenAI"
+      },
+      "credentialCards": [
+        {
+          "target": "deepinfra",
+          "title": "Connect DeepInfra for Image Generation for image generation",
+          "label": "DeepInfra \u00b7 Image Generation",
+          "category": "general",
+          "intro": "Use your DeepInfra API account for image generation.",
+          "keyHint": "Enter the API key from your DeepInfra account.",
+          "helpUrl": "https://deepinfra.com/dash/api_keys",
+          "helpLabel": "Get a DeepInfra API key",
+          "saveKind": "api",
+          "baseUrl": "https://api.deepinfra.com"
+        },
+        {
+          "target": "openai",
+          "title": "Connect OpenAI Images for Image Generation for image generation",
+          "label": "OpenAI Images \u00b7 Image Generation",
+          "category": "general",
+          "intro": "Use your OpenAI Images API account for image generation.",
+          "keyHint": "Enter the API key from your OpenAI Images account.",
+          "helpUrl": "https://platform.openai.com/api-keys",
+          "helpLabel": "Get a OpenAI Images API key",
+          "saveKind": "api",
+          "baseUrl": "https://api.openai.com"
+        }
+      ]
+    },
+    "difm": {
+      "displayName": "Image Generation",
+      "desktopGuidance": "Read the image-gen skill for image generation.",
+      "mediaActions": {
+        "image.generate": {
+          "quote": "quote",
+          "generate": "generate",
+          "credentials": {
+            "deepinfra": "deepinfra",
+            "openai": "openai"
+          }
+        }
+      },
+      "actions": {
+        "image.generate": {
+          "label": "Generate or edit images",
+          "quote": "image.quote",
+          "credentials": {
+            "deepinfra": "deepinfra",
+            "openai": "openai"
+          }
+        }
+      }
+    }
+  }
+}

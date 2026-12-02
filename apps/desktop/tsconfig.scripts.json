@@ -10,5 +10,5 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["scripts/**/*.ts", "src/**/*.test.ts", "vite.config.mts"]
+  "include": ["scripts/**/*.ts", "src/**/*.test.ts", "vite.config.mts", "../../plugins/agent/**/*.mts"]
 }

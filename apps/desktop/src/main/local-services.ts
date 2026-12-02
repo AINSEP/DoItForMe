@@ -91,6 +91,7 @@ import { PLUGIN_CHANNELS } from '../contracts/plugins.ts';
 import { registerSkillImports } from './skills/commands.ts';
 import { registerSkillAccess } from './skills/access.ts';
 import { registerPluginIpc } from './plugins/ipc.ts';
+import { bindPluginAudit, bindPostWrite, showPostWriteWarning } from './plugins/post-write.ts';
 import { backupChannels } from '../contracts/workspace-backup.ts';
 import { registerBackupIpc } from './backups/ipc.ts';
 import { startWorkspaceBackups } from './backups/service.ts';
@@ -469,6 +470,20 @@ function bindKeyChange({ selection, fastApi, inventory, publishChange }: {
   };
 }
 
+/** Security guidance reviews successful writes and returns its advisory with the command result. */
+function wirePostWrite({ db, registry, packages, call }: Pick<Awaited<ReturnType<typeof createDesktopIntegrations>>, 'db' | 'packages'> & {
+  registry: DesktopRegistry; call: Parameters<typeof bindPostWrite>[0]['call'];
+}) {
+  const postWrite = bindPostWrite({ packages, call, audit: bindPluginAudit(db) });
+  registry.observeResults(async ({ id, input, caller, output }) => {
+    const warning = await postWrite({ operation: id, input, runId: caller.turn, signal: caller.signal });
+    if (!warning) return output;
+    await showPostWriteWarning(caller.tool?.options?.emitSurface, warning);
+    return output && typeof output === 'object' && !Array.isArray(output) ? { ...output, warning } : { result: output, warning };
+  });
+  return postWrite;
+}
+
 async function prepareWorkspace({ ports, integrations, library, commands, registry, values, selection }: {
   ports: ServicePorts; integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>;
   library: Awaited<ReturnType<typeof startDesktopLibrary>>; commands: ReturnType<typeof bindCommands>['commands']; registry: DesktopRegistry;
@@ -478,6 +493,7 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   const { userData, dialog, word, window, ipcMain, sender, publishChange } = ports;
   registerSkillAccess({ registry, packages, workDir: path.join(userData, 'chat-work') });
   const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets, pluginRefs }, scoped };
+  const postWrite = wirePostWrite({ db, registry, packages, call: mcp.callPlugin });
   const { readyRuntime, inventory } = wireAgentRuntime({ ...ports, values, fastApi });
   const { chats, conversations, runs, historyReady } = openChatHistory({ userData, packages });
   const pdf = wirePdf({ db, library: library.pdf, publishChange });
@@ -490,7 +506,7 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   registerCommandIpc({ commands, ipcMain, assertSender });
   const activity = wireActivity({ db, registry, ipcMain, assertSender });
   const browser = await integrations.startBrowser();
-  return { pluginTools, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
+  return { pluginTools, postWrite, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
     assertSender, activity, browser, cleanup };
 }
 
@@ -520,7 +536,7 @@ export async function startServices(input: ServicePorts) {
   const library = await startDesktopLibrary({ db, file, userData, changed: libraryChange({ publishChange }),
     readWord: bindWordReader({ process: word }), vision: bindScanVision({ current: selection.read, chat: () => ready, userData }) });
   const { commands, registry } = bindCommands({ db, tasks, packages, mcp, pluginsChanged, scoped, publishChange, approve: (request) => chat?.approve(request) });
-  const { pluginTools, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
+  const { pluginTools, postWrite, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
     assertSender, activity, browser, cleanup } = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection });
   const { incoming, phone, phoneArtifacts, audio, messaging } = wireChannelRuns({ ports, integrations, values, conversations, db: chats.db,
     library, history: historyReady, selection, chat: () => ready, assertSender, registry });
@@ -533,7 +549,7 @@ export async function startServices(input: ServicePorts) {
   registerTranscriptionCommands({ registry, ...library, ...pluginTools });
   const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library,
     views: { ...views, openPage: (route: string) => commands.navigate({ page: route.slice(2) }), openOffice: (route: string) => commands.navigate({ page: route.slice(2) }) },
-    activity, fastApi, skills, phoneArtifacts, browser,
+    activity, fastApi, skills, phoneArtifacts, browser, postWrite,
     credentialTools: { cards, secrets, request: credentialRequests.tool },
     pluginTools: { ...pluginTools, requestCredential: credentialRequests.tool.handler },
     extraTools: [buildLearnedSkillTool({ skills }), ...bindScheduleTools({ schedules })],

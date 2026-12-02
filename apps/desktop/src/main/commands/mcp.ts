@@ -34,10 +34,27 @@ function surfaceTool<S extends z.ZodType>(id: ToolId, description: string, input
 
 const phoneCommands = new Set(['web.fetch', 'integration.listTools', 'integration.call', 'phone.saveAttachment']);
 
-function allowed(scope: DesktopRunScope | null, id: string, uiOnly: boolean) {
-  if (!scope || uiOnly) return false;
+const backgroundReads = new Set(['plugin.search', 'plugin.describe', 'plugin.readFile', 'library.search', 'library.get']);
+
+function isBackground(scope: DesktopRunScope) {
+  return Boolean(scope.scheduled || scope.channelMessage) && scope.toolProfile !== 'skills';
+}
+
+function backgroundAllowed(scope: DesktopRunScope, id: string, info: CommandInfo) {
+  return scope.toolProfile === 'full' && (info.background === true || backgroundReads.has(id));
+}
+
+// Task, phone and background runs each have a closed allowlist.
+function restrictedRun(scope: DesktopRunScope, id: string, info: CommandInfo) {
   if (scope.task) return /^(taskRun\.|integration\.(call|listTools)$)/u.test(id);
   if (scope.phone) return phoneCommands.has(id);
+  return isBackground(scope) ? backgroundAllowed(scope, id, info) : undefined;
+}
+
+function allowed(scope: DesktopRunScope | null, id: string, info: CommandInfo) {
+  if (!scope || info.uiOnly) return false;
+  const restricted = restrictedRun(scope, id, info);
+  if (restricted !== undefined) return restricted;
   if (id.startsWith('tab.')) return scope.browserChat === true;
   if (/^(taskRun|phone)\./u.test(id)) return false;
   if (scope.toolProfile === 'skills') return id === 'skill.read' || id === 'plugin.readFile';
@@ -54,7 +71,10 @@ function session({ scopeOf, registry, context, options }: {
     actor: 'agent', scope: scope?.libraryChatId ?? context.run.id, turn: context.run.id,
     signal: context.signal, skill: selectedSkillName(scope?.memoryQuery ?? ''), chatScope: scope ?? undefined, timeZone: scope?.workspace?.timeZone, tool: { context, options },
   };
-  const permitted = (id: string) => allowed(scopeOf({ runId: context.run.id }), id, registry.describe(id)?.uiOnly === true);
+  const permitted = (id: string) => {
+    const info = registry.describe(id);
+    return Boolean(info && allowed(scopeOf({ runId: context.run.id }), id, info));
+  };
   return {
     permitted,
     invoke: ({ command, input }: z.infer<typeof operation>, readOnly: boolean) => {

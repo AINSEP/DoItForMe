@@ -7,7 +7,7 @@ import { streamChatRun } from './chat-run-stream.ts';
 import type { Reply } from './chat-run-projection.ts';
 import type { DesktopChat } from './desktop-chat-main.ts';
 import type { IncomingText } from './messaging-voice.ts';
-import { usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
+import { backgroundToolProfile, usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
 import type { createAgentSelectionStore } from './desktop-agent-selection.ts';
 
 type Ports = {
@@ -24,10 +24,10 @@ function bindAnswer({ conversations, selection, chat }: Ports) {
     const { host, isAgentInstalled } = await chat();
     if (!isAgentInstalled({ id: agentId }) || signal.aborted) return;
     const { runId } = await host.startTurn({ prompt: text, agentId }, {
-      conversationId, model, reasoning, scope: { externalWritesAllowed: false, channelMessage: true, libraryChatId: conversationId, ...(agentId === fastApiId ? { toolProfile: 'skills' } : {}) },
+      conversationId, model, reasoning, scope: { externalWritesAllowed: false, channelMessage: true, libraryChatId: conversationId, toolProfile: backgroundToolProfile({ id: agentId }) },
     });
     const cancel = () => { void host.lifecycle.cancel({ runId, reason: 'The messaging turn stopped.' }).catch(() => {}); };
-    const deadline = AbortSignal.any([signal, AbortSignal.timeout(90_000)]);
+    const deadline = AbortSignal.any([signal, AbortSignal.timeout(backgroundToolProfile({ id: agentId }) === 'full' ? 10 * 60_000 : 90_000)]);
     deadline.addEventListener('abort', cancel, { once: true });
     try {
       deadline.throwIfAborted();

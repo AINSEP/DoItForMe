@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { validatedA2uiMessage } from '@jini-ai/agentic/render-surface';
-import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
+import { ToolInputError, type SurfaceEmitter, type ToolRegistration } from '@jini-ai/core';
 import { A2UI_DISPLAY_ONLY_PROPERTY, createLabCatalog, parseAgentToRendererMessage } from '@jini-ai/protocol/a2ui';
 import { z } from 'zod';
 import { pieChartComponentId, pieChartSurface, renderUiToolId } from '../contracts/chat-chart.ts';
@@ -27,6 +27,17 @@ const catalogId = createLabCatalog({}).catalogId;
 type RenderInput = z.output<typeof renderInput>;
 type RootComponent = RenderInput['components'][number];
 
+export async function emitChatSurface({ emit, root, surfaceId, create }: {
+  emit: SurfaceEmitter; root: RootComponent; surfaceId: string; create: boolean;
+}) {
+  const initial = { version: 'v1.0', createSurface: { surfaceId, catalogId, surfaceProperties: { [A2UI_DISPLAY_ONLY_PROPERTY]: true } } };
+  const update = { version: 'v1.0', updateComponents: { surfaceId, components: [root] } };
+  for (const raw of create ? [initial, update] : [update]) {
+    const message = validatedA2uiMessage({ message: raw, label: renderUiToolId, parseAgentMessage: parseAgentToRendererMessage });
+    await emit({ channel: 'a2ui', payload: { message } });
+  }
+}
+
 type SurfacePorts = {
   surfaces: (input: { runId: string }) => readonly SurfaceSnapshot[] | undefined;
   allowedImage: (input: { runId: string; reference: string }) => boolean;
@@ -46,12 +57,7 @@ export function buildChatRenderTool({ surfaces, allowedImage }: SurfacePorts, { 
       validateRoot({ root, runId: run.id, allowedImage });
       if (!emitSurface) return { rendered: false, message: 'This run has no A2UI surface channel.' };
       const surfaceId = existingId ?? newId();
-      const create = { version: 'v1.0', createSurface: { surfaceId, catalogId, surfaceProperties: { [A2UI_DISPLAY_ONLY_PROPERTY]: true } } };
-      const update = { version: 'v1.0', updateComponents: { surfaceId, components: [root] } };
-      for (const raw of existingId ? [update] : [create, update]) {
-        const message = validatedA2uiMessage({ message: raw, label: renderUiToolId, parseAgentMessage: parseAgentToRendererMessage });
-        await emitSurface({ channel: 'a2ui', payload: { message } });
-      }
+      await emitChatSurface({ emit: emitSurface, root, surfaceId, create: !existingId });
       return { rendered: true, surfaceId, updated: Boolean(existingId) };
     },
   };

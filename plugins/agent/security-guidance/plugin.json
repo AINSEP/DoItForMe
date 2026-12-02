@@ -1,0 +1,56 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "security-guidance",
+  "version": "1.0.0",
+  "description": "Review written content for insecure coding patterns and append advisory warnings.",
+  "extensions": {
+    "jini": {
+      "toolKeywords": {
+        "security.review": "security guidance scan review code hardcoded secrets SQL injection shell TLS chmod eval"
+      },
+      "credentialCards": []
+    },
+    "difm": {
+      "displayName": "Security Guidance",
+      "desktopGuidance": "Read the security-guidance skill for security guidance.",
+      "postWrite": {
+        "tool": "security.inspect",
+        "settingsFile": "skills/security-review/rules.md",
+        "commands": {
+          "note.create": [
+            "body"
+          ],
+          "note.update": [
+            "body"
+          ],
+          "note.append": [
+            "markdown"
+          ],
+          "library.import": [
+            "content"
+          ]
+        },
+        "nativeTools": {
+          "write": [
+            "content"
+          ],
+          "write_file": [
+            "content",
+            "text"
+          ],
+          "edit": [
+            "new_string",
+            "newText",
+            "content"
+          ],
+          "multiedit": [
+            "edits"
+          ],
+          "apply_patch": [],
+          "file_change": []
+        },
+        "label": "Inspect text for potential security issues"
+      }
+    }
+  }
+}

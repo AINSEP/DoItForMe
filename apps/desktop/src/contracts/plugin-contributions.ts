@@ -62,6 +62,11 @@ const scopedControls = z.strictObject({
 export const pluginContributions = z.object({
   ui: pluginUi.optional(), toolKeywords: z.record(name, z.union([z.string().max(240), z.array(z.string().max(240)).max(200)])).optional(),
   displayName: text.optional(), recommendedForSetup: z.boolean().optional(), desktopGuidance: z.string().max(3000).optional(),
+  actions: z.record(name, z.object({ label: text, quote: name, credentials: z.record(name, name) })).optional(),
+  postWrite: z.object({
+    tool: name, label: text, settingsFile: z.string().regex(/^skills\/[a-z0-9-]+\/[a-z0-9-]+\.md$/u),
+    commands: z.record(name, z.array(name).max(8)), nativeTools: z.record(name, z.array(name).max(8)),
+  }).optional(),
   chatTools: z.record(name, text).optional(),
   chatToolCredentials: z.record(name, z.object({ target: name, argument: name, value: text })).optional(),
   speechToText: speechToTextProvider.optional(),
