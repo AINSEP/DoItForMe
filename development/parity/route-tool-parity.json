@@ -723,7 +723,18 @@
       ]
     },
     "route /chat": {
-      "chatless": "Chat composer and conversation shell."
+      "tools": [
+        "chat.search",
+        "tab.snapshot",
+        "tab.navigate",
+        "tab.click",
+        "tab.fill",
+        "tab.select",
+        "tab.scroll",
+        "tab.wait_for",
+        "tab.extract_table"
+      ],
+      "note": "Chrome commands require an eligible local CLI chat and per-tab approval."
     },
     "route /chat?conversation=:id": {
       "chatless": "Open a local conversation in the chat shell."

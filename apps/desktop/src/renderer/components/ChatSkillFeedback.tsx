@@ -13,15 +13,19 @@ const statusText: Record<SkillLearningStatus, string> = {
   rejected: 'Marked successful. The proposed skill was rejected.',
 };
 
-type Choice = { runId: string; label: string };
+type Choice = { runId: string; replyId?: string; label: string };
 
 function completedRuns(messages: readonly ChatMessage[]): Choice[] {
   let label = '';
+  let replyId: string | undefined;
   const choices: Choice[] = [];
   for (const message of messages) {
-    if (message.role === 'user') label = message.content.trim().slice(0, 80);
+    if (message.role === 'user') {
+      label = message.content.trim().slice(0, 80);
+      replyId = 'reply-' + message.id;
+    }
     if (message.role === 'assistant' && message.runId && message.runStatus === 'succeeded') {
-      choices.push({ runId: message.runId, label: label || 'Assistant reply' });
+      choices.push({ runId: message.runId, replyId, label: label || 'Assistant reply' });
     }
   }
   return choices.reverse().slice(0, 20);
@@ -32,8 +36,8 @@ function MarkedStatus({ status }: { status?: SkillLearningStatus | null }) {
   return <><p role="status">{statusText[status]}</p>{status === 'proposal' && <a href="#/skills">Open Skills</a>}</>;
 }
 
-function MarkRun({ bridge, runId, conversationId }: { bridge: SkillsBridge; runId: string; conversationId: string }) {
-  const request = useMemo(() => ({ action: 'status' as const, runId }), [runId]);
+function MarkRun({ bridge, runId, replyId, conversationId }: { bridge: SkillsBridge; runId: string; replyId?: string; conversationId: string }) {
+  const request = useMemo(() => ({ action: 'status' as const, runId, replyId, conversationId }), [runId, replyId, conversationId]);
   const state = useSkillsQuery<SkillLearningStatus | null>({ bridge, request });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -42,7 +46,7 @@ function MarkRun({ bridge, runId, conversationId }: { bridge: SkillsBridge; runI
   const mark = () => {
     setSubmitting(true);
     setError('');
-    void bridge.request({ action: 'mark', runId, conversationId })
+    void bridge.request({ action: 'mark', runId, replyId, conversationId })
       .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'Could not mark this run successful.'))
       .finally(() => setSubmitting(false));
   };
@@ -67,6 +71,6 @@ export function ChatSkillFeedback({ bridge, messages, conversationId }: {
     {choices.length > 1 && <label>Reply<select value={chosen.runId} onChange={(event) => select(event.target.value)}>
       {choices.map(({ runId, label }) => <option key={runId} value={runId}>{label}</option>)}
     </select></label>}
-    <MarkRun key={chosen.runId} bridge={bridge} runId={chosen.runId} conversationId={conversationId} />
+    <MarkRun key={chosen.runId} bridge={bridge} runId={chosen.runId} replyId={chosen.replyId} conversationId={conversationId} />
   </div>;
 }

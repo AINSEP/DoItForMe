@@ -44,7 +44,7 @@ export function bindChatSearch({ db }: { db: DatabaseSync }) {
     } });
   }
   const search = db.prepare(`
-    SELECT c.id AS conversationId, m.id AS messageId, c.title, m.role,
+    SELECT c.id AS conversationId, m.id AS messageId, c.title, m.role, m.content AS messageContent,
       snippet(desktop_chat_search_fts, 0, '', '', ' … ', 24) AS snippet
     FROM desktop_chat_search_fts
     JOIN desktop_chat_search_ids s ON s.rowid = desktop_chat_search_fts.rowid
@@ -60,10 +60,11 @@ export function bindChatSearch({ db }: { db: DatabaseSync }) {
     if (!match) return [];
     const { scopeId, ownerKind, ownerId } = chatOwner;
     const scope = conversationId ?? null;
-    const rows = search.all(match, scopeId, ownerKind, ownerId, scope, scope, Date.now()) as Omit<ChatSearchHit, 'href'>[];
-    return rows.map((row) => ({
-      ...row, title: row.title && redactSecrets({ input: row.title }),
-      snippet: redactSecrets({ input: row.snippet }).slice(0, 500), href: chatMessageLink(row),
-    }));
+    const rows = search.all(match, scopeId, ownerKind, ownerId, scope, scope, Date.now()) as (Omit<ChatSearchHit, 'href'> & { messageContent: string })[];
+    return rows.map(({ messageContent, ...row }) => {
+      const safeContent = redactSecrets({ input: messageContent });
+      const snippet = safeContent === messageContent ? row.snippet : safeContent;
+      return { ...row, title: row.title && redactSecrets({ input: row.title }), snippet: snippet.slice(0, 500), href: chatMessageLink(row) };
+    });
   };
 }

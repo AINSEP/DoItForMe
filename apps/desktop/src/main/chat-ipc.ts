@@ -234,7 +234,7 @@ async function streamChat({ chat, turn, ports, link, signal }: {
   const outcome = new Promise<Parameters<ChatAgUiTurn['finish']>[0]>((done, fail) => { resolve = done; reject = fail; });
   void outcome.catch(() => {});
   await streamChatRun({ lifecycle: chat.host.lifecycle, runId, agentId, stopSignal: signal,
-    push: (event) => turn.project(event),
+    push: (event) => turn.project(event), bufferedText: () => chat.bufferedText(runId),
     observe: (event) => {
       const sessionId = sessionFromEvent({ event });
       if (sessionId) void ports.runs?.reportSession({ conversationId, agentId, sessionId }).catch(logChatWriteError);

@@ -14,7 +14,7 @@ export function registerSkillLearningIpc({ registry, ipcMain, assertSender, skil
   const apply = async (request: z.output<typeof skillRequest>) => {
     switch (request.action) {
       case 'list': return { managed: skills.list(), proposals: skills.reviews.list() } satisfies SkillInventory;
-      case 'status': return skills.reviews.status(request.runId);
+      case 'status': return learning.status(request);
       case 'mark': return learning.mark(request);
       case 'review': {
         const { id, key, name, before, after } = skills.reviews.read(request.id);

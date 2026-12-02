@@ -147,18 +147,33 @@ function bindGeneration(ports: Ports) {
   };
 }
 
+type ReplyReference = { runId: string; replyId?: string; conversationId: string };
+
+async function savedExchange({ conversations, runs }: Pick<Ports, 'conversations' | 'runs'>, reference: ReplyReference) {
+  await runs.drain();
+  const messages = await conversations.loadMessages({ conversationId: reference.conversationId });
+  const index = messages.findIndex((message) => message.role === 'assistant' && message.runStatus === 'succeeded'
+    && (message.runId === reference.runId || message.id === reference.replyId));
+  const reply = messages[index];
+  const user = index >= 0 ? messages.slice(0, index).findLast(({ role }) => role === 'user') : undefined;
+  if (!reply?.runId || !user) return;
+  return { reply, user, runId: reply.runId };
+}
+
 export function bindSkillLearning(ports: Ports) {
-  const { conversations, runs, skills, changed } = ports;
+  const { skills, changed } = ports;
   const generate = bindGeneration(ports);
   const pending = new Set<Promise<void>>();
   return {
-    mark: async ({ runId, conversationId }: { runId: string; conversationId: string }) => {
-      await runs.drain();
-      const messages = await conversations.loadMessages({ conversationId });
-      const index = messages.findIndex((message) => message.role === 'assistant' && message.runId === runId && message.runStatus === 'succeeded');
-      const reply = messages[index];
-      const user = index >= 0 ? messages.slice(0, index).findLast(({ role }) => role === 'user') : undefined;
-      if (!reply || !user) throw new Error('Choose a completed assistant reply in this chat.');
+    status: async ({ conversationId, ...reference }: Omit<ReplyReference, 'conversationId'> & { conversationId?: string }) => {
+      if (!conversationId) return skills.reviews.status(reference.runId);
+      const saved = await savedExchange(ports, { ...reference, conversationId });
+      return saved ? skills.reviews.status(saved.runId) : null;
+    },
+    mark: async (reference: ReplyReference) => {
+      const saved = await savedExchange(ports, reference);
+      if (!saved) throw new Error('Choose a completed assistant reply in this chat.');
+      const { reply, user, runId } = saved;
       if (skills.reviews.begin(runId)) {
         const exchange = JSON.stringify({ request: user.content.slice(0, 4_000), result: reply.content.slice(0, 4_000) });
         const work = generate({ runId, exchange, agentId: reply.agentId }).catch(() => skills.reviews.finish(runId, 'failed')).finally(changed);

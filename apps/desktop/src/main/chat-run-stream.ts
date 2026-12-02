@@ -10,10 +10,11 @@ type StreamPorts = {
   push?: Parameters<typeof createChatRunProjection>[0]['push'];
   observe?: (event: RunProtocolEvent) => void;
   stopSignal?: AbortSignal;
+  bufferedText?: () => string;
   finish: (reply: Reply, forced: boolean) => void | Promise<void>;
 };
 
-function projectChatStream({ agentId, push, finish, observe, stopSignal }: StreamPorts) {
+function projectChatStream({ agentId, push, finish, observe, stopSignal, bufferedText }: StreamPorts) {
   let ended: Promise<void> | undefined;
   let unsubscribe: (() => void) | undefined;
   const projection = createChatRunProjection({ agentId, push });
@@ -28,6 +29,8 @@ function projectChatStream({ agentId, push, finish, observe, stopSignal }: Strea
   };
   const watchdog = stopSignal && watchChatRun({ signal: stopSignal, settle: ({ status, message }) => {
     if (message) projection.accept({ kind: 'error', payload: { message } });
+    const text = bufferedText?.();
+    if (text) projection.accept({ kind: 'agent', payload: { type: 'text_delta', delta: text } });
     end(status, true);
   } });
   return {

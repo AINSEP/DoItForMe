@@ -115,6 +115,18 @@ function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBrid
       test: (input) => call({ channel: API_KEY_CHANNELS.request, input: { ...input, action: 'test' } }),
       onOpen: ({ listener }) => subscribe({ channel: API_KEY_CHANNELS.open, listener }),
     },
+    secrets: {
+      list: () => call({ channel: SECRET_CHANNELS.list }),
+      create: (input) => call({ channel: SECRET_CHANNELS.create, input }),
+      rotate: (input) => call({ channel: SECRET_CHANNELS.rotate, input }),
+      delete: (input) => call({ channel: SECRET_CHANNELS.delete, input }),
+      answer: (input) => call({ channel: SECRET_CHANNELS.answer, input }),
+    },
+  };
+}
+
+function buildRunBridges({ call, subscribe }: BrowserTransport): Pick<DifmBridge, 'phoneRuns' | 'skills'> {
+  return {
     phoneRuns: {
       list: (input) => call({ channel: phoneRunsChannel, input: { action: 'list', ...input } }),
       detail: (input) => call({ channel: phoneRunsChannel, input: { action: 'detail', ...input } }),
@@ -126,13 +138,6 @@ function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBrid
       request: (input) => call({ channel: skillsChannel, input }),
       onChanged: ({ listener }) => subscribe({ channel: skillsChangedChannel, listener }),
     },
-    secrets: {
-      list: () => call({ channel: SECRET_CHANNELS.list }),
-      create: (input) => call({ channel: SECRET_CHANNELS.create, input }),
-      rotate: (input) => call({ channel: SECRET_CHANNELS.rotate, input }),
-      delete: (input) => call({ channel: SECRET_CHANNELS.delete, input }),
-      answer: (input) => call({ channel: SECRET_CHANNELS.answer, input }),
-    },
   };
 }
 
@@ -140,6 +145,7 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
   const { call, subscribe } = transport;
   return {
     ...buildIntegrations(transport),
+    ...buildRunBridges(transport),
     chat: buildChatBridge(transport),
     activity: { list: (input) => call({ channel: activityChannel, input }) },
     tasks: buildTasksBridge(transport),

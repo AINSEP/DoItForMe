@@ -235,10 +235,19 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity }) {
     const ids = new Set(startupToolIds({ runId }));
     return registrations.map(({ descriptor }) => descriptor).filter(({ id }) => ids.has(id));
   };
-  return { tools, toolIds, startupToolIds, fastTools };
+  return { tools, toolIds, startupToolIds, fastTools, scopeOf: (input: { runId: string }) => lookupScope(input) };
 }
 
 type MessageTools = Parameters<typeof desktopRegistrations>[0]['messageTools'];
+
+function hostRunPorts({ runtime, userData, eventLog }: { runtime: DesktopRuntime; userData: string; eventLog: EventLog }) {
+  return {
+    workDir: path.join(userData, 'chat-work'),
+    ensureDirectory: async ({ path }: { path: string }) => { await mkdir(path, { recursive: true }); },
+    eventLog, lifecycleOptions: {}, executorOptions: {},
+    hostEnv: runtime.hostEnv, runtime: runtime.execution, agentRuntime: runtime.bindings,
+  };
+}
 
 function startHost({ registry, runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser }: {
   registry: DesktopRegistry; tasks: TaskService; credentialTools: DesktopCredentialTools; mcp: ExternalMcp; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary; views?: ViewStore; extraTools: ToolRegistration[]; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
@@ -251,19 +260,13 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
   let lifecycle: RunLifecycle | undefined;
   const stop = bindTaskRunStop({ lifecycle: () => lifecycle });
   const audit = bindCommandActivity({ activity, registry, agentForRun: (id) => activityLog.agentForRun(id) });
-  const activityLog = bindRunActivity({ eventLog, activity, observeResult: audit.observeResult });
-  const { tools, toolIds, startupToolIds, fastTools } = bindDesktopTools({ audit, registry, mcp, registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views, phoneArtifacts, browser });
+  const activityLog = bindRunActivity({ eventLog, activity, observeResult: audit.observeResult,
+    observePhone: (runId, payload) => scopeOf({ runId })?.phone?.recordActivity(payload) });
+  const { tools, toolIds, startupToolIds, fastTools, scopeOf } = bindDesktopTools({ audit, registry, mcp, registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views, phoneArtifacts, browser });
   return createAssistantHost<DesktopRunScope, null, ChatMessage>({
     app: bindAssistantBridge(audit),
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
-    run: {
-      workDir: path.join(userData, 'chat-work'),
-      ensureDirectory: async ({ path }) => { await mkdir(path, { recursive: true }); },
-      eventLog: activityLog.log,
-      hostEnv: runtime.hostEnv,
-      runtime: runtime.execution,
-      agentRuntime: runtime.bindings,
-    },
+    run: hostRunPorts({ runtime, userData, eventLog: activityLog.log }),
     tools,
     conversations,
     credentials: desktopCredentials(),
@@ -287,7 +290,7 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
   }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds, fastApi, catalog: fastTools, onLifecycle: (value) => { lifecycle = value; } }) })
     .then((host) => {
       if (!lifecycle) throw new Error('The assistant run lifecycle is unavailable.');
-      return { host, finishRun: lifecycle.finish };
+      return { host, finishRun: lifecycle.finish, bufferedText: activityLog.textForRun };
     });
 }
 
@@ -298,9 +301,9 @@ export async function createDesktopChat({ registry, userData, appVersion, readyR
   const runtime = await readyRuntime;
   try {
     await packages.ready;
-    const { host, finishRun } = await startHost({ registry, runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser });
+    const { host, finishRun, bufferedText } = await startHost({ registry, runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser });
     return {
-      host, finishRun,
+      host, finishRun, bufferedText,
       supportsFastModel: fastApi?.supports,
       isAgentInstalled: ({ id }: { id: string }) => id === fastApiId ? fastApi?.supports() === true : runtime.isAgentInstalled({ id }),
       close: async () => {

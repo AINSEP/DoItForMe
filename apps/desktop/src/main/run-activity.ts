@@ -81,9 +81,18 @@ function observeAgent({ payload, run, runId, activity, observeResult }: {
   } catch { console.error('[difm] Could not record native tool activity.'); }
 }
 
+function safeText(run?: LiveRun) {
+  if (!run) return '';
+  return run.overflow ? 'The reply exceeded the display limit.' : redactSecrets({ input: run.text });
+}
+
 /** The event log returns its persisted projection to both live subscribers and replay consumers. */
-export function bindRunActivity({ eventLog, activity, observeResult }: { eventLog: EventLog; activity: ToolActivity; observeResult: CommandActivity['observeResult'] }) {
+export function bindRunActivity({ eventLog, activity, observeResult, observePhone }: {
+  eventLog: EventLog; activity: ToolActivity; observeResult: CommandActivity['observeResult'];
+  observePhone?: (runId: string, payload: RunAgentPayload) => void;
+}) {
   const runs = new Map<string, LiveRun>();
+  const textForRun = (runId: string) => safeText(runs.get(runId));
   const scrub = ({ runId, event, data }: { runId: string; event: string; data: unknown }) => {
     if (event === 'start') {
       runs.set(runId, { agent: (data as RunStartPayload).agentId ?? '', text: '', overflow: false, pending: new Map() });
@@ -92,11 +101,13 @@ export function bindRunActivity({ eventLog, activity, observeResult }: { eventLo
     if (event === 'agent') {
       const payload = data as RunAgentPayload;
       observeAgent({ payload, run, runId, activity, observeResult });
+      try { observePhone?.(runId, payload); }
+      catch { console.warn('[difm] Could not record phone tool activity.'); }
       return scrubAgent(payload, run);
     }
     if (rawEvents.has(event)) return { chunk: omitted };
     if (event === 'end' && run) {
-      const text = run.overflow ? 'The reply exceeded the display limit.' : redactSecrets({ input: run.text });
+      const text = safeText(run);
       return { ...redactData(data as object), difmReply: text };
     }
     return redactData(data);
@@ -110,5 +121,5 @@ export function bindRunActivity({ eventLog, activity, observeResult }: { eventLo
     },
     drop: (input) => { runs.delete(input.runId); return eventLog.drop(input); },
   };
-  return { log, agentForRun: (id: string) => runs.get(id)?.agent ?? '' };
+  return { log, textForRun, agentForRun: (id: string) => runs.get(id)?.agent ?? '' };
 }

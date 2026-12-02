@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { ApprovalTarget, ChannelAttachment, Decision, Delivery, Pairing } from '@difm/messaging';
 import { ToolInputError } from '@jini-ai/core';
 import type { EventLog, RunAgentPayload } from '@jini-ai/protocol';
+import { redactData } from '../contracts/redaction.ts';
 import { phoneRunHash, type PhoneRunStatus } from '../contracts/phone-runs.ts';
 import { recoveredRun } from './chat-runs.ts';
 import { streamChatRun } from './chat-run-stream.ts';
@@ -28,7 +29,7 @@ type Ports = {
 type Active = { id: string; thread: string; prompt: string; route: PhoneRoute; controller: AbortController; signal: AbortSignal };
 
 export type PhoneScope = {
-  id: string; signal: AbortSignal; check: () => void; confirm: PhoneConfirm;
+  id: string; signal: AbortSignal; check: () => void; confirm: PhoneConfirm; recordActivity: (payload: RunAgentPayload) => void;
 };
 
 export function phoneResultLink({ configured, browser }: { configured?: string; browser?: string }) {
@@ -73,7 +74,7 @@ function bindExecution({ store, selection, chat, history }: Ports) {
     if (run.signal.aborted) void cancel();
     try {
       store.link(runId, agentId, run.id);
-      const result = await collectReply({ store, host, run, runId, agentId, progress });
+      const result = await collectReply({ host, run, runId, agentId, progress });
       return { status: result.status === 'succeeded' ? 'completed' as const : 'failed' as const, text: lineFor(result) };
     } catch (error) {
       await cancel();
@@ -91,13 +92,13 @@ function bindExecution({ store, selection, chat, history }: Ports) {
 function toolActivity(payload: RunAgentPayload) {
   if (payload.type === 'tool_use') {
     const { bridgeCall, name, input } = payload;
-    return { label: phoneText(bridgeCall?.name ?? name), detail: phoneText(JSON.stringify(bridgeCall?.input ?? input) ?? '') };
+    return { label: phoneText(bridgeCall?.name ?? name), detail: (JSON.stringify(redactData(bridgeCall?.input ?? input)) ?? '').slice(0, 1800) };
   }
-  if (payload.type === 'tool_result') return { label: payload.isError ? 'Tool error' : 'Tool result', detail: phoneText(payload.content) };
+  if (payload.type === 'tool_result') return { label: payload.isError ? 'Tool error' : 'Tool result', detail: phoneText(payload.content).slice(0, 1800) };
 }
 
-async function collectReply({ store, host, run, runId, agentId, progress }: {
-  store: PhoneRunStore; host: DesktopChat['host']; run: Active; runId: string; agentId: string; progress: (text: string) => void;
+async function collectReply({ host, run, runId, agentId, progress }: {
+  host: DesktopChat['host']; run: Active; runId: string; agentId: string; progress: (text: string) => void;
 }) {
   let finish!: (reply: Reply) => void;
   const result = new Promise<Reply>((resolve) => { finish = resolve; });
@@ -105,8 +106,6 @@ async function collectReply({ store, host, run, runId, agentId, progress }: {
   await streamChatRun({ lifecycle: host.lifecycle, runId, agentId, finish,
     observe: ({ kind, payload }) => {
       if (kind !== 'agent') return;
-      const activity = toolActivity(payload);
-      if (activity) store.activity(run.id, activity.label, activity.detail);
       if (payload.type === 'tool_use') {
         if (Date.now() - lastUpdate >= 8_000) {
           lastUpdate = Date.now();
@@ -144,8 +143,8 @@ async function deliverResult({ store, run, status, result, artifacts, link }: {
   }
 }
 
-function scopeFor({ run, reviews, queue, link }: {
-  run: Active; reviews: ReturnType<typeof bindPhoneReviews>; queue: (input: Parameters<PhoneRoute['send']>[0]) => void; link: string;
+function scopeFor({ run, store, reviews, queue, link }: {
+  run: Active; store: PhoneRunStore; reviews: ReturnType<typeof bindPhoneReviews>; queue: (input: Parameters<PhoneRoute['send']>[0]) => void; link: string;
 }): PhoneScope {
   const { id, signal, route } = run;
   const check = () => {
@@ -154,6 +153,10 @@ function scopeFor({ run, reviews, queue, link }: {
   };
   return {
     id, signal, check,
+    recordActivity: (payload) => {
+      const row = toolActivity(payload);
+      if (row) store.activity(id, row.label, row.detail);
+    },
     confirm: async ({ context, request }) => {
       check();
       const outcome = await reviews.ask({ runId: id, pairingId: route.pairing.id, request,
@@ -176,7 +179,7 @@ function bindRunWork({ ports, reviews }: { ports: Ports; reviews: ReturnType<typ
     const queue = (input: Parameters<PhoneRoute['send']>[0]) => {
       outbound = outbound.then(async () => { if (route.current()) await sendText(route, input); });
     };
-    const scope = scopeFor({ run, reviews, queue, link: url });
+    const scope = scopeFor({ run, store, reviews, queue, link: url });
     const progress = (text: string) => queue({ text });
     progress(`DIFM started your request.\n${url}`);
     const heartbeat = setInterval(() => {

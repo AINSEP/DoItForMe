@@ -104,6 +104,12 @@ function commandIds() {
       }
     });
   }
+  walk(source('plugins/agent/browser-tab/protocol.mjs'), (node) => {
+    if (!ts.isVariableDeclaration(node) || node.name.getText() !== 'commands' || !node.initializer || !ts.isObjectLiteralExpression(node.initializer)) return;
+    for (const property of node.initializer.properties) {
+      if (property.name && ts.isStringLiteralLike(property.name)) commands.add(property.name.text);
+    }
+  });
   for (const [alias, command] of Object.entries(legacyAliases)) {
     if (commands.has(command)) commands.add(alias);
   }
