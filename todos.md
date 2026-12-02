@@ -6,10 +6,11 @@ Legend: [ ] todo · [~] in progress · [x] done
 Everything from waves 1–3 is on main: command registry, AG-UI chat, key icon + keys modal, in-chat key cards, Page Builder, Office (Docs/Sheets/Slides), FAB + dock, Views, Playground tabs, Hermes memory/recall/triggers, channels (Slack/Discord/Signal/email/WhatsApp/Telegram), phone tasks, browser tab, voice, meetings, OCR, Home Assistant, setup wizard + backups, Trash, PDF signing, image/video/security plugins, computer use (Cua), browser-use + action modes, background plugin use in schedules/phone, English + Spanish.
 
 ### Running
-- [~] tools job (Codex 6.2 Sol High, worktree DoItForMe-tools): 12 missing AI tools, open personal settings to the AI (language, theme, notifications), Codex "no assistant text" bug, mic row in composer, sidebar duplicate check. Pushes to main when green.
+- [x] tools job PUSHED 37ee652: 0 gaps across 331 routes; AI can change language/theme/notifications/sidebar; PDF signing stays owner-only; Codex empty-reply bug, mic moved next to Attach, sidebar groups verified.
 
 ### Next
-- [ ] Rebuild the Mac app after the tools job lands; launch check with a throwaway data dir (DoItForMe-release worktree; dmg in apps/desktop/release/).
+- [x] Mac app rebuilt; packaged app crashed at startup (main imported renderer files that the renderer build deleted). Fixed build order. Launch check with throwaway data: wizard, Chat, Tasks, Docs, Sheets, Library, Schedules, Trash, Settings open, 0 page errors. dmg: DoItForMe-release/apps/desktop/release/.
+- [ ] Proper fix: move modules main imports from src/renderer (routes, panels, i18n catalogs) into src/contracts or a shared folder.
 
 ### Open
 - [ ] TODO LATER: finish translations for the other 20 languages (see line below in log; branch codex/translations-22, packets in DoItForMe-research/translations-work/, Sonnet 5.5 Medium one agent per language).
