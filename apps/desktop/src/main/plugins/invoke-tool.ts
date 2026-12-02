@@ -1,11 +1,15 @@
-import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
+import { ToolInputError } from '@jini-ai/core';
 import { z } from 'zod';
+import { jsonResult } from '../commands/legacy.ts';
+import { command, type DesktopRegistry } from '../commands/service.ts';
 import { pluginId } from '../../contracts/plugins.ts';
 import type { PluginSecretRefs } from '../secret-refs.ts';
 import type { DesktopSecrets } from '../secrets.ts';
+import type { bindViewPlacement } from '../views/tools.ts';
 import type { LocalPluginMcp } from './local-mcp.ts';
 import type { PluginPackages } from './packages.ts';
 import type { PluginRecord } from './registry.ts';
+import type { ScopedControls } from './scoped-controls.ts';
 
 const input = z.strictObject({ id: pluginId, tool: z.string().max(64), arguments: z.record(z.string(), z.unknown()) });
 
@@ -29,13 +33,13 @@ export async function requirePluginCredential({ pluginId, target, pluginRefs, se
   return value;
 }
 
-type PluginToolPorts = { packages: PluginPackages; call: LocalPluginMcp; credentials: PluginToolCredentials };
+type PluginToolPorts = { packages: PluginPackages; call: LocalPluginMcp; credentials: PluginToolCredentials; scoped: ScopedControls };
 
 function isChatTool({ contributions }: PluginRecord, tool: string) {
   return Boolean(contributions?.chatTools && Object.hasOwn(contributions.chatTools, tool) && tool !== contributions.speechToText?.tool);
 }
 
-export function bindPluginToolRead({ packages, call, credentials }: PluginToolPorts) {
+export function bindPluginToolRead({ packages, call, credentials, scoped }: PluginToolPorts) {
   return async (raw: z.input<typeof input>, signal: AbortSignal) => {
     const { id, tool, arguments: args } = input.parse(raw);
     const plugin = packages.get({ id });
@@ -45,6 +49,7 @@ export function bindPluginToolRead({ packages, call, credentials }: PluginToolPo
       throw new ToolInputError({ message: 'This plugin tool is unavailable.' });
     }
     try {
+      if (plugin.contributions?.scopedControls) return await scoped.read(id, tool, args, signal);
       const credential = await resolveCredential({ plugin, tool, args, ...credentials });
       return await call({ id, server: servers[0]!.name, tool, args, signal, credential, expectedRoot: plugin.root });
     }
@@ -52,12 +57,39 @@ export function bindPluginToolRead({ packages, call, credentials }: PluginToolPo
   };
 }
 
-export function buildInvokePluginTool(ports: PluginToolPorts): ToolRegistration {
+type Placement = ReturnType<typeof bindViewPlacement>;
+
+async function placePluginView(result: unknown, params: { place?: Placement; runId: string; emit?: Parameters<Placement>[0]['emit'] }) {
+  if (!result || typeof result !== 'object' || !('view' in result)) return result;
+  const { view, ...data } = result;
+  try {
+    const placed = await params.place?.({ input: view, runId: params.runId, emit: params.emit });
+    return placed ? { ...data, viewId: placed.id } : data;
+  } catch { return { ...data, viewError: 'The result view could not be displayed.' }; }
+}
+
+export function registerPluginInvocationCommands(ports: PluginToolPorts & {
+  registry: DesktopRegistry; place?: Placement; canWrite: (runId: string) => boolean;
+}) {
   const read = bindPluginToolRead(ports);
-  return {
-    descriptor: { id: 'invoke_plugin_tool', description: 'Invoke a read-only tool declared by an enabled bundled agent plugin. Read its skill for arguments.',
-      readOnly: true, inputSchema: z.toJSONSchema(input) },
-    policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
-    handler: async ({ input: raw, signal }) => read(input.parse(raw), signal),
-  };
+  ports.registry.register(command({ id: 'plugin.callRead',
+    description: 'Invoke a read-only tool declared by an enabled bundled plugin. Read its skill for arguments.',
+    input, output: z.json(), risk: 'read', apply: async (request, caller) => {
+      if (!caller.tool || !caller.chatScope?.libraryChatId) throw new Error('This action requires an active chat.');
+      const { context, options } = caller.tool;
+      const result = await read(request, context.signal);
+      if (!ports.packages.get(request).contributions?.scopedControls) return jsonResult(result);
+      return jsonResult(await placePluginView(result, { place: ports.place, runId: context.run.id, emit: options?.emitSurface }));
+    } }));
+  ports.registry.register(command({ id: 'plugin.control', input, output: z.json(), risk: 'external', handlesApproval: true,
+    description: 'Apply a declared plugin control with a current grant and first-use owner approval for the target. Check live state if the outcome is unknown.',
+    apply: async (request, caller) => {
+      if (!caller.tool || !caller.chatScope?.libraryChatId) throw new Error('This action requires an active chat.');
+      const { context, options } = caller.tool;
+      const { run, signal } = context;
+      const result = await ports.scoped.control({ ...request, canWrite: () => ports.canWrite(run.id) }, {
+        run, signal, onApprovalStateChange: options?.onApprovalStateChange,
+      });
+      return jsonResult(await placePluginView(result, { place: ports.place, runId: run.id, emit: options?.emitSurface }));
+    } }));
 }

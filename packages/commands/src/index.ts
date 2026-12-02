@@ -26,6 +26,8 @@ export function defineCommand<C extends Caller>() {
     revision?: (input: z.output<I>, caller: C) => string;
     riskFor?: (input: z.output<I>, caller: C) => Risk;
     approvalDetails?: (input: z.output<I>, caller: C) => unknown;
+    // Some commands discover the target asynchronously and enforce a persisted per-target approval.
+    handlesApproval?: true;
   }): Command<C> => ({
     info: {
       id: spec.id, description: spec.description, risk: spec.risk, undoable: Boolean(spec.inverse), uiOnly: spec.uiOnly,
@@ -38,6 +40,7 @@ export function defineCommand<C extends Caller>() {
         risk: spec.riskFor?.(input, caller) ?? spec.risk,
         revision: () => spec.revision?.(input, caller) ?? '',
         approvalDetails: spec.approvalDetails ? () => spec.approvalDetails!(input, caller) : undefined,
+        handlesApproval: spec.handlesApproval,
         apply: async () => {
           const undo = spec.inverse?.(input, caller);
           const output = spec.output.parse(await spec.apply(input, caller));
@@ -54,6 +57,7 @@ export type Command<C extends Caller> = {
     risk: Risk;
     revision: () => string;
     approvalDetails?: () => unknown;
+    handlesApproval?: true;
     apply: () => Promise<{ output: unknown; inverse?: Inverse }>;
   };
 };
@@ -118,7 +122,7 @@ export class CommandRegistry<C extends Caller> {
       const input = structuredClone(raw);
       const prepared = command.prepare(input, caller);
       entry.risk = prepared.risk;
-      if (entry.risk === 'external' || entry.risk === 'destructive') {
+      if (!prepared.handlesApproval && (entry.risk === 'external' || entry.risk === 'destructive')) {
         const check = await this.#requireApproval(command.info, input, prepared.revision, caller, prepared.approvalDetails);
         check();
       }

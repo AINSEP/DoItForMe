@@ -9,10 +9,10 @@ import type { PluginRecord } from './registry.ts';
 
 const resultText = z.array(z.object({ type: z.literal('text'), text: z.string().max(300) })).length(1);
 type Call = { id: string; server: string; tool: string; args: Record<string, unknown>; signal: AbortSignal; maxResultChars?: number; maxResultBytes?: number; callTimeoutMs?: number };
-type LaunchOptions = { credential?: string; expectedRoot?: string };
+type LaunchOptions = { credential?: string; endpoint?: string; expectedRoot?: string; beforeCall?: () => void };
 
-function pluginEnvironment(credential?: string): Record<string, string> {
-  return credential ? { DIFM_PLUGIN_API_KEY: credential } : {};
+function pluginEnvironment({ credential, endpoint }: LaunchOptions): Record<string, string> {
+  return { ...(credential ? { DIFM_PLUGIN_API_KEY: credential } : {}), ...(endpoint ? { DIFM_PLUGIN_ENDPOINT: endpoint } : {}) };
 }
 
 async function callLocalTool({ session, tool, args, signal, maxResultChars = 64_000 }: Omit<Call, 'id' | 'server'> & { session: McpSessionPort }) {
@@ -43,15 +43,16 @@ export function bindLocalPluginMcp({ packages, appVersion }: { packages: PluginP
   }) };
   const open = createDefaultConnect({ resolver, clientInfo: { name: 'Do It For Me', version: appVersion },
     messages: defaultFederationMessages, bearerToken: async () => undefined }, { logger: mcpLogger });
-  return async ({ id, server, credential, expectedRoot, maxResultBytes = mcpLimits.maxResultBytes, callTimeoutMs = mcpLimits.callTimeoutMs, ...request }: Call & LaunchOptions) => {
+  return async ({ id, server, credential, endpoint, expectedRoot, beforeCall, maxResultBytes = mcpLimits.maxResultBytes, callTimeoutMs = mcpLimits.callTimeoutMs, ...request }: Call & LaunchOptions) => {
     request.signal.throwIfAborted();
     const plugin = packages.get({ id });
     const entry = pluginEntry({ plugin, server, expectedRoot });
     const session = await open({ connection: {
-      launch: { command: process.execPath, args: [entry], cwd: plugin.root, env: pluginEnvironment(credential) },
+      launch: { command: process.execPath, args: [entry], cwd: plugin.root, env: pluginEnvironment({ credential, endpoint }) },
       config: { ...mcpLimits, maxResultBytes, callTimeoutMs, connectionId: id, label: plugin.name, allowedToolNames: [request.tool], writeAllowedToolNames: [] },
     } });
     try {
+      beforeCall?.();
       const data = await callLocalTool({ ...request, session });
       const current = packages.get({ id });
       if (!current.enabled || current.digest !== plugin.digest) throw new Error('The plugin changed while the request was running.');

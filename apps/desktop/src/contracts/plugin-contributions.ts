@@ -48,11 +48,18 @@ export const speechToTextProvider = z.object({
   maxBytes: z.number().int().positive().max(512 * 1024 * 1024),
 });
 
+const scopedControls = z.strictObject({
+  server: name, inventoryTool: name, reviewTool: name, tools: z.record(name, text),
+  endpointLabel: text, tokenLabel: text, collectionsLabel: text, resourcesLabel: text,
+  instructions: z.string().trim().min(1).max(500),
+});
+
 export const pluginContributions = z.object({
   displayName: text.optional(), desktopGuidance: z.string().max(3000).optional(),
   chatTools: z.record(name, text).optional(),
   chatToolCredentials: z.record(name, z.object({ target: name, argument: name, value: text })).optional(),
   speechToText: speechToTextProvider.optional(),
+  scopedControls: scopedControls.optional(),
   channel: pluginChannel.optional(),
   audio: pluginAudio.optional(),
   feeds: z.record(name, z.object({ server: name, tool: name, label: text, origin: httpsOrigin })).optional(),
@@ -66,6 +73,14 @@ export const pluginContributions = z.object({
     scopeField: name.optional(), referenceField: name.optional() }).optional(),
   scheduleUpgrade: scheduleUpgrade.optional(),
   oauth: z.record(name, pluginOAuth).optional(),
+}).superRefine(({ scopedControls, chatTools }, ctx) => {
+  if (!scopedControls) return;
+  const { inventoryTool, reviewTool, tools } = scopedControls;
+  const internal = [inventoryTool, reviewTool];
+  if (inventoryTool === reviewTool || internal.some((tool) => Object.hasOwn(tools, tool)) ||
+    [...internal, ...Object.keys(tools)].some((tool) => chatTools && Object.hasOwn(chatTools, tool))) {
+    ctx.addIssue({ code: 'custom', path: ['scopedControls'], message: 'Use distinct names for reads, controls, and internal tools.' });
+  }
 });
 
 export type PluginContributions = z.output<typeof pluginContributions>;

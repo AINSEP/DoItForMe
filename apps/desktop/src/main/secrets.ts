@@ -75,6 +75,7 @@ function checkedValue({ value, label }: { value: string; label: string }) {
 type Write = { label: string; value: string; id?: string; expectedRevision: number | null;
   provider?: string | null; category?: string; worksFor?: readonly string[]; fields?: Record<string, string> };
 type Attach = (input: { id: string }) => void;
+type Replacement = { id: string; expectedRevision: number };
 type VaultWrite = Pick<ReturnType<typeof createDesktopVaultStore>, 'repo' | 'kernel'> & { vault: SecretsVaultService };
 
 function validateCredentialFields(fields: Write['fields']) {
@@ -94,13 +95,14 @@ function tokenInput({ id, expectedRevision, label, value, provider = null, categ
 }
 
 function bindStore({ vault, kernel, repo }: VaultWrite, context: VaultContext) {
-  const write = async (change: Write, attach?: Attach) => {
+  const write = async (change: Write, attach?: Attach, replaces?: Replacement) => {
     const input = tokenInput(change, context);
-    if (!attach) return (await vault.put(input)).id;
+    if (!attach && !replaces) return (await vault.put(input)).id;
     const record = await vault.prepare(input);
     return kernel.transaction(async () => {
       await repo.put({ record, expectedRevision: null });
-      attach({ id: record.id });
+      attach?.({ id: record.id });
+      if (replaces && !await repo.delete({ workspaceId: context.workspaceId, ...replaces })) throw new Error('The previous secret changed.');
       return record.id;
     });
   };
@@ -151,8 +153,8 @@ function bindSecrets({ legacy, keys, db }: { legacy: SecretStore; keys: SecretSt
     return row && (row.owner === apiKeysVaultScope.ownerKey ? keys : legacy);
   };
   return {
-    create: ({ label, value, attach }: { label: string; value: string; attach?: Attach }) =>
-      legacy.write({ label, value, expectedRevision: null }, attach),
+    create: ({ label, value, attach, replaces }: { label: string; value: string; attach?: Attach; replaces?: Replacement }) =>
+      legacy.write({ label, value, expectedRevision: null }, attach, replaces),
     saveKey: (input: Omit<Write, 'expectedRevision' | 'id'> & { attach?: Attach }) =>
       keys.write({ ...input, expectedRevision: null }, input.attach),
     list: async () => (await legacy.list()).concat(await keys.list()),

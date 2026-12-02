@@ -200,6 +200,7 @@ const bridge: DifmBridge = {
     toggle: (input) => ipcRenderer.invoke('difm:plugins:toggle', input),
     file: (input) => ipcRenderer.invoke('difm:plugins:file', input),
     connect: (input) => ipcRenderer.invoke('difm:plugins:connect', input),
+    controlSettings: (input) => ipcRenderer.invoke('difm:plugins:control-settings', input),
   },
   mcp: {
     list: () => ipcRenderer.invoke('difm:mcp:list'),

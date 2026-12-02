@@ -95,6 +95,7 @@ function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBrid
       toggle: (input) => call({ channel: PLUGIN_CHANNELS.toggle, input }),
       file: (input) => call({ channel: PLUGIN_CHANNELS.file, input }),
       connect: (input) => call({ channel: PLUGIN_CHANNELS.connect, input }),
+      controlSettings: (input) => call({ channel: PLUGIN_CHANNELS.controlSettings, input }),
     },
     mcp: {
       list: () => call({ channel: MCP_CHANNELS.list }),
