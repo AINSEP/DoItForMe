@@ -90,12 +90,12 @@ export function App({ model: baseModel, bridge }: AppProps) {
       <div className="difm-workspace">
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" data-chat-page={chatPage} id="main-content" tabIndex={-1}>
-          <div className="difm-page-frame" data-corner={placement.corner}>
-            <AssistantLauncher button={assistantButton} open={!chatPage && dockOpen} toggle={toggle} placement={placement} />
-            {!chatPage && <div className="difm-page-content" key={activeId}>
+          {!chatPage && <div className="difm-page-frame" data-corner={placement.corner}>
+            <AssistantLauncher button={assistantButton} open={dockOpen} toggle={toggle} placement={placement} />
+            <div className="difm-page-content" key={activeId}>
               {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />}
-            </div>}
-          </div>
+            </div>
+          </div>}
           <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
         </main>
@@ -124,10 +124,10 @@ function useChatDock(chatPage: boolean) {
     return () => document.removeEventListener('keydown', onEscape);
   }, [chatPage, dockOpen, closeChat]);
   const toggle = useCallback(() => {
-    if (chatPage) document.querySelector<HTMLElement>('.difm-chat .jini-composer-input')?.focus();
-    else setDockOpen((open) => !open);
+    if (!chatPage) setDockOpen((open) => !open);
   }, [chatPage]);
   useEffect(() => {
+    if (chatPage) return;
     const shortcut = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'k') return;
       if (document.querySelector('dialog[open]')) return;
@@ -136,7 +136,7 @@ function useChatDock(chatPage: boolean) {
     };
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
-  }, [toggle]);
+  }, [chatPage, toggle]);
   const expandChat = () => { setDockOpen(false); location.hash = `/${HOME_PANEL_ID}`; };
   return { assistantButton, dockOpen, toggle, closeChat, expandChat };
 }
