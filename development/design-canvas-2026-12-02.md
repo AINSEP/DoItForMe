@@ -1,6 +1,6 @@
 # Design canvas (Studio › Design) — handoff, 2026-12-02
 
-Status: PARTIAL. Backend done and typechecked; renderer UI not built yet. No hand-check run yet. Stopped at the context budget.
+Status: PARTIAL. Backend and renderer UI are built, and `npm run gates` passes. The hand-check is half done: the Codex runs pass, and the Claude Code runs and several owner flows have not been run. The second agent stopped at its context budget. See "Pass 2" below.
 
 ## Done (committed on claude/design-canvas)
 - Deps in apps/desktop (exact): @excalidraw/excalidraw 0.18.1, tailwindcss 4.3.5, html2canvas-pro 2.6.6, fflate 0.8.2 (all MIT; new transitive licenses MIT/ISC/Apache/BSD only).
@@ -33,3 +33,43 @@ Status: PARTIAL. Backend done and typechecked; renderer UI not built yet. No han
 - The design commands live in core like Slides (first-party Studio page); guidance strings are in `main/design/guidance.ts`.
 - React Native (Expo) export and react-native-web preview: v2. Plan: reuse jsx.ts walk, map div/span/p/img/button to View/Text/Image/Pressable, translate Tailwind classes with NativeWind (MIT) using the same `@theme` tokens, export an Expo Router project (one route per screen); preview by rendering the exported components through react-native-web in a sandboxed frame.
 - Jini requests: none so far (SketchEditor's engine port was enough).
+
+## Pass 2 (UI agent, 2026-12-02)
+
+### What was built
+- Nav: `designPanel` in `DIFM_PANELS` (Studio), lazy `DesignPage` in App.tsx, `route /design` parity entry.
+- `pages/design/`: `DesignPage` (board tiles with cover, rename, move to Trash, New board), `BoardView` (toolbar icon buttons with t() tooltips: All boards, Rename, Style guide, Add image, Mark up selected screen, Export HTML/React to Library, Ask the assistant), `BoardCanvas` (Jini `SketchEditor` + `engine.tsx` wrapper: embeddables `https://screen.difm.invalid/<id>`, `renderEmbeddable` → `ScreenFrame` = `<iframe sandbox="">` + SVG marks; link opens blocked), `scene.ts`/`reconcile.ts` (screens, titles, AI marks → Excalidraw elements, arrows bound to screens; repositions only when a screen revision changes), `board-sync.ts` (live `updateScene` with `CaptureUpdateAction.NEVER`, 700 ms debounced `layout-save`, auto thumbnail capture, fit-to-content on open and when a screen is added), `DesignDialogs.tsx` (title + style guide), `MarkupDialog.tsx` (Jini `AnnotationCanvas`; submit → `markup-save` → opens the dock and inserts the request), `design-i18n.ts` (es).
+- ChatPanel listens for `difm:assistant-compose` and inserts the text in the composer.
+- vite.config.mts: `font-src 'self' data:`; plugin serving Excalidraw fonts (not the 12 MB Xiaolai CJK set) at `excalidraw/fonts/`, emitted in the build. `EXCALIDRAW_ASSET_PATH` is set first thing in `main.tsx`.
+- Fixes: board list SQL used alias `b` with a `design_boards.id` Trash filter (startup crash); `buildBrowserBridge` was 51 lines (gates).
+- Parity JSON: the cosmetic re-sort is undone. The file matches the parent commit plus the two `ipc difm:design:*` entries and `route /design`. `editorFromRoute` lints clean.
+
+### Gates
+`npm run gates` exit 0 (parity 0 errors, i18n check, eslint, all tsc projects, build). No automated test suites were run.
+
+### Hand-check (browser mode, port 5198, throwaway data dir in the session scratchpad, headless bundled Chromium 1228)
+
+| Check | Result | Evidence |
+|---|---|---|
+| Design in Studio nav, board list, New board dialog | Pass | 01, 02 |
+| Screens, arrows (bound), notes, per-screen AI marks render live | Pass | 03, 05 |
+| Reload keeps the layout, screens and marks; fits to content | Pass | 05 |
+| Select screen → Mark up → draw a box and add a note → Send → dock opens with the request | Pass | 06, 07, 08 |
+| Codex (GPT-6.2 Sol): "design a 4-screen mobile app for a matcha café…" | Pass. Took 219 s; screens appeared progressively (0→1→3→4) with arrows and notes, and they look good | codex-mobile-progress-*, 10, 11 |
+| Codex: "make a desktop landing page for it" | Pass. Took 175 s; a 1440 desktop frame with arrows to the mobile screens. The chat reported "13 tools · 1 failed" (cause not checked) | codex-desktop-* |
+| Dark theme (DIFM picker) | Pass. The canvas inverts and the screens keep their own colors | 12, 13 |
+| Claude Code runs (both prompts) | NOT RUN | |
+| Markup → AI revision of the screen | NOT RUN (only the hand-off to the composer was checked) | |
+| Style guide dialog → restyle | NOT RUN | |
+| Export HTML/React → Library | NOT RUN | |
+| Rename dialog, delete → Trash → restore, Add image | NOT RUN | |
+
+### Remaining for the next agent
+1. Run the NOT RUN rows above with Claude Code and Codex, in light and dark, and click each remaining toolbar button and dialog. The driver scripts were in the session scratchpad. They used playwright-core `connectOverCDP` to a headless bundled Chromium with `--remote-debugging-port`.
+2. Find the failed tool in the Codex desktop run (open the "Used 13 tools" disclosure).
+3. Open issues:
+   - Excalidraw still asks esm.sh for about 230 fonts. The CSP blocks these, so they are console noise only, and the local fonts load. Its font loader seems to try every source.
+   - Excalidraw draws an "open link" icon on unselected screens. Opening the link is blocked, but the icon still shows.
+   - Images the owner adds with Excalidraw's own image tool are not saved, because `layout-save` has no files. The toolbar's Add image uses `image-place` and is saved.
+   - The AnnotationCanvas dock overlaps the bottom of the screen in the markup dialog.
+   - "Clear canvas" in the Excalidraw menu clears the owner's drawings, then the screens come back.
