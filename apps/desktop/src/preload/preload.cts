@@ -125,7 +125,19 @@ const bridge: DifmBridge = {
       return () => { ipcRenderer.removeListener('difm:tasks:changed', receive); };
     },
   },
+  skills: {
+    request: (input) => ipcRenderer.invoke('difm:skills:request', input),
+    onChanged: ({ listener }) => {
+      const relay = () => listener();
+      ipcRenderer.on('difm:skills:changed', relay);
+      return () => { ipcRenderer.removeListener('difm:skills:changed', relay); };
+    },
+  },
   secrets: {
+    apiKeys: {
+      list: () => ipcRenderer.invoke('difm:secrets:api-keys', { action: 'list' }),
+      save: (input) => ipcRenderer.invoke('difm:secrets:api-keys', input),
+    },
     list: () => ipcRenderer.invoke('difm:secrets:list'),
     create: (input) => ipcRenderer.invoke('difm:secrets:create', input),
     rotate: (input) => ipcRenderer.invoke('difm:secrets:rotate', input),

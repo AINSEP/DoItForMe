@@ -28,7 +28,7 @@ export function buildPluginTool({ packages }: { packages: PluginPackages }): Too
     descriptor: { id: toolId, description: 'Read an enabled Do It For Me plugin manifest or its effective skill, prompt, or supporting text file.',
       readOnly: true, inputSchema: z.toJSONSchema(parameters) },
     policy,
-    handler: async ({ input }) => {
+    handler: async ({ input, run }) => {
       const parsed = parameters.safeParse(input);
       if (!parsed.success) throw new ToolInputError({ message: 'Specify the plugin ID and optional skill name.' });
       const { id, skill, file: requested } = parsed.data;
@@ -36,7 +36,8 @@ export function buildPluginTool({ packages }: { packages: PluginPackages }): Too
       if (skill && requested) throw new ToolInputError({ message: 'Choose either a skill or a package-relative file.' });
       const file = requested ?? readFileName({ plugin, name: skill });
       if (!/\.(?:md|txt|json)$/i.test(file)) throw new ToolInputError({ message: 'Choose an installed text file.' });
-      const content = await packages.effectiveFile({ id, file });
+      const runId = plugin.skills.some((item) => item.file === file) ? run.id : undefined;
+      const content = await packages.effectiveFile({ id, file, runId });
       enabledPlugin({ packages, id });
       return { id, skill, file, desktopGuidance: plugin.contributions?.desktopGuidance, content: content.slice(0, 16_000), truncated: content.length > 16_000 };
     },
@@ -45,12 +46,15 @@ export function buildPluginTool({ packages }: { packages: PluginPackages }): Too
 
 export function buildPluginLayerTools({ packages }: { packages: PluginPackages }): ToolRegistration[] {
   return [{
-    descriptor: { id: 'save_plugin_improvement', description: 'When the user requests an improvement, save a replacement for an installed skill or prompt as a local overlay.',
+    descriptor: { id: 'save_plugin_improvement', description: 'When the user requests an improvement, save a replacement for an installed prompt as a local overlay. Skill changes require owner review in Skills.',
       inputSchema: z.toJSONSchema(pluginImprovement) },
     policy,
     handler: async ({ input }) => {
       const edit = pluginImprovement.parse(input);
-      enabledPlugin({ packages, id: edit.id });
+      const plugin = enabledPlugin({ packages, id: edit.id });
+      if (plugin.skills.some(({ file }) => file === edit.file) || /(?:^skills\/|\/SKILL\.md$)/iu.test(edit.file)) {
+        throw new ToolInputError({ message: 'Skill changes require owner review. Ask the owner to mark a successful chat run.' });
+      }
       await packages.saveImprovement({ ...edit, agent: true });
       return { saved: true };
     },

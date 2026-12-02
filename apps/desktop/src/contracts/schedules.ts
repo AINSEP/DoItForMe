@@ -58,8 +58,9 @@ export type DesktopSchedule = Omit<Schedule, keyof ScheduleInput> & DesktopSched
 export type ScheduleProposal = { id: string; input: DesktopScheduleInput };
 export type ScheduleHistory = Run & { cursor: number; scheduleName: string };
 export type ScheduleOverview = { schedules: DesktopSchedule[]; proposals: ScheduleProposal[] };
+export type ScheduleEngine = { id: string; name: string; models?: readonly { id: string; label: string }[] };
 export type ScheduleContext = { templates: { id: string; title: string; type: string; artifacts: string[] }[];
-  engines: { id: string; name: string }[]; readers: { id: string; label: string }[]; chats: { id: string; title: string | null; pinned?: boolean }[] };
+  engines: ScheduleEngine[]; readers: { id: string; label: string }[]; chats: { id: string; title: string | null; pinned?: boolean }[] };
 
 export interface SchedulesBridge {
   request: <T>(input: z.input<typeof scheduleAction>) => Promise<T>;

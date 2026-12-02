@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { SecretInput } from '@jini-ai/ui-kit/react';
 import type { SecretSummary, SecretsBridge } from '../../contracts/secrets.ts';
 import { readBridge } from '../bridge.ts';
+import { ApiKeysButton } from './ApiKeysDialog.tsx';
 import { EmptyState, PageHeading } from './PageLayout.tsx';
 
 type Run = (operation: () => Promise<void>) => void;
@@ -82,8 +83,10 @@ function SecretInventory({ bridge }: { bridge: SecretsBridge }) {
   const [adding, setAdding] = useState(false);
   return <>
     <PageHeading kicker="Administration" title="Secrets" description="Manage encrypted API keys and credentials."
-      actions={<button className="difm-button is-primary" type="button" disabled={busy || adding}
-        onClick={() => setAdding(true)}>Add secret</button>} />
+      actions={<>
+        <ApiKeysButton api={bridge.apiKeys} busy={busy} saved={() => run(() => Promise.resolve())} />
+        <button className="difm-button is-primary" type="button" disabled={busy || adding}
+        onClick={() => setAdding(true)}>Add secret</button></>} />
     {error && <p role="alert">{error}</p>}
     {adding && <div className="difm-card difm-secret-row">
       <h2>Add secret</h2>

@@ -1,0 +1,5 @@
+[
+  { "id": "anthropic", "label": "Anthropic", "protocol": "anthropic", "model": "claude-haiku-4-5", "modelLabel": "Claude Haiku 4.5" },
+  { "id": "openai", "label": "OpenAI", "protocol": "openai", "model": "gpt-4.1-mini", "modelLabel": "GPT-4.1 mini" },
+  { "id": "gemini", "label": "Gemini", "protocol": "google", "model": "gemini-2.5-flash", "modelLabel": "Gemini 2.5 Flash" }
+]

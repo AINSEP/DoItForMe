@@ -1,3 +1,8 @@
+import { describeLearnedSkills } from './plugins/learned-skill-tool.ts';
+import type { SkillLearningStore } from './plugins/skill-learning-store.ts';
+import { fastApiId } from '../contracts/fast-api.ts';
+import { bindFastApiExecutor } from './fast-api-executor.ts';
+import type { FastApiKeys } from './fast-api-keys.ts';
 import type { PdfApi } from '@difm/pdf';
 import { randomBytes } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
@@ -54,7 +59,8 @@ function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   });
 }
 
-function bindDesktopExecutor({ startupToolIds }: { startupToolIds: (input: { runId: string }) => readonly string[] }): typeof createAgentExecutor {
+function bindDesktopExecutor({ startupToolIds, catalog, fastApi }: { startupToolIds: (input: { runId: string }) => readonly string[];
+  catalog: Parameters<typeof bindFastApiExecutor>[0]['catalog']; fastApi?: FastApiKeys }): typeof createAgentExecutor {
   return (required, options = {}) => {
     const { mcpJsonInjection, ...unbridgedOptions } = options;
     if (!mcpJsonInjection) throw new Error('The assistant requires staged CLI configuration.');
@@ -63,9 +69,11 @@ function bindDesktopExecutor({ startupToolIds }: { startupToolIds: (input: { run
       ...unbridgedOptions,
       mcpJsonInjection: { ...mcpJsonInjection, startupToolIds },
     });
+    const fast = fastApi && bindFastApiExecutor({ keys: fastApi, lifecycle: required.lifecycle, bridge: mcpJsonInjection, catalog });
     return {
       ...isolated,
       run: (input, optional) => {
+        if (input.agentId === fastApiId && fast) return fast(input, optional);
         const agent = { id: input.agentId };
         return (usesScopedChatMcp(agent) ? isolated : unbridged).run(input, optional);
       },
@@ -150,6 +158,7 @@ function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, li
   let lookupScope: (input: { runId: string }) => DesktopRunScope | null = () => null;
   const startupToolIds = ({ runId }: { runId: string }) => {
     const scope = lookupScope({ runId });
+    if (scope?.skillLearning) return [];
     const visible = visibleDesktopTools({ scope, toolIds });
     return scope?.task ? visible : desktopToolsForRun({ profile: scope?.toolProfile, toolIds: visible });
   };
@@ -175,14 +184,18 @@ function bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, li
     executorOptions: { delegate: { onAuthorize: ({ tool, run }) => startupToolIds({ runId: run.id }).includes(tool.id) ? 'allow' : 'deny' } },
     auditListDescription: 'Desktop tool audit (not exposed over IPC or HTTP).',
   };
-  return { tools, toolIds, startupToolIds };
+  const catalog = ({ runId }: { runId: string }) => {
+    const ids = new Set(startupToolIds({ runId }));
+    return descriptors.filter(({ id }) => ids.has(id));
+  };
+  return { tools, toolIds, startupToolIds, catalog };
 }
 
 type MessageTools = Parameters<typeof desktopRegistrations>[0]['messageTools'];
 
-function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools }: {
+function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, fastApi, skills }: {
   tasks: TaskService; credentialTools: DesktopCredentialTools; mcp: ExternalMcp; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary; views?: ViewStore; extraTools: ToolRegistration[]; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
-  messageTools?: MessageTools;
+  messageTools?: MessageTools; fastApi?: FastApiKeys; skills?: SkillLearningStore;
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ tasks });
   const registrations = desktopRegistrations({ mcp, packages, tasks, memory, credentialTools, extraTools, messageTools });
@@ -190,7 +203,7 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
     library ? [...buildLibraryTools({ ...library, tasks, packages, chatForRun }), ...buildSheetTools({ ...library, chatForRun })] : [];
   let lifecycle: AssistantHost<DesktopRunScope>['lifecycle'] | undefined;
   const stop = bindTaskRunStop({ lifecycle: () => lifecycle });
-  const { tools, toolIds, startupToolIds } = bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views });
+  const { tools, toolIds, startupToolIds, catalog } = bindDesktopTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views });
   return createAssistantHost<DesktopRunScope, null, ChatMessage>({
     app: assistantBridge,
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
@@ -215,7 +228,8 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
       prepare: () => {},
     },
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
-      isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + taskGuidance(scope) + (library ? libraryGuidance + sheetGuidance : '') }),
+      isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + describeLearnedSkills({ skills })
+        + (scope.scheduled || scope.channelMessage ? '' : taskGuidance(scope) + (library ? libraryGuidance + sheetGuidance : '')) }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.3-next.3' },
       createReporter: desktopReporter,
@@ -223,20 +237,21 @@ function startHost({ runtime, userData, appVersion, conversations, eventLog, mcp
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
     },
     shutdown: { deadline: () => ({ signal: AbortSignal.timeout(10_000), dispose: () => {} }) },
-  }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds }) }).then((host) => { lifecycle = host.lifecycle; return host; });
+  }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds, catalog, fastApi }) }).then((host) => { lifecycle = host.lifecycle; return host; });
 }
 
-export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, views, extraTools = [], messageTools }: {
+export async function createDesktopChat({ userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, views, extraTools = [], messageTools, fastApi, skills }: {
   userData: string; appVersion: string; readyRuntime: Promise<DesktopRuntime>; mcp: ExternalMcp; packages: PluginPackages; tasks: TaskService; credentialTools: DesktopCredentialTools; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary;
-  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; views?: ViewStore; extraTools?: ToolRegistration[]; messageTools?: MessageTools;
+  conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; views?: ViewStore; extraTools?: ToolRegistration[]; messageTools?: MessageTools; fastApi?: FastApiKeys; skills?: SkillLearningStore;
 }) {
   const runtime = await readyRuntime;
   try {
     await packages.ready;
-    const host = await startHost({ runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools });
+    const host = await startHost({ runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, fastApi, skills });
     return {
       host,
-      isAgentInstalled: runtime.isAgentInstalled,
+      supportsFastModel: fastApi?.supports,
+      isAgentInstalled: ({ id }: { id: string }) => id === fastApiId ? fastApi?.supports() === true : runtime.isAgentInstalled({ id }),
       close: async () => {
         try { await host.close({}); } finally { await runtime.dispose(); }
       },

@@ -1,3 +1,6 @@
+import { fastApiId, fastApiLabel } from '../../contracts/fast-api.ts';
+import { readBridge } from '../bridge.ts';
+import { ApiKeysButton } from './ApiKeysDialog.tsx';
 import { useState } from 'react';
 import { useT } from '@jini-ai/ui';
 import { locales } from '../i18n/locales.ts';
@@ -40,8 +43,9 @@ function AgentCard({ agent }: { agent: DesktopAgentSummary }) {
   );
 }
 
-function CliInventory({ inventory: { agents, loading, error, rescan }, canScan }: AgentSettingsProps) {
+function CliInventory({ inventory: { agents: engines, loading, error, rescan }, canScan }: AgentSettingsProps) {
   const t = useT();
+  const agents = engines.filter(({ id }) => id !== fastApiId);
   const notice = error ?? (!loading && agents.length === 0 ? t('No local agent CLIs detected.') : null);
   return (
     <div className="jini-settings-section difm-cli-inventory">
@@ -59,6 +63,19 @@ function CliInventory({ inventory: { agents, loading, error, rescan }, canScan }
   );
 }
 
+function ApiEngineSettings({ inventory }: Pick<AgentSettingsProps, 'inventory'>) {
+  const api = readBridge({ win: window })?.secrets.apiKeys;
+  const models = inventory.agents.find(({ id }) => id === fastApiId)?.models ?? [];
+  return <div className="jini-settings-section difm-cli-inventory">
+    <div className="jini-section-head">
+      <div><h3>{fastApiLabel}</h3><p>{models.length ? 'Available in the assistant and schedule engine pickers.' : 'Save a provider key to enable the fast engine.'}</p></div>
+      <ApiKeysButton api={api} />
+    </div>
+    {models.length > 0 && <ul>{models.map(({ id, label }) => <li key={id}>{label}</li>)}</ul>}
+    {api && <a href="#/secrets">Manage saved keys in Secrets</a>}
+  </div>;
+}
+
 function AgentSettings(props: AgentSettingsProps) {
   const t = useT();
   const [local, setLocal] = useState(true);
@@ -68,7 +85,7 @@ function AgentSettings(props: AgentSettingsProps) {
         <button type="button" className={`jini-seg-btn${local ? ' active' : ''}`} aria-pressed={local} onClick={() => setLocal(true)}>{t('Local CLI')}</button>
         <button type="button" className={`jini-seg-btn${local ? '' : ' active'}`} aria-pressed={!local} onClick={() => setLocal(false)}>BYOK</button>
       </div>
-      {local ? <CliInventory {...props} /> : <SettingsEmpty title={t('BYOK is unavailable in this preview')} />}
+      {local ? <CliInventory {...props} /> : <ApiEngineSettings inventory={props.inventory} />}
     </div>
   );
 }

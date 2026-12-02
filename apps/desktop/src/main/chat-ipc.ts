@@ -1,8 +1,9 @@
+import { fastApiId } from '../contracts/fast-api.ts';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
-import { CHAT_CHANNELS, MAX_CHAT_PROMPT_LENGTH, type ChatEvent, type ChatStart } from '../contracts/bridge.ts';
+import { CHAT_CHANNELS, MAX_CHAT_PROMPT_LENGTH, type AgentSelection, type ChatEvent, type ChatStart } from '../contracts/bridge.ts';
 import { documentReferences } from '../contracts/notes.ts';
 import { chatFileReference, maxChatFiles } from '../contracts/chat-files.ts';
 import type { ChatFiles } from './chat-files.ts';
@@ -26,6 +27,7 @@ interface ChatIpcPorts {
   historyReady?: Promise<unknown>;
   selection: ReturnType<typeof createAgentSelectionStore>;
   listAgents: ReturnType<typeof startDesktopInventory>['listAgents'];
+  fastModelAvailable?: (model?: string) => boolean;
   ownContents: () => WebContents | undefined;
   isTrustedFrame: (input: { frameUrl: string }) => boolean;
 }
@@ -166,6 +168,14 @@ async function launchChatTurn({ chat, input, conversations, runs, files, push }:
   }
 }
 
+function assertEngineReady({ chat, agentId, model }: AgentSelection & { chat: DesktopChat }) {
+  if (agentId === fastApiId) {
+    if (!chat.supportsFastModel?.(model)) throw new Error('Save an API key for the selected preset in Secrets → API keys.');
+  } else if (!chat.isAgentInstalled({ id: agentId })) {
+    throw new Error('The selected agent is no longer installed. Rescan PATH.');
+  }
+}
+
 async function startChat({ chat, conversations, runs, files, event, input, turn, clear, push }: {
   chat: DesktopChat; conversations: ChatIpcPorts['conversations']; runs?: ChatRunStore; files?: ChatFiles; event: IpcMainInvokeEvent; input: ChatStart; turn: ActiveTurn;
   clear: () => void; push: (message: ChatEvent) => void;
@@ -173,7 +183,7 @@ async function startChat({ chat, conversations, runs, files, event, input, turn,
   const { host } = chat;
   const { sender } = event;
   const { agentId } = input;
-  if (!chat.isAgentInstalled({ id: agentId })) throw new Error('The selected agent is no longer installed. Rescan PATH.');
+  assertEngineReady({ chat, ...input });
   if (sender.isDestroyed()) throw new Error('The assistant window closed.');
   await runs?.drain();
   const { runId, conversationId, dispose } = await launchChatTurn({ chat, conversations, runs, input, files, push });
@@ -296,12 +306,15 @@ function registerAgentPickerIpc(ports: ChatIpcPorts): void {
   ports.ipcMain.handle(CHAT_CHANNELS.rescan, list({ rescan: true }));
   ports.ipcMain.handle(CHAT_CHANNELS.readSelection, async (event) => {
     assertChatSender({ event, ports });
-    return ports.selection.read();
+    const selected = ports.selection.read();
+    if (selected?.agentId === fastApiId && !ports.fastModelAvailable?.(selected.model)) return ports.selection.readCli();
+    return selected;
   });
   ports.ipcMain.handle(CHAT_CHANNELS.saveSelection, async (event, input: unknown) => {
     assertChatSender({ event, ports });
     const selection = readAgentSelection({ input });
     if (!selection) throw new Error('Choose a supported agent and model.');
+    if (selection.agentId === fastApiId && !ports.fastModelAvailable?.(selection.model)) throw new Error('Choose a preset with a saved API key.');
     ports.selection.save({ selection });
   });
 }

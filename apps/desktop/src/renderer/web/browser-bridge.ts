@@ -7,7 +7,9 @@ import { messagingChannel } from '../../contracts/messaging.ts';
 import { notificationChannel, notificationsChangedChannel } from '../../contracts/notifications.ts';
 import { PLUGIN_CHANNELS } from '../../contracts/plugins.ts';
 import { scheduleChangedChannel, scheduleChannel } from '../../contracts/schedules.ts';
+import { apiKeyChannel } from '../../contracts/fast-api.ts';
 import { SECRET_CHANNELS } from '../../contracts/secrets.ts';
+import { skillsChannel, skillsChangedChannel } from '../../contracts/skills.ts';
 import { SHEETS_CHANNEL } from '../../contracts/sheets.ts';
 import { taskExecutionChannel } from '../../contracts/task-execution.ts';
 import { TASK_CHANNELS } from '../../contracts/tasks.ts';
@@ -88,6 +90,8 @@ function buildIntegrations({ call, subscribe }: BrowserTransport): Pick<DifmBrid
       remove: (input) => call({ channel: MCP_CHANNELS.remove, input }),
     },
     secrets: {
+      apiKeys: { list: () => call({ channel: apiKeyChannel, input: { action: 'list' } }),
+        save: (input) => call({ channel: apiKeyChannel, input }) },
       list: () => call({ channel: SECRET_CHANNELS.list }),
       create: (input) => call({ channel: SECRET_CHANNELS.create, input }),
       rotate: (input) => call({ channel: SECRET_CHANNELS.rotate, input }),
@@ -107,6 +111,10 @@ function buildBrowserBridge(transport: BrowserTransport): DifmBridge {
     library: buildLibraryBridge(transport),
     pdf: buildPdfBridge(transport),
     getAppVersion: () => call({ channel: APP_VERSION_CHANNEL }),
+    skills: {
+      request: (input) => call({ channel: skillsChannel, input }),
+      onChanged: ({ listener }) => subscribe({ channel: skillsChangedChannel, listener }),
+    },
     sheets: { request: (input) => call({ channel: SHEETS_CHANNEL, input }) },
     messaging: { list: () => call({ channel: messagingChannel, input: { action: 'list' } }), request: (input) => call({ channel: messagingChannel, input }) },
     views: { request: (input) => call({ channel: viewChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: viewChannels.changed, listener }) },

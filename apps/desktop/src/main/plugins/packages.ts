@@ -6,12 +6,14 @@ import { bindRegularPackages } from './regular-packages.ts';
 import { bindPluginLayers, type createPluginLayers } from './layers.ts';
 import { bindPackageInstall } from './package-install.ts';
 import { readPackageFile } from './package-file.ts';
-import type { PluginRegistry } from './registry.ts';
+import { installedSkillKey } from './learned-skill-files.ts';
+import type { SkillLearningStore } from './skill-learning-store.ts';
+import type { PluginRecord, PluginRegistry } from './registry.ts';
 import type { bindPluginTaskData } from './task-contributions.ts';
 
 type Id = { id: string };
 type Ports = { registry: PluginRegistry; userData: string; bundledDir: string;
-  layers: ReturnType<typeof createPluginLayers>; taskData: ReturnType<typeof bindPluginTaskData> };
+  layers: ReturnType<typeof createPluginLayers>; taskData: ReturnType<typeof bindPluginTaskData>; skills?: SkillLearningStore };
 
 function bindExclusivePackageOperation() {
   let busy = false;
@@ -22,7 +24,29 @@ function bindExclusivePackageOperation() {
   };
 }
 
-export function createPluginPackages({ registry, userData, bundledDir, layers, taskData }: Ports) {
+function bindReviewedFiles({ skills, base, get }: { skills?: SkillLearningStore; base: ReturnType<typeof bindPluginLayers>;
+  get: (input: Id) => PluginRecord }) {
+  const managed = (input: Id & { file: string }) => skills?.head(installedSkillKey(input));
+  const active = (record: PluginRecord): PluginRecord => ({ ...record, skills: record.skills.filter(({ file }) => !managed({ id: record.id, file })?.archived) });
+  const editable = (input: Id & { file: string }) => {
+    if (managed(input)) throw new Error('Manage this versioned skill in Skills.');
+  };
+  return {
+    active,
+    effectiveFile: async (input: Id & { file: string; runId?: string }) => {
+      const head = managed(input);
+      if (head && !get(input).skills.some(({ file }) => file === input.file)) throw new Error('This skill is unavailable in the installed version.');
+      if (head?.archived) throw new Error('This skill is archived.');
+      const content = head && skills ? skills.read(head) : await base.effectiveFile(input);
+      if (input.runId && skills) skills.usage.used({ key: installedSkillKey(input), runId: input.runId });
+      return content;
+    },
+    saveImprovement: (input: Parameters<typeof base.saveImprovement>[0]) => { editable(input); return base.saveImprovement(input); },
+    removeImprovement: (input: Parameters<typeof base.removeImprovement>[0]) => { editable(input); return base.removeImprovement(input); },
+  };
+}
+
+export function createPluginPackages({ registry, userData, bundledDir, layers, taskData, skills }: Ports) {
   const agent = bindAgentPackages({ userData });
   const regular = bindRegularPackages({ userData });
   const exclusive = bindExclusivePackageOperation();
@@ -31,11 +55,14 @@ export function createPluginPackages({ registry, userData, bundledDir, layers, t
     if (!record) throw new Error('This plugin is unavailable.');
     return record;
   };
+  const base = bindPluginLayers({ layers, get, read: readPackageFile, data: taskData.data });
+  const { active, ...reviewed } = bindReviewedFiles({ skills, base, get });
   return {
     ready: seedBundledAgentCatalog({ registry, agent, taskData, bundledDir, warn: ({ id }) => console.warn(`[difm] Could not seed bundled agent plugin ${id}.`) }),
     ...bindPackageInstall({ registry, agent, regular, taskData, exclusive }),
-    ...bindPluginLayers({ layers, get, read: readPackageFile, data: taskData.data }),
-    list: () => registry.list().map(({ root: _root, digest: _digest, ...record }) => record),
+    ...base,
+    ...reviewed,
+    list: () => registry.list().map(active).map(({ root: _root, digest: _digest, ...record }) => record),
     toggle: ({ id, enabled }: Id & { enabled: boolean }) => exclusive({ work: async () => {
       const record = get({ id });
       if (enabled && !(await lstat(record.root)).isDirectory()) throw new Error('The plugin folder is missing.');
@@ -51,7 +78,7 @@ export function createPluginPackages({ registry, userData, bundledDir, layers, t
     } }),
     purge: ({ id }: Id) => exclusive({ work: async () => { get({ id }); taskData.purge({ id }); } }),
     file: ({ id, file }: Id & { file: string }) => readPackageFile({ record: get({ id }), file }),
-    get,
+    get: (input: Id) => active(get(input)),
     enabled: ({ id }: Id) => registry.get({ id })?.enabled === true,
   };
 }

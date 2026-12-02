@@ -1,0 +1,28 @@
+.difm-workspace-dialog {
+  width: min(680px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 20px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+.difm-workspace-dialog::backdrop { background: rgb(0 0 0 / 48%); }
+.difm-workspace-dialog > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.difm-workspace-dialog h2 { margin: 0; overflow-wrap: anywhere; }
+.difm-workspace-dialog select {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}

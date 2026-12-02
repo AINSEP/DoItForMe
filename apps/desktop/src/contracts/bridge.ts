@@ -16,6 +16,7 @@ import type { SchedulesBridge } from './schedules.ts';
 import type { MessagingBridge } from './messaging.ts';
 import type { NotificationsBridge } from './notifications.ts';
 import type { TasksBridge } from './tasks.ts';
+import type { SkillsBridge } from './skills.ts';
 import type { SecretsBridge } from './secrets.ts';
 import type { ViewsBridge } from './views.ts';
 import type { AppDataBridge } from './app-data.ts';
@@ -116,6 +117,7 @@ export interface DifmBridge {
   readonly appData: AppDataBridge;
   readonly views?: ViewsBridge;
   readonly secrets: SecretsBridge;
+  readonly skills?: SkillsBridge;
   readonly pdf: PdfBridge;
   readonly memory: MemoryBridge;
   readonly notes: NotesBridge;

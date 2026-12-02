@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ApiKeyPreset, ApiKeyRequest } from './fast-api.ts';
 
 export const secretId = z.uuid();
 export const secretValue = z.string().max(8192).refine((value) => value.trim().length > 0 && !/[\x00-\x1f\x7f]/u.test(value));
@@ -28,6 +29,7 @@ export const SECRET_CHANNELS = {
 } as const;
 
 export interface SecretsBridge {
+  apiKeys?: { list: () => Promise<ApiKeyPreset[]>; save: (input: Extract<ApiKeyRequest, { action: 'save' }>) => Promise<void> };
   list: () => Promise<SecretSummary[]>;
   create: (input: z.infer<typeof secretCreate>) => Promise<void>;
   rotate: (input: z.infer<typeof secretRotate>) => Promise<void>;

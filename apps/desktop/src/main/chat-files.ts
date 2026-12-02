@@ -1,3 +1,4 @@
+import { fastApiId } from '../contracts/fast-api.ts';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Library, LibraryItem } from '@difm/library';
@@ -64,7 +65,7 @@ function bindImages({ files, userData, image }: Pick<ChatFilePorts, 'files' | 'u
   return async ({ items, agentId }: { items: LibraryItem[]; agentId: string }): Promise<{
     attachments: ApprovedAttachments; dispose: () => Promise<void>;
   }> => {
-    if (!['claude', 'codex'].includes(agentId)) return noImages;
+    if (!['claude', 'codex', fastApiId].includes(agentId)) return noImages;
     const pixels: Uint8Array[] = [];
     for (const item of items.filter(({ kind }) => kind === 'image').slice(0, 6)) {
       const data = await image({ filePath: files.blobPath(item), mime: item.mime });
@@ -72,7 +73,7 @@ function bindImages({ files, userData, image }: Pick<ChatFilePorts, 'files' | 'u
       pixels.push(data);
     }
     if (!pixels.length) return noImages;
-    if (agentId === 'claude') return {
+    if (agentId !== 'codex') return {
       ...noImages, attachments: { imageContents: pixels.map((data) => ({ mimeType: 'image/jpeg', data: Buffer.from(data).toString('base64') })) },
     };
     const directory = await mkdtemp(path.join(userData, 'chat-images-'));
