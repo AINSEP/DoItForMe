@@ -64,25 +64,26 @@ function ViewWorkspace({ bridge, id }: { bridge: ViewsBridge; id: string }) {
   return <section className="difm-views-page">
     <a href="#/views">All views</a>
     <PageHeading title={view.spec.title} actions={<div className="difm-view-controls">
-      <button type="button" className="difm-button" disabled={editing || working} onClick={() => edit(true)}>Edit view</button>
+      <button type="button" className="difm-button" disabled={working} onClick={() => edit(true)}>Edit view</button>
       <button type="button" className="difm-button" disabled={editing || working || !view.canUndo} onClick={() =>
         void change(() => bridge.request({ type: 'undo', ...target }))}>Undo edit</button>
       <button type="button" className="difm-button" disabled={editing || working} onClick={() =>
         void change(() => pin(view))}>{view.pinned ? 'Unpin' : 'Pin to sidebar'}</button>
     </div>} />
     {status && <p role="alert">{status}</p>}
-    {editing ? <ViewEditor view={view} onClose={() => edit(false)} onSave={async (draft, revision) => {
+    <ViewCanvas bridge={bridge} view={view} visible />
+    {editing && <ViewEditor view={view} onClose={() => edit(false)} onSave={async (draft, revision) => {
       if (!revision) throw new Error('Reopen the view before saving.');
       setView(await bridge.request({ type: 'edit', id, revision, draft }));
       edit(false);
-    }} /> : <ViewCanvas bridge={bridge} view={view} visible />}
+    }} />}
   </section>;
 }
 
 function ViewList({ bridge, views, error }: { bridge: ViewsBridge; views: ViewSummary[]; error: string }) {
   const [creating, setCreating] = useState(false);
   return <section className="difm-views-page">
-    <PageHeading title="Views" actions={<button type="button" className="difm-button" disabled={creating} onClick={() => setCreating(true)}>New view</button>} />
+    <PageHeading title="Views" actions={<button type="button" className="difm-button is-primary" onClick={() => setCreating(true)}>New view</button>} />
     {error && <p role="alert">{error}</p>}
     {creating && <ViewEditor onClose={() => setCreating(false)} onSave={async (draft) => {
       const { id } = await bridge.request({ type: 'create', draft });

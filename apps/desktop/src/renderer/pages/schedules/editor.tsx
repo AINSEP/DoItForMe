@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useT } from '@jini-ai/ui';
+import { DialogForm, WorkspaceDialog } from '../../components/WorkspaceDialog.tsx';
 import type { Timing } from '@difm/scheduler';
 import type { DesktopScheduleInput, ScheduleContext } from '../../../contracts/schedules.ts';
 
@@ -42,12 +44,12 @@ function readForm({ form, kind, handler }: { form: FormData; kind: Timing['kind'
 }
 
 function CadenceFields({ initial, kind }: { initial?: Timing; kind: Timing['kind'] }) {
-  if (kind === 'cron') return <label>Cron expression<input name="expression" required maxLength={180}
+  if (kind === 'cron') return <label key="cron">Cron expression<input name="expression" required maxLength={180}
     placeholder="0 8 * * 1-5" defaultValue={initial?.kind === 'cron' ? initial.expression : ''} />
     <small>Minute, hour, day of month, month, day of week.</small></label>;
-  if (kind === 'hourly') return <label>Minute of the hour<input name="minute" type="number" required min={0} max={59}
+  if (kind === 'hourly') return <label key="minute">Minute of the hour<input name="minute" type="number" required min={0} max={59}
     defaultValue={initial?.kind === 'hourly' ? initial.minute : 0} /></label>;
-  return <label>Local time<input name="time" type="time" required defaultValue={initial && 'time' in initial ? initial.time : '08:00'} /></label>;
+  return <label key="time">Local time<input name="time" type="time" required defaultValue={initial && 'time' in initial ? initial.time : '08:00'} /></label>;
 }
 
 function TimingFields({ initial, kind, setKind }: { initial?: Timing; kind: Timing['kind']; setKind: (kind: Timing['kind']) => void }) {
@@ -142,33 +144,35 @@ function LimitsAndOptions({ initial }: { initial?: DesktopScheduleInput }) {
 
 function ScheduleIdentity({ initial }: { initial?: DesktopScheduleInput }) {
   return <>
-    <label>Name<input name="name" required maxLength={120} autoFocus defaultValue={initial?.name} /></label>
+    <label>Name<input name="name" required maxLength={120} data-jini-autofocus defaultValue={initial?.name} /></label>
     <label>Time zone<input name="timezone" list="difm-schedule-timezones" required
       defaultValue={initial?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone} /></label>
     <datalist id="difm-schedule-timezones">{Intl.supportedValuesOf('timeZone').map((zone) => <option key={zone} value={zone} />)}</datalist>
   </>;
 }
 
-export function ScheduleEditor({ initial, context, busy, onSave, onClose }: {
-  initial?: DesktopScheduleInput; context: ScheduleContext; busy: boolean;
+export function ScheduleEditor({ initial, context, busy, error, onSave, onClose }: {
+  initial?: DesktopScheduleInput; context: ScheduleContext; busy: boolean; error: string;
   onSave: (input: DesktopScheduleInput) => void; onClose: () => void;
 }) {
   const [kind, setKind] = useState<Timing['kind']>(initial?.timing.kind ?? 'weekdays');
   const [handler, setHandler] = useState<Handler>(initial?.job.handler ?? 'chat-retention');
-  return <section className="difm-schedule-card" aria-label="Schedule editor">
-    <h2>{initial ? 'Edit schedule' : 'New schedule'}</h2>
-    <form className="difm-schedule-form" onSubmit={(event) => {
+  const t = useT();
+  return <WorkspaceDialog title={t(initial ? 'Edit schedule' : 'New schedule')} pending={busy} onClose={onClose}>
+    <DialogForm onSubmit={(event) => {
       event.preventDefault();
-      onSave(readForm({ form: new FormData(event.currentTarget), kind, handler }));
-    }}>
-      <ScheduleIdentity initial={initial} />
-      <TimingFields initial={initial?.timing} kind={kind} setKind={setKind} />
-      <JobFields initial={initial} context={context} handler={handler} setHandler={setHandler} />
-      <LimitsAndOptions initial={initial} />
-      <div className="difm-schedule-actions difm-schedule-wide">
-        <button type="submit" disabled={busy}>{initial ? 'Save changes' : 'Create schedule'}</button>
-        <button type="button" onClick={onClose}>Cancel</button>
-      </div>
-    </form>
-  </section>;
+      if (!busy) onSave(readForm({ form: new FormData(event.currentTarget), kind, handler }));
+    }} actions={<>
+      <button className="difm-button" type="button" disabled={busy} onClick={onClose}>{t('Cancel')}</button>
+      <button className="difm-button is-primary" type="submit" disabled={busy}>{t(initial ? 'Save changes' : 'Create schedule')}</button>
+    </>}>
+      <fieldset className="difm-schedule-form" disabled={busy}>
+        <ScheduleIdentity initial={initial} />
+        <TimingFields initial={initial?.timing} kind={kind} setKind={setKind} />
+        <JobFields initial={initial} context={context} handler={handler} setHandler={setHandler} />
+        <LimitsAndOptions initial={initial} />
+      </fieldset>
+      {error && <p role="alert">{error}</p>}
+    </DialogForm>
+  </WorkspaceDialog>;
 }

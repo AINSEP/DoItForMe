@@ -105,8 +105,10 @@
 .difm-chat-head .jini-conv-item-rename:hover { background: var(--surface); color: var(--fg); }
 .difm-chat-head .jini-conv-empty { padding: 8px; color: var(--muted); }
 
+.difm-dock-backdrop { display: none; }
 @media (max-width: 1040px) {
-  .difm-chat[data-view='dock'] { position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: min(380px, 100%); z-index: 3; box-shadow: var(--shadow-md); }
+  .difm-dock-backdrop { display: block; position: absolute; inset: 0; z-index: 2; background: var(--overlay-scrim); }
+  .difm-chat[data-view='dock'] { position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: min(380px, 100%); z-index: 3; box-shadow: var(--overlay-shadow); }
 }
 .difm-chat-input-limit { margin: 0; padding: 0 12px 8px; color: var(--muted); font-size: 11px; }
 .difm-chat-held { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 0 12px 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); font-size: 13px; }

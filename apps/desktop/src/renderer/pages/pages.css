@@ -31,9 +31,9 @@
 .jini-ui-tab-bar-item { display: inline-flex; align-items: center; padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; color: var(--muted); background: transparent; font-size: 13px; font-weight: 600; cursor: pointer; }
 .jini-ui-tab-bar-item:hover { color: var(--fg); }
 .jini-ui-tab-bar-item[aria-selected='true'] { color: var(--selected-text); border-bottom-color: var(--accent); }
-.jini-ui-tab-bar-icon { display: inline-flex; align-items: center; width: 1em; height: 1em; margin-right: 6px; }
+.jini-ui-tab-bar-icon { display: inline-flex; align-items: center; width: 1em; height: 1em; margin-inline-end: 6px; }
 .jini-ui-tab-bar-icon svg { width: 100%; height: 100%; }
-.jini-tab-bar-tag { margin-left: 7px; border: 1px solid var(--border); border-radius: 5px; color: var(--faint); font-size: 9px; font-weight: 700; letter-spacing: .05em; line-height: 1.35; padding: 1px 5px; text-transform: uppercase; }
+.jini-tab-bar-tag { margin-inline-start: 7px; border: 1px solid var(--border); border-radius: 5px; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .05em; line-height: 1.35; padding: 1px 5px; text-transform: uppercase; }
 .jini-ui-tab-bar-item:disabled { color: var(--faint); cursor: default; }
 
 .jini-install-tab-card {

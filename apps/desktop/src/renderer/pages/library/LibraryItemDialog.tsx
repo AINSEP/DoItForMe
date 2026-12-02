@@ -1,4 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
+import { useT } from '@jini-ai/ui';
+import { WorkspaceDialog } from '../../components/WorkspaceDialog.tsx';
 import { sheetFormat } from '@difm/sheets';
 import type { SheetsBridge } from '../../../contracts/sheets.ts';
 import type { LibraryItem, LibraryLink } from '@difm/library';
@@ -129,6 +131,7 @@ function ItemReferences({ library, item, action, tasks, conversations }: Pick<It
 function ItemActions({ item, library, sheets, action, onClose }: Pick<ItemDialog, 'item' | 'library' | 'sheets' | 'onClose'> & {
   action: ReturnType<typeof useLibraryAction>;
 }) {
+  const t = useT();
   const { id, shared } = item;
   const share = () => action.run({ work: async () => {
     await library.request({ type: 'share', id, shared: !shared });
@@ -146,30 +149,29 @@ function ItemActions({ item, library, sheets, action, onClose }: Pick<ItemDialog
     if (await library.request({ type: 'delete', id })) onClose();
   } });
   return <div className="difm-library-controls">
-    <button className="difm-button" disabled={action.busy} onClick={() => void save()}>{sheets && sheetFormat(item) ? 'Export original' : 'Save a copy'}</button>
-    <button className="difm-button" disabled={action.busy} onClick={() => void share()}>{shared ? 'Stop sharing' : 'Share with assistant'}</button>
-    {shared && <button className="difm-button" disabled={action.busy} onClick={() => void copy()}>Copy reference</button>}
-    <button className="difm-button difm-library-delete" disabled={action.busy} onClick={() => void remove()}>Delete</button>
+    <button className="difm-button" disabled={action.busy} onClick={() => void save()}>{t(sheets && sheetFormat(item) ? 'Export original' : 'Save a copy')}</button>
+    <button className="difm-button" disabled={action.busy} onClick={() => void share()}>{t(shared ? 'Stop sharing' : 'Share with assistant')}</button>
+    {shared && <button className="difm-button" disabled={action.busy} onClick={() => void copy()}>{t('Copy reference')}</button>}
+    <button className="difm-button difm-library-delete" disabled={action.busy} onClick={() => void remove()}>{t('Delete')}</button>
   </div>;
 }
 
 export function LibraryItemDialog({ item, library, pdf, sheets, tasks, notes, conversations, onClose }: ItemDialog) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const title = useId();
   const action = useLibraryAction();
-  useEffect(() => { dialog.current?.showModal(); }, []);
-  const spreadsheet = sheets && sheetFormat(item);
-  const classes = ['difm-library-dialog', spreadsheet && 'difm-sheet-dialog', item.mime === 'application/pdf' && 'difm-pdf-dialog'];
-  return <dialog className={classes.filter(Boolean).join(' ')} ref={dialog} onClose={onClose} aria-labelledby={title}>
-    <header>
-      <div><h2 id={title}>{item.name}</h2><p>{item.mime} · {formatSize(item)}</p></div>
-      <button className="difm-button" onClick={onClose}>Close</button>
-    </header>
-    <ItemPreview item={item} library={library} pdf={pdf} sheets={sheets} notes={notes} />
-    <ItemActions item={item} library={library} sheets={sheets} action={action} onClose={onClose} />
-    <TagEditor item={item} library={library} action={action} />
-    <ItemReferences item={item} library={library} tasks={tasks} conversations={conversations} action={action} />
-    {action.status && <p role="status">{action.status}</p>}
-    {action.error && <p role="alert">{action.error}</p>}
-  </dialog>;
+  const size = sheets && sheetFormat(item) ? 'wide' : item.mime === 'application/pdf' ? 'large' : 'medium';
+  return <WorkspaceDialog title={item.name} size={size} onClose={onClose}>
+    <div className="difm-dialog-layout">
+      <div className="difm-dialog-body difm-library-preview">
+        <p className="difm-library-file-meta">{item.mime} · {formatSize(item)}</p>
+        <ItemPreview item={item} library={library} pdf={pdf} sheets={sheets} notes={notes} />
+        <TagEditor item={item} library={library} action={action} />
+        <ItemReferences item={item} library={library} tasks={tasks} conversations={conversations} action={action} />
+        {action.status && <p role="status">{action.status}</p>}
+        {action.error && <p role="alert">{action.error}</p>}
+      </div>
+      <footer className="difm-dialog-footer">
+        <ItemActions item={item} library={library} sheets={sheets} action={action} onClose={onClose} />
+      </footer>
+    </div>
+  </WorkspaceDialog>;
 }

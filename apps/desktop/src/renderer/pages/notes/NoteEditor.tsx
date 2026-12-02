@@ -1,5 +1,6 @@
 import { useT } from '@jini-ai/ui';
 import { Glyph, IconButton } from '../../components/IconButton.tsx';
+import { WorkspaceConfirmation } from '../../components/WorkspaceDialog.tsx';
 import { useRef, useState } from 'react';
 import { RichTextEditor } from '@difm/editor';
 import type { Note, NoteDraft, NoteLink } from '@difm/notes';
@@ -53,11 +54,12 @@ function NoteActions({ view, note }: { view: ReturnType<typeof useNoteDraft>; no
     {note && <IconButton label={t('Copy chat reference')} icon="file-copy-line" onClick={() => {
       void copySource({ source: { kind: 'note', id: note.id } }).then(view.setStatus);
     }} />}
-    {note && <button className="difm-button" type="button" disabled={view.busy} onClick={() => {
-      if (confirm) void view.save({ remove: true });
-      else setConfirm(true);
-    }}><Glyph name="delete-bin-line" />{t(confirm ? 'Confirm deletion' : 'Delete note')}</button>}
-    {confirm && <button className="difm-button" type="button" onClick={() => setConfirm(false)}>{t('Keep note')}</button>}
+    {note && <button className="difm-button" type="button" disabled={view.busy} onClick={() => setConfirm(true)}>
+      <Glyph name="delete-bin-line" />{t('Delete note')}</button>}
+    {note && confirm && <WorkspaceConfirmation title={t('Delete note?')} confirmLabel={t('Delete note')}
+      cancelLabel={t('Keep note')} tone="danger" pending={view.busy}
+      body={<p>{t('Delete “{title}” from Notes?', { title: note.title })}</p>}
+      onCancel={() => setConfirm(false)} onConfirm={async () => { await view.save({ remove: true }); setConfirm(false); }} />}
   </div>;
 }
 

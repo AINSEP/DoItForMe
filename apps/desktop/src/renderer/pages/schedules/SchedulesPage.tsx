@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useT } from '@jini-ai/ui';
+import { WorkspaceConfirmation } from '../../components/WorkspaceDialog.tsx';
 import type { DesktopSchedule, DesktopScheduleInput, ScheduleContext, ScheduleOverview, SchedulesBridge } from '../../../contracts/schedules.ts';
 import { taskError } from '../tasks/task-query.ts';
 import { useNotificationParameter } from '../notifications/notification-location.ts';
@@ -41,6 +43,8 @@ function useSchedulePage({ bridge }: { bridge: SchedulesBridge }) {
 function ScheduleRow({ schedule, busy, edit, showHistory, act }: {
   schedule: DesktopSchedule; busy: boolean; edit: () => void; showHistory: () => void; act: (request: Request) => void;
 }) {
+  const t = useT();
+  const [deleting, setDeleting] = useState(false);
   const { id, name, timezone, enabled, lastRunAt, nextRunAt, lastStatus, job } = schedule;
   const needsEngine = job.handler === 'run-prompt' && !job.input.engine;
   return <article className="difm-schedule-card">
@@ -55,10 +59,11 @@ function ScheduleRow({ schedule, busy, edit, showHistory, act }: {
       <button disabled={busy} onClick={() => act({ action: 'pause', id, paused: enabled })}>{enabled ? 'Pause' : 'Resume'}</button>
       <button disabled={busy} onClick={edit}>Edit</button>
       <button onClick={showHistory}>History</button>
-      <button disabled={busy} onClick={() => {
-        if (window.confirm(`Delete “${name}”? Its run history will stay available.`)) act({ action: 'delete', id });
-      }}>Delete</button>
+      <button disabled={busy} onClick={() => setDeleting(true)}>{t('Delete')}</button>
     </div>
+    {deleting && <WorkspaceConfirmation title={t('Delete schedule?')} confirmLabel={t('Delete schedule')} tone="danger"
+      body={<p>{t('Delete “{name}”? Its run history will stay available.', { name })}</p>}
+      onCancel={() => setDeleting(false)} onConfirm={() => { setDeleting(false); act({ action: 'delete', id }); }} />}
   </article>;
 }
 
@@ -85,6 +90,7 @@ function ScheduleHistoryPanel({ bridge, id, name, revision, showAll }: {
 }
 
 function SchedulesWorkspace({ bridge }: { bridge: SchedulesBridge }) {
+  const t = useT();
   const [historyId, setHistoryId] = useState<string>();
   const { overview, context, error, busy, run, revision } = useSchedulePage({ bridge });
   const { editor, initial, setEditor, close, save } = useEditor({ run });
@@ -92,10 +98,10 @@ function SchedulesWorkspace({ bridge }: { bridge: SchedulesBridge }) {
   const act = (request: Request) => run({ request });
   return <div className="difm-schedules">
     <header><div><h1>Schedules</h1><p>Schedules run only while Do It For Me is open.</p></div>
-      <button disabled={busy} onClick={() => setEditor('new')}>New schedule</button>
+      <button className="difm-button is-primary" disabled={busy} onClick={() => setEditor('new')}>{t('New schedule')}</button>
     </header>
-    {error && <p role="alert">{error}</p>}
-    {editor && <ScheduleEditor key={initial?.id ?? 'new'} initial={initial} context={context} busy={busy}
+    {error && !editor && <p role="alert">{error}</p>}
+    {editor && <ScheduleEditor key={initial?.id ?? 'new'} initial={initial} context={context} busy={busy} error={error}
       onSave={save} onClose={close} />}
     <Proposals proposals={proposals} context={context} busy={busy} act={act} />
     <section className="difm-schedule-section" aria-label="Saved schedules">

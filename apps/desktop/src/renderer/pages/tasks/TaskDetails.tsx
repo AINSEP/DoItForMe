@@ -78,7 +78,6 @@ export function TaskDetails({ id, bridge, types, onClose, library }: { library?:
   const back = <button type="button" className="difm-button" onClick={onClose}><Glyph name="arrow-left-line" /> Back to tasks</button>;
   if (error) return <div>{back}<p role="alert">{error}</p></div>;
   if (!detail || !type) return <div>{back}<p role="status">Loading task…</p></div>;
-  if (editing) return <TaskEditor bridge={bridge} task={detail.task} types={[type]} onClose={() => setEditing(false)} onSave={() => setEditing(false)} />;
   return <section className="difm-card difm-task-section">
     <div className="difm-page-actions">{back}<button type="button" className="difm-button" disabled={detail.execution?.attempt?.state === 'running'} onClick={() => setEditing(true)}>Edit task</button></div>
     <div><p className="difm-task-type">{type.name}</p><h2>{detail.task.title}</h2>
@@ -89,5 +88,6 @@ export function TaskDetails({ id, bridge, types, onClose, library }: { library?:
     {library && <TaskFiles {...library} taskId={id} />}
     <TaskRunControls detail={detail} type={type} bridge={bridge} />
     <TaskActivity detail={detail} type={type} bridge={bridge} />
+    {editing && <TaskEditor bridge={bridge} task={detail.task} types={[type]} onClose={() => setEditing(false)} onSave={() => setEditing(false)} />}
   </section>;
 }
