@@ -2,6 +2,7 @@ import { decode, encode } from '@msgpack/msgpack';
 import { webBridge, type BrowserAction, type BrowserEvent, type BrowserReply } from '../../contracts/web-transport.ts';
 
 type Subscriber = (...args: unknown[]) => void;
+const reloadMessage = 'The local DIFM host restarted. Reload to reconnect.';
 
 function showNotification({ action, send }: { action: Extract<BrowserAction, { type: 'notify' }>; send: (reply: BrowserReply) => void }) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return false;
@@ -51,8 +52,19 @@ function openSocket({ token, dispatch, onClose }: { token: string; dispatch: (ev
 export function createBrowserEvents({ token }: { token: string }) {
   const listeners = new Map<string, Set<Subscriber>>();
   const disconnectListeners = new Set<() => void>();
+  const reload = createHostReloadState();
   let connection: ReturnType<typeof openSocket> | undefined;
   let stopped = false;
+  const canReconnect = () => !stopped && !connection && !reload.getSnapshot();
+  const reconnect = async () => {
+    if (!canReconnect()) return;
+    const rejected = await launchTokenRejected(token);
+    if (stopped || reload.getSnapshot()) return;
+    if (rejected) {
+      reload.requireReload();
+      connection?.socket.close();
+    } else connect();
+  };
   const connect = () => connection ??= openSocket({
     token, dispatch: (message) => {
       if (message.kind === 'event') for (const listener of listeners.get(message.channel) ?? []) listener(...message.args);
@@ -60,14 +72,15 @@ export function createBrowserEvents({ token }: { token: string }) {
     onClose: () => {
       connection = undefined;
       for (const listener of disconnectListeners) listener();
-      window.setTimeout(() => { if (!stopped) connect(); }, 1500);
+      window.setTimeout(() => { void reconnect(); }, 1500);
     },
   });
   window.addEventListener('pagehide', () => { stopped = true; connection?.socket.close(); });
-  window.addEventListener('pageshow', () => { stopped = false; connect(); });
+  window.addEventListener('pageshow', () => { stopped = false; void reconnect(); });
   connect();
   return {
-    tab: () => connect().tab,
+    reload,
+    tab: () => reload.getSnapshot() ? Promise.reject(new Error(reloadMessage)) : connect().tab,
     onDisconnect: (listener: () => void) => {
       disconnectListeners.add(listener);
       return () => { disconnectListeners.delete(listener); };
@@ -78,6 +91,34 @@ export function createBrowserEvents({ token }: { token: string }) {
       entries.add(receive);
       listeners.set(channel, entries);
       return () => { entries.delete(receive); };
+    },
+  };
+}
+
+async function launchTokenRejected(token: string) {
+  // Browsers do not expose failed WebSocket handshake status codes to the app.
+  try {
+    const response = await fetch(webBridge.connection, {
+      method: 'POST', headers: { [webBridge.authHeader]: token }, mode: 'same-origin',
+      credentials: 'omit', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(2000),
+    });
+    return response.status === 403;
+  } catch { return false; }
+}
+
+function createHostReloadState() {
+  let required = false;
+  const listeners = new Set<() => void>();
+  return {
+    getSnapshot: () => required,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    requireReload: () => {
+      if (required) return;
+      required = true;
+      for (const listener of listeners) listener();
     },
   };
 }

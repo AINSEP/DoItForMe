@@ -176,4 +176,5 @@ export function installBrowserBridge({ win }: { win: Window }) {
   const events = createBrowserEvents({ token });
   const bridge = buildBrowserBridge({ call: createBrowserRpc({ token, events }), subscribe: events.subscribe, token });
   Object.defineProperty(win, BRIDGE_GLOBAL, { value: bridge });
+  return events.reload;
 }
