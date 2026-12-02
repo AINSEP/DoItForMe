@@ -23,13 +23,14 @@ copyDirectory('chrome-extension', extension);
 copyDirectory('chrome-native-host', nativeHost);
 for (const directory of [extension, nativeHost, plugin]) cpSync(protocol, path.join(directory, 'protocol.mjs'));
 for (const directory of [nativeHost, plugin]) cpSync(path.join(source, 'socket-path.mjs'), path.join(directory, 'socket-path.mjs'));
-cpSync(path.join(source, 'bridge.mjs'), path.join(plugin, 'bridge.mjs'));
+for (const entry of ['bridge.mjs', 'provider.mjs']) cpSync(path.join(source, entry), path.join(plugin, entry));
 for (const directory of [nativeHost, plugin]) cpSync(path.join(source, 'framing.mjs'), path.join(directory, 'framing.mjs'));
 
 // Manifest V3 injects packaged classic scripts into an isolated world.
 const contentPath = path.join(extension, 'content.js');
 const definitions = readFileSync(protocol, 'utf8').replace(/^export /gmu, '');
-writeFileSync(contentPath, `(() => {\n${definitions}\n${readFileSync(contentPath, 'utf8')}\n})();\n`);
+const documentPolicy = readFileSync(path.join(source, 'document-policy.js'), 'utf8');
+writeFileSync(contentPath, `(() => {\n${definitions}\n${documentPolicy}\n${readFileSync(contentPath, 'utf8')}\n})();\n`);
 for (const directory of [extension, nativeHost, plugin]) {
   for (const file of readdirSync(directory).filter((name) => /\.m?js$/u.test(name))) {
     execFileSync(process.execPath, ['--check', path.join(directory, file)], { stdio: 'inherit' });

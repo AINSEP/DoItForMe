@@ -1,3 +1,4 @@
+import { ActionRunModes } from '../action-modes/ActionModeViews.tsx';
 import { usePluginText } from '../../i18n/plugin-text.ts';
 import { useT } from '@jini-ai/ui';
 import type { LibrarySurface } from '../library/library-state.ts';
@@ -93,6 +94,7 @@ function TaskWorkspace({ phoneRuns, bridge, types, inbox, type, filterType, view
   const t = useT();
   return <div className="difm-page difm-task-page">
     <TaskPageHeader inbox={inbox} type={type} canCreate={canCreate} onNew={() => view.setMode('new')} onReferences={() => view.setMode('references')} />
+    {inbox && <ActionRunModes />}
     {inbox && phoneRuns && <PhoneRunList bridge={phoneRuns} />}
     <TaskTypeNotice types={types} type={type} inbox={inbox} />
     {type?.trackerImport && type.enabled && <TrackerImport bridge={bridge} type={type} />}

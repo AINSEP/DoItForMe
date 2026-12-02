@@ -1,3 +1,4 @@
+import { actionModesEs } from '../renderer/pages/action-modes/action-modes-i18n.ts';
 import type { BrowserWindow, Dialog, MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from 'electron';
 import { displaySettings } from '../contracts/app-data.ts';
 import { confirmationTitle } from '../renderer/i18n/confirmation-text.ts';
@@ -9,7 +10,7 @@ import { browserEs } from '../renderer/web/browser-i18n.ts';
 import { workspaceEs } from '../renderer/pages/workspace/workspace-i18n.ts';
 import type { AppValues } from './app-values.ts';
 
-const spanish: Readonly<Record<string, string>> = { ...shellEs, ...chatEs, ...libraryEs, ...notificationsEs, ...browserEs, ...workspaceEs };
+const spanish: Readonly<Record<string, string>> = { ...shellEs, ...chatEs, ...libraryEs, ...notificationsEs, ...browserEs, ...workspaceEs, ...actionModesEs };
 type NativeDialogs = Pick<Dialog, 'showMessageBox' | 'showOpenDialog' | 'showSaveDialog'>;
 
 export function nativeText(values: AppValues, systemLocale: () => string) {

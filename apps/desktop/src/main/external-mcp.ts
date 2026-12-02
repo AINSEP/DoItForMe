@@ -4,9 +4,10 @@ import type { McpCredentialInput, McpGrantInput, McpSourceInput, McpSourceView }
 import { fingerprintTool, mcpLimits, readEligible, type bindMcpConnection } from './external-mcp-connection.ts';
 import type { ExternalMcpStore, McpCredentials, McpSource as Source } from './external-mcp-store.ts';
 import type { McpConnectionAdapter } from './external-mcp-adapter.ts';
+import { idleSession } from './plugins/idle-session.ts';
 import type { PluginServerRecord } from './plugins/bundled-stdio.ts';
 
-type Connection = { session?: McpSessionPort; tools: readonly RemoteToolDescriptor[]; status: McpSourceView['status']; verifiedAt?: string };
+type Connection = { session?: McpSessionPort; touch?: () => void; tools: readonly RemoteToolDescriptor[]; status: McpSourceView['status']; verifiedAt?: string };
 type Connect = ReturnType<typeof bindMcpConnection>;
 type ReadConnection = (source: Source) => Connection;
 const disabled: Connection = { tools: [], status: 'disabled' };
@@ -22,6 +23,16 @@ async function probe({ source, connect, check }: { source: Source; connect: Conn
     const { admitted } = admitRemoteTools({ tools: advertised, config });
     const validNames = new Set(admitted.map(({ remoteName }) => remoteName));
     check.tools = advertised.filter(({ name }) => validNames.has(name) && advertised.filter((tool) => tool.name === name).length === 1);
+    if (source.pluginId) {
+      const lease = idleSession(Promise.resolve(session), () => {
+        delete check.session;
+        delete check.touch;
+        if (check.status === 'ready') check.status = 'stale';
+      });
+      check.touch = lease.touch;
+      check.session = { ...session, listTools: () => lease.use((live) => live.listTools()),
+        callTool: (input, options) => lease.use((live) => live.callTool(input, options)), close: () => lease.close() };
+    }
     check.status = 'ready';
     check.verifiedAt = new Date().toISOString();
   } catch (error) {
@@ -243,12 +254,13 @@ export function createExternalMcp(ports: McpPorts, { newId = randomUUID } = {}) 
     lookup: ({ id }: { id: string }) => {
       const connection = catalog({ id });
       if (connection?.status !== 'ready' || !connection.session) return null;
+      connection.touch?.();
       return { ...connection, session: connection.session };
     },
   };
 }
 
-type CatalogGrant = Connection & { grantFor: (tool: RemoteToolDescriptor) => McpGrantInput['grant'] };
+type CatalogGrant = Connection & { source: Source; grantFor: (tool: RemoteToolDescriptor) => McpGrantInput['grant'] };
 
 function bindReadRefresh({ catalog, check }: {
   catalog: (input: { id: string }) => CatalogGrant | null;
@@ -259,8 +271,12 @@ function bindReadRefresh({ catalog, check }: {
   }) => {
     const current = catalog({ id });
     if (!current || current.status === 'ready') return;
-    const allowed = (connection: CatalogGrant) => connection.tools.some((tool) =>
-      tool.name === name && connection.grantFor(tool) === 'read' && (!explicit || tool.annotations?.readOnlyHint === true));
+    const allowed = (connection: CatalogGrant) => connection.tools.some((tool) => {
+      if (tool.name !== name) return false;
+      const grant = connection.grantFor(tool);
+      if (grant === 'read') return !explicit || tool.annotations?.readOnlyHint === true;
+      return Boolean(!explicit && grant === 'write' && connection.source.pluginId);
+    });
     if (!allowed(current)) return;
     signal.throwIfAborted();
     await check({ id });

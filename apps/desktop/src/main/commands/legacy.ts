@@ -1,6 +1,7 @@
 import type { Command, Inverse } from '@difm/commands';
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
+import type { ActionRouter } from '../action-modes/router.ts';
 import type { ExternalMcp } from '../external-mcp.ts';
 import { command, type CommandCaller } from './service.ts';
 
@@ -34,7 +35,7 @@ function target(mcp: ExternalMcp, raw: unknown) {
   const descriptor = connection.tools.find(({ name }) => name === tool);
   if (!descriptor) throw noGrant();
   const grant = connection.grantFor(descriptor);
-  if (!grant || (grant === 'write' && !connection.session)) throw noGrant();
+  if (!grant || (grant === 'write' && !connection.session && !connection.source.pluginId)) throw noGrant();
   const { session } = connection;
   if (session && !sessionIds.has(session)) sessionIds.set(session, ++sessionCount);
   return { grant, revision: JSON.stringify([session && sessionIds.get(session), grant, descriptor, mcp.credentialRef({ id })]) };
@@ -54,7 +55,7 @@ function externalRisk(mcp: ExternalMcp) {
   };
 }
 
-export function legacyCommand(registration: ToolRegistration, mcp: ExternalMcp): Command<CommandCaller> | undefined {
+export function legacyCommand(registration: ToolRegistration, mcp: ExternalMcp, router?: ActionRouter): Command<CommandCaller> | undefined {
   const { descriptor, policy, handler } = registration;
   const known = names[descriptor.id];
   if (!known) return undefined;
@@ -67,8 +68,10 @@ export function legacyCommand(registration: ToolRegistration, mcp: ExternalMcp):
     handlesApproval: id === 'messaging.send' ? true : undefined,
     ...(external ? externalRisk(mcp) : {}),
     apply: async (input, caller) => {
-      const result = await call(input, caller);
-      return jsonResult(result);
+      if (!external || !router) return jsonResult(await call(input, caller));
+      const { id: connectionId } = externalInput.parse(input);
+      const plugin = mcp.catalog({ id: connectionId })?.source.pluginId;
+      return jsonResult(await router.perform({ mode: 'plugin', target: plugin ?? connectionId, operation: id, caller }, () => call(input, caller)));
     },
   });
   async function call(input: unknown, { tool }: CommandCaller) {

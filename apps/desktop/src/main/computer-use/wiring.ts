@@ -4,7 +4,9 @@ import { pathToFileURL } from 'node:url';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
 import { computerUseChannels, type ComputerProviderApp, type ComputerUseCapabilities, type ComputerUseProvider, type ComputerUseProviderOption, type ComputerUseState } from '../../contracts/computer-use.ts';
-import { command, type DesktopRegistry } from '../commands/service.ts';
+import { pluginIdleMs } from '../plugins/idle-session.ts';
+import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
+import type { ActionModes } from '../action-modes/wiring.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
 import { createComputerAudit } from './audit.ts';
 import { openComputerMcp } from './mcp.ts';
@@ -14,7 +16,7 @@ import { computerCommandId, computerToolEntries, computerTools, type ComputerToo
 
 type ProviderEntry = ComputerUseProviderOption & {
   capabilities: ComputerUseCapabilities;
-  create(ports: { env: NodeJS.ProcessEnv }): ComputerUseProvider;
+  create(ports: { env: NodeJS.ProcessEnv; command?: string }): ComputerUseProvider;
 };
 const request = z.discriminatedUnion('type', [
   z.strictObject({ type: z.enum(['state', 'apps', 'stop', 'audit']) }),
@@ -31,7 +33,7 @@ function driverEnv(env: NodeJS.ProcessEnv, driverPath: string | undefined) {
 
 type SessionPorts = {
   enabled: () => boolean; providers: ProviderEntry[]; db: DatabaseSync; pluginId: string;
-  controls?: ComputerControls; changed: () => void; env: NodeJS.ProcessEnv; readPath: () => Promise<string | undefined>;
+  controls?: ComputerControls; changed: () => void; modes: ActionModes; env: NodeJS.ProcessEnv; readPath: () => Promise<string | undefined>;
 };
 
 class ComputerUseHost {
@@ -40,6 +42,8 @@ class ComputerUseHost {
   readonly call: ReturnType<typeof bindComputerCall>;
   readonly persist: (provider: string) => void;
   session: ComputerSession | undefined;
+  idle: ReturnType<typeof setTimeout> | undefined;
+  operations = 0;
   starting: AbortController | undefined;
   selected: ProviderEntry;
   appChoices = new Map<string, ComputerProviderApp>();
@@ -67,6 +71,7 @@ class ComputerUseHost {
   }
 
   stop(message: string) {
+    clearTimeout(this.idle);
     this.starting?.abort();
     this.starting = undefined;
     const former = this.session;
@@ -77,11 +82,20 @@ class ComputerUseHost {
       former.closeBanner?.();
     }
     this.notice = message;
+    this.ports.modes.publishActive('computer');
     this.ports.changed();
   }
 
+  armIdleStop() {
+    clearTimeout(this.idle);
+    if (this.session && !this.operations) {
+      this.idle = setTimeout(() => this.stop('Computer control stopped after five idle minutes.'), pluginIdleMs);
+      this.idle.unref();
+    }
+  }
+
   async provider(entry: ProviderEntry) {
-    return entry.create({ env: driverEnv(this.ports.env, await this.ports.readPath()) });
+    return entry.create({ env: driverEnv(this.ports.env, await this.ports.readPath()), command: this.ports.modes.runtimes.driver() });
   }
 
   async listApps() {
@@ -120,8 +134,11 @@ class ComputerUseHost {
       signal.throwIfAborted();
       this.assertEnabled();
       this.notice = null;
+      for (const app of grants.values()) this.ports.modes.permit('computer', app.name, true);
       this.session = { controller, provider, closeBanner: dispose, apps: grants, snapshots: new Map() };
       this.appChoices.clear();
+      this.armIdleStop();
+      this.ports.modes.publishActive('computer', 'active');
       this.ports.changed();
     } catch (error) {
       provider?.close();
@@ -159,8 +176,20 @@ class ComputerUseHost {
     };
   }
 
-  async run(operation: ComputerTool, input: unknown, signal: AbortSignal) {
-    if (operation !== 'capabilities') return this.call(operation, input, signal);
+  async run(operation: ComputerTool, input: unknown, signal: AbortSignal, caller?: CommandCaller) {
+    if (operation !== 'capabilities') {
+      const app = computerTools.list_windows.input.safeParse({ app: (input as { app?: unknown } | null)?.app });
+      const granted = app.success ? this.session?.apps.get(app.data.app) : undefined;
+      const execute = async () => {
+        this.operations++;
+        this.armIdleStop();
+        try { return await this.call(operation, input, signal); }
+        finally { this.operations--; this.armIdleStop(); }
+      };
+      if (!granted || !caller || caller.actor !== 'agent') return execute();
+      return this.ports.modes.router.perform({ mode: 'computer', target: granted.name, existingGrant: true,
+        operation: computerCommandId(operation), caller }, execute);
+    }
     this.assertEnabled();
     computerTools.capabilities.input.parse(input);
     return { provider: this.selected.id, native: Boolean(this.ports.controls), active: Boolean(this.session),
@@ -189,7 +218,7 @@ function registerComputerTools({ registry, ipcMain, assertSender, host }: {
   for (const [operation, tool] of computerToolEntries) {
     registry.register(command({
       id: computerCommandId(operation), description: tool.description, risk: tool.read ? 'read' : 'bulk',
-      input: tool.input, output: z.unknown(), apply: (input, caller) => host.run(operation, input, caller.signal ?? AbortSignal.timeout(65_000)),
+      input: tool.input, output: z.unknown(), apply: (input, caller) => host.run(operation, input, caller.signal ?? AbortSignal.timeout(65_000), caller),
     }));
   }
   registerControlCommands({ registry, host });
@@ -207,26 +236,28 @@ function registerComputerTools({ registry, ipcMain, assertSender, host }: {
   });
 }
 
-export async function wireComputerUse({ db, packages, userData, registry, ipcMain, assertSender, publishChange, env, readPath, controls }: {
+export async function wireComputerUse({ db, packages, userData, registry, ipcMain, assertSender, publishChange, env, readPath, controls, modes }: {
   db: DatabaseSync; packages: PluginPackages; userData: string; registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void; publishChange: (input: { channel: string }) => void;
-  env: NodeJS.ProcessEnv; readPath: () => Promise<string | undefined>; controls?: ComputerControls;
+  env: NodeJS.ProcessEnv; readPath: () => Promise<string | undefined>; controls?: ComputerControls; modes: ActionModes;
 }) {
   const plugin = packages.listBundled().find(({ contributions }) => contributions?.computerUse);
   const declaration = plugin?.contributions?.computerUse;
-  if (!plugin || !declaration) return { refresh: () => {}, close: async () => {} };
+  if (!plugin || !declaration) return { refresh: () => {}, stop: () => {}, granted: () => undefined, close: async () => {} };
   const root = path.join(packages.bundledDir, plugin.id);
   const { providers } = await import(pathToFileURL(path.join(root, declaration.adapter)).href) as { providers: ProviderEntry[] };
   const enabled = () => {
     const current = packages.find({ id: plugin.id });
-    return current?.enabled === true && current.bundled === true && current.digest === plugin.digest;
+    return modes.store.enabled('computer') && current?.enabled === true && current.bundled === true && current.digest === plugin.digest;
   };
-  const host = new ComputerUseHost({ db, providers, pluginId: plugin.id, controls, env, readPath, enabled,
+  const host = new ComputerUseHost({ db, providers, pluginId: plugin.id, controls, env, readPath, enabled, modes,
     changed: () => publishChange({ channel: computerUseChannels.changed }) });
   registerComputerTools({ registry, ipcMain, assertSender, host });
   const endpoint = controls ? await openComputerMcp({ userData, script: path.join(root, declaration.mcp), run: host.run.bind(host) }).catch(() => null) : null;
   host.config = endpoint?.config ?? null;
   return {
+    stop: () => host.stop('Computer control stopped.'),
+    granted: (target?: string) => [...(host.session?.apps.values() ?? [])].find(({ id, name }) => !target || target === id || target === name)?.name,
     refresh: () => { if ((host.session || host.starting) && !host.enabled) host.stop('The computer-use plugin was disabled.'); },
     close: async () => {
       host.closed = true;

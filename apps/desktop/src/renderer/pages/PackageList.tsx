@@ -1,3 +1,4 @@
+import { PluginRuntimeUsage } from './action-modes/RuntimeControls.tsx';
 import { usePluginText } from '../i18n/plugin-text.ts';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -109,6 +110,7 @@ function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void 
       </div>
     </div>
     {computerUse && <ComputerUseSettings bridge={computerUse} />}
+    <PluginRuntimeUsage id={plugin.id} />
     <PluginMcpServers {...ports} />
   </li>;
 }

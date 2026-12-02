@@ -1,31 +1,30 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ToolInputError, type ToolExecutionOptions, type ToolRegistration } from '@jini-ai/core';
+import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
 import { redactData, redactError } from '../../contracts/redaction.ts';
-import { command, type DesktopRegistry } from '../commands/service.ts';
+import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import type { BrowserWindow, Dialog } from 'electron';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
+import type { BrowserProvider } from '../../contracts/browser-provider.ts';
+import type { ActionModes } from '../action-modes/wiring.ts';
+import { bindBrowserSelection } from './selection.ts';
 
 const plugin = { id: 'browser-tab' };
 type Definition = Omit<ToolRegistration['descriptor'], 'id'>;
-type ApprovalReporter = ToolExecutionOptions['onApprovalStateChange'];
 
 type BrowserPorts = {
   userData: string;
   unshareableOrigin?: string;
   enabled: () => boolean;
+  active: (origin?: string) => void;
   approve: (input: { origin: string; signal: AbortSignal }) => Promise<boolean>;
 };
 
-type Engine = {
-  run: (input: { command: string; input: unknown; chatId: string; signal: AbortSignal; report: ApprovalReporter }) => Promise<unknown>;
-  pluginChanged: () => void;
-  close: () => Promise<void>;
-};
-
+type Engine = { provider: BrowserProvider; close: () => Promise<void> };
 type BrowserModule = { commands: Record<string, Definition>; validateInput: (id: string, input: unknown) => boolean; startBrowserTab: (ports: BrowserPorts) => Promise<Engine> };
+type IsolatedModule = { createIsolatedBrowser: (ports: { runtime: string; userData: string; allowed: (origin: string) => boolean; active: (active: boolean) => void; banner: () => string }) => Engine };
 type BrowserScope = (input: { runId: string }) => DesktopRunScope | null;
 
 function approveShare({ dialog, window, focus }: { dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined; focus: () => void }) {
@@ -43,29 +42,32 @@ function approveShare({ dialog, window, focus }: { dialog: Pick<Dialog, 'showMes
   };
 }
 
-function tools({ commands, validateInput, engine, scopeOf, enabled, registry }: Pick<BrowserModule, 'commands' | 'validateInput'> & {
-  engine: Engine; scopeOf: BrowserScope; enabled: () => boolean; registry: DesktopRegistry;
+function tools({ commands, validateInput, selection, scopeOf, enabled, registry }: Pick<BrowserModule, 'commands' | 'validateInput'> & {
+  selection: ReturnType<typeof bindBrowserSelection>; scopeOf: BrowserScope; enabled: () => boolean; registry: DesktopRegistry;
 }): ToolRegistration[] {
   const eligible = ({ runId }: { runId: string }) => {
     const scope = scopeOf({ runId });
     return scope?.browserChat && enabled() ? scope.libraryChatId : undefined;
   };
   return Object.entries(commands).map(([id, definition]) => {
+    const operation = selection.supports(id)!;
     const inputSchema = z.record(z.string(), z.unknown()).parse(definition.inputSchema);
     registry.register(command({
       id, description: definition.description ?? id, inputSchema, risk: definition.readOnly ? 'read' : 'local-reversible',
-      input: z.json().refine((input) => validateInput(id, input), 'Invalid Chrome tab arguments.'), output: z.json(),
-      apply: async (input, { tool, actor }) => {
+      input: z.json().refine((input) => validateInput(id, input), 'Invalid browser arguments.'), output: z.json(),
+      apply: async (input, caller) => {
+        const { tool, actor } = caller;
         const runId = tool?.context.run.id;
         const chatId = runId && eligible({ runId });
-        if (actor !== 'agent' || !chatId || !tool) throw new ToolInputError({ message: 'Enable Chrome Tab and use it from the desktop chat.' });
+        if (actor !== 'agent' || !chatId || !tool) throw new ToolInputError({ message: 'Enable a browser action mode and use it from chat.' });
         if (JSON.stringify(redactData(input)) !== JSON.stringify(input)) throw new ToolInputError({ message: 'Enter credentials and other secrets directly in Chrome.' });
-        const result = await engine.run({ command: id, input, chatId, signal: tool.context.signal, report: tool.options?.onApprovalStateChange });
+        const scoped: CommandCaller = { ...caller, chatScope: scopeOf({ runId }) ?? undefined };
+        const result = await selection.execute(operation, { input, chatId, signal: tool.context.signal, report: tool.options?.onApprovalStateChange }, scoped);
         return z.json().parse(redactData(result));
       },
     }));
     return {
-      descriptor: { ...definition, id, timeoutMs: id === 'tab.wait_for' ? 135_000 : 30_000 },
+      descriptor: { ...definition, id, timeoutMs: id === 'tab.wait_for' ? 135_000 : 125_000 },
       policy: { authorize: ({ principal, run }) => principal.id === 'desktop-operator' && eligible({ runId: run.id }) ? 'allow' : 'deny' },
       handler: async (context, options) => registry.invoke(id, context.input, { actor: 'agent', scope: eligible({ runId: context.run.id }) ?? context.run.id,
         turn: context.run.id, signal: context.signal, tool: { context, options } }),
@@ -73,20 +75,47 @@ function tools({ commands, validateInput, engine, scopeOf, enabled, registry }: 
   });
 }
 
-export async function startBrowserCompanion({ assetsDir, userData, platform, packages, dialog, window, focus, logger, unshareableOrigin }: {
-  assetsDir: string; userData: string; platform: NodeJS.Platform; packages: PluginPackages; unshareableOrigin?: string;
+export async function startBrowserCompanion({ userData, platform, packages, dialog, window, focus, logger, unshareableOrigin, modes, t }: {
+  userData: string; platform: NodeJS.Platform; packages: PluginPackages; unshareableOrigin?: string; modes: ActionModes; t?: (key: string) => string;
   dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined; focus: () => void; logger: Pick<Console, 'error'>;
 }) {
-  if (platform !== 'linux' && platform !== 'darwin') return;
-  const enabled = () => packages.enabled(plugin) && packages.get(plugin).bundled === true;
-  try {
-    const { commands, validateInput, startBrowserTab } = await import(pathToFileURL(path.join(assetsDir, 'browser-tab', 'bridge.mjs')).href) as BrowserModule;
-    const engine = await startBrowserTab({ userData, enabled, unshareableOrigin, approve: approveShare({ dialog, window, focus }) });
-    return { enabled, pluginChanged: engine.pluginChanged, close: engine.close,
-      tools: ({ scopeOf, registry }: { scopeOf: BrowserScope; registry: DesktopRegistry }) => tools({ commands, validateInput, engine, enabled, scopeOf, registry }) };
-  } catch (error) {
-    logger.error('[difm] Chrome companion could not start', redactError(error));
+  const bundled = () => {
+    const installed = packages.find(plugin);
+    return installed?.bundled === true && installed.enabled;
+  };
+  const root = path.join(packages.bundledDir, plugin.id);
+  const { commands, validateInput, startBrowserTab } = await import(pathToFileURL(path.join(root, 'bridge.mjs')).href) as BrowserModule;
+  const { createIsolatedBrowser } = await import(pathToFileURL(path.join(root, 'isolated.mjs')).href) as IsolatedModule;
+  const sharedEnabled = () => bundled() && modes.store.enabled('browser-tab');
+  const isolatedEnabled = () => bundled() && modes.store.enabled('isolated-browser') && modes.runtimes.browserSupported;
+  const isolated = createIsolatedBrowser({
+    runtime: modes.runtimes.browserRuntime.root, userData,
+    allowed: (origin) => isolatedEnabled() && origin !== unshareableOrigin && modes.store.permission('isolated-browser', origin),
+    active: (value) => modes.publishActive('isolated-browser', value ? 'active' : undefined),
+    banner: () => t?.('AI is browsing in a separate window') ?? 'AI is browsing in a separate window',
+  });
+  const share = approveShare({ dialog, window, focus });
+  let shared: Engine | undefined;
+  if (platform === 'linux' || platform === 'darwin') {
+    try {
+      shared = await startBrowserTab({ userData, enabled: sharedEnabled, unshareableOrigin,
+        active: (origin) => modes.publishActive('browser-tab', origin),
+        approve: async (input) => {
+          if (!await share(input) || !sharedEnabled()) return false;
+          modes.permit('browser-tab', input.origin, true);
+          return true;
+        },
+      });
+    } catch (error) { logger.error('[difm] Chrome companion could not start', redactError(error)); }
   }
+  modes.setSharedAvailable(() => Boolean(shared && sharedEnabled()));
+  const selection = bindBrowserSelection({ modes, shared: shared?.provider, isolated: isolated.provider, unshareableOrigin });
+  const enabled = () => Boolean((shared && sharedEnabled()) || isolatedEnabled());
+  return { enabled, stop: selection.stop, pluginChanged: () => {
+    if (!sharedEnabled()) selection.stop('browser-tab');
+    if (!isolatedEnabled()) selection.stop('isolated-browser');
+  }, close: async () => { await Promise.all([shared?.close(), isolated.close()]); },
+    tools: ({ scopeOf, registry }: { scopeOf: BrowserScope; registry: DesktopRegistry }) => tools({ commands, validateInput, selection, enabled, scopeOf, registry }) };
 }
 
 export type BrowserCompanion = Awaited<ReturnType<typeof startBrowserCompanion>>;

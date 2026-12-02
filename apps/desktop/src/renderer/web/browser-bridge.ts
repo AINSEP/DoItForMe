@@ -1,3 +1,4 @@
+import { actionModeChannels } from '../../contracts/action-modes.ts';
 import { TRASH_CHANNELS } from '../../contracts/trash.ts';
 import { computerUseChannels } from '../../contracts/computer-use.ts';
 import { COMMAND_CHANNELS } from '../../contracts/commands.ts';
@@ -204,6 +205,13 @@ function buildTrashBridge({ call, subscribe }: BrowserTransport): NonNullable<Di
   };
 }
 
+function buildActionModesBridge({ call, subscribe }: BrowserTransport): NonNullable<DifmBridge['actionModes']> {
+  return {
+    request: (input) => call({ channel: actionModeChannels.request, input }),
+    onChanged: ({ listener }) => subscribe({ channel: actionModeChannels.changed, listener }),
+  };
+}
+
 function buildBrowserBridge(transport: BrowserTransport & { token: string }): DifmBridge {
   const { call, subscribe } = transport;
   return {
@@ -225,6 +233,7 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
     views: { request: (input) => call({ channel: viewChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: viewChannels.changed, listener }) },
     trash: buildTrashBridge(transport),
     computerUse: buildComputerUseBridge(transport),
+    actionModes: buildActionModesBridge(transport),
     commands: {
       state: () => call({ channel: COMMAND_CHANNELS.state }),
       answer: (input) => call({ channel: COMMAND_CHANNELS.answer, input }),

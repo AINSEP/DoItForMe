@@ -1,3 +1,4 @@
+import { ActionModeSettings } from './action-modes/ActionModeSettings.tsx';
 import { fastApiId, fastApiLabel } from '../../contracts/fast-api.ts';
 import { readBridge } from '../bridge.ts';
 import type { TrashBridge } from '../../contracts/trash.ts';
@@ -164,6 +165,7 @@ export function Settings({ inventory, canScan, version, notifications, messaging
   const t = useT();
   return <InlinePageTabs route="settings" label={t('Settings sections')} kicker={t('Settings')} tabs={[
     { id: 'execution', label: t('AI agent'), subtitle: t('Choose Local CLI or BYOK.'), icon: <Glyph name="robot-2-line" />, panel: <AgentSettings inventory={inventory} canScan={canScan} /> },
+    { id: 'action-modes', label: t('How the AI can act'), icon: <Glyph name="shield-check-line" />, panel: <ActionModeSettings /> },
     { id: 'instructions', label: t('Instructions'), icon: <Glyph name="file-list-3-line" />, panel: <SettingsEmpty title={t('No custom instructions')} /> },
     { id: 'notifications', label: t('Notifications'), icon: <Glyph name="notification-3-line" />, panel: <NotificationSettings bridge={notifications} /> },
     { id: 'voice', label: t('Voice'), icon: <Glyph name="mic-line" />,

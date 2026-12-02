@@ -1,3 +1,4 @@
+import { ActionModeBanners } from './pages/action-modes/ActionModeViews.tsx';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n, useT } from '@jini-ai/ui';
 import type { AssistantAction } from '../contracts/assistant-context.ts';
@@ -125,7 +126,8 @@ export function App({ model: baseModel, bridge }: AppProps) {
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
       <CommandPrompts bridge={commands} showAssistant={showAssistant} />
       <SkipLink />
-      <Toolbar keys={<ToolbarKeys bridge={bridge} managed={manageSecrets} />} version={version} notifications={notifications} />
+      <div><Toolbar keys={<ToolbarKeys bridge={bridge} managed={manageSecrets} />} version={version} notifications={notifications} />
+        <ActionModeBanners bridge={bridge} /></div>
       <div className="difm-workspace">
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" data-chat-page={chatPage} id="main-content" tabIndex={-1}>

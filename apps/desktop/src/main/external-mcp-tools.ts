@@ -139,7 +139,7 @@ export function buildExternalMcpTools({ mcp, externalWritesAllowed = () => true,
         const tools = connection.tools.filter((tool) => {
           if (observed) return taskReadAllowed({ connection, tool });
           const grant = connection.grantFor(tool);
-          return (grant === 'read' && (!phone || taskReadAllowed({ connection, tool }))) || (writes && connection.status === 'ready' && grant === 'write');
+          return (grant === 'read' && (!phone || taskReadAllowed({ connection, tool }))) || (writes && (connection.status === 'ready' || Boolean(connection.source.pluginId)) && grant === 'write');
         })
           .map((tool) => ({ name: tool.name, description: tool.description,
             inputSchema: tool.inputSchema, grant: connection.grantFor(tool) }));

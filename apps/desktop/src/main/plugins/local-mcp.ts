@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { defaultFederationMessages, type McpSessionPort } from '@jini-ai/mcp/federation';
 import { createDefaultConnect, IDENTITY_STDIO_LAUNCH_RESOLVER } from '@jini-ai/mcp/federation/stdio';
@@ -5,13 +6,14 @@ import { z } from 'zod';
 import { mcpLimits } from '../external-mcp-connection.ts';
 import { mcpLogger } from '../external-mcp-credentials.ts';
 import type { PluginPackages } from './packages.ts';
+import { idleSession } from './idle-session.ts';
 import type { PluginRecord } from './registry.ts';
 
 const resultText = z.array(z.object({ type: z.literal('text'), text: z.string().max(300) })).length(1);
 type Call = { id: string; server: string; tool: string; args: Record<string, unknown>; signal: AbortSignal; maxResultChars?: number; maxResultBytes?: number; callTimeoutMs?: number };
 type Output = { directory: string; inputMime?: string };
 type LaunchOptions = { credential?: string; endpoint?: string; expectedRoot?: string; beforeCall?: () => void; output?: Output };
-type HeldSession = { digest: string | undefined; use: Promise<McpSessionPort>; close: () => void };
+type HeldSession = { digest: string | undefined; lease: ReturnType<typeof idleSession> };
 type Launch = { plugin: PluginRecord; entry: string; id: string; tool: string; credential?: string; endpoint?: string; output?: Output; maxResultBytes: number; callTimeoutMs: number };
 
 function pluginEnvironment({ credential, endpoint, output }: LaunchOptions): Record<string, string> {
@@ -33,22 +35,48 @@ async function callLocalTool({ session, tool, args, signal, maxResultChars = 64_
 
 function bindHeldSessions(launch: (input: Launch) => Promise<McpSessionPort>) {
   const held = new WeakMap<AbortSignal, HeldSession>();
-  return (signal: AbortSignal, input: Launch) => {
+  const live = new Set<ReturnType<typeof idleSession>>();
+  const acquire = (signal: AbortSignal, input: Launch) => {
     signal.throwIfAborted();
     const existing = held.get(signal);
-    if (existing && existing.digest === input.plugin.digest) return existing;
-    existing?.close();
-    const use = launch(input);
-    const close = () => {
-      if (held.get(signal)?.use !== use) return;
-      held.delete(signal);
-      signal.removeEventListener('abort', close);
-      void use.then((session) => session.close({})).catch(() => {});
-    };
-    const lease = { digest: input.plugin.digest, use, close };
-    held.set(signal, lease);
-    signal.addEventListener('abort', close, { once: true });
+    if (existing && existing.digest === input.plugin.digest) return existing.lease;
+    void existing?.lease.close();
+    const abort = () => { void lease.close(); };
+    const lease = idleSession(launch(input), () => {
+      live.delete(lease);
+      if (held.get(signal)?.lease === lease) held.delete(signal);
+      signal.removeEventListener('abort', abort);
+    });
+    live.add(lease);
+    held.set(signal, { digest: input.plugin.digest, lease });
+    signal.addEventListener('abort', abort, { once: true });
     return lease;
+  };
+  return { acquire, close: () => Promise.all([...live].map((lease) => lease.close())) };
+}
+
+function bindIdleSessions(launch: (input: Launch) => Promise<McpSessionPort>, packages: PluginPackages) {
+  const idle = new Map<string, { lease: ReturnType<typeof idleSession>; plugin: PluginRecord }>();
+  return {
+    acquire(input: Launch) {
+      const key = createHash('sha256').update(JSON.stringify([input.id, input.entry, input.plugin.digest, input.tool,
+        input.endpoint, input.credential, input.callTimeoutMs, input.maxResultBytes])).digest('hex');
+      let session = idle.get(key);
+      if (!session) {
+        const lease = idleSession(launch(input), () => idle.delete(key));
+        session = { lease, plugin: input.plugin };
+        idle.set(key, session);
+        if (idle.size > 64) void [...idle.values()].find(({ lease: candidate }) => candidate !== lease && candidate.idle())?.lease.close();
+      }
+      return session.lease;
+    },
+    refresh() {
+      for (const { plugin, lease } of idle.values()) {
+        const current = packages.find({ id: plugin.id });
+        if (!current?.enabled || current.digest !== plugin.digest) void lease.close();
+      }
+    },
+    close: () => Promise.all([...idle.values()].map(({ lease }) => lease.close())),
   };
 }
 
@@ -76,7 +104,8 @@ export function bindLocalPluginMcp({ packages, appVersion }: { packages: PluginP
     config: { ...mcpLimits, maxResultBytes, callTimeoutMs, connectionId: id, label: plugin.name, allowedToolNames: [tool], writeAllowedToolNames: [] },
   } });
   const hold = bindHeldSessions(launch);
-  return async ({ id, server, credential, endpoint, output, expectedRoot, beforeCall, sessionSignal, maxResultBytes = mcpLimits.maxResultBytes,
+  const idle = bindIdleSessions(launch, packages);
+  const call = async ({ id, server, credential, endpoint, output, expectedRoot, beforeCall, sessionSignal, maxResultBytes = mcpLimits.maxResultBytes,
     callTimeoutMs = mcpLimits.callTimeoutMs, ...request }: Call & LaunchOptions & { sessionSignal?: AbortSignal }) => {
     request.signal.throwIfAborted();
     const { plugin, entry } = localEntry({ packages, id, server, expectedRoot });
@@ -88,15 +117,16 @@ export function bindLocalPluginMcp({ packages, appVersion }: { packages: PluginP
       if (!current.enabled || current.digest !== plugin.digest) throw new Error('The plugin changed while the request was running.');
       return data;
     };
-    if (sessionSignal) {
-      const lease = hold(sessionSignal, input);
-      try { return await invoke(await lease.use); }
-      catch (error) { lease.close(); throw error; }
+    if (sessionSignal || !output) {
+      const lease = sessionSignal ? hold.acquire(sessionSignal, input) : idle.acquire(input);
+      try { return await lease.use(invoke); }
+      catch (error) { await lease.close(); throw error; }
     }
     const session = await launch(input);
     try { return await invoke(session); }
     finally { await session.close({}); }
   };
+  return Object.assign(call, { refresh: idle.refresh, close: () => Promise.all([hold.close(), idle.close()]) });
 }
 
 export type LocalPluginMcp = ReturnType<typeof bindLocalPluginMcp>;

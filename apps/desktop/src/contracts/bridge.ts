@@ -1,3 +1,4 @@
+import type { ActionModesBridge } from './action-modes.ts';
 import type { AssistantContext } from './assistant-context.ts';
 import type { TrashBridge } from './trash.ts';
 import type { ComputerUseBridge } from './computer-use.ts';
@@ -128,6 +129,7 @@ export interface DifmBridge {
   readonly tasks: TasksBridge;
   readonly commands?: CommandBridge;
   readonly trash?: TrashBridge;
+  readonly actionModes?: ActionModesBridge;
   readonly computerUse?: ComputerUseBridge;
   readonly appData: AppDataBridge;
   readonly setup?: SetupBridge;

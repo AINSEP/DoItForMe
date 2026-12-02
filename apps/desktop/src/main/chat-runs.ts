@@ -72,6 +72,7 @@ export function createChatRunStore({ db, saveMessage, setSessionId }: { db: Data
   ) STRICT`);
   const insert = db.prepare('INSERT INTO desktop_chat_runs (runId, conversationId, messageId, agentId) VALUES (?, ?, ?, ?)');
   const bind = db.prepare('UPDATE desktop_chat_runs SET runId = ? WHERE runId = ? AND saved = 0');
+  const selectLink = db.prepare('SELECT conversationId, messageId FROM desktop_chat_runs WHERE runId = ?');
   const saved = db.prepare('UPDATE desktop_chat_runs SET saved = 1 WHERE runId = ?');
   const writes = new Set<Promise<unknown>>();
   let preparing: { requestId: string; id?: string } | undefined;
@@ -89,6 +90,7 @@ export function createChatRunStore({ db, saveMessage, setSessionId }: { db: Data
     return work;
   };
   return {
+    link: (runId: string) => selectLink.get(runId) as Pick<RunLink, 'conversationId' | 'messageId'> | undefined,
     protect: (input: { requestId: string; id?: string }) => { preparing = input; },
     unprotect: ({ requestId }: { requestId: string }) => { if (preparing?.requestId === requestId) preparing = undefined; },
     protectedChat: () => preparing?.id,

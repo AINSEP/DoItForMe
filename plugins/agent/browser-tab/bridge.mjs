@@ -7,6 +7,8 @@ import { frames, maxExtensionFrame, writeMessage } from './framing.mjs';
 import { commands, handoffs, maxScreenshotBase64, navigationDecision, validateInput, version, webUrl } from './protocol.mjs';
 import { socketPath } from './socket-path.mjs';
 
+import { browserProvider } from './provider.mjs';
+
 export { commands, validateInput };
 
 function fail(message) {
@@ -109,6 +111,7 @@ async function serve(peer, socket, ports) {
       await approveShare(peer, message, ports);
     } else if (message?.type === 'state') {
       receiveState(peer, message);
+      ports.active?.(['active', 'paused'].includes(peer.phase) ? peer.origin : undefined);
     } else if (message?.type === 'result') {
       peer.receive(message);
     }
@@ -182,7 +185,8 @@ async function executeStep(peer, command, input, signal) {
     return handoff(peer, applied.reason, command, destinationTarget(input, applied), signal);
   }
   if (applied?.status !== 'ok' || !applied.result) fail('The Chrome page changed or the step could not be completed. Take a fresh snapshot.');
-  return command === 'tab.snapshot' ? snapshot(applied.result) : applied.result;
+  if (['tab.snapshot', 'tab.screenshot'].includes(command)) return snapshot(applied.result);
+  return applied.result;
 }
 
 export async function startBrowserTab(ports) {
@@ -195,6 +199,7 @@ export async function startBrowserTab(ports) {
     }
     const peer = session(socket);
     current = peer;
+    socket.once('close', () => { if (current === peer || !current) ports.active?.(undefined); });
     void serve(peer, socket, ports).catch((error) => {
       try { peer.send({ type: 'denied', message: peer.phase === 'connecting' ? 'Update the Chrome companion.' :
         ['Tab sharing was declined.', 'Share a website tab instead of the Do It For Me tab.'].includes(error.message)
@@ -209,7 +214,9 @@ export async function startBrowserTab(ports) {
   catch (error) { server.close(); throw error; }
   server.on('error', () => current?.close());
 
-  return {
+  const provider = browserProvider({
+    stop: () => current?.close(),
+    origin: () => ['active', 'paused'].includes(current?.phase) ? current.origin : undefined,
     async run({ command, input, chatId, signal, report }) {
       if (!validateInput(command, input)) fail('Invalid Chrome tab arguments. Use the fields in the tool schema.');
       if (!ports.enabled()) fail('Enable the bundled Chrome Tab plugin in Agent Plugins.');
@@ -234,7 +241,10 @@ export async function startBrowserTab(ports) {
         peer.busy = false;
       }
     },
-    pluginChanged() { if (!ports.enabled()) current?.close(); },
+  });
+  return {
+    provider,
+    pluginChanged() { if (!ports.enabled()) provider.stop(); },
     async close() {
       current?.close();
       await new Promise((resolve) => server.close(resolve));

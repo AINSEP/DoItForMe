@@ -9,6 +9,7 @@ import type { bindViewPlacement } from '../views/tools.ts';
 import type { LocalPluginMcp } from './local-mcp.ts';
 import type { PluginPackages } from './packages.ts';
 import type { PluginRecord } from './registry.ts';
+import type { ActionRouter } from '../action-modes/router.ts';
 import type { ScopedControls } from './scoped-controls.ts';
 
 const input = z.strictObject({ id: pluginId, tool: z.string().max(64), arguments: z.record(z.string(), z.unknown()) });
@@ -96,8 +97,12 @@ async function placePluginView(result: unknown, params: { place?: Placement; run
   } catch { return { ...data, viewError: 'The result view could not be displayed.' }; }
 }
 
+function performPlugin<T>(router: ActionRouter | undefined, operation: string, { id }: PluginCall, caller: CommandCaller, run: () => Promise<T>) {
+  return router ? router.perform({ mode: 'plugin', target: id, operation, caller }, run) : run();
+}
+
 export function registerPluginInvocationCommands(ports: PluginToolPorts & {
-  registry: DesktopRegistry; place?: Placement; canWrite: (runId: string) => boolean; requestCredential?: RequestCredential;
+  registry: DesktopRegistry; router?: ActionRouter; place?: Placement; canWrite: (runId: string) => boolean; requestCredential?: RequestCredential;
 }) {
   const read = bindPluginToolRead(ports);
   ports.registry.register(command({ id: 'plugin.callRead',
@@ -105,8 +110,10 @@ export function registerPluginInvocationCommands(ports: PluginToolPorts & {
     input, output: z.json(), risk: 'read', background: true, ...reviewMeteredReads(ports), apply: async (request, caller) => {
       if (!caller.tool || !caller.chatScope?.libraryChatId) throw new Error('This action requires an active chat.');
       const { context, options } = caller.tool;
-      if (!backgroundRun(caller.chatScope)) await ensureCredential(ports, request, caller.tool, ports.requestCredential);
-      const result = await read(request, context.signal);
+      const result = await performPlugin(ports.router, 'plugin.callRead', request, caller, async () => {
+        if (!backgroundRun(caller.chatScope!)) await ensureCredential(ports, request, caller.tool!, ports.requestCredential);
+        return read(request, context.signal);
+      });
       if (!ports.packages.get(request).contributions?.scopedControls) return jsonResult(result);
       return jsonResult(await placePluginView(result, { place: ports.place, runId: context.run.id, emit: options?.emitSurface }));
     } }));
@@ -116,9 +123,10 @@ export function registerPluginInvocationCommands(ports: PluginToolPorts & {
       if (!caller.tool || !caller.chatScope?.libraryChatId) throw new Error('This action requires an active chat.');
       const { context, options } = caller.tool;
       const { run, signal } = context;
-      const result = await ports.scoped.control({ ...request, canWrite: () => ports.canWrite(run.id), reviewEveryCall: backgroundRun(caller.chatScope) }, {
-        run, signal, onApprovalStateChange: options?.onApprovalStateChange,
-      });
+      const result = await performPlugin(ports.router, 'plugin.control', request, caller, () =>
+        ports.scoped.control({ ...request, canWrite: () => ports.canWrite(run.id), reviewEveryCall: backgroundRun(caller.chatScope!) }, {
+          run, signal, onApprovalStateChange: options?.onApprovalStateChange,
+        }));
       return jsonResult(await placePluginView(result, { place: ports.place, runId: run.id, emit: options?.emitSurface }));
     } }));
 }

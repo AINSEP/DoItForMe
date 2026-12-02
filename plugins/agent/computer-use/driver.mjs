@@ -1,8 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 
-export function openDriver({ env }) {
-  const command = process.platform === 'win32' ? 'cua-driver.exe' : 'cua-driver';
+export function openDriver({ env, command = process.platform === 'win32' ? 'cua-driver.exe' : 'cua-driver' }) {
   const child = spawn(command, ['mcp'], { env, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
   const lines = createInterface({ input: child.stdout });
   const pending = new Map();

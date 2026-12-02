@@ -1,0 +1,15 @@
+.difm-action-settings { display: grid; gap: .75rem; }
+.difm-action-card { padding: 1rem; margin-block-end: .75rem; }
+.difm-action-card :is(h2, h3, h4, p) { margin: 0 0 .5rem; }
+.difm-action-heading { display: flex; justify-content: space-between; gap: .75rem; font-weight: 700; }
+.difm-action-fields, .difm-action-runtime { display: flex; gap: .5rem; flex-wrap: wrap; align-items: end; }
+.difm-action-fields label { display: grid; gap: .3rem; min-width: 12rem; }
+.difm-action-fields :is(input, select) { font: inherit; padding: .35rem .5rem; }
+.difm-action-runtime { margin-block: .5rem; align-items: center; }
+.difm-action-permissions, .difm-action-runs { display: grid; list-style: none; gap: .5rem; margin: .5rem 0; padding: 0; }
+.difm-action-permissions li, .difm-action-runs li { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; overflow-wrap: anywhere; }
+.difm-action-runs li { justify-content: space-between; }
+.difm-action-banner { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; padding: .25rem 1rem; background: #dce0e5; color: #18212b; }
+.difm-action-banner[data-mode='browser-tab'] { background: #fbd569; }
+.difm-action-banner[data-mode='computer'] { background: #9d2434; color: #fff; }
+.difm-action-banner button { margin-inline-start: auto; }

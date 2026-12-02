@@ -1,3 +1,4 @@
+import { ActionModeAudit } from './action-modes/ActionModeViews.tsx';
 import { useFormats } from '../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -111,6 +112,7 @@ export function Activity({ activity: bridge }: { activity?: ActivityBridge }) {
         <button className="difm-button" type="button" aria-pressed={view === 'attempts'} onClick={() => setView('attempts')}>{t('Attempts')}</button>
         <button className="difm-button" type="button" aria-pressed={view === 'gaps'} onClick={() => setView('gaps')}>{t('Tool gaps')}</button>
       </div>
+      {view === 'attempts' && <ActionModeAudit />}
       <ActivityList key={view} bridge={bridge} view={view} />
     </> : <EmptyState title={t('Activity is unavailable.')} />}
   </div>;

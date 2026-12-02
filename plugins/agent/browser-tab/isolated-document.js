@@ -1,0 +1,32 @@
+// Evaluated only in the isolated world's main frame, never in page JavaScript.
+globalThis.difmIsolatedStep ??= (() => {
+  let banner;
+  const policy = createDocumentPolicy({ ignoredElement: () => banner, navigate: (url) => ({ destination: url }) });
+
+  function showBanner(label) {
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.popover = 'manual';
+      banner.setAttribute('role', 'status');
+      for (const [name, value] of Object.entries({
+        all: 'initial', display: 'block', position: 'fixed', inset: '0 0 auto', padding: '6px 14px',
+        margin: '0', width: 'auto', background: '#dce0e5', color: '#18212b', font: '600 13px system-ui',
+        'pointer-events': 'none',
+      })) banner.style.setProperty(name, value, 'important');
+      document.documentElement.append(banner);
+      banner.showPopover();
+    }
+    banner.textContent = label;
+    return { status: banner.isConnected && banner.matches(':popover-open') ? 'ok' : 'unavailable' };
+  }
+
+  return (command, input) => {
+    if (command === 'banner') return showBanner(input.label);
+    if (command === 'document_stop') return { reason: policy.documentStop() };
+    if (!banner?.matches(':popover-open') || !banner.checkVisibility()) return { reason: 'manual_control' };
+    const action = policy.inspect(command, input);
+    if (!action) return { status: 'unavailable' };
+    if (action.reason) return { reason: action.reason };
+    return policy.perform(command, input, action);
+  };
+})();

@@ -8,6 +8,7 @@ import type { PluginSecretRefs } from '../secret-refs.ts';
 import type { DesktopSecrets } from '../secrets.ts';
 import { generateMedia, sourceImage } from './action-media.ts';
 import type { LocalPluginMcp } from './local-mcp.ts';
+import type { ActionRouter } from '../action-modes/router.ts';
 import type { PluginRecord } from './registry.ts';
 import type { PluginPackages } from './packages.ts';
 
@@ -18,7 +19,7 @@ const estimate = z.strictObject({
 });
 
 type Ports = {
-  registry: DesktopRegistry; packages: PluginPackages; call: LocalPluginMcp; library: DesktopLibrary;
+  registry: DesktopRegistry; router?: ActionRouter; packages: PluginPackages; call: LocalPluginMcp; library: DesktopLibrary;
   credentials: { pluginRefs: PluginSecretRefs; secrets: Pick<DesktopSecrets, 'resolve'> };
   scopeOf: (input: { runId: string }) => DesktopRunScope | null;
 };
@@ -42,7 +43,7 @@ function pluginAction(ports: ActionPorts): Command<CommandCaller> {
   };
 }
 
-function prepareAction({ raw, caller, library, call, credentials, scopeOf, plugin, server, id, action, available }: ActionPorts & {
+function prepareAction({ raw, caller, library, call, credentials, scopeOf, plugin, server, id, action, available, router }: ActionPorts & {
   raw: unknown; caller: CommandCaller; available: () => boolean;
 }): ReturnType<Command<CommandCaller>['prepare']> {
   const args = input.parse(raw);
@@ -83,8 +84,9 @@ function prepareAction({ raw, caller, library, call, credentials, scopeOf, plugi
       }
       scope.phone?.check();
       signal.throwIfAborted();
-      const result = await generateMedia({ access, source, title, signal, emit: caller.tool?.options?.emitSurface, reportProgress: scope.reportProgress,
+      const generate = () => generateMedia({ access, source, title, signal, emit: caller.tool?.options?.emitSurface, reportProgress: scope.reportProgress,
         run: (output) => call({ ...base, tool: id, args: approvedRequest!.args, credential, output, callTimeoutMs: 275_000 }) });
+      const result = await (router ? router.perform({ mode: 'plugin', target: plugin.id, operation: id, caller: { ...caller, chatScope: scope } }, generate) : generate());
       return { output: result };
     },
   };

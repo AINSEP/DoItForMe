@@ -13,9 +13,9 @@ const opaqueId = (value) => createHash('sha256').update(value).digest('hex');
 const validWindowId = (value) => (Number.isSafeInteger(value) && value > 0) || (typeof value === 'string' && /^[1-9]\d{0,19}$/.test(value));
 const sameWindow = (data, scope) => data.pid === scope.pid && String(data.window_id) === String(scope.window_id);
 
-function createCua({ env }) {
+function createCua({ env, command }) {
   const mac = process.platform === 'darwin';
-  const driver = openDriver({ env });
+  const driver = openDriver({ env, command });
   const session = randomUUID();
   const call = (name, args, signal) => driver.call(name, { ...args, session }, signal);
   async function applications(signal) {

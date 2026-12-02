@@ -1,3 +1,4 @@
+import { actionModesEn, actionModesEs } from '../pages/action-modes/action-modes-i18n.ts';
 import { slidesEs } from '../pages/slides/slides-i18n.ts';
 import { officeEs } from '../pages/office/office-i18n.ts';
 import { trashEs } from '../pages/trash-i18n.ts';
@@ -35,7 +36,7 @@ function mergeCatalogs(...catalogs: (Readonly<Record<string, string>> | undefine
 }
 
 export const dictionaries = {
-  en: mergeCatalogs(SETTINGS_DIALOG_DICTIONARIES.en),
+  en: mergeCatalogs(SETTINGS_DIALOG_DICTIONARIES.en, actionModesEn),
   es: mergeCatalogs(
     SETTINGS_DIALOG_DICTIONARIES.es,
     shellEs,
@@ -68,5 +69,6 @@ export const dictionaries = {
     dialogEs,
     playgroundEs,
     workspaceEs,
+    actionModesEs,
   ),
 };

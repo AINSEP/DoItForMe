@@ -126,7 +126,7 @@ function bindChatPlan({ toolIds, pluginGuidance }: ChatPlanPorts) {
         ...(scopedMcp ? { nativeToolAccess: false, nativeCapabilities: { userMcp: false, userSettings: false, web: true, workflows: false } } : {}),
         ...(input.agentId === 'claude' ? { disallowedTools: ['WebFetch'], allowedTools: approvedTools } : {}),
         systemPromptOverlay: [`You are the Do It For Me chat assistant. ${guidance}${scopedMcp ? pluginGuidance(scope ?? { externalWritesAllowed: false }) : ''}`,
-          workspaceGuidance(scope, scopedMcp),
+          workspaceGuidance(scope, scopedMcp), scopedMcp && 'For work in outside apps or websites, discover capable plugin or integration tools first. Use action.route with the exact plugin tool and target site or app to choose the safest capable mode. Say the returned switching announcement before escalating to a browser or computer. Keep owner approvals and manual safety stops in effect across modes. Use the same tab.* commands with either browser provider. Never retry a human-only step through another mode. Computer control needs an owner-started app grant.',
           credentialInstructions(scopedMcp), dataGuidance, ...(scopedMcp ? [viewGuidance, pageGuidance, scheduleGuidance] : []), memoryGuidance].filter(Boolean).join('\n\n'),
       },
     };

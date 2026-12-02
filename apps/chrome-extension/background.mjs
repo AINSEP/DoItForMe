@@ -104,7 +104,7 @@ async function handleRequest(grant, message) {
   const result = await sendPage(grant, message.method, { input: message.input, command: message.command,
     ticket: message.ticket, text: message.text }, documentId);
   if (shared !== grant) return unavailable;
-  return result?.command === 'tab.snapshot' ? capture(grant, documentId, result) : result;
+  return ['tab.snapshot', 'tab.screenshot'].includes(result?.command) ? capture(grant, documentId, result) : result;
 }
 
 async function nativeMessage(grant, message) {

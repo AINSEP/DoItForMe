@@ -179,7 +179,7 @@ function registerPluginRuntimeCommands({ pluginTools, registry, library, scopeOf
   pluginTools: PluginTools; registry: DesktopRegistry; library?: DesktopLibrary; scopeOf: (input: { runId: string }) => DesktopRunScope | null;
 }) {
   registerPluginInspection({ registry, packages: pluginTools.packages, call: pluginTools.call });
-  if (library) registerPluginActions({ registry, packages: pluginTools.packages, call: pluginTools.call, credentials: pluginTools.credentials, library, scopeOf });
+  if (library) registerPluginActions({ registry, packages: pluginTools.packages, call: pluginTools.call, router: pluginTools.router, credentials: pluginTools.credentials, library, scopeOf });
 }
 
 function chatEffectTools({ registry, scopeOf, library, views, pluginTools, externalWritesAllowed }: {
@@ -259,7 +259,7 @@ function bindCommandSurface(ports: ToolPorts, scopeOf: Parameters<typeof domainT
   });
   const [render, ...domain] = domainTools({ ...ports, scopeOf });
   for (const tool of domain) {
-    const definition = legacyCommand(tool, ports.mcp);
+    const definition = legacyCommand(tool, ports.mcp, ports.pluginTools?.router);
     if (definition) ports.registry.register(definition);
   }
   const tools = buildCommandTools({ registry: ports.registry, scopeOf, installedKeywords: ports.packages.catalog.installedKeywords });
