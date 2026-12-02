@@ -102,7 +102,7 @@ function ViewWorkspace({ bridge, id }: { bridge: ViewsBridge; id: string }) {
     {editing ? <CanvasEditor bridge={bridge} view={view} close={() => edit(false)} save={async (draft, revision) => {
       setView(await bridge.request({ type: 'edit', id, revision, draft }));
       edit(false);
-    }} />}
+    }} /> : <ViewCanvas bridge={bridge} view={view} visible />}
   </section>;
 }
 
@@ -130,7 +130,7 @@ function WorkspaceControls({ view, disabled, edit, undo, pin, save, download }: 
 function ViewList({ bridge, views, error }: { bridge: ViewsBridge; views: ViewSummary[]; error: string }) {
   const [creating, setCreating] = useState(false);
   return <section className="difm-views-page">
-    <PageHeading title="Views" actions={<button type="button" className="difm-button is-primary" onClick={() => setCreating(true)}>New view</button>} />
+    <PageHeading title="Views" actions={<button type="button" className="difm-button is-primary" disabled={creating} onClick={() => setCreating(true)}>New view</button>} />
     {error && <p role="alert">{error}</p>}
     {creating && <ViewEditor onClose={() => setCreating(false)} onSave={async (draft) => {
       const { id } = await bridge.request({ type: 'create', draft });
