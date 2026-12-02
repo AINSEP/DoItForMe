@@ -83,6 +83,8 @@
     "@jini-ai/ui-kit": "0.7.3-next.2",
     "@mcp-ui/client": "7.1.1",
     "parse5": "7.3.0",
+    "pdf-lib": "1.17.1",
+    "pptxgenjs": "4.0.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "recharts": "3.8.1",

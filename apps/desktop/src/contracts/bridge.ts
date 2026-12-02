@@ -1,3 +1,4 @@
+import type { DecksBridge } from './slides.ts';
 /**
  * @file The renderer <-> main contract: the only things the preload exposes.
  *
@@ -115,6 +116,7 @@ export interface DifmBridge {
   readonly tasks: TasksBridge;
   readonly appData: AppDataBridge;
   readonly views?: ViewsBridge;
+  readonly decks?: DecksBridge;
   readonly secrets: SecretsBridge;
   readonly pdf: PdfBridge;
   readonly memory: MemoryBridge;

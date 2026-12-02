@@ -13,6 +13,7 @@ import { libraryPanel } from '../pages/library/panels.ts';
 import type { ListedTaskType } from '../../contracts/tasks.ts';
 import type { AdminPanel } from '@jini-ai/admin/core';
 import { notesPanels } from '../pages/notes/panels.ts';
+import { slidesPanel } from '../pages/slides/routes.ts';
 import { memoryPanel } from '../pages/memory/panel.ts';
 
 /** Page metadata used by the toolbar and fallback view. */
@@ -59,6 +60,7 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
     render: { title: 'All Tasks', summary: 'Browse tasks across all types.', taskView: { inbox: false } },
     nav: { label: 'All Tasks', group: GROUP_TASKS, order: 10, icon: '<path d="M7 4h8M7 9h8M7 14h8M3 4h1M3 9h1M3 14h1"/>' },
   },
+  slidesPanel,
   {
     id: 'playground',
     description: 'Open a visualization from Chat or start a new one.',

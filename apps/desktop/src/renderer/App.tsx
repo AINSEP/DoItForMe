@@ -25,6 +25,7 @@ import { Secrets } from './pages/Secrets.tsx';
 import { TasksPage } from './pages/tasks/TasksPage.tsx';
 import { useTaskQuery } from './pages/tasks/task-query.ts';
 import { Playground } from './pages/Playground.tsx';
+import { slidesPanelId } from './pages/slides/routes.ts';
 import { ViewsPage, useSavedViews } from './views/ViewsPage.tsx';
 import { viewPanels, viewsPanel, viewsPanelId } from './views/routes.ts';
 import { useAppVersion } from './hooks/use-app-version.ts';
@@ -97,7 +98,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
         <AppSidebar groups={model.groups} activeId={activeId} />
         <main className="difm-main" id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-content" key={activeId}>
-            {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />}
+            {renderSlidesPage(activeId, bridge) ?? viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} />}
           </div>}
           <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
@@ -106,6 +107,16 @@ export function App({ model: baseModel, bridge }: AppProps) {
       </div>
     </div>
   );
+}
+
+const SlidesPage = lazy(() => import('./pages/slides/SlidesPage.tsx'));
+
+function renderSlidesPage(id: string, bridge: DifmBridge | undefined) {
+  if (id !== slidesPanelId) return;
+  const office = bridge?.decks && { decks: bridge.decks, library: bridge.library, sheets: bridge.sheets };
+  return <AdminPresentation><Suspense fallback={<p role="status">Loading Slides…</p>}>
+    <SlidesPage bridge={office} />
+  </Suspense></AdminPresentation>;
 }
 
 function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: DifmBridge['views']; saved: ReturnType<typeof useSavedViews> }) {

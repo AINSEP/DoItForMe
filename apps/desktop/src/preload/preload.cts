@@ -50,6 +50,15 @@ const bridge: DifmBridge = {
   library,
   sheets: { request: (input) => ipcRenderer.invoke('difm:sheets:request', input) },
   getAppVersion: () => ipcRenderer.invoke('difm:app:get-version') as Promise<string>,
+  decks: {
+    request: (input) => ipcRenderer.invoke('difm:decks:request', input),
+    onChanged: ({ listener }) => {
+      const channel = 'difm:decks:changed';
+      const receive = () => listener();
+      ipcRenderer.on(channel, receive);
+      return () => { ipcRenderer.removeListener(channel, receive); };
+    },
+  },
   views: {
     request: (input) => ipcRenderer.invoke('difm:views:request', input),
     onChanged: ({ listener }) => {
