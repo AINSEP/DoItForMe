@@ -67,6 +67,7 @@ export const pluginContributions = z.object({
     tool: name, label: text, settingsFile: z.string().regex(/^skills\/[a-z0-9-]+\/[a-z0-9-]+\.md$/u),
     commands: z.record(name, z.array(name).max(8)), nativeTools: z.record(name, z.array(name).max(8)),
   }).optional(),
+  computerUse: z.strictObject({ adapter: z.string().regex(/^[\w-]+\.mjs$/u), mcp: z.string().regex(/^[\w-]+\.mjs$/u) }).optional(),
   chatTools: z.record(name, text).optional(),
   chatToolCredentials: z.record(name, z.object({ target: name, argument: name, value: text })).optional(),
   speechToText: speechToTextProvider.optional(),

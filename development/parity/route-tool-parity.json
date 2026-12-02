@@ -159,6 +159,19 @@
     "ipc difm:commands:state": {
       "chatless": "Reads owner command proposals and navigation state."
     },
+    "ipc difm:computer-use:changed": {
+      "chatless": "Change notification for the Computer Use settings."
+    },
+    "ipc difm:computer-use:request": {
+      "tools": [
+        "computer.stop",
+        "computer.audit"
+      ],
+      "note": "State and the app list are also readable through computer.capabilities and computer.list_apps. Choosing the provider, granting apps and starting control stay owner-only in Agent Plugins → Computer Use settings."
+    },
+    "ipc difm:computer-use:stop-banner": {
+      "chatless": "The native control banner's Stop button; chat stops a session with computer.stop."
+    },
     "ipc difm:decks:changed": {
       "chatless": "Slides change notification."
     },

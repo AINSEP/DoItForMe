@@ -4,6 +4,8 @@ import { Glyph } from '../components/ShellChrome.tsx';
 import { EmptyState } from './PageLayout.tsx';
 import { PackageInspector } from './PackageInspector.tsx';
 import { packageError } from './PackageInstall.tsx';
+import { readBridge } from '../bridge.ts';
+import { ComputerUseSettings } from './agent-plugins/ComputerUseSettings.tsx';
 import { PluginConnectCard } from './agent-plugins/PluginConnectCard.tsx';
 import { ChannelSetupHelp } from './messaging/ChannelSetupHelp.tsx';
 
@@ -70,9 +72,15 @@ function PluginServer({ server, plugin, busy, run, bridge }: RowPorts & { server
 
 type RowPorts = { plugin: InstalledPackage; bridge: PluginBridge; busy: boolean; run: ReturnType<typeof useInstalledPackages>['run'] };
 
+function computerUseBridge(plugin: InstalledPackage) {
+  if (!plugin.bundled || !plugin.contributions?.computerUse) return undefined;
+  return readBridge({ win: window })?.computerUse;
+}
+
 function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void }) {
   const { plugin, bridge, busy, run } = ports;
   const help = plugin.contributions?.channel?.setupHelp;
+  const computerUse = computerUseBridge(plugin);
   return <li className="jini-plugin-row difm-installed-package" data-enabled={plugin.enabled}>
     <div className="jini-plugin-row-main">
       <div className="jini-plugin-row-summary">
@@ -93,6 +101,7 @@ function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void 
         </button>
       </div>
     </div>
+    {computerUse && <ComputerUseSettings bridge={computerUse} />}
     <PluginMcpServers {...ports} />
   </li>;
 }

@@ -11,5 +11,5 @@
     "outDir": "dist",
     "rewriteRelativeImportExtensions": true
   },
-  "include": ["src/preload/preload.cts"]
+  "include": ["src/preload/preload.cts", "src/preload/control-banner.cts"]
 }

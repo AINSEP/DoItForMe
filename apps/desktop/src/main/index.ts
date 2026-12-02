@@ -13,6 +13,7 @@ import { isTrustedFrameUrl, resolveRendererTarget } from './renderer-target.ts';
 import { masterKeyEnv } from './secrets.ts';
 import { claimProfile, ProfileInUse } from './profile-lease.ts';
 import { bindBackgroundResidency } from './background-residency.ts';
+import { nativeComputerControls } from './computer-use/native-controls.ts';
 import { createMainWindow } from './window.ts';
 
 const distDir = path.resolve(import.meta.dirname, '..');
@@ -55,7 +56,7 @@ function openMainWindow(): void {
 }
 
 function focusExistingWindow(): void {
-  const [window] = BrowserWindow.getAllWindows();
+  const window = mainWindow;
   if (!window) {
     if (desktopServicesReady) openMainWindow();
     return;
@@ -125,7 +126,7 @@ if (!app.requestSingleInstanceLock()) {
     if (!background.isResident()) app.quit();
   });
   app.on('activate', () => {
-    if (desktopServicesReady && BrowserWindow.getAllWindows().length === 0) openMainWindow();
+    if (desktopServicesReady && !mainWindow) openMainWindow();
   });
   void app.whenReady().then(async () => {
     const userData = app.getPath('userData');
@@ -137,7 +138,7 @@ if (!app.requestSingleInstanceLock()) {
       userData, appVersion: app.getVersion(), bundledDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'agent-plugins'),
       browserAssetsDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'browser-companion'),
       env, runtimeEnv: process.env, platform: process.platform, ipcMain, protocol, dialog, shell, word: utilityProcess,
-      window: () => mainWindow, sender: { ownContents: () => mainWindow?.webContents, isTrustedFrame },
+      window: () => mainWindow, computerControls: nativeComputerControls(() => mainWindow), sender: { ownContents: () => mainWindow?.webContents, isTrustedFrame },
       notification: { native: { Notification, platform: process.platform, setWindowsAppId: ({ id }) => app.setAppUserModelId(id) } },
       focus: focusExistingWindow, background: background.attach, publishChange, publishInventory, fetch, logger: console,
     });

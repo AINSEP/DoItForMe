@@ -1,4 +1,5 @@
 import { TRASH_CHANNELS } from '../../contracts/trash.ts';
+import { computerUseChannels } from '../../contracts/computer-use.ts';
 import { COMMAND_CHANNELS } from '../../contracts/commands.ts';
 import { API_KEY_CHANNELS } from '../../contracts/api-keys.ts';
 import { activityChannel } from '../../contracts/activity.ts';
@@ -183,6 +184,13 @@ function buildNotificationsBridge({ call, subscribe }: BrowserTransport): DifmBr
   };
 }
 
+function buildComputerUseBridge({ call, subscribe }: BrowserTransport): NonNullable<DifmBridge['computerUse']> {
+  return {
+    request: (input) => call({ channel: computerUseChannels.request, input }),
+    onChanged: ({ listener }) => subscribe({ channel: computerUseChannels.changed, listener }),
+  };
+}
+
 function buildTrashBridge({ call, subscribe }: BrowserTransport): NonNullable<DifmBridge['trash']> {
   return {
     list: () => call({ channel: TRASH_CHANNELS.request, input: { action: 'list' } }),
@@ -216,6 +224,7 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
     decks: { request: (input) => call({ channel: deckChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: deckChannels.changed, listener }) },
     views: { request: (input) => call({ channel: viewChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: viewChannels.changed, listener }) },
     trash: buildTrashBridge(transport),
+    computerUse: buildComputerUseBridge(transport),
     commands: {
       state: () => call({ channel: COMMAND_CHANNELS.state }),
       answer: (input) => call({ channel: COMMAND_CHANNELS.answer, input }),

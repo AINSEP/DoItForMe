@@ -1,5 +1,6 @@
 import type { AssistantContext } from './assistant-context.ts';
 import type { TrashBridge } from './trash.ts';
+import type { ComputerUseBridge } from './computer-use.ts';
 import type { CommandBridge } from './commands.ts';
 import type { ApiKeysBridge } from './api-keys.ts';
 import type { DecksBridge } from './slides.ts';
@@ -127,6 +128,7 @@ export interface DifmBridge {
   readonly tasks: TasksBridge;
   readonly commands?: CommandBridge;
   readonly trash?: TrashBridge;
+  readonly computerUse?: ComputerUseBridge;
   readonly appData: AppDataBridge;
   readonly setup?: SetupBridge;
   readonly backups?: BackupBridge;

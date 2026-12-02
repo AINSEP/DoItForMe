@@ -7,6 +7,8 @@ import { bindLibraryTrash, bindWorkspaceTrash } from './trash/bindings.ts';
 import { bindChatTrash } from './trash/chat.ts';
 import { readTrashRetention, registerTrashIpc, startTrashPurge } from './trash/ipc.ts';
 import { APP_DATA_CHANNELS } from '../contracts/app-data.ts';
+import { wireComputerUse } from './computer-use/wiring.ts';
+import type { ComputerControls } from './computer-use/session.ts';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
 import { createDesktopCommands, registerCommandIpc, type DesktopRegistry } from './commands/service.ts';
 import { registerAction } from './commands/actions.ts';
@@ -147,6 +149,7 @@ type ServicePorts = {
   notification: NotificationHost;
   background?: ReturnType<typeof bindBackgroundResidency>['attach'];
   focus: () => void;
+  computerControls?: ComputerControls;
   publishChange: (input: { channel: string }) => void;
   publishInventory: (input: { agents: DesktopAgentSummary[] }) => void;
   fetch: typeof globalThis.fetch;
@@ -183,8 +186,11 @@ async function createDesktopIntegrations({ env, approve, ...ports }: ServicePort
   const mcp = bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch,
     credentials: { refs: mcpRefs, secrets }, pluginRefs, store: mcpStore, approve });
   let browser: BrowserCompanion;
+  let notifyPluginTools = () => {};
+  const observePluginChange = (listener: () => void) => { notifyPluginTools = listener; };
   const pluginsChanged = () => {
     browser?.pluginChanged();
+    notifyPluginTools();
     ports.publishChange({ channel: TASK_CHANNELS.changed });
     ports.publishChange({ channel: PLUGIN_CHANNELS.changed });
   };
@@ -195,7 +201,7 @@ async function createDesktopIntegrations({ env, approve, ...ports }: ServicePort
   };
   const controlStore = createPluginControlStore({ db });
   const scoped = bindScopedControls({ store: controlStore, packages, secrets, call: mcp.callPlugin, confirm });
-  return { db, file, values, trash, trashChanged, tasks, packages, skills, mcp, secrets, fastApi, cards, mcpRefs, pluginRefs, pluginsChanged, confirm, startBrowser, controlStore, scoped };
+  return { db, file, values, trash, trashChanged, tasks, packages, skills, mcp, secrets, fastApi, cards, mcpRefs, pluginRefs, pluginsChanged, observePluginChange, confirm, startBrowser, controlStore, scoped };
 }
 
 function openChatHistory({ userData, packages }: Parameters<typeof createChatDatabase>[0]) {
@@ -506,8 +512,9 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   registerCommandIpc({ commands, ipcMain, assertSender });
   const activity = wireActivity({ db, registry, ipcMain, assertSender });
   const browser = await integrations.startBrowser();
+  const computer = await wireComputerControl({ ports, integrations, registry, assertSender, readyRuntime });
   return { pluginTools, postWrite, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
-    assertSender, activity, browser, cleanup };
+    assertSender, activity, browser, cleanup, computer };
 }
 
 function wireChannelRuns({ ports, integrations, values, conversations, ...phonePorts }: Parameters<typeof wirePhoneRuns>[0] & {
@@ -526,6 +533,18 @@ function wireChannelRuns({ ports, integrations, values, conversations, ...phoneP
   return { incoming, phone, phoneArtifacts, audio, messaging };
 }
 
+/** The computer-use provider plugin: owner app grants, native Stop controls and the provider's MCP server. */
+async function wireComputerControl({ ports, integrations, registry, assertSender, readyRuntime }: {
+  ports: ServicePorts; integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>; registry: DesktopRegistry;
+  assertSender: (input: { event: IpcMainInvokeEvent }) => void; readyRuntime: ReturnType<typeof createDesktopAgentRuntime>;
+}) {
+  const { db, packages, observePluginChange } = integrations;
+  const computer = await wireComputerUse({ db, packages, registry, assertSender, userData: ports.userData, ipcMain: ports.ipcMain,
+    publishChange: ports.publishChange, env: ports.runtimeEnv, readPath: async () => (await readyRuntime).readPath(), controls: ports.computerControls });
+  observePluginChange(computer.refresh);
+  return computer;
+}
+
 export async function startServices(input: ServicePorts) {
   const ports = { ...input, ipcMain: redactedIpc(input.ipcMain) };
   const { userData, appVersion, publishChange, word, ipcMain, sender, logger } = ports;
@@ -537,7 +556,7 @@ export async function startServices(input: ServicePorts) {
     readWord: bindWordReader({ process: word }), vision: bindScanVision({ current: selection.read, chat: () => ready, userData }) });
   const { commands, registry } = bindCommands({ db, tasks, packages, mcp, pluginsChanged, scoped, publishChange, approve: (request) => chat?.approve(request) });
   const { pluginTools, postWrite, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
-    assertSender, activity, browser, cleanup } = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection });
+    assertSender, activity, browser, cleanup, computer } = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection });
   const { incoming, phone, phoneArtifacts, audio, messaging } = wireChannelRuns({ ports, integrations, values, conversations, db: chats.db,
     library, history: historyReady, selection, chat: () => ready, assertSender, registry });
   const { apiKeys, credentialRequests } = bindWorkspaceCredentials({ db, packages, mcp, secrets, pluginRefs, messaging, cards, fastApi });
@@ -574,7 +593,7 @@ export async function startServices(input: ServicePorts) {
   });
   const close = bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, phone, learning, browser, audio, stopTracker: tracker.stop, logger, closeBackups });
   const stopTrash = wireTrashMaintenance({ registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady });
-  return { chat, widgetFrame: views.widgetFrame, close: async () => { commands.close(); await stopTrash(); await cleanup(); await close(); } };
+  return { chat, widgetFrame: views.widgetFrame, close: async () => { commands.close(); await computer.close(); await stopTrash(); await cleanup(); await close(); } };
 }
 
 function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, phone, learning, browser, audio, stopTracker, logger, closeBackups }: {

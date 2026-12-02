@@ -84,6 +84,14 @@ const bridge: DifmBridge = {
       return () => { ipcRenderer.removeListener('difm:trash:changed', receive); };
     },
   },
+  computerUse: {
+    request: (input) => ipcRenderer.invoke('difm:computer-use:request', input),
+    onChanged: ({ listener }) => {
+      const receive = () => listener();
+      ipcRenderer.on('difm:computer-use:changed', receive);
+      return () => { ipcRenderer.removeListener('difm:computer-use:changed', receive); };
+    },
+  },
   commands: {
     state: () => ipcRenderer.invoke('difm:commands:state'),
     answer: (input) => ipcRenderer.invoke('difm:commands:answer', input),

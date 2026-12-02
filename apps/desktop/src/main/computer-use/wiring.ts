@@ -1,0 +1,237 @@
+import type { DatabaseSync } from 'node:sqlite';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { IpcMain, IpcMainInvokeEvent } from 'electron';
+import { z } from 'zod';
+import { computerUseChannels, type ComputerProviderApp, type ComputerUseCapabilities, type ComputerUseProvider, type ComputerUseProviderOption, type ComputerUseState } from '../../contracts/computer-use.ts';
+import { command, type DesktopRegistry } from '../commands/service.ts';
+import type { PluginPackages } from '../plugins/packages.ts';
+import { createComputerAudit } from './audit.ts';
+import { openComputerMcp } from './mcp.ts';
+import { mayGrantComputerApp } from './policy.ts';
+import { appSummary, bindComputerCall, type ComputerControls, type ComputerSession } from './session.ts';
+import { computerCommandId, computerToolEntries, computerTools, type ComputerTool } from './tools.ts';
+
+type ProviderEntry = ComputerUseProviderOption & {
+  capabilities: ComputerUseCapabilities;
+  create(ports: { env: NodeJS.ProcessEnv }): ComputerUseProvider;
+};
+const request = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.enum(['state', 'apps', 'stop', 'audit']) }),
+  z.strictObject({ type: z.literal('provider'), provider: z.string().min(1).max(80) }),
+  z.strictObject({ type: z.literal('start'), apps: z.array(z.string().min(1).max(128)).min(1).max(12) }),
+]);
+
+function driverEnv(env: NodeJS.ProcessEnv, driverPath: string | undefined) {
+  const keys = new Set(['PATH', 'HOME', 'USER', 'LOGNAME', 'LANG', 'LC_ALL', 'SYSTEMROOT', 'WINDIR',
+    'USERPROFILE', 'LOCALAPPDATA', 'APPDATA', 'TEMP', 'TMP', 'TMPDIR', 'PROGRAMFILES', 'PROGRAMFILES(X86)', 'PROGRAMDATA']);
+  return { ...Object.fromEntries(Object.entries(env).filter(([key]) => keys.has(key.toUpperCase()) && key.toUpperCase() !== 'PATH')),
+    PATH: driverPath ?? Object.entries(env).find(([key]) => key.toUpperCase() === 'PATH')?.[1] };
+}
+
+type SessionPorts = {
+  enabled: () => boolean; providers: ProviderEntry[]; db: DatabaseSync; pluginId: string;
+  controls?: ComputerControls; changed: () => void; env: NodeJS.ProcessEnv; readPath: () => Promise<string | undefined>;
+};
+
+class ComputerUseHost {
+  readonly ports: SessionPorts;
+  readonly audit: ReturnType<typeof createComputerAudit>;
+  readonly call: ReturnType<typeof bindComputerCall>;
+  readonly persist: (provider: string) => void;
+  session: ComputerSession | undefined;
+  starting: AbortController | undefined;
+  selected: ProviderEntry;
+  appChoices = new Map<string, ComputerProviderApp>();
+  notice: string | null = null;
+  config: string | null = null;
+  closed = false;
+
+  constructor(ports: SessionPorts) {
+    this.ports = ports;
+    const { db, pluginId, providers, controls, changed } = ports;
+    this.audit = createComputerAudit(db);
+    db.exec('CREATE TABLE IF NOT EXISTS computer_use_settings (plugin TEXT PRIMARY KEY, provider TEXT NOT NULL) STRICT');
+    const saved = db.prepare('SELECT provider FROM computer_use_settings WHERE plugin = ?').get(pluginId)?.provider;
+    this.selected = providers.find(({ id }) => id === saved) ?? providers[0]!;
+    const persist = db.prepare('INSERT INTO computer_use_settings VALUES (?, ?) ON CONFLICT(plugin) DO UPDATE SET provider = excluded.provider');
+    this.persist = (provider) => { persist.run(pluginId, provider); };
+    this.call = bindComputerCall({ sessionOf: () => this.session, assertEnabled: () => this.assertEnabled(),
+      stop: (message) => this.stop(message), audit: this.audit, controls, changed });
+  }
+
+  get enabled() { return !this.closed && this.ports.enabled(); }
+
+  assertEnabled() {
+    if (!this.enabled) throw new Error('Enable the bundled computer-use plugin.');
+  }
+
+  stop(message: string) {
+    this.starting?.abort();
+    this.starting = undefined;
+    const former = this.session;
+    this.session = undefined;
+    if (former) {
+      former.controller.abort();
+      former.provider.close();
+      former.closeBanner?.();
+    }
+    this.notice = message;
+    this.ports.changed();
+  }
+
+  async provider(entry: ProviderEntry) {
+    return entry.create({ env: driverEnv(this.ports.env, await this.ports.readPath()) });
+  }
+
+  async listApps() {
+    this.assertEnabled();
+    if (!this.ports.controls || !this.selected.implemented || this.session || this.starting) throw new Error('Desktop app selection is unavailable.');
+    const providerOption = this.selected;
+    const provider = await this.provider(providerOption);
+    try {
+      const apps = (await provider.listApps(AbortSignal.timeout(8000))).filter(mayGrantComputerApp).slice(0, 150);
+      if (providerOption !== this.selected || !this.enabled || this.session || this.starting) throw new Error('Computer Use settings changed. Refresh the app list.');
+      this.appChoices = new Map(apps.map((app) => [app.id, app]));
+      return apps.map(appSummary);
+    } finally { provider.close(); }
+  }
+
+  prepareStart(apps: string[]) {
+    this.assertEnabled();
+    const { controls } = this.ports;
+    if (!controls || !this.selected.implemented || this.session || this.starting) throw new Error('Computer control is unavailable or already active.');
+    if (new Set(apps).size !== apps.length || apps.some((id) => !this.appChoices.has(id))) throw new Error('Refresh the app list and select apps to grant.');
+    return controls;
+  }
+
+  async start(apps: string[]) {
+    const controls = this.prepareStart(apps);
+    const controller = new AbortController();
+    this.starting = controller;
+    let provider: ComputerUseProvider | undefined;
+    let dispose: (() => void) | undefined;
+    try {
+      provider = await this.provider(this.selected);
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
+      const grants = await this.confirmGrants(provider, apps, signal);
+      signal.throwIfAborted();
+      dispose = await controls.show({ stop: () => this.stop('Computer control stopped.') });
+      signal.throwIfAborted();
+      this.assertEnabled();
+      this.notice = null;
+      this.session = { controller, provider, closeBanner: dispose, apps: grants, snapshots: new Map() };
+      this.appChoices.clear();
+      this.ports.changed();
+    } catch (error) {
+      provider?.close();
+      dispose?.();
+      throw error;
+    } finally { if (this.starting === controller) this.starting = undefined; }
+  }
+
+  async confirmGrants(provider: ComputerUseProvider, apps: string[], signal: AbortSignal) {
+    const available = new Map((await provider.listApps(signal)).filter(mayGrantComputerApp).map((app) => [app.id, app]));
+    return new Map(apps.map((id) => {
+      const app = available.get(id);
+      if (!app || app.identity !== this.appChoices.get(id)?.identity) throw new Error('A selected app changed. Refresh the app list.');
+      return [id, app] as const;
+    }));
+  }
+
+  configure(id: string) {
+    this.assertEnabled();
+    const next = this.ports.providers.find((provider) => provider.id === id);
+    if (!next) throw new Error('Unknown computer-use provider.');
+    if (next === this.selected) return;
+    this.persist(next.id);
+    this.selected = next;
+    this.appChoices.clear();
+    this.stop('Computer-use provider changed.');
+  }
+
+  state(): ComputerUseState {
+    return {
+      enabled: this.enabled, native: Boolean(this.ports.controls), active: Boolean(this.session), provider: this.selected.id,
+      providers: this.ports.providers.map(({ id, label, implemented }) => ({ id, label, implemented })),
+      grants: [...(this.session?.apps.values() ?? [])].map(appSummary), notice: this.notice,
+      mcpConfig: this.enabled ? this.config : null, hotkey: this.ports.controls?.hotkey ?? null,
+    };
+  }
+
+  async run(operation: ComputerTool, input: unknown, signal: AbortSignal) {
+    if (operation !== 'capabilities') return this.call(operation, input, signal);
+    this.assertEnabled();
+    computerTools.capabilities.input.parse(input);
+    return { provider: this.selected.id, native: Boolean(this.ports.controls), active: Boolean(this.session),
+      capabilities: this.session?.provider.capabilities ?? this.selected.capabilities, manualOnly: ['drag', 'propose_handoff'] };
+  }
+}
+
+// Starting control and granting apps stay owner-only in Agent Plugins; stopping and reading the audit are open to chat.
+function registerControlCommands({ registry, host }: { registry: DesktopRegistry; host: ComputerUseHost }) {
+  registry.register(command({
+    id: 'computer.stop', description: 'Stop the active computer-control session and revoke its app grants.', risk: 'local-reversible',
+    input: z.strictObject({}), output: z.object({ active: z.boolean() }),
+    apply: () => { host.stop('Computer control stopped.'); return { active: Boolean(host.session) }; },
+  }));
+  registry.register(command({
+    id: 'computer.audit', description: 'List recent computer-control actions with status and app, without captures.', risk: 'read',
+    input: z.strictObject({}), output: z.array(z.object({ at: z.number(), operation: z.string(), app: z.string(), status: z.string(), captured: z.boolean() })),
+    apply: () => host.audit.recent().map(({ at, operation, app, status, thumbnail }) => ({ at, operation, app, status, captured: Boolean(thumbnail) })),
+  }));
+}
+
+function registerComputerTools({ registry, ipcMain, assertSender, host }: {
+  registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>;
+  assertSender: (input: { event: IpcMainInvokeEvent }) => void; host: ComputerUseHost;
+}) {
+  for (const [operation, tool] of computerToolEntries) {
+    registry.register(command({
+      id: computerCommandId(operation), description: tool.description, risk: tool.read ? 'read' : 'bulk',
+      input: tool.input, output: z.unknown(), apply: (input, caller) => host.run(operation, input, caller.signal ?? AbortSignal.timeout(65_000)),
+    }));
+  }
+  registerControlCommands({ registry, host });
+  ipcMain.handle(computerUseChannels.request, async (event, raw: unknown) => {
+    assertSender({ event });
+    const input = request.parse(raw);
+    switch (input.type) {
+      case 'audit': return host.audit.recent();
+      case 'apps': return host.listApps();
+      case 'provider': host.configure(input.provider); break;
+      case 'start': await host.start(input.apps); break;
+      case 'stop': host.stop('Computer control stopped.'); break;
+    }
+    return host.state();
+  });
+}
+
+export async function wireComputerUse({ db, packages, userData, registry, ipcMain, assertSender, publishChange, env, readPath, controls }: {
+  db: DatabaseSync; packages: PluginPackages; userData: string; registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>;
+  assertSender: (input: { event: IpcMainInvokeEvent }) => void; publishChange: (input: { channel: string }) => void;
+  env: NodeJS.ProcessEnv; readPath: () => Promise<string | undefined>; controls?: ComputerControls;
+}) {
+  const plugin = packages.listBundled().find(({ contributions }) => contributions?.computerUse);
+  const declaration = plugin?.contributions?.computerUse;
+  if (!plugin || !declaration) return { refresh: () => {}, close: async () => {} };
+  const root = path.join(packages.bundledDir, plugin.id);
+  const { providers } = await import(pathToFileURL(path.join(root, declaration.adapter)).href) as { providers: ProviderEntry[] };
+  const enabled = () => {
+    const current = packages.find({ id: plugin.id });
+    return current?.enabled === true && current.bundled === true && current.digest === plugin.digest;
+  };
+  const host = new ComputerUseHost({ db, providers, pluginId: plugin.id, controls, env, readPath, enabled,
+    changed: () => publishChange({ channel: computerUseChannels.changed }) });
+  registerComputerTools({ registry, ipcMain, assertSender, host });
+  const endpoint = controls ? await openComputerMcp({ userData, script: path.join(root, declaration.mcp), run: host.run.bind(host) }).catch(() => null) : null;
+  host.config = endpoint?.config ?? null;
+  return {
+    refresh: () => { if ((host.session || host.starting) && !host.enabled) host.stop('The computer-use plugin was disabled.'); },
+    close: async () => {
+      host.closed = true;
+      host.stop('Computer control stopped.');
+      await endpoint?.close();
+    },
+  };
+}

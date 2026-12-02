@@ -1,0 +1,26 @@
+.difm-computer-dialog {
+  width: min(580px, calc(100vw - 40px));
+  max-height: 85vh;
+  box-sizing: border-box;
+  color: var(--shell-text, CanvasText);
+  background: var(--shell-panel, Canvas);
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 14px;
+  padding: 22px;
+}
+.difm-computer-dialog::backdrop { background: #0e102180; }
+.difm-computer-heading, .difm-computer-provider {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+.difm-computer-heading h2, .difm-computer-heading h3 { margin: 0; }
+.difm-computer-dialog section, .difm-computer-dialog details, .difm-computer-provider { margin-top: 18px; }
+.difm-computer-apps { display: grid; gap: 7px; margin: 12px 0; max-height: 180px; overflow: auto; }
+.difm-computer-dialog textarea { width: 100%; box-sizing: border-box; font-family: monospace; }
+.difm-computer-audit ol { padding: 0; list-style: none; }
+.difm-computer-audit li { display: flex; align-items: center; gap: 14px; padding: 10px 0; }
+.difm-computer-audit li p { margin: 0; }
+.difm-computer-audit img { height: auto; object-fit: contain; border-radius: 4px; }
+.difm-computer-no-image { width: 100px; text-align: center; font-size: 0.75rem; }
