@@ -84,10 +84,10 @@
 .difm-dialog .jini-confirm-dialog-actions > button:last-child {
   background: var(--accent);
   border-color: transparent;
-  color: white;
+  color: var(--accent-ink);
 }
-.difm-dialog .jini-confirm-dialog-actions > button:last-child:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 90%, black); }
-.difm-dialog .jini-confirm-dialog-actions > button.jini-btn-danger { background: var(--danger-fill); }
+.difm-dialog .jini-confirm-dialog-actions > button:last-child:hover:not(:disabled) { background: var(--accent-hover); }
+.difm-dialog .jini-confirm-dialog-actions > button.jini-btn-danger { background: var(--danger-fill); color: white; }
 .difm-dialog .jini-confirm-dialog-actions > button.jini-btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger-fill) 90%, black); }
 .difm-dialog :is(.jini-dialog-close, .jini-confirm-dialog-actions > button):disabled { opacity: .5; cursor: default; }
 .difm-dialog-body [role='alert'] { color: var(--difm-danger); }

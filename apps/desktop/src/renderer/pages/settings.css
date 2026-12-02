@@ -15,7 +15,7 @@
 .difm-interface-row input { appearance: none; position: relative; width: 38px; height: 22px; flex: none; margin: 0; border-radius: 999px; background: #a7a7a7; cursor: pointer; }
 .difm-interface-row input::before { content: ''; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 50%; background: white; box-shadow: var(--shadow-sm); }
 .difm-interface-row input:checked { background: var(--accent); }
-.difm-interface-row input:checked::before { inset-inline-start: 19px; }
+.difm-interface-row input:checked::before { inset-inline-start: 19px; background: var(--accent-ink); }
 
 
 .difm-language-settings { margin: 0; }

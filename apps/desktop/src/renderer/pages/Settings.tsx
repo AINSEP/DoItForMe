@@ -14,6 +14,7 @@ import type { NotificationsBridge } from '../../contracts/notifications.ts';
 import { NotificationSettings } from './notifications/NotificationSettings.tsx';
 import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
 import { Glyph } from '../components/ShellChrome.tsx';
+import { themeChoices, themeModes } from '../components/ThemePicker.tsx';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
 import { InlinePageTabs } from './InlinePageTabs.tsx';
 import type { AudioBridge } from '../../contracts/audio.ts';
@@ -110,23 +111,20 @@ function SettingsEmpty({ title, hint }: { title: string; hint?: string }) {
   return <div className="difm-card difm-settings-empty"><EmptyState title={title} {...(hint ? { hint } : {})} /></div>;
 }
 
-const themeChoices = [
-  { id: 'system', label: 'System', icon: 'computer-line' },
-  { id: 'light', label: 'Light', icon: 'sun-line' },
-  { id: 'dark', label: 'Dark', icon: 'moon-line' },
-] as const;
-
-function InterfaceSettings({ preferences, changePreference, theme, onThemeChange }: Pick<SettingsProps,
-  'preferences' | 'changePreference' | 'theme' | 'onThemeChange'>) {
+function InterfaceSettings({ preferences, changePreference, onThemeChange }: Pick<SettingsProps,
+  'preferences' | 'changePreference' | 'onThemeChange'>) {
   const t = useT();
   return (
     <div className="difm-interface-settings">
       <section className="difm-card difm-interface-row" aria-label={t('Appearance')}>
         <div><h3>{t('Color scheme')}</h3><p>{t('Choose how Do It For Me looks on this computer.')}</p></div>
         <div className="jini-seg-control" role="group" aria-label={t('Color scheme')}>
-          {themeChoices.map(({ id, label, icon }) => <button type="button" key={id}
-            className={`jini-seg-btn${theme === id ? ' active' : ''}`} aria-pressed={theme === id}
-            onClick={() => onThemeChange(id)}><Glyph name={icon} />{t(label)}</button>)}
+          {themeModes.map((id) => {
+            const { label, icon } = themeChoices[id];
+            const active = preferences.theme === id;
+            return <button type="button" key={id} className={`jini-seg-btn${active ? ' active' : ''}`} aria-pressed={active}
+              onClick={() => onThemeChange(id)}><Glyph name={icon} />{t(label)}</button>;
+          })}
         </div>
       </section>
       <label className="difm-card difm-interface-row">
