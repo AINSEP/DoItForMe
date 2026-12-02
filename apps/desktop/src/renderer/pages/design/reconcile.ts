@@ -1,5 +1,5 @@
 import type { DesignAsset, DesignBoard, DesignScreen } from '../../../contracts/design.ts';
-import { isScreenTitle, markElements, screenElements, screenIdFromLink, screenRect, titleId, type Element } from './scene.ts';
+import { isScreenTitle, markElements, screenElements, screenIdOf, screenRect, titleId, type Element } from './scene.ts';
 
 /** Revisions of the screens whose database position and title were last applied to the scene. */
 export type Applied = Map<string, number>;
@@ -8,13 +8,13 @@ function patch(element: Element, fields: Record<string, unknown>): Element {
   return { ...element, ...fields, version: element.version + 1, versionNonce: Math.floor(Math.random() * 2 ** 31), updated: Date.now() } as Element;
 }
 
-export const screenIdOf = (element: Element) => element.type === 'embeddable' ? screenIdFromLink(element.link as string | null) : undefined;
+export { screenIdOf };
 
 type Pass = { screens: Map<string, DesignScreen>; applied: Applied; present: Set<string>; changed: boolean };
 
 function fresh(screen: DesignScreen, element: Element) {
   const [frame] = screenElements(screen);
-  return patch(element, { ...screenRect(screen), isDeleted: false, link: frame!.link });
+  return patch(element, { ...screenRect(screen), isDeleted: false, link: frame!.link, customData: frame!.customData });
 }
 
 function keepScreen(element: Element, id: string, pass: Pass): Element {

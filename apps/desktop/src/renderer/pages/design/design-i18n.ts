@@ -4,6 +4,8 @@ export const designEs = {
   'Design is unavailable.': 'Diseño no está disponible.',
   'New board': 'Nuevo tablero',
   'Rename board': 'Renombrar tablero',
+  'Edit by hand': 'Editar a mano',
+  'Stop editing by hand': 'Dejar de editar a mano',
   'Board title': 'Título del tablero',
   'Create board': 'Crear tablero',
   'Save title': 'Guardar título',

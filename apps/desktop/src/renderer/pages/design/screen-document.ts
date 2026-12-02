@@ -1,6 +1,8 @@
 import { frameSizes, type DesignScreen } from '../../../contracts/design.ts';
 
-const policy = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; base-uri \'none\'; form-action \'none\'">';
+// No base-uri: a srcdoc frame inherits the app's base URL, which base-uri 'none' reports as a violation. The
+// sanitizer strips <base>, and default-src 'none' already keeps the screen offline.
+const policy = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; form-action \'none\'">';
 const reset = '<style>html,body{margin:0;min-height:100%;-webkit-font-smoothing:antialiased}::-webkit-scrollbar{display:none}</style>';
 
 export function withAssets(html: string, assets: ReadonlyMap<string, string>) {

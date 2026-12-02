@@ -16,6 +16,15 @@ export function screenIdFromLink(link: string | null | undefined) {
     return url.protocol === 'https:' && url.host === screenHost ? url.pathname.slice(1) : undefined;
   } catch { return undefined; }
 }
+/**
+ * The screen an embeddable shows. Excalidraw needs the link only to validate the embed; the board then clears it so
+ * Excalidraw draws no "open link" icon, and the id stays in customData.
+ */
+export function screenIdOf(element: { type: string; link?: string | null; customData?: Record<string, unknown> }) {
+  if (element.type !== 'embeddable') return undefined;
+  const kept = element.customData?.['screenId'];
+  return screenIdFromLink(element.link) ?? (typeof kept === 'string' ? kept : undefined);
+}
 export const titleId = (screenId: string) => `title-${screenId}`;
 export const isScreenTitle = (element: { id: string }) => element.id.startsWith('title-');
 
@@ -39,7 +48,7 @@ export function screenElements(screen: DesignScreen): Element[] {
     { type: 'rectangle', id: screen.id, x: screen.x, y: screen.y, width: screen.width, height: screen.height, strokeColor: 'transparent', backgroundColor: 'transparent', roughness: 0, groupIds: [group] },
     { type: 'text', id: titleId(screen.id), x: screen.x, y: screen.y - 34, text: screen.title, fontSize: 20, fontFamily: 2, strokeColor: '#6b6f76', groupIds: [group] },
   ]);
-  return [{ ...frame!, type: 'embeddable', link: screenLink(screen.id), roundness: { type: 3 } } as Element, title!];
+  return [{ ...frame!, type: 'embeddable', link: screenLink(screen.id), customData: { screenId: screen.id }, roundness: { type: 3 } } as Element, title!];
 }
 
 export const screenRect = (screen: Rect): Rect => ({ x: screen.x, y: screen.y, width: screen.width, height: screen.height });

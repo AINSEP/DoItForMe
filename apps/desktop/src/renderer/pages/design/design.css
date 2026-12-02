@@ -38,6 +38,9 @@
 }
 .difm-design-canvas { position: relative; flex: 1; min-height: 0; }
 .difm-design-canvas .sketch-editor, .difm-design-canvas .sketch-canvas-wrap { position: absolute; inset: 0; }
+/* The assistant designs; the owner pans, zooms and selects. Drawing tools and the style panel appear with Edit by hand. */
+.difm-design-canvas:not(.is-editing) :is(.App-toolbar-container, .App-menu__left, .App-bottom-bar, .layer-ui__wrapper__top-right .sidebar-trigger, .HintViewer) { display: none !important; }
+.difm-design-actions .difm-icon-button[aria-pressed='true'] { color: var(--accent); background: var(--accent-dim); }
 
 .difm-design-frame { position: relative; overflow: hidden; background: #fff; border-radius: 32px; }
 .difm-design-frame::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%); pointer-events: none; }
@@ -77,5 +80,7 @@
   position: relative; margin-inline: auto; overflow: hidden; border-radius: 20px; background: #fff;
   box-shadow: 0 0 0 1px var(--border), 0 16px 40px -16px rgb(0 0 0 / 35%);
 }
-.difm-design-markup-dock { position: relative; min-height: 8px; margin-block: var(--space-3); }
+.difm-design-markup-dock { display: flex; justify-content: center; min-height: 72px; margin-block: var(--space-3); }
+/* Jini's dock floats over the bottom of its host; here it sits in the dialog, under the screen, in normal flow. */
+.difm-design-markup-dock > * { position: relative !important; inset: auto !important; transform: none !important; }
 .difm-design-modal.is-markup > .difm-design-actions { justify-content: flex-end; }

@@ -55,12 +55,15 @@ function useBoardCommands(bridge: DesignBridge, board: DesignBoard, run: Action)
   return { exportAs, addImage };
 }
 
-function BoardToolbar({ bridge, board, selected, open, action }: {
-  bridge: DesignBridge; board: DesignBoard; selected: string[]; open: (dialog: Dialog) => void; action: ReturnType<typeof useBoardAction>;
-}) {
+type ToolbarProps = {
+  board: DesignBoard; selected: string[]; open: (dialog: Dialog) => void; action: ReturnType<typeof useBoardAction>;
+  commands: ReturnType<typeof useBoardCommands>; editing: boolean; setEditing: (editing: boolean) => void;
+};
+
+function BoardToolbar({ board, selected, open, action, commands, editing, setEditing }: ToolbarProps) {
   const t = useT();
   const file = useRef<HTMLInputElement>(null);
-  const { exportAs, addImage } = useBoardCommands(bridge, board, action.run);
+  const { exportAs, addImage } = commands;
   return <header className="difm-design-toolbar">
     <div className="difm-design-toolbar-title">
       <a className="difm-icon-button" href={designHash()} title={t('All boards')} aria-label={t('All boards')}><Glyph name="arrow-left-line" size={17} /></a>
@@ -79,14 +82,15 @@ function BoardToolbar({ bridge, board, selected, open, action }: {
       <IconButton label={selected.length === 1 ? t('Mark up the selected screen') : t('Select one screen to mark it up')} icon="mark-pen-line" disabled={selected.length !== 1} onClick={() => open('markup')} />
       <IconButton label={t('Export HTML to Library')} icon="html5-line" disabled={action.busy || !board.screens.length} onClick={() => exportAs('html')} />
       <IconButton label={t('Export React to Library')} icon="reactjs-line" disabled={action.busy || !board.screens.length} onClick={() => exportAs('react')} />
+      <IconButton label={editing ? t('Stop editing by hand') : t('Edit by hand')} icon="pencil-ruler-2-line" aria-pressed={editing}
+        onClick={() => setEditing(!editing)} />
       <IconButton label={t('Ask the assistant')} icon="sparkling-2-line" onClick={() => window.dispatchEvent(new Event('difm:office-assist'))} />
     </div>
   </header>;
 }
 
-function useAssistantSelection(board: DesignBoard | undefined, selected: readonly string[]) {
+function useAssistantSelection(board: DesignBoard, selected: readonly string[]) {
   useEffect(() => {
-    if (!board) return;
     const screens = board.screens.filter(({ id }) => selected.includes(id)).slice(0, 24).map(({ id, title }) => ({ id, title }));
     selectAssistantObject({ kind: 'design', id: board.id, title: board.title, screens });
   }, [board, selected]);
@@ -100,19 +104,26 @@ function BoardDialogs({ bridge, board, dialog, selected, close }: { bridge: Desi
   return null;
 }
 
+function OpenBoard({ bridge, board, error }: { bridge: DesignBridge; board: DesignBoard; error?: string | undefined }) {
+  const t = useT();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [dialog, setDialog] = useState<Dialog>();
+  const [editing, setEditing] = useState(false);
+  const action = useBoardAction();
+  const commands = useBoardCommands(bridge, board, action.run);
+  useAssistantSelection(board, selected);
+  return <section className="difm-design-board">
+    <BoardToolbar board={board} selected={selected} open={setDialog} action={action} commands={commands} editing={editing} setEditing={setEditing} />
+    {error && <p role="alert">{t(error)}</p>}
+    {!board.screens.length && <p className="difm-design-empty">{t('Ask the assistant to design screens. They appear here as it works.')}</p>}
+    <BoardCanvas key={board.id} bridge={bridge} board={board} editing={editing} onSelect={setSelected} onImage={commands.addImage} />
+    <BoardDialogs bridge={bridge} board={board} dialog={dialog} selected={selected} close={() => setDialog(undefined)} />
+  </section>;
+}
+
 export function BoardView({ bridge, id }: { bridge: DesignBridge; id: string }) {
   const t = useT();
   const { value: board, error } = useBoard(bridge, id);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [dialog, setDialog] = useState<Dialog>();
-  const action = useBoardAction();
-  useAssistantSelection(board, selected);
   if (!board) return error ? <p role="alert">{t(error)}</p> : <p role="status">{t('Opening board…')}</p>;
-  return <section className="difm-design-board">
-    <BoardToolbar bridge={bridge} board={board} selected={selected} open={setDialog} action={action} />
-    {error && <p role="alert">{t(error)}</p>}
-    {!board.screens.length && <p className="difm-design-empty">{t('Ask the assistant to design screens. They appear here as it works.')}</p>}
-    <BoardCanvas key={board.id} bridge={bridge} board={board} onSelect={setSelected} />
-    <BoardDialogs bridge={bridge} board={board} dialog={dialog} selected={selected} close={() => setDialog(undefined)} />
-  </section>;
+  return <OpenBoard bridge={bridge} board={board} error={error} />;
 }

@@ -52,7 +52,8 @@ export function MarkupDialog({ bridge, board, screen, onClose }: { bridge: Desig
   const [dock, setDock] = useState<HTMLDivElement | null>(null);
   const port = useMarkupPort({ bridge, board, screen, stage, onDone: onClose });
   const device = frameSizes[screen.frame];
-  const scale = Math.min(1, 640 / device.height, 760 / device.width);
+  // The dialog holds the heading, the screen, the markup toolbar under it and the Close row inside the window.
+  const scale = Math.min(1, Math.max(320, window.innerHeight - 300) / device.height, 760 / device.width);
   return <DesignModal title={t('Mark up {title}', { title: screen.title })} onClose={onClose} className="is-markup">
     <div className="difm-design-markup-head">
       <h2>{t('Mark up {title}', { title: screen.title })}</h2>
