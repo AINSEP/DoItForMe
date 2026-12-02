@@ -82,11 +82,12 @@ function PairingCode({ challenge, account, channel }: { challenge: NonNullable<S
 function ConnectedAccount({ account, channel, status, busy, run }: {
   account: string; channel: MessagingChannelView; status: Status; busy: boolean; run: (request: MessagingAction) => Promise<void>;
 }) {
-  const { paired, challenge, pollingProblem } = status;
+  const { paired, challenge, pollingProblem, voiceProblem } = status;
   return <div className="difm-messaging-settings">
     <p role="status">{account} · {paired ? 'Paired' : 'Ready to pair'}</p>
     {challenge && <PairingCode challenge={challenge} account={account} channel={channel} />}
     {pollingProblem && <p role="alert">{pollingProblem}</p>}
+    {paired && voiceProblem && <p role="alert">{voiceProblem}</p>}
     <div className="difm-page-actions">
       {paired
         ? <button className="difm-button" type="button" disabled={busy} onClick={() => void run({ action: 'unpair' })}>Unpair</button>

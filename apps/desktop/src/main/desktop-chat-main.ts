@@ -28,6 +28,7 @@ import { createSystemClock } from '@jini-ai/platform/system';
 import type { ChatMessage } from '@jini-ai/chat';
 import { buildPdfTools } from './pdf/tools.ts';
 import { buildSheetTools, sheetGuidance } from './sheets/tools.ts';
+import { scanGuidance } from './ocr/tools.ts';
 import { buildLibraryTools, libraryGuidance, visibleItem } from './library/tools.ts';
 import type { DesktopLibrary } from './library-wiring.ts';
 import type { PdfLibrary } from './pdf/library.ts';
@@ -54,7 +55,9 @@ import { bindDesktopTurnPolicy, usesScopedChatMcp, type DesktopRunScope } from '
 import type { DesktopNotesWiring } from './notes-wiring.ts';
 import type { DesktopMemory } from './memory-wiring.ts';
 import { buildWorkspaceSectionTool } from './workspace-tools.ts';
-import { buildViewTools } from './views/tools.ts';
+import { deckGuidance } from './slides/tools.ts';
+import { bindViewPlacement, buildViewTools } from './views/tools.ts';
+import { registerPluginInvocationCommands } from './plugins/invoke-tool.ts';
 import { desktopToolsForRun } from './memory/run.ts';
 import type { bindPhoneArtifacts } from './phone-artifacts.ts';
 import type { bindMessageTools } from './messaging-tools.ts';
@@ -151,8 +154,11 @@ function allowLinkedPdf({ scope, id, library }: { scope: DesktopRunScope | null;
   } catch { return false; }
 }
 
-function chatEffectTools({ scopeOf, library, views }: {
+type PluginTools = Omit<Parameters<typeof registerPluginInvocationCommands>[0], 'registry' | 'place' | 'canWrite'>;
+
+function chatEffectTools({ registry, scopeOf, library, views, pluginTools, externalWritesAllowed }: {
   scopeOf: (input: { runId: string }) => DesktopRunScope | null; library?: DesktopLibrary; views?: PageServices;
+  registry: DesktopRegistry; pluginTools?: PluginTools; externalWritesAllowed: () => boolean;
 }) {
   const read = bindPublicWeb({});
   const chatForRun = (runId: string) => scopeOf({ runId })?.libraryChatId;
@@ -170,13 +176,16 @@ function chatEffectTools({ scopeOf, library, views }: {
     try { return Boolean(visibleItem({ library: library.library, chatId, reference, approved: scopeOf({ runId })?.approvedFileIds })); }
     catch { return false; }
   };
+  const viewPorts = views && { ...views, chatForRun, allowedImage, allowedSource, activeViewForRun };
+  if (pluginTools) registerPluginInvocationCommands({ ...pluginTools, registry, place: viewPorts && bindViewPlacement(viewPorts),
+    canWrite: (runId) => scopeOf({ runId })?.externalWritesAllowed === true && externalWritesAllowed() });
   return [
     buildChatRenderTool({
       surfaces: ({ runId }) => chatForRun(runId) ? scopeOf({ runId })?.surfaces ?? [] : undefined,
       allowedImage: ({ runId, reference }) => allowedImage(runId, reference),
     }),
     buildWorkspaceSectionTool(scopeOf),
-    ...(views ? buildViewTools({ ...views, chatForRun, allowedImage, allowedSource, activeViewForRun }) : []),
+    ...(viewPorts ? buildViewTools(viewPorts) : []),
     ...(views?.editors ? buildEmbeddedTools({ ...views, editors: views.editors, chatForRun, activeViewForRun, activeOfficeForRun: (id) => scopeOf({ runId: id })?.activeOfficeId, selectionForRun: (id) => scopeOf({ runId: id })?.assistantContext?.object }) : []),
     ...(library ? mediaTools({ scopeOf, ...library }) : []),
     ...buildWebTools({ read, active: (input) => Boolean(scopeOf(input)?.libraryChatId),
@@ -186,18 +195,19 @@ function chatEffectTools({ scopeOf, library, views }: {
 
 type ToolPorts = {
   registry: DesktopRegistry; mcp: ExternalMcp; browser?: BrowserCompanion; phoneArtifacts?: ReturnType<typeof bindPhoneArtifacts>;
+  pluginTools?: PluginTools;
   registrations: ReturnType<typeof desktopRegistrations>; externalWritesAllowed: () => boolean; pdf?: DesktopPdf; notes?: DesktopNotesWiring;
   tasks: TaskService; packages: PluginPackages; stop: ReturnType<typeof bindTaskRunStop>; library?: DesktopLibrary; views?: PageServices;
   libraryTools: (input: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun' | 'approvedFiles'>) => ReturnType<typeof buildLibraryTools>;
 };
 
-function domainTools({ registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views, phoneArtifacts, scopeOf }: ToolPorts & {
+function domainTools({ registry, pluginTools, registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views, phoneArtifacts, scopeOf }: ToolPorts & {
   scopeOf: (input: { runId: string }) => DesktopRunScope | null;
 }) {
   const chatForRun = ({ runId }: { runId: string }) => scopeOf({ runId })?.libraryChatId;
   const phone = phoneArtifacts?.tool((runId) => scopeOf({ runId })?.phone);
   return [
-    ...chatEffectTools({ scopeOf, library, views }),
+    ...chatEffectTools({ registry, scopeOf, library, views, pluginTools, externalWritesAllowed }),
     buildPluginTool({ packages, scopeOf }),
     ...(phone ? [phone] : []),
     ...registrations({ externalWritesAllowed: ({ runId }) => {
@@ -262,9 +272,10 @@ function hostRunPorts({ runtime, userData, eventLog }: { runtime: DesktopRuntime
   };
 }
 
-function startHost({ registry, runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser }: {
+function startHost({ registry, runtime, userData, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools }: {
   registry: DesktopRegistry; tasks: TaskService; credentialTools: DesktopCredentialTools; mcp: ExternalMcp; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary; views?: PageServices; extraTools: ToolRegistration[]; packages: PluginPackages; runtime: DesktopRuntime; userData: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
   messageTools?: MessageTools; phoneArtifacts?: ReturnType<typeof bindPhoneArtifacts>; browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore; activity: ToolActivity;
+  pluginTools?: PluginTools;
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ tasks });
   const registrations = desktopRegistrations({ mcp, packages, tasks, memory, credentialTools, extraTools, messageTools });
@@ -275,7 +286,7 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
   const audit = bindCommandActivity({ activity, registry, agentForRun: (id) => activityLog.agentForRun(id) });
   const activityLog = bindRunActivity({ eventLog, activity, observeResult: audit.observeResult,
     observePhone: (runId, payload) => scopeOf({ runId })?.phone?.recordActivity(payload) });
-  const { tools, toolIds, startupToolIds, fastTools, scopeOf } = bindDesktopTools({ audit, registry, mcp, registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views, phoneArtifacts, browser });
+  const { tools, toolIds, startupToolIds, fastTools, scopeOf } = bindDesktopTools({ audit, registry, mcp, registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views, phoneArtifacts, browser, pluginTools });
   return createAssistantHost<DesktopRunScope, null, ChatMessage>({
     app: bindAssistantBridge(audit),
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
@@ -293,7 +304,7 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
       skillInstructions: (prompt, scopedTools) => selectedSkillInstructions(packages, prompt, scopedTools),
       isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + describeLearnedSkills({ skills })
-        + (scope.scheduled || scope.channelMessage ? '' : taskGuidance(scope) + embeddedGuidance + (library ? libraryGuidance + sheetGuidance : '')) }),
+        + (scope.scheduled || scope.channelMessage ? '' : taskGuidance(scope) + embeddedGuidance + (library ? libraryGuidance + sheetGuidance + scanGuidance : '') + ' ' + deckGuidance) }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.4' },
       createReporter: desktopReporter,
@@ -308,14 +319,15 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
     });
 }
 
-export async function createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, views, extraTools = [], messageTools, activity, fastApi, skills, phoneArtifacts, browser }: {
+export async function createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, views, extraTools = [], messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools }: {
   registry: DesktopRegistry; userData: string; appVersion: string; readyRuntime: Promise<DesktopRuntime>; mcp: ExternalMcp; packages: PluginPackages; tasks: TaskService; credentialTools: DesktopCredentialTools; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary;
   conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; activity: ToolActivity; views?: PageServices; extraTools?: ToolRegistration[]; messageTools?: MessageTools; phoneArtifacts?: ReturnType<typeof bindPhoneArtifacts>; browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore;
+  pluginTools?: PluginTools;
 }) {
   const runtime = await readyRuntime;
   try {
     await packages.ready;
-    const { host, finishRun, bufferedText } = await startHost({ registry, runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser });
+    const { host, finishRun, bufferedText } = await startHost({ registry, runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools });
     return {
       host, finishRun, bufferedText,
       supportsFastModel: fastApi?.supports,

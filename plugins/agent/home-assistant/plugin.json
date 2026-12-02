@@ -1,0 +1,37 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "home-assistant",
+  "version": "1.0.0",
+  "description": "See what's happening at home and control granted devices, scenes, and scripts.",
+  "keywords": ["home-assistant", "smart home", "lights", "thermostat", "scene", "script"],
+  "extensions": {
+    "difm": {
+      "displayName": "Home Assistant",
+      "desktopGuidance": "For Home Assistant readings or what's on, read what-is-on-in-the-house. For explicitly requested device changes, scenes, or scripts, read set-the-scene. The owner connects and grants access in the plugin Settings tab. Never ask for a token in chat.",
+      "chatTools": {
+        "list_areas": "List Home Assistant rooms",
+        "list_devices": "List Home Assistant devices",
+        "list_entities": "List Home Assistant entities",
+        "get_states": "Read live Home Assistant entity states"
+      },
+      "scopedControls": {
+        "server": "home-assistant",
+        "inventoryTool": "control_inventory",
+        "reviewTool": "review_control",
+        "endpointLabel": "Home Assistant URL",
+        "tokenLabel": "Long-lived access token",
+        "collectionsLabel": "Rooms",
+        "resourcesLabel": "Devices, scenes, and scripts",
+        "instructions": "Use the base URL of your Home Assistant instance and a long-lived access token from your Home Assistant profile. For a room grant, the entity's assigned area takes precedence over its device's area. Scenes and scripts require individual grants and can affect multiple devices.",
+        "tools": {
+          "turn_on": "Turn on",
+          "turn_off": "Turn off",
+          "set_brightness": "Set light brightness (%)",
+          "set_temperature": "Set thermostat target temperature",
+          "run_scene": "Run scene",
+          "run_script": "Start script"
+        }
+      }
+    }
+  }
+}

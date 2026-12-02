@@ -96,10 +96,11 @@ function bindPolling({ channel, vault, store, now, sessions, sending, receive, .
     const cursor = store.cursor({ accountId: account.id, at: now() });
     const updates = await channel.poll({ credential, cursor, signal });
     await Promise.allSettled(sending);
+    const voiceSession = { credential, signal };
     for (const { cursor, message, at } of updates) {
       if (signal.aborted || ports.enabled?.() === false) break;
-      if (message?.event) await receive({ account, message: { ...message, ...message.event }, signal });
-      else if (message && at !== undefined) await receive({ account, message: { ...message, id: 'poll:' + cursor, at }, signal });
+      if (message?.event) await receive({ account, message: { ...message, ...message.event }, signal, voiceSession });
+      else if (message && at !== undefined) await receive({ account, message: { ...message, id: 'poll:' + cursor, at }, signal, voiceSession });
       else handle({ message, account, challenge: sessions.activeChallenge(), consume: sessions.consume });
       store.advance({ accountId: account.id, cursor, at: now() });
     }

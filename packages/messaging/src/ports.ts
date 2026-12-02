@@ -9,8 +9,9 @@ export type Delivery =
   | { kind: 'permanent-failure' | 'confirmed-no-effect' | 'uncertain' };
 
 export type ChannelAttachment = { name: string; mime: string; base64: string };
+export type VoiceReference = { id: string; at: number };
 
-type Message = Peer & { text: string; replyTo?: { messageId: string; userId: string } };
+type Message = Peer & { text: string; voice?: VoiceReference; replyTo?: { messageId: string; userId: string } };
 type MessageEvent = { id: string; at: number; context?: string };
 export type Incoming = { cursor: number; at?: number; message?: Message & { event?: MessageEvent } };
 export type ReceivedMessage = Message & MessageEvent;
@@ -77,6 +78,7 @@ export type MessagingPorts = {
     receive: (input: {
       pairing: Pairing; text: string; signal: AbortSignal; reply?: (text: string) => Promise<Delivery>;
     }) => Promise<void>;
+    voice?: (input: { voice: VoiceReference; credential: string; signal: AbortSignal }) => void;
     receipt: (input: WebhookReceipt & { pairingId: string }) => void;
   };
 };

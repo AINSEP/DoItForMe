@@ -75,8 +75,14 @@ export function readAgentPackageServers({ files, id }: { files: ReadonlyMap<stri
     const managed = readBundledStdio({ id, name, config, manifest: pluginManifest, files, directory: localDirectory });
     if (managed) return managed;
     const oauth = contributions?.oauth && Object.hasOwn(contributions.oauth, name) ? contributions.oauth[name] : undefined;
-    return describeServer({ id, name, config, oauth, localEntry: bundled ? bundledEntry({ config, files }) : undefined });
+    const server = describeServer({ id, name, config, oauth, localEntry: bundled ? bundledEntry({ config, files }) : undefined });
+    return bundled ? addWriteDeclarations(server, config) : server;
   });
+}
+
+function addWriteDeclarations(server: InstalledPackage['mcpServers'][number], config: McpServerConfig) {
+  const writeTools = config.type === 'stdio' ? undefined : config.defaultTools?.write;
+  return writeTools?.length ? { ...server, writeTools } : server;
 }
 
 function oauthSource({ name, config, oauth }: { name: string; config: McpServerConfig; oauth?: PluginOAuth }) {

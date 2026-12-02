@@ -1,13 +1,14 @@
 import type { ChannelAdapter } from '@difm/messaging';
 import { z } from 'zod';
+import { audioData } from '../contracts/audio.ts';
 import type { LocalPluginMcp } from './plugins/local-mcp.ts';
 
 const identifier = z.string().min(1).max(128);
 const identity = z.object({ id: identifier, label: identifier });
 const peer = { chatId: identifier, userId: identifier };
-const message = z.object({ ...peer, text: z.string().max(512),
-  replyTo: z.object({ messageId: identifier, userId: identifier }).optional() });
 const at = z.number().int().nonnegative();
+const message = z.object({ ...peer, text: z.string().max(512), voice: z.object({ id: identifier, at }).optional(),
+  replyTo: z.object({ messageId: identifier, userId: identifier }).optional() });
 const received = z.object({ updates: z.array(z.object({ cursor: at, at: at.optional(),
   message: message.extend({ event: z.object({ id: identifier, at, context: z.string().max(1024).optional() }).optional() }).optional(),
 })).max(50), problem: z.boolean().optional() });
@@ -39,19 +40,30 @@ function bindReceiveLease() {
   };
 }
 
+function resultLimits(tool: string) {
+  if (tool === 'channel_receive') return { maxResultBytes: 256_000, maxResultChars: 180_000 };
+  if (tool === 'channel_audio') return { maxResultBytes: 3 * 1024 * 1024, maxResultChars: 3 * 1024 * 1024 };
+  return tool === 'channel_webhook' ? { maxResultBytes: 128_000 } : {};
+}
+
+type LoadAudio = (input: { mediaId: string; credential: string; signal: AbortSignal }) => Promise<z.infer<typeof audioData>>;
+
 export function bindPluginChannel({ call, id, server, enabled, useWebhook, continuous, attachments }: {
   call: LocalPluginMcp; id: string; server: string; enabled: () => boolean; useWebhook?: boolean; continuous?: boolean; attachments?: boolean;
-}): ChannelAdapter {
+}): ChannelAdapter & { loadAudio: LoadAudio } {
   const lease = continuous ? bindReceiveLease() : undefined;
   const invoke = async (tool: string, { signal, ...args }: Record<string, unknown> & { signal: AbortSignal }, sessionSignal?: AbortSignal) => {
     if (!enabled()) throw new Error('This channel is disabled.');
-    const limits = tool === 'channel_receive' ? { maxResultBytes: 256_000, maxResultChars: 180_000 }
-      : tool === 'channel_webhook' ? { maxResultBytes: 128_000 } : {};
-    const result = await call({ id, server, tool, args, signal, sessionSignal, ...limits });
+    const result = await call({ id, server, tool, args, signal, sessionSignal, ...resultLimits(tool) });
     if (!enabled()) throw new Error('This channel is disabled.');
     return result;
   };
   return {
+    loadAudio: async (args) => {
+      const result = audioData.safeParse(await invoke('channel_audio', args));
+      if (!result.success) throw new Error('The channel returned an invalid or oversized voice note.');
+      return result.data;
+    },
     inspect: async (args) => {
       try {
         const account = identity.parse(await invoke('channel_inspect', args));

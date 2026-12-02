@@ -5,15 +5,16 @@ import { z } from 'zod';
 import { mcpLimits } from '../external-mcp-connection.ts';
 import { mcpLogger } from '../external-mcp-credentials.ts';
 import type { PluginPackages } from './packages.ts';
+import type { PluginRecord } from './registry.ts';
 
 const resultText = z.array(z.object({ type: z.literal('text'), text: z.string().max(300) })).length(1);
-type Call = { id: string; server: string; tool: string; args: Record<string, unknown>; signal: AbortSignal; maxResultChars?: number; maxResultBytes?: number };
-type LaunchOptions = { credential?: string; expectedRoot?: string };
+type Call = { id: string; server: string; tool: string; args: Record<string, unknown>; signal: AbortSignal; maxResultChars?: number; maxResultBytes?: number; callTimeoutMs?: number };
+type LaunchOptions = { credential?: string; endpoint?: string; expectedRoot?: string; beforeCall?: () => void };
 type HeldSession = { digest: string | undefined; use: Promise<McpSessionPort>; close: () => void };
-type Launch = { plugin: ReturnType<PluginPackages['get']>; entry: string; id: string; tool: string; credential?: string; maxResultBytes: number };
+type Launch = { plugin: PluginRecord; entry: string; id: string; tool: string; credential?: string; endpoint?: string; maxResultBytes: number; callTimeoutMs: number };
 
-function pluginEnvironment(credential?: string): Record<string, string> {
-  return credential ? { DIFM_PLUGIN_API_KEY: credential } : {};
+function pluginEnvironment({ credential, endpoint }: LaunchOptions): Record<string, string> {
+  return { ...(credential ? { DIFM_PLUGIN_API_KEY: credential } : {}), ...(endpoint ? { DIFM_PLUGIN_ENDPOINT: endpoint } : {}) };
 }
 
 async function callLocalTool({ session, tool, args, signal, maxResultChars = 64_000 }: Omit<Call, 'id' | 'server'> & { session: McpSessionPort }) {
@@ -68,17 +69,18 @@ export function bindLocalPluginMcp({ packages, appVersion }: { packages: PluginP
   }) };
   const open = createDefaultConnect({ resolver, clientInfo: { name: 'Do It For Me', version: appVersion },
     messages: defaultFederationMessages, bearerToken: async () => undefined }, { logger: mcpLogger });
-  const launch = ({ plugin, entry, id, tool, credential, maxResultBytes }: Launch) => open({ connection: {
-    launch: { command: process.execPath, args: [path.join(plugin.root, entry)], cwd: plugin.root, env: pluginEnvironment(credential) },
-    config: { ...mcpLimits, maxResultBytes, connectionId: id, label: plugin.name, allowedToolNames: [tool], writeAllowedToolNames: [] },
+  const launch = ({ plugin, entry, id, tool, credential, endpoint, maxResultBytes, callTimeoutMs }: Launch) => open({ connection: {
+    launch: { command: process.execPath, args: [path.join(plugin.root, entry)], cwd: plugin.root, env: pluginEnvironment({ credential, endpoint }) },
+    config: { ...mcpLimits, maxResultBytes, callTimeoutMs, connectionId: id, label: plugin.name, allowedToolNames: [tool], writeAllowedToolNames: [] },
   } });
   const hold = bindHeldSessions(launch);
-  return async ({ id, server, credential, expectedRoot, sessionSignal, maxResultBytes = mcpLimits.maxResultBytes, ...request }:
-    Call & LaunchOptions & { sessionSignal?: AbortSignal }) => {
+  return async ({ id, server, credential, endpoint, expectedRoot, beforeCall, sessionSignal, maxResultBytes = mcpLimits.maxResultBytes,
+    callTimeoutMs = mcpLimits.callTimeoutMs, ...request }: Call & LaunchOptions & { sessionSignal?: AbortSignal }) => {
     request.signal.throwIfAborted();
     const { plugin, entry } = localEntry({ packages, id, server, expectedRoot });
-    const input = { plugin, entry, id, tool: request.tool, credential, maxResultBytes };
+    const input = { plugin, entry, id, tool: request.tool, credential, endpoint, maxResultBytes, callTimeoutMs };
     const invoke = async (session: McpSessionPort) => {
+      beforeCall?.();
       const data = await callLocalTool({ ...request, session });
       const current = packages.get({ id });
       if (!current.enabled || current.digest !== plugin.digest) throw new Error('The plugin changed while the request was running.');

@@ -117,7 +117,8 @@ export function buildExternalMcpTools({ mcp, externalWritesAllowed = () => true,
           const grant = connection.grantFor(tool);
           return (grant === 'read' && (!phone || taskReadAllowed({ connection, tool }))) || (writes && connection.status === 'ready' && grant === 'write');
         })
-          .map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
+          .map((tool) => ({ name: tool.name, description: tool.description,
+            inputSchema: tool.inputSchema, grant: connection.grantFor(tool) }));
         return tools.length ? [{ id, label, status: connection.status, stale: connection.status !== 'ready', verifiedAt: connection.verifiedAt, tools }] : [];
       }) };
     },

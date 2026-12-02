@@ -3,6 +3,7 @@ import type { SheetCodec, SheetEdit } from '../ports.js';
 import { encodeResult, readCsv, saveCsv } from './csv.js';
 import { readXlsx, saveXlsx } from './xlsx.js';
 
+export { writeSheetRows } from './xlsx.js';
 export { createDuckDbAnalysis } from './duckdb.js';
 
 function checkBytes({ bytes }: { bytes: Uint8Array }) {

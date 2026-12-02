@@ -1,6 +1,8 @@
 import type { AssistantContext } from './assistant-context.ts';
 import type { CommandBridge } from './commands.ts';
 import type { ApiKeysBridge } from './api-keys.ts';
+import type { DecksBridge } from './slides.ts';
+import type { AudioBridge } from './audio.ts';
 /**
  * @file The renderer <-> main contract: the only things the preload exposes.
  *
@@ -24,6 +26,8 @@ import type { TasksBridge } from './tasks.ts';
 import type { SkillsBridge } from './skills.ts';
 import type { SecretsBridge } from './secrets.ts';
 import type { ViewsBridge } from './views.ts';
+import type { SetupBridge } from './workspace-setup.ts';
+import type { BackupBridge } from './workspace-backup.ts';
 import type { AppDataBridge } from './app-data.ts';
 import type { PluginBridge } from './plugins.ts';
 import type { ExternalMcpBridge } from './external-mcp.ts';
@@ -62,6 +66,8 @@ export interface AgentSelection {
   readonly model?: string;
   readonly reasoning?: string;
 }
+
+export const defaultAgentSelection: AgentSelection = { agentId: 'codex' };
 
 type DesktopModel = AgentInventoryOption & Pick<DiscoveredModel, 'resolvedId'> & Partial<Pick<DiscoveredModel, 'identityKind'>>;
 
@@ -116,7 +122,10 @@ export interface DifmBridge {
   readonly tasks: TasksBridge;
   readonly commands?: CommandBridge;
   readonly appData: AppDataBridge;
+  readonly setup?: SetupBridge;
+  readonly backups?: BackupBridge;
   readonly views?: ViewsBridge;
+  readonly decks?: DecksBridge;
   readonly secrets: SecretsBridge;
   readonly apiKeys?: ApiKeysBridge;
   readonly skills?: SkillsBridge;
@@ -129,4 +138,5 @@ export interface DifmBridge {
   readonly notifications?: NotificationsBridge;
   readonly messaging?: MessagingBridge;
   readonly phoneRuns?: PhoneRunsBridge;
+  readonly audio?: AudioBridge;
 }

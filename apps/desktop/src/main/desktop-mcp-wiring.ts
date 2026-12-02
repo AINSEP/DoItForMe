@@ -4,7 +4,7 @@ import { bindDesktopMcpVault } from './desktop-vault-wiring.ts';
 import type { ConnectionSecrets } from './external-mcp-credentials.ts';
 import { bindMcpConnection } from './external-mcp-connection.ts';
 import { createExternalMcpStore } from './external-mcp-store.ts';
-import { createExternalMcp } from './external-mcp.ts';
+import { createExternalMcp, pluginServerId } from './external-mcp.ts';
 import type { ChatAgUi } from './chat-ipc.ts';
 import { bindMcpConfirmation } from './external-mcp-confirmation.ts';
 import { bindLocalPluginMcp } from './plugins/local-mcp.ts';
@@ -15,6 +15,21 @@ import type { PluginSecretRefs } from './secret-refs.ts';
 import type { McpConnectionAdapter } from './external-mcp-adapter.ts';
 import { bindBundledStdioOAuth, isManagedStdio } from './plugins/bundled-stdio-oauth.ts';
 import type { DesktopSecrets } from './secrets.ts';
+
+function withDeclaredWrites({ adapter, packages }: {
+  adapter: McpConnectionAdapter; packages: PluginPackages;
+}): McpConnectionAdapter {
+  return {
+    ...adapter,
+    requiresWrite: ({ source, tool }) => {
+      if (adapter.requiresWrite({ source, tool })) return true;
+      if (!source.pluginId || !packages.enabled({ id: source.pluginId })) return false;
+      const plugin = packages.get({ id: source.pluginId });
+      return plugin.bundled === true && plugin.mcpServers.some(({ name, writeTools }) =>
+        pluginServerId({ pluginId: plugin.id, server: name }) === source.id && writeTools?.includes(tool.name) === true);
+    },
+  };
+}
 
 export function bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch, credentials, pluginRefs, store, approve }: {
   db: DatabaseSync; userData: string; appVersion: string; packages: PluginPackages; dialog: Pick<Dialog, 'showMessageBox'>;
@@ -38,7 +53,8 @@ export function bindDesktopMcp({ db, userData, appVersion, packages, dialog, win
   const connect = withPluginOAuthProxy({ connect: bindMcpConnection({ appVersion, credentials, bearerFor: adapter.bearerFor,
     stdioBearer: (source) => isManagedStdio(source) ? managed.bearer(source) : Promise.resolve(undefined) }),
     declarations, adapter, call });
-  const mcp = createExternalMcp({ store, adapter, credentials: credentials.refs, connect, pluginEnabled: packages.enabled });
+  const mcp = createExternalMcp({ store, adapter: withDeclaredWrites({ adapter, packages }),
+    credentials: credentials.refs, connect, pluginEnabled: packages.enabled });
   const ready = packages.ready.then(() => {
     for (const plugin of packages.listBundled()) mcp.reconcilePlugin({ id: plugin.id, servers: plugin.mcpServers });
   }).catch(() => console.warn('[difm] Could not reconcile bundled plugin connections.'));

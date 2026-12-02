@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { pluginUi } from './plugin-ui.ts';
+import { audioVoice } from './audio.ts';
 
 const text = z.string().trim().min(1).max(120);
 const name = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/u);
@@ -42,12 +43,31 @@ const scheduleUpgrade = z.object({
   reader: name, seen: z.object({ table: sqlIdentifier, scheduleColumn: sqlIdentifier, sourceColumn: sqlIdentifier, keyColumn: sqlIdentifier }),
 });
 
+const pluginAudio = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('browser'), transcribe: z.boolean().optional(), synthesize: z.boolean().optional() }),
+  z.object({ kind: z.literal('server'), server: name, transcribe: name.optional(), synthesize: name.optional(),
+    credentialLabel: text.optional(), voices: z.array(audioVoice).max(32).optional() }),
+]).refine(({ transcribe, synthesize }) => Boolean(transcribe || synthesize));
+export const speechToTextProvider = z.object({
+  server: name, tool: name, credentialTarget: name, origin: httpsOrigin,
+  maxBytes: z.number().int().positive().max(512 * 1024 * 1024),
+});
+
+const scopedControls = z.strictObject({
+  server: name, inventoryTool: name, reviewTool: name, tools: z.record(name, text),
+  endpointLabel: text, tokenLabel: text, collectionsLabel: text, resourcesLabel: text,
+  instructions: z.string().trim().min(1).max(500),
+});
+
 export const pluginContributions = z.object({
   ui: pluginUi.optional(), toolKeywords: z.record(name, z.union([z.string().max(240), z.array(z.string().max(240)).max(200)])).optional(),
-  displayName: text.optional(), desktopGuidance: z.string().max(3000).optional(),
+  displayName: text.optional(), recommendedForSetup: z.boolean().optional(), desktopGuidance: z.string().max(3000).optional(),
   chatTools: z.record(name, text).optional(),
   chatToolCredentials: z.record(name, z.object({ target: name, argument: name, value: text })).optional(),
+  speechToText: speechToTextProvider.optional(),
+  scopedControls: scopedControls.optional(),
   channel: pluginChannel.optional(),
+  audio: pluginAudio.optional(),
   feeds: z.record(name, z.object({ server: name, tool: name, label: text, origin: httpsOrigin })).optional(),
   surfaceUpgrades: z.array(z.object({ blockType: name, rows: name, unitField: name.optional(), unitPrefix: z.string().max(5).optional(),
     columns: z.array(z.object({ field: name, label: text, showUnit: z.boolean().optional() })).min(1).max(8),
@@ -59,6 +79,14 @@ export const pluginContributions = z.object({
     scopeField: name.optional(), referenceField: name.optional() }).optional(),
   scheduleUpgrade: scheduleUpgrade.optional(),
   oauth: z.record(name, pluginOAuth).optional(),
+}).superRefine(({ scopedControls, chatTools }, ctx) => {
+  if (!scopedControls) return;
+  const { inventoryTool, reviewTool, tools } = scopedControls;
+  const internal = [inventoryTool, reviewTool];
+  if (inventoryTool === reviewTool || internal.some((tool) => Object.hasOwn(tools, tool)) ||
+    [...internal, ...Object.keys(tools)].some((tool) => chatTools && Object.hasOwn(chatTools, tool))) {
+    ctx.addIssue({ code: 'custom', path: ['scopedControls'], message: 'Use distinct names for reads, controls, and internal tools.' });
+  }
 });
 
 export type PluginContributions = z.output<typeof pluginContributions>;

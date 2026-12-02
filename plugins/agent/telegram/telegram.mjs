@@ -1,3 +1,4 @@
+import { bindAudio } from './audio.mjs';
 import { parseUpdate, record, telegramId } from './telegram-message.mjs';
 const messages = {
     token: 'Enter a valid Telegram bot token from BotFather.',
@@ -130,5 +131,5 @@ function bindAttach({ call }) {
 }
 export function createTelegramAdapter(ports) {
     const call = bindRequest(ports);
-    return { inspect: bindInspect({ call }), poll: bindPoll({ call }), send: bindSend({ call }), attach: bindAttach({ call }) };
+    return { inspect: bindInspect({ call }), poll: bindPoll({ call }), send: bindSend({ call }), attach: bindAttach({ call }), loadAudio: bindAudio({ call, ...ports }) };
 }

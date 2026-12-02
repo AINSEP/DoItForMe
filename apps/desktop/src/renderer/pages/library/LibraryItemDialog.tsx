@@ -9,6 +9,7 @@ import { sheetFormat } from '@difm/sheets';
 import type { SheetsBridge } from '../../../contracts/sheets.ts';
 import type { LibraryItem, LibraryLink } from '@difm/library';
 import type { ConversationBridge } from '../../../contracts/bridge.ts';
+import { canScan } from '../../../contracts/ocr.ts';
 import { legacyDocumentSource, libraryReference, type LibraryBridge } from '../../../contracts/library.ts';
 import type { NotesBridge } from '../../../contracts/notes.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
@@ -17,6 +18,8 @@ import { DocumentPane } from './DocumentPane.tsx';
 import { copySource, useNotesRead } from '../notes/shared.ts';
 import { formatSize, useLibraryAction, useLibraryQuery, type LibrarySurface } from './library-state.ts';
 import { LibraryVideo, MediaThumbnail, useBlobUrl } from './MediaPreview.tsx';
+
+const ScanDialog = lazy(() => import('./ocr/ScanDialog.tsx').then(({ ScanDialog }) => ({ default: ScanDialog })));
 
 const PdfFile = lazy(() => import('../pdf/PdfFile.tsx'));
 
@@ -241,6 +244,7 @@ function FileDialog({ item, library, pdf, sheets, tasks, notes, conversations, o
       <div className="difm-dialog-body difm-library-preview">
         <p className="difm-library-file-meta">{item.mime} · {formatSize(item)}</p>
         <ItemPreview item={item} library={library} pdf={pdf} sheets={sheets} notes={notes} />
+        <ScanControls item={item} library={library} action={action} />
         <TagEditor key={item.tags.join(',')} item={item} library={library} action={action} />
         <ItemReferences item={item} library={library} tasks={tasks} conversations={conversations} action={action} />
         {action.status && <p role="status">{action.status}</p>}
@@ -253,6 +257,20 @@ function FileDialog({ item, library, pdf, sheets, tasks, notes, conversations, o
   </WorkspaceDialog>;
 }
 
+function ScanControls({ item, library, action }: Pick<ItemPorts, 'item' | 'library'> & { action: ReturnType<typeof useLibraryAction> }) {
+  const t = useT();
+  const [showScan, setShowScan] = useState(false);
+  if (!canScan(item)) return null;
+  return <>
+    <div className="difm-library-controls">
+      <button className="difm-button" disabled={action.busy} onClick={() => setShowScan(true)}>{t('Scan & extract')}</button>
+    </div>
+    {showScan && <Suspense fallback={<p role="status">{t('Loading scan tools…')}</p>}>
+      <ScanDialog item={item} library={library} onClose={() => setShowScan(false)} />
+    </Suspense>}
+  </>;
+}
+
 function ItemDetails({ item, library, pdf, sheets, notes, tasks, conversations, onClose }: ItemDialog) {
   const action = useLibraryAction();
   return <>
@@ -261,6 +279,7 @@ function ItemDetails({ item, library, pdf, sheets, notes, tasks, conversations, 
       <button className="difm-button" onClick={onClose}>Close</button>
     </header>
     <ItemPreview item={item} library={library} pdf={pdf} sheets={sheets} notes={notes} />
+    <ScanControls item={item} library={library} action={action} />
     <ItemActions item={item} library={library} sheets={sheets} action={action} onClose={onClose} />
     <TagEditor key={item.tags.join(',')} item={item} library={library} action={action} />
     <ItemReferences item={item} library={library} tasks={tasks} conversations={conversations} action={action} />

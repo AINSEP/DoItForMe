@@ -4,6 +4,8 @@ import { DialogForm, WorkspaceDialog } from '../components/WorkspaceDialog.tsx';
 import { z } from 'zod';
 import { componentName, viewCatalog, type ViewComponent } from '../../contracts/view-catalog.ts';
 import { checkViewDraft, draftOf, type PersistedView, type ViewDraft } from '../../contracts/views.ts';
+import { readBridge } from '../bridge.ts';
+import { useDeckList } from '../pages/slides/live-decks.ts';
 import { describeError } from './live-data.ts';
 
 const blank: ViewDraft = { spec: { title: 'Untitled view', root: 'root', nodes: [{ id: 'root', component: 'Stack', props: {} }] },
@@ -49,7 +51,7 @@ function dateDefaults(component: ViewComponent, day: string): ViewDraft['params'
   }
 }
 
-function appendComponent(source: string, component: ViewComponent) {
+function appendComponent(source: string, component: ViewComponent, props: ViewDraft['params']) {
   const draft = structuredClone(JSON.parse(source)) as ViewDraft;
   const { nodes, root } = draft.spec;
   const used = new Set(nodes.map(({ id }) => id));
@@ -58,7 +60,7 @@ function appendComponent(source: string, component: ViewComponent) {
     while (used.has(`${prefix}-${index}`)) index++;
     return `${prefix}-${index}`;
   };
-  const node = { id: unique(component), component, props: defaultProps(component) };
+  const node = { id: unique(component), component, props };
   const parent = nodes.find(({ id }) => id === root);
   if (parent?.component === 'Stack') parent.children = [...parent.children ?? [], node.id];
   else {
@@ -69,13 +71,25 @@ function appendComponent(source: string, component: ViewComponent) {
   return JSON.stringify(draft, null, 2);
 }
 
-function ComponentPicker({ add }: { add: (component: ViewComponent) => void }) {
+function DeckPicker({ deckId, select, list }: { deckId: string; select: (id: string) => void; list: ReturnType<typeof useDeckList> }) {
+  return <label>Slide deck <select value={deckId} onChange={(event) => select(event.currentTarget.value)}>
+    <option value="">{list.value?.length ? 'Choose a deck' : 'No decks available'}</option>
+    {list.value?.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
+  </select>{list.error && <span role="alert">{list.error}</span>}</label>;
+}
+
+function ComponentPicker({ add }: { add: (component: ViewComponent, props: ViewDraft['params']) => void }) {
   const [component, select] = useState<ViewComponent>('Markdown');
+  const [deckId, setDeckId] = useState('');
+  const slides = component === 'SlideDeck';
+  const decks = useDeckList(slides ? readBridge({ win: window })?.decks : undefined);
   return <div className="difm-view-component-picker">
     <label>Component <select value={component} onChange={(event) => select(componentName.parse(event.currentTarget.value))}>
       {componentName.options.map((name) => <option key={name}>{name}</option>)}
     </select></label>
-    <button type="button" className="difm-button" onClick={() => add(component)}>Add component</button>
+    {slides && <DeckPicker deckId={deckId} select={setDeckId} list={decks} />}
+    <button type="button" className="difm-button" disabled={slides && !deckId}
+      onClick={() => add(component, slides ? { deckId } : defaultProps(component))}>Add component</button>
     <details><summary>{component} schema</summary><pre>{JSON.stringify(z.toJSONSchema(viewCatalog[component]), null, 2)}</pre></details>
   </div>;
 }
@@ -89,8 +103,8 @@ export function ViewEditor({ view, initial, onClose, onSave }: {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const stale = original !== view?.revision;
-  const add = (component: ViewComponent) => {
-    try { setSource(appendComponent(source, component)); setStatus(''); }
+  const add = (component: ViewComponent, props: ViewDraft['params']) => {
+    try { setSource(appendComponent(source, component, props)); setStatus(''); }
     catch (error) { setStatus(describeError(error, 'Fix the view JSON before adding a component.')); }
   };
   const save = async (event: FormEvent<HTMLFormElement>) => {

@@ -13,12 +13,14 @@ import { LIBRARY_CHANNELS } from '../contracts/library.ts';
 import { NOTES_CHANNELS } from '../contracts/notes.ts';
 import { maxPackageBytes, PLUGIN_CHANNELS } from '../contracts/plugins.ts';
 import { PDF_CHANNELS } from '../contracts/pdf.ts';
+import { backupChannels, maxBackupBytes } from '../contracts/workspace-backup.ts';
 import { webBridge } from '../contracts/web-transport.ts';
 
 export const inputLimit = 8 * 1024 * 1024;
 const limits = new Map<string, { count: number; size: number }>([
   [LIBRARY_CHANNELS.drop, { count: 20, size: maxLibraryFileBytes }],
   [PDF_CHANNELS.import, { count: 10, size: 64 * 1024 * 1024 }],
+  [backupChannels.restore, { count: 1, size: maxBackupBytes }],
   [NOTES_CHANNELS.import, { count: 1, size: 8 * 1024 * 1024 }],
 ]);
 

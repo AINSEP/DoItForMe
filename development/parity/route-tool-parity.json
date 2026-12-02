@@ -45,6 +45,37 @@
     "ipc difm:app:save-display": {
       "chatless": "Personal presentation preference."
     },
+    "ipc difm:audio:changed": {
+      "chatless": "Audio settings change notification."
+    },
+    "ipc difm:audio:request": {
+      "note": "Chat transcribes and reads saved audio; device, voice and playback settings stay owner UI.",
+      "tools": [
+        "audio.transcribe",
+        "audio.read"
+      ]
+    },
+    "ipc difm:backup:cancel-restore": {
+      "chatless": "Owner cancels a staged restore."
+    },
+    "ipc difm:backup:changed": {
+      "chatless": "Backup change notification."
+    },
+    "ipc difm:backup:create": {
+      "chatless": "Owner creates an encrypted workspace backup."
+    },
+    "ipc difm:backup:download": {
+      "chatless": "Owner chooses where to save a backup archive."
+    },
+    "ipc difm:backup:list": {
+      "chatless": "Owner reviews backup archives and schedule."
+    },
+    "ipc difm:backup:restore": {
+      "chatless": "Owner stages a destructive workspace restore."
+    },
+    "ipc difm:backup:schedule": {
+      "chatless": "Owner sets the automatic backup schedule."
+    },
     "ipc difm:chat:create-conversation": {
       "chatless": "Owner navigation through local chat history."
     },
@@ -119,6 +150,19 @@
     "ipc difm:commands:state": {
       "chatless": "Reads owner command proposals and navigation state."
     },
+    "ipc difm:decks:changed": {
+      "chatless": "Slides change notification."
+    },
+    "ipc difm:decks:request": {
+      "note": "Chat edits decks with typed deck commands.",
+      "tools": [
+        "deck.list",
+        "deck.get",
+        "deck.create",
+        "deck.update_slide",
+        "deck.export"
+      ]
+    },
     "ipc difm:library:changed": {
       "chatless": "Library change notification."
     },
@@ -158,6 +202,19 @@
     "ipc difm:library:request/export": {
       "chatless": "Owner chooses the local export path."
     },
+    "ipc difm:library:request/extract-fields": {
+      "tools": [
+        "file.extract_fields"
+      ]
+    },
+    "ipc difm:library:request/extract-save": {
+      "chatless": "Human review and save of extracted values."
+    },
+    "ipc difm:library:request/extract-table": {
+      "tools": [
+        "file.extract_table"
+      ]
+    },
     "ipc difm:library:request/get": {
       "tools": [
         "library_get"
@@ -187,6 +244,21 @@
     "ipc difm:library:request/mediaUndo": {
       "tools": [
         "media.undo"
+      ]
+    },
+    "ipc difm:library:request/ocr": {
+      "tools": [
+        "file.ocr"
+      ]
+    },
+    "ipc difm:library:request/ocr-preview": {
+      "tools": [
+        "file.ocrPreview"
+      ]
+    },
+    "ipc difm:library:request/ocr-state": {
+      "tools": [
+        "file.ocrState"
       ]
     },
     "ipc difm:library:request/pick": {
@@ -413,6 +485,9 @@
     "ipc difm:plugins:connect": {
       "chatless": "Owner grants access through a frontend credential or consent flow."
     },
+    "ipc difm:plugins:control-settings": {
+      "chatless": "Owner grants plugin device controls such as Home Assistant entities."
+    },
     "ipc difm:plugins:file": {
       "tools": [
         "read_installed_plugin"
@@ -540,6 +615,15 @@
     },
     "ipc difm:secrets:rotate": {
       "chatless": "Owner rotates a saved value."
+    },
+    "ipc difm:setup:complete": {
+      "chatless": "First-run setup wizard state."
+    },
+    "ipc difm:setup:engines": {
+      "chatless": "First-run setup checks local engines."
+    },
+    "ipc difm:setup:read": {
+      "chatless": "First-run setup wizard state."
     },
     "ipc difm:sheets:request": {
       "chatless": "Multiplexed transport. See the action entries below."
@@ -1111,6 +1195,12 @@
         "workspace_select_section"
       ]
     },
+    "route /settings?tab=voice": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
     "route /settings?tab=workspace": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
       "tools": [
@@ -1145,6 +1235,12 @@
       "note": "Switches tabs on the workspace page already open for this chat turn.",
       "tools": [
         "workspace_select_section"
+      ]
+    },
+    "route /slides": {
+      "tools": [
+        "deck.list",
+        "deck.create"
       ]
     },
     "route /tasks": {

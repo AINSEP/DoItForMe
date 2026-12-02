@@ -58,7 +58,6 @@ export const names: Record<string, [id: string, risk?: Risk]> = {
   'media.read': ['media.read'], 'media.crop': ['media.crop'], 'media.rotate': ['media.rotate'], 'media.resize': ['media.resize'],
   'media.convert': ['media.convert'], 'media.rename': ['media.rename'], 'media.tag': ['media.tag'], 'media.undo': ['media.undo'],
   workspace_select_section: ['navigation.selectSection'],
-  invoke_plugin_tool: ['plugin.callRead'],
   note_rename: ['note.rename'],
   list_pending_action_items: ['actionItems.pending'],
   review_action_item: ['actionItems.review'],
@@ -70,6 +69,8 @@ export const names: Record<string, [id: string, risk?: Risk]> = {
 export const legacyAliases = {
   ...Object.fromEntries(Object.entries(names).map(([old, [id]]) => [old, id])),
   update_task: 'task.update', note_create: 'note.create',
+  invoke_plugin_tool: 'plugin.callRead', control_plugin_tool: 'plugin.control',
+  list_transcription_providers: 'library.transcriptionProviders', library_transcribe: 'library.transcribe',
   set_plugin_enabled: 'plugin.enable', note_append: 'note.append', save_plugin_notes: 'plugin.saveNotes', save_plugin_improvement: 'plugin.saveImprovement',
   list_task_types: 'task.types', list_tasks: 'task.list', read_task: 'task.get', create_task: 'task.create', update_task_step: 'task.setStep',
 };

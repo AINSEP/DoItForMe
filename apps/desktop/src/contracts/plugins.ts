@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { PluginContributions, PluginOAuth } from './plugin-contributions.ts';
 import type { SkillCatalogEntry, skillCatalogQuery, skillEnable, skillKey } from './skill-import.ts';
 import type { McpSourceInput } from './external-mcp.ts';
+import type { PluginControlReply, PluginControlRequest } from './plugin-control.ts';
 
 export const pluginFamily = z.enum(['regular', 'agent']);
 export const pluginId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/);
@@ -40,7 +41,7 @@ export type InstalledPackage = {
   taskTypeIds?: readonly string[];
   contributions?: PluginContributions;
   mcpServers: readonly { name: string; config: McpSourceInput | null; bearer?: boolean; tokenAuth?: { helpUrl: string; probeUrl: string }; localEntry?: string; oauth?: PluginOAuth;
-    connectCard?: { title: string; description: string } }[];
+    connectCard?: { title: string; description: string }; writeTools?: readonly string[] }[];
 };
 export type PackagePreview = Pick<InstalledPackage, 'id' | 'name' | 'version' | 'family'> & { token: string; update?: boolean };
 export type PackageUpload = { family: PluginFamily; bytes: Uint8Array };
@@ -62,6 +63,7 @@ export const PLUGIN_CHANNELS = {
   saveNotes: 'difm:plugins:save-notes', improvement: 'difm:plugins:save-improvement',
   removeImprovement: 'difm:plugins:remove-improvement', remove: 'difm:plugins:remove',
   purge: 'difm:plugins:purge',
+  controlSettings: 'difm:plugins:control-settings',
 } as const;
 
 export interface PluginBridge {
@@ -83,4 +85,5 @@ export interface PluginBridge {
   toggle: (input: { id: string; enabled: boolean }) => Promise<void>;
   connect: (input: { id: string; server: string }) => Promise<void>;
   file: (input: { id: string; file: string }) => Promise<string>;
+  controlSettings: <R extends PluginControlRequest>(input: R) => Promise<PluginControlReply<R>>;
 }

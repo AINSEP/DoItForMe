@@ -4,7 +4,7 @@ const pageNames = {
   'work-inbox': 'Inbox', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
   schedules: 'Schedules', memory: 'Memory', tasks: 'All Tasks',
   'tasks-job-application': 'Job Applications', 'tasks-to-do': 'To-dos',
-  playground: 'Playground', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
+  playground: 'Playground', slides: 'Office Slides', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
   'agent-plugins': 'Agent Plugins', skills: 'Skills', integrations: 'Integrations', settings: 'Settings', secrets: 'Secrets', activity: 'Activity',
 } as const;
 
@@ -15,7 +15,7 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
   skills: ['skills', 'add', 'import'],
   playground: ['new', 'saved'],
   integrations: ['external-mcp', 'always-allow', 'mcp-server', 'webhooks'],
-  settings: ['execution', 'instructions', 'notifications', 'messaging', 'privacy', 'language', 'interface', 'memory', 'workspace', 'about'],
+  settings: ['execution', 'instructions', 'notifications', 'messaging', 'voice', 'privacy', 'language', 'interface', 'memory', 'workspace', 'about'],
 };
 
 const pageId = z.enum(Object.keys(pageNames) as [keyof typeof pageNames, ...(keyof typeof pageNames)[]]);
@@ -59,7 +59,7 @@ function recordFor(route: string, record: string | undefined, query: URLSearchPa
   const key = recordQuery.get(route);
   if (key) return query.get(key);
   if (route.startsWith('tasks') || route === 'work-inbox') return query.get('task');
-  return route === 'notes' || route === 'library' || routes.has(route) ? record : undefined;
+  return route === 'slides' || route === 'notes' || route === 'library' || routes.has(route) ? record : undefined;
 }
 
 export function describeWorkspace({ page, section, recordId }: WorkspaceContext) {

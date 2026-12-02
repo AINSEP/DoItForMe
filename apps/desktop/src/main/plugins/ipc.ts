@@ -5,13 +5,18 @@ import { maxPackageBytes, packageFile, packageId, packageInstall, packageServer,
 import { emptyInput, registerAction, registerNativeAction } from '../commands/actions.ts';
 import { userCall, type DesktopRegistry } from '../commands/service.ts';
 import type { ExternalMcp } from '../external-mcp.ts';
+import { pluginControlRequest } from '../../contracts/plugin-control.ts';
+import type { ScopedControls } from './scoped-controls.ts';
 import type { PluginPackages } from './packages.ts';
 
-type Ports = { registry: DesktopRegistry; packages: PluginPackages; mcp: ExternalMcp; changed: () => void };
-export function bindTogglePlugin({ packages, mcp, changed }: Omit<Ports, 'registry'>) {
+type Ports = { registry: DesktopRegistry; packages: PluginPackages; mcp: ExternalMcp; changed: () => void; scoped?: ScopedControls };
+export function bindTogglePlugin({ packages, mcp, changed, scoped }: Omit<Ports, 'registry'>) {
   return async (input: { id: string; enabled: boolean }) => {
     await packages.toggle(input);
-    if (!input.enabled) mcp.disconnectPlugin(input);
+    if (!input.enabled) {
+      scoped?.invalidate(input.id);
+      mcp.disconnectPlugin(input);
+    }
     changed();
     return input;
   };
@@ -31,7 +36,7 @@ function registerPackageReads({ registry, packages }: Ports) {
   }, risk: 'local-reversible', description: 'Preview a ZIP package selected by the user.', apply: packages.preview });
 }
 
-function registerPackageWrites({ registry, packages, mcp, changed }: Ports) {
+function registerPackageWrites({ registry, packages, mcp, changed, scoped }: Ports) {
   const revision = (input: { id: string }) => {
     const { root, digest, version, enabled } = packages.get(input);
     return JSON.stringify([root, digest, version, enabled]);
@@ -47,6 +52,7 @@ function registerPackageWrites({ registry, packages, mcp, changed }: Ports) {
     description: 'Uninstall an installed plugin.', apply: async (input) => {
       try {
         await packages.remove(input);
+        scoped?.invalidate(input.id);
         mcp.reconcilePlugin({ ...input, servers: [] });
       } finally { changed(); }
     } });
@@ -82,6 +88,22 @@ export function registerPluginIpc(ports: Ports & {
   const { registry, packages, ipcMain, assertSender } = ports;
   registerPackageReads(ports);
   registerPackageWrites(ports);
+  const { scoped } = ports;
+  if (scoped) {
+    for (const input of pluginControlRequest.options) {
+      const type = input.shape.type.value;
+      registerAction(registry, { id: 'plugin.controlSettings.' + type, input, uiOnly: true,
+        description: 'Manage a scoped plugin connection or its grants.',
+        risk: type === 'connect' || type === 'disconnect' ? 'secret' : type === 'grant' ? 'local-reversible' : 'read',
+        apply: scoped.settings });
+    }
+    ipcMain.handle(PLUGIN_CHANNELS.controlSettings, async (event, raw: unknown) => {
+      assertSender({ event });
+      await packages.ready;
+      const request = pluginControlRequest.parse(raw);
+      return registry.invoke('plugin.controlSettings.' + request.type, request, userCall());
+    });
+  }
   for (const [key, command] of Object.entries(ipcActions)) {
     ipcMain.handle(PLUGIN_CHANNELS[key as keyof typeof ipcActions], async (event, raw: unknown) => {
       assertSender({ event });

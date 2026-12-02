@@ -116,5 +116,16 @@
   background: var(--surface);
 }
 .difm-plugin-layer-actions:empty { display: none; }
+.difm-plugin-control-form, .difm-plugin-control-grants { display: grid; gap: 12px; min-width: 0; }
+.difm-plugin-control-settings :is(p, h3) { margin: 0; overflow-wrap: anywhere; }
+.difm-plugin-control-form input {
+  border: 1px solid var(--border-strong); border-radius: var(--r-sm); padding: 8px 10px;
+  background: var(--surface); color: var(--fg); font: inherit;
+}
+.difm-plugin-control-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.difm-plugin-control-grants fieldset { display: grid; gap: 10px; min-width: 0; border: 1px solid var(--border); border-radius: var(--r-sm); }
+.difm-plugin-control-grants fieldset label { display: flex; align-items: start; font-weight: 400; overflow-wrap: anywhere; }
+.difm-plugin-control-grants label small { display: block; color: var(--muted); }
+.difm-plugin-layer > .difm-button { justify-self: start; }
 .difm-overlay-conflict { display: grid; gap: 8px; background: var(--surface-2); padding: 12px; border-radius: var(--r-sm); }
 .difm-overlay-conflict pre { white-space: pre-wrap; overflow-wrap: anywhere; }

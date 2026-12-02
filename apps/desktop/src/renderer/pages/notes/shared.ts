@@ -21,11 +21,12 @@ export function useRecordId({ route }: { route: string }) {
   return panel === route && noteId.safeParse(candidate).success ? candidate : undefined;
 }
 
-export function linkHref({ kind, id }: NoteLink) {
+export function linkHref({ kind, id }: NoteLink | SourceRef) {
   switch (kind) {
     case 'task': return `#/tasks/${id}`;
     case 'note': return officeHref({ id, kind: 'Document' });
     case 'pdf': return `#/library/${id}?tab=documents`;
+    case 'library':
     case 'document': return `#/library/${id}`;
   }
 }

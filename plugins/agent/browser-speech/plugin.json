@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "browser-speech",
+  "version": "1.0.0",
+  "description": "Use supported on-device speech recognition and local browser voices.",
+  "extensions": {
+    "difm": {
+      "displayName": "On-device browser speech",
+      "audio": { "kind": "browser", "transcribe": true, "synthesize": true }
+    }
+  }
+}

@@ -10,6 +10,7 @@ import { encode } from '@msgpack/msgpack';
 import { redactSecrets } from '../contracts/redaction.ts';
 import { LIBRARY_CHANNELS } from '../contracts/library.ts';
 import { PDF_CHANNELS } from '../contracts/pdf.ts';
+import { backupChannels } from '../contracts/workspace-backup.ts';
 import { webBridge } from '../contracts/web-transport.ts';
 import type { BrowserClient } from './browser-clients.ts';
 import type { createBrowserPorts } from './browser-ports.ts';
@@ -70,7 +71,7 @@ function reportFailure({ res, error }: { res: ServerResponse; error: unknown }) 
 type Request = { req: IncomingMessage; res: ServerResponse; channel: string; client: BrowserClient };
 
 function transferDirectory({ req, channel }: { req: IncomingMessage; channel: string }) {
-  return channel === PDF_CHANNELS.save || channel === LIBRARY_CHANNELS.request || req.headers['content-type']?.startsWith('multipart/form-data;');
+  return channel === backupChannels.download || channel === PDF_CHANNELS.save || channel === LIBRARY_CHANNELS.request || req.headers['content-type']?.startsWith('multipart/form-data;');
 }
 
 export function createRpcHandler({ ipc, media }: { ipc: Ipc; media: Ports['media'] }, { temp = tmpdir } = {}) {

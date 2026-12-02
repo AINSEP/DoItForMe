@@ -1,25 +1,20 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { loadNodePdf, pdfAssetPath, pdfAssetFolders } from './node-document.js';
 import { createPdf, type PdfApi } from '../index.js';
 import { createPdfLibEdits } from './pdf-lib.js';
 import { createPdfJsText } from './pdfjs-text.js';
 import type { PdfAssetRequest } from './browser.js';
 
 const resolve = createRequire(import.meta.url).resolve;
-const pdfjsRoot = path.dirname(resolve('pdfjs-dist/package.json'));
-
-const folders = { cMapUrl: 'cmaps', standardFontDataUrl: 'standard_fonts', wasmUrl: 'wasm' } as const;
-
-function pathToAssets({ folder }: { folder: string }) {
-  return path.join(pdfjsRoot, folder) + path.sep;
-}
+export { openPdfRaster } from './raster.js';
 
 export async function readPdfViewerAsset({ kind, filename }: PdfAssetRequest): Promise<Uint8Array> {
-  if (!Object.hasOwn(folders, kind) || !/^[\w-]+(?:\.[\w-]+)+$/u.test(filename)) {
+  if (!Object.hasOwn(pdfAssetFolders, kind) || !/^[\w-]+(?:\.[\w-]+)+$/u.test(filename)) {
     throw new Error('Unknown PDF viewer asset.');
   }
-  return new Uint8Array(await readFile(path.join(pdfjsRoot, folders[kind], filename)));
+  return new Uint8Array(await readFile(path.join(pdfAssetPath({ folder: pdfAssetFolders[kind] }), filename)));
 }
 
 async function defaultFont() {
@@ -27,15 +22,9 @@ async function defaultFont() {
 }
 
 async function nodeText() {
-  const { getDocument, OPS } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const { load, OPS } = await loadNodePdf();
   return createPdfJsText({
-    load: ({ bytes }) => getDocument({
-      data: new Uint8Array(bytes), useWorkerFetch: false, stopAtErrors: true,
-      cMapUrl: pathToAssets({ folder: folders.cMapUrl }),
-      standardFontDataUrl: pathToAssets({ folder: folders.standardFontDataUrl }),
-      wasmUrl: pathToAssets({ folder: folders.wasmUrl }),
-      iccUrl: pathToAssets({ folder: 'iccs' }),
-    }),
+    load,
     imageOperators: new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageXObjectRepeat,
       OPS.paintInlineImageXObjectGroup, OPS.paintImageMaskXObject, OPS.paintImageMaskXObjectGroup, OPS.paintImageMaskXObjectRepeat]),
   });

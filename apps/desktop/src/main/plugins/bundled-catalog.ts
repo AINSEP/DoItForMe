@@ -44,12 +44,14 @@ async function seedOne({ registry, agent, taskData, entry }: Ports & { entry: En
   const id = pluginId.parse(preview.pluginId);
   const version = requireVersion({ expected: entry.id, id, version: preview.version });
   const installed = registry.get({ id });
-  if (installed && isDeepStrictEqual(installed.reviewedPages, entry.reviewedPages) && await isCurrent({ installed, digest: sha256, sourceDir: entry.sourceDir })) return;
   const files = await agent.files(archive);
   const contributions = readPluginContributions({ files });
+  const mcpServers = readAgentPackageServers({ files, id }, { bundled: true, namespace: entry.namespace, localDirectory: entry.localDirectory });
+  if (installed && isDeepStrictEqual(installed.reviewedPages, entry.reviewedPages) && await isCurrent({ installed, digest: sha256, sourceDir: entry.sourceDir })) {
+    return refreshServers({ registry, installed, mcpServers });
+  }
   if (installed && !canReplace({ installed, version, digest: sha256, replaces: contributions?.replacesDigests })) return;
   const uiFiles = hashUiFiles(files, contributions?.ui);
-  const mcpServers = readAgentPackageServers({ files, id }, { bundled: true, namespace: entry.namespace, localDirectory: entry.localDirectory });
   const result = await agent.load({ ...archive, previewOnly: false });
   const name = displayName({ entry, declared: contributions?.displayName, preview: preview.displayName, id });
   const record = bundledRecord({ result, id, name, version, sha256, contributions, uiFiles, mcpServers, reviewedPages: entry.reviewedPages });
@@ -62,6 +64,10 @@ function bundledRecord({ result, id, name, version, sha256, contributions, uiFil
   return { id, name, version, digest: sha256, root: result.packageRoot, family: 'agent', bundled: true, contributions, uiFiles, reviewedPages,
     description: result.summary ?? result.description ?? '', files: result.files, mcpServers,
     skills: result.skills.map(({ name, skillPath }) => ({ name, file: skillPath })) };
+}
+
+function refreshServers({ registry, installed, mcpServers }: { registry: PluginRegistry; installed: PluginRecord; mcpServers: PluginRecord['mcpServers'] }) {
+  if (installed.bundled && JSON.stringify(mcpServers) !== JSON.stringify(installed.mcpServers)) registry.publish({ ...installed, mcpServers });
 }
 
 function displayName({ entry, declared, preview, id }: { entry: Entry; declared?: string; preview?: string; id: string }) {

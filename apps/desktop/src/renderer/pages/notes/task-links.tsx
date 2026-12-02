@@ -1,14 +1,14 @@
 import { useT } from '@jini-ai/ui';
 import { lazy, Suspense, useState } from 'react';
 import { noteId } from '@difm/notes';
-import type { SourceRef } from '../../../contracts/notes.ts';
+import type { DocumentSourceRef, SourceRef } from '../../../contracts/notes.ts';
 import type { TaskArtifact } from '../../../contracts/tasks.ts';
 import { readBridge } from '../../bridge.ts';
 import { Backlinks } from './Backlinks.tsx';
 import { linkHref } from './shared.ts';
 
 const DraftEditor = lazy(() => import('./TaskArtifactDraft.tsx'));
-const kinds: ReadonlyMap<string, SourceRef['kind']> = new Map([['NOTE', 'note'], ['PDF', 'pdf'], ['DOC', 'document']]);
+const kinds: ReadonlyMap<string, SourceRef['kind']> = new Map([['NOTE', 'note'], ['PDF', 'pdf'], ['DOC', 'document'], ['LIB', 'library']]);
 
 export function TaskFieldValue({ field, value }: { field: string; value: string }) {
   const [prefix = '', id] = value.split(':');
@@ -18,7 +18,7 @@ export function TaskFieldValue({ field, value }: { field: string; value: string 
   return <a href={linkHref({ kind, id: sourceId.data })}>Open source</a>;
 }
 
-export function RecordBacklinks({ kind, id }: SourceRef | { kind: 'task'; id: string }) {
+export function RecordBacklinks({ kind, id }: DocumentSourceRef | { kind: 'task'; id: string }) {
   const bridge = readBridge({ win: window })?.notes;
   return bridge ? <Backlinks bridge={bridge} link={{ kind, id }} /> : null;
 }

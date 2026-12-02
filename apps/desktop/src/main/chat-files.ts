@@ -59,13 +59,15 @@ function describeAttachments({ items }: { items: LibraryItem[] }) {
   return items.map((item) => ({ reference: libraryReference(item), name: item.name, mime: item.mime }));
 }
 
+export const supportsChatImages = ({ agentId }: { agentId: string }) => ['claude', 'codex', fastApiId].includes(agentId);
+
 function bindImages({ files, userData, image }: Pick<ChatFilePorts, 'files' | 'userData'> & {
   image: ReturnType<typeof createImageThumbnail>;
 }) {
   return async ({ items, agentId }: { items: LibraryItem[]; agentId: string }): Promise<{
     attachments: ApprovedAttachments; dispose: () => Promise<void>;
   }> => {
-    if (!['claude', 'codex', fastApiId].includes(agentId)) return noImages;
+    if (!supportsChatImages({ agentId })) return noImages;
     const pixels: Uint8Array[] = [];
     for (const item of items.filter(({ kind }) => kind === 'image').slice(0, 6)) {
       const data = await image({ filePath: files.blobPath(item), mime: item.mime });
@@ -73,23 +75,30 @@ function bindImages({ files, userData, image }: Pick<ChatFilePorts, 'files' | 'u
       pixels.push(data);
     }
     if (!pixels.length) return noImages;
-    if (agentId !== 'codex') return {
-      ...noImages, attachments: { imageContents: pixels.map((data) => ({ mimeType: 'image/jpeg', data: Buffer.from(data).toString('base64') })) },
-    };
-    const directory = await mkdtemp(path.join(userData, 'chat-images-'));
-    const dispose = () => rm(directory, { recursive: true, force: true });
-    try {
-      const imagePaths = await Promise.all(pixels.map(async (data, index) => {
-        const filename = path.join(directory, `${index}.jpg`);
-        await writeFile(filename, data, { mode: 0o600 });
-        return filename;
-      }));
-      return { attachments: { imagePaths, uploadRoot: directory }, dispose };
-    } catch (error) {
-      await dispose();
-      throw error;
-    }
+    return prepareImageAttachments({ pixels, agentId, userData });
   };
+}
+
+export async function prepareImageAttachments({ pixels, agentId, userData }: {
+  pixels: Uint8Array[]; agentId: string; userData: string;
+}): Promise<{ attachments: ApprovedAttachments; dispose: () => Promise<void> }> {
+  if (!supportsChatImages({ agentId })) throw new Error('The selected engine does not support image attachments.');
+  if (agentId !== 'codex') return {
+    ...noImages, attachments: { imageContents: pixels.map((data) => ({ mimeType: 'image/jpeg', data: Buffer.from(data).toString('base64') })) },
+  };
+  const directory = await mkdtemp(path.join(userData, 'chat-images-'));
+  const dispose = () => rm(directory, { recursive: true, force: true });
+  try {
+    const imagePaths = await Promise.all(pixels.map(async (data, index) => {
+      const filename = path.join(directory, `${index}.jpg`);
+      await writeFile(filename, data, { mode: 0o600 });
+      return filename;
+    }));
+    return { attachments: { imagePaths, uploadRoot: directory }, dispose };
+  } catch (error) {
+    await dispose();
+    throw error;
+  }
 }
 
 export function createChatFiles(ports: ChatFilePorts) {

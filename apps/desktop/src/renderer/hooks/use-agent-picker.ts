@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fastApiId } from '../../contracts/fast-api.ts';
-import type { AgentSelection, ChatBridge, DesktopAgentSummary } from '../../contracts/bridge.ts';
-
-const defaultSelection: AgentSelection = { agentId: 'codex' };
+import { defaultAgentSelection, type AgentSelection, type ChatBridge, type DesktopAgentSummary } from '../../contracts/bridge.ts';
 
 export function useAgentPicker({ bridge, agents, loading }: { bridge: ChatBridge; agents: DesktopAgentSummary[]; loading: boolean }) {
   const [selection, setSelection] = useState<AgentSelection>();
@@ -11,8 +9,8 @@ export function useAgentPicker({ bridge, agents, loading }: { bridge: ChatBridge
   useEffect(() => {
     let active = true;
     void bridge.readSelection().then(
-      (saved) => { if (active) setSelection(saved ?? defaultSelection); },
-      () => { if (active) setSelection(defaultSelection); },
+      (saved) => { if (active) setSelection(saved ?? defaultAgentSelection); },
+      () => { if (active) setSelection(defaultAgentSelection); },
     );
     return () => { active = false; };
   }, [bridge]);
@@ -35,11 +33,11 @@ export function useAgentPicker({ bridge, agents, loading }: { bridge: ChatBridge
     let active = true;
     const sequence = saveSequence.current;
     void bridge.readSelection().then(
-      (saved) => { if (active && sequence === saveSequence.current) setSelection(saved ?? defaultSelection); },
-      () => { if (active && sequence === saveSequence.current) setSelection(defaultSelection); },
+      (saved) => { if (active && sequence === saveSequence.current) setSelection(saved ?? defaultAgentSelection); },
+      () => { if (active && sequence === saveSequence.current) setSelection(defaultAgentSelection); },
     );
     return () => { active = false; };
   }, [bridge, removed]);
 
-  return { selection: removed ? defaultSelection : selection, changeSelection, saveError };
+  return { selection: removed ? defaultAgentSelection : selection, changeSelection, saveError };
 }

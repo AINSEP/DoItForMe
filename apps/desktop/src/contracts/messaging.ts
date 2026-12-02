@@ -17,7 +17,7 @@ export const messagingRequest = z.discriminatedUnion('action', [
 
 export type MessagingRequest = Exclude<z.input<typeof messagingRequest>, { action: 'list' }>;
 export type MessagingAction = MessagingRequest extends infer R ? R extends MessagingRequest ? Omit<R, 'id'> : never : never;
-export type MessagingSettings = MessagingStatus & { pollingProblem: string | null };
+export type MessagingSettings = MessagingStatus & { pollingProblem: string | null; voiceProblem?: string | null };
 export type MessagingChannelView = Omit<PluginChannel, 'server' | 'binding' | 'legacyAccounts' | 'webhook' |
   'attachments' | 'phoneTasks' | 'continuous' | 'replyResults' | 'allowPairedSenderAcrossChats'> & { id: string; name: string };
 

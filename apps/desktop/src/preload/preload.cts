@@ -52,6 +52,15 @@ const bridge: DifmBridge = {
   library,
   sheets: { request: (input) => ipcRenderer.invoke('difm:sheets:request', input) },
   getAppVersion: () => ipcRenderer.invoke('difm:app:get-version') as Promise<string>,
+  decks: {
+    request: (input) => ipcRenderer.invoke('difm:decks:request', input),
+    onChanged: ({ listener }) => {
+      const channel = 'difm:decks:changed';
+      const receive = () => listener();
+      ipcRenderer.on(channel, receive);
+      return () => { ipcRenderer.removeListener(channel, receive); };
+    },
+  },
   views: {
     request: (input) => ipcRenderer.invoke('difm:views:request', input),
     onChanged: ({ listener }) => {
@@ -68,6 +77,24 @@ const bridge: DifmBridge = {
       const handler = () => listener();
       ipcRenderer.on('difm:commands:changed', handler);
       return () => { ipcRenderer.removeListener('difm:commands:changed', handler); };
+    },
+  },
+  setup: {
+    read: () => ipcRenderer.invoke('difm:setup:read'),
+    engines: () => ipcRenderer.invoke('difm:setup:engines'),
+    complete: () => ipcRenderer.invoke('difm:setup:complete'),
+  },
+  backups: {
+    list: () => ipcRenderer.invoke('difm:backup:list'),
+    create: (input) => ipcRenderer.invoke('difm:backup:create', input),
+    schedule: (input) => ipcRenderer.invoke('difm:backup:schedule', input),
+    download: (input) => ipcRenderer.invoke('difm:backup:download', input),
+    restore: (input) => ipcRenderer.invoke('difm:backup:restore', input),
+    cancelRestore: () => ipcRenderer.invoke('difm:backup:cancel-restore'),
+    onChanged: ({ listener }) => {
+      const notify = () => listener();
+      ipcRenderer.on('difm:backup:changed', notify);
+      return () => { ipcRenderer.removeListener('difm:backup:changed', notify); };
     },
   },
   appData: {
@@ -101,6 +128,18 @@ const bridge: DifmBridge = {
     request: (input) => ipcRenderer.invoke('difm:schedules:request', input),
     onChanged: ({ listener }) => {
       const channel = 'difm:schedules:changed';
+      const receive = () => listener();
+      ipcRenderer.on(channel, receive);
+      return () => { ipcRenderer.removeListener(channel, receive); };
+    },
+  },
+  audio: {
+    read: () => ipcRenderer.invoke('difm:audio:request', { action: 'read' }),
+    save: (input) => ipcRenderer.invoke('difm:audio:request', { ...input, action: 'save' }),
+    transcribe: (input) => ipcRenderer.invoke('difm:audio:request', { ...input, action: 'transcribe' }),
+    synthesize: (input) => ipcRenderer.invoke('difm:audio:request', { ...input, action: 'synthesize' }),
+    onChanged: ({ listener }) => {
+      const channel = 'difm:audio:changed';
       const receive = () => listener();
       ipcRenderer.on(channel, receive);
       return () => { ipcRenderer.removeListener(channel, receive); };
@@ -209,6 +248,7 @@ const bridge: DifmBridge = {
     toggle: (input) => ipcRenderer.invoke('difm:plugins:toggle', input),
     file: (input) => ipcRenderer.invoke('difm:plugins:file', input),
     connect: (input) => ipcRenderer.invoke('difm:plugins:connect', input),
+    controlSettings: (input) => ipcRenderer.invoke('difm:plugins:control-settings', input),
   },
   mcp: {
     list: () => ipcRenderer.invoke('difm:mcp:list'),

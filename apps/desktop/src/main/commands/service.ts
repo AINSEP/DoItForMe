@@ -6,11 +6,13 @@ import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
 import type { AssistantAction } from '../../contracts/assistant-context.ts';
 import { redactData, redactSecrets } from '../../contracts/redaction.ts';
+import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import type { ChatAgUi } from '../chat-ipc.ts';
 import { COMMAND_CHANNELS, type CommandUiState } from '../../contracts/commands.ts';
 
 export type CommandCaller = Caller & {
   skill?: string;
+  chatScope?: DesktopRunScope;
   tool?: { context: ToolExecutionContext; options?: ToolExecutionOptions };
 };
 export const command = defineCommand<CommandCaller>();

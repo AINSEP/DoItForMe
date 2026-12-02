@@ -48,7 +48,7 @@ export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dial
       ...buildNotesTools({ service }),
       ...(confirm ? buildActionReviewTools({ review, confirm, scopeOf }) : []),
       ...buildActionTools({ read, review, enabled, weekly, scopeOf,
-        allowed: (input: { runId: string; source: SourceRef }) => enabled() && mayReadActionSource({ ...input, scopeOf, pdfs }) }),
+        allowed: (input: { runId: string; source: SourceRef }) => enabled() && mayReadActionSource({ ...input, scopeOf, pdfs, library: library?.library }) }),
     ],
     registerIpc: (ports: Pick<Parameters<typeof registerNotesIpc>[0], 'ipcMain' | 'assertSender' | 'registry'>) =>
       registerNotesIpc({ ...ports, service, review, tasks, importDocument }),

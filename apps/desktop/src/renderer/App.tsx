@@ -27,6 +27,7 @@ import { AgentPlugins } from './pages/AgentPlugins.tsx';
 import { Plugins } from './pages/Plugins.tsx';
 import { Skills } from './pages/Skills.tsx';
 import { Integrations } from './pages/Integrations.tsx';
+import { SetupWizard, useSetupWizard } from './pages/workspace/SetupWizard.tsx';
 import { Settings, type SettingsProps } from './pages/Settings.tsx';
 import { Activity } from './pages/Activity.tsx';
 import { Secrets } from './pages/Secrets.tsx';
@@ -38,6 +39,8 @@ import { PluginFullPage } from './views/PluginFullPage.tsx';
 import { CustomPage } from './views/CustomPage.tsx';
 import { ViewsPage, usePluginPages, useSavedViews } from './views/ViewsPage.tsx';
 import { customPanel, customPanelId, fallbackViewPanel, isWorkspacePageRoute, pluginPagePanels, viewPanels, viewsPanel, viewsPanelId } from './views/routes.ts';
+import { slidesPanelId } from './pages/slides/routes.ts';
+import { useAudioSettings } from './audio/use-audio-settings.ts';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useAgentInventory } from './hooks/use-agent-inventory.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
@@ -73,6 +76,17 @@ function workspacePanel(model: NavModel<PageContent>, id: string) {
   return model.panels.find((panel) => panel.id === id) ?? fallbackViewPanel(id) ?? findPanel({ model, id });
 }
 
+function useWorkspaceSetup({ bridge, presentation }: { bridge?: DifmBridge; presentation: ReturnType<typeof useInterfacePreferences> }) {
+  const setup = useSetupWizard(bridge?.setup);
+  const [sample, setSample] = useState<{ prompt: string }>();
+  const openSample = (prompt: string) => { setSample({ prompt }); showChat(bridge?.commands); };
+  const setupModal = bridge?.setup && setup.open
+    ? <SetupWizard ports={{ setup: bridge.setup, plugins: bridge.plugins, apiKeys: bridge.apiKeys, openLink: bridge.chat.openPublicLink }}
+        language={{ locale: presentation.preferences.locale, changeLocale: presentation.onLocaleChange }} close={setup.close} openSample={openSample} />
+    : null;
+  return { setupModal, sample, openSetup: bridge?.setup ? setup.launch : undefined };
+}
+
 function showChat(bridge: DifmBridge['commands']) {
   const fallback = () => { location.hash = '/' + HOME_PANEL_ID; };
   if (bridge) void bridge.navigate({ page: HOME_PANEL_ID }).catch(fallback);
@@ -86,10 +100,12 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute, aliases: libraryRouteAliases });
   const panel = workspacePanel(model, activeId);
   const version = useAppVersion({ bridge });
-  const { activity, phoneRuns, chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views, commands } = bridge ?? {};
+  const { activity, phoneRuns, chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views, commands, audio, plugins, secrets, backups } = bridge ?? {};
   const inventory = useAgentInventory({ bridge: chat });
   const presentation = useInterfacePreferences({ bridge: appData });
+  const audioState = useAudioSettings({ audio, plugins });
   const t = useT();
+  const { setupModal, openSetup, sample } = useWorkspaceSetup({ bridge, presentation });
   const chatPage = activeId === HOME_PANEL_ID;
   const { assistantButton, dockOpen, toggle, closeChat, expandChat, setDockOpen } = useChatDock(chatPage, commands);
   const placement = useAssistantCorner();
@@ -100,7 +116,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
     else if (action.type === 'close') closeChat();
     else setDockOpen(true);
   }, [chatPage, closeChat, moveAssistant, setDockOpen]);
-  const viewPage = renderOffice(activeId, views) ?? renderViewsPage({ panel, bridge: views, saved });
+  const viewPage = renderOffice(activeId, views) ?? renderSpecialPage({ activeId, panel, bridge, views, saved });
   const [secretsVersion, refreshSecrets] = useState(0);
   const manageSecrets = () => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); };
   return (
@@ -116,14 +132,15 @@ export function App({ model: baseModel, bridge }: AppProps) {
           {!chatPage && <div className="difm-page-frame" data-corner={placement.corner}>
             <AssistantLauncher button={assistantButton} open={dockOpen} toggle={toggle} placement={placement} />
             <div className="difm-page-content" key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
-              {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging }} activity={activity} phoneRuns={phoneRuns} />}
+              {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup }} activity={activity} phoneRuns={phoneRuns} />}
             </div>
           </div>}
-          <ChatPanel bridge={chat} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
+          <ChatPanel bridge={chat} sample={sample} audio={audio} audioSettings={audioState.settings} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
         </main>
         {presentation.saveError && <p role="status" className="difm-preference-status">{presentation.saveError}</p>}
       </div>
+      {setupModal}
     </div>
   );
 }
@@ -192,6 +209,16 @@ function renderOffice(id: string, bridge: DifmBridge['views']) {
   if (bridge && kind) return <Suspense fallback={<p role="status">Opening Office…</p>}><OfficePage kind={kind} bridge={bridge} /></Suspense>;
 }
 
+const SlidesPage = lazy(() => import('./pages/slides/SlidesPage.tsx'));
+
+function renderSlidesPage(id: string, bridge: DifmBridge | undefined) {
+  if (id !== slidesPanelId) return;
+  const office = bridge?.decks && { decks: bridge.decks, library: bridge.library, sheets: bridge.sheets };
+  return <AdminPresentation><Suspense fallback={<p role="status">Loading Slides…</p>}>
+    <SlidesPage bridge={office} />
+  </Suspense></AdminPresentation>;
+}
+
 function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: DifmBridge['views']; saved: ReturnType<typeof useSavedViews> }) {
   if (panel.id === customPanelId && bridge) return <AdminPresentation><CustomPage bridge={bridge} pages={saved.views} error={saved.error} /></AdminPresentation>;
   if (bridge && pluginPageRoute.safeParse(panel.id).success) {
@@ -201,6 +228,12 @@ function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: D
   }
   if (panel.id !== viewsPanelId && !panel.render.savedViewId) return;
   return <AdminPresentation><ViewsPage bridge={bridge} saved={saved} pinnedId={panel.render.savedViewId} /></AdminPresentation>;
+}
+
+function renderSpecialPage({ activeId, panel, bridge, views, saved }: Omit<Parameters<typeof renderViewsPage>[0], 'bridge'> & {
+  activeId: string; bridge?: DifmBridge; views?: DifmBridge['views'];
+}) {
+  return renderSlidesPage(activeId, bridge) ?? renderViewsPage({ panel, bridge: views, saved });
 }
 
 function ToolbarKeys({ bridge, managed }: { bridge?: DifmBridge; managed: () => void }) {

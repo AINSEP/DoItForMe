@@ -1,12 +1,12 @@
 import { redactSecrets } from '../contracts/redaction.ts';
 import { fastApiId } from '../contracts/fast-api.ts';
 import { randomUUID } from 'node:crypto';
-import type { Delivery } from '@difm/messaging';
 import { MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import { streamChatRun } from './chat-run-stream.ts';
 import type { Reply } from './chat-run-projection.ts';
 import type { DesktopChat } from './desktop-chat-main.ts';
+import type { IncomingText } from './messaging-voice.ts';
 import { usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
 import type { createAgentSelectionStore } from './desktop-agent-selection.ts';
 
@@ -68,11 +68,10 @@ export function bindIncomingChat(ports: Ports) {
       if (pending === next) pending = undefined;
     });
     pending = next;
+    return next;
   };
   return {
-    receive: async ({ channel, text: rawText, signal, reply }: {
-      channel: string; text: string; signal: AbortSignal; reply?: (text: string) => Promise<Delivery>;
-    }) => {
+    receive: async ({ channel, text: rawText, signal, reply, voice }: IncomingText) => {
       const text = redactSecrets({ input: rawText });
       signal.throwIfAborted();
       const { id: conversationId } = await conversations.create({});
@@ -86,8 +85,9 @@ export function bindIncomingChat(ports: Ports) {
       const title = `${channel} · ${text.trim().split('\n', 1)[0]}`.slice(0, MAX_CONVERSATION_TITLE_LENGTH);
       await Promise.resolve(conversations.rename({ id: conversationId, title })).catch(() => {});
       if (controller.signal.aborted || queued >= 24) return;
-      const active = reply ? AbortSignal.any([signal, controller.signal]) : controller.signal;
-      queue(async () => {
+      // Voice notes and replying channels stop with their channel session as well as on shutdown.
+      const active = reply || voice ? AbortSignal.any([signal, controller.signal]) : controller.signal;
+      const job = queue(async () => {
         if (active.aborted) return;
         const response = await answer({ conversationId, text, signal: active });
         if (reply && response && !active.aborted) {
@@ -95,8 +95,9 @@ export function bindIncomingChat(ports: Ports) {
           if (delivery.kind !== 'delivered') console.warn('[difm] Channel reply outcome:', delivery.kind);
         }
       });
+      if (voice) await job;
     },
-    drain: () => pending ?? Promise.resolve(),
-    stop: () => controller.abort(),
+    drain: answers.drain,
+    stop: answers.stop,
   };
 }

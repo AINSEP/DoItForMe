@@ -9,11 +9,14 @@ import type { ExternalMcp } from './external-mcp.ts';
 import type { SecretCards } from './secret-cards.ts';
 import type { PluginSecretRefs } from './secret-refs.ts';
 import { publicSecret, type DesktopSecrets } from './secrets.ts';
+import type { PluginControlStore } from './plugins/control-store.ts';
+import type { ScopedControls } from './plugins/scoped-controls.ts';
 
 type Ports = { registry: DesktopRegistry; secrets: DesktopSecrets; cards: SecretCards; mcpRefs: McpCredentials;
-  pluginRefs: PluginSecretRefs; mcp: ExternalMcp; fastApi: FastApiKeys; keysChanged: () => void };
+  pluginRefs: PluginSecretRefs; mcp: ExternalMcp; fastApi: FastApiKeys; keysChanged: () => void;
+  controlStore?: PluginControlStore; scoped?: ScopedControls };
 
-function bindSecrets({ registry, secrets, mcpRefs, pluginRefs, mcp, cards, fastApi, keysChanged }: Ports) {
+function bindSecrets({ registry, secrets, mcpRefs, pluginRefs, mcp, cards, fastApi, keysChanged, controlStore, scoped }: Ports) {
   const register = <S extends z.ZodType>(id: string, input: S, description: string, apply: (data: z.output<S>) => unknown) =>
     registerAction(registry, { id, input, description, apply, risk: 'secret', uiOnly: true });
   registerAction(registry, {
@@ -23,6 +26,7 @@ function bindSecrets({ registry, secrets, mcpRefs, pluginRefs, mcp, cards, fastA
         ...mcpRefs.users(row).map(({ label }) => `MCP · ${label}`),
         ...fastApi.usedBy(row),
         ...pluginRefs.users(row).map(({ id }) => `Plugin · ${id}`),
+        ...(controlStore?.users(row) ?? []).map(({ id }) => `Plugin · ${id}`),
       ] });
       return actor === 'user' ? { ...summary, last4 } : summary;
     }),
@@ -30,6 +34,7 @@ function bindSecrets({ registry, secrets, mcpRefs, pluginRefs, mcp, cards, fastA
   register('secrets.create', secretCreate, 'Save a credential entered by the user.', async (input) => { await secrets.create(input); });
   register('secrets.rotate', secretRotate, 'Rotate a credential entered by the user.', async (input) => {
     await secrets.rotate(input);
+    scoped?.secretChanged(input);
     mcp.disconnectSecret(input);
   });
   register('secrets.answer', secretAnswer, 'Submit a user credential card.', cards.answer);
@@ -38,8 +43,10 @@ function bindSecrets({ registry, secrets, mcpRefs, pluginRefs, mcp, cards, fastA
     revision: ({ expectedRevision }) => String(expectedRevision),
     apply: async (change) => {
       const users = mcpRefs.users(change);
+      const plugins = controlStore?.users(change) ?? [];
       if (!await secrets.delete(change)) return;
       for (const user of users) mcp.disconnectServer(user);
+      for (const { id } of plugins) scoped?.invalidate(id);
       keysChanged();
     },
   });

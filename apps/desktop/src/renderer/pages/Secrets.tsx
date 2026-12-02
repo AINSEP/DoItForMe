@@ -3,6 +3,8 @@ import { useT } from '@jini-ai/ui';
 import { DialogForm, WorkspaceConfirmation, WorkspaceDialog } from '../components/WorkspaceDialog.tsx';
 import { SecretInput } from '@jini-ai/ui-kit/react';
 import { secretCardSavedEvent, type SecretSummary, type SecretsBridge } from '../../contracts/secrets.ts';
+import type { DifmBridge } from '../../contracts/bridge.ts';
+import { ApiKeysDialog } from '../components/api-keys/ApiKeysLauncher.tsx';
 import { readBridge } from '../bridge.ts';
 import { EmptyState, PageHeading } from './PageLayout.tsx';
 
@@ -102,7 +104,9 @@ function OpenApiKeys({ busy }: { busy: boolean }) {
   return <button className="difm-button" type="button" disabled={busy} onClick={() => void api.open().catch(() => {})}>API keys</button>;
 }
 
-function SecretInventory({ bridge }: { bridge: SecretsBridge }) {
+type KeyPorts = { apiKeys?: DifmBridge['apiKeys']; openLink?: DifmBridge['chat']['openPublicLink'] };
+
+function SecretInventory({ bridge, apiKeys, openLink }: { bridge: SecretsBridge } & KeyPorts) {
   const t = useT();
   const { rows, busy, error, run, clearError } = useSecrets({ bridge });
   const [adding, setAdding] = useState(false);
@@ -114,7 +118,9 @@ function SecretInventory({ bridge }: { bridge: SecretsBridge }) {
         <button className="difm-button is-primary" type="button" disabled={busy || adding}
           onClick={() => showAdd(true)}>{t('Add secret')}</button></>} />
     {error && !adding && <p role="alert">{t(error)}</p>}
-    {adding && <SecretForm busy={busy} error={error} cancel={() => showAdd(false)} save={(input) => run(async () => {
+    {adding && apiKeys && <ApiKeysDialog bridge={apiKeys} openLink={openLink} initialSection="custom"
+      close={() => showAdd(false)} managed={() => {}} saved={() => run(async () => {})} />}
+    {adding && !apiKeys && <SecretForm busy={busy} error={error} cancel={() => showAdd(false)} save={(input) => run(async () => {
       await bridge.create(input);
       showAdd(false);
     })} />}
@@ -125,11 +131,12 @@ function SecretInventory({ bridge }: { bridge: SecretsBridge }) {
 }
 
 export function Secrets() {
-  const bridge = readBridge({ win: window })?.secrets;
+  const t = useT();
+  const bridge = readBridge({ win: window });
   return <section className="difm-page">
-    {bridge ? <SecretInventory bridge={bridge} /> : <>
-      <PageHeading kicker="Administration" title="Secrets" />
-      <div className="difm-card"><EmptyState title="Open DoItForMe in Electron to manage secrets" /></div>
+    {bridge?.secrets ? <SecretInventory bridge={bridge.secrets} apiKeys={bridge.apiKeys} openLink={bridge.chat.openPublicLink} /> : <>
+      <PageHeading kicker={t('Administration')} title={t('Secrets')} />
+      <div className="difm-card"><EmptyState title={t('Open DoItForMe in Electron to manage secrets')} /></div>
     </>}
   </section>;
 }

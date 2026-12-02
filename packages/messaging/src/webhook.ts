@@ -1,11 +1,12 @@
-import type { ReceiveEventMessage, Sessions } from './event-messages.js';
+import type { ReceiveEventMessage, Sessions, VoiceSession } from './event-messages.js';
 import type { Account, MessagingPorts, WebhookMessage, WebhookReceipt, WebhookRequest, WebhookResponse } from './ports.js';
 
 export function bindWebhook({ channel, vault, store, events, sessions, sending, receive, enabled = () => true }: MessagingPorts & {
   sessions: Sessions; sending: ReadonlySet<Promise<unknown>>; receive: ReceiveEventMessage;
 }) {
-  const apply = async ({ active, account, messages, receipts, signal }: {
+  const apply = async ({ active, account, messages, receipts, signal, voiceSession }: {
     active: () => boolean; account: Account; messages: WebhookMessage[]; receipts: WebhookReceipt[]; signal: AbortSignal;
+    voiceSession: VoiceSession;
   }): Promise<WebhookResponse> => {
     // Let an in-flight send finish recording its receipt before processing its follow-up webhook.
     if (receipts.length || messages.some(({ replyTo }) => replyTo)) await Promise.allSettled(sending);
@@ -17,7 +18,7 @@ export function bindWebhook({ channel, vault, store, events, sessions, sending, 
     }
     for (const message of messages) {
       if (!active()) return { status: 503 };
-      await receive({ account, message, signal });
+      await receive({ account, message, signal, voiceSession });
     }
     return { status: 200 };
   };
@@ -33,6 +34,6 @@ export function bindWebhook({ channel, vault, store, events, sessions, sending, 
     if (!active()) return { status: 503 };
     if (status !== 200 || request.method !== 'POST') return { status, body };
 
-    return apply({ active, account, messages, receipts, signal: session.signal });
+    return apply({ active, account, messages, receipts, signal: session.signal, voiceSession: { credential, signal: session.signal } });
   };
 }

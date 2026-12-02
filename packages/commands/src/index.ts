@@ -25,6 +25,9 @@ export function defineCommand<C extends Caller>() {
     inverse?: (input: z.output<I>, caller: C) => (output: z.output<O>) => Inverse;
     revision?: (input: z.output<I>, caller: C) => string;
     riskFor?: (input: z.output<I>, caller: C) => Risk;
+    approvalDetails?: (input: z.output<I>, caller: C) => unknown;
+    // Some commands discover the target asynchronously and enforce a persisted per-target approval.
+    handlesApproval?: true;
   }): Command<C> => ({
     info: {
       id: spec.id, description: spec.description, risk: spec.risk, undoable: Boolean(spec.inverse), uiOnly: spec.uiOnly,
@@ -36,6 +39,8 @@ export function defineCommand<C extends Caller>() {
       return {
         risk: spec.riskFor?.(input, caller) ?? spec.risk,
         revision: () => spec.revision?.(input, caller) ?? '',
+        approvalDetails: spec.approvalDetails ? () => spec.approvalDetails!(input, caller) : undefined,
+        handlesApproval: spec.handlesApproval,
         apply: async () => {
           const undo = spec.inverse?.(input, caller);
           const output = spec.output.parse(await spec.apply(input, caller));
@@ -51,6 +56,8 @@ export type Command<C extends Caller> = {
   prepare: (input: unknown, caller: C) => {
     risk: Risk;
     revision: () => string;
+    approvalDetails?: () => unknown;
+    handlesApproval?: true;
     apply: () => Promise<{ output: unknown; inverse?: Inverse }>;
   };
 };
@@ -115,8 +122,8 @@ export class CommandRegistry<C extends Caller> {
       const input = structuredClone(raw);
       const prepared = command.prepare(input, caller);
       entry.risk = prepared.risk;
-      if (entry.risk === 'external' || entry.risk === 'destructive') {
-        const check = await this.#requireApproval(command.info, input, prepared.revision, caller);
+      if (!prepared.handlesApproval && (entry.risk === 'external' || entry.risk === 'destructive')) {
+        const check = await this.#requireApproval(command.info, input, prepared.revision, caller, prepared.approvalDetails);
         check();
       }
       caller.signal?.throwIfAborted();
@@ -133,13 +140,14 @@ export class CommandRegistry<C extends Caller> {
     }
   }
 
-  async #requireApproval(info: CommandInfo, input: unknown, revisionOf: () => string, caller: C) {
+  async #requireApproval(info: CommandInfo, input: unknown, revisionOf: () => string, caller: C, details?: () => unknown) {
     const payload = canonical(input);
+    const review = details ? canonical(details()) : payload;
     const revision = this.#revision;
     const targetRevision = revisionOf();
     const accepted = await this.#options.approve({
       id: this.#options.newId(), command: info.id, description: info.description,
-      payload: JSON.parse(payload), revision, targetRevision,
+      payload: JSON.parse(review), revision, targetRevision,
     }, caller);
     if (!accepted) throw new Error('Command approval was declined or expired.');
     return () => {

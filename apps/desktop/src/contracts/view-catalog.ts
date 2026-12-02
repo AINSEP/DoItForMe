@@ -59,6 +59,7 @@ export const viewCatalog = {
   DataTable: z.strictObject({ title, columns: z.array(viewLabel).min(1).max(20),
     rows: z.array(z.array(viewCell).min(1).max(20)).max(250), editable: z.boolean().optional(), onChange: viewAction.optional() }),
   Chart: viewChart,
+  SlideDeck: z.strictObject({ deckId: z.uuid() }),
   List: z.strictObject({ items: z.array(shortText).max(100), ordered: z.boolean().optional() }),
   Checklist: z.strictObject({ items: z.array(z.strictObject({ label: viewLabel, checked: z.boolean() })).max(100),
     onChange: viewAction.optional() }),

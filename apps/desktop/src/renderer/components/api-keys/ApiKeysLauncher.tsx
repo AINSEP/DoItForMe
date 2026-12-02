@@ -85,10 +85,13 @@ function KeySectionContent({ inventory, section, error, busy, bridge, run, openL
   </>;
 }
 
-function ApiKeysDialog({ bridge, close, managed, openLink }: LauncherProps & { close: () => void }) {
+export function ApiKeysDialog({ bridge, close, managed, openLink, initialSection = 'providers', saved }: LauncherProps & {
+  close: () => void; initialSection?: Section; saved?: () => void;
+}) {
   const translate = useT();
   const { inventory, error, busy, refresh, run } = useInventory(bridge);
-  const [section, setSection] = useState<Section>('providers');
+  const runAndNotify: KeyRun = (work, failure) => run(async () => { await work(); saved?.(); }, failure);
+  const [section, setSection] = useState<Section>(initialSection);
   const title = translate(t('keys.title'));
   const tabs = sections.map((id) => ({ id, label: translate(t(`keys.${id}`)) }));
   return <WorkspaceDialog title={title} pending={busy} onClose={close}>
@@ -100,7 +103,7 @@ function ApiKeysDialog({ bridge, close, managed, openLink }: LauncherProps & { c
       <div className="difm-dialog-body difm-key-body" key={section} aria-busy={busy}
         role="tabpanel" tabIndex={0} aria-label={translate(t(`keys.${section}`))}>
         {error && <p className="difm-key-error" role="alert">{error}</p>}
-        <KeySectionContent {...{ inventory, section, error, busy, bridge, run, openLink, refresh }} />
+        <KeySectionContent {...{ inventory, section, error, busy, bridge, run: runAndNotify, openLink, refresh }} />
       </div>
       <footer className="difm-dialog-footer difm-key-footer">
         <span><Glyph name="lock-2-line" /> {translate(t('keys.vault'))}</span>

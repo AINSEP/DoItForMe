@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { messageId, readCredential, recipientId } from './whatsapp.mjs';
+import { mediaId, messageId, readCredential, recipientId } from './whatsapp.mjs';
 
 function verifyCallback({ query, verifyToken }) {
   const params = new URLSearchParams(query);
@@ -12,14 +12,18 @@ function verifyCallback({ query, verifyToken }) {
 }
 
 function inbound(message, phoneNumberId) {
-  const { id, from, timestamp, text, context, type } = message ?? {};
+  const { id, from, timestamp, text, audio, context, type } = message ?? {};
   const at = typeof timestamp === 'string' && /^\d{10}$/u.test(timestamp) ? Number(timestamp) * 1000 : 0;
-  if (type !== 'text' || typeof id !== 'string' || !messageId.test(id) || typeof from !== 'string' ||
-      !recipientId.test(from) || typeof text?.body !== 'string' || !text.body.trim() ||
-      text.body.length > 512 || !at || context?.forwarded || context?.frequently_forwarded || message.group_id || context?.group_id) return;
+  if (typeof id !== 'string' || !messageId.test(id) || typeof from !== 'string' ||
+      !recipientId.test(from) || !at || context?.forwarded || context?.frequently_forwarded || message.group_id || context?.group_id) return;
+  const peer = { id, at, chatId: from, userId: from };
+  if (type === 'audio' && typeof audio?.id === 'string' && mediaId.test(audio.id)) {
+    return { ...peer, text: '', voice: { id: audio.id, at } };
+  }
+  if (type !== 'text' || typeof text?.body !== 'string' || !text.body.trim() || text.body.length > 512) return;
   const replyTo = typeof context?.id === 'string' && messageId.test(context.id)
     ? { messageId: context.id, userId: phoneNumberId } : undefined;
-  return { id, at, chatId: from, userId: from, text: text.body, replyTo };
+  return { ...peer, text: text.body, replyTo };
 }
 
 function receipt(status) {

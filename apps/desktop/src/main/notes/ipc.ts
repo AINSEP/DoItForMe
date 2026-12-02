@@ -1,7 +1,7 @@
 import { noteDraft, noteId, noteLink, noteQuery, noteUpdate } from '@difm/notes';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
-import { NOTES_CHANNELS, editTaskDraftInput, sourceRef } from '../../contracts/notes.ts';
+import { NOTES_CHANNELS, documentSourceRef, editTaskDraftInput } from '../../contracts/notes.ts';
 import type { ActionReview } from '../action-items/review-store.ts';
 import type { TaskService } from '../tasks/service.ts';
 import type { bindDocumentImport } from './adapters/file-import.ts';
@@ -33,7 +33,7 @@ function registerNoteReads({ registry, service }: Ports) {
   registerAction(registry, { id: 'note.backlinks', description: 'List notes linking to a provided target.', input: noteLink, risk: 'read', apply: notes.backlinks });
   registerAction(registry, { id: 'document.list', description: 'Search the linked documents workspace.', input: noteQuery, risk: 'read',
     uiOnly: true, apply: service.library });
-  registerAction(registry, { id: 'document.preview', description: 'Preview a linked document in the renderer.', input: sourceRef, risk: 'read',
+  registerAction(registry, { id: 'document.preview', description: 'Preview a linked document in the renderer.', input: documentSourceRef, risk: 'read',
     uiOnly: true, apply: service.preview });
   registerNativeAction(registry, { id: 'document.image', description: 'Read an image for the notes viewer.', input: id, risk: 'read', apply: documents.image });
   registerAction(registry, { id: 'document.get', description: 'Read linked document metadata for the workspace.', input: id, risk: 'read',

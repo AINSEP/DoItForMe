@@ -9,6 +9,7 @@ import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { Glyph } from '../components/ShellChrome.tsx';
 import { publicViewLink, viewCatalog, type CatalogProps } from '../../contracts/view-catalog.ts';
 import type { PersistedView, ViewDraft, ViewJson, ViewNode, ViewRequest, ViewsBridge } from '../../contracts/views.ts';
+import { DeckEmbed } from '../pages/slides/DeckEmbed.tsx';
 import { readBridge } from '../bridge.ts';
 import { NumericChart } from '../components/ChatCharts.tsx';
 import { LibraryImage } from '../components/ChatDataView.tsx';
@@ -90,6 +91,7 @@ function Stat({ label, value, unit, detail }: CatalogProps<'Stat'>) {
 
 function content(component: ViewNode['component'], props: Props) {
   switch (component) {
+    case 'SlideDeck': return <DeckEmbed {...viewCatalog.SlideDeck.parse(props)} />;
     case 'Markdown': return <MarkdownBlock {...viewCatalog.Markdown.parse(props)} />;
     case 'Image': return <LibraryImage {...viewCatalog.Image.parse(props)} />;
     case 'Chart': {

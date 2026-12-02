@@ -1,6 +1,7 @@
 const graph = 'https://graph.facebook.com/v27.0';
 export const phoneId = /^[1-9]\d{0,30}$/u;
 export const recipientId = /^[1-9]\d{3,19}$/u;
+export const mediaId = /^[1-9]\d{0,30}$/u;
 export const messageId = /^wamid\.[A-Za-z0-9_+\/=-]{1,122}$/u;
 
 export function readCredential(credential) {
