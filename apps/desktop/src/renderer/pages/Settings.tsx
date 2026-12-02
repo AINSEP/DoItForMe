@@ -111,8 +111,27 @@ function SettingsEmpty({ title, hint }: { title: string; hint?: string }) {
   return <div className="difm-card difm-settings-empty"><EmptyState title={title} {...(hint ? { hint } : {})} /></div>;
 }
 
-function InterfaceSettings({ preferences, changePreference, onThemeChange }: Pick<SettingsProps,
-  'preferences' | 'changePreference' | 'onThemeChange'>) {
+function SidebarOrderSettings({ change }: { change: SettingsProps['sidebar']['changeOrder'] }) {
+  const t = useT();
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  const reset = async () => {
+    if (!change) return;
+    setBusy(true);
+    setStatus('');
+    const saved = await change({ action: 'reset' });
+    setBusy(false);
+    if (saved) setStatus(t('Sidebar order reset.'));
+  };
+  return <section className="difm-card difm-interface-row" aria-label={t('Sidebar order')}>
+    <div><h3>{t('Sidebar order')}</h3><p>{t('Drag sections and pages in the sidebar to reorder them. This puts everything back in its original place.')}</p></div>
+    <button className="difm-button" type="button" disabled={!change || busy} onClick={() => void reset()}>{t('Reset sidebar order')}</button>
+    <span className="difm-visually-hidden" role="status">{status}</span>
+  </section>;
+}
+
+function InterfaceSettings({ preferences, changePreference, onThemeChange, sidebar }: Pick<SettingsProps,
+  'preferences' | 'changePreference' | 'onThemeChange' | 'sidebar'>) {
   const t = useT();
   return (
     <div className="difm-interface-settings">
@@ -133,6 +152,7 @@ function InterfaceSettings({ preferences, changePreference, onThemeChange }: Pic
         <input type="checkbox" role="switch" checked={preferences.wrapTabs}
           onChange={(event) => changePreference({ name: 'wrapTabs', value: event.currentTarget.checked })} />
       </label>
+      <SidebarOrderSettings change={sidebar.changeOrder} />
     </div>
   );
 }
