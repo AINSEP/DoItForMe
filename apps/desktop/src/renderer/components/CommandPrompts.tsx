@@ -1,7 +1,9 @@
 import { useT } from '@jini-ai/ui';
+import { LoginApprovalPrompt } from '../pages/passwords/LoginApprovalPrompt.tsx';
 import { WorkspaceConfirmation } from './WorkspaceDialog.tsx';
 import { useEffect, useRef, useState } from 'react';
 import type { AssistantAction } from '../../contracts/assistant-context.ts';
+import type { LoginsBridge } from '../../contracts/logins.ts';
 import type { CommandBridge, CommandUiState } from '../../contracts/commands.ts';
 
 function useCommandState(bridge: CommandBridge | undefined, showAssistant: (action: AssistantAction) => void) {
@@ -33,11 +35,15 @@ function useCommandState(bridge: CommandBridge | undefined, showAssistant: (acti
   return state;
 }
 
-export function CommandPrompts({ bridge, showAssistant }: { bridge: CommandBridge | undefined; showAssistant: (action: AssistantAction) => void }) {
+export function CommandPrompts({ bridge, logins, showAssistant }: {
+  bridge: CommandBridge | undefined; logins?: LoginsBridge; showAssistant: (action: AssistantAction) => void;
+}) {
   const { approvals } = useCommandState(bridge, showAssistant);
   const proposal = approvals[0];
-  if (!bridge || !proposal) return null;
-  return <CommandApproval key={proposal.id} bridge={bridge} proposal={proposal} />;
+  return <>
+    {bridge && proposal && <CommandApproval key={proposal.id} bridge={bridge} proposal={proposal} />}
+    <LoginApprovalPrompt bridge={logins} />
+  </>;
 }
 
 function CommandApproval({ bridge, proposal }: { bridge: CommandBridge; proposal: CommandUiState['approvals'][number] }) {

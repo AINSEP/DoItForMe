@@ -19,7 +19,6 @@ import type { ChatBridge, DifmBridge } from '../contracts/bridge.ts';
 import { ApiKeysLauncher } from './components/api-keys/ApiKeysLauncher.tsx';
 import { AppSidebar } from './components/AppSidebar.tsx';
 import { AdminPresentation } from './components/AdminPresentation.tsx';
-import { LoginApprovalPrompt } from './pages/passwords/LoginApprovalPrompt.tsx';
 import { CommandPrompts } from './components/CommandPrompts.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
 import { AssistantLauncher, useAssistantCorner } from './components/AssistantLauncher.tsx';
@@ -126,8 +125,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const manageSecrets = () => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); };
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
-      <CommandPrompts bridge={commands} showAssistant={showAssistant} />
-      <LoginApprovalPrompt bridge={logins} />
+      <CommandPrompts bridge={commands} logins={logins} showAssistant={showAssistant} />
       <SkipLink />
       <div><Toolbar keys={<ToolbarKeys bridge={bridge} managed={manageSecrets} />} version={version} notifications={notifications}
         themePicker={<ThemePicker theme={presentation.preferences.theme} onChange={presentation.onThemeChange} />} />
