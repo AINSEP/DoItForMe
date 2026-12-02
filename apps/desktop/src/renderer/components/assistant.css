@@ -40,11 +40,23 @@
   --jini-chat-subtle: var(--surface-2);
   --jini-chat-accent: var(--accent);
   --jini-chat-accent-soft: var(--accent-dim);
+  --jini-chat-danger: var(--difm-danger);
+  --jini-chat-popover-shadow: var(--shadow-md);
+  --jini-chat-user-bubble: var(--surface-3);
+  --jini-chat-user-bubble-ink: var(--fg);
   --jini-chat-font-body: var(--font-ui);
   --jini-chat-font-mono: var(--font-mono);
 }
 .difm-chat .jini-chat-pane { --jini-chat-bg: var(--surface); display: flex; flex: 1; flex-direction: column; min-height: 0; }
-:root[data-theme='dark'] .difm-chat .jini-chat-pane { --jini-chat-user-bubble: var(--surface-3); --jini-chat-user-bubble-ink: var(--fg); }
+.difm-chat .jini-chat-pane__error {
+  color: var(--difm-danger);
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+:is(.difm-chat, .jini-runtime-popover) .jini-runtime-agent-icon.agent-icon-fallback {
+  color: var(--muted); background: var(--surface-2); border-color: var(--border);
+}
+.jini-runtime-popover .jini-runtime-agent__copy small { color: var(--muted); }
 .difm-chat .jini-chat-pane__body { display: flex; flex: 1; flex-direction: column; }
 .difm-chat .jini-chat-pane .jini-message-list { flex: 1; height: auto; min-height: 0; padding: 16px 16px 8px; }
 .difm-chat .jini-chat-pane .jini-chat-pane__controls { position: static; display: block; flex: none; padding: 0 16px 14px; background: transparent; }

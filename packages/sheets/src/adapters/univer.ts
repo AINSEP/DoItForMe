@@ -3,11 +3,19 @@ import type { FWorkbook } from '@univerjs/sheets/facade';
 import { UniverSheetsCorePreset } from '@univerjs/preset-sheets-core';
 import enUS from '@univerjs/preset-sheets-core/locales/en-US';
 import esES from '@univerjs/preset-sheets-core/locales/es-ES';
-import { CommandType, createUniver, LocaleType, mergeLocales, type IRange, type IWorksheetData } from '@univerjs/presets';
+import { CommandType, createUniver, defaultTheme, LocaleType, mergeLocales, type IRange, type IWorksheetData } from '@univerjs/presets';
 import { idFor, readGridCell, restoreWorkbook } from './workbook.js';
 import { sheetLimits } from '../limits.js';
 import type { SheetCell, SheetDocument, SheetEdit, Worksheet } from '../ports.js';
 import '@univerjs/preset-sheets-core/lib/index.css';
+
+const sheetTheme = {
+  ...defaultTheme,
+  gray: {
+    0: '#fff', 50: '#f7f7f7', 100: '#ededed', 200: '#ddd', 300: '#aaa', 400: '#808080',
+    500: '#595959', 600: '#383838', 700: '#292929', 800: '#242424', 900: '#111', 1000: '#000',
+  },
+};
 
 function cellKey({ row, column }: Pick<SheetCell, 'row' | 'column'>) { return row * sheetLimits.columns + column; }
 
@@ -97,6 +105,7 @@ function gridLocale(locale: string) {
 
 export function mountSheetGrid({ container, name, document, onChange, onEditing, onSelection, initialSelection, full = false, dark = false, locale = 'en' }: GridOptions) {
   const { univer, univerAPI } = createUniver({
+    theme: sheetTheme,
     locale: gridLocale(locale), locales: { [LocaleType.EN_US]: mergeLocales(enUS), [LocaleType.ES_ES]: mergeLocales(esES) }, darkMode: dark,
     presets: [UniverSheetsCorePreset({ container, header: full, toolbar: full, contextMenu: full, formulaBar: full,
       footer: full ? { sheetBar: true, statisticBar: true, menus: true, zoomSlider: true } : false,

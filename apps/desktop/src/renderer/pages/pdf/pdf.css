@@ -50,20 +50,20 @@
 .difm-sign-controls label { display: flex; align-items: center; gap: 8px; }
 .difm-sign-palette p, .difm-sign-review li, .difm-sign-workspace > p { font-size: 13px; }
 .difm-pdf-document .difm-sign-palette-tab {
-  border-color: #ae810a; background: #fff1b6; color: #332305; font-weight: 650; cursor: grab;
+  border-color: #ae810a; background: #fff1b6; color: #111; font-weight: 650; cursor: grab;
 }
 .difm-pdf-document .difm-sign-palette-tab:hover:enabled,
-.difm-pdf-document .difm-sign-palette-tab[aria-pressed="true"] { background: #ffe182; color: #29200e; }
+.difm-pdf-document .difm-sign-palette-tab[aria-pressed="true"] { background: #ffe182; color: #111; }
 .difm-sign-layer { position: absolute; inset: 0; pointer-events: none; }
 .difm-sign-layer[data-drop="true"] { pointer-events: auto; }
 .difm-sign-layer[data-placement="true"] { cursor: crosshair; }
 .difm-sign-tab, .difm-sign-suggestion { position: absolute; box-sizing: border-box; }
 .difm-sign-suggestion { border: 2px dashed #7861bb; background: #ae98fc45; }
 .difm-sign-tab {
-  pointer-events: auto; container-type: size; background: #fff3b9e8; color: #312200;
+  pointer-events: auto; container-type: size; background: #fff3b9e8; color: #111;
   border: 1.5px solid #a77a01; border-radius: 3px; min-width: 0; min-height: 0;
 }
-.difm-sign-tab[data-completed="true"] { background: #fcfff0bd; border-color: #687240; color: #17220e; }
+.difm-sign-tab[data-completed="true"] { background: #fcfff0bd; border-color: #687240; color: #111; }
 .difm-sign-tab[data-active="true"] { z-index: 2; outline: 3px solid #573ba9; outline-offset: 2px; }
 .difm-pdf-document .difm-sign-tab button {
   border: 0; padding: 0; color: inherit; background: transparent; border-radius: 0;
@@ -85,7 +85,7 @@
   box-sizing: border-box; width: min(620px, 94vw); max-height: 88dvh; overflow: auto;
   padding: 20px; color: var(--fg); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-md);
 }
-.difm-sign-dialog::backdrop { background: #15132366; }
+.difm-sign-dialog::backdrop { background: var(--overlay-scrim); }
 .difm-sign-dialog h3 { margin: 0 0 12px; }
 .difm-sign-dialog > p, .difm-sign-dialog > .difm-pdf-controls { margin-top: 10px; }
 .difm-sign-form, .difm-sign-images { display: grid; gap: 12px; }

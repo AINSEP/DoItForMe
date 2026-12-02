@@ -122,6 +122,7 @@ function CartesianPlot({ chart, width, compact }: { chart: Chart; width: number;
   const { unit, comparisonSeries, style } = chart;
   const size = cartesianSize(chart, width);
   const padding = style === 'bar' ? undefined : { left: size.slot / 2, right: size.slot / 2 };
+  const cursor = style === 'bar' ? { fill: 'var(--surface-3)' } : { stroke: 'var(--border-strong)' };
   const axes = <>
     <CartesianGrid stroke="var(--border)" vertical={false} />
     <XAxis dataKey="name" height={size.labels} interval={0} padding={padding} tickMargin={5} tickLine={false}
@@ -130,7 +131,7 @@ function CartesianPlot({ chart, width, compact }: { chart: Chart; width: number;
         <CategoryTick x={Number(x)} y={Number(y)} lines={labelLines(String(payload.value), size.slot - 8)} />} />
     <YAxis width={size.yAxis} unit={unit} domain={['auto', 'auto']} tick={axis} tickLine={false} axisLine={false}
       tickFormatter={(value: number) => number(value, { notation: 'compact', maximumFractionDigits: 1 })} />
-    <Tooltip formatter={(value) => typeof value === 'number' ? displayValue(value, locale, unit) : String(value ?? '')} contentStyle={tooltip} labelStyle={{ color: 'var(--fg)' }} itemStyle={{ color: 'var(--fg)' }} />
+    <Tooltip formatter={(value) => typeof value === 'number' ? displayValue(value, locale, unit) : String(value ?? '')} cursor={cursor} contentStyle={tooltip} labelStyle={{ color: 'var(--fg)' }} itemStyle={{ color: 'var(--fg)' }} />
   </>;
   return <>
     <div className="difm-chart-scroll" tabIndex={size.width > width ? 0 : undefined}

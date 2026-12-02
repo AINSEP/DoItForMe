@@ -66,7 +66,7 @@ function useSavedDisplay({ bridge }: { bridge: AppDataBridge | undefined }) {
 export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | undefined }) {
   const { setLocale, t } = useI18n();
   const { display, save, saveError, changeSidebar } = useSavedDisplay({ bridge });
-  const [theme, setTheme] = useThemePreference({
+  const [, setTheme] = useThemePreference({
     storage: themeStorage, storageKey: 'difm.theme', defaultPreference: 'system', matchMedia, root: document.documentElement,
   });
   useEffect(() => { setTheme(display.theme); }, [display.theme, setTheme]);
@@ -78,7 +78,7 @@ export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | un
     return () => window.removeEventListener('languagechange', sync);
   }, [display.locale, setLocale]);
   const changePreference = ({ name, value }: { name: InterfacePreference; value: boolean }) => save({ [name]: value });
-  return { preferences: display, changePreference, theme, saveError: saveError && t(saveError),
+  return { preferences: display, changePreference, saveError: saveError && t(saveError),
     onLocaleChange: (locale: DisplaySettings['locale']) => save({ locale }),
     onThemeChange: (theme: DisplaySettings['theme']) => save({ theme }),
     sidebar: {
