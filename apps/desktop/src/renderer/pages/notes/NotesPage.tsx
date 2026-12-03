@@ -1,3 +1,4 @@
+import { pageEntity } from '../../../features/first-call/renderer/index.ts';
 import { useI18n, useT } from '@jini-ai/ui';
 import { Glyph, IconButton } from '../../components/IconButton.tsx';
 import { useCallback, useState } from 'react';
@@ -25,8 +26,8 @@ function NoteResults({ notes }: { notes: NoteSummary[] }) {
   const { locale, t } = useI18n();
   if (!notes.length) return <EmptyState title={t('No notes found')} />;
   const format = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
-  return <ul className="difm-card-list difm-note-list">{notes.map(({ id, title, tags, updatedAt }) =>
-    <li className="difm-card" key={id}><a href={linkHref({ kind: 'note', id })}>{title}</a>
+  return <ul className="difm-card-list difm-note-list">{notes.map(({ id, title, tags, updatedAt, revision }) =>
+    <li className="difm-card" key={id} {...pageEntity({ kind: 'note', id, title, revision })}><a href={linkHref({ kind: 'note', id })}>{title}</a>
       <time dateTime={new Date(updatedAt).toISOString()}>{format.format(updatedAt)}</time>
       {!!tags.length && <span>{tags.join(' · ')}</span>}
     </li>)}</ul>;

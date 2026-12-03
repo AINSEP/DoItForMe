@@ -1,3 +1,5 @@
+import { updateRunWorkspace } from './desktop-agent-turn-policy.ts';
+import { readWorkspaceContext } from '../contracts/workspace-context.ts';
 import { mediaTools } from './library/media-tools.ts';
 import { buildEmbeddedTools, embeddedGuidance } from './views/embedded-tools.ts';
 import type { EmbeddedEditors } from './views/embedded.ts';
@@ -71,7 +73,7 @@ import type { bindPhoneArtifacts } from './phone-artifacts.ts';
 import type { bindMessageTools } from './messaging-tools.ts';
 import type { BrowserCompanion } from './browser-tab/wiring.ts';
 
-type PageServices = Pick<Parameters<typeof buildViewTools>[0], 'store' | 'catalog' | 'templates' | 'records' | 'openPage'> & { editors?: EmbeddedEditors; openOffice: (route: string) => unknown };
+type PageServices = Pick<Parameters<typeof buildViewTools>[0], 'store' | 'catalog' | 'templates' | 'records'> & { openPage?: (route: string) => unknown } & { editors?: EmbeddedEditors; openOffice: (route: string) => unknown };
 
 function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   return createErrorReporter({
@@ -176,6 +178,12 @@ function registerPluginRuntimeCommands({ pluginTools, registry, library, scopeOf
   if (library) registerPluginActions({ registry, packages: pluginTools.packages, call: pluginTools.call, router: pluginTools.router, credentials: pluginTools.credentials, library, scopeOf });
 }
 
+function openWorkspaceTarget(scope: DesktopRunScope | null, route: string, fallback?: (route: string) => unknown) {
+  if (!scope?.openPage) return fallback?.(route);
+  updateRunWorkspace(scope, readWorkspaceContext(route));
+  scope.openPage(route.replace(/^#\//u, ''));
+}
+
 function chatEffectTools({ registry, scopeOf, library, views, pluginTools, externalWritesAllowed }: {
   scopeOf: (input: { runId: string }) => DesktopRunScope | null; library?: DesktopLibrary; views?: PageServices;
   registry: DesktopRegistry; pluginTools?: PluginTools; externalWritesAllowed: () => boolean;
@@ -196,7 +204,9 @@ function chatEffectTools({ registry, scopeOf, library, views, pluginTools, exter
     try { return Boolean(visibleItem({ library: library.library, chatId, reference, approved: scopeOf({ runId })?.approvedFileIds })); }
     catch { return false; }
   };
-  const viewPorts = views && { ...views, chatForRun, allowedImage, allowedSource, activeViewForRun };
+  const viewPorts = views && { ...views, chatForRun, allowedImage, allowedSource, activeViewForRun,
+    openPage: (route: string, runId: string) => openWorkspaceTarget(scopeOf({ runId }), route, views.openPage),
+  };
   if (pluginTools) registerPluginRuntimeCommands({ pluginTools, registry, library, scopeOf });
   if (pluginTools) registerPluginInvocationCommands({ ...pluginTools, registry, place: viewPorts && bindViewPlacement(viewPorts),
     canWrite: (runId) => runAllowsExternalWrites(scopeOf({ runId })) && externalWritesAllowed() });
@@ -207,7 +217,8 @@ function chatEffectTools({ registry, scopeOf, library, views, pluginTools, exter
     }),
     buildWorkspaceSectionTool(scopeOf),
     ...(viewPorts ? buildViewTools(viewPorts) : []),
-    ...(views?.editors ? buildEmbeddedTools({ ...views, editors: views.editors, chatForRun, activeViewForRun, activeOfficeForRun: (id) => scopeOf({ runId: id })?.activeOfficeId, selectionForRun: (id) => scopeOf({ runId: id })?.assistantContext?.object, liveDocumentForRun: (id) => scopeOf({ runId: id })?.liveDocument }) : []),
+    ...(views?.editors ? buildEmbeddedTools({ ...views, editors: views.editors, chatForRun,
+      openOffice: (route, runId) => openWorkspaceTarget(scopeOf({ runId }), route, views.openOffice), activeViewForRun, activeOfficeForRun: (id) => scopeOf({ runId: id })?.activeOfficeId, selectionForRun: (id) => scopeOf({ runId: id })?.assistantContext?.object, liveDocumentForRun: (id) => scopeOf({ runId: id })?.liveDocument }) : []),
     ...(library ? mediaTools({ scopeOf, ...library }) : []),
     ...buildWebTools({ read, active: (input) => Boolean(scopeOf(input)?.libraryChatId),
       log: ({ runId, origin, status }) => console.info('[difm] public GET', { runId, origin, status }) }),

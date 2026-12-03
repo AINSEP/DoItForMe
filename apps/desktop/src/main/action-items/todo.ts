@@ -8,7 +8,7 @@ export const desktopTaskState = { enabled: true, taskTypeIds: [todoTypeId] };
 export const todoDefinition = taskTypeDefinition.parse({
   id: todoTypeId, name: 'To-do', plural: 'To-dos',
   fields: [
-    { key: 'owner', label: 'Owner' }, { key: 'due-date', label: 'Due date' },
+    { key: 'owner', label: 'Owner' }, { key: 'priority', label: 'Priority' }, { key: 'due-date', label: 'Due date' },
     { key: 'source-reference', label: 'Source' }, { key: 'source-location', label: 'Source location' },
     { key: 'source-quote', label: 'Source quote' },
   ],

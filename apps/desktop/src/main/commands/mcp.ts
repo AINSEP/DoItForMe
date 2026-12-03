@@ -68,6 +68,10 @@ function restrictedRun(scope: DesktopRunScope, id: string, info: CommandInfo) {
 
 const restrictedToOtherRuns = (id: string) => id === 'phone.saveAttachment' || (id.startsWith('taskRun.') && taskTurnCommands.has(id));
 
+function desktopContextAvailable(scope: DesktopRunScope, id: string) {
+  return id !== 'get_page_context' || Boolean(scope.pageContext);
+}
+
 function allowed(scope: DesktopRunScope | null, id: string, info: CommandInfo) {
   if (!scope || info.uiOnly) return false;
   const restricted = restrictedRun(scope, id, info);
@@ -76,7 +80,7 @@ function allowed(scope: DesktopRunScope | null, id: string, info: CommandInfo) {
   if (restrictedToOtherRuns(id)) return false;
   if (scope.toolProfile === 'skills') return id === 'skill.read' || id === 'plugin.readFile';
   if (scope.toolProfile === 'memory') return /^(memory|library|pdf|sheet|web|weather)\./u.test(id);
-  return scope.toolProfile === 'full';
+  return scope.toolProfile === 'full' && desktopContextAvailable(scope, id);
 }
 
 /** Agent-plugin guidance for a command whose info lists guidanceCapabilities. Fail-open: no guidance on error. */
@@ -134,7 +138,7 @@ function humanStepFor(info: CommandInfo | null, scope: DesktopRunScope | null, p
   return { id: info.id, uiOnly: true, humanStep: { ...hint, ...(assistedBy && permitted(assistedBy) ? { assistedBy } : {}) } };
 }
 
-const desktopKeywords = { 'task.update': 'update task set status', 'note.update': 'edit save replace note',
+const desktopKeywords = { get_page_context: 'current workspace route tab visible selection selected slide PDF page task note Library filters', 'task.update': 'update task set status', 'note.update': 'edit save replace note',
   'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand tab wrapping chat history',
   'sidebar.list': 'read sidebar navigation section page order identifiers',
   'sidebar.move': 'reorder rearrange sidebar navigation move Files above Tasks Work Office Custom drag sort before after',

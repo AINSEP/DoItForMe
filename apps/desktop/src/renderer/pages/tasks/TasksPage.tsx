@@ -1,11 +1,12 @@
 import type { ChatBridge } from '../../../contracts/bridge.ts';
 import { useTaskRoute } from '../../../features/tasks-run/renderer/index.ts';
 import { invoke } from '../../bridge.ts';
+import { TaskListPage, taskPageSize } from '../../../features/first-call/renderer/index.ts';
 import { ActionRunModes } from '../action-modes/ActionModeViews.tsx';
 import { usePluginText } from '../../i18n/plugin-text.ts';
 import { useT } from '@jini-ai/ui';
 import type { LibrarySurface } from '../library/library-state.ts';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ListedTaskType, TasksBridge } from '../../../contracts/tasks.ts';
 import { IconButton } from '../../components/ShellChrome.tsx';
 import { EmptyState, PageHeading } from '../PageLayout.tsx';
@@ -31,9 +32,27 @@ function useTasksView({ bridge, inbox, typeId }: Props) {
   const [creating, setCreating] = useState(false);
   const selectedType = typeId ?? location.typeId;
   const { id: selected, status, layout, panel } = location;
-  const read = useCallback(() => bridge.list({ inbox, typeId: selectedType, status }), [bridge, inbox, selectedType, status]);
+  const paging = useTaskPages(bridge, { inbox, selectedType, status, board: layout === 'board' });
+  return { navigation, change, creating, setCreating, selected, selectedType, status, layout, panel, ...paging, location };
+}
+
+function useTaskPages(bridge: TasksBridge, { inbox, selectedType, status, board }: {
+  inbox: boolean; selectedType?: string; status?: Parameters<TasksBridge['list']>[0]['status']; board: boolean;
+}) {
+  const filterKey = JSON.stringify([inbox, selectedType, status, board]);
+  const [page, setPage] = useState({ filterKey, offset: 0 });
+  const offset = page.filterKey === filterKey ? page.offset : 0;
+  const goTo = useCallback((offset: number) => setPage({ filterKey, offset }), [filterKey]);
+  const read = useCallback(() => {
+    return bridge.list({ inbox, typeId: selectedType, status,
+      ...(board ? {} : { limit: taskPageSize + 1, offset }),
+    });
+  }, [bridge, inbox, selectedType, status, board, offset]);
   const list = useTaskQuery({ bridge, read });
-  return { navigation, change, creating, setCreating, selected, selectedType, status, layout, panel, list, location };
+  useEffect(() => {
+    if (list.data?.length === 0 && offset > 0) goTo(offset - taskPageSize);
+  }, [list.data, offset, goTo]);
+  return { list, offset, goTo };
 }
 
 function TaskPageHeader({ inbox, type, canCreate, onNew, onReferences }: {
@@ -121,9 +140,19 @@ function TaskListContent({ types, inbox, type, filterType, view }: Pick<Workspac
       onType={(id) => change({ typeId: id || undefined })} onStatus={(status) => change({ status })}
       onBoard={(board) => change({ layout: board ? 'board' : 'list' })} />
     <TaskListStatus error={view.navigation.error || list.error} loading={!list.data} />
-    {list.data && <TaskResults key={selectionKey} rows={list.data} types={types} inbox={inbox} board={layout === 'board'}
-      status={status} type={filterType} onSelect={(id) => change({ id })} />}
+    {list.data && <TaskPageResults key={selectionKey} view={view} rows={list.data} types={types} inbox={inbox} type={filterType} />}
   </section>;
+}
+
+function TaskPageResults({ view, rows, ...props }: Pick<Parameters<typeof TaskResults>[0], 'rows' | 'inbox' | 'types' | 'type'> & {
+  view: ReturnType<typeof useTasksView>;
+}) {
+  const options = { ...props, status: view.status ?? '', onSelect: (id: string) => view.change({ id }) };
+  if (view.layout === 'board') return <TaskResults {...options} board rows={rows} />;
+  const visible = rows.slice(0, taskPageSize);
+  return <TaskListPage offset={view.offset} count={visible.length} more={rows.length > taskPageSize} goTo={view.goTo}>
+    <TaskResults {...options} board={false} rows={visible} />
+  </TaskListPage>;
 }
 
 export function TasksPage({ bridge, ...props }: Omit<Props, 'bridge'> & { bridge: TasksBridge | undefined }) {

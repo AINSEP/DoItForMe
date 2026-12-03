@@ -20,7 +20,7 @@ export type DesignPorts = {
 };
 
 type Spec<I extends z.ZodType> = {
-  id: string; description: string; input: I; risk: Risk; uiOnly?: boolean; guidanceCapabilities?: readonly string[];
+  id: string; description: string; input: I; risk: Risk; uiOnly?: boolean; example?: z.input<I>; guidanceCapabilities?: readonly string[];
   apply: (input: z.output<I>, caller: CommandCaller) => unknown;
 };
 
@@ -55,7 +55,7 @@ function showBoard(caller: CommandCaller, navigate: DesignPorts['navigate'], id:
 
 function registerBoardReads({ registry, store, navigate }: DesignPorts) {
   register(registry, { id: 'design.board.list', description: 'List Studio › Design boards, optionally filtered by title.', input: designInputs.boardList, risk: 'read',
-    apply: ({ query = '' }) => store.list().filter(({ title }) => title.toLowerCase().includes(query.trim().toLowerCase())) });
+    apply: ({ query, title: wanted }) => store.list().filter(({ title }) => title.toLowerCase().includes((query ?? wanted ?? '').trim().toLowerCase())) });
   register(registry, { id: 'design.board.open', description: 'Open a design board: returns its style guide, screens, positions and the design guidance. Pass screenId to also read that screen\'s HTML. Opens the board in the app unless navigate is false.',
     input: designInputs.boardOpen, risk: 'read', apply: ({ id, screenId, navigate: show }, caller) => {
       const board = store.get(id);
@@ -111,7 +111,9 @@ function registerScreenWrites({ registry, store }: DesignPorts) {
       const place = placeScreen(board, frame, { after: previous, position });
       return screenReply(store.screens.add({ boardId, title, frame, html, css, ...place }), [...warnings, ...missingAssets(html, board)]);
     } });
-  register(registry, { id: 'design.screen.update', description: 'Replace a screen\'s HTML, title, frame or position.', input: designInputs.screenUpdate, risk: 'local-reversible',
+  register(registry, { id: 'design.screen.update', description: 'Change any combination of a screen’s title, frame, position, or HTML. Get boardId and screenId from design.board.open. For a shared palette change use design.style.set and verify screens with design.screen.capture.',
+    input: designInputs.screenUpdate, risk: 'local-reversible',
+    example: { boardId: '00000000-0000-4000-8000-000000000000', screenId: '00000000-0000-4000-8000-000000000001', title: 'Overview' },
     apply: async ({ boardId, screenId, html: raw, title, frame, position }) => {
       const board = store.get(boardId);
       const cleaned = raw === undefined ? undefined : sanitizeScreenHtml(raw);

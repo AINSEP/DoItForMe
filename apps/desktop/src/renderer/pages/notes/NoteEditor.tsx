@@ -1,3 +1,4 @@
+import { pageEntity } from '../../../features/first-call/renderer/index.ts';
 import { useT } from '@jini-ai/ui';
 import { Glyph, IconButton } from '../../components/IconButton.tsx';
 import { WorkspaceConfirmation } from '../../components/WorkspaceDialog.tsx';
@@ -63,12 +64,16 @@ function NoteActions({ view, note }: { view: ReturnType<typeof useNoteDraft>; no
   </div>;
 }
 
+function noteContext(note?: Note) {
+  return note && pageEntity({ kind: 'note', id: note.id, title: note.title, revision: note.revision }, true);
+}
+
 export function NoteEditor(props: EditorProps) {
   const t = useT();
   const { bridge, note, initial } = props;
   const view = useNoteDraft(props);
   const imageSource = useImageSource({ bridge });
-  return <form className="difm-card difm-note-editor" onSubmit={(event) => { event.preventDefault(); void view.save({}); }}>
+  return <form className="difm-card difm-note-editor" {...noteContext(props.note)} onSubmit={(event) => { event.preventDefault(); void view.save({}); }}>
     <div className="difm-note-fields">
       <label>{t('Title')}<input value={view.title} maxLength={160} onChange={(event) => { view.edit(); view.setTitle(event.target.value); }} /></label>
       <label>{t('Tags')}<input placeholder={t('Separate tags with commas')} value={view.tags} onChange={(event) => { view.edit(); view.setTags(event.target.value); }} /></label>

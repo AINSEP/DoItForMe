@@ -2,8 +2,8 @@ import type { SqliteClient } from '@jini-ai/core/contracts/storage';
 import type { Note, NoteLink, NoteStorage, NoteSummary } from './model.js';
 
 type SummaryRow = Omit<NoteSummary, 'tags'> & { tags: string };
-type NoteRow = SummaryRow & Pick<Note, 'body' | 'revision'>;
-const summary = 'n.id, n.title, n.tags, n.updated_at AS updatedAt';
+type NoteRow = SummaryRow & Pick<Note, 'body'>;
+const summary = 'n.id, n.title, n.tags, n.revision, n.updated_at AS updatedAt';
 const conflict = 'This note changed or was removed. Reopen it to see the current version.';
 
 function decode<Row extends SummaryRow>({ row }: { row: Row }) {
@@ -41,7 +41,7 @@ function bindWrites({ db, transaction, live = () => '1' }: Ports): Pick<NoteStor
 }
 
 export function createSqliteNotesStorage({ db, transaction, live = () => '1' }: Ports): NoteStorage {
-  const detail = db.prepare(`SELECT ${summary}, n.body, n.revision FROM notes n WHERE n.id=? AND ${live('n.id')}`);
+  const detail = db.prepare(`SELECT ${summary}, n.body FROM notes n WHERE n.id=? AND ${live('n.id')}`);
   const links = db.prepare(`SELECT kind, target_id AS id FROM notes_links WHERE note_id=?
     AND (kind <> 'note' OR ${live('notes_links.target_id')}) ORDER BY rowid`);
   const recent = db.prepare(`SELECT ${summary} FROM notes n WHERE ${live('n.id')} ORDER BY n.updated_at DESC, n.rowid DESC LIMIT 51`);

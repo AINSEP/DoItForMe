@@ -1,13 +1,13 @@
 import { sheetLimits, type SheetDocument } from '@difm/sheets';
 import { z } from 'zod';
+import { a1Range, editorAddress, sheetName } from './editor-address.ts';
+
+export { a1Range, editorAddress, sheetName } from './editor-address.ts';
 
 export const spreadsheetReference = z.string().regex(/^(LIB|OFFICE):[a-f0-9-]{36}$/u);
 export const documentReference = z.string().regex(/^(NOTE|DOC|LIB|OFFICE):[a-f0-9-]{36}$/u);
 export const embeddedTitle = z.string().trim().min(1).max(120).optional();
-export const editorAddress = z.strictObject({ id: z.uuid(), node: z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/u).optional() });
 export const editorRevision = z.number().int().positive();
-export const sheetName = z.string().trim().min(1).max(31).regex(/^[^\\/*?:[\]]+$/u);
-export const a1Range = z.string().trim().regex(/^\$?[A-Z]{1,3}\$?[1-9][0-9]{0,4}(?::\$?[A-Z]{1,3}\$?[1-9][0-9]{0,4})?$/iu);
 const scalar = z.union([z.string().max(sheetLimits.cellChars), z.number(), z.boolean(), z.null()]);
 const formula = z.string().startsWith('=').min(2).max(sheetLimits.formulaChars);
 const cell = z.union([scalar, z.strictObject({ formula })]);

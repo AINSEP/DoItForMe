@@ -50,7 +50,10 @@ export function buildActionTools({ read, review, allowed, enabled, weekly, scope
     desktopNoteTool({ id: 'propose_action_items', schema: proposeInput, readOnly: false,
       description: 'Save evidence-backed document action items in Work → Action Items for user review. Use exact source quotes, page numbers for PDFs, and null for unknown owners or dates.',
       run: async ({ data, runId }) => {
-        if (!enabled() && scopeOf({ runId })?.libraryChatId) return actionItemsNeedsPlugin();
+        if (!enabled() && scopeOf({ runId })?.libraryChatId) return {
+          ...actionItemsNeedsPlugin(), route: actionItemRoute,
+          message: 'Enabling Action Items requires owner approval. Retry the proposal after approval.',
+        };
         assertGate({ allowed, runId, source: data.source });
         const proposal = await verifyItems({ data, read });
         assertGate({ allowed, runId, source: data.source });

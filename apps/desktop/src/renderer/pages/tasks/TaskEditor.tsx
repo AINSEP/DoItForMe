@@ -1,9 +1,10 @@
+import { PriorityField } from '../../../features/first-call/renderer/index.ts';
 import { diagnostic } from '../../i18n/diagnostics.ts';
 import { useI18n, useT } from '@jini-ai/ui';
 import { pluginTranslator, usePluginText } from '../../i18n/plugin-text.ts';
 import { useState, type FormEvent } from 'react';
 import { DialogForm, WorkspaceDialog } from '../../components/WorkspaceDialog.tsx';
-import { taskStatuses, type ListedTaskType, type Task, type TaskStatus, type TasksBridge } from '../../../contracts/tasks.ts';
+import { taskStatuses, todoTypeId, type ListedTaskType, type Task, type TaskStatus, type TasksBridge } from '../../../contracts/tasks.ts';
 import { displayStatus } from './TaskBoard.tsx';
 import { useTaskAction } from './task-query.ts';
 
@@ -22,6 +23,7 @@ function readForm({ form, type, status }: { form: FormData; type: ListedTaskType
 function CustomField({ field, task, type }: { field: ListedTaskType['fields'][number]; task: Task | undefined; type: ListedTaskType }) {
   const t = usePluginText(type.i18n);
   const { key, label, required, multiline } = field;
+  if (type.id === todoTypeId && key === 'priority') return <PriorityField name="field-priority" value={task?.fields.priority} />;
   const attributes = { name: `field-${key}`, maxLength: 4000, required, defaultValue: task?.fields[key] };
   return <label className={multiline ? 'difm-task-wide' : undefined}>
     {t(label)}{multiline ? <textarea {...attributes} rows={6} /> : <input {...attributes} />}
@@ -34,7 +36,7 @@ function TaskEditorFields({ type, task, status, onStatus }: {
   const t = useT();
   const typeText = usePluginText(type.i18n);
   return <>
-    <label>{t('Title')}<input name="title" required maxLength={120} data-jini-autofocus defaultValue={task?.title} /></label>
+    <label className="difm-task-wide">{t('Title')}<input name="title" required maxLength={120} data-jini-autofocus defaultValue={task?.title} /></label>
     <label>{t('Status')}<select value={status} onChange={(event) => onStatus(event.target.value as TaskStatus)}>
       {taskStatuses.map((status) => <option key={status} value={status}>{typeText(displayStatus({ status, type }))}</option>)}
     </select></label>
@@ -55,7 +57,7 @@ export function TaskEditor({ bridge, types, task, onClose, onSave }: EditorProps
   const [typeId, setType] = useState(task?.typeId ?? types[0]?.id);
   const [status, setStatus] = useState<TaskStatus>(task?.status ?? 'new');
   const type = types.find(({ id }) => id === typeId);
-  if (!type) return <WorkspaceDialog title={t('New task')} onClose={onClose}>
+  if (!type) return <WorkspaceDialog title={t('New task')} onClose={onClose} iconClose>
     <div className="difm-dialog-layout"><div className="difm-dialog-body" role="status">{t('No task type is available for creation.')}</div></div>
   </WorkspaceDialog>;
   return <TaskEditorForm bridge={bridge} types={types} task={task} type={type} status={status}
@@ -76,9 +78,8 @@ function TaskEditorForm({ bridge, types, task, type, status, onType, onStatus, o
       onSave(saved.id);
     } });
   };
-  return <WorkspaceDialog title={t(task ? 'Edit task' : 'New task')} pending={busy} onClose={onClose}>
+  return <WorkspaceDialog title={t(task ? 'Edit task' : 'New task')} pending={busy} onClose={onClose} iconClose>
     <DialogForm onSubmit={submit} actions={<>
-      <button type="button" className="difm-button" disabled={busy} onClick={onClose}>{t('Cancel')}</button>
       <button type="submit" className="difm-button is-primary" disabled={busy}>{t(task ? 'Save changes' : 'Create task')}</button>
     </>}>
       <fieldset className="difm-task-form" disabled={busy}>

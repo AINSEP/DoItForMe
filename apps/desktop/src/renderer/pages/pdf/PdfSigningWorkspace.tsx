@@ -1,3 +1,4 @@
+import { pageEntity } from '../../../features/first-call/renderer/index.ts';
 import type { Translate } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useId, useState, type ReactNode } from 'react';
@@ -113,7 +114,7 @@ function useSigningWorkspace({ bridge, id, values, view }: Omit<WorkspaceProps, 
   const setSigner = (name: string) => signing.update({ action: 'signer', signer: name.trim() || null });
   return {
     page, setPage, signer, signers, setSigner, guided, popup, open, notice, setNotice, active,
-    signing, draft, fields, placement, review, busy, next, canFinish, pending, view,
+    id, signing, draft, fields, placement, review, busy, next, canFinish, pending, view,
     finish: async () => {
       if (!await signing.finish(values)) return;
       open();
@@ -154,14 +155,19 @@ function openField(workspace: Workspace, field: PdfSigningField, t: Translate) {
   open({ kind: 'apply', fieldId: field.id });
 }
 
+function selectedField({ popup, active }: Pick<Workspace, 'popup' | 'active'>) {
+  return popup && 'fieldId' in popup ? popup.fieldId : active;
+}
+
 function previewPage(workspace: Workspace, t: Translate): PdfViewerNavigation {
   const { draft, fields, signer, guided, busy, placement, active, review } = workspace;
   const canPlace = Boolean(draft && !draft.signedCopy && !guided && !busy && signer.trim());
   return {
-    overlay: (number) => draft && !draft.signedCopy && <PdfSigningPage page={number}
+    revision: draft?.revision,
+    overlay: (number) => draft && !draft.signedCopy && <PdfSigningPage page={number} target={{ id: workspace.id, revision: draft.revision }}
       fields={fields.filter(({ page }) => page === number)} appearances={draft.appearances}
       suggestions={review.review?.items.filter(({ page }, i) => page === number && review.review!.selected.has(i)) ?? []}
-      active={active ?? undefined} signing={guided} busy={busy} canPlace={canPlace} placement={placement.placement}
+      active={active ?? undefined} selected={selectedField(workspace) ?? undefined} signing={guided} busy={busy} canPlace={canPlace} placement={placement.placement}
       add={(kind, rect) => void placement.add(kind, rect, number)} open={(field) => openField(workspace, field, t)}
       update={(field, rect) => void placement.move(field, rect)} />,
   };
@@ -230,7 +236,7 @@ function ProposalReview({ workspace }: { workspace: Workspace }) {
 
 function FieldsPanel({ workspace, form }: { workspace: Workspace; form: ReactNode }) {
   const t = useT();
-  const { fields, signer, guided, page, busy, placement, signing, review, setNotice, setPage, view } = workspace;
+  const { fields, signer, guided, page, busy, placement, signing, review, setNotice, setPage, view, draft, id } = workspace;
   const detect = async () => {
     const suggestions = await signing.detect();
     if (!suggestions) return;
@@ -249,7 +255,8 @@ function FieldsPanel({ workspace, form }: { workspace: Workspace; form: ReactNod
       <ProposalReview workspace={workspace} />
     </>}
     {pageFields.length > 0 && <ul className="difm-sign-field-list" aria-label={t('Fields on this page')}>
-      {pageFields.map((field) => <li key={field.id}>
+      {pageFields.map((field) => <li key={field.id} {...(draft && pageEntity({ kind: 'pdf-field', id: field.id, parentId: id,
+        page: field.page, revision: draft.revision }, field.id === selectedField(workspace)))}>
         <button type="button" className="difm-sign-field-link" disabled={busy} onClick={() => {
           setPage(field.page);
           openField(workspace, field, t);

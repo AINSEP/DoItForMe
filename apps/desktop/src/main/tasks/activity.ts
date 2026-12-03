@@ -6,6 +6,10 @@ import type { Actor } from './records.ts';
 type Id = { id: string };
 type Ports = { db: DatabaseSync; newId: () => string; now: () => string };
 
+function nextAttempt(previous: TaskStep | undefined, state: TaskStep['state'], retry?: boolean) {
+  return (previous?.attempt ?? 0) + Number(Boolean(retry || (state === 'doing' && previous?.state !== 'doing')));
+}
+
 function bindSteps({ db }: Pick<Ports, 'db'>) {
   const all = db.prepare('SELECT key, state, attempt, notes FROM task_steps WHERE task_id = ? ORDER BY rowid');
   const select = db.prepare('SELECT key, state, attempt, notes FROM task_steps WHERE task_id = ? AND key = ?');
@@ -18,12 +22,13 @@ function bindSteps({ db }: Pick<Ports, 'db'>) {
       for (const { key } of type.steps) insert.run(task.id, key);
     },
     update: ({ input, actor, type }: { input: z.infer<typeof stepInput>; actor: Actor; type: TaskType }): TaskStep => {
-      const { id, key, state, notes, retry } = input;
+      const { id, key, state, retry } = input;
       const step = type.steps.find((step) => step.key === key);
       if (!step) throw new Error('This step is unavailable.');
       if (actor === 'agent' && step.humanOnly && state !== 'waiting-on-you') throw new Error('This step requires you.');
       const previous = select.get(id, key) as TaskStep | undefined;
-      const attempt = (previous?.attempt ?? 0) + Number(Boolean(retry || (state === 'doing' && previous?.state !== 'doing')));
+      const attempt = nextAttempt(previous, state, retry);
+      const notes = input.notes === undefined ? previous?.notes ?? null : input.notes;
       update.run(id, key, state, notes, attempt);
       return { key, state, notes, attempt };
     },

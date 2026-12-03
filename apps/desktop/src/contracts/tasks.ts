@@ -41,14 +41,25 @@ export type TaskType = TaskTypeDefinition & { pluginId: string };
 export type ListedTaskType = TaskType & { installed: boolean; enabled: boolean; trackerImport?: true; i18n?: PluginCatalogs };
 
 export const taskIdInput = z.strictObject({ id: z.uuid() });
-export const taskListInput = z.strictObject({ typeId: pluginId.optional(), status: taskStatus.optional(), inbox: z.boolean().optional() });
+export const taskPriority = z.enum(['low', 'normal', 'high']);
+const date = z.iso.date();
+export const taskDue = z.union([
+  date,
+  z.enum(['today', 'tomorrow', 'this-week', 'next-week', 'overdue', 'none']),
+  z.strictObject({ from: date, to: date }).refine(({ from, to }) => from <= to, 'Use a due date range in chronological order.'),
+]);
+export const taskSort = z.enum(['due', 'due-desc', 'updated', 'title']);
+
+export const taskListInput = z.strictObject({ typeId: pluginId.optional(), status: taskStatus.optional(), inbox: z.boolean().optional(),
+  query: z.string().trim().max(120).optional(), due: taskDue.optional(), sort: taskSort.optional(), limit: z.number().int().min(1).max(500).optional(), offset: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+});
 const taskValues = z.strictObject({
   title: label, status: taskStatus, fields: taskFields, sourceUrl: url.nullable(),
   reason: text.nullable(), evidence: text.nullable(),
 });
-export const taskCreateInput = taskValues.partial().required({ title: true }).extend({ typeId: pluginId });
+export const taskCreateInput = taskValues.partial().required({ title: true }).extend({ typeId: pluginId.default(todoTypeId), due: z.iso.date().optional(), priority: taskPriority.optional() });
 export const taskUpdateInput = taskValues.partial().extend(taskIdInput.shape);
-export const stepInput = taskIdInput.extend({ key: pluginId, state: stepState, notes: text.nullable(), retry: z.boolean().optional() });
+export const stepInput = taskIdInput.extend({ key: pluginId, state: stepState, notes: text.nullable().optional(), retry: z.boolean().optional() });
 export const draftInput = taskIdInput.extend({ kind: label, content: text, fileRef: text.optional() });
 export const eventInput = taskIdInput.extend({ message: text, evidence: text.optional() });
 export const referenceScope = z.strictObject({ typeId: pluginId });
@@ -85,7 +96,7 @@ export interface TasksBridge {
   types: () => Promise<ListedTaskType[]>;
   list: (input: z.infer<typeof taskListInput>) => Promise<Task[]>;
   detail: (input: z.infer<typeof taskIdInput>) => Promise<TaskDetail>;
-  create: (input: z.infer<typeof taskCreateInput>) => Promise<Task>;
+  create: (input: z.input<typeof taskCreateInput>) => Promise<Task>;
   update: (input: z.infer<typeof taskUpdateInput>) => Promise<Task>;
   step: (input: z.infer<typeof stepInput>) => Promise<TaskStep>;
   approve: (input: z.infer<typeof taskIdInput>) => Promise<void>;

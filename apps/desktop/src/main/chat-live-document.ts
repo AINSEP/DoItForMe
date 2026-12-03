@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { DeckRenderOperation, LiveDocumentOperation, LiveDocumentCall, TimedLiveDocumentOperation } from '../contracts/live-document.ts';
+import type { DeckRenderOperation, LiveDocumentOperation, LiveDocumentCall, LiveWorkspaceOperation, TimedLiveDocumentOperation } from '../contracts/live-document.ts';
 
 const exchangeTimeoutMs = 5000;
 
@@ -7,7 +7,7 @@ type Reply = Exclude<LiveDocumentCall, { type: 'read' }>;
 type Exchange = { operation: TimedLiveDocumentOperation; resolve: (reply?: Reply) => void };
 
 function sendToRenderer(pending: Map<string, Exchange>, publish: (token: string) => void) {
-  return async (operation: LiveDocumentOperation | DeckRenderOperation, signal: AbortSignal) => {
+  return async (operation: LiveWorkspaceOperation, signal: AbortSignal) => {
     signal.throwIfAborted();
     const token = randomUUID();
     const timeoutMs = operation.type === 'exportDeck' ? 60_000 : exchangeTimeoutMs;
@@ -43,7 +43,10 @@ export function createLiveDocumentExchange({ publish }: { publish: (token: strin
       claimed.add(exchange);
       return exchange.operation;
     }
-    if (claimed.has(exchange)) exchange.resolve(input);
+    if (claimed.has(exchange)
+      && (exchange.operation.type === 'context' ? input.type === 'context-reply' || input.type === 'failed' : input.type !== 'context-reply')) {
+      exchange.resolve(input);
+    }
   };
   return {
     request: async (operation: Extract<LiveDocumentOperation, { type: 'read' | 'update' }>, signal: AbortSignal) => {
@@ -59,6 +62,10 @@ export function createLiveDocumentExchange({ publish }: { publish: (token: strin
       const reply = await send(operation, signal);
       if (reply?.type !== 'exported') throw new Error('Slide rendering is unavailable. Keep the app chat open and retry exporting.');
       return reply.bytes;
+    },
+    pageContext: async (signal?: AbortSignal) => {
+      const reply = await send({ type: 'context' }, signal ?? new AbortController().signal);
+      return reply?.type === 'context-reply' ? reply.snapshot ?? undefined : undefined;
     },
     handle, close: () => { for (const exchange of pending.values()) exchange.resolve(); },
   };

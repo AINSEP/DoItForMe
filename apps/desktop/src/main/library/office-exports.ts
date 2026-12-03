@@ -9,7 +9,7 @@ export const officeExportFile = z.strictObject({
 
 export async function saveOfficeExports({ library, files }: { library: Library; files: LibraryFileStore },
   exports: readonly { name: string; bytes: Uint8Array; mime: string }[],
-  { chatId, signal }: { chatId?: string; signal?: AbortSignal }) {
+  { chatId, signal, validate }: { chatId?: string; signal?: AbortSignal; validate?: () => void }) {
   const items = await library.saveBatch({ inputs: exports.map(({ name, bytes, mime }) => ({
     name, source: 'office-export', link: chatId ? { kind: 'chat', targetId: chatId } : undefined,
     stage: ({ name }) => {
@@ -18,6 +18,7 @@ export async function saveOfficeExports({ library, files }: { library: Library; 
     },
     validate: ({ item }) => {
       signal?.throwIfAborted();
+      validate?.();
       if (item.mime !== mime) throw new Error('The export did not produce the requested file format.');
     },
   })) });

@@ -1,3 +1,5 @@
+import { capturePageContext } from '../features/first-call/renderer/index.ts';
+import { currentAssistantContext } from './assistant-context.ts';
 import type { EditorAddress } from '../contracts/embedded-editors.ts';
 import type { ChatBridge } from '../contracts/bridge.ts';
 import { maxDeckExportBytes, type LiveDocumentCall, type LiveDocumentOperation, type LiveDocumentSnapshot, type TimedLiveDocumentOperation } from '../contracts/live-document.ts';
@@ -16,6 +18,10 @@ export function registerLiveDocument(address: EditorAddress, handlers: Pick<Edit
 }
 
 async function runOperation(token: string, operation: TimedLiveDocumentOperation, originalHash: string): Promise<LiveDocumentCall> {
+  if (operation.type === 'context') {
+    const snapshot = capturePageContext(currentAssistantContext().assistantContext);
+    return { type: 'context-reply', token, snapshot };
+  }
   if (operation.type === 'exportDeck') {
     const decks = readBridge({ win: window })?.decks;
     if (!decks) throw new Error('Slide rendering is unavailable.');

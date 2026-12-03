@@ -109,11 +109,18 @@ export function bindEmbeddedEditors(ports: Ports) {
   const open = openEditor(ports, engine, office);
   const execute = executeEdit(ports, engine, open, select, office);
   const download = downloads(ports);
-  const exportFile = async (input: Omit<EditorExport, 'type'>) => {
+  const exportFile = async (input: Omit<EditorExport, 'type'>, acceptedOnly = false) => {
     const { block, state } = await open(input);
     if (state.revision !== input.revision) throw staleEditor();
-    if (state.pending) throw new Error('Accept or undo the suggestions before exporting.');
-    return download(block, state.content, input.format, input.sheet);
+    if (state.pending && !acceptedOnly) throw new Error('Accept or undo the suggestions before exporting.');
+    const content = engine.acceptedContent(block.key, state);
+    const file = await download(block, content, input.format, input.sheet);
+    const validateRevision = () => {
+      assertTarget(ports, office, input, block);
+      if (engine.get(block.key)?.revision !== state.revision) throw staleEditor();
+    };
+    validateRevision();
+    return { file, pendingSuggestions: state.pending, validateRevision };
   };
   const request = async (input: Request) => {
     if (input.type === 'editorPatch') return execute({ address: input, revision: input.revision, patch: input.patch });
@@ -129,7 +136,7 @@ export function bindEmbeddedEditors(ports: Ports) {
     if (command.type === 'list') indexPageBlocks(ports.store, office);
     return office.request(command, async (id) => (await open({ id })).state);
   };
-  return { open, execute, request, exportFile, officeRequest, officeItem: office.get, selection: (address: EditorAddress, revision: number) => selected(select, address, revision) };
+  return { open, execute, request, exportFile, officeRequest, officeItem: office.get, findOfficeItem: office.find, selection: (address: EditorAddress, revision: number) => selected(select, address, revision) };
 }
 
 const selectionKey = ({ id, node }: EditorAddress) => `${id}/${node}`;

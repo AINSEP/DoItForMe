@@ -3,12 +3,12 @@ import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
 import type { DesktopNotes } from './service.ts';
 
-export function desktopNoteTool<S extends z.ZodType>({ id, description, schema, readOnly, run }: {
-  id: string; description: string; schema: S; readOnly: boolean;
+export function desktopNoteTool<S extends z.ZodType>({ id, description, schema, readOnly, example, run }: {
+  id: string; description: string; schema: S; readOnly: boolean; example?: z.input<S>;
   run: (input: { data: z.output<S>; runId: string; signal: AbortSignal }) => unknown;
 }): ToolRegistration {
   return {
-    descriptor: { id, description, readOnly, inputSchema: z.toJSONSchema(schema) },
+    descriptor: { id, description, readOnly, inputSchema: { ...z.toJSONSchema(schema, { io: 'input' }), ...(example === undefined ? {} : { examples: [example] }) } },
     policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
     handler: async ({ input, run: caller, signal }) => {
       const result = schema.safeParse(input);

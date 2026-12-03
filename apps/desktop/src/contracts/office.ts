@@ -17,7 +17,7 @@ export type OfficeCommand = z.infer<typeof officeCommand>;
 export type OfficeKind = z.infer<typeof officeKind>;
 export type OfficeItem = {
   id: string; kind: OfficeKind; title: string; quickNote: boolean; revision: number; trashed: boolean;
-  updated: number; opened: number; reference?: string;
+  updated: number; opened: number; reference?: string; noteRevision?: number | null;
 };
 export type OfficeReply<T extends OfficeCommand> = T extends { type: 'list' } ? OfficeItem[] : OfficeItem;
 

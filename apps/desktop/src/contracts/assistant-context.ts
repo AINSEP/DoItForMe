@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { a1Range, editorAddress, sheetName } from './embedded-editors.ts';
+import { a1Range, editorAddress, sheetName } from './editor-address.ts';
 
 export const assistantCorner = z.enum(['top-left', 'top-right', 'bottom-left', 'bottom-right']);
 export const assistantAction = z.discriminatedUnion('type', [

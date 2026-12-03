@@ -1,6 +1,7 @@
+import { taskPriority } from '../../contracts/tasks.ts';
 import type { PluginCatalogs } from '../../contracts/plugin-i18n.ts';
 import type { DatabaseSync } from 'node:sqlite';
-import { taskTypeDefinition, type ListedTaskType, type Task, type TaskType, type TaskTypeDefinition } from '../../contracts/tasks.ts';
+import { taskTypeDefinition, todoTypeId, type ListedTaskType, type Task, type TaskType, type TaskTypeDefinition } from '../../contracts/tasks.ts';
 
 type Row = { pluginId: string; definition: string };
 type PluginState = (input: { id: string }) => { enabled: boolean; digest?: string; taskTypeIds?: readonly string[]; i18n?: PluginCatalogs } | undefined;
@@ -9,11 +10,16 @@ function decodeType({ row }: { row: Row }): TaskType {
   return { ...taskTypeDefinition.parse(JSON.parse(row.definition)), pluginId: row.pluginId };
 }
 
+function validatePriority(value?: string) {
+  if (value && !taskPriority.safeParse(value).success) throw new Error('Priority must be low, normal, or high.');
+}
+
 export function validateFields({ type, fields }: { type: TaskTypeDefinition; fields: Task['fields'] }) {
   const known = new Set(type.fields.map(({ key }) => key));
   for (const key of Object.keys(fields)) {
-    if (!known.has(key)) throw new Error(`Unknown field: ${key}.`);
+    if (!known.has(key)) throw new Error(`Unknown field: ${key}. Valid fields for ${type.name}: ${[...known].join(', ') || 'none'}.`);
   }
+  if (type.id === todoTypeId) validatePriority(fields.priority);
   for (const { key, label, required } of type.fields) {
     if (required && (!Object.hasOwn(fields, key) || !fields[key])) throw new Error(`${label} is required.`);
   }

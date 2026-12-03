@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { pageContextSnapshot } from '../features/first-call/contracts/index.ts';
 import { docSelection, editorAddress, editorRevision } from './embedded-editors.ts';
 import { type DeckExportFormat, type SlideDeck } from './slides.ts';
 
@@ -17,6 +18,7 @@ export const liveDocumentCall = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('exported'), token, bytes: z.instanceof(Uint8Array)
     .refine((bytes) => bytes.byteLength > 0 && bytes.byteLength <= maxDeckExportBytes, 'The slide export exceeds its file size limit.') }),
   z.strictObject({ type: z.literal('failed'), token, error: z.string().max(1000) }),
+  z.strictObject({ type: z.literal('context-reply'), token, snapshot: pageContextSnapshot.nullable() }),
 ]);
 export type LiveDocumentCall = z.infer<typeof liveDocumentCall>;
 export type LiveDocumentSnapshot = z.infer<typeof snapshot>;
@@ -25,4 +27,5 @@ export type LiveDocumentOperation = { address: z.infer<typeof editorAddress> } &
   | { type: 'save'; revision?: number; storedRevision: number }
 );
 export type DeckRenderOperation = { type: 'exportDeck'; deck: SlideDeck; format: DeckExportFormat };
-export type TimedLiveDocumentOperation = (LiveDocumentOperation | DeckRenderOperation) & { expiresAt: number };
+export type LiveWorkspaceOperation = LiveDocumentOperation | DeckRenderOperation | { type: 'context' };
+export type TimedLiveDocumentOperation = LiveWorkspaceOperation & { expiresAt: number };

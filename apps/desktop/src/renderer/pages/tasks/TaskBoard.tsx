@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { QueuePagination } from '../../../features/tasks-run/renderer/index.ts';
+import { pageEntity, pageTab } from '../../../features/first-call/renderer/index.ts';
 import { useFormats } from '../../i18n/index.ts';
 import { useI18n, useT } from '@jini-ai/ui';
 import { pluginTranslator, usePluginText } from '../../i18n/plugin-text.ts';
@@ -60,7 +61,7 @@ function TaskTable({ rows, types, onSelect }: TablePorts) {
     <thead><tr><th scope="col">{t('Task')}</th><th scope="col">{t('Type')}</th><th scope="col">{t('Status')}</th><th scope="col">{t('Updated')}</th></tr></thead>
     <tbody>{rows.map((task) => {
       const type = types.get(task.typeId);
-      return <tr key={task.id}>
+      return <tr key={task.id} {...pageEntity({ kind: 'task', id: task.id, title: task.title, revision: task.updatedAt })}>
         <td><TaskName task={task} onSelect={onSelect} /></td>
         <td>{typeName(type, task.typeId, { t, locale })}</td>
         <td><TaskLabel task={task} type={type} /></td>
@@ -73,12 +74,12 @@ function TaskTable({ rows, types, onSelect }: TablePorts) {
 function BoardColumns({ rows, types, onSelect, statuses, type }: TablePorts & { statuses: readonly TaskStatus[]; type: ListedTaskType | undefined }) {
   const { t, number, locale } = useFormats();
   const typeText = usePluginText(type?.i18n);
-  return <div className="difm-task-board" role="region" aria-label={t('Task board')} tabIndex={0}>
+  return <div className="difm-task-board" {...pageTab('board')} role="region" aria-label={t('Task board')} tabIndex={0}>
     {statuses.map((status) => {
       const tasks = rows.filter((task) => task.status === status);
       return <section className="difm-task-column" key={status}>
         <h2>{typeText(displayStatus({ status, type }))} <span>{number(tasks.length)}</span></h2>
-        <ul>{tasks.map((task) => <li key={task.id}>
+        <ul>{tasks.map((task) => <li key={task.id} {...pageEntity({ kind: 'task', id: task.id, title: task.title, revision: task.updatedAt })}>
           <TaskName task={task} onSelect={onSelect} />
           {!type && <small>{typeName(types.get(task.typeId), task.typeId, { t, locale })}</small>}
         </li>)}</ul>
@@ -97,6 +98,7 @@ export function TaskResults({ rows, types, board, inbox, status, type, onSelect 
   if (!rows.length) return <div className="difm-card">
     <EmptyState title={inbox ? t('No tasks waiting for you') : t('No tasks match this view')} />
   </div>;
+  if (!board) return <TaskTable rows={rows} types={indexed} onSelect={onSelect} />;
   const pageSize = 25;
   const current = Math.min(page, Math.ceil(rows.length / pageSize) - 1);
   const start = current * pageSize;
@@ -105,6 +107,6 @@ export function TaskResults({ rows, types, board, inbox, status, type, onSelect 
   return <div>
     <QueuePagination label={t('{first}–{last} of {total}', { first: number(start + 1), last: number(end), total: number(rows.length) })}
       previous={current > 0} next={end < rows.length} onPrevious={() => setPage(current - 1)} onNext={() => setPage(current + 1)} />
-    {board ? <BoardColumns {...ports} type={type} statuses={taskStatuses.filter((key) => !status || key === status)} /> : <TaskTable {...ports} />}
+    <BoardColumns {...ports} type={type} statuses={taskStatuses.filter((key) => !status || key === status)} />
   </div>;
 }

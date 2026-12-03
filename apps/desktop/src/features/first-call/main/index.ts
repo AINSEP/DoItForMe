@@ -1,0 +1,39 @@
+import { z } from 'zod';
+import type { PageContextSnapshot } from '../contracts/index.ts';
+import type { AssistantContext } from '../../../contracts/assistant-context.ts';
+import type { WorkspaceContext } from '../../../contracts/workspace-context.ts';
+
+type PageContextPorts = {
+  read?: (signal?: AbortSignal) => Promise<PageContextSnapshot | undefined>;
+  workspace?: WorkspaceContext;
+  assistant?: AssistantContext;
+};
+
+function liveResult({ assistant, workspace, selection, ...page }: PageContextSnapshot) {
+  const object = assistant?.object ?? null;
+  return { ...page, workspace: workspace ?? null, selection: selection ?? object, assistant: object, live: true };
+}
+
+function turnStartResult({ assistant, workspace }: PageContextPorts) {
+  const path = assistant?.page || workspace?.page || 'chat';
+  const tab = workspace?.section ?? null;
+  const route = ['#/' + path, tab && 'tab=' + tab].filter(Boolean).join('?');
+  return { ...liveResult({ route, tab, workspace, assistant, visibleEntities: [] }), live: false };
+}
+
+export function pageContextCommand<Scope>(readPorts: (scope: Scope | undefined) => PageContextPorts | undefined) {
+  return {
+    id: 'get_page_context',
+    description: 'Read the current workspace route, tab, selection and visible entities with IDs and revisions. Call when the user says “this file”, “current page” or “selected slide”, and after navigating. PDF and Library references still require chat access.',
+    input: z.strictObject({}),
+    example: {},
+    risk: 'read' as const,
+    apply: async (_: unknown, caller: { chatScope?: Scope; signal?: AbortSignal }) => {
+      const ports = readPorts(caller.chatScope);
+      if (!ports) throw new Error('Page context requires an active desktop chat.');
+      const context = await ports.read?.(caller.signal);
+      caller.signal?.throwIfAborted();
+      return context ? liveResult(context) : turnStartResult(ports);
+    },
+  };
+}

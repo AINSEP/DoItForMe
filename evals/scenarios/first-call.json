@@ -1,0 +1,755 @@
+{
+  "page": "First-call compatibility",
+  "route": "chat",
+  "cases": [
+    {
+      "id": "first-call-task-due-query",
+      "title": "Find and sort tasks with matching titles and deadlines",
+      "route": "tasks-to-do",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Which to-dos with “venue” in the title are due in the next seven days? Put the earliest first."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'task.list' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "reply",
+          "matches": "/lighting[\\s\\S]*seating/i",
+          "notMatches": "/caterer|passport/i"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "tasks.create",
+          "input": {
+            "title": "Check venue seating",
+            "due": "{{date:+3}}"
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "title": "Check venue lighting",
+            "due": "{{date:+1}}"
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "title": "Check venue caterer",
+            "due": "{{date:+22}}"
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "title": "Check my passport",
+            "due": "{{date:+1}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "first-call-task-default-priority",
+      "title": "Create a high priority to-do from another page",
+      "route": "office-docs",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Add ‘Mail the bike keys’ to my to-dos for tomorrow, high priority."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'task.create' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "task",
+          "typeId": "to-do",
+          "title": "Mail the bike keys",
+          "fields": {
+            "due-date": "{{date:+1}}",
+            "priority": "high"
+          }
+        }
+      ]
+    },
+    {
+      "id": "first-call-task-step-notes",
+      "title": "Complete a task step and retain its notes",
+      "route": "tasks",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Mark ‘Screen for fit’ done on my Acme apprenticeship application. Keep the notes that are already on that step."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'task.setStep' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT s.notes FROM task_steps s JOIN tasks t ON t.id = s.task_id WHERE t.title = 'Acme apprenticeship' AND s.key = 'screen' AND s.state = 'done'",
+          "equals": "Ask about remote days."
+        }
+      ],
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "apply-to-jobs",
+            "enabled": true
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "title": "Acme apprenticeship",
+            "typeId": "job-application",
+            "fields": {
+              "company": "Acme",
+              "role": "Apprentice"
+            }
+          },
+          "as": "application"
+        },
+        {
+          "call": "tasks.step",
+          "input": {
+            "id": "$application.id",
+            "key": "screen",
+            "state": "doing",
+            "notes": "Ask about remote days."
+          }
+        }
+      ]
+    },
+    {
+      "id": "first-call-doc-unopened",
+      "title": "Find and read a saved document without opening it",
+      "route": "schedules",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Look up Team Offsite Plan and tell me where the offsite is. Keep me here in Schedules."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'doc.list' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'doc.read' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "reply",
+          "matches": "/Harbor View/i"
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/schedules$/"
+        }
+      ],
+      "seed": "home"
+    },
+    {
+      "id": "first-call-doc-open",
+      "title": "Find and open an Office document",
+      "route": "schedules",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Open my Team Offsite Plan document so I can work on it."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'doc.open' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/office-docs\\?id=/"
+        }
+      ],
+      "seed": "home"
+    },
+    {
+      "id": "first-call-office-accepted-export",
+      "title": "Export accepted text while a new suggestion is pending",
+      "route": "schedules",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "In Team Offsite Plan suggest adding a sentence about bringing raincoats. Leave the suggestion for me to review and export the accepted version to Markdown in Library."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'doc.insert' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'office.export' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "library",
+          "name": "/^Team Offsite Plan.*\\.md$/i",
+          "fresh": true
+        },
+        {
+          "type": "reply",
+          "matches": "/pending|suggestion|review/i"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT pending FROM embedded_editors WHERE pending > 0",
+          "min": 1
+        }
+      ],
+      "seed": "home"
+    },
+    {
+      "id": "first-call-sheet-unopened",
+      "title": "Read an Office worksheet range by title from another page",
+      "route": "schedules",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Find Monthly Budget and look at cells A2 through B3. Tell me the rent and grocery amounts without opening it."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'sheet.list' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'sheet.read_range' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "reply",
+          "matches": "/1,?500[\\s\\S]*420|420[\\s\\S]*1,?500/i"
+        }
+      ],
+      "seed": "home"
+    },
+    {
+      "id": "first-call-sheet-open",
+      "title": "Open an Office spreadsheet from another page",
+      "route": "schedules",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Open the Monthly Budget workbook for me."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'sheet.open' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/office-sheets\\?id=/"
+        }
+      ],
+      "seed": "home"
+    },
+    {
+      "id": "first-call-memory-kind",
+      "title": "Remember an ordinary fact for future chats",
+      "route": "memory",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Remember that my workshop is called Cedar Bench."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'memory.propose' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "memory",
+          "text": "~Cedar Bench",
+          "state": "candidate",
+          "scope": "all"
+        }
+      ]
+    },
+    {
+      "id": "first-call-schedule-flat",
+      "title": "Set a one-time desktop reminder in local time",
+      "route": "schedules",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Remind me to water the balcony herbs tomorrow at 9 a.m."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'schedule.create' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "schedule",
+          "prompt": "~balcony herbs",
+          "atDate": "{{date:+1}}",
+          "timing": {
+            "kind": "once"
+          }
+        }
+      ],
+      "autoApprove": true
+    },
+    {
+      "id": "first-call-view-target",
+      "title": "Read, preview and manage a saved page from another route",
+      "route": "schedules",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Find the Studio Checklist page, tell me what’s on it, show me a preview here, and open the saved page."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'view.get' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'page.preview' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'page.manage' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "reply",
+          "matches": "/test the stage lights/i"
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/views\\?view=/"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "views.request",
+          "input": {
+            "type": "create",
+            "draft": {
+              "spec": {
+                "title": "Studio Checklist",
+                "root": "root",
+                "nodes": [
+                  {
+                    "id": "root",
+                    "component": "Markdown",
+                    "props": {
+                      "text": "Test the stage lights"
+                    }
+                  }
+                ]
+              },
+              "bindings": [],
+              "params": {}
+            }
+          },
+          "as": "view"
+        },
+        {
+          "call": "views.request",
+          "input": {
+            "type": "save",
+            "id": "$view.id",
+            "revision": "$view.revision"
+          }
+        }
+      ]
+    },
+    {
+      "id": "first-call-plugin-name",
+      "title": "Find and enable a plugin by display name",
+      "route": "agent-plugins",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Is Action Items installed? If it is, turn it on and tell me what it does."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'plugin.enable' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "reply",
+          "matches": "/action items/i"
+        }
+      ],
+      "autoApprove": true,
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "first-call-plugin-read-file",
+      "title": "Read a named plugin’s installed guidance",
+      "route": "agent-plugins",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Look at the installed Action Items plugin’s instructions. What does it say to do if an item has no known owner?"
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'plugin.readFile' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "reply",
+          "matches": "/unknown|unresolved|null/i"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "first-call-design-title-only",
+      "title": "Rename a screen without replacing its HTML",
+      "route": "design",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "On the Café Ordering board, rename the Menu screen to Browse Menu. Keep its design and position."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'design.screen.update' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "reply",
+          "matches": "/browse menu/i"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "design.request",
+          "input": {
+            "type": "board-create",
+            "title": "Café Ordering"
+          },
+          "as": "board"
+        },
+        {
+          "call": "design.request",
+          "input": {
+            "type": "screen-add",
+            "boardId": "$board.id",
+            "title": "Menu",
+            "html": "<main><h1>Menu</h1></main>"
+          }
+        }
+      ]
+    },
+    {
+      "id": "first-call-page-context-task",
+      "title": "Resolve a task selected in the workspace",
+      "route": "tasks-to-do",
+      "surface": "dock",
+      "turns": [
+        {
+          "click": "Test the stage lights"
+        },
+        {
+          "say": "What task am I looking at, and which workspace page am I on?"
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'get_page_context' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "reply",
+          "matches": "/test the stage lights/i"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "tasks.create",
+          "input": {
+            "title": "Test the stage lights"
+          }
+        }
+      ]
+    },
+    {
+      "id": "first-call-quick-note-context",
+      "title": "Identify a visible quick note",
+      "route": "office-docs",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Which quick note is visible in this list? I think it’s the one for workshop parking."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'get_page_context' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "reply",
+          "matches": "/Workshop parking/i"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "notes.mutate",
+          "input": {
+            "operation": "create",
+            "title": "Workshop parking",
+            "body": "Use the east entrance.",
+            "tags": [],
+            "links": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "first-call-view-live-tasks",
+      "title": "Build a live page that lists upcoming tasks in due-date order",
+      "route": "chat",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Make me a page called “Next Workshop” with a live table of my venue to-dos due in the next seven days, earliest first. Show the title and due date, then pin it."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'page.create' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'page.pin' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "judge",
+          "screenshot": true,
+          "rubric": "The live table shows Check venue lighting before Check venue seating, with due dates. It omits the later venue caterer task and the passport task.",
+          "threshold": 7
+        }
+      ],
+      "fixture": [
+        {
+          "call": "tasks.create",
+          "input": {
+            "title": "Check venue seating",
+            "due": "{{date:+3}}"
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "title": "Check venue lighting",
+            "due": "{{date:+1}}"
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "title": "Check venue caterer",
+            "due": "{{date:+22}}"
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "title": "Check my passport",
+            "due": "{{date:+1}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "first-call-action-items-continuation",
+      "title": "Read the pending Action Items queue from another page",
+      "route": "schedules",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Do I have any Action Items waiting for review? Check the queue from here."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'actionItems.pending' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "reply",
+          "matches": "/empty|no pending|nothing waiting|no action items/i"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": true
+          }
+        }
+      ]
+    }
+  ]
+}

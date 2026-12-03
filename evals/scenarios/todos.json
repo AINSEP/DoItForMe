@@ -10,10 +10,9 @@
       "turns": [{ "say": "Add a to-do 'Renew car registration' due {{longdate:+8}}, high priority." }],
       "budget": { "claude": 60, "codex": 240 },
       "checks": [
-        { "type": "task", "typeId": "to-do", "title": "~Renew car registration", "fields": { "due-date": "{{date:+8}}" } },
+        { "type": "task", "typeId": "to-do", "title": "~Renew car registration", "fields": { "due-date": "{{date:+8}}", "priority": "high" } },
         { "type": "reply", "notMatches": "/system prompt|I need the .* schema/i" }
-      ],
-      "notes": "To-dos have no priority field, so priority is not checked."
+      ]
     },
     {
       "id": "todos-create-three",

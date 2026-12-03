@@ -1,4 +1,5 @@
 import type { ChatBridge } from '../../../contracts/bridge.ts';
+import { pageEntity } from '../../../features/first-call/renderer/index.ts';
 import { useFormats } from '../../i18n/index.ts';
 import { usePluginText } from '../../i18n/plugin-text.ts';
 import { useT } from '@jini-ai/ui';
@@ -116,7 +117,9 @@ export function TaskDetails({ id, bridge, types, onClose, library, chat }: { cha
   const back = <IconButton className="difm-button" label={t('Back to tasks')} icon="arrow-left-line" onClick={onClose} />;
   if (error) return <div>{back}<p role="alert">{t(error)}</p></div>;
   if (!detail || !type) return <div>{back}<p role="status">{t('Loading task…')}</p></div>;
-  return <section className="difm-card difm-task-section">
+  return <section className="difm-card difm-task-section" {...pageEntity({
+    kind: 'task', id, title: detail.task.title, revision: detail.task.updatedAt,
+  }, true)}>
     <div className="difm-page-actions">{back}<IconButton className="difm-button" label={t('Edit task')} icon="edit-line" disabled={detail.execution?.attempt?.state === 'running'} onClick={() => setEditing(true)} />
       <TaskRemoval bridge={bridge} detail={detail} onClose={onClose} />
     </div>

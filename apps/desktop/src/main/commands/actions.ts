@@ -9,6 +9,7 @@ export function registerAction<I extends z.ZodType>(registry: DesktopRegistry, s
   id: string; description: string; input: I; risk: Risk;
   apply: (input: z.output<I>, caller: CommandCaller) => unknown;
   riskFor?: (input: z.output<I>, caller: CommandCaller) => Risk;
+  approvalDetails?: (input: z.output<I>, caller: CommandCaller) => unknown;
   revision?: (input: z.output<I>, caller: CommandCaller) => string;
   approval?: (input: z.output<I>, caller: CommandCaller) => ApprovalPreview;
   uiOnly?: boolean; humanStep?: HumanStep; example?: z.input<I>; background?: boolean;

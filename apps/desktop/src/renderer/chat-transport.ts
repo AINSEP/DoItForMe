@@ -62,7 +62,7 @@ function switchWorkspaceSection({ section, originalHash }: { section: string; or
 
 /** Opens a page the agent asked for (such as a design board) in this window only: the one running the chat. */
 function openRequestedPage(page: unknown) {
-  if (typeof page !== 'string' || !/^[a-z][\w-]*(?:\/[\w-]+)*$/u.test(page)) return;
+  if (typeof page !== 'string' || !/^[a-z][\w-]*(?:\/[\w-]+)*(?:\?(?:id|view)=[0-9a-f-]{36})?$/u.test(page)) return;
   location.hash = '/' + page;
 }
 

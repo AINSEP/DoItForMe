@@ -7,6 +7,7 @@ const messages = [
   [/^Text for form field "(.+)" must fit within (\d+) characters\.$/u, 'Text for form field "{field}" must fit within {count} characters.', ['field', 'count']],
   [/^Form field "(.+)" is read-only\.$/u, 'Form field "{field}" is read-only.', ['field']],
   [/^Unknown form field "(.+)"\.$/u, 'Unknown form field "{field}".', ['field']],
+  [/^Unknown field: ([^.]+)\. Valid fields for ([^:]+): (.+)\.$/u, 'Unknown field: {field}. Valid fields for {type}: {fields}.', ['field', 'type', 'fields']],
   [/^Unknown field: (.+)\.$/u, 'Unknown field: {field}.', ['field']],
   [/^(.+) is required\.$/u, '{field} is required.', ['field']],
 ] as const;

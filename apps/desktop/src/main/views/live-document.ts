@@ -1,3 +1,4 @@
+import type { LiveDocumentSnapshot } from '../../contracts/live-document.ts';
 import type { AssistantObject } from '../../contracts/assistant-context.ts';
 import type { EditorAddress, EmbeddedPatch } from '../../contracts/embedded-editors.ts';
 import type { RequestLiveDocument } from '../chat-live-document.ts';
@@ -20,10 +21,9 @@ export async function readLiveDocument(request: RequestLiveDocument, address: Ed
 
 type DocPatch = Extract<EmbeddedPatch, { op: 'doc.insert' | 'doc.replace_section' | 'doc.rewrite_selection' | 'doc.format' }>;
 
-export async function updateLiveDocument({ request, address, revision, patch, signal }: {
-  request: RequestLiveDocument; address: EditorAddress; revision: number; patch: DocPatch; signal: AbortSignal;
+export async function updateLiveDocument({ request, address, revision, patch, signal, live }: {
+  request: RequestLiveDocument; address: EditorAddress; revision: number; patch: DocPatch; signal: AbortSignal; live: LiveDocumentSnapshot;
 }) {
-  const live = await readLiveDocument(request, address, signal);
   if (live.revision !== revision) throw changed();
   const { html } = await patchDocument({ kind: 'Document', html: live.html }, patch, live.selection);
   const next = await request({ address, type: 'update', revision, html }, signal);

@@ -29,6 +29,13 @@ export function bindEditorStore(db: DatabaseSync, changed: () => void) {
   const undo = db.prepare('UPDATE embedded_editor_log SET undone = 1 WHERE seq = ?');
   const reset = db.prepare('UPDATE embedded_editor_log SET undone = 1 WHERE key = ? AND undone = 0');
   const latest = (key: string) => db.prepare('SELECT seq, revision, label, before, before_pending FROM embedded_editor_log WHERE key = ? AND undone = 0 ORDER BY seq DESC LIMIT 1').get(key) as Log | undefined;
+  const accepted = db.prepare('SELECT before FROM embedded_editor_log WHERE key = ? AND undone = 0 ORDER BY seq DESC LIMIT 1 OFFSET ?');
+  const acceptedContent = (key: string, state: State): EmbeddedContent => {
+    if (!state.pending) return state.content;
+    const row = accepted.get(key, state.pending - 1);
+    if (!row) throw new Error('The accepted editor revision is unavailable.');
+    return JSON.parse(String(row.before)) as EmbeddedContent;
+  };
   const get = (key: string): State | undefined => {
     const row = select.get(key) as Row | undefined;
     if (row) return { content: JSON.parse(row.content) as EmbeddedContent, revision: row.revision, pending: row.pending, sourceRevision: row.source_revision };
@@ -57,7 +64,7 @@ export function bindEditorStore(db: DatabaseSync, changed: () => void) {
     else if (input.undo) undo.run(input.undo.seq);
     else if (record) log.run(key, state.revision + 1, label, JSON.stringify(state.content), state.pending);
   };
-  return { get, open, latest, snapshot, commit };
+  return { get, open, latest, acceptedContent, snapshot, commit };
 }
 
 export type EditorStore = ReturnType<typeof bindEditorStore>;
