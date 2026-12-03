@@ -197,8 +197,8 @@ function pageTools(ports: Ports) {
         if (!emit) throw new Error('This run has no A2UI preview channel.');
         return { ...pageResult(view), surfaceId: await emitPlacement(emit, view, true) };
       } }),
-    tool({ id: 'page.pin', description: 'Save and pin a revision to Custom, or unpin a page, when the user requests it.',
-      keywords: ports.catalog.keywords('page.pin'), schema: versionedPage.extend({ pinned: z.boolean().optional() }),
+    tool({ id: 'page.pin', description: 'Save and pin the current revision to Custom, or unpin a page, when the user requests it. Pass the ID or route from page.create, page.list or view.get, or use the active page. Revision is optional.',
+      keywords: ports.catalog.keywords('page.pin'), schema: pageTarget.extend({ pinned: z.boolean().optional() }),
       run: ({ pinned = true, ...target }, runId) => {
         const { id, revision } = resolvePage(ports, runId, target);
         return pageResult(store.mark({ id, revision }, pinned));

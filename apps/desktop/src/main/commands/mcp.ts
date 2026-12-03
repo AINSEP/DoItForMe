@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import { selectedSkillName } from '../skills/service.ts';
 import { desktopCatalog } from './catalog.ts';
-import { legacyAliases, legacyKeywords } from './aliases.ts';
+import { legacyAliases, legacyKeywords, normalizeCommandInput } from './aliases.ts';
 import type { CommandCaller, DesktopRegistry } from './service.ts';
 import { argumentError, commandError, unavailableCommand, unknownCommand, writeThroughRead } from './tool-errors.ts';
 
@@ -122,7 +122,7 @@ function session({ scopeOf, registry, suggest, context, options, guidance }: {
       if (readOnly && info.risk !== 'read') throw new Error(writeThroughRead(id));
       scope?.phone?.check();
       scope?.reportCommand?.(id);
-      return guided(registry.invoke(id, input, caller), id, info.guidanceCapabilities);
+      return guided(registry.invoke(id, normalizeCommandInput(id, input), caller), id, info.guidanceCapabilities);
     },
     undo: () => {
       if (!scope?.libraryChatId || scope.toolProfile !== 'full' || scope.task || isBackground(scope)) throw new Error('Undo is available in a full chat.');

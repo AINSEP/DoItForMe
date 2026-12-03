@@ -77,3 +77,13 @@ export const legacyAliases = {
   list_task_types: 'task.types', list_tasks: 'task.list', read_task: 'task.get', create_task: 'task.create', update_task_step: 'task.setStep',
 };
 export const legacyKeywords = Object.fromEntries(Object.entries(names).map(([old, [id]]) => [id, old.replaceAll('_', ' ')]));
+
+export function normalizeCommandInput(id: string, input: Record<string, unknown>) {
+  if (id === 'memory.propose' && 'content' in input) {
+    const { content, ...args } = input;
+    if (!('text' in args) || args.text === content) return { ...args, text: content };
+    throw new Error('Pass the memory text as text or content, or give both the same value.');
+  }
+  if (id === 'office.export' && input.format === 'markdown') return { ...input, format: 'md' };
+  return input;
+}
