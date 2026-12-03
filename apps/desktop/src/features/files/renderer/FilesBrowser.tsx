@@ -67,13 +67,20 @@ export function FilesBrowser({ rows, label, preferences, folderOnly, sort, open,
     </div>
     <VirtualRows rows={rows} label={label} reveal={reveal}>{(row) => <BrowserRow
       row={row} location={where?.(row)} reveal={reveal} open={open} manage={manage} drop={drop}
-      date={date} />}</VirtualRows>
+      date={date} folderOnly={folderOnly} />}</VirtualRows>
   </>;
 }
 
-function BrowserRow({ row, location, reveal, open, manage, drop, date }: {
+function kindText(folder: Extract<Row, { type: 'folder' }>['folder'] | undefined, kind: string, folderOnly: boolean,
+  t: (key: string) => string, number: (value: number) => string) {
+  if (!folder) return t(kind);
+  const count = number(folder.count ?? 0);
+  return folderOnly ? count : `${t('Folder')} · ${count}`;
+}
+
+function BrowserRow({ row, location, reveal, open, manage, drop, date, folderOnly }: {
   row: Row; location?: string; reveal?: string; open: (row: Row) => void; manage: (row: Row) => void;
-  drop: (event: DragEvent, id: string) => void; date: Intl.DateTimeFormat;
+  drop: (event: DragEvent, id: string) => void; date: Intl.DateTimeFormat; folderOnly: boolean;
 }) {
   const { t, number } = useFormats();
   const folder = row.type === 'folder' ? row.folder : undefined;
@@ -86,7 +93,7 @@ function BrowserRow({ row, location, reveal, open, manage, drop, date }: {
       <Glyph name={kindIcon(kind)} size={17} /><span>{row.name}</span>
       {location && <small>{location}</small>}
     </button>
-    <span className="difm-folders-kind">{folder ? number(folder.count ?? 0) : t(kind)}</span>
+    <span className="difm-folders-kind">{kindText(folder, kind, folderOnly, t, number)}</span>
     <RowLabels tags={row.tags} />
     <span className="difm-folders-date">{row.modified ? date.format(row.modified) : '—'}</span>
     <IconButton icon="more-line" label={t('Actions for {name}', { name: row.name })} onClick={() => manage(row)} />

@@ -7,7 +7,7 @@ import { buildFile } from '../../evals/lib/fixture-files.mjs';
 
 const url = 'http://localhost:5241';
 const browser = await chromium.launch({ executablePath: bundledChromium() });
-const screenshots = import.meta.dirname;
+const screenshots = import.meta.dirname + '/check';
 const done = (message) => console.log('PASS', message);
 
 try {
@@ -16,7 +16,7 @@ try {
   page.on('pageerror', (error) => console.error('Renderer error:', error.message));
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 });
   await page.waitForFunction(() => Boolean(window.difm?.files), null, { timeout: 180_000 });
-  const skip = page.getByRole('button', { name: /^Skip( setup| for now)?$/i });
+  const skip = page.getByRole('button', { name: /^(Skip( setup| for now)?|Set up later)$/i });
   await skip.first().click({ timeout: 4_000 }).catch(() => undefined);
   const files = (request) => page.evaluate((input) => window.difm.files.request(input), request);
   assert.equal((await files({ type: 'snapshot' })).items.length, 0, 'Use a fresh fake-data profile');
@@ -98,7 +98,7 @@ try {
   const snapshot = await files({ type: 'snapshot' });
   const receipts = snapshot.folders.find(({ name }) => name === 'Receipts').id;
   const projects = snapshot.folders.find(({ name }) => name === 'Projects').id;
-  const fixtureDir = path.resolve(screenshots, '../../evals/fixtures');
+  const fixtureDir = path.resolve(import.meta.dirname, '../../evals/fixtures');
   const specs = [
     { name: 'Apartment Lease.pdf', lines: ['Sample apartment lease', 'Tenant copy'] },
     { name: 'Studio notes.txt', text: 'Studio notes from Denver' },
