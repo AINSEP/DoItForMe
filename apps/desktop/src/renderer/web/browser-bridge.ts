@@ -1,5 +1,7 @@
 import { calendarChanged, calendarChannel } from '../../features/calendar/contracts/index.ts';
 import { agentSelectionChanged, taskOpenChannel } from '../../features/tasks-run/contracts/index.ts';
+import { LIBRARY_CHANNELS } from '../../contracts/library.ts';
+import { recordingChannels } from '../../features/meeting/contracts/index.ts';
 import { loginChannel, loginsChanged } from '../../contracts/logins.ts';
 import { actionModeChannels } from '../../contracts/action-modes.ts';
 import { TRASH_CHANNELS } from '../../contracts/trash.ts';
@@ -253,7 +255,21 @@ function buildCommandBridge({ call, subscribe }: BrowserTransport): DifmBridge['
   };
 }
 
-function buildBrowserBridge(transport: BrowserTransport & { token: string }): DifmBridge {
+function buildRecordingBridge({ call, subscribe, onDisconnect }: BrowserTransport & Pick<ReturnType<typeof createBrowserEvents>, 'onDisconnect'>): NonNullable<DifmBridge['recording']> {
+  return {
+    request: (input) => call({ channel: recordingChannels.request, input }),
+    renderer: (input) => call({ channel: recordingChannels.renderer, input }),
+    onCapture: (listener) => subscribe({ channel: recordingChannels.capture, listener }),
+    onChanged: (listener) => {
+      const off = subscribe({ channel: recordingChannels.changed, listener });
+      const offLibrary = subscribe({ channel: LIBRARY_CHANNELS.changed, listener });
+      return () => { off(); offLibrary(); };
+    },
+    onDisconnect,
+  };
+}
+
+function buildBrowserBridge(transport: BrowserTransport & { token: string; onDisconnect: (listener: () => void) => () => void }): DifmBridge {
   const { call, subscribe } = transport;
   return {
     ...buildIntegrations(transport),
@@ -269,6 +285,7 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
     getAppVersion: () => call({ channel: APP_VERSION_CHANNEL }),
     sheets: { request: (input) => call({ channel: SHEETS_CHANNEL, input }) },
     audio: buildAudioBridge(transport),
+    recording: buildRecordingBridge(transport),
     messaging: { list: () => call({ channel: messagingChannel, input: { action: 'list' } }), request: (input) => call({ channel: messagingChannel, input }) },
     decks: { request: (input) => call({ channel: deckChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: deckChannels.changed, listener }) },
     design: designBridge({ call, subscribe }),
@@ -310,7 +327,7 @@ export function installBrowserBridge({ win }: { win: Window }) {
   const token = metadata.content;
   metadata.remove();
   const events = createBrowserEvents({ token });
-  const bridge = buildBrowserBridge({ call: createBrowserRpc({ token, events }), subscribe: events.subscribe, token });
+  const bridge = buildBrowserBridge({ call: createBrowserRpc({ token, events }), subscribe: events.subscribe, onDisconnect: events.onDisconnect, token });
   Object.defineProperty(win, BRIDGE_GLOBAL, { value: bridge });
   browserWindows.add(win);
   return events.reload;

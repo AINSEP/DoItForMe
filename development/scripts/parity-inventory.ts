@@ -25,6 +25,7 @@ const multiplexers = {
   'pdf:sign-update': ['main/pdf/signing-schemas.ts', 'updateSigning', 'change.action'],
   'phone-runs:request': ['contracts/phone-runs.ts', 'phoneRunRequest', 'action'],
   'plugins:control-settings': ['contracts/plugin-control.ts', 'pluginControlRequest', 'type'],
+  'recording:request': ['features/meeting/contracts/index.ts', 'recordingRequest', 'action'],
   'schedules:request': ['contracts/schedules.ts', 'scheduleAction', 'action'],
   'sheets:request': ['main/sheets/ipc.ts', 'command', 'type'],
   'skills:request': ['contracts/skills.ts', 'skillRequest', 'action'],

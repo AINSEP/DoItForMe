@@ -4,7 +4,7 @@ import type { PdfApi } from '@difm/pdf';
 import { createNotes, createSqliteNotesStorage, notesSchemaV1 } from '@difm/notes';
 import type { BrowserWindow, Dialog } from 'electron';
 import { actionItemsPluginId, type SourceRef } from '../contracts/notes.ts';
-import { actionItemsSchemaV1 } from './action-items/migration.ts';
+import { actionItemsSchemaV1, migrateActionItemKinds } from './action-items/migration.ts';
 import { createActionReview } from './action-items/review-store.ts';
 import { bindActionSources, mayReadActionSource, type ScopeLookup } from './action-items/source.ts';
 import { buildActionTools } from './action-items/tools.ts';
@@ -31,7 +31,10 @@ type Ports = {
 export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dialog, word, window, now, newId, changed, trash }: Ports) {
   const { api, library: pdfs } = pdf;
   const transaction = ({ work }: { work: () => void }) => db.isTransaction ? work() : sqliteTransaction({ db, work });
-  transaction({ work: () => db.exec(notesSchemaV1 + documentLibrarySchemaV1 + actionItemsSchemaV1) });
+  transaction({ work: () => {
+    db.exec(notesSchemaV1 + documentLibrarySchemaV1 + actionItemsSchemaV1);
+    migrateActionItemKinds(db);
+  } });
   const notes = createNotes({ storage: createSqliteNotesStorage({ db: sqliteClient({ db, file }), transaction, live: (id) => liveRecord('note', id) }), now, newId });
   const documents = createDocuments({ db, newId });
   const service = createDesktopNotes({ notes, documents, pdfs, tasks, changed, trash, library: library?.library });
@@ -49,8 +52,8 @@ export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dial
       ...buildActionTools({ read, review, enabled, weekly, scopeOf,
         allowed: (input: { runId: string; source: SourceRef }) => enabled() && mayReadActionSource({ ...input, scopeOf, pdfs, library: library?.library }) }),
     ],
-    registerIpc: (ports: Pick<Parameters<typeof registerNotesIpc>[0], 'ipcMain' | 'assertSender' | 'registry'>) =>
-      registerNotesIpc({ ...ports, service, importDocument }),
+    registerIpc: (ports: Pick<Parameters<typeof registerNotesIpc>[0], 'ipcMain' | 'assertSender' | 'registry' | 'navigate'>) =>
+      registerNotesIpc({ ...ports, service, review, enabled, importDocument }),
   };
 }
 

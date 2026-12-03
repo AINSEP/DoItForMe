@@ -2,14 +2,14 @@ import type { TrashActor } from '../../contracts/trash.ts';
 import { liveRecord, type TrashService } from '../trash/service.ts';
 import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { ActionCandidate, ActionItem, SourceRef } from '../../contracts/notes.ts';
+import type { ActionCandidate, ActionItem, ActionReviewQuery, SourceRef } from '../../contracts/notes.ts';
 import { sqliteTransaction } from '../sqlite-client.ts';
 import type { TaskService } from '../tasks/service.ts';
-import { createReviewedTodo } from './todo.ts';
+import { createReviewedAction } from './todo.ts';
 
 type Row = Omit<ActionCandidate, 'source'> & { sourceKind: SourceRef['kind']; sourceId: string; state: string };
 const columns = `id, source_kind AS sourceKind, source_id AS sourceId, source_title AS sourceTitle,
-  title, owner, due_date AS dueDate, quote, location, page, state, task_id AS taskId`;
+  kind, title, owner, due_date AS dueDate, quote, location, page, state, task_id AS taskId`;
 
 function decode({ row }: { row: Row }): ActionCandidate {
   const { sourceKind, sourceId, state: _state, ...item } = row;
@@ -18,6 +18,7 @@ function decode({ row }: { row: Row }): ActionCandidate {
 
 function fingerprint({ source, item }: { source: SourceRef; item: ActionItem }) {
   const terms = [source.kind, source.id, item.page, item.title.toLowerCase(), item.quote.replace(/\s+/gu, ' ')];
+  if (item.kind === 'meeting-decision') terms.push(item.kind);
   return createHash('sha256').update(JSON.stringify(terms)).digest('hex');
 }
 
@@ -38,11 +39,25 @@ function bindDecisions({ db, tasks, changed, trash }: Pick<Ports, 'db' | 'tasks'
       else { dismiss.run(id); changed(); }
       return { taskId: null };
     }
-    const task = createReviewedTodo({ tasks, item: decode({ row }), record: ({ task }) => {
+    const task = createReviewedAction({ tasks, item: decode({ row }), record: ({ task }) => {
       if (!approveRow.run(task.id, id).changes) throw new Error('This proposal has already been reviewed.');
     } });
     changed();
     return { taskId: task.id };
+  };
+}
+
+function bindReviewPages(db: DatabaseSync, pending: string) {
+  const pages = db.prepare(`SELECT ${columns} FROM action_items WHERE ${pending} ORDER BY rowid DESC LIMIT ? OFFSET ?`);
+  const count = db.prepare(`SELECT count(*) AS total FROM action_items WHERE ${pending}`);
+  const newer = db.prepare(`SELECT count(*) AS total FROM action_items WHERE ${pending}
+    AND rowid > (SELECT rowid FROM action_items WHERE id=? AND ${pending})`);
+  return ({ offset = 0, focus }: ActionReviewQuery) => {
+    const pageSize = 20;
+    const total = Number(count.get()?.total);
+    const selected = focus ? Number(newer.get(focus)?.total) : offset;
+    const pageOffset = Math.floor(Math.min(selected, Math.max(0, total - 1)) / pageSize) * pageSize;
+    return { items: (pages.all(pageSize, pageOffset) as Row[]).map((row) => decode({ row })), offset: pageOffset, total };
   };
 }
 
@@ -52,8 +67,8 @@ export function createActionReview({ db, tasks, newId, changed, trash }: Ports) 
   const find = db.prepare(`SELECT ${columns} FROM action_items WHERE ${pending} AND id=?`);
   const read = (limit: number, before = Number.MAX_SAFE_INTEGER) => list.all(before, limit) as (Row & { cursor: number })[];
   const item = ({ cursor: _cursor, ...row }: Row & { cursor: number }) => decode({ row });
-  const insert = db.prepare(`INSERT INTO action_items(id,fingerprint,source_kind,source_id,source_title,title,owner,due_date,quote,location,page)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(fingerprint) DO NOTHING RETURNING id`);
+  const insert = db.prepare(`INSERT INTO action_items(id,fingerprint,source_kind,source_id,source_title,kind,title,owner,due_date,quote,location,page)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(fingerprint) DO NOTHING RETURNING id`);
   const findDuplicate = db.prepare(`SELECT id FROM action_items WHERE ${pending} AND fingerprint=?`);
   return {
     list: () => read(100).map(item),
@@ -65,6 +80,7 @@ export function createActionReview({ db, tasks, newId, changed, trash }: Ports) 
       const rows = read(26, before);
       return { items: rows.slice(0, 25).map(item), next: rows.length > 25 ? rows[24]?.cursor : undefined };
     },
+    listPage: bindReviewPages(db, pending),
     pendingPage: () => {
       const rows = read(101);
       return { items: rows.slice(0, 100).map(item), truncated: rows.length > 100 };
@@ -75,9 +91,9 @@ export function createActionReview({ db, tasks, newId, changed, trash }: Ports) 
       const proposals = new Map<string, string>();
       sqliteTransaction({ db, work: () => {
         for (const item of items) {
-          const { title, owner, dueDate, quote, location, page } = item;
+          const { kind = 'todo', title, owner, dueDate, quote, location, page } = item;
           const key = fingerprint({ source, item });
-          const inserted = insert.get(newId(), key, source.kind, source.id, sourceTitle, title, owner, dueDate, quote, location, page);
+          const inserted = insert.get(newId(), key, source.kind, source.id, sourceTitle, kind, title, owner, dueDate, quote, location, page);
           const existing = inserted ?? findDuplicate.get(key);
           if (existing) proposals.set(String(existing['id']), title);
           if (inserted) queued++;

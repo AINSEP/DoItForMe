@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "meetings",
   "version": "1.0.1",
-  "description": "Turn a recording or transcript into a summary, decision records, and action items for review.",
+  "description": "Turn a recording or transcript into a summary and queue decisions and to-dos for review.",
   "keywords": [
     "meeting recap",
     "meeting summary",
@@ -23,7 +23,7 @@
       "i18n": {
         "es": {
           "Meetings": "Reuniones",
-          "Turn a recording or transcript into a summary, decision records, and action items for review.": "Convierte una grabación o transcripción en un resumen, decisiones y acciones pendientes para revisar.",
+          "Turn a recording or transcript into a summary and queue decisions and to-dos for review.": "Convierte una grabación o transcripción en un resumen y propone decisiones y tareas para revisar.",
           "Meeting Decision": "Decisión de reunión",
           "Meeting Decisions": "Decisiones de reuniones",
           "Meeting": "Reunión",
@@ -34,7 +34,7 @@
           "meeting-notes": "Notas de reuniones"
         }
       },
-      "desktopGuidance": "For a recap, decision log, or follow-up from a meeting recording or transcript, read the meeting-notes skill. Use the existing Action Items review for To-dos.",
+      "desktopGuidance": "For a recap, decision log, or follow-up from a meeting recording or transcript, read the meeting-notes skill. Use Action Items review for decisions and To-dos. Record the microphone only on explicit request.",
       "taskTypes": [
         {
           "id": "meeting-decision",
@@ -67,7 +67,7 @@
             "new": "Recorded"
           },
           "rules": [
-            "Save confirmed decisions with a source reference, timestamp or line, and exact quote. Propose commitments through Action Items."
+            "Queue confirmed decisions through Action Items with a source reference, timestamp or line, and exact quote."
           ]
         }
       ],

@@ -1,7 +1,10 @@
 import { noteDraft, noteId, noteLink, noteQuery, noteUpdate } from '@difm/notes';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
-import { NOTES_CHANNELS, documentSourceRef } from '../../contracts/notes.ts';
+import { NOTES_CHANNELS, actionReviewView, documentSourceRef, editTaskDraftInput } from '../../contracts/notes.ts';
+import type { ActionReview } from '../action-items/review-store.ts';
+import { actionItemHref } from '../../features/tasks-run/contracts/index.ts';
+import { redactData } from '../../contracts/redaction.ts';
 import type { bindDocumentImport } from './adapters/file-import.ts';
 import { registerAction, registerNativeAction, emptyInput } from '../commands/actions.ts';
 import { registerNoteEdits } from '../commands/edits.ts';
@@ -9,8 +12,9 @@ import { userCall, type DesktopRegistry } from '../commands/service.ts';
 import type { DesktopNotes } from './service.ts';
 
 type Ipc = { ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void };
-type Ports = Ipc & { registry: DesktopRegistry; service: DesktopNotes; importDocument: ReturnType<typeof bindDocumentImport> };
+type Ports = Ipc & { registry: DesktopRegistry; service: DesktopNotes; enabled: () => boolean; review: ActionReview; navigate: (page: string) => void; importDocument: ReturnType<typeof bindDocumentImport> };
 const id = z.strictObject({ id: noteId });
+const reviewQuery = z.strictObject({ offset: z.number().int().nonnegative().optional(), focus: z.uuid().optional() });
 const revision = z.number().int().positive();
 const mutation = z.discriminatedUnion('operation', [
   noteDraft.extend({ operation: z.literal('create') }),
@@ -57,13 +61,39 @@ function registerDocumentActions({ registry, service, importDocument }: Ports) {
       service.changed();
       return entry;
     } });
+}
 
+function registerReviewActions({ registry, review, enabled, navigate }: Ports) {
+  const pending = (id: string) => {
+    const item = review.pendingItem(id);
+    if (!item) throw new Error('This proposal is no longer pending.');
+    return item;
+  };
+  registerAction(registry, { id: 'actionItems.inspect',
+    description: 'Open the evidence or details panel for a pending Action Item UUID. List the pending queue to find IDs.',
+    input: actionReviewView, risk: 'local-reversible',
+    apply: ({ id, view }, caller) => {
+      if (caller.actor === 'agent' && !enabled()) throw new Error('Enable Action Items before reviewing proposals.');
+      const item = pending(id);
+      navigate(`${actionItemHref(id).slice(2)}&view=${view}`);
+      return caller.actor === 'agent' ? redactData(item) : item;
+    },
+  });
+  registerAction(registry, { id: 'actionItems.list', description: 'Read the pending Action Items in pages of 20. Pass offset for the requested page or focus with a proposal ID.',
+    input: reviewQuery, risk: 'read', apply: (input, caller) => {
+      if (caller.actor === 'agent') {
+        if (!enabled()) throw new Error('Enable Action Items before reviewing proposals.');
+        if (caller.chatScope?.workspace?.page !== 'action-items') throw new Error('Open Action Items to review the pending queue.');
+      }
+      const page = review.listPage(input);
+      return caller.actor === 'agent' ? { ...page, items: page.items.map((item) => redactData(item)) } : page;
+    } });
 }
 
 const noteCommands = {
   search: 'note.list', get: 'note.get', links: 'note.links', backlinks: 'note.backlinks',
   library: 'document.list', preview: 'document.preview', image: 'document.image', getDocument: 'document.get', deleteDocument: 'document.delete',
-  editTaskDraft: 'task.editDraft', import: 'document.import', review: 'actionItems.pending', decide: 'actionItems.review',
+  editTaskDraft: 'task.editDraft', import: 'document.import', review: 'actionItems.list', inspect: 'actionItems.inspect', decide: 'actionItems.decide',
 } as const;
 
 export function registerNotesIpc(ports: Ports) {
@@ -71,6 +101,7 @@ export function registerNotesIpc(ports: Ports) {
   registerNoteEdits({ registry, service });
   registerNoteReads(ports);
   registerDocumentActions(ports);
+  registerReviewActions(ports);
   for (const [key, name] of Object.entries(noteCommands)) {
     ipcMain.handle(NOTES_CHANNELS[key as keyof typeof noteCommands], (event, input: unknown) => {
       assertSender({ event });

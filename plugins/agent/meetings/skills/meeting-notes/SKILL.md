@@ -1,7 +1,13 @@
 ---
 name: meeting-notes
-description: Summarize a user-selected recording or transcript, save decisions, queue cited commitments and optionally draft a follow-up email.
+description: Record a meeting with the microphone on request, transcribe a selected recording with approval, and queue cited decisions and commitments for review.
 ---
+
+## Record on request
+
+- Call `recording.status` to check the current recording and get its ID. Call `recording.start` only when the user explicitly asks to record. Wait for their confirmation and microphone permission. Read status again before describing the recording as active.
+- Use `recording.stop` with the current ID to save the audio in Library. Use `recording.discard` with the current ID when asked to discard and wait for confirmation.
+- Return the saved recording's Library reference, and ask whether the user wants to transcribe it. A later request must select the audio by its reference or chat reference picker. Use the exact-file upload approval below even when the user already chose transcription.
 
 ## Open the source
 
@@ -16,9 +22,9 @@ Read all excerpts with `read_action_source`, starting at offset 0 and following 
 ## Save the recap
 
 1. Use `note_create` to save the summary as a Markdown Doc in Notes. Title it for the meeting. Include the source reference, and the original recording reference when applicable. Summarize by topic, prefix each entry with its source time where present, and include a **Decisions** list and any open questions. Separate confirmed decisions from suggestions. Quote or paraphrase faithfully. If there were no confirmed decisions, say so and save no decision records.
-2. Save each confirmed decision as a local `meeting-decision` record with `create_task`. First use `list_task_types` and `list_tasks` with `typeId: "meeting-decision"`. Use a concise statement for the title and set `meeting`, `source-reference`, `source-location` (cue start or line range), and `source-quote` (verbatim support). Reuse existing records for the same source and quote when resuming or retrying. Link the record details from the recap when useful. The records are listed under **Custom → Meeting Decisions**.
-3. For each actual commitment, prepare a distinct outcome-focused title, owner or null, ISO date (YYYY-MM-DD) or null, and a verbatim supporting quote long enough to show the commitment. Resolve relative dates only when the meeting date and the intended deadline establish one unambiguous date. Speaker numbers alone are not names. Use `page: null` and submit through `propose_action_items` against the transcript, in batches of at most 20. Use a quote from a single cue when possible. The host checks quotes against the source. Fix a rejected quote by rereading it. Leave task creation to the user in **Work → Action Items**, where **Approve and create To-do** creates each task. If there are no commitments, skip proposals.
-4. Return the saved recap link, recording/transcript references as applicable, confirmed decision count, and actual `queued`/duplicate counts. Explain any partial saves so the user can resume without duplicating work.
+2. Prepare one proposal per confirmed decision or commitment. Use `kind: "meeting-decision"` for decisions and `kind: "todo"` for commitments. Give each a concise outcome-focused title and exact supporting quote. For decisions set owner and due date to null. For commitments use the owner and ISO date (YYYY-MM-DD) when clear, or null. Resolve relative dates only from an unambiguous meeting date and deadline. Speaker numbers alone are not names.
+3. Submit both kinds through `propose_action_items` against the transcript, with `page: null`, in batches of at most 20. Quote from one cue when possible. The host verifies quotes and derives timestamps. Fix a rejected quote by rereading its source. Leave record creation to the user in **Work → Action Items**. Approval creates the corresponding Meeting Decision or To-do with its source evidence. Only handle review commands on the user's explicit request, and wait for confirmation.
+4. Return the saved recap link, recording or transcript references, and actual queued and duplicate counts. Explain any partial saves so the user can resume without duplicating work.
 
 ## Draft or send a follow-up
 

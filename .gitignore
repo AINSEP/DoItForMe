@@ -2,6 +2,7 @@
 AI-Dev-Shop/
 
 node_modules/
+/.playwright-mcp/
 /packages/pdf/dist/
 
 /packages/library/dist/

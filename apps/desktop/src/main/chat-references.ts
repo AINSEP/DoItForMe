@@ -16,6 +16,17 @@ const update = chatId.extend({
   references: z.array(z.string().refine((value) => chatFileReference.test(value) || noteReference.test(value))).max(maxChatFiles),
 });
 
+function addReference({ get, updateGrants }: {
+  get: (input: { conversationId: string }) => { reference: string }[]; updateGrants: (raw: unknown) => unknown;
+}) {
+  return ({ conversationId, reference }: { conversationId: string; reference: string }) => {
+    const references = get({ conversationId }).map((item) => item.reference);
+    if (references.includes(reference)) return;
+    if (references.length >= maxChatFiles) throw new Error('Remove a chat reference before adding the transcript.');
+    updateGrants({ conversationId, references: [...references, reference] });
+  };
+}
+
 export function createChatReferences({ registry, db, library, notes }: { registry: DesktopRegistry; db: DatabaseSync; library: Library; notes: Notes }) {
   db.exec(`CREATE TABLE IF NOT EXISTS desktop_chat_references (
     conversation_id TEXT NOT NULL REFERENCES ai_chats(id) ON DELETE CASCADE,
@@ -56,6 +67,7 @@ export function createChatReferences({ registry, db, library, notes }: { registr
     apply: (_, caller) => caller.chatScope?.libraryChatId ? get({ conversationId: caller.chatScope.libraryChatId }) : [] });
   return {
     get,
+    add: addReference({ get, updateGrants }),
     register: ({ ipcMain, assertSender }: { ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void }) => {
       ipcMain.handle(chatFileChannels.references, (event, input) => { assertSender({ event }); return get(chatId.parse(input)); });
       ipcMain.handle(chatFileChannels.saveReferences, (event, input) => { assertSender({ event }); return save(update.parse(input)); });

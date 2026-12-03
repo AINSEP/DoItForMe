@@ -2,6 +2,7 @@ import { rememberWorkspaceBeforeChat } from '../features/first-call/renderer/ind
 import { assistantContextAt } from './assistant-context.ts';
 import { loadCalendarPage } from '../features/calendar/renderer/index.ts';
 import { invoke } from './bridge.ts';
+import { useMeetingControls } from '../features/meeting/renderer/index.ts';
 import { ActionModeBanners } from './pages/action-modes/ActionModeViews.tsx';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n, useT } from '@jini-ai/ui';
@@ -118,7 +119,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute, aliases: workspaceRouteAliases });
   const panel = workspacePanel(model, activeId);
   const version = useAppVersion({ bridge });
-  const { activity, phoneRuns, chat, appData, pdf, memory, notes, library, sheets, schedules, calendar, notifications, messaging, views, commands, audio, plugins, secrets, backups, trash, logins } = bridge ?? {};
+  const { activity, phoneRuns, chat, appData, pdf, memory, notes, library, sheets, schedules, calendar, notifications, messaging, views, commands, audio, recording, plugins, secrets, backups, trash, logins } = bridge ?? {};
   const inventory = useAgentInventory({ bridge: chat });
   const presentation = useInterfacePreferences({ bridge: appData });
   const audioState = useAudioSettings({ audio, plugins });
@@ -129,12 +130,12 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const showAssistant = useAssistantAction(chatPage, placement.apply, closeChat, setDockOpen);
   const viewPage = renderActivePage({ activeId, panel, bridge, views, saved, filePage });
   const [secretsVersion, refreshSecrets] = useState(0);
-  const manageSecrets = () => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); };
+  const meeting = useMeetingControls(recording, chatPage, setDockOpen);
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
       <CommandPrompts bridge={commands} logins={logins} showAssistant={showAssistant} />
       <SkipLink />
-      <div><Toolbar keys={<ToolbarKeys bridge={bridge} managed={manageSecrets} />} version={version} notifications={notifications}
+      <div><Toolbar keys={<ToolbarKeys bridge={bridge} managed={() => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); }} />} version={version} notifications={notifications} recording={meeting.toolbar}
         themePicker={<ThemePicker theme={presentation.preferences.theme} onChange={presentation.onThemeChange} />} />
         <ActionModeBanners bridge={bridge} /></div>
       <div className="difm-workspace">
@@ -146,7 +147,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
               {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} calendar={calendar} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash }} activity={activity} phoneRuns={phoneRuns} />}
             </div>
           </div>}
-          <ChatPanel bridge={chat} sample={sample} audio={audio} audioSettings={audioState.settings} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen} agentPluginsMode={presentation.preferences.agentPlugins}
+          <ChatPanel bridge={chat} sample={sample} audio={audio} audioSettings={audioState.settings} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen} meetingReview={meeting.review} agentPluginsMode={presentation.preferences.agentPlugins}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
         </main>
         {presentation.saveError && <p role="status" className="difm-preference-status">{presentation.saveError}</p>}

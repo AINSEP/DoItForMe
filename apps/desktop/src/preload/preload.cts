@@ -38,6 +38,7 @@ const notes: DifmBridge['notes'] = {
   preview: (input) => ipcRenderer.invoke('difm:library:preview', input),
   image: (input) => ipcRenderer.invoke('difm:library:image', input),
   editTaskDraft: (input) => ipcRenderer.invoke('difm:notes:edit-task-draft', input),
+  inspectReview: (input) => ipcRenderer.invoke('difm:action-items:inspect', input),
   listReview: (input) => ipcRenderer.invoke('difm:action-items:list', input),
   decide: (input) => ipcRenderer.invoke('difm:action-items:decide', input),
   onChanged: ({ listener }) => {
@@ -196,6 +197,21 @@ const bridge: DifmBridge = {
       const receive = () => listener();
       ipcRenderer.on(channel, receive);
       return () => { ipcRenderer.removeListener(channel, receive); };
+    },
+  },
+  recording: {
+    request: (input) => ipcRenderer.invoke('difm:recording:request', input),
+    renderer: (input) => ipcRenderer.invoke('difm:recording:renderer', input),
+    onCapture: (listener) => {
+      const receive = (_: Electron.IpcRendererEvent, instruction: Parameters<typeof listener>[0]) => listener(instruction);
+      ipcRenderer.on('difm:recording:capture', receive);
+      return () => { ipcRenderer.removeListener('difm:recording:capture', receive); };
+    },
+    onChanged: (listener) => {
+      const receive = () => listener();
+      ipcRenderer.on('difm:recording:changed', receive);
+      const offLibrary = library.onChanged({ listener });
+      return () => { ipcRenderer.removeListener('difm:recording:changed', receive); offLibrary(); };
     },
   },
   audio: {

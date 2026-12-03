@@ -7,6 +7,8 @@ import { z } from 'zod';
 import { visibleItem } from './library/tools.ts';
 import { maxTrackerBytes } from '../contracts/tracker.ts';
 import { agentSelectionChanged } from '../features/tasks-run/contracts/index.ts';
+import { wireMeetingRecording } from '../features/meeting/main/index.ts';
+import { recordingChannels, recordingSource } from '../features/meeting/contracts/index.ts';
 import { bindEmbeddedEditors, type EmbeddedSources } from './views/embedded.ts';
 import { createRecords } from './records/store.ts';
 import { TRASH_CHANNELS } from '../contracts/trash.ts';
@@ -146,7 +148,7 @@ import { allowExternalWrites, createDesktopChat, type DesktopChat } from './desk
 import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { createAgentSelectionStore, readAgentSelection } from './desktop-agent-selection.ts';
 import { startDesktopInventory } from './desktop-inventory-cache.ts';
-import { LIBRARY_CHANNELS } from '../contracts/library.ts';
+import { transcriptSource, libraryReference, LIBRARY_CHANNELS } from '../contracts/library.ts';
 import { bindScanVision } from './ocr/vision.ts';
 import { startDesktopLibrary, registerDesktopLibrary, type DesktopLibrary } from './library-wiring.ts';
 import { bindWordReader } from './notes/adapters/word.ts';
@@ -400,11 +402,11 @@ function wireDecks({ db, publishChange, ipcMain, assertSender, library, registry
   registerDecksIpc({ ipcMain, assertSender, store, assets, registry, library, navigate: (page) => { commands.navigate({ page }); } });
 }
 
-function registerWorkspaceIpc({ registry, ipcMain, assertSender, mcp, secrets, cards, mcpRefs, pluginRefs,
+function registerWorkspaceIpc({ registry, commands, ipcMain, assertSender, mcp, secrets, cards, mcpRefs, pluginRefs,
   apiKeys, publishChange, tasks, tracker, memory, notes, fastApi, keysChanged, controlStore, scoped, trash }: Pick<Awaited<ReturnType<typeof createDesktopIntegrations>>,
     'db' | 'packages' | 'mcp' | 'secrets' | 'cards' | 'mcpRefs' | 'pluginRefs' | 'tasks' | 'fastApi' | 'controlStore' | 'scoped' | 'trash'> &
   Pick<ServicePorts, 'ipcMain' | 'publishChange'> & {
-    registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+    registry: DesktopRegistry; commands: DesktopCommands; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
     apiKeys: ReturnType<typeof bindApiKeys>; messaging: ReturnType<typeof startDesktopMessaging>; tracker: ReturnType<typeof bindTrackerImport>;
     memory: ReturnType<typeof wireDesktopMemory>; notes: ReturnType<typeof wireDesktopNotes>; keysChanged: () => void;
   }) {
@@ -418,7 +420,7 @@ function registerWorkspaceIpc({ registry, ipcMain, assertSender, mcp, secrets, c
   registerSecretsIpc({ registry, ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp, fastApi, keysChanged, controlStore, scoped });
   registerTaskIpc({ registry, ipcMain, tasks, tracker, assertSender, trash, queryTasks: bindTaskQuery(tasks) });
   memory.registerIpc({ registry, ipcMain, assertSender });
-  notes.registerIpc({ registry, ipcMain, assertSender });
+  notes.registerIpc({ registry, ipcMain, assertSender, navigate: (page) => { commands.navigate({ page }); } });
 }
 
 function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorkspaceIpc>[0] &
@@ -429,16 +431,16 @@ function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorkspaceIpc
     pdf: ReturnType<typeof wirePdf>;
     pluginsChanged: () => void;
   }) {
-  const { registry, ipcMain, assertSender, library, tasks, dialog, protocol, window, runtimeEnv, schedules, pdf, packages, mcp, pluginsChanged, scoped } = ports;
+  const { registry, commands, ipcMain, assertSender, library, tasks, dialog, protocol, window, runtimeEnv, schedules, pdf, packages, mcp, pluginsChanged, scoped } = ports;
   registerWorkspaceIpc(ports);
   wireDecks({ db: ports.db, publishChange: ports.publishChange, ipcMain, assertSender, library, registry, commands: ports.commands });
   wireDesign({ ipcMain, assertSender, db: ports.db, trash: ports.trash, publishChange: ports.publishChange, registry, library,
-    assets: bindSlideAssets(library), navigate: (page) => { ports.commands.navigate({ page }); } });
+    assets: bindSlideAssets(library), navigate: (page) => { commands.navigate({ page }); } });
   const libraryIpc = registerDesktopLibrary({ registry, trash: ports.trash, ...library, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, env: runtimeEnv, platform: ports.platform });
   registerSheetsIpc({ registry, ipcMain, assertSender, sheets: library.sheets, library: library.library });
   registerScheduleIpc({ commands: ports.commands, ipcMain, schedules, assertSender });
   registerPdfIpc({ registry, ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }),
-    readPdf: readPickedPdf, items: library.library, changed: () => ports.publishChange({ channel: PDF_CHANNELS.viewChanged }), navigate: (page) => { ports.commands.navigate({ page }); } });
+    readPdf: readPickedPdf, items: library.library, changed: () => ports.publishChange({ channel: PDF_CHANNELS.viewChanged }), navigate: (page) => { commands.navigate({ page }); } });
   wirePluginCommands({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged, scoped });
   return libraryIpc;
 }
@@ -739,6 +741,41 @@ function startSchedules(options: Parameters<typeof createDesktopSchedules>[0], {
   return { ...schedules, close: () => { disconnect?.(); return schedules.close(); } };
 }
 
+function wireRecording({ ipcMain, publishChange, registry, commands, assertSender, library, notes, chats, trash }:
+  Pick<ServicePorts, 'ipcMain' | 'publishChange'> & {
+    registry: DesktopRegistry; commands: DesktopCommands; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+    library: Awaited<ReturnType<typeof startDesktopLibrary>>; notes: ReturnType<typeof wireDesktopNotes>;
+    chats: ReturnType<typeof openChatHistory>['chats']; trash: TrashService;
+  }) {
+  const references = createChatReferences({ registry, db: chats.db, library: library.library, notes: notes.notes });
+  const recording = wireMeetingRecording({ ipcMain, registry, assertSender,
+    userCall: (libraryChatId) => libraryChatId ? { ...userCall(), chatScope: { externalWritesAllowed: false, libraryChatId } } : userCall(),
+    changed: () => publishChange({ channel: recordingChannels.changed }),
+    save: async ({ name, bytes, mime, chatId }) => {
+      const item = await library.library.save({ name, source: recordingSource,
+        ...(chatId ? { link: { kind: 'chat', targetId: chatId } } : {}),
+        stage: async ({ name }) => {
+          const staged = await library.files.stageBytes({ name, bytes });
+          return { ...staged, info: { ...staged.info, mime, kind: 'other' } };
+        },
+      });
+      return { name: item.name, reference: libraryReference(item), path: `#/library/${item.id}` };
+    },
+    exists: (file) => Boolean(library.library.get({ id: file.reference.slice(4) })),
+    trash: (file, caller) => { trash.move('library', [file.reference.slice(4)], caller); },
+    get: (reference, transcriptOnly) => {
+      const item = library.library.get({ id: reference.slice(4) });
+      if (!item || (item.source !== transcriptSource && (transcriptOnly || item.source !== recordingSource))) {
+        throw new Error('This recording or transcript is unavailable.');
+      }
+      return { name: item.name, reference, path: `#/library/${item.id}` };
+    },
+    open: ({ path }) => { commands.navigate({ page: path.slice(2) }); },
+    grant: references.add,
+  });
+  return { references, recording };
+}
+
 export async function startServices(input: ServicePorts) {
   const ports = { ...input, ipcMain: redactedIpc(input.ipcMain) };
   const { userData, appVersion, publishChange, word, ipcMain, sender, logger } = ports;
@@ -761,6 +798,7 @@ export async function startServices(input: ServicePorts) {
     trash, packages, call: mcp.callPlugin, notifications, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
   wireWorkspaceCommands({ ports, assertSender, commands, integrations, schedules, pluginTools, library });
+  const { references, recording } = wireRecording({ ...ports, registry, commands, assertSender, library, notes, chats, trash });
   const ready: Promise<DesktopChat> = createDesktopChat({ registry, legacyInput, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library,
     views: { ...views, openPage: (route: string) => commands.navigate({ page: route.slice(2) }), openOffice: (route: string) => commands.navigate({ page: route.slice(2) }) },
     activity, fastApi, skills, phoneArtifacts, browser, postWrite, featureGuidance: { prompt: filesGuidance, keywords: filesKeywords }, autoPlugins: bindAutoPlugins({ db, packages, values, publishChange }),
@@ -769,7 +807,6 @@ export async function startServices(input: ServicePorts) {
     extraTools: [buildLearnedSkillTool({ skills }), ...bindScheduleTools({ schedules })],
     messageTools: ({ externalWritesAllowed }) => bindMessageTools({ messaging, confirm, externalWritesAllowed }),
   });
-  const references = createChatReferences({ registry, db: chats.db, library: library.library, notes: notes.notes });
   const chatFiles = wireChatFiles({ ...ports, library, conversations, references, assertSender });
   wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks, library, trash, dialogs: { dialog: integrations.dialog, getWindow: ports.window } });
   const closeBackups = await wireWorkspaceManagement({ ...ports, dialog: integrations.dialog }, assertSender, registry, values, readyRuntime);
@@ -787,7 +824,7 @@ export async function startServices(input: ServicePorts) {
   });
   const close = bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, phone, learning, browser, audio, stopTracker: tracker.stop, logger, closeBackups });
   const stopTrash = wireTrashMaintenance({ registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady });
-  return { chat, widgetFrame: views.widgetFrame, close: async () => { commands.close(); closeLogins(); await computer.close(); await integrations.modes.close(); await stopTrash(); await cleanup(); await close(); } };
+  return { chat, widgetFrame: views.widgetFrame, close: async () => { recording.close(); commands.close(); closeLogins(); await computer.close(); await integrations.modes.close(); await stopTrash(); await cleanup(); await close(); } };
 }
 
 function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, phone, learning, browser, audio, stopTracker, logger, closeBackups }: {

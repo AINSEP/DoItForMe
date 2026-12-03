@@ -16,11 +16,15 @@ export const todoDefinition = taskTypeDefinition.parse({
   rules: ['Use Action Items to queue document-derived tasks for approval.'],
 });
 
-export function createReviewedTodo({ tasks, item, record }: { tasks: TaskService; item: ActionCandidate; record: (input: { task: Task }) => void }) {
-  const { title, owner, dueDate, source, location, quote } = item;
+export function createReviewedAction({ tasks, item, record }: { tasks: TaskService; item: ActionCandidate; record: (input: { task: Task }) => void }) {
+  const { kind, title, owner, dueDate, source, sourceTitle, location, quote } = item;
+  const decision = kind === 'meeting-decision';
+  const fields: Record<string, string> = decision ? { meeting: sourceTitle } : {
+    ...(owner ? { owner } : {}), ...(dueDate ? { 'due-date': dueDate } : {}),
+  };
   return tasks.createReviewed({
-    input: { title, typeId: todoTypeId, fields: {
-      ...(owner ? { owner } : {}), ...(dueDate ? { 'due-date': dueDate } : {}),
+    input: { title, typeId: decision ? kind : todoTypeId, fields: {
+      ...fields,
       'source-reference': sourceReference(source), 'source-location': location, 'source-quote': quote,
     } },
     record,

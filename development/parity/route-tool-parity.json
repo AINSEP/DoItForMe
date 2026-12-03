@@ -39,15 +39,20 @@
     },
     "ipc difm:action-items:decide": {
       "tools": [
+        "actionItems.decide",
         "actionItems.review"
-      ],
-      "note": "Chat requests confirmation for the exact pending proposal."
+      ]
+    },
+    "ipc difm:action-items:inspect": {
+      "tools": [
+        "actionItems.inspect"
+      ]
     },
     "ipc difm:action-items:list": {
       "tools": [
+        "actionItems.list",
         "actionItems.pending"
-      ],
-      "note": "Read the pending queue. Decisions still require confirmation."
+      ]
     },
     "ipc difm:action-modes:changed": {
       "reason": "transport",
@@ -1418,6 +1423,73 @@
         "plugin.enable"
       ]
     },
+    "ipc difm:recording:capture": {
+      "tools": [
+        "recording.start",
+        "recording.stop",
+        "recording.status",
+        "recording.discard"
+      ],
+      "note": "Trusted microphone transport for recording commands. The OS permission prompt is owner-only."
+    },
+    "ipc difm:recording:changed": {
+      "tools": [
+        "recording.start",
+        "recording.stop",
+        "recording.status",
+        "recording.discard"
+      ],
+      "note": "Trusted microphone transport for recording commands. The OS permission prompt is owner-only."
+    },
+    "ipc difm:recording:renderer": {
+      "tools": [
+        "recording.start",
+        "recording.stop",
+        "recording.status",
+        "recording.discard"
+      ],
+      "note": "Trusted microphone transport for recording commands. The OS permission prompt is owner-only."
+    },
+    "ipc difm:recording:request/discard": {
+      "tools": [
+        "recording.discard"
+      ]
+    },
+    "ipc difm:recording:request/open": {
+      "tools": [
+        "recording.open"
+      ]
+    },
+    "ipc difm:recording:request/providers": {
+      "tools": [
+        "library.transcriptionProviders"
+      ]
+    },
+    "ipc difm:recording:request/review": {
+      "tools": [
+        "recording.prepareReview"
+      ]
+    },
+    "ipc difm:recording:request/start": {
+      "tools": [
+        "recording.start"
+      ]
+    },
+    "ipc difm:recording:request/status": {
+      "tools": [
+        "recording.status"
+      ]
+    },
+    "ipc difm:recording:request/stop": {
+      "tools": [
+        "recording.stop"
+      ]
+    },
+    "ipc difm:recording:request/transcribe": {
+      "tools": [
+        "library.transcribe"
+      ]
+    },
     "ipc difm:schedules:changed": {
       "reason": "transport",
       "note": "Schedules change notification."
@@ -2162,9 +2234,13 @@
     },
     "route /action-items": {
       "tools": [
+        "actionItems.list",
+        "actionItems.inspect",
+        "actionItems.decide",
+        "propose_action_items",
+        "read_action_source",
         "actionItems.pending",
         "actionItems.review",
-        "propose_action_items",
         "plugin.enable"
       ]
     },

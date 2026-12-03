@@ -40,6 +40,8 @@ export function defineCommand<C extends Caller>() {
     approval?: (input: z.output<I>, caller: C) => ApprovalPreview;
     riskFor?: (input: z.output<I>, caller: C) => Risk;
     approvalDetails?: (input: z.output<I>, caller: C) => unknown;
+    /** Explicit outbound consent for a renderer-initiated upload. */
+    requiresRendererApproval?: true;
     // Some commands discover the target asynchronously and enforce a persisted per-target approval.
     handlesApproval?: true;
   }): Command<C> => {
@@ -62,6 +64,7 @@ export function defineCommand<C extends Caller>() {
           revision: () => spec.revision?.(input, caller) ?? '',
           approvalDetails: spec.approvalDetails ? () => spec.approvalDetails!(input, caller) : undefined,
           handlesApproval: spec.handlesApproval,
+          requiresRendererApproval: spec.requiresRendererApproval,
           ...(spec.approval ? { approval: () => spec.approval!(input, caller) } : {}),
           apply: async () => {
             const undo = spec.inverse?.(input, caller);
@@ -82,6 +85,7 @@ export type Command<C extends Caller> = {
     revision: () => string;
     approvalDetails?: () => unknown;
     handlesApproval?: true;
+    requiresRendererApproval?: true;
     approval?: () => ApprovalPreview;
     /** Resolves the reviewed description and payload asynchronously, for example a priced quote. */
     quote?: () => Promise<{ description: string; payload: unknown }>;
@@ -169,7 +173,8 @@ export class CommandRegistry<C extends Caller> {
       const input = structuredClone(raw);
       const prepared = command.prepare(input, { ...caller, operationId: entry.id });
       entry.risk = prepared.risk;
-      if (caller.origin === 'ai-run' && !prepared.handlesApproval && (entry.risk === 'external' || entry.risk === 'destructive')) {
+      const needsConsent = caller.origin === 'ai-run' || prepared.requiresRendererApproval;
+      if (needsConsent && !prepared.handlesApproval && (entry.risk === 'external' || entry.risk === 'destructive')) {
         const checkTarget = await this.#requireApproval(command.info, input, prepared, caller);
         if (command.available?.() === false) throw new Error('The command is no longer available.');
         checkTarget();

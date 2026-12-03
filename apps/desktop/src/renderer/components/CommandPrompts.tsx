@@ -1,3 +1,4 @@
+import { MeetingApproval, isMeetingApproval } from '../../features/meeting/renderer/index.ts';
 import { useT } from '@jini-ai/ui';
 import { LoginApprovalPrompt } from '../pages/passwords/LoginApprovalPrompt.tsx';
 import { DialogForm, WorkspaceConfirmation, WorkspaceDialog } from './WorkspaceDialog.tsx';
@@ -60,6 +61,17 @@ function CommandApproval({ bridge, proposal }: { bridge: CommandBridge; proposal
     catch { setError(t('This proposal is no longer available.')); }
     finally { setBusy(false); }
   };
+  return isMeetingApproval(proposal.command)
+    ? <MeetingApproval proposal={proposal} error={error} pending={busy} answer={answer} />
+    : <DefaultApproval proposal={proposal} error={error} pending={busy} answer={answer} />;
+}
+
+type ApprovalProps = {
+  proposal: CommandUiState['approvals'][number]; error: string; pending: boolean; answer: (approved: boolean) => Promise<void>;
+};
+
+function DefaultApproval({ proposal, error, pending, answer }: ApprovalProps) {
+  const t = useT();
   const preview = proposal.preview;
   const title = t(preview?.title ?? 'Approve command');
   const confirm = t(preview?.confirmLabel ?? 'Approve');
@@ -67,17 +79,22 @@ function CommandApproval({ bridge, proposal }: { bridge: CommandBridge; proposal
   const body = <>
     <p>{t(proposal.description)}</p>
     {!preview && <p>{proposal.command}</p>}
-    <pre className="difm-confirm-detail">{preview?.detail ?? JSON.stringify(proposal.payload, null, 2)}</pre>
+    <ApprovalDetails proposal={proposal} />
     {error && <p role="alert">{error}</p>}
   </>;
   if (proposal.command.startsWith('schedule.')) {
-    return <WorkspaceDialog title={title} pending={busy} size="small" iconClose alert closeLabel={decline} onClose={() => void answer(false)}>
+    return <WorkspaceDialog title={title} pending={pending} size="small" iconClose alert closeLabel={decline} onClose={() => void answer(false)}>
       <DialogForm onSubmit={(event) => { event.preventDefault(); void answer(true); }}
-        actions={<button className="difm-button is-primary" type="submit" disabled={busy}>{confirm}</button>}>
+        actions={<button className="difm-button is-primary" type="submit" disabled={pending}>{confirm}</button>}>
         {body}
       </DialogForm>
     </WorkspaceDialog>;
   }
-  return <WorkspaceConfirmation title={title} pending={busy} cancelLabel={decline} confirmLabel={confirm}
+  return <WorkspaceConfirmation title={title} pending={pending} cancelLabel={decline} confirmLabel={confirm}
     onCancel={() => { void answer(false); }} onConfirm={() => answer(true)} body={body} />;
+}
+
+function ApprovalDetails({ proposal }: { proposal: CommandUiState['approvals'][number] }) {
+  const detail = proposal.preview?.detail ?? JSON.stringify(proposal.payload, null, 2);
+  return detail ? <pre className="difm-confirm-detail">{detail}</pre> : null;
 }
