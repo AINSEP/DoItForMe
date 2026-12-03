@@ -7,6 +7,8 @@ import { widgetFrameScheme } from '../../contracts/plugin-ui.ts';
 import type { LibraryFileStore } from './files.ts';
 
 const scheme = 'difm-media';
+/** Video and audio stream through the same player route. */
+const playable = ({ kind, mime }: Pick<LibraryItem, 'kind' | 'mime'>) => kind === 'video' || mime.startsWith('audio/');
 
 export function registerLibraryScheme({ protocol }: { protocol: Pick<typeof electronProtocol, 'registerSchemesAsPrivileged'> }) {
   protocol.registerSchemesAsPrivileged([{ scheme, privileges: { standard: true, secure: true, stream: true } },
@@ -56,12 +58,12 @@ export function bindLibraryVideo({ protocol, library, files, token }: {
     const permitted = url.hostname === 'video' && matchesKey({ key: url.searchParams.get('key'), expected: key({ id }) })
       && (request.method === 'GET' || request.method === 'HEAD');
     const item = permitted ? library.get({ id }) : undefined;
-    if (item?.kind !== 'video' || !item.size) return new Response(null, { status: 404 });
+    if (!item || !playable(item) || !item.size) return new Response(null, { status: 404 });
     return streamVideo({ request, item, files }).catch(() => new Response(null, { status: 404 }));
   });
   return ({ id }: { id: string }) => {
     const item = library.get({ id });
-    if (item?.kind !== 'video') throw new Error('Video is unavailable.');
+    if (!item || !playable(item)) throw new Error('Video is unavailable.');
     return `${scheme}://video/${item.id}?key=${key({ id })}`;
   };
 }

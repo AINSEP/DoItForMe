@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { pluginId } from './plugins.ts';
 
 const pageNames = {
-  chat: 'Chat', 'work-inbox': 'Inbox', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
+  chat: 'Chat', 'work-inbox': 'Inbox', files: 'Files', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
   schedules: 'Schedules', memory: 'Memory', tasks: 'All Tasks',
   'task-type': 'Task list',
   playground: 'Playground', design: 'Studio Design', slides: 'Office Slides', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
@@ -58,7 +58,7 @@ function defaultSection(route: string, sections: readonly string[]) {
 }
 
 const recordQuery = new Map([
-  ['views', 'view'], ['playground', 'chart'], ['office-docs', 'id'], ['office-sheets', 'id'],
+  ['views', 'view'], ['playground', 'chart'], ['office-docs', 'id'], ['office-sheets', 'id'], ['files', 'folder'],
 ]);
 
 function recordFor(route: string, record: string | undefined, query: URLSearchParams) {
@@ -71,5 +71,7 @@ function recordFor(route: string, record: string | undefined, query: URLSearchPa
 
 export function describeWorkspace({ page, section, recordId, taskTypeId }: WorkspaceContext) {
   const location = section ? `${pageNames[page]} (section: ${section})` : pageNames[page];
-  return `Workspace page at the time this turn started: ${location}.${taskTypeId ? ` Task type ID: ${taskTypeId}.` : ''}${recordId ? ` Open record ID: ${recordId}.` : ''}`;
+  const files = page === 'files' ? ' The Files page shows folders over all of the user\'s files; use the files.* commands.' : '';
+  const record = recordId ? ` ${page === 'files' ? 'Open folder ID' : 'Open record ID'}: ${recordId}.` : '';
+  return `Workspace page at the time this turn started: ${location}.${taskTypeId ? ` Task type ID: ${taskTypeId}.` : ''}${record}${files}`;
 }

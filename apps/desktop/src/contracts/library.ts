@@ -18,7 +18,7 @@ export function libraryReferences({ prompt }: { prompt: string }) {
   return [...new Set(prompt.match(new RegExp(`\\bLIB:${libraryId}\\b`, 'gu')))].slice(0, 20);
 }
 
-export type LibraryImport = { imported: number; failed: { name: string; message: string }[] };
+export type LibraryImport = { imported: number; failed: { name: string; message: string }[]; ids?: string[] };
 export type LibraryPreview = { thumbnail?: Uint8Array; seconds?: number };
 type Id = { id: string };
 type TaskId = { taskId?: string };

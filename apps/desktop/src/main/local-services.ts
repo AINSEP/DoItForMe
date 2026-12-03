@@ -87,6 +87,7 @@ import { deckChannels } from '../contracts/slides.ts';
 import { bindSlideAssets } from './slides/assets.ts';
 import { registerDecksIpc } from './slides/ipc.ts';
 import { wireDesign } from './design/ipc.ts';
+import { wireFiles } from './files/wiring.ts';
 import { createDeckStore } from './slides/store.ts';
 import { viewChannels } from '../contracts/views.ts';
 import { bindPluginToolRead, requirePluginReadTool } from './plugins/invoke-tool.ts';
@@ -584,9 +585,17 @@ async function wireComputerControl({ ports, integrations, registry, assertSender
   return computer;
 }
 
-function wireAppData({ commands, tasks, views, ...ports }: Omit<Parameters<typeof registerAppDataIpc>[0], 'views' | 'sidebarGroups'> & {
-  commands: DesktopCommands; tasks: TaskService; views: ReturnType<typeof wireViews>;
+function wireFilesPage({ commands, views, ...ports }: Omit<Parameters<typeof wireFiles>[0], 'navigate' | 'office'> & {
+  commands: DesktopCommands; views: ReturnType<typeof wireViews>;
 }) {
+  wireFiles({ ...ports, navigate: (page) => { commands.navigate({ page }); },
+    office: { request: views.editors.officeRequest, item: views.editors.officeItem } });
+}
+
+function wireAppData({ commands, tasks, views, library, trash, ...ports }: Omit<Parameters<typeof registerAppDataIpc>[0], 'views' | 'sidebarGroups'> & {
+  commands: DesktopCommands; tasks: TaskService; views: ReturnType<typeof wireViews>; library: DesktopLibrary; trash: TrashService;
+}) {
+  wireFilesPage({ ...ports, library, trash, commands, views });
   const panels = () => workspacePanels(DIFM_PANELS, tasks.types.list(), { saved: views.store.list(), plugins: views.catalog.panels() });
   registerNavigation({ commands, panels });
   registerAppDataIpc({ ...ports, views: views.store,
@@ -624,7 +633,7 @@ export async function startServices(input: ServicePorts) {
   });
   const references = createChatReferences({ db: chats.db, library: library.library, notes: notes.notes });
   const chatFiles = wireChatFiles({ ...ports, library, conversations, references, assertSender });
-  wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks });
+  wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks, library, trash });
   const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, selected: selection.readCli, assertSender });
   const closeBackups = await wireWorkspaceManagement({ ...ports, dialog: integrations.dialog }, assertSender, registry, values, readyRuntime);
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });

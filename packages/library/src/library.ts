@@ -133,6 +133,12 @@ export function createLibrary(ports: LibraryPorts) {
       requireItem(input);
       repository.share(input);
     } }),
+    rename: ({ id, name }: { id: string; name: string }) => write({ work: async () => {
+      requireItem({ id });
+      const trimmed = name.trim();
+      if (!trimmed || trimmed.length > 240 || /[/\\\0]/u.test(trimmed)) throw new Error('Choose a file name without slashes.');
+      repository.rename({ id, name: trimmed });
+    } }),
     ...bindLinkEdits({ repository, write, requireItem }),
     /** Serialize blob cleanup with imports, including reuse of an identical blob. */
     cleanUnreferenced: (blob: { sha256: string }) => queue.run({ work: async () => {

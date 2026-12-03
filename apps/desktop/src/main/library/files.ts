@@ -24,15 +24,16 @@ async function importPaths({ library, files, filePaths, taskId, tasks }: {
 }): Promise<LibraryImport> {
   if (taskId) tasks.typeFor({ id: taskId, actor: 'user' });
   const link = taskId ? { kind: 'task' as const, targetId: taskId } : undefined;
-  const result: LibraryImport = { imported: 0, failed: [] };
+  const result: LibraryImport = { imported: 0, failed: [], ids: [] };
   for (const filePath of filePaths) {
     const name = path.basename(filePath);
     try {
-      await library.save({
+      const item = await library.save({
         name, source: 'import', link, stage: ({ name }) => files.stageFile({ name, filePath }),
         validate: () => { if (taskId) tasks.typeFor({ id: taskId, actor: 'user' }); },
       });
       result.imported++;
+      result.ids?.push(item.id);
     } catch (error) {
       const message = error instanceof Error && /^(Choose a regular file|Files can be up to)/u.test(error.message)
         ? error.message : 'Could not import this file.';

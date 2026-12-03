@@ -67,6 +67,7 @@ export function createSqliteLibraryRepository({ db, live = '1' }: { db: Connecti
   const remove = db.prepare('DELETE FROM library_items WHERE id = ?');
   const tags = db.prepare('UPDATE library_items SET tags = ? WHERE id = ?');
   const share = db.prepare('UPDATE library_items SET shared = ? WHERE id = ?');
+  const rename = db.prepare('UPDATE library_items SET name = ?, name_key = ? WHERE id = ?');
   return {
     ...links,
     get: ({ id }) => {
@@ -77,6 +78,7 @@ export function createSqliteLibraryRepository({ db, live = '1' }: { db: Connecti
     hasBlob: ({ sha256 }) => hasBlob.all(sha256, sha256).length > 0,
     tags: ({ id, tags: labels }) => { tags.run(JSON.stringify(labels), id); },
     share: ({ id, shared }) => { share.run(Number(shared), id); },
+    rename: ({ id, name }) => { rename.run(name, librarySearchKey({ value: name }), id); },
     insert: ({ entries, onInsert }) => {
       db.exec('SAVEPOINT library_insert');
       try {

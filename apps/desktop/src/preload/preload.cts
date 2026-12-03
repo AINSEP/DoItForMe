@@ -62,6 +62,14 @@ const bridge: DifmBridge = {
       return () => { ipcRenderer.removeListener(channel, receive); };
     },
   },
+  files: {
+    request: (input) => ipcRenderer.invoke('difm:files:request', input),
+    onChanged: ({ listener }) => {
+      const receive = () => listener();
+      ipcRenderer.on('difm:files:changed', receive);
+      return () => { ipcRenderer.removeListener('difm:files:changed', receive); };
+    },
+  },
   design: {
     request: (input) => ipcRenderer.invoke('difm:design:request', input),
     onChanged: ({ listener }) => {
