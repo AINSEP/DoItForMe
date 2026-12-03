@@ -127,7 +127,7 @@ function TaskWorkspace({ phoneRuns, bridge, types, inbox, type, filterType, view
 function TaskListContent({ types, inbox, type, filterType, view }: Pick<WorkspaceProps, 'types' | 'inbox' | 'type' | 'filterType' | 'view'>) {
   const { status = '', layout, selectedType = '', list, change } = view;
   const selectionKey = JSON.stringify([selectedType, status, layout]);
-  const rows = list.data ?? (layout !== 'board' ? list.previousData : undefined);
+  const rows = list.data ?? (layout !== 'board' && !list.error ? list.previousData : undefined);
   return <section className="difm-task-list-section">
     <TaskControls types={types} currentType={type} inbox={inbox} typeId={selectedType} status={status} board={layout === 'board'}
       onType={(id) => change({ typeId: id || undefined })} onStatus={(status) => change({ status })}

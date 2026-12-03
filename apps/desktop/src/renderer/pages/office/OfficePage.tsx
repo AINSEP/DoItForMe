@@ -64,7 +64,7 @@ function OfficeDialog({ dialog, kind, close, request }: { dialog: Dialog; kind: 
         <label>{t('Name')} <input name="title" maxLength={120} required autoFocus defaultValue={creation ? '' : dialog.item.title} /></label>}
       {creation && kind === 'Document' && <label><input type="checkbox" name="quickNote" /> {t('Quick note')}</label>}
       {error && <p role="alert">{error}</p>}
-      <footer><button type="button" className="difm-button" onClick={close}>{t('Cancel')}</button>
+      <footer><IconButton className="difm-button" label={t('Cancel')} icon="close-line" onClick={close} />
         <button className="difm-button is-primary" type="submit" disabled={busy}>{creation ? t('Create') : title}</button></footer>
     </form>
   </PageDialog>;
@@ -186,9 +186,8 @@ function OfficeList({ kind, bridge, revise }: { kind: OfficeKind; bridge: ViewsB
     return updated;
   };
   return <section className="difm-office-list" {...pageTab(mode)}>
-    <PageHeading title={kind === 'Document' ? t('Docs') : t('Sheets')} actions={<button type="button" className="difm-button is-primary" onClick={() => choose({ type: 'create' })}>
-      <Glyph name="add-line" size={17} /> {kind === 'Document' ? t('New document') : t('New workbook')}
-    </button>} />
+    <PageHeading title={kind === 'Document' ? t('Docs') : t('Sheets')} actions={<IconButton className="difm-button is-primary"
+      label={kind === 'Document' ? t('New document') : t('New workbook')} icon="add-line" onClick={() => choose({ type: 'create' })} />} />
     <div className="difm-office-filters">
       <div role="group" aria-label={t('Office list')}>{(['all', 'recent', 'trash'] as const).map((tab) => <button type="button"
         className="difm-button" key={tab} aria-pressed={mode === tab} onClick={() => setMode(tab)}>{tab === 'all' ? t('All files') : tab === 'recent' ? t('Recent') : t('Trash')}</button>)}</div>
