@@ -1,0 +1,6 @@
+# Jini requests: assistant message boundaries (December 2, 2026)
+
+DIFM now works around these on its side (`apps/desktop/src/main/run-activity.ts`). With them fixed in Jini, DIFM could drop the workaround.
+
+1. **Codex message boundaries in `@jini-ai/agent-runtime` (`defs/codex/event-stream.js`).** When a tool item comes between two `agent_message` items, `resetCodexAgentMessageBoundary` clears the boundary state. The next message's `text_delta` then starts with no separator. Consecutive messages with no tool between them get only a single `\n`, which Markdown shows as the same paragraph. Request: give each new `agent_message` after earlier text a paragraph break (`\n\n`, the same as `ASSISTANT_STEP_SEPARATOR`). Alternatively, add an explicit message-start marker to the `text_delta` payload, so a host that buffers raw text can tell messages apart without depending on the order of tool events.
+2. **A message boundary in `RunAgentPayload`.** `text_delta` has no message ID, and `@jini-ai/protocol` has no message start or end event. A host that streams text from a raw buffer has to infer boundaries from tool events. An optional `messageId`, or a `text_end` payload, would let hosts make paragraph breaks without guessing, the same way the AG-UI projection does with `TEXT_MESSAGE_START`.

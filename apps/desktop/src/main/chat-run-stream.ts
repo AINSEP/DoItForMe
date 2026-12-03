@@ -1,7 +1,7 @@
 import { createReplyStream } from './chat-reply-stream.ts';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import type { DesktopChat } from './desktop-chat-main.ts';
-import { terminalReplyText } from './run-activity.ts';
+import { isStepPayload, terminalReplyText } from './run-activity.ts';
 import { createChatRunProjection, type Reply } from './chat-run-projection.ts';
 import { watchChatRun } from './chat-run-watchdog.ts';
 
@@ -18,19 +18,35 @@ type StreamPorts = {
   finish: (reply: Reply, forced: boolean) => void | Promise<void>;
 };
 
+function endsMessage(event: RunProtocolEvent) {
+  return event.kind === 'agent' && isStepPayload(event.payload);
+}
+
+/** Streams the engine's raw reply text in safe chunks a short moment behind the engine. */
+function createLivePreview({ live, rawReplyText }: { live: ReturnType<typeof createReplyStream>; rawReplyText?: () => string }) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const release = (publish: (raw: string) => void) => {
+    clearTimeout(timer);
+    timer = undefined;
+    const raw = rawReplyText?.();
+    if (raw) publish(raw);
+  };
+  return {
+    schedule: () => { if (rawReplyText) timer ??= setTimeout(() => release(live.preview), 160).unref(); },
+    // Release the whole message before its tool call is shown, so a tool group never lands mid-sentence.
+    endMessage: (event: RunProtocolEvent) => { if (rawReplyText && endsMessage(event)) release(live.finish); },
+    close: () => clearTimeout(timer),
+  };
+}
+
 function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCredentialDirective, bufferedText, rawReplyText, awaitingInput }: StreamPorts) {
   let ended: Promise<void> | undefined;
   let unsubscribe: (() => void) | undefined;
   const projection = createChatRunProjection({ agentId, push, allowCredentialDirective });
   const append = (delta: string) => projection.accept({ kind: 'agent', payload: { type: 'text_delta', delta } });
   const live = createReplyStream(append);
-  let preview: ReturnType<typeof setTimeout> | undefined;
-  const flushPreview = () => {
-    preview = undefined;
-    const raw = rawReplyText?.();
-    if (raw) live.preview(raw);
-  };
-  const close = () => { clearTimeout(preview); watchdog?.close(); unsubscribe?.(); };
+  const preview = createLivePreview({ live, rawReplyText });
+  const close = () => { preview.close(); watchdog?.close(); unsubscribe?.(); };
   const settle = async (status: Reply['status'], forced = false) => {
     await finish(projection.finish({ status, forced }), forced);
   };
@@ -46,13 +62,13 @@ function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCr
     end(status, true);
   } });
   const accept = (event: RunProtocolEvent) => {
-    if (event.kind === 'agent' && event.payload.type === 'text_delta' && !event.payload.delta) {
-      if (rawReplyText) preview ??= setTimeout(flushPreview, 160).unref();
-    } else if (event.kind === 'agent' || event.kind === 'error') projection.accept(event);
+    if (event.kind === 'agent' && event.payload.type === 'text_delta' && !event.payload.delta) preview.schedule();
+    else if (event.kind === 'agent' || event.kind === 'error') projection.accept(event);
   };
   return {
     event: (event: RunProtocolEvent) => {
       if (ended) return;
+      preview.endMessage(event);
       observe?.(event);
       watchdog?.observe(event);
       accept(event);

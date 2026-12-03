@@ -12,3 +12,4 @@ node_modules/
 /packages/pdf/fixtures/real/
 /packages/tasks/dist/
 /packages/messaging/dist/
+/packages/sortable-nav/dist/
