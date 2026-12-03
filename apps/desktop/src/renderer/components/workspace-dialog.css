@@ -38,6 +38,13 @@
   justify-self: end;
   margin-inline-end: var(--overlay-padding);
 }
+.difm-dialog--icon-close .jini-dialog-title { padding-inline-end: calc(var(--overlay-padding) + 2.5rem); }
+.difm-dialog > .difm-dialog-icon-close {
+  grid-area: 1 / 2;
+  align-self: center;
+  justify-self: end;
+  margin-inline-end: var(--overlay-padding);
+}
 .difm-dialog-layout { grid-column: 1 / -1; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-block-size: 0; margin: 0; }
 .difm-dialog-body, .difm-dialog > .jini-confirm-dialog-body {
   min-inline-size: 0;

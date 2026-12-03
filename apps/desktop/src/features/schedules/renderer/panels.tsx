@@ -1,24 +1,31 @@
-import { useFormats, type Translate } from '../../i18n/index.ts';
+import { useFormats, type Translate } from '../../../renderer/i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useState } from 'react';
 import type { Timing } from '@difm/scheduler';
 import type { DesktopScheduleInput, ScheduleContext, ScheduleDelivery, ScheduleHistory, ScheduleProposal } from '../../../contracts/schedules.ts';
+import { IconButton } from '../../../renderer/components/IconButton.tsx';
+import { DialogForm, WorkspaceDialog } from '../../../renderer/components/WorkspaceDialog.tsx';
+
+const dailyCadence = {
+  daily: { compact: 'Daily · {time}', full: 'Daily at {time}' },
+  weekdays: { compact: 'Weekdays · {time}', full: 'Weekdays at {time}' },
+};
 
 export function when(locale: string, { at, timezone }: { at: number | null; timezone?: string }) {
   if (at === null) return '—';
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: timezone }).format(at);
 }
 
-export function repeat(locale: string, t: Translate, { timing, timezone }: { timing: Timing; timezone?: string }) {
-  if (timing.kind === 'once') return t('Once · {date}', { date: when(locale, { at: timing.at, timezone }) });
+export function repeat(locale: string, t: Translate, { timing, timezone }: { timing: Timing; timezone?: string }, compact = false) {
+  if (timing.kind === 'once') return compact ? t('Once') : t('Once · {date}', { date: when(locale, { at: timing.at, timezone }) });
   if (timing.kind === 'cron') return timing.expression;
   if (timing.kind === 'hourly') return t('Hourly at minute {minute}', { minute: timing.minute.toLocaleString(locale) });
   const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone: 'UTC' }).format(new Date(`2000-01-01T${timing.time}:00Z`));
   if (timing.kind === 'weekly') {
-    const day = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(Date.UTC(2026, 0, 4 + timing.weekday));
+    const day = new Intl.DateTimeFormat(locale, { weekday: compact ? 'short' : 'long', timeZone: 'UTC' }).format(Date.UTC(2026, 0, 4 + timing.weekday));
     return t('{day} at {time}', { day, time });
   }
-  return t(timing.kind === 'daily' ? 'Daily at {time}' : 'Weekdays at {time}', { time });
+  return t(dailyCadence[timing.kind][compact ? 'compact' : 'full'], { time });
 }
 
 export function deliveryLabel(delivery: ScheduleDelivery, targets: ScheduleContext['deliveryTargets']) {
@@ -26,25 +33,40 @@ export function deliveryLabel(delivery: ScheduleDelivery, targets: ScheduleConte
   return targets.find(({ id, pairingId }) => id === delivery.id && pairingId === delivery.pairingId)?.label ?? delivery.id;
 }
 
-export function Proposals({ proposals, context, busy, act }: {
+export function Proposals({ proposals, context, busy, act, review }: {
   proposals: ScheduleProposal[]; context: ScheduleContext; busy: boolean;
   act: (input: { id: string; action: 'confirm' | 'dismiss' }) => void;
+  review: (id: string, show: (proposal: ScheduleProposal) => void) => void;
 }) {
   const { t, locale, number } = useFormats();
+  const [proposal, setSelected] = useState<ScheduleProposal>();
   if (!proposals.length) return null;
   return <section className="difm-schedule-section"><h2>{t('Assistant proposals')}</h2>
-    {proposals.map(({ id, input }) => <article className="difm-schedule-card" key={id}>
-      <h3>{input.name}</h3>
-      <p>{repeat(locale, t, input)} · {input.timezone} · {input.enabled ? t('Enabled') : t('Paused')} · {input.catchUp ? t('Catch up once on launch') : t('Skip missed runs')}</p>
-      <JobProposal job={input.job} context={context} />
-      {input.delivery && <p>{t('Delivery ·')} {t(deliveryLabel(input.delivery, context.deliveryTargets))}</p>}
-      <p>{t('Time limit: {duration}', { duration: number(input.limits.timeMs / 1000, { style: 'unit', unit: 'second' }) })}
-        {input.limits.tokens > 0 && <> · {t('Reported token budget: {count}', { count: number(input.limits.tokens) })}</>}</p>
-      <div className="difm-schedule-actions">
-        <button disabled={busy} onClick={() => act({ id, action: 'confirm' })}>{t('Confirm and create')}</button>
-        <button disabled={busy} onClick={() => act({ id, action: 'dismiss' })}>{t('Dismiss')}</button>
-      </div>
-    </article>)}
+    <ul className="difm-schedule-rows difm-schedule-list">
+      {proposals.map(({ id, input }) => <li className="difm-schedule-proposal-row" key={id}>
+        <strong className="difm-schedule-ellipsis" title={input.name}>{input.name}</strong>
+        <span className="difm-schedule-ellipsis">{repeat(locale, t, input)}</span>
+        <IconButton label={t('Review schedule proposal')} icon="eye-line" disabled={busy} onClick={() => review(id, setSelected)} />
+        <IconButton label={t('Dismiss')} icon="close-line" disabled={busy} onClick={() => act({ id, action: 'dismiss' })} />
+      </li>)}
+    </ul>
+    {proposal && <WorkspaceDialog title={t('Review schedule proposal')} pending={busy} iconClose onClose={() => setSelected(undefined)}>
+      <DialogForm onSubmit={(event) => {
+        event.preventDefault();
+        setSelected(undefined);
+        act({ id: proposal.id, action: 'confirm' });
+      }} actions={<button className="difm-button is-primary" type="submit" disabled={busy}>{t('Confirm and create')}</button>}>
+        <div className="difm-schedule-section">
+          <h3>{proposal.input.name}</h3>
+          <p>{repeat(locale, t, proposal.input)} · {proposal.input.timezone}</p>
+          <p>{t(proposal.input.enabled ? 'Enabled' : 'Paused')} · {t(proposal.input.catchUp ? 'Catch up once after wake or relaunch' : 'Skip missed runs')}</p>
+          <JobProposal job={proposal.input.job} context={context} />
+          {proposal.input.delivery && <p>{t('Delivery ·')} {t(deliveryLabel(proposal.input.delivery, context.deliveryTargets))}</p>}
+          <p>{t('Time limit: {duration}', { duration: number(proposal.input.limits.timeMs / 1000, { style: 'unit', unit: 'second' }) })}
+            {proposal.input.limits.tokens > 0 && <> · {t('Reported token budget: {count}', { count: number(proposal.input.limits.tokens) })}</>}</p>
+        </div>
+      </DialogForm>
+    </WorkspaceDialog>}
   </section>;
 }
 
@@ -99,6 +121,15 @@ export function ChatPins({ chats, busy, pin }: {
 
 const deliveryStatuses = { pending: 'Pending', leased: 'Sending', dispatching: 'Sending',
   delivered: 'Delivered', denied: 'Unavailable', failed: 'Failed', uncertain: 'Unknown' };
+const runTriggers = { 'catch-up': 'Catch-up', cron: 'Scheduled', manual: 'Run now' };
+const runStatuses = {
+  running: 'Running', succeeded: 'Completed', failed: 'Failed', limited: 'Limit reached', interrupted: 'Check result', skipped: 'Skipped',
+};
+
+export function RunStatus({ status }: { status: ScheduleHistory['status'] }) {
+  const t = useT();
+  return <span className="difm-schedule-badge" data-run-status={status}>{t(runStatuses[status])}</span>;
+}
 
 function DeliveryResult({ delivery, retry }: { delivery: NonNullable<ScheduleHistory['delivery']>; retry?: () => void }) {
   const t = useT();
@@ -119,9 +150,13 @@ export function History({ items, title, more, busy, retry }: {
     <ol className="difm-schedule-history">
       {items?.map((run) => <li className="difm-schedule-card" key={run.id}>
         <strong>{run.scheduleName}</strong>
-        <p>{when(locale, { at: run.startedAt })} · {run.trigger === 'catch-up' ? t('Launch catch-up') : run.trigger === 'cron' ? t('Scheduled') : t('Run now')} · {t(run.status)}</p>
+        <div className="difm-schedule-run-meta">
+          <span>{when(locale, { at: run.startedAt })} · {t(runTriggers[run.trigger])}</span>
+          <RunStatus status={run.status} />
+        </div>
         {run.slotAt !== null && <p>{t('Scheduled for')} {when(locale, { at: run.slotAt })}</p>}
-        {run.summary && <p>{run.summary}</p>}
+        {run.status === 'interrupted' && <p>{t('This run was interrupted. Check its destination or run log for any changes it made.')}</p>}
+        {run.summary && <p>{t(run.summary)}</p>}
         {run.delivery && <DeliveryResult delivery={run.delivery} retry={retry && !busy ? () => retry(run.id) : undefined} />}
         {run.usage.tokens > 0 && <p>{number(run.usage.tokens)} {t('tokens reported')}</p>}
         {!!run.entries.length && <details><summary>{t('Run log (')}{run.entries.length})</summary>

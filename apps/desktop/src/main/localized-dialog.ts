@@ -8,9 +8,10 @@ import { libraryEs } from '../renderer/pages/library/library-i18n.ts';
 import { notificationsEs } from '../renderer/pages/notifications/notifications-i18n.ts';
 import { browserEs } from '../renderer/web/browser-i18n.ts';
 import { workspaceEs } from '../renderer/pages/workspace/workspace-i18n.ts';
+import { schedulesEs } from '../renderer/pages/schedules/schedules-i18n.ts';
 import type { AppValues } from './app-values.ts';
 
-const spanish: Readonly<Record<string, string>> = { ...shellEs, ...chatEs, ...libraryEs, ...notificationsEs, ...browserEs, ...workspaceEs, ...actionModesEs };
+const spanish: Readonly<Record<string, string>> = { ...shellEs, ...chatEs, ...libraryEs, ...notificationsEs, ...browserEs, ...workspaceEs, ...actionModesEs, ...schedulesEs };
 type NativeDialogs = Pick<Dialog, 'showMessageBox' | 'showOpenDialog' | 'showSaveDialog'>;
 
 export function nativeText(values: AppValues, systemLocale: () => string) {

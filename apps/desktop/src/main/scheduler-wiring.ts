@@ -2,7 +2,6 @@ import { liveRecord, type TrashService } from './trash/service.ts';
 import { registerTrashTable } from './trash/sql.ts';
 import { registerAction } from './commands/actions.ts';
 import { userCall, type DesktopCommands, type DesktopRegistry } from './commands/service.ts';
-import { z } from 'zod';
 import { fastApiId } from '../contracts/fast-api.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -144,7 +143,13 @@ function bindScheduleWorkspace({ tasks, chats, historyReady, deliveryTargets, ba
     if (!await chats.pinning.setPinned({ id, pinned })) throw new Error('This chat is unavailable.');
     changed();
   };
-  return { context, pin };
+  const saveBackground = (input: Pick<BackgroundPreferences, 'keepRunning' | 'startAtLogin'>) => {
+    if (!background) throw new Error('Background preferences are available in the desktop app.');
+    background.save(input);
+    changed();
+    return background.read();
+  };
+  return { context, pin, readBackground: background?.read, saveBackground };
 }
 
 export function createDesktopSchedules(ports: Ports) {
@@ -189,21 +194,20 @@ export function createDesktopSchedules(ports: Ports) {
     return scheduler.pause({ id, paused });
   };
   const history = (input: Parameters<typeof scheduler.history>[0]) => scheduler.history(input).map((run) => ({ ...run, delivery: delivery.status(run) }));
-  const saveBackground = (input: Pick<BackgroundPreferences, 'keepRunning' | 'startAtLogin'>) => {
-    if (!ports.background) throw new Error('Background preferences are available in the desktop app.');
-    ports.background.save(input);
-    changed();
-  };
-  return { ...scheduler, ...workspace, trash: ports.trash, save, proposals, pause, history, deliveryTargets: ports.deliveryTargets, retryDelivery: delivery.retry, saveBackground };
+  return { ...scheduler, ...workspace, trash: ports.trash, save, proposals, pause, history, deliveryTargets: ports.deliveryTargets,
+    retryDelivery: delivery.retry };
 }
 
 type Schedules = ReturnType<typeof createDesktopSchedules>;
 
 function registerScheduleReads(registry: DesktopRegistry, schedules: Schedules) {
   const [list, context, , , , , , , , , , history] = scheduleAction.options;
-  registerAction(registry, { id: 'schedule.overview', description: 'List schedules and pending proposals.', input: list, risk: 'read',
-    apply: () => ({ schedules: schedules.list(), proposals: schedules.proposals.list() }) });
-  registerAction(registry, { id: 'schedule.context', description: 'List available engines, schedule templates, readers, and delivery routes.',
+  registerAction(registry, { id: 'schedule.overview', description: 'List schedules and pending proposals. Use limit and offset to page through schedules.', input: list.omit({ action: true }), risk: 'read',
+    apply: ({ offset = 0, limit }) => {
+      const all = schedules.list();
+      return { schedules: all.slice(offset, limit === undefined ? undefined : offset + limit), total: all.length, proposals: schedules.proposals.list() };
+    } });
+  registerAction(registry, { id: 'schedule.context', description: 'List available engines, schedule templates, readers, delivery routes, and desktop background preferences.',
     input: context.omit({ action: true }), risk: 'read', background: true,
     apply: async (_input, caller) => {
       const { chats, ...options } = await schedules.context();
@@ -215,19 +219,20 @@ function registerScheduleReads(registry: DesktopRegistry, schedules: Schedules) 
 }
 
 function registerScheduleNavigation({ registry, navigate }: DesktopCommands, schedules: Schedules) {
+  const openRun = scheduleAction.options[12];
   registerAction(registry, { id: 'schedule.openRun', description: 'Open a specific schedule run by its cursor from schedule.history.',
-    input: z.strictObject({ cursor: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER - 1) }),
-    risk: 'local-reversible', background: true, apply: ({ cursor }) => {
+    input: openRun.omit({ action: true }),
+    risk: 'local-reversible', background: true, apply: ({ cursor }, caller) => {
       const [run] = schedules.history({ before: cursor + 1, limit: 1 });
       if (run?.cursor !== cursor) throw new Error('This schedule run is unavailable.');
       const page = 'schedules?run=' + cursor;
-      navigate({ page });
+      if (caller.actor === 'agent') navigate({ page });
       return { path: '#/' + page, run };
     } });
 }
 
 function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules) {
-  const [, , pin, save, confirm, dismiss, pause, run, remove, retry, background] = scheduleAction.options;
+  const [, , pin, save, confirm, dismiss, pause, run, remove, retry] = scheduleAction.options;
   const revision = ({ id }: { id?: string }) => JSON.stringify(schedules.list().find((item) => item.id === id) ?? null);
   registerAction(registry, { id: 'schedule.create', description: 'Create a schedule that will run while DIFM is open.',
     input: save.omit({ action: true, id: true }), risk: 'external', riskFor: ({ input }) => input.job.kind === 'model-free' ? 'destructive' : 'external',
@@ -247,13 +252,10 @@ function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules
   registerAction(registry, { id: 'schedule.pin', description: 'Pin or unpin a chat from the schedule settings.', input: pin.omit({ action: true }),
     risk: 'local-reversible', background: true, apply: schedules.pin });
   registerAction(registry, { id: 'schedule.confirm', description: 'Confirm a previously reviewed schedule proposal.',
-    input: confirm.extend({ input: scheduleInput }), risk: 'external', uiOnly: true,
-    revision: ({ id }) => JSON.stringify(schedules.proposals.list().find((item) => item.id === id) ?? null),
+    input: confirm.extend({ input: scheduleInput }), risk: 'local-reversible', uiOnly: true,
     apply: (request) => schedules.proposals.confirm(request) });
   registerAction(registry, { id: 'schedule.retryDelivery', description: 'Retry the original delivery of a saved schedule run.',
     input: retry.omit({ action: true }), risk: 'external', uiOnly: true, apply: schedules.retryDelivery });
-  registerAction(registry, { id: 'schedule.background', description: 'Set desktop background and login preferences.',
-    input: background.omit({ action: true }), risk: 'local-reversible', uiOnly: true, apply: schedules.saveBackground });
   registerAction(registry, { id: 'schedule.dismiss', description: 'Dismiss a pending schedule proposal.', input: dismiss,
     risk: 'local-reversible', uiOnly: true, apply: schedules.proposals.dismiss });
 }
@@ -265,7 +267,6 @@ export function registerScheduleIpc({ ipcMain, schedules, assertSender, commands
   registerScheduleReads(registry, schedules);
   registerScheduleNavigation(commands, schedules);
   registerScheduleChanges(registry, schedules);
-  const names = { list: 'overview', confirm: 'confirm', dismiss: 'dismiss' } as const;
   ipcMain.handle(scheduleChannel, (event, raw: unknown) => {
     assertSender({ event });
     const request = scheduleAction.parse(raw);
@@ -276,9 +277,10 @@ export function registerScheduleIpc({ ipcMain, schedules, assertSender, commands
       return registry.invoke('schedule.confirm', { ...request, input: proposal.input }, caller);
     }
     const { action, ...input } = request;
-    if (action in names) return registry.invoke('schedule.' + names[action as keyof typeof names], request, caller);
+    if (action === 'list') return registry.invoke('schedule.overview', input, caller);
+    if (action === 'dismiss') return registry.invoke('schedule.dismiss', request, caller);
     if (action === 'save') return registry.invoke(request.id ? 'schedule.update' : 'schedule.create', request.id ? input : { input: request.input }, caller);
-    const changes = { 'retry-delivery': 'retryDelivery', pause: 'setPaused' } as const;
+    const changes = { 'retry-delivery': 'retryDelivery', 'open-run': 'openRun', pause: 'setPaused' } as const;
     return registry.invoke('schedule.' + (action in changes ? changes[action as keyof typeof changes] : action), input, caller);
   });
 }

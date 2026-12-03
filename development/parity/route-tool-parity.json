@@ -749,7 +749,11 @@
       "chatless": "Multiplexed transport. See the action entries below."
     },
     "ipc difm:schedules:request/background": {
-      "chatless": "The owner sets desktop background and login preferences."
+      "tools": [
+        "schedule.background",
+        "schedule.context"
+      ],
+      "note": "Changes require owner approval."
     },
     "ipc difm:schedules:request/confirm": {
       "chatless": "Human approval for a proposed schedule."
@@ -774,7 +778,13 @@
     },
     "ipc difm:schedules:request/list": {
       "tools": [
+        "schedule.overview",
         "schedule_list"
+      ]
+    },
+    "ipc difm:schedules:request/open-run": {
+      "tools": [
+        "schedule.openRun"
       ]
     },
     "ipc difm:schedules:request/pause": {
@@ -1424,11 +1434,27 @@
       "note": "Creation, edits, and resuming require owner approval.",
       "tools": [
         "schedule_list",
+        "schedule.overview",
         "schedule.context",
         "schedule.create",
         "schedule.update",
         "schedule.setPaused",
         "schedule.delete"
+      ]
+    },
+    "route /schedules?tab=history": {
+      "tools": [
+        "workspace_select_section",
+        "schedule.history",
+        "schedule.openRun"
+      ]
+    },
+    "route /schedules?tab=settings": {
+      "tools": [
+        "workspace_select_section",
+        "schedule.context",
+        "schedule.background",
+        "schedule.pin"
       ]
     },
     "route /schedules?run=:cursor": {

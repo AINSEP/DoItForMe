@@ -15,6 +15,7 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
   plugins: packageSections, 'agent-plugins': packageSections,
   skills: ['skills', 'add', 'import'],
   playground: ['new', 'saved'],
+  schedules: ['history', 'settings'],
   secrets: ['saved', 'passwords'],
   integrations: ['external-mcp', 'always-allow', 'mcp-server', 'webhooks'],
   settings: ['execution', 'action-modes', 'instructions', 'notifications', 'messaging', 'voice', 'privacy', 'language', 'interface', 'memory', 'workspace', 'about'],

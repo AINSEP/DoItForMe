@@ -284,7 +284,7 @@ function ToolbarKeys({ bridge, managed }: { bridge?: DifmBridge; managed: () => 
 
 const pages = { activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, settings: Settings, secrets: Secrets, playground: Playground } as const;
 
-const SchedulesPage = lazy(() => import('./pages/schedules/SchedulesPage.tsx'));
+const SchedulesPage = lazy(() => import('../features/schedules/renderer/index.ts'));
 const MemoryPage = lazy(() => import('./pages/memory/MemoryPage.tsx'));
 
 const LibraryPage = lazy(() => import('./pages/library/LibraryPage.tsx'));

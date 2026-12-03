@@ -139,6 +139,7 @@ import { registerPdfIpc } from './pdf/ipc.ts';
 import { bindPdfDialogs, readPickedPdf } from './pdf/dialogs.ts';
 import { scheduleChangedChannel } from '../contracts/schedules.ts';
 import { createDesktopSchedules, registerScheduleIpc } from './scheduler-wiring.ts';
+import { scheduleBackgroundCommand, type SchedulePower } from '../features/schedules/main/index.ts';
 import { bindScheduledEngine } from './scheduler/engine.ts';
 import { bindScheduleTools } from './scheduler/tools.ts';
 import { createActionModes, wireActionModeIpc } from './action-modes/wiring.ts';
@@ -159,6 +160,7 @@ type ServicePorts = {
   protocol: Parameters<typeof registerDesktopLibrary>[0]['protocol'];
   notification: NotificationHost;
   background?: ReturnType<typeof bindBackgroundResidency>['attach'];
+  schedulePower?: SchedulePower;
   focus: () => void;
   computerControls?: ComputerControls;
   publishChange: (input: { channel: string }) => void;
@@ -605,6 +607,17 @@ function bindAutoPlugins({ db, packages, values, publishChange }: {
     writeMode: (mode) => { values.setAll({ entries: [['agentPlugins', mode]] }); publishChange({ channel: APP_DATA_CHANNELS.changed }); } });
 }
 
+function startSchedules(options: Parameters<typeof createDesktopSchedules>[0], { registry, t, schedulePower }: {
+  registry: DesktopRegistry; t: ((message: string) => string) | undefined; schedulePower?: SchedulePower;
+}) {
+  const schedules = createDesktopSchedules(options);
+  registerAction(registry, scheduleBackgroundCommand({
+    read: () => schedules.readBackground?.(), save: schedules.saveBackground, t,
+  }));
+  const disconnect = schedulePower?.(schedules);
+  return { ...schedules, close: () => { disconnect?.(); return schedules.close(); } };
+}
+
 export async function startServices(input: ServicePorts) {
   const ports = { ...input, ipcMain: redactedIpc(input.ipcMain) };
   const { userData, appVersion, publishChange, word, ipcMain, sender, logger } = ports;
@@ -622,9 +635,9 @@ export async function startServices(input: ServicePorts) {
   const { apiKeys, credentialRequests } = bindWorkspaceCredentials({ db, packages, mcp, secrets, pluginRefs, messaging, cards, fastApi });
   migrateScheduler({ db });
   const notifications = wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t });
-  const schedules = createDesktopSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
+  const schedules = startSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
     trash, packages, call: mcp.callPlugin, notifications, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
-    changed: () => publishChange({ channel: scheduleChangedChannel }) });
+    changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
   registerTranscriptionCommands({ registry, ...library, ...pluginTools });
   const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library,
     views: { ...views, openPage: (route: string) => commands.navigate({ page: route.slice(2) }), openOffice: (route: string) => commands.navigate({ page: route.slice(2) }) },

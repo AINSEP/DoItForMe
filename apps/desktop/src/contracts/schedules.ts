@@ -1,6 +1,9 @@
 import type { DeliveryStatus } from '@difm/notifications';
 import type { Run, Schedule, ScheduleInput } from '@difm/scheduler';
 import { z } from 'zod';
+import { backgroundInput, runCursor, schedulePageSize, type BackgroundPreferences } from '../features/schedules/contracts/index.ts';
+
+export type { BackgroundPreferences } from '../features/schedules/contracts/index.ts';
 
 export const scheduleChannel = 'difm:schedules:request';
 export const scheduleChangedChannel = 'difm:schedules:changed';
@@ -50,12 +53,12 @@ export const scheduleInput = z.strictObject({
 }).refine(({ job, limits }) => job.kind === 'model-free' ? limits.tokens === 0 : limits.tokens > 0,
   'Set a positive token budget for prompt runs and zero for other schedules.')
   .refine(({ job, timing, delivery }) => job.handler === 'reminder'
-    ? timing.kind === 'once' && Boolean(delivery)
+    ? Boolean(delivery)
     : timing.kind !== 'once' && (job.handler !== 'chat-retention' || !delivery),
-  'Reminders need a one-time date and a delivery route. Chat retention only writes to the run log.');
+  'Reminders need a delivery route. Only reminders can run once, and chat retention only writes to the run log.');
 
 export const scheduleAction = z.discriminatedUnion('action', [
-  z.strictObject({ action: z.literal('list') }),
+  z.strictObject({ action: z.literal('list'), offset: z.number().int().nonnegative().optional(), limit: z.number().int().min(1).max(schedulePageSize).optional() }),
   z.strictObject({ action: z.literal('context') }),
   z.strictObject({ action: z.literal('pin'), id: z.string().min(1).max(120), pinned: z.boolean() }),
   z.strictObject({ action: z.literal('save'), id: id.optional(), input: scheduleInput }),
@@ -65,18 +68,18 @@ export const scheduleAction = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('run'), id }),
   z.strictObject({ action: z.literal('delete'), id }),
   z.strictObject({ action: z.literal('retry-delivery'), id }),
-  z.strictObject({ action: z.literal('background'), keepRunning: z.boolean(), startAtLogin: z.boolean() }),
+  backgroundInput.extend({ action: z.literal('background') }),
   z.strictObject({ action: z.literal('history'), id: id.optional(), before: z.number().int().min(1).optional() }),
+  z.strictObject({ action: z.literal('open-run'), cursor: runCursor }),
 ]);
 
 export type DesktopScheduleInput = z.output<typeof scheduleInput>;
 export type DesktopSchedule = Omit<Schedule, keyof ScheduleInput> & DesktopScheduleInput;
 export type ScheduleProposal = { id: string; input: DesktopScheduleInput };
 export type ScheduleDelivery = z.output<typeof delivery>;
-export type BackgroundPreferences = { keepRunning: boolean; startAtLogin: boolean; loginSupported: boolean };
 export type ScheduleHistory = Run & { cursor: number; scheduleName: string;
   delivery?: { label: string; status: DeliveryStatus; attempts: number } };
-export type ScheduleOverview = { schedules: DesktopSchedule[]; proposals: ScheduleProposal[] };
+export type ScheduleOverview = { schedules: DesktopSchedule[]; proposals: ScheduleProposal[]; total?: number };
 export type ScheduleEngine = { id: string; name: string; models?: readonly { id: string; label: string }[] };
 export type ScheduleContext = { templates: { id: string; title: string; type: string; artifacts: string[] }[];
   deliveryTargets: { id: string; pairingId: string; label: string }[]; background?: BackgroundPreferences;

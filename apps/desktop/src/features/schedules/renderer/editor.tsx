@@ -1,7 +1,7 @@
 import { fastApiId } from '../../../contracts/fast-api.ts';
 import { useT } from '@jini-ai/ui';
 import { useState } from 'react';
-import { DialogForm, WorkspaceDialog } from '../../components/WorkspaceDialog.tsx';
+import { DialogForm, WorkspaceDialog } from '../../../renderer/components/WorkspaceDialog.tsx';
 import type { Timing } from '@difm/scheduler';
 import type { DesktopScheduleInput, ScheduleContext, ScheduleDelivery } from '../../../contracts/schedules.ts';
 
@@ -42,14 +42,14 @@ function readPrompt({ read, watch }: { read: (key: string) => string; watch?: Wa
 }
 
 function readForm({ form, kind, handler, delivery }: {
-  form: FormData; kind: RepeatKind; handler: Handler; delivery?: ScheduleDelivery;
+  form: FormData; kind: Timing['kind']; handler: Handler; delivery?: ScheduleDelivery;
 }): DesktopScheduleInput {
-  const once = handler === 'reminder';
+  const once = kind === 'once';
   return {
     name: entry({ form, key: 'name' }), delivery,
     timezone: once ? Intl.DateTimeFormat().resolvedOptions().timeZone : entry({ form, key: 'timezone' }),
-    timing: once ? { kind: 'once', at: new Date(entry({ form, key: 'once' })).getTime() } : readTiming({ form, kind }),
-    enabled: form.has('enabled'), catchUp: once || form.has('catchUp'),
+    timing: kind === 'once' ? { kind, at: new Date(entry({ form, key: 'once' })).getTime() } : readTiming({ form, kind }),
+    enabled: form.has('enabled'), catchUp: form.has('catchUp'),
     job: readJob({ form, handler }), limits: {
       timeMs: Number(entry({ form, key: 'seconds' })) * 1000,
       tokens: handler === 'run-prompt' ? Number(entry({ form, key: 'tokens' })) : 0, costMicros: 0,
@@ -67,14 +67,17 @@ function CadenceFields({ initial, kind }: { initial?: Timing; kind: RepeatKind }
   return <label key="time">{t('Local time')}<input name="time" type="time" required defaultValue={initial && 'time' in initial ? initial.time : '08:00'} /></label>;
 }
 
-function TimingFields({ initial, kind, setKind }: { initial?: Timing; kind: RepeatKind; setKind: (kind: RepeatKind) => void }) {
+function TimingFields({ initial, kind, setKind, allowsOnce }: {
+  initial?: Timing; kind: Timing['kind']; setKind: (kind: Timing['kind']) => void; allowsOnce: boolean;
+}) {
   const t = useT();
   return <>
-    <label>{t('Repeat')}<select value={kind} onChange={(event) => setKind(event.currentTarget.value as RepeatKind)}>
+    <label>{t('Repeat')}<select value={kind} onChange={(event) => setKind(event.currentTarget.value as Timing['kind'])}>
+      {allowsOnce && <option value="once">{t('Once')}</option>}
       <option value="hourly">{t('Hourly')}</option><option value="daily">{t('Daily')}</option><option value="weekdays">{t('Weekdays')}</option>
       <option value="weekly">{t('Weekly')}</option><option value="cron">{t('Advanced cron')}</option>
     </select></label>
-    <CadenceFields initial={initial} kind={kind} />
+    {kind === 'once' ? <ReminderTime timing={initial} /> : <CadenceFields initial={initial} kind={kind} />}
     {kind === 'weekly' && <label>{t('Day')}<select name="weekday" defaultValue={initial?.kind === 'weekly' ? initial.weekday : 1}>
       {days.map((day, index) => <option key={day} value={index}>{t(day)}</option>)}
     </select></label>}
@@ -157,7 +160,7 @@ function JobFields({ initial, context, handler, setHandler }: {
   return <>
     <label>{t('Job')}<select value={handler} onChange={(event) => setHandler(event.currentTarget.value as Handler)}>
       <option value="chat-retention">{t('Chat retention')}</option><option value="run-prompt">{t('Run a prompt')}</option>
-      <option value="watch-url">{t('Watch a URL or feed')}</option><option value="reminder">{t('One-time reminder')}</option>
+      <option value="watch-url">{t('Watch a URL or feed')}</option><option value="reminder">{t('Reminder')}</option>
     </select></label>
     <JobConfiguration key={handler} job={job} handler={handler} context={context} tokens={initial?.limits.tokens || 6144} />
   </>;
@@ -192,13 +195,13 @@ function RetentionThreshold({ bytes = 2_000_000_000 }: { bytes?: number }) {
     <small>{t('Moves the oldest unpinned, inactive chats to Trash when active chat content exceeds this threshold.')}</small></label>;
 }
 
-function LimitsAndOptions({ initial, once }: { initial?: DesktopScheduleInput; once: boolean }) {
+function LimitsAndOptions({ initial }: { initial?: DesktopScheduleInput }) {
   const t = useT();
   return <>
     <label>{t('Time limit (seconds)')}<input name="seconds" required type="number" min={1} max={600} defaultValue={(initial?.limits.timeMs ?? 120_000) / 1000} /></label>
     <div className="difm-schedule-options">
       <label><input name="enabled" type="checkbox" defaultChecked={initial?.enabled ?? true} /> {t('Enabled')}</label>
-      {!once && <label><input name="catchUp" type="checkbox" defaultChecked={initial?.catchUp ?? true} /> {t('Run once on launch after missed runs')}</label>}
+      <label><input name="catchUp" type="checkbox" defaultChecked={initial?.catchUp ?? false} /> {t('Catch up once after wake or relaunch')}</label>
     </div>
   </>;
 }
@@ -252,10 +255,6 @@ function deliveryFrom({ form, handler, targets, saved }: {
   if (saved?.kind === 'channel' && saved.pairingId === value) return saved;
 }
 
-function initialRepeat(timing?: Timing): RepeatKind {
-  return timing && timing.kind !== 'once' ? timing.kind : 'weekdays';
-}
-
 function ReminderTime({ timing }: { timing?: Timing }) {
   const t = useT();
   return <label>{t('Remind me at (local time)')}<input name="once" type="datetime-local" required
@@ -266,28 +265,28 @@ export function ScheduleEditor({ initial, context, busy, error, onSave, onClose 
   initial?: DesktopScheduleInput; context: ScheduleContext; busy: boolean; error: string;
   onSave: (input: DesktopScheduleInput) => void; onClose: () => void;
 }) {
-  const [kind, setKind] = useState<RepeatKind>(initialRepeat(initial?.timing));
+  const [kind, setKind] = useState<Timing['kind']>(initial?.timing.kind ?? 'weekdays');
   const [handler, setHandler] = useState<Handler>(initial?.job.handler ?? 'chat-retention');
-  const once = handler === 'reminder';
+  const changeHandler = (next: Handler) => {
+    setHandler(next);
+    if (next === 'reminder') setKind('once');
+    else if (kind === 'once') setKind('weekdays');
+  };
   const t = useT();
-  return <WorkspaceDialog title={t(initial ? 'Edit schedule' : 'New schedule')} pending={busy} onClose={onClose}>
+  return <WorkspaceDialog title={t(initial ? 'Edit schedule' : 'New schedule')} pending={busy} iconClose onClose={onClose}>
     <DialogForm onSubmit={(event) => {
       event.preventDefault();
       if (busy) return;
       const form = new FormData(event.currentTarget);
       const delivery = deliveryFrom({ form, handler, targets: context.deliveryTargets, saved: initial?.delivery });
       onSave(readForm({ form, kind, handler, delivery }));
-    }} actions={<>
-      <button className="difm-button" type="button" disabled={busy} onClick={onClose}>{t('Cancel')}</button>
-      <button className="difm-button is-primary" type="submit" disabled={busy}>{t(initial ? 'Save changes' : 'Create schedule')}</button>
-    </>}>
+    }} actions={<button className="difm-button is-primary" type="submit" disabled={busy}>{t(initial ? 'Save changes' : 'Create schedule')}</button>}>
       <fieldset className="difm-schedule-form" disabled={busy}>
-        <ScheduleIdentity initial={initial} once={once} />
-        <JobFields initial={initial} context={context} handler={handler} setHandler={setHandler} />
-        {once ? <ReminderTime timing={initial?.timing} />
-          : <TimingFields initial={initial?.timing} kind={kind} setKind={setKind} />}
+        <ScheduleIdentity initial={initial} once={kind === 'once'} />
+        <JobFields initial={initial} context={context} handler={handler} setHandler={changeHandler} />
+        <TimingFields initial={initial?.timing} kind={kind} setKind={setKind} allowsOnce={handler === 'reminder'} />
         <DeliveryField initial={initial} targets={context.deliveryTargets} handler={handler} />
-        <LimitsAndOptions initial={initial} once={once} />
+        <LimitsAndOptions initial={initial} />
       </fieldset>
       {error && <p role="alert">{error}</p>}
     </DialogForm>
