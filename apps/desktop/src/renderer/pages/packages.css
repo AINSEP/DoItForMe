@@ -47,3 +47,11 @@
   .difm-skill-import-row { grid-template-columns: 1fr; }
   .difm-skill-import-actions { justify-content: start; }
 }
+
+/* Extra rows under an installed package (runtime size, settings) line up with the package name. */
+.difm-installed-package > :not(.jini-plugin-row-main, .jini-plugin-row-detail) {
+  margin: 0 var(--space-4) var(--space-3) calc(var(--space-4) + var(--control-size) + var(--space-3));
+}
+.difm-installed-package > .difm-action-runtime { color: var(--muted); font-size: var(--text-xs); }
+.difm-package-panel > label { display: grid; gap: var(--space-1-5); max-width: 420px; font: var(--font-label); color: var(--fg-2); }
+.difm-package-panel > label > input { font: var(--font-body); }

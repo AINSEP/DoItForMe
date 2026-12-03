@@ -2,7 +2,7 @@ import { useT } from '@jini-ai/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { CatalogMatch, TemplateReview } from '../../contracts/plugin-ui.ts';
 import type { PersistedView, ViewRequest, ViewSummary, ViewsBridge } from '../../contracts/views.ts';
-import { PageHeading } from '../pages/PageLayout.tsx';
+import { EmptyState, PageHeading } from '../pages/PageLayout.tsx';
 import { PluginPageAccess } from './PluginPageAccess.tsx';
 import { ImportPage } from './PageTransfer.tsx';
 import { PageDialog } from './PageDialog.tsx';
@@ -89,7 +89,7 @@ function SavedPageList({ bridge, pages }: { bridge: ViewsBridge; pages: ViewSumm
       onClick={() => void run({ type: 'trash', id: undo.id, revision: undo.revision, trashed: false })}>{t('Undo trash')}</button>}</p>}
     {pages.length ? <ul className="difm-custom-list">{pages.map((page, index) => <PageRow key={page.id} page={page}
       run={run} busy={busy} up={page.pinned && index > 0} down={page.pinned && index < pinCount - 1} />)}</ul>
-      : <p>{t('Save a page from chat or add a template to get started.')}</p>}
+      : <EmptyState title={t('No saved pages yet')} hint={t('Save a page from chat or add a template to get started.')} />}
   </>;
 }
 

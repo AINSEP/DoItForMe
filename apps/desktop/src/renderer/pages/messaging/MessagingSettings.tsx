@@ -2,7 +2,7 @@ import { useFormats } from '../../i18n/index.ts';
 import { usePluginText } from '../../i18n/plugin-text.ts';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { SecretInput } from '@jini-ai/ui-kit/react';
+import { VaultSecretInput } from '../../components/VaultSecretInput.tsx';
 import type { MessagingAction, MessagingBridge, MessagingChannelView, MessagingSettings as Status } from '../../../contracts/messaging.ts';
 import { WorkspaceDialog } from '../../components/WorkspaceDialog.tsx';
 import { ChannelSetupHelp } from './ChannelSetupHelp.tsx';
@@ -57,7 +57,7 @@ function CredentialDialog({ channel, busy, error, run, close }: ConnectPorts & {
       <p>{pluginText(channel.credentialInstructions)}</p>
       {channel.setupHelp && <ChannelSetupHelp {...channel.setupHelp} label={pluginText(channel.setupHelp.label)} />}
       <label htmlFor={`difm-${channel.id}-credential`}>{pluginText(channel.credentialLabel)}</label>
-      <SecretInput id={`difm-${channel.id}-credential`} ref={field} label={pluginText(channel.credentialLabel)} autoComplete="off" toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }} required maxLength={4096} disabled={busy} />
+      <VaultSecretInput id={`difm-${channel.id}-credential`} ref={field} label={pluginText(channel.credentialLabel)} autoComplete="off" toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }} required maxLength={4096} disabled={busy} />
       {error && <p role="alert">{pluginText(error)}</p>}
       <div className="difm-page-actions">
         <button className="difm-button is-primary" type="submit" disabled={busy}>{busy ? t('Connecting…') : t('Save and connect {accountLabel}', { accountLabel: channel.accountLabel })}</button>

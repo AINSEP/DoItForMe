@@ -1,9 +1,10 @@
 import { useT } from '@jini-ai/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { PluginControlConnection, PluginControlInventory } from '../../../contracts/plugin-control.ts';
 import type { PluginContributions } from '../../../contracts/plugin-contributions.ts';
 import type { PluginBridge } from '../../../contracts/plugins.ts';
 import { packageError } from '../PackageInstall.tsx';
+import { VaultSecretInput } from '../../components/VaultSecretInput.tsx';
 
 type Declaration = NonNullable<PluginContributions['scopedControls']>;
 type Props = { id: string; enabled: boolean; controls: Declaration; bridge: PluginBridge };
@@ -32,6 +33,7 @@ function ConnectionForm({ id, enabled, controls, bridge, connection, onChange }:
   const disabled = busy || !enabled;
   const [endpoint, setEndpoint] = useState(connection?.endpoint ?? '');
   const token = useRef<HTMLInputElement>(null);
+  const tokenId = useId();
   const connect = async () => {
     const value = token.current?.value.trim() ?? '';
     if (token.current) token.current.value = '';
@@ -40,7 +42,11 @@ function ConnectionForm({ id, enabled, controls, bridge, connection, onChange }:
   return <form className="difm-plugin-control-form" onSubmit={(event) => { event.preventDefault(); void run(connect); }}>
     <label>{controls.endpointLabel}<input type="url" required maxLength={2048} value={endpoint} disabled={disabled}
       onChange={({ currentTarget }) => setEndpoint(currentTarget.value)} autoComplete="off" /></label>
-    <label>{controls.tokenLabel}<input ref={token} type="password" required maxLength={8192} disabled={disabled} autoComplete="new-password" /></label>
+    <div className="difm-secret-field">
+      <label htmlFor={tokenId}>{controls.tokenLabel}</label>
+      <VaultSecretInput id={tokenId} ref={token} name="token" label={controls.tokenLabel} required maxLength={8192} disabled={disabled}
+        toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }} />
+    </div>
     {connection && <p>{t('Connected to')} <strong>{connection.endpoint}</strong>{t('. Replacing this connection clears its control grants and first-use approvals.')}</p>}
     <div className="difm-plugin-control-buttons">
       <button type="submit" className="difm-button is-primary" disabled={disabled}>{connection ? t('Replace connection') : t('Connect')}</button>

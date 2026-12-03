@@ -54,6 +54,8 @@ export const viewsEs = {
   'New view': 'Nueva vista',
   'Pinned': 'Fijadas',
   'Save a view from chat or create one here.': 'Guarda una vista desde el chat o crea una aquí.',
+  'No views yet': 'Aún no hay vistas',
+  'No saved pages yet': 'Aún no hay páginas guardadas',
   'Could not load saved views.': 'No se pudieron cargar las vistas guardadas.',
   'Could not update the view.': 'No se pudo actualizar la vista.',
   'Could not refresh this slot.': 'No se pudo actualizar esta sección.',

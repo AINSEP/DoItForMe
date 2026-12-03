@@ -43,6 +43,8 @@
 }
 .jini-secret:has(> input + .jini-secret-toggle) { display: flex; align-items: stretch; gap: var(--space-2); }
 .jini-secret > input { min-inline-size: 0; flex: 1; }
+/* VaultSecretInput masks a text field instead of using type=password, so browsers never offer to save it. */
+.jini-secret > input[data-masked='true'] { -webkit-text-security: disc; font-family: var(--font-mono); letter-spacing: .08em; }
 .jini-secret > .jini-secret-toggle {
   display: grid; place-items: center; flex: none; inline-size: var(--control-size); min-block-size: var(--control-size);
   border: 1px solid var(--border-strong); border-radius: var(--r-sm); color: var(--fg-2); background: var(--surface); cursor: pointer;
@@ -86,7 +88,7 @@
 .cms-group-toggle:hover { background: var(--surface-2); color: var(--fg-2); }
 .cms-group-chevron { width: 14px; height: 14px; opacity: .7; transition: transform var(--duration-base) var(--ease); }
 .cms-group-toggle.is-closed .cms-group-chevron { transform: rotate(-90deg); }
-.cms-item { display: flex; align-items: center; gap: var(--space-2-5); padding: var(--space-2) var(--space-2-5); min-height: 32px; border-radius: var(--r-md); font-size: var(--text-sm); font-weight: 500; color: var(--fg-2); cursor: pointer; position: relative; }
+.cms-item { display: flex; align-items: center; gap: var(--space-2-5); padding: var(--space-1-5) var(--space-2-5); min-height: 32px; border-radius: var(--r-md); font-size: var(--text-sm); font-weight: 500; color: var(--fg-2); cursor: pointer; position: relative; }
 .cms-item:hover { background: var(--surface-2); }
 .cms-item svg { width: 16px; height: 16px; color: var(--muted); flex-shrink: 0; }
 .cms-item > span:not(.soon) { flex: 1; }

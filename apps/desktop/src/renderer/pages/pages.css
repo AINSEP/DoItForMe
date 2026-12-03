@@ -36,7 +36,7 @@
 .jini-tab-bar-tag { margin-inline-start: var(--space-2); border: 1px solid var(--border); border-radius: var(--r-xs); color: var(--muted); font-size: var(--text-3xs); font-weight: 700; letter-spacing: .05em; line-height: 1.35; padding: 1px var(--space-1); text-transform: uppercase; }
 .jini-ui-tab-bar-item:disabled { color: var(--faint); cursor: default; }
 
-.jini-install-tab-card.card { width: min(100%, 42rem); margin-inline: auto; padding-top: var(--space-2); }
+.jini-install-tab-card.card { width: min(100%, 42rem); margin-inline: 0; padding-top: var(--space-2); }
 .jini-install-tab-card .card-title { font: var(--card-title); }
 .jini-install-tab-card :is(.card-lead, .field-hint) { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 .jini-install-tab-card .difm-package-review { flex-direction: row; padding: var(--space-3) var(--space-4); }

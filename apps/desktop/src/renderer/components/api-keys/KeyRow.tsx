@@ -2,7 +2,7 @@ import { useFormats } from '../../i18n/index.ts';
 import { usePluginText } from '../../i18n/plugin-text.ts';
 import { useId, useState, type FormEvent } from 'react';
 import { apiKeyFormatWarning, useT } from '@jini-ai/ui';
-import { SecretInput } from '@jini-ai/ui-kit/react';
+import { VaultSecretInput } from '../VaultSecretInput.tsx';
 import { WorkspaceConfirmation } from '../WorkspaceDialog.tsx';
 import type { ApiKeyRow, ApiKeysBridge } from '../../../contracts/api-keys.ts';
 import { apiKeyProviders } from '../../../contracts/api-key-providers.ts';
@@ -16,7 +16,7 @@ export function KeyInput({ id, label, disabled, onBlur, autoFocus }: {
   const translate = useT();
   return <div className="difm-key-field">
     <label htmlFor={id}>{translate(label)}</label>
-    <SecretInput id={id} label={translate(label)} name="value" placeholder={translate(keyText.paste)}
+    <VaultSecretInput id={id} label={translate(label)} name="value" placeholder={translate(keyText.paste)}
       autoComplete="new-password" autoCapitalize="none" maxLength={8192} required disabled={disabled} autoFocus={autoFocus}
       toggleLabels={{ show: translate('Show secret value'), hide: translate('Hide secret value') }}
       onBlur={onBlur && ((event) => onBlur(event.currentTarget.value))} />
