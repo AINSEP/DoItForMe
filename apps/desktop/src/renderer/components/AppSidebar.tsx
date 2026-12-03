@@ -86,7 +86,8 @@ function SortableSections({ groups, preferences, root }: { groups: readonly Admi
   const t = useT();
   useUniquePanelIds(root);
   const { collapsed: rail } = useSidebar();
-  const saved = useSortableOrder({ port: preferences.orderPort ?? noPort }, { describeError: () => t('Could not save sidebar order.') });
+  const describeError = useCallback(() => t('Could not save sidebar order.'), [t]);
+  const saved = useSortableOrder({ port: preferences.orderPort ?? noPort }, { describeError });
   const { named } = useMemo(() => sidebarGroups(groups), [groups]);
   const translate = useMemo(() => sidebarTranslate(t), [t]);
   if (!saved.ready) return null;
