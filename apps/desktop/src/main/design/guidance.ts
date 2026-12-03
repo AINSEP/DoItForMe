@@ -9,7 +9,8 @@ export const designCraft = [
   '2) Call design.screen.add once per screen, one call at a time, so each screen appears on the board as soon as it is ready. ' +
   '3) After the screens exist, call design.sketch.add to connect the flow with arrows between screens (from/to screenId, short labels such as "Tap Brew") and 1–3 sticky notes explaining key decisions. ' +
   '4) Call design.screen.capture on at least one screen, look at it, and fix anything that looks off with design.screen.update. ' +
-  'Use design.annotate to point at parts of a screen when you explain something. For owner markup, call design.screen.capture with markup true to read the marked-up image and notes, then update that screen.',
+  'Use design.annotate to point at parts of a screen when you explain something. For owner markup, call design.screen.capture with markup true to read the marked-up image and notes, then update that screen. ' +
+  'A multi-step flow gets one screen per step. When done, summarize the design decisions in two or three sentences.',
   'Screen HTML: write a static body fragment (no html/head/body tags, no scripts, no external URLs) styled with Tailwind utility classes. ' +
   'Style guide tokens are utilities: bg-canvas, bg-surface, bg-primary, bg-accent, text-ink, text-muted, text-primary, border-line, font-display, font-body, rounded-card, rounded-control, rounded-pill. ' +
   'Use them instead of arbitrary colors so the set stays consistent; tints such as bg-primary/10 are fine. The root element must fill the frame: <div class="min-h-screen bg-canvas font-body text-ink">. ' +

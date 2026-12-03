@@ -32,6 +32,8 @@ export const names: Record<string, [id: string, risk?: Risk]> = {
   memory_search: ['memory.search'],
   memory_propose: ['memory.propose'],
   read_installed_plugin: ['plugin.readFile'],
+  load_agent_plugin: ['plugin.load'],
+  search_agent_plugin_local: ['plugin.searchLocal'],
   read_learned_skill: ['skill.read'],
   read_plugin_notes: ['plugin.readNotes'],
   credential_save: ['secrets.requestCredential', 'secret'],

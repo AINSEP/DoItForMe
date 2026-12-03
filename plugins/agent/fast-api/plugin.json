@@ -2,5 +2,21 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "fast-api",
   "version": "1.0.0",
-  "description": "Provider presets for the Fast (API key) engine."
+  "description": "Provider presets for the Fast (API key) engine.",
+  "keywords": [
+    "api",
+    "key",
+    "byok",
+    "provider",
+    "openai",
+    "anthropic",
+    "gemini"
+  ],
+  "extensions": {
+    "difm": {
+      "provides": [
+        "fast-api"
+      ]
+    }
+  }
 }

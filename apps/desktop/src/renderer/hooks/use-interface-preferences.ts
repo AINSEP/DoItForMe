@@ -94,6 +94,7 @@ export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | un
   return { preferences: display, changePreference, saveError: saveError && t(saveError),
     onLocaleChange: (locale: DisplaySettings['locale']) => save({ locale }),
     onThemeChange: (theme: DisplaySettings['theme']) => save({ theme }),
+    onAgentPluginsChange: (agentPlugins: NonNullable<DisplaySettings['agentPlugins']>) => save({ agentPlugins }),
     sidebar: {
       collapsed: display.sidebarCollapsed ?? false,
       sections: display.sidebarSections ?? {},

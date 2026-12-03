@@ -3,7 +3,19 @@
   "name": "gmail",
   "version": "1.0.0",
   "description": "Search and triage Gmail, read threads, and prepare or send replies through Do It For Me.",
-  "keywords": ["email", "mail", "inbox", "draft replies"],
+  "keywords": [
+    "email",
+    "mail",
+    "inbox",
+    "draft replies",
+    "gmail",
+    "triage",
+    "reply",
+    "replies",
+    "unread",
+    "thread",
+    "threads"
+  ],
   "extensions": {
     "difm": {
       "i18n": {
@@ -48,16 +60,25 @@
               "https://www.googleapis.com/auth/gmail.readonly",
               "https://www.googleapis.com/auth/gmail.compose"
             ],
-            "authorizationParameters": { "access_type": "offline", "prompt": "consent" },
+            "authorizationParameters": {
+              "access_type": "offline",
+              "prompt": "consent"
+            },
             "clientSecretLabel": "Gmail OAuth client"
           },
           "connectCard": {
             "title": "Connect Gmail",
             "description": "Save the Gmail OAuth client ID and client secret, then sign in to the Gmail account you want to use. Sending requires approval."
           },
-          "externalRiskTools": ["mail.send_draft"]
+          "externalRiskTools": [
+            "mail.send_draft"
+          ]
         }
-      }
+      },
+      "provides": [
+        "gmail",
+        "email-inbox"
+      ]
     }
   }
 }
