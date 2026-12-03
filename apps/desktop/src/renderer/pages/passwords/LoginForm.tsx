@@ -1,6 +1,6 @@
 import { useT } from '@jini-ai/ui';
 import { useId, useState, type FormEvent } from 'react';
-import { SecretInput } from '@jini-ai/ui-kit/react';
+import { VaultSecretInput } from '../../components/VaultSecretInput.tsx';
 import { loginWrite, type LoginSummary, type LoginWrite } from '../../../contracts/logins.ts';
 import { DialogForm, WorkspaceDialog } from '../../components/WorkspaceDialog.tsx';
 
@@ -48,7 +48,7 @@ export function LoginForm({ row, busy, error, save, close }: {
         <label>{t('Username or email')}<input name="username" autoComplete="off" maxLength={320} defaultValue={row?.username} /></label>
         <div className="difm-secret-field">
           <label htmlFor={passwordId}>{t('Password')}</label>
-          <SecretInput id={passwordId} name="password" label={t('Password')} autoComplete="new-password" required={!row}
+          <VaultSecretInput id={passwordId} name="password" label={t('Password')} autoComplete="new-password" required={!row}
             toggleLabels={{ show: t('Show password'), hide: t('Hide password') }} value={password}
             onChange={(event) => setPassword(event.currentTarget.value)} maxLength={8192} />
           {row && <small>{t('Leave the password blank to keep it.')}</small>}

@@ -1,0 +1,8 @@
+schedules	New schedule	dialog	schedules--new-schedule-light.png
+memory	Add memory	inline	memory--add-memory-light.png
+secrets	API keys	dialog	secrets--api-keys-light.png
+secrets	Add secret	dialog	secrets--add-secret-light.png
+activity	Attempts	inline	activity--attempts-light.png
+activity	Tool gaps	inline	activity--tool-gaps-light.png
+custom	New page	dialog	custom--new-page-light.png
+custom	Import JSON	dialog	custom--import-json-light.png

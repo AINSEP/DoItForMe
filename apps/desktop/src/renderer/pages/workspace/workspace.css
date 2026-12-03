@@ -5,10 +5,10 @@
   overflow: auto;
   color: inherit;
   background: var(--surface);
-  border-radius: .85rem;
-  padding: 1.25rem;
+  border-radius: var(--r-lg);
+  padding: var(--space-5);
 }
-.difm-workspace-dialog::backdrop { background: rgb(0 0 0 / .55); }
+.difm-workspace-dialog::backdrop { background: var(--overlay-scrim); }
 .difm-workspace-dialog h2,
 .difm-workspace-dialog h3,
 .difm-workspace-fields h3,
@@ -16,25 +16,18 @@
 .difm-workspace-fields blockquote { margin: 0; }
 .difm-workspace-dialog-head,
 .difm-workspace-list-row,
-.difm-workspace-actions { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.difm-workspace-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .difm-workspace-fields,
 .difm-workspace-list,
-.difm-workspace-field { display: grid; gap: .75rem; min-width: 0; }
-.difm-workspace-dialog .difm-workspace-fields { margin-top: .8rem; }
-.difm-workspace-field { gap: .4rem; }
-.difm-workspace-field select {
-  max-width: 100%;
-  padding: .45rem .6rem;
-  color: inherit;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: .35rem;
-}
-.difm-workspace-check { display: flex; align-items: center; gap: .5rem; }
-.difm-workspace-actions { justify-content: flex-end; flex-wrap: wrap; margin-top: .9rem; }
-.difm-workspace-list-row { padding: .65rem .75rem; overflow-wrap: anywhere; }
+.difm-workspace-field { display: grid; gap: var(--space-3); min-width: 0; }
+.difm-workspace-dialog .difm-workspace-fields { margin-top: var(--space-3); }
+.difm-workspace-field { gap: var(--space-1-5); }
+.difm-workspace-field select { max-width: 100%; }
+.difm-workspace-check { display: flex; align-items: center; gap: var(--space-2); }
+.difm-workspace-actions { justify-content: flex-end; flex-wrap: wrap; margin-top: var(--space-3-5); }
+.difm-workspace-list-row { padding: var(--space-2-5) var(--space-3); overflow-wrap: anywhere; }
 .difm-workspace-list-row small { display: block; }
-.difm-workspace-list-row p { margin: .25rem 0; }
+.difm-workspace-list-row p { margin: var(--space-1) 0; }
 .difm-workspace-list-row button { flex-shrink: 0; }
 .difm-workspace-meta { opacity: .8; overflow-wrap: anywhere; }
 .difm-backup-schedule { justify-items: start; }

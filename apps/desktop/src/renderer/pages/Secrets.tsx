@@ -2,7 +2,7 @@ import { useFormats } from '../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { DialogForm, WorkspaceConfirmation, WorkspaceDialog } from '../components/WorkspaceDialog.tsx';
-import { SecretInput } from '@jini-ai/ui-kit/react';
+import { VaultSecretInput } from '../components/VaultSecretInput.tsx';
 import { secretCardSavedEvent, type SecretSummary, type SecretsBridge } from '../../contracts/secrets.ts';
 import type { DifmBridge } from '../../contracts/bridge.ts';
 import { ApiKeysDialog } from '../components/api-keys/ApiKeysLauncher.tsx';
@@ -65,7 +65,7 @@ function SecretForm({ row, busy, error, save, cancel }: {
         {!row && <label>{t('Label')}<input name="label" maxLength={120} data-jini-autofocus required disabled={busy} /></label>}
         <div className="difm-secret-field">
           <label htmlFor={fieldId}>{fieldLabel}</label>
-          <SecretInput id={fieldId} name="value" label={fieldLabel} autoComplete="off"
+          <VaultSecretInput id={fieldId} name="value" label={fieldLabel} autoComplete="off"
             toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }}
             data-jini-autofocus={row ? '' : undefined} maxLength={8192} required disabled={busy} />
         </div>

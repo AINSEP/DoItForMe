@@ -1,19 +1,19 @@
 .difm-inline-settings .jini-seg-control { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; background: var(--surface-2); }
 .difm-inline-settings .jini-seg-btn { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); font-size: var(--text-sm); }
 .difm-inline-settings .jini-seg-btn.active { background: var(--surface); color: var(--fg); }
-.difm-cli-inventory { margin-top: 18px; }
-.difm-cli-inventory .jini-section-head h3 { margin: 0; font-size: 14px; }
-.difm-cli-inventory .jini-section-head p, .difm-cli-scope { margin: 0; color: var(--muted); font-size: 13px; }
+.difm-cli-inventory { margin-top: var(--space-5); }
+.difm-cli-inventory .jini-section-head h3 { margin: 0; font-size: var(--text-md); }
+.difm-cli-inventory .jini-section-head p, .difm-cli-scope { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 .difm-cli-inventory .jini-agent-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
-.difm-cli-card.jini-agent-card { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; padding: 12px; }
-.difm-settings-empty { margin-top: 16px; }
-.difm-settings-note { margin: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); color: var(--muted); }
-.difm-interface-settings { display: grid; gap: 12px; }
+.difm-cli-card.jini-agent-card { display: flex; flex-direction: row; align-items: flex-start; gap: var(--space-2-5); padding: var(--space-3); }
+.difm-settings-empty { margin-top: var(--space-4); }
+.difm-settings-note { margin: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); color: var(--muted); }
+.difm-interface-settings { display: grid; gap: var(--space-3); }
 .difm-interface-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.difm-interface-row h3, .difm-interface-row p { margin: 0; font-size: 14px; }
-.difm-interface-row p, .difm-interface-hint { display: block; color: var(--muted); font-size: 13px; }
-.difm-interface-row input { appearance: none; position: relative; width: 38px; height: 22px; flex: none; margin: 0; border-radius: 999px; background: #a7a7a7; cursor: pointer; }
-.difm-interface-row input::before { content: ''; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 50%; background: white; box-shadow: var(--shadow-sm); }
+.difm-interface-row h3, .difm-interface-row p { margin: 0; font-size: var(--text-md); }
+.difm-interface-row p, .difm-interface-hint { display: block; color: var(--muted); font-size: var(--text-sm); }
+.difm-interface-row input { appearance: none; position: relative; width: 38px; height: 22px; flex: none; margin: 0; border-radius: var(--r-pill); background: var(--control-off); cursor: pointer; }
+.difm-interface-row input::before { content: ''; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: var(--r-round); background: var(--fixed-white); box-shadow: var(--shadow-sm); }
 .difm-interface-row input:checked { background: var(--accent); }
 .difm-interface-row input:checked::before { inset-inline-start: 19px; background: var(--accent-ink); }
 
