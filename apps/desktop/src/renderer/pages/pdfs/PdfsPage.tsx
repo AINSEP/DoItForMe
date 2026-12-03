@@ -14,7 +14,7 @@ import './pdfs.css';
 const PdfFile = lazy(() => import('../pdf/PdfFile.tsx'));
 
 type Ports = { pdf: PdfBridge; library: LibraryBridge };
-type Action = ReturnType<typeof useLibraryAction>;
+type Action = ReturnType<typeof usePageAction>;
 type Dialog = { type: 'rename' | 'trash'; entry: PdfListEntry };
 
 const isPdf = (file: File) => file.type === 'application/pdf' || /\.pdf$/iu.test(file.name);
@@ -129,26 +129,49 @@ function EntryDialog({ dialog, ports, close, done }: { dialog: Dialog; ports: Po
   </PageDialog>;
 }
 
+/**
+ * Status and errors belong to the view that started the action (the list or one open PDF),
+ * so a message never follows the user into another PDF.
+ */
+function usePageAction(view: string | undefined) {
+  const action = useLibraryAction();
+  const [owner, setOwner] = useState(view);
+  const current = owner === view;
+  return {
+    busy: action.busy, status: current ? action.status : '', error: current ? action.error : '',
+    run: ({ work, scope = view }: { work: () => Promise<string | void>; scope?: string }) => {
+      setOwner(scope);
+      return action.run({ work });
+    },
+  };
+}
+
 function useImports({ pdf, library }: Ports, action: Action) {
   const { t, locale } = useFormats();
+  const [importing, setImporting] = useState(false);
+  /** Only imports switch the drop zone to "Importing PDFs…"; other page actions just disable it. */
+  const importWork = (work: () => Promise<string | void>) => void action.run({ work: async () => {
+    setImporting(true);
+    try { return await work(); } finally { setImporting(false); }
+  } });
   const drop = (files: File[]) => {
     const pdfs = files.filter(isPdf);
     const skipped = files.length - pdfs.length;
-    void action.run({ work: async () => {
+    importWork(async () => {
       const note = skipped ? t(skipped === 1 ? 'Skipped {count} file that is not a PDF.' : 'Skipped {count} files that are not PDFs.', { count: skipped }) : '';
       if (!pdfs.length) return note;
       return [importMessage(await library.drop({ files: pdfs }), t, locale), note].filter(Boolean).join(' ');
-    } });
+    });
   };
-  const pick = () => void action.run({ work: async () => {
+  const pick = () => importWork(async () => {
     const added = await pdf.import({});
     if (!added.length) return;
     return t(added.length === 1 ? 'Imported {count} PDF.' : 'Imported {count} PDFs.', { count: added.length.toLocaleString(locale) });
-  } });
-  return { drop, pick };
+  });
+  return { drop, pick, importing };
 }
 
-function DropZone({ busy, pick, drop }: { busy: boolean; pick: () => void; drop: (files: File[]) => void }) {
+function DropZone({ busy, importing, pick, drop }: { busy: boolean; importing: boolean; pick: () => void; drop: (files: File[]) => void }) {
   const t = useT();
   const [over, setOver] = useState(false);
   const depth = useRef(0);
@@ -165,8 +188,8 @@ function DropZone({ busy, pick, drop }: { busy: boolean; pick: () => void; drop:
       setOver(false);
       drop(Array.from(event.dataTransfer.files));
     }}>
-    <Glyph name={busy ? 'loader-4-line' : 'file-upload-line'} size={34} />
-    <strong>{busy ? t('Importing PDFs…') : over ? t('Release to add these PDFs') : t('Drop PDFs here')}</strong>
+    <Glyph name={importing ? 'loader-4-line' : 'file-upload-line'} size={34} />
+    <strong>{importing ? t('Importing PDFs…') : over ? t('Release to add these PDFs') : t('Drop PDFs here')}</strong>
     <span>{t('or click to choose files. Up to 10 at a time, 64 MB each.')}</span>
   </button>;
 }
@@ -196,7 +219,17 @@ function PdfResults({ entries, query, ...tools }: { entries?: PdfListEntry[]; qu
   </ul>;
 }
 
-function PdfOpen({ id, entry, ...tools }: { id: string; entry?: PdfListEntry } & Omit<Parameters<typeof EntryTools>[0], 'entry'>) {
+/** The page's status line and errors, shown under the heading. */
+function PageNotices({ notices }: { notices: string[] }) {
+  const t = useT();
+  const [error, status] = notices;
+  return <>
+    {error && <p role="alert">{t(error)}</p>}
+    {status && <p role="status" className="difm-pdfs-status">{status}</p>}
+  </>;
+}
+
+function PdfOpen({ id, entry, notices, ...tools }: { id: string; entry?: PdfListEntry; notices: string[] } & Omit<Parameters<typeof EntryTools>[0], 'entry'>) {
   const t = useT();
   const signedCopy = entry?.signing.signedCopyId;
   return <section className="difm-pdfs-open">
@@ -210,6 +243,7 @@ function PdfOpen({ id, entry, ...tools }: { id: string; entry?: PdfListEntry } &
       {signedCopy && <IconButton label={t('Open the signed copy')} icon="quill-pen-line" onClick={() => { location.hash = pdfsHash(signedCopy); }} />}
       {entry && <EntryTools entry={entry} {...tools} />}
     </header>
+    <PageNotices notices={notices} />
     <Suspense fallback={<p role="status">{t('Loading PDF viewer…')}</p>}><PdfFile key={id} id={id} bridge={tools.ports.pdf} /></Suspense>
   </section>;
 }
@@ -218,30 +252,30 @@ export default function PdfsPage(ports: Ports) {
   const t = useT();
   const id = pdfIdFromHash(usePageHash());
   const { entries, error } = usePdfList(ports);
-  const action = useLibraryAction();
+  const action = usePageAction(id);
   const imports = useImports(ports, action);
   const [query, setQuery] = useState('');
   const [dialog, choose] = useState<Dialog>();
   const tools = { ports, action, choose };
   /** Dialog results share the action status line, so the newest message always wins. */
   const done = (message: string) => {
-    void action.run({ work: async () => message });
-    if (dialog?.type === 'trash' && dialog.entry.id === id) location.hash = pdfsHash();
+    const leaving = dialog?.type === 'trash' && dialog.entry.id === id;
+    void action.run({ work: async () => message, scope: leaving ? undefined : id });
+    if (leaving) location.hash = pdfsHash();
   };
-  const status = action.status;
+  const notices = [action.error || error, action.status];
   return <div className="difm-pdfs" onDragOver={(event) => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); }}
     onDrop={(event) => {
       if (!event.dataTransfer.types.includes('Files')) return;
       event.preventDefault();
       if (!action.busy) imports.drop(Array.from(event.dataTransfer.files));
     }}>
-    {(action.error || error) && <p role="alert">{t(action.error || error)}</p>}
-    {status && <p role="status" className="difm-pdfs-status">{status}</p>}
-    {id ? <PdfOpen id={id} entry={entries?.find((entry) => entry.id === id)} {...tools} /> : <section className="difm-pdfs-list">
+    {id ? <PdfOpen id={id} entry={entries?.find((entry) => entry.id === id)} notices={notices} {...tools} /> : <section className="difm-pdfs-list">
       <PageHeading title={t('PDFs')} description={t('Drop in PDFs to read, fill and sign them. Share a PDF with the assistant to let it work on it.')}
         actions={<IconButton className="difm-button is-primary difm-pdfs-pick" label={t('Choose PDFs to import')} icon="add-line"
           disabled={action.busy} onClick={imports.pick} />} />
-      <DropZone busy={action.busy} pick={imports.pick} drop={imports.drop} />
+      <PageNotices notices={notices} />
+      <DropZone busy={action.busy} importing={imports.importing} pick={imports.pick} drop={imports.drop} />
       <div className="difm-pdfs-filters">
         <Glyph name="search-line" size={17} />
         <input type="search" aria-label={t('Search PDFs')} placeholder={t('Search by name')} maxLength={240} value={query}
