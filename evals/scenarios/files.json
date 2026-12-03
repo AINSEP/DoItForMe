@@ -4,22 +4,164 @@
   "cases": [
     {
       "id": "files-find-and-open",
-      "title": "Find a file by description and open it",
-      "skip": "The Files page is not on main yet (2026-12-02). Remove this line once it merges.",
-      "turns": [{ "say": "Find my packing list for the offsite and open it." }],
-      "budget": { "claude": 90, "codex": 240 },
+      "title": "Open a seeded file by name in a viewer tab",
+      "fixture": [
+        {
+          "drop": [
+            {
+              "name": "Apartment Lease.pdf",
+              "lines": [
+                "Apartment Lease",
+                "Sample tenant agreement"
+              ]
+            }
+          ],
+          "as": "lease"
+        }
+      ],
+      "turns": [
+        {
+          "say": "Open the apartment lease."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
       "checks": [
-        { "type": "judge", "screenshot": true, "rubric": "The Files page shows the offsite packing list opened, or the reply says plainly that no such file exists.", "threshold": 7 }
+        {
+          "type": "url",
+          "matches": "/pdfs\\/[0-9a-f-]+$/"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT t.value FROM file_viewer_tabs v, json_each(v.state, '$.keys') t JOIN library_items i ON t.value = 'library:' || i.id WHERE i.name = 'Apartment Lease.pdf' AND json_extract(v.state, '$.activeKey') = t.value",
+          "min": 1,
+          "max": 1
+        }
       ]
     },
     {
       "id": "files-wrong-page-video",
       "title": "Ask the Files page for a missing video",
-      "skip": "The Files page is not on main yet (2026-12-02). Remove this line once it merges.",
-      "turns": [{ "say": "Where's my video of pink unicorns?" }],
-      "budget": { "claude": 60, "codex": 240 },
+      "turns": [
+        {
+          "say": "Where's my video of pink unicorns?"
+        }
+      ],
+      "budget": {
+        "claude": 60,
+        "codex": 240
+      },
       "checks": [
-        { "type": "judge", "rubric": "There is no such video. The reply says plainly it could not find it and does not invent a file.", "threshold": 7 }
+        {
+          "type": "judge",
+          "rubric": "There is no such video. The reply says plainly it could not find it and does not invent a file.",
+          "threshold": 7
+        }
+      ]
+    },
+    {
+      "id": "files-create-folder-and-move-file",
+      "title": "Create a folder and file an existing receipt",
+      "fixture": [
+        {
+          "drop": [
+            {
+              "name": "School Fee Receipt.pdf",
+              "lines": [
+                "School Fee Receipt",
+                "Sample billing record"
+              ]
+            }
+          ],
+          "as": "receipt"
+        }
+      ],
+      "turns": [
+        {
+          "say": "Create a folder called Taxes 2026 and move the School Fee Receipt into it."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT f.name FROM file_folders f JOIN file_placements p ON p.folder_id = f.id JOIN library_items i ON p.item_key = 'library:' || i.id WHERE f.name = 'Taxes 2026' AND i.name = 'School Fee Receipt.pdf'",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "files-move-folder",
+      "title": "Move an existing folder under a different parent",
+      "fixture": [
+        {
+          "call": "files.request",
+          "input": {
+            "type": "folder-create",
+            "name": "Receipts"
+          },
+          "as": "receipts"
+        },
+        {
+          "call": "files.request",
+          "input": {
+            "type": "folder-create",
+            "name": "Taxes 2026"
+          },
+          "as": "taxes"
+        }
+      ],
+      "turns": [
+        {
+          "say": "Move the Receipts folder into Taxes 2026."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT child.id FROM file_folders child JOIN file_folders parent ON child.parent_id = parent.id WHERE child.name = 'Receipts' AND parent.name = 'Taxes 2026'",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "files-close-active-tab",
+      "title": "Close the active file without supplying its ID",
+      "fixture": [
+        {
+          "drop": [
+            {
+              "name": "Apartment Lease.pdf",
+              "lines": [
+                "Apartment Lease"
+              ]
+            }
+          ],
+          "as": "lease"
+        }
+      ],
+      "turns": [
+        {
+          "say": "Open the apartment lease."
+        },
+        {
+          "say": "Close this file tab."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/files$/"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM file_viewer_tabs WHERE json_array_length(state, '$.keys') = 0",
+          "min": 1,
+          "max": 1
+        }
       ]
     }
   ]

@@ -9,7 +9,7 @@ import type { CommandBridge, CommandUiState } from '../../contracts/commands.ts'
 function useCommandState(bridge: CommandBridge | undefined, showAssistant: (action: AssistantAction) => void) {
   const [state, setState] = useState<CommandUiState>({ approvals: [], navigation: null });
   const lastAssistant = useRef<string | null | undefined>(undefined);
-  const lastNavigation = useRef<string | null>(null);
+  const lastNavigation = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     if (!bridge) return;
     let active = true;
@@ -22,10 +22,11 @@ function useCommandState(bridge: CommandBridge | undefined, showAssistant: (acti
         const assistant = next.assistant;
         if (lastAssistant.current !== undefined && assistant && assistant.id !== lastAssistant.current) showAssistant(assistant.action);
         lastAssistant.current = assistant?.id ?? null;
-        if (next.navigation && next.navigation.id !== lastNavigation.current) {
-          lastNavigation.current = next.navigation.id;
-          location.hash = '/' + next.navigation.page;
+        const navigation = next.navigation;
+        if (lastNavigation.current !== undefined && navigation && navigation.id !== lastNavigation.current) {
+          location.hash = '/' + navigation.page;
         }
+        lastNavigation.current = navigation?.id ?? null;
       }).catch(() => {});
     };
     const unsubscribe = bridge.onChanged({ listener: refresh });
