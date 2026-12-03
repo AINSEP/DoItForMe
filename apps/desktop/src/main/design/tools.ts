@@ -55,7 +55,7 @@ function showBoard(caller: CommandCaller, navigate: DesignPorts['navigate'], id:
 
 function registerBoardReads({ registry, store, navigate }: DesignPorts) {
   register(registry, { id: 'design.board.list', description: 'List Studio › Design boards, optionally filtered by title.', input: designInputs.boardList, risk: 'read',
-    apply: ({ query = '' }) => store.list().filter(({ title }) => title.toLowerCase().includes(query.trim().toLowerCase())) });
+    apply: ({ query, title: wanted }) => store.list().filter(({ title }) => title.toLowerCase().includes((query ?? wanted ?? '').trim().toLowerCase())) });
   register(registry, { id: 'design.board.open', description: 'Open a design board: returns its style guide, screens, positions and the design guidance. Pass screenId to also read that screen\'s HTML. Opens the board in the app unless navigate is false.',
     input: designInputs.boardOpen, risk: 'read', apply: ({ id, screenId, navigate: show }, caller) => {
       const board = store.get(id);

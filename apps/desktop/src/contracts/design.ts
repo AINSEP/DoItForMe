@@ -91,7 +91,7 @@ const imageSource = z.union([
 ]);
 export const designInputs = {
   boardCreate: z.strictObject({ title: boardTitle, style: stylePatch.optional() }),
-  boardList: z.strictObject({ query: z.string().max(120).optional() }),
+  boardList: z.strictObject({ query: z.string().max(120).optional(), title: z.string().max(120).optional() }),
   boardOpen: z.strictObject({ id, screenId: id.optional(), navigate: z.boolean().optional() }),
   boardGet: z.strictObject({ id }),
   boardRename: z.strictObject({ id, title: boardTitle }),
