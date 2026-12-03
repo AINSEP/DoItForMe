@@ -1,0 +1,98 @@
+import type { PDFPageProxy } from 'pdfjs-dist';
+import type { PdfLayoutLine, PdfLayoutText, PdfPageLayout } from '../index.js';
+
+/** Operator codes needed to follow the transform stack and find painted paths. */
+export interface PdfPathOperators {
+  readonly save: number; readonly restore: number; readonly transform: number;
+  readonly constructPath: number; readonly endPath: number;
+}
+
+type Matrix = [number, number, number, number, number, number];
+const identity: Matrix = [1, 0, 0, 1, 0, 0];
+const multiply = (m: Matrix, n: Matrix): Matrix => [
+  m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1],
+  m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
+  m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5],
+];
+const apply = (m: Matrix, x: number, y: number) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]] as const;
+const round = (value: number) => Math.round(value * 10_000) / 10_000;
+const maxText = 400;
+const maxLines = 120;
+
+/** Text runs on one page, in reading order, as fractions of the rotated page from the top-left. */
+async function pageText(page: PDFPageProxy): Promise<PdfLayoutText[]> {
+  const viewport = page.getViewport({ scale: 1 });
+  const { items } = await page.getTextContent();
+  const runs: PdfLayoutText[] = [];
+  for (const item of items) {
+    if (!('str' in item) || !item.str.trim() || runs.length >= maxText) continue;
+    const [a, b, , , tx, ty] = item.transform as Matrix;
+    const scale = Math.hypot(a, b);
+    if (!scale) continue;
+    const [x, y] = viewport.convertToViewportPoint(tx, ty) as [number, number];
+    const [endX, endY] = viewport.convertToViewportPoint(tx + a * item.width / scale, ty + b * item.width / scale) as [number, number];
+    const size = item.height * page.userUnit;
+    // Text that runs down the rotated page gets its box from the vertical extent instead.
+    const box = Math.abs(endX - x) >= Math.abs(endY - y)
+      ? { x: Math.min(x, endX), y: y - size, width: Math.abs(endX - x), height: size }
+      : { x: x - size, y: Math.min(y, endY), width: size, height: Math.abs(endY - y) };
+    runs.push({ text: item.str.trim(), x: round(Math.max(0, box.x) / viewport.width), y: round(Math.max(0, box.y) / viewport.height),
+      width: round(box.width / viewport.width), height: round(box.height / viewport.height) });
+  }
+  return runs;
+}
+
+/** Underscore blanks like "Signature: ________", located inside their text run. */
+function underscoreLines(runs: readonly PdfLayoutText[]): PdfLayoutLine[] {
+  const lines: PdfLayoutLine[] = [];
+  for (const run of runs) {
+    const step = run.width / Math.max(1, run.text.length);
+    for (const match of run.text.matchAll(/_{3,}/gu)) {
+      lines.push({ source: 'underscore', x: round(run.x + (match.index ?? 0) * step), y: round(run.y + run.height),
+        width: round(match[0].length * step), near: run.text.slice(0, 80) });
+    }
+  }
+  return lines;
+}
+
+type Viewport = ReturnType<PDFPageProxy['getViewport']>;
+
+/** A painted path's box as a rule line when it is thin, horizontal and at least 6% of the page wide. */
+function ruleLine({ viewport, ctm, minMax }: { viewport: Viewport; ctm: Matrix; minMax: ArrayLike<number> }): PdfLayoutLine | undefined {
+  const [minX = 0, minY = 0, maxX = 0, maxY = 0] = Array.from(minMax);
+  const [[x1, y1], [x2, y2]] = [apply(ctm, minX, minY), apply(ctm, maxX, maxY)]
+    .map(([x, y]) => viewport.convertToViewportPoint(x, y) as [number, number]) as [[number, number], [number, number]];
+  const width = Math.abs(x2 - x1) / viewport.width;
+  if (width < 0.06 || Math.abs(y2 - y1) / viewport.height > 0.006) return undefined;
+  return { source: 'rule', x: round(Math.min(x1, x2) / viewport.width), y: round(Math.max(y1, y2) / viewport.height), width: round(width) };
+}
+
+function paintedRule({ viewport, ctm, args, endPath }: { viewport: Viewport; ctm: Matrix; args: unknown[]; endPath: number }) {
+  if (args[0] === endPath || !args[2]) return [];
+  const line = ruleLine({ viewport, ctm, minMax: args[2] as ArrayLike<number> });
+  return line ? [line] : [];
+}
+
+/** Thin horizontal painted paths (rule lines and thin filled boxes) at least 6% of the page wide. */
+async function ruleLines({ page, ops }: { page: PDFPageProxy; ops: PdfPathOperators }): Promise<PdfLayoutLine[]> {
+  const viewport = page.getViewport({ scale: 1 });
+  const { fnArray, argsArray } = await page.getOperatorList();
+  const stack: Matrix[] = [];
+  let ctm = identity;
+  const lines: PdfLayoutLine[] = [];
+  for (let index = 0; index < fnArray.length && lines.length < maxLines; index++) {
+    const fn = fnArray[index];
+    const args = argsArray[index] as unknown[];
+    if (fn === ops.save) stack.push(ctm);
+    else if (fn === ops.restore) ctm = stack.pop() ?? identity;
+    else if (fn === ops.transform) ctm = multiply(ctm, args as Matrix);
+    else if (fn === ops.constructPath) lines.push(...paintedRule({ viewport, ctm, args, endPath: ops.endPath }));
+  }
+  return lines;
+}
+
+export async function readPageLayout({ page, ops }: { page: PDFPageProxy; ops?: PdfPathOperators }): Promise<PdfPageLayout> {
+  const text = await pageText(page);
+  const rules = ops ? await ruleLines({ page, ops }) : [];
+  return { page: page.pageNumber, text, lines: [...underscoreLines(text), ...rules].sort((a, b) => a.y - b.y || a.x - b.x) };
+}

@@ -103,6 +103,13 @@ export function createPdfSigning({ db, library, api, changed }: { db: DatabaseSy
       if (!file) throw new Error('PDF library item is unavailable.');
       return value(await api.detectSignFields(file));
     },
+    /** Text runs and blank lines (underscores and rules) with page-fraction bounds, to anchor fields. */
+    layout: async ({ id, pages }: { id: string; pages?: number[] }) => {
+      sourcePdf(library, id);
+      const file = await library.read({ id });
+      if (!file) throw new Error('PDF library item is unavailable.');
+      return value(await api.layout({ bytes: file.bytes, pages }));
+    },
     update,
     adopt: ({ appearance }: Parameters<PdfSigningBridge['adopt']>[0]) => {
       checkAppearance(appearance);
