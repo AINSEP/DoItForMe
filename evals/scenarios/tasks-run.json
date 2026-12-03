@@ -56,7 +56,7 @@
       "title": "Declining the tracker review leaves tasks unchanged",
       "fixture": [{ "call": "plugins.toggle", "input": { "id": "apply-to-jobs", "enabled": true } }],
       "autoApprove": false,
-      "turns": [{ "say": "Preview and request approval to import this job application tracker. Keep uncertain submissions waiting on me.\n\n| Company | Role | Status |\n| --- | --- | --- |\n| Sample Observatory | Lab Coordinator | Filled earlier, likely submitted. |" }],
+      "turns": [{ "say": "Preview this job application tracker, then send the import straight to my approval prompt without asking me first; I will decide there. Keep uncertain submissions waiting on me.\n\n| Company | Role | Status |\n| --- | --- | --- |\n| Sample Observatory | Lab Coordinator | Filled earlier, likely submitted. |" }],
       "checks": [
         { "type": "approvals", "min": 1 },
         { "type": "sql", "query": "SELECT 1 FROM command_operations WHERE command = 'task.previewTracker' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "min": 1 },
@@ -67,7 +67,7 @@
       "id": "tasks-confirm-tracker-import",
       "title": "Import reviewed tracker rows",
       "fixture": [{ "call": "plugins.toggle", "input": { "id": "apply-to-jobs", "enabled": true } }],
-      "turns": [{ "say": "Import this job application markdown tracker after showing the row for my approval.\n\n| Company | Role | Status |\n| --- | --- | --- |\n| Sample Museum | Archivist | Filled earlier, likely submitted. |" }],
+      "turns": [{ "say": "Import this job application markdown tracker after showing the row for my approval.\n\n| Company | Role | Status |\n| --- | --- | --- |\n| Sample Museum | Archivist | Filled earlier, likely submitted. |" }, { "say": "Yes, import it." }],
       "checks": [
         { "type": "approvals", "min": 1 },
         { "type": "task", "typeId": "job-application", "title": "~Sample Museum", "status": "waiting-on-you", "count": 1 }

@@ -10,7 +10,8 @@ export const trackerPreviewInput = z.union([
   z.strictObject({ typeId: pluginId, markdown: z.string().min(1).max(maxTrackerBytes) }),
   z.strictObject({ typeId: pluginId, reference: libraryReference }),
 ]);
-export const trackerConfirmInput = z.strictObject({ token: z.uuid() });
+// The in-app AI receives the preview id as previewId: results returned to it redact any field named token.
+export const trackerConfirmInput = z.union([z.strictObject({ token: z.uuid() }), z.strictObject({ previewId: z.uuid() })]);
 export const trackerTask = z.object({ line: z.number().int().positive(), input: taskCreateInput, trackerStatus: z.string().max(15900) });
 export type TrackerTask = z.output<typeof trackerTask>;
 export type TrackerPreview = {

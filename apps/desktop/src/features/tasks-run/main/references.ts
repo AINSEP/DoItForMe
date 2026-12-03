@@ -64,14 +64,16 @@ function registerReferences({ registry, tasks }: Pick<Ports, 'registry' | 'tasks
 
 function registerTrackerCommands({ registry, tracker, readTracker }: Omit<Ports, 'tasks'>) {
   const scope = (caller: CommandCaller) => caller.actor + ':' + caller.scope;
-  const staged = ({ token }: { token: string }, caller: CommandCaller) => ({ token, scope: scope(caller) });
+  const staged = (input: { token: string } | { previewId: string }, caller: CommandCaller) => ({ token: 'token' in input ? input.token : input.previewId, scope: scope(caller) });
   registerAction(registry, { id: 'task.previewTracker', description: 'Stage markdown tracker rows for review. Supply markdown or an authorized LIB: reference. Use task.types to find types supporting import.',
     input: trackerPreviewInput, risk: 'local-reversible', apply: async (input, caller) => {
       const markdown = 'markdown' in input ? input.markdown : await readTracker(input.reference, caller);
       const preview = await tracker.preview({ typeId: input.typeId, markdown, scope: scope(caller), signal: caller.signal });
-      return caller.actor === 'agent' ? { ...redactData(preview), token: preview.token } : preview;
+      if (caller.actor !== 'agent') return preview;
+      const { token: previewId, ...rows } = preview;
+      return { ...redactData(rows), previewId };
     } });
-  registry.register(command({ id: 'task.confirmTracker', description: 'Request confirmation to import the exact staged tracker rows. Use a fresh preview token from this conversation.',
+  registry.register(command({ id: 'task.confirmTracker', description: 'Request confirmation to import the exact staged tracker rows. Use the previewId from a fresh task.previewTracker result in this conversation.',
     input: trackerConfirmInput, output: z.json(), risk: 'external',
     riskFor: (_, caller) => caller.actor === 'user' ? 'bulk' : 'external',
     revision: (input, caller) => tracker.review(staged(input, caller)).revision,
