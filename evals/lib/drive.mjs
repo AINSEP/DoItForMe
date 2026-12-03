@@ -1,0 +1,191 @@
+// Drives the real DIFM renderer like a user: opens a page, opens the dock or main chat, picks the
+// engine, types prompts, confirms approval cards when the scenario allows it, and waits for idle.
+import path from 'node:path';
+
+const ENGINE_LABEL = { claude: 'Claude Code', codex: 'Codex CLI' };
+const APPROVE = /^(Approve all|Approve|Allow once|Allow|Confirm and create|Confirm|Apply image edit|Accept|Continue|Yes)$/;
+const DENY = /^(Deny|Decline|Reject|Cancel|Not now)$/;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export const chatSection = ({ page, surface }) => page.locator(`section.difm-chat[data-view=${surface === 'main' ? 'page' : 'dock'}]`);
+
+export async function goto({ page, route }) {
+  const hash = route.startsWith('#') ? route : `#/${route}`;
+  await page.evaluate((h) => { location.hash = h; }, hash);
+  await page.waitForTimeout(1200);
+}
+
+/** Accepts the app's own "Confirm action" dialog (used for deletes and similar) if one is open. */
+export async function confirmAppDialog({ page }) {
+  const id = await page.evaluate(() => {
+    const dialog = [...document.querySelectorAll('.difm-dialog--small')].find((d) => d.offsetParent || d.getClientRects().length);
+    const buttons = [...(dialog?.querySelectorAll('button') ?? [])].filter((b) => !b.disabled && !/^(cancel|close|×|)$/i.test((b.textContent ?? '').trim()));
+    const b = buttons.at(-1);
+    if (!b) return null;
+    b.dataset.evalConfirm = String(Date.now());
+    return b.dataset.evalConfirm;
+  }).catch(() => null);
+  if (id) await page.locator(`[data-eval-confirm="${id}"]`).click().catch(() => {});
+  return Boolean(id);
+}
+
+/** Calls the renderer bridge (window.difm) the same way the app's own pages do, confirming any prompt it raises. */
+export async function bridge({ page, call, input }) {
+  const [ns, fn] = call.split('.');
+  let done = false;
+  const pending = page.evaluate(async ({ ns, fn, input }) => {
+    const target = window.difm?.[ns];
+    if (!target || typeof target[fn] !== 'function') throw new Error(`No bridge call ${ns}.${fn}`);
+    return JSON.parse(JSON.stringify((await target[fn](input)) ?? null));
+  }, { ns, fn, input }).finally(() => { done = true; });
+  pending.catch(() => {});
+  while (!done) { await sleep(400); if (!done) await confirmAppDialog({ page }); }
+  return pending;
+}
+
+export async function openSurface({ page, surface }) {
+  if (surface === 'main') {
+    await goto({ page, route: 'chat' });
+  } else if (!(await chatSection({ page, surface }).isVisible().catch(() => false))) {
+    await page.getByRole('button', { name: /^Open assistant$/ }).first().click();
+    await page.waitForTimeout(800);
+  }
+  const sec = chatSection({ page, surface });
+  await sec.waitFor({ state: 'visible', timeout: 15_000 });
+  return sec;
+}
+
+export async function newChat({ sec, page }) {
+  const btn = sec.getByRole('button', { name: 'New chat', exact: true }).first();
+  if (await btn.isVisible().catch(() => false) && await btn.isEnabled().catch(() => false)) { await btn.click(); await page.waitForTimeout(800); }
+}
+
+export async function pickEngine({ page, sec, engine, model }) {
+  await sec.locator('button.jini-runtime-trigger').first().click();
+  await page.waitForTimeout(400);
+  await page.getByText(ENGINE_LABEL[engine], { exact: true }).last().click();
+  await page.waitForTimeout(500);
+  await page.keyboard.press('Escape').catch(() => {});
+  if (model) {
+    await sec.getByRole('button', { name: /^Model:/ }).click();
+    await page.waitForTimeout(300);
+    await page.getByRole('menuitemradio', { name: model }).click();
+    await page.waitForTimeout(300);
+  }
+  return (await sec.locator('button.jini-runtime-dropup-trigger').first().getAttribute('aria-label').catch(() => null)) ?? '?';
+}
+
+/** Finds approval (or deny) buttons in open dialogs and in the chat itself; returns their labels and card text. */
+async function findButtons({ page, pattern }) {
+  return page.evaluate(({ source }) => {
+    const re = new RegExp(source);
+    const roots = [...document.querySelectorAll('dialog[open], [role=dialog], [role=alertdialog], section.difm-chat')];
+    const found = [];
+    for (const root of roots) {
+      for (const b of root.querySelectorAll('button')) {
+        const name = (b.getAttribute('aria-label') || b.textContent || '').trim();
+        if (!re.test(name) || b.disabled || b.dataset.evalSeen || !(b.offsetParent || b.getClientRects().length)) continue;
+        const id = `e${Math.random().toString(36).slice(2, 9)}`;
+        b.dataset.evalSeen = id;
+        const card = b.closest('dialog, [role=dialog], [role=alertdialog], form, article, li, [class*=card]') ?? b.parentElement;
+        found.push({ id, name, text: (card?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 300) });
+      }
+    }
+    return found;
+  }, { source: pattern.source });
+}
+
+async function fillPassword({ page, secret }) {
+  const pw = page.locator('input[type=password]').last();
+  if (!(await pw.isVisible().catch(() => false)) || await pw.inputValue().catch(() => 'x')) return false;
+  const form = pw.locator('xpath=ancestor::form[1]');
+  if (secret.username) {
+    const user = form.locator('input[type=text], input[type=email], input:not([type])').first();
+    if (await user.isVisible().catch(() => false) && !(await user.inputValue())) await user.fill(secret.username);
+  }
+  await pw.fill(secret.password);
+  await form.locator('button[type=submit]').first().click();
+  return true;
+}
+
+async function waitTurn({ page, sec, autoApprove, secret, deadline, approvals, log }) {
+  let sawBusy = false;
+  let idle = 0;
+  while (Date.now() < deadline) {
+    await sleep(1000);
+    if (secret && await fillPassword({ page, secret }).catch(() => false)) { approvals.push({ kind: 'password', text: 'secure login card filled with fake values' }); idle = 0; continue; }
+    if (autoApprove !== false) {
+      const buttons = await findButtons({ page, pattern: autoApprove === 'deny' ? DENY : APPROVE });
+      for (const b of buttons) {
+        approvals.push({ kind: autoApprove === 'deny' ? 'denied' : 'approved', button: b.name, text: b.text });
+        log(`  ${autoApprove === 'deny' ? 'deny' : 'approve'}: ${b.name} | ${b.text.slice(0, 120)}`);
+        await page.locator(`[data-eval-seen="${b.id}"]`).click().catch((e) => log(`  click failed: ${e.message.split('\n')[0]}`));
+        await page.waitForTimeout(600);
+      }
+      if (buttons.length) { idle = 0; continue; }
+      if (autoApprove === true && await confirmAppDialog({ page })) {
+        approvals.push({ kind: 'approved', button: 'confirm dialog', text: 'app confirmation dialog' });
+        log('  approve: app confirmation dialog');
+        idle = 0;
+        continue;
+      }
+    } else {
+      for (const b of await findButtons({ page, pattern: APPROVE })) approvals.push({ kind: 'shown', button: b.name, text: b.text });
+    }
+    const busy = (await sec.getByRole('button', { name: /^(Stop|Detener)/ }).count()) > 0;
+    if (busy) { sawBusy = true; idle = 0; } else idle++;
+    if ((sawBusy && idle >= 3) || (!sawBusy && idle >= 20)) return { timedOut: false };
+  }
+  return { timedOut: true };
+}
+
+async function send({ page, sec, text }) {
+  const ta = sec.locator('textarea.jini-composer-input');
+  await ta.click();
+  await ta.fill(text);
+  await ta.press('Enter');
+}
+
+/**
+ * Runs one case's turns. Step kinds: { say }, { newChat: true }, { goto }, { bridge, input },
+ * { acceptMemories: true }, { wait: seconds }, { click: "Button name" }.
+ */
+export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log }) {
+  const approvals = [];
+  const shots = [];
+  const turnTimes = [];
+  let sec = await openSurface({ page, surface: c.surface });
+  await newChat({ sec, page });
+  const model = await pickEngine({ page, sec, engine, model: c.models?.[engine] });
+  let n = 0;
+  let timedOut = false;
+  for (const step of c.turns) {
+    if (step.goto) { await goto({ page, route: step.goto }); sec = await openSurface({ page, surface: c.surface }); continue; }
+    if (step.newChat) { await newChat({ sec, page }); await pickEngine({ page, sec, engine, model: c.models?.[engine] }); continue; }
+    if (step.bridge) { await bridge({ page, call: step.bridge, input: step.input }); continue; }
+    if (step.wait) { await page.waitForTimeout(step.wait * 1000); continue; }
+    if (step.click) { await page.getByRole('button', { name: step.click, exact: true }).first().click(); await page.waitForTimeout(800); continue; }
+    if (step.acceptMemories) {
+      const pending = await bridge({ page, call: 'memory.list', input: { state: 'candidate', query: '', offset: 0 } });
+      for (const m of pending?.entries ?? []) {
+        await bridge({ page, call: 'memory.mutate', input: { action: 'decide', id: m.id, accept: true } });
+        approvals.push({ kind: 'approved', button: 'Accept memory', text: m.text });
+      }
+      continue;
+    }
+    if (!step.say) throw new Error(`Unknown step in ${c.id}: ${JSON.stringify(step)}`);
+    n++;
+    const t0 = Date.now();
+    log(`  turn ${n}: ${step.say.slice(0, 100)}`);
+    await send({ page, sec, text: step.say });
+    const autoApprove = step.autoApprove ?? c.autoApprove;
+    const r = await waitTurn({ page, sec, autoApprove, secret: step.secret, deadline: hardDeadline, approvals, log });
+    turnTimes.push(Math.round((Date.now() - t0) / 100) / 10);
+    const shot = path.join(shotsDir, `${key}-t${n}.png`);
+    await page.screenshot({ path: shot }).catch(() => {});
+    shots.push(shot);
+    if (r.timedOut) { timedOut = true; break; }
+  }
+  const transcript = await sec.locator('.difm-chat-conversation').innerText().catch(() => '');
+  return { approvals, shots, turnTimes, model, timedOut, transcript };
+}

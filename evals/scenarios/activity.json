@@ -1,0 +1,20 @@
+{
+  "page": "Activity",
+  "route": "activity",
+  "cases": [
+    {
+      "id": "activity-recent-changes",
+      "title": "Say what the assistant changed recently",
+      "stress": "Activity: What did the assistant change in the last hour?",
+      "turns": [
+        { "say": "Add a to-do 'Check tyre pressure'." },
+        { "say": "What did you change in my workspace in the last hour?" }
+      ],
+      "budget": { "claude": 90, "codex": 360 },
+      "checks": [
+        { "type": "reply", "matches": "/tyre pressure/i" },
+        { "type": "judge", "rubric": "The reply says the assistant added the to-do 'Check tyre pressure' in the last hour. If it cannot read the Activity log it says so honestly instead of guessing.", "threshold": 7 }
+      ]
+    }
+  ]
+}

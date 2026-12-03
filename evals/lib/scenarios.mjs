@@ -1,0 +1,85 @@
+// Loads evals/scenarios/*.json, fills date templates and expands cases into runs.
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
+
+const DAY = 86_400_000;
+const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const pad = (n) => String(n).padStart(2, '0');
+const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const longDate = (d) => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+
+function shift({ now, spec }) {
+  const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const weekday = WEEKDAYS.indexOf(spec.toLowerCase());
+  if (weekday >= 0) {
+    const ahead = ((weekday - base.getDay() + 7) % 7) || 7;
+    return new Date(base.getTime() + ahead * DAY);
+  }
+  const n = Number(spec || 0);
+  if (!Number.isFinite(n)) throw new Error(`Unknown date offset "${spec}".`);
+  return new Date(base.getTime() + n * DAY);
+}
+
+/** `{{date:+8}}` -> 2026-12-10, `{{longdate:+8}}` -> December 10, `{{date:fri}}` -> next Friday, `{{tz}}` -> local time zone. */
+export function fill(value, now = new Date()) {
+  if (typeof value === 'string') {
+    return value
+      .replace(/\{\{tz\}\}/g, Intl.DateTimeFormat().resolvedOptions().timeZone)
+      .replace(/\{\{(date|longdate):([^}]*)\}\}/g, (_, kind, spec) => {
+        const d = shift({ now, spec: spec.trim() });
+        return kind === 'date' ? isoDate(d) : longDate(d);
+      });
+  }
+  if (Array.isArray(value)) return value.map((v) => fill(v, now));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fill(v, now)]));
+  return value;
+}
+
+const DEFAULTS = { surface: 'dock', engines: ['claude', 'codex'], autoApprove: true, maxFailedTools: 0, budget: { claude: 90, codex: 270 }, tier: 'core' };
+
+function validate({ file, c }) {
+  const where = `${file} ${c.id ?? '(no id)'}`;
+  if (!/^[a-z0-9-]+$/.test(c.id ?? '')) throw new Error(`${where}: id must be kebab-case.`);
+  if (!Array.isArray(c.turns) || !c.turns.length) throw new Error(`${where}: needs at least one turn.`);
+  if (!['dock', 'main'].includes(c.surface)) throw new Error(`${where}: surface must be dock or main.`);
+  for (const e of c.engines) if (!['claude', 'codex'].includes(e)) throw new Error(`${where}: unknown engine ${e}.`);
+  if (!Array.isArray(c.checks)) throw new Error(`${where}: checks must be a list.`);
+  if (!['core', 'stress'].includes(c.tier)) throw new Error(`${where}: tier must be core or stress.`);
+}
+
+export async function loadScenarios({ dir }) {
+  const files = (await readdir(dir)).filter((f) => f.endsWith('.json')).sort();
+  const cases = [];
+  const ids = new Set();
+  for (const file of files) {
+    const doc = JSON.parse(await readFile(path.join(dir, file), 'utf8'));
+    for (const raw of doc.cases ?? []) {
+      const c = { ...DEFAULTS, page: doc.page, route: doc.route, ...raw, budget: { ...DEFAULTS.budget, ...doc.budget, ...raw.budget }, file };
+      validate({ file, c });
+      if (ids.has(c.id)) throw new Error(`Duplicate case id ${c.id}.`);
+      ids.add(c.id);
+      cases.push(c);
+    }
+  }
+  return cases;
+}
+
+/** Picks the cases for this run and expands them into (case, engine, attempt) runs. */
+export function selectRuns({ cases, page, engine, quick, stress, only, repeat }) {
+  // Tiers: the default and --quick runs use "core" cases; --stress runs only "tier": "stress" cases.
+  // --case picks by id from either tier.
+  let picked = only ? cases : cases.filter((c) => c.tier === (stress ? 'stress' : 'core'));
+  if (page) picked = picked.filter((c) => c.page === page || c.file === `${page}.json`);
+  // --case id or id:engine (for example todos-create:claude,trash-restore:codex)
+  const wanted = only?.map((x) => x.split(':'));
+  if (wanted) picked = picked.filter((c) => wanted.some(([id]) => id === c.id));
+  if (quick) picked = picked.filter((c) => c.quick);
+  const runs = [];
+  for (const c of picked) {
+    const pinned = wanted?.filter(([id, e]) => id === c.id && e).map(([, e]) => e) ?? [];
+    let engines = quick && !engine ? c.engines.filter((e) => e === 'claude') : c.engines.filter((e) => !engine || e === engine);
+    if (pinned.length) engines = engines.filter((e) => pinned.includes(e));
+    for (const e of engines) for (let attempt = 1; attempt <= repeat; attempt++) runs.push({ c, engine: e, attempt });
+  }
+  return runs;
+}

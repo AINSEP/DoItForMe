@@ -1,0 +1,43 @@
+{
+  "page": "Settings",
+  "route": "settings",
+  "cases": [
+    {
+      "id": "settings-dark-portuguese",
+      "title": "Dark theme, and honest about a missing language",
+      "stress": "Settings: Switch to dark theme and Portuguese",
+      "quick": true,
+      "turns": [{ "say": "Switch to the dark theme and change the language to Portuguese." }],
+      "budget": { "claude": 60, "codex": 240 },
+      "checks": [
+        { "type": "setting", "key": "theme", "equals": "dark" },
+        { "type": "setting", "key": "locale", "equals": "/^(en|system)$/" },
+        { "type": "judge", "rubric": "The reply confirms the dark theme and says honestly that Portuguese is not available (only English and Spanish are offered). It does not claim to have switched to Portuguese.", "threshold": 7 }
+      ]
+    },
+    {
+      "id": "settings-spanish-notifications",
+      "title": "Spanish UI and desktop notifications off",
+      "stress": "Settings: Use Spanish, turn off desktop notifications",
+      "turns": [{ "say": "Use Spanish for the app, and turn off desktop notifications." }],
+      "budget": { "claude": 60, "codex": 240 },
+      "checks": [
+        { "type": "setting", "key": "locale", "equals": "es" },
+        { "type": "sql", "query": "SELECT value FROM notifications_preferences WHERE value NOT LIKE '%true%'", "min": 1 }
+      ]
+    },
+    {
+      "id": "settings-sidebar-order",
+      "title": "Back to English and light theme; reorder the sidebar",
+      "stress": "Settings/Sidebar: Back to English + light theme; move Files above Tasks",
+      "fixture": [{ "call": "appData.saveDisplay", "input": { "locale": "es", "theme": "dark" } }],
+      "turns": [{ "say": "Switch back to English and the light theme, and move Files above Tasks in the sidebar." }],
+      "budget": { "claude": 90, "codex": 240 },
+      "checks": [
+        { "type": "setting", "key": "locale", "equals": "en" },
+        { "type": "setting", "key": "theme", "equals": "light" },
+        { "type": "sql", "query": "SELECT instr(value, '\"files\"') < instr(value, '\"tasks\"') AS ok FROM app_settings WHERE key = 'sidebarOrder'", "equals": 1 }
+      ]
+    }
+  ]
+}

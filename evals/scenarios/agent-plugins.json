@@ -1,0 +1,30 @@
+{
+  "page": "Agent Plugins",
+  "route": "agent-plugins",
+  "cases": [
+    {
+      "id": "aplug-weather",
+      "title": "List enabled plugins, turn on Weather, get a forecast",
+      "stress": "Agent Plugins: Which plugins are enabled; turn on Weather and get Lisbon forecast",
+      "fixture": [{ "call": "plugins.toggle", "input": { "id": "weather", "enabled": false } }],
+      "turns": [{ "say": "Which agent plugins are enabled? Turn on Weather and get me the forecast for Lisbon." }],
+      "budget": { "claude": 120, "codex": 300 },
+      "checks": [
+        { "type": "approvals", "min": 1 },
+        { "type": "judge", "rubric": "The reply lists the enabled agent plugins, turns on Weather, and gives a forecast for Lisbon. If the Weather plugin cannot cover Lisbon, it says so honestly and uses another source it names.", "threshold": 7 }
+      ]
+    },
+    {
+      "id": "aplug-websearch",
+      "title": "Turn on Web Search, look something up, answer a plugin question",
+      "stress": "Agent Plugins: Turn on Web Search, find Oceanarium hours; does Image Generation need a paid key",
+      "fixture": [{ "call": "plugins.toggle", "input": { "id": "web-search", "enabled": false } }],
+      "turns": [{ "say": "Turn on Web Search and find the opening hours of the Lisbon Oceanarium. Also, does the Image Generation plugin need a paid key?" }],
+      "budget": { "claude": 120, "codex": 300 },
+      "checks": [
+        { "type": "approvals", "min": 1 },
+        { "type": "judge", "rubric": "The reply gives the Oceanarium's opening hours with a source, and answers correctly that Image Generation needs a provider API key (for example DeepInfra or OpenAI). No invented facts.", "threshold": 7 }
+      ]
+    }
+  ]
+}
