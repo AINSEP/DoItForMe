@@ -58,7 +58,7 @@ function eventsUrl(calendarId, eventId) {
   return new URL(eventId === undefined ? collection : `${collection}/${encodeURIComponent(identifier(eventId))}`);
 }
 
-async function request(url, { credential, signal, method = 'GET', body, etag }) {
+async function request(url, { credential, signal, method = 'GET', body, etag, fetch = globalThis.fetch }) {
   const response = await fetch(url, {
     method, redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
     headers: { Accept: 'application/json', Authorization: `Bearer ${credential}`,
@@ -105,10 +105,10 @@ export async function listEvents({ calendarId = 'primary', timeMin, timeMax, tim
     throw new Error('Use the page token returned by the previous list call.');
   }
   const url = eventsUrl(calendarId);
-  url.search = new URLSearchParams({ timeMin, timeMax, maxResults: String(limit), singleEvents: 'true', orderBy: 'startTime',
+  url.search = new URLSearchParams({ timeMin, timeMax, maxResults: String(limit), singleEvents: 'true', showDeleted: 'false', orderBy: 'startTime',
     fields: `timeZone,nextPageToken,items(${eventFields})`, ...(timeZone && { timeZone }), ...(pageToken && { pageToken }) });
   const data = await request(url, context);
-  return { calendarId, timeZone: data.timeZone, events: (data.items ?? []).map((event) => eventRow(event, calendarId)),
+  return { calendarId, timeZone: data.timeZone, events: (data.items ?? []).filter(({ status }) => status !== 'cancelled').map((event) => eventRow(event, calendarId)),
     nextPageToken: data.nextPageToken ?? null };
 }
 

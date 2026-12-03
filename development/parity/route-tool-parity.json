@@ -1,5 +1,8 @@
 {
   "routes": {
+    "route /calendar": { "tools": ["calendar.open", "calendar.navigate", "calendar.context", "calendar.range", "calendar.read", "calendar.refresh", "calendar.select", "calendar.tab", "calendar.create", "calendar.update", "calendar.moveTask"] },
+    "ipc difm:calendar:request": { "tools": ["calendar.open", "calendar.navigate", "calendar.context", "calendar.range", "calendar.read", "calendar.refresh", "calendar.select", "calendar.tab", "calendar.create", "calendar.update", "calendar.moveTask"] },
+    "ipc difm:calendar:changed": { "tools": ["calendar.context", "calendar.read"] },
     "ipc difm:action-items:decide": {
       "chatless": "Human gate for suggested tasks."
     },

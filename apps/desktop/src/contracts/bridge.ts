@@ -1,3 +1,4 @@
+import type { CalendarBridge } from '../features/calendar/contracts/index.ts';
 import type { LiveDocumentCall, TimedLiveDocumentOperation } from './live-document.ts';
 import type { LoginsBridge } from './logins.ts';
 import type { ActionModesBridge } from './action-modes.ts';
@@ -160,6 +161,7 @@ export interface DifmBridge {
   readonly notes: NotesBridge;
   readonly library: LibraryBridge;
   readonly sheets?: SheetsBridge;
+  readonly calendar?: CalendarBridge;
   readonly schedules?: SchedulesBridge;
   readonly notifications?: NotificationsBridge;
   readonly messaging?: MessagingBridge;

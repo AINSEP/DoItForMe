@@ -4,12 +4,13 @@ import { useSidebarEmptyClickToggle } from '@jini-ai/admin/shell/hooks/use-sideb
 import { useT } from '@jini-ai/ui';
 import { SortableGroup, SortableGroups, SortableItem, useSortableOrder, type SortableOrderPort, type SortableTranslate } from '@difm/sortable-nav/react';
 import '@difm/sortable-nav/style.css';
-import { useCallback, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, type MouseEvent, type RefObject } from 'react';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
 import { sidebarGroups, type NamedGroup } from '../nav/sidebar-layout.ts';
 import './sidebar-order.css';
 import { customPanelId, viewsPanelId } from '../views/routes.ts';
 import { DIFM_PANELS } from '../nav/panels.ts';
+import type { CalendarBridge } from '../../features/calendar/contracts/index.ts';
 
 const builtInIds = new Set([...DIFM_PANELS.map(({ id }) => id), viewsPanelId, customPanelId]);
 type SidebarPreferences = ReturnType<typeof useInterfacePreferences>['sidebar'];
@@ -106,8 +107,15 @@ function ExpandRailOnEmptyClick() {
   return null;
 }
 
-export function AppSidebar({ groups, activeId, preferences }: {
-  groups: readonly AdminNavGroup[]; activeId: string; preferences: SidebarPreferences;
+function openCalendar(event: MouseEvent<HTMLDivElement>, calendar?: CalendarBridge) {
+  if (!calendar || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+  if (!(event.target instanceof Element) || !event.target.closest('a[href="#/calendar"]')) return;
+  event.preventDefault();
+  void calendar.request({ action: 'open', input: {} }).catch(() => { location.hash = '/calendar'; });
+}
+
+export function AppSidebar({ groups, activeId, preferences, calendar }: {
+  groups: readonly AdminNavGroup[]; activeId: string; preferences: SidebarPreferences; calendar?: CalendarBridge;
 }) {
   const t = useT();
   const scroll = useRef<HTMLDivElement>(null);
@@ -116,7 +124,7 @@ export function AppSidebar({ groups, activeId, preferences }: {
     <Sidebar activeId={activeId} base="#" label={t('Main navigation')} id="difm-sidebar" railStorageKey="difm.sidebar.rail"
       railOverride={preferences.collapsed} onRailCollapsedChange={preferences.setCollapsed}>
       <ExpandRailOnEmptyClick />
-      <div ref={scroll} className="difm-sidebar-scroll">
+      <div ref={scroll} className="difm-sidebar-scroll" onClick={(event) => openCalendar(event, calendar)}>
         {fixed.map((group) => <FixedGroup key={group.label ?? 'top'} group={group} />)}
         <SortableSections groups={groups} preferences={preferences} root={scroll} />
       </div>

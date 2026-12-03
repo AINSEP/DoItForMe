@@ -1,3 +1,4 @@
+import { calendarChanged, calendarChannel } from '../../features/calendar/contracts/index.ts';
 import { loginChannel, loginsChanged } from '../../contracts/logins.ts';
 import { actionModeChannels } from '../../contracts/action-modes.ts';
 import { TRASH_CHANNELS } from '../../contracts/trash.ts';
@@ -273,6 +274,7 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
       mutate: (input) => call({ channel: MEMORY_CHANNELS.mutate, input }),
       onChanged: ({ listener }) => subscribe({ channel: MEMORY_CHANNELS.changed, listener }),
     },
+    calendar: { request: (input) => call({ channel: calendarChannel, input }), onChanged: ({ listener }) => subscribe({ channel: calendarChanged, listener }) },
     schedules: { request: (input) => call({ channel: scheduleChannel, input }), onChanged: ({ listener }) => subscribe({ channel: scheduleChangedChannel, listener }) },
     notifications: buildNotificationsBridge(transport),
   };

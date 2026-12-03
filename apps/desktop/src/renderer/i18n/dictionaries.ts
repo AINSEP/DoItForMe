@@ -1,3 +1,4 @@
+import { calendarEs } from '../../features/calendar/renderer/index.ts';
 import { actionModesEn, actionModesEs } from '../pages/action-modes/action-modes-i18n.ts';
 import { slidesEs } from '../pages/slides/slides-i18n.ts';
 import { designEs } from '../pages/design/design-i18n.ts';
@@ -59,6 +60,7 @@ export const dictionaries = {
     pdfsEs,
     sheetsEs,
     schedulesEs,
+    calendarEs,
     taskRunnerEs,
     tasksEs,
     viewsEs,

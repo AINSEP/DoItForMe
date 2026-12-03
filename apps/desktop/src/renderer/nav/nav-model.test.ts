@@ -24,7 +24,7 @@ describe('DIFM nav model', () => {
 
   it('gives every item a stable route path from its panel id', () => {
     const hrefs = model.groups.flatMap((group) => group.items.map((item) => item.href));
-    assert.deepEqual(hrefs, ['/chat', '/work-inbox', '/pdfs', '/library', '/notes', '/action-items', '/schedules', '/memory', '/tasks', '/library-media', '/library-documents', '/sheets', '/playground', '/plugins', '/agent-plugins', '/skills', '/integrations', '/settings', '/secrets']);
+    assert.deepEqual(hrefs, ['/chat', '/work-inbox', '/pdfs', '/library', '/notes', '/action-items', '/calendar', '/schedules', '/memory', '/tasks', '/library-media', '/library-documents', '/sheets', '/playground', '/plugins', '/agent-plugins', '/skills', '/integrations', '/settings', '/secrets']);
   });
 
   it('sorts by nav.order, not array position, and appends a plugin-added page to its group', () => {

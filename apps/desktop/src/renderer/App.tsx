@@ -1,3 +1,4 @@
+import { loadCalendarPage } from '../features/calendar/renderer/index.ts';
 import { ActionModeBanners } from './pages/action-modes/ActionModeViews.tsx';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n, useT } from '@jini-ai/ui';
@@ -109,7 +110,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute, aliases: libraryRouteAliases });
   const panel = workspacePanel(model, activeId);
   const version = useAppVersion({ bridge });
-  const { activity, phoneRuns, chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views, commands, audio, plugins, secrets, backups, trash, logins } = bridge ?? {};
+  const { activity, phoneRuns, chat, appData, pdf, memory, notes, library, sheets, schedules, calendar, notifications, messaging, views, commands, audio, plugins, secrets, backups, trash, logins } = bridge ?? {};
   const inventory = useAgentInventory({ bridge: chat });
   const presentation = useInterfacePreferences({ bridge: appData });
   const audioState = useAudioSettings({ audio, plugins });
@@ -135,12 +136,12 @@ export function App({ model: baseModel, bridge }: AppProps) {
         themePicker={<ThemePicker theme={presentation.preferences.theme} onChange={presentation.onThemeChange} />} />
         <ActionModeBanners bridge={bridge} /></div>
       <div className="difm-workspace">
-        <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} />
+        <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} calendar={calendar} />
         <main className="difm-main" data-chat-page={chatPage} id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-frame" data-corner={placement.corner}>
             <AssistantLauncher button={assistantButton} open={dockOpen} toggle={toggle} placement={placement} />
             <div className="difm-page-content" key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
-              {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash }} activity={activity} phoneRuns={phoneRuns} />}
+              {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} calendar={calendar} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash }} activity={activity} phoneRuns={phoneRuns} />}
             </div>
           </div>}
           <ChatPanel bridge={chat} sample={sample} audio={audio} audioSettings={audioState.settings} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen} agentPluginsMode={presentation.preferences.agentPlugins}
@@ -284,6 +285,7 @@ function ToolbarKeys({ bridge, managed }: { bridge?: DifmBridge; managed: () => 
 
 const pages = { activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, settings: Settings, secrets: Secrets, playground: Playground } as const;
 
+const CalendarPage = lazy(loadCalendarPage);
 const SchedulesPage = lazy(() => import('./pages/schedules/SchedulesPage.tsx'));
 const MemoryPage = lazy(() => import('./pages/memory/MemoryPage.tsx'));
 
@@ -306,9 +308,12 @@ function renderLocalFilePage({ panel, pdf, library, sheets, notes, chat, tasks, 
   </AdminPresentation>;
 }
 
-function renderWorkPage({ panel, notes, memory, schedules, chat, t }: {
-  panel: DifmPanel; notes?: NotesBridge; memory?: MemoryBridge; schedules?: SchedulesBridge; chat?: ChatBridge; t: ReturnType<typeof useT>;
+function renderWorkPage({ panel, notes, memory, schedules, calendar, tasks, chat, t }: {
+  panel: DifmPanel; calendar?: DifmBridge['calendar']; tasks?: TasksBridge; notes?: NotesBridge; memory?: MemoryBridge; schedules?: SchedulesBridge; chat?: ChatBridge; t: ReturnType<typeof useT>;
 }) {
+  if (panel.id === 'calendar' && calendar) return <AdminPresentation><Suspense fallback={<p role="status">{t('Loading calendar…')}</p>}>
+    <CalendarPage bridge={calendar} onTasksChanged={tasks?.onChanged} onSchedulesChanged={schedules?.onChanged} />
+  </Suspense></AdminPresentation>;
   const notesPage = renderNoteWorkspace({ id: panel.id, bridge: notes });
   if (notesPage) return notesPage;
   if (panel.id === MEMORY_PANEL_ID) return <AdminPresentation>
@@ -317,12 +322,12 @@ function renderWorkPage({ panel, notes, memory, schedules, chat, t }: {
   if (panel.id === SCHEDULES_PANEL_ID && schedules) return <AdminPresentation><Suspense fallback={<p role="status">{t('Loading schedules…')}</p>}><SchedulesPage bridge={schedules} /></Suspense></AdminPresentation>;
 }
 
-function WorkspacePage({ panel, context, activity, phoneRuns, tasks, pdf, library, sheets, memory, notes, schedules, chat }: {
-  panel: DifmPanel; context: SettingsProps; activity?: ActivityBridge; phoneRuns?: DifmBridge['phoneRuns']; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; memory?: MemoryBridge; notes?: NotesBridge; schedules?: SchedulesBridge; chat?: ChatBridge; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };
+function WorkspacePage({ panel, context, activity, phoneRuns, tasks, pdf, library, sheets, memory, notes, schedules, calendar, chat }: {
+  panel: DifmPanel; calendar?: DifmBridge['calendar']; context: SettingsProps; activity?: ActivityBridge; phoneRuns?: DifmBridge['phoneRuns']; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; memory?: MemoryBridge; notes?: NotesBridge; schedules?: SchedulesBridge; chat?: ChatBridge; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };
 }) {
   const t = useT();
   if (panel.id === 'trash') return <Trash bridge={context.trash} />;
-  const workPage = renderWorkPage({ panel, notes, memory, schedules, chat, t });
+  const workPage = renderWorkPage({ panel, notes, memory, schedules, calendar, tasks: tasks.bridge, chat, t });
   if (workPage) return workPage;
   const filePage = renderLocalFilePage({ panel, library, pdf, sheets, notes, chat, tasks: tasks.bridge, t });
   if (filePage) return filePage;

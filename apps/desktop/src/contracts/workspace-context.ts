@@ -3,7 +3,7 @@ import { pluginId } from './plugins.ts';
 
 const pageNames = {
   chat: 'Chat', 'work-inbox': 'Inbox', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', pdfs: 'Office PDFs', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
-  schedules: 'Schedules', memory: 'Memory', tasks: 'All Tasks',
+  calendar: 'Calendar', schedules: 'Schedules', memory: 'Memory', tasks: 'All Tasks',
   'task-type': 'Task list',
   playground: 'Playground', design: 'Studio Design', slides: 'Office Slides', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
   'agent-plugins': 'Agent Plugins', skills: 'Skills', integrations: 'Integrations', settings: 'Settings', secrets: 'Secrets', activity: 'Activity', trash: 'Trash',

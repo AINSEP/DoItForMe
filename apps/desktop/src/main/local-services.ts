@@ -1,3 +1,5 @@
+import { bindCalendarProvider, registerCalendar, type CalendarProvider } from '../features/calendar/main/index.ts';
+import { calendarChanged } from '../features/calendar/contracts/index.ts';
 import { bindEmbeddedEditors, type EmbeddedSources } from './views/embedded.ts';
 import { createRecords } from './records/store.ts';
 import { TRASH_CHANNELS } from '../contracts/trash.ts';
@@ -10,7 +12,7 @@ import { APP_DATA_CHANNELS } from '../contracts/app-data.ts';
 import { wireComputerUse } from './computer-use/wiring.ts';
 import type { ComputerControls } from './computer-use/session.ts';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
-import { createDesktopCommands, registerCommandIpc, type DesktopCommands, type DesktopRegistry } from './commands/service.ts';
+import { createDesktopCommands, registerCommandIpc, userCall, type DesktopCommands, type DesktopRegistry } from './commands/service.ts';
 import { registerAction } from './commands/actions.ts';
 import { DIFM_PANELS, HOME_PANEL_ID } from '../renderer/nav/panels.ts';
 import { createNavModel } from '../renderer/nav/nav-model.ts';
@@ -125,7 +127,7 @@ import { bindMcpCredentials, createExternalMcpStore } from './external-mcp-store
 import { createChatAgUiApprovals } from './chat-ag-ui-approvals.ts';
 import { createDesktopAutoPlugins } from './plugins/auto-plugin-runs.ts';
 import { assertChatSender, ChatAgUi, registerChatIpc } from './chat-ipc.ts';
-import { createDesktopChat, type DesktopChat } from './desktop-chat-main.ts';
+import { allowExternalWrites, createDesktopChat, type DesktopChat } from './desktop-chat-main.ts';
 import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { createAgentSelectionStore } from './desktop-agent-selection.ts';
 import { startDesktopInventory } from './desktop-inventory-cache.ts';
@@ -146,6 +148,7 @@ import { startBrowserCompanion, type BrowserCompanion } from './browser-tab/wiri
 
 
 type ServicePorts = {
+  calendarProvider?: CalendarProvider;
   userData: string; appVersion: string; bundledDir: string; browserUrl?: string; unshareableOrigin?: string;
   env: NodeJS.ProcessEnv; runtimeEnv: NodeJS.ProcessEnv; platform: NodeJS.Platform;
   ipcMain: Pick<IpcMain, 'handle'>;
@@ -605,6 +608,26 @@ function bindAutoPlugins({ db, packages, values, publishChange }: {
     writeMode: (mode) => { values.setAll({ entries: [['agentPlugins', mode]] }); publishChange({ channel: APP_DATA_CHANNELS.changed }); } });
 }
 
+function wireWorkspaceCommands({ ports, assertSender, commands, integrations, schedules, pluginTools, library }: {
+  ports: ServicePorts; assertSender: Parameters<typeof registerCalendar>[0]['assertSender']; commands: DesktopCommands;
+  integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>;
+  schedules: ReturnType<typeof createDesktopSchedules>; pluginTools: Parameters<typeof bindPluginToolRead>[0];
+  library: Awaited<ReturnType<typeof startDesktopLibrary>>;
+}) {
+  const { mcp, tasks } = integrations;
+  registerTranscriptionCommands({ registry: commands.registry, ...library, ...pluginTools });
+  const propose = bindPluginToolRead(pluginTools);
+  registerCalendar({ registry: commands.registry, ipcMain: ports.ipcMain, assertSender, user: userCall,
+    show: () => { commands.navigate({ page: 'calendar' }); },
+    changed: () => ports.publishChange({ channel: calendarChanged }),
+    local: { tasks: () => tasks.list({}), schedules: schedules.list },
+    mayWrite: (caller) => caller.actor === 'user' || (caller.chatScope?.externalWritesAllowed === true && allowExternalWrites({ tasks })),
+    provider: ports.calendarProvider ?? bindCalendarProvider({ mcp,
+      propose: (args, signal) => propose({ id: 'google-calendar', tool: 'calendar.propose_event', arguments: args }, signal),
+    }),
+  });
+}
+
 export async function startServices(input: ServicePorts) {
   const ports = { ...input, ipcMain: redactedIpc(input.ipcMain) };
   const { userData, appVersion, publishChange, word, ipcMain, sender, logger } = ports;
@@ -625,7 +648,7 @@ export async function startServices(input: ServicePorts) {
   const schedules = createDesktopSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
     trash, packages, call: mcp.callPlugin, notifications, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
-  registerTranscriptionCommands({ registry, ...library, ...pluginTools });
+  wireWorkspaceCommands({ ports, assertSender, commands, integrations, schedules, pluginTools, library });
   const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library,
     views: { ...views, openPage: (route: string) => commands.navigate({ page: route.slice(2) }), openOffice: (route: string) => commands.navigate({ page: route.slice(2) }) },
     activity, fastApi, skills, phoneArtifacts, browser, postWrite, autoPlugins: bindAutoPlugins({ db, packages, values, publishChange }),

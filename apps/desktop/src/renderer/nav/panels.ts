@@ -61,6 +61,8 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
   ...notesPanels.filter(({ id }) => id !== 'notes' && id !== 'library'),
   pdfsPanel,
   ...officePanels,
+  { id: 'calendar', description: 'See task due dates, schedules, and Google Calendar events.', render: { title: 'Calendar', summary: '' },
+    nav: { label: 'Calendar', group: GROUP_WORK, order: 29, icon: '<rect x="2" y="4" width="14" height="12" rx="2"/><path d="M2 8h14M6 2v4m6-4v4M6 11h1m4 0h1M6 13h1"/>' } },
   { id: SCHEDULES_PANEL_ID, description: 'Create schedules and review their runs.', render: { title: 'Schedules', summary: 'Schedules run while Do It For Me is open.' }, nav: { label: 'Schedules', group: GROUP_WORK, order: 30, icon: '<circle cx="9" cy="9" r="6"/><path d="M9 5v4l3 2"/>' } },
   {
     id: 'tasks',

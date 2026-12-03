@@ -133,7 +133,7 @@ function taskGuidance({ externalWritesAllowed }: DesktopRunScope) {
   return externalWritesAllowed ? basics : basics + ' External tools are read-only. Never submit an application. Leave submission and confirmation to the user.';
 }
 
-function allowExternalWrites({ tasks }: { tasks: TaskService }) {
+export function allowExternalWrites({ tasks }: { tasks: TaskService }) {
   return !tasks.types.list().some(({ enabled, readOnlyExternalTools }) => enabled && readOnlyExternalTools);
 }
 

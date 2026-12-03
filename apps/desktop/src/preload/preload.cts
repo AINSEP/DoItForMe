@@ -165,6 +165,15 @@ const bridge: DifmBridge = {
       return () => { ipcRenderer.removeListener('difm:memory:changed', receive); };
     },
   },
+  calendar: {
+    request: (input) => ipcRenderer.invoke('difm:calendar:request', input),
+    onChanged: ({ listener }) => {
+      const channel = 'difm:calendar:changed';
+      const receive = () => listener();
+      ipcRenderer.on(channel, receive);
+      return () => { ipcRenderer.removeListener(channel, receive); };
+    },
+  },
   schedules: {
     request: (input) => ipcRenderer.invoke('difm:schedules:request', input),
     onChanged: ({ listener }) => {
