@@ -17,7 +17,7 @@ export function useBlobUrl({ bytes }: { bytes?: Uint8Array }) {
   return url;
 }
 
-function useThumbnail({ library, id, sha256 }: { library: LibraryBridge; id: string; sha256: string }) {
+export function useThumbnail({ library, id, sha256 }: { library: LibraryBridge; id: string; sha256: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<LibraryPreview>();
   useEffect(() => {

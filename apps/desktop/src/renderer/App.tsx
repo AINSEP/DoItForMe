@@ -45,6 +45,7 @@ import { ViewsPage, usePluginPages, useSavedViews } from './views/ViewsPage.tsx'
 import { customPanelId, fallbackViewPanel, isWorkspacePageRoute, viewsPanelId } from './views/routes.ts';
 import { slidesPanelId } from './pages/slides/routes.ts';
 import { designPanelId } from './pages/design/routes.ts';
+import { FILES_PANEL_ID } from '../contracts/files.ts';
 import { useAudioSettings } from './audio/use-audio-settings.ts';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useAgentInventory } from './hooks/use-agent-inventory.ts';
@@ -259,6 +260,21 @@ function renderDesignPage(id: string, bridge: DifmBridge | undefined) {
   </Suspense></AdminPresentation>;
 }
 
+const FilesPage = lazy(() => import('./pages/files/FilesPage.tsx'));
+
+function FilesLoading() {
+  const t = useT();
+  return <p role="status">{t('Loading files…')}</p>;
+}
+
+function renderFilesPage(id: string, bridge: DifmBridge | undefined) {
+  if (id !== FILES_PANEL_ID || !bridge?.files) return;
+  const { files, library, pdf, views, decks, design, notes } = bridge;
+  return <AdminPresentation><Suspense fallback={<FilesLoading />}>
+    <FilesPage ports={{ files, library, pdf, views, decks, design, notes }} />
+  </Suspense></AdminPresentation>;
+}
+
 function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: DifmBridge['views']; saved: ReturnType<typeof useSavedViews> }) {
   if (panel.id === customPanelId && bridge) return <AdminPresentation><CustomPage bridge={bridge} pages={saved.views} error={saved.error} /></AdminPresentation>;
   if (bridge && pluginPageRoute.safeParse(panel.id).success) {
@@ -273,7 +289,8 @@ function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: D
 function renderSpecialPage({ activeId, panel, bridge, views, saved }: Omit<Parameters<typeof renderViewsPage>[0], 'bridge'> & {
   activeId: string; bridge?: DifmBridge; views?: DifmBridge['views'];
 }) {
-  return renderSlidesPage(activeId, bridge) ?? renderDesignPage(activeId, bridge) ?? renderViewsPage({ panel, bridge: views, saved });
+  return renderFilesPage(activeId, bridge) ?? renderSlidesPage(activeId, bridge) ?? renderDesignPage(activeId, bridge)
+    ?? renderViewsPage({ panel, bridge: views, saved });
 }
 
 function ToolbarKeys({ bridge, managed }: { bridge?: DifmBridge; managed: () => void }) {
