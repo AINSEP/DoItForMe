@@ -76,14 +76,18 @@ function dialogCommand(dialog: Dialog, kind: OfficeKind, title: string, quickNot
   return dialog.type === 'rename' ? { type: 'rename', id, revision, title } : { type: 'trash', id, revision, trashed: true };
 }
 
+function officeRowContext(item: OfficeItem) {
+  return pageEntity({
+    kind: item.quickNote ? 'note' : item.kind === 'Document' ? 'doc' : 'sheet',
+    id: item.id, title: item.title, revision: item.quickNote ? item.noteRevision ?? null : item.revision,
+  });
+}
+
 function OfficeRow({ item, choose, request }: { item: OfficeItem; choose: (dialog: Dialog) => void; request: (command: Mutation) => void }) {
   const t = useT();
   const { id, title, revision, kind, trashed } = item;
   const glyph = kind === 'Document' ? 'file-text-line' : 'table-line';
-  return <li className="difm-office-row" {...pageEntity({
-    kind: item.quickNote ? 'note' : kind === 'Document' ? 'doc' : 'sheet',
-    id, title, revision: item.quickNote ? item.noteRevision ?? null : revision,
-  })}>
+  return <li className="difm-office-row" {...officeRowContext(item)}>
     <Glyph name={glyph} size={21} />
     <div className="difm-office-row-name">
       {trashed ? <strong>{title}</strong> : <a href={officeHref(item)}>{title}</a>}
