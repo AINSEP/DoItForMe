@@ -6,7 +6,7 @@ import { closeAgUiRun, createAgUiTranslationState, translateAgentEventToAgUi } f
 import type { AgentEvent } from '@jini-ai/core/contracts/site/chat-core';
 import { editableViewComponentId } from '../contracts/views.ts';
 import type { RunEndPayload } from '@jini-ai/protocol';
-import { approvalEventName, chatEventNames, isAgUiTerminal, viewEvents, viewRevisionPath } from '../contracts/chat-ag-ui.ts';
+import { approvalEventName, chatEventNames, openPageEventName, isAgUiTerminal, viewEvents, viewRevisionPath } from '../contracts/chat-ag-ui.ts';
 
 type Sink = (event: AGUIEvent) => void;
 type Status = NonNullable<RunEndPayload['status']>;
@@ -68,7 +68,8 @@ export class ChatAgUiTurn {
         if (canReplay(event)) sink(event);
       }
     }
-    for (const event of this.#events.slice(this.#segmentOffset + 1)) sink(event);
+    // Page switches act on the window that is following at that moment; a window that attaches later only catches up.
+    for (const event of this.#events.slice(this.#segmentOffset + 1)) if (!isPageSwitch(event)) sink(event);
     if (!isAgUiTerminal(this.#events.at(-1)!)) this.#sinks.add(sink);
     return () => { this.#sinks.delete(sink); };
   }
@@ -110,6 +111,10 @@ export class ChatAgUiTurn {
     this.emit({ type: EventType.CUSTOM, name: 'difm.workspace-section', value: section });
   }
 
+  openPage(page: string) {
+    this.emit({ type: EventType.CUSTOM, name: openPageEventName, value: page });
+  }
+
   closeMessage() {
     for (const event of closeAgUiRun({ state: this.#projection })) this.emit(event);
   }
@@ -144,7 +149,12 @@ function viewFrame({ frame, data }: { frame: AGUIEvent; data: unknown }): AGUIEv
   return frame;
 }
 
+const pageSwitchEvents = new Set(['difm.workspace-section', openPageEventName]);
+const isPageSwitch = (event: AGUIEvent) => event.type === EventType.CUSTOM && pageSwitchEvents.has(event.name);
+/** Custom events that act once on the live window and are not replayed from earlier segments when a window reattaches. */
+const oneShotEvents = new Set([approvalEventName, ...pageSwitchEvents]);
+
 function canReplay(event: AGUIEvent) {
   if (isAgUiTerminal(event) || event.type === EventType.RUN_STARTED) return false;
-  return event.type !== EventType.CUSTOM || event.name !== approvalEventName && event.name !== 'difm.workspace-section';
+  return event.type !== EventType.CUSTOM || !oneShotEvents.has(event.name);
 }

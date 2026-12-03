@@ -25,6 +25,24 @@ export function imageContent(dataUrl: string, title: string) {
   return { type: 'image' as const, mimeType: match[1]!, data: match[2]!, title };
 }
 
+/**
+ * Splits a tall page capture into viewport-sized parts (at most `limit`) so an assistant can read each part at full
+ * size; image inputs are scaled down to fit, which would make one tall page unreadable.
+ */
+export async function sliceTall(dataUrl: string, part: number, limit = 5) {
+  const { default: sharp } = await import('sharp');
+  const bytes = dataUrlBytes(dataUrl);
+  const { width = 0, height = 0 } = await sharp(bytes).metadata();
+  if (height <= part * 1.25) return [dataUrl];
+  const count = Math.min(limit, Math.ceil(height / part));
+  const step = Math.ceil(height / count);
+  return Promise.all(Array.from({ length: count }, async (_, index) => {
+    const top = index * step;
+    const slice = await sharp(bytes).extract({ left: 0, top, width, height: Math.min(step, height - top) }).jpeg({ quality: 86 }).toBuffer();
+    return `data:image/jpeg;base64,${slice.toString('base64')}`;
+  }));
+}
+
 /** Downloads one public image for the board; screens themselves never load network resources. */
 export async function downloadImage(url: string, signal?: AbortSignal) {
   const response = await fetch(url, { signal: AbortSignal.any([AbortSignal.timeout(15_000), ...(signal ? [signal] : [])]), redirect: 'follow' });

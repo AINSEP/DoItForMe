@@ -1,0 +1,117 @@
+schedules	New schedule	dialog	schedules--new-schedule-light.png
+memory	Add memory	inline	memory--add-memory-light.png
+office-docs	New document	dialog	office-docs--new-document-light.png
+office-docs	All files	inline	office-docs--all-files-light.png
+office-sheets	New workbook	dialog	office-sheets--new-workbook-light.png
+office-sheets	All files	inline	office-sheets--all-files-light.png
+tasks	Reference data	inline	tasks--reference-data-light.png
+tasks	New task	dialog	tasks--new-task-light.png
+tasks-to-do	Reference data	inline	tasks-to-do--reference-data-light.png
+tasks-to-do	New task	dialog	tasks-to-do--new-task-light.png
+library-media	Import files	inline	library-media--import-files-light.png
+library	Import files	inline	library--import-files-light.png
+views	New view	dialog	views--new-view-light.png
+playground	Preview chart	inline	playground--preview-chart-light.png
+plugins	Details for Action Items	dialog	plugins--details-for-action-items-light.png
+plugins	Details for On-device browser speech	dialog	plugins--details-for-on-device-browser-speech-light.png
+plugins	Details for Chrome Tab	dialog	plugins--details-for-chrome-tab-light.png
+plugins	Details for Computer Use	dialog	plugins--details-for-computer-use-light.png
+plugins	Computer Use settings	dialog	plugins--computer-use-settings-light.png
+plugins	Details for Deepgram Transcription	dialog	plugins--details-for-deepgram-transcription-light.png
+plugins	Details for Discord	dialog	plugins--details-for-discord-light.png
+plugins	Details for Email	dialog	plugins--details-for-email-light.png
+plugins	Details for fast-api	dialog	plugins--details-for-fast-api-light.png
+plugins	Details for Gmail	dialog	plugins--details-for-gmail-light.png
+plugins	Details for Google Calendar	dialog	plugins--details-for-google-calendar-light.png
+plugins	Details for Hermes Skills	dialog	plugins--details-for-hermes-skills-light.png
+plugins	Details for Higgsfield	dialog	plugins--details-for-higgsfield-light.png
+plugins	Details for Home Assistant	dialog	plugins--details-for-home-assistant-light.png
+plugins	Details for Image Generation	dialog	plugins--details-for-image-generation-light.png
+plugins	Details for Meetings	dialog	plugins--details-for-meetings-light.png
+plugins	Details for OpenAI Voice	dialog	plugins--details-for-openai-voice-light.png
+plugins	Details for Page Builder	dialog	plugins--details-for-page-builder-light.png
+plugins	Details for Scan Templates	dialog	plugins--details-for-scan-templates-light.png
+plugins	Details for Security Guidance	dialog	plugins--details-for-security-guidance-light.png
+plugins	Details for Signal	dialog	plugins--details-for-signal-light.png
+plugins	Details for Slack	dialog	plugins--details-for-slack-light.png
+plugins	Details for Telegram	dialog	plugins--details-for-telegram-light.png
+plugins	Details for Video Generation	dialog	plugins--details-for-video-generation-light.png
+plugins	Details for Weather	dialog	plugins--details-for-weather-light.png
+plugins	Details for Web Search	dialog	plugins--details-for-web-search-light.png
+plugins	Details for WhatsApp	dialog	plugins--details-for-whatsapp-light.png
+plugins	Details for Workspace Starter	dialog	plugins--details-for-workspace-starter-light.png
+plugins	Details for Calendly	dialog	plugins--details-for-calendly-light.png
+plugins	Details for ECharts Charts	dialog	plugins--details-for-echarts-charts-light.png
+plugins	Details for Recharts Charts	dialog	plugins--details-for-recharts-charts-light.png
+plugins	Details for Composio	dialog	plugins--details-for-composio-light.png
+plugins	Details for FFmpeg Transcode	dialog	plugins--details-for-ffmpeg-transcode-light.png
+plugins	Details for GitHub	dialog	plugins--details-for-github-light.png
+plugins	Details for Google Workspace	dialog	plugins--details-for-google-workspace-light.png
+plugins	Details for Jev	dialog	plugins--details-for-jev-light.png
+plugins	Details for kUInetic	dialog	plugins--details-for-kuinetic-light.png
+plugins	Details for Meilisearch	dialog	plugins--details-for-meilisearch-light.png
+plugins	Details for OpenTelemetry	dialog	plugins--details-for-opentelemetry-light.png
+plugins	Details for PostHog	dialog	plugins--details-for-posthog-light.png
+plugins	Details for Resend	dialog	plugins--details-for-resend-light.png
+plugins	Details for Sentry	dialog	plugins--details-for-sentry-light.png
+plugins	Details for shadcn/ui	dialog	plugins--details-for-shadcn-ui-light.png
+plugins	Details for Slide Design	dialog	plugins--details-for-slide-design-light.png
+plugins	Details for Software Engineering	dialog	plugins--details-for-software-engineering-light.png
+plugins	Details for Supabase	dialog	plugins--details-for-supabase-light.png
+plugins	Details for UI/UX Design	dialog	plugins--details-for-ui-ux-design-light.png
+agent-plugins	Details for Action Items	dialog	agent-plugins--details-for-action-items-light.png
+agent-plugins	Details for On-device browser speech	dialog	agent-plugins--details-for-on-device-browser-speech-light.png
+agent-plugins	Details for Chrome Tab	dialog	agent-plugins--details-for-chrome-tab-light.png
+agent-plugins	Details for Computer Use	dialog	agent-plugins--details-for-computer-use-light.png
+agent-plugins	Computer Use settings	dialog	agent-plugins--computer-use-settings-light.png
+agent-plugins	Details for Deepgram Transcription	dialog	agent-plugins--details-for-deepgram-transcription-light.png
+agent-plugins	Details for Discord	dialog	agent-plugins--details-for-discord-light.png
+agent-plugins	Details for Email	dialog	agent-plugins--details-for-email-light.png
+agent-plugins	Details for fast-api	dialog	agent-plugins--details-for-fast-api-light.png
+agent-plugins	Details for Gmail	dialog	agent-plugins--details-for-gmail-light.png
+agent-plugins	Details for Google Calendar	dialog	agent-plugins--details-for-google-calendar-light.png
+agent-plugins	Details for Hermes Skills	dialog	agent-plugins--details-for-hermes-skills-light.png
+agent-plugins	Details for Higgsfield	dialog	agent-plugins--details-for-higgsfield-light.png
+agent-plugins	Details for Home Assistant	dialog	agent-plugins--details-for-home-assistant-light.png
+agent-plugins	Details for Image Generation	dialog	agent-plugins--details-for-image-generation-light.png
+agent-plugins	Details for Meetings	dialog	agent-plugins--details-for-meetings-light.png
+agent-plugins	Details for OpenAI Voice	dialog	agent-plugins--details-for-openai-voice-light.png
+agent-plugins	Details for Page Builder	dialog	agent-plugins--details-for-page-builder-light.png
+agent-plugins	Details for Scan Templates	dialog	agent-plugins--details-for-scan-templates-light.png
+agent-plugins	Details for Security Guidance	dialog	agent-plugins--details-for-security-guidance-light.png
+agent-plugins	Details for Signal	dialog	agent-plugins--details-for-signal-light.png
+agent-plugins	Details for Slack	dialog	agent-plugins--details-for-slack-light.png
+agent-plugins	Details for Telegram	dialog	agent-plugins--details-for-telegram-light.png
+agent-plugins	Details for Video Generation	dialog	agent-plugins--details-for-video-generation-light.png
+agent-plugins	Details for Weather	dialog	agent-plugins--details-for-weather-light.png
+agent-plugins	Details for Web Search	dialog	agent-plugins--details-for-web-search-light.png
+agent-plugins	Details for WhatsApp	dialog	agent-plugins--details-for-whatsapp-light.png
+agent-plugins	Details for Workspace Starter	dialog	agent-plugins--details-for-workspace-starter-light.png
+agent-plugins	Details for Calendly	dialog	agent-plugins--details-for-calendly-light.png
+agent-plugins	Details for ECharts Charts	dialog	agent-plugins--details-for-echarts-charts-light.png
+agent-plugins	Details for Recharts Charts	dialog	agent-plugins--details-for-recharts-charts-light.png
+agent-plugins	Details for Composio	dialog	agent-plugins--details-for-composio-light.png
+agent-plugins	Details for FFmpeg Transcode	dialog	agent-plugins--details-for-ffmpeg-transcode-light.png
+agent-plugins	Details for GitHub	dialog	agent-plugins--details-for-github-light.png
+agent-plugins	Details for Google Workspace	dialog	agent-plugins--details-for-google-workspace-light.png
+agent-plugins	Details for Jev	dialog	agent-plugins--details-for-jev-light.png
+agent-plugins	Details for kUInetic	dialog	agent-plugins--details-for-kuinetic-light.png
+agent-plugins	Details for Meilisearch	dialog	agent-plugins--details-for-meilisearch-light.png
+agent-plugins	Details for OpenTelemetry	dialog	agent-plugins--details-for-opentelemetry-light.png
+agent-plugins	Details for PostHog	dialog	agent-plugins--details-for-posthog-light.png
+agent-plugins	Details for Resend	dialog	agent-plugins--details-for-resend-light.png
+agent-plugins	Details for Sentry	dialog	agent-plugins--details-for-sentry-light.png
+agent-plugins	Details for shadcn/ui	dialog	agent-plugins--details-for-shadcn-ui-light.png
+agent-plugins	Details for Slide Design	dialog	agent-plugins--details-for-slide-design-light.png
+agent-plugins	Details for Software Engineering	dialog	agent-plugins--details-for-software-engineering-light.png
+agent-plugins	Details for Supabase	dialog	agent-plugins--details-for-supabase-light.png
+agent-plugins	Details for UI/UX Design	dialog	agent-plugins--details-for-ui-ux-design-light.png
+integrations	Add server	inline	integrations--add-server-light.png
+settings	Local CLI	inline	settings--local-cli-light.png
+settings	BYOK	inline	settings--byok-light.png
+secrets	API keys	dialog	secrets--api-keys-light.png
+secrets	Add secret	dialog	secrets--add-secret-light.png
+activity	Attempts	inline	activity--attempts-light.png
+activity	Tool gaps	inline	activity--tool-gaps-light.png
+custom	New page	dialog	custom--new-page-light.png
+custom	Import JSON	dialog	custom--import-json-light.png

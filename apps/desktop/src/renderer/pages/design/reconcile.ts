@@ -1,12 +1,9 @@
 import type { DesignAsset, DesignBoard, DesignScreen } from '../../../contracts/design.ts';
-import { isScreenTitle, markElements, screenElements, screenIdOf, screenRect, titleId, type Element } from './scene.ts';
+import { fitScreenHeights } from './grow.ts';
+import { isScreenTitle, markElements, patch, screenElements, screenIdOf, screenRect, titleId, type Element } from './scene.ts';
 
 /** Revisions of the screens whose database position and title were last applied to the scene. */
 export type Applied = Map<string, number>;
-
-function patch(element: Element, fields: Record<string, unknown>): Element {
-  return { ...element, ...fields, version: element.version + 1, versionNonce: Math.floor(Math.random() * 2 ** 31), updated: Date.now() } as Element;
-}
 
 export { screenIdOf };
 
@@ -65,10 +62,12 @@ function addMarks(board: DesignBoard, elements: Element[], known: ReadonlySet<st
  */
 export function reconcile(board: DesignBoard, current: readonly Element[], applied: Applied, known: ReadonlySet<string> = new Set()) {
   const pass: Pass = { screens: new Map(board.screens.map((screen) => [screen.id, screen])), applied, present: new Set(), changed: false };
-  const kept = current.map((element) => {
+  const fitted = fitScreenHeights(current.map((element) => {
     const id = screenIdOf(element);
     return id ? keepScreen(element, id, pass) : element;
-  });
+  }), pass.screens);
+  const kept = fitted.elements;
+  pass.changed ||= fitted.changed;
   const frames = new Map(kept.flatMap((element) => { const id = screenIdOf(element); return id ? [[id, element] as const] : []; }));
   let elements = kept.map((element) => isScreenTitle(element) ? keepTitle(element, frames, pass) : element);
   const missing = board.screens.filter(({ id }) => !pass.present.has(id));

@@ -1,0 +1,41 @@
+/* Dark theme colors. Each value has a light twin with the same name in theme-light.css. */
+:root {
+  --dark-bg: #141414;
+  --dark-surface: #1c1c1c;
+  --dark-surface-2: #242424;
+  --dark-surface-3: #303030;
+  --dark-fg: #f5f5f5;
+  --dark-fg-2: #dedede;
+  --dark-muted: #b8b8b8;
+  --dark-faint: #a3a3a3;
+  --dark-placeholder: #8f8f8f;
+  --dark-border: #3b3b3b;
+  --dark-border-strong: #515151;
+  --dark-control-off: #6b6b6b;
+
+  --dark-accent: #e6e6e6;
+  --dark-accent-ink: #111;
+  --dark-link: #8fc4ff;
+
+  --dark-danger: #f58b86;
+  --dark-danger-fill: #a72c2c;
+  --dark-danger-fill-ink: #fff;
+  --dark-success: #9bdbc0;
+  --dark-success-soft: #244638;
+  --dark-warning: #ebc36b;
+  --dark-warning-soft: #45381a;
+
+  --dark-scrim: #000a;
+  --dark-shadow: #0004;
+  --dark-shadow-strong: #0005;
+  --dark-shadow-overlay: #0008;
+
+  --dark-chart-1: #83a1ff;
+  --dark-chart-2: #f3a071;
+  --dark-chart-3: #57c5af;
+  --dark-chart-4: #c4a0f0;
+  --dark-chart-5: #d5b65b;
+  --dark-chart-6: #ed8cba;
+  --dark-chart-7: #7bc2ee;
+  --dark-chart-8: #abc66b;
+}

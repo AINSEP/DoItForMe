@@ -56,7 +56,8 @@ export function buildActionTools({ read, review, allowed, enabled, weekly, scope
     desktopNoteTool({ id: 'read_weekly_tasks', schema: weeklyInput, readOnly: true,
       description: 'Read tasks completed in an inclusive UTC date range, tasks waiting on the user, and pending Action Items with source and review links. Null owners and due dates are unresolved. Omit both dates for the last seven UTC dates.',
       run: ({ data, runId }) => {
-        if (!enabled() || !scopeOf({ runId })?.libraryChatId) throw new Error('Weekly review requires the Action Items plugin and an active chat.');
+        if (!enabled() || !scopeOf({ runId })?.libraryChatId) throw new Error('Weekly review needs the Action Items plugin turned on and a regular chat. '
+          + 'Ask the owner, or turn it on with invoke {"command": "plugin.enable", "input": {"id": "action-items", "enabled": true}}, which they approve.');
         return weekly(data);
       } }),
   ];

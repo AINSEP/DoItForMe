@@ -9,6 +9,7 @@ import { ScheduleNotificationRun } from './ScheduleNotificationRun.tsx';
 import { useScheduleHistory } from './history.ts';
 import { ScheduleEditor } from './editor.tsx';
 import { ChatPins, deliveryLabel, History, Proposals, repeat, when } from './panels.tsx';
+import { EmptyState, PageHeading } from '../PageLayout.tsx';
 import './schedules.css';
 
 const emptyOverview: ScheduleOverview = { schedules: [], proposals: [] };
@@ -126,9 +127,9 @@ function SchedulesHeader({ busy, create, error, background, act }: {
 }) {
   const t = useT();
   return <>
-    <header><div><h1>{t('Schedules')}</h1><p>{t('Jobs run while DIFM is open. Closing your laptop pauses jobs. Enable the tray or menu bar to keep jobs running after closing the window.')}</p></div>
-      <button className="difm-button is-primary" disabled={busy} onClick={create}>{t('New schedule')}</button>
-    </header>
+    <PageHeading title={t('Schedules')}
+      description={t('Jobs run while DIFM is open. Closing your laptop pauses jobs. Enable the tray or menu bar to keep jobs running after closing the window.')}
+      actions={<button type="button" className="difm-button is-primary" disabled={busy} onClick={create}>{t('New schedule')}</button>} />
     {error && <p role="alert">{t(error)}</p>}
     {background && <BackgroundOptions settings={background} busy={busy}
       save={({ keepRunning, startAtLogin }) => act({ action: 'background', keepRunning, startAtLogin })} />}
@@ -148,7 +149,7 @@ function SchedulesWorkspace({ bridge }: { bridge: SchedulesBridge }) {
       onSave={save} onClose={close} />}
     <Proposals proposals={proposals} context={context} busy={busy} act={act} />
     <section className="difm-schedule-section" aria-label={t('Saved schedules')}>
-      {overview && !schedules.length && <p>{t('No schedules yet.')}</p>}
+      {overview && !schedules.length && <EmptyState title={t('No schedules yet.')} />}
       {schedules.map((schedule) => <ScheduleRow key={schedule.id} schedule={schedule} targets={context.deliveryTargets} busy={busy} act={act}
         edit={() => setEditor(schedule)} showHistory={() => setHistoryId(schedule.id)} />)}
     </section>

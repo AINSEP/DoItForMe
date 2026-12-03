@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { useT } from '@jini-ai/ui';
-import { SecretInput } from '@jini-ai/ui-kit/react';
+import { VaultSecretInput } from '../../components/VaultSecretInput.tsx';
 import type { BackupBridge, BackupRecord } from '../../../contracts/workspace-backup.ts';
 import { WorkspaceDialog } from './WorkspaceDialog.tsx';
 
@@ -12,7 +12,7 @@ function Passphrase({ label, required, busy, name = 'passphrase' }: { label: str
   const t = useT();
   const id = useId();
   return <label className="difm-workspace-field" htmlFor={id}>{label}
-    <SecretInput id={id} name={name} label={label} minLength={12} maxLength={1024} autoComplete="off" toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }} required={required} disabled={busy} />
+    <VaultSecretInput id={id} name={name} label={label} minLength={12} maxLength={1024} autoComplete="off" toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }} required={required} disabled={busy} />
   </label>;
 }
 

@@ -2,7 +2,7 @@ import { useT } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
 import type { PluginPageEntry } from '../../contracts/plugin-ui.ts';
 import type { PersistedView, ViewSummary, ViewsBridge } from '../../contracts/views.ts';
-import { PageHeading } from '../pages/PageLayout.tsx';
+import { EmptyState, PageHeading } from '../pages/PageLayout.tsx';
 import { CanvasEditor } from './CanvasEditor.tsx';
 import { downloadPage } from './PageTransfer.tsx';
 import { ViewCanvas } from './ViewCanvas.tsx';
@@ -144,7 +144,7 @@ function ViewList({ bridge, views, error }: { bridge: ViewsBridge; views: ViewSu
     }} />}
     {views.length ? <ul className="difm-view-list">{views.map(({ id, title, pinned }) => <li key={id}>
       <a href={viewHash(id, pinned)}>{title}</a>{pinned && <span>{t('Pinned')}</span>}
-    </li>)}</ul> : !creating && !error && <p>{t('Save a view from chat or create one here.')}</p>}
+    </li>)}</ul> : !creating && !error && <EmptyState title={t('No views yet')} hint={t('Save a view from chat or create one here.')} />}
   </section>;
 }
 

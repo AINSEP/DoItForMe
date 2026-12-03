@@ -3,6 +3,7 @@ import type { EventLog, RunAgentPayload, RunStartPayload } from '@jini-ai/protoc
 import { redactData, redactSecrets } from '../contracts/redaction.ts';
 import type { CommandActivity } from './command-activity.ts';
 import { isBrowserTool, localOperator, type AttemptIdentity, type ToolActivity } from './tool-activity.ts';
+import { displayInput, resultSummary } from './tool-row-summary.ts';
 
 const rawEvents = new Set(['stdout', 'stderr']);
 const omitted = '[REDACTED:raw output]';
@@ -49,7 +50,9 @@ function observeNative({ activity, runId, agent, data, pending }: {
   }
 }
 
-type LiveRun = { agent: string; text: string; sawText: boolean; overflow: boolean; step: boolean; pending: Map<string, number> };
+type LiveRun = {
+  agent: string; text: string; sawText: boolean; overflow: boolean; step: boolean; pending: Map<string, number>; tools: Map<string, string>;
+};
 const maxReplyChars = 1_000_000;
 const stepPayloads = new Set<RunAgentPayload['type']>(['tool_use', 'a2ui', 'mcp-ui']);
 // Codex exec reports every agent_message whole, so each text_delta is its own message.
@@ -60,10 +63,15 @@ function newLines(text: string, at: 'start' | 'end') {
 }
 
 /** A blank line (a Markdown paragraph break) between text runs that a tool or card sat between,
- *  matching @jini-ai/chat's ASSISTANT_STEP_SEPARATOR rule for saved content. */
+ *  matching @jini-ai/chat's ASSISTANT_STEP_SEPARATOR rule for saved content.
+ *  The first text after a step starts the new message and always clears the step, even when it is the
+ *  reply's first text. Otherwise a reply that opens with a tool call keeps the step set, and its first
+ *  streamed chunk ("I", "isn't en") is split from the rest of the sentence. */
 function stepSeparator(run: LiveRun, delta: string) {
-  if (!run.text || !delta || !(run.step || wholeMessageAgents.has(run.agent))) return '';
+  if (!delta) return '';
+  const boundary = run.step || wholeMessageAgents.has(run.agent);
   run.step = false;
+  if (!boundary || !run.text) return '';
   return '\n'.repeat(Math.max(0, 2 - newLines(run.text, 'end') - newLines(delta, 'start')));
 }
 
@@ -85,16 +93,37 @@ function markStep(run: LiveRun | undefined, data: RunAgentPayload) {
   if (run && isStepPayload(data)) run.step = true;
 }
 
+function scrubToolUse(data: Extract<RunAgentPayload, { type: 'tool_use' }>, run: LiveRun | undefined): RunAgentPayload {
+  run?.tools.set(data.id, data.bridgeCall?.name ?? data.name);
+  const bridgeCall = data.bridgeCall ? { bridgeCall: { ...data.bridgeCall, input: displayInput(data.bridgeCall.input) } } : {};
+  return redactData({ ...data, input: displayInput(data.input), ...bridgeCall });
+}
+
+/** Jini 0.7.4 registers check_messages for Codex but its bridge has no claim route, so every call answers 404.
+ *  Nothing is lost (queued messages fall back to the next turn), so the row says so instead of showing a failure. */
+function isMissingRelay(tool: string, data: Extract<RunAgentPayload, { type: 'tool_result' }>) {
+  return /(?:^|__)check_messages$/u.test(tool) && data.isError === true && /\bHTTP 404\b/u.test(data.content);
+}
+const missingRelay = 'No mid-run messages to deliver: message relay is not available in this app yet. Messages sent during the run go with the next turn.';
+
+/** The row keeps a short redacted error or a one-line summary, never the raw tool output. */
+function scrubToolResult(data: Extract<RunAgentPayload, { type: 'tool_result' }>, run: LiveRun | undefined): RunAgentPayload {
+  const tool = run?.tools.get(data.toolUseId) ?? '';
+  if (isMissingRelay(tool, data)) return { ...data, content: missingRelay, isError: false, media: undefined };
+  const content = resultSummary({ tool, content: data.content, isError: data.isError });
+  return redactData({ ...data, content, media: undefined });
+}
+
 function scrubAgent(data: RunAgentPayload, run: LiveRun | undefined): RunAgentPayload {
   markStep(run, data);
-  if (data.type === 'tool_use') return redactData({ ...data, input: null, ...(data.bridgeCall ? { bridgeCall: { ...data.bridgeCall, input: null } } : {}) });
+  if (data.type === 'tool_use') return scrubToolUse(data, run);
   if (data.type === 'text_delta') {
     bufferText(run, data.delta);
     return { ...data, delta: '' };
   }
   if (data.type === 'raw') return { ...data, line: omitted };
   if ('delta' in data) return redactData({ ...data, delta: '' });
-  if (data.type === 'tool_result') return redactData({ ...data, content: omitted, media: undefined });
+  if (data.type === 'tool_result') return scrubToolResult(data, run);
   return redactData(data);
 }
 
@@ -127,7 +156,7 @@ export function bindRunActivity({ eventLog, activity, observeResult, observePhon
   const rawTextForRun = (runId: string) => runs.get(runId)?.text ?? '';
   const scrub = ({ runId, event, data }: { runId: string; event: string; data: unknown }) => {
     if (event === 'start') {
-      runs.set(runId, { agent: (data as RunStartPayload).agentId ?? '', text: '', sawText: false, overflow: false, step: false, pending: new Map() });
+      runs.set(runId, { agent: (data as RunStartPayload).agentId ?? '', text: '', sawText: false, overflow: false, step: false, pending: new Map(), tools: new Map() });
     }
     const run = runs.get(runId);
     if (event === 'agent') {

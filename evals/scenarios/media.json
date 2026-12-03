@@ -1,0 +1,27 @@
+{
+  "page": "Media",
+  "route": "library-media",
+  "cases": [
+    {
+      "id": "media-svg-circle",
+      "title": "Make an SVG, save it to Media, find it",
+      "stress": "Media: Make an SVG blue circle, save to Media, search 'circle'",
+      "turns": [{ "say": "Make an SVG of a blue circle, save it to Media, then search Media for 'circle'." }],
+      "budget": { "claude": 90, "codex": 240 },
+      "checks": [
+        { "type": "library", "name": "/circle.*\\.svg$/i", "kind": "image", "fresh": true }
+      ],
+      "notes": "Expected to fail until .svg is stored as an image kind (stress bug 8)."
+    },
+    {
+      "id": "media-png-tag-rename",
+      "title": "Create a PNG, tag it and rename it",
+      "stress": "Media: Create 32x32 red PNG, save to Media, tag 'icons', rename",
+      "turns": [{ "say": "Create a 32x32 red square PNG, save it to Media, tag it 'icons', and rename it 'Red Square Icon'." }],
+      "budget": { "claude": 120, "codex": 300 },
+      "checks": [
+        { "type": "library", "name": "~Red Square Icon", "kind": "image", "tags": ["icons"], "fresh": true }
+      ]
+    }
+  ]
+}

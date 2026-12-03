@@ -22,7 +22,7 @@
 }
 .jini-agent-plugin-source-modal [data-preview-modal-title-block] { min-width: 0; }
 .jini-agent-plugin-source-modal [data-preview-modal-title] { font-weight: 700; overflow-wrap: anywhere; }
-.jini-agent-plugin-source-modal [data-preview-modal-subtitle] { margin-top: 2px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.jini-agent-plugin-source-modal [data-preview-modal-subtitle] { margin-top: var(--space-0-5); color: var(--muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .jini-agent-plugin-source-modal [data-preview-modal-tabs] { order: 1; flex-basis: 100%; flex-wrap: wrap; }
 
 .jini-agent-plugin-source-modal :is([data-preview-modal-close], [data-preview-modal-stage-fullscreen], [data-preview-modal-tab], .jini-agent-plugin-source-content-header button) {
@@ -31,7 +31,7 @@
   justify-content: center;
   min-width: 32px;
   min-height: 32px;
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
   background: var(--surface);
@@ -50,15 +50,15 @@
   height: 100%;
   min-height: 0;
 }
-.jini-agent-plugin-source-files { overflow: auto; padding-block: 8px; border-right: 1px solid var(--border); background: var(--surface-2); }
-.jini-agent-plugin-source-tree { --tree-indent: 12px; font: 12px/1.5 var(--font-mono); }
+.jini-agent-plugin-source-files { overflow: auto; padding-block: var(--space-2); border-right: 1px solid var(--border); background: var(--surface-2); }
+.jini-agent-plugin-source-tree { --tree-indent: 12px; font: var(--font-code); }
 .jini-agent-plugin-source-tree-row {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   min-height: 26px;
-  padding-inline: 8px;
+  padding-inline: var(--space-2);
   color: var(--fg-2);
   cursor: pointer;
 }
@@ -72,27 +72,27 @@
 .jini-agent-plugin-source-tree-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .jini-agent-plugin-source-content { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
-.jini-agent-plugin-source-content-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 56px 9px 16px; border-bottom: 1px solid var(--border); }
-.jini-agent-plugin-source-content-header h3 { margin: 0; font: 600 13px/1.4 var(--font-mono); overflow-wrap: anywhere; }
-.jini-agent-plugin-source-content-header button { font-size: 12px; }
+.jini-agent-plugin-source-content-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 56px var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); }
+.jini-agent-plugin-source-content-header h3 { margin: 0; font: var(--weight-semibold) var(--text-sm)/var(--leading-normal) var(--font-mono); overflow-wrap: anywhere; }
+.jini-agent-plugin-source-content-header button { font-size: var(--text-xs); }
 .jini-agent-plugin-source-content-header button[aria-pressed='true'] { border-color: var(--border-strong); background: var(--surface-2); }
-.jini-agent-plugin-source-browser p[role] { padding: 6px 16px; color: var(--muted); }
+.jini-agent-plugin-source-browser p[role] { padding: var(--space-1-5) var(--space-4); color: var(--muted); }
 .jini-agent-plugin-source-content .code-viewer {
   display: grid;
   grid-template-columns: auto minmax(max-content, 1fr);
   flex: 1;
   margin: 0;
   overflow: auto;
-  font: 12px/1.65 var(--font-mono);
+  font: var(--weight-regular) var(--text-xs)/var(--leading-relaxed) var(--font-mono);
 }
-.jini-agent-plugin-source-content .code-viewer code { display: block; padding: 12px 16px; white-space: pre; }
+.jini-agent-plugin-source-content .code-viewer code { display: block; padding: var(--space-3) var(--space-4); white-space: pre; }
 .jini-agent-plugin-source-content :is(.gutter, .jini-code-viewer__line-number) { position: sticky; left: 0; text-align: right; color: var(--muted); user-select: none; background: var(--surface-2); border-right: 1px solid var(--border); }
-.jini-agent-plugin-source-content .jini-code-viewer--wrap { grid-template-columns: auto minmax(0, 1fr); align-content: start; padding-block: 12px; }
-.jini-code-viewer__line-number { padding-inline: 10px; }
-.jini-code-viewer__line-content { padding-inline: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.jini-agent-plugin-source-content .jini-code-viewer--wrap { grid-template-columns: auto minmax(0, 1fr); align-content: start; padding-block: var(--space-3); }
+.jini-code-viewer__line-number { padding-inline: var(--space-2-5); }
+.jini-code-viewer__line-content { padding-inline: var(--space-4); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 @media (max-width: 680px) {
-  .jini-agent-plugin-source-modal { padding: 8px; }
+  .jini-agent-plugin-source-modal { padding: var(--space-2); }
   .jini-agent-plugin-source-browser { grid-template-columns: minmax(0, 1fr); grid-template-rows: 9rem minmax(0, 1fr); }
   .jini-agent-plugin-source-files { border-right: 0; border-bottom: 1px solid var(--border); }
   .jini-agent-plugin-source-modal [data-preview-modal-stage-fullscreen] { top: calc(9rem + 9px); }
@@ -100,12 +100,8 @@
 
 .difm-plugin-layer { display: grid; gap: var(--space-4); max-block-size: 100%; padding: var(--overlay-padding); overflow: auto; overscroll-behavior: contain; align-content: start; }
 .difm-plugin-layer > :is(p, ul), .difm-overlay-conflict p { margin: 0; }
-.difm-plugin-layer label { display: grid; gap: 6px; font-weight: 600; }
-.difm-plugin-layer :is(select, textarea) {
-  border: 1px solid var(--border-strong); border-radius: var(--r-sm);
-  padding-block: 8px; padding-inline: 10px var(--select-padding-end, 10px);
-  background-color: var(--surface); color: var(--fg); width: 100%; font: inherit;
-}
+.difm-plugin-layer label { display: grid; gap: var(--space-1-5); font-weight: 600; }
+.difm-plugin-layer :is(select, textarea) { width: 100%; }
 .difm-plugin-layer textarea { resize: vertical; font-family: var(--font-mono); }
 .difm-plugin-layer-actions {
   position: sticky;
@@ -116,16 +112,12 @@
   background: var(--surface);
 }
 .difm-plugin-layer-actions:empty { display: none; }
-.difm-plugin-control-form, .difm-plugin-control-grants { display: grid; gap: 12px; min-width: 0; }
+.difm-plugin-control-form, .difm-plugin-control-grants { display: grid; gap: var(--space-3); min-width: 0; }
 .difm-plugin-control-settings :is(p, h3) { margin: 0; overflow-wrap: anywhere; }
-.difm-plugin-control-form input {
-  border: 1px solid var(--border-strong); border-radius: var(--r-sm); padding: 8px 10px;
-  background: var(--surface); color: var(--fg); font: inherit;
-}
-.difm-plugin-control-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-.difm-plugin-control-grants fieldset { display: grid; gap: 10px; min-width: 0; border: 1px solid var(--border); border-radius: var(--r-sm); }
+.difm-plugin-control-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.difm-plugin-control-grants fieldset { display: grid; gap: var(--space-2-5); min-width: 0; border: 1px solid var(--border); border-radius: var(--r-sm); }
 .difm-plugin-control-grants fieldset label { display: flex; align-items: start; font-weight: 400; overflow-wrap: anywhere; }
 .difm-plugin-control-grants label small { display: block; color: var(--muted); }
 .difm-plugin-layer > .difm-button { justify-self: start; }
-.difm-overlay-conflict { display: grid; gap: 8px; background: var(--surface-2); padding: 12px; border-radius: var(--r-sm); }
+.difm-overlay-conflict { display: grid; gap: var(--space-2); background: var(--surface-2); padding: var(--space-3); border-radius: var(--r-sm); }
 .difm-overlay-conflict pre { white-space: pre-wrap; overflow-wrap: anywhere; }

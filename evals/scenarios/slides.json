@@ -1,0 +1,31 @@
+{
+  "page": "Slides",
+  "route": "slides",
+  "cases": [
+    {
+      "id": "slides-create",
+      "title": "Make a 3-slide deck and open it",
+      "stress": "Slides: Make a 3-slide deck and open it",
+      "turns": [{ "say": "Make a 3-slide deck called 'Offsite Kickoff' about our team offsite, and open it." }],
+      "budget": { "claude": 120, "codex": 300 },
+      "checks": [
+        { "type": "office", "title": "~Offsite Kickoff", "fresh": true },
+        { "type": "judge", "screenshot": true, "rubric": "A deck about a team offsite is visible (opened in the Slides editor, or at least shown as a preview), and the reply says it has 3 slides. Judge the slides' look too: readable, not broken.", "threshold": 6 }
+      ]
+    },
+    {
+      "id": "slides-rename-export",
+      "title": "Rename a slide title and export as PowerPoint",
+      "stress": "Slides: Rename slide 2 title, export as PowerPoint",
+      "turns": [
+        { "say": "Make a 3-slide deck called 'Offsite Agenda Deck' about our team offsite." },
+        { "say": "Change slide 2's title to 'Agenda', then export the deck as PowerPoint." }
+      ],
+      "budget": { "claude": 150, "codex": 400 },
+      "checks": [
+        { "type": "library", "name": "/\\.pptx$/i", "fresh": true },
+        { "type": "judge", "rubric": "The reply confirms slide 2 is now titled 'Agenda' and that a PowerPoint file was exported, or says honestly which part it could not do and how the user can do it.", "threshold": 7 }
+      ]
+    }
+  ]
+}

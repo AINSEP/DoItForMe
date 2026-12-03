@@ -35,16 +35,16 @@
     height: auto !important;
     min-height: 0 !important;
     overflow: visible;
-    background: white;
-    color: black;
+    background: var(--paper);
+    color: var(--fixed-black);
   }
   body:has(> .difm-document-print) > :not(.difm-document-print) { display: none !important; }
-  .difm-document-print { display: block; font: 11pt/1.55 Arial, sans-serif; }
+  .difm-document-print { display: block; font: 11pt/1.55 var(--font-print); }
   .difm-document-print .tiptap { min-height: 0; padding: 0; }
   .difm-document-print img { max-width: 100%; }
   .difm-document-print table { width: 100%; border-collapse: collapse; }
   .difm-document-print th,
-  .difm-document-print td { border: 1px solid #999; padding: 4pt; }
+  .difm-document-print td { border: 1px solid var(--print-border); padding: 4pt; }
 }
 
 .difm-sheet-preview { min-width: 0; overflow-x: auto; }

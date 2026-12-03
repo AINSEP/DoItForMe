@@ -1,16 +1,16 @@
-.difm-skill-section { margin-bottom: 18px; }
-.difm-skill-section h2 { margin: 0 0 8px; font-size: 1rem; }
-.difm-skill-section .difm-skill-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.difm-skill-section { margin-bottom: var(--space-5); }
+.difm-skill-section h2 { margin: 0 0 var(--space-2); font-size: var(--text-lg); }
+.difm-skill-section .difm-skill-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .difm-skill-section .difm-skill-row small { display: block; }
 .difm-skill-diff {
   max-height: 48vh;
   overflow: auto;
-  padding: 12px;
+  padding: var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .difm-skill-diff span { display: block; }
-.difm-skill-diff span[data-change="add"] { background: color-mix(in srgb, #218c53 21%, transparent); }
-.difm-skill-diff span[data-change="remove"] { background: color-mix(in srgb, #d74949 21%, transparent); }
+.difm-skill-diff span[data-change="add"] { background: color-mix(in srgb, var(--success) 21%, transparent); }
+.difm-skill-diff span[data-change="remove"] { background: color-mix(in srgb, var(--danger) 21%, transparent); }

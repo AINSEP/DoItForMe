@@ -4,8 +4,10 @@ export const designChannels = { request: 'difm:design:request', changed: 'difm:d
 
 export const deviceFrame = z.enum(['phone', 'tablet', 'desktop']);
 export type DeviceFrame = z.infer<typeof deviceFrame>;
-export const frameSizes: Record<DeviceFrame, { width: number; height: number }> = {
-  phone: { width: 393, height: 852 }, tablet: { width: 834, height: 1194 }, desktop: { width: 1440, height: 900 },
+/** Device viewports. A screen grows past its viewport to its full content height, up to maxHeight. */
+export const frameSizes: Record<DeviceFrame, { width: number; height: number; maxHeight: number }> = {
+  phone: { width: 393, height: 852, maxHeight: 2600 }, tablet: { width: 834, height: 1194, maxHeight: 3600 },
+  desktop: { width: 1440, height: 900, maxHeight: 6000 },
 };
 
 export const designFonts = ['DM Sans', 'Space Grotesk', 'System Sans', 'System Serif', 'System Rounded', 'Mono'] as const;
@@ -67,8 +69,9 @@ export type SketchSpec = { id: string } & (
   | { type: 'image'; assetId: string; x: number; y: number; width: number; height: number }
 );
 
+/** width and height are board sizes; contentHeight is the rendered page height in device CSS px (at least the viewport). */
 export type DesignScreen = {
-  id: string; title: string; frame: DeviceFrame; x: number; y: number; width: number; height: number;
+  id: string; title: string; frame: DeviceFrame; x: number; y: number; width: number; height: number; contentHeight: number;
   html: string; css: string; revision: number; marks: ScreenMark[]; thumbnailRevision: number | null;
 };
 export type DesignAsset = { id: string; label: string; mime: string; dataUrl: string; width: number; height: number };
@@ -104,7 +107,7 @@ export const designInputs = {
   annotate: z.strictObject({ ...screen, marks: z.array(screenMark).max(40), replace: z.boolean().optional() }),
   export: z.strictObject({ ...board, format: z.enum(['html', 'react']) }),
   layoutSave: z.strictObject({ ...board, positions: z.array(z.strictObject({ screenId: id, x: coordinate, y: coordinate, width: z.number().min(40).max(8000) })).max(200), sketch: z.array(z.record(z.string(), z.unknown())).max(4000) }),
-  thumbnailSave: z.strictObject({ ...screen, revision: z.number().int().positive(), dataUrl: z.string().max(4_000_000).regex(/^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/=]+$/u) }),
+  thumbnailSave: z.strictObject({ ...screen, revision: z.number().int().positive(), height: z.number().int().min(200).max(6000).optional(), dataUrl: z.string().max(4_000_000).regex(/^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/=]+$/u) }),
   markupSave: z.strictObject({ ...screen, dataUrl: z.string().max(8_000_000).regex(/^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/=]+$/u), note: z.string().max(4000) }),
 } as const;
 

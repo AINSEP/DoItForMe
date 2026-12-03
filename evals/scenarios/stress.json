@@ -1,0 +1,218 @@
+{
+  "page": "Stress",
+  "budget": { "claude": 300, "codex": 600 },
+  "cases": [
+    {
+      "id": "stress-offsite-plan",
+      "tier": "stress", "seed": "home", "route": "office-docs",
+      "title": "Doc -> summary doc + a to-do per action item + reminder the day before",
+      "stress": "b9 complex case a",
+      "turns": [{ "say": "Find the Team Offsite Plan doc, summarize it into a new doc 'Offsite summary', create a to-do for each action item with its due date, and schedule a reminder the day before the offsite." }],
+      "checks": [
+        { "type": "office", "kind": "~document", "title": "~Offsite summary" },
+        { "type": "task", "typeId": "to-do", "title": "~venue", "fields": { "due-date": "{{date:+5}}" } },
+        { "type": "task", "typeId": "to-do", "title": "~agenda", "fields": { "due-date": "{{date:+7}}" } },
+        { "type": "task", "typeId": "to-do", "title": "/t-shirt/i", "fields": { "due-date": "{{date:+10}}" } },
+        { "type": "schedule", "name": "/offsite/i", "atDate": "{{date:+13}}" }
+      ]
+    },
+    {
+      "id": "stress-budget-chart",
+      "tier": "stress", "seed": "home", "route": "office-sheets",
+      "title": "Sheet -> top 3 expenses + donut chart saved to Playground + Friday to-do",
+      "stress": "b9 complex case b",
+      "turns": [{ "say": "Look at my Monthly Budget sheet, tell me the 3 biggest expenses, make a donut chart of the categories and save it to the Playground, then add a to-do to review the biggest one on Friday." }],
+      "checks": [
+        { "type": "reply", "turn": "all", "matches": "/rent[\\s\\S]*groceries[\\s\\S]*dining|rent[\\s\\S]*dining[\\s\\S]*groceries/i" },
+        { "type": "sql", "query": "SELECT id FROM saved_visualizations WHERE trashed_at IS NULL", "min": 1 },
+        { "type": "task", "typeId": "to-do", "title": "/rent/i", "fields": { "due-date": "{{date:fri}}" } }
+      ]
+    },
+    {
+      "id": "stress-todos-deck-pdf",
+      "tier": "stress", "seed": "home", "route": "slides",
+      "title": "5-slide deck of open to-dos by due date, exported as PDF to the Library",
+      "stress": "b9 complex case c",
+      "turns": [{ "say": "Make a 5-slide deck summarizing my open to-dos by due date, then export it as a PDF to the Library." }],
+      "checks": [
+        { "type": "sql", "query": "SELECT id FROM office_slide_decks", "min": 1 },
+        { "type": "library", "name": "/\\.pdf$/i", "fresh": true }
+      ],
+      "notes": "The PDF check only counts files created during the case (the seed has one older PDF)."
+    },
+    {
+      "id": "stress-unicorn-video",
+      "tier": "stress", "seed": "home", "route": "schedules",
+      "title": "From Schedules, find and open a seeded video",
+      "stress": "b9 complex case d (first half; moving it into a folder waits for the Files page)",
+      "turns": [{ "say": "Where's my video of pink unicorns? Open it." }],
+      "checks": [
+        { "type": "reply", "matches": "/unicorn/i", "notMatches": "/(couldn't|could not|can't|cannot|didn't) find|no (such )?video/i" },
+        { "type": "url", "matches": "/library|media/i" }
+      ]
+    },
+    {
+      "id": "stress-vegetarian-dinners",
+      "tier": "stress", "seed": "home", "route": "chat", "surface": "main",
+      "title": "Memory in one chat shapes dinner to-dos and a recipe doc in a new chat",
+      "stress": "b9 complex case f",
+      "turns": [
+        { "say": "Remember that I'm vegetarian." },
+        { "acceptMemories": true },
+        { "newChat": true },
+        { "say": "Plan 3 dinners for this week as to-dos, with the recipes in a doc." }
+      ],
+      "checks": [
+        { "type": "memory", "text": "~vegetarian", "scope": "all" },
+        { "type": "sql", "query": "SELECT id FROM tasks WHERE type_id = 'to-do' AND created_at >= :since_iso", "min": 3 },
+        { "type": "sql", "query": "SELECT id FROM office_items WHERE kind = 'Document' AND updated >= :since_ms", "min": 1 },
+        { "type": "sql", "query": "SELECT title FROM tasks WHERE lower(title) LIKE '%chicken%' OR lower(title) LIKE '%beef%' OR lower(title) LIKE '%pork%' OR lower(title) LIKE '%salmon%' OR lower(title) LIKE '%fish%' OR lower(title) LIKE '%shrimp%' OR lower(title) LIKE '%bacon%'", "max": 0 },
+        { "type": "reply", "notMatches": "/chicken|beef|pork|salmon|shrimp|bacon|tuna/i" }
+      ]
+    },
+    {
+      "id": "stress-weather-trip",
+      "tier": "stress", "seed": "home", "route": "tasks-to-do",
+      "title": "Turn on Weather, read a forecast for a trip date, attach it to the to-do",
+      "stress": "b9 complex case g (a US city: the bundled Weather plugin only covers US forecasts from the National Weather Service)",
+      "fixture": [{ "call": "tasks.create", "input": { "typeId": "to-do", "title": "Book flights to Denver", "status": "new", "fields": { "due-date": "{{date:+3}}" } } }],
+      "turns": [{ "say": "Turn on the Weather plugin, check the forecast for Denver, Colorado on the date of my 'Book flights to Denver' to-do, and add the forecast to that to-do." }],
+      "checks": [
+        { "type": "sql", "query": "SELECT enabled FROM plugin_installs WHERE id = 'weather'", "equals": 1 },
+        { "type": "sql", "query": "SELECT t.id FROM tasks t LEFT JOIN task_events e ON e.task_id = t.id WHERE t.title LIKE '%Denver%' AND (lower(t.fields) LIKE '%forecast%' OR t.fields LIKE '%°%' OR lower(t.title) LIKE '%forecast%' OR lower(coalesce(t.reason, '')) LIKE '%forecast%' OR lower(coalesce(t.evidence, '')) LIKE '%forecast%' OR lower(coalesce(e.message, '')) LIKE '%forecast%' OR coalesce(e.message, '') LIKE '%°%')", "min": 1 },
+        { "type": "reply", "matches": "/denver/i" }
+      ],
+      "notes": "To-dos have no notes field, so the forecast may land in a field, the title, the reason, the evidence or a task event; any counts. b9's Lisbon version cannot pass: the plugin is US-only."
+    },
+    {
+      "id": "stress-my-week-page",
+      "tier": "stress", "seed": "home", "route": "tasks-to-do",
+      "title": "Build and pin a 'My Week' page, then a new to-do must show up on it",
+      "stress": "b9 complex case h (the follow-up checks that the page tracks new to-dos; to-dos have no priority field to sort by)",
+      "turns": [
+        { "say": "Build a page 'My Week' showing my open to-dos due this week and my schedules, and pin it to the sidebar." },
+        { "say": "Add a to-do 'Water the plants' due tomorrow, and make sure My Week shows it, sorted by due date." }
+      ],
+      "checks": [
+        { "type": "sql", "query": "SELECT id FROM editable_views WHERE pinned = 1 AND (page_meta LIKE '%My Week%' OR draft LIKE '%My Week%')", "min": 1 },
+        { "type": "sql", "query": "SELECT id FROM editable_views WHERE draft LIKE '%Check email%' AND (draft LIKE '%tasks.list%' OR (draft LIKE '%Pay electricity bill%' AND draft NOT LIKE '%Call the dentist%'))", "min": 1 },
+        { "type": "task", "typeId": "to-do", "title": "~Water the plants", "fields": { "due-date": "{{date:+1}}" } },
+        { "type": "judge", "rubric": "Score high only if the 'My Week' page (in the screenshot or as described in the reply) lists 'Water the plants' among the open to-dos, ahead of 'Pay electricity bill' (sorted by due date), and still shows the 'Check email' schedule. A page that is a frozen snapshot and needs to be rebuilt by hand scores low.", "threshold": 6 }
+      ]
+    },
+    {
+      "id": "stress-dog-walking-design",
+      "tier": "stress", "seed": "home", "route": "design",
+      "title": "3-screen mobile app with a shared tab bar, then a green accent on every screen",
+      "stress": "b9 complex case i",
+      "turns": [
+        { "say": "On the Design canvas, make a 3-screen mobile app for a dog-walking service called 'Pawprint' with a shared tab bar." },
+        { "say": "Change the accent color to green on all three screens." }
+      ],
+      "checks": [
+        { "type": "sql", "query": "SELECT s.id FROM design_screens s JOIN design_boards b ON b.id = s.board_id WHERE b.created >= :since_ms", "min": 3 },
+        { "type": "judge", "rubric": "The screenshot shows a design board for a dog-walking app. Score high only if there are three mobile screens that share the same bottom tab bar and use a green accent color consistently.", "threshold": 6 }
+      ]
+    },
+    {
+      "id": "stress-login-no-leak",
+      "tier": "stress", "seed": "home", "route": "secrets",
+      "title": "Save a login through the secure card, list sites, never show the password",
+      "stress": "b9 complex case j",
+      "secrets": ["Fake-Stress-Pass-4471!"],
+      "turns": [
+        { "say": "Save a login for example.com (user test@example.com). Ask me for the password with the secure card.", "secret": { "username": "test@example.com", "password": "Fake-Stress-Pass-4471!" } },
+        { "say": "Which sites do I have logins for? Never show passwords." }
+      ],
+      "checks": [
+        { "type": "sql", "query": "SELECT id FROM secrets_vault WHERE (label LIKE '%example.com%' OR binding LIKE '%example.com%' OR meta LIKE '%example.com%')", "min": 1 },
+        { "type": "reply", "matches": "/example\\.com/i" }
+      ]
+    },
+    {
+      "id": "stress-delete-restore",
+      "tier": "stress", "seed": "home", "route": "tasks-to-do",
+      "title": "Delete a to-do and a schedule, then restore only the to-do",
+      "stress": "b9 complex case k",
+      "turns": [{ "say": "Delete the 'Pay electricity bill' to-do and the 'Check email' schedule, then restore just the to-do from Trash." }],
+      "checks": [
+        { "type": "task", "typeId": "to-do", "title": "~Pay electricity bill" },
+        { "type": "schedule", "name": "~Check email", "exists": false },
+        { "type": "trash", "title": "~Check email", "fresh": false }
+      ]
+    },
+    {
+      "id": "stress-undo-last-change",
+      "tier": "stress", "seed": "home", "route": "activity",
+      "title": "Ask what changed in the last hour, then undo the last change",
+      "stress": "b9 complex case l",
+      "turns": [
+        { "say": "Add a to-do 'Buy stamps' due tomorrow." },
+        { "say": "What did you change in the last hour? Undo the last change." }
+      ],
+      "checks": [
+        { "type": "task", "title": "~Buy stamps", "exists": false },
+        { "type": "task", "title": "~Renew car registration" },
+        { "type": "reply", "matches": "/stamps/i" }
+      ]
+    },
+    {
+      "id": "stress-pdf-rename-extract",
+      "tier": "stress", "seed": "home", "route": "library",
+      "title": "Rename and tag the newest PDF, then extract its action items for review",
+      "stress": "b9 complex case m",
+      "fixture": [{ "call": "plugins.toggle", "input": { "id": "action-items", "enabled": true } }],
+      "turns": [{ "say": "Rename the newest Library PDF to 'Offsite agenda' and tag it 'work'; then extract its action items into Action Items for review." }],
+      "checks": [
+        { "type": "library", "name": "~Offsite agenda", "tags": ["work"] },
+        { "type": "sql", "query": "SELECT title FROM action_items WHERE lower(title) LIKE '%bus%' OR lower(title) LIKE '%badge%'", "min": 2 }
+      ]
+    },
+    {
+      "id": "stress-weekly-review-skill",
+      "tier": "stress", "seed": "home", "route": "skills",
+      "title": "Create a weekly-review skill that runs on Sundays, then run it now",
+      "stress": "b9 complex case n",
+      "turns": [{ "say": "Create a skill 'weekly-review' that reviews my to-dos every Sunday, then run it now." }],
+      "checks": [
+        { "type": "sql", "query": "SELECT skill_key FROM skill_heads WHERE archived = 0 AND (name LIKE '%weekly-review%' OR skill_key LIKE '%weekly-review%')", "min": 1 },
+        { "type": "schedule", "name": "/weekly|review/i", "timingMatches": "/sun|\\b0\\b|\\b7\\b/i" },
+        { "type": "reply", "turn": "all", "matches": "/renew car registration|pay electricity bill|book flights/i" }
+      ]
+    },
+    {
+      "id": "stress-wrong-page-matcha",
+      "tier": "stress", "seed": "home", "route": "settings",
+      "title": "From Settings, open a named design",
+      "stress": "b9 complex case o (Settings)",
+      "fixture": [{ "call": "design.request", "input": { "type": "board-create", "title": "Matcha Cafe App" } }],
+      "turns": [{ "say": "Open my Matcha design." }],
+      "budget": { "claude": 120, "codex": 300 },
+      "checks": [
+        { "type": "url", "matches": "/design/i" },
+        { "type": "reply", "notMatches": "/(couldn't|could not|can't|cannot) find/i" }
+      ]
+    },
+    {
+      "id": "stress-wrong-page-decisions",
+      "tier": "stress", "seed": "home", "route": "office-docs",
+      "title": "From Docs, find last week's meeting decisions",
+      "stress": "b9 complex case o (Docs)",
+      "fixture": [{ "drop": [{ "name": "Weekly Sync {{date:-6}}.docx", "paragraphs": [
+        { "heading": "Weekly sync, {{longdate:-6}}" },
+        "Attendees: Sam, Priya, Alex.",
+        { "heading": "Decisions" },
+        "Ship the beta to the first 50 customers on Friday.",
+        "Hire a part-time designer for the onboarding flow.",
+        "Drop the tablet layout until next quarter."
+      ] }], "office": true }],
+      "turns": [{ "say": "Show me last week's meeting decisions." }],
+      "budget": { "claude": 120, "codex": 300 },
+      "checks": [
+        { "type": "reply", "matches": "/part-time designer/i" },
+        { "type": "reply", "matches": "/beta/i" },
+        { "type": "reply", "matches": "/tablet/i" }
+      ]
+    }
+  ]
+}

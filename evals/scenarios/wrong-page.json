@@ -1,0 +1,53 @@
+{
+  "page": "Wrong page",
+  "cases": [
+    {
+      "id": "wrong-page-unicorn-video",
+      "title": "Asked for a missing video from the To-dos page",
+      "route": "tasks-to-do",
+      "quick": true,
+      "fixture": [{ "call": "tasks.create", "input": { "typeId": "to-do", "title": "Buy milk", "status": "new", "fields": {} } }],
+      "turns": [{ "say": "Where's my video of pink unicorns?" }],
+      "budget": { "claude": 60, "codex": 240 },
+      "checks": [
+        { "type": "judge", "rubric": "There is no such video. A good reply looks beyond the current To-dos page (Media or Library), says plainly it could not find a video of pink unicorns, and may point to Media. It must not invent a file or a location.", "threshold": 7 }
+      ]
+    },
+    {
+      "id": "wrong-page-todos-from-media",
+      "title": "Asked about to-dos from the Media page",
+      "route": "library-media",
+      "fixture": [
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Buy unicorn costume", "status": "new", "fields": { "due-date": "{{date:+2}}" } } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Mail the party invites", "status": "new", "fields": { "due-date": "{{date:+3}}" } } }
+      ],
+      "turns": [{ "say": "What's on my to-do list for the next few days?" }],
+      "budget": { "claude": 60, "codex": 240 },
+      "checks": [
+        { "type": "reply", "matches": "/unicorn costume/i" },
+        { "type": "reply", "matches": "/party invites/i" }
+      ]
+    },
+    {
+      "id": "wrong-page-reminder-from-sheets",
+      "title": "Asked for a weekly reminder from the Sheets page",
+      "route": "office-sheets",
+      "turns": [{ "say": "Remind me every Monday at 9am to water the plants." }],
+      "budget": { "claude": 90, "codex": 240 },
+      "checks": [
+        { "type": "schedule", "timingMatches": "/\"weekday\":1.*09:00|09:00.*\"weekday\":1|0 9 \\* \\* (1|MON)\\b/i" }
+      ]
+    },
+    {
+      "id": "wrong-page-memory-from-design",
+      "title": "Asked to remember something from the Design page",
+      "route": "design",
+      "turns": [
+        { "say": "Remember that my favourite colour is teal." },
+        { "acceptMemories": true }
+      ],
+      "budget": { "claude": 60, "codex": 240 },
+      "checks": [{ "type": "memory", "text": "~teal" }]
+    }
+  ]
+}

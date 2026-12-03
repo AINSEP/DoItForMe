@@ -1,10 +1,10 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useT } from '@jini-ai/ui';
-import { SecretInput } from '@jini-ai/ui-kit/react';
 import type { ExtEventRenderProps } from '@jini-ai/chat/react';
 import type { z } from 'zod';
 import { secretCard, secretCardSavedEvent, type secretAnswer } from '../../contracts/secrets.ts';
 import { readBridge } from '../bridge.ts';
+import { noCaptureAttrs, VaultSecretInput } from './VaultSecretInput.tsx';
 
 const status = {
   saved: 'Credential saved.',
@@ -19,13 +19,37 @@ export function secretCardSlot({ data }: { data: unknown }) {
 const defaultFields = [{ name: 'token', label: 'API key', required: true, masked: true }];
 type Pending = Extract<z.infer<typeof secretCard>, { status: 'pending' }>;
 
+type Send = (input: Omit<z.infer<typeof secretAnswer>, 'id'>) => void;
+
+/** Reads the card's fields without a <form>: a native submit is what makes browsers offer to save a password. */
+function useFieldBox(send: Send) {
+  const box = useRef<HTMLDivElement>(null);
+  const inputs = () => [...box.current?.querySelectorAll<HTMLInputElement>('input[name]') ?? []];
+  const clear = () => { for (const field of inputs()) field.value = ''; };
+  const submit = () => {
+    const fields = inputs();
+    const invalid = fields.find((field) => !field.checkValidity());
+    if (invalid) { invalid.reportValidity(); return; }
+    const { token, ...extra } = Object.fromEntries(fields.map((field) => [field.name, field.value]));
+    clear();
+    send({ value: token ?? '', fields: extra });
+  };
+  const cancel = () => { clear(); send({ value: null }); };
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement)) return;
+    event.preventDefault();
+    submit();
+  };
+  return { box, submit, cancel, onKeyDown };
+}
+
 function ChatSecretForm({ id, description, fields = defaultFields, submitLabel, onAnswered }: Pending & { onAnswered?: () => void }) {
   const t = useT();
   const bridge = readBridge({ win: window })?.secrets;
   const fieldId = useId();
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
-  const send = (input: Omit<z.infer<typeof secretAnswer>, 'id'>) => {
+  const send: Send = (input) => {
     if (!bridge || submitted) return;
     setSubmitted(true);
     setError('');
@@ -34,32 +58,26 @@ function ChatSecretForm({ id, description, fields = defaultFields, submitLabel, 
       setSubmitted(false);
     });
   };
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const { token, ...extra } = Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, String(value)]));
-    send({ value: token ?? '', fields: extra });
-    form.reset();
-  };
-  return <form className="difm-secret-form" onSubmit={submit}>
+  const { box, submit, cancel, onKeyDown } = useFieldBox(send);
+  return <div ref={box} role="group" aria-label={t('Credential request')} className="difm-secret-form" onKeyDown={onKeyDown}>
     {description && <p>{t(description)}</p>}
     {fields.map(({ name, label, hint, required, masked, secret }, index) => {
       const id = `${fieldId}-${index}`;
-      const input = { id, name, autoComplete: 'off', maxLength: 8192, required, disabled: submitted, 'aria-describedby': hint ? id + '-hint' : undefined };
+      const input = { ...noCaptureAttrs, id, name, maxLength: 8192, required, disabled: submitted, 'aria-describedby': hint ? id + '-hint' : undefined };
       return <div className="difm-secret-field" key={name}>
         <label htmlFor={id}>{t(label)}</label>
         {hint && <p id={id + '-hint'}>{t(hint)}</p>}
-        {(masked ?? secret) !== false ? <SecretInput {...input} label={t(label)} toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }} /> : <input {...input} />}
+        {(masked ?? secret) !== false ? <VaultSecretInput {...input} label={t(label)} toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }} /> : <input {...input} />}
       </div>;
     })}
     <div className="difm-mcp-actions">
-      <button className="difm-button is-primary" type="submit" disabled={submitted || !bridge}>{t(submitLabel ?? 'Save key')}</button>
+      <button className="difm-button is-primary" type="button" disabled={submitted || !bridge} onClick={submit}>{t(submitLabel ?? 'Save key')}</button>
       <button className="difm-button" type="button" disabled={submitted || !bridge}
-        onClick={(event) => { event.currentTarget.form?.reset(); send({ value: null }); }}>{t('Cancel')}</button>
+        onClick={cancel}>{t('Cancel')}</button>
     </div>
     {submitted && <p role="status">{t('Submitting…')}</p>}
     {error && <p role="alert">{t(error)}</p>}
-  </form>;
+  </div>;
 }
 
 function CredentialLinks() {
