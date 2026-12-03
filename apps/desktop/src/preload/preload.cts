@@ -223,6 +223,16 @@ const bridge: DifmBridge = {
     },
     import: (input) => ipcRenderer.invoke('difm:pdf:import', input),
     read: (input) => ipcRenderer.invoke('difm:pdf:read', input),
+    open: (input) => ipcRenderer.invoke('difm:pdf:open', input),
+    find: (input) => ipcRenderer.invoke('difm:pdf:find', input),
+    view: (input) => ipcRenderer.invoke('difm:pdf:view', input),
+    viewState: (input) => ipcRenderer.invoke('difm:pdf:view-state', input),
+    onViewChanged: ({ listener }) => {
+      const receive = () => listener();
+      ipcRenderer.on('difm:pdf:view-changed', receive);
+      return () => { ipcRenderer.removeListener('difm:pdf:view-changed', receive); };
+    },
+    startSigning: (input) => ipcRenderer.invoke('difm:pdf:sign-start', input),
     share: (input) => ipcRenderer.invoke('difm:pdf:share', input),
     rename: (input) => ipcRenderer.invoke('difm:pdf:rename', input),
     preview: (input) => ipcRenderer.invoke('difm:pdf:preview', input),

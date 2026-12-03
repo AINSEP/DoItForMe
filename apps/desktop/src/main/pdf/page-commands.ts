@@ -6,12 +6,13 @@ import type { CommandCaller, DesktopRegistry } from '../commands/service.ts';
 import { pdfFileIdPattern } from '../../contracts/pdf.ts';
 import { allowChatPdf } from './access.ts';
 import type { PdfCatalog } from './catalog.ts';
+import type { RequirePdf } from './signing-commands.ts';
 import type { PdfLibrary } from './library.ts';
 import { pdfFileInput } from './schemas.ts';
 
 type Ports = {
   registry: DesktopRegistry; library: PdfLibrary; catalog: PdfCatalog; items?: Library;
-  navigate?: (page: string) => void;
+  requireAccess: RequirePdf; show: (caller: CommandCaller, page: string) => void;
   readPdf: (input: { filePath: string }) => Promise<{ name: string; bytes: Uint8Array }>;
 };
 
@@ -26,19 +27,9 @@ const importInput = z.strictObject({
 /** The PDFs page route. A record route opens the viewer with signing for that PDF. */
 export const pdfPageRoute = (id?: string) => id ? `pdfs/${id}` : 'pdfs';
 
-export function registerPdfPageCommands({ registry, library, catalog, items, navigate, readPdf }: Ports) {
+export function registerPdfPageCommands({ registry, library, catalog, items, requireAccess, show, readPdf }: Ports) {
   const mayUse = (caller: CommandCaller, id: string) =>
     caller.actor === 'user' || allowChatPdf({ scope: caller.chatScope, id, isShared: library.isShared, library: items });
-  const requireAccess = (caller: CommandCaller, id: string) => {
-    if (!library.entry({ id }) || !mayUse(caller, id)) {
-      throw new Error('This PDF is unavailable. Ask the user to share it with the assistant on the PDFs page.');
-    }
-  };
-  /** An assistant turn opens the page in the window that asked; other callers use app-wide navigation. */
-  const show = (caller: CommandCaller, page: string) => {
-    if (caller.chatScope?.openPage) caller.chatScope.openPage(page);
-    else navigate?.(page);
-  };
   registerAction(registry, {
     id: 'pdf.list', input: listInput, risk: 'read',
     description: 'List PDFs on the Office › PDFs page with page counts, dates and signing progress (fields placed and still pending). ' +
@@ -49,7 +40,7 @@ export function registerPdfPageCommands({ registry, library, catalog, items, nav
     id: 'pdf.open', input: pdfFileInput, risk: 'local-reversible',
     description: 'Open a PDF in the PDFs page viewer, where the user can review, fill and sign it.',
     apply: async ({ id }, caller) => {
-      requireAccess(caller, id);
+      requireAccess(id, caller);
       show(caller, pdfPageRoute(id));
       return { opened: await catalog.describe(library.entry({ id })!) };
     },
@@ -57,13 +48,13 @@ export function registerPdfPageCommands({ registry, library, catalog, items, nav
   registerAction(registry, {
     id: 'pdf.rename', input: renameInput, risk: 'local-reversible',
     description: 'Rename a PDF in the Library.',
-    apply: ({ id, name }, caller) => library.rename({ id, name, authorize: () => requireAccess(caller, id) }),
+    apply: ({ id, name }, caller) => library.rename({ id, name, authorize: () => requireAccess(id, caller) }),
   });
   registerPdfImport({ registry, library, catalog, readPdf, requireAccess });
 }
 
 function registerPdfImport({ registry, library, catalog, readPdf, requireAccess }: Pick<Ports, 'registry' | 'library' | 'catalog' | 'readPdf'> & {
-  requireAccess: (caller: CommandCaller, id: string) => void;
+  requireAccess: RequirePdf;
 }) {
   registerAction(registry, {
     id: 'pdf.import', input: importInput, risk: 'local-reversible',
@@ -75,7 +66,7 @@ function registerPdfImport({ registry, library, catalog, readPdf, requireAccess 
     apply: async ({ path: file, reference }, caller) => {
       if (reference) {
         const id = reference.slice(4);
-        requireAccess(caller, id);
+        requireAccess(id, caller);
         return { imported: await catalog.describe(library.entry({ id })!), note: 'This attachment is already listed on the PDFs page.' };
       }
       if (!file || !path.isAbsolute(file) || !/\.pdf$/iu.test(file)) throw new Error('Give an absolute path to a .pdf file.');

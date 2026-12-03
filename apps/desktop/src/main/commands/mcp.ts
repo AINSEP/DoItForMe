@@ -126,6 +126,16 @@ const desktopKeywords = { 'task.update': 'update task set status', 'note.update'
   'pdf.import': 'import add upload PDF from path folder chat attachment',
   'pdf.detect_sign_fields': 'detect find signature sign here fields PDF signing draft needs my signature',
   'pdf.add_field': 'add place signature initials date text field PDF signing page last page',
+  'pdf.add_fields': 'add place several recurring signature initials date fields on every page',
+  'pdf.find_text': 'PDF layout bounds position coordinates find text underscore blank signature rule line anchors',
+  'pdf.signing_state': 'read PDF signing draft fields IDs revision signer names completion',
+  'pdf.view_state': 'read current PDF viewer page zoom find signing tab',
+  'pdf.set_view': 'go to PDF page next previous navigate zoom fit show find signing tab',
+  'pdf.set_signer': 'set signer name choose assigned signer for PDF signing',
+  'pdf.update_field': 'move resize edit assign change signer or required signing field',
+  'pdf.remove_field': 'remove delete empty PDF signing field',
+  'pdf.start_signing': 'start open prepare signer guided signing PDF',
+  'pdf.finish_signing': 'finish finalize save signed PDF certificate approval',
   'skill.create': 'create new make save add skill from this chat reusable procedure workflow SKILL.md learn weekly review' };
 
 function commandCatalog({ registry, installedKeywords }: { registry: DesktopRegistry; installedKeywords: () => Record<string, string>[] }) {

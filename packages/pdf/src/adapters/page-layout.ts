@@ -49,7 +49,7 @@ function underscoreLines(runs: readonly PdfLayoutText[]): PdfLayoutLine[] {
     const step = run.width / Math.max(1, run.text.length);
     for (const match of run.text.matchAll(/_{3,}/gu)) {
       lines.push({ source: 'underscore', x: round(run.x + (match.index ?? 0) * step), y: round(run.y + run.height),
-        width: round(match[0].length * step), near: run.text.slice(0, 80) });
+        width: round(match[0].length * step), blank: match[0], near: run.text.slice(0, 80) });
     }
   }
   return lines;

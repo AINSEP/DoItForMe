@@ -382,7 +382,7 @@ function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorkspaceIpc
   registerSheetsIpc({ registry, ipcMain, assertSender, sheets: library.sheets, library: library.library });
   registerScheduleIpc({ commands: ports.commands, ipcMain, schedules, assertSender });
   registerPdfIpc({ registry, ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }),
-    readPdf: readPickedPdf, items: library.library, navigate: (page) => { ports.commands.navigate({ page }); } });
+    readPdf: readPickedPdf, items: library.library, changed: () => ports.publishChange({ channel: PDF_CHANNELS.viewChanged }), navigate: (page) => { ports.commands.navigate({ page }); } });
   wirePluginCommands({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged, scoped });
   return libraryIpc;
 }

@@ -1,11 +1,15 @@
 import { diagnostic } from '../../i18n/diagnostics.ts';
 import { useFormats } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { PdfResult, PdfViewDocument, PdfViewerPort } from '@difm/pdf';
+import type { PdfBridge, PdfFindMatch } from '../../../contracts/pdf.ts';
+import { IconButton } from '../../components/IconButton.tsx';
+import { signingError } from './signing-state.ts';
+import type { PdfView } from './view-state.ts';
 
 type Document = PdfViewDocument<HTMLCanvasElement>;
-type Match = { page: number; count: number; snippet: string };
+type Match = { page: number; items: PdfFindMatch[] };
 type SearchResult = { matches: Match[]; current: number };
 
 function usePdfDocument({ viewer, bytes }: { viewer: PdfViewerPort<HTMLCanvasElement>; bytes: Uint8Array }) {
@@ -25,7 +29,7 @@ function usePdfDocument({ viewer, bytes }: { viewer: PdfViewerPort<HTMLCanvasEle
   return loaded?.bytes === bytes ? loaded.result : undefined;
 }
 
-function PdfCanvas({ doc, page, children }: { doc: Document; page: number; children?: ReactNode }) {
+function PdfCanvas({ doc, page, zoom, children }: { doc: Document; page: number; zoom: number; children?: ReactNode }) {
   const { t, number } = useFormats();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState('');
@@ -43,7 +47,7 @@ function PdfCanvas({ doc, page, children }: { doc: Document; page: number; child
     });
     return () => controller.abort();
   }, [doc, page]);
-  return <div className="difm-pdf-paper">
+  return <div className="difm-pdf-paper" style={{ '--pdf-scale': zoom / 100 } as CSSProperties}>
     {error && <p role="alert">{diagnostic(error, t)}</p>}
     <div className="difm-pdf-canvas-frame">
       <canvas ref={canvas} hidden={Boolean(error)} aria-label={t('PDF page {v1}', { v1: number(page) })} />
@@ -52,108 +56,134 @@ function PdfCanvas({ doc, page, children }: { doc: Document; page: number; child
   </div>;
 }
 
-function matchPage({ text, query, page }: { text: string; query: string; page: number }): Match | undefined {
-  const raw = text.replace(/\s+/gu, ' ');
-  const normalized = raw.normalize('NFC').toLowerCase();
-  const first = normalized.indexOf(query);
-  if (first < 0) return;
-  let count = 0;
-  for (let index = first; index >= 0; index = normalized.indexOf(query, index + query.length)) count++;
-  const snippet = raw.slice(Math.max(0, first - 36), first + query.length + 48);
-  return { page, count, snippet };
-}
-
-async function searchPages({ doc, query, signal }: { doc: Document; query: string; signal: AbortSignal }): Promise<PdfResult<Match[]>> {
-  const matches: Match[] = [];
-  for (let page = 1; page <= doc.pageCount && !signal.aborted; page++) {
-    const result = await doc.text({ page });
-    if (result.kind !== 'ok') return result;
-    const match = matchPage({ page, text: result.value.text, query });
-    if (match) matches.push(match);
-  }
-  return { kind: 'ok', value: matches };
-}
-
-function useFind({ doc, setPage }: { doc: Document; setPage: (page: number) => void }) {
-  const active = useRef<AbortController>(null);
+function useFind({ bridge, id, setPage }: { bridge: PdfBridge; id: string; setPage: (page: number) => void }) {
+  const generation = useRef(0);
   const [query, setQuery] = useState('');
   const [result, setResult] = useState<SearchResult>();
   const [status, setStatus] = useState('');
-  useEffect(() => () => active.current?.abort(), [doc]);
+  useEffect(() => () => { generation.current++; }, [id]);
   const find = async () => {
-    const normalized = query.trim().replace(/\s+/gu, ' ').normalize('NFC').toLowerCase();
-    if (!normalized) return;
-    active.current?.abort();
-    const controller = new AbortController();
-    active.current = controller;
+    if (!query.trim()) return;
+    const request = ++generation.current;
     setResult(undefined);
     setStatus('Searching…');
-    const found = await searchPages({ doc, query: normalized, signal: controller.signal });
-    if (controller.signal.aborted) return;
-    if (found.kind !== 'ok') return setStatus(found.message);
-    setStatus(found.value.length ? '' : 'No matches.');
-    setResult({ matches: found.value, current: 0 });
-    if (found.value[0]) setPage(found.value[0].page);
+    try {
+      const found = await bridge.find({ id, query, includeLines: false });
+      if (request !== generation.current) return;
+      const pages = new Map<number, PdfFindMatch[]>();
+      for (const item of found) {
+        const items = pages.get(item.page) ?? [];
+        items.push(item);
+        pages.set(item.page, items);
+      }
+      const matches = Array.from(pages, ([page, items]) => ({ page, items }));
+      setStatus(matches.length ? '' : 'No matches.');
+      setResult({ matches, current: 0 });
+      if (matches[0]) setPage(matches[0].page);
+    } catch (error) {
+      if (request === generation.current) setStatus(signingError(error));
+    }
   };
-  const move = ({ delta }: { delta: number }) => {
+  const move = (delta: number) => {
     if (!result?.matches.length) return;
     const current = (result.current + delta + result.matches.length) % result.matches.length;
     setResult({ ...result, current });
     setPage(result.matches[current]!.page);
   };
-  return { query, status, result, find, move, setQuery: ({ value }: { value: string }) => {
-    active.current?.abort();
+  return { query, status, result, find, move, setQuery: (value: string) => {
+    generation.current++;
     setStatus('');
     setResult(undefined);
     setQuery(value);
   } };
 }
 
-function PdfSearch({ doc, setPage }: { doc: Document; setPage: (page: number) => void }) {
+function PdfSearch({ search }: { search: ReturnType<typeof useFind> }) {
   const { t, number } = useFormats();
-  const { find, query, status, result, move, setQuery } = useFind({ doc, setPage });
+  const { find, query, status, result, move, setQuery } = search;
   const match = result?.matches[result.current];
-  return <div className="difm-pdf-search">
+  return <div className="difm-pdf-search" id="pdf-find">
     <form className="difm-pdf-controls" onSubmit={(event) => { event.preventDefault(); void find(); }}>
-      <input type="search" aria-label={t('Find text in PDF')} placeholder={t('Find text…')} value={query} maxLength={240}
-        onChange={(event) => setQuery({ value: event.currentTarget.value })} />
-      <button disabled={!query.trim()}>{t('Find')}</button>
+      <input autoFocus type="search" aria-label={t('Find text in PDF')} placeholder={t('Find text…')} value={query} maxLength={240}
+        onChange={(event) => setQuery(event.currentTarget.value)} />
+      <button type="submit" className="difm-button" disabled={!query.trim()}>{t('Find')}</button>
       {match && <>
-        <button type="button" aria-label={t('Previous matching page')} title={t('Previous matching page')} onClick={() => move({ delta: -1 })}>‹</button>
-        <button type="button" aria-label={t('Next matching page')} title={t('Next matching page')} onClick={() => move({ delta: 1 })}>›</button>
+        <IconButton icon="arrow-up-s-line" label={t('Previous matching page')} onClick={() => move(-1)} />
+        <IconButton icon="arrow-down-s-line" label={t('Next matching page')} onClick={() => move(1)} />
       </>}
     </form>
     <div className="difm-pdf-find-result" role="status">
-      {status ? diagnostic(status, t, number) : (match && t('Page {v1} · {v2} matches · {v3}', { v1: number(match.page), v2: number(match.count), v3: match.snippet }))}
+      {status ? diagnostic(status, t, number) : (match && t('Page {v1} · {v2} matches · {v3}',
+        { v1: number(match.page), v2: number(match.items.length), v3: match.items[0]!.text.slice(0, 100) }))}
     </div>
   </div>;
 }
 
-export type PdfViewerNavigation = { page: number; setPage: (page: number) => void; overlay?: (page: number) => ReactNode };
+function FindHighlights({ items }: { items: PdfFindMatch[] }) {
+  const first = useRef<HTMLSpanElement>(null);
+  useEffect(() => { first.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [items]);
+  return <div className="difm-pdf-highlights" aria-hidden="true">
+    {items.map(({ bounds: { x, y, width, height } }, index) => <span key={index} ref={index === 0 ? first : undefined}
+      style={{ left: x * 100 + '%', top: y * 100 + '%', width: width * 100 + '%', height: height * 100 + '%' }} />)}
+  </div>;
+}
 
-function PdfPages({ doc, page, setPage, searchable, overlay }: PdfViewerNavigation & { doc: Document; searchable: boolean }) {
+export type PdfViewerNavigation = { overlay?: (page: number) => ReactNode };
+
+type PdfPagesProps = PdfViewerNavigation & { doc: Document; searchable: boolean; bridge: PdfBridge; id: string; view: PdfView };
+
+function PdfToolbar({ page, pageCount, view, searchable, findButton }: {
+  page: number; pageCount: number; view: PdfView; searchable: boolean; findButton: React.RefObject<HTMLButtonElement | null>;
+}) {
   const { t, number } = useFormats();
-  return <div className="difm-pdf-viewer">
-    <div className="difm-pdf-toolbar">
-      <div className="difm-pdf-controls" aria-label={t('Page navigation')}>
-        <button disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('Previous')}</button>
-        <span>{number(page)} / {number(doc.pageCount)}</span>
-        <button disabled={page >= doc.pageCount} onClick={() => setPage(page + 1)}>{t('Next')}</button>
+  const { zoom, findOpen } = view.state;
+  const setPage = (next: number) => view.change({ page: next });
+  return <div className="difm-pdf-toolbar" role="group" aria-label={t('PDF viewer tools')}>
+      <div className="difm-pdf-controls" role="group" aria-label={t('Page navigation')}>
+        <IconButton icon="arrow-left-s-line" label={t('Previous page')} disabled={page <= 1} onClick={() => setPage(page - 1)} />
+        <span className="difm-pdf-page-number" aria-live="polite">{number(page)} / {number(pageCount)}</span>
+        <IconButton icon="arrow-right-s-line" label={t('Next page')} disabled={page >= pageCount} onClick={() => setPage(page + 1)} />
       </div>
-      {searchable && <PdfSearch doc={doc} setPage={setPage} />}
-    </div>
-    <PdfCanvas key={page} doc={doc} page={page}>{overlay?.(page)}</PdfCanvas>
+      <div className="difm-pdf-controls">
+        <IconButton icon="zoom-out-line" label={t('Zoom out')} disabled={zoom <= 50} onClick={() => view.change({ zoom: Math.max(50, zoom - 25) })} />
+        <IconButton icon="fullscreen-line" label={t('Fit to width')} disabled={zoom === 100} onClick={() => view.change({ zoom: 100 })} />
+        <IconButton icon="zoom-in-line" label={t('Zoom in')} disabled={zoom >= 250} onClick={() => view.change({ zoom: Math.min(250, zoom + 25) })} />
+        {zoom !== 100 && <span className="difm-pdf-zoom" aria-live="polite">{number(zoom)}%</span>}
+      </div>
+      <IconButton ref={findButton} icon="search-line" label={t(searchable ? 'Find text in PDF' : 'No searchable text layer was found.')}
+        disabled={!searchable} aria-expanded={searchable && findOpen} aria-controls={searchable && findOpen ? 'pdf-find' : undefined}
+        onClick={() => view.change({ findOpen: !findOpen })} />
+    </div>;
+}
+
+function PdfPages({ doc, view, searchable, overlay, bridge, id }: PdfPagesProps) {
+  const { zoom, findOpen } = view.state;
+  const page = Math.min(view.state.page, doc.pageCount);
+  const setPage = (next: number) => view.change({ page: next });
+  const search = useFind({ bridge, id, setPage });
+  const findButton = useRef<HTMLButtonElement>(null);
+  const matches = findOpen ? search.result?.matches.find((match) => match.page === page)?.items : undefined;
+  return <div className="difm-pdf-viewer" onKeyDown={(event) => {
+    if (event.key === 'Escape' && findOpen) {
+      view.change({ findOpen: false });
+      findButton.current?.focus();
+    }
+  }}>
+    <PdfToolbar page={page} pageCount={doc.pageCount} view={view} searchable={searchable} findButton={findButton} />
+    {searchable && findOpen && <PdfSearch search={search} />}
+    <PdfCanvas key={page} doc={doc} page={page} zoom={zoom}>
+      {matches && <FindHighlights items={matches} />}
+      {overlay?.(page)}
+    </PdfCanvas>
   </div>;
 }
 
-export function PdfViewer({ bytes, viewer, searchable, navigation }: {
-  bytes: Uint8Array; viewer: PdfViewerPort<HTMLCanvasElement>; searchable: boolean; navigation?: PdfViewerNavigation;
+export function PdfViewer({ bytes, viewer, navigation, ...props }: Omit<PdfPagesProps, 'doc' | 'overlay'> & {
+  bytes: Uint8Array; viewer: PdfViewerPort<HTMLCanvasElement>; navigation?: PdfViewerNavigation;
 }) {
   const t = useT();
   const loaded = usePdfDocument({ bytes, viewer });
-  const [page, setPage] = useState(1);
   if (!loaded) return <p role="status">{t('Opening PDF…')}</p>;
   if (loaded.kind !== 'ok') return <p role="alert">{diagnostic(loaded.message, t)}</p>;
-  const currentPage = Math.min(navigation?.page ?? page, loaded.value.pageCount);
-  return <PdfPages doc={loaded.value} page={currentPage} setPage={navigation?.setPage ?? setPage} searchable={searchable} overlay={navigation?.overlay} />;
+  return <PdfPages {...props} doc={loaded.value} overlay={navigation?.overlay} />;
 }

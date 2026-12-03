@@ -23,7 +23,6 @@ import { LibraryVideo, MediaThumbnail, useBlobUrl } from './MediaPreview.tsx';
 
 const ScanDialog = lazy(() => import('./ocr/ScanDialog.tsx').then(({ ScanDialog }) => ({ default: ScanDialog })));
 
-const PdfFile = lazy(() => import('../pdf/PdfFile.tsx'));
 
 type ItemPorts = LibrarySurface & { item: LibraryItem; sheets?: SheetsBridge; notes?: NotesBridge };
 type ItemDialog = ItemPorts & { tasks?: TasksBridge; conversations?: ConversationBridge; onClose: () => void };
@@ -51,11 +50,20 @@ function DocumentPreview({ item, library }: Pick<ItemPorts, 'item' | 'library'>)
   </>;
 }
 
-function ItemPreview({ item, library, pdf, notes }: ItemPorts) {
+function OpenPdf({ item, pdf }: Pick<ItemPorts, 'item' | 'pdf'>) {
   const t = useT();
+  const action = useLibraryAction();
+  return <div className="difm-library-controls">
+    <button type="button" className="difm-button is-primary" disabled={action.busy}
+      onClick={() => void action.run({ work: async () => { await pdf.open({ id: item.id }); } })}>{t('Open in PDFs')}</button>
+    {action.error && <p role="alert">{t(action.error)}</p>}
+  </div>;
+}
+
+function ItemPreview({ item, library, pdf, notes }: ItemPorts) {
   if (officeFileKind(item)) return <OpenInOffice item={item} />;
   if (item.mime === 'application/pdf') {
-    return <Suspense fallback={<p role="status">{t('Loading PDF viewer…')}</p>}><PdfFile id={item.id} bridge={pdf} /></Suspense>;
+    return <OpenPdf item={item} pdf={pdf} />;
   }
   if (item.kind === 'video') return <LibraryVideo id={item.id} library={library} />;
   if (notes && item.source === legacyDocumentSource) return <LinkedDocument item={item} notes={notes} />;

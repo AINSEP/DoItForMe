@@ -115,6 +115,7 @@ function placementAt(element: HTMLDivElement, clientX: number, clientY: number, 
 export function PdfSigningPage({ page, fields, appearances, suggestions, placement, active, signing, busy, canPlace, add, open, update }: PageProps) {
   const t = useT();
   const layer = useRef<HTMLDivElement>(null);
+  const placing = canPlace && placement;
   return <div ref={layer} className="difm-sign-layer" role="group" data-placement={Boolean(placement)} data-drop={canPlace}
     aria-label={t('Signing fields on page {page}', { page })}
     onDragOver={(event) => {
@@ -129,9 +130,14 @@ export function PdfSigningPage({ page, fields, appearances, suggestions, placeme
       event.preventDefault();
       add(kind, placementAt(event.currentTarget, event.clientX, event.clientY, kind));
     }}
-    onClick={(event) => {
-      if (canPlace && placement && event.target === event.currentTarget) add(placement, placementAt(event.currentTarget, event.clientX, event.clientY, placement));
-    }}>
+  >
+    {placing && <button className="difm-sign-placement" type="button" aria-label={t('Place on this page')}
+      onClick={(event) => {
+        if (!layer.current) return;
+        const rect = event.detail === 0 ? boundsFor(placing, 0.38, 0.46)
+          : placementAt(layer.current, event.clientX, event.clientY, placing);
+        add(placing, rect);
+      }} />}
     {suggestions.map((suggestion, i) => <span key={i} className="difm-sign-suggestion" style={position(suggestion)} aria-hidden="true" />)}
     {fields.map((field) => <FieldTab key={field.id} layer={layer} field={field} active={active === field.id} signing={signing}
       appearance={field.value?.kind === 'mark' ? appearances[field.value.appearanceId] : undefined}

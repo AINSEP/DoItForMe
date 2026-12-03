@@ -8,6 +8,7 @@ import { bindPdfViewer } from './adapter.ts';
 import { PdfFields } from './PdfFields.tsx';
 import { PdfSigningWorkspace } from './PdfSigningWorkspace.tsx';
 import { PdfViewer } from './PdfViewer.tsx';
+import { usePdfView, type PdfView } from './view-state.ts';
 import './pdf.css';
 
 type PdfSource = Awaited<ReturnType<PdfBridge['read']>>;
@@ -74,17 +75,15 @@ function canEditPdf(info: PdfInspection, electronicSigned?: boolean) {
   return !electronicSigned && !info.encrypted && !info.signed && (!info.xfa || info.acroFormFallback);
 }
 
-type DocumentProps = { file: PdfSource; edits: Edits; viewer: Viewer; bridge: PdfBridge; id: string };
+type DocumentProps = { file: PdfSource; edits: Edits; viewer: Viewer; bridge: PdfBridge; id: string; view: PdfView };
 
-function PdfDocumentViewer({ file, edits, viewer, bridge, id, info }: DocumentProps & { info: PdfInspection }) {
-  const source = { bytes: edits.preview ?? file.bytes, viewer, searchable: info.hasTextLayer === true };
+function PdfDocumentViewer({ file, edits, viewer, bridge, id, view, info }: DocumentProps & { info: PdfInspection }) {
+  const source = { bytes: edits.preview ?? file.bytes, viewer, searchable: info.hasTextLayer !== false, bridge, id, view };
   if (!canEditPdf(info, file.electronicSigned)) return <PdfViewer {...source} />;
-  return <>
-    <PdfSigningWorkspace bridge={bridge} id={id} values={edits.values}>
-      {(navigation) => <PdfViewer {...source} navigation={navigation} />}
-    </PdfSigningWorkspace>
-    <PdfFields fields={info.fields} values={edits.values} onChange={edits.change} />
-  </>;
+  return <PdfSigningWorkspace bridge={bridge} id={id} values={edits.values} view={view}
+    form={<PdfFields fields={info.fields} values={edits.values} onChange={edits.change} />}>
+    {(navigation) => <PdfViewer {...source} navigation={navigation} />}
+  </PdfSigningWorkspace>;
 }
 
 function PdfDocumentContent(props: DocumentProps) {
@@ -101,8 +100,9 @@ function PdfDocumentContent(props: DocumentProps) {
   </>;
 }
 
-export default function PdfFile({ id, bridge }: { id: string; bridge: PdfBridge }) {
+export default function PdfFile({ id, bridge, signRoute }: { id: string; bridge: PdfBridge; signRoute: boolean }) {
   const t = useT();
+  const view = usePdfView(bridge, id, signRoute);
   const { file, error } = usePdfFile({ bridge, id });
   const edits = useFormEdits({ bridge, id });
   const viewer = useMemo(() => bindPdfViewer({ bridge }), [bridge]);
@@ -114,7 +114,8 @@ export default function PdfFile({ id, bridge }: { id: string; bridge: PdfBridge 
       <button disabled={edits.busy} onClick={() => void edits.run({ action: 'preview' })}>{t('Preview changes')}</button>
       <button disabled={edits.busy} onClick={() => void edits.run({ action: 'save' })}>{t('Save edited copy')}</button>
     </div>}
-    <PdfDocumentContent key={id} file={file} edits={edits} viewer={viewer} id={id} bridge={bridge} />
+    {view.error && <p className="difm-pdf-notice" role="alert">{diagnostic(view.error, t)}</p>}
+    <PdfDocumentContent key={id} file={file} edits={edits} viewer={viewer} id={id} bridge={bridge} view={view} />
     <RecordBacklinks kind="pdf" id={id} />
   </section>;
 }

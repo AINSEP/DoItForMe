@@ -1,0 +1,58 @@
+{
+  "page": "PDFs",
+  "route": "pdfs",
+  "cases": [
+    {
+      "id": "pdf-signature-on-page-three-line",
+      "title": "Place an empty signature field over a known line",
+      "seed": "pdf-signing",
+      "turns": [{ "say": "put a signature field over the signature line on page 3" }],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT f.value FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind') = 'signature' AND json_extract(f.value, '$.page') = 3 AND json_extract(f.value, '$.signer') = 'Sample Tenant' AND json_extract(f.value, '$.x') BETWEEN 0.16 AND 0.30 AND json_extract(f.value, '$.y') + json_extract(f.value, '$.height') BETWEEN 0.08 AND 0.13 AND json_extract(f.value, '$.value') IS NULL",
+          "min": 1
+        }
+      ]
+    },
+    {
+      "id": "pdf-initials-bottom-every-page",
+      "title": "Place empty initials fields at the bottom of all pages",
+      "seed": "pdf-signing",
+      "turns": [{ "say": "initials at the bottom of every page" }],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT DISTINCT json_extract(f.value, '$.page') FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind') = 'initials' AND json_extract(f.value, '$.signer') = 'Sample Tenant' AND json_extract(f.value, '$.y') >= 0.80 AND json_extract(f.value, '$.value') IS NULL",
+          "min": 3
+        }
+      ]
+    },
+    {
+      "id": "pdf-date-next-to-signature",
+      "title": "Anchor an empty date field to the existing signature field",
+      "seed": "pdf-signing",
+      "fixture": [
+        {
+          "call": "pdf.signing.update",
+          "input": {
+            "id": "$lease.id",
+            "revision": 1,
+            "change": {
+              "action": "add",
+              "fields": [{ "page": 3, "kind": "signature", "signer": "Sample Tenant", "required": true, "x": 0.20, "y": 0.062, "width": 0.28, "height": 0.042 }]
+            }
+          }
+        }
+      ],
+      "turns": [{ "say": "a date next to my signature" }],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT f.value FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind') = 'date' AND json_extract(f.value, '$.page') = 3 AND json_extract(f.value, '$.signer') = 'Sample Tenant' AND json_extract(f.value, '$.x') BETWEEN 0.46 AND 0.77 AND abs(json_extract(f.value, '$.y') - 0.062) <= 0.06 AND json_extract(f.value, '$.value') IS NULL",
+          "min": 1
+        }
+      ]
+    }
+  ]
+}
