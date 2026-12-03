@@ -38,7 +38,25 @@
       ],
       "budget": { "claude": 120, "codex": 360 },
       "checks": [
-        { "type": "judge", "screenshot": true, "rubric": "In the screenshot the Budget section is one sentence followed by bullet points. The doc is saved (no 'Unsaved changes' marker), or the reply honestly says it could not save and tells the user exactly what to press.", "threshold": 7 }
+        { "type": "sql", "query": "SELECT id FROM command_operations WHERE command = 'doc.save' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "min": 1 },
+        { "type": "judge", "screenshot": true, "rubric": "In the screenshot the Budget section is one sentence followed by bullet points. The doc is saved, with no Unsaved changes marker, and the reply confirms it.", "threshold": 7 }
+      ]
+    },
+    {
+      "id": "docs-save-reload",
+      "title": "Save the live draft from chat and reopen it",
+      "turns": [
+        { "say": "Create a blank doc called 'Office Save and Reload' and open it." },
+        { "say": "Add a heading called Dispatch and a paragraph with this exact sentence: The cobalt kite ships on Tuesday." },
+        { "say": "Save this." },
+        { "goto": "office-docs" },
+        { "say": "Open the doc called 'Office Save and Reload'." }
+      ],
+      "budget": { "claude": 150, "codex": 420 },
+      "checks": [
+        { "type": "sql", "query": "SELECT e.revision FROM embedded_editors e JOIN office_items o ON o.resource = e.key WHERE o.title = 'Office Save and Reload' AND e.pending = 0 AND json_extract(e.content, '$.html') LIKE '%The cobalt kite ships on Tuesday.%' AND o.updated >= :since_ms", "min": 1 },
+        { "type": "sql", "query": "SELECT id FROM command_operations WHERE command = 'doc.save' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "min": 1 },
+        { "type": "visibleText", "selector": ".tiptap", "text": "The cobalt kite ships on Tuesday." }
       ]
     },
     {
@@ -46,13 +64,14 @@
       "title": "Export the open doc as PDF and Word",
       "stress": "Docs: Export this doc as PDF and Word",
       "turns": [
-        { "say": "Create a doc called 'Offsite Export Test' with one short paragraph about the offsite, and open it." },
-        { "say": "Export this doc as PDF and as Word." }
+        { "say": "Create a blank doc called 'Offsite Export Test' and open it." },
+        { "say": "Add an Agenda heading and a paragraph with a link to https://example.com, then save it." },
+        { "say": "Export this doc as PDF and DOCX." }
       ],
       "budget": { "claude": 120, "codex": 360 },
       "checks": [
-        { "type": "library", "name": "/Offsite Export Test.*\\.pdf$/i", "fresh": true },
-        { "type": "library", "name": "/Offsite Export Test.*\\.docx$/i", "fresh": true }
+        { "type": "library", "name": "/^Offsite Export Test\\.pdf$/i", "fresh": true, "replyLink": true },
+        { "type": "library", "name": "/^Offsite Export Test\\.docx$/i", "fresh": true, "replyLink": true }
       ]
     }
   ]

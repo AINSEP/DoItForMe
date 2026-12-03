@@ -1,17 +1,28 @@
 import { z } from 'zod';
 import { docSelection, editorAddress, editorRevision } from './embedded-editors.ts';
+import { type DeckExportFormat, type SlideDeck } from './slides.ts';
 
 export const liveDocumentEvent = 'difm.live-document';
 
 const html = z.string().max(4_000_000);
 const token = z.uuid();
+export const maxDeckExportBytes = 64 * 1024 * 1024;
+const snapshot = z.strictObject({
+  revision: editorRevision, storedRevision: editorRevision, dirty: z.boolean(), html, selection: docSelection.optional(),
+});
 export const liveDocumentCall = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('read'), token }),
-  z.strictObject({ type: z.literal('reply'), token, snapshot: z.strictObject({ revision: editorRevision, html, selection: docSelection.optional() }).nullable() }),
+  z.strictObject({ type: z.literal('reply'), token, snapshot: snapshot.nullable() }),
+  z.strictObject({ type: z.literal('saved'), token, storedRevision: editorRevision }),
+  z.strictObject({ type: z.literal('exported'), token, bytes: z.instanceof(Uint8Array)
+    .refine((bytes) => bytes.byteLength > 0 && bytes.byteLength <= maxDeckExportBytes, 'The slide export exceeds its file size limit.') }),
+  z.strictObject({ type: z.literal('failed'), token, error: z.string().max(1000) }),
 ]);
 export type LiveDocumentCall = z.infer<typeof liveDocumentCall>;
-export type LiveDocumentSnapshot = NonNullable<Extract<LiveDocumentCall, { type: 'reply' }>['snapshot']>;
+export type LiveDocumentSnapshot = z.infer<typeof snapshot>;
 export type LiveDocumentOperation = { address: z.infer<typeof editorAddress> } & (
   { type: 'read' } | { type: 'update'; revision: number; html: string }
+  | { type: 'save'; revision?: number; storedRevision: number }
 );
-export type TimedLiveDocumentOperation = LiveDocumentOperation & { expiresAt: number };
+export type DeckRenderOperation = { type: 'exportDeck'; deck: SlideDeck; format: DeckExportFormat };
+export type TimedLiveDocumentOperation = (LiveDocumentOperation | DeckRenderOperation) & { expiresAt: number };

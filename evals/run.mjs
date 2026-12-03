@@ -182,7 +182,7 @@ async function runOne({ page, dataDir, c, engine, attempt }) {
   const seconds = Math.round((Date.now() - t0) / 100) / 10;
   await sleep(1500);
   const replies = repliesSince({ dataDir, since }).map((r) => r.content);
-  const checks = await runChecks({ c: cc, dataDir, since, replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), judgeEngine: opt.judge, log });
+  const checks = await runChecks({ c: cc, dataDir, since, replies, shots: drive.shots, approvals: drive.approvals, page, url: page.url(), judgeEngine: opt.judge, log });
   const failures = await collectFailures({ dataDir, since, engine });
   checks.push({ name: 'failed-tools', what: `<= ${cc.maxFailedTools}`, pass: failures.total <= cc.maxFailedTools, detail: `${failures.total} failed (app ${failures.app}, engine ${failures.engine})${failures.known404 ? `; ${failures.known404} known Jini 404 (check_messages/get_active_context) not counted` : ''}${failures.tools.length ? `: ${failures.tools.join(', ')}` : ''}` });
   checks.push({ name: 'time', what: `<= ${budget}s`, pass: !drive.timedOut && seconds <= budget, detail: `${seconds}s${drive.timedOut ? ' (timed out)' : ''}; turns ${drive.turnTimes.join(', ')}` });

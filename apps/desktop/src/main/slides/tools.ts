@@ -6,20 +6,23 @@ import { z } from 'zod';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import { emptyInput, registerNativeAction } from '../commands/actions.ts';
 import {
-  chartSource, chatDeckComponentId, deckAddSlide, deckApplyTheme, deckCreate, deckExport, deckGet, deckRename, deckMoveSlide,
+  chartSource, chatDeckComponentId, deckAddSlide, deckApplyTheme, deckCreate, deckExport, deckExportMime, deckExportName, deckGet, deckSaved, deckRename, deckMoveSlide,
   deckRemoveSlide, deckUndo, deckUpdateSlide, deckTheme, libraryAsset, slideContent, slideLayout,
   type SlideContent, type SlideDeck,
 } from '../../contracts/slides.ts';
 import type { SlideAssets } from './assets.ts';
 import type { DeckStore } from './store.ts';
+import type { DesktopLibrary } from '../library-wiring.ts';
+import { officeExportFile, saveOfficeExports } from '../library/office-exports.ts';
 
 export const deckGuidance = 'For presentations use deck.create (supply an array of slides to create an outline in one call). ' +
   'For existing decks use deck.list by title, or use the open record ID on the Slides page. Read slide IDs and revision with deck.get, ' +
   'then use deck.add_slide, deck.update_slide, deck.apply_theme or deck.undo. Read a specific slide with deck.get and its slideId. ' +
   'To use a chart or image, use a Library reference shared with this chat. For charts, the range has a label column followed by numeric values. ' +
-  'Use invoke with these command IDs.';
+  'Use deck.open with a deck ID to open it in Slides. Pass that ID to follow-up commands in the same turn. When asked to save a deck, use deck.save to confirm its persisted revision. ' +
+  'Use deck.export for PDF or PPTX, and include its returned path as a Markdown link. Use invoke with these command IDs.';
 
-type Ports = { store: DeckStore; assets: SlideAssets };
+type Ports = { store: DeckStore; assets: SlideAssets; library: Pick<DesktopLibrary, 'library' | 'files'>; navigate: (page: string) => void };
 const catalogId = createLabCatalog({}).catalogId;
 
 function linkedAsset(slide: SlideContent) {
@@ -67,6 +70,50 @@ const fullDeck = outlineSchema.extend({ slides: z.array(slideSchema) });
 const editReply = z.union([fullDeck, outlineSchema]);
 const editResult = (deck: SlideDeck, caller: CommandCaller) => caller.actor === 'user' ? deck : outline(deck);
 
+function savedDeck(store: DeckStore, input: z.infer<typeof deckSaved>, caller: CommandCaller) {
+  const workspace = caller.chatScope?.workspace;
+  const id = input.id ?? (workspace?.page === 'slides' ? workspace.recordId : undefined);
+  if (!id) throw new Error('Open a deck or find its ID with deck.list.');
+  const deck = store.get({ id });
+  if (input.revision !== undefined && input.revision !== deck.revision) {
+    throw new Error('The deck changed. Use its latest saved revision and retry.');
+  }
+  return deck;
+}
+
+function registerDeckFiles({ registry, store, library, navigate }: Ports & { registry: DesktopRegistry }) {
+  registry.register(command({ id: 'deck.open', description: 'Open a specific slide deck by ID in Office → Slides. Find its ID with deck.list.',
+    input: deckGet, output: z.union([fullDeck, outlineSchema.extend({ route: z.string() })]), risk: 'read',
+    apply: ({ id }, caller) => {
+      const deck = store.get({ id });
+      if (caller.actor === 'user') return deck;
+      const page = `slides/${id}`;
+      if (caller.chatScope) caller.chatScope.openPage?.(page);
+      else navigate(page);
+      return { ...outline(deck), route: `#/${page}` };
+    } }));
+  registry.register(command({ id: 'deck.save', description: 'Confirm the saved revision of a slide deck. Deck commands persist edits immediately. Defaults to the active deck.',
+    input: deckSaved, output: deckUndo.extend({ title: z.string(), saved: z.literal(true) }), risk: 'read',
+    apply: (input, caller) => {
+      const { id, title, revision } = savedDeck(store, input, caller);
+      return { id, title, revision, saved: true as const };
+    } }));
+  registry.register(command({ id: 'deck.export', description: 'Export a saved slide deck to Library as PDF or PPTX. Defaults to the active deck. Include the returned path as a Markdown link.',
+    input: deckExport, output: z.union([fullDeck, officeExportFile.extend({ revision: z.number().int().positive() })]),
+    risk: 'local-reversible', apply: async (input, caller) => {
+      const deck = savedDeck(store, input, caller);
+      // The download button renders the validated snapshot locally.
+      if (caller.actor === 'user') return deck;
+      const { renderDeck, libraryChatId } = caller.chatScope ?? {};
+      if (!renderDeck || !caller.signal) throw new Error('Slide export requires an open Do It For Me chat.');
+      const { format } = input;
+      const bytes = await renderDeck({ type: 'exportDeck', deck, format }, caller.signal);
+      const [file] = await saveOfficeExports(library, [{ name: deckExportName(deck.title, format), mime: deckExportMime[format], bytes }],
+        { chatId: libraryChatId, signal: caller.signal });
+      return { ...file!, revision: deck.revision };
+    } }));
+}
+
 function registerDeckReads({ registry, store, assets }: Ports & { registry: DesktopRegistry }) {
   registry.register(command({ id: 'deck.list', description: 'Find Office slide decks by title.',
     input: z.strictObject({ query: z.string().max(120).optional(), offset: z.number().int().nonnegative().optional() }),
@@ -88,12 +135,6 @@ function registerDeckReads({ registry, store, assets }: Ports & { registry: Desk
       if (!slide) throw new Error('This slide is unavailable.');
       return { id, revision: deck.revision, slide };
     } }));
-  registry.register(command({ id: 'deck.export', description: 'Read the requested deck revision for PDF or PPTX export.',
-    input: deckExport, output: fullDeck, risk: 'read', uiOnly: true, apply: ({ id, revision }) => {
-      const deck = store.get({ id });
-      if (deck.revision !== revision) throw new Error('The deck changed. Load the latest revision and export again.');
-      return deck;
-    } }));
   registry.register(command({ id: 'deck.chart', description: 'Read a chart range from a Library spreadsheet.',
     input: z.strictObject({ source: chartSource }), uiOnly: true, risk: 'read',
     output: z.strictObject({ series: z.string(), points: z.array(z.strictObject({ label: z.string(), value: z.number() })) }),
@@ -102,8 +143,9 @@ function registerDeckReads({ registry, store, assets }: Ports & { registry: Desk
     input: emptyInput.extend({ reference: libraryAsset }), risk: 'read', apply: ({ reference }) => assets.image(reference) });
 }
 
-export function registerDeckCommands({ registry, store, assets }: Ports & { registry: DesktopRegistry }) {
-  registerDeckReads({ registry, store, assets });
+export function registerDeckCommands({ registry, store, assets, ...ports }: Ports & { registry: DesktopRegistry }) {
+  registerDeckReads({ ...ports, registry, store, assets });
+  registerDeckFiles({ ...ports, registry, store, assets });
   registry.register(command({ id: 'deck.create', description: 'Create a saved deck and place a live preview in the current chat.',
     input: deckCreate, output: z.union([fullDeck, outlineSchema.extend({ surfaceId: z.uuid().optional(), notice: z.string().optional() })]),
     risk: 'local-reversible', apply: async (data, caller) => {

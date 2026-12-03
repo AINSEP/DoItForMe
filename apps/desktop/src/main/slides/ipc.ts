@@ -5,14 +5,14 @@ import type { SlideAssets } from './assets.ts';
 import type { DeckStore } from './store.ts';
 import { registerDeckCommands } from './tools.ts';
 
-export function registerDecksIpc({ ipcMain, assertSender, store, assets, registry }: {
+export function registerDecksIpc({ ipcMain, assertSender, ...ports }: {
   ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
   store: DeckStore; assets: SlideAssets; registry: DesktopRegistry;
-}) {
-  registerDeckCommands({ registry, store, assets });
+} & Pick<Parameters<typeof registerDeckCommands>[0], 'library' | 'navigate'>) {
+  registerDeckCommands(ports);
   ipcMain.handle(deckChannels.request, (event, input: unknown) => {
     assertSender({ event });
     const { type, ...data } = deckRequest.parse(input);
-    return registry.invoke(`deck.${type}`, data, userCall());
+    return ports.registry.invoke(`deck.${type}`, data, userCall());
   });
 }

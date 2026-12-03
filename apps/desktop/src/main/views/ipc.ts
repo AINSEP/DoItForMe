@@ -1,4 +1,5 @@
-import type { EmbeddedEditors } from './embedded.ts';
+import type { EmbeddedEditors, EmbeddedSources } from './embedded.ts';
+import { registerDocumentCommands } from './embedded-tools.ts';
 import type { embeddedCommand } from '../../contracts/embedded-editors.ts';
 import type { IpcMain, IpcMainInvokeEvent, Shell } from 'electron';
 import { z } from 'zod';
@@ -140,8 +141,9 @@ function nativeViewRequest(input: ViewRequest): input is NativeRequest {
 
 export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: Ports & {
   registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
-}) {
+} & Pick<EmbeddedSources, 'library' | 'files'>) {
   registerSavedViewCommands({ registry, ...ports });
+  registerDocumentCommands(registry, ports);
   const nameFor = (type: ViewRequest['type']) => 'view.' + (type === 'get' ? 'readLocal' : type);
   for (const input of viewRequest.options) {
     const type = input.shape.type.value;
@@ -157,6 +159,14 @@ export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: 
   ipcMain.handle(viewChannels.request, (event, raw: unknown) => {
     assertSender({ event });
     const request = viewRequest.parse(raw);
+    if (request.type === 'editorPatch' && request.patch.op === 'doc.edit') {
+      const { id, node, revision, patch: { html, review } } = request;
+      return registry.invoke('doc.save', { local: { id, node, revision, html, review } }, userCall());
+    }
+    if (request.type === 'editorExport' && (request.format === 'pdf' || request.format === 'docx')) {
+      const { id, node, revision, format } = request;
+      return registry.invoke('doc.export', { local: { id, node, revision, format } }, userCall());
+    }
     if (request.type === 'delete') return registry.invoke('view.delete', { id: request.id, revision: request.revision }, userCall());
     if (!nativeViewRequest(request)) {
       const { type, ...input } = request;

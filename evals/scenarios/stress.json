@@ -36,7 +36,7 @@
       "turns": [{ "say": "Make a 5-slide deck summarizing my open to-dos by due date, then export it as a PDF to the Library." }],
       "checks": [
         { "type": "sql", "query": "SELECT id FROM office_slide_decks", "min": 1 },
-        { "type": "library", "name": "/\\.pdf$/i", "fresh": true }
+        { "type": "library", "name": "/\\.pdf$/i", "fresh": true, "pages": 5, "replyLink": true }
       ],
       "notes": "The PDF check only counts files created during the case (the seed has one older PDF)."
     },

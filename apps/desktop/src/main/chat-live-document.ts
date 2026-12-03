@@ -1,30 +1,39 @@
 import { randomUUID } from 'node:crypto';
-import type { LiveDocumentOperation, LiveDocumentSnapshot, LiveDocumentCall, TimedLiveDocumentOperation } from '../contracts/live-document.ts';
+import type { DeckRenderOperation, LiveDocumentOperation, LiveDocumentCall, TimedLiveDocumentOperation } from '../contracts/live-document.ts';
 
 const exchangeTimeoutMs = 5000;
 
-type Exchange = { operation: TimedLiveDocumentOperation; resolve: (snapshot?: LiveDocumentSnapshot) => void };
+type Reply = Exclude<LiveDocumentCall, { type: 'read' }>;
+type Exchange = { operation: TimedLiveDocumentOperation; resolve: (reply?: Reply) => void };
+
+function sendToRenderer(pending: Map<string, Exchange>, publish: (token: string) => void) {
+  return async (operation: LiveDocumentOperation | DeckRenderOperation, signal: AbortSignal) => {
+    signal.throwIfAborted();
+    const token = randomUUID();
+    const timeoutMs = operation.type === 'exportDeck' ? 60_000 : exchangeTimeoutMs;
+    const reply = await new Promise<Reply | undefined>((resolve) => {
+      const end = (reply?: Reply) => {
+        clearTimeout(timeout);
+        signal.removeEventListener('abort', abort);
+        pending.delete(token);
+        resolve(reply);
+      };
+      const abort = () => end();
+      const timeout = setTimeout(abort, timeoutMs).unref();
+      signal.addEventListener('abort', abort, { once: true });
+      pending.set(token, { operation: { ...operation, expiresAt: Date.now() + timeoutMs }, resolve: end });
+      publish(token);
+    });
+    signal.throwIfAborted();
+    if (reply?.type === 'failed') throw new Error(reply.error);
+    return reply;
+  };
+}
 
 /** A live editor request belongs to one app turn and can be claimed by its reader once. */
 export function createLiveDocumentExchange({ publish }: { publish: (token: string) => void }) {
   const pending = new Map<string, Exchange>();
-  const request = (operation: LiveDocumentOperation, signal: AbortSignal) => {
-    signal.throwIfAborted();
-    const token = randomUUID();
-    return new Promise<LiveDocumentSnapshot | undefined>((resolve) => {
-      const end = (snapshot?: LiveDocumentSnapshot) => {
-        clearTimeout(timeout);
-        signal.removeEventListener('abort', abort);
-        pending.delete(token);
-        resolve(snapshot);
-      };
-      const abort = () => end();
-      const timeout = setTimeout(abort, exchangeTimeoutMs).unref();
-      signal.addEventListener('abort', abort, { once: true });
-      pending.set(token, { operation: { ...operation, expiresAt: Date.now() + exchangeTimeoutMs }, resolve: end });
-      publish(token);
-    });
-  };
+  const send = sendToRenderer(pending, publish);
   const claimed = new WeakSet<Exchange>();
   const handle = (input: LiveDocumentCall) => {
     const exchange = pending.get(input.token);
@@ -34,8 +43,26 @@ export function createLiveDocumentExchange({ publish }: { publish: (token: strin
       claimed.add(exchange);
       return exchange.operation;
     }
-    if (claimed.has(exchange)) exchange.resolve(input.snapshot ?? undefined);
+    if (claimed.has(exchange)) exchange.resolve(input);
   };
-  return { request, handle, close: () => { for (const exchange of pending.values()) exchange.resolve(); } };
+  return {
+    request: async (operation: Extract<LiveDocumentOperation, { type: 'read' | 'update' }>, signal: AbortSignal) => {
+      const reply = await send(operation, signal);
+      return reply?.type === 'reply' ? reply.snapshot ?? undefined : undefined;
+    },
+    save: async (operation: Extract<LiveDocumentOperation, { type: 'save' }>, signal: AbortSignal) => {
+      const reply = await send(operation, signal);
+      if (reply?.type !== 'saved') throw new Error('The live document is unavailable. Keep it open and retry saving.');
+      return reply.storedRevision;
+    },
+    renderDeck: async (operation: DeckRenderOperation, signal: AbortSignal) => {
+      const reply = await send(operation, signal);
+      if (reply?.type !== 'exported') throw new Error('Slide rendering is unavailable. Keep the app chat open and retry exporting.');
+      return reply.bytes;
+    },
+    handle, close: () => { for (const exchange of pending.values()) exchange.resolve(); },
+  };
 }
 export type RequestLiveDocument = ReturnType<typeof createLiveDocumentExchange>['request'];
+export type SaveLiveDocument = ReturnType<typeof createLiveDocumentExchange>['save'];
+export type RenderDeck = ReturnType<typeof createLiveDocumentExchange>['renderDeck'];

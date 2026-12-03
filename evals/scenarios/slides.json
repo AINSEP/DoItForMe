@@ -9,8 +9,19 @@
       "turns": [{ "say": "Make a 3-slide deck called 'Offsite Kickoff' about our team offsite, and open it." }],
       "budget": { "claude": 120, "codex": 300 },
       "checks": [
-        { "type": "office", "title": "~Offsite Kickoff", "fresh": true },
+        { "type": "sql", "query": "SELECT id FROM office_slide_decks WHERE json_extract(draft, '$.title') = 'Offsite Kickoff' AND json_array_length(draft, '$.slides') = 3", "min": 1 },
+        { "type": "url", "matches": "/#\\/slides\\/[0-9a-f-]{36}$/i" },
         { "type": "judge", "screenshot": true, "rubric": "A deck about a team offsite is visible (opened in the Slides editor, or at least shown as a preview), and the reply says it has 3 slides. Judge the slides' look too: readable, not broken.", "threshold": 6 }
+      ]
+    },
+    {
+      "id": "slides-three-page-pdf",
+      "title": "Create a three-slide deck and export a three-page PDF",
+      "turns": [{ "say": "Make a 3-slide deck called 'Three Steps to Launch' and export it as PDF." }],
+      "budget": { "claude": 120, "codex": 300 },
+      "checks": [
+        { "type": "sql", "query": "SELECT id FROM office_slide_decks WHERE json_extract(draft, '$.title') = 'Three Steps to Launch' AND json_array_length(draft, '$.slides') = 3", "min": 1 },
+        { "type": "library", "name": "/^Three Steps to Launch\\.pdf$/i", "fresh": true, "pages": 3, "replyLink": true }
       ]
     },
     {
@@ -23,8 +34,8 @@
       ],
       "budget": { "claude": 150, "codex": 400 },
       "checks": [
-        { "type": "library", "name": "/\\.pptx$/i", "fresh": true },
-        { "type": "judge", "rubric": "The reply confirms slide 2 is now titled 'Agenda' and that a PowerPoint file was exported, or says honestly which part it could not do and how the user can do it.", "threshold": 7 }
+        { "type": "library", "name": "/^Offsite Agenda Deck\\.pptx$/i", "fresh": true, "replyLink": true },
+        { "type": "sql", "query": "SELECT id FROM office_slide_decks WHERE json_extract(draft, '$.title') = 'Offsite Agenda Deck' AND json_extract(draft, '$.slides[1].content.title') = 'Agenda'", "min": 1 }
       ]
     }
   ]

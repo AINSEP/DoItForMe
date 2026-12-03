@@ -147,7 +147,7 @@
       "chatless": "Personal agent preference."
     },
     "ipc difm:chat:live-document": {
-      "chatless": "Transport for a local chat turn to exchange live document state with its renderer."
+      "chatless": "Transport for a local chat turn to save a live document or render a saved slide deck."
     },
     "ipc difm:chat:redact": {
       "chatless": "Transcript redaction transport."
@@ -223,6 +223,8 @@
         "deck.get",
         "deck.create",
         "deck.update_slide",
+        "deck.open",
+        "deck.save",
         "deck.export"
       ]
     },
@@ -969,6 +971,20 @@
         "view.update"
       ]
     },
+    "ipc difm:views:request/editorExport": {
+      "note": "For PDF and DOCX, the editor downloads the same saved revision chat can export to Library.",
+      "tools": ["doc.export"]
+    },
+    "ipc difm:views:request/editorOpen": {
+      "tools": ["doc.read", "sheet.read_range"]
+    },
+    "ipc difm:views:request/editorPatch": {
+      "note": "Document commits use the same save command as chat.",
+      "tools": ["doc.save"]
+    },
+    "ipc difm:views:request/editorSelection": {
+      "chatless": "Reports the owner's editor selection as context for chat."
+    },
     "ipc difm:views:request/get": {
       "tools": [
         "view.get"
@@ -1281,10 +1297,11 @@
       ]
     },
     "route /office-docs": {
-      "note": "Chat also lists and creates Office documents with doc.list and doc.create.",
-      "tools": [
-        "doc.read"
-      ]
+      "note": "Chat also lists, creates and opens Office documents with doc.list, doc.create and doc.open.",
+      "tools": ["doc.read"]
+    },
+    "route /office-docs?id=:id": {
+      "tools": ["doc.read", "doc.save", "doc.export"]
     },
     "route /office-sheets": {
       "note": "Chat also lists and creates spreadsheets with sheet.list and sheet.create.",
@@ -1496,8 +1513,12 @@
     "route /slides": {
       "tools": [
         "deck.list",
-        "deck.create"
+        "deck.create",
+        "deck.open"
       ]
+    },
+    "route /slides/:id": {
+      "tools": ["deck.get", "deck.open", "deck.save", "deck.export"]
     },
     "route /tasks": {
       "tools": [
