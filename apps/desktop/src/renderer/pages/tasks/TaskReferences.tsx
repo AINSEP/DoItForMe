@@ -1,6 +1,7 @@
 import { QueuePagination } from '../../../features/tasks-run/renderer/index.ts';
 import { useFormats } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
+import { IconButton } from '../../components/ShellChrome.tsx';
 import { useCallback, useState, type FormEvent } from 'react';
 import type { ReferenceData, TasksBridge } from '../../../contracts/tasks.ts';
 import { useTaskAction, useTaskQuery } from './task-query.ts';
@@ -72,7 +73,7 @@ export function TaskReferences({ bridge, typeId, onClose }: { bridge: TasksBridg
   const current = Math.min(page, Math.max(0, Math.ceil(entries.length / limit) - 1));
   return <section className="difm-card difm-task-section">
     <div className="difm-task-section-heading"><h2>{t('Reference data')}</h2>
-      <button type="button" className="difm-button" onClick={onClose}>{t('Back to tasks')}</button></div>
+      <IconButton className="difm-button" label={t('Back to tasks')} icon="arrow-left-line" onClick={onClose} /></div>
     <label className="difm-task-reference-category">{t('Category')}<select value={kind} onChange={(event) => { setKind(event.target.value as Kind); setPage(0); reset(); }}>
       {Object.entries(labels).map(([key, value]) => <option key={key} value={key}>{t(value.label)}</option>)}
     </select></label>

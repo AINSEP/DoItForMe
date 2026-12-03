@@ -37,6 +37,8 @@ export const tasksEs = {
   'Back to tasks': 'Volver a tareas',
   'Loading task…': 'Cargando tarea…',
   'Edit task': 'Editar tarea',
+  'Move to Trash': 'Mover a la papelera',
+  'Move “{title}” to Trash?': '¿Mover «{title}» a la papelera?',
   'To do': 'Pendiente',
   'In progress': 'En curso',
   'Done': 'Hecha',
