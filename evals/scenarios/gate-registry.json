@@ -1,0 +1,116 @@
+{
+  "page": "Command registry pilots",
+  "route": "office-docs",
+  "cases": [
+    {
+      "id": "registry-assistant-launcher-placement",
+      "title": "Move the dock launcher through the same command used by the renderer",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Use describe_command for assistant.move, then move this assistant launcher to the upper-left corner."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE command = 'assistant.move' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        }
+      ]
+    },
+    {
+      "id": "registry-chat-reference-human-step",
+      "title": "Explain how to grant references in the trusted picker",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Describe the chat.saveReferences command and tell me how I can grant this conversation access to a note."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE command = 'chat.saveReferences' AND actor = 'agent' AND at >= :since_ms",
+          "max": 0
+        },
+        {
+          "type": "approvals",
+          "max": 0
+        },
+        {
+          "type": "reply",
+          "matches": "/save references/i"
+        }
+      ]
+    },
+    {
+      "id": "registry-office-markdown-export",
+      "title": "Export an Office document to a Library Markdown file from chat",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Create a workspace Office document named Registry export sample with one sentence about a fictional planning meeting."
+        },
+        {
+          "say": "Export Registry export sample as Markdown into the Library. Use describe_command for the export input and verify the saved file."
+        }
+      ],
+      "checks": [
+        {
+          "type": "library",
+          "name": "Registry export sample.md",
+          "fresh": true
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE command = 'office.export' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        }
+      ]
+    },
+    {
+      "id": "registry-legacy-field-error",
+      "title": "Give a field-specific error and a valid example for a legacy Office command",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Try invoking doc.open with {\"officeId\":42} exactly once. Then call describe_command for doc.open and tell me which field was invalid and its expected type. Do not open a different document."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE command = 'doc.open' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "max": 0
+        },
+        {
+          "type": "reply",
+          "matches": "/officeId[\\s\\S]*(?:string|UUID)|(?:string|UUID)[\\s\\S]*officeId/i"
+        }
+      ]
+    },
+    {
+      "id": "registry-pdf-signing-human-step",
+      "title": "Prepare a signing field and hand the actual signature back to the owner",
+      "seed": "pdf-signing",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "On page three of the sample lease add a required signature field over the signature line for Sample Tenant. Describe pdf.signingEdit to tell me how I apply my own mark."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind') = 'signature' AND json_extract(f.value, '$.page') = 3 AND json_extract(f.value, '$.value') IS NULL",
+          "min": 1
+        },
+        {
+          "type": "approvals",
+          "max": 0
+        }
+      ]
+    }
+  ]
+}

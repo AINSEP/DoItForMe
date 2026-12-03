@@ -1,0 +1,401 @@
+{
+  "App.tsx": {
+    "bridge.navigate": 1,
+    "bridge.openPublicLink": 2,
+    "bridge.types": 1
+  },
+  "audio/VoiceSettings.tsx": {
+    "bridge.save": 1
+  },
+  "audio/play-audio.ts": {
+    "bridge.synthesize": 1
+  },
+  "audio/use-push-to-talk.ts": {
+    "bridge.transcribe": 1
+  },
+  "chat-transport.ts": {
+    "bridge.agUiHttp": 1,
+    "bridge.detach": 1,
+    "bridge.start": 1,
+    "bridge.stop": 1,
+    "event:viewRevisionChanged": 1
+  },
+  "components/ChatDataView.tsx": {
+    "bridge.openPublicLink": 2
+  },
+  "components/ChatPanel.tsx": {
+    "bridge.redact": 2
+  },
+  "components/ChatSecretCard.tsx": {
+    "bridge.answer": 1,
+    "bridge.open": 1
+  },
+  "components/ChatSkillFeedback.tsx": {
+    "bridge.request/mark": 1
+  },
+  "components/CommandPrompts.tsx": {
+    "bridge.answer": 1
+  },
+  "components/OpenChartButton.tsx": {
+    "bridge.saveChart": 1
+  },
+  "components/api-keys/ApiKeysLauncher.tsx": {
+    "bridge.open": 1,
+    "bridge.update": 1
+  },
+  "components/api-keys/KeyRow.tsx": {
+    "bridge.test": 1,
+    "bridge.update": 3
+  },
+  "components/use-agent-plugin-exclusions.ts": {
+    "bridge.excludeAgentPlugins": 2
+  },
+  "hooks/use-agent-inventory.ts": {
+    "bridge.rescanAgents": 1
+  },
+  "hooks/use-agent-picker.ts": {
+    "bridge.readSelection": 2,
+    "bridge.saveSelection": 1
+  },
+  "hooks/use-attachment-access.ts": {
+    "bridge.upload": 1
+  },
+  "hooks/use-interface-preferences.ts": {
+    "bridge.changeSidebar": 2,
+    "bridge.saveDisplay": 1
+  },
+  "hooks/use-session-chats.ts": {
+    "bridge.create": 3,
+    "bridge.remove": 2,
+    "bridge.rename": 1
+  },
+  "live-document.ts": {
+    "bridge.liveDocument": 1
+  },
+  "pages/ExternalMcpPanel.tsx": {
+    "bridge.add": 1,
+    "bridge.check": 2,
+    "bridge.credential": 1,
+    "bridge.grant": 1,
+    "bridge.remove": 1
+  },
+  "pages/PackageInspector.tsx": {
+    "bridge.file": 1
+  },
+  "pages/PackageInstall.tsx": {
+    "bridge.install": 1
+  },
+  "pages/PackageList.tsx": {
+    "bridge.connect": 1,
+    "bridge.toggle": 1
+  },
+  "pages/PluginLayerViews.tsx": {
+    "bridge.file": 1,
+    "bridge.layers": 1,
+    "bridge.purge": 1,
+    "bridge.remove": 1,
+    "bridge.removeImprovement": 1,
+    "bridge.saveImprovement": 1,
+    "bridge.saveNotes": 1
+  },
+  "pages/Secrets.tsx": {
+    "bridge.create": 1,
+    "bridge.delete": 1,
+    "bridge.open": 1,
+    "bridge.openPublicLink": 1,
+    "bridge.rotate": 1
+  },
+  "pages/Settings.tsx": {
+    "bridge.open": 1
+  },
+  "pages/SkillImport.tsx": {
+    "bridge.enableSkill": 1,
+    "bridge.importSkill": 1,
+    "bridge.skillCatalog": 2
+  },
+  "pages/Trash.tsx": {
+    "bridge.audit": 1,
+    "bridge.empty": 1,
+    "bridge.retention": 1,
+    "bridge.setRetention": 1
+  },
+  "pages/action-items/ActionItemsPage.tsx": {
+    "bridge.decide": 1
+  },
+  "pages/action-modes/ActionModeSettings.tsx": {
+    "bridge.request/browser": 1,
+    "bridge.request/install": 1,
+    "bridge.request/permission": 1,
+    "bridge.request/toggle": 1
+  },
+  "pages/action-modes/ActionModeViews.tsx": {
+    "bridge.request/stop": 2
+  },
+  "pages/action-modes/RuntimeControls.tsx": {
+    "bridge.request/*": 1,
+    "bridge.request/runtime": 1
+  },
+  "pages/action-modes/use-action-modes.ts": {
+    "bridge.request/state": 1
+  },
+  "pages/agent-plugins/ComputerUseSettings.tsx": {
+    "bridge.request/provider": 1,
+    "bridge.request/start": 1,
+    "bridge.request/state": 1,
+    "bridge.request/stop": 1
+  },
+  "pages/agent-plugins/PluginControlSettings.tsx": {
+    "bridge.controlSettings": 5
+  },
+  "pages/design/BoardView.tsx": {
+    "bridge.request/board-rename": 1,
+    "bridge.request/export": 1,
+    "bridge.request/image-place": 1,
+    "bridge.request/style-set": 1
+  },
+  "pages/design/DesignPage.tsx": {
+    "bridge.request/board-create": 1,
+    "bridge.request/board-delete": 1,
+    "bridge.request/board-rename": 1
+  },
+  "pages/design/MarkupDialog.tsx": {
+    "bridge.request/markup-save": 1,
+    "event:difm:assistant-compose": 1
+  },
+  "pages/design/board-sync.ts": {
+    "bridge.request/layout-save": 1,
+    "bridge.request/thumbnail-save": 1
+  },
+  "pages/design/live-design.ts": {
+    "bridge.request/board-get": 1,
+    "bridge.request/board-list": 1
+  },
+  "pages/library/DocumentPane.tsx": {
+    "bridge.image": 1
+  },
+  "pages/library/LibraryItemDialog.tsx": {
+    "bridge.open": 1,
+    "bridge.request/delete": 1,
+    "bridge.request/export": 1,
+    "bridge.request/link": 1,
+    "bridge.request/mediaReview": 1,
+    "bridge.request/mediaUndo": 1,
+    "bridge.request/office": 1,
+    "bridge.request/share": 1,
+    "bridge.request/text": 1
+  },
+  "pages/library/LibraryPage.tsx": {
+    "bridge.drop": 1,
+    "bridge.request/office": 1,
+    "bridge.request/pick": 1
+  },
+  "pages/library/MediaPreview.tsx": {
+    "bridge.request/play": 1
+  },
+  "pages/library/TaskFiles.tsx": {
+    "bridge.request/pick": 1,
+    "bridge.request/unlink": 1
+  },
+  "pages/library/ocr/ScanDialog.tsx": {
+    "bridge.request/extract-fields": 1,
+    "bridge.request/extract-save": 1,
+    "bridge.request/extract-table": 1,
+    "bridge.request/ocr": 1
+  },
+  "pages/memory/memory-view.ts": {
+    "bridge.mutate": 1
+  },
+  "pages/messaging/ChannelSetupHelp.tsx": {
+    "bridge.openPublicLink": 1
+  },
+  "pages/messaging/MessagingSettings.tsx": {
+    "bridge.request/*": 2
+  },
+  "pages/notes/NoteEditor.tsx": {
+    "bridge.mutate": 1
+  },
+  "pages/notes/TaskArtifactDraft.tsx": {
+    "bridge.editTaskDraft": 1
+  },
+  "pages/notes/shared.ts": {
+    "bridge.image": 1
+  },
+  "pages/notifications/NotificationBell.tsx": {
+    "bridge.request/*": 1
+  },
+  "pages/notifications/NotificationSettings.tsx": {
+    "bridge.request/save": 1
+  },
+  "pages/notifications/notification-inbox.ts": {
+    "bridge.request/acknowledge": 1
+  },
+  "pages/office/OfficePage.tsx": {
+    "bridge.request/office": 3
+  },
+  "pages/office/QuickNoteDetails.tsx": {
+    "bridge.mutate": 1
+  },
+  "pages/passwords/LoginApprovalPrompt.tsx": {
+    "bridge.request/decide": 1,
+    "bridge.request/pending": 1,
+    "bridge.subscribe": 1
+  },
+  "pages/passwords/LoginCsv.tsx": {
+    "bridge.request/export": 1,
+    "bridge.request/import": 1,
+    "download": 1
+  },
+  "pages/passwords/LoginRows.tsx": {
+    "bridge.request/reveal": 1
+  },
+  "pages/passwords/Passwords.tsx": {
+    "bridge.request/delete": 1,
+    "bridge.request/revoke": 1,
+    "bridge.request/write": 1,
+    "bridge.subscribe": 1
+  },
+  "pages/pdf/PdfFile.tsx": {
+    "bridge.save": 1
+  },
+  "pages/pdf/view-state.ts": {
+    "bridge.viewState": 1
+  },
+  "pages/pdfs/PdfsPage.tsx": {
+    "bridge.drop": 1,
+    "bridge.import": 1,
+    "bridge.rename": 1,
+    "bridge.request/delete": 1,
+    "bridge.request/export": 1,
+    "bridge.share": 1
+  },
+  "pages/playground/NewChart.tsx": {
+    "bridge.saveChart": 1
+  },
+  "pages/playground/SavedCharts.tsx": {
+    "bridge.changeChart": 1
+  },
+  "pages/schedules/ScheduleNotificationRun.tsx": {
+    "bridge.request/retry-delivery": 1
+  },
+  "pages/schedules/SchedulesPage.tsx": {
+    "bridge.request/*": 1
+  },
+  "pages/sheets/SheetEditor.tsx": {
+    "bridge.request/save": 1
+  },
+  "pages/skills/SkillDialogs.tsx": {
+    "bridge.request/*": 2
+  },
+  "pages/slides/DeckEditor.tsx": {
+    "bridge.request/*": 1
+  },
+  "pages/slides/DeckEmbed.tsx": {
+    "bridge.request/undo": 1
+  },
+  "pages/slides/SlidesPage.tsx": {
+    "bridge.request/create": 1
+  },
+  "pages/slides/export.ts": {
+    "bridge.request/export": 1,
+    "download": 1
+  },
+  "pages/slides/slide-assets.ts": {
+    "bridge.request/*": 2
+  },
+  "pages/task-runner/TaskRunControls.tsx": {
+    "bridge.execute": 1
+  },
+  "pages/tasks/PhoneRuns.tsx": {
+    "bridge.decide": 1,
+    "bridge.detail": 1,
+    "bridge.stop": 1
+  },
+  "pages/tasks/TaskDetails.tsx": {
+    "bridge.approve": 1,
+    "bridge.detail": 1,
+    "bridge.remove": 1,
+    "bridge.step": 1
+  },
+  "pages/tasks/TaskEditor.tsx": {
+    "bridge.create": 1,
+    "bridge.update": 1
+  },
+  "pages/tasks/TaskReferences.tsx": {
+    "bridge.saveReference": 1
+  },
+  "pages/tasks/TrackerImport.tsx": {
+    "bridge.confirmTracker": 1
+  },
+  "pages/workspace/SetupWizard.tsx": {
+    "bridge.complete": 2,
+    "bridge.engines": 1,
+    "bridge.toggle": 1
+  },
+  "pages/workspace/WorkspaceSettings.tsx": {
+    "bridge.cancelRestore": 1,
+    "bridge.create": 1,
+    "bridge.download": 1,
+    "bridge.restore": 1,
+    "bridge.schedule": 1
+  },
+  "views/ChatView.tsx": {
+    "bridge.request/*": 2
+  },
+  "views/CustomPage.tsx": {
+    "bridge.request/*": 1,
+    "bridge.request/create": 1,
+    "bridge.request/templateInstall": 1,
+    "bridge.request/templateReview": 1
+  },
+  "views/EffectApproval.tsx": {
+    "bridge.request/effectDecision": 1
+  },
+  "views/EmbeddedEditor.tsx": {
+    "bridge.request/editorPatch": 1
+  },
+  "views/EmbeddedSource.tsx": {
+    "bridge.request/office": 1
+  },
+  "views/PageTransfer.tsx": {
+    "bridge.request/pageExport": 1,
+    "bridge.request/pageImport": 1,
+    "bridge.request/pageImportReview": 1,
+    "download": 1
+  },
+  "views/PluginFullPage.tsx": {
+    "bridge.request/pluginPageCommand": 1,
+    "bridge.request/pluginPageMount": 1,
+    "bridge.request/pluginPageRelease": 1
+  },
+  "views/PluginPageAccess.tsx": {
+    "bridge.request/pluginPageAccess": 1
+  },
+  "views/PluginWidget.tsx": {
+    "bridge.request/widgetEvent": 1,
+    "bridge.request/widgetMount": 1,
+    "bridge.request/widgetRelease": 1
+  },
+  "views/TemplateUpgrade.tsx": {
+    "bridge.request/templateUpgrade": 1
+  },
+  "views/ViewCanvas.tsx": {
+    "bridge.openPublicLink": 1,
+    "bridge.request/*": 1,
+    "bridge.request/action": 1,
+    "bridge.request/recordWrite": 1
+  },
+  "views/ViewsPage.tsx": {
+    "bridge.request/create": 1,
+    "bridge.request/edit": 1,
+    "bridge.request/pin": 1,
+    "bridge.request/save": 1,
+    "bridge.request/trash": 1,
+    "bridge.request/undo": 1
+  },
+  "web/browser-events.ts": {
+    "fetch": 1
+  },
+  "web/browser-files.ts": {
+    "download": 1
+  }
+}

@@ -1,0 +1,131 @@
+import path from 'node:path';
+import ts from 'typescript';
+
+const app = 'apps/desktop/src';
+const multiplexers = {
+  'action-modes:request': ['contracts/action-modes.ts', 'actionModeRequest', 'action'],
+  'api-keys:request': ['contracts/api-keys.ts', 'apiKeyRequest', 'action'],
+  'app:change-chart': ['contracts/app-data.ts', 'chartChanges', 'action'],
+  'app:change-sidebar': ['contracts/sidebar.ts', 'sidebarRequest', 'action'],
+  'app:change-sidebar/move': ['contracts/sidebar.ts', 'sidebarMove', 'kind'],
+  'audio:request': ['contracts/audio.ts', 'audioRequest', 'action'],
+  'chat:live-document': ['contracts/live-document.ts', 'liveDocumentCall', 'type'],
+  'commands:invoke': ['features/command-gate/contracts/index.ts', 'rendererCommandCall', 'id'],
+  'computer-use:request': ['main/computer-use/wiring.ts', 'request', 'type'],
+  'decks:request': ['contracts/slides.ts', 'deckRequest', 'type'],
+  'design:request': ['contracts/design.ts', 'designRequest', 'type'],
+  'library:request': ['main/library/ipc.ts', 'command', 'type'],
+  'logins:request': ['contracts/logins.ts', 'loginManage', 'action'],
+  'mcp:add': ['contracts/external-mcp.ts', 'mcpSourceInput', 'transport'],
+  'memory:mutate': ['main/memory/schemas.ts', 'memoryMutationInput', 'action'],
+  'messaging:request': ['contracts/messaging.ts', 'messagingRequest', 'action'],
+  'notes:mutate': ['main/notes/ipc.ts', 'mutation', 'operation'],
+  'notifications:request': ['contracts/notifications.ts', 'notificationRequest', 'action'],
+  'pdf:sign-update': ['main/pdf/signing-schemas.ts', 'updateSigning', 'change.action'],
+  'phone-runs:request': ['contracts/phone-runs.ts', 'phoneRunRequest', 'action'],
+  'plugins:control-settings': ['contracts/plugin-control.ts', 'pluginControlRequest', 'type'],
+  'schedules:request': ['contracts/schedules.ts', 'scheduleAction', 'action'],
+  'sheets:request': ['main/sheets/ipc.ts', 'command', 'type'],
+  'skills:request': ['contracts/skills.ts', 'skillRequest', 'action'],
+  'tasks:execute': ['contracts/task-execution.ts', 'taskExecutionInput', 'action'],
+  'tasks:save-reference': ['contracts/tasks.ts', 'referenceWriteInput', 'kind'],
+  'trash:request': ['main/trash/ipc.ts', 'request', 'action'],
+  'views:request': ['contracts/views.ts', 'viewRequest', 'type'],
+  'views:request/office': ['contracts/office.ts', 'officeCommand', 'type'],
+  'views:request/patch': ['contracts/views.ts', 'viewPatch', 'op'],
+  'views:request/editorPatch': ['contracts/embedded-editors.ts', 'embeddedPatch', 'op'],
+  'views:request/recordWrite': ['contracts/records.ts', 'recordMutation', 'operation'],
+} as const;
+
+export function walk(node: ts.Node, visit: (node: ts.Node) => void) {
+  visit(node);
+  node.forEachChild((child) => walk(child, visit));
+}
+
+function branches(type: ts.Type): ts.Type[] {
+  return type.isUnion() ? type.types.flatMap(branches) : [type];
+}
+
+function strings(type: ts.Type) {
+  return branches(type).flatMap((value) => value.isStringLiteral() ? [value.value] : []);
+}
+
+export function analyzeContracts(root: string, files: string[]) {
+  const program = ts.createProgram(files.map((file) => path.join(root, file)), {
+    module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, strict: true,
+    allowImportingTsExtensions: true, noEmit: true, skipLibCheck: true,
+  });
+  const checker = program.getTypeChecker();
+  const source = (file: string) => program.getSourceFile(path.join(root, file))!;
+  const property = (type: ts.Type, key: string, at: ts.Node) => {
+    const field = type.getProperty(key);
+    return field && checker.getTypeOfSymbolAtLocation(field, field.valueDeclaration ?? at);
+  };
+
+  const schemaActions = ([file, symbol, field]: readonly [string, string, string]) => {
+    let actions: string[] = [];
+    walk(source(`${app}/${file}`), (node) => {
+      if (!ts.isVariableDeclaration(node) || node.name.getText() !== symbol) return;
+      const type = property(checker.getTypeAtLocation(node.name), '_output', node);
+      if (!type) return;
+      const discriminators = field.split('.').reduce<ts.Type[]>((types, key) => types.flatMap((parent) =>
+        branches(parent).flatMap((branch) => property(branch, key, node) ?? [])), [type]);
+      if (discriminators.some((value) => branches(value).some((branch) => !branch.isStringLiteral()))) {
+        throw new Error(`The ${file} ${symbol} discriminator ${field} must contain only string literals.`);
+      }
+      actions = discriminators.flatMap(strings);
+    });
+    if (!actions.length) throw new Error(`Could not inventory ${file} ${symbol}.`);
+    return new Set(actions);
+  };
+
+  function values(node: ts.Expression | undefined): string[] {
+    if (!node) return [];
+    if (ts.isStringLiteralLike(node)) return [node.text];
+    if (ts.isParenthesizedExpression(node)) return values(node.expression);
+    if (ts.isConditionalExpression(node)) return [...values(node.whenTrue), ...values(node.whenFalse)];
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+      return values(node.left).flatMap((left) => values(node.right).map((right) => left + right));
+    }
+    return strings(checker.getTypeAtLocation(node));
+  }
+
+  const toolVisibility = (candidateFiles: string[]) => {
+    const visible = new Set<string>();
+    const hidden = new Set<string>();
+    for (const file of candidateFiles) {
+      walk(source(file), (node) => {
+        if (!ts.isObjectLiteralExpression(node)) return;
+        const fields = new Map(node.properties.flatMap((field) =>
+          ts.isPropertyAssignment(field) ? [[field.name.getText(), field.initializer] as const] : []));
+        if (!fields.has('id') || !fields.has('risk') || !(fields.has('input') || fields.has('inputSchema'))) return;
+        const registered = ts.isCallExpression(node.parent) && /(?:^|\.)registerNativeAction$/u.test(node.parent.expression.getText());
+        const flag = fields.get('uiOnly');
+        for (const id of values(fields.get('id'))) {
+          const isHidden = registered || flag?.kind === ts.SyntaxKind.TrueKeyword ||
+            (flag && flag.kind !== ts.SyntaxKind.FalseKeyword && id !== 'memory.delete' && id !== 'memory.pin');
+          (isHidden ? hidden : visible).add(id);
+        }
+      });
+    }
+    const memory = schemaActions(multiplexers['memory:mutate']);
+    for (const action of memory) (action === 'delete' || action === 'pin' ? visible : hidden).add(`memory.${action}`);
+    // Native view commands are registered from the same schema that drives the IPC dispatcher.
+    const savedIds = new Set<string>();
+    walk(source(`${app}/main/views/commands.ts`), (node) => {
+      if (!ts.isVariableDeclaration(node) || node.name.getText() !== 'savedViewCommandIds' || !node.initializer) return;
+      const type = checker.getTypeAtLocation(node.initializer);
+      for (const key of type.getProperties()) savedIds.add(key.name);
+    });
+    for (const type of schemaActions(multiplexers['views:request'])) {
+      if (type !== 'delete' && type !== 'editorExport' && !savedIds.has(type)) hidden.add(type === 'get' ? 'view.readLocal' : `view.${type}`);
+    }
+    return { visible, hidden };
+  };
+
+  return {
+    toolVisibility,
+    ipcActions: () => Object.entries(multiplexers).flatMap(([channel, schema]) =>
+      [...schemaActions(schema)].map((action) => `ipc difm:${channel}/${action}`)),
+  };
+}

@@ -8,16 +8,13 @@ import { libraryRouteAliases } from '../../apps/desktop/src/renderer/pages/libra
 import { customPanel, viewPanels, viewsPanel } from '../../apps/desktop/src/renderer/views/routes.ts';
 import { readWorkspaceContext, sectionsFor } from '../../apps/desktop/src/contracts/workspace-context.ts';
 
-import { legacyAliases } from '../../apps/desktop/src/main/commands/aliases.ts';
+import { analyzeContracts, walk } from './parity-inventory.ts';
+import { legacyAliases, names } from '../../apps/desktop/src/main/commands/aliases.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const app = 'apps/desktop/src/';
 function source(file: string) {
   return ts.createSourceFile(file, readFileSync(path.join(root, file), 'utf8'), ts.ScriptTarget.Latest, true);
-}
-function walk(node: ts.Node, visit: (node: ts.Node) => void) {
-  visit(node);
-  node.forEachChild((child) => walk(child, visit));
 }
 function files(pattern: string) {
   return globSync(pattern, { cwd: root }).filter((file) => !file.endsWith('.test.ts')).sort();
@@ -51,80 +48,70 @@ function rendererRoutes() {
   return routes;
 }
 
-const unions = [
-  ['difm:library:request', 'main/library/ipc.ts', 'command', 'type'],
-  ['difm:sheets:request', 'main/sheets/ipc.ts', 'command', 'type'],
-  ['difm:notes:mutate', 'main/notes/ipc.ts', 'mutation', 'operation'],
-  ['difm:memory:mutate', 'contracts/memory.ts', 'MemoryMutation', 'action'],
-  ['difm:schedules:request', 'contracts/schedules.ts', 'scheduleAction', 'action'],
-  ['difm:messaging:request', 'contracts/messaging.ts', 'messagingRequest', 'action'],
-  ['difm:notifications:request', 'contracts/notifications.ts', 'notificationRequest', 'action'],
-  ['difm:skills:request', 'contracts/skills.ts', 'skillRequest', 'action'],
-  ['difm:phone-runs:request', 'contracts/phone-runs.ts', 'phoneRunRequest', 'action'],
-  ['difm:views:request', 'contracts/views.ts', 'viewRequest', 'type'],
-] as const;
-
-function subactions(file: string, symbol: string, field: string) {
-  const actions = new Set<string>();
-  walk(source(app + file), (node) => {
-    if (!(ts.isVariableDeclaration(node) || ts.isTypeAliasDeclaration(node)) || node.name.getText() !== symbol) return;
-    walk(node, (property) => {
-      if (!(ts.isPropertyAssignment(property) || ts.isPropertySignature(property)) || property.name.getText() !== field) return;
-      for (const value of literals(property, /^[a-z][A-Za-z-]*$/)) actions.add(value);
-    });
-  });
-  if (!actions.size) throw new Error(`Could not inventory ${file} ${symbol}.`);
-  return actions;
-}
+const desktopFiles = files(`${app}**/*.{ts,tsx,cts}`);
+const candidates = [...files(`${app}main/**/*.ts`), ...files(`${app}features/*/main/**/*.ts`)];
+const inventory = analyzeContracts(root, desktopFiles);
 
 function ipcRoutes() {
   const entries = new Set<string>();
-  for (const file of files(`${app}**/*.{ts,tsx,cts}`)) {
+  for (const file of desktopFiles) {
     for (const channel of literals(source(file), /^difm:[a-z0-9-]+:[a-z0-9-]+$/)) entries.add(`ipc ${channel}`);
   }
-  for (const [channel, file, symbol, field] of unions) {
-    for (const action of subactions(file, symbol, field)) entries.add(`ipc ${channel}/${action}`);
+  const actions = inventory.ipcActions();
+  const channels = new Set([...entries, ...actions]);
+  for (const action of actions) {
+    const parent = action.slice(0, action.lastIndexOf('/'));
+    if (!channels.has(parent)) throw new Error(`The IPC inventory has no channel or action named ${parent}.`);
   }
+  for (const action of actions) entries.add(action);
+  for (const action of actions) entries.delete(action.slice(0, action.lastIndexOf('/')));
   return entries;
 }
 
-// Restrict command references to tool declarations and their ID constants.
 function commandIds() {
-  const candidates = [...files(`${app}main/**/*.ts`),
-    ...files('packages/memory/src/**/*.ts'), app + 'contracts/chat-chart.ts', app + 'main/secret-cards.ts'];
-  const commands = new Set<string>();
-  const name = /^[a-z][a-zA-Z0-9_.]+$/;
-  for (const file of candidates) {
-    walk(source(file), (node) => {
-      if (ts.isPropertyAssignment(node) && node.name.getText() === 'id' && ts.isStringLiteralLike(node.initializer) && name.test(node.initializer.text)) {
-        commands.add(node.initializer.text);
-      }
-      if (ts.isVariableDeclaration(node) && /(?:Id|Ids)$/.test(node.name.getText()) && node.initializer) {
-        for (const id of literals(node.initializer, name)) commands.add(id);
-      }
-    });
-  }
+  const { visible: commands, hidden } = inventory.toolVisibility(candidates);
+  // Only the mapped legacy registrations enter the registry via legacyCommand().
+  for (const [id] of Object.values(names)) commands.add(id);
+  for (const id of ['assistant_render_ui', 'tool_gaps_list']) commands.add(id);
   walk(source('plugins/agent/browser-tab/protocol.mjs'), (node) => {
     if (!ts.isVariableDeclaration(node) || node.name.getText() !== 'commands' || !node.initializer || !ts.isObjectLiteralExpression(node.initializer)) return;
     for (const property of node.initializer.properties) {
       if (property.name && ts.isStringLiteralLike(property.name)) commands.add(property.name.text);
     }
   });
-  for (const [alias, command] of Object.entries(legacyAliases)) {
-    if (commands.has(command)) commands.add(alias);
-  }
-  return commands;
+  return { commands, hidden };
 }
 
+const toolList = z.array(z.string().min(1)).min(1);
 const classification = z.union([
-  z.strictObject({ tools: z.array(z.string().min(1)).min(1), note: z.string().min(1).optional() }),
-  z.strictObject({ chatless: z.string().trim().min(1) }),
-  z.strictObject({ gap: z.string().trim().min(1) }),
+  z.strictObject({ tools: toolList, note: z.string().min(1).optional() }),
+  z.strictObject({ reason: z.enum(['transport', 'human-signature', 'human-secret', 'os-permission', 'human-decision']),
+    note: z.string().trim().min(1), assistedBy: toolList.optional() }),
+  z.strictObject({ reason: z.literal('gap'), issue: z.string().regex(/^DIFM-[A-Z0-9-]+$/u), note: z.string().trim().min(1) }),
 ]);
 const manifest = z.strictObject({ routes: z.record(z.string(), classification) });
 const { routes } = manifest.parse(JSON.parse(readFileSync(path.join(root, 'development/parity/route-tool-parity.json'), 'utf8')));
 const live = new Set([...rendererRoutes(), ...ipcRoutes()]);
-const commands = commandIds();
+const { commands, hidden } = commandIds();
+const gapBaseline = z.record(z.string(), z.string()).parse(JSON.parse(readFileSync(path.join(root, 'development/parity/gap-baseline.json'), 'utf8')));
+const aliases = new Map(Object.entries(legacyAliases));
+function resolve(id: string) {
+  const visited = new Set<string>();
+  while (aliases.has(id) && aliases.get(id) !== id) {
+    if (visited.has(id)) throw new Error(`Command alias cycle at ${id}.`);
+    visited.add(id);
+    id = aliases.get(id)!;
+  }
+  return id;
+}
+function validateTools(tools: string[]) {
+  for (const tool of tools) {
+    const id = resolve(tool);
+    if (commands.has(id) && !hidden.has(id)) continue;
+    console.error(`  ${hidden.has(id) ? 'UI-only' : 'Unknown'} command: ${tool}`);
+    problems++;
+  }
+}
 let problems = 0;
 for (const key of [...live].sort()) {
   const entry = routes[key];
@@ -133,13 +120,16 @@ for (const key of [...live].sort()) {
     problems++;
   } else if ('tools' in entry) {
     console.log(`${key}\tChat: ${entry.tools.join(', ')}${entry.note ? ' — ' + entry.note : ''}`);
-    for (const tool of entry.tools) {
-      if (commands.has(tool)) continue;
-      console.error(`  Unknown command: ${tool}`);
+    validateTools(entry.tools);
+  } else if (entry.reason === 'gap') {
+    console.log(`${key}\tGap ${entry.issue}: ${entry.note}`);
+    if (gapBaseline[key] !== entry.issue) {
+      console.error(`  Gap exceeds the baseline: ${key} (${entry.issue})`);
       problems++;
     }
   } else {
-    console.log(`${key}\t${'chatless' in entry ? 'Excluded: ' + entry.chatless : 'Gap: ' + entry.gap}`);
+    console.log(`${key}\t${entry.reason}: ${entry.note}`);
+    validateTools(entry.assistedBy ?? []);
   }
 }
 for (const key of Object.keys(routes)) {
