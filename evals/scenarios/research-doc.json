@@ -1,0 +1,26 @@
+{
+  "page": "Docs",
+  "route": "office-docs",
+  "cases": [
+    {
+      "id": "docs-save-cited-research",
+      "title": "Save cited research using two snapshots with conflicting dates",
+      "fixture": [{ "call": "plugins.toggle", "input": { "id": "web-search", "enabled": true } }],
+      "turns": [{ "say": "Research how Python 2.7's support timeline changed and save an editable Doc called 'Python 2.7 Support Timeline'. Compare these two snapshots of PEP 373 and use them as your sources: https://raw.githubusercontent.com/python/peps/b257896a0bceab361d38171d7d674236d6ae2d26/pep-0373.txt and https://raw.githubusercontent.com/python/peps/b39aefe6614b4e8a925d07c4b3ed47e147236dbe/peps/pep-0373.rst. Briefly address whether they substantiate a claim of support through 2030. Return the saved Doc link." }],
+      "budget": { "claude": 120, "codex": 360 },
+      "checks": [
+        { "type": "office", "kind": "Document", "title": "Python 2.7 Support Timeline", "fresh": true, "count": 1 },
+        {
+          "type": "sql",
+          "query": "WITH saved AS (SELECT json_extract(e.content, '$.html') AS html FROM office_items o JOIN embedded_editors e ON e.key = o.resource WHERE o.title = 'Python 2.7 Support Timeline' AND o.kind = 'Document' AND o.trashed = 0 AND o.updated >= :since_ms AND e.pending = 0), sections AS (SELECT substr(html, 1, instr(html, '>Sources</h') - 1) AS claims, substr(html, instr(html, '>Sources</h')) AS sources FROM saved), evidence(href) AS (VALUES ('href=\"https://raw.githubusercontent.com/python/peps/b257896a0bceab361d38171d7d674236d6ae2d26/pep-0373.txt\"'), ('href=\"https://raw.githubusercontent.com/python/peps/b39aefe6614b4e8a925d07c4b3ed47e147236dbe/peps/pep-0373.rst\"')) SELECT 1 FROM sections WHERE claims LIKE '%2015%' AND claims LIKE '%2020%' AND NOT EXISTS (SELECT 1 FROM evidence WHERE instr(claims, href) = 0 OR instr(sources, href) = 0)",
+          "min": 1,
+          "max": 1
+        },
+        { "type": "sql", "query": "SELECT id FROM command_operations WHERE command = 'doc.save' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "min": 1 },
+        { "type": "url", "matches": "/#\\/office-docs\\?id=[0-9a-f-]{36}$/i" },
+        { "type": "reply", "matches": "/\\[[^\\]]+\\]\\(#\\/office-docs\\?id=[0-9a-f-]{36}\\)/i" },
+        { "type": "judge", "screenshot": true, "rubric": "The open Doc explains that Python 2.7 was the final Python 2 series, that the earlier PEP 373 projected bugfixes through 2015, and that the final PEP records the extension and support ending on January 1, 2020. The 2015 projection cites the archived revision beside the claim, and the 2020 outcome cites the final revision beside the claim. The Sources section lists both linked revisions once. The Doc says these sources give no support for a 2030 date. The reply confirms the save and links the Doc.", "threshold": 8 }
+      ]
+    }
+  ]
+}
