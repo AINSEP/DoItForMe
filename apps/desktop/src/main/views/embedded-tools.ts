@@ -296,7 +296,7 @@ export function registerDocumentCommands(registry: DesktopRegistry, ports: Docum
   }));
 }
 
-function officeTools(ports: Ports, kind: Kind, remember: (runId: string, id: string) => void) {
+function officeTools(ports: Ports, kind: Kind) {
   const prefix = kind === 'Document' ? 'doc' : 'sheet';
   const reply = (value: OfficeItem) =>
     ({ ...value, officeId: value.id, route: officeHref(value), reference: `OFFICE:${value.id}` });
@@ -323,7 +323,6 @@ function officeTools(ports: Ports, kind: Kind, remember: (runId: string, id: str
         if (!officeId) throw new Error(`Give the officeId of the ${kind} to open.`);
         officeAddress(ports, officeId, kind);
         const item = reply(await ports.editors.officeRequest({ type: 'open', id: officeId }) as OfficeItem);
-        remember(runId, officeId);
         ports.openOffice(item.route);
         return item;
       } }),
@@ -367,14 +366,6 @@ function officeChanges(ports: Ports, kind: Kind, prefix: 'doc' | 'sheet') {
   ];
 }
 
-// doc.open and sheet.open make the opened item the default for later empty-input calls in the same run,
-// because the run's active Office item is only known from the turn's start.
-export function buildEmbeddedTools(base: Ports) {
-  const opened = new Map<string, string>();
-  const ports: Ports = {
-    ...base,
-    activeOfficeForRun: (runId) => opened.get(runId) ?? base.activeOfficeForRun(runId),
-  };
-  const remember = (runId: string, id: string) => { opened.delete(runId); opened.set(runId, id); if (opened.size > 200) opened.delete(opened.keys().next().value!); };
-  return [...sheetTools(ports), ...documentTools(ports), ...officeTools(ports, 'Document', remember), ...officeTools(ports, 'Spreadsheet', remember)];
+export function buildEmbeddedTools(ports: Ports) {
+  return [...sheetTools(ports), ...documentTools(ports), ...officeTools(ports, 'Document'), ...officeTools(ports, 'Spreadsheet')];
 }
