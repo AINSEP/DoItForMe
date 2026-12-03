@@ -1,6 +1,7 @@
-export { filesPanel } from './routes.ts';
+import { lazy } from 'react';
+
 export { filesEs } from './files-i18n.ts';
-export { default as FilesPage } from './FilesPage.tsx';
-export { ViewerPage } from './ViewerPage.tsx';
-export { ViewerTabs } from './ViewerTabs.tsx';
 export { openLibraryFile, readViewerContext, useViewerSession } from './viewer-session.ts';
+export const FilesPage = lazy(() => import('./FilesPage.tsx'));
+export const ViewerPage = lazy(() => import('./ViewerPage.tsx').then(({ ViewerPage }) => ({ default: ViewerPage })));
+export const ViewerTabs = lazy(() => import('./ViewerTabs.tsx').then(({ ViewerTabs }) => ({ default: ViewerTabs })));

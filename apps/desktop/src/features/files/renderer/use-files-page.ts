@@ -2,11 +2,12 @@ import { useT } from '@jini-ai/ui';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { folderColors, type FilesView } from '../contracts/index.ts';
 import { useFormats } from '../../../renderer/i18n/index.ts';
-import { bindFileActions } from './files-actions.ts';
+import { rememberFilesSelection } from './viewer-session.ts';
+import { bindFileActions, split } from './files-actions.ts';
 import type { FilesCommands } from './files-menu-entries.ts';
 import { folderOf, folderPath, folderRowId, isFolderRow, nextSort, placeRows, sortRows, type Row, type Sort } from './files-model.ts';
 import { pathLabel, usePlace, useSelection } from './files-state.ts';
-import { useFileAction, useFilesSnapshot, type FilesPorts } from './use-files.ts';
+import { errorText, useFileAction, useFilesSnapshot, type FilesPorts } from './use-files.ts';
 import type { MenuAnchor } from './FilesMenu.tsx';
 
 export function useFilesView(files: FilesPorts['files']) {
@@ -25,10 +26,10 @@ export function useFilesView(files: FilesPorts['files']) {
   return { preferences, update };
 }
 
-function useRows(ports: FilesPorts) {
+function useRows(ports: FilesPorts, report: (error: unknown) => void) {
   const { locale } = useFormats();
   const { snapshot, error } = useFilesSnapshot(ports);
-  const place = usePlace(snapshot);
+  const place = usePlace(ports.files, snapshot, report);
   const { preferences, update } = useFilesView(ports.files);
   const sort: Sort = { key: preferences.sort, direction: preferences.direction === 'asc' ? 1 : -1 };
   const [search, setSearch] = useState({ query: '', everywhere: false });
@@ -59,9 +60,13 @@ function useOverlays() {
 
 export function useFilesPage(ports: FilesPorts) {
   const t = useT();
-  const data = useRows(ports);
-  const selection = useSelection(data.order);
   const action = useFileAction();
+  const data = useRows(ports, (error) => { void action.run(async () => { throw new Error(errorText(error)); }); });
+  const selection = useSelection(data.order);
+  useEffect(() => {
+    const { folders, keys } = split(selection.selected);
+    return rememberFilesSelection(keys, folders);
+  }, [selection.selected]);
   const actions = useMemo(() => bindFileActions({ ports, snapshot: data.snapshot, action, t }), [ports, data.snapshot, action, t]);
   const overlays = useOverlays();
   const uploadInput = useRef<HTMLInputElement>(null);
@@ -108,6 +113,7 @@ export function filesCommands(state: FilesPageState): FilesCommands {
     }),
     newFolder: () => void action.run(async () => {
       const created = await actions.newFolder(state.folder);
+      state.setSearch({ ...state.search, query: '' });
       selection.set([folderRowId(created.id)]);
       overlays.setRenaming(folderRowId(created.id));
     }),

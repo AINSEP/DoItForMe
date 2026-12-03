@@ -4,7 +4,7 @@
 }
 .difm-viewer-tab-bar .jini-ui-tab-bar { flex: 1; min-width: 0; overflow-x: auto; }
 .difm-viewer-tab-bar .jini-ui-tab-bar-item { max-width: 20rem; overflow: hidden; text-overflow: ellipsis; }
-.difm-viewer-tab-bar > p { margin: 0; color: var(--danger); }
+.difm-viewer-tab-bar > p { margin: 0; color: var(--difm-danger); }
 .difm-viewer-tab-actions { display: flex; gap: var(--space-1); flex-shrink: 0; }
 .difm-main[data-chat-page='true']:has(> .difm-viewer-tab-bar) { flex-direction: column; }
 .difm-page-content[data-file-viewer='true'] { padding: 0; display: flex; flex-direction: column; }
@@ -31,7 +31,7 @@
 .difm-file-viewer-inspector form > button { justify-self: start; }
 .difm-file-viewer-inspector :is(input, select) { width: 100%; min-width: 0; }
 .difm-file-viewer-actions { display: grid; gap: var(--space-3); align-items: start; }
-.difm-file-viewer-actions:is(.difm-file-viewer-actions) > button { justify-self: start; }
+.difm-file-viewer-actions > button { justify-self: start; }
 .difm-file-viewer-meta { display: grid; gap: var(--space-1); margin: 0 0 var(--space-3); }
 .difm-file-viewer-meta dt { font-size: var(--text-sm); color: var(--muted); }
 .difm-file-viewer-meta dd { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }

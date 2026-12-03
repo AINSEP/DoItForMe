@@ -1,25 +1,21 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { FileFolder, FilesSnapshot } from '../contracts/index.ts';
-import { filesHash } from '../contracts/index.ts';
+import { useCallback, useMemo, useState } from 'react';
+import type { FileFolder, FilesBridge, FilesSnapshot } from '../contracts/index.ts';
 import { usePageHash } from '../../../renderer/pages/notes/shared.ts';
 import { folderPath, selectRow, type Place } from './files-model.ts';
 import { filesRoute } from './routes.ts';
 
 export type ListView = 'list' | 'grid';
 /** The current folder comes from the hash so Back works; "All files" is a local mode on top of it. */
-export function usePlace(snapshot?: FilesSnapshot) {
+export function usePlace(files: FilesBridge, snapshot: FilesSnapshot | undefined, report: (error: unknown) => void) {
   const hash = usePageHash();
   const route = filesRoute(hash);
-  const [all, setAll] = useState(false);
-  useEffect(() => { setAll(false); }, [hash]);
+  const all = route?.all ?? false;
   const requested = route?.folder ?? null;
   const folder = requested && snapshot && !snapshot.folders.some((entry) => entry.id === requested) ? null : requested;
   const place: Place = all ? { all: true } : { folder };
-  const go = useCallback((next: string | null) => {
-    setAll(false);
-    location.hash = filesHash({ folder: next });
-  }, []);
-  return { place, folder, all, item: route?.item, go, showAll: () => setAll(true) };
+  const go = (folderId: string | null) => { void files.request({ type: 'open', folderId }).catch(report); };
+  const showAll = () => { void files.request({ type: 'open', target: 'all' }).catch(report); };
+  return { place, folder, all, item: route?.item, go, showAll };
 }
 
 export type Selection = ReturnType<typeof useSelection>;

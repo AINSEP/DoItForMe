@@ -12,7 +12,7 @@
 import { officePanels } from '../pages/office/routes.ts';
 import { pdfsPanel } from '../pages/pdfs/routes.ts';
 import { libraryPanels } from '../pages/library/panels.ts';
-import { filesPanel } from '../../features/files/renderer/index.ts';
+import { filesPanel } from '../../features/files/contracts/index.ts';
 import type { PluginPageEntry } from '../../contracts/plugin-ui.ts';
 import { sidebarSectionLabels } from '../../contracts/sidebar.ts';
 import { todoTypeId, type ListedTaskType } from '../../contracts/tasks.ts';

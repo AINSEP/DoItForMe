@@ -10,6 +10,7 @@ export const filesKeywords: Record<string, string> = {
   'files.open': 'open show reveal select view file folder finder files page viewer tab',
   'files.get': 'file details metadata mime type information',
   'files.tags': 'edit change set file tags labels',
+  'files.share': 'share file with assistant stop sharing make private access approval',
   'files.download': 'download export save a copy of file',
   'files.import': 'import upload add a local file into files folder',
   'files.view': 'switch change files grid view icons list sort order',

@@ -2,7 +2,7 @@ import { bindEmbeddedEditors, type EmbeddedSources } from './views/embedded.ts';
 import { createRecords } from './records/store.ts';
 import { TRASH_CHANNELS } from '../contracts/trash.ts';
 import { CHAT_CHANNELS } from '../contracts/bridge.ts';
-import { createTrashService, type TrashService } from './trash/service.ts';
+import { liveRecord, createTrashService, type TrashService } from './trash/service.ts';
 import { bindLibraryTrash, bindWorkspaceTrash } from './trash/bindings.ts';
 import { bindChatTrash } from './trash/chat.ts';
 import { readTrashRetention, registerTrashIpc, startTrashPurge } from './trash/ipc.ts';
@@ -88,6 +88,10 @@ import { deckChannels } from '../contracts/slides.ts';
 import { bindSlideAssets } from './slides/assets.ts';
 import { registerDecksIpc } from './slides/ipc.ts';
 import { wireDesign } from './design/ipc.ts';
+import { bindLibraryFileActions, type LibraryDialogs } from './library/files.ts';
+import { readLibraryText } from './library/text.ts';
+
+import { registerTrashTable } from './trash/sql.ts';
 import { filesGuidance, filesKeywords, wireFiles } from '../features/files/main/index.ts';
 import { createDeckStore } from './slides/store.ts';
 import { viewChannels } from '../contracts/views.ts';
@@ -589,19 +593,30 @@ async function wireComputerControl({ ports, integrations, registry, assertSender
   return computer;
 }
 
-function wireFilesPage({ commands, views, ...ports }: Omit<Parameters<typeof wireFiles>[0], 'navigate' | 'office'> & {
-  commands: DesktopCommands; views: ReturnType<typeof wireViews>;
+function wireFilesPage({ commands, views, library, trash, fileActions, ...ports }: Omit<Parameters<typeof wireFiles>[0], 'navigate' | 'office' | 'library' | 'files' | 'readText' | 'trash' | 'visibility' | 'download' | 'importPaths'> & {
+  commands: DesktopCommands; views: ReturnType<typeof wireViews>; library: DesktopLibrary; trash: TrashService;
+  fileActions: ReturnType<typeof bindLibraryFileActions>;
 }) {
-  wireFiles({ ...ports, navigate: (page, caller) => {
-    if (caller.chatScope?.openPage) caller.chatScope.openPage(page);
-    else commands.navigate({ page });
-  }, office: { request: views.editors.officeRequest, item: views.editors.officeItem } });
+  wireFiles({ ...ports, library: library.library, files: library.files,
+    download: (id) => fileActions.export({ id }), importPaths: (filePaths) => fileActions.drop({ filePaths }),
+    readText: (item) => readLibraryText({ item, files: library.files, readWord: library.readWord, maxChars: 20_000 }),
+    visibility: { boards: liveRecord('designBoard', 'b.id'), pages: liveRecord('view', 'editable_views.id') },
+    trash: { move: trash.move, visibleSql: liveRecord('fileFolder', 'file_folders.id'),
+      register: (options) => registerTrashTable(trash, 'fileFolder', ports.db, 'file_folders', {
+        ...options, title: 'name', kind: "'Folder'",
+      }) },
+    navigate: (page, caller) => {
+      if (caller.chatScope?.openPage) caller.chatScope.openPage(page);
+      else commands.navigate({ page });
+    }, office: { request: views.editors.officeRequest, item: views.editors.officeItem } });
 }
 
-function wireAppData({ commands, tasks, views, library, trash, ...ports }: Omit<Parameters<typeof registerAppDataIpc>[0], 'views' | 'sidebarGroups'> & {
+function wireAppData({ commands, tasks, views, library, trash, dialogs, ...ports }: Omit<Parameters<typeof registerAppDataIpc>[0], 'views' | 'sidebarGroups'> & {
   commands: DesktopCommands; tasks: TaskService; views: ReturnType<typeof wireViews>; library: DesktopLibrary; trash: TrashService;
+  dialogs: LibraryDialogs;
 }) {
-  wireFilesPage({ ...ports, library, trash, commands, views });
+  const fileActions = bindLibraryFileActions({ ...library, tasks, ...dialogs });
+  wireFilesPage({ ...ports, library, trash, commands, views, fileActions });
   const panels = () => workspacePanels(DIFM_PANELS, tasks.types.list(), { saved: views.store.list(), plugins: views.catalog.panels() });
   registerNavigation({ commands, panels });
   registerAppDataIpc({ ...ports, views: views.store,
@@ -647,7 +662,7 @@ export async function startServices(input: ServicePorts) {
   });
   const references = createChatReferences({ db: chats.db, library: library.library, notes: notes.notes });
   const chatFiles = wireChatFiles({ ...ports, library, conversations, references, assertSender });
-  wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks, library, trash });
+  wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks, library, trash, dialogs: { dialog: integrations.dialog, getWindow: ports.window } });
   const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, selected: selection.readCli, assertSender });
   const closeBackups = await wireWorkspaceManagement({ ...ports, dialog: integrations.dialog }, assertSender, registry, values, readyRuntime);
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });

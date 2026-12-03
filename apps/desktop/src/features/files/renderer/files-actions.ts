@@ -39,10 +39,8 @@ export function bindFileActions({ ports, snapshot, action, t }: Ports) {
   const upload = (list: File[], folderId: string | null) => action.run(async () => {
     let imported = 0;
     const errors: string[] = [];
-    for (let offset = 0; offset < list.length; offset += 10) {
-      const result = await ports.library.drop({ files: list.slice(offset, offset + 10) });
-      const keys = (result.ids ?? []).map((id) => `library:${id}`);
-      if (keys.length && folderId) await files.request({ type: 'move', keys, folderId });
+    for (let offset = 0; offset < list.length; offset += 20) {
+      const result = await files.drop({ files: list.slice(offset, offset + 20), folderId });
       imported += result.imported;
       errors.push(...result.failed.map(({ name, message }) => `${name}: ${t(message)}`));
     }

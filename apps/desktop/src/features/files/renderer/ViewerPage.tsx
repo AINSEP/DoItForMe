@@ -1,6 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import { TabBar } from '@jini-ai/ui/tab-strip';
 import { useCallback, useEffect, useState } from 'react';
+import { libraryReference } from '../../../contracts/library.ts';
 import type { ConversationBridge } from '../../../contracts/bridge.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
 import { Glyph, IconButton } from '../../../renderer/components/ShellChrome.tsx';
@@ -15,6 +16,7 @@ import { folderPath, kindIcon } from './files-model.ts';
 import { useFilesSnapshot, type FilesPorts } from './use-files.ts';
 import { useFilesView } from './use-files-page.ts';
 import type { ViewerSession } from './viewer-session.ts';
+import './viewer.css';
 
 type Props = {
   ports: FilesPorts; session: ViewerSession; editors: ViewerEditors;
@@ -53,22 +55,39 @@ function MoveFile({ ports, entry, folders, action }: Pick<OpenFile, 'ports' | 'e
   </form>;
 }
 
+function LibraryActions({ file: { entry, ports }, item, action, download }: {
+  file: OpenFile; item: NonNullable<ReturnType<typeof useViewerLibraryItem>>; action: ReturnType<typeof useLibraryAction>; download: () => void;
+}) {
+  const t = useT();
+  const { files, library } = ports;
+  const { key } = entry;
+  const run = (work: () => Promise<string | void>) => void action.run({ work });
+  return <>
+    <button type="button" className="difm-button" disabled={action.busy} onClick={download}><Glyph name="download-2-line" size={16} />{t('Download file')}</button>
+    <button type="button" className="difm-button" disabled={action.busy} onClick={() => run(async () => {
+      await files.request({ type: 'share', key, shared: !item.shared });
+      return item.shared ? 'Sharing stopped.' : 'Available to the assistant.';
+    })}>{t(item.shared ? 'Stop sharing' : 'Share with assistant')}</button>
+    {item.shared && <button type="button" className="difm-button" onClick={() => run(async () => {
+      const reference = libraryReference(item);
+      try { await navigator.clipboard.writeText(reference); return 'Reference copied.'; }
+      catch { return reference; }
+    })}>{t('Copy reference')}</button>}
+    <ScanControls item={item} library={library} action={action} />
+  </>;
+}
+
 function FileActions({ entry, ports, action, folders, download, item }: OpenFile & {
   action: ReturnType<typeof useLibraryAction>; folders: Parameters<typeof MoveFile>[0]['folders']; download: () => void;
   item: ReturnType<typeof useViewerLibraryItem>;
 }) {
   const t = useT();
   const [confirm, setConfirm] = useState(false);
-  const { files, library } = ports;
+  const { files } = ports;
   const { key, name } = entry;
   const run = (work: () => Promise<string | void>) => void action.run({ work });
   return <div className="difm-file-viewer-actions">
-    {item && <button type="button" className="difm-button" disabled={action.busy} onClick={download}><Glyph name="download-2-line" size={16} />{t('Download file')}</button>}
-    {item && <button type="button" className="difm-button" disabled={action.busy} onClick={() => run(async () => {
-      await library.request({ type: 'share', id: item.id, shared: !item.shared });
-      return item.shared ? 'Sharing stopped.' : 'Available to the assistant.';
-    })}>{t(item.shared ? 'Stop sharing' : 'Share with assistant')}</button>}
-    {item && <ScanControls item={item} library={library} action={action} />}
+    {item && <LibraryActions file={{ entry, ports }} item={item} action={action} download={download} />}
     {entry.can.rename && <form onSubmit={(event) => {
       event.preventDefault();
       const value = String(new FormData(event.currentTarget).get('name') ?? '').trim();
@@ -95,7 +114,7 @@ function FileActions({ entry, ports, action, folders, download, item }: OpenFile
 
 function useViewerLibraryItem({ ports: { library }, entry }: Pick<OpenFile, 'entry' | 'ports'>) {
   const read = useCallback(async () => entry.libraryId ? library.request({ type: 'get', id: entry.libraryId }) : undefined, [library, entry.libraryId]);
-  return useLibraryQuery({ bridge: library, read })?.data;
+  return useLibraryQuery({ bridge: library, read })?.data ?? undefined;
 }
 
 function useMediaSelection(entry: FileEntry) {
@@ -112,7 +131,7 @@ function useSignedCopy(ports: FilesPorts, entry: FileEntry) {
   useEffect(() => {
     if (entry.preview !== 'pdf') return;
     let live = true;
-    const refresh = () => void ports.pdf.list({ query: entry.name }).then((items) => {
+    const refresh = () => void ports.pdf.list({}).then((items) => {
       if (live) setCopy(items.find(({ id }) => id === entry.id)?.signing.signedCopyId);
     }, () => undefined);
     refresh();
@@ -169,8 +188,8 @@ function OpenViewer({ file, session, editors }: { file: OpenFile; session: Viewe
     {action.status && <p role="status" className="difm-file-viewer-notice">{t(action.status)}</p>}
     <div className="difm-file-viewer-layout" data-inspector={inspector !== 'hidden'}>
       <div className="difm-file-viewer-content" data-type={entry.preview} role="tabpanel" aria-label={entry.name}>
-        <FilePreview entry={entry} ports={ports} editors={editors} item={item} download={download} page={session.rememberedPage}
-          onPage={session.setPdfPage} onOffice={session.setOfficeId} />
+        <FilePreview entry={entry} ports={ports} editors={editors} item={item} download={download} signRoute={Boolean(session.route?.sign)}
+          onView={session.setPdfView} onOffice={session.setOfficeId} />
         {item?.kind === 'image' && <ImageReview item={item} library={ports.library} />}
       </div>
       {inspector !== 'hidden' && <Inspector file={file} section={inspector} choose={choose} action={action} item={item} download={download} />}

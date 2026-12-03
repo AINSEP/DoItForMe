@@ -2,8 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { FileFolder } from '../contracts/index.ts';
 import { sqliteTransaction } from '../../../main/sqlite-client.ts';
-import { liveRecord, type TrashService } from '../../../main/trash/service.ts';
-import { registerTrashTable } from '../../../main/trash/sql.ts';
+import type { TrashService } from '../../../main/trash/service.ts';
 
 const schema = `
   CREATE TABLE IF NOT EXISTS file_folders (
@@ -15,10 +14,10 @@ const schema = `
 type Row = { id: string; name: string; parentId: string | null; color: string | null; created: number; updated: number; live: number };
 type Actor = Parameters<TrashService['move']>[2];
 
-function statements(db: DatabaseSync) {
+function statements(db: DatabaseSync, visibleSql: string) {
   return {
     all: db.prepare(`SELECT id, name, parent_id AS parentId, color, created, updated,
-      ${liveRecord('fileFolder', 'file_folders.id')} AS live FROM file_folders ORDER BY name COLLATE NOCASE, id`),
+      ${visibleSql} AS live FROM file_folders ORDER BY name COLLATE NOCASE, id`),
     insert: db.prepare('INSERT INTO file_folders VALUES (?, ?, ?, ?, ?, ?)'),
     rename: db.prepare('UPDATE file_folders SET name = ?, updated = ? WHERE id = ?'),
     color: db.prepare('UPDATE file_folders SET color = ?, updated = ? WHERE id = ?'),
@@ -99,13 +98,19 @@ function bindFolderWrites(sql: ReturnType<typeof statements>, list: () => FileFo
   return { folder, create, rename, move, color };
 }
 
+export type FileFolderTrash = {
+  move: TrashService['move'];
+  visibleSql: string;
+  register: (options: { changed: () => void; beforePurge: (id: string) => void }) => void;
+};
+
 export function createFileFolders({ db, trash, changed, now = Date.now }: {
-  db: DatabaseSync; trash: TrashService; changed: () => void; now?: () => number;
+  db: DatabaseSync; trash: FileFolderTrash; changed: () => void; now?: () => number;
 }) {
   db.exec(schema);
-  const sql = statements(db);
-  registerTrashTable(trash, 'fileFolder', db, 'file_folders', {
-    title: 'name', kind: "'Folder'", changed,
+  const sql = statements(db, trash.visibleSql);
+  trash.register({
+    changed,
     // Purging a folder purges its subfolders; their items return to the top level ("Unfiled").
     beforePurge: (id) => {
       for (const { id: child } of sql.subtree.all(id) as { id: string }[]) {

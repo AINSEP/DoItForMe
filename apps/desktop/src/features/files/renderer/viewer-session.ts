@@ -1,17 +1,31 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { libraryFileHref, viewerRoute, type FileEntry, type FilesBridge, type ViewerContext, type ViewerTab } from '../contracts/index.ts';
 import type { LibraryBridge } from '../../../contracts/library.ts';
+import type { PdfViewState } from '../../../contracts/pdf.ts';
 import type { ViewsBridge } from '../../../contracts/views.ts';
 import { errorText } from './use-files.ts';
 
 let context: ViewerContext | undefined;
 
+let filesSelection: { hash: string; keys: string[]; folders: string[] } | undefined;
+
+export function rememberFilesSelection(keys: string[], folders: string[]) {
+  const selection = { hash: location.hash, keys: keys.slice(0, 50), folders: folders.slice(0, 50) };
+  filesSelection = selection;
+  return () => { if (filesSelection === selection) filesSelection = undefined; };
+}
+
 export function readViewerContext(hash: string): ViewerContext | undefined {
   if (!context) return;
-  const route = viewerRoute(hash);
-  const active = context.active?.key === route?.key ? context.active : undefined;
-  const selection = active && readSelection();
-  return { tabs: context.tabs, active: active && { ...active, ...(selection ? { selection } : {}) } };
+  const active = context.active;
+  const selected = filesSelection?.hash === hash ? filesSelection : undefined;
+  return { tabs: context.tabs, active: active && viewerRoute(hash)?.key === active.key ? activeWithSelection(active) : undefined,
+    selectedFiles: selected?.keys, selectedFolders: selected?.folders };
+}
+
+function activeWithSelection(active: NonNullable<ViewerContext['active']>) {
+  const selection = readSelection();
+  return selection ? { ...active, selection } : active;
 }
 
 function readSelection() {
@@ -64,28 +78,25 @@ export function useViewerSession(hash: string, files?: FilesBridge, library?: Li
   const route = viewerRoute(hash);
   const file = useActiveFile(route?.key, files, library, views);
   const tabs = useOpenTabs(files, library, views);
-  const pages = useRef(new Map<string, number>());
-  const [position, setPosition] = useState<{ key?: string; officeId?: string; page?: number }>({});
+  const [position, setPosition] = useState<{ key?: string; officeId?: string; page?: number; focusedFieldId?: string }>({});
   const activeKey = file?.entry?.key ?? route?.key;
-  const setPdfPage = useCallback((page: number) => {
-    if (!activeKey) return;
-    pages.current.set(activeKey, page);
-    setPosition({ key: activeKey, page });
+  const setPdfView = useCallback(({ page, focusedFieldId }: PdfViewState) => {
+    setPosition((current) => current.key === activeKey && current.page === page && current.focusedFieldId === (focusedFieldId ?? undefined)
+      ? current : { key: activeKey, page, focusedFieldId: focusedFieldId ?? undefined });
   }, [activeKey]);
   const setOfficeId = useCallback((officeId: string) => setPosition({ key: activeKey, officeId }), [activeKey]);
-  const rememberedPage = activeKey ? pages.current.get(activeKey) : undefined;
   useLayoutEffect(() => {
     const tab = tabs.find(({ key }) => key === activeKey);
-    const officeId = position.key === activeKey ? position.officeId : undefined;
-    context = { tabs, active: tab && { ...tab, officeId, page: rememberedPage } };
-  }, [tabs, activeKey, position, rememberedPage]);
+    const { page, officeId, focusedFieldId } = position.key === activeKey ? position : {};
+    context = { tabs, active: tab && { ...tab, officeId, page, focusedFieldId } };
+  }, [tabs, activeKey, position]);
   useEffect(() => {
     const entry = file?.entry;
     if (!entry || location.hash !== hash || !route) return;
     if ((entry.key !== route.key || /^#\/(?:library(?:-media|-documents)?|sheets)\//u.test(hash) ||
       (hash.startsWith('#/files/') && entry.preview === 'pdf')) && entry.href !== hash) location.replace(entry.href);
   }, [file, hash, route]);
-  return { tabs, route, file, activeKey, setPdfPage, setOfficeId, rememberedPage };
+  return { tabs, route, file, activeKey, setPdfView, setOfficeId };
 }
 
 export type ViewerSession = ReturnType<typeof useViewerSession>;

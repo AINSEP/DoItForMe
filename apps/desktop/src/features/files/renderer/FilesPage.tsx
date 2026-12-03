@@ -56,14 +56,22 @@ function Toolbar({ state }: { state: FilesPageState }) {
       <IconButton label={t('View as icons')} icon="layout-grid-line" aria-pressed={state.view === 'grid'} onClick={() => commands.view('grid')} />
     </div>
     <IconButton label={t('New folder')} icon="folder-add-line" disabled={state.action.busy} onClick={commands.newFolder} />
+    <IconButton label={t('File actions')} icon="more-line" aria-haspopup="menu"
+      onClick={(event) => {
+        const anchor = event.currentTarget.getBoundingClientRect();
+        state.overlays.setMenu({ x: anchor.left, y: anchor.bottom, ids: [...state.selection.selected] });
+      }} />
     <IconButton label={t('Upload files')} icon="upload-2-line" disabled={state.action.busy} onClick={commands.upload} />
   </div>;
 }
 
 function keyCommands(state: FilesPageState) {
   const commands = filesCommands(state);
-  const selected = () => [...state.selection.selected];
-  const single = (run: (id: string) => void) => () => { const [id] = selected(); if (id && state.selection.selected.size === 1) run(id); };
+  const selected = () => {
+    const focus = (document.activeElement as HTMLElement | null)?.dataset.rowId;
+    return state.selection.selected.size ? [...state.selection.selected] : focus ? [focus] : [];
+  };
+  const single = (run: (id: string) => void) => () => { const [id] = selected(); if (id && selected().length === 1) run(id); };
   return {
     order: state.order, selection: state.selection,
     columns: () => (state.view === 'grid' ? getComputedStyle(document.querySelector('.difm-files-grid') ?? document.body).gridTemplateColumns.split(' ').length || 1 : 1),

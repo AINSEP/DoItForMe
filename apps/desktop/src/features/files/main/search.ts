@@ -1,17 +1,15 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
-import type { Library } from '@difm/library';
+import type { Library, LibraryItem } from '@difm/library';
 import type { FileEntry, FileFolder } from '../contracts/index.ts';
 import { filesHash } from '../contracts/index.ts';
-import type { bindWordReader } from '../../../main/notes/adapters/word.ts';
-import type { LibraryFileStore } from '../../../main/library/files.ts';
-import { readLibraryText } from '../../../main/library/text.ts';
 import { folderPath } from './service.ts';
 
 export type FileMatch = {
   key: string; name: string; kind: string; folder: string; folderId: string | null; href: string; files: string;
   match: 'name' | 'content'; excerpt?: string;
 };
-type TextPorts = { db: DatabaseSync; library: Library; files: LibraryFileStore; readWord?: ReturnType<typeof bindWordReader> };
+export type ReadText = (item: LibraryItem) => Promise<{ text: string } | null>;
+type TextPorts = { db: DatabaseSync; library: Library; readText: ReadText };
 
 const words = (text: string) => text.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/gu, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const stop = new Set(['my', 'the', 'a', 'an', 'of', 'file', 'files', 'where', 'is', 'whats', 'what', 'find', 'in', 'to', 'for']);
@@ -33,7 +31,7 @@ function excerptAround(text: string, query: string) {
 }
 
 /** Bounded text reads for content search: text files, Word documents and quick-note Docs. */
-export function bindContentReader({ db, library, files, readWord }: TextPorts) {
+export function bindContentReader({ db, library, readText }: TextPorts) {
   const cache = new Map<string, string>();
   let note: StatementSync | null | undefined;
   const noteBody = (id: string) => {
@@ -43,12 +41,12 @@ export function bindContentReader({ db, library, files, readWord }: TextPorts) {
     return (note?.get(id) as { body?: string } | undefined)?.body;
   };
   return async (entry: Omit<FileEntry, 'folderId'>) => {
+    if (entry.type === 'office') return noteBody(entry.id);
     if (cache.has(entry.key)) return cache.get(entry.key);
     let text: string | undefined;
-    if (entry.type === 'office') text = noteBody(entry.id);
     if (entry.type === 'library' && (entry.preview === 'text' || entry.preview === 'document')) {
       const item = library.get({ id: entry.id });
-      text = item ? (await readLibraryText({ item, files, readWord, maxChars: 20_000 }).catch(() => null))?.text : undefined;
+      text = item ? (await readText(item).catch(() => null))?.text : undefined;
     }
     if (cache.size > 400) cache.clear();
     cache.set(entry.key, text ?? '');

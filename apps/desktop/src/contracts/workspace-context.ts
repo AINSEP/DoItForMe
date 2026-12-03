@@ -45,11 +45,16 @@ export function readWorkspaceContext(hash: string, viewer?: ViewerContext): Work
   const sections = sectionsFor(page.data);
   const tab = params.get('tab');
   const section = tab && sections.includes(tab) ? tab : defaultSection(route, sections);
-  const recordId = viewerRoute(hash)?.id ?? uuid.safeParse(recordFor(route, record, params)).data;
+  const recordId = readRecordId(hash, route, record, params);
   return { page: page.data, section, recordId, viewer, ...(taskTypeId ? { taskTypeId } : {}) };
 }
 
+function readRecordId(hash: string, route: string, record: string | undefined, params: URLSearchParams) {
+  return viewerRoute(hash)?.id ?? uuid.safeParse(recordFor(route, record, params)).data;
+}
+
 function workspacePage(route: string) {
+  if (!route) return 'chat';
   return route.startsWith('view-') ? 'view' : routes.get(route) ?? route;
 }
 
@@ -75,8 +80,17 @@ export function describeWorkspace({ page, section, recordId, taskTypeId, viewer 
   const location = section ? `${pageNames[page]} (section: ${section})` : pageNames[page];
   const files = page === 'files' ? ' The Files page shows folders over all of the user\'s files; use the files.* commands.' : '';
   const record = recordId ? ` ${page === 'files' && !viewer?.active ? 'Open folder ID' : 'Open record ID'}: ${recordId}.` : '';
+  return `Workspace page at the time this turn started: ${location}.${taskTypeId ? ` Task type ID: ${taskTypeId}.` : ''}${record}${files}${describeViewer(viewer)}`;
+}
+
+function describeViewer(viewer?: ViewerContext) {
   const active = viewer?.active;
   const current = active ? ` Active viewer file: ${JSON.stringify(active)}.` : '';
   const tabs = viewer?.tabs.length ? ` Open viewer tabs: ${JSON.stringify(viewer.tabs.map(({ key, name, kind }) => ({ key, name, kind })))}.` : '';
-  return `Workspace page at the time this turn started: ${location}.${taskTypeId ? ` Task type ID: ${taskTypeId}.` : ''}${record}${files}${current}${tabs}`;
+  return current + tabs + describeFileSelection(viewer);
+}
+
+function describeFileSelection(viewer?: ViewerContext) {
+  if (!viewer?.selectedFiles?.length && !viewer?.selectedFolders?.length) return '';
+  return ` Selected Files items: ${JSON.stringify({ keys: viewer.selectedFiles, folderIds: viewer.selectedFolders })}.`;
 }

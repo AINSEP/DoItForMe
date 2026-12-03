@@ -4,34 +4,32 @@ import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import type { z } from 'zod';
 import { createViewerTabs } from './tabs.ts';
 import { FILES_CHANNELS, type filesViewInput, type FilesView } from '../contracts/index.ts';
-import { userCall, type CommandCaller, type DesktopRegistry } from '../../../main/commands/service.ts';
-import type { DesktopLibrary } from '../../../main/library-wiring.ts';
-import type { TrashService } from '../../../main/trash/service.ts';
-import { bindContentReader, registerFilesCommands } from './commands.ts';
-import { createFilesService, type OfficePort } from './service.ts';
+import type { CommandCaller } from '../../../main/commands/service.ts';
+import { bindContentReader, registerFilesCommands, type FilesCommandPorts } from './commands.ts';
+import type { ReadText } from './search.ts';
+import { createFilesService, type FilesPorts } from './service.ts';
 
-export function wireFiles({ db, library, trash, registry, office, navigate, ipcMain, assertSender, publishChange }: {
-  db: DatabaseSync; library: DesktopLibrary; trash: TrashService; registry: DesktopRegistry; office: OfficePort;
+export function wireFiles({ db, library, trash, visibility, files, readText, registry, office, navigate, ipcMain, assertSender, publishChange, download, importPaths }:
+Omit<FilesPorts, 'changed'> & Pick<FilesCommandPorts, 'download' | 'importPaths'> & {
+  readText: ReadText;
   navigate: (page: string, caller: CommandCaller) => void; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
   publishChange: (input: { channel: string }) => void;
 }) {
   const changed = () => publishChange({ channel: FILES_CHANNELS.changed });
-  const service = createFilesService({ db, library: library.library, files: library.files, trash, registry, office, changed });
-  const read = bindContentReader({ db, library: library.library, files: library.files, readWord: library.readWord });
+  const service = createFilesService({ db, library, files, trash, visibility, registry, office, changed });
+  const read = bindContentReader({ db, library, readText });
   const raster = createImageRaster({ width: 1600, height: 1200, quality: 85 });
   const preview = async (key: string) => {
     const entry = service.find(key);
-    const item = entry.libraryId ? library.library.get({ id: entry.libraryId }) : undefined;
+    const item = entry.libraryId ? library.get({ id: entry.libraryId }) : undefined;
     if (item?.kind !== 'image') return {};
-    const result = await raster({ filePath: library.files.blobPath(item), mime: item.mime });
+    const result = await raster({ filePath: files.blobPath(item), mime: item.mime });
     return result ? { bytes: new Uint8Array(result.data) } : {};
   };
   const tabs = createViewerTabs({ db, service, changed });
   const view = createFilesView(db, changed);
   registerFilesCommands({ registry, service, tabs, navigate: (href, caller) => navigate(href.slice(2), caller),
-    read, preview, view, ipcMain, assertSender,
-    download: (id) => registry.invoke('library.export', { id }, userCall()) as Promise<boolean>,
-    importPaths: (filePaths) => registry.invoke('library.drop', { filePaths }, userCall()) as Promise<import('../../../contracts/library.ts').LibraryImport> });
+    read, preview, view, ipcMain, assertSender, download, importPaths });
   return service;
 }
 

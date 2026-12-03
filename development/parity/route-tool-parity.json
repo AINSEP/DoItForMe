@@ -103,6 +103,11 @@
     "ipc difm:backup:schedule": {
       "chatless": "Owner sets the automatic backup schedule."
     },
+    "ipc difm:chat:agent-plugin-exclusions": {
+      "tools": [
+        "chat.excludeAgentPlugins"
+      ]
+    },
     "ipc difm:chat:create-conversation": {
       "tools": [
         "chat.create"
@@ -134,6 +139,9 @@
         "chat.list"
       ]
     },
+    "ipc difm:chat:live-document": {
+      "chatless": "Transport for a local chat turn to exchange live document state with its renderer."
+    },
     "ipc difm:chat:load-conversation": {
       "tools": [
         "chat.history"
@@ -145,14 +153,6 @@
     },
     "ipc difm:chat:read-selection": {
       "chatless": "Personal agent preference."
-    },
-    "ipc difm:chat:live-document": {
-      "chatless": "Transport for a local chat turn to exchange live document state with its renderer."
-    },
-    "ipc difm:chat:agent-plugin-exclusions": {
-      "tools": [
-        "chat.excludeAgentPlugins"
-      ]
     },
     "ipc difm:chat:redact": {
       "chatless": "Transcript redaction transport."
@@ -257,22 +257,149 @@
     "ipc difm:files:changed": {
       "chatless": "Files folder and placement change notification."
     },
+    "ipc difm:files:drop": {
+      "tools": [
+        "files.import",
+        "files.move"
+      ]
+    },
     "ipc difm:files:request": {
       "tools": [
         "files.list",
         "files.locate",
         "files.open",
+        "files.view",
+        "files.import",
         "files.move",
-        "files.organize",
         "files.folder.create",
         "files.folder.rename",
         "files.folder.move",
+        "files.folder.color",
         "files.folder.delete",
         "files.rename",
+        "files.tags",
         "files.duplicate",
+        "files.delete",
+        "files.organize",
+        "files.get",
+        "tabs.list",
+        "tabs.focus",
+        "tabs.close",
+        "tabs.reorder",
+        "files.download",
+        "files.share"
+      ]
+    },
+    "ipc difm:files:request/delete": {
+      "tools": [
         "files.delete"
+      ]
+    },
+    "ipc difm:files:request/download": {
+      "tools": [
+        "files.download"
+      ]
+    },
+    "ipc difm:files:request/duplicate": {
+      "tools": [
+        "files.duplicate"
+      ]
+    },
+    "ipc difm:files:request/folder-color": {
+      "tools": [
+        "files.folder.color"
+      ]
+    },
+    "ipc difm:files:request/folder-create": {
+      "tools": [
+        "files.folder.create"
+      ]
+    },
+    "ipc difm:files:request/folder-delete": {
+      "tools": [
+        "files.folder.delete"
+      ]
+    },
+    "ipc difm:files:request/folder-move": {
+      "tools": [
+        "files.folder.move"
+      ]
+    },
+    "ipc difm:files:request/folder-rename": {
+      "tools": [
+        "files.folder.rename"
+      ]
+    },
+    "ipc difm:files:request/get": {
+      "tools": [
+        "files.get"
+      ]
+    },
+    "ipc difm:files:request/move": {
+      "tools": [
+        "files.move"
+      ]
+    },
+    "ipc difm:files:request/open": {
+      "tools": [
+        "files.open"
+      ]
+    },
+    "ipc difm:files:request/preview": {
+      "tools": [
+        "files.open"
+      ]
+    },
+    "ipc difm:files:request/rename": {
+      "tools": [
+        "files.rename"
+      ]
+    },
+    "ipc difm:files:request/share": {
+      "tools": [
+        "files.share"
       ],
-      "note": "Snapshot, folder color and large Quick Look previews are owner-only UI reads; chat sees all files through files.* commands."
+      "note": "Assistant requests require approval."
+    },
+    "ipc difm:files:request/snapshot": {
+      "tools": [
+        "files.list"
+      ]
+    },
+    "ipc difm:files:request/tabs-close": {
+      "tools": [
+        "tabs.close"
+      ]
+    },
+    "ipc difm:files:request/tabs-focus": {
+      "tools": [
+        "tabs.focus"
+      ]
+    },
+    "ipc difm:files:request/tabs-list": {
+      "tools": [
+        "tabs.list"
+      ]
+    },
+    "ipc difm:files:request/tabs-reorder": {
+      "tools": [
+        "tabs.reorder"
+      ]
+    },
+    "ipc difm:files:request/tabs-visit": {
+      "tools": [
+        "files.open"
+      ]
+    },
+    "ipc difm:files:request/tags": {
+      "tools": [
+        "files.tags"
+      ]
+    },
+    "ipc difm:files:request/view": {
+      "tools": [
+        "files.view"
+      ]
     },
     "ipc difm:library:changed": {
       "chatless": "Library change notification."
@@ -410,6 +537,17 @@
         "library.unlink"
       ],
       "note": "Unlinking from an assistant run requires approval."
+    },
+    "ipc difm:logins:changed": {
+      "chatless": "Renderer notification for website password inventory and fill approvals."
+    },
+    "ipc difm:logins:request": {
+      "tools": [
+        "logins.list",
+        "logins.save",
+        "logins.fill"
+      ],
+      "note": "Manual password management and approval responses remain owner-only."
     },
     "ipc difm:mcp:add": {
       "chatless": "Owner sets up integrations."
@@ -1236,9 +1374,56 @@
       "tools": [
         "files.list",
         "files.locate",
-        "files.open"
+        "files.open",
+        "files.view",
+        "files.import",
+        "files.move",
+        "files.folder.create",
+        "files.folder.rename",
+        "files.folder.move",
+        "files.folder.color",
+        "files.folder.delete",
+        "files.rename",
+        "files.tags",
+        "files.duplicate",
+        "files.delete",
+        "files.organize",
+        "tabs.focus",
+        "tabs.close",
+        "tabs.reorder"
       ],
       "note": "Folders over every Library file, Doc, Sheet, deck, design board and custom page."
+    },
+    "route /files/:id": {
+      "tools": [
+        "files.open",
+        "files.get",
+        "tabs.list",
+        "tabs.focus",
+        "tabs.close",
+        "tabs.reorder",
+        "files.download",
+        "files.rename",
+        "files.tags",
+        "files.move",
+        "files.duplicate",
+        "files.delete",
+        "files.share"
+      ]
+    },
+    "route /files?all=1": {
+      "tools": [
+        "files.open",
+        "files.list"
+      ]
+    },
+    "route /files?folder=:id": {
+      "tools": [
+        "files.open",
+        "files.list",
+        "files.move",
+        "files.folder.create"
+      ]
     },
     "route /integrations": {
       "note": "Discovery is scoped to granted tools. Setup is owner-controlled.",
@@ -1285,6 +1470,17 @@
     "route /library-media": {
       "chatless": "Legacy Library alias."
     },
+    "route /library-media/:id": {
+      "tools": [
+        "files.open",
+        "files.get",
+        "tabs.list",
+        "tabs.focus",
+        "tabs.close",
+        "tabs.reorder"
+      ],
+      "note": "Legacy media links open the matching file viewer tab."
+    },
     "route /library-media?tab=all": {
       "chatless": "Legacy Library alias."
     },
@@ -1304,7 +1500,13 @@
       "note": "Limited to items visible to the current chat.",
       "tools": [
         "library_get",
-        "pdf.open"
+        "pdf.open",
+        "files.open",
+        "files.get",
+        "tabs.list",
+        "tabs.focus",
+        "tabs.close",
+        "tabs.reorder"
       ]
     },
     "route /library?tab=all": {
@@ -1358,10 +1560,32 @@
         "doc.read"
       ]
     },
+    "route /office-docs?id=:id": {
+      "tools": [
+        "doc.read",
+        "files.open",
+        "files.get",
+        "tabs.list",
+        "tabs.focus",
+        "tabs.close",
+        "tabs.reorder"
+      ]
+    },
     "route /office-sheets": {
       "note": "Chat also lists and creates spreadsheets with sheet.list and sheet.create.",
       "tools": [
         "sheet.read_range"
+      ]
+    },
+    "route /office-sheets?id=:id": {
+      "tools": [
+        "sheet.read_range",
+        "files.open",
+        "files.get",
+        "tabs.list",
+        "tabs.focus",
+        "tabs.close",
+        "tabs.reorder"
       ]
     },
     "route /pdfs": {
@@ -1387,7 +1611,14 @@
         "pdf.remove_field",
         "pdf.set_signer",
         "pdf.start_signing",
-        "pdf.finish_signing"
+        "pdf.finish_signing",
+        "files.open",
+        "files.get",
+        "tabs.list",
+        "tabs.focus",
+        "tabs.close",
+        "tabs.reorder",
+        "files.share"
       ],
       "note": "The full-page viewer includes signing tools. The user applies marks and approves saving signed copies."
     },
@@ -1396,7 +1627,14 @@
         "pdf.start_signing",
         "pdf.signing_state",
         "pdf.set_view",
-        "pdf.finish_signing"
+        "pdf.finish_signing",
+        "files.open",
+        "files.get",
+        "tabs.list",
+        "tabs.focus",
+        "tabs.close",
+        "tabs.reorder",
+        "files.share"
       ]
     },
     "route /playground": {
@@ -1465,6 +1703,19 @@
       ]
     },
     "route /secrets": {
+      "note": "Starts a human-only credential card. Chat cannot retrieve the value.",
+      "tools": [
+        "credential_save"
+      ]
+    },
+    "route /secrets?tab=passwords": {
+      "tools": [
+        "logins.list",
+        "logins.save",
+        "logins.fill"
+      ]
+    },
+    "route /secrets?tab=saved": {
       "note": "Starts a human-only credential card. Chat cannot retrieve the value.",
       "tools": [
         "credential_save"
@@ -1655,30 +1906,6 @@
       "tools": [
         "read_task"
       ]
-    },
-    "route /secrets?tab=saved": {
-      "note": "Starts a human-only credential card. Chat cannot retrieve the value.",
-      "tools": [
-        "credential_save"
-      ]
-    },
-    "route /secrets?tab=passwords": {
-      "tools": [
-        "logins.list",
-        "logins.save",
-        "logins.fill"
-      ]
-    },
-    "ipc difm:logins:request": {
-      "tools": [
-        "logins.list",
-        "logins.save",
-        "logins.fill"
-      ],
-      "note": "Manual password management and approval responses remain owner-only."
-    },
-    "ipc difm:logins:changed": {
-      "chatless": "Renderer notification for website password inventory and fill approvals."
     }
   }
 }

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { AssistantContext, AssistantObject } from '../contracts/assistant-context.ts';
+import { readViewerContext } from '../features/files/renderer/index.ts';
 import { currentOfficeId } from './pages/office/routes.ts';
 import { currentViewId } from './views/routes.ts';
 
@@ -38,5 +39,5 @@ export function useAssistantObject() { return useSyncExternalStore(subscribe, sn
 export function currentAssistantContext() {
   const page = location.hash.replace(/^#\/?/u, '').split('?')[0] ?? '';
   const context: AssistantContext = { page, object: snapshot() };
-  return { activeViewId: currentViewId(), activeOfficeId: currentOfficeId(), assistantContext: context };
+  return { activeViewId: currentViewId(), activeOfficeId: currentOfficeId() ?? readViewerContext(location.hash)?.active?.officeId, assistantContext: context };
 }

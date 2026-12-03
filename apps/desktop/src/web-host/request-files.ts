@@ -9,6 +9,7 @@ import { maxLibraryFileBytes } from '@difm/library';
 import busboy from 'busboy';
 import { decode } from '@msgpack/msgpack';
 import { chatFileChannels, maxChatFiles, maxChatFilesBytes } from '../contracts/chat-files.ts';
+import { FILES_CHANNELS } from '../features/files/contracts/index.ts';
 import { LIBRARY_CHANNELS } from '../contracts/library.ts';
 import { NOTES_CHANNELS } from '../contracts/notes.ts';
 import { maxPackageBytes, PLUGIN_CHANNELS } from '../contracts/plugins.ts';
@@ -18,6 +19,7 @@ import { webBridge } from '../contracts/web-transport.ts';
 
 export const inputLimit = 8 * 1024 * 1024;
 const limits = new Map<string, { count: number; size: number }>([
+  [FILES_CHANNELS.drop, { count: 20, size: maxLibraryFileBytes }],
   [LIBRARY_CHANNELS.drop, { count: 20, size: maxLibraryFileBytes }],
   [PDF_CHANNELS.import, { count: 10, size: 64 * 1024 * 1024 }],
   [backupChannels.restore, { count: 1, size: maxBackupBytes }],

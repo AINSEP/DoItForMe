@@ -75,7 +75,7 @@ function listFiles(service: FilesService, input: z.output<typeof listInput>) {
   const matching = items.filter((entry) => inScope(entry) && (!query || entry.name.toLowerCase().includes(query)))
     .sort((a, b) => a.name.localeCompare(b.name));
   const offset = input.offset ?? 0;
-  const children = everywhere && query ? folders.filter((folder) => folder.name.toLowerCase().includes(query)) : folders.filter((folder) => folder.parentId === folderId);
+  const children = everywhere && query ? folders.filter((folder) => folder.name.toLowerCase().includes(query)) : folders.filter((folder) => folder.parentId === folderId && (!query || folder.name.toLowerCase().includes(query)));
   return {
     folder: folderId ? { id: folderId, path: folderPath(folders, folderId) } : null,
     folders: children.map((folder) => ({ id: folder.id, path: folderPath(folders, folder.id), items: items.filter((entry) => entry.folderId === folder.id).length })),
@@ -112,7 +112,7 @@ function registerFolderCommands({ registry, service }: FilesCommandPorts) {
 }
 
 function registerItemCommands({ registry, service, preview }: FilesCommandPorts) {
-  registerNativeAction(registry, { id: 'files.preview', risk: 'read', description: 'Render a large image preview for Quick Look.',
+  registerNativeAction(registry, { id: 'files.preview', risk: 'read', description: 'Render a large image preview for the file viewer.',
     input: z.strictObject({ key: fileItemKey }), apply: ({ key }) => preview(key) });
   registerAction(registry, { id: 'files.snapshot', risk: 'read', uiOnly: true, description: 'Read every folder and file for the Files page.',
     input: emptyInput, apply: () => service.snapshot() });
@@ -151,7 +151,7 @@ function registerFinding({ registry, service, tabs, navigate, read }: FilesComma
     input: openFileInput,
     apply: ({ key, folderId, target }, caller) => {
       if (!key) {
-        navigate(filesHash({ folder: folderId && service.folders.folder(folderId).id }), caller);
+        navigate(filesHash({ folder: folderId && service.folders.folder(folderId).id, all: target === 'all' }), caller);
         return { opened: 'files', folderId: folderId ?? null };
       }
       const entry = target === 'app' || target === 'folder' ? service.find(key) : tabs.visit(key);
@@ -197,11 +197,20 @@ function registerFileDetails({ registry, service, download, importPaths, view }:
   registerAction(registry, { id: 'files.tags', risk: 'local-reversible', input: tabKey.extend({ tags: fileTags }),
     description: 'Replace file tags. Pass an empty array to clear them.',
     apply: async ({ key, tags }) => { await service.setTags(key, tags); return { key, tags }; } });
-  registerAction(registry, { id: 'files.download', risk: 'local-reversible', input: tabKey,
+  registerAction(registry, { id: 'files.share', risk: 'local-reversible', riskFor: agentDestructive,
+    input: tabKey.extend({ shared: z.boolean() }),
+    description: 'Share a Library file with the assistant or make it private. Sharing changes initiated by the assistant need owner approval.',
+    approval: ({ key, shared }) => ({
+      title: shared ? 'Share this file with the assistant?' : 'Stop sharing this file with the assistant?',
+      confirmLabel: shared ? 'Share file' : 'Stop sharing', detail: service.find(key).name,
+    }),
+    apply: ({ key, shared }) => service.share({ id: libraryId(key), shared }) });
+  registerAction(registry, { id: 'files.download', risk: 'external', input: tabKey,
     description: 'Open the save dialog to download an original Library file. The user chooses the destination.',
+    approval: ({ key }) => ({ title: 'Download file?', confirmLabel: 'Download', detail: service.find(key).name }),
     apply: ({ key }) => download(libraryId(key)) });
   registerAction(registry, { id: 'files.view', risk: 'local-reversible', input: filesViewInput,
-    description: 'Read or set the Files list or grid view and its sort order.', apply: view });
+    description: 'Read or set the Files list or grid view, sort order, and viewer inspector section.', apply: view });
   registerAction(registry, { id: 'files.import', risk: 'destructive', riskFor: agentDestructive,
     description: 'Import user-requested local files by absolute path. The user approves the exact paths. Optionally file them in an existing folder.',
     input: z.strictObject({ paths: z.array(z.string().max(4096).refine(isAbsolute, 'Use an absolute file path.')).min(1).max(20), folderId: parent.optional() }),
@@ -224,6 +233,10 @@ export function registerFilesCommands(ports: FilesCommandPorts & {
   registerOrganize(ports);
   registerFileDetails(ports);
   registerViewerCommands(ports);
+  ports.ipcMain.handle(FILES_CHANNELS.drop, (event, raw: unknown) => {
+    ports.assertSender({ event });
+    return ports.registry.invoke('files.import', raw, userCall());
+  });
   ports.ipcMain.handle(FILES_CHANNELS.request, (event, raw: unknown) => {
     ports.assertSender({ event });
     const { type, ...input } = filesRequest.parse(raw);

@@ -231,7 +231,8 @@ function designBridge({ call, subscribe }: BrowserTransport): DifmBridge['design
 }
 
 function filesBridge({ call, subscribe }: BrowserTransport): DifmBridge['files'] {
-  return { request: (input) => call({ channel: FILES_CHANNELS.request, input }), onChanged: ({ listener }) => subscribe({ channel: FILES_CHANNELS.changed, listener }) };
+  return {
+    drop: ({ files, folderId }) => call({ channel: FILES_CHANNELS.drop, input: { folderId }, files }), request: (input) => call({ channel: FILES_CHANNELS.request, input }), onChanged: ({ listener }) => subscribe({ channel: FILES_CHANNELS.changed, listener }) };
 }
 
 function buildBrowserBridge(transport: BrowserTransport & { token: string }): DifmBridge {

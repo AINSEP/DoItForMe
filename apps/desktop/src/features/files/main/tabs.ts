@@ -33,7 +33,6 @@ export function createViewerTabs({ db, service, changed }: { db: DatabaseSync; s
   };
   const visit = (key: string) => {
     const entry = service.find(key);
-    if (entry.type !== 'library' && entry.type !== 'office') return entry;
     const { keys, activeKey } = get();
     if (activeKey === entry.key && keys.includes(entry.key)) return entry;
     save({ keys: keys.includes(entry.key) ? keys : [...keys.slice(1 - maxTabs), entry.key], activeKey: entry.key });
