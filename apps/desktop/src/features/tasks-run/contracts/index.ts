@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { taskIdInput, taskListInput, taskStatus } from '../../../contracts/tasks.ts';
-import { actionItemsPath, actionItemPath } from '../../../contracts/notes.ts';
 import { pluginId } from '../../../contracts/plugins.ts';
 
 export { agentSelectionInput, taskRunInput, taskRunRefreshInput, taskRunReviewInput } from './execution.ts';
@@ -46,8 +45,8 @@ export function readTaskLocation(hash: string): TaskLocation | undefined {
 
 export const taskOpenChannel = 'difm:tasks:open';
 export const agentSelectionChanged = 'difm:chat:selection-changed';
-export const actionItemRoute = actionItemsPath;
-export const actionItemHref = (id: string) => actionItemPath({ id });
+export const actionItemRoute = '#/action-items';
+export const actionItemHref = (id: string) => `${actionItemRoute}?item=${id}`;
 
 export const actionItemsQuery = z.strictObject({
   id: z.uuid().optional(),

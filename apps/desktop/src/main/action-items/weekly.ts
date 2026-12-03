@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
-import { actionItemPath, actionItemsPath, sourcePath, type ActionCandidate } from '../../contracts/notes.ts';
+import { sourcePath, type ActionCandidate } from '../../contracts/notes.ts';
+import { actionItemHref, actionItemRoute } from '../../features/tasks-run/contracts/index.ts';
 import type { ActionReview } from './review-store.ts';
 
 export const weeklyInput = z.strictObject({ since: z.iso.date().optional(), until: z.iso.date().optional() });
@@ -17,7 +18,7 @@ function dateRange({ since, until, now }: ReportInput & { now: () => number }) {
 }
 
 function weeklyActionItem({ id, title, owner, dueDate, source, sourceTitle }: ActionCandidate) {
-  return { id, title, status: 'pending-review', owner, dueDate, path: actionItemPath({ id }),
+  return { id, title, status: 'pending-review', owner, dueDate, path: actionItemHref(id),
     source: { ...source, title: sourceTitle, path: sourcePath(source) } };
 }
 
@@ -39,7 +40,7 @@ export function bindWeeklyTasks({ db, now, review }: { db: DatabaseSync; now: ()
     const pending = waiting.all() as ReviewRow[];
     const queue = review.pendingPage();
     return { since, until, done: completed.slice(0, 100), waiting: pending.slice(0, 100),
-      actionItems: queue.items.map(weeklyActionItem), actionItemsPath,
+      actionItems: queue.items.map(weeklyActionItem), actionItemsPath: actionItemRoute,
       truncated: completed.length > 100 || pending.length > 100 || queue.truncated };
   };
 }

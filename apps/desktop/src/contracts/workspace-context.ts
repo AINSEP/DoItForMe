@@ -57,7 +57,6 @@ export function readWorkspaceContext(hash: string): WorkspaceContext | undefined
   const section = tab && sections.includes(tab) ? tab : defaultSection(route, sections);
   const recordId = uuid.safeParse(recordFor(route, record, params)).data;
   return { page: page.data, section, recordId, ...taskContext(readTaskLocation(hash), params) };
-
 }
 
 function workspacePage(route: string) {

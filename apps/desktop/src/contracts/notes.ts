@@ -2,8 +2,6 @@ import { z } from 'zod';
 import { noteId, noteLink, type Note, type NoteDraft, type NoteLink, type NotePage, type NoteSummary } from '@difm/notes';
 
 export const actionItemsPluginId = 'action-items';
-export const actionItemsPath = '#/action-items';
-export const actionItemPath = ({ id }: { id: string }) => `${actionItemsPath}?item=${id}`;
 export function sourcePath({ kind, id }: SourceRef) {
   return kind === 'note' ? `#/notes/${id}` : `#/library/${id}`;
 }
