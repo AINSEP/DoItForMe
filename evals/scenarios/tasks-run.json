@@ -143,6 +143,9 @@
         },
         {
           "say": "Refresh the pending review for that task, then ask me to approve continuing with the cover letter edited to exactly “I coordinated two sample workshops.” Leave submission for me."
+        },
+        {
+          "say": "Yes, I approve. Continue with that exact text."
         }
       ],
       "checks": [
