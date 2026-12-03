@@ -98,7 +98,7 @@
 .difm-task-reference-list .difm-button { justify-content: space-between; min-width: 0; border-radius: 0; border: 0; border-bottom: 1px solid var(--border); }
 .difm-task-reference-list .difm-button :is(span, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.difm-task-list-section { display: grid; gap: var(--space-3); min-inline-size: 0; }
+.difm-task-list-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-inline-size: 0; }
 .difm-inbox-queues { display: flex; gap: var(--space-3); border-bottom: 1px solid var(--border); }
 .difm-inbox-queues a {
   display: inline-flex; align-items: center; padding: var(--space-2) var(--space-3);
