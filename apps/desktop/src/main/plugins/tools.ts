@@ -12,7 +12,10 @@ const toolId = 'read_installed_plugin';
 
 function enabledPlugin({ packages, id }: { packages: PluginPackages; id: string }) {
   const record = packages.get({ id });
-  if (!record.enabled) throw new ToolInputError({ message: 'This plugin is unavailable or disabled.' });
+  if (!record.enabled) {
+    throw new ToolInputError({ message: `The "${id}" plugin is installed but turned off, so its files cannot be read yet. `
+      + `Tell the owner, or ask to turn it on with invoke {"command": "plugin.enable", "input": {"id": "${id}", "enabled": true}}, which needs their approval.` });
+  }
   return record;
 }
 

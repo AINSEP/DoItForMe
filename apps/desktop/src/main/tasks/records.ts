@@ -62,6 +62,12 @@ function ensureReadiness({ task, type, actor, readSteps }: {
   if (unmet) throw new Error(`Complete this step before marking the task ready: ${unmet.label}.`);
 }
 
+function assertTodoApproved({ typeId, actor, approved }: { typeId: string; actor: Actor; approved: boolean }) {
+  if (actor === 'agent' && typeId === todoTypeId && !approved) {
+    throw new Error('A To-do from the assistant needs the owner\'s approval. Create it with invoke task.create, which asks the owner first.');
+  }
+}
+
 type WritePorts = {
   types: ReturnType<typeof createTaskTypes>; records: ReturnType<typeof createTaskRecords>;
   now: () => string; newId: () => string;
@@ -72,8 +78,8 @@ type WritePorts = {
 
 export function bindTaskWrites({ types, records, now, newId, readSteps, initializeSteps, log }: WritePorts) {
   return {
-    create: ({ input, actor }: { input: Create; actor: Actor }) => {
-      if (actor === 'agent' && input.typeId === todoTypeId) throw new Error('Queue document-derived To-dos in Action Items for user approval.');
+    create: ({ input, actor, approved = false }: { input: Create; actor: Actor; approved?: boolean }) => {
+      assertTodoApproved({ typeId: input.typeId, actor, approved });
       const type = types.requireEnabled({ id: input.typeId });
       const at = now();
       const { typeId, title, fields = {}, status = 'new', sourceUrl = null, reason = null, evidence = null } = input;

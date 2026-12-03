@@ -1,7 +1,7 @@
 import type { TrashService } from '../trash/service.ts';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { TASK_CHANNELS, referenceScope, referenceWriteInput, stepInput, taskCreateInput,
-  taskIdInput, taskListInput, taskRecord } from '../../contracts/tasks.ts';
+  taskIdInput, taskListInput, taskRecord, todoTypeId } from '../../contracts/tasks.ts';
 import { trackerConfirmInput, trackerPreviewInput } from '../../contracts/tracker.ts';
 import { command, userCall, type DesktopRegistry } from '../commands/service.ts';
 import { emptyInput, registerAction } from '../commands/actions.ts';
@@ -22,8 +22,14 @@ function registerTaskRecords({ registry, tasks, tracker, trash }: { registry: De
     } });
   registerAction(registry, { id: 'task.get', description: 'Read a task with its steps, drafts and activity.', input: taskIdInput, risk: 'read',
     apply: (input, { actor }) => { tasks.typeFor({ ...input, actor }); return tasks.detail(input); } });
-  registry.register(command({ id: 'task.create', description: 'Create a local task. Read its type definition first.',
-    input: taskCreateInput, output: taskRecord, risk: 'local-reversible', apply: (input, { actor }) => tasks.create({ input, actor }) }));
+  // An assistant-made To-do waits for the owner's approval, like a document-derived one in Action Items.
+  const approvedTodo = (typeId: string, actor: string) => actor === 'agent' && typeId === todoTypeId;
+  registry.register(command({ id: 'task.create', description: 'Create a local task. Read its type definition first. '
+    + 'A To-do (typeId "to-do") created by the assistant asks the owner to approve it first.',
+    input: taskCreateInput, output: taskRecord, risk: 'local-reversible',
+    riskFor: ({ typeId }, { actor }) => approvedTodo(typeId, actor) ? 'external' : 'local-reversible',
+    approval: ({ title }) => ({ title: `Add the To-do "${title}"?`, detail: title, confirmLabel: 'Add To-do' }),
+    apply: (input, { actor }) => tasks.create({ input, actor, approved: approvedTodo(input.typeId, actor) }) }));
   registerAction(registry, { id: 'task.delete', description: 'Move a task or To-do to Trash.', input: taskIdInput, risk: 'local-reversible',
     apply: ({ id }, caller) => {
       tasks.assertDeletable({ id, actor: caller.actor });

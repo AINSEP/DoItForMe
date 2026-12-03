@@ -12,7 +12,7 @@ type Ports = { registry: DesktopRegistry; packages: PluginPackages; changed: () 
 function registerSkillSearch({ registry, packages }: Ports) {
   const input = z.strictObject({ query: z.string().max(240), limit: z.number().int().min(1).max(30).default(15) });
   const output = z.array(z.strictObject({ plugin: z.string(), name: z.string(), description: z.string(), enabled: z.boolean() }));
-  registry.register(command({ id: 'skill.search', description: 'Search installed skills by name, workflow, or tags. Read the chosen skill with plugin.readFile.',
+  registry.register(command({ id: 'skill.search', description: 'Search installed skills by name, workflow, or tags. Read an enabled skill with plugin.readFile {"id": plugin, "skill": name}; a skill with enabled false needs its plugin turned on first.',
     input, output, risk: 'read', apply: async ({ query, limit }) => {
       await packages.ready;
       return packages.catalog.search({ query, limit: 30 }).filter(({ status }) => status !== 'available')
