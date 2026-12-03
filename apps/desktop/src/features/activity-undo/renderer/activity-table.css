@@ -9,3 +9,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.difm-activity-table td code {
+  display: inline;
+}
