@@ -176,7 +176,7 @@ function updatePage(ports: Ports, { patches, ...input }: z.output<typeof pageUpd
 function pageTools(ports: Ports) {
   const { store } = ports;
   return [
-    tool({ id: 'page.create', description: 'Create an editable page draft from a View spec, bindings and params. Use page.preview to show it.',
+    tool({ id: 'page.create', description: 'Create an editable page draft from a View spec, bindings and params. A new draft is revision 1: pass its id and revision to page.preview, page.pin and view.inspect.',
       keywords: ports.catalog.keywords('page.create'), guidanceCapabilities: ['ui-design'], schema: viewDraft, run: (input, runId) => {
         const conversationId = conversationFor(ports, runId);
         const draft = checkViewDraft(input);
