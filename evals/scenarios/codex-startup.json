@@ -12,7 +12,7 @@
         { "say": "Reply with just the words startup check. Do not call any tools." },
         { "say": "Reply with just the words startup check. Do not call any tools." }
       ],
-      "checks": [{ "type": "reply", "matches": "/startup check/i" }]
+      "checks": [{ "type": "reply", "turn": "all", "matches": "/^\\s*startup check[.!]?\\s*\\n\\s*startup check[.!]?\\s*$/i" }]
     },
     {
       "id": "codex-startup-scoped-tools",
