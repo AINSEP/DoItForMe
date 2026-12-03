@@ -136,7 +136,9 @@ export function bindEmbeddedEditors(ports: Ports) {
     if (command.type === 'list') indexPageBlocks(ports.store, office);
     return office.request(command, async (id) => (await open({ id })).state);
   };
-  return { open, execute, request, exportFile, officeRequest, officeItem: office.get, findOfficeItem: office.find, selection: (address: EditorAddress, revision: number) => selected(select, address, revision) };
+  return { open, execute, request, exportFile, officeRequest, officeItem: office.get, findOfficeItem: office.find,
+    pendingEdits: engine.pendingEdits, selection: (address: EditorAddress, revision: number) => selected(select, address, revision),
+  };
 }
 
 const selectionKey = ({ id, node }: EditorAddress) => `${id}/${node}`;

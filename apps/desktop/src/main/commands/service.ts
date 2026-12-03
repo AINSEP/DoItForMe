@@ -18,7 +18,7 @@ export type CommandCaller = Caller & {
 };
 export const command = defineCommand<CommandCaller>();
 export type DesktopRegistry = CommandRegistry<CommandCaller>;
-export const userCall = (): CommandCaller => ({ actor: 'user', scope: 'desktop', turn: randomUUID() });
+export const userCall = (): CommandCaller => ({ actor: 'user', origin: 'renderer', scope: 'desktop', turn: randomUUID() });
 
 function phoneApproval(proposal: Approval, caller: CommandCaller) {
   const phone = caller.chatScope?.phone;
@@ -70,7 +70,7 @@ function approvalQueue(changed: () => void, relay?: ChatAgUi['approve']) {
     queue,
     approve: (proposal: Approval, caller: CommandCaller) =>
       phoneApproval(proposal, caller) ?? relayApproval(relay, proposal, caller) ?? queue(proposal, caller),
-    list: () => [...pending.values()].map(({ proposal: { targetRevision: _targetRevision, ...proposal } }) => redactData(proposal)),
+    list: () => [...pending.values()].map(({ proposal }) => redactData(proposal)),
     answer: ({ id, approved }: { id: string; approved: boolean }) => {
       const request = pending.get(id);
       if (!request) throw new Error('This command proposal has expired.');
@@ -99,8 +99,8 @@ export function createDesktopCommands({ db, changed, approve }: { db: DatabaseSy
   return {
     registry,
     confirm: ({ title, message, detail, signal, daemonRunId }: Parameters<ChatAgUi['approve']>[0]) =>
-      approvals.queue({ id: randomUUID(), command: title, description: message, payload: {}, targetRevision: '', revision: 0,
-        preview: { title, detail, confirmLabel: 'Confirm this request' } }, { actor: 'agent', scope: 'desktop', turn: daemonRunId ?? '', signal }),
+      approvals.queue({ id: randomUUID(), command: title, description: message, payload: {},
+        preview: { title, detail, confirmLabel: 'Confirm this request' } }, { actor: 'agent', origin: 'ai-run', scope: 'desktop', turn: daemonRunId ?? '', signal }),
     navigate: ({ page }: { page: string }) => {
       navigation = { id: randomUUID(), page };
       changed();

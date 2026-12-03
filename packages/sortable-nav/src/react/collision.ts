@@ -107,7 +107,7 @@ const directions: Record<string, 1 | -1> = { ArrowDown: 1, ArrowUp: -1 };
 
 /**
  * Arrow keys move a keyboard drag to the center of the next group (group drags) or item (item
- * drags) above or below, so the nearest-center collision picks exactly that one.
+ * drags) above or below, including the original slot when the user reverses direction.
  */
 export const sortableKeyboardCoordinates: KeyboardCoordinateGetter = (event, { context }) => {
   const direction = directions[event.code];
@@ -117,7 +117,7 @@ export const sortableKeyboardCoordinates: KeyboardCoordinateGetter = (event, { c
   const kind = kindOf(active.id) ?? 'item';
   const center = collisionRect.top + collisionRect.height / 2;
   const next = ofKind(droppableContainers.getEnabled(), kind)
-    .flatMap(({ id, rect }) => (id !== active.id && rect.current ? [rect.current] : []))
+    .flatMap(({ rect }) => (rect.current ? [rect.current] : []))
     .filter((rect) => (rect.top + rect.height / 2 - center) * direction > 1)
     .sort((a, b) => (a.top - b.top) * direction)[0];
   if (!next) return undefined;

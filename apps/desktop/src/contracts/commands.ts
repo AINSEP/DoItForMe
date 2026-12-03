@@ -11,7 +11,7 @@ export const COMMAND_CHANNELS = {
 } as const;
 
 export type CommandUiState = {
-  approvals: Omit<Approval, 'targetRevision'>[];
+  approvals: Approval[];
   navigation: { id: string; page: string } | null;
   assistant?: { id: string; action: AssistantAction };
 };

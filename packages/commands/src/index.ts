@@ -2,7 +2,10 @@ import { z } from 'zod';
 import { minimalExample } from './examples.js';
 
 export type Risk = 'read' | 'local-reversible' | 'bulk' | 'external' | 'destructive' | 'secret';
-export type Caller = { actor: 'user' | 'agent'; scope: string; turn: string; operationId?: string; signal?: AbortSignal };
+/** Assigned by the calling transport. Command input never supplies the caller. */
+export type Caller = (
+  { actor: 'user'; origin: 'renderer' } | { actor: 'agent'; origin: 'ai-run' }
+) & { scope: string; turn: string; operationId?: string; signal?: AbortSignal };
 export type Inverse = () => void | Promise<void>;
 type Schema = Record<string, unknown>;
 
@@ -92,8 +95,7 @@ export type Operation = {
 };
 export type ApprovalPreview = { title: string; detail: string; confirmLabel: string };
 export type Approval = {
-  id: string; command: string; description: string; payload: unknown; revision: number;
-  targetRevision: string;
+  id: string; command: string; description: string; payload: unknown;
   preview?: ApprovalPreview;
   risk?: Risk;
 };
@@ -120,7 +122,6 @@ export class CommandRegistry<C extends Caller> {
   readonly #options: { newId: () => string; now: () => number; log: (entry: Operation) => void;
     approve: (proposal: Approval, caller: C) => Promise<boolean> };
   #afterApply?: ResultObserver<C>;
-  #revision = 0;
   #writes = 0;
   #undoing = false;
 
@@ -159,9 +160,10 @@ export class CommandRegistry<C extends Caller> {
       const input = structuredClone(raw);
       const prepared = command.prepare(input, { ...caller, operationId: entry.id });
       entry.risk = prepared.risk;
-      if (!prepared.handlesApproval && (entry.risk === 'external' || entry.risk === 'destructive')) {
-        const check = await this.#requireApproval(command.info, input, prepared, caller);
-        check();
+      if (caller.origin === 'ai-run' && !prepared.handlesApproval && (entry.risk === 'external' || entry.risk === 'destructive')) {
+        const checkTarget = await this.#requireApproval(command.info, input, prepared, caller);
+        if (command.available?.() === false) throw new Error('The command is no longer available.');
+        checkTarget();
       }
       caller.signal?.throwIfAborted();
       const { output, inverse } = await this.#apply(prepared);
@@ -181,25 +183,25 @@ export class CommandRegistry<C extends Caller> {
   async #requireApproval(info: CommandInfo, input: unknown, { revision: revisionOf, approval, approvalDetails: details, quote, risk }: ReturnType<Command<C>['prepare']>, caller: C) {
     const payload = canonical(input);
     const quoted = await quote?.();
-    const review = quoted ? canonical(quoted.payload) : details ? canonical(details()) : payload;
-    const revision = this.#revision;
+    // A quote can discover dependencies such as the credential or source record.
     const targetRevision = revisionOf();
-    const accepted = await this.#options.approve({
-      id: this.#options.newId(), command: info.id, description: quoted?.description ?? info.description,
-      payload: JSON.parse(review), revision, targetRevision, preview: approval?.(), risk,
-    }, caller);
-    if (!accepted) throw new Error('Command approval was declined or expired.');
-    return () => {
-      if (this.#writes || this.#undoing || this.#revision !== revision || revisionOf() !== targetRevision || canonical(input) !== payload) {
+    const review = quoted ? canonical(quoted.payload) : details ? canonical(details()) : payload;
+    const checkTarget = () => {
+      if (revisionOf() !== targetRevision || canonical(input) !== payload) {
         throw new Error('The command changed while awaiting approval. Review a new proposal.');
       }
     };
+    const accepted = await this.#options.approve({
+      id: this.#options.newId(), command: info.id, description: quoted?.description ?? info.description,
+      payload: JSON.parse(review), preview: approval?.(), risk,
+    }, caller);
+    if (!accepted) throw new Error('Command approval was declined or expired.');
+    return checkTarget;
   }
 
   async #apply(prepared: ReturnType<Command<C>['prepare']>) {
     if (prepared.risk === 'read') return prepared.apply();
     if (this.#undoing) throw new Error('An undo is still running.');
-    this.#revision++;
     this.#writes++;
     try { return await prepared.apply(); }
     finally { this.#writes--; }
@@ -214,7 +216,6 @@ export class CommandRegistry<C extends Caller> {
     const result = { turn: target ?? null, undone: [] as string[], skipped: [] as { command: string; reason: string }[] };
     const entry: Operation = { id: newId(), command: 'undo', actor, scope, turn, at: now(), risk: 'local-reversible', state: 'started' };
     log(entry);
-    this.#revision++;
     this.#undoing = true;
     try {
       for (const operation of operations.filter((item) => item.turn === target).reverse()) {

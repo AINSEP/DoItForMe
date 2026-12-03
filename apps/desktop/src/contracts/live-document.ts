@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { pageContextSnapshot } from '../features/first-call/contracts/index.ts';
 import { docSelection, editorAddress, editorRevision } from './embedded-editors.ts';
 import { type DeckExportFormat, type SlideDeck } from './slides.ts';
+import type { LiveEditorRead } from '../features/office-session/contracts/index.ts';
 
 export const liveDocumentEvent = 'difm.live-document';
 
@@ -22,10 +23,10 @@ export const liveDocumentCall = z.discriminatedUnion('type', [
 ]);
 export type LiveDocumentCall = z.infer<typeof liveDocumentCall>;
 export type LiveDocumentSnapshot = z.infer<typeof snapshot>;
-export type LiveDocumentOperation = { address: z.infer<typeof editorAddress> } & (
-  { type: 'read' } | { type: 'update'; revision: number; html: string }
+export type LiveDocumentOperation = LiveEditorRead | ({ address: z.infer<typeof editorAddress> } & (
+  { type: 'update'; revision: number; html: string }
   | { type: 'save'; revision?: number; storedRevision: number }
-);
+));
 export type DeckRenderOperation = { type: 'exportDeck'; deck: SlideDeck; format: DeckExportFormat };
 export type LiveWorkspaceOperation = LiveDocumentOperation | DeckRenderOperation | { type: 'context' };
 export type TimedLiveDocumentOperation = LiveWorkspaceOperation & { expiresAt: number };

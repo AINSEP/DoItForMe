@@ -794,7 +794,7 @@
     },
     "ipc difm:library:request/export": {
       "reason": "human-decision",
-      "note": "Owner chooses the local export path."
+      "note": "The owner chooses the local export path and the download runs directly."
     },
     "ipc difm:library:request/extract-fields": {
       "tools": [
@@ -1408,8 +1408,9 @@
       ]
     },
     "ipc difm:plugins:toggle": {
+      "note": "The renderer toggles directly. Chat requests approval for the same plugin change.",
       "tools": [
-        "set_plugin_enabled"
+        "plugin.enable"
       ]
     },
     "ipc difm:schedules:changed": {
@@ -2361,9 +2362,11 @@
       ]
     },
     "route /office-docs?id=:id": {
+      "note": "After doc.open finishes, the live editor is the default for later commands in the run.",
       "tools": [
         "doc.open",
         "doc.read",
+        "doc.insert",
         "doc.save",
         "doc.export",
         "office.export"
@@ -2621,6 +2624,7 @@
       ]
     },
     "route /slides/:id": {
+      "note": "After deck.open, deck.get, deck.save and deck.export default to the opened deck in the same run.",
       "tools": [
         "deck.get",
         "deck.open",

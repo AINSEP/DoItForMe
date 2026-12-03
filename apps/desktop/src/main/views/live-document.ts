@@ -28,7 +28,7 @@ export async function updateLiveDocument({ request, address, revision, patch, si
   const { html } = await patchDocument({ kind: 'Document', html: live.html }, patch, live.selection);
   const next = await request({ address, type: 'update', revision, html }, signal);
   if (!next) throw changed();
-  return { revision: next.revision, pending: 0, undoable: true, unsaved: true };
+  return next;
 }
 
 export function isLiveDocumentPatch(patch: EmbeddedPatch): patch is DocPatch {

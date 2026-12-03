@@ -46,7 +46,9 @@ function registerReferences({ registry, tasks }: Pick<Ports, 'registry' | 'tasks
   registerAction(registry, { id: 'task.saveReference', description: 'Save a reusable answer, user fact with source, or domain note. Fact writes require user confirmation of the exact value and source.',
     input: referenceWriteInput, risk: 'local-reversible',
     riskFor: (input, caller) => input.kind === 'fact' && caller.actor === 'agent' ? 'external' : 'local-reversible',
-    revision: () => JSON.stringify(tasks.references.facts()),
+    revision: (input) => input.kind === 'fact'
+      ? JSON.stringify(tasks.references.facts().find(({ key }) => key === input.key) ?? null)
+      : '',
     approval: (input) => ({ title: 'Save profile fact', detail: redactSecrets({ input: input.kind === 'fact'
       ? [input.key, input.value, 'Source: ' + input.source].join('\n') : '' }), confirmLabel: 'Save fact' }),
     apply: (input, caller) => {

@@ -101,7 +101,7 @@ function session({ scopeOf, registry, suggest, context, options, guidance }: {
 }) {
   const scope = scopeOf({ runId: context.run.id });
   const caller: CommandCaller = {
-    actor: 'agent', scope: scope?.libraryChatId ?? context.run.id, turn: context.run.id,
+    actor: 'agent', origin: 'ai-run', scope: scope?.libraryChatId ?? context.run.id, turn: context.run.id,
     signal: context.signal, skill: selectedSkillName(scope?.memoryQuery ?? ''), chatScope: scope ?? undefined, timeZone: scope?.workspace?.timeZone, tool: { context, options },
   };
   const permitted = (id: string) => {

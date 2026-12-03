@@ -75,7 +75,6 @@ export function registerPluginCatalog({ registry, packages, mcp, changed, scoped
     } });
   registerAction(registry, { id: 'plugin.enable', description: 'Enable or disable an installed plugin.',
     input: pluginTarget.extend({ enabled: z.boolean() }), risk: 'external', example: { name: 'Action Items', enabled: true },
-    riskFor: (input, { actor }) => !input.enabled && actor === 'user' && scoped?.pending(installed(input).id) ? 'local-reversible' : 'external',
     approvalDetails: (input) => ({ ...installed(input), enabled: input.enabled }),
     revision: (input) => {
       const { id, root, digest, version, enabled } = packages.get(installed(input));

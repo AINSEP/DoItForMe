@@ -64,6 +64,7 @@ function switchWorkspaceSection({ section, originalHash }: { section: string; or
 function openRequestedPage(page: unknown) {
   if (typeof page !== 'string' || !/^[a-z][\w-]*(?:\/[\w-]+)*(?:\?(?:id|view)=[0-9a-f-]{36})?$/u.test(page)) return;
   location.hash = '/' + page;
+  return location.hash;
 }
 
 function segmentAgent({ bridge, wire, t }: { bridge: ChatBridge; wire: RunAgentInput; t: Translate }): AgUiClient {
@@ -134,10 +135,10 @@ function deliverLiveDocument({ event, ...ports }: Omit<Parameters<typeof answerL
   }
 }
 
-function consumeLiveEvent(event: AGUIEvent, approval: ReturnType<typeof approvalState>, originalHash: string) {
+function consumeLiveEvent(event: AGUIEvent, approval: ReturnType<typeof approvalState>, originalHash: string, openPage: (page: unknown) => void) {
   if (event.type !== EventType.CUSTOM) return false;
   if (event.name === liveDocumentEvent) return true;
-  if (event.name === openPageEventName) { openRequestedPage(event.value); return true; }
+  if (event.name === openPageEventName) { openPage(event.value); return true; }
   if (event.name === approvalEventName) {
     approval.set(event.value as Approval);
     return true;
@@ -156,6 +157,7 @@ function observeSegment({ bridge, relay, approval, wire, signal, handlers, t, ob
   wire: RunAgentInput; signal: AbortSignal; handlers: RunHandlers; t: Translate; observeReply?: (event: AGUIEvent) => void;
 }) {
   const originalHash = location.hash;
+  let editorHash = originalHash;
   let relayInput = wire;
   const client = createAgUiRunClient({ ports: {
     endpoint: agUiPath, runIdPrefix: '', mintId: () => wire.runId, customEventNames: chatEventNames,
@@ -167,14 +169,16 @@ function observeSegment({ bridge, relay, approval, wire, signal, handlers, t, ob
         // A reload can reattach to a later delivery segment of the same logical run.
         relayInput = emptyInput({ threadId: wire.threadId, runId: event.runId });
       }
-      deliverLiveDocument({ event, bridge, originalHash, signal });
+      deliverLiveDocument({ event, bridge, editorHash, signal });
       relay.observe({ threadId: wire.threadId, input: relayInput, event });
       observeReply?.(event);
       if (event.type === EventType.RUN_ERROR && event.code === 'abort') {
         handlers.onCheckpoint?.({ id: wire.runId, role: 'assistant', content: '', runStatus: 'canceled' });
       }
     },
-    onLiveEvent: ({ event }) => consumeLiveEvent(event, approval, originalHash),
+    onLiveEvent: ({ event }) => consumeLiveEvent(event, approval, originalHash, (page) => {
+      editorHash = openRequestedPage(page) ?? editorHash;
+    }),
   } });
   const input = { conversationId: wire.threadId, signal, history: [] };
   const attached: RunHandlers = { ...handlers, onDone: (events) => { if (!signal.aborted) handlers.onDone(events); } };

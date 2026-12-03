@@ -12,6 +12,7 @@ import {
 } from '../../contracts/slides.ts';
 import type { SlideAssets } from './assets.ts';
 import type { DeckStore } from './store.ts';
+import { updateRunWorkspace } from '../desktop-agent-turn-policy.ts';
 import type { DesktopLibrary } from '../library-wiring.ts';
 import { officeExportFile, saveOfficeExports } from '../library/office-exports.ts';
 
@@ -20,7 +21,7 @@ export const deckGuidance = 'For presentations use deck.create (supply an array 
   'then use deck.add_slide, deck.update_slide, deck.apply_theme or deck.undo. Read a specific slide with deck.get and its slideId. ' +
   'To use a chart or image, use a Library reference shared with this chat. For charts, the range has a label column followed by numeric values. ' +
   'Add slides in order so the preview fills in progressively, apply one theme with deck.apply_theme, and finish with a two-line summary of the storyline. ' +
-  'Use deck.open with a deck ID to open it in Slides. Pass that ID to follow-up commands in the same turn. When asked to save a deck, use deck.save to confirm its persisted revision. ' +
+  'Use deck.open with a deck ID to open it in Slides. deck.get, deck.save and deck.export default to that deck after it opens. When asked to save a deck, use deck.save to confirm its persisted revision. ' +
   'Use deck.export for PDF or PPTX, and include its returned path as a Markdown link. Use invoke with these command IDs.';
 
 type Ports = { store: DeckStore; assets: SlideAssets; library: Pick<DesktopLibrary, 'library' | 'files'>; navigate: (page: string) => void };
@@ -92,8 +93,10 @@ function registerDeckFiles({ registry, store, library, navigate }: Ports & { reg
       const deck = store.get({ id });
       if (caller.actor === 'user') return deck;
       const page = `slides/${id}`;
-      if (caller.chatScope) caller.chatScope.openPage?.(page);
-      else navigate(page);
+      if (caller.chatScope) {
+        caller.chatScope.openPage?.(page);
+        updateRunWorkspace(caller.chatScope, { page: 'slides', recordId: id });
+      } else navigate(page);
       return { ...outline(deck), route: `#/${page}` };
     } }));
   registry.register(command({ id: 'deck.save', description: 'Confirm the saved revision of a slide deck. Deck commands persist edits immediately. Defaults to the active deck.',
@@ -130,16 +133,16 @@ function registerDeckReads({ registry, store, assets }: Ports & { registry: Desk
       const matches = decks.filter(({ title }) => title.toLowerCase().includes(query.trim().toLowerCase()));
       return { decks: matches.slice(offset, offset + 25), nextOffset: matches.length > offset + 25 ? offset + 25 : null };
     } }));
-  registry.register(command({ id: 'deck.get', description: 'Read a deck outline, or read one slide by slideId.',
-    input: deckGet.extend({ slideId: z.uuid().optional() }),
+  registry.register(command({ id: 'deck.get', description: 'Read an outline or one slide by slideId. Defaults to the active deck.',
+    input: deckGet.partial().extend({ slideId: z.uuid().optional() }),
     output: z.union([fullDeck, outlineSchema, deckUndo.extend({ slide: slideSchema })]),
     risk: 'read', apply: ({ id, slideId }, caller) => {
-      const deck = store.get({ id });
+      const deck = savedDeck(store, { id }, caller);
       if (caller.actor === 'user') return deck;
       if (!slideId) return outline(deck);
       const slide = deck.slides.find((item) => item.id === slideId);
       if (!slide) throw new Error('This slide is unavailable.');
-      return { id, revision: deck.revision, slide };
+      return { id: deck.id, revision: deck.revision, slide };
     } }));
   registry.register(command({ id: 'deck.chart', description: 'Read a chart range from a Library spreadsheet.',
     input: z.strictObject({ source: chartSource }), uiOnly: true, risk: 'read',

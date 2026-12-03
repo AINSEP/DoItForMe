@@ -1,4 +1,5 @@
 import { capturePageContext } from '../features/first-call/renderer/index.ts';
+import { waitForLiveEditor } from '../features/office-session/renderer/index.ts';
 import { currentAssistantContext } from './assistant-context.ts';
 import type { EditorAddress } from '../contracts/embedded-editors.ts';
 import type { ChatBridge } from '../contracts/bridge.ts';
@@ -26,25 +27,31 @@ async function exportDeck(token: string, operation: DeckRenderOperation): Promis
   return { type: 'exported', token, bytes: new Uint8Array(await file.arrayBuffer()) };
 }
 
-async function runOperation(token: string, operation: TimedLiveDocumentOperation, originalHash: string): Promise<LiveDocumentCall> {
+async function runOperation(token: string, operation: TimedLiveDocumentOperation, editorHash: string, signal: AbortSignal): Promise<LiveDocumentCall> {
   if (operation.type === 'context') {
     const snapshot = capturePageContext(currentAssistantContext().assistantContext);
     return { type: 'context-reply', token, snapshot };
   }
   if (operation.type === 'exportDeck') return exportDeck(token, operation);
   const { id, node } = operation.address;
-  const editor = originalHash === location.hash
-    ? [...editors].find(({ address, hash }) => hash === originalHash && address.id === id && address.node === node)
+  const isCurrent = () => editorHash === location.hash;
+  const findEditor = () => isCurrent()
+    ? [...editors].find(({ address, hash }) => hash === editorHash && address.id === id && address.node === node)
     : undefined;
   if (operation.type === 'save') {
+    const editor = findEditor();
     if (!editor) throw new Error('The live document is unavailable. Keep it open and retry saving.');
     return { type: 'saved', token, storedRevision: await editor.save(operation) };
   }
-  return { type: 'reply', token, snapshot: editor?.apply(operation) ?? null };
+  const read = () => findEditor()?.apply(operation);
+  const snapshot = operation.type === 'read' && operation.waitForEditor
+    ? await waitForLiveEditor({ read, isCurrent, expiresAt: operation.expiresAt, signal })
+    : read();
+  return { type: 'reply', token, snapshot: snapshot ?? null };
 }
 
-export async function answerLiveDocument({ token, bridge, originalHash, signal }: {
-  token: string; bridge: ChatBridge; originalHash: string; signal: AbortSignal;
+export async function answerLiveDocument({ token, bridge, editorHash, signal }: {
+  token: string; bridge: ChatBridge; editorHash: string; signal: AbortSignal;
 }) {
   const exchange = bridge.liveDocument;
   if (!exchange) return;
@@ -53,7 +60,7 @@ export async function answerLiveDocument({ token, bridge, originalHash, signal }
   if (signal.aborted || Date.now() >= operation.expiresAt) return;
   let reply: LiveDocumentCall;
   try {
-    reply = await runOperation(token, operation, originalHash);
+    reply = await runOperation(token, operation, editorHash, signal);
   } catch (error) {
     reply = { type: 'failed', token, error: (error instanceof Error ? error.message : 'The editor operation failed.').slice(0, 1000) };
   }
