@@ -4,7 +4,6 @@
 .difm-office-filters { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); margin: var(--space-6) 0 var(--space-3); }
 .difm-office-filters [role='group'] { display: flex; gap: var(--space-1); }
 .difm-office-filters [aria-pressed='true'] { background: var(--accent-dim); color: var(--selected-text-on-tint); }
-.difm-office-filters input, .difm-office-form input:not([type='checkbox']) { min-height: var(--control-size); padding: 0 var(--space-3); background: var(--surface); color: var(--fg); border: 1px solid var(--border-strong); border-radius: var(--r-sm); }
 .difm-office-rows { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
 .difm-office-row { min-width: 0; display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3); color: var(--muted); }
 .difm-office-row + .difm-office-row { border-top: 1px solid var(--border); }

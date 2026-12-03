@@ -44,6 +44,7 @@ import { CustomPage } from './views/CustomPage.tsx';
 import { ViewsPage, usePluginPages, useSavedViews } from './views/ViewsPage.tsx';
 import { customPanelId, fallbackViewPanel, isWorkspacePageRoute, viewsPanelId } from './views/routes.ts';
 import { slidesPanelId } from './pages/slides/routes.ts';
+import { PDFS_PANEL_ID } from './pages/pdfs/routes.ts';
 import { designPanelId } from './pages/design/routes.ts';
 import { FILES_PANEL_ID } from '../contracts/files.ts';
 import { useAudioSettings } from './audio/use-audio-settings.ts';
@@ -143,7 +144,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
               {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash }} activity={activity} phoneRuns={phoneRuns} />}
             </div>
           </div>}
-          <ChatPanel bridge={chat} sample={sample} audio={audio} audioSettings={audioState.settings} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen}
+          <ChatPanel bridge={chat} sample={sample} audio={audio} audioSettings={audioState.settings} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen} agentPluginsMode={presentation.preferences.agentPlugins}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
         </main>
         {presentation.saveError && <p role="status" className="difm-preference-status">{presentation.saveError}</p>}
@@ -304,6 +305,7 @@ const SchedulesPage = lazy(() => import('./pages/schedules/SchedulesPage.tsx'));
 const MemoryPage = lazy(() => import('./pages/memory/MemoryPage.tsx'));
 
 const LibraryPage = lazy(() => import('./pages/library/LibraryPage.tsx'));
+const PdfsPage = lazy(() => import('./pages/pdfs/PdfsPage.tsx'));
 
 const OfficePage = lazy(() => import('./pages/office/OfficePage.tsx'));
 
@@ -311,6 +313,9 @@ function renderLocalFilePage({ panel, pdf, library, sheets, notes, chat, tasks, 
   panel: DifmPanel; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; tasks?: TasksBridge;
   notes?: NotesBridge; chat?: ChatBridge; t: ReturnType<typeof useT>;
 }) {
+  if (panel.id === PDFS_PANEL_ID && library && pdf) return <AdminPresentation>
+    <Suspense fallback={<p role="status">{t('Loading PDFs…')}</p>}><PdfsPage library={library} pdf={pdf} /></Suspense>
+  </AdminPresentation>;
   if ((panel.id === LIBRARY_PANEL_ID || panel.id === MEDIA_PANEL_ID) && library && pdf) return <AdminPresentation>
     <Suspense fallback={<p role="status">{t('Loading Library…')}</p>}>
       <LibraryPage library={library} pdf={pdf} tasks={tasks} sheets={sheets} notes={notes} conversations={chat?.history} />

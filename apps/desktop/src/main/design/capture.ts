@@ -1,4 +1,5 @@
-import { imageContent } from './images.ts';
+import { frameSizes, type DesignScreen } from '../../contracts/design.ts';
+import { imageContent, sliceTall } from './images.ts';
 import type { DesignStore } from './store.ts';
 
 const captureWaitMs = 30_000;
@@ -47,6 +48,14 @@ export async function captureScreen({ store, waits, boardId, screenId, markup, s
   }
   if (!shot?.thumbnail) throw new Error('The screen has not been rendered yet. Ask the owner to open this board in Studio › Design, then capture again.');
   const stale = shot.revision !== shot.current ? ' This capture is from an earlier revision; the board was not open to render the newest one.' : '';
-  const text = `${screen.title}: ${screen.frame} frame, ${Math.round(screen.width)}×${Math.round(screen.height)} CSS px, revision ${screen.revision}.${stale}`;
-  return { content: [imageContent(shot.thumbnail, screen.title), { type: 'text', text }] };
+  return captureReply(screen, shot.thumbnail, stale);
+}
+
+/** The full page, in parts from top to bottom when it is much taller than the device viewport. */
+async function captureReply(screen: DesignScreen, thumbnail: string, stale: string) {
+  const device = frameSizes[screen.frame];
+  const parts = await sliceTall(thumbnail, Math.max(device.height, device.width));
+  const split = parts.length > 1 ? ` The page is shown in ${parts.length} parts, top to bottom.` : '';
+  const text = `${screen.title}: ${screen.frame} frame, ${device.width}×${Math.round(screen.contentHeight)} CSS px page (viewport ${device.width}×${device.height}), revision ${screen.revision}.${split}${stale}`;
+  return { content: [...parts.map((part, index) => imageContent(part, parts.length > 1 ? `${screen.title} (${index + 1}/${parts.length})` : screen.title)), { type: 'text', text }] };
 }

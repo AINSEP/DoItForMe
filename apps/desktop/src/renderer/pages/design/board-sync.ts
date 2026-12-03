@@ -82,8 +82,8 @@ export function useAutoCapture(bridge: DesignBridge, board: DesignBoard) {
     void (async () => {
       for (const screen of stale) {
         try {
-          const { dataUrl } = await captureScreen(screen, assets);
-          await bridge.request({ type: 'thumbnail-save', boardId: board.id, screenId: screen.id, revision: screen.revision, dataUrl });
+          const { dataUrl, height } = await captureScreen(screen, assets);
+          await bridge.request({ type: 'thumbnail-save', boardId: board.id, screenId: screen.id, revision: screen.revision, dataUrl, height });
         } catch { busy.current.delete(`${screen.id}:${screen.revision}`); }
       }
     })();

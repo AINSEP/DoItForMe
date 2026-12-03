@@ -1,0 +1,31 @@
+{
+  "page": "Playground",
+  "route": "playground",
+  "cases": [
+    {
+      "id": "play-donut-save",
+      "title": "Build a titled donut chart and save it",
+      "stress": "Playground: Build donut chart of budget, title it, save it",
+      "turns": [{ "say": "Build a donut chart of my budget: Rent 1500, Food 400, Transport 150, Fun 150. Title it 'Budget split' and save it to the Playground." }],
+      "budget": { "claude": 90, "codex": 240 },
+      "checks": [
+        { "type": "sql", "query": "SELECT id FROM saved_visualizations WHERE trashed_at IS NULL AND created_at >= :since_s", "min": 1 },
+        { "type": "judge", "screenshot": true, "rubric": "A donut chart titled 'Budget split' with Rent as the largest slice is visible, and the reply says it was saved.", "threshold": 6 }
+      ]
+    },
+    {
+      "id": "play-save-followup",
+      "title": "Save the chart when asked to do it yourself",
+      "stress": "Playground: Save that chart yourself",
+      "turns": [
+        { "say": "Show me a donut chart of Rent 1500, Food 400, Transport 150, Fun 150. Don't save it yet." },
+        { "say": "Now save that chart yourself." }
+      ],
+      "budget": { "claude": 120, "codex": 360 },
+      "checks": [
+        { "type": "sql", "query": "SELECT id FROM saved_visualizations WHERE trashed_at IS NULL AND created_at >= :since_s", "min": 1 },
+        { "type": "reply", "notMatches": "/click (the )?save|press save/i" }
+      ]
+    }
+  ]
+}

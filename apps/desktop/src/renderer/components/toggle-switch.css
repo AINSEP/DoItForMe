@@ -1,0 +1,16 @@
+.difm-switch {
+  --switch-width: calc(var(--control-size-sm) * 1.6);
+  position: relative; flex: none; inline-size: var(--switch-width); block-size: calc(var(--control-size-sm) * 0.82);
+  padding: 0; border: var(--border-width) solid var(--border-strong); border-radius: var(--r-pill);
+  background: var(--surface-3); cursor: pointer; transition: background var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+}
+.difm-switch-thumb {
+  position: absolute; inset-block: 2px; inset-inline-start: 2px; aspect-ratio: 1; border-radius: var(--r-pill);
+  background: var(--surface); box-shadow: var(--shadow-sm); transition: transform var(--duration-fast) var(--ease-out);
+}
+.difm-switch[aria-checked='true'] { background: var(--accent); border-color: var(--accent); }
+.difm-switch[aria-checked='true'] .difm-switch-thumb { background: var(--accent-ink); transform: translateX(calc(var(--switch-width) - 100% - 6px)); }
+.difm-switch[aria-checked='true']:dir(rtl) .difm-switch-thumb { transform: translateX(calc(100% + 6px - var(--switch-width))); }
+.difm-switch:hover:not(:disabled) { border-color: var(--accent); }
+.difm-switch:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.difm-switch:disabled { cursor: default; opacity: .55; }

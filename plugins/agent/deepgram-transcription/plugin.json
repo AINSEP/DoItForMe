@@ -3,6 +3,17 @@
   "name": "deepgram-transcription",
   "version": "1.0.0",
   "description": "Transcribe approved Library audio and video with timestamped speech and speaker labels.",
+  "keywords": [
+    "transcribe",
+    "transcription",
+    "transcript",
+    "audio",
+    "video",
+    "recording",
+    "speaker",
+    "captions",
+    "subtitles"
+  ],
   "extensions": {
     "difm": {
       "displayName": "Deepgram Transcription",
@@ -14,18 +25,23 @@
         "origin": "https://api.deepgram.com",
         "maxBytes": 104857600
       },
-      "credentialCards": [{
-        "target": "api-key",
-        "title": "Connect Deepgram Transcription",
-        "label": "Deepgram API key",
-        "category": "general",
-        "intro": "Save a Deepgram project key for transcribing recordings you approve.",
-        "keyHint": "Create a project API key in the Deepgram Console and enter it here.",
-        "baseUrl": "https://api.deepgram.com",
-        "helpUrl": "https://console.deepgram.com/",
-        "helpLabel": "Open Deepgram Console",
-        "saveKind": "api"
-      }]
+      "credentialCards": [
+        {
+          "target": "api-key",
+          "title": "Connect Deepgram Transcription",
+          "label": "Deepgram API key",
+          "category": "general",
+          "intro": "Save a Deepgram project key for transcribing recordings you approve.",
+          "keyHint": "Create a project API key in the Deepgram Console and enter it here.",
+          "baseUrl": "https://api.deepgram.com",
+          "helpUrl": "https://console.deepgram.com/",
+          "helpLabel": "Open Deepgram Console",
+          "saveKind": "api"
+        }
+      ],
+      "provides": [
+        "transcription"
+      ]
     }
   }
 }

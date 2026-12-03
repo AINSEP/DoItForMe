@@ -232,6 +232,7 @@ const bridge: DifmBridge = {
     import: (input) => ipcRenderer.invoke('difm:pdf:import', input),
     read: (input) => ipcRenderer.invoke('difm:pdf:read', input),
     share: (input) => ipcRenderer.invoke('difm:pdf:share', input),
+    rename: (input) => ipcRenderer.invoke('difm:pdf:rename', input),
     preview: (input) => ipcRenderer.invoke('difm:pdf:preview', input),
     save: (input) => ipcRenderer.invoke('difm:pdf:save', input),
     loadAsset: (input) => ipcRenderer.invoke('difm:pdf:load-asset', input),
@@ -325,6 +326,7 @@ const bridge: DifmBridge = {
   },
   chat: {
     redact: (text) => ipcRenderer.invoke('difm:chat:redact', text),
+    excludeAgentPlugins: (input) => ipcRenderer.invoke('difm:chat:agent-plugin-exclusions', input),
     openPublicLink: (input) => ipcRenderer.invoke('difm:chat:open-public-link', input),
     files: {
       upload: (input) => ipcRenderer.invoke('difm:chat:upload-files', input),

@@ -149,6 +149,11 @@
     "ipc difm:chat:live-document": {
       "chatless": "Transport for a local chat turn to exchange live document state with its renderer."
     },
+    "ipc difm:chat:agent-plugin-exclusions": {
+      "tools": [
+        "chat.excludeAgentPlugins"
+      ]
+    },
     "ipc difm:chat:redact": {
       "chatless": "Transcript redaction transport."
     },
@@ -569,10 +574,10 @@
       "chatless": "User-selected local file."
     },
     "ipc difm:pdf:list": {
-      "note": "Search Library for PDFs available to chat.",
       "tools": [
-        "library_search"
-      ]
+        "pdf.list"
+      ],
+      "note": "Chat sees PDFs shared with it plus PDFs attached to or created in the chat."
     },
     "ipc difm:pdf:load-asset": {
       "chatless": "PDF viewer asset transport."
@@ -588,6 +593,11 @@
       "tools": [
         "pdf_inspect",
         "pdf_extract_text"
+      ]
+    },
+    "ipc difm:pdf:rename": {
+      "tools": [
+        "pdf.rename"
       ]
     },
     "ipc difm:pdf:save": {
@@ -665,9 +675,12 @@
       ]
     },
     "ipc difm:plugins:list": {
-      "note": "Chat reads an enabled plugin when given its ID.",
+      "note": "Chat lists every plugin with its status through plugin.list, and reads an enabled plugin when given its ID. Agent Plugin guidance also loads automatically per turn (Settings: Automatic, Ask first, Off); chat can search installed plugins (plugin.searchLocal) and load one (plugin.load).",
       "tools": [
-        "read_installed_plugin"
+        "plugin.list",
+        "read_installed_plugin",
+        "search_agent_plugin_local",
+        "load_agent_plugin"
       ]
     },
     "ipc difm:plugins:preview": {
@@ -848,7 +861,10 @@
       "chatless": "Dispatches typed skill inventory, review and version actions."
     },
     "ipc difm:skills:request/accept": {
-      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.create"
+      ],
+      "note": "Accepting a proposal saves a skill. In chat the assistant saves a new skill with skill.create after the owner approves it."
     },
     "ipc difm:skills:request/archive": {
       "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
@@ -1312,10 +1328,21 @@
       ]
     },
     "route /pdfs": {
-      "chatless": "Legacy Library alias for documents."
+      "tools": [
+        "pdf.list",
+        "pdf.open",
+        "pdf.import",
+        "pdf.rename"
+      ],
+      "note": "Office › PDFs. Chat lists, opens, imports and renames PDFs the user shared with it. Sharing, Trash and download stay with the user."
     },
     "route /pdfs/:id": {
-      "chatless": "Legacy alias for a Library item deep link."
+      "tools": [
+        "pdf.open",
+        "pdf.detect_sign_fields",
+        "pdf.add_field"
+      ],
+      "note": "The PDF viewer with signing. Chat opens a PDF and places empty fields; only the user applies signatures and finishes signing."
     },
     "route /playground": {
       "note": "Chat can render supported surfaces.",

@@ -1,0 +1,101 @@
+/*
+ * Raw scales: spacing, radius, sizes, shadows, motion and layers.
+ * Every renderer stylesheet reads these through var(--…). Change a number here and the whole
+ * app, Jini components included (see jini-bridge.css), follows.
+ */
+:root {
+  /* Spacing. --density scales every step: 1 is the default, .875 is compact, 1.125 is roomy. */
+  --density: 1;
+  --space-0-5: calc(2px * var(--density));
+  --space-1: calc(4px * var(--density));
+  --space-1-5: calc(6px * var(--density));
+  --space-2: calc(8px * var(--density));
+  --space-2-5: calc(10px * var(--density));
+  --space-3: calc(12px * var(--density));
+  --space-3-5: calc(14px * var(--density));
+  --space-4: calc(16px * var(--density));
+  --space-5: calc(20px * var(--density));
+  --space-6: calc(24px * var(--density));
+  --space-8: calc(32px * var(--density));
+  --space-10: calc(40px * var(--density));
+  --space-12: calc(48px * var(--density));
+  --space-16: calc(64px * var(--density));
+
+  /* Radius. One knob: every corner in the app is a multiple of --radius. */
+  --radius: 8px;
+  --r-xs: calc(var(--radius) * .5);
+  --r-sm: calc(var(--radius) * .875);
+  --r-md: calc(var(--radius) * 1.25);
+  --r-lg: calc(var(--radius) * 1.5);
+  --r-xl: calc(var(--radius) * 2);
+  --r-pill: 999px;
+  --r-round: 50%;
+
+  /* Control sizes. */
+  --control-size: 34px;
+  --control-size-sm: 28px;
+  --control-size-lg: 42px;
+  --icon-size: 16px;
+  --icon-size-lg: 18px;
+  --border-width: 1px;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  /* Layout. */
+  --card-inset: var(--space-5);
+  --card-gap: var(--space-4);
+  --section-gap: var(--space-6);
+  --toolbar-gap: var(--space-4);
+  --overlay-inset: clamp(var(--space-2), 2vw, var(--space-6));
+  --overlay-padding: clamp(var(--space-4), 2vw, var(--card-inset));
+
+  /* Shadow geometry. Colors come from --shadow-color in the theme files. */
+  --shadow-sm: 0 1px 3px var(--shadow-color);
+  --shadow-md: 0 4px 14px var(--shadow-color-strong), 0 2px 5px var(--shadow-color);
+  --shadow-lg: 0 24px 64px var(--shadow-color-overlay);
+  --overlay-shadow: var(--shadow-lg);
+
+  /* Motion. */
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 320ms;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out: cubic-bezier(.4, 0, .2, 1);
+  --ease: ease;
+
+  /* Layers. */
+  --z-raised: 2;
+  --z-toolbar: 4;
+  --z-skip: 5;
+  --z-popover: 70;
+  --z-drag: 75;
+
+  /* Colors that never follow light or dark: things drawn on documents, media and alerts. */
+  --fixed-white: #fff;
+  --fixed-black: #000;
+  --fixed-ink: #111;
+  --paper: #fff;
+  --paper-ink: #17212a;
+  --print-border: #999;
+  --media-bg: #141414;
+  --media-scrim: #151515e6;
+  --media-ink: #fff;
+  --ocr-highlight-border: #d05c0b;
+  --ocr-highlight-bg: #ffad383f;
+  --sign-tab-bg: #fff3b9e8;
+  --sign-tab-border: #a77a01;
+  --sign-tab-done-bg: #fcfff0bd;
+  --sign-tab-done-border: #687240;
+  --sign-tab-active: #573ba9;
+  --sign-field-bg: #ffffef;
+  --sign-palette-bg: #fff1b6;
+  --sign-palette-border: #ae810a;
+  --sign-palette-active: #ffe182;
+  --sign-suggestion-border: #7861bb;
+  --sign-suggestion-bg: #ae98fc45;
+  --sign-focus: #7353be;
+  --banner-browser-bg: #ffe6a0;
+  --banner-browser-ink: #111;
+  --banner-computer-bg: #9d2434;
+  --banner-computer-ink: #fff;
+}

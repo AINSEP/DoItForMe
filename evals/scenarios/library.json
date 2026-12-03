@@ -1,0 +1,19 @@
+{
+  "page": "Library",
+  "route": "library",
+  "cases": [
+    {
+      "id": "library-rename-tag",
+      "title": "Rename and tag a Library file",
+      "stress": "Library: Rename the PDF and tag both offsite files",
+      "turns": [
+        { "say": "Create a doc called 'Packing List' with a short list of things to pack for an offsite, and export it as PDF to the Library." },
+        { "say": "In the Library, rename that PDF to 'Offsite Packing List.pdf' and tag it 'offsite'." }
+      ],
+      "budget": { "claude": 150, "codex": 400 },
+      "checks": [
+        { "type": "library", "name": "~Offsite Packing List", "tags": ["offsite"], "fresh": true }
+      ]
+    }
+  ]
+}

@@ -3,13 +3,13 @@
   position: relative;
   width: 100%;
   height: clamp(17rem, 55vh, 38rem);
-  margin-top: .75rem;
+  margin-top: var(--space-3);
   border: 1px solid var(--border-strong);
   overflow: hidden;
 }
-.difm-sheet-hint { margin: .5rem 0 0; font-size: .85rem; }
+.difm-sheet-hint { margin: var(--space-2) 0 0; font-size: var(--text-md); }
 .difm-sheet-files { list-style: none; padding: 0; }
 .difm-sheet-files li {
-  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
-  border-bottom: 1px solid var(--border-strong); padding: .7rem 0;
+  display: flex; justify-content: space-between; align-items: center; gap: var(--space-4);
+  border-bottom: 1px solid var(--border-strong); padding: var(--space-3) 0;
 }

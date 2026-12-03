@@ -1,15 +1,15 @@
-.difm-page-integrations { gap: 22px; }
+.difm-page-integrations { gap: var(--space-6); }
 .difm-page-integrations .difm-page-description { line-height: 1.28; }
 
 .difm-mcp-layout {
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .difm-mcp-source,
 .difm-mcp-form {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .difm-mcp-source h3,
@@ -20,22 +20,9 @@
 
 .difm-mcp-form label {
   display: grid;
-  gap: 5px;
-  font-size: 13px;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
   font-weight: 600;
-}
-
-.difm-mcp-form input,
-.difm-mcp-form select,
-.difm-mcp-grant select {
-  color: inherit;
-  font: inherit;
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  min-height: 38px;
-  padding-block: 8px;
-  padding-inline: 10px var(--select-padding-end, 10px);
 }
 
 .difm-mcp-form button {
@@ -47,21 +34,21 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .difm-mcp-grant {
   justify-content: space-between;
   border-top: 1px solid var(--border);
-  padding-top: 10px;
+  padding-top: var(--space-2-5);
 }
 
 .difm-mcp-grant small {
   display: block;
 }
 
-.difm-mcp-source { padding: 18px; }
-.difm-mcp-source p, .difm-mcp-form p, .difm-mcp-grant small { color: var(--muted); font-size: 13px; }
+.difm-mcp-source { padding: var(--space-5); }
+.difm-mcp-source p, .difm-mcp-form p, .difm-mcp-grant small { color: var(--muted); font-size: var(--text-sm); }
 .difm-mcp-form :is(input, select) { width: 100%; }
 .difm-mcp-form :is(input, select):focus-visible, .difm-mcp-grant select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .difm-mcp-grant select { max-width: 100%; }

@@ -91,6 +91,12 @@ export function createPdfSigning({ db, library, api, changed }: { db: DatabaseSy
   const finish = finishSigning({ store, library, api });
   return {
     state: ({ id }: { id: string }) => { sourcePdf(library, id); return { draft: store.read(id), saved: store.saved() }; },
+    /** Signing progress for the PDFs list. Never includes signature appearances or values. */
+    summary: ({ id }: { id: string }) => {
+      const { fields, signedCopy } = store.read(id);
+      const pending = signedCopy ? 0 : fields.filter(({ value }) => !value).length;
+      return { fields: fields.length, pending, ...(signedCopy ? { signedCopyId: signedCopy.id } : {}) };
+    },
     detect: async ({ id }: { id: string }) => {
       sourcePdf(library, id);
       const file = await library.read({ id });

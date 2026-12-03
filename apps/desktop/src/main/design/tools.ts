@@ -20,7 +20,7 @@ export type DesignPorts = {
 };
 
 type Spec<I extends z.ZodType> = {
-  id: string; description: string; input: I; risk: Risk; uiOnly?: boolean;
+  id: string; description: string; input: I; risk: Risk; uiOnly?: boolean; guidanceCapabilities?: readonly string[];
   apply: (input: z.output<I>, caller: CommandCaller) => unknown;
 };
 
@@ -42,13 +42,24 @@ function mergeStyle(current: StyleGuide, patch: z.output<typeof designInputs.sty
   return styleGuide.parse({ ...current, ...patch, colors: { ...current.colors, ...patch.colors }, fonts: { ...current.fonts, ...patch.fonts } });
 }
 
+/**
+ * Shows a board after the agent creates or opens it. A chat turn opens it only in the window whose assistant started
+ * the request; an agent with no app window (an outside MCP client) falls back to the app-wide navigation.
+ */
+function showBoard(caller: CommandCaller, navigate: DesignPorts['navigate'], id: string) {
+  if (caller.actor !== 'agent') return;
+  const page = `design/${id}`;
+  if (caller.chatScope) caller.chatScope.openPage?.(page);
+  else navigate?.(page);
+}
+
 function registerBoardReads({ registry, store, navigate }: DesignPorts) {
   register(registry, { id: 'design.board.list', description: 'List Studio › Design boards, optionally filtered by title.', input: designInputs.boardList, risk: 'read',
     apply: ({ query = '' }) => store.list().filter(({ title }) => title.toLowerCase().includes(query.trim().toLowerCase())) });
   register(registry, { id: 'design.board.open', description: 'Open a design board: returns its style guide, screens, positions and the design guidance. Pass screenId to also read that screen\'s HTML. Opens the board in the app unless navigate is false.',
     input: designInputs.boardOpen, risk: 'read', apply: ({ id, screenId, navigate: show }, caller) => {
       const board = store.get(id);
-      if (caller.actor === 'agent' && show !== false) navigate?.(`design/${id}`);
+      if (show !== false) showBoard(caller, navigate, id);
       const screen = screenId ? board.screens.find((item) => item.id === screenId) : undefined;
       if (screenId && !screen) throw new Error('This screen is not on the board.');
       return { ...outline(board), guidance: designCraft, ...(screen ? { screen: { id: screen.id, title: screen.title, frame: screen.frame, html: screen.html, annotations: screen.marks } } : {}) };
@@ -62,7 +73,7 @@ function registerBoardWrites({ registry, store, navigate }: DesignPorts) {
     apply: ({ title, style }, caller) => {
       const board = store.create({ title });
       if (style) store.setBoard(board.id, { style: mergeStyle(store.get(board.id).style, style) });
-      if (caller.actor === 'agent') navigate?.(`design/${board.id}`);
+      showBoard(caller, navigate, board.id);
       return { ...board, style: store.get(board.id).style, guidance: caller.actor === 'agent' ? designCraft : undefined };
     } });
   register(registry, { id: 'design.board.rename', description: 'Rename a design board.', input: designInputs.boardRename, risk: 'local-reversible',
@@ -92,7 +103,7 @@ function screenReply(screen: DesignBoard['screens'][number], warnings: string[])
 
 function registerScreenWrites({ registry, store }: DesignPorts) {
   register(registry, { id: 'design.screen.add', description: 'Add one screen (static HTML fragment with Tailwind classes) in a phone, tablet or desktop frame. Call once per screen so screens appear progressively. Position is optional; screens are laid out in a row.',
-    input: designInputs.screenAdd, risk: 'local-reversible', apply: async ({ boardId, title, frame = 'phone', html: raw, position, after }) => {
+    input: designInputs.screenAdd, risk: 'local-reversible', guidanceCapabilities: ['ui-design'], apply: async ({ boardId, title, frame = 'phone', html: raw, position, after }) => {
       const board = store.get(boardId);
       const { html, warnings } = sanitizeScreenHtml(raw);
       const css = await compileScreenCss(html, board.style);
@@ -151,8 +162,8 @@ function registerCanvasSaves({ registry, store, waits }: DesignPorts) {
   register(registry, { id: 'design.layout.save', description: 'Save screen positions and hand-drawn board elements.', input: designInputs.layoutSave, risk: 'local-reversible', uiOnly: true,
     apply: ({ boardId, positions, sketch }) => { store.media.saveLayout(boardId, positions, sketch); return { saved: true }; } });
   register(registry, { id: 'design.thumbnail.save', description: 'Store a rendered screen capture.', input: designInputs.thumbnailSave, risk: 'local-reversible', uiOnly: true,
-    apply: ({ boardId, screenId, revision, dataUrl }) => {
-      const saved = store.media.saveThumbnail(boardId, screenId, revision, dataUrl);
+    apply: ({ boardId, screenId, ...shot }) => {
+      const saved = store.media.saveThumbnail(boardId, screenId, shot);
       if (saved) waits.notify(screenId);
       return { saved };
     } });

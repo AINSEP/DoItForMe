@@ -3,10 +3,23 @@
   "name": "scan-templates",
   "version": "1.0.0",
   "description": "Prepare expense rows from receipt photos and line-item rows from scanned invoices for field review.",
+  "keywords": [
+    "receipt",
+    "receipts",
+    "invoice",
+    "invoices",
+    "expense",
+    "expenses",
+    "scan",
+    "scanned"
+  ],
   "extensions": {
     "difm": {
       "displayName": "Scan Templates",
-      "desktopGuidance": "For a receipt expense or invoice line-item extraction, read the receipts or invoices skill in scan-templates. Use the Library reference in the user's request and prepare a review with the file tools."
+      "desktopGuidance": "For a receipt expense or invoice line-item extraction, read the receipts or invoices skill in scan-templates. Use the Library reference in the user's request and prepare a review with the file tools.",
+      "provides": [
+        "scan-templates"
+      ]
     }
   }
 }

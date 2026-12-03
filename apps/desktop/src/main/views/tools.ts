@@ -19,13 +19,14 @@ type Ports = { openPage?: (route: string) => unknown; records: RecordsService; s
   activeViewForRun: (runId: string) => string | undefined; allowedImage: (runId: string, reference: string) => boolean; allowedSource?: (runId: string, reference: string) => boolean };
 const catalogId = createLabCatalog({}).catalogId;
 
-function tool<S extends z.ZodType>({ id, description, schema, readOnly = false, keywords, run }: {
-  id: string; description: string; schema: S; readOnly?: boolean; keywords?: string;
+function tool<S extends z.ZodType>({ id, description, schema, readOnly = false, keywords, guidanceCapabilities, run }: {
+  id: string; description: string; schema: S; readOnly?: boolean; keywords?: string; guidanceCapabilities?: readonly string[];
   run: (input: z.output<S>, runId: string, emit?: SurfaceEmitter) => unknown;
 }): ToolRegistration {
+  const metadata = { ...(keywords ? { search: { keywords } } : {}), ...(guidanceCapabilities ? { guidanceCapabilities } : {}) };
   return {
     descriptor: { id, description, readOnly, inputSchema: z.toJSONSchema(schema, { target: 'draft-7' }),
-      ...(keywords ? { metadata: { search: { keywords } } } : {}) },
+      ...(Object.keys(metadata).length ? { metadata } : {}) },
     policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
     handler: async ({ input, run: context, signal }, options) => {
       const parsed = schema.safeParse(input);
@@ -162,14 +163,14 @@ function pageTools(ports: Ports) {
   const { store } = ports;
   return [
     tool({ id: 'page.create', description: 'Create an editable page draft from a View spec, bindings and params. Use page.preview to show it.',
-      keywords: ports.catalog.keywords('page.create'), schema: viewDraft, run: (input, runId) => {
+      keywords: ports.catalog.keywords('page.create'), guidanceCapabilities: ['ui-design'], schema: viewDraft, run: (input, runId) => {
         const conversationId = conversationFor(ports, runId);
         const draft = checkViewDraft(input);
         checkAgentSources(ports, draft, runId);
         return pageResult(store.create({ draft, conversationId, saved: false }));
       } }),
     tool({ id: 'page.update', description: 'Customize a page in the current chat or the active saved page by applying patches against its current revision. Use view.get for its full spec.',
-      keywords: ports.catalog.keywords('page.update'), schema: viewUpdate,
+      keywords: ports.catalog.keywords('page.update'), guidanceCapabilities: ['ui-design'], schema: viewUpdate,
       run: (input, runId) => updatePage(ports, input, runId) }),
     tool({ id: 'page.rename', description: 'Rename the active page or a visible page ID. Read the current revision with view.get.',
       schema: viewTarget.partial({ id: true }).extend({ title: viewDraft.shape.spec.shape.title }),

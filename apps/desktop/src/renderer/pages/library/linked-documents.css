@@ -1,2 +1,2 @@
-.difm-library-item { min-width: 0; display: grid; gap: 0.75rem; }
+.difm-library-item { min-width: 0; display: grid; gap: var(--space-3); }
 .difm-library-image { max-width: 100%; max-height: 34rem; }

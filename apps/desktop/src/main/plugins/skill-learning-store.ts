@@ -126,6 +126,11 @@ function bindSkillHistory({ db, versions, files, usage, reviews }: {
       return { skill: summary(head), versions: versions.versions(key), content: files.read(selected) };
     },
     archive: versions.archive,
+    /** Saves a brand-new skill as version 1; the caller has the owner's approval. */
+    create: ({ key, name, plugin, content }: { key: string; name: string; plugin: string; content: string }) => sqliteTransaction({ db, work: () => {
+      if (versions.head(key)) throw new Error(`A skill named "${name}" already exists. Choose another name or edit it on the Skills page.`);
+      versions.append({ key, name, plugin, number: 1, content });
+    } }),
     accept: (proposal: Proposal) => sqliteTransaction({ db, work: () => {
       const { id, key, name, plugin, before, after, baseVersionId } = proposal;
       const head = versions.head(key);

@@ -9,9 +9,15 @@ export const pdfDraftSource = 'pdf-draft';
 const pdfSignedSource = 'pdf-signed';
 type NewFile = Pick<PdfLibraryFile, 'name' | 'bytes'>;
 
-function pdfEntry({ id, name, shared, source }: LibraryItem): PdfLibraryEntry {
+function pdfEntry({ id, name, shared, source, created, size }: LibraryItem): PdfLibraryEntry {
   const status = shared ? 'shared' : source === pdfDraftSource ? 'draft' : 'local';
-  return { id, name, status, ...(source === pdfSignedSource ? { signed: true } : {}) };
+  return { id, name, status, created, size, ...(source === pdfSignedSource ? { signed: true } : {}) };
+}
+
+/** Keeps a `.pdf` extension on renamed PDFs so exports and downloads still open as PDFs. */
+export function pdfFileName({ name }: { name: string }) {
+  const trimmed = name.trim();
+  return /\.pdf$/iu.test(trimmed) ? trimmed : `${trimmed}.pdf`;
 }
 
 function listPdfs({ library }: { library: Library }) {
@@ -58,6 +64,13 @@ export function createPdfLibrary({ library, files }: { library: Library; files: 
       return library.share(input);
     },
     isShared: (input: { id: string }) => get(input)?.shared === true,
+    rename: async ({ id, name, authorize }: { id: string; name: string; authorize?: () => void }) => pdfEntry(await library.rename({
+      id, name: pdfFileName({ name }),
+      authorize: (item) => {
+        if (item.mime !== pdfMime) throw new Error('PDF library item is unavailable.');
+        authorize?.();
+      },
+    })),
     add: async ({ files: incoming, status, link }: { files: readonly NewFile[]; status: 'local' | 'draft'; link?: LibraryLink }) => {
       const source = status === 'draft' ? pdfDraftSource : 'import';
       const items = await library.saveBatch({ inputs: incoming.map((file) => ({ ...inputFile(file), source, link })) });

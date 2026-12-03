@@ -91,6 +91,6 @@ export function ImportPage({ bridge, close }: { bridge: ViewsBridge; close: () =
     })} /> : <BundleInput source={source} setSource={setSource} report={report} busy={busy}
       inspect={() => void run(async () => setReview(await bridge.request({ type: 'pageImportReview', source })))} />}
     {error && <p role="alert">{error}</p>}
-    <button type="button" className="difm-button" onClick={close}>{t('Cancel import')}</button>
+    <footer><button type="button" className="difm-button" onClick={close}>{t('Cancel import')}</button></footer>
   </PageDialog>;
 }

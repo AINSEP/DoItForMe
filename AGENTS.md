@@ -7,11 +7,13 @@ npm workspaces: `apps/desktop` and `packages/*`. Node >= 22.18.
 - Setup script: `bash scripts/codex-cloud-setup.sh` (apt libs for headless Electron, `npm ci`, `npm run build`).
 - Gates: `npm run gates` (lint + typecheck + build).
 - Do NOT run automated test suites (`npm test`, vitest, Playwright test runner, e2e). Verify with gates plus a browser-mode hand-check.
+- Exception: the AI evals (`npm run evals`) may run, but only when the owner or the coordinator asks. Never in CI, in Codex Cloud, or automatically.
 - Hand-check: `npm run dev` in browser mode on its own port (never 5176) with a throwaway data dir, base URL `http://localhost:<port>` (127.0.0.1 returns 403). Open every modal, click every button, fill every field. Use Playwright's bundled Chromium, never the owner's Google Chrome.app or `channel: 'chrome'`.
 - Electron in the cloud: wrap launches in `xvfb-run -a`, and always use a temp `--user-data-dir`.
 - Can't be tested in the cloud: macOS/Windows packaging and signing, the Chrome native host, real engine logins (Claude Code, Codex, agy), and anything that needs the owner's accounts.
 
 ## Rules
+- IRON RULE: anything a user can do, or might struggle with, the in-app AI must be able to figure out and do for them. Every user-facing control needs a registry command for the same outcome, plus the read/context tools the AI needs to use it (positions, IDs, current page or selection). "Chatless" is only for truly human-only acts (signing itself, typing passwords, OS permission grants). Hand-checks must ask the AI to do each new control's job through chat.
 - Never use the OS keychain or Electron safeStorage.
 - Never commit secrets, personal data or build output.
 - Never use OpenCode. Engines are Claude Code, Codex and agy only.

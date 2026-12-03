@@ -129,6 +129,10 @@ if (!app.requestSingleInstanceLock()) {
     if (desktopServicesReady && !mainWindow) openMainWindow();
   });
   void app.whenReady().then(async () => {
+    // Packaged builds get the icon from build/icon.png via electron-builder; dev runs set the Dock icon here.
+    if (!app.isPackaged) {
+      try { app.dock?.setIcon(path.join(distDir, '..', 'build', 'icon.png')); } catch { /* icon is cosmetic */ }
+    }
     const userData = app.getPath('userData');
     claimProfile({ userData, mode: 'Desktop' });
     await recoverWorkspaceRestore(userData);

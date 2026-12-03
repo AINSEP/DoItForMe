@@ -10,6 +10,7 @@
  * `stroke="currentColor"`), the convention `@jini-ai/admin`'s Sidebar renders.
  */
 import { officePanels } from '../pages/office/routes.ts';
+import { pdfsPanel } from '../pages/pdfs/routes.ts';
 import { libraryPanels } from '../pages/library/panels.ts';
 import { filesPanel } from '../pages/files/routes.ts';
 import type { PluginPageEntry } from '../../contracts/plugin-ui.ts';
@@ -59,6 +60,7 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
   },
   memoryPanel,
   ...notesPanels.filter(({ id }) => id !== 'notes' && id !== 'library'),
+  pdfsPanel,
   ...officePanels,
   { id: SCHEDULES_PANEL_ID, description: 'Create schedules and review their runs.', render: { title: 'Schedules', summary: 'Schedules run while Do It For Me is open.' }, nav: { label: 'Schedules', group: GROUP_WORK, order: 30, icon: '<circle cx="9" cy="9" r="6"/><path d="M9 5v4l3 2"/>' } },
   {

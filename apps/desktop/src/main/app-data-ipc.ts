@@ -33,7 +33,7 @@ function registerSettings({ registry, values, changed }: { registry: DesktopRegi
     input: emptyInput, apply: saved, background: true,
   });
   registry.register(command({
-    id: 'settings.set', description: 'Change app language (locale), theme, tab wrapping, chat history or sidebar visibility. In sidebarSections, true expands a section and false collapses it. Unspecified preferences are preserved.',
+    id: 'settings.set', description: 'Change app language (locale), theme, tab wrapping, chat history, sidebar visibility or automatic Agent Plugin guidance (agentPlugins: auto, ask or off). In sidebarSections, true expands a section and false collapses it. Unspecified preferences are preserved.',
     risk: 'local-reversible', input: displayUpdates, output: reportedSettings, background: true,
     apply: (input) => { applyDisplayUpdates(values, input); changed(); return saved(); },
     inverse: (input) => {

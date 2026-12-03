@@ -12,6 +12,13 @@ const splitInput = source.extend({ ranges: z.array(z.strictObject({ start: page,
 const extractInput = source.extend({ pages: z.array(page).min(1).max(500).optional() });
 type Allow = (input: { runId: string; id: string }) => boolean;
 
+/** pdf.list, pdf.open and the signing commands name a PDF `id`; accept that here too instead of failing on `fileId`. */
+function acceptIdAlias(input: unknown) {
+  if (!input || typeof input !== 'object' || Array.isArray(input) || 'fileId' in input || !('id' in input)) return input;
+  const { id, ...rest } = input as Record<string, unknown>;
+  return { ...rest, fileId: id };
+}
+
 function pdfTool<S extends z.ZodType>({ id, description, schema, readOnly = false, run }: {
   id: string; description: string; schema: S; readOnly?: boolean;
   run: (input: { data: z.output<S>; runId: string }) => Promise<unknown>;
@@ -20,8 +27,11 @@ function pdfTool<S extends z.ZodType>({ id, description, schema, readOnly = fals
     descriptor: { id, description, readOnly, inputSchema: z.toJSONSchema(schema) },
     policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
     handler: async ({ input, run: caller }) => {
-      const parsed = schema.safeParse(input);
-      if (!parsed.success) throw new ToolInputError({ message: parsed.error.issues[0]?.message ?? 'Invalid PDF tool input.' });
+      const parsed = schema.safeParse(acceptIdAlias(input));
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0];
+        throw new ToolInputError({ message: issue ? `${issue.path.length ? `${issue.path.join('.')}: ` : ''}${issue.message}` : 'Invalid PDF tool input.' });
+      }
       return run({ data: parsed.data, runId: caller.id });
     },
   };
@@ -59,12 +69,12 @@ export function buildPdfTools({ api, library, allowed, chatForRun }: { api: PdfA
   const read = async ({ runId, id }: { runId: string; id: string }) => {
     const file = allowed({ runId, id }) ? await library.read({ id }) : undefined;
     if (file) return file;
-    throw new ToolInputError({ message: 'Use a shared PDF library reference included by the user in this message.' });
+    throw new ToolInputError({ message: 'Use a PDF the user shared with the assistant on the PDFs page, attached to this chat, or that you created in it.' });
   };
   return [
     pdfTool({ id: 'pdf_inspect', description: 'Inspect a shared PDF by library UUID for metadata, pages, and form fields.',
       schema: source, readOnly: true, run: async ({ data, runId }) => api.inspect(await read({ runId, id: data.fileId })) }),
-    pdfTool({ id: 'pdf_fill_form', description: 'Fill AcroForm fields in a shared PDF and return a draft reference for user review in Library → Documents.',
+    pdfTool({ id: 'pdf_fill_form', description: 'Fill AcroForm fields in a shared PDF and return a draft reference for user review on Office › PDFs.',
       schema: fillInput, run: async ({ data, runId }) => {
         const { name, bytes } = await read({ runId, id: data.fileId });
         const result = await api.fillForm({ bytes, values: data.values, flatten: data.flatten });

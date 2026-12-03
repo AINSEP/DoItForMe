@@ -3,10 +3,27 @@
   "name": "browser-speech",
   "version": "1.0.0",
   "description": "Use supported on-device speech recognition and local browser voices.",
+  "keywords": [
+    "speech",
+    "dictation",
+    "dictate",
+    "voice",
+    "read",
+    "aloud",
+    "text-to-speech",
+    "speak"
+  ],
   "extensions": {
     "difm": {
       "displayName": "On-device browser speech",
-      "audio": { "kind": "browser", "transcribe": true, "synthesize": true }
+      "audio": {
+        "kind": "browser",
+        "transcribe": true,
+        "synthesize": true
+      },
+      "provides": [
+        "speech"
+      ]
     }
   }
 }

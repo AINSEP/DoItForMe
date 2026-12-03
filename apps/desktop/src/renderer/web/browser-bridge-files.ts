@@ -69,6 +69,7 @@ export function buildPdfBridge({ call, subscribe }: BrowserTransport): DifmBridg
     },
     read: (input) => call({ channel: PDF_CHANNELS.read, input }),
     share: (input) => call({ channel: PDF_CHANNELS.share, input }),
+    rename: (input) => call({ channel: PDF_CHANNELS.rename, input }),
     preview: (input) => call({ channel: PDF_CHANNELS.preview, input }),
     save: (input) => call({ channel: PDF_CHANNELS.save, input }),
     loadAsset: (input) => call({ channel: PDF_CHANNELS.loadAsset, input }),

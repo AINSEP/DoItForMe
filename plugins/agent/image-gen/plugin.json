@@ -3,6 +3,21 @@
   "name": "image-gen",
   "version": "1.0.0",
   "description": "Generate or edit images and save the results in Library Media.",
+  "keywords": [
+    "image",
+    "images",
+    "picture",
+    "pictures",
+    "photo",
+    "photos",
+    "illustration",
+    "drawing",
+    "generate",
+    "edit",
+    "artwork",
+    "logo",
+    "wallpaper"
+  ],
   "extensions": {
     "jini": {
       "toolKeywords": {
@@ -74,7 +89,10 @@
           "Enter the API key from your OpenAI Images account.": "Introduce la clave de API de tu cuenta de OpenAI Images.",
           "Get a OpenAI Images API key": "Obtener una clave de API de OpenAI Images"
         }
-      }
+      },
+      "provides": [
+        "image-gen"
+      ]
     }
   }
 }

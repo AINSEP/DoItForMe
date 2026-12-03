@@ -103,6 +103,26 @@ function bindLinkEdits({ repository, write, requireItem }: Pick<LibraryPorts, 'r
   };
 }
 
+function bindItemEdits({ repository, write, requireItem }: Pick<LibraryPorts, 'repository'> & {
+  write: <T>(input: { work: () => Promise<T> }) => Promise<T>;
+  requireItem: (input: { id: string }) => LibraryItem;
+}) {
+  return {
+    share: (input: { id: string; shared: boolean }) => write({ work: async () => {
+      requireItem(input);
+      repository.share(input);
+    } }),
+    /** Renames an item and returns it. The name is cleaned the same way as an imported file name. */
+    rename: ({ id, name, authorize }: { id: string; name: string; authorize?: (item: LibraryItem) => void }) => write({ work: async () => {
+      const item = requireItem({ id });
+      authorize?.(item);
+      const label = fileLabel({ name });
+      repository.rename({ id, name: label });
+      return { ...item, name: label };
+    } }),
+  };
+}
+
 export function createLibrary(ports: LibraryPorts) {
   const { repository, blobs, changed, cleanupFailed } = ports;
   const queue = serialQueue();
@@ -129,16 +149,7 @@ export function createLibrary(ports: LibraryPorts) {
       authorize?.();
       repository.tags({ id, tags: tagsOf({ tags }) });
     } }),
-    share: (input: { id: string; shared: boolean }) => write({ work: async () => {
-      requireItem(input);
-      repository.share(input);
-    } }),
-    rename: ({ id, name }: { id: string; name: string }) => write({ work: async () => {
-      requireItem({ id });
-      const trimmed = name.trim();
-      if (!trimmed || trimmed.length > 240 || /[/\\\0]/u.test(trimmed)) throw new Error('Choose a file name without slashes.');
-      repository.rename({ id, name: trimmed });
-    } }),
+    ...bindItemEdits({ repository, write, requireItem }),
     ...bindLinkEdits({ repository, write, requireItem }),
     /** Serialize blob cleanup with imports, including reuse of an identical blob. */
     cleanUnreferenced: (blob: { sha256: string }) => queue.run({ work: async () => {

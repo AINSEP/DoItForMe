@@ -28,6 +28,7 @@ import { LIBRARY_PANEL_ID } from '../pages/library/panels.ts';
 import { usePageHash } from '../pages/notes/shared.ts';
 import { readWorkspaceContext } from '../../contracts/workspace-context.ts';
 import { assistantId, IconButton } from './ShellChrome.tsx';
+import { useAgentPluginExclusions } from './use-agent-plugin-exclusions.ts';
 import './chat-agent-picker.css';
 
 const discovery = [
@@ -40,6 +41,7 @@ type Picker = ReturnType<typeof useAgentPicker>;
 type Session = ReturnType<typeof useSessionChats>;
 type History = { open: boolean; toggle: () => void };
 type Audio = { audio?: AudioBridge; audioSettings?: AudioSettings; hidden: boolean };
+type AgentPluginsMode = 'auto' | 'ask' | 'off';
 
 function agentRunContext({ selection }: ChatPaneRunContextInput) {
   const workspace = readWorkspaceContext(location.hash) ?? { page: 'chat' as const };
@@ -84,8 +86,8 @@ function useComposeRequests(composer: { current: ChatPaneComposerHandle | null }
   }, [composer]);
 }
 
-function AssistantPane({ session, inventory, picker, transport, header, onActivityChange, busy, files, audio, audioSettings, hidden, listen }: Audio & {
-  session: Session; inventory: Inventory; picker: Picker; transport: ReturnType<typeof createChatTransport>;
+function AssistantPane({ session, inventory, picker, transport, header, onActivityChange, busy, files, audio, audioSettings, hidden, listen, agentPluginsMode }: Audio & {
+  session: Session; inventory: Inventory; picker: Picker; transport: ReturnType<typeof createChatTransport>; agentPluginsMode: AgentPluginsMode;
   listen: ReplyListener; files?: ChatBridge['files']; header: React.ReactNode; busy: boolean; onActivityChange: (activity: ChatPaneActivity) => void;
 }) {
   const t = useT();
@@ -117,7 +119,7 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
       agents={agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
       selection={picker.selection} onSelectionChange={picker.changeSelection} runContext={agentRunContext}
       agentHandle="difm-assistant" workingDirectoryControlPlacement="none" disabled={session.loading || inventory.loading}
-      agentPluginsMode="off" toolCallDisplay="collapsed" showUsageLine={false} header={header}
+      agentPluginsMode={agentPluginsMode} toolCallDisplay="collapsed" showUsageLine={false} header={header}
       placeholder={t('Ask the assistant to do something…')}
       emptyState={<h1 className="difm-chat-welcome">{t('What can I help you with?')}</h1>}
       {...fileAccess} composerHandle={composer}
@@ -184,7 +186,9 @@ function chatHeader({ dock, history, ...rest }: { dock?: DockControls; session: 
   return <AssistantHeader {...rest} dock={dock} history={dock ? undefined : history} />;
 }
 
-function AssistantChat({ bridge, inventory, dock, history, sample, ...audio }: Audio & { bridge: ChatBridge; inventory: Inventory; dock?: DockControls; history: History; sample?: Sample }) {
+function AssistantChat({ bridge, inventory, dock, history, sample, agentPluginsMode, ...audio }: Audio & {
+  bridge: ChatBridge; inventory: Inventory; dock?: DockControls; history: History; sample?: Sample; agentPluginsMode: AgentPluginsMode;
+}) {
   const { t, locale } = useI18n();
   const copy = useRef({ t, locale });
   copy.current = { t, locale };
@@ -197,6 +201,7 @@ function AssistantChat({ bridge, inventory, dock, history, sample, ...audio }: A
   const transcript = useRef<HTMLDivElement>(null);
   useLinkedChat({ session, busy, dock, transcript, ready: Boolean(picker.selection) });
   useSampleChat({ sample, session, busy });
+  useAgentPluginExclusions({ bridge, messages: session.messages });
   const chatId = session.active?.id;
   const transport = useMemo(() => createChatTransport({ bridge, threadId: chatId ?? '', copy: () => copy.current, onReply: (reply) => listen.current?.(reply) }), [bridge, chatId]);
   const header = chatHeader({ dock, session, busy, history, search: bridge.history?.search });
@@ -211,7 +216,8 @@ function AssistantChat({ bridge, inventory, dock, history, sample, ...audio }: A
           return next;
         })}>
           <AssistantPane session={session} inventory={inventory} picker={picker} busy={busy}
-            transport={transport} header={header} onActivityChange={setActivity} files={bridge.files} listen={listen} {...audio} />
+            transport={transport} header={header} onActivityChange={setActivity} files={bridge.files} listen={listen} {...audio}
+            agentPluginsMode={agentPluginsMode} />
         </ChatQueueBoundary>
         : <>{header}<div className="difm-chat-notices">
           <ChatNotices notices={[session.error, session.loading ? t('Loading chats…') : null,
@@ -222,13 +228,14 @@ function AssistantChat({ bridge, inventory, dock, history, sample, ...audio }: A
   </DesktopChatSurfaces>;
 }
 
-export function ChatPanel({ bridge, inventory, hidden, dock, history, audio, audioSettings, sample }: Audio & {
-  bridge: ChatBridge | undefined; inventory: Inventory; dock?: DockControls; history: History; sample?: Sample;
+export function ChatPanel({ bridge, inventory, hidden, dock, history, audio, audioSettings, sample, agentPluginsMode = 'auto' }: Audio & {
+  bridge: ChatBridge | undefined; inventory: Inventory; dock?: DockControls; history: History; sample?: Sample; agentPluginsMode?: AgentPluginsMode;
 }) {
   const t = useT();
   return <section id={assistantId} tabIndex={dock ? -1 : undefined} className="difm-chat" aria-label={t(dock ? 'Assistant' : 'Chat')} hidden={hidden} data-view={dock ? 'dock' : 'page'}>
     {dock && <AssistantContextBadge />}
-    {bridge ? <AssistantChat bridge={bridge} inventory={inventory} dock={dock} history={history} sample={sample} hidden={hidden} audio={audio} audioSettings={audioSettings} /> : <div className="difm-chat-conversation">
+    {bridge ? <AssistantChat bridge={bridge} inventory={inventory} dock={dock} history={history} sample={sample} hidden={hidden} audio={audio} audioSettings={audioSettings}
+      agentPluginsMode={agentPluginsMode} /> : <div className="difm-chat-conversation">
       {dock && <header className="difm-chat-head"><strong>{t('Assistant')}</strong>
         <IconButton label={t('Close assistant')} icon="close-line" onClick={dock.onClose} /></header>}
       <p className="difm-chat-note">{t('Open Do It For Me in Electron to chat.')}</p>

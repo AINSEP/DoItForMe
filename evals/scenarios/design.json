@@ -1,0 +1,30 @@
+{
+  "page": "Design",
+  "route": "design",
+  "cases": [
+    {
+      "id": "design-landing-screen",
+      "title": "Design a mobile landing screen on a new board",
+      "turns": [{ "say": "Design a mobile landing screen for a coffee shop called 'Bean There', in a warm style." }],
+      "budget": { "claude": 180, "codex": 420 },
+      "checks": [
+        { "type": "sql", "query": "SELECT id FROM design_boards WHERE created >= :since_ms", "min": 1 },
+        { "type": "sql", "query": "SELECT s.id FROM design_screens s JOIN design_boards b ON b.id = s.board_id WHERE b.created >= :since_ms", "min": 1 },
+        { "type": "judge", "screenshot": true, "rubric": "The Design canvas shows a phone-sized landing screen for a coffee shop named 'Bean There' in warm colours. It looks like a real, tidy app screen (clear heading, call to action, no broken layout or overflowing text).", "threshold": 6 }
+      ]
+    },
+    {
+      "id": "design-dark-variant",
+      "title": "Add a dark variant next to an existing screen",
+      "turns": [
+        { "say": "Design a mobile sign-in screen for an app called 'Tidy Tasks'." },
+        { "say": "Make a dark-mode variant of that screen next to it." }
+      ],
+      "budget": { "claude": 240, "codex": 600 },
+      "checks": [
+        { "type": "sql", "query": "SELECT s.id FROM design_screens s JOIN design_boards b ON b.id = s.board_id WHERE b.created >= :since_ms", "min": 2 },
+        { "type": "judge", "screenshot": true, "rubric": "The canvas shows the Tidy Tasks sign-in screen and a dark-mode variant of it side by side.", "threshold": 6 }
+      ]
+    }
+  ]
+}

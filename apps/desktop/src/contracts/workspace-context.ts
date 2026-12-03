@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { pluginId } from './plugins.ts';
 
 const pageNames = {
-  chat: 'Chat', 'work-inbox': 'Inbox', files: 'Files', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
+  chat: 'Chat', 'work-inbox': 'Inbox', files: 'Files', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', pdfs: 'Office PDFs', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
   schedules: 'Schedules', memory: 'Memory', tasks: 'All Tasks',
   'task-type': 'Task list',
   playground: 'Playground', design: 'Studio Design', slides: 'Office Slides', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
@@ -21,7 +21,7 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
 };
 
 const pageId = z.enum(Object.keys(pageNames) as [keyof typeof pageNames, ...(keyof typeof pageNames)[]]);
-const routes = new Map([['pdfs', 'library'], ['sheets', 'library'], ['library-media', 'library'], ['library-documents', 'library']]);
+const routes = new Map([['sheets', 'library'], ['library-media', 'library'], ['library-documents', 'library']]);
 const uuid = z.uuid();
 
 export const workspaceContext = z.strictObject({
@@ -54,9 +54,10 @@ function workspacePage(route: string) {
 
 function defaultSection(route: string, sections: readonly string[]) {
   if (route === 'library-media') return 'media';
-  return route === 'pdfs' || route === 'sheets' || route === 'library-documents' ? 'documents' : sections[0];
+  return route === 'sheets' || route === 'library-documents' ? 'documents' : sections[0];
 }
 
+const recordRoutes = new Set(['slides', 'design', 'notes', 'library', 'pdfs']);
 const recordQuery = new Map([
   ['views', 'view'], ['playground', 'chart'], ['office-docs', 'id'], ['office-sheets', 'id'], ['files', 'folder'],
 ]);
@@ -66,7 +67,7 @@ function recordFor(route: string, record: string | undefined, query: URLSearchPa
   const key = recordQuery.get(route);
   if (key) return query.get(key);
   if (route.startsWith('tasks') || route === 'work-inbox') return query.get('task');
-  return route === 'slides' || route === 'design' || route === 'notes' || route === 'library' || routes.has(route) ? record : undefined;
+  return recordRoutes.has(route) || routes.has(route) ? record : undefined;
 }
 
 export function describeWorkspace({ page, section, recordId, taskTypeId }: WorkspaceContext) {

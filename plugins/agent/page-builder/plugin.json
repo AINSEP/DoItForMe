@@ -3,6 +3,16 @@
   "name": "page-builder",
   "version": "1.0.0",
   "description": "Find editable templates or compose, preview, edit, and pin pages to Custom.",
+  "keywords": [
+    "page",
+    "pages",
+    "tracker",
+    "dashboard",
+    "widget",
+    "template",
+    "custom",
+    "builder"
+  ],
   "extensions": {
     "difm": {
       "displayName": "Page Builder",
@@ -20,7 +30,10 @@
         "sheet.set_range": "fill spreadsheet workbook cells values formula",
         "doc.read": "embedded document selection sections read",
         "doc.insert": "draft write append embedded document suggestion"
-      }
+      },
+      "provides": [
+        "page-builder"
+      ]
     }
   }
 }

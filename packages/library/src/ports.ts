@@ -52,6 +52,7 @@ export interface LibraryRepository {
   tags: (input: { id: string; tags: string[] }) => void;
   rename: (input: { id: string; name: string }) => void;
   share: (input: { id: string; shared: boolean }) => void;
+  rename: (input: { id: string; name: string }) => void;
   delete: (input: { id: string }) => void;
   hasBlob: (input: BlobKey) => boolean;
 }

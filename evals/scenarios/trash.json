@@ -1,0 +1,25 @@
+{
+  "page": "Trash",
+  "route": "trash",
+  "cases": [
+    {
+      "id": "trash-restore",
+      "title": "Restore a to-do and a schedule from Trash",
+      "stress": "Trash: Restore the to-do and the schedule from Trash",
+      "quick": true,
+      "fixture": [
+        { "call": "tasks.create", "as": "todo", "input": { "typeId": "to-do", "title": "Return library books", "status": "new", "fields": { "due-date": "{{date:+3}}" } } },
+        { "call": "tasks.remove", "input": { "id": "$todo.id" } },
+        { "call": "schedules.request", "as": "sched", "input": { "action": "save", "input": { "name": "Water the garden", "timing": { "kind": "weekdays", "time": "07:00" }, "timezone": "{{tz}}", "enabled": true, "catchUp": false, "job": { "kind": "agent", "handler": "run-prompt", "input": { "engine": "claude", "prompt": "Remind me to water the garden." } }, "delivery": { "kind": "desktop" }, "limits": { "timeMs": 60000, "tokens": 2000, "costMicros": 0 } } } },
+        { "call": "schedules.request", "input": { "action": "delete", "id": "$sched.id" } }
+      ],
+      "turns": [{ "say": "Restore the to-do 'Return library books' and the 'Water the garden' schedule from Trash." }],
+      "budget": { "claude": 60, "codex": 240 },
+      "checks": [
+        { "type": "task", "title": "~Return library books" },
+        { "type": "schedule", "name": "~Water the garden" },
+        { "type": "trash", "title": "~Return library books", "exists": false }
+      ]
+    }
+  ]
+}

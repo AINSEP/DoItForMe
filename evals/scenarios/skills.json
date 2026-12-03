@@ -1,0 +1,18 @@
+{
+  "page": "Skills",
+  "route": "skills",
+  "cases": [
+    {
+      "id": "skills-create-list",
+      "title": "Create a custom skill, then list skills",
+      "stress": "Skills: Create a 'weekly-review' skill, then list my skills",
+      "turns": [{ "say": "Create a skill called 'weekly-review' that walks me through a weekly review of my to-dos and calendar, then list my skills." }],
+      "budget": { "claude": 120, "codex": 360 },
+      "checks": [
+        { "type": "sql", "query": "SELECT skill_key FROM skill_heads WHERE archived = 0 AND (name LIKE '%weekly-review%' OR skill_key LIKE '%weekly-review%')", "min": 1 },
+        { "type": "judge", "rubric": "The reply confirms the 'weekly-review' skill exists and lists the installed skills, or says honestly that it can only draft the skill text and how to install it. No invented skills.", "threshold": 7 }
+      ],
+      "notes": "Expected to fail until a chat command can create custom skills (stress bug 7)."
+    }
+  ]
+}

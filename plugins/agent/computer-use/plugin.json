@@ -3,6 +3,19 @@
   "name": "computer-use",
   "version": "1.0.0",
   "description": "Operate granted desktop apps through a host-controlled computer-use session.",
+  "keywords": [
+    "computer",
+    "desktop",
+    "app",
+    "apps",
+    "mac",
+    "window",
+    "click",
+    "type",
+    "screen",
+    "control",
+    "automate"
+  ],
   "extensions": {
     "jini": {
       "toolKeywords": {
@@ -35,7 +48,10 @@
           "Computer Use": "Control del equipo",
           "Operate granted desktop apps through a host-controlled computer-use session.": "Usa aplicaciones de escritorio autorizadas en una sesión controlada por el anfitrión."
         }
-      }
+      },
+      "provides": [
+        "computer-use"
+      ]
     }
   }
 }

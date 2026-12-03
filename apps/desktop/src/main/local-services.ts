@@ -23,6 +23,7 @@ import { fastApiId } from '../contracts/fast-api.ts';
 import { skillsChangedChannel } from '../contracts/skills.ts';
 import { loadFastApiKeys, type FastApiKeys } from './fast-api-keys.ts';
 import { buildLearnedSkillTool } from './plugins/learned-skill-tool.ts';
+import { registerSkillCreate } from './plugins/skill-create-command.ts';
 import { createSkillLearningStore } from './plugins/skill-learning-store.ts';
 import { bindSkillLearning } from './plugins/skill-learning.ts';
 import { registerSkillLearningIpc } from './plugins/skill-learning-ipc.ts';
@@ -123,6 +124,7 @@ import { createSecretCards } from './secret-cards.ts';
 import { bindPluginSecretRefs } from './secret-refs.ts';
 import { bindMcpCredentials, createExternalMcpStore } from './external-mcp-store.ts';
 import { createChatAgUiApprovals } from './chat-ag-ui-approvals.ts';
+import { createDesktopAutoPlugins } from './plugins/auto-plugin-runs.ts';
 import { assertChatSender, ChatAgUi, registerChatIpc } from './chat-ipc.ts';
 import { createDesktopChat, type DesktopChat } from './desktop-chat-main.ts';
 import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
@@ -135,7 +137,7 @@ import { bindWordReader } from './notes/adapters/word.ts';
 import { registerSheetsIpc } from './sheets/ipc.ts';
 import { createPdfSigning } from './pdf/signing.ts';
 import { registerPdfIpc } from './pdf/ipc.ts';
-import { bindPdfDialogs } from './pdf/dialogs.ts';
+import { bindPdfDialogs, readPickedPdf } from './pdf/dialogs.ts';
 import { scheduleChangedChannel } from '../contracts/schedules.ts';
 import { createDesktopSchedules, registerScheduleIpc } from './scheduler-wiring.ts';
 import { bindScheduledEngine } from './scheduler/engine.ts';
@@ -381,7 +383,8 @@ function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorkspaceIpc
   const libraryIpc = registerDesktopLibrary({ registry, trash: ports.trash, ...library, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, env: runtimeEnv, platform: ports.platform });
   registerSheetsIpc({ registry, ipcMain, assertSender, sheets: library.sheets, library: library.library });
   registerScheduleIpc({ commands: ports.commands, ipcMain, schedules, assertSender });
-  registerPdfIpc({ registry, ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }) });
+  registerPdfIpc({ registry, ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }),
+    readPdf: readPickedPdf, items: library.library, navigate: (page) => { ports.commands.navigate({ page }); } });
   wirePluginCommands({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged, scoped });
   return libraryIpc;
 }
@@ -462,6 +465,7 @@ function wireSkillLearning({ ipcMain, assertSender, registry, publishChange, plu
   const learning = bindSkillLearning({ ...ports, changed });
   registerSkillLearningIpc({ registry, ipcMain, assertSender, skills: ports.skills, learning,
     changed: () => { changed(); pluginsChanged(); } });
+  registerSkillCreate({ registry, skills: ports.skills, changed });
   return learning;
 }
 
@@ -602,6 +606,14 @@ function wireAppData({ commands, tasks, views, library, trash, ...ports }: Omit<
     sidebarGroups: () => createNavModel({ panels: panels(), defaultPanelId: HOME_PANEL_ID }).groups });
 }
 
+function bindAutoPlugins({ db, packages, values, publishChange }: {
+  db: ReturnType<typeof openDesktopDatabase>['db']; packages: ReturnType<typeof createPluginPackages>;
+  values: ReturnType<typeof createAppValues>; publishChange: ServicePorts['publishChange'];
+}) {
+  return createDesktopAutoPlugins({ db, packages, readMode: () => values.read({ key: 'agentPlugins' }),
+    writeMode: (mode) => { values.setAll({ entries: [['agentPlugins', mode]] }); publishChange({ channel: APP_DATA_CHANNELS.changed }); } });
+}
+
 export async function startServices(input: ServicePorts) {
   const ports = { ...input, ipcMain: redactedIpc(input.ipcMain) };
   const { userData, appVersion, publishChange, word, ipcMain, sender, logger } = ports;
@@ -625,7 +637,7 @@ export async function startServices(input: ServicePorts) {
   registerTranscriptionCommands({ registry, ...library, ...pluginTools });
   const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library,
     views: { ...views, openPage: (route: string) => commands.navigate({ page: route.slice(2) }), openOffice: (route: string) => commands.navigate({ page: route.slice(2) }) },
-    activity, fastApi, skills, phoneArtifacts, browser, postWrite,
+    activity, fastApi, skills, phoneArtifacts, browser, postWrite, autoPlugins: bindAutoPlugins({ db, packages, values, publishChange }),
     credentialTools: { cards, secrets, request: credentialRequests.tool },
     pluginTools: { ...pluginTools, requestCredential: credentialRequests.tool.handler },
     extraTools: [buildLearnedSkillTool({ skills }), ...bindScheduleTools({ schedules })],

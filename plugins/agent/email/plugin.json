@@ -43,7 +43,10 @@
           "Email sender authentication setup": "Configurar la autenticación del remitente",
           "Email": "Correo electrónico"
         }
-      }
+      },
+      "provides": [
+        "email-channel"
+      ]
     }
   }
 }

@@ -17,7 +17,7 @@ export const packageInstall = z.strictObject({ token: z.uuid() });
 export const catalogInstall = packageInstall.extend({
   id: pluginId, name: z.string().min(1), version: z.string().min(1), family: pluginFamily, digest: z.string().regex(/^[a-f0-9]{64}$/u),
 });
-export const pluginCatalogQuery = z.strictObject({ query: z.string().max(240), limit: z.number().int().min(1).max(30).optional() });
+export const pluginCatalogQuery = z.strictObject({ query: z.string().max(240).default(''), limit: z.number().int().min(1).max(30).optional() });
 export const catalogPlugin = z.strictObject({
   id: pluginId, name: z.string(), description: z.string(), version: z.string(), family: pluginFamily,
   status: z.enum(['available', 'installed', 'enabled']), available: z.boolean(),
@@ -26,6 +26,10 @@ export const catalogPlugin = z.strictObject({
   score: z.number().optional(), i18n: pluginCatalogs.optional(),
 });
 export type CatalogPlugin = z.infer<typeof catalogPlugin>;
+export const pluginListQuery = z.strictObject({ status: catalogPlugin.shape.status.optional() });
+export const pluginListEntry = z.strictObject({
+  id: pluginId, name: z.string(), status: catalogPlugin.shape.status, family: pluginFamily, skills: z.array(z.string()),
+});
 export const maxPackageBytes = 32 * 1024 * 1024;
 
 export type PluginFamily = z.infer<typeof pluginFamily>;
