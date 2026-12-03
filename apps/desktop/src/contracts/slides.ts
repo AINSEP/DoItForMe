@@ -68,13 +68,22 @@ export const deckGet = z.strictObject({ id });
 export const deckUndo = z.strictObject(target);
 const deckExportFormat = z.enum(['pptx', 'pdf']);
 export type DeckExportFormat = z.infer<typeof deckExportFormat>;
-export const deckExport = deckUndo.extend({ format: deckExportFormat });
+export const deckSaved = deckUndo.partial();
+export const deckExport = deckSaved.extend({ format: deckExportFormat });
+export const deckExportMime: Record<DeckExportFormat, string> = {
+  pdf: 'application/pdf', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+};
+export function deckExportName(title: string, format: DeckExportFormat) {
+  const name = title.replace(/[<>:"/\\|?*\u0000-\u001f]/gu, '_').trim() || 'Slides';
+  return `${name}.${format}`;
+}
 export const deckRename = z.strictObject({ ...target, title: deckTitle });
 export const deckMoveSlide = z.strictObject({ ...target, ...slideId, direction: z.enum(['up', 'down']) });
 export const deckRemoveSlide = z.strictObject({ ...target, ...slideId });
 export const deckRequest = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('list') }),
   deckGet.extend({ type: z.literal('get') }),
+  deckGet.extend({ type: z.literal('open') }),
   deckCreate.extend({ type: z.literal('create') }),
   deckAddSlide.extend({ type: z.literal('add_slide') }),
   deckUpdateSlide.extend({ type: z.literal('update_slide') }),
@@ -83,7 +92,7 @@ export const deckRequest = z.discriminatedUnion('type', [
   deckMoveSlide.extend({ type: z.literal('move_slide') }),
   deckRemoveSlide.extend({ type: z.literal('remove_slide') }),
   deckUndo.extend({ type: z.literal('undo') }),
-  deckExport.extend({ type: z.literal('export') }),
+  deckUndo.extend({ type: z.literal('export'), format: deckExportFormat }),
   z.strictObject({ type: z.literal('chart'), source: chartSource }),
   z.strictObject({ type: z.literal('image'), reference: libraryAsset }),
 ]);

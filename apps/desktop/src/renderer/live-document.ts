@@ -1,14 +1,38 @@
 import type { EditorAddress } from '../contracts/embedded-editors.ts';
 import type { ChatBridge } from '../contracts/bridge.ts';
-import type { LiveDocumentOperation, LiveDocumentSnapshot } from '../contracts/live-document.ts';
+import { maxDeckExportBytes, type LiveDocumentCall, type LiveDocumentOperation, type LiveDocumentSnapshot, type TimedLiveDocumentOperation } from '../contracts/live-document.ts';
+import { readBridge } from './bridge.ts';
 
-type Editor = { address: EditorAddress; hash: string; apply: (operation: LiveDocumentOperation) => LiveDocumentSnapshot | undefined };
+type Editor = { address: EditorAddress; hash: string;
+  apply: (operation: Extract<LiveDocumentOperation, { type: 'read' | 'update' }>) => LiveDocumentSnapshot | undefined;
+  save: (operation: Extract<LiveDocumentOperation, { type: 'save' }>) => Promise<number>;
+};
 const editors = new Set<Editor>();
 
-export function registerLiveDocument(address: EditorAddress, apply: Editor['apply']) {
-  const editor = { address, hash: location.hash, apply };
+export function registerLiveDocument(address: EditorAddress, handlers: Pick<Editor, 'apply' | 'save'>) {
+  const editor = { address, hash: location.hash, ...handlers };
   editors.add(editor);
   return () => { editors.delete(editor); };
+}
+
+async function runOperation(token: string, operation: TimedLiveDocumentOperation, originalHash: string): Promise<LiveDocumentCall> {
+  if (operation.type === 'exportDeck') {
+    const decks = readBridge({ win: window })?.decks;
+    if (!decks) throw new Error('Slide rendering is unavailable.');
+    const { renderDeck } = await import('./pages/slides/export.ts');
+    const file = await renderDeck(decks, operation.deck, operation.format);
+    if (file.size > maxDeckExportBytes) throw new Error('The slide export exceeds 64 MB.');
+    return { type: 'exported', token, bytes: new Uint8Array(await file.arrayBuffer()) };
+  }
+  const { id, node } = operation.address;
+  const editor = originalHash === location.hash
+    ? [...editors].find(({ address, hash }) => hash === originalHash && address.id === id && address.node === node)
+    : undefined;
+  if (operation.type === 'save') {
+    if (!editor) throw new Error('The live document is unavailable. Keep it open and retry saving.');
+    return { type: 'saved', token, storedRevision: await editor.save(operation) };
+  }
+  return { type: 'reply', token, snapshot: editor?.apply(operation) ?? null };
 }
 
 export async function answerLiveDocument({ token, bridge, originalHash, signal }: {
@@ -18,8 +42,12 @@ export async function answerLiveDocument({ token, bridge, originalHash, signal }
   if (!exchange) return;
   const operation = await exchange({ type: 'read', token });
   if (!operation) return;
-  const { id, node } = operation.address;
-  const editor = [...editors].find(({ address, hash }) => hash === originalHash && hash === location.hash && address.id === id && address.node === node);
-  const snapshot = signal.aborted || Date.now() >= operation.expiresAt ? null : editor?.apply(operation) ?? null;
-  await exchange({ type: 'reply', token, snapshot });
+  if (signal.aborted || Date.now() >= operation.expiresAt) return;
+  let reply: LiveDocumentCall;
+  try {
+    reply = await runOperation(token, operation, originalHash);
+  } catch (error) {
+    reply = { type: 'failed', token, error: (error instanceof Error ? error.message : 'The editor operation failed.').slice(0, 1000) };
+  }
+  if (!signal.aborted && Date.now() < operation.expiresAt) await exchange(reply);
 }

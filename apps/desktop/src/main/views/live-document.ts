@@ -3,12 +3,12 @@ import type { EditorAddress, EmbeddedPatch } from '../../contracts/embedded-edit
 import type { RequestLiveDocument } from '../chat-live-document.ts';
 import { patchDocument } from './embedded-documents.ts';
 
-export function activeLiveDocument({ request, active, officeId, address }: {
-  request?: RequestLiveDocument; active?: AssistantObject; officeId?: string; address: EditorAddress;
+export function activeLiveDocument<Request>({ request, active, officeId, address }: {
+  request?: Request; active?: AssistantObject; officeId?: string; address: EditorAddress;
 }) {
-  const isActive = active?.kind === 'doc'
-    ? active.id === address.id && active.node === address.node
-    : address.id === officeId && !address.node;
+  const isActive = officeId && !address.node
+    ? address.id === officeId
+    : active?.kind === 'doc' && active.id === address.id && active.node === address.node;
   return isActive ? request : undefined;
 }
 

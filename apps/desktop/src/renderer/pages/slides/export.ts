@@ -1,17 +1,17 @@
-import type { DeckExportFormat, DecksBridge, SlideDeck } from '../../../contracts/slides.ts';
+import { deckExportMime, deckExportName, type DeckExportFormat, type DecksBridge, type SlideDeck } from '../../../contracts/slides.ts';
+import type PptxGenJS from 'pptxgenjs';
 import { assetKey, readAsset } from './slide-assets.ts';
 import { drawScene, makeScene, slideFont, slideHeight, slideWidth } from './slide-design.ts';
 
 export type ExportFormat = DeckExportFormat;
-const pdfMime = 'application/pdf';
-const pptxMime = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+// NodeNext and the renderer's bundler resolution model the package default differently.
+type PptxConstructor = typeof PptxGenJS extends { default: infer Constructor } ? Constructor : typeof PptxGenJS;
 
-function download(blob: Blob, title: string, format: ExportFormat) {
-  const name = title.replace(/[<>:"/\\|?*\u0000-\u001f]/gu, '_').trim() || 'Slides';
+function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `${name}.${format}`;
+  link.download = name;
   document.body.append(link);
   link.click();
   link.remove();
@@ -49,7 +49,7 @@ async function exportPdf(bridge: DecksBridge, deck: SlideDeck) {
     const page = pdf.addPage([960, 540]);
     page.drawImage(image, { x: 0, y: 0, width: page.getWidth(), height: page.getHeight() });
   }
-  return new Blob([new Uint8Array(await pdf.save())], { type: pdfMime });
+  return new Blob([new Uint8Array(await pdf.save())], { type: deckExportMime.pdf });
 }
 
 function imageData(image: HTMLImageElement) {
@@ -63,7 +63,7 @@ function imageData(image: HTMLImageElement) {
 }
 
 async function exportPptx(bridge: DecksBridge, deck: SlideDeck) {
-  const { default: PowerPoint } = await import('pptxgenjs');
+  const { default: PowerPoint } = await import('pptxgenjs') as unknown as { default: PptxConstructor };
   const pptx = new PowerPoint();
   pptx.layout = 'LAYOUT_WIDE';
   pptx.title = deck.title;
@@ -90,11 +90,15 @@ async function exportPptx(bridge: DecksBridge, deck: SlideDeck) {
     if (slide.content.notes) page.addNotes(slide.content.notes);
   }
   const blob = await pptx.write({ outputType: 'blob', compression: true }) as Blob;
-  return new Blob([blob], { type: pptxMime });
+  return new Blob([blob], { type: deckExportMime.pptx });
 }
 
 export async function downloadDeck(bridge: DecksBridge, deck: SlideDeck, format: ExportFormat) {
   const saved = await bridge.request({ type: 'export', id: deck.id, revision: deck.revision, format });
-  const blob = await (format === 'pdf' ? exportPdf(bridge, saved) : exportPptx(bridge, saved));
-  download(blob, saved.title, format);
+  const blob = await renderDeck(bridge, saved, format);
+  download(blob, deckExportName(saved.title, format));
+}
+
+export function renderDeck(bridge: DecksBridge, deck: SlideDeck, format: ExportFormat) {
+  return format === 'pdf' ? exportPdf(bridge, deck) : exportPptx(bridge, deck);
 }

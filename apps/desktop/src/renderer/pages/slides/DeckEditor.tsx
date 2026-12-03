@@ -187,7 +187,7 @@ function DeckWorkspace({ deck, bridge, write }: { deck: SlideDeck; bridge: Offic
 
 export function DeckEditor({ id, bridge }: { id: string; bridge: OfficeBridge }) {
   const t = useT();
-  const { deck, error, setWritten } = useDeck(bridge.decks, id);
+  const { deck, error, setWritten } = useDeck(bridge.decks, id, 'open');
   const write: Write = async (request) => {
     const updated = await bridge.decks.request(request);
     setWritten(updated);

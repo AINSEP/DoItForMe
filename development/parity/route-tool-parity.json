@@ -292,6 +292,21 @@
         "chat.list"
       ]
     },
+    "ipc difm:chat:live-document/exported": {
+      "reason": "transport",
+      "note": "Return the rendered PDF or PPTX to the requesting local chat turn.",
+      "assistedBy": [
+        "deck.export"
+      ]
+    },
+    "ipc difm:chat:live-document/failed": {
+      "reason": "transport",
+      "note": "Return an editor or renderer failure to the requesting local chat turn.",
+      "assistedBy": [
+        "doc.save",
+        "deck.export"
+      ]
+    },
     "ipc difm:chat:live-document/read": {
       "reason": "transport",
       "note": "Read the editor snapshot for an authenticated local chat turn.",
@@ -304,6 +319,13 @@
       "note": "Return the editor snapshot to the requesting local chat turn.",
       "assistedBy": [
         "doc.read"
+      ]
+    },
+    "ipc difm:chat:live-document/saved": {
+      "reason": "transport",
+      "note": "Confirm the stored document revision to the requesting local chat turn.",
+      "assistedBy": [
+        "doc.save"
       ]
     },
     "ipc difm:chat:load-conversation": {
@@ -547,6 +569,11 @@
       "reason": "gap",
       "issue": "DIFM-AI-DECKS-REQUEST-REMOVE-SLIDE",
       "note": "Edit the deck in the Slides workspace."
+    },
+    "ipc difm:decks:request/open": {
+      "tools": [
+        "deck.open"
+      ]
     },
     "ipc difm:decks:request/rename": {
       "reason": "gap",
@@ -1692,8 +1719,10 @@
     },
     "ipc difm:views:request/editorExport": {
       "tools": [
-        "office.export"
-      ]
+        "office.export",
+        "doc.export"
+      ],
+      "note": "Office export supports all editor formats. The legacy PDF and DOCX requests also use the document export command."
     },
     "ipc difm:views:request/editorOpen": {
       "tools": [
@@ -1710,9 +1739,9 @@
       ]
     },
     "ipc difm:views:request/editorPatch/doc.edit": {
-      "reason": "gap",
-      "issue": "DIFM-AI-VIEWS-REQUEST-EDITORPATCH-DOC-EDIT",
-      "note": "The editor handles this direct document or grid operation."
+      "tools": [
+        "doc.save"
+      ]
     },
     "ipc difm:views:request/editorPatch/doc.format": {
       "tools": [
@@ -2251,10 +2280,10 @@
       ]
     },
     "route /office-docs": {
-      "note": "Chat also lists and creates Office documents with doc.list and doc.create.",
-      "tools": [
-        "doc.read"
-      ]
+      "tools": ["doc.list", "doc.create", "doc.open", "doc.read"]
+    },
+    "route /office-docs?id=:id": {
+      "tools": ["doc.open", "doc.read", "doc.save", "doc.export", "office.export"]
     },
     "route /office-sheets": {
       "note": "Chat also lists and creates spreadsheets with sheet.list and sheet.create.",
@@ -2499,8 +2528,12 @@
     "route /slides": {
       "tools": [
         "deck.list",
-        "deck.create"
+        "deck.create",
+        "deck.open"
       ]
+    },
+    "route /slides/:id": {
+      "tools": ["deck.get", "deck.open", "deck.save", "deck.export"]
     },
     "route /tasks": {
       "tools": [

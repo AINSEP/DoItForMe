@@ -331,7 +331,8 @@ function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, pack
       return { name: item.name, reference: `LIB:${item.id}`, page: `#/library/${item.id}` };
     },
   }), output: z.unknown(), outputSchema: {} }));
-  registerViewsIpc({ registry, editors, pages, effects, bundles, store, records, catalog, templates, widgets, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
+  registerViewsIpc({ registry, editors, pages, effects, bundles, store, records, catalog, templates, widgets, resolve, shell, ipcMain,
+    library: sources.library, files: sources.files, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
   return { store, records, catalog, templates, editors, widgetFrame, refreshPageAccess: pages.revokeUnavailable };
 }
 
@@ -359,13 +360,13 @@ async function wireWorkspaceManagement(ports: ServicePorts, assertSender: (input
   return backups.close;
 }
 
-function wireDecks({ db, publishChange, ipcMain, assertSender, library, registry }: Pick<ServicePorts, 'publishChange' | 'ipcMain'> & {
+function wireDecks({ db, publishChange, ipcMain, assertSender, library, registry, commands }: Pick<ServicePorts, 'publishChange' | 'ipcMain'> & {
   db: ReturnType<typeof openDesktopDatabase>['db']; registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
-  library: Awaited<ReturnType<typeof startDesktopLibrary>>;
+  library: Awaited<ReturnType<typeof startDesktopLibrary>>; commands: DesktopCommands;
 }) {
   const store = createDeckStore({ db, changed: () => publishChange({ channel: deckChannels.changed }) });
   const assets = bindSlideAssets(library);
-  registerDecksIpc({ ipcMain, assertSender, store, assets, registry });
+  registerDecksIpc({ ipcMain, assertSender, store, assets, registry, library, navigate: (page) => { commands.navigate({ page }); } });
 }
 
 function registerWorkspaceIpc({ registry, ipcMain, assertSender, mcp, secrets, cards, mcpRefs, pluginRefs,
@@ -399,7 +400,7 @@ function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorkspaceIpc
   }) {
   const { registry, ipcMain, assertSender, library, tasks, dialog, protocol, window, runtimeEnv, schedules, pdf, packages, mcp, pluginsChanged, scoped } = ports;
   registerWorkspaceIpc(ports);
-  wireDecks({ db: ports.db, publishChange: ports.publishChange, ipcMain, assertSender, library, registry });
+  wireDecks({ db: ports.db, publishChange: ports.publishChange, ipcMain, assertSender, library, registry, commands: ports.commands });
   wireDesign({ ipcMain, assertSender, db: ports.db, trash: ports.trash, publishChange: ports.publishChange, registry, library,
     assets: bindSlideAssets(library), navigate: (page) => { ports.commands.navigate({ page }); } });
   const libraryIpc = registerDesktopLibrary({ registry, trash: ports.trash, ...library, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, env: runtimeEnv, platform: ports.platform });

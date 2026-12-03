@@ -70,7 +70,6 @@
   "ipc difm:trash:request/retention": "DIFM-AI-TRASH-REQUEST-RETENTION",
   "ipc difm:trash:request/setRetention": "DIFM-AI-TRASH-REQUEST-SETRETENTION",
   "ipc difm:views:request/action": "DIFM-AI-VIEWS-REQUEST-ACTION",
-  "ipc difm:views:request/editorPatch/doc.edit": "DIFM-AI-VIEWS-REQUEST-EDITORPATCH-DOC-EDIT",
   "ipc difm:views:request/editorPatch/doc.import": "DIFM-AI-VIEWS-REQUEST-EDITORPATCH-DOC-IMPORT",
   "ipc difm:views:request/editorPatch/sheet.capture": "DIFM-AI-VIEWS-REQUEST-EDITORPATCH-SHEET-CAPTURE",
   "ipc difm:views:request/editorPatch/sheet.edit": "DIFM-AI-VIEWS-REQUEST-EDITORPATCH-SHEET-EDIT",

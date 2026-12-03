@@ -61,18 +61,18 @@ function useEditorState({ bridge, id, node }: Props) {
   useEffect(() => {
     if (!busy && !dirty && incoming) reload();
   }, [busy, dirty, incoming]);
-  return { snapshot, incoming, dirty, markDirty, error, report, busy, setBusy, status, setStatus, working, revision, setSnapshot, setIncoming, reload };
+  return { snapshot, incoming, dirty, unsaved, markDirty, error, report, busy, setBusy, status, setStatus, working, revision, setSnapshot, setIncoming, reload };
 }
 
 function useEditor({ bridge, id, node, ...props }: Props) {
   const state = useEditorState({ bridge, id, node, ...props });
-  const run = async (work: () => Promise<void>) => {
+  const run = async <T,>(work: () => Promise<T>) => {
     if (state.working.current) return;
     state.working.current = true;
     state.setBusy(true);
     state.report('');
     state.setStatus('');
-    try { await work(); }
+    try { return await work(); }
     catch (error) { state.report(describeError(error, 'The editor operation failed.')); }
     finally { state.working.current = false; state.setBusy(false); }
   };
@@ -84,6 +84,7 @@ function useEditor({ bridge, id, node, ...props }: Props) {
     state.setIncoming((incoming) => incoming && incoming.revision > next.revision ? incoming : undefined);
     state.markDirty(false);
     state.setStatus(change.op === 'undo' ? 'Edit undone.' : change.op === 'accept' ? 'Suggestions accepted.' : next.pending ? 'Suggestion saved for review.' : 'Changes saved.');
+    return next;
   });
   const selection = (selected: EditorSelection | null) => {
     if (state.dirty || !state.revision.current || props.readOnly) return;
@@ -174,14 +175,29 @@ function EmbeddedDocument({ editor, snapshot, readOnly, draft, address }: { edit
   const imageSource = useImageSource({ bridge: readBridge({ win: window })?.notes });
   const live = useRef<WordProcessorHandle>(null);
   useEffect(() => {
-    if (readOnly || snapshot.pending || editor.busy || editor.incoming) return;
-    return registerLiveDocument({ id: address.id, node: address.node }, (operation) => {
-      const word = live.current;
-      if (!word || (operation.type === 'update' && !word.update(operation.revision, operation.html))) return;
-      const { html, revision, selection } = word.read();
-      return { html, revision, selection: selection ? { ...selection, text: selection.text.slice(0, 40_000) } : undefined };
+    if (readOnly) return;
+    const available = () => !editor.working.current && !editor.incoming;
+    return registerLiveDocument(address, {
+      apply: (operation) => {
+        const word = live.current;
+        if (!word || !available()
+          || (operation.type === 'update' && !word.update(operation.revision, operation.html))) return;
+        const { html, revision, selection } = word.read();
+        return { html, revision, storedRevision: editor.revision.current, dirty: editor.unsaved.current,
+          selection: selection ? { ...selection, text: selection.text.slice(0, 40_000) } : undefined };
+      },
+      save: async ({ revision, storedRevision }) => {
+        const changed = () => new Error('The document changed. Read the current revision and retry saving.');
+        if (!live.current || !available() || storedRevision !== editor.revision.current) throw changed();
+        const word = live.current.read();
+        if ((revision ?? word.revision) !== word.revision) throw changed();
+        if (!editor.unsaved.current && !snapshot.pending) return storedRevision;
+        const next = await editor.patch(snapshot.pending ? { op: 'accept' } : { op: 'doc.edit', html: word.html });
+        if (!next) throw changed();
+        return next.revision;
+      },
     });
-  }, [address.id, address.node, readOnly, snapshot.pending, editor.busy, editor.incoming]);
+  }, [address.id, address.node, readOnly, snapshot.revision, snapshot.pending, editor.incoming]);
   const activate = (selection?: EditorSelection | null) => {
     if (readOnly) return;
     if (selection === undefined) {

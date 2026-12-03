@@ -9,6 +9,8 @@ import { maxLibraryFileBytes } from '@difm/library';
 import busboy from 'busboy';
 import { decode } from '@msgpack/msgpack';
 import { chatFileChannels, maxChatFiles, maxChatFilesBytes } from '../contracts/chat-files.ts';
+import { CHAT_CHANNELS } from '../contracts/bridge.ts';
+import { maxDeckExportBytes } from '../contracts/live-document.ts';
 import { LIBRARY_CHANNELS } from '../contracts/library.ts';
 import { NOTES_CHANNELS } from '../contracts/notes.ts';
 import { maxPackageBytes, PLUGIN_CHANNELS } from '../contracts/plugins.ts';
@@ -85,6 +87,7 @@ function readInput({ payload }: { payload: string }): unknown {
 
 function invocationLimit({ channel }: { channel: string }) {
   if (channel === chatFileChannels.upload) return maxChatFilesBytes + 16 * 1024;
+  if (channel === CHAT_CHANNELS.liveDocument) return maxDeckExportBytes + 1024;
   if (channel === PLUGIN_CHANNELS.preview) return maxPackageBytes + 4096;
   return inputLimit;
 }

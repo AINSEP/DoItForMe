@@ -30,8 +30,8 @@ function useDeckRead<T>(bridge: DecksBridge | undefined, read: (bridge: DecksBri
   return state;
 }
 
-export function useDeck(bridge: DecksBridge | undefined, id: string) {
-  const read = useCallback((port: DecksBridge) => port.request({ type: 'get', id }), [id]);
+export function useDeck(bridge: DecksBridge | undefined, id: string, type: 'get' | 'open' = 'get') {
+  const read = useCallback((port: DecksBridge) => port.request({ type, id }), [id, type]);
   const { value, error } = useDeckRead<SlideDeck>(bridge, read, 'Could not load this deck.');
   const [written, setWritten] = useState<SlideDeck>();
   const deck = written?.id === id && (value?.id !== id || written.revision > value.revision) ? written : value;

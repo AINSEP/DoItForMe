@@ -3,6 +3,9 @@ import { readFakeCalendar } from '../fixtures/fake-calendar.mjs';
 // approvals and time. A case passes when every check passes.
 import { query } from './db.mjs';
 import { judge } from './judge.mjs';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { PDFDocument } from 'pdf-lib';
 
 /** "~text" = case-insensitive contains, "/re/i" = regex, anything else = case-insensitive equality. */
 export function textMatch(pattern, value) {
@@ -82,10 +85,20 @@ const OUTCOME = {
       && (!check.fresh || r.updated >= since));
     return { pass: countOk({ n: hits.length, check }), detail: `${hits.length} match; office: ${rows.map((r) => `${r.kind}: ${r.title}`).join('; ') || 'none'}` };
   },
-  library({ dataDir, check, since }) {
-    const rows = query({ dataDir, sql: 'SELECT kind, mime, name, tags, created FROM library_items' }).map((r) => ({ ...r, tags: parse(r.tags) }));
-    const hits = rows.filter((r) => textMatch(check.name, r.name) && (!check.kind || r.kind === check.kind) && (!check.fresh || Date.parse(r.created) >= since)
+  async library({ dataDir, check, since, replies }) {
+    const rows = query({ dataDir, sql: 'SELECT id, sha256, kind, mime, name, tags, created FROM library_items' }).map((r) => ({ ...r, tags: parse(r.tags) }));
+    let hits = rows.filter((r) => textMatch(check.name, r.name) && (!check.kind || r.kind === check.kind) && (!check.fresh || Date.parse(r.created) >= since)
+      && (!check.replyLink || replies.some((reply) => reply.includes(`](#/library/${r.id})`)))
       && (check.tags ?? []).every((t) => r.tags.some((x) => textMatch(t, x))));
+    if (check.pages !== undefined) {
+      const counted = await Promise.all(hits.filter((r) => r.mime === 'application/pdf').map(async (r) => {
+        const bytes = await readFile(path.join(dataDir, 'library', r.sha256));
+        const pdf = await PDFDocument.load(bytes);
+        return { ...r, pages: pdf.getPageCount() };
+      }));
+      hits = counted.filter((r) => r.pages === check.pages);
+      return { pass: countOk({ n: hits.length, check }), detail: `${hits.length} with ${check.pages} pages; PDFs: ${counted.map((r) => `${r.name} (${r.pages} pages)`).join('; ') || 'none'}` };
+    }
     return { pass: countOk({ n: hits.length, check }), detail: `${hits.length} match; library: ${rows.map((r) => `${r.name} (${r.kind}, ${r.mime}) ${JSON.stringify(r.tags)}`).join('; ') || 'none'}` };
   },
   sql({ dataDir, check, since }) {
@@ -114,12 +127,16 @@ export async function runChecks({ c, page, dataDir, since, replies, shots, appro
     const name = `${check.type}${check.name ? `:${check.name}` : ''}`;
     try {
       let r;
-      if (OUTCOME[check.type]) r = OUTCOME[check.type]({ dataDir, check, since });
+      if (OUTCOME[check.type]) r = await OUTCOME[check.type]({ dataDir, check, since, replies });
       else if (check.type === 'calendarDisplay') {
         const count = await page.locator('.difm-calendar-grid :is(.fc-event, .fc-list-event)').filter({ hasText: check.title }).count();
         r = { pass: countOk({ n: count, check }), detail: `${count} matching rendered calendar entries` };
       } else if (check.type === 'reply') r = replyCheck({ check, replies });
-      else if (check.type === 'url') r = { pass: textMatch(check.matches, url ?? ''), detail: `page at the end: ${url}` };
+      else if (check.type === 'visibleText') {
+        const locator = page.locator(check.selector).filter({ hasText: check.text }).first();
+        await locator.waitFor({ state: 'visible', timeout: 5000 });
+        r = { pass: true, detail: `Visible text includes ${check.text}` };
+      } else if (check.type === 'url') r = { pass: textMatch(check.matches, url ?? ''), detail: `page at the end: ${url}` };
       else if (check.type === 'approvals') {
         const n = approvals.filter((a) => a.kind !== 'password').length;
         r = { pass: n >= (check.min ?? 1) && n <= (check.max ?? Infinity), detail: `${n} approval prompt(s): ${approvals.map((a) => a.button ?? a.kind).join(', ') || 'none'}` };
