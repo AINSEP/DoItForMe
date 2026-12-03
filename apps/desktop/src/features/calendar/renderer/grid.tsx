@@ -11,6 +11,7 @@ import type { CalendarBridge, CalendarContext, CalendarEntry, CalendarRead, Navi
 import type { EventDraft } from './editor.tsx';
 import { sourceType } from './side-panel.tsx';
 
+const timedClickMs = 30 * 60_000;
 const plugins = [dayGrid, timeGrid, interaction, list];
 const views = { month: 'dayGridMonth', week: 'timeGridWeek', day: 'timeGridDay', list: 'listWeek' } as const;
 const names = { month: 'Month', week: 'Week', day: 'Day', list: 'List' } as const;
@@ -102,17 +103,19 @@ export function CalendarGrid({ data, saving, createDraft, select, shift, ...port
 
   const entries = useMemo(() => data.entries.map((item) => toFullCalendar(item, canUpdate)), [data.entries, canUpdate]);
   const sourceFor = (event: EventApi) => sourceType[event.id.split(':')[0] as keyof typeof sourceType];
-  const selectStart = (api: CalendarApi, start: string, allDay: boolean) => {
-    if (canCreate && !saving) api.select({ start, allDay });
-  };
   return <div className="difm-calendar-grid" ref={grid}>
     <FullCalendar ref={calendar} plugins={plugins} locales={[es]} locale={locale === 'es' ? 'es' : 'en'}
       initialView={views[context.range?.view ?? 'month']} initialDate={context.range?.date}
       headerToolbar={{ start: 'title', center: 'backRange,nextRange todayRange', end: 'monthView,weekView,dayView,listView' }}
-      customButtons={buttons} height="auto" dayMaxEvents={3} nowIndicator eventInteractive forceEventDuration
+      customButtons={buttons} height="auto" dayMaxEvents={3} nowIndicator scrollTime="07:00:00" eventInteractive forceEventDuration
       events={entries}
       datesSet={({ view }) => rangeChanged(view.calendar)}
-      dateClick={({ view, dateStr, allDay }) => selectStart(view.calendar, dateStr, allDay)}
+      dateClick={({ view, date, dateStr, allDay }) => {
+        if (!canCreate || saving) return;
+        // A bare select() spans one day; a timed click should span a half hour slot like a drag does.
+        view.calendar.select(allDay ? { start: dateStr, allDay } : { start: date, end: new Date(date.getTime() + timedClickMs), allDay });
+      }}
+      selectable selectMirror selectAllow={() => canCreate && !saving}
       select={(selection) => {
         if (canCreate && !saving) createDraft({ start: selection.startStr, end: selection.endStr, allDay: selection.allDay });
         selection.view.calendar.unselect();
