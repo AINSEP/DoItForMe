@@ -1,9 +1,10 @@
 import { Sidebar, useSidebar, type NavSections } from '@jini-ai/admin/react';
 import type { AdminNavGroup, AdminNavItem } from '@jini-ai/core/contracts/site/nav';
+import { useSidebarEmptyClickToggle } from '@jini-ai/admin/shell/hooks/use-sidebar-empty-click-toggle.hooks';
 import { useT } from '@jini-ai/ui';
 import { SortableGroup, SortableGroups, SortableItem, useSortableOrder, type SortableOrderPort, type SortableTranslate } from '@difm/sortable-nav/react';
 import '@difm/sortable-nav/style.css';
-import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
 import { sidebarGroups, type NamedGroup } from '../nav/sidebar-layout.ts';
 import './sidebar-order.css';
@@ -97,6 +98,14 @@ function SortableSections({ groups, preferences, root }: { groups: readonly Admi
   </>;
 }
 
+/** In the collapsed rail, a click on blank space (not an icon) expands the sidebar; expanded, blank clicks do nothing. */
+function ExpandRailOnEmptyClick() {
+  const { collapsed, toggleRail } = useSidebar();
+  const expand = useCallback(() => { if (collapsed) toggleRail(); }, [collapsed, toggleRail]);
+  useSidebarEmptyClickToggle({ toggleRail: expand }, { navId: 'difm-sidebar' });
+  return null;
+}
+
 export function AppSidebar({ groups, activeId, preferences }: {
   groups: readonly AdminNavGroup[]; activeId: string; preferences: SidebarPreferences;
 }) {
@@ -106,6 +115,7 @@ export function AppSidebar({ groups, activeId, preferences }: {
   return (
     <Sidebar activeId={activeId} base="#" label={t('Main navigation')} id="difm-sidebar" railStorageKey="difm.sidebar.rail"
       railOverride={preferences.collapsed} onRailCollapsedChange={preferences.setCollapsed}>
+      <ExpandRailOnEmptyClick />
       <div ref={scroll} className="difm-sidebar-scroll">
         {fixed.map((group) => <FixedGroup key={group.label ?? 'top'} group={group} />)}
         <SortableSections groups={groups} preferences={preferences} root={scroll} />

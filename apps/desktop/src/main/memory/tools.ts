@@ -4,6 +4,8 @@ import { z } from 'zod';
 import { memoryDraftInput, memorySearchInput } from './schemas.ts';
 import { memoryToolIds } from './run.ts';
 
+const memoryProposalInput = memoryDraftInput.extend({ scope: z.enum(['everywhere', 'this-chat']).optional() });
+
 function memoryTool<S extends z.ZodType>({ id, description, schema, readOnly, run }: {
   id: typeof memoryToolIds[number]; description: string; schema: S; readOnly: boolean;
   run: (input: { data: z.output<S>; runId: string }) => unknown;
@@ -34,10 +36,12 @@ export function buildMemoryTools({ memory, changed, conversationForRun }: {
       run: ({ data, runId }) => ({ entries: memory.search({ ...data, conversationId: conversationForRun?.(runId) }).map(({ text, kind, pinned }) => ({ text, kind, pinned })) }),
     }),
     memoryTool({
-      id: memoryToolIds[1], schema: memoryDraftInput, readOnly: false,
-      description: 'Suggest one lasting fact, preference, or instruction for user review in Memory. Use concise, self-contained text.',
-      run: ({ data, runId }) => {
-        const result = memory.propose({ draft: { ...data, conversationId: conversationForRun?.(runId) }, runId });
+      id: memoryToolIds[1], schema: memoryProposalInput, readOnly: false,
+      description: 'Suggest one lasting fact, preference, or instruction for user review in Memory. Use concise, self-contained text. It applies to every chat; set scope to this-chat only when it concerns this conversation alone.',
+      run: ({ data: { scope = 'everywhere', ...draft }, runId }) => {
+        // A preference the user asks to remember must reach new chats, so only an explicit this-chat proposal is scoped.
+        const conversationId = scope === 'this-chat' ? conversationForRun?.(runId) : '';
+        const result = memory.propose({ draft: { ...draft, conversationId }, runId });
         if (result.status === 'pending') changed();
         return result;
       },
