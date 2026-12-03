@@ -150,7 +150,9 @@
       "chatless": "Transport for a local chat turn to exchange live document state with its renderer."
     },
     "ipc difm:chat:agent-plugin-exclusions": {
-      "chatless": "Saves the Agent Plugins removed from the chat's Using strip; the chat already controls the mode with settings.set."
+      "tools": [
+        "chat.excludeAgentPlugins"
+      ]
     },
     "ipc difm:chat:redact": {
       "chatless": "Transcript redaction transport."

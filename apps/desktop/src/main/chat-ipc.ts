@@ -485,8 +485,8 @@ function registerAgentPluginExclusions(ports: ChatIpcPorts) {
     const chat = await ports.ready;
     chat.autoPlugins?.exclude(input);
   };
-  if (ports.registry) registerAction(ports.registry, { id: 'chat.excludeAgentPlugins', input: agentPluginExclusions, risk: 'local-reversible', uiOnly: true,
-    description: 'Stop using the given Agent Plugins in one chat.', apply });
+  if (ports.registry) registerAction(ports.registry, { id: 'chat.excludeAgentPlugins', input: agentPluginExclusions, risk: 'local-reversible',
+    description: 'Stop using the given Agent Plugins in one chat, e.g. {"conversationId":"<current chat id>","excluded":["slide-design"]}. Pass the full excluded list; an empty list re-enables all.', apply });
   ports.ipcMain.handle(CHAT_CHANNELS.agentPluginExclusions, async (event, input: unknown) => {
     assertChatSender({ event, ports });
     if (ports.registry) await ports.registry.invoke('chat.excludeAgentPlugins', input, userCall());
