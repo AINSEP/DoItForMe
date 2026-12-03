@@ -10,12 +10,15 @@ import { explainMatches, type AutoPluginLoaded } from './auto-plugin-report.ts';
 import type { PluginPackages } from './packages.ts';
 
 export type AutoPluginMatch = { id: string; name: string; why: string };
+/** What Jini's chat usage strip reads: the chat's plugin decision, exclusions and the plugins in use. */
+export type AgentPluginUsage = { conversationId: string; state: ChatAgentPluginState; plugins: readonly { id: string; name: string }[] };
 export type AutoPluginTurn = {
   turnId: string;
   signal?: AbortSignal;
   ask?: (input: { matches: readonly AutoPluginMatch[]; signal: AbortSignal }) => Promise<boolean>;
   report?: (loaded: AutoPluginLoaded) => void;
   notice?: (text: string) => void;
+  usage?: (usage: AgentPluginUsage) => void;
 };
 
 export const agentPluginPrincipal: Principal = { id: 'desktop-operator', roles: ['owner'] };
@@ -43,9 +46,17 @@ function bindStateStore(db: DatabaseSync) {
   const parse = (raw: string | undefined): unknown => {
     try { return raw ? JSON.parse(raw) : undefined; } catch { return undefined; }
   };
+  const read = (conversationId: string) => readChatAgentPluginState({ value: parse((select.get(conversationId) as { state?: string } | undefined)?.state) });
+  /** One source of truth: exclusions only grow, so a chip removed in the chat survives a turn that started before it. */
+  const write = (conversationId: string, state: ChatAgentPluginState) => {
+    const excluded = [...new Set([...read(conversationId).excluded, ...state.excluded])];
+    const next = { ...state, excluded };
+    upsert.run(conversationId, JSON.stringify(next));
+    return next;
+  };
   return {
-    read: (conversationId: string) => readChatAgentPluginState({ value: parse((select.get(conversationId) as { state?: string } | undefined)?.state) }),
-    write: (conversationId: string, state: ChatAgentPluginState) => { upsert.run(conversationId, JSON.stringify(state)); },
+    read, write,
+    exclude: (conversationId: string, ids: readonly string[]) => write(conversationId, { ...read(conversationId), excluded: [...ids] }),
   };
 }
 
@@ -106,8 +117,8 @@ function turnContext(store: Store, { conversationId, query, turn, signal }: Turn
       if (channel === 'text_delta' && typeof payload['delta'] === 'string') turn.notice?.(payload['delta'].trim());
       return Promise.resolve();
     },
-    publish: ({ conversationId: id, state }: { conversationId: string; state: ChatAgentPluginState }) => {
-      store.write(id, state);
+    publish: ({ conversationId: id, state, plugins }: AgentPluginUsage) => {
+      turn.usage?.({ conversationId: id, state: store.write(id, state), plugins });
       return Promise.resolve();
     },
   };
@@ -172,6 +183,8 @@ export function createDesktopAutoPlugins({ db, packages, readMode, writeMode }: 
     prepareGuidance: runs.prepareGuidance,
     loadRegistration: runs.loadRegistration,
     list, rank,
+    /** Exclusions chosen in the chat's usage strip; later turns in that chat skip these plugins. */
+    exclude: ({ conversationId, excluded }: { conversationId: string; excluded: readonly string[] }) => store.exclude(conversationId, excluded),
     mode: () => modes.find((value) => value === readMode()) ?? 'auto',
   };
 }

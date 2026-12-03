@@ -7,15 +7,27 @@
   "github": "GitHub",
   "google-workspace": "Google Workspace",
   "jev": "Jev",
-  "kuinetic": "kUInetic",
+  "kuinetic": {
+    "name": "kUInetic",
+    "enabledByDefault": true
+  },
   "meilisearch": "Meilisearch",
   "opentelemetry": "OpenTelemetry",
   "posthog": "PostHog",
   "resend": "Resend",
   "sentry": "Sentry",
-  "shadcn-ui": "shadcn/ui",
-  "slide-design": "Slide Design",
+  "shadcn-ui": {
+    "name": "shadcn/ui",
+    "enabledByDefault": true
+  },
+  "slide-design": {
+    "name": "Slide Design",
+    "enabledByDefault": true
+  },
   "software-engineering": "Software Engineering",
   "supabase": "Supabase",
-  "ui-ux-design": "UI/UX Design"
+  "ui-ux-design": {
+    "name": "UI/UX Design",
+    "enabledByDefault": true
+  }
 }

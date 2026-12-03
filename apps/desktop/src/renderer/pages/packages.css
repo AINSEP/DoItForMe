@@ -32,7 +32,6 @@
 .difm-skill-row { display: flex; align-items: baseline; gap: var(--space-2); padding: var(--space-3) var(--space-4); }
 
 .difm-installed-package[data-enabled='true'] { box-shadow: inset 3px 0 var(--accent); }
-.difm-installed-package [role='switch'][aria-checked='true'] { color: var(--selected-text); background: var(--accent-dim); }
 
 .difm-skill-import { display: grid; gap: var(--space-3); }
 .difm-skill-import > label { display: grid; gap: var(--space-1-5); max-width: 420px; }

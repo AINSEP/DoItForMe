@@ -15,7 +15,7 @@ import type { RunProtocolEvent } from '@jini-ai/protocol';
 import { translateRunAgentPayload } from '@jini-ai/chat/core/run-events';
 import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH, redactUserHistory, type ChatMessage } from '@jini-ai/chat';
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
-import { CHAT_CHANNELS, MAX_CHAT_PROMPT_LENGTH, type AgentSelection } from '../contracts/bridge.ts';
+import { CHAT_CHANNELS, MAX_CHAT_PROMPT_LENGTH, type AgentSelection, type ChatReplyEvent } from '../contracts/bridge.ts';
 import { documentReferences } from '../contracts/notes.ts';
 import { libraryReferences } from '../contracts/library.ts';
 import { chatFileReference, maxChatFiles } from '../contracts/chat-files.ts';
@@ -245,8 +245,8 @@ async function launchChatTurn({ chat, input, ports, turn, signal, agentPlugins }
   }
 }
 
-async function streamChat({ chat, turn, ports, link, signal }: {
-  chat: DesktopChat; turn: ChatAgUiTurn; ports: ChatIpcPorts; link: RunLink; signal: AbortSignal;
+async function streamChat({ chat, turn, ports, link, signal, savedEvents }: {
+  chat: DesktopChat; turn: ChatAgUiTurn; ports: ChatIpcPorts; link: RunLink; signal: AbortSignal; savedEvents?: () => ChatReplyEvent[];
 }) {
   const { runId, conversationId, agentId } = link;
   let resolve!: (outcome: Parameters<ChatAgUiTurn['finish']>[0]) => void;
@@ -269,7 +269,7 @@ async function streamChat({ chat, turn, ports, link, signal }: {
           await appendCredentialCards({ requests, reply, turn, signal, destinations: async () =>
             [await requests.resolveInput(JSON.parse(reply.credentialRequest!))] });
         }
-        await saveReply({ ...ports, link, reply });
+        await saveReply({ ...ports, link, reply: { ...reply, events: [...savedEvents?.() ?? [], ...reply.events] } });
         const notice = reply.events.find((entry) => entry.kind === 'status');
         resolve({ status: reply.status, ...(notice ? { message: notice.label } : {}) });
       } catch (error) { reject(error); }
@@ -294,6 +294,12 @@ function assertChatEngine(chat: DesktopChat, { agentId, model }: AgentSelection)
   if (agentId === fastApiId && !chat.supportsFastModel?.(model)) throw new Error('Choose a preset with a saved API key.');
 }
 
+/** App chats get automatic Agent Plugin guidance; the turn's plugin run is forgotten when the reply settles. */
+function pluginTurn({ chat, turn, approvals, signal }: { chat: DesktopChat; turn: ChatAgUiTurn; approvals?: ChatAgUiApprovals; signal: AbortSignal }) {
+  const agentPlugins = turn.owner === 'app' && chat.autoPlugins ? chatAgentPluginTurn({ turn, approvals, signal }) : undefined;
+  return { agentPlugins, forgetPlugins: () => { if (agentPlugins) chat.autoPlugins?.forget({ turnId: agentPlugins.turnId }); } };
+}
+
 async function executeChat({ ports, input, turn, signal, approvals }: { ports: ChatIpcPorts; input: ChatStart; turn: ChatAgUiTurn; signal: AbortSignal; approvals?: ChatAgUiApprovals }) {
   const handled = await executeCredentialTurn({ ports, input, turn, signal });
   if (handled) return handled;
@@ -302,8 +308,7 @@ async function executeChat({ ports, input, turn, signal, approvals }: { ports: C
   await ports.runs?.drain();
   signal.throwIfAborted();
   if (turn.owner === 'external') await ports.conversations.ensure({ id: input.conversationId });
-  const agentPlugins = turn.owner === 'app' && chat.autoPlugins ? chatAgentPluginTurn({ turn, approvals, signal }) : undefined;
-  const forgetPlugins = () => { if (agentPlugins) chat.autoPlugins?.forget({ turnId: agentPlugins.turnId }); };
+  const { agentPlugins, forgetPlugins } = pluginTurn({ chat, turn, approvals, signal });
   const { link, dispose } = await launchChatTurn({ chat, ports, input, turn, signal, agentPlugins }).catch((error: unknown) => { forgetPlugins(); throw error; });
   const { runId } = link;
   turn.daemonRunId = runId;
@@ -312,7 +317,7 @@ async function executeChat({ ports, input, turn, signal, approvals }: { ports: C
   signal.addEventListener('abort', abort, { once: true });
   if (signal.aborted) abort();
   try {
-    return await streamChat({ chat, turn, ports, link, signal });
+    return await streamChat({ chat, turn, ports, link, signal, savedEvents: agentPlugins?.usageEvents });
   } catch (error) {
     void cancel().catch(logChatWriteError);
     await saveReply({ ...ports, link, reply: interruptedReply('Could not complete the assistant reply. You can retry your message.') }).catch(logChatWriteError);
@@ -472,9 +477,24 @@ function registerLiveDocumentIpc(ports: ChatIpcPorts, agUi: ChatAgUi) {
   });
 }
 
-export function registerChatIpc(ports: ChatIpcPorts, agUi: ChatAgUi): void {
-  const readers = new Map<string, { sender: WebContents; detach: () => void }>();
-  const owner = 'app';
+const agentPluginExclusions = z.strictObject({ conversationId: z.string().min(1).max(200), excluded: z.array(z.string().min(1).max(120)).max(100) });
+
+/** The chat's "Using:" strip saves removed plugins here, so the chat's server-side plugin state stays the one source of truth. */
+function registerAgentPluginExclusions(ports: ChatIpcPorts) {
+  const apply = async (input: z.infer<typeof agentPluginExclusions>) => {
+    const chat = await ports.ready;
+    chat.autoPlugins?.exclude(input);
+  };
+  if (ports.registry) registerAction(ports.registry, { id: 'chat.excludeAgentPlugins', input: agentPluginExclusions, risk: 'local-reversible', uiOnly: true,
+    description: 'Stop using the given Agent Plugins in one chat.', apply });
+  ports.ipcMain.handle(CHAT_CHANNELS.agentPluginExclusions, async (event, input: unknown) => {
+    assertChatSender({ event, ports });
+    if (ports.registry) await ports.registry.invoke('chat.excludeAgentPlugins', input, userCall());
+    else await apply(agentPluginExclusions.parse(input));
+  });
+}
+
+function registerRedaction(ports: ChatIpcPorts) {
   const redact = z.strictObject({ text: z.string().max(MAX_CHAT_PROMPT_LENGTH) });
   if (ports.registry) registerAction(ports.registry, { id: 'chat.redact', input: redact, risk: 'read', uiOnly: true,
     description: 'Redact credentials from text.', apply: ({ text }) => redactSecrets({ input: text }) });
@@ -483,6 +503,13 @@ export function registerChatIpc(ports: ChatIpcPorts, agUi: ChatAgUi): void {
     return ports.registry ? ports.registry.invoke('chat.redact', { text }, userCall())
       : redactSecrets({ input: redact.parse({ text }).text });
   });
+}
+
+export function registerChatIpc(ports: ChatIpcPorts, agUi: ChatAgUi): void {
+  const readers = new Map<string, { sender: WebContents; detach: () => void }>();
+  const owner = 'app';
+  registerRedaction(ports);
+  registerAgentPluginExclusions(ports);
   ports.ipcMain.handle(CHAT_CHANNELS.start, async (event, request: ChatAgUiRequest) => {
     assertChatSender({ event, ports });
     const deliveryId = readId({ value: request?.deliveryId });
