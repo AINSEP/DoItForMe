@@ -18,12 +18,7 @@
   font-size: var(--text-md);
 }
 
-.difm-activity-filters :is(input, select) {
-  min-width: 0;
-  color: inherit;
-  font: inherit;
-  padding: var(--space-1-5);
-}
+.difm-activity-filters :is(input, select) { min-width: 0; }
 
 .difm-activity-actions {
   display: flex;

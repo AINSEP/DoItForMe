@@ -1,12 +1,4 @@
 .difm-messaging-settings { display: grid; gap: var(--space-3); max-width: 560px; }
 .difm-messaging-settings :is(h3, p) { margin: 0; }
-.difm-messaging-settings input {
-  box-sizing: border-box;
-  width: 100%;
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  padding: var(--space-2) var(--space-3);
-  background: var(--surface);
-  color: var(--fg);
-}
+.difm-messaging-settings input { width: 100%; }
 .difm-messaging-settings input[readonly] { font-family: var(--font-mono); }

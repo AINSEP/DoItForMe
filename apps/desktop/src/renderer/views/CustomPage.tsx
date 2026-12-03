@@ -229,8 +229,8 @@ function NewPage({ bridge, close }: { bridge: ViewsBridge; close: () => void }) 
     <form className="difm-block-settings" onSubmit={(event) => void create(event)}>
       <label>{t('Page title')} <input name="title" required maxLength={120} autoFocus /></label>
       {error && <p role="alert">{error}</p>}
-      <div className="difm-view-controls"><button className="difm-button" disabled={busy}>{t('Create page')}</button>
-        <button className="difm-button" type="button" onClick={close}>{t('Cancel')}</button></div>
+      <footer><button className="difm-button" type="button" onClick={close}>{t('Cancel')}</button>
+        <button className="difm-button is-primary" type="submit" disabled={busy}>{t('Create page')}</button></footer>
     </form>
   </PageDialog>;
 }

@@ -25,19 +25,6 @@
   font-weight: 600;
 }
 
-.difm-mcp-form input,
-.difm-mcp-form select,
-.difm-mcp-grant select {
-  color: inherit;
-  font: inherit;
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  min-height: 38px;
-  padding-block: var(--space-2);
-  padding-inline: var(--space-2-5) var(--select-padding-end, var(--space-2-5));
-}
-
 .difm-mcp-form button {
   justify-self: start;
 }

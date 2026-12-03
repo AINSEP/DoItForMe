@@ -9,10 +9,9 @@
 .difm-schedules dl, .difm-schedule-actions { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
 .difm-schedules dt, .difm-schedules small { color: var(--fg-2); font-size: var(--text-sm); }
 .difm-schedules dd { margin: var(--space-1) 0 0; }
-.difm-schedules :is(button:not(.difm-button, .jini-btn), select, textarea, input:not([type="checkbox"])) {
+.difm-schedules button:not(.difm-button, .jini-btn) {
   font: inherit; color: var(--fg); background-color: var(--surface-2);
-  border: 1px solid var(--border); border-radius: var(--r-sm);
-  padding-block: var(--space-2); padding-inline: var(--space-2-5) var(--select-padding-end, var(--space-2-5));
+  border: 1px solid var(--border); border-radius: var(--r-sm); padding: var(--space-2) var(--space-2-5);
 }
 .difm-schedules button { width: fit-content; cursor: pointer; }
 .difm-schedules button:not(.difm-button, .jini-btn):hover { background: var(--surface-3); }

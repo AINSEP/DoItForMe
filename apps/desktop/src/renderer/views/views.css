@@ -65,7 +65,13 @@
 .difm-record-board > section { flex: 1 0 172px; }
 .difm-record-scroll { overflow-x: auto; }
 .difm-record-scroll table { width: 100%; text-align: left; border-spacing: 8px; }
-.difm-view-dialog { color: inherit; background: var(--difm-bg, Canvas); border: 1px solid GrayText; border-radius: var(--r-lg); width: min(90vw, 640px); }
+.difm-view-dialog {
+  inline-size: min(calc(100% - 2 * var(--overlay-inset)), 640px); padding: var(--overlay-padding);
+  color: var(--fg); background: var(--surface); border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg); box-shadow: var(--overlay-shadow);
+}
+.difm-view-dialog > h2 { margin: 0 0 var(--space-4); font: var(--card-title); }
+.difm-view-dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-block-start: var(--space-3); }
 .difm-view-dialog::backdrop { background: var(--overlay-scrim); }
 .difm-view-dialog fieldset { border: 0; padding: 0; min-inline-size: 0; }
 

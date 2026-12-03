@@ -1,11 +1,6 @@
 .difm-task-page { gap: var(--space-5); min-width: 0; }
 .difm-task-controls { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }
 .difm-task-controls label, .difm-task-section label, .difm-task-form label { display: grid; gap: var(--space-1); font-size: var(--text-sm); font-weight: 600; }
-.difm-task-controls select, :is(.difm-task-section, .difm-task-form) :is(input, select, textarea) {
-  min-height: var(--control-size); border: 1px solid var(--border-strong); border-radius: var(--r-sm);
-  background-color: var(--surface); color: var(--fg); font: inherit;
-  padding-block: var(--space-1-5); padding-inline: var(--space-2) var(--select-padding-end, var(--space-2));
-}
 :is(.difm-task-section, .difm-task-form) textarea { resize: vertical; }
 .difm-task-view { margin-inline-start: auto; display: flex; gap: var(--space-1); }
 .difm-task-view .difm-button[aria-pressed='true'] {

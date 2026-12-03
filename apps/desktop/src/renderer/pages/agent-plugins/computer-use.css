@@ -1,12 +1,15 @@
 .difm-computer-dialog {
+  inset: 0;
+  margin: auto;
+  box-shadow: var(--overlay-shadow);
   width: min(580px, calc(100vw - 40px));
   max-height: 85vh;
   box-sizing: border-box;
   color: var(--fg);
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: var(--r-xl);
-  padding: var(--space-6);
+  border-radius: var(--r-lg);
+  padding: var(--overlay-padding);
 }
 .difm-computer-dialog::backdrop { background: var(--overlay-scrim); }
 .difm-computer-heading, .difm-computer-provider {

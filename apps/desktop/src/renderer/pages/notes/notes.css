@@ -4,12 +4,7 @@
 .difm-note-editor, .difm-note-fields { display: grid; gap: var(--space-4); }
 .difm-note-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
 .difm-note-fields label, .difm-note-search { display: grid; gap: var(--space-1); }
-.difm-notes-page :is(.difm-note-fields, .difm-note-search, .difm-note-links) :is(input, select), .difm-library-page input {
-  box-sizing: border-box; min-width: 0; font: inherit; color: inherit;
-  padding-block: var(--space-1-5); padding-inline: var(--space-2) var(--select-padding-end, var(--space-2));
-  background-color: var(--bg, transparent); border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: var(--r-sm);
-}
-.difm-notes-page :is(.difm-note-fields, .difm-note-search, .difm-note-links) input { min-block-size: var(--control-size); }
+.difm-notes-page :is(.difm-note-fields, .difm-note-search, .difm-note-links) :is(input, select), .difm-library-page input { min-width: 0; }
 .difm-note-links {
   min-width: 0; margin: 0; padding: var(--space-2) var(--space-3) var(--space-3);
   border: 1px solid var(--border); border-radius: var(--r-sm);

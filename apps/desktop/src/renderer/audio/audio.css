@@ -9,9 +9,6 @@
 .difm-voice-settings fieldset { min-inline-size: 0; margin: 0; }
 .difm-voice-settings legend { padding-inline: var(--space-2); font: var(--card-title); }
 .difm-voice-settings label { display: grid; gap: var(--space-1); }
-.difm-voice-settings select, .difm-voice-settings input {
-  width: 100%; border: 1px solid var(--border); border-radius: var(--r-sm);
-  background: var(--surface); color: var(--fg); padding: var(--space-2); font: inherit;
-}
+.difm-voice-settings select, .difm-voice-settings input { width: 100%; }
 .difm-voice-settings p { margin: 0; }
 .difm-voice-settings a { text-decoration: underline; }

@@ -101,11 +101,7 @@
 .difm-plugin-layer { display: grid; gap: var(--space-4); max-block-size: 100%; padding: var(--overlay-padding); overflow: auto; overscroll-behavior: contain; align-content: start; }
 .difm-plugin-layer > :is(p, ul), .difm-overlay-conflict p { margin: 0; }
 .difm-plugin-layer label { display: grid; gap: var(--space-1-5); font-weight: 600; }
-.difm-plugin-layer :is(select, textarea) {
-  border: 1px solid var(--border-strong); border-radius: var(--r-sm);
-  padding-block: var(--space-2); padding-inline: var(--space-2-5) var(--select-padding-end, var(--space-2-5));
-  background-color: var(--surface); color: var(--fg); width: 100%; font: inherit;
-}
+.difm-plugin-layer :is(select, textarea) { width: 100%; }
 .difm-plugin-layer textarea { resize: vertical; font-family: var(--font-mono); }
 .difm-plugin-layer-actions {
   position: sticky;
@@ -118,10 +114,6 @@
 .difm-plugin-layer-actions:empty { display: none; }
 .difm-plugin-control-form, .difm-plugin-control-grants { display: grid; gap: var(--space-3); min-width: 0; }
 .difm-plugin-control-settings :is(p, h3) { margin: 0; overflow-wrap: anywhere; }
-.difm-plugin-control-form input {
-  border: 1px solid var(--border-strong); border-radius: var(--r-sm); padding: var(--space-2) var(--space-2-5);
-  background: var(--surface); color: var(--fg); font: inherit;
-}
 .difm-plugin-control-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .difm-plugin-control-grants fieldset { display: grid; gap: var(--space-2-5); min-width: 0; border: 1px solid var(--border); border-radius: var(--r-sm); }
 .difm-plugin-control-grants fieldset label { display: flex; align-items: start; font-weight: 400; overflow-wrap: anywhere; }

@@ -28,4 +28,3 @@
 .difm-notification-preference p { color: var(--muted); margin: 0; font-size: var(--text-sm); }
 .difm-notification-preference input { accent-color: var(--accent); }
 .difm-notification-times, .difm-notification-save { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
-.difm-notification-times input { color: var(--fg); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: var(--space-1); font: inherit; }

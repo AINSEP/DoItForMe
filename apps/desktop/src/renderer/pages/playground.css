@@ -11,11 +11,7 @@
 .difm-playground-form fieldset { min-width: 0; display: grid; gap: var(--space-4); margin: 0; padding: 0; border: 0; }
 .difm-playground-form :is(p, small), .difm-playground-developer { color: var(--muted); margin: 0; }
 .difm-playground-form label, .difm-playground-rename label { display: grid; gap: var(--space-1); font-weight: 600; min-width: 0; }
-.difm-playground-form :is(select, input:not([type='checkbox']), textarea), .difm-playground-rename input {
-  min-width: 0; width: 100%; min-height: var(--control-size);
-  padding-block: var(--space-2); padding-inline: var(--space-3) var(--select-padding-end, var(--space-3));
-  color: var(--fg); background-color: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-sm); font-weight: 400;
-}
+.difm-playground-form :is(select, input:not([type='checkbox']), textarea), .difm-playground-rename input { min-width: 0; width: 100%; font-weight: 400; }
 .difm-playground-form select { width: 100%; }
 .difm-playground-form textarea { resize: vertical; font-family: var(--font-mono); }
 .difm-playground-form label small, .difm-playground-hint { font-weight: 400; }
