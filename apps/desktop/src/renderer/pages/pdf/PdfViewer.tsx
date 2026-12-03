@@ -146,14 +146,15 @@ function PdfPages({ doc, page, setPage, searchable, overlay }: PdfViewerNavigati
   </div>;
 }
 
-export function PdfViewer({ bytes, viewer, searchable, navigation }: {
-  bytes: Uint8Array; viewer: PdfViewerPort<HTMLCanvasElement>; searchable: boolean; navigation?: PdfViewerNavigation;
+export function PdfViewer({ bytes, viewer, searchable, navigation, initialPage, onPage }: {
+  bytes: Uint8Array; viewer: PdfViewerPort<HTMLCanvasElement>; searchable: boolean; navigation?: PdfViewerNavigation; initialPage?: number; onPage?: (page: number) => void;
 }) {
   const t = useT();
   const loaded = usePdfDocument({ bytes, viewer });
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initialPage ?? 1);
+  const currentPage = loaded?.kind === 'ok' ? Math.min(navigation?.page ?? page, loaded.value.pageCount) : undefined;
+  useEffect(() => { if (currentPage !== undefined) onPage?.(currentPage); }, [currentPage, onPage]);
   if (!loaded) return <p role="status">{t('Opening PDF…')}</p>;
   if (loaded.kind !== 'ok') return <p role="alert">{diagnostic(loaded.message, t)}</p>;
-  const currentPage = Math.min(navigation?.page ?? page, loaded.value.pageCount);
-  return <PdfPages doc={loaded.value} page={currentPage} setPage={navigation?.setPage ?? setPage} searchable={searchable} overlay={navigation?.overlay} />;
+  return <PdfPages doc={loaded.value} page={currentPage ?? 1} setPage={navigation?.setPage ?? setPage} searchable={searchable} overlay={navigation?.overlay} />;
 }

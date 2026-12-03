@@ -1,14 +1,17 @@
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
 import {
-  FILES_CHANNELS, fileItemKey, filesCommandIds, filesHash, filesRequest, folderColors, folderName, type FileEntry, type FileFolder,
-} from '../../contracts/files.ts';
-import { officeHref, type OfficeItem } from '../../contracts/office.ts';
-import { emptyInput, registerAction, registerNativeAction } from '../commands/actions.ts';
-import { userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
+  FILES_CHANNELS, fileItemKey, filesCommandIds, filesHash, filesRequest, fileTags, filesViewInput,
+  folderColors, folderName, openFileInput, tabKey, type FileEntry, type FileFolder, type FilesView,
+} from '../contracts/index.ts';
+import { emptyInput, registerAction, registerNativeAction } from '../../../main/commands/actions.ts';
+import { userCall, type CommandCaller, type DesktopRegistry } from '../../../main/commands/service.ts';
 import { uniqueFolderName } from './folders.ts';
 import { bindContentReader, locateFiles } from './search.ts';
-import { folderPath, type FilesService, type OfficePort } from './service.ts';
+import { basename, isAbsolute } from 'node:path';
+import type { LibraryImport } from '../../../contracts/library.ts';
+import { registerViewerCommands, type ViewerTabs } from './tabs.ts';
+import { folderPath, type FilesService } from './service.ts';
 
 const id = z.uuid();
 const parent = id.nullable();
@@ -17,7 +20,10 @@ const path = z.string().trim().min(1).max(400).describe('Folder path such as "Wo
 const agentDestructive = (_: unknown, caller: CommandCaller) => caller.actor === 'agent' ? 'destructive' as const : 'local-reversible' as const;
 
 export type FilesCommandPorts = {
-  registry: DesktopRegistry; service: FilesService; office: OfficePort; navigate: (page: string) => void;
+  registry: DesktopRegistry; service: FilesService; tabs: ViewerTabs; navigate: (href: string, caller: CommandCaller) => void;
+  download: (id: string) => Promise<boolean>;
+  importPaths: (filePaths: string[]) => Promise<LibraryImport>;
+  view: (input: z.output<typeof filesViewInput>) => FilesView;
   read: ReturnType<typeof bindContentReader>; preview: (key: string) => Promise<{ bytes?: Uint8Array }>;
 };
 
@@ -132,7 +138,7 @@ function registerItemCommands({ registry, service, preview }: FilesCommandPorts)
     apply: ({ keys: items }, caller) => service.remove(items, caller) });
 }
 
-function registerFinding({ registry, service, office, navigate, read }: FilesCommandPorts) {
+function registerFinding({ registry, service, tabs, navigate, read }: FilesCommandPorts) {
   registerAction(registry, { id: 'files.locate', risk: 'read',
     description: 'Find any of the user\'s files by name or content across Library, Media, Docs, Sheets, Slides, Design and pages. Returns the item key, its folder path and where it opens. Then call files.open to show it.',
     input: z.strictObject({ query: z.string().trim().min(1).max(240), limit: z.number().int().min(1).max(20).optional() }),
@@ -141,18 +147,17 @@ function registerFinding({ registry, service, office, navigate, read }: FilesCom
       return { matches: await locateFiles({ items, folders, query, limit, read }) };
     } });
   registerAction(registry, { id: 'files.open', risk: 'local-reversible',
-    description: 'Show an item on the Files page with it selected (target "files", the default), open it in its own editor (target "editor"), or open a folder.',
-    input: z.strictObject({ key: fileItemKey.optional(), folderId: id.optional(), target: z.enum(['files', 'editor']).optional() }),
-    apply: async ({ key, folderId, target = 'files' }) => {
+    description: 'Open or focus a viewer tab for a file key from files.list or files.locate. With folderId (or no arguments), open that folder or Files. Use target app to show the source list, or folder to reveal a file in Files.',
+    input: openFileInput,
+    apply: ({ key, folderId, target }, caller) => {
       if (!key) {
-        navigate(filesHash({ folder: folderId && service.folders.folder(folderId).id }).slice(2));
-        return { opened: 'files' };
+        navigate(filesHash({ folder: folderId && service.folders.folder(folderId).id }), caller);
+        return { opened: 'files', folderId: folderId ?? null };
       }
-      const entry = service.find(key);
-      let href = target === 'editor' ? entry.href : filesHash({ folder: entry.folderId, item: key });
-      if (target === 'editor' && entry.office) href = officeHref(await office.request({ type: 'library', id: entry.id }) as OfficeItem);
-      navigate(href.slice(2));
-      return { opened: target, name: entry.name, folder: folderPath(service.folders.list(), entry.folderId) || null };
+      const entry = target === 'app' || target === 'folder' ? service.find(key) : tabs.visit(key);
+      const href = target === 'app' ? entry.app : target === 'folder' ? filesHash({ folder: entry.folderId, item: entry.key }) : entry.href;
+      navigate(href, caller);
+      return { key: entry.key, id: entry.id, href, name: entry.name, kind: entry.kind, folder: folderPath(service.folders.list(), entry.folderId) || null };
     } });
 }
 
@@ -181,6 +186,35 @@ function registerOrganize({ registry, service }: FilesCommandPorts) {
     } });
 }
 
+function registerFileDetails({ registry, service, download, importPaths, view }: FilesCommandPorts) {
+  const libraryId = (key: string) => {
+    const id = service.find(key).libraryId;
+    if (!id) throw new Error('This action requires a Library file.');
+    return id;
+  };
+  registerAction(registry, { id: 'files.get', risk: 'read', input: tabKey, description: 'Get file metadata and its viewer link by item key.',
+    apply: ({ key }) => service.find(key) });
+  registerAction(registry, { id: 'files.tags', risk: 'local-reversible', input: tabKey.extend({ tags: fileTags }),
+    description: 'Replace file tags. Pass an empty array to clear them.',
+    apply: async ({ key, tags }) => { await service.setTags(key, tags); return { key, tags }; } });
+  registerAction(registry, { id: 'files.download', risk: 'local-reversible', input: tabKey,
+    description: 'Open the save dialog to download an original Library file. The user chooses the destination.',
+    apply: ({ key }) => download(libraryId(key)) });
+  registerAction(registry, { id: 'files.view', risk: 'local-reversible', input: filesViewInput,
+    description: 'Read or set the Files list or grid view and its sort order.', apply: view });
+  registerAction(registry, { id: 'files.import', risk: 'destructive', riskFor: agentDestructive,
+    description: 'Import user-requested local files by absolute path. The user approves the exact paths. Optionally file them in an existing folder.',
+    input: z.strictObject({ paths: z.array(z.string().max(4096).refine(isAbsolute, 'Use an absolute file path.')).min(1).max(20), folderId: parent.optional() }),
+    approval: ({ paths }) => ({ title: 'Import these files?', confirmLabel: 'Import files', detail: paths.join('\n') }),
+    apply: async ({ paths, folderId }) => {
+      if (folderId) service.folders.folder(folderId);
+      const result = await importPaths(paths);
+      const keys = (result.ids ?? []).map((id) => `library:${id}`);
+      if (keys.length && folderId) service.move(keys, folderId);
+      return { ...result, keys, names: paths.map((path) => basename(path)) };
+    } });
+}
+
 export function registerFilesCommands(ports: FilesCommandPorts & {
   ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
@@ -188,6 +222,8 @@ export function registerFilesCommands(ports: FilesCommandPorts & {
   registerItemCommands(ports);
   registerFinding(ports);
   registerOrganize(ports);
+  registerFileDetails(ports);
+  registerViewerCommands(ports);
   ports.ipcMain.handle(FILES_CHANNELS.request, (event, raw: unknown) => {
     ports.assertSender({ event });
     const { type, ...input } = filesRequest.parse(raw);

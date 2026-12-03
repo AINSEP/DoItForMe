@@ -74,13 +74,14 @@ function canEditPdf(info: PdfInspection, electronicSigned?: boolean) {
   return !electronicSigned && !info.encrypted && !info.signed && (!info.xfa || info.acroFormFallback);
 }
 
-type DocumentProps = { file: PdfSource; edits: Edits; viewer: Viewer; bridge: PdfBridge; id: string };
+type FileProps = { bridge: PdfBridge; id: string; page?: number; onPage?: (page: number) => void };
+type DocumentProps = FileProps & { file: PdfSource; edits: Edits; viewer: Viewer };
 
-function PdfDocumentViewer({ file, edits, viewer, bridge, id, info }: DocumentProps & { info: PdfInspection }) {
-  const source = { bytes: edits.preview ?? file.bytes, viewer, searchable: info.hasTextLayer === true };
+function PdfDocumentViewer({ file, edits, viewer, bridge, id, info, page, onPage }: DocumentProps & { info: PdfInspection }) {
+  const source = { bytes: edits.preview ?? file.bytes, viewer, searchable: info.hasTextLayer === true, initialPage: page, onPage };
   if (!canEditPdf(info, file.electronicSigned)) return <PdfViewer {...source} />;
   return <>
-    <PdfSigningWorkspace bridge={bridge} id={id} values={edits.values}>
+    <PdfSigningWorkspace bridge={bridge} id={id} initialPage={page} values={edits.values}>
       {(navigation) => <PdfViewer {...source} navigation={navigation} />}
     </PdfSigningWorkspace>
     <PdfFields fields={info.fields} values={edits.values} onChange={edits.change} />
@@ -101,7 +102,7 @@ function PdfDocumentContent(props: DocumentProps) {
   </>;
 }
 
-export default function PdfFile({ id, bridge }: { id: string; bridge: PdfBridge }) {
+export default function PdfFile({ id, bridge, page, onPage }: FileProps) {
   const t = useT();
   const { file, error } = usePdfFile({ bridge, id });
   const edits = useFormEdits({ bridge, id });
@@ -114,7 +115,7 @@ export default function PdfFile({ id, bridge }: { id: string; bridge: PdfBridge 
       <button disabled={edits.busy} onClick={() => void edits.run({ action: 'preview' })}>{t('Preview changes')}</button>
       <button disabled={edits.busy} onClick={() => void edits.run({ action: 'save' })}>{t('Save edited copy')}</button>
     </div>}
-    <PdfDocumentContent key={id} file={file} edits={edits} viewer={viewer} id={id} bridge={bridge} />
+    <PdfDocumentContent key={id} file={file} edits={edits} viewer={viewer} id={id} bridge={bridge} page={page} onPage={onPage} />
     <RecordBacklinks kind="pdf" id={id} />
   </section>;
 }

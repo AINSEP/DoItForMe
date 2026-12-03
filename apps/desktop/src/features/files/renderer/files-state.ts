@@ -1,19 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { FileFolder, FilesSnapshot } from '../../../contracts/files.ts';
-import { filesHash } from '../../../contracts/files.ts';
-import { usePageHash } from '../notes/shared.ts';
+import type { FileFolder, FilesSnapshot } from '../contracts/index.ts';
+import { filesHash } from '../contracts/index.ts';
+import { usePageHash } from '../../../renderer/pages/notes/shared.ts';
 import { folderPath, selectRow, type Place } from './files-model.ts';
 import { filesRoute } from './routes.ts';
 
 export type ListView = 'list' | 'grid';
-const viewKey = 'difm.files.view';
-
-export function usePersistedView() {
-  const [view, setView] = useState<ListView>(() => (localStorage.getItem(viewKey) === 'grid' ? 'grid' : 'list'));
-  useEffect(() => { localStorage.setItem(viewKey, view); }, [view]);
-  return [view, setView] as const;
-}
-
 /** The current folder comes from the hash so Back works; "All files" is a local mode on top of it. */
 export function usePlace(snapshot?: FilesSnapshot) {
   const hash = usePageHash();

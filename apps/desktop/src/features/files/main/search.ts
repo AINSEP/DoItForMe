@@ -1,10 +1,10 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import type { Library } from '@difm/library';
-import type { FileEntry, FileFolder } from '../../contracts/files.ts';
-import { filesHash } from '../../contracts/files.ts';
-import type { bindWordReader } from '../notes/adapters/word.ts';
-import type { LibraryFileStore } from '../library/files.ts';
-import { readLibraryText } from '../library/text.ts';
+import type { FileEntry, FileFolder } from '../contracts/index.ts';
+import { filesHash } from '../contracts/index.ts';
+import type { bindWordReader } from '../../../main/notes/adapters/word.ts';
+import type { LibraryFileStore } from '../../../main/library/files.ts';
+import { readLibraryText } from '../../../main/library/text.ts';
 import { folderPath } from './service.ts';
 
 export type FileMatch = {

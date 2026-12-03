@@ -3,7 +3,7 @@ import { slidesEs } from '../pages/slides/slides-i18n.ts';
 import { designEs } from '../pages/design/design-i18n.ts';
 import { officeEs } from '../pages/office/office-i18n.ts';
 import { trashEs } from '../pages/trash-i18n.ts';
-import { filesEs } from '../pages/files/files-i18n.ts';
+import { filesEs } from '../../features/files/renderer/index.ts';
 import { skillsEs } from '../pages/skills/skills-i18n.ts';
 import { activityEs } from '../pages/activity-i18n.ts';
 import { audioEs } from '../audio/audio-i18n.ts';

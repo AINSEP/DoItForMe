@@ -4,7 +4,6 @@ import { mergeKeywordMaps } from '@jini-ai/registry/tool-catalog-builder';
 import { z } from 'zod';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import { selectedSkillName } from '../skills/service.ts';
-import { filesKeywords } from '../files/guidance.ts';
 import { desktopCatalog } from './catalog.ts';
 import { legacyAliases, legacyKeywords } from './aliases.ts';
 import type { CommandCaller, DesktopRegistry } from './service.ts';
@@ -143,10 +142,10 @@ const desktopKeywords = { 'task.update': 'update task set status', 'note.update'
   'pdf.add_field': 'add place signature initials date text field PDF signing page last page',
   'skill.create': 'create new make save add skill from this chat reusable procedure workflow SKILL.md learn weekly review' };
 
-function commandCatalog({ registry, installedKeywords }: { registry: DesktopRegistry; installedKeywords: () => Record<string, string>[] }) {
+function commandCatalog({ registry, installedKeywords, keywords }: { registry: DesktopRegistry; installedKeywords: () => Record<string, string>[]; keywords?: Record<string, string> }) {
   return desktopCatalog({ list: () => registry.list().map((info) => ({ ...info, readOnly: info.risk === 'read' })),
     keywords: () => mergeKeywordMaps({ maps: [
-      { ...legacyKeywords, ...desktopKeywords, ...filesKeywords },
+      { ...legacyKeywords, ...desktopKeywords, ...keywords },
       ...installedKeywords().map((declaration) => Object.fromEntries(Object.entries(declaration).flatMap(([raw, words]) => {
         const id = resolveCommandId(raw);
         return registry.describe(id) ? [[id, words]] : [];
@@ -154,10 +153,10 @@ function commandCatalog({ registry, installedKeywords }: { registry: DesktopRegi
     ] }) });
 }
 
-export function buildCommandTools({ registry, scopeOf, installedKeywords, guidance }: {
-  registry: DesktopRegistry; scopeOf: Scope; installedKeywords: () => Record<string, string>[]; guidance?: CommandGuidance;
+export function buildCommandTools({ registry, scopeOf, installedKeywords, guidance, keywords }: {
+  registry: DesktopRegistry; scopeOf: Scope; installedKeywords: () => Record<string, string>[]; guidance?: CommandGuidance; keywords?: Record<string, string>;
 }) {
-  const catalog = commandCatalog({ registry, installedKeywords });
+  const catalog = commandCatalog({ registry, installedKeywords, keywords });
   const suggest: Suggest = (query, permitted) => catalog.search({ query: query.replace(/[._-]+/gu, ' ') }, { limit: 40 })
     .map(({ id }) => id).filter(permitted).slice(0, 3);
   const access = (context: ToolExecutionContext, options?: ToolExecutionOptions) => session({ registry, scopeOf, suggest, context, options, guidance });

@@ -1,5 +1,5 @@
-import type { FileEntry, FileFolder } from '../../../contracts/files.ts';
-import { folderColors } from '../../../contracts/files.ts';
+import type { FileEntry, FileFolder } from '../contracts/index.ts';
+import { folderColors } from '../contracts/index.ts';
 import type { Row, SortKey } from './files-model.ts';
 import type { ListView } from './files-state.ts';
 import type { MenuEntry } from './FilesMenu.tsx';
@@ -7,7 +7,7 @@ import type { MenuEntry } from './FilesMenu.tsx';
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
 export type FilesCommands = {
-  open: (id: string) => void; look: (id: string) => void; rename: (id: string) => void; duplicate: (key: string) => void;
+  open: (id: string) => void; rename: (id: string) => void; duplicate: (key: string) => void;
   moveDialog: (ids: string[]) => void; remove: (ids: string[]) => void; reveal: (entry: FileEntry) => void;
   color: (folder: string, color: string | null) => void; newFolder: () => void; upload: () => void;
   view: (view: ListView) => void; sort: (key: SortKey) => void;
@@ -38,7 +38,6 @@ function itemEntries(entry: FileEntry, commands: FilesCommands, t: Translate): M
   const id = entry.key;
   const entries: MenuEntry[] = [
     { id: 'open', label: t('Open'), icon: 'external-link-line', hint: '↵', run: () => commands.open(id) },
-    { id: 'look', label: t('Quick Look'), icon: 'eye-line', hint: t('Space'), run: () => commands.look(id) },
     { id: 'reveal', label: t(appNames[entry.type]), icon: 'arrow-right-up-line', run: () => commands.reveal(entry) },
     'separator',
   ];

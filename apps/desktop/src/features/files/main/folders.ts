@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { FileFolder } from '../../contracts/files.ts';
-import { sqliteTransaction } from '../sqlite-client.ts';
-import { liveRecord, type TrashService } from '../trash/service.ts';
-import { registerTrashTable } from '../trash/sql.ts';
+import type { FileFolder } from '../contracts/index.ts';
+import { sqliteTransaction } from '../../../main/sqlite-client.ts';
+import { liveRecord, type TrashService } from '../../../main/trash/service.ts';
+import { registerTrashTable } from '../../../main/trash/sql.ts';
 
 const schema = `
   CREATE TABLE IF NOT EXISTS file_folders (

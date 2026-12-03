@@ -50,7 +50,6 @@ export interface LibraryRepository {
   link: (input: { id: string; link: LibraryLink }) => void;
   unlink: (input: { id: string; link: LibraryLink }) => void;
   tags: (input: { id: string; tags: string[] }) => void;
-  rename: (input: { id: string; name: string }) => void;
   share: (input: { id: string; shared: boolean }) => void;
   rename: (input: { id: string; name: string }) => void;
   delete: (input: { id: string }) => void;

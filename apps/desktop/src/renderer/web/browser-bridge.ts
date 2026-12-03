@@ -27,7 +27,7 @@ import { taskExecutionChannel } from '../../contracts/task-execution.ts';
 import { TASK_CHANNELS } from '../../contracts/tasks.ts';
 import { deckChannels } from '../../contracts/slides.ts';
 import { designChannels } from '../../contracts/design.ts';
-import { FILES_CHANNELS } from '../../contracts/files.ts';
+import { FILES_CHANNELS } from '../../features/files/contracts/index.ts';
 import { viewChannels } from '../../contracts/views.ts';
 import { webBridge } from '../../contracts/web-transport.ts';
 import { buildBackupBridge, buildLibraryBridge, buildNotesBridge, buildPdfBridge } from './browser-bridge-files.ts';

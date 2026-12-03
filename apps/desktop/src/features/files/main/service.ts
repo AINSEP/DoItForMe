@@ -1,10 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { Library } from '@difm/library';
-import type { FileEntry, FileFolder, FilesSnapshot } from '../../contracts/files.ts';
-import type { OfficeCommand, OfficeItem } from '../../contracts/office.ts';
-import { userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
-import type { LibraryFileStore } from '../library/files.ts';
-import type { TrashService } from '../trash/service.ts';
+import type { FileEntry, FileFolder, FilesSnapshot } from '../contracts/index.ts';
+import type { OfficeCommand, OfficeItem } from '../../../contracts/office.ts';
+import { userCall, type CommandCaller, type DesktopRegistry } from '../../../main/commands/service.ts';
+import type { LibraryFileStore } from '../../../main/library/files.ts';
+import type { TrashService } from '../../../main/trash/service.ts';
 import { createFileCatalog, libraryEntry } from './catalog.ts';
 import { createFileFolders } from './folders.ts';
 
@@ -75,13 +75,20 @@ function bindItemWrites({ library, files, trash, registry, office }: FilesPorts,
 
 export function createFilesService(ports: FilesPorts) {
   const folders = createFileFolders({ db: ports.db, trash: ports.trash, changed: ports.changed });
-  const catalog = createFileCatalog({ db: ports.db, library: ports.library });
+  const catalog = createFileCatalog({ db: ports.db, library: ports.library, officeItem: ports.office.item });
+  ports.db.exec('CREATE TABLE IF NOT EXISTS file_tags (item_key TEXT PRIMARY KEY, tags TEXT NOT NULL) STRICT');
+  const getTags = ports.db.prepare('SELECT tags FROM file_tags WHERE item_key = ?');
+  const putTags = ports.db.prepare('INSERT INTO file_tags VALUES (?, ?) ON CONFLICT(item_key) DO UPDATE SET tags = excluded.tags');
   const snapshot = (): FilesSnapshot => {
     const placed = folders.placements();
     const items = catalog.list().map((entry) => ({ ...entry, folderId: placed.get(entry.key) ?? null }));
     return { folders: folders.list(), items };
   };
-  const find = (key: string): FileEntry => ({ ...catalog.find(key), folderId: folders.placements().get(key) ?? null });
+  const find = (key: string): FileEntry => {
+    const entry = catalog.find(key);
+    const row = entry.libraryId ? undefined : getTags.get(entry.key) as { tags: string } | undefined;
+    return { ...entry, ...(row && { tags: JSON.parse(row.tags) as string[] }), folderId: folders.placements().get(entry.key) ?? null };
+  };
   const writes = bindItemWrites(ports, catalog.find);
   const rename = async (key: string, name: string) => {
     await writes.rename(key, name);
@@ -111,7 +118,13 @@ export function createFilesService(ports: FilesPorts) {
     folders.place(keys, folderId);
     return { moved: keys.length, folder: folderId ? folderPath(folders.list(), folderId) || null : null };
   };
-  return { folders, snapshot, find, rename, duplicate, remove, move, libraryEntry };
+  const setTags = async (key: string, tags: string[]) => {
+    const entry = find(key);
+    if (entry.libraryId) await ports.library.tags({ id: entry.libraryId, tags });
+    else putTags.run(entry.key, JSON.stringify([...new Set(tags)]));
+    ports.changed();
+  };
+  return { folders, snapshot, find, setTags, rename, duplicate, remove, move, libraryEntry };
 }
 
 export type FilesService = ReturnType<typeof createFilesService>;

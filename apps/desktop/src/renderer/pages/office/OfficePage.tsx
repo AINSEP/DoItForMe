@@ -1,14 +1,12 @@
 import { useT } from '@jini-ai/ui';
 import { QuickNoteDetails } from './QuickNoteDetails.tsx';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { officeHref, officePanel, type OfficeCommand, type OfficeItem, type OfficeKind } from '../../../contracts/office.ts';
+import { officeHref, type OfficeCommand, type OfficeItem, type OfficeKind } from '../../../contracts/office.ts';
 import type { ViewsBridge } from '../../../contracts/views.ts';
 import { Glyph, IconButton } from '../../components/IconButton.tsx';
-import { usePageHash } from '../notes/shared.ts';
 import { EmptyState, PageHeading } from '../PageLayout.tsx';
 import { PageDialog } from '../../views/PageDialog.tsx';
 import { describeError } from '../../views/live-data.ts';
-import { currentOfficeId } from './routes.ts';
 import './office.css';
 
 const EmbeddedEditor = lazy(() => import('../../views/EmbeddedEditor.tsx'));
@@ -97,74 +95,37 @@ function OfficeRow({ item, choose, request }: { item: OfficeItem; choose: (dialo
   </li>;
 }
 
-function readTabs(): OfficeItem[] {
-  try { return JSON.parse(sessionStorage.getItem('difm.office.tabs') ?? '[]') as OfficeItem[]; }
-  catch { return []; }
-}
-
-function useOfficeTabs(item?: OfficeItem) {
-  const [tabs, setTabs] = useState(readTabs);
-  useEffect(() => {
-    if (!item) return;
-    setTabs((open) => open.some(({ id }) => id === item.id) ? open.map((tab) => tab.id === item.id ? item : tab) : [...open.slice(-11), item]);
-  }, [item]);
-  useEffect(() => { sessionStorage.setItem('difm.office.tabs', JSON.stringify(tabs)); }, [tabs]);
-  return {
-    tabs,
-    close: (closed: OfficeItem) => setTabs((open) => open.filter(({ id }) => id !== closed.id)),
-    revise: (updated: OfficeItem) => setTabs((open) => open.flatMap((tab) =>
-      tab.id !== updated.id ? [tab] : updated.trashed ? [] : [updated])),
-  };
-}
-
-function OfficeTabs({ item, kind, tabs, close }: Pick<ReturnType<typeof useOfficeTabs>, 'tabs' | 'close'> & { item?: OfficeItem; kind: OfficeKind }) {
-  const t = useT();
-  return <nav className="difm-office-tabs" aria-label={t('Open Office files')}>
-    <a className="difm-office-home" href={`#/${officePanel(kind)}`}><Glyph name="folder-3-line" size={17} /> {kind === 'Document' ? t('Docs') : t('Sheets')}</a>
-    {tabs.map((tab) => <div key={tab.id} className="difm-office-tab" data-selected={item?.id === tab.id}>
-      <a href={officeHref(tab)} aria-current={item?.id === tab.id ? 'page' : undefined}>{tab.title}</a>
-      <IconButton label={t('Close {title}', { title: tab.title })} icon="close-line" onClick={() => {
-        close(tab);
-        if (item?.id === tab.id) location.hash = `#/${officePanel(kind)}`;
-      }} />
-    </div>)}
-  </nav>;
-}
-
-function useOpenOffice(bridge: ViewsBridge, id: string | undefined) {
+function useOpenOffice(bridge: ViewsBridge, id: string, libraryId?: string) {
   const [result, setResult] = useState<{ id: string; item?: OfficeItem; error?: string }>();
   useEffect(() => {
-    if (!id) return;
     let live = true;
-    void bridge.request({ type: 'office', command: { type: 'open', id } }).then(
+    void bridge.request({ type: 'office', command: libraryId ? { type: 'library', id: libraryId } : { type: 'open', id } }).then(
       (item) => { if (live) setResult({ id, item }); },
       (error: unknown) => { if (live) setResult({ id, error: describeError(error, 'Could not open this item.') }); },
     );
     return () => { live = false; };
-  }, [bridge, id]);
+  }, [bridge, id, libraryId]);
   return result?.id === id ? result : undefined;
 }
 
 export default function OfficePage({ kind, bridge }: { kind: OfficeKind; bridge: ViewsBridge }) {
-  const id = currentOfficeId(usePageHash());
-  const active = useOpenOffice(bridge, id);
-  const tabs = useOfficeTabs(active?.item);
-  return <div className="difm-office">
-    {(id || tabs.tabs.length > 0) && <OfficeTabs {...tabs} item={active?.item} kind={kind} />}
-    {id ? <OfficeEditor bridge={bridge} active={active} kind={kind} /> : <OfficeList bridge={bridge} kind={kind} revise={tabs.revise} />}
-  </div>;
+  return <div className="difm-office"><OfficeList bridge={bridge} kind={kind} /></div>;
 }
 
-function OfficeEditor({ bridge, active, kind }: { bridge: ViewsBridge; active: ReturnType<typeof useOpenOffice>; kind: OfficeKind }) {
+export function OfficeFileEditor({ bridge, id, libraryId, onOpen }: {
+  bridge: ViewsBridge; id: string; libraryId?: string; onOpen: (id: string) => void;
+}) {
   const t = useT();
-  if (active?.error) return <p role="alert">{active.error}</p>;
+  const active = useOpenOffice(bridge, id, libraryId);
+  const officeId = active?.item?.id;
+  useEffect(() => { if (officeId) onOpen(officeId); }, [officeId, onOpen]);
+  if (active?.error) return <p role="alert">{t(active.error)}</p>;
   if (!active?.item) return <p role="status">{t('Opening Office file…')}</p>;
-  if (active.item.kind !== kind) return <a href={officeHref(active.item)}>{t('Open')} {active.item.title}</a>;
   return <Suspense fallback={<p role="status">{t('Opening editor…')}</p>}><EmbeddedEditor key={active.item.id} id={active.item.id} bridge={bridge}
     title={active.item.title} readOnly={false} fullScreen extra={active.item.quickNote && <QuickNoteDetails id={active.item.id} />} /></Suspense>;
 }
 
-function OfficeList({ kind, bridge, revise }: { kind: OfficeKind; bridge: ViewsBridge; revise: (item: OfficeItem) => void }) {
+function OfficeList({ kind, bridge }: { kind: OfficeKind; bridge: ViewsBridge }) {
   const t = useT();
   const [search, setSearch] = useState('');
   const [mode, setMode] = useState<Mode>('all');
@@ -174,7 +135,6 @@ function OfficeList({ kind, bridge, revise }: { kind: OfficeKind; bridge: ViewsB
   const request: Request = async (command) => {
     report('');
     const updated = await bridge.request({ type: 'office', command });
-    if (command.type === 'rename' || command.type === 'trash') revise(updated);
     return updated;
   };
   return <section className="difm-office-list">

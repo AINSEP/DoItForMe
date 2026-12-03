@@ -77,13 +77,13 @@ function usePlacement({ update, page, signer }: {
 }
 
 type WorkspaceProps = {
-  bridge: PdfBridge; id: string; values: Readonly<Record<string, PdfValue>>;
+  bridge: PdfBridge; id: string; initialPage?: number; values: Readonly<Record<string, PdfValue>>;
   children: (navigation: PdfViewerNavigation) => ReactNode;
 };
 
-function useSigningWorkspace({ bridge, id, values }: Omit<WorkspaceProps, 'children'>) {
+function useSigningWorkspace({ bridge, id, values, initialPage }: Omit<WorkspaceProps, 'children'>) {
   const [enabled, setEnabled] = useState(false);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initialPage ?? 1);
   const [signer, setSigner] = useState('');
   const [active, setActive] = useState<string>();
   const [guided, setGuided] = useState(false);

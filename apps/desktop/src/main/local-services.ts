@@ -88,7 +88,7 @@ import { deckChannels } from '../contracts/slides.ts';
 import { bindSlideAssets } from './slides/assets.ts';
 import { registerDecksIpc } from './slides/ipc.ts';
 import { wireDesign } from './design/ipc.ts';
-import { wireFiles } from './files/wiring.ts';
+import { filesGuidance, filesKeywords, wireFiles } from '../features/files/main/index.ts';
 import { createDeckStore } from './slides/store.ts';
 import { viewChannels } from '../contracts/views.ts';
 import { bindPluginToolRead, requirePluginReadTool } from './plugins/invoke-tool.ts';
@@ -592,8 +592,10 @@ async function wireComputerControl({ ports, integrations, registry, assertSender
 function wireFilesPage({ commands, views, ...ports }: Omit<Parameters<typeof wireFiles>[0], 'navigate' | 'office'> & {
   commands: DesktopCommands; views: ReturnType<typeof wireViews>;
 }) {
-  wireFiles({ ...ports, navigate: (page) => { commands.navigate({ page }); },
-    office: { request: views.editors.officeRequest, item: views.editors.officeItem } });
+  wireFiles({ ...ports, navigate: (page, caller) => {
+    if (caller.chatScope?.openPage) caller.chatScope.openPage(page);
+    else commands.navigate({ page });
+  }, office: { request: views.editors.officeRequest, item: views.editors.officeItem } });
 }
 
 function wireAppData({ commands, tasks, views, library, trash, ...ports }: Omit<Parameters<typeof registerAppDataIpc>[0], 'views' | 'sidebarGroups'> & {
@@ -637,7 +639,7 @@ export async function startServices(input: ServicePorts) {
   registerTranscriptionCommands({ registry, ...library, ...pluginTools });
   const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library,
     views: { ...views, openPage: (route: string) => commands.navigate({ page: route.slice(2) }), openOffice: (route: string) => commands.navigate({ page: route.slice(2) }) },
-    activity, fastApi, skills, phoneArtifacts, browser, postWrite, autoPlugins: bindAutoPlugins({ db, packages, values, publishChange }),
+    activity, fastApi, skills, phoneArtifacts, browser, postWrite, featureGuidance: { prompt: filesGuidance, keywords: filesKeywords }, autoPlugins: bindAutoPlugins({ db, packages, values, publishChange }),
     credentialTools: { cards, secrets, request: credentialRequests.tool },
     pluginTools: { ...pluginTools, requestCredential: credentialRequests.tool.handler },
     extraTools: [buildLearnedSkillTool({ skills }), ...bindScheduleTools({ schedules })],

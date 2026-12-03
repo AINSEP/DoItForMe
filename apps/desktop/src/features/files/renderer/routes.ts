@@ -1,6 +1,6 @@
-import { FILES_PANEL_ID, fileItemKey } from '../../../contracts/files.ts';
+import { FILES_PANEL_ID, fileItemKey } from '../contracts/index.ts';
 import { z } from 'zod';
-import type { DifmPanel } from '../../nav/panels.ts';
+import type { DifmPanel } from '../../../renderer/nav/panels.ts';
 
 /** First item of the Files group, directly under the Tasks section. */
 export const filesPanel: DifmPanel = {

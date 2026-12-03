@@ -13,6 +13,16 @@ export const folderName = z.string().trim().min(1).max(120).refine((value) => !/
 const folderId = z.uuid();
 /** Null is the top level ("Files"). */
 const parentId = folderId.nullable();
+export const tabKey = z.strictObject({ key: fileItemKey });
+export const closeTabInput = tabKey.extend({ activeKey: fileItemKey.nullable().optional() });
+export const reorderTabInput = tabKey.extend({ before: fileItemKey.nullable() });
+export const filesViewInput = z.strictObject({ view: z.enum(['list', 'grid']).optional(),
+  sort: z.enum(['name', 'kind', 'size', 'modified']).optional(), direction: z.enum(['asc', 'desc']).optional(),
+  inspector: z.enum(['details', 'tags', 'actions', 'hidden']).optional() });
+export type FilesView = { view: 'list' | 'grid'; sort: 'name' | 'kind' | 'size' | 'modified'; direction: 'asc' | 'desc'; inspector: 'details' | 'tags' | 'actions' | 'hidden' };
+export const fileTags = z.array(z.string().trim().min(1).max(48)).max(20);
+export const openFileInput = z.strictObject({ key: fileItemKey.optional(), folderId: parentId.optional(),
+  target: z.enum(['files', 'editor', 'app', 'folder']).optional() });
 
 export type FilePreviewKind = 'pdf' | 'image' | 'video' | 'audio' | 'text' | 'document' | 'sheet' | 'deck' | 'board' | 'page' | 'none';
 /** English kind labels; the renderer translates them. */
@@ -20,7 +30,7 @@ export type FileKindLabel = 'PDF' | 'Image' | 'Video' | 'Audio' | 'Text' | 'Docu
 
 export type FileEntry = {
   key: string; type: FileItemType; id: string; name: string; kind: FileKindLabel; preview: FilePreviewKind;
-  mime?: string; size?: number; modified?: number; folderId: string | null;
+  tags?: string[]; mime?: string; size?: number; modified?: number; folderId: string | null;
   /** Where "Open" goes: the item's own editor. */
   href: string;
   /** Where "Reveal in its app" goes: the item's list page. */
@@ -48,10 +58,25 @@ export const filesRequest = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('rename'), key: fileItemKey, name: z.string().trim().min(1).max(200) }),
   z.strictObject({ type: z.literal('duplicate'), key: fileItemKey }),
   z.strictObject({ type: z.literal('delete'), keys: z.array(fileItemKey).min(1).max(200) }),
-  z.strictObject({ type: z.literal('preview'), key: fileItemKey }),
+  tabKey.extend({ type: z.literal('preview') }),
+  tabKey.extend({ type: z.literal('get') }),
+  tabKey.extend({ type: z.literal('download') }),
+  tabKey.extend({ type: z.literal('tags'), tags: fileTags }),
+  openFileInput.extend({ type: z.literal('open') }),
+  z.strictObject({ type: z.literal('tabs-list') }),
+  tabKey.extend({ type: z.literal('tabs-visit') }),
+  tabKey.extend({ type: z.literal('tabs-focus') }),
+  closeTabInput.extend({ type: z.literal('tabs-close') }),
+  reorderTabInput.extend({ type: z.literal('tabs-reorder') }),
+  filesViewInput.extend({ type: z.literal('view') }),
 ]);
 export type FilesRequest = z.input<typeof filesRequest>;
 export type FilesReply<R extends FilesRequest> =
+  R extends { type: 'get' } ? FileEntry :
+  R extends { type: 'view' } ? FilesView :
+  R extends { type: 'tabs-list' } ? { tabs: ViewerTab[]; activeKey: string | null } :
+  R extends { type: 'tabs-visit' } ? FileEntry :
+  R extends { type: 'download' } ? boolean :
   R extends { type: 'snapshot' } ? FilesSnapshot :
   R extends { type: 'folder-create' } ? FileFolder :
   R extends { type: 'duplicate' } ? FileEntry :
@@ -64,6 +89,9 @@ export const filesCommandIds = {
   snapshot: 'files.snapshot', 'folder-create': 'files.folder.create', 'folder-rename': 'files.folder.rename',
   'folder-color': 'files.folder.color', 'folder-move': 'files.folder.move', 'folder-delete': 'files.folder.delete',
   move: 'files.move', rename: 'files.rename', duplicate: 'files.duplicate', delete: 'files.delete', preview: 'files.preview',
+  get: 'files.get', download: 'files.download', tags: 'files.tags', open: 'files.open', view: 'files.view',
+  'tabs-list': 'tabs.list', 'tabs-visit': 'tabs.visit', 'tabs-focus': 'tabs.focus',
+  'tabs-close': 'tabs.close', 'tabs-reorder': 'tabs.reorder',
 } as const satisfies Record<FilesRequest['type'], string>;
 
 export interface FilesBridge {
@@ -78,4 +106,35 @@ export function filesHash({ folder, item }: { folder?: string | null; item?: str
   if (item) query.set('item', item);
   const text = query.toString();
   return `#/${FILES_PANEL_ID}${text ? `?${text}` : ''}`;
+}
+
+export const viewerTab = z.strictObject({
+  key: fileItemKey, id: z.uuid(), kind: z.string().max(32), preview: z.string().max(32),
+  name: z.string().max(240), href: z.string().max(240),
+});
+export type ViewerTab = z.infer<typeof viewerTab>;
+export const viewerContext = z.strictObject({
+  tabs: z.array(viewerTab).max(50),
+  active: viewerTab.extend({ page: z.number().int().positive().optional(),
+    selection: z.string().max(300).optional(), officeId: z.uuid().optional() }).optional(),
+});
+export type ViewerContext = z.infer<typeof viewerContext>;
+
+export function libraryFileHref(id: string) {
+  return `#/files/${id}`;
+}
+
+/** Legacy Library links, the PDF workspace and Office deep links share one viewer. */
+export function viewerRoute(hash: string) {
+  const [path = '', query] = hash.replace(/^#\/?/u, '').split('?', 2);
+  const [route, id, extra] = path.split('/');
+  if (extra !== undefined) return;
+  if (route === 'office-docs' || route === 'office-sheets') {
+    const officeId = z.uuid().safeParse(new URLSearchParams(query).get('id')).data;
+    return officeId ? { key: `office:${officeId}`, id: officeId, home: '#/' + route } : undefined;
+  }
+  if (route && ['files', 'pdfs', 'library', 'library-media', 'library-documents', 'sheets'].includes(route)) {
+    const libraryId = z.uuid().safeParse(id).data;
+    return libraryId ? { key: `library:${libraryId}`, id: libraryId, home: '#/' + route } : undefined;
+  }
 }

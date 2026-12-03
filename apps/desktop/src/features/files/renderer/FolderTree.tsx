@@ -1,7 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import { useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
-import type { FileFolder } from '../../../contracts/files.ts';
-import { Glyph } from '../../components/ShellChrome.tsx';
+import type { FileFolder } from '../contracts/index.ts';
+import { Glyph } from '../../../renderer/components/ShellChrome.tsx';
 import { useFolderDrop } from './files-dnd.tsx';
 import { folderPath, folderRowId } from './files-model.ts';
 

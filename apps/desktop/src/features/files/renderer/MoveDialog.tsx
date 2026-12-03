@@ -1,8 +1,8 @@
 import { useT } from '@jini-ai/ui';
 import { useMemo, useState, type CSSProperties } from 'react';
-import type { FileFolder } from '../../../contracts/files.ts';
-import { DialogForm, WorkspaceDialog } from '../../components/WorkspaceDialog.tsx';
-import { Glyph } from '../../components/ShellChrome.tsx';
+import type { FileFolder } from '../contracts/index.ts';
+import { DialogForm, WorkspaceDialog } from '../../../renderer/components/WorkspaceDialog.tsx';
+import { Glyph } from '../../../renderer/components/ShellChrome.tsx';
 import { folderOf, isFolderRow, movableTargets } from './files-model.ts';
 
 /** Folders in tree order with their depth. */

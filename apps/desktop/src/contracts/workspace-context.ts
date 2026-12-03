@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { viewerContext, viewerRoute, type ViewerContext } from '../features/files/contracts/index.ts';
 import { pluginId } from './plugins.ts';
 
 const pageNames = {
@@ -25,7 +26,7 @@ const routes = new Map([['sheets', 'library'], ['library-media', 'library'], ['l
 const uuid = z.uuid();
 
 export const workspaceContext = z.strictObject({
-  page: pageId, section: z.string().max(24).optional(), recordId: uuid.optional(), timeZone: z.string().max(80).optional(), taskTypeId: pluginId.optional(),
+  page: pageId, section: z.string().max(24).optional(), recordId: uuid.optional(), timeZone: z.string().max(80).optional(), taskTypeId: pluginId.optional(), viewer: viewerContext.optional(),
 }).refine(({ page, section }) => section === undefined || sectionsFor(page).includes(section));
 
 export type WorkspaceContext = z.infer<typeof workspaceContext>;
@@ -34,7 +35,7 @@ export function sectionsFor(page: keyof typeof pageNames): readonly string[] {
   return pageSections[page] ?? [];
 }
 
-export function readWorkspaceContext(hash: string): WorkspaceContext | undefined {
+export function readWorkspaceContext(hash: string, viewer?: ViewerContext): WorkspaceContext | undefined {
   const [path = '', query] = hash.replace(/^#\/?/u, '').split('?', 2);
   const [route = '', record] = path.split('/', 2);
   const taskTypeId = route.startsWith('tasks-') ? pluginId.safeParse(route.slice(6)).data : undefined;
@@ -44,8 +45,8 @@ export function readWorkspaceContext(hash: string): WorkspaceContext | undefined
   const sections = sectionsFor(page.data);
   const tab = params.get('tab');
   const section = tab && sections.includes(tab) ? tab : defaultSection(route, sections);
-  const recordId = uuid.safeParse(recordFor(route, record, params)).data;
-  return { page: page.data, section, recordId, ...(taskTypeId ? { taskTypeId } : {}) };
+  const recordId = viewerRoute(hash)?.id ?? uuid.safeParse(recordFor(route, record, params)).data;
+  return { page: page.data, section, recordId, viewer, ...(taskTypeId ? { taskTypeId } : {}) };
 }
 
 function workspacePage(route: string) {
@@ -70,9 +71,12 @@ function recordFor(route: string, record: string | undefined, query: URLSearchPa
   return recordRoutes.has(route) || routes.has(route) ? record : undefined;
 }
 
-export function describeWorkspace({ page, section, recordId, taskTypeId }: WorkspaceContext) {
+export function describeWorkspace({ page, section, recordId, taskTypeId, viewer }: WorkspaceContext) {
   const location = section ? `${pageNames[page]} (section: ${section})` : pageNames[page];
   const files = page === 'files' ? ' The Files page shows folders over all of the user\'s files; use the files.* commands.' : '';
-  const record = recordId ? ` ${page === 'files' ? 'Open folder ID' : 'Open record ID'}: ${recordId}.` : '';
-  return `Workspace page at the time this turn started: ${location}.${taskTypeId ? ` Task type ID: ${taskTypeId}.` : ''}${record}${files}`;
+  const record = recordId ? ` ${page === 'files' && !viewer?.active ? 'Open folder ID' : 'Open record ID'}: ${recordId}.` : '';
+  const active = viewer?.active;
+  const current = active ? ` Active viewer file: ${JSON.stringify(active)}.` : '';
+  const tabs = viewer?.tabs.length ? ` Open viewer tabs: ${JSON.stringify(viewer.tabs.map(({ key, name, kind }) => ({ key, name, kind })))}.` : '';
+  return `Workspace page at the time this turn started: ${location}.${taskTypeId ? ` Task type ID: ${taskTypeId}.` : ''}${record}${files}${current}${tabs}`;
 }

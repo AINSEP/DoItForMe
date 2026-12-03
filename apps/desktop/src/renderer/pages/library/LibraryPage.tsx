@@ -1,23 +1,16 @@
 import { useFormats, type Translate } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
-import { officeFileKind, officeHref } from '../../../contracts/office.ts';
-import { readBridge } from '../../bridge.ts';
 import { useCallback, useId, useState } from 'react';
 import type { DragEvent, ReactNode } from 'react';
 import type { LibraryItem, LibraryKind } from '@difm/library';
-import type { ConversationBridge } from '../../../contracts/bridge.ts';
 import type { LibraryBridge } from '../../../contracts/library.ts';
-import type { NotesBridge } from '../../../contracts/notes.ts';
-import type { SheetsBridge } from '../../../contracts/sheets.ts';
-import type { TasksBridge } from '../../../contracts/tasks.ts';
-import { noteId } from '@difm/notes';
+import { openLibraryFile } from '../../../features/files/renderer/index.ts';
 import { usePageHash } from '../notes/shared.ts';
 import { TabBar, TabPanel } from '../../components/SectionTabs.tsx';
 import { Glyph } from '../../components/ShellChrome.tsx';
 import { EmptyState, PageHeading } from '../PageLayout.tsx';
-import { LibraryItemDialog } from './LibraryItemDialog.tsx';
 import { MediaThumbnail } from './MediaPreview.tsx';
-import { formatSize, importMessage, useLibraryAction, useLibraryQuery, type LibrarySurface } from './library-state.ts';
+import { formatSize, importMessage, useLibraryAction, useLibraryQuery } from './library-state.ts';
 import { LIBRARY_PANEL_ID, MEDIA_PANEL_ID } from './panels.ts';
 import './library.css';
 
@@ -34,18 +27,16 @@ type LibraryTab = typeof tabs[number];
 function useLibraryRoute() {
   const hash = usePageHash();
   const [route = '', query] = hash.replace(/^#\/?/u, '').split('?');
-  const [panel, candidate] = route.split('/');
+  const [panel] = route.split('/');
   const requestedTab = new URLSearchParams(query).get('tab');
   const defaultTab = panel === MEDIA_PANEL_ID ? tabs[1] : ['sheets', 'library-documents'].includes(panel ?? '') ? tabs[4] : tabs[0];
   const tab = tabs.find(({ id }) => id === requestedTab) ?? defaultTab;
-  const id = noteId.safeParse(candidate);
-  const open = ({ itemId, targetTab = tab }: { itemId?: string; targetTab?: LibraryTab }) => {
-    const record = itemId ? '/' + itemId : '';
+  const open = ({ targetTab = tab }: { targetTab?: LibraryTab }) => {
     const panelId = targetTab.id === 'media' && panel === MEDIA_PANEL_ID ? MEDIA_PANEL_ID : LIBRARY_PANEL_ID;
     const filter = targetTab.id === 'all' || panelId === MEDIA_PANEL_ID ? '' : '?tab=' + targetTab.id;
-    window.location.hash = '#/' + panelId + record + filter;
+    window.location.hash = '#/' + panelId + filter;
   };
-  return { tab, itemId: id.success ? id.data : undefined, open };
+  return { tab, open };
 }
 
 type ItemList = { items: LibraryItem[]; onOpen: (id: string) => void };
@@ -56,8 +47,7 @@ function DocumentList({ items, onOpen }: ItemList) {
     <thead><tr><th scope="col">{t('Name')}</th><th scope="col">{t('Tags')}</th><th scope="col">{t('Size')}</th></tr></thead>
     <tbody>{items.map((item) => <tr key={item.id}>
       <td><button className="difm-library-document" onClick={() => onOpen(item.id)}>{item.name}</button>
-        {officeFileKind(item) && <button type="button" className="difm-button difm-library-details" aria-label={t('File details for {name}', { name: item.name })}
-          onClick={() => onOpen(`details:${item.id}`)}>{t('Details')}</button>}</td>
+</td>
       <td>{item.tags.join(' · ')}</td><td>{formatSize(item, locale)}</td>
     </tr>)}</tbody>
   </table>;
@@ -134,21 +124,7 @@ function dropFiles({ event, busy, library, run, t, locale }: {
   if (files.length) void run({ work: async () => importMessage(await library.drop({ files }), t, locale) });
 }
 
-type LibraryPageProps = LibrarySurface & {
-  sheets?: SheetsBridge; tasks?: TasksBridge; notes?: NotesBridge; conversations?: ConversationBridge;
-};
-
-function OpenLibraryItem({ itemId, onClose, library, ...ports }: LibraryPageProps & { itemId: string; onClose: () => void }) {
-  const t = useT();
-  const read = useCallback(() => library.request({ type: 'get', id: itemId }), [library, itemId]);
-  const result = useLibraryQuery({ bridge: library, read });
-  if (result?.error) return <p role="alert">{t(result.error)}</p>;
-  if (!result) return <p role="status">{t('Opening file…')}</p>;
-  if (!result.data) return <p role="status">{t('This Library item is unavailable.')}</p>;
-  return <LibraryItemDialog key={result.data.id} item={result.data} library={library} {...ports} onClose={onClose} />;
-}
-
-export default function LibraryPage({ library, ...ports }: LibraryPageProps) {
+export default function LibraryPage({ library }: { library: LibraryBridge }) {
   const { t, locale } = useFormats();
   const route = useLibraryRoute();
   const state = useFilters({ library, tab: route.tab });
@@ -159,22 +135,7 @@ export default function LibraryPage({ library, ...ports }: LibraryPageProps) {
     state.resetPage();
     route.open({ targetTab });
   };
-  const open = (id: string) => {
-    const details = id.startsWith('details:');
-    const itemId = details ? id.slice(8) : id;
-    const item = state.result?.data?.items.find((entry) => entry.id === itemId);
-    const views = readBridge({ win: window })?.views;
-    if (!details && item && views && officeFileKind(item)) {
-      void action.run({ work: async () => {
-        const office = await views.request({ type: 'office', command: { type: 'library', id: item.id } });
-        location.hash = officeHref(office);
-      } });
-    } else route.open({ itemId });
-  };
   const pick = () => action.run({ work: async () => importMessage(await library.request({ type: 'pick' }), t, locale) });
-  const activeImage = state.result?.data?.items.some(({ id, kind }) => id === route.itemId && kind === 'image');
-  const opened = route.itemId && <OpenLibraryItem itemId={route.itemId} library={library} {...ports} onClose={() => route.open({})} />;
-  if (activeImage) return opened;
   return <div className="difm-page difm-library-page" onDragOver={(event) => {
     if (event.dataTransfer.types.includes('Files')) event.preventDefault();
   }} onDrop={(event) => dropFiles({ event, library, ...action, t, locale })}>
@@ -187,8 +148,7 @@ export default function LibraryPage({ library, ...ports }: LibraryPageProps) {
       group={id} label={t('File types')} />
     <LibraryFilters state={state} />
     <TabPanel group={id} active={route.tab.id}>
-      <LibraryResults state={state} documents={route.tab.id === 'documents'} library={library} onOpen={open} />
+      <LibraryResults state={state} documents={route.tab.id === 'documents'} library={library} onOpen={openLibraryFile} />
     </TabPanel>
-    {opened}
   </div>;
 }

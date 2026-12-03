@@ -4,8 +4,8 @@ import {
 } from '@dnd-kit/core';
 import { useT } from '@jini-ai/ui';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import type { FilesSnapshot } from '../../../contracts/files.ts';
-import { Glyph } from '../../components/ShellChrome.tsx';
+import type { FilesSnapshot } from '../contracts/index.ts';
+import { Glyph } from '../../../renderer/components/ShellChrome.tsx';
 import { folderOf, isFolderRow, movableTargets } from './files-model.ts';
 
 type DropData = { folder: string | null };

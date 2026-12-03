@@ -1,9 +1,9 @@
 import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
-import { Glyph } from '../../components/ShellChrome.tsx';
-import { useFormats } from '../../i18n/index.ts';
-import { formatSize } from '../library/library-state.ts';
-import { useThumbnail } from '../library/MediaPreview.tsx';
+import { Glyph } from '../../../renderer/components/ShellChrome.tsx';
+import { useFormats } from '../../../renderer/i18n/index.ts';
+import { formatSize } from '../../../renderer/pages/library/library-state.ts';
+import { useThumbnail } from '../../../renderer/pages/library/MediaPreview.tsx';
 import type { LibraryBridge } from '../../../contracts/library.ts';
 import { useRowDrag } from './files-dnd.tsx';
 import { kindIcon, type Row, type Sort, type SortKey } from './files-model.ts';

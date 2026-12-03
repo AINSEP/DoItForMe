@@ -1,4 +1,4 @@
-import type { FileEntry, FileFolder, FilesSnapshot } from '../../../contracts/files.ts';
+import type { FileEntry, FileFolder, FilesSnapshot } from '../contracts/index.ts';
 
 export type SortKey = 'name' | 'kind' | 'size' | 'modified';
 export type Sort = { key: SortKey; direction: 1 | -1 };

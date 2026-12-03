@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Glyph } from '../../components/ShellChrome.tsx';
+import { Glyph } from '../../../renderer/components/ShellChrome.tsx';
 import { useDismiss } from './use-dismiss.ts';
 
 export type MenuAction = { id: string; label: string; icon: string; run: () => void; danger?: boolean; disabled?: boolean; hint?: string };

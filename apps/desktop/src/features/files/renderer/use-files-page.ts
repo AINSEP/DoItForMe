@@ -1,26 +1,43 @@
 import { useT } from '@jini-ai/ui';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { folderColors, type FileEntry } from '../../../contracts/files.ts';
-import { useFormats } from '../../i18n/index.ts';
+import { folderColors, type FilesView } from '../contracts/index.ts';
+import { useFormats } from '../../../renderer/i18n/index.ts';
 import { bindFileActions } from './files-actions.ts';
 import type { FilesCommands } from './files-menu-entries.ts';
 import { folderOf, folderPath, folderRowId, isFolderRow, nextSort, placeRows, sortRows, type Row, type Sort } from './files-model.ts';
-import { pathLabel, usePersistedView, usePlace, useSelection } from './files-state.ts';
+import { pathLabel, usePlace, useSelection } from './files-state.ts';
 import { useFileAction, useFilesSnapshot, type FilesPorts } from './use-files.ts';
 import type { MenuAnchor } from './FilesMenu.tsx';
+
+export function useFilesView(files: FilesPorts['files']) {
+  const [preferences, setPreferences] = useState<FilesView>({ view: 'list', sort: 'name', direction: 'asc', inspector: 'details' });
+  useEffect(() => {
+    let live = true;
+    const refresh = () => void files.request({ type: 'view' }).then((value) => { if (live) setPreferences(value); }, () => undefined);
+    refresh();
+    const stop = files.onChanged({ listener: refresh });
+    return () => { live = false; stop(); };
+  }, [files]);
+  const update = async (input: Partial<FilesView>) => {
+    const value = await files.request({ type: 'view', ...input });
+    setPreferences(value);
+  };
+  return { preferences, update };
+}
 
 function useRows(ports: FilesPorts) {
   const { locale } = useFormats();
   const { snapshot, error } = useFilesSnapshot(ports);
   const place = usePlace(snapshot);
-  const [sort, setSort] = useState<Sort>({ key: 'name', direction: 1 });
+  const { preferences, update } = useFilesView(ports.files);
+  const sort: Sort = { key: preferences.sort, direction: preferences.direction === 'asc' ? 1 : -1 };
   const [search, setSearch] = useState({ query: '', everywhere: false });
   const rows = useMemo(() => (snapshot ? sortRows(placeRows({ snapshot, place: place.place, ...search }), sort, locale) : []), [snapshot, place.place, search, sort, locale]);
   const order = useMemo(() => rows.map((row) => row.id), [rows]);
   const flat = 'all' in place.place || Boolean(search.query.trim() && search.everywhere);
   const where = useMemo(() => (flat && snapshot ? (row: (typeof rows)[number]) => pathLabel(snapshot.folders,
     row.type === 'folder' ? row.folder.parentId : row.entry.folderId) : undefined), [flat, snapshot]);
-  return { snapshot, error, place, sort, setSort, search, setSearch, rows, order, where };
+  return { snapshot, error, place, sort, update, view: preferences.view, search, setSearch, rows, order, where };
 }
 
 /** Selects and scrolls to `?item=` (from "Show in Files" or the assistant) once the snapshot has it. */
@@ -35,10 +52,9 @@ function useRouteItem(item: string | undefined, ready: boolean, select: (ids: st
 function useOverlays() {
   const [renaming, setRenaming] = useState<string>();
   const [menu, setMenu] = useState<MenuAnchor & { ids: string[] }>();
-  const [look, setLook] = useState<FileEntry>();
   const [moving, setMoving] = useState<string[]>();
   const closeMenu = useCallback(() => setMenu(undefined), []);
-  return { renaming, setRenaming, menu, setMenu, closeMenu, look, setLook, moving, setMoving };
+  return { renaming, setRenaming, menu, setMenu, closeMenu, moving, setMoving };
 }
 
 export function useFilesPage(ports: FilesPorts) {
@@ -47,14 +63,13 @@ export function useFilesPage(ports: FilesPorts) {
   const selection = useSelection(data.order);
   const action = useFileAction();
   const actions = useMemo(() => bindFileActions({ ports, snapshot: data.snapshot, action, t }), [ports, data.snapshot, action, t]);
-  const [view, setView] = usePersistedView();
   const overlays = useOverlays();
   const uploadInput = useRef<HTMLInputElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   useRouteItem(data.place.item, Boolean(data.snapshot), selection.set);
   const folder = 'all' in data.place.place ? null : data.place.place.folder;
   const trail = data.snapshot ? folderPath(data.snapshot.folders, folder) : [];
-  return { ports, t, ...data, selection, action, actions, view, setView, overlays, uploadInput, searchInput, folder, trail };
+  return { ports, t, ...data, selection, action, actions, overlays, uploadInput, searchInput, folder, trail };
 }
 
 export type FilesPageState = ReturnType<typeof useFilesPage>;
@@ -63,7 +78,7 @@ function entryOf(state: FilesPageState, id: string) {
   return state.snapshot?.items.find((entry) => entry.key === id);
 }
 
-function rowCommands(state: FilesPageState): Pick<FilesCommands, 'open' | 'look' | 'rename' | 'duplicate' | 'remove' | 'moveDialog'> {
+function rowCommands(state: FilesPageState): Pick<FilesCommands, 'open' | 'rename' | 'duplicate' | 'remove' | 'moveDialog'> {
   const { overlays, actions, selection } = state;
   return {
     open: (id) => {
@@ -71,7 +86,6 @@ function rowCommands(state: FilesPageState): Pick<FilesCommands, 'open' | 'look'
       const entry = entryOf(state, id);
       if (entry) void actions.open(entry);
     },
-    look: (id) => overlays.setLook(entryOf(state, id)),
     rename: (id) => {
       const folder = isFolderRow(id) && !state.order.includes(id) ? state.snapshot?.folders.find((entry) => entry.id === folderOf(id)) : undefined;
       if (folder) { state.place.go(folder.parentId); selection.set([id]); }
@@ -98,8 +112,11 @@ export function filesCommands(state: FilesPageState): FilesCommands {
       overlays.setRenaming(folderRowId(created.id));
     }),
     upload: () => state.uploadInput.current?.click(),
-    view: state.setView,
-    sort: (key) => state.setSort((current) => nextSort(current, key)),
+    view: (view) => void action.run(() => state.update({ view })),
+    sort: (key) => {
+      const next = nextSort(state.sort, key);
+      void action.run(() => state.update({ sort: next.key, direction: next.direction === 1 ? 'asc' : 'desc' }));
+    },
   };
 }
 

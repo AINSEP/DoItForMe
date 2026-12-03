@@ -1,12 +1,11 @@
 import { useT } from '@jini-ai/ui';
 import type { DragEvent, KeyboardEvent } from 'react';
-import { IconButton } from '../../components/ShellChrome.tsx';
-import { EmptyState, PageHeading } from '../PageLayout.tsx';
+import { IconButton } from '../../../renderer/components/ShellChrome.tsx';
+import { EmptyState, PageHeading } from '../../../renderer/pages/PageLayout.tsx';
 import { FilesBrowser } from './FilesBrowser.tsx';
 import { ContextMenu } from './FilesMenu.tsx';
 import { FolderTree } from './FolderTree.tsx';
 import { MoveDialog } from './MoveDialog.tsx';
-import { QuickLook } from './QuickLook.tsx';
 import { FilesDnd, useFolderDrop } from './files-dnd.tsx';
 import { handleFilesKey } from './files-keys.ts';
 import { menuEntries } from './files-menu-entries.ts';
@@ -69,7 +68,7 @@ function keyCommands(state: FilesPageState) {
     order: state.order, selection: state.selection,
     columns: () => (state.view === 'grid' ? getComputedStyle(document.querySelector('.difm-files-grid') ?? document.body).gridTemplateColumns.split(' ').length || 1 : 1),
     open: () => { for (const id of selected().slice(0, 1)) commands.open(id); },
-    look: () => { if (state.overlays.look) state.overlays.setLook(undefined); else single(commands.look)(); },
+    look: single(commands.open),
     remove: () => { if (state.selection.selected.size) commands.remove(selected()); },
     rename: single(commands.rename), duplicate: single(commands.duplicate), newFolder: commands.newFolder,
     up: () => { if (!state.place.all && state.trail.length) state.place.go(state.trail.at(-2)?.id ?? null); },
@@ -118,8 +117,6 @@ function Overlays({ state }: { state: FilesPageState }) {
   const { overlays, snapshot } = state;
   return <>
     {overlays.menu && <ContextMenu anchor={overlays.menu} label={t('File actions')} entries={menuEntries(menuRows(state, overlays.menu.ids), filesCommands(state), t)} onClose={overlays.closeMenu} />}
-    {overlays.look && <QuickLook entry={overlays.look} ports={state.ports} onClose={() => overlays.setLook(undefined)}
-      onOpen={() => { const entry = overlays.look!; overlays.setLook(undefined); void state.actions.open(entry); }} />}
     {overlays.moving && snapshot && <MoveDialog ids={overlays.moving} folders={snapshot.folders} current={state.folder} onClose={() => overlays.setMoving(undefined)}
       onMove={(folder) => { const ids = overlays.moving!; overlays.setMoving(undefined); void state.actions.moveTo(ids, folder); }} />}
   </>;
@@ -133,8 +130,8 @@ export default function FilesPage({ ports }: { ports: FilesPorts }) {
   return <div className="difm-page difm-files-page" onKeyDown={(event: KeyboardEvent) => handleFilesKey(event, keyCommands(state))}
     onDragOver={(event) => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); }} onDrop={(event) => osDrop(state, event)}>
     <PageHeading title={title} />
-    <Toolbar state={state} />
     <FilesDnd snapshot={state.snapshot} selected={state.selection.selected} select={state.selection.set} moveTo={(ids, folder) => void state.actions.moveTo(ids, folder)}>
+      <Toolbar state={state} />
       <div className="difm-files-layout">
         <FolderTree folders={state.snapshot?.folders ?? []} current={state.folder} all={state.place.all} go={state.place.go} showAll={state.place.showAll}
           menu={(event, id) => { event.preventDefault(); state.selection.set([id]); state.overlays.setMenu({ x: event.clientX, y: event.clientY, ids: [id] }); }} />

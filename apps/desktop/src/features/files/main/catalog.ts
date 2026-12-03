@@ -1,12 +1,14 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import type { Library, LibraryItem } from '@difm/library';
-import type { FileEntry, FileItemType, FileKindLabel, FilePreviewKind } from '../../contracts/files.ts';
-import { officeFileKind, officeHref } from '../../contracts/office.ts';
-import { liveRecord } from '../trash/service.ts';
+import { libraryFileHref } from '../contracts/index.ts';
+import type { FileEntry, FileItemType, FileKindLabel, FilePreviewKind } from '../contracts/index.ts';
+import type { OfficeItem } from '../../../contracts/office.ts';
+import { officeFileKind, officeHref } from '../../../contracts/office.ts';
+import { liveRecord } from '../../../main/trash/service.ts';
 
 type Entry = Omit<FileEntry, 'folderId'>;
 const can = (rename: boolean, duplicate: boolean, remove: boolean) => ({ rename, duplicate, delete: remove });
-const textTypes = new Set(['application/json', 'application/rtf', 'application/x-subrip', 'image/svg+xml']);
+const textTypes = new Set(['application/json', 'application/x-subrip', 'application/xml']);
 
 const officeKinds = { Document: ['Document', 'document'], Spreadsheet: ['Spreadsheet', 'sheet'] } as const;
 
@@ -18,8 +20,9 @@ function libraryKind(item: LibraryItem): readonly [FileKindLabel, FilePreviewKin
   if (item.kind === 'video') return ['Video', 'video'];
   if (item.mime.startsWith('audio/')) return ['Audio', 'audio'];
   if (/presentation|powerpoint/u.test(item.mime)) return ['Presentation', 'none'];
-  if (item.mime.startsWith('text/') || textTypes.has(item.mime)) return ['Text', 'text'];
-  if (item.kind === 'document') return ['Document', 'text'];
+  if (item.mime.startsWith('text/') || textTypes.has(item.mime) || /\.(?:md|markdown|log|js|mjs|cjs|ts|jsx|tsx|py|rb|rs|go|java|kt|swift|c|cc|cpp|h|css|scss|sh|bash|sql|ya?ml|toml|ini|xml|jsonl)$/iu.test(item.name)) return ['Text', 'text'];
+  if (item.mime === 'application/msword') return ['Document', 'text'];
+  if (item.kind === 'document') return ['Document', 'none'];
   return ['File', 'none'];
 }
 
@@ -28,7 +31,7 @@ export function libraryEntry(item: LibraryItem): Entry {
   const media = item.kind === 'image' || item.kind === 'video';
   return {
     key: `library:${item.id}`, type: 'library', id: item.id, name: item.name, kind, preview, mime: item.mime, size: item.size,
-    modified: Date.parse(item.created) || undefined, href: `#/${media ? 'library-media' : 'library'}/${item.id}`,
+    tags: [...item.tags], modified: Date.parse(item.created) || undefined, href: preview === 'pdf' ? `#/pdfs/${item.id}` : libraryFileHref(item.id),
     app: media ? '#/library-media' : '#/library', libraryId: item.id, ...(officeFileKind(item) ? { office: true } : {}),
     can: can(true, true, true),
   };
@@ -88,7 +91,7 @@ function lazyQueries(db: DatabaseSync) {
   };
 }
 
-export function createFileCatalog({ db, library }: { db: DatabaseSync; library: Library }) {
+export function createFileCatalog({ db, library, officeItem }: { db: DatabaseSync; library: Library; officeItem: (id: string) => OfficeItem }) {
   const queries = lazyQueries(db);
   const sources: Record<FileItemType, () => Entry[]> = {
     library: () => listLibrary(library),
@@ -101,10 +104,22 @@ export function createFileCatalog({ db, library }: { db: DatabaseSync; library: 
     try { return source(); } catch { return []; }
   });
   const find = (key: string) => {
-    const [type] = key.split(':', 1) as [FileItemType];
-    const found = sources[type]?.().find((entry) => entry.key === key);
-    if (!found) throw new Error('This item is unavailable.');
-    return found;
+    const [type, id] = key.split(':') as [FileItemType, string];
+    if (type === 'library') {
+      const item = library.get({ id });
+      if (item) return libraryEntry(item);
+    } else if (type === 'office') {
+      const item = officeItem(id);
+      if (!item.trashed) {
+        const original = item.reference?.startsWith('LIB:') && library.get({ id: item.reference.slice(4) });
+        if (original) return libraryEntry(original);
+        if (!item.reference?.startsWith('LIB:')) return officeEntry(item);
+      }
+    } else {
+      const item = sources[type]?.().find((entry) => entry.key === key);
+      if (item) return item;
+    }
+    throw new Error('This item is unavailable.');
   };
   return { list, find };
 }

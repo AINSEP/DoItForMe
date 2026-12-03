@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DifmBridge } from '../../../contracts/bridge.ts';
-import type { FilesSnapshot } from '../../../contracts/files.ts';
+import type { FilesSnapshot } from '../contracts/index.ts';
 
 export type FilesPorts = Pick<DifmBridge, 'library' | 'pdf' | 'views' | 'decks' | 'design' | 'notes'> & { files: NonNullable<DifmBridge['files']> };
 
