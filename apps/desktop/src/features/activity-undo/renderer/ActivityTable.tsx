@@ -3,7 +3,7 @@ import { useFormats } from '../../../renderer/i18n/index.ts';
 import './activity-table.css';
 
 const columns = [
-  ['Time', '14.5%'], ['Tool', '12%'], ['Principal', '12.5%'], ['Agent and run', '10%'], ['Source', '11%'],
+  ['Time', '14.5%'], ['Tool', '11%'], ['Principal', '12.5%'], ['Agent and run', '11%'], ['Source', '11%'],
   ['Risk', '6%'], ['Approval', '9%'], ['Outcome', '9%'], ['Duration', '7%'], ['Input digest', '9%'],
 ] as const;
 
