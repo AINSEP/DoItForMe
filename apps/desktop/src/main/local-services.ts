@@ -594,6 +594,14 @@ function wireAppData({ commands, tasks, views, ...ports }: Omit<Parameters<typeo
     sidebarGroups: () => createNavModel({ panels: panels(), defaultPanelId: HOME_PANEL_ID }).groups });
 }
 
+function bindAutoPlugins({ db, packages, values, publishChange }: {
+  db: ReturnType<typeof openDesktopDatabase>['db']; packages: ReturnType<typeof createPluginPackages>;
+  values: ReturnType<typeof createAppValues>; publishChange: ServicePorts['publishChange'];
+}) {
+  return createDesktopAutoPlugins({ db, packages, readMode: () => values.read({ key: 'agentPlugins' }),
+    writeMode: (mode) => { values.setAll({ entries: [['agentPlugins', mode]] }); publishChange({ channel: APP_DATA_CHANNELS.changed }); } });
+}
+
 export async function startServices(input: ServicePorts) {
   const ports = { ...input, ipcMain: redactedIpc(input.ipcMain) };
   const { userData, appVersion, publishChange, word, ipcMain, sender, logger } = ports;
@@ -615,11 +623,9 @@ export async function startServices(input: ServicePorts) {
     trash, packages, call: mcp.callPlugin, notifications, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
   registerTranscriptionCommands({ registry, ...library, ...pluginTools });
-  const autoPlugins = createDesktopAutoPlugins({ db, packages, readMode: () => values.read({ key: 'agentPlugins' }),
-    writeMode: (mode) => { values.setAll({ entries: [['agentPlugins', mode]] }); publishChange({ channel: APP_DATA_CHANNELS.changed }); } });
-  const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, autoPlugins,
+  const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library,
     views: { ...views, openPage: (route: string) => commands.navigate({ page: route.slice(2) }), openOffice: (route: string) => commands.navigate({ page: route.slice(2) }) },
-    activity, fastApi, skills, phoneArtifacts, browser, postWrite,
+    activity, fastApi, skills, phoneArtifacts, browser, postWrite, autoPlugins: bindAutoPlugins({ db, packages, values, publishChange }),
     credentialTools: { cards, secrets, request: credentialRequests.tool },
     pluginTools: { ...pluginTools, requestCredential: credentialRequests.tool.handler },
     extraTools: [buildLearnedSkillTool({ skills }), ...bindScheduleTools({ schedules })],

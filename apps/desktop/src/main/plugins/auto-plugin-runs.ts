@@ -24,8 +24,11 @@ const workspaceId = 'difm';
 const maxFullGuidanceBytes = 32_000;
 const discoveryPointer = 'Agent Plugins may have guidance for this request. Find one with invoke plugin.searchLocal and load it with invoke plugin.load before acting in its domain.';
 
+/** Tool id of Jini's load registration; the command registry exposes it as plugin.load. */
+export const loadAgentPluginToolId = 'load_agent_plugin';
+
 export const loadAgentPluginCatalog = [{
-  name: 'load_agent_plugin',
+  name: loadAgentPluginToolId,
   description: 'Load an installed Agent Plugin\'s guidance by pluginId before acting in its domain. Optional skill selects another declared skill and file reads a supporting file relative to that skill folder (default SKILL.md). Find ids with plugin.searchLocal.',
   sideEffects: 'none', authorization: { permission: 'desktop.assistant.use' },
   inputSchema: { type: 'object', additionalProperties: false, required: ['pluginId'], properties: {
@@ -71,6 +74,54 @@ function pickVariant(offer: AgentPluginGuidanceOffer) {
   return offer.fullPrefix ? { variant: 'pointer' as const, text: discoveryPointer, delivered: [] } : { variant: 'none' as const, text: '', delivered: [] };
 }
 
+type RunDeps = Parameters<typeof createScopedAutomaticPluginRuns>[0]['deps'];
+
+const loadCopy: RunDeps['copy'] = {
+    preferenceBeforeAnswer: 'Your Agent Plugins setting changed before this card opened. Nothing was loaded.',
+    preferenceAfterAnswer: 'Your Agent Plugins setting changed while this card was open. Nothing was loaded.',
+    loadNotes: ({ pluginId }) => ({
+      loaded: '',
+      'installed-but-inactive': `Read-only guidance from an installed plugin that is off. Its tools stay unavailable until the owner enables ${pluginId}.`,
+      excluded: 'This plugin is excluded from this chat. No guidance was loaded.',
+      untrusted: 'This plugin failed the installed-package check. No guidance was loaded.',
+      missing: 'This plugin is not installed. No guidance was loaded.',
+      off: 'Agent Plugins are off for this chat. No guidance was loaded.',
+      cancelled: 'The plugin load was cancelled. No guidance was loaded.',
+      unavailable: 'This plugin\'s guidance could not be read. No guidance was loaded.',
+    }),
+};
+
+type Store = ReturnType<typeof bindStateStore>;
+type TurnInput = { conversationId: string; query: string; turn: AutoPluginTurn; signal: AbortSignal };
+
+function turnContext(store: Store, { conversationId, query, turn, signal }: TurnInput) {
+  return {
+    principal: agentPluginPrincipal, conversationId, state: store.read(conversationId), query: query.slice(0, 16_000), pinned: [], signal,
+    emitSurface: ({ channel, payload }: { channel: string; payload: Record<string, unknown> }) => {
+      if (channel === 'text_delta' && typeof payload['delta'] === 'string') turn.notice?.(payload['delta'].trim());
+      return Promise.resolve();
+    },
+    publish: ({ conversationId: id, state }: { conversationId: string; state: ChatAgentPluginState }) => {
+      store.write(id, state);
+      return Promise.resolve();
+    },
+  };
+}
+
+function buildRuns({ packages, readMode, writeMode, list, rank, askAgentPluginChoice }: Omit<Ports, 'db'> & Pick<RunDeps, 'list' | 'rank'> & {
+  askAgentPluginChoice: AskAgentPluginChoice;
+}) {
+  return createScopedAutomaticPluginRuns({ deps: {
+    workspaceId, preferences: bindPreferences({ read: readMode, write: writeMode }), siteTitleReady: Promise.resolve(),
+    list, rank, resolveForEntry: () => bindAgentPluginResolver({ packages }), formatPluginToolPointer,
+    createAutomaticAgentPluginUse, readChatAgentPluginState,
+    catalog: loadAgentPluginCatalog, metadata: {}, derivedRisk: new Map([[loadAgentPluginToolId, 'none']]),
+    catalogModule: 'apps/desktop/src/main/plugins/auto-plugin-runs.ts',
+    copy: loadCopy,
+    warn: (error) => { console.warn('[difm] Agent Plugin guidance unavailable', error instanceof Error ? error.message : 'unknown error'); },
+  }, surfaces: {} as ChatDeleteSurfaceDeps, askAgentPluginChoice });
+}
+
 /** Jini's automatic plugin runs over DIFM's plugin registry, preferences and per-chat state. */
 export function createDesktopAutoPlugins({ db, packages, readMode, writeMode }: Ports) {
   const store = bindStateStore(db);
@@ -83,48 +134,15 @@ export function createDesktopAutoPlugins({ db, packages, readMode, writeMode }: 
     const allowed = ask ? await ask({ matches, signal }) : false;
     return allowed ? { action: 'use', selected: matches.map(({ id }) => id) } : { action: 'skip', selected: [] };
   };
-  const runs = createScopedAutomaticPluginRuns({ deps: {
-    workspaceId, preferences: bindPreferences({ read: readMode, write: writeMode }), siteTitleReady: Promise.resolve(),
-    list, rank, resolveForEntry: () => bindAgentPluginResolver({ packages }), formatPluginToolPointer,
-    createAutomaticAgentPluginUse, readChatAgentPluginState,
-    catalog: loadAgentPluginCatalog, metadata: {}, derivedRisk: new Map([['load_agent_plugin', 'none']]),
-    catalogModule: 'apps/desktop/src/main/plugins/auto-plugin-runs.ts',
-    copy: {
-      preferenceBeforeAnswer: 'Your Agent Plugins setting changed before this card opened. Nothing was loaded.',
-      preferenceAfterAnswer: 'Your Agent Plugins setting changed while this card was open. Nothing was loaded.',
-      loadNotes: ({ pluginId }) => ({
-        loaded: '',
-        'installed-but-inactive': `Read-only guidance from an installed plugin that is off. Its tools stay unavailable until the owner enables ${pluginId}.`,
-        excluded: 'This plugin is excluded from this chat. No guidance was loaded.',
-        untrusted: 'This plugin failed the installed-package check. No guidance was loaded.',
-        missing: 'This plugin is not installed. No guidance was loaded.',
-        off: 'Agent Plugins are off for this chat. No guidance was loaded.',
-        cancelled: 'The plugin load was cancelled. No guidance was loaded.',
-        unavailable: 'This plugin\'s guidance could not be read. No guidance was loaded.',
-      }),
-    },
-    warn: (error) => { console.warn('[difm] Agent Plugin guidance unavailable', error instanceof Error ? error.message : 'unknown error'); },
-  }, surfaces: {} as ChatDeleteSurfaceDeps, askAgentPluginChoice });
-
-  const context = ({ conversationId, query, turn, signal }: { conversationId: string; query: string; turn: AutoPluginTurn; signal: AbortSignal }) => ({
-    principal: agentPluginPrincipal, conversationId, state: store.read(conversationId), query: query.slice(0, 16_000), pinned: [], signal,
-    emitSurface: ({ channel, payload }: { channel: string; payload: Record<string, unknown> }) => {
-      if (channel === 'text_delta' && typeof payload['delta'] === 'string') turn.notice?.(payload['delta'].trim());
-      return Promise.resolve();
-    },
-    publish: ({ conversationId: id, state }: { conversationId: string; state: ChatAgentPluginState }) => {
-      store.write(id, state);
-      return Promise.resolve();
-    },
-  });
+  const runs = buildRuns({ packages, readMode, writeMode, list, rank, askAgentPluginChoice });
 
   /** Offer, choose the variant that fits the CLI argument, then commit only what was delivered in full. */
-  async function guidanceForTurn({ conversationId, query, turn, signal }: { conversationId: string; query: string; turn: AutoPluginTurn; signal: AbortSignal }) {
+  async function guidanceForTurn({ conversationId, query, turn, signal }: TurnInput) {
     if (!query.trim()) return '';
     const scope = { runId: turn.turnId, attempt: 1, principalId: agentPluginPrincipal.id };
     if (turn.ask) asks.set(conversationId, turn.ask);
     try {
-      const offer = await runs.offer({ runId: turn.turnId, messageId: turn.turnId, context: context({ conversationId, query, turn, signal }),
+      const offer = await runs.offer({ runId: turn.turnId, messageId: turn.turnId, context: turnContext(store, { conversationId, query, turn, signal }),
         scope, offerId: randomUUID(), isAttemptLive: () => Promise.resolve(!signal.aborted) });
       const chosen = pickVariant(offer);
       await runs.commit({ scope, offerId: offer.offerId, deliveredIds: chosen.delivered });

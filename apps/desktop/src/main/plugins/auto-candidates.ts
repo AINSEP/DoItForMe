@@ -61,14 +61,28 @@ const framing = "The SKILL.md above is this Agent Plugin's own instructions. Fol
  * DIFM's resolver port for Jini's automatic-use controller. Jini's own resolver reads its activations.json
  * and only the eponymous skill; DIFM keeps enablement in its registry and many plugins name skills by task.
  */
+type Located = { ok: true; record: PluginRecord; chosen: PluginRecord['skills'][number]; target: string } | { ok: false; reason: string };
+
+function locate(packages: Packages, { pluginId, skill, file }: Request, allowInactive: boolean): Located {
+  const record = packages.find({ id: pluginId });
+  if (!record || record.family !== 'agent') return { ok: false, reason: `Agent Plugin '${pluginId}' is not installed.` };
+  if (!record.enabled && !allowInactive) return { ok: false, reason: `Agent Plugin '${pluginId}' is off.` };
+  const chosen = entrySkill(record, skill);
+  const target = chosen && skillFile(chosen, file);
+  if (!chosen || !target) return { ok: false, reason: `Agent Plugin '${pluginId}' has no readable skill by that name.` };
+  return { ok: true, record, chosen, target };
+}
+
+/**
+ * DIFM's resolver port for Jini's automatic-use controller. Jini's own resolver reads its activations.json
+ * and only the eponymous skill; DIFM keeps enablement in its registry and many plugins name skills by task.
+ */
 export function bindAgentPluginResolver({ packages }: { packages: Packages }) {
-  return async ({ pluginId, skill, file }: Request, { allowInactiveGuidance = false }: { allowInactiveGuidance?: boolean } = {}): Promise<ResolveAgentPluginRefsResult> => {
-    const record = packages.find({ id: pluginId });
-    if (!record || record.family !== 'agent') return { ok: false, reason: `Agent Plugin '${pluginId}' is not installed.` };
-    if (!record.enabled && !allowInactiveGuidance) return { ok: false, reason: `Agent Plugin '${pluginId}' is off.` };
-    const chosen = entrySkill(record, skill);
-    const target = chosen && skillFile(chosen, file);
-    if (!chosen || !target) return { ok: false, reason: `Agent Plugin '${pluginId}' has no readable skill by that name.` };
+  return async (request: Request, { allowInactiveGuidance = false }: { allowInactiveGuidance?: boolean } = {}): Promise<ResolveAgentPluginRefsResult> => {
+    const found = locate(packages, request, allowInactiveGuidance);
+    if (!found.ok) return found;
+    const { record, chosen, target } = found;
+    const { pluginId } = request;
     const content = await packages.effectiveFile({ id: pluginId, file: target }).catch(() => undefined);
     if (content === undefined) return { ok: false, reason: `Agent Plugin '${pluginId}' has no readable '${target}'.` };
     const note = record.enabled ? '' : `Agent Plugin '${pluginId}' is installed, off. Read-only guidance follows; its tools are unavailable until enabled.\n\n`;

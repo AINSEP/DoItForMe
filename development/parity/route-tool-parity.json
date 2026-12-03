@@ -645,9 +645,11 @@
       ]
     },
     "ipc difm:plugins:list": {
-      "note": "Chat reads an enabled plugin when given its ID.",
+      "note": "Chat reads an enabled plugin when given its ID. Agent Plugin guidance also loads automatically per turn (Settings: Automatic, Ask first, Off); chat can search installed plugins (plugin.searchLocal) and load one (plugin.load).",
       "tools": [
-        "read_installed_plugin"
+        "read_installed_plugin",
+        "search_agent_plugin_local",
+        "load_agent_plugin"
       ]
     },
     "ipc difm:plugins:preview": {

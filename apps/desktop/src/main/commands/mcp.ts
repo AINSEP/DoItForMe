@@ -88,6 +88,10 @@ function session({ scopeOf, registry, context, options, guidance }: {
     const info = registry.describe(id);
     return Boolean(info && allowed(scopeOf({ runId: context.run.id }), id, info));
   };
+  const guided = (result: unknown, command: string, capabilities?: readonly string[]) => {
+    if (!guidance || !capabilities?.length) return result;
+    return withGuidance(result, () => guidance({ runId: context.run.id, command, capabilities, signal: context.signal }));
+  };
   return {
     permitted,
     invoke: ({ command, input }: z.infer<typeof operation>, readOnly: boolean) => {
@@ -96,10 +100,7 @@ function session({ scopeOf, registry, context, options, guidance }: {
       if (!info || !permitted(id) || (readOnly && info.risk !== 'read')) throw new Error('This command is unavailable in the current run.');
       scope?.phone?.check();
       scope?.reportCommand?.(id);
-      const result = registry.invoke(id, input, caller);
-      const capabilities = info.guidanceCapabilities;
-      if (!guidance || !capabilities?.length) return result;
-      return withGuidance(result, () => guidance({ runId: context.run.id, command: id, capabilities, signal: context.signal }));
+      return guided(registry.invoke(id, input, caller), id, info.guidanceCapabilities);
     },
     undo: () => {
       if (!scope?.libraryChatId || scope.toolProfile !== 'full' || scope.task || isBackground(scope)) throw new Error('Undo is available in a full chat.');

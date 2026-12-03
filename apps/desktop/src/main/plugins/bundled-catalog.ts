@@ -52,12 +52,18 @@ async function seedOne({ registry, agent, taskData, entry }: Ports & { entry: En
   const i18n = readAgentPluginCatalogs(files);
   if (await refreshIfCurrent({ registry, installed, entry, digest: sha256, mcpServers, i18n })) return;
   if (installed && !canReplace({ installed, version, digest: sha256, replaces: contributions?.replacesDigests })) return;
-  const uiFiles = hashUiFiles(files, contributions?.ui);
   const result = await agent.load({ ...archive, previewOnly: false });
   const name = displayName({ entry, declared: contributions?.displayName, preview: preview.displayName, id });
-  const record = bundledRecord({ result, id, name, version, sha256, contributions, uiFiles, mcpServers, reviewedPages: entry.reviewedPages, i18n });
+  const record = bundledRecord({ result, id, name, version, sha256, contributions, uiFiles: hashUiFiles(files, contributions?.ui), mcpServers, reviewedPages: entry.reviewedPages, i18n });
   taskData.publish({ record, definitions: taskDefinitions({ content: files.get('plugin.json')?.toString('utf8') }) });
-  if (!installed && contributions?.enabledByDefault && !mcpServers.length) registry.toggle({ id, enabled: true });
+  if (shouldEnableOnFirstInstall({ installed, contributions, mcpServers })) registry.toggle({ id, enabled: true });
+}
+
+/** A serverless bundled plugin marked enabledByDefault is switched on when first installed, never afterwards. */
+function shouldEnableOnFirstInstall({ installed, contributions, mcpServers }: {
+  installed?: PluginRecord; contributions?: PluginRecord['contributions']; mcpServers: PluginRecord['mcpServers'];
+}) {
+  return !installed && Boolean(contributions?.enabledByDefault) && !mcpServers.length;
 }
 
 function bundledRecord({ result, id, name, version, sha256, contributions, uiFiles, mcpServers, reviewedPages, i18n }: {
