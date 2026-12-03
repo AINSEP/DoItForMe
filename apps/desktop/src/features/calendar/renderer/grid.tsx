@@ -121,7 +121,11 @@ export function CalendarGrid({ data, saving, createDraft, select, shift, ...port
         selection.view.calendar.unselect();
       }}
       eventClick={({ event }) => select(event.id)}
-      eventDidMount={({ event, el }) => { el.setAttribute('aria-label', t('{source}: {title}', { source: t(sourceFor(event)), title: event.title })); }}
+      eventDidMount={({ event, el }) => {
+        const label = t('{source}: {title}', { source: t(sourceFor(event)), title: event.title });
+        el.setAttribute('aria-label', label);
+        el.title = label;
+      }}
       eventAllow={(drop, event) => !saving && (!event?.id.startsWith('task:') || drop.allDay)}
       eventDrop={shift} eventResize={shift} />
   </div>;

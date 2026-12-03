@@ -79,6 +79,7 @@
 .difm-calendar .fc .fc-event .fc-event-main { color: var(--fg); }
 .difm-calendar .fc-list-event-dot { border-color: var(--calendar-source); }
 .difm-calendar .fc .fc-event-title { font-weight: 600; }
+.difm-calendar .fc-daygrid-event .fc-event-title { text-overflow: ellipsis; }
 .difm-calendar-tabs { padding: var(--space-2); border-block-end: var(--border-width) solid var(--border); }
 .difm-calendar-tabs button { flex: 1; }
 .difm-calendar-tabs button[aria-selected='true'] { background: var(--accent-dim); color: var(--selected-text-on-tint); }
