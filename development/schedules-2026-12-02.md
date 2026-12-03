@@ -31,3 +31,28 @@ Inspected light and dark screenshots at 1280 and 1440 pixels. Shortened cadence 
 Native tray, login startup, physical sleep, and real-engine turns need desktop verification. Coordinator eval cases cover reminder creation, background discovery and run navigation. The agy dependency is recorded separately. [Jini request](jini-requests-schedules.md)
 
 GitHub reported the same `origin/main` commit as the worktree base. The sandbox blocked writes to the linked Git index and CLI fetch could not authenticate, so the local commits use an alternate index. The browser test fixture stopped by PID. The original dev launcher detached PID 15631 and the sandbox denied signaling it. Its throwaway schedules are paused and no runs were in flight.
+
+## Verification (Sonnet)
+
+Gates exit 0 (before and after fixes). Ran on the bundled Chromium, port 5249, throwaway data dirs, fake data only.
+
+**Evals** (`--page schedules`, 5 cases x 2 engines): first run Codex 5/5, Claude 3/5. Claude failures: `schedules-create` (it passed `timezone: "local"`, schedule.create rejected it, and it could not find the zone) and `schedules-open-history` (one invalid first guess at schedule.history input). After the fixes below, Claude passed `schedules-create` 2/2 and `schedules-open-history` 2/2.
+
+**Real chat flow** (create "every weekday at 9am, summarize my overdue to-dos", list, pause, resume, delete), approvals auto-accepted:
+
+| Surface | Engine | Result | Failed tools |
+| --- | --- | --- | --- |
+| Main chat | Claude | pass, 75 s | 0 |
+| Main chat | Codex | pass, 460 s | 0 (6 known Jini 404s) |
+| Side panel | Claude | pass, 82 s | 0 |
+| Side panel | Codex | schedule deleted, 459 s | 1: schedule.delete (invalid, self-corrected) |
+
+**"Run it in the background"** (side panel, both engines): the tool refuses in browser mode ("Background preferences are available in the desktop app"), and both engines reported that honestly and did not enable anything. The approval card itself needs the desktop app, so it is not verified here. One schedule.background (invalid) per engine, which is the refusal. A deny-all variant stalled the create approval for 10 to 20 minutes, so it proved nothing.
+
+**Catch-up and duplicates** (real stop, wait past the slot, restart on the same data dir, no fake clock): the slot was due 08:09, relaunch at 08:11. "CU on" ran once as a `catch-up` run and "CU off" recorded one `skipped` run ("set to skip missed runs"). A second relaunch left 2 runs and 2 slot claims.
+
+**UI** (500 schedules, run history, Check result, light and dark): [light list](schedules-2026-12-02/check/light-list.png), [dark list](schedules-2026-12-02/check/dark-list.png), [light Check result](schedules-2026-12-02/check/light-checkresult.png), [dark Check result](schedules-2026-12-02/check/dark-checkresult.png). Rows are aligned, the badge is readable in both themes and the run details read well. The run was marked interrupted by a direct DB edit.
+
+**Fixes:** `schedule.context` now returns the user's IANA `timeZone`, and its description tells agents to use it. `schedule.history` now documents its inputs (id, before; no name or limit).
+
+**Left:** the background approval card, tray and login startup need the desktop app. Codex takes 75 to 105 s per turn. Codex's first schedule.delete call in the side panel was invalid before it recovered.

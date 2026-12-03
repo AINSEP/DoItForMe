@@ -207,13 +207,14 @@ function registerScheduleReads(registry: DesktopRegistry, schedules: Schedules) 
       const all = schedules.list();
       return { schedules: all.slice(offset, limit === undefined ? undefined : offset + limit), total: all.length, proposals: schedules.proposals.list() };
     } });
-  registerAction(registry, { id: 'schedule.context', description: 'List available engines, schedule templates, readers, delivery routes, and desktop background preferences.',
+  registerAction(registry, { id: 'schedule.context', description: 'List available engines, schedule templates, readers, delivery routes, desktop background preferences, and the user\'s IANA timeZone (use it as the timezone of new schedules).',
     input: context.omit({ action: true }), risk: 'read', background: true,
     apply: async (_input, caller) => {
       const { chats, ...options } = await schedules.context();
-      return caller.actor === 'user' ? { ...options, chats } : options;
+      const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      return caller.actor === 'user' ? { ...options, chats, timeZone } : { ...options, timeZone };
     } });
-  registerAction(registry, { id: 'schedule.history', description: 'Read recent runs and their cursors from one or all schedules.',
+  registerAction(registry, { id: 'schedule.history', description: 'Read the latest 31 runs and their cursors, newest first, from one or all schedules. Optional input: id (schedule id, from schedule.overview) and before (run cursor, for the next older page). There is no name or limit field.',
     input: history.omit({ action: true }), risk: 'read', background: true,
     apply: (request) => schedules.history({ ...request, limit: 31 }) });
 }
