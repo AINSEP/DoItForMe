@@ -49,18 +49,44 @@ function observeNative({ activity, runId, agent, data, pending }: {
   }
 }
 
-type LiveRun = { agent: string; text: string; sawText: boolean; overflow: boolean; pending: Map<string, number> };
+type LiveRun = { agent: string; text: string; sawText: boolean; overflow: boolean; step: boolean; pending: Map<string, number> };
 const maxReplyChars = 1_000_000;
+const stepPayloads = new Set<RunAgentPayload['type']>(['tool_use', 'a2ui', 'mcp-ui']);
+// Codex exec reports every agent_message whole, so each text_delta is its own message.
+const wholeMessageAgents = new Set(['codex']);
+
+function newLines(text: string, at: 'start' | 'end') {
+  return (at === 'start' ? /^\n*/u : /\n*$/u).exec(text)![0].length;
+}
+
+/** A blank line (a Markdown paragraph break) between text runs that a tool or card sat between,
+ *  matching @jini-ai/chat's ASSISTANT_STEP_SEPARATOR rule for saved content. */
+function stepSeparator(run: LiveRun, delta: string) {
+  if (!run.text || !delta || !(run.step || wholeMessageAgents.has(run.agent))) return '';
+  run.step = false;
+  return '\n'.repeat(Math.max(0, 2 - newLines(run.text, 'end') - newLines(delta, 'start')));
+}
 
 function bufferText(run: LiveRun | undefined, delta: string) {
   if (!run) return;
   run.sawText ||= Boolean(delta.trim());
   if (run.overflow) return;
-  run.overflow = run.text.length + delta.length > maxReplyChars;
-  run.text = run.overflow ? '' : run.text + delta;
+  const text = stepSeparator(run, delta) + delta;
+  run.overflow = run.text.length + text.length > maxReplyChars;
+  run.text = run.overflow ? '' : run.text + text;
+}
+
+/** A tool call or card ends the text before it: that text is a whole message, never a sentence fragment. */
+export function isStepPayload(data: RunAgentPayload) {
+  return stepPayloads.has(data.type);
+}
+
+function markStep(run: LiveRun | undefined, data: RunAgentPayload) {
+  if (run && isStepPayload(data)) run.step = true;
 }
 
 function scrubAgent(data: RunAgentPayload, run: LiveRun | undefined): RunAgentPayload {
+  markStep(run, data);
   if (data.type === 'tool_use') return redactData({ ...data, input: null, ...(data.bridgeCall ? { bridgeCall: { ...data.bridgeCall, input: null } } : {}) });
   if (data.type === 'text_delta') {
     bufferText(run, data.delta);
@@ -101,7 +127,7 @@ export function bindRunActivity({ eventLog, activity, observeResult, observePhon
   const rawTextForRun = (runId: string) => runs.get(runId)?.text ?? '';
   const scrub = ({ runId, event, data }: { runId: string; event: string; data: unknown }) => {
     if (event === 'start') {
-      runs.set(runId, { agent: (data as RunStartPayload).agentId ?? '', text: '', sawText: false, overflow: false, pending: new Map() });
+      runs.set(runId, { agent: (data as RunStartPayload).agentId ?? '', text: '', sawText: false, overflow: false, step: false, pending: new Map() });
     }
     const run = runs.get(runId);
     if (event === 'agent') {
