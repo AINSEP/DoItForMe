@@ -4,6 +4,7 @@ import { mergeKeywordMaps } from '@jini-ai/registry/tool-catalog-builder';
 import { z } from 'zod';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import { selectedSkillName } from '../skills/service.ts';
+import { filesKeywords } from '../files/guidance.ts';
 import { desktopCatalog } from './catalog.ts';
 import { legacyAliases, legacyKeywords } from './aliases.ts';
 import type { CommandCaller, DesktopRegistry } from './service.ts';
@@ -110,7 +111,7 @@ export function buildCommandTools({ registry, scopeOf, installedKeywords }: {
         'schedule.openRun': 'open exact schedule result run history cursor detail',
         'trash.list': 'trash recycle bin recently deleted yesterday find lost file',
         'trash.restore': 'undelete recover restore bring back deleted doc note task chat',
-        'trash.purge': 'permanently delete selected trash item', 'trash.empty': 'empty clear all trash bin' },
+        'trash.purge': 'permanently delete selected trash item', 'trash.empty': 'empty clear all trash bin', ...filesKeywords },
       ...installedKeywords().map((declaration) => Object.fromEntries(Object.entries(declaration).flatMap(([raw, words]) => {
         const id = resolveCommandId(raw);
         return registry.describe(id) ? [[id, words]] : [];

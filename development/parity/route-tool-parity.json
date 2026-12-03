@@ -134,6 +134,9 @@
         "chat.list"
       ]
     },
+    "ipc difm:chat:live-document": {
+      "chatless": "Transport for a local chat turn to exchange live document state with its renderer."
+    },
     "ipc difm:chat:load-conversation": {
       "tools": [
         "chat.history"
@@ -145,9 +148,6 @@
     },
     "ipc difm:chat:read-selection": {
       "chatless": "Personal agent preference."
-    },
-    "ipc difm:chat:live-document": {
-      "chatless": "Transport for a local chat turn to exchange live document state with its renderer."
     },
     "ipc difm:chat:redact": {
       "chatless": "Transcript redaction transport."
@@ -248,6 +248,26 @@
         "design.annotate",
         "design.export"
       ]
+    },
+    "ipc difm:files:changed": {
+      "chatless": "Files folder and placement change notification."
+    },
+    "ipc difm:files:request": {
+      "tools": [
+        "files.list",
+        "files.locate",
+        "files.open",
+        "files.move",
+        "files.organize",
+        "files.folder.create",
+        "files.folder.rename",
+        "files.folder.move",
+        "files.folder.delete",
+        "files.rename",
+        "files.duplicate",
+        "files.delete"
+      ],
+      "note": "Snapshot, folder color and large Quick Look previews are owner-only UI reads; chat sees all files through files.* commands."
     },
     "ipc difm:library:changed": {
       "chatless": "Library change notification."
@@ -385,6 +405,17 @@
         "library.unlink"
       ],
       "note": "Unlinking from an assistant run requires approval."
+    },
+    "ipc difm:logins:changed": {
+      "chatless": "Renderer notification for website password inventory and fill approvals."
+    },
+    "ipc difm:logins:request": {
+      "tools": [
+        "logins.list",
+        "logins.save",
+        "logins.fill"
+      ],
+      "note": "Manual password management and approval responses remain owner-only."
     },
     "ipc difm:mcp:add": {
       "chatless": "Owner sets up integrations."
@@ -1160,6 +1191,14 @@
         "design.board.open"
       ]
     },
+    "route /files": {
+      "tools": [
+        "files.list",
+        "files.locate",
+        "files.open"
+      ],
+      "note": "Folders over every Library file, Doc, Sheet, deck, design board and custom page."
+    },
     "route /integrations": {
       "note": "Discovery is scoped to granted tools. Setup is owner-controlled.",
       "tools": [
@@ -1360,6 +1399,19 @@
         "credential_save"
       ]
     },
+    "route /secrets?tab=passwords": {
+      "tools": [
+        "logins.list",
+        "logins.save",
+        "logins.fill"
+      ]
+    },
+    "route /secrets?tab=saved": {
+      "note": "Starts a human-only credential card. Chat cannot retrieve the value.",
+      "tools": [
+        "credential_save"
+      ]
+    },
     "route /settings": {
       "tools": [
         "navigation.open",
@@ -1545,30 +1597,6 @@
       "tools": [
         "read_task"
       ]
-    },
-    "route /secrets?tab=saved": {
-      "note": "Starts a human-only credential card. Chat cannot retrieve the value.",
-      "tools": [
-        "credential_save"
-      ]
-    },
-    "route /secrets?tab=passwords": {
-      "tools": [
-        "logins.list",
-        "logins.save",
-        "logins.fill"
-      ]
-    },
-    "ipc difm:logins:request": {
-      "tools": [
-        "logins.list",
-        "logins.save",
-        "logins.fill"
-      ],
-      "note": "Manual password management and approval responses remain owner-only."
-    },
-    "ipc difm:logins:changed": {
-      "chatless": "Renderer notification for website password inventory and fill approvals."
     }
   }
 }

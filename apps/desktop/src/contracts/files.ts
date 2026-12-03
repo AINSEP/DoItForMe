@@ -48,6 +48,7 @@ export const filesRequest = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('rename'), key: fileItemKey, name: z.string().trim().min(1).max(200) }),
   z.strictObject({ type: z.literal('duplicate'), key: fileItemKey }),
   z.strictObject({ type: z.literal('delete'), keys: z.array(fileItemKey).min(1).max(200) }),
+  z.strictObject({ type: z.literal('preview'), key: fileItemKey }),
 ]);
 export type FilesRequest = z.input<typeof filesRequest>;
 export type FilesReply<R extends FilesRequest> =
@@ -55,13 +56,14 @@ export type FilesReply<R extends FilesRequest> =
   R extends { type: 'folder-create' } ? FileFolder :
   R extends { type: 'duplicate' } ? FileEntry :
   R extends { type: 'delete' } ? { deleted: string[]; failed: { key: string; message: string }[] } :
+  R extends { type: 'preview' } ? { bytes?: Uint8Array } :
   unknown;
 
 /** Each request type maps to a command id. */
 export const filesCommandIds = {
   snapshot: 'files.snapshot', 'folder-create': 'files.folder.create', 'folder-rename': 'files.folder.rename',
   'folder-color': 'files.folder.color', 'folder-move': 'files.folder.move', 'folder-delete': 'files.folder.delete',
-  move: 'files.move', rename: 'files.rename', duplicate: 'files.duplicate', delete: 'files.delete',
+  move: 'files.move', rename: 'files.rename', duplicate: 'files.duplicate', delete: 'files.delete', preview: 'files.preview',
 } as const satisfies Record<FilesRequest['type'], string>;
 
 export interface FilesBridge {

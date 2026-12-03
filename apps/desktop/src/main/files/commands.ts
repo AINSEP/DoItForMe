@@ -4,7 +4,7 @@ import {
   FILES_CHANNELS, fileItemKey, filesCommandIds, filesHash, filesRequest, folderColors, folderName, type FileEntry, type FileFolder,
 } from '../../contracts/files.ts';
 import { officeHref, type OfficeItem } from '../../contracts/office.ts';
-import { emptyInput, registerAction } from '../commands/actions.ts';
+import { emptyInput, registerAction, registerNativeAction } from '../commands/actions.ts';
 import { userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import { uniqueFolderName } from './folders.ts';
 import { bindContentReader, locateFiles } from './search.ts';
@@ -18,7 +18,7 @@ const agentDestructive = (_: unknown, caller: CommandCaller) => caller.actor ===
 
 export type FilesCommandPorts = {
   registry: DesktopRegistry; service: FilesService; office: OfficePort; navigate: (page: string) => void;
-  read: ReturnType<typeof bindContentReader>;
+  read: ReturnType<typeof bindContentReader>; preview: (key: string) => Promise<{ bytes?: Uint8Array }>;
 };
 
 /** Finds or creates each folder along a "/"-separated path and returns the last one. */
@@ -105,7 +105,9 @@ function registerFolderCommands({ registry, service }: FilesCommandPorts) {
     apply: ({ ids }, caller) => { service.folders.remove(ids, caller); return { trashed: ids.length }; } });
 }
 
-function registerItemCommands({ registry, service }: FilesCommandPorts) {
+function registerItemCommands({ registry, service, preview }: FilesCommandPorts) {
+  registerNativeAction(registry, { id: 'files.preview', risk: 'read', description: 'Render a large image preview for Quick Look.',
+    input: z.strictObject({ key: fileItemKey }), apply: ({ key }) => preview(key) });
   registerAction(registry, { id: 'files.snapshot', risk: 'read', uiOnly: true, description: 'Read every folder and file for the Files page.',
     input: emptyInput, apply: () => service.snapshot() });
   registerAction(registry, { id: 'files.list', risk: 'read',
