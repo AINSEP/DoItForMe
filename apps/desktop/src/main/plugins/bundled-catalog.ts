@@ -57,6 +57,7 @@ async function seedOne({ registry, agent, taskData, entry }: Ports & { entry: En
   const name = displayName({ entry, declared: contributions?.displayName, preview: preview.displayName, id });
   const record = bundledRecord({ result, id, name, version, sha256, contributions, uiFiles, mcpServers, reviewedPages: entry.reviewedPages, i18n });
   taskData.publish({ record, definitions: taskDefinitions({ content: files.get('plugin.json')?.toString('utf8') }) });
+  if (!installed && contributions?.enabledByDefault && !mcpServers.length) registry.toggle({ id, enabled: true });
 }
 
 function bundledRecord({ result, id, name, version, sha256, contributions, uiFiles, mcpServers, reviewedPages, i18n }: {

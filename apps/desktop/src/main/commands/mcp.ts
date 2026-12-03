@@ -34,7 +34,7 @@ function surfaceTool<S extends z.ZodType>(id: ToolId, description: string, input
 
 const phoneCommands = new Set(['web.fetch', 'integration.listTools', 'integration.call', 'phone.saveAttachment']);
 
-const pluginReads = new Set(['plugin.search', 'plugin.describe', 'plugin.readFile', 'plugin.readNotes', 'skill.read']);
+const pluginReads = new Set(['plugin.search', 'plugin.describe', 'plugin.readFile', 'plugin.readNotes', 'plugin.load', 'plugin.searchLocal', 'skill.read']);
 const backgroundReads = new Set([...pluginReads, 'library.search', 'library.get']);
 const scheduledScheduleCommands = new Set(['schedule.history', 'schedule.openRun']);
 
@@ -65,9 +65,19 @@ function allowed(scope: DesktopRunScope | null, id: string, info: CommandInfo) {
   return scope.toolProfile === 'full';
 }
 
-function session({ scopeOf, registry, context, options }: {
+/** Agent-plugin guidance for a command whose info lists guidanceCapabilities. Fail-open: no guidance on error. */
+export type CommandGuidance = (input: { runId: string; command: string; capabilities: readonly string[]; signal?: AbortSignal }) => Promise<string>;
+
+async function withGuidance(result: unknown, guidance: () => Promise<string>) {
+  const output: unknown = await result;
+  const text = await guidance().catch(() => '');
+  if (!text) return output;
+  return output && typeof output === 'object' && !Array.isArray(output) ? { ...output, agentPluginGuidance: text } : { result: output, agentPluginGuidance: text };
+}
+
+function session({ scopeOf, registry, context, options, guidance }: {
   scopeOf: Scope; registry: DesktopRegistry;
-  context: ToolExecutionContext; options?: ToolExecutionOptions;
+  context: ToolExecutionContext; options?: ToolExecutionOptions; guidance?: CommandGuidance;
 }) {
   const scope = scopeOf({ runId: context.run.id });
   const caller: CommandCaller = {
@@ -86,7 +96,10 @@ function session({ scopeOf, registry, context, options }: {
       if (!info || !permitted(id) || (readOnly && info.risk !== 'read')) throw new Error('This command is unavailable in the current run.');
       scope?.phone?.check();
       scope?.reportCommand?.(id);
-      return registry.invoke(id, input, caller);
+      const result = registry.invoke(id, input, caller);
+      const capabilities = info.guidanceCapabilities;
+      if (!guidance || !capabilities?.length) return result;
+      return withGuidance(result, () => guidance({ runId: context.run.id, command: id, capabilities, signal: context.signal }));
     },
     undo: () => {
       if (!scope?.libraryChatId || scope.toolProfile !== 'full' || scope.task || isBackground(scope)) throw new Error('Undo is available in a full chat.');
@@ -95,8 +108,8 @@ function session({ scopeOf, registry, context, options }: {
   };
 }
 
-export function buildCommandTools({ registry, scopeOf, installedKeywords }: {
-  registry: DesktopRegistry; scopeOf: Scope; installedKeywords: () => Record<string, string>[];
+export function buildCommandTools({ registry, scopeOf, installedKeywords, guidance }: {
+  registry: DesktopRegistry; scopeOf: Scope; installedKeywords: () => Record<string, string>[]; guidance?: CommandGuidance;
 }) {
   const catalog = desktopCatalog({ list: () => registry.list().map((info) => ({ ...info, readOnly: info.risk === 'read' })),
     keywords: () => mergeKeywordMaps({ maps: [
@@ -116,7 +129,7 @@ export function buildCommandTools({ registry, scopeOf, installedKeywords }: {
         return registry.describe(id) ? [[id, words]] : [];
       }))),
     ] }) });
-  const access = (context: ToolExecutionContext, options?: ToolExecutionOptions) => session({ registry, scopeOf, context, options });
+  const access = (context: ToolExecutionContext, options?: ToolExecutionOptions) => session({ registry, scopeOf, context, options, guidance });
   const read = (data: z.infer<typeof operation>, context: ToolExecutionContext, options?: ToolExecutionOptions) => access(context, options).invoke(data, true);
   const summary = ({ id, description, risk, undoable }: CommandInfo) => ({ id, description, risk, undoable });
   return [

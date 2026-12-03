@@ -3,7 +3,24 @@
   "name": "home-assistant",
   "version": "1.0.0",
   "description": "See what's happening at home and control granted devices, scenes, and scripts.",
-  "keywords": ["home-assistant", "smart home", "lights", "thermostat", "scene", "script"],
+  "keywords": [
+    "home-assistant",
+    "smart home",
+    "lights",
+    "thermostat",
+    "scene",
+    "script",
+    "home",
+    "house",
+    "light",
+    "temperature",
+    "devices",
+    "device",
+    "scenes",
+    "smart",
+    "lock",
+    "garage"
+  ],
   "extensions": {
     "difm": {
       "displayName": "Home Assistant",
@@ -31,7 +48,10 @@
           "run_scene": "Run scene",
           "run_script": "Start script"
         }
-      }
+      },
+      "provides": [
+        "home-assistant"
+      ]
     }
   }
 }

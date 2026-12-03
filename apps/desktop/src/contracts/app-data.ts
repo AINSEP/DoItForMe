@@ -14,6 +14,8 @@ export const displaySettings = z.object({
   sidebarCollapsed: z.boolean().optional(),
   sidebarSections: sidebarSections.optional(),
   sidebarOrder: sidebarOrder.optional(),
+  /** Automatic Agent Plugin guidance in chat: load, ask first, or never. */
+  agentPlugins: z.enum(['auto', 'ask', 'off']).optional(),
 });
 export type DisplaySettings = z.infer<typeof displaySettings>;
 export const displayUpdates = displaySettings.omit({ sidebarOrder: true }).partial().strict();

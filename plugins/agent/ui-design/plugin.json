@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ui-design",
+  "version": "1.0.0",
+  "description": "Design clear web pages and mobile screens with strong hierarchy, even spacing and realistic content.",
+  "keywords": ["design", "ui", "ux", "ui-design", "interface", "screen", "screens", "mobile", "app", "onboarding", "wireframe", "mockup", "prototype", "layout", "landing", "web page", "website", "dashboard", "redesign", "restyle"],
+  "extensions": {
+    "difm": {
+      "displayName": "UI Design",
+      "summary": "Guidance for designing web and mobile screens on the Design board.",
+      "provides": ["ui-design"],
+      "enabledByDefault": true,
+      "desktopGuidance": "For screen, app, web page or mockup design, follow the ui-design skill and build on the Design board."
+    }
+  }
+}

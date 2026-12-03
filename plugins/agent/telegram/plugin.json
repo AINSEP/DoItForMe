@@ -3,6 +3,13 @@
   "name": "telegram",
   "version": "1.1.0",
   "description": "Send notifications and receive approval replies in a paired private chat.",
+  "keywords": [
+    "telegram",
+    "messaging",
+    "channel",
+    "pairing",
+    "notifications"
+  ],
   "extensions": {
     "difm": {
       "i18n": {
@@ -32,7 +39,10 @@
         "addressPrefix": "@",
         "pairingMessage": "Send this command in a private message to {account}",
         "pairingCommand": "/pair {code}"
-      }
+      },
+      "provides": [
+        "telegram"
+      ]
     }
   }
 }

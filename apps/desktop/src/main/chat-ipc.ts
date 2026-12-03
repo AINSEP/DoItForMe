@@ -35,6 +35,8 @@ import { workspaceContext } from '../contracts/workspace-context.ts';
 import { type ChatAgUiRequest, isAgUiTerminal } from '../contracts/chat-ag-ui.ts';
 import { ChatAgUiTurn } from './chat-ag-ui-turn.ts';
 import { type ChatAgUiApprovals, type ChatApproval } from './chat-ag-ui-approvals.ts';
+import { chatAgentPluginTurn } from './chat-agent-plugins.ts';
+import type { AutoPluginTurn } from './plugins/auto-plugin-runs.ts';
 import { redactChatCredentials } from '../contracts/chat-credentials.ts';
 import type { CredentialRequests } from './plugins/credential-tool.ts';
 import { credentialPrincipalId } from './secret-cards.ts';
@@ -187,7 +189,7 @@ function chatCanShareTab(turn: ChatAgUiTurn, agentId: string): true | undefined 
   if (turn.owner === 'app' && usesScopedChatMcp({ id: agentId })) return true;
 }
 
-function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttachments, approved, turn }: { input: ChatStart; turn: ChatAgUiTurn } & PreparedTurn) {
+function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttachments, approved, turn, agentPlugins }: { input: ChatStart; turn: ChatAgUiTurn; agentPlugins?: AutoPluginTurn } & PreparedTurn) {
   const { model, reasoning } = input;
   const selected = prepared?.details ?? [];
   const attachedFileIds = [...priorAttachments.ids, ...selected.map(({ reference }) => reference.slice(4))];
@@ -198,7 +200,7 @@ function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttac
   const selectWorkspaceSection = (section: string) => turn.selectSection(section);
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
     attachments: prepared?.attachments, scope: { externalWritesAllowed: false, browserChat, assistantContext: input.assistantContext, activeOfficeId: input.activeOfficeId, workspace: input.workspace, selectWorkspaceSection, reportCommand: (id: string) => turn.step(id), liveDocument: turn.owner === 'app' ? turn.liveDocument.request : undefined, ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt }),
-      ...libraryReferences({ prompt: input.prompt }), ...selected.map(({ reference }) => reference), ...approved.files], memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }) } };
+      ...libraryReferences({ prompt: input.prompt }), ...selected.map(({ reference }) => reference), ...approved.files], memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }), ...(agentPlugins ? { agentPlugins } : {}) } };
 }
 
 async function saveReply({ link, reply, runs, conversations }: Pick<ChatTurnPorts, 'conversations' | 'runs'> & { link: RunLink; reply: Reply }) {
@@ -220,8 +222,8 @@ function deliverAgentEvent({ event, turn }: { event: RunProtocolEvent; turn: Cha
   if (translated && translated.kind !== 'raw') turn.project(translated);
 }
 
-async function launchChatTurn({ chat, input, ports, turn, signal }: {
-  chat: DesktopChat; input: ChatStart; ports: ChatIpcPorts; turn: ChatAgUiTurn; signal: AbortSignal;
+async function launchChatTurn({ chat, input, ports, turn, signal, agentPlugins }: {
+  chat: DesktopChat; input: ChatStart; ports: ChatIpcPorts; turn: ChatAgUiTurn; signal: AbortSignal; agentPlugins?: AutoPluginTurn;
 }) {
   const prepared = await prepareConversationTurn({ input, ...ports });
   const { conversationId, prompt } = prepared;
@@ -232,7 +234,7 @@ async function launchChatTurn({ chat, input, ports, turn, signal }: {
     ports.runs?.start(draft);
     signal.throwIfAborted();
     const active = activeViewId ? '\n\nActive saved view ID for this turn (inspect with view.get before editing): ' + activeViewId : '';
-    const { runId } = await chat.host.startTurn({ prompt: prompt + active + describeAssistantContext(input.assistantContext) + (input.activeOfficeId ? '\n\nActive Office item ID: ' + input.activeOfficeId : ''), agentId }, chatTurnOptions({ input, ...prepared, turn }));
+    const { runId } = await chat.host.startTurn({ prompt: prompt + active + describeAssistantContext(input.assistantContext) + (input.activeOfficeId ? '\n\nActive Office item ID: ' + input.activeOfficeId : ''), agentId }, chatTurnOptions({ input, ...prepared, turn, agentPlugins }));
     try { ports.runs?.bind({ pendingId, runId }); }
     catch (error) { logChatWriteError(error); }
     return { link: { ...draft, runId, pendingId }, dispose: prepared.prepared?.dispose };
@@ -292,7 +294,7 @@ function assertChatEngine(chat: DesktopChat, { agentId, model }: AgentSelection)
   if (agentId === fastApiId && !chat.supportsFastModel?.(model)) throw new Error('Choose a preset with a saved API key.');
 }
 
-async function executeChat({ ports, input, turn, signal }: { ports: ChatIpcPorts; input: ChatStart; turn: ChatAgUiTurn; signal: AbortSignal }) {
+async function executeChat({ ports, input, turn, signal, approvals }: { ports: ChatIpcPorts; input: ChatStart; turn: ChatAgUiTurn; signal: AbortSignal; approvals?: ChatAgUiApprovals }) {
   const handled = await executeCredentialTurn({ ports, input, turn, signal });
   if (handled) return handled;
   const [chat] = await Promise.all([ports.ready, ports.modelsReady?.()]);
@@ -300,7 +302,9 @@ async function executeChat({ ports, input, turn, signal }: { ports: ChatIpcPorts
   await ports.runs?.drain();
   signal.throwIfAborted();
   if (turn.owner === 'external') await ports.conversations.ensure({ id: input.conversationId });
-  const { link, dispose } = await launchChatTurn({ chat, ports, input, turn, signal });
+  const agentPlugins = turn.owner === 'app' && chat.autoPlugins ? chatAgentPluginTurn({ turn, approvals, signal }) : undefined;
+  const forgetPlugins = () => { if (agentPlugins) chat.autoPlugins?.forget({ turnId: agentPlugins.turnId }); };
+  const { link, dispose } = await launchChatTurn({ chat, ports, input, turn, signal, agentPlugins }).catch((error: unknown) => { forgetPlugins(); throw error; });
   const { runId } = link;
   turn.daemonRunId = runId;
   const cancel = () => chat.host.lifecycle.cancel({ runId, reason: 'Stopped by the user.' });
@@ -315,6 +319,7 @@ async function executeChat({ ports, input, turn, signal }: { ports: ChatIpcPorts
     throw error;
   } finally {
     signal.removeEventListener('abort', abort);
+    forgetPlugins();
     await dispose?.().catch(logChatWriteError);
   }
 }
@@ -400,7 +405,7 @@ export class ChatAgUi {
     const cancel = new AbortController();
     this.#active = { turn, cancel };
     ports.runs?.protect?.({ requestId: launch.requestId, id: scopedLaunch.conversationId });
-    turn.settled = executeChat({ ports, input: scopedLaunch, turn, signal: cancel.signal }).catch((error: unknown) => ({
+    turn.settled = executeChat({ ports, input: scopedLaunch, turn, signal: cancel.signal, approvals: this.#approvals }).catch((error: unknown) => ({
       status: cancel.signal.aborted ? 'canceled' as const : 'failed' as const,
       ...(error instanceof Error ? { message: redactSecrets({ input: error.message }) } : {}),
     })).then((result) => {

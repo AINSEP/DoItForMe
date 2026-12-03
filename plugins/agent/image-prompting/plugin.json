@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "image-prompting",
+  "version": "1.0.0",
+  "description": "Turn a short request into a precise image-generation prompt covering subject, composition, light, style and format.",
+  "keywords": ["image", "images", "picture", "pictures", "photo", "photograph", "illustration", "drawing", "render", "artwork", "art", "poster", "logo", "icon", "wallpaper", "portrait", "scene"],
+  "extensions": {
+    "difm": {
+      "displayName": "Image Prompting",
+      "summary": "Guidance for writing image-generation prompts.",
+      "provides": ["image-prompting"],
+      "enabledByDefault": true,
+      "desktopGuidance": "Before generating an image, follow the image-prompting skill to write the prompt."
+    }
+  }
+}

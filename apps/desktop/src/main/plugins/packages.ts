@@ -89,6 +89,8 @@ export function createPluginPackages({ db, registry, userData, bundledDir, layer
   return {
     cleanup,
     catalog: bindPluginSearch({ db, registry, bundledDir }),
+    rankAgentPlugins: agent.rank,
+    listRecords: () => registry.list().map(active),
     ready: seedBundledAgentCatalog({ registry, agent, taskData, bundledDir, warn: ({ id }) => console.warn(`[difm] Could not seed bundled agent plugin ${id}.`) }),
     ...bindPackageInstall({ registry, agent, regular, taskData, bundledDir, exclusive }),
     ...base,

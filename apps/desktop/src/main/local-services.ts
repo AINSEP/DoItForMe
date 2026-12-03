@@ -122,6 +122,7 @@ import { createSecretCards } from './secret-cards.ts';
 import { bindPluginSecretRefs } from './secret-refs.ts';
 import { bindMcpCredentials, createExternalMcpStore } from './external-mcp-store.ts';
 import { createChatAgUiApprovals } from './chat-ag-ui-approvals.ts';
+import { createDesktopAutoPlugins } from './plugins/auto-plugin-runs.ts';
 import { assertChatSender, ChatAgUi, registerChatIpc } from './chat-ipc.ts';
 import { createDesktopChat, type DesktopChat } from './desktop-chat-main.ts';
 import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
@@ -614,7 +615,9 @@ export async function startServices(input: ServicePorts) {
     trash, packages, call: mcp.callPlugin, notifications, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
   registerTranscriptionCommands({ registry, ...library, ...pluginTools });
-  const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library,
+  const autoPlugins = createDesktopAutoPlugins({ db, packages, readMode: () => values.read({ key: 'agentPlugins' }),
+    writeMode: (mode) => { values.setAll({ entries: [['agentPlugins', mode]] }); publishChange({ channel: APP_DATA_CHANNELS.changed }); } });
+  const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, autoPlugins,
     views: { ...views, openPage: (route: string) => commands.navigate({ page: route.slice(2) }), openOffice: (route: string) => commands.navigate({ page: route.slice(2) }) },
     activity, fastApi, skills, phoneArtifacts, browser, postWrite,
     credentialTools: { cards, secrets, request: credentialRequests.tool },
