@@ -6,6 +6,7 @@ import { fastApiId } from '../contracts/fast-api.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
+import { z } from 'zod';
 import { createScheduler, nextOccurrence, runChatRetention, type Job, type JobContext, type JobResult } from '@difm/scheduler';
 import { createSqliteSchedulerStore } from '@difm/scheduler/sqlite';
 import { redactError, redactSecrets } from '../contracts/redaction.ts';
