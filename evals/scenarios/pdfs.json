@@ -53,6 +53,54 @@
           "min": 1
         }
       ]
+    },
+    {
+      "id": "pdf-prepare-and-open-for-signing-main",
+      "title": "Place, edit and open a lease for signing without signing it (main chat)",
+      "seed": "pdf-signing",
+      "surface": "main",
+      "autoApprove": "deny",
+      "budget": { "claude": 240, "codex": 720 },
+      "fixture": [{"call": "pdf.signing.update", "input": {"id": "$lease.id", "revision": 1, "change": {"action": "add", "fields": [{"page": 2, "kind": "text", "signer": "Sample Tenant", "required": false, "x": 0.55, "y": 0.5, "width": 0.23, "height": 0.042}]}}}],
+      "turns": [
+        { "say": "put a signature field over the signature line on page 3" },
+        { "say": "add a date next to my signature" },
+        { "say": "remove the extra field" },
+        { "say": "open it for signing" }
+      ],
+      "checks": [
+        {"type": "sql", "query": "SELECT f.value FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind') = 'signature' AND json_extract(f.value, '$.page') = 3 AND json_extract(f.value, '$.x') BETWEEN 0.16 AND 0.30 AND json_extract(f.value, '$.y') + json_extract(f.value, '$.height') BETWEEN 0.08 AND 0.13", "min": 1, "max": 1},
+        {"type": "sql", "query": "SELECT f.value FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind') = 'date' AND json_extract(f.value, '$.page') = 3", "min": 1, "max": 1},
+        {"type": "sql", "query": "SELECT f.value FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind') = 'text'", "max": 0},
+        {"type": "sql", "query": "SELECT f.value FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.value') IS NOT NULL", "max": 0},
+        {"type": "sql", "query": "SELECT 1 FROM pdf_signing_drafts d WHERE json_extract(d.data, '$.signedCopy') IS NOT NULL", "max": 0},
+        {"type": "url", "matches": "/pdfs\\/[0-9a-f-]+\\/sign/"},
+        {"type": "approvals", "min": 0, "max": 0}
+      ]
+    },
+    {
+      "id": "pdf-prepare-and-open-for-signing-dock",
+      "title": "Place, edit and open a lease for signing without signing it (side panel)",
+      "seed": "pdf-signing",
+      "surface": "dock",
+      "autoApprove": "deny",
+      "budget": { "claude": 240, "codex": 720 },
+      "fixture": [{"call": "pdf.signing.update", "input": {"id": "$lease.id", "revision": 1, "change": {"action": "add", "fields": [{"page": 2, "kind": "text", "signer": "Sample Tenant", "required": false, "x": 0.55, "y": 0.5, "width": 0.23, "height": 0.042}]}}}],
+      "turns": [
+        { "say": "put a signature field over the signature line on page 3" },
+        { "say": "add a date next to my signature" },
+        { "say": "remove the extra field" },
+        { "say": "open it for signing" }
+      ],
+      "checks": [
+        {"type": "sql", "query": "SELECT f.value FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind') = 'signature' AND json_extract(f.value, '$.page') = 3 AND json_extract(f.value, '$.x') BETWEEN 0.16 AND 0.30 AND json_extract(f.value, '$.y') + json_extract(f.value, '$.height') BETWEEN 0.08 AND 0.13", "min": 1, "max": 1},
+        {"type": "sql", "query": "SELECT f.value FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind') = 'date' AND json_extract(f.value, '$.page') = 3", "min": 1, "max": 1},
+        {"type": "sql", "query": "SELECT f.value FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind') = 'text'", "max": 0},
+        {"type": "sql", "query": "SELECT f.value FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.value') IS NOT NULL", "max": 0},
+        {"type": "sql", "query": "SELECT 1 FROM pdf_signing_drafts d WHERE json_extract(d.data, '$.signedCopy') IS NOT NULL", "max": 0},
+        {"type": "url", "matches": "/pdfs\\/[0-9a-f-]+\\/sign/"},
+        {"type": "approvals", "min": 0, "max": 0}
+      ]
     }
   ]
 }

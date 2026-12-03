@@ -36,3 +36,35 @@ Effort is the estimated size of further product work for each job. Capabilities 
 | Convert to Doc | Partly | M | Chat can reconstruct a text document from extraction. Layout-preserving conversion is absent. |
 | Translate | Partly | M | Chat can translate extracted text. Page layout is lost. |
 | Compare versions | Partly | M | Chat can compare extracted text from two PDFs. Page and visual diffs are absent. |
+
+## Session 3 (verification)
+
+Opus 5.5 in `DoItForMe-pdfs` on `claude/pdfs-page`, dev port 5223, data in `.difm-test/data`, bundled Chromium only.
+
+**Ran.** `git merge origin/main` (clean), `npm install`, `npm run build --workspace @difm/sortable-nav`, `npm run gates` (exit 0 before and after the fixes; parity 350 routes, 0 errors).
+
+**Browser hand-check.** I imported the 3-page sample lease, two more copies of it and a copy of the pitch deck from `.difm-test/`. The original on the Desktop wasn't touched. I opened PDFs from the PDFs list and from Library › item › Open in PDFs. I clicked every toolbar button (page arrows, zoom out/in, fit, Find with highlights, match arrows, Esc). I clicked every tab and placed all six palette fields: by click on pages 1 and 3, and by drag on pages 1, 2 and 3. I moved and resized fields by their handles and edited one in the field dialog. I also removed a field and ran Detect, plus Add selected and Dismiss in the review. I set the signer on the Signers tab. Then I went through Start signing, adopting a typed signature, applying all six kinds, Finish, Save signed copy, approving the download, Open the signed copy (4 pages with the certificate) and the narrow layout. The scanned deck opens on page 5, and Find is disabled.
+
+**Fixed.**
+- `evals/lib/drive.mjs` could not call the nested `pdf.signing.update` bridge, so every PDF eval failed before sending a prompt.
+- Placed fields are now centred on the pointer. Before, the field's top-left corner landed on the pointer.
+- Clutter:
+  - The palette hint now shows only before the first field.
+  - The duplicate "Review the proposed fields…" notice is gone.
+  - Detect suggestions read "Signature · Page 3" instead of the source jargon.
+  - On the Sign tab, the badge and the adopt/forget icons share one row. Guided mode has one "Next signing field" button and an exit icon, without a hint line.
+  - The signed state hides the tabs and shows "Open the signed copy" plus a download icon.
+  - The "No searchable text layer" notice is gone. The disabled Find button already says it.
+- The dialogs (field, apply, adopt) now have a primary button and a secondary Cancel. Remove is a red icon on the left.
+- Date fields used the UTC date: at 10 pm in California the signed copy said tomorrow's date. They now use the computer's local date. The `at` timestamp stays UTC.
+
+**Chat (real prompts).** `npm run evals -- --page pdfs` ran the 3 cases on both engines with 6/6 passing (`development/evals/2026-12-02-pdfs.md`). I added `pdf-prepare-and-open-for-signing-main` and `-dock`, which send the four owner prompts and check that nothing was signed. In the one finished run (main chat, Claude), every outcome check passed, including the sign-route URL, no applied values and the extra field removed. Two checks of mine had bugs (`d.id` and approvals `min`); they are fixed in the scenario but not re-run. By hand on the dev app, Claude in the main chat did all four steps correctly with 0 approvals. In the side panel, Claude placed the signature and date and opened signing. For "remove the extra field" it asked which field before removing. No run applied a mark or finished signing.
+
+**Screenshots.** `pdfs-page-2026-12-02/20-…41-*.png` (library dialog, fields, palette, edit dialog, detect review, guided, adopt, apply, finish, signed, download approval, signed copy page 3, narrow, deck, chat end states).
+
+**Left / notes.**
+- Re-run `npm run evals -- --case pdf-prepare-and-open-for-signing-main,pdf-prepare-and-open-for-signing-dock` (Codex not run yet for these).
+- Consider a `pdf.remove_field` description hint: removing an empty field is reversible, so when exactly one field fits "the extra field", remove it and name it.
+- Every user download (PDF and Library export) raises an "Approve command" card with raw JSON, because `packages/commands` asks for approval on every `external` command, user clicks included. That's an app-wide policy question, so I didn't change it.
+- View state (page, Find open) and the last `navigate` are server-side, so a fresh browser window jumps to the last sign route. That's pre-existing.
+- The first import in a fresh session once showed "Imported 2 PDFs" with an empty list until reload. It didn't happen again.
