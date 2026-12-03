@@ -20,7 +20,7 @@ type Kind = EditorSnapshot['kind'];
 const target = editorAddress.partial().extend({ officeId: z.uuid().optional() });
 const versioned = target.extend({ revision: editorRevision });
 
-export const embeddedGuidance = ' For Office documents and spreadsheets, use doc.read or sheet.read_range for the current revision before writing. Commands default to the open editor. Use doc.list or sheet.list to find a different item by name. For a page, view.get can find embedded node IDs. Use doc.create or sheet.create when creating a separate item. When asked to save a document, invoke doc.save. For PDF or Word export, save any draft first, then invoke doc.export and include each returned path as a Markdown link. Spreadsheet writes and live document edits are undoable.';
+export const embeddedGuidance = ' For Office documents and spreadsheets, use doc.read or sheet.read_range for the current revision before writing. Commands default to the open editor. Use doc.list or sheet.list to find a different item by name. For a page, view.get can find embedded node IDs. Use doc.create or sheet.create when creating a separate item. When asked to save a document, invoke doc.save. After creating or saving an Office doc, link its title to the returned route in Markdown, for example [Title](#/office-docs?id=...). For PDF or Word export, save any draft first, then invoke doc.export and include each returned path as a Markdown link. Spreadsheet writes and live document edits are undoable.';
 
 type Target = z.output<typeof target>;
 type EditorPorts = Pick<Ports, 'editors' | 'store'>;
@@ -33,7 +33,7 @@ function officeTarget(context: EditorContext, input: Target, selected?: { id: st
 }
 
 function pageTarget(ports: EditorPorts, { id, node, chat, kind }: { id?: string; node?: string; chat: string; kind: Kind }) {
-  if (!id) throw new Error('Open the page or find its ID with page.list.');
+  if (!id) throw new Error(`No ${kind === 'Document' ? 'doc' : 'sheet'} is open. Pass officeId from ${kind === 'Document' ? 'doc' : 'sheet'}.list, or a page ID from page.list.`);
   const record = ports.store.get({ id });
   if (!record.view.saved && record.conversationId !== chat) throw new Error('This page is unavailable in this chat.');
   return { id, node: selectNode(record.view.spec.nodes, kind, node) };
@@ -43,7 +43,7 @@ function resolveAddress(ports: EditorPorts, context: EditorContext, input: Targe
   const { chat, active } = context;
   if (!chat) throw new Error('Embedded editors require an active chat.');
   const selected = active?.kind === (kind === 'Document' ? 'doc' : 'sheet') ? active : undefined;
-  const officeId = officeTarget(context, input, selected);
+  const officeId = officeTarget(context, officeAlias(ports, input, kind), selected);
   if (officeId) return officeAddress(ports, officeId, kind);
   const id = input.id ?? selected?.id ?? context.viewId;
   const node = input.node ?? contextualNode(active, id, kind);
@@ -53,6 +53,17 @@ function resolveAddress(ports: EditorPorts, context: EditorContext, input: Targe
 function address(ports: Ports, runId: string, input: Target, kind: Kind) {
   return resolveAddress(ports, { chat: ports.chatForRun(runId), active: ports.selectionForRun(runId),
     officeId: ports.activeOfficeForRun(runId), viewId: ports.activeViewForRun(runId) }, input, kind);
+}
+
+// doc.create and doc.list return an Office item's id as well as its officeId, so models often pass it as id.
+function officeAlias(ports: EditorPorts, input: Target, kind: Kind): Target {
+  if (!input.id || input.node || input.officeId) return input;
+  const item = officeItemOrUndefined(ports, input.id);
+  return item?.kind === kind && !item.trashed ? { officeId: input.id } : input;
+}
+
+function officeItemOrUndefined(ports: EditorPorts, id: string) {
+  try { return ports.editors.officeItem(id); } catch { return undefined; }
 }
 
 function contextualNode(active: AssistantObject | undefined, id: string | undefined, kind: Kind) {
@@ -194,7 +205,7 @@ const exportInput = z.union([
 ]);
 const localSave = editorAddress.extend({ revision: editorRevision, html: z.string().max(4_000_000), review: z.boolean().optional() });
 const localExport = editorAddress.extend({ revision: editorRevision, format: docFormat });
-const saveReply = versioned.extend({ saved: z.literal(true) });
+const saveReply = versioned.extend({ saved: z.literal(true), title: z.string().optional(), route: z.string().optional() });
 const exportReply = z.strictObject({ revision: editorRevision, files: z.array(officeExportFile) });
 const downloadReply = z.strictObject({
   name: z.string(), mime: z.string(), bytes: z.custom<Uint8Array>((value) => value instanceof Uint8Array),
@@ -210,7 +221,8 @@ const changedDocument = () => new Error('The document changed. Read the current 
 async function confirmDocumentSave(editors: EmbeddedEditors, selected: z.output<typeof editorAddress>, revision: number) {
   const { snapshot } = await editors.open(selected);
   if (snapshot.revision !== revision || snapshot.pending) throw changedDocument();
-  return { ...replyTarget(selected), revision, saved: true as const };
+  const office = selected.node ? undefined : editors.officeItem(selected.id);
+  return { ...replyTarget(selected), revision, saved: true as const, ...(office && { title: office.title, route: officeHref(office) }) };
 }
 
 async function saveChatDocument(ports: EditorPorts, input: z.output<typeof saveInput>, scope: DesktopRunScope | undefined, signal: AbortSignal) {
@@ -259,7 +271,7 @@ async function exportChatDocument(ports: DocumentPorts, input: z.output<typeof e
 
 export function registerDocumentCommands(registry: DesktopRegistry, ports: DocumentPorts) {
   registry.register(command({
-    id: 'doc.save', description: 'Save edits to the active document. Use {} for the open document, or give its target and optional revision from doc.read. Returns the saved revision.',
+    id: 'doc.save', description: 'Save edits to the active document. Use {} for the open document, or give its target and optional revision from doc.read. Returns the saved revision, and for an Office doc its title and route. Link the route as Markdown in the reply.',
     input: z.union([saveInput, z.strictObject({ local: localSave })]), inputSchema: z.toJSONSchema(saveInput),
     output: z.union([saveReply, z.custom<EditorSnapshot>((value) => (value as EditorSnapshot | undefined)?.kind === 'Document')]),
     outputSchema: z.toJSONSchema(saveReply),
@@ -292,20 +304,25 @@ function officeTools(ports: Ports, kind: Kind) {
     if (!ports.chatForRun(runId)) throw new Error('Office commands require an active chat.');
   };
   return [
-    desktopNoteTool({ id: `${prefix}.list`, readOnly: true, schema: z.strictObject({ search: z.string().max(240).optional(), trash: z.boolean().optional() }),
+    desktopNoteTool({ id: `${prefix}.list`, readOnly: true,
+      schema: z.strictObject({ search: z.string().max(240).optional(), query: z.string().max(240).optional().describe('Same as search.'), trash: z.boolean().optional() }),
       description: `List workspace Office ${kind} files by title, with IDs, routes and embed references.`,
       run: async ({ data, runId }) => { check(runId);
-        const items = await ports.editors.officeRequest({ type: 'list', kind, search: data.search, trash: data.trash }) as OfficeItem[];
+        const items = await ports.editors.officeRequest({ type: 'list', kind, search: data.search ?? data.query, trash: data.trash }) as OfficeItem[];
         return items.slice(0, 150).map(reply);
       } }),
     desktopNoteTool({ id: `${prefix}.create`, readOnly: false, schema: z.strictObject({ title: officeTitle, quickNote: z.boolean().optional() }),
       description: `Create a blank workspace Office ${kind}. Returns the officeId and route. Pass officeId to read and edit commands, or use the OFFICE reference in a page.`,
       run: async ({ data, runId }) => { check(runId); const item = await ports.editors.officeRequest({ type: 'create', kind, ...data }) as OfficeItem;
         return withCommandUndo(reply(item), async () => { await ports.editors.officeRequest({ type: 'trash', id: item.id, revision: item.revision, trashed: true }); }); } }),
-    desktopNoteTool({ id: `${prefix}.open`, readOnly: false, schema: z.strictObject({ officeId: z.uuid() }),
-      description: `Open a workspace Office ${kind} by ID, add it to recent files, and return its full-screen editor route.`,
-      run: async ({ data, runId }) => { check(runId); officeAddress(ports, data.officeId, kind);
-        const item = reply(await ports.editors.officeRequest({ type: 'open', id: data.officeId }) as OfficeItem);
+    desktopNoteTool({ id: `${prefix}.open`, readOnly: false,
+      schema: z.strictObject({ officeId: z.uuid().optional(), id: z.uuid().optional().describe('Same as officeId.') }),
+      description: `Open a workspace Office ${kind} by its officeId, add it to recent files, and return its full-screen editor route.`,
+      run: async ({ data, runId }) => { check(runId);
+        const officeId = data.officeId ?? data.id;
+        if (!officeId) throw new Error(`Give the officeId of the ${kind} to open.`);
+        officeAddress(ports, officeId, kind);
+        const item = reply(await ports.editors.officeRequest({ type: 'open', id: officeId }) as OfficeItem);
         ports.openOffice(item.route);
         return item;
       } }),

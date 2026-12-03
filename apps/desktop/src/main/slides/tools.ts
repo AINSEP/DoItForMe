@@ -84,8 +84,11 @@ function savedDeck(store: DeckStore, input: z.infer<typeof deckSaved>, caller: C
 
 function registerDeckFiles({ registry, store, library, navigate }: Ports & { registry: DesktopRegistry }) {
   registry.register(command({ id: 'deck.open', description: 'Open a specific slide deck by ID in Office → Slides. Find its ID with deck.list.',
-    input: deckGet, output: z.union([fullDeck, outlineSchema.extend({ route: z.string() })]), risk: 'read',
-    apply: ({ id }, caller) => {
+    input: z.union([deckGet, z.strictObject({ deckId: z.uuid() })]), inputSchema: z.toJSONSchema(deckGet),
+    output: z.union([fullDeck, outlineSchema.extend({ route: z.string() })]), risk: 'read',
+    apply: (input, caller) => {
+      // Models often name the deck ID deckId; accept it so the open does not fail on the first try.
+      const id = 'id' in input ? input.id : input.deckId;
       const deck = store.get({ id });
       if (caller.actor === 'user') return deck;
       const page = `slides/${id}`;
@@ -117,9 +120,11 @@ function registerDeckFiles({ registry, store, library, navigate }: Ports & { reg
 
 function registerDeckReads({ registry, store, assets }: Ports & { registry: DesktopRegistry }) {
   registry.register(command({ id: 'deck.list', description: 'Find Office slide decks by title.',
-    input: z.strictObject({ query: z.string().max(120).optional(), offset: z.number().int().nonnegative().optional() }),
+    input: z.strictObject({ query: z.string().max(120).optional(), search: z.string().max(120).optional().describe('Same as query.'),
+      offset: z.number().int().nonnegative().optional() }),
     output: z.union([z.array(summarySchema), z.strictObject({ decks: z.array(summarySchema), nextOffset: z.number().nullable() })]),
-    risk: 'read', apply: ({ query = '', offset = 0 }, caller) => {
+    risk: 'read', apply: ({ query: text, search, offset = 0 }, caller) => {
+      const query = text ?? search ?? '';
       const decks = store.list();
       if (caller.actor === 'user') return decks;
       const matches = decks.filter(({ title }) => title.toLowerCase().includes(query.trim().toLowerCase()));
