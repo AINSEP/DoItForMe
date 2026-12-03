@@ -8,6 +8,7 @@ import { pipeline } from 'node:stream/promises';
 import type { ReadableStream } from 'node:stream/web';
 import { encode } from '@msgpack/msgpack';
 import { redactSecrets } from '../contracts/redaction.ts';
+import { COMMAND_CHANNELS } from '../contracts/commands.ts';
 import { LIBRARY_CHANNELS } from '../contracts/library.ts';
 import { PDF_CHANNELS } from '../contracts/pdf.ts';
 import { backupChannels } from '../contracts/workspace-backup.ts';
@@ -71,7 +72,7 @@ function reportFailure({ res, error }: { res: ServerResponse; error: unknown }) 
 type Request = { req: IncomingMessage; res: ServerResponse; channel: string; client: BrowserClient };
 
 function transferDirectory({ req, channel }: { req: IncomingMessage; channel: string }) {
-  return channel === backupChannels.download || channel === PDF_CHANNELS.save || channel === LIBRARY_CHANNELS.request || req.headers['content-type']?.startsWith('multipart/form-data;');
+  return channel === backupChannels.download || channel === PDF_CHANNELS.save || channel === COMMAND_CHANNELS.invoke || channel === LIBRARY_CHANNELS.request || req.headers['content-type']?.startsWith('multipart/form-data;');
 }
 
 export function createRpcHandler({ ipc, media }: { ipc: Ipc; media: Ports['media'] }, { temp = tmpdir } = {}) {

@@ -5,9 +5,10 @@ import { Glyph, IconButton } from '../components/IconButton.tsx';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MenuAction, ToolMenu, WordProcessor, type WordProcessorHandle } from '@difm/editor';
 import '@difm/editor/style.css';
-import type { EditorAddress, EditorDownload, EditorSelection, EditorSnapshot, EmbeddedPatch } from '../../contracts/embedded-editors.ts';
+import type { EditorAddress, EditorSelection, EditorSnapshot, EmbeddedPatch } from '../../contracts/embedded-editors.ts';
 import type { ViewsBridge } from '../../contracts/views.ts';
-import { readBridge } from '../bridge.ts';
+import { downloadOfficeFile } from '../../features/command-gate/renderer/index.ts';
+import { invoke, readBridge } from '../bridge.ts';
 import { useImageSource } from '../pages/notes/shared.ts';
 import { describeError } from './live-data.ts';
 import './embedded-editors.css';
@@ -17,15 +18,6 @@ const EmbeddedSheet = lazy(() => import('./EmbeddedSheet.tsx').then(({ EmbeddedS
 type Props = EditorAddress & { bridge: ViewsBridge; title: string; readOnly: boolean; fullScreen?: boolean; extra?: ReactNode };
 type DocumentSnapshot = Extract<EditorSnapshot, { kind: 'Document' }>;
 type Downloads = 'csv' | 'xlsx' | 'docx' | 'pdf' | 'md' | 'html';
-
-function download({ bytes, mime, name }: EditorDownload) {
-  const url = URL.createObjectURL(new Blob([Uint8Array.from(bytes)], { type: mime }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
 
 function useEditorState({ bridge, id, node }: Props) {
   const [snapshot, setSnapshot] = useState<EditorSnapshot>();
@@ -98,8 +90,8 @@ function useEditor({ bridge, id, node, ...props }: Props) {
     void bridge.request({ type: 'editorSelection', id, node, revision: state.revision.current, selection: selected }).catch(() => {});
   };
   const exportFile = (format: Downloads, sheet?: string) => run(async () => {
-    const file = await bridge.request({ type: 'editorExport', id, node, revision: state.revision.current, format, sheet });
-    download(file);
+    const file = await invoke('office.export', { id, node, revision: state.revision.current, format, sheet });
+    downloadOfficeFile(file);
     state.setStatus(`Exported ${file.name}.`);
   });
   return { ...state, patch, selection, exportFile };

@@ -51,11 +51,17 @@ export const embeddedPatch = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('undo') }),
 ]);
 
+export const editorExportInput = editorAddress.extend({
+  revision: editorRevision,
+  format: z.enum(['csv', 'xlsx', 'docx', 'pdf', 'md', 'html']),
+  sheet: sheetName.optional(),
+});
+
 export const embeddedCommand = z.discriminatedUnion('type', [
   editorAddress.extend({ type: z.literal('editorOpen') }),
   editorAddress.extend({ type: z.literal('editorPatch'), revision: editorRevision, patch: embeddedPatch }),
   editorAddress.extend({ type: z.literal('editorSelection'), revision: editorRevision, selection: docSelection.nullable() }),
-  editorAddress.extend({ type: z.literal('editorExport'), revision: editorRevision, format: z.enum(['csv', 'xlsx', 'docx', 'pdf', 'md', 'html']), sheet: sheetName.optional() }),
+  editorExportInput.extend({ type: z.literal('editorExport') }),
 ]);
 
 export type EmbeddedPatch = z.infer<typeof embeddedPatch>;

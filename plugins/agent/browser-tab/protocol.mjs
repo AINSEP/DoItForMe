@@ -2,7 +2,7 @@ export const version = 1;
 export const maxScreenshotBase64 = 700_000;
 export const nativeHost = 'com.difm.browser_tab';
 
-const ref = { type: 'string', pattern: '^r[0-9a-f]{8}-[1-9][0-9]{0,5}$' };
+const ref = { type: 'string', pattern: '^r[0-9a-f]{8}-[1-9][0-9]{0,5}$', examples: ['r01234567-1'] };
 const text = (maxLength, minLength = 1) => ({ type: 'string', minLength, maxLength });
 const integer = (minimum, maximum) => ({ type: 'integer', minimum, maximum });
 const tool = (description, readOnly, properties = {}, required = Object.keys(properties)) => ({

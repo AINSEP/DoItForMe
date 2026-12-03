@@ -36,7 +36,7 @@ function writeRecord({ store, records }: Ports, input: RecordWrite) {
 type EmbeddedRequest = z.infer<typeof embeddedCommand>;
 type SavedViewCommand = keyof typeof savedViewCommandIds;
 type PageRequest = Exclude<ViewRequest, PluginRuntimeRequest | EmbeddedRequest | { type: 'office' }>;
-type NativeRequest = Exclude<ViewRequest, { type: 'delete' | SavedViewCommand }>;
+type NativeRequest = Exclude<ViewRequest, { type: 'delete' | 'editorExport' | SavedViewCommand }>;
 
 function isEditorRequest(input: ViewRequest): input is EmbeddedRequest {
   return input.type.startsWith('editor');
@@ -135,7 +135,7 @@ async function dispatchView(ports: Ports, input: NativeRequest) {
 }
 
 function nativeViewRequest(input: ViewRequest): input is NativeRequest {
-  return input.type !== 'delete' && !Object.hasOwn(savedViewCommandIds, input.type);
+  return input.type !== 'delete' && input.type !== 'editorExport' && !Object.hasOwn(savedViewCommandIds, input.type);
 }
 
 export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: Ports & {
@@ -145,7 +145,7 @@ export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: 
   const nameFor = (type: ViewRequest['type']) => 'view.' + (type === 'get' ? 'readLocal' : type);
   for (const input of viewRequest.options) {
     const type = input.shape.type.value;
-    if (type === 'delete' || Object.hasOwn(savedViewCommandIds, type)) continue;
+    if (type === 'delete' || type === 'editorExport' || Object.hasOwn(savedViewCommandIds, type)) continue;
     registerNativeAction(registry, { id: nameFor(type), input, description: 'View workspace action: ' + type,
       risk: ['get', 'resolve', 'pluginPages'].includes(type) ? 'read' : 'local-reversible',
       apply: (request) => { if (nativeViewRequest(request)) return dispatchView(ports, request); } });
@@ -157,6 +157,10 @@ export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: 
   ipcMain.handle(viewChannels.request, (event, raw: unknown) => {
     assertSender({ event });
     const request = viewRequest.parse(raw);
+    if (request.type === 'editorExport') {
+      const { type: _type, ...input } = request;
+      return registry.invoke('office.export', input, userCall());
+    }
     if (request.type === 'delete') return registry.invoke('view.delete', { id: request.id, revision: request.revision }, userCall());
     if (!nativeViewRequest(request)) {
       const { type, ...input } = request;

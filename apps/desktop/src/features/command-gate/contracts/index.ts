@@ -1,0 +1,44 @@
+import { z } from 'zod';
+import type { PdfBridge } from '../../../contracts/pdf.ts';
+import type { PdfSigningBridge } from '../../../contracts/pdf-signing.ts';
+import type { ChatFilesBridge } from '../../../contracts/chat-files.ts';
+import type { EditorDownload } from '../../../contracts/embedded-editors.ts';
+import { editorExportInput } from '../../../contracts/embedded-editors.ts';
+import { assistantCorner } from '../../../contracts/assistant-context.ts';
+
+export { editorExportInput };
+export const assistantMove = z.strictObject({ corner: assistantCorner });
+
+type Operation<F extends (input: never) => Promise<unknown>> = [Parameters<F>[0], Awaited<ReturnType<F>>];
+
+type RendererCommands = {
+  'assistant.open': [Record<string, never>, unknown];
+  'assistant.close': [Record<string, never>, unknown];
+  'assistant.move': [z.input<typeof assistantMove>, unknown];
+  'chat.saveReferences': Operation<ChatFilesBridge['saveReferences']>;
+  'pdf.signingEdit': Operation<PdfSigningBridge['update']>;
+  'pdf.signingAdopt': Operation<PdfSigningBridge['adopt']>;
+  'pdf.finish_signing': [Parameters<PdfSigningBridge['finish']>[0], unknown];
+  'pdf.export': Operation<PdfBridge['save']>;
+  'pdf.set_view': Operation<PdfBridge['view']>;
+  'pdf.start_signing': Operation<PdfBridge['startSigning']>;
+  'office.export': [z.input<typeof editorExportInput>, EditorDownload];
+};
+
+export const rendererCommandId = z.enum({
+  'assistant.open': 'assistant.open',
+  'assistant.close': 'assistant.close',
+  'assistant.move': 'assistant.move',
+  'chat.saveReferences': 'chat.saveReferences',
+  'pdf.signingEdit': 'pdf.signingEdit',
+  'pdf.signingAdopt': 'pdf.signingAdopt',
+  'pdf.finish_signing': 'pdf.finish_signing',
+  'pdf.export': 'pdf.export',
+  'pdf.set_view': 'pdf.set_view',
+  'pdf.start_signing': 'pdf.start_signing',
+  'office.export': 'office.export',
+} satisfies { [Id in keyof RendererCommands]: Id });
+
+export const rendererCommandCall = z.strictObject({ id: rendererCommandId, input: z.unknown() });
+export type RendererCommandCall = z.input<typeof rendererCommandCall>;
+export type Invoke = <Id extends keyof RendererCommands>(id: Id, input: RendererCommands[Id][0]) => Promise<RendererCommands[Id][1]>;

@@ -254,6 +254,7 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
     computerUse: buildComputerUseBridge(transport),
     actionModes: buildActionModesBridge(transport),
     commands: {
+      invoke: (input) => call({ channel: COMMAND_CHANNELS.invoke, input }),
       state: () => call({ channel: COMMAND_CHANNELS.state }),
       answer: (input) => call({ channel: COMMAND_CHANNELS.answer, input }),
       navigate: (input) => call({ channel: COMMAND_CHANNELS.navigate, input }),

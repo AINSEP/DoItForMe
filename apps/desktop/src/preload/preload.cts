@@ -110,6 +110,7 @@ const bridge: DifmBridge = {
     },
   },
   commands: {
+    invoke: (call) => ipcRenderer.invoke('difm:commands:invoke', call),
     state: () => ipcRenderer.invoke('difm:commands:state'),
     answer: (input) => ipcRenderer.invoke('difm:commands:answer', input),
     navigate: (input) => ipcRenderer.invoke('difm:commands:navigate', input),

@@ -122,6 +122,13 @@ function session({ scopeOf, registry, suggest, context, options, guidance }: {
   };
 }
 
+function humanStepFor(info: CommandInfo | null, scope: DesktopRunScope | null, permitted: (id: string) => boolean) {
+  if (!info?.uiOnly || scope?.toolProfile !== 'full' || restrictedRun(scope, info.id, info) !== undefined) return;
+  const humanStep = info.humanStep ?? { reason: 'transport', hint: `Use the workspace UI. ${info.description}` };
+  const { assistedBy, ...hint } = humanStep;
+  return { id: info.id, uiOnly: true, humanStep: { ...hint, ...(assistedBy && permitted(assistedBy) ? { assistedBy } : {}) } };
+}
+
 const desktopKeywords = { 'task.update': 'update task set status', 'note.update': 'edit save replace note',
   'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand tab wrapping chat history',
   'sidebar.list': 'read sidebar navigation section page order identifiers',
@@ -153,7 +160,8 @@ const desktopKeywords = { 'task.update': 'update task set status', 'note.update'
   'skill.create': 'create new make save add skill from this chat reusable procedure workflow SKILL.md learn weekly review' };
 
 function commandCatalog({ registry, installedKeywords }: { registry: DesktopRegistry; installedKeywords: () => Record<string, string>[] }) {
-  return desktopCatalog({ list: () => registry.list().map((info) => ({ ...info, readOnly: info.risk === 'read' })),
+  return desktopCatalog({ list: () => registry.list().map(({ id, description, inputSchema, outputSchema, risk }) =>
+      ({ id, description, inputSchema, outputSchema, readOnly: risk === 'read' })),
     keywords: () => mergeKeywordMaps({ maps: [
       { ...legacyKeywords, ...desktopKeywords },
       ...installedKeywords().map((declaration) => Object.fromEntries(Object.entries(declaration).flatMap(([raw, words]) => {
@@ -188,11 +196,14 @@ export function buildCommandTools({ registry, scopeOf, installedKeywords, guidan
         return info ? [summary(info)] : [];
       }).slice(0, limit);
     }),
-    surfaceTool('describe_command', 'Get the input schema, output schema and risk of one command. Send {"command": "<id>"}.', target, ({ command }, context) => {
+    surfaceTool('describe_command', 'Get a command’s schemas, risk and example, or its human-step hint. Send {"command": "<id>"}.', target, ({ command }, context) => {
       const id = resolveCommandId(command);
       const { permitted } = access(context);
       if (permitted(id)) return registry.describe(id);
-      const message = registry.describe(id) ? unavailableCommand(id) : unknownCommand(command, suggest(command, permitted));
+      const info = registry.describe(id);
+      const humanStep = humanStepFor(info, scopeOf({ runId: context.run.id }), permitted);
+      if (humanStep) return humanStep;
+      const message = info ? unavailableCommand(id) : unknownCommand(command, suggest(command, permitted));
       return { found: false, message };
     }),
     surfaceTool('invoke', 'Run one command by ID: send {"command": "<id>", "input": {...}} with input matching describe_command. '

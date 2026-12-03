@@ -38,7 +38,7 @@ function pluginAction(ports: ActionPorts): Command<CommandCaller> {
   };
   return {
     available,
-    info: { id, description: action.label, inputSchema: z.toJSONSchema(input), outputSchema: {}, risk: 'external', undoable: false, background: true },
+    info: { id, description: action.label, inputSchema: z.toJSONSchema(input), example: input.parse({}), outputSchema: {}, risk: 'external', undoable: false, background: true },
     prepare: (raw, caller) => prepareAction({ ...ports, available, raw, caller }),
   };
 }

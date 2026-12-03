@@ -1,3 +1,5 @@
+import { registerAction } from './commands/actions.ts';
+import type { DesktopRegistry } from './commands/service.ts';
 import { liveRecord } from './trash/service.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Library } from '@difm/library';
@@ -14,7 +16,7 @@ const update = chatId.extend({
   references: z.array(z.string().refine((value) => chatFileReference.test(value) || noteReference.test(value))).max(maxChatFiles),
 });
 
-export function createChatReferences({ db, library, notes }: { db: DatabaseSync; library: Library; notes: Notes }) {
+export function createChatReferences({ registry, db, library, notes }: { registry: DesktopRegistry; db: DatabaseSync; library: Library; notes: Notes }) {
   db.exec(`CREATE TABLE IF NOT EXISTS desktop_chat_references (
     conversation_id TEXT NOT NULL REFERENCES ai_chats(id) ON DELETE CASCADE,
     reference TEXT NOT NULL, PRIMARY KEY (conversation_id, reference)
@@ -45,11 +47,18 @@ export function createChatReferences({ db, library, notes }: { db: DatabaseSync;
     } });
     return selected;
   };
+  const save = registerAction(registry, { id: 'chat.saveReferences', input: update, risk: 'local-reversible', uiOnly: true,
+    description: 'Grant a conversation access to the files and notes selected by the user.',
+    humanStep: { reason: 'human-decision', hint: 'Open References for this chat, select the files or notes, and choose Save references.', assistedBy: 'chat.references' },
+    apply: updateGrants });
+  registerAction(registry, { id: 'chat.references', input: z.strictObject({}), risk: 'read',
+    description: 'List the Library and note references the user granted to this conversation.',
+    apply: (_, caller) => caller.chatScope?.libraryChatId ? get({ conversationId: caller.chatScope.libraryChatId }) : [] });
   return {
     get,
     register: ({ ipcMain, assertSender }: { ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void }) => {
       ipcMain.handle(chatFileChannels.references, (event, input) => { assertSender({ event }); return get(chatId.parse(input)); });
-      ipcMain.handle(chatFileChannels.saveReferences, (event, input) => { assertSender({ event }); return updateGrants(input); });
+      ipcMain.handle(chatFileChannels.saveReferences, (event, input) => { assertSender({ event }); return save(update.parse(input)); });
     },
   };
 }

@@ -6,6 +6,7 @@ import type { ExternalMcp } from '../external-mcp.ts';
 import { command, type CommandCaller } from './service.ts';
 
 import { names } from './aliases.ts';
+export type LegacyInput = (schema: Record<string, unknown>) => z.ZodType;
 
 const recordedInverses = new WeakMap<object, Inverse>();
 const backgroundCommands = new Set([
@@ -55,7 +56,7 @@ function externalRisk(mcp: ExternalMcp) {
   };
 }
 
-export function legacyCommand(registration: ToolRegistration, mcp: ExternalMcp, router?: ActionRouter): Command<CommandCaller> | undefined {
+export function legacyCommand(registration: ToolRegistration, mcp: ExternalMcp, legacyInput: LegacyInput, router?: ActionRouter): Command<CommandCaller> | undefined {
   const { descriptor, policy, handler } = registration;
   const known = names[descriptor.id];
   if (!known) return undefined;
@@ -64,7 +65,7 @@ export function legacyCommand(registration: ToolRegistration, mcp: ExternalMcp, 
   const external = id === 'integration.call';
   const definition = command({
     id, description: descriptor.description ?? id, inputSchema, background: backgroundCommands.has(id),
-    input: z.json(), output: z.json(), risk: explicitRisk ?? (descriptor.readOnly ? 'read' : 'local-reversible'),
+    input: legacyInput(inputSchema), output: z.json(), risk: explicitRisk ?? (descriptor.readOnly ? 'read' : 'local-reversible'),
     handlesApproval: id === 'messaging.send' ? true : undefined,
     ...(external ? externalRisk(mcp) : {}),
     apply: async (input, caller) => {
@@ -87,7 +88,7 @@ export function legacyCommand(registration: ToolRegistration, mcp: ExternalMcp, 
     prepare: (input, caller) => {
       const prepared = definition.prepare(input, caller);
       return { ...prepared, apply: async () => {
-        const value = await call(z.json().parse(input), caller);
+        const value = await call(input, caller);
         const inverse = value && typeof value === 'object' ? recordedInverses.get(value) : undefined;
         return { output: jsonResult(value), inverse };
       } };

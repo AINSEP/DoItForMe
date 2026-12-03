@@ -50,7 +50,7 @@ export function registerTrashIpc({ ipcMain, assertSender, registry, trash, value
   registerAction(registry, { id: 'trash.empty', description: 'Permanently delete every item currently in Trash.',
     input: emptyInput, risk: 'destructive', revision: () => JSON.stringify(allIds()), approval: () => purgePreview(trash.list()), apply: () => purge(allIds()) });
   registerAction(registry, { id: 'trash.audit', description: 'View the deletion audit entry for a Trash item.', input: z.strictObject({ id }),
-    risk: 'read', uiOnly: true, apply: ({ id }) => trash.audit(id) });
+    risk: 'read', apply: ({ id }) => trash.audit(id) });
   registerAction(registry, { id: 'trash.retention', description: 'Read the current Trash retention policy.',
     input: emptyInput, risk: 'read', uiOnly: true, apply: trash.retention });
   registerAction(registry, { id: 'trash.setRetention', description: 'Set the automatic deletion policy for items moved to Trash in the future.',

@@ -79,13 +79,27 @@ export function registerScanCommands({ registry, library, scan }: {
       const review = scan.extract({ id, mode: 'table', schema: data.schema ?? {}, range: data.range });
       return caller.actor === 'user' ? review : reviewLink({ id, review });
     } }));
-  registry.register(command({ id: scanCommandIds['ocr-state'], description: 'Read OCR and review state for a Library item.',
-    input: fileId, output: z.strictObject({
-      pageCount: z.number().int().nullable(), pages: z.array(z.strictObject({ page: pageNumber, engine: scanEngine })),
-      review: reviewData.nullable(), sheetId: z.uuid().nullable(), visionEngine: z.string().nullable(),
-    }), uiOnly: true, risk: 'read', apply: scan.state }));
+  registerScanState({ registry, scan, resolveFile });
   registerNativeAction(registry, { id: scanCommandIds['ocr-preview'], description: 'Render a recognized page of a Library item.',
-    input: fileId.extend({ page: pageNumber }), risk: 'read', apply: scan.preview });
+    input: fileId.extend({ page: pageNumber }), risk: 'read',
+    humanStep: { reason: 'transport', hint: 'Open Scan & extract on the Library item to see the recognized page.', assistedBy: 'file.ocrState' },
+    apply: scan.preview });
   registerAction(registry, { id: scanCommandIds['extract-save'], description: 'Save the reviewed values as a new Library spreadsheet.',
     input: fileId.extend({ submission: reviewSubmission }), uiOnly: true, risk: 'local-reversible', apply: scan.save });
+}
+
+
+function registerScanState({ registry, scan, resolveFile }: {
+  registry: DesktopRegistry; scan: ScanService;
+  resolveFile: (input: { id: string } | { reference: string }, caller: CommandCaller) => string;
+}) {
+  registry.register(command({ id: scanCommandIds['ocr-state'], description: 'Read OCR and review state for a Library item.',
+    input: z.union([source.omit({ range: true }), fileId]), output: z.strictObject({
+      pageCount: z.number().int().nullable(), pages: z.array(z.strictObject({ page: pageNumber, engine: scanEngine })),
+      review: reviewData.nullable(), sheetId: z.uuid().nullable(), visionEngine: z.string().nullable(),
+    }), risk: 'read', apply: (input, caller) => {
+      const id = resolveFile(input, caller);
+      const state = scan.state({ id });
+      return caller.actor === 'user' ? state : { ...state, review: null };
+    } }));
 }

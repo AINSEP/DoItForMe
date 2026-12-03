@@ -1,6 +1,14 @@
 /** @file Typed access to the preload bridge. Missing (e.g. opened in a plain browser) is not an error. */
 import { BRIDGE_GLOBAL, type DifmBridge } from '../contracts/bridge.ts';
 
+import { createCommandPort } from '../features/command-gate/renderer/index.ts';
+
 export function readBridge({ win }: { win: Window }): DifmBridge | undefined {
   return (win as Window & Partial<Record<typeof BRIDGE_GLOBAL, DifmBridge>>)[BRIDGE_GLOBAL];
 }
+
+export const invoke = createCommandPort(async (call) => {
+  const commands = readBridge({ win: window })?.commands;
+  if (!commands) throw new Error('Workspace commands are unavailable.');
+  return commands.invoke(call);
+});

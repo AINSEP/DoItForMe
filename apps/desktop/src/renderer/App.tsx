@@ -1,4 +1,5 @@
 import { loadCalendarPage } from '../features/calendar/renderer/index.ts';
+import { invoke } from './bridge.ts';
 import { ActionModeBanners } from './pages/action-modes/ActionModeViews.tsx';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n, useT } from '@jini-ai/ui';
@@ -118,11 +119,11 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const chatPage = activeId === HOME_PANEL_ID;
   const { assistantButton, dockOpen, toggle, closeChat, expandChat, setDockOpen } = useChatDock(chatPage, commands);
   const placement = useAssistantCorner();
-  const moveAssistant = placement.move;
+  const moveAssistant = placement.apply;
   const showAssistant = useCallback((action: AssistantAction) => {
+    if (action.type === 'move') { moveAssistant(action.corner); return; }
     if (chatPage) return;
-    if (action.type === 'move') moveAssistant(action.corner);
-    else if (action.type === 'close') closeChat();
+    if (action.type === 'close') closeChat();
     else setDockOpen(true);
   }, [chatPage, closeChat, moveAssistant, setDockOpen]);
   const viewPage = renderOffice(activeId, views) ?? renderSpecialPage({ activeId, panel, bridge, views, saved });
@@ -139,7 +140,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
         <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} calendar={calendar} />
         <main className="difm-main" data-chat-page={chatPage} id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-frame" data-corner={placement.corner}>
-            <AssistantLauncher button={assistantButton} open={dockOpen} toggle={toggle} placement={placement} />
+            <AssistantLauncher button={assistantButton} open={dockOpen} toggle={() => toggle(dockOpen)} placement={placement} />
             <div className="difm-page-content" key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
               {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} calendar={calendar} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash }} activity={activity} phoneRuns={phoneRuns} />}
             </div>
@@ -184,8 +185,8 @@ function useChatDock(chatPage: boolean, commands: DifmBridge['commands']) {
     document.addEventListener('keydown', onEscape);
     return () => document.removeEventListener('keydown', onEscape);
   }, [chatPage, dockOpen, closeChat]);
-  const toggle = useCallback(() => {
-    if (!chatPage) setDockOpen((open) => !open);
+  const toggle = useCallback((open: boolean) => {
+    if (!chatPage) void invoke(open ? 'assistant.close' : 'assistant.open', {});
   }, [chatPage]);
   useEffect(() => {
     if (chatPage) return;
@@ -193,11 +194,11 @@ function useChatDock(chatPage: boolean, commands: DifmBridge['commands']) {
       if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'k') return;
       if (hasWorkspaceModal()) return;
       event.preventDefault();
-      toggle();
+      toggle(dockOpen);
     };
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
-  }, [chatPage, toggle]);
+  }, [chatPage, dockOpen, toggle]);
   const expandChat = () => { setDockOpen(false); showChat(commands); };
   return { assistantButton, dockOpen: dockOpen && !chatPage, toggle, closeChat, expandChat, setDockOpen };
 }

@@ -1,5 +1,6 @@
 import { bindCalendarProvider, registerCalendar, type CalendarProvider } from '../features/calendar/main/index.ts';
 import { calendarChanged } from '../features/calendar/contracts/index.ts';
+import { z } from 'zod';
 import { bindEmbeddedEditors, type EmbeddedSources } from './views/embedded.ts';
 import { createRecords } from './records/store.ts';
 import { TRASH_CHANNELS } from '../contracts/trash.ts';
@@ -11,8 +12,9 @@ import { readTrashRetention, registerTrashIpc, startTrashPurge } from './trash/i
 import { APP_DATA_CHANNELS } from '../contracts/app-data.ts';
 import { wireComputerUse } from './computer-use/wiring.ts';
 import type { ComputerControls } from './computer-use/session.ts';
+import { legacyInput, officeExportAction, rendererInvocation } from '../features/command-gate/main/index.ts';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
-import { createDesktopCommands, registerCommandIpc, userCall, type DesktopCommands, type DesktopRegistry } from './commands/service.ts';
+import { createDesktopCommands, registerCommandIpc, userCall, command, type DesktopCommands, type DesktopRegistry } from './commands/service.ts';
 import { registerAction } from './commands/actions.ts';
 import { DIFM_PANELS, HOME_PANEL_ID } from '../renderer/nav/panels.ts';
 import { createNavModel } from '../renderer/nav/nav-model.ts';
@@ -311,6 +313,24 @@ function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, pack
     } catch { return false; }
   } });
   const editors = bindEmbeddedEditors({ ...sources, db, store, changed });
+  registry.register(command({ ...officeExportAction({
+    read: async (input) => editors.exportFile(input),
+    check: ({ id, node }, chatId) => {
+      if (!node) {
+        if (editors.officeItem(id).trashed) throw new Error('Choose an active Office item.');
+        return;
+      }
+      const { view, conversationId } = store.get({ id });
+      if (!view.saved && conversationId !== chatId) throw new Error('This page is unavailable in this chat.');
+    },
+    save: async ({ name, bytes }, chatId, validate) => {
+      const item = await sources.library.save({ name, source: 'office-export', validate,
+        link: { kind: 'chat', targetId: chatId },
+        stage: ({ name }) => sources.files.stageBytes({ name, bytes }),
+      });
+      return { name: item.name, reference: `LIB:${item.id}`, page: `#/library/${item.id}` };
+    },
+  }), output: z.unknown(), outputSchema: {} }));
   registerViewsIpc({ registry, editors, pages, effects, bundles, store, records, catalog, templates, widgets, resolve, shell, ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
   return { store, records, catalog, templates, editors, widgetFrame, refreshPageAccess: pages.revokeUnavailable };
 }
@@ -542,7 +562,7 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   const cleanup = wireTrashCollections({ db, trash, library, chats, runs, publishChange, packages, mcp, logger: ports.logger });
   await packages.ready;
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
-  registerCommandIpc({ commands, ipcMain, assertSender });
+  registerCommandIpc({ commands, ipcMain, assertSender, invoke: rendererInvocation((id, input) => registry.invoke(id, input, userCall())) });
   const activity = wireActivity({ db, registry, ipcMain, assertSender });
   const browser = await integrations.startBrowser();
   const computer = await wireComputerControl({ ports, integrations, registry, assertSender, readyRuntime });
@@ -649,7 +669,7 @@ export async function startServices(input: ServicePorts) {
     trash, packages, call: mcp.callPlugin, notifications, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) });
   wireWorkspaceCommands({ ports, assertSender, commands, integrations, schedules, pluginTools, library });
-  const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library,
+  const ready: Promise<DesktopChat> = createDesktopChat({ registry, legacyInput, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library,
     views: { ...views, openPage: (route: string) => commands.navigate({ page: route.slice(2) }), openOffice: (route: string) => commands.navigate({ page: route.slice(2) }) },
     activity, fastApi, skills, phoneArtifacts, browser, postWrite, autoPlugins: bindAutoPlugins({ db, packages, values, publishChange }),
     credentialTools: { cards, secrets, request: credentialRequests.tool },
@@ -657,7 +677,7 @@ export async function startServices(input: ServicePorts) {
     extraTools: [buildLearnedSkillTool({ skills }), ...bindScheduleTools({ schedules })],
     messageTools: ({ externalWritesAllowed }) => bindMessageTools({ messaging, confirm, externalWritesAllowed }),
   });
-  const references = createChatReferences({ db: chats.db, library: library.library, notes: notes.notes });
+  const references = createChatReferences({ registry, db: chats.db, library: library.library, notes: notes.notes });
   const chatFiles = wireChatFiles({ ...ports, library, conversations, references, assertSender });
   wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks });
   const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, selected: selection.readCli, assertSender });

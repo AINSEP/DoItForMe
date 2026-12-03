@@ -14,7 +14,9 @@ import { enabledImportedSkill } from './service.ts';
 
 const exec = promisify(execFile);
 const maxBytes = 64 * 1024;
-const fileInput = z.strictObject({ path: z.string().min(1).max(2048).refine((value) => path.isAbsolute(value) && !value.includes('\0'), 'Enter an absolute local path.') });
+const fileInput = z.strictObject({ path: z.string().min(1).max(2048)
+  .refine((value) => path.isAbsolute(value) && !value.includes('\0'), 'Enter an absolute local path.')
+  .meta({ examples: [path.resolve('/example.txt')] }) });
 const terminalInput = z.strictObject({
   command: z.string().regex(/^[a-zA-Z0-9][\w.+-]{0,79}$/u), arguments: z.array(z.string().max(4096)).max(40).default([]),
 });

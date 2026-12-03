@@ -1,3 +1,4 @@
+import type { HumanStep } from '@difm/commands';
 import { registerAction, registerNativeAction } from '../commands/actions.ts';
 import { userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import type { PdfApi, PdfSigningSuggestion } from '@difm/pdf';
@@ -35,11 +36,12 @@ interface PdfIpcPorts {
 }
 
 function bindPdfIpc({ ipcMain, assertSender, registry }: PdfIpcPorts) {
-  return <S extends z.ZodType>({ channel, id, description, schema, risk, run }: {
+  return <S extends z.ZodType>({ channel, id, description, schema, risk, run, humanStep }: {
     channel: string; id: string; description: string; schema: S; risk: 'read' | 'bulk' | 'external';
     run: (input: z.output<S>) => unknown;
+    humanStep?: HumanStep;
   }) => {
-    registerNativeAction(registry, { id: 'pdf.' + id, description, input: schema, risk, apply: run });
+    registerNativeAction(registry, { id: 'pdf.' + id, description, input: schema, risk, humanStep, apply: run });
     ipcMain.handle(channel, (event, raw: unknown) => {
       assertSender({ event });
       return registry.invoke('pdf.' + id, raw, userCall());
@@ -119,7 +121,7 @@ export function registerPdfIpc(ports: PdfIpcPorts) {
   bind({ channel: PDF_CHANNELS.read, id: 'readLocal', description: 'Open a PDF in the user’s PDF viewer.', schema: pdfFileInput, risk: 'read', run: methods.read });
   bind({ channel: PDF_CHANNELS.preview, id: 'preview', description: 'Preview PDF edits in the user’s viewer.', schema: pdfEdits, risk: 'read', run: methods.preview });
   bind({ channel: PDF_CHANNELS.save, id: 'export', description: 'Save a PDF copy to a location selected by the user.',
-    schema: pdfEdits, risk: 'external', run: methods.save });
+    schema: pdfEdits, risk: 'external', humanStep: { reason: 'human-decision', hint: 'Use Download in the PDF viewer to choose where to save the PDF.', assistedBy: 'pdf.open' }, run: methods.save });
   bind({ channel: PDF_CHANNELS.loadAsset, id: 'viewerAsset', description: 'Load a PDF viewer asset.',
     schema: z.strictObject({ kind: z.enum(['cMapUrl', 'standardFontDataUrl', 'wasmUrl']), filename: z.string().max(100) }),
     risk: 'read', run: methods.loadAsset });
@@ -134,7 +136,7 @@ function bindSigningIpc(bind: ReturnType<typeof bindPdfIpc>, { signing, ipcMain,
     return suggestions;
   });
   bind({ channel: PDF_SIGNING_CHANNELS.update, id: 'signingEdit', description: 'Edit the signing draft from the PDF viewer.',
-    schema: updateSigning, risk: 'bulk', run: async ({ id, revision, change }) => {
+    schema: updateSigning, risk: 'bulk', humanStep: { reason: 'human-signature', hint: 'Open the PDF signing workspace to apply or clear the signing mark.', assistedBy: 'pdf.start_signing' }, run: async ({ id, revision, change }) => {
       const target = { id, revision };
       const caller = userCall();
       switch (change.action) {
@@ -156,7 +158,7 @@ function bindSigningIpc(bind: ReturnType<typeof bindPdfIpc>, { signing, ipcMain,
       return signing.state({ id }).draft;
     } });
   bind({ channel: PDF_SIGNING_CHANNELS.adopt, id: 'signingAdopt', description: 'Save or remove the user’s reusable signing appearance.',
-    schema: adoptSignature, risk: 'bulk', run: signing.adopt });
+    schema: adoptSignature, risk: 'bulk', humanStep: { reason: 'human-signature', hint: 'Save or remove your reusable signature in the PDF signing workspace.', assistedBy: 'pdf.start_signing' }, run: signing.adopt });
   ipcMain.handle(PDF_SIGNING_CHANNELS.finish, async (event, raw: unknown) => {
     assertSender({ event });
     const input = finishSigning.parse(raw);

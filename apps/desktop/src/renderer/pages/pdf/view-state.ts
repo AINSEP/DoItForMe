@@ -1,3 +1,4 @@
+import { invoke } from '../../bridge.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { initialPdfView, type PdfBridge, type PdfViewState } from '../../../contracts/pdf.ts';
 import { signingError } from './signing-state.ts';
@@ -19,15 +20,15 @@ export function usePdfView(bridge: PdfBridge, id: string, signRoute: boolean) {
     return () => { current = false; stop(); };
   }, [bridge, id]);
   useEffect(() => {
-    if (signRoute) void bridge.view({ id, panel: 'sign' }).catch((reason: unknown) => setError(signingError(reason)));
+    if (signRoute) void invoke('pdf.set_view', { id, panel: 'sign' }).catch((reason: unknown) => setError(signingError(reason)));
   }, [bridge, id, signRoute]);
   const run = useCallback((work: () => Promise<PdfViewState>) => {
     setError('');
     void work().catch((reason: unknown) => setError(signingError(reason)));
   }, []);
-  const change = useCallback((changes: Partial<PdfViewState>) => run(() => bridge.view({ id, ...changes })), [bridge, id, run]);
+  const change = useCallback((changes: Partial<PdfViewState>) => run(() => invoke('pdf.set_view', { id, ...changes })), [id, run]);
   return { state, error, change,
-    start: () => run(() => bridge.startSigning({ id })) };
+    start: () => run(() => invoke('pdf.start_signing', { id })) };
 }
 
 export type PdfView = ReturnType<typeof usePdfView>;

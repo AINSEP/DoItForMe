@@ -4,19 +4,66 @@
     "ipc difm:calendar:request": { "tools": ["calendar.open", "calendar.navigate", "calendar.context", "calendar.range", "calendar.read", "calendar.refresh", "calendar.select", "calendar.tab", "calendar.create", "calendar.update", "calendar.moveTask"] },
     "ipc difm:calendar:changed": { "tools": ["calendar.context", "calendar.read"] },
     "ipc difm:action-items:decide": {
-      "chatless": "Human gate for suggested tasks."
+      "reason": "human-decision",
+      "note": "Human gate for suggested tasks."
     },
     "ipc difm:action-items:list": {
-      "chatless": "Human review queue for suggested tasks."
+      "reason": "gap",
+      "issue": "DIFM-AI-ACTION-ITEMS-LIST",
+      "note": "Human review queue for suggested tasks."
     },
     "ipc difm:action-modes:changed": {
-      "chatless": "Action mode, permission, runtime and audit change notification."
+      "reason": "transport",
+      "note": "Action mode, permission, runtime and audit change notification."
     },
-    "ipc difm:action-modes:request": {
-      "tools": [
-        "action.route"
-      ],
-      "note": "Mode routing is available to chat. Owners manage settings, grants, runtime downloads, Stop controls and the audit."
+    "ipc difm:action-modes:request/audit": {
+      "reason": "gap",
+      "issue": "DIFM-AI-ACTION-MODES-REQUEST-AUDIT",
+      "note": "Action Modes audit is currently available in Settings."
+    },
+    "ipc difm:action-modes:request/browser": {
+      "reason": "gap",
+      "issue": "DIFM-AI-ACTION-MODES-REQUEST-BROWSER",
+      "note": "Action Modes browser is currently available in Settings."
+    },
+    "ipc difm:action-modes:request/install": {
+      "reason": "gap",
+      "issue": "DIFM-AI-ACTION-MODES-REQUEST-INSTALL",
+      "note": "Action Modes install is currently available in Settings."
+    },
+    "ipc difm:action-modes:request/permission": {
+      "reason": "human-decision",
+      "note": "The owner grants or revokes an AI action permission."
+    },
+    "ipc difm:action-modes:request/preview": {
+      "reason": "gap",
+      "issue": "DIFM-AI-ACTION-MODES-REQUEST-PREVIEW",
+      "note": "Action Modes preview is currently available in Settings."
+    },
+    "ipc difm:action-modes:request/remove": {
+      "reason": "gap",
+      "issue": "DIFM-AI-ACTION-MODES-REQUEST-REMOVE",
+      "note": "Action Modes remove is currently available in Settings."
+    },
+    "ipc difm:action-modes:request/runtime": {
+      "reason": "gap",
+      "issue": "DIFM-AI-ACTION-MODES-REQUEST-RUNTIME",
+      "note": "Action Modes runtime is currently available in Settings."
+    },
+    "ipc difm:action-modes:request/state": {
+      "reason": "gap",
+      "issue": "DIFM-AI-ACTION-MODES-REQUEST-STATE",
+      "note": "Action Modes state is currently available in Settings."
+    },
+    "ipc difm:action-modes:request/stop": {
+      "reason": "gap",
+      "issue": "DIFM-AI-ACTION-MODES-REQUEST-STOP",
+      "note": "Action Modes stop is currently available in Settings."
+    },
+    "ipc difm:action-modes:request/toggle": {
+      "reason": "gap",
+      "issue": "DIFM-AI-ACTION-MODES-REQUEST-TOGGLE",
+      "note": "Action Modes toggle is currently available in Settings."
     },
     "ipc difm:activity:list": {
       "note": "Chat can list gaps. Filtering and the full audit are owner UI only.",
@@ -25,33 +72,100 @@
       ]
     },
     "ipc difm:api-keys:open": {
-      "chatless": "Opens the private API keys dialog."
+      "reason": "human-secret",
+      "note": "Opens the private API keys dialog."
     },
-    "ipc difm:api-keys:request": {
-      "chatless": "Owner-only API key, credential and OAuth administration."
+    "ipc difm:api-keys:request/connect": {
+      "reason": "human-secret",
+      "note": "Manage credentials and their connections in the private API Keys dialog.",
+      "assistedBy": [
+        "secrets.requestCredential"
+      ]
     },
-    "ipc difm:app:change-chart": {
+    "ipc difm:api-keys:request/custom": {
+      "reason": "human-secret",
+      "note": "Manage credentials and their connections in the private API Keys dialog.",
+      "assistedBy": [
+        "secrets.requestCredential"
+      ]
+    },
+    "ipc difm:api-keys:request/list": {
+      "reason": "gap",
+      "issue": "DIFM-AI-API-KEYS-REQUEST-LIST",
+      "note": "The private API Keys dialog lists masked credentials and provider status."
+    },
+    "ipc difm:api-keys:request/remove": {
+      "reason": "human-secret",
+      "note": "Manage credentials and their connections in the private API Keys dialog.",
+      "assistedBy": [
+        "secrets.requestCredential"
+      ]
+    },
+    "ipc difm:api-keys:request/save": {
+      "reason": "human-secret",
+      "note": "Manage credentials and their connections in the private API Keys dialog.",
+      "assistedBy": [
+        "secrets.requestCredential"
+      ]
+    },
+    "ipc difm:api-keys:request/test": {
+      "reason": "human-secret",
+      "note": "Manage credentials and their connections in the private API Keys dialog.",
+      "assistedBy": [
+        "secrets.requestCredential"
+      ]
+    },
+    "ipc difm:app:change-chart/duplicate": {
       "tools": [
         "visualization.change"
-      ],
-      "note": "Moving a chart to Trash from an assistant run requires approval."
+      ]
     },
-    "ipc difm:app:change-sidebar": {
+    "ipc difm:app:change-chart/pin": {
       "tools": [
-        "sidebar.list",
-        "sidebar.move",
+        "visualization.change"
+      ]
+    },
+    "ipc difm:app:change-chart/rename": {
+      "tools": [
+        "visualization.change"
+      ]
+    },
+    "ipc difm:app:change-chart/restore": {
+      "tools": [
+        "visualization.change"
+      ]
+    },
+    "ipc difm:app:change-chart/trash": {
+      "tools": [
+        "visualization.change"
+      ]
+    },
+    "ipc difm:app:change-sidebar/move/item": {
+      "tools": [
+        "sidebar.move"
+      ]
+    },
+    "ipc difm:app:change-sidebar/move/section": {
+      "tools": [
+        "sidebar.move"
+      ]
+    },
+    "ipc difm:app:change-sidebar/reset": {
+      "tools": [
         "sidebar.reset"
-      ],
-      "note": "The sidebar editor and chat commands share the same per-profile order. Display settings retain rail and section visibility."
+      ]
     },
     "ipc difm:app:charts-changed": {
-      "chatless": "Saved chart change notification."
+      "reason": "transport",
+      "note": "Saved chart change notification."
     },
     "ipc difm:app:display-changed": {
-      "chatless": "Signals app display settings changes to the renderer."
+      "reason": "transport",
+      "note": "Signals app display settings changes to the renderer."
     },
     "ipc difm:app:get-version": {
-      "chatless": "Shell metadata."
+      "reason": "transport",
+      "note": "Shell metadata."
     },
     "ipc difm:app:list-charts": {
       "tools": [
@@ -76,35 +190,70 @@
       "note": "Includes locale, theme, tab wrapping, chat-history visibility, and sidebar rail and section visibility."
     },
     "ipc difm:audio:changed": {
-      "chatless": "Audio settings change notification."
+      "reason": "transport",
+      "note": "Audio settings change notification."
     },
-    "ipc difm:audio:request": {
-      "note": "Chat transcribes and reads saved audio; device, voice and playback settings stay owner UI.",
+    "ipc difm:audio:request/read": {
       "tools": [
-        "audio.transcribe",
+        "audio.read"
+      ]
+    },
+    "ipc difm:audio:request/save": {
+      "reason": "human-secret",
+      "note": "The owner can bind private vault credentials to voice providers.",
+      "assistedBy": [
+        "audio.read"
+      ]
+    },
+    "ipc difm:audio:request/synthesize": {
+      "reason": "transport",
+      "note": "The chat player renders the selected voice reply.",
+      "assistedBy": [
+        "audio.read"
+      ]
+    },
+    "ipc difm:audio:request/transcribe": {
+      "reason": "os-permission",
+      "note": "The owner records audio with the chat microphone.",
+      "assistedBy": [
         "audio.read"
       ]
     },
     "ipc difm:backup:cancel-restore": {
-      "chatless": "Owner cancels a staged restore."
+      "reason": "human-decision",
+      "note": "Owner cancels a staged restore."
     },
     "ipc difm:backup:changed": {
-      "chatless": "Backup change notification."
+      "reason": "transport",
+      "note": "Backup change notification."
     },
     "ipc difm:backup:create": {
-      "chatless": "Owner creates an encrypted workspace backup."
+      "reason": "gap",
+      "issue": "DIFM-AI-BACKUP-CREATE",
+      "note": "Owner creates an encrypted workspace backup."
     },
     "ipc difm:backup:download": {
-      "chatless": "Owner chooses where to save a backup archive."
+      "reason": "human-decision",
+      "note": "Owner chooses where to save a backup archive."
     },
     "ipc difm:backup:list": {
-      "chatless": "Owner reviews backup archives and schedule."
+      "reason": "gap",
+      "issue": "DIFM-AI-BACKUP-LIST",
+      "note": "Owner reviews backup archives and schedule."
     },
     "ipc difm:backup:restore": {
-      "chatless": "Owner stages a destructive workspace restore."
+      "reason": "human-decision",
+      "note": "Owner stages a destructive workspace restore."
     },
     "ipc difm:backup:schedule": {
-      "chatless": "Owner sets the automatic backup schedule."
+      "reason": "gap",
+      "issue": "DIFM-AI-BACKUP-SCHEDULE",
+      "note": "Owner sets the automatic backup schedule."
+    },
+    "ipc difm:chat:agent-plugin-exclusions": {
+      "tools": [
+        "chat.excludeAgentPlugins"
+      ]
     },
     "ipc difm:chat:create-conversation": {
       "tools": [
@@ -118,23 +267,43 @@
       "note": "Moves the chat to Trash. trash.restore brings it back."
     },
     "ipc difm:chat:detach": {
-      "chatless": "Detaches an AG-UI stream reader."
+      "reason": "transport",
+      "note": "Detaches an AG-UI stream reader."
     },
     "ipc difm:chat:event": {
-      "chatless": "Streaming event transport."
+      "reason": "transport",
+      "note": "Streaming event transport."
     },
     "ipc difm:chat:history-changed": {
-      "chatless": "Change notification for the chat history list."
+      "reason": "transport",
+      "note": "Change notification for the chat history list."
     },
     "ipc difm:chat:inventory": {
-      "chatless": "Local agent picker."
+      "reason": "gap",
+      "issue": "DIFM-AI-CHAT-INVENTORY",
+      "note": "Local agent picker."
     },
     "ipc difm:chat:inventory-changed": {
-      "chatless": "Agent picker change notification."
+      "reason": "transport",
+      "note": "Agent picker change notification."
     },
     "ipc difm:chat:list-conversations": {
       "tools": [
         "chat.list"
+      ]
+    },
+    "ipc difm:chat:live-document/read": {
+      "reason": "transport",
+      "note": "Read the editor snapshot for an authenticated local chat turn.",
+      "assistedBy": [
+        "doc.read"
+      ]
+    },
+    "ipc difm:chat:live-document/reply": {
+      "reason": "transport",
+      "note": "Return the editor snapshot to the requesting local chat turn.",
+      "assistedBy": [
+        "doc.read"
       ]
     },
     "ipc difm:chat:load-conversation": {
@@ -144,24 +313,22 @@
       "note": "Assistant reads are scoped to the current chat."
     },
     "ipc difm:chat:open-public-link": {
-      "chatless": "User opens a link in the browser; web_fetch is a separate read."
+      "reason": "transport",
+      "note": "User opens a link in the browser; web_fetch is a separate read."
     },
     "ipc difm:chat:read-selection": {
-      "chatless": "Personal agent preference."
-    },
-    "ipc difm:chat:live-document": {
-      "chatless": "Transport for a local chat turn to exchange live document state with its renderer."
-    },
-    "ipc difm:chat:agent-plugin-exclusions": {
-      "tools": [
-        "chat.excludeAgentPlugins"
-      ]
+      "reason": "gap",
+      "issue": "DIFM-AI-CHAT-READ-SELECTION",
+      "note": "Personal agent preference."
     },
     "ipc difm:chat:redact": {
-      "chatless": "Transcript redaction transport."
+      "reason": "transport",
+      "note": "Transcript redaction transport."
     },
     "ipc difm:chat:references": {
-      "chatless": "Reads the attached context for the current workspace chat."
+      "tools": [
+        "chat.references"
+      ]
     },
     "ipc difm:chat:rename-conversation": {
       "tools": [
@@ -169,16 +336,25 @@
       ]
     },
     "ipc difm:chat:rescan-agents": {
-      "chatless": "Local agent picker."
+      "reason": "gap",
+      "issue": "DIFM-AI-CHAT-RESCAN-AGENTS",
+      "note": "Local agent picker."
     },
     "ipc difm:chat:resolve-files": {
-      "chatless": "Renderer attachment hydration."
+      "reason": "transport",
+      "note": "Renderer attachment hydration."
     },
     "ipc difm:chat:save-references": {
-      "chatless": "Saves the user-approved context for the current workspace chat."
+      "reason": "human-decision",
+      "note": "The owner selects references to grant to this conversation.",
+      "assistedBy": [
+        "chat.references"
+      ]
     },
     "ipc difm:chat:save-selection": {
-      "chatless": "Personal agent preference."
+      "reason": "gap",
+      "issue": "DIFM-AI-CHAT-SAVE-SELECTION",
+      "note": "Personal agent preference."
     },
     "ipc difm:chat:search": {
       "tools": [
@@ -186,19 +362,87 @@
       ]
     },
     "ipc difm:chat:start": {
-      "chatless": "Chat turn transport."
+      "reason": "transport",
+      "note": "Chat turn transport."
     },
     "ipc difm:chat:stop": {
-      "chatless": "Owner interrupt for the current chat turn."
+      "reason": "transport",
+      "note": "Owner interrupt for the current chat turn."
     },
     "ipc difm:chat:upload-files": {
-      "chatless": "Owner file selection and consent boundary."
+      "reason": "human-decision",
+      "note": "Owner file selection and consent boundary."
     },
     "ipc difm:commands:answer": {
-      "chatless": "Answers a command proposal on behalf of the owner."
+      "reason": "human-decision",
+      "note": "Answers a command proposal on behalf of the owner."
     },
     "ipc difm:commands:changed": {
-      "chatless": "Notifies the renderer of command state changes."
+      "reason": "transport",
+      "note": "Notifies the renderer of command state changes."
+    },
+    "ipc difm:commands:invoke/assistant.close": {
+      "tools": [
+        "assistant.close"
+      ]
+    },
+    "ipc difm:commands:invoke/assistant.move": {
+      "tools": [
+        "assistant.move"
+      ]
+    },
+    "ipc difm:commands:invoke/assistant.open": {
+      "tools": [
+        "assistant.open"
+      ]
+    },
+    "ipc difm:commands:invoke/chat.saveReferences": {
+      "reason": "human-decision",
+      "note": "Grant access only after the owner selects the references.",
+      "assistedBy": [
+        "chat.references"
+      ]
+    },
+    "ipc difm:commands:invoke/office.export": {
+      "tools": [
+        "office.export"
+      ]
+    },
+    "ipc difm:commands:invoke/pdf.export": {
+      "reason": "human-decision",
+      "note": "The owner chooses the download destination.",
+      "assistedBy": [
+        "pdf.open"
+      ]
+    },
+    "ipc difm:commands:invoke/pdf.finish_signing": {
+      "tools": [
+        "pdf.finish_signing"
+      ]
+    },
+    "ipc difm:commands:invoke/pdf.set_view": {
+      "tools": [
+        "pdf.set_view"
+      ]
+    },
+    "ipc difm:commands:invoke/pdf.signingAdopt": {
+      "reason": "human-signature",
+      "note": "The owner saves or removes reusable signature artwork.",
+      "assistedBy": [
+        "pdf.start_signing"
+      ]
+    },
+    "ipc difm:commands:invoke/pdf.signingEdit": {
+      "reason": "transport",
+      "note": "Dispatch draft editing and owner signing actions through the PDF signing workspace.",
+      "assistedBy": [
+        "pdf.start_signing"
+      ]
+    },
+    "ipc difm:commands:invoke/pdf.start_signing": {
+      "tools": [
+        "pdf.start_signing"
+      ]
     },
     "ipc difm:commands:navigate": {
       "tools": [
@@ -206,59 +450,223 @@
       ]
     },
     "ipc difm:commands:state": {
-      "chatless": "Reads owner command proposals and navigation state."
+      "reason": "transport",
+      "note": "Reads owner command proposals and navigation state."
     },
     "ipc difm:computer-use:changed": {
-      "chatless": "Change notification for the Computer Use settings."
+      "reason": "transport",
+      "note": "Change notification for the Computer Use settings."
     },
-    "ipc difm:computer-use:request": {
+    "ipc difm:computer-use:request/apps": {
+      "reason": "gap",
+      "issue": "DIFM-AI-COMPUTER-USE-REQUEST-APPS",
+      "note": "Inspect or configure the local computer-control provider in Settings."
+    },
+    "ipc difm:computer-use:request/audit": {
       "tools": [
-        "computer.stop",
         "computer.audit"
-      ],
-      "note": "State and the app list are also readable through computer.capabilities and computer.list_apps. Choosing the provider, granting apps and starting control stay owner-only in Agent Plugins → Computer Use settings."
+      ]
+    },
+    "ipc difm:computer-use:request/provider": {
+      "reason": "gap",
+      "issue": "DIFM-AI-COMPUTER-USE-REQUEST-PROVIDER",
+      "note": "Inspect or configure the local computer-control provider in Settings."
+    },
+    "ipc difm:computer-use:request/start": {
+      "reason": "os-permission",
+      "note": "The owner selects the apps to grant and starts computer control."
+    },
+    "ipc difm:computer-use:request/state": {
+      "reason": "gap",
+      "issue": "DIFM-AI-COMPUTER-USE-REQUEST-STATE",
+      "note": "Inspect or configure the local computer-control provider in Settings."
+    },
+    "ipc difm:computer-use:request/stop": {
+      "tools": [
+        "computer.stop"
+      ]
     },
     "ipc difm:computer-use:stop-banner": {
-      "chatless": "The native control banner's Stop button; chat stops a session with computer.stop."
+      "reason": "transport",
+      "note": "The native control banner's Stop button; chat stops a session with computer.stop."
     },
     "ipc difm:decks:changed": {
-      "chatless": "Slides change notification."
+      "reason": "transport",
+      "note": "Slides change notification."
     },
-    "ipc difm:decks:request": {
-      "note": "Chat edits decks with typed deck commands.",
+    "ipc difm:decks:request/add_slide": {
       "tools": [
-        "deck.list",
-        "deck.get",
-        "deck.create",
-        "deck.update_slide",
+        "deck.add_slide"
+      ]
+    },
+    "ipc difm:decks:request/apply_theme": {
+      "tools": [
+        "deck.apply_theme"
+      ]
+    },
+    "ipc difm:decks:request/chart": {
+      "reason": "transport",
+      "note": "Resolve a chart asset for slide rendering.",
+      "assistedBy": [
+        "deck.get"
+      ]
+    },
+    "ipc difm:decks:request/create": {
+      "tools": [
+        "deck.create"
+      ]
+    },
+    "ipc difm:decks:request/export": {
+      "tools": [
         "deck.export"
       ]
     },
-    "ipc difm:design:changed": {
-      "chatless": "Design board change notification."
-    },
-    "ipc difm:design:request": {
-      "note": "Chat edits boards with typed design commands; layout, thumbnail and markup saves are owner-only canvas writes.",
+    "ipc difm:decks:request/get": {
       "tools": [
-        "design.board.create",
-        "design.board.list",
-        "design.board.open",
-        "design.board.rename",
-        "design.board.delete",
-        "design.style.set",
-        "design.screen.add",
-        "design.screen.update",
-        "design.screen.duplicate",
-        "design.screen.remove",
-        "design.screen.capture",
-        "design.sketch.add",
-        "design.image.place",
-        "design.annotate",
+        "deck.get"
+      ]
+    },
+    "ipc difm:decks:request/image": {
+      "reason": "transport",
+      "note": "Resolve a Library image for slide rendering.",
+      "assistedBy": [
+        "deck.get"
+      ]
+    },
+    "ipc difm:decks:request/list": {
+      "tools": [
+        "deck.list"
+      ]
+    },
+    "ipc difm:decks:request/move_slide": {
+      "reason": "gap",
+      "issue": "DIFM-AI-DECKS-REQUEST-MOVE-SLIDE",
+      "note": "Edit the deck in the Slides workspace."
+    },
+    "ipc difm:decks:request/remove_slide": {
+      "reason": "gap",
+      "issue": "DIFM-AI-DECKS-REQUEST-REMOVE-SLIDE",
+      "note": "Edit the deck in the Slides workspace."
+    },
+    "ipc difm:decks:request/rename": {
+      "reason": "gap",
+      "issue": "DIFM-AI-DECKS-REQUEST-RENAME",
+      "note": "Edit the deck in the Slides workspace."
+    },
+    "ipc difm:decks:request/undo": {
+      "tools": [
+        "deck.undo"
+      ]
+    },
+    "ipc difm:decks:request/update_slide": {
+      "tools": [
+        "deck.update_slide"
+      ]
+    },
+    "ipc difm:design:changed": {
+      "reason": "transport",
+      "note": "Design board change notification."
+    },
+    "ipc difm:design:request/annotate": {
+      "tools": [
+        "design.annotate"
+      ]
+    },
+    "ipc difm:design:request/board-create": {
+      "tools": [
+        "design.board.create"
+      ]
+    },
+    "ipc difm:design:request/board-delete": {
+      "tools": [
+        "design.board.delete"
+      ]
+    },
+    "ipc difm:design:request/board-get": {
+      "tools": [
+        "design.board.open"
+      ]
+    },
+    "ipc difm:design:request/board-list": {
+      "tools": [
+        "design.board.list"
+      ]
+    },
+    "ipc difm:design:request/board-open": {
+      "tools": [
+        "design.board.open"
+      ]
+    },
+    "ipc difm:design:request/board-rename": {
+      "tools": [
+        "design.board.rename"
+      ]
+    },
+    "ipc difm:design:request/export": {
+      "tools": [
         "design.export"
       ]
     },
+    "ipc difm:design:request/image-place": {
+      "tools": [
+        "design.image.place"
+      ]
+    },
+    "ipc difm:design:request/layout-save": {
+      "reason": "gap",
+      "issue": "DIFM-AI-DESIGN-REQUEST-LAYOUT-SAVE",
+      "note": "The canvas saves board positions and sketch changes."
+    },
+    "ipc difm:design:request/markup-save": {
+      "reason": "gap",
+      "issue": "DIFM-AI-DESIGN-REQUEST-MARKUP-SAVE",
+      "note": "The canvas saves a marked-up screen image and its notes."
+    },
+    "ipc difm:design:request/screen-add": {
+      "tools": [
+        "design.screen.add"
+      ]
+    },
+    "ipc difm:design:request/screen-capture": {
+      "tools": [
+        "design.screen.capture"
+      ]
+    },
+    "ipc difm:design:request/screen-duplicate": {
+      "tools": [
+        "design.screen.duplicate"
+      ]
+    },
+    "ipc difm:design:request/screen-remove": {
+      "tools": [
+        "design.screen.remove"
+      ]
+    },
+    "ipc difm:design:request/screen-update": {
+      "tools": [
+        "design.screen.update"
+      ]
+    },
+    "ipc difm:design:request/sketch-add": {
+      "tools": [
+        "design.sketch.add"
+      ]
+    },
+    "ipc difm:design:request/style-set": {
+      "tools": [
+        "design.style.set"
+      ]
+    },
+    "ipc difm:design:request/thumbnail-save": {
+      "reason": "transport",
+      "note": "The renderer persists a generated screen thumbnail.",
+      "assistedBy": [
+        "design.board.open"
+      ]
+    },
     "ipc difm:library:changed": {
-      "chatless": "Library change notification."
+      "reason": "transport",
+      "note": "Library change notification."
     },
     "ipc difm:library:delete-document": {
       "tools": [
@@ -266,7 +674,8 @@
       ]
     },
     "ipc difm:library:drop": {
-      "chatless": "User-selected local files."
+      "reason": "human-decision",
+      "note": "User-selected local files."
     },
     "ipc difm:library:get-document": {
       "note": "Supported text excerpts.",
@@ -275,10 +684,12 @@
       ]
     },
     "ipc difm:library:image": {
-      "chatless": "Human image byte transport."
+      "reason": "transport",
+      "note": "Human image byte transport."
     },
     "ipc difm:library:import": {
-      "chatless": "User-selected local file."
+      "reason": "human-decision",
+      "note": "User-selected local file."
     },
     "ipc difm:library:list": {
       "note": "Searches only Library records visible to chat.",
@@ -292,9 +703,6 @@
         "library_get"
       ]
     },
-    "ipc difm:library:request": {
-      "chatless": "Multiplexed transport. See the action entries below."
-    },
     "ipc difm:library:request/delete": {
       "tools": [
         "library.delete"
@@ -302,7 +710,8 @@
       "note": "Assistant access follows the Library sharing boundary. Deletion moves the item to Trash."
     },
     "ipc difm:library:request/export": {
-      "chatless": "Owner chooses the local export path."
+      "reason": "human-decision",
+      "note": "Owner chooses the local export path."
     },
     "ipc difm:library:request/extract-fields": {
       "tools": [
@@ -310,7 +719,8 @@
       ]
     },
     "ipc difm:library:request/extract-save": {
-      "chatless": "Human review and save of extracted values."
+      "reason": "human-decision",
+      "note": "Human review and save of extracted values."
     },
     "ipc difm:library:request/extract-table": {
       "tools": [
@@ -339,7 +749,8 @@
       ]
     },
     "ipc difm:library:request/mediaReview": {
-      "chatless": "Owner reviews a pending media edit before it is applied."
+      "reason": "human-decision",
+      "note": "Owner reviews a pending media edit before it is applied."
     },
     "ipc difm:library:request/mediaState": {
       "tools": [
@@ -357,8 +768,11 @@
       ]
     },
     "ipc difm:library:request/ocr-preview": {
-      "tools": [
-        "file.ocrPreview"
+      "reason": "transport",
+      "note": "The Library viewer renders recognized pages from native preview data.",
+      "assistedBy": [
+        "file.ocrState",
+        "file.ocr"
       ]
     },
     "ipc difm:library:request/ocr-state": {
@@ -367,16 +781,20 @@
       ]
     },
     "ipc difm:library:request/pick": {
-      "chatless": "User-selected local files."
+      "reason": "human-decision",
+      "note": "User-selected local files."
     },
     "ipc difm:library:request/play": {
-      "chatless": "Local media playback."
+      "reason": "transport",
+      "note": "Local media playback."
     },
     "ipc difm:library:request/preview": {
-      "chatless": "Local media preview."
+      "reason": "transport",
+      "note": "Local media preview."
     },
     "ipc difm:library:request/share": {
-      "chatless": "User decides what the assistant can access."
+      "reason": "human-decision",
+      "note": "User decides what the assistant can access."
     },
     "ipc difm:library:request/tags": {
       "tools": [
@@ -394,11 +812,83 @@
       ],
       "note": "Unlinking from an assistant run requires approval."
     },
-    "ipc difm:mcp:add": {
-      "chatless": "Owner sets up integrations."
+    "ipc difm:logins:changed": {
+      "reason": "transport",
+      "note": "Renderer notification for website password inventory and fill approvals."
+    },
+    "ipc difm:logins:request/decide": {
+      "reason": "human-decision",
+      "note": "The owner reviews or revokes password-fill approvals."
+    },
+    "ipc difm:logins:request/delete": {
+      "reason": "human-secret",
+      "note": "Use the private Passwords workspace to manage saved credentials.",
+      "assistedBy": [
+        "logins.save"
+      ]
+    },
+    "ipc difm:logins:request/export": {
+      "reason": "human-secret",
+      "note": "Use the private Passwords workspace to manage saved credentials.",
+      "assistedBy": [
+        "logins.save"
+      ]
+    },
+    "ipc difm:logins:request/import": {
+      "reason": "human-secret",
+      "note": "Use the private Passwords workspace to manage saved credentials.",
+      "assistedBy": [
+        "logins.save"
+      ]
+    },
+    "ipc difm:logins:request/list": {
+      "tools": [
+        "logins.list"
+      ]
+    },
+    "ipc difm:logins:request/pending": {
+      "reason": "human-decision",
+      "note": "The owner reviews or revokes password-fill approvals."
+    },
+    "ipc difm:logins:request/preview": {
+      "reason": "human-secret",
+      "note": "Use the private Passwords workspace to manage saved credentials.",
+      "assistedBy": [
+        "logins.save"
+      ]
+    },
+    "ipc difm:logins:request/reveal": {
+      "reason": "human-secret",
+      "note": "Use the private Passwords workspace to manage saved credentials.",
+      "assistedBy": [
+        "logins.save"
+      ]
+    },
+    "ipc difm:logins:request/revoke": {
+      "reason": "human-decision",
+      "note": "The owner reviews or revokes password-fill approvals."
+    },
+    "ipc difm:logins:request/write": {
+      "reason": "human-secret",
+      "note": "Use the private Passwords workspace to manage saved credentials.",
+      "assistedBy": [
+        "logins.save"
+      ]
+    },
+    "ipc difm:mcp:add/http": {
+      "reason": "gap",
+      "issue": "DIFM-AI-MCP-ADD-HTTP",
+      "note": "Owner sets up integrations."
+    },
+    "ipc difm:mcp:add/stdio": {
+      "reason": "gap",
+      "issue": "DIFM-AI-MCP-ADD-STDIO",
+      "note": "Owner sets up integrations."
     },
     "ipc difm:mcp:check": {
-      "chatless": "Owner checks integration readiness."
+      "reason": "gap",
+      "issue": "DIFM-AI-MCP-CHECK",
+      "note": "Owner checks integration readiness."
     },
     "ipc difm:mcp:credential": {
       "note": "Human-only credential flow where offered by a tool.",
@@ -407,7 +897,8 @@
       ]
     },
     "ipc difm:mcp:grant": {
-      "chatless": "Owner controls the assistant's permissions."
+      "reason": "human-decision",
+      "note": "Owner controls the assistant's permissions."
     },
     "ipc difm:mcp:list": {
       "note": "Lists granted tool capabilities only.",
@@ -416,19 +907,19 @@
       ]
     },
     "ipc difm:mcp:remove": {
-      "chatless": "Owner controls integration removal."
+      "reason": "gap",
+      "issue": "DIFM-AI-MCP-REMOVE",
+      "note": "Owner controls integration removal."
     },
     "ipc difm:memory:changed": {
-      "chatless": "Memory change notification."
+      "reason": "transport",
+      "note": "Memory change notification."
     },
     "ipc difm:memory:list": {
       "note": "Only accepted memory is searchable through chat.",
       "tools": [
         "memory_search"
       ]
-    },
-    "ipc difm:memory:mutate": {
-      "chatless": "Multiplexed transport. See the action entries below."
     },
     "ipc difm:memory:mutate/create": {
       "note": "Chat proposes a memory for user approval.",
@@ -437,37 +928,52 @@
       ]
     },
     "ipc difm:memory:mutate/decide": {
-      "chatless": "Human approval for proposed memory."
+      "reason": "human-decision",
+      "note": "Human approval for proposed memory."
     },
     "ipc difm:memory:mutate/delete": {
-      "chatless": "Owner deletes stored memory."
+      "tools": [
+        "memory.delete"
+      ]
     },
     "ipc difm:memory:mutate/edit": {
-      "chatless": "Owner edits stored memory."
+      "reason": "gap",
+      "issue": "DIFM-AI-MEMORY-MUTATE-EDIT",
+      "note": "Owner edits stored memory."
     },
     "ipc difm:memory:mutate/pin": {
-      "chatless": "Owner prioritizes stored memory."
-    },
-    "ipc difm:messaging:request": {
-      "chatless": "Multiplexed transport. See the action entries below."
+      "tools": [
+        "memory.pin"
+      ]
     },
     "ipc difm:messaging:request/connect": {
-      "chatless": "Owner connects credentials."
+      "reason": "human-secret",
+      "note": "Owner connects credentials."
     },
     "ipc difm:messaging:request/disconnect": {
-      "chatless": "Owner disconnects the account."
+      "reason": "gap",
+      "issue": "DIFM-AI-MESSAGING-REQUEST-DISCONNECT",
+      "note": "Owner disconnects the account."
     },
     "ipc difm:messaging:request/list": {
-      "chatless": "Owner lists configured messaging connections."
+      "reason": "gap",
+      "issue": "DIFM-AI-MESSAGING-REQUEST-LIST",
+      "note": "Owner lists configured messaging connections."
     },
     "ipc difm:messaging:request/pair": {
-      "chatless": "Owner pairs a recipient."
+      "reason": "gap",
+      "issue": "DIFM-AI-MESSAGING-REQUEST-PAIR",
+      "note": "Owner pairs a recipient."
     },
     "ipc difm:messaging:request/status": {
-      "chatless": "Owner checks connection and pairing status. Chat can check receipts for individual sends."
+      "reason": "gap",
+      "issue": "DIFM-AI-MESSAGING-REQUEST-STATUS",
+      "note": "Owner checks connection and pairing status. Chat can check receipts for individual sends."
     },
     "ipc difm:messaging:request/unpair": {
-      "chatless": "Owner unpairs a recipient."
+      "reason": "gap",
+      "issue": "DIFM-AI-MESSAGING-REQUEST-UNPAIR",
+      "note": "Owner unpairs a recipient."
     },
     "ipc difm:notes:backlinks": {
       "tools": [
@@ -475,7 +981,8 @@
       ]
     },
     "ipc difm:notes:changed": {
-      "chatless": "Notes change notification."
+      "reason": "transport",
+      "note": "Notes change notification."
     },
     "ipc difm:notes:edit-task-draft": {
       "note": "Chat can save a draft for user review.",
@@ -494,9 +1001,6 @@
         "note.links"
       ],
       "note": "Candidates follow the assistant’s existing Library and task access."
-    },
-    "ipc difm:notes:mutate": {
-      "chatless": "Multiplexed transport. See the action entries below."
     },
     "ipc difm:notes:mutate/create": {
       "tools": [
@@ -522,16 +1026,17 @@
       ]
     },
     "ipc difm:notifications:changed": {
-      "chatless": "Notifications change event."
-    },
-    "ipc difm:notifications:request": {
-      "chatless": "Multiplexed transport. See the action entries below."
+      "reason": "transport",
+      "note": "Notifications change event."
     },
     "ipc difm:notifications:request/acknowledge": {
-      "chatless": "Local notification acknowledgement transport."
+      "reason": "transport",
+      "note": "Local notification acknowledgement transport."
     },
     "ipc difm:notifications:request/inbox": {
-      "chatless": "Owner notification inbox."
+      "reason": "gap",
+      "issue": "DIFM-AI-NOTIFICATIONS-REQUEST-INBOX",
+      "note": "Owner notification inbox."
     },
     "ipc difm:notifications:request/preferences": {
       "tools": [
@@ -539,10 +1044,14 @@
       ]
     },
     "ipc difm:notifications:request/read": {
-      "chatless": "Owner acknowledges unread state."
+      "reason": "gap",
+      "issue": "DIFM-AI-NOTIFICATIONS-REQUEST-READ",
+      "note": "Owner acknowledges unread state."
     },
     "ipc difm:notifications:request/retry": {
-      "chatless": "Owner decides whether to retry delivery."
+      "reason": "gap",
+      "issue": "DIFM-AI-NOTIFICATIONS-REQUEST-RETRY",
+      "note": "Owner decides whether to retry delivery."
     },
     "ipc difm:notifications:request/save": {
       "tools": [
@@ -551,7 +1060,8 @@
       "note": "Updates trigger switches or quiet hours."
     },
     "ipc difm:pdf:changed": {
-      "chatless": "PDF change notification."
+      "reason": "transport",
+      "note": "PDF change notification."
     },
     "ipc difm:pdf:find": {
       "tools": [
@@ -559,7 +1069,8 @@
       ]
     },
     "ipc difm:pdf:import": {
-      "chatless": "User-selected local file."
+      "reason": "human-decision",
+      "note": "User-selected local file."
     },
     "ipc difm:pdf:list": {
       "tools": [
@@ -568,7 +1079,8 @@
       "note": "Chat sees PDFs shared with it plus PDFs attached to or created in the chat."
     },
     "ipc difm:pdf:load-asset": {
-      "chatless": "PDF viewer asset transport."
+      "reason": "transport",
+      "note": "PDF viewer asset transport."
     },
     "ipc difm:pdf:open": {
       "tools": [
@@ -594,13 +1106,19 @@
       ]
     },
     "ipc difm:pdf:save": {
-      "chatless": "Owner chooses the local export path."
+      "reason": "human-decision",
+      "note": "Owner chooses the local export path."
     },
     "ipc difm:pdf:share": {
-      "chatless": "User decides what the assistant can access."
+      "reason": "human-decision",
+      "note": "User decides what the assistant can access."
     },
     "ipc difm:pdf:sign-adopt": {
-      "chatless": "Owner adopts or removes their reusable signature and initials."
+      "reason": "human-signature",
+      "note": "Owner adopts or removes their reusable signature and initials.",
+      "assistedBy": [
+        "pdf.start_signing"
+      ]
     },
     "ipc difm:pdf:sign-detect": {
       "tools": [
@@ -625,15 +1143,39 @@
       ],
       "note": "Chat can read field metadata and completion status."
     },
-    "ipc difm:pdf:sign-update": {
+    "ipc difm:pdf:sign-update/add": {
       "tools": [
-        "pdf.add_field",
-        "pdf.add_fields",
-        "pdf.update_field",
-        "pdf.remove_field",
+        "pdf.add_fields"
+      ]
+    },
+    "ipc difm:pdf:sign-update/apply": {
+      "reason": "human-signature",
+      "note": "The owner enters or applies the actual signing value.",
+      "assistedBy": [
+        "pdf.start_signing"
+      ]
+    },
+    "ipc difm:pdf:sign-update/clear": {
+      "reason": "human-signature",
+      "note": "The owner clears an applied signing value.",
+      "assistedBy": [
+        "pdf.start_signing"
+      ]
+    },
+    "ipc difm:pdf:sign-update/edit": {
+      "tools": [
+        "pdf.update_field"
+      ]
+    },
+    "ipc difm:pdf:sign-update/remove": {
+      "tools": [
+        "pdf.remove_field"
+      ]
+    },
+    "ipc difm:pdf:sign-update/signer": {
+      "tools": [
         "pdf.set_signer"
-      ],
-      "note": "Applying or clearing values in a signing draft requires the user."
+      ]
     },
     "ipc difm:pdf:view": {
       "tools": [
@@ -641,7 +1183,8 @@
       ]
     },
     "ipc difm:pdf:view-changed": {
-      "chatless": "Refreshes the viewer after a page, zoom or signing tab change."
+      "reason": "transport",
+      "note": "Refreshes the viewer after a page, zoom or signing tab change."
     },
     "ipc difm:pdf:view-state": {
       "tools": [
@@ -649,31 +1192,66 @@
       ]
     },
     "ipc difm:phone-runs:changed": {
-      "chatless": "Refreshes Inbox when a paired phone run or review changes."
-    },
-    "ipc difm:phone-runs:request": {
-      "chatless": "Dispatches typed Inbox actions for paired phone runs."
+      "reason": "transport",
+      "note": "Refreshes Inbox when a paired phone run or review changes."
     },
     "ipc difm:phone-runs:request/decide": {
-      "chatless": "The owner reads or manages paired runs and reviews from Inbox."
+      "reason": "human-decision",
+      "note": "The owner reads or manages paired runs and reviews from Inbox."
     },
     "ipc difm:phone-runs:request/detail": {
-      "chatless": "The owner reads or manages paired runs and reviews from Inbox."
+      "reason": "gap",
+      "issue": "DIFM-AI-PHONE-RUNS-REQUEST-DETAIL",
+      "note": "The owner reads or manages paired runs and reviews from Inbox."
     },
     "ipc difm:phone-runs:request/list": {
-      "chatless": "The owner reads or manages paired runs and reviews from Inbox."
+      "reason": "gap",
+      "issue": "DIFM-AI-PHONE-RUNS-REQUEST-LIST",
+      "note": "The owner reads or manages paired runs and reviews from Inbox."
     },
     "ipc difm:phone-runs:request/stop": {
-      "chatless": "The owner reads or manages paired runs and reviews from Inbox."
+      "reason": "gap",
+      "issue": "DIFM-AI-PHONE-RUNS-REQUEST-STOP",
+      "note": "The owner reads or manages paired runs and reviews from Inbox."
     },
     "ipc difm:plugins:changed": {
-      "chatless": "Plugin change notification."
+      "reason": "transport",
+      "note": "Plugin change notification."
     },
     "ipc difm:plugins:connect": {
-      "chatless": "Owner grants access through a frontend credential or consent flow."
+      "reason": "human-decision",
+      "note": "Owner grants access through a frontend credential or consent flow."
     },
-    "ipc difm:plugins:control-settings": {
-      "chatless": "Owner grants plugin device controls such as Home Assistant entities."
+    "ipc difm:plugins:control-settings/connect": {
+      "reason": "human-decision",
+      "note": "The owner sets the plugin connection or device grants.",
+      "assistedBy": [
+        "plugin.describe"
+      ]
+    },
+    "ipc difm:plugins:control-settings/disconnect": {
+      "reason": "human-decision",
+      "note": "The owner sets the plugin connection or device grants.",
+      "assistedBy": [
+        "plugin.describe"
+      ]
+    },
+    "ipc difm:plugins:control-settings/get": {
+      "reason": "gap",
+      "issue": "DIFM-AI-PLUGINS-CONTROL-SETTINGS-GET",
+      "note": "Read plugin control settings and device inventory in Settings."
+    },
+    "ipc difm:plugins:control-settings/grant": {
+      "reason": "human-decision",
+      "note": "The owner sets the plugin connection or device grants.",
+      "assistedBy": [
+        "plugin.describe"
+      ]
+    },
+    "ipc difm:plugins:control-settings/inventory": {
+      "reason": "gap",
+      "issue": "DIFM-AI-PLUGINS-CONTROL-SETTINGS-INVENTORY",
+      "note": "Read plugin control settings and device inventory in Settings."
     },
     "ipc difm:plugins:file": {
       "tools": [
@@ -703,7 +1281,9 @@
       ]
     },
     "ipc difm:plugins:preview": {
-      "chatless": "User previews a package before allowing installation."
+      "reason": "gap",
+      "issue": "DIFM-AI-PLUGINS-PREVIEW",
+      "note": "User previews a package before allowing installation."
     },
     "ipc difm:plugins:preview-bundled": {
       "tools": [
@@ -711,7 +1291,9 @@
       ]
     },
     "ipc difm:plugins:purge": {
-      "chatless": "Owner controls deletion of plugin data."
+      "reason": "gap",
+      "issue": "DIFM-AI-PLUGINS-PURGE",
+      "note": "Owner controls deletion of plugin data."
     },
     "ipc difm:plugins:remove": {
       "tools": [
@@ -746,16 +1328,17 @@
       ]
     },
     "ipc difm:schedules:changed": {
-      "chatless": "Schedules change notification."
-    },
-    "ipc difm:schedules:request": {
-      "chatless": "Multiplexed transport. See the action entries below."
+      "reason": "transport",
+      "note": "Schedules change notification."
     },
     "ipc difm:schedules:request/background": {
-      "chatless": "The owner sets desktop background and login preferences."
+      "reason": "gap",
+      "issue": "DIFM-AI-SCHEDULES-REQUEST-BACKGROUND",
+      "note": "The owner sets desktop background and login preferences."
     },
     "ipc difm:schedules:request/confirm": {
-      "chatless": "Human approval for a proposed schedule."
+      "reason": "human-decision",
+      "note": "Human approval for a proposed schedule."
     },
     "ipc difm:schedules:request/context": {
       "tools": [
@@ -768,7 +1351,8 @@
       ]
     },
     "ipc difm:schedules:request/dismiss": {
-      "chatless": "Human decision on proposed schedule."
+      "reason": "human-decision",
+      "note": "Human decision on proposed schedule."
     },
     "ipc difm:schedules:request/history": {
       "tools": [
@@ -792,7 +1376,9 @@
       ]
     },
     "ipc difm:schedules:request/retry-delivery": {
-      "chatless": "The owner retries an existing delivery from its run log."
+      "reason": "gap",
+      "issue": "DIFM-AI-SCHEDULES-REQUEST-RETRY-DELIVERY",
+      "note": "The owner retries an existing delivery from its run log."
     },
     "ipc difm:schedules:request/run": {
       "tools": [
@@ -809,10 +1395,12 @@
       ]
     },
     "ipc difm:secret-card:saved": {
-      "chatless": "Notifies the renderer that an in-chat credential card was saved."
+      "reason": "transport",
+      "note": "Notifies the renderer that an in-chat credential card was saved."
     },
     "ipc difm:secrets:answer": {
-      "chatless": "Private human-only credential card submission."
+      "reason": "human-secret",
+      "note": "Private human-only credential card submission."
     },
     "ipc difm:secrets:create": {
       "note": "Starts a human-only credential form where applicable.",
@@ -821,25 +1409,33 @@
       ]
     },
     "ipc difm:secrets:delete": {
-      "chatless": "Owner deletes a saved value."
+      "reason": "gap",
+      "issue": "DIFM-AI-SECRETS-DELETE",
+      "note": "Owner deletes a saved value."
     },
     "ipc difm:secrets:list": {
-      "chatless": "Owner sees masked metadata."
+      "reason": "gap",
+      "issue": "DIFM-AI-SECRETS-LIST",
+      "note": "Owner sees masked metadata."
     },
     "ipc difm:secrets:rotate": {
-      "chatless": "Owner rotates a saved value."
+      "reason": "human-secret",
+      "note": "Owner rotates a saved value."
     },
     "ipc difm:setup:complete": {
-      "chatless": "First-run setup wizard state."
+      "reason": "gap",
+      "issue": "DIFM-AI-SETUP-COMPLETE",
+      "note": "First-run setup wizard state."
     },
     "ipc difm:setup:engines": {
-      "chatless": "First-run setup checks local engines."
+      "reason": "gap",
+      "issue": "DIFM-AI-SETUP-ENGINES",
+      "note": "First-run setup checks local engines."
     },
     "ipc difm:setup:read": {
-      "chatless": "First-run setup wizard state."
-    },
-    "ipc difm:sheets:request": {
-      "chatless": "Multiplexed transport. See the action entries below."
+      "reason": "gap",
+      "issue": "DIFM-AI-SETUP-READ",
+      "note": "First-run setup wizard state."
     },
     "ipc difm:sheets:request/list": {
       "note": "Searches shared or current-chat spreadsheets.",
@@ -865,19 +1461,18 @@
       ]
     },
     "ipc difm:skills:changed": {
-      "chatless": "Refreshes the versioned skill inventory after changes."
+      "reason": "transport",
+      "note": "Refreshes the versioned skill inventory after changes."
     },
     "ipc difm:skills:enable": {
-      "chatless": "Owner grants an imported skill's capabilities."
+      "reason": "human-decision",
+      "note": "Owner grants an imported skill's capabilities."
     },
     "ipc difm:skills:import": {
       "tools": [
         "skill.import"
       ],
       "note": "Assistant imports require approval. Capability grants stay owner-only."
-    },
-    "ipc difm:skills:request": {
-      "chatless": "Dispatches typed skill inventory, review and version actions."
     },
     "ipc difm:skills:request/accept": {
       "tools": [
@@ -886,40 +1481,60 @@
       "note": "Accepting a proposal saves a skill. In chat the assistant saves a new skill with skill.create after the owner approves it."
     },
     "ipc difm:skills:request/archive": {
-      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "reason": "gap",
+      "issue": "DIFM-AI-SKILLS-REQUEST-ARCHIVE",
+      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
     },
     "ipc difm:skills:request/history": {
-      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "reason": "gap",
+      "issue": "DIFM-AI-SKILLS-REQUEST-HISTORY",
+      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
     },
     "ipc difm:skills:request/list": {
-      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "reason": "gap",
+      "issue": "DIFM-AI-SKILLS-REQUEST-LIST",
+      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
     },
     "ipc difm:skills:request/mark": {
-      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "reason": "gap",
+      "issue": "DIFM-AI-SKILLS-REQUEST-MARK",
+      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
     },
     "ipc difm:skills:request/reject": {
-      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "reason": "human-decision",
+      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
     },
     "ipc difm:skills:request/restore": {
-      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "reason": "gap",
+      "issue": "DIFM-AI-SKILLS-REQUEST-RESTORE",
+      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
     },
     "ipc difm:skills:request/review": {
-      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "reason": "gap",
+      "issue": "DIFM-AI-SKILLS-REQUEST-REVIEW",
+      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
     },
     "ipc difm:skills:request/rollback": {
-      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "reason": "gap",
+      "issue": "DIFM-AI-SKILLS-REQUEST-ROLLBACK",
+      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
     },
     "ipc difm:skills:request/status": {
-      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "reason": "gap",
+      "issue": "DIFM-AI-SKILLS-REQUEST-STATUS",
+      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
     },
     "ipc difm:tasks:approve": {
-      "chatless": "Human-only task approval."
+      "reason": "human-decision",
+      "note": "Human-only task approval."
     },
     "ipc difm:tasks:changed": {
-      "chatless": "Task change notification."
+      "reason": "transport",
+      "note": "Task change notification."
     },
     "ipc difm:tasks:confirm-tracker": {
-      "chatless": "Human confirms what to import."
+      "reason": "human-decision",
+      "note": "Human confirms what to import."
     },
     "ipc difm:tasks:create": {
       "tools": [
@@ -937,8 +1552,28 @@
         "read_task"
       ]
     },
-    "ipc difm:tasks:execute": {
-      "chatless": "Owner starts a task attempt. The assistant receives scoped task commands during execution."
+    "ipc difm:tasks:execute/approve": {
+      "reason": "human-decision",
+      "note": "Only the owner approves or rejects a proposed task execution step."
+    },
+    "ipc difm:tasks:execute/edit": {
+      "reason": "gap",
+      "issue": "DIFM-AI-TASKS-EXECUTE-EDIT",
+      "note": "Manage an active task attempt or draft from the task runner."
+    },
+    "ipc difm:tasks:execute/refresh": {
+      "reason": "gap",
+      "issue": "DIFM-AI-TASKS-EXECUTE-REFRESH",
+      "note": "Manage an active task attempt or draft from the task runner."
+    },
+    "ipc difm:tasks:execute/reject": {
+      "reason": "human-decision",
+      "note": "Only the owner approves or rejects a proposed task execution step."
+    },
+    "ipc difm:tasks:execute/run": {
+      "reason": "gap",
+      "issue": "DIFM-AI-TASKS-EXECUTE-RUN",
+      "note": "Manage an active task attempt or draft from the task runner."
     },
     "ipc difm:tasks:list": {
       "tools": [
@@ -946,7 +1581,9 @@
       ]
     },
     "ipc difm:tasks:preview-tracker": {
-      "chatless": "Human reviews a tracker before importing it."
+      "reason": "gap",
+      "issue": "DIFM-AI-TASKS-PREVIEW-TRACKER",
+      "note": "Human reviews a tracker before importing it."
     },
     "ipc difm:tasks:references": {
       "note": "Reads supported types of task context.",
@@ -955,8 +1592,20 @@
         "read_site_notes"
       ]
     },
-    "ipc difm:tasks:save-reference": {
-      "chatless": "Owner manages task reference data."
+    "ipc difm:tasks:save-reference/answer": {
+      "reason": "gap",
+      "issue": "DIFM-AI-TASKS-SAVE-REFERENCE-ANSWER",
+      "note": "Owner manages task reference data."
+    },
+    "ipc difm:tasks:save-reference/fact": {
+      "reason": "gap",
+      "issue": "DIFM-AI-TASKS-SAVE-REFERENCE-FACT",
+      "note": "Owner manages task reference data."
+    },
+    "ipc difm:tasks:save-reference/site": {
+      "reason": "gap",
+      "issue": "DIFM-AI-TASKS-SAVE-REFERENCE-SITE",
+      "note": "Owner manages task reference data."
     },
     "ipc difm:tasks:step": {
       "tools": [
@@ -974,26 +1623,52 @@
       ]
     },
     "ipc difm:trash:changed": {
-      "chatless": "Change notification for the Trash page."
+      "reason": "transport",
+      "note": "Change notification for the Trash page."
     },
-    "ipc difm:trash:request": {
+    "ipc difm:trash:request/audit": {
       "tools": [
-        "trash.list",
-        "trash.restore",
-        "trash.purge",
-        "trash.empty",
         "trash.audit"
-      ],
-      "note": "Purge and Empty Trash need the owner’s approval. Retention is set in Settings."
+      ]
+    },
+    "ipc difm:trash:request/empty": {
+      "tools": [
+        "trash.empty"
+      ]
+    },
+    "ipc difm:trash:request/list": {
+      "tools": [
+        "trash.list"
+      ]
+    },
+    "ipc difm:trash:request/purge": {
+      "tools": [
+        "trash.purge"
+      ]
+    },
+    "ipc difm:trash:request/restore": {
+      "tools": [
+        "trash.restore"
+      ]
+    },
+    "ipc difm:trash:request/retention": {
+      "reason": "gap",
+      "issue": "DIFM-AI-TRASH-REQUEST-RETENTION",
+      "note": "The Trash retention setting is available in the workspace UI."
+    },
+    "ipc difm:trash:request/setRetention": {
+      "reason": "gap",
+      "issue": "DIFM-AI-TRASH-REQUEST-SETRETENTION",
+      "note": "The Trash retention setting is available in the workspace UI."
     },
     "ipc difm:views:changed": {
-      "chatless": "Saved-view change notification."
-    },
-    "ipc difm:views:request": {
-      "chatless": "Multiplexed transport. See the action entries below."
+      "reason": "transport",
+      "note": "Saved-view change notification."
     },
     "ipc difm:views:request/action": {
-      "chatless": "User action on an existing configured binding."
+      "reason": "gap",
+      "issue": "DIFM-AI-VIEWS-REQUEST-ACTION",
+      "note": "User action on an existing configured binding."
     },
     "ipc difm:views:request/create": {
       "tools": [
@@ -1015,6 +1690,115 @@
         "view.update"
       ]
     },
+    "ipc difm:views:request/editorExport": {
+      "tools": [
+        "office.export"
+      ]
+    },
+    "ipc difm:views:request/editorOpen": {
+      "tools": [
+        "doc.open",
+        "sheet.open"
+      ]
+    },
+    "ipc difm:views:request/editorPatch/accept": {
+      "reason": "human-decision",
+      "note": "The owner accepts pending editor suggestions.",
+      "assistedBy": [
+        "doc.read",
+        "sheet.read_range"
+      ]
+    },
+    "ipc difm:views:request/editorPatch/doc.edit": {
+      "reason": "gap",
+      "issue": "DIFM-AI-VIEWS-REQUEST-EDITORPATCH-DOC-EDIT",
+      "note": "The editor handles this direct document or grid operation."
+    },
+    "ipc difm:views:request/editorPatch/doc.format": {
+      "tools": [
+        "doc.format"
+      ]
+    },
+    "ipc difm:views:request/editorPatch/doc.import": {
+      "reason": "gap",
+      "issue": "DIFM-AI-VIEWS-REQUEST-EDITORPATCH-DOC-IMPORT",
+      "note": "The editor handles this direct document or grid operation."
+    },
+    "ipc difm:views:request/editorPatch/doc.insert": {
+      "tools": [
+        "doc.insert"
+      ]
+    },
+    "ipc difm:views:request/editorPatch/doc.replace_section": {
+      "tools": [
+        "doc.replace_section"
+      ]
+    },
+    "ipc difm:views:request/editorPatch/doc.rewrite_selection": {
+      "tools": [
+        "doc.rewrite_selection"
+      ]
+    },
+    "ipc difm:views:request/editorPatch/sheet.add_chart": {
+      "tools": [
+        "sheet.add_chart"
+      ]
+    },
+    "ipc difm:views:request/editorPatch/sheet.add_rows": {
+      "tools": [
+        "sheet.add_rows"
+      ]
+    },
+    "ipc difm:views:request/editorPatch/sheet.add_sheet": {
+      "tools": [
+        "sheet.add_sheet"
+      ]
+    },
+    "ipc difm:views:request/editorPatch/sheet.capture": {
+      "reason": "gap",
+      "issue": "DIFM-AI-VIEWS-REQUEST-EDITORPATCH-SHEET-CAPTURE",
+      "note": "The editor handles this direct document or grid operation."
+    },
+    "ipc difm:views:request/editorPatch/sheet.edit": {
+      "reason": "gap",
+      "issue": "DIFM-AI-VIEWS-REQUEST-EDITORPATCH-SHEET-EDIT",
+      "note": "The editor handles this direct document or grid operation."
+    },
+    "ipc difm:views:request/editorPatch/sheet.format": {
+      "tools": [
+        "sheet.format"
+      ]
+    },
+    "ipc difm:views:request/editorPatch/sheet.recalc": {
+      "tools": [
+        "sheet.recalc"
+      ]
+    },
+    "ipc difm:views:request/editorPatch/sheet.set_range": {
+      "tools": [
+        "sheet.set_range"
+      ]
+    },
+    "ipc difm:views:request/editorPatch/undo": {
+      "tools": [
+        "doc.undo",
+        "sheet.undo"
+      ]
+    },
+    "ipc difm:views:request/editorSelection": {
+      "reason": "transport",
+      "note": "Synchronize a local editor selection.",
+      "assistedBy": [
+        "doc.read"
+      ]
+    },
+    "ipc difm:views:request/effectDecision": {
+      "reason": "human-decision",
+      "note": "The owner decides whether to execute the proposed effect.",
+      "assistedBy": [
+        "view.get"
+      ]
+    },
     "ipc difm:views:request/get": {
       "tools": [
         "view.get"
@@ -1025,23 +1809,98 @@
         "view.list"
       ]
     },
-    "ipc difm:views:request/office": {
-      "note": "Chat also opens standalone Office files with doc.open and sheet.open.",
+    "ipc difm:views:request/office/create": {
       "tools": [
-        "doc.read",
-        "sheet.read_range"
+        "doc.create",
+        "sheet.create"
+      ]
+    },
+    "ipc difm:views:request/office/duplicate": {
+      "tools": [
+        "doc.duplicate",
+        "sheet.duplicate"
+      ]
+    },
+    "ipc difm:views:request/office/library": {
+      "tools": [
+        "library.get",
+        "doc.open",
+        "sheet.open"
+      ]
+    },
+    "ipc difm:views:request/office/list": {
+      "tools": [
+        "doc.list",
+        "sheet.list"
+      ]
+    },
+    "ipc difm:views:request/office/open": {
+      "tools": [
+        "doc.open",
+        "sheet.open"
+      ]
+    },
+    "ipc difm:views:request/office/rename": {
+      "tools": [
+        "doc.rename",
+        "sheet.rename"
+      ]
+    },
+    "ipc difm:views:request/office/trash": {
+      "tools": [
+        "doc.trash",
+        "sheet.trash"
       ]
     },
     "ipc difm:views:request/pageExport": {
-      "chatless": "Owner chooses where to export a page."
+      "reason": "gap",
+      "issue": "DIFM-AI-VIEWS-REQUEST-PAGEEXPORT",
+      "note": "Owner chooses where to export a page."
     },
     "ipc difm:views:request/pageImport": {
-      "chatless": "Owner selects a local page file to import."
+      "reason": "human-decision",
+      "note": "Owner selects a local page file to import."
     },
     "ipc difm:views:request/pageImportReview": {
-      "chatless": "Human review of an imported page before it is added."
+      "reason": "human-decision",
+      "note": "Human review of an imported page before it is added."
     },
-    "ipc difm:views:request/patch": {
+    "ipc difm:views:request/patch/putBinding": {
+      "tools": [
+        "page.update"
+      ]
+    },
+    "ipc difm:views:request/patch/putNode": {
+      "tools": [
+        "page.update"
+      ]
+    },
+    "ipc difm:views:request/patch/removeBinding": {
+      "tools": [
+        "page.update"
+      ]
+    },
+    "ipc difm:views:request/patch/removeNode": {
+      "tools": [
+        "page.update"
+      ]
+    },
+    "ipc difm:views:request/patch/removeParam": {
+      "tools": [
+        "page.update"
+      ]
+    },
+    "ipc difm:views:request/patch/root": {
+      "tools": [
+        "page.update"
+      ]
+    },
+    "ipc difm:views:request/patch/setParam": {
+      "tools": [
+        "page.update"
+      ]
+    },
+    "ipc difm:views:request/patch/title": {
       "tools": [
         "page.update"
       ]
@@ -1051,10 +1910,55 @@
         "view.pin"
       ]
     },
-    "ipc difm:views:request/pluginPages": {
-      "chatless": "Lists reviewed plugin pages for the owner's page picker."
+    "ipc difm:views:request/pluginPageAccess": {
+      "reason": "human-decision",
+      "note": "The owner grants access to the plugin page.",
+      "assistedBy": [
+        "plugin.describe"
+      ]
     },
-    "ipc difm:views:request/recordWrite": {
+    "ipc difm:views:request/pluginPageCommand": {
+      "reason": "transport",
+      "note": "Dispatch a sandboxed plugin page event.",
+      "assistedBy": [
+        "plugin.describe"
+      ]
+    },
+    "ipc difm:views:request/pluginPageMount": {
+      "reason": "transport",
+      "note": "Mount a sandboxed plugin page frame.",
+      "assistedBy": [
+        "plugin.describe"
+      ]
+    },
+    "ipc difm:views:request/pluginPageRelease": {
+      "reason": "transport",
+      "note": "Release a sandboxed plugin page frame.",
+      "assistedBy": [
+        "plugin.describe"
+      ]
+    },
+    "ipc difm:views:request/pluginPages": {
+      "reason": "gap",
+      "issue": "DIFM-AI-VIEWS-REQUEST-PLUGINPAGES",
+      "note": "Lists reviewed plugin pages for the owner's page picker."
+    },
+    "ipc difm:views:request/recordWrite/create": {
+      "tools": [
+        "collection.write"
+      ]
+    },
+    "ipc difm:views:request/recordWrite/delete": {
+      "tools": [
+        "collection.write"
+      ]
+    },
+    "ipc difm:views:request/recordWrite/patch": {
+      "tools": [
+        "collection.write"
+      ]
+    },
+    "ipc difm:views:request/recordWrite/undo": {
       "tools": [
         "collection.write"
       ]
@@ -1070,10 +1974,13 @@
       ]
     },
     "ipc difm:views:request/resolve": {
-      "chatless": "Renderer refresh for an existing configured binding."
+      "reason": "transport",
+      "note": "Renderer refresh for an existing configured binding."
     },
     "ipc difm:views:request/save": {
-      "chatless": "User explicitly saves a live view."
+      "reason": "gap",
+      "issue": "DIFM-AI-VIEWS-REQUEST-SAVE",
+      "note": "User explicitly saves a live view."
     },
     "ipc difm:views:request/templateInstall": {
       "tools": [
@@ -1081,7 +1988,8 @@
       ]
     },
     "ipc difm:views:request/templateReview": {
-      "chatless": "Human review of a template before it is added."
+      "reason": "human-decision",
+      "note": "Human review of a template before it is added."
     },
     "ipc difm:views:request/templateSearch": {
       "tools": [
@@ -1111,13 +2019,16 @@
       ]
     },
     "ipc difm:views:request/widgetEvent": {
-      "chatless": "Sandboxed widget event transport."
+      "reason": "transport",
+      "note": "Sandboxed widget event transport."
     },
     "ipc difm:views:request/widgetMount": {
-      "chatless": "Sandboxed widget runtime transport."
+      "reason": "transport",
+      "note": "Sandboxed widget runtime transport."
     },
     "ipc difm:views:request/widgetRelease": {
-      "chatless": "Sandboxed widget runtime transport."
+      "reason": "transport",
+      "note": "Sandboxed widget runtime transport."
     },
     "ipc difm:views:request/widgetSearch": {
       "tools": [
@@ -1131,10 +2042,13 @@
       ]
     },
     "route /": {
-      "chatless": "Default location opens the chat shell."
+      "reason": "transport",
+      "note": "Default location opens the chat shell."
     },
     "route /action-items": {
-      "chatless": "Human review of suggested tasks."
+      "reason": "gap",
+      "issue": "DIFM-AI-ROUTE-ACTION-ITEMS",
+      "note": "Human review of suggested tasks."
     },
     "route /activity": {
       "note": "Lists tool gaps in chat. The complete audit and filters are owner UI only.",
@@ -1193,7 +2107,8 @@
       "note": "Browser commands use the same tool names and require an eligible local chat and target approval."
     },
     "route /chat?conversation=:id": {
-      "chatless": "Open a local conversation in the chat shell."
+      "reason": "transport",
+      "note": "Open a local conversation in the chat shell."
     },
     "route /chat?conversation=:id&message=:id": {
       "tools": [
@@ -1252,28 +2167,36 @@
       ]
     },
     "route /library-documents": {
-      "chatless": "Legacy Library alias."
+      "reason": "transport",
+      "note": "Legacy Library alias."
     },
     "route /library-documents/:id": {
-      "chatless": "Legacy alias for a Library item deep link."
+      "reason": "transport",
+      "note": "Legacy alias for a Library item deep link."
     },
     "route /library-media": {
-      "chatless": "Legacy Library alias."
+      "reason": "transport",
+      "note": "Legacy Library alias."
     },
     "route /library-media?tab=all": {
-      "chatless": "Legacy Library alias."
+      "reason": "transport",
+      "note": "Legacy Library alias."
     },
     "route /library-media?tab=documents": {
-      "chatless": "Legacy Library alias."
+      "reason": "transport",
+      "note": "Legacy Library alias."
     },
     "route /library-media?tab=images": {
-      "chatless": "Legacy Library alias."
+      "reason": "transport",
+      "note": "Legacy Library alias."
     },
     "route /library-media?tab=media": {
-      "chatless": "Legacy Library alias."
+      "reason": "transport",
+      "note": "Legacy Library alias."
     },
     "route /library-media?tab=videos": {
-      "chatless": "Legacy Library alias."
+      "reason": "transport",
+      "note": "Legacy Library alias."
     },
     "route /library/:id": {
       "note": "Limited to items visible to the current chat.",
@@ -1445,6 +2368,19 @@
         "credential_save"
       ]
     },
+    "route /secrets?tab=passwords": {
+      "tools": [
+        "logins.list",
+        "logins.save",
+        "logins.fill"
+      ]
+    },
+    "route /secrets?tab=saved": {
+      "note": "Starts a human-only credential card. Chat cannot retrieve the value.",
+      "tools": [
+        "credential_save"
+      ]
+    },
     "route /settings": {
       "tools": [
         "navigation.open",
@@ -1529,10 +2465,12 @@
       ]
     },
     "route /sheets": {
-      "chatless": "Legacy Library alias for documents."
+      "reason": "transport",
+      "note": "Legacy Library alias for documents."
     },
     "route /sheets/:id": {
-      "chatless": "Legacy alias for a Library item deep link."
+      "reason": "transport",
+      "note": "Legacy alias for a Library item deep link."
     },
     "route /skills": {
       "note": "Reads skills for enabled plugins.",
@@ -1624,36 +2562,14 @@
       ]
     },
     "route /work-inbox?phoneRun=:id": {
-      "chatless": "The owner opens and reviews the exact paired run by its local ID."
+      "reason": "gap",
+      "issue": "DIFM-AI-ROUTE-WORK-INBOX-PHONERUN-ID",
+      "note": "The owner opens and reviews the exact paired run by its local ID."
     },
     "route /work-inbox?task=:id": {
       "tools": [
         "read_task"
       ]
-    },
-    "route /secrets?tab=saved": {
-      "note": "Starts a human-only credential card. Chat cannot retrieve the value.",
-      "tools": [
-        "credential_save"
-      ]
-    },
-    "route /secrets?tab=passwords": {
-      "tools": [
-        "logins.list",
-        "logins.save",
-        "logins.fill"
-      ]
-    },
-    "ipc difm:logins:request": {
-      "tools": [
-        "logins.list",
-        "logins.save",
-        "logins.fill"
-      ],
-      "note": "Manual password management and approval responses remain owner-only."
-    },
-    "ipc difm:logins:changed": {
-      "chatless": "Renderer notification for website password inventory and fill approvals."
     }
   }
 }
