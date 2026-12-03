@@ -14,6 +14,7 @@ export type CommandCaller = Caller & {
   skill?: string;
   chatScope?: DesktopRunScope;
   timeZone?: string;
+  historyAccess?: (id: string) => boolean;
   tool?: { context: ToolExecutionContext; options?: ToolExecutionOptions };
 };
 export const command = defineCommand<CommandCaller>();

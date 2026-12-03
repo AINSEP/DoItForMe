@@ -49,9 +49,15 @@ const phoneCommands = new Set(['web.fetch', 'integration.listTools', 'integratio
 const pluginReads = new Set(['plugin.search', 'plugin.describe', 'plugin.readFile', 'plugin.readNotes', 'plugin.load', 'plugin.searchLocal', 'skill.read']);
 const backgroundReads = new Set([...pluginReads, 'library.search', 'library.get']);
 const scheduledScheduleCommands = new Set(['schedule.history', 'schedule.openRun']);
+const historyCommands = new Set(['activity.list', 'undo.target']);
 
 function isBackground(scope: DesktopRunScope) {
   return Boolean(scope.scheduled || scope.channelMessage);
+}
+
+function isInteractiveChat(scope: DesktopRunScope | null) {
+  return Boolean(scope?.libraryChatId && scope.toolProfile === 'full' && !scope.task && !scope.phone
+    && !scope.skillLearning && !scope.ocrVision && !isBackground(scope));
 }
 
 function phoneAllowed(id: string, info: CommandInfo) {
@@ -60,6 +66,7 @@ function phoneAllowed(id: string, info: CommandInfo) {
 
 // Task, phone and background runs each have a closed allowlist.
 function restrictedRun(scope: DesktopRunScope, id: string, info: CommandInfo) {
+  if (historyCommands.has(id)) return isInteractiveChat(scope);
   if (scope.task) return taskTurnCommands.has(id);
   if (scope.phone) return phoneAllowed(id, info);
   if (scope.scheduled && id.startsWith('schedule.') && !scheduledScheduleCommands.has(id)) return false;
@@ -100,13 +107,14 @@ function session({ scopeOf, registry, suggest, context, options, guidance }: {
   context: ToolExecutionContext; options?: ToolExecutionOptions; guidance?: CommandGuidance;
 }) {
   const scope = scopeOf({ runId: context.run.id });
-  const caller: CommandCaller = {
-    actor: 'agent', scope: scope?.libraryChatId ?? context.run.id, turn: context.run.id,
-    signal: context.signal, skill: selectedSkillName(scope?.memoryQuery ?? ''), chatScope: scope ?? undefined, timeZone: scope?.workspace?.timeZone, tool: { context, options },
-  };
   const permitted = (id: string) => {
     const info = registry.describe(id);
     return Boolean(info && allowed(scopeOf({ runId: context.run.id }), id, info));
+  };
+  const caller: CommandCaller = {
+    actor: 'agent', scope: scope?.libraryChatId ?? context.run.id, turn: context.run.id,
+    signal: context.signal, skill: selectedSkillName(scope?.memoryQuery ?? ''), chatScope: scope ?? undefined, timeZone: scope?.workspace?.timeZone, tool: { context, options },
+    historyAccess: isInteractiveChat(scope) ? permitted : undefined,
   };
   const guided = (result: unknown, command: string, capabilities?: readonly string[]) => {
     if (!guidance || !capabilities?.length) return result;
@@ -125,8 +133,8 @@ function session({ scopeOf, registry, suggest, context, options, guidance }: {
       return guided(registry.invoke(id, normalizeCommandInput(id, input), caller), id, info.guidanceCapabilities);
     },
     undo: () => {
-      if (!scope?.libraryChatId || scope.toolProfile !== 'full' || scope.task || isBackground(scope)) throw new Error('Undo is available in a full chat.');
-      return registry.undo(caller, permitted);
+      if (!caller.historyAccess) throw new Error('Undo is available in an interactive chat.');
+      return registry.undo(caller, caller.historyAccess);
     },
   };
 }
@@ -139,6 +147,8 @@ function humanStepFor(info: CommandInfo | null, scope: DesktopRunScope | null, p
 }
 
 const desktopKeywords = { get_page_context: 'current workspace route tab visible selection selected slide PDF page task note Library filters', 'task.update': 'update task set status', 'note.update': 'edit save replace note',
+  'activity.list': 'activity audit history what did you change recent changes today last hour tool attempts',
+  'undo.target': 'undo that last change can revert roll back previous turn inverse preview',
   'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand tab wrapping chat history',
   'sidebar.list': 'read sidebar navigation section page order identifiers',
   'sidebar.move': 'reorder rearrange sidebar navigation move Files above Tasks Work Office Custom drag sort before after',
@@ -218,6 +228,6 @@ export function buildCommandTools({ registry, scopeOf, installedKeywords, guidan
     surfaceTool('invoke', 'Run one command by ID: send {"command": "<id>", "input": {...}} with input matching describe_command. '
       + 'Works for read and write commands. External writes and destructive changes ask the owner for approval first.', operation,
       (data, context, options) => access(context, options).invoke(data, false)),
-    surfaceTool('undo', 'Undo reversible changes from the latest mutating turn in this chat.', empty, (_, context) => access(context).undo()),
+    surfaceTool('undo', 'Undo reversible changes from the latest mutating turn in this chat. Use get with undo.target to preview. Report any skipped, stale or unavailable changes from the result.', empty, (_, context) => access(context).undo()),
   ];
 }

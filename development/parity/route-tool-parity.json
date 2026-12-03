@@ -101,8 +101,9 @@
       "note": "Action Modes toggle is currently available in Settings."
     },
     "ipc difm:activity:list": {
-      "note": "Chat can list gaps. Filtering and the full audit are owner UI only.",
+      "note": "Interactive chat receives a redacted page of attempts or tool gaps.",
       "tools": [
+        "activity.list",
         "tool_gaps_list"
       ]
     },
@@ -2148,8 +2149,10 @@
       ]
     },
     "route /activity": {
-      "note": "Lists tool gaps in chat. The complete audit and filters are owner UI only.",
+      "note": "Read redacted activity and preview the current chat's undo target.",
       "tools": [
+        "activity.list",
+        "undo.target",
         "tool_gaps_list"
       ]
     },

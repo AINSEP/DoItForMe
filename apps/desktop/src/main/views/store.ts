@@ -1,3 +1,4 @@
+import { StaleInverseError } from '@difm/commands';
 import { initializeTrash, liveRecord, type TrashService } from '../trash/service.ts';
 import type { TrashActor } from '../../contracts/trash.ts';
 import { randomUUID } from 'node:crypto';
@@ -139,7 +140,7 @@ function bindPageWrites({ db, changed }: StorePorts, records: Records) {
     WHERE id = ? AND revision = ?`);
   const current = ({ id, revision }: ViewTarget, conversationId?: string, includeTrash = false) => {
     const record = records.get({ id, conversationId, includeTrash });
-    if (record.view.revision !== revision) throw new Error('This page changed. Reopen the latest revision and apply your edit again.');
+    if (record.view.revision !== revision) throw new StaleInverseError('This page changed. Reopen the latest revision and apply your edit again.');
     return record;
   };
   const write = ({ view, history }: StoredView) => {
@@ -147,7 +148,7 @@ function bindPageWrites({ db, changed }: StorePorts, records: Records) {
     const meta = pageMetadataSchema.parse({ ...view, publishedRevision: saved ? revision + 1 : null });
     const result = update.run(JSON.stringify(draftOf(view)), JSON.stringify(history), Number(saved), Number(pinned),
       JSON.stringify(meta), pinOrder, view.id, revision);
-    if (!result.changes) throw new Error('This page changed. Reopen the latest revision and apply your edit again.');
+    if (!result.changes) throw new StaleInverseError('This page changed. Reopen the latest revision and apply your edit again.');
   };
   const commit = (record: StoredView) => {
     write(record);

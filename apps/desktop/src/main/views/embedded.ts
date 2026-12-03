@@ -1,3 +1,4 @@
+import { StaleInverseError } from '@difm/commands';
 import { bindOfficeCatalog, type OfficeBlock } from './office.ts';
 import type { OfficeCommand } from '../../contracts/office.ts';
 import type { DatabaseSync } from 'node:sqlite';
@@ -145,7 +146,7 @@ const selected = (map: Selections, address: EditorAddress, revision: number) => 
   const entry = map.get(selectionKey(address));
   return entry?.revision === revision ? entry.selection : undefined;
 };
-const staleEditor = () => new Error('The editor changed. Open the current revision and retry.');
+const staleEditor = () => new StaleInverseError('The editor changed. Open the current revision and retry.');
 
 function openEditor(ports: Ports, engine: ReturnType<typeof bindEditorStore>, office: OfficeCatalog) {
   return async (address: EditorAddress) => {

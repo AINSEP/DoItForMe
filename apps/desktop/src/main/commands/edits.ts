@@ -1,3 +1,4 @@
+import { StaleInverseError } from '@difm/commands';
 import { noteDraft, noteUpdate } from '@difm/notes';
 import { z } from 'zod';
 import { taskRecord, taskUpdateInput } from '../../contracts/tasks.ts';
@@ -22,16 +23,17 @@ const noteVersion = noteUpdate.pick({ id: true, revision: true });
 
 export function registerNoteEdits({ registry, service }: { registry: DesktopRegistry; service: DesktopNotes }) {
   const { notes, changed, mutate } = service;
-  // Map the prior logical revision to the new revision written by an inverse.
   const restored = new Map<string, { from: number; to: number }>();
-  const currentRevision = ({ id, revision }: { id: string; revision: number }) => {
+  const undoRevision = ({ id, revision }: { id: string; revision: number }) => {
     const alias = restored.get(id);
-    return alias?.from === revision ? alias.to : revision;
+    const expected = alias?.from === revision ? alias.to : revision;
+    if (notes.get({ id }).revision !== expected) throw new StaleInverseError('This note changed.');
+    return expected;
   };
   const inverse = ({ id }: { id: string }) => {
     const previous = notes.get({ id });
     return ({ revision }: { revision: number }) => () => {
-      const expected = currentRevision({ id, revision });
+      const expected = undoRevision({ id, revision });
       notes.restore({ note: previous, expected });
       if (restored.size >= 500) restored.delete(restored.keys().next().value!);
       restored.set(id, { from: previous.revision, to: expected + 1 });
@@ -63,7 +65,7 @@ export function registerNoteEdits({ registry, service }: { registry: DesktopRegi
     input: noteDraft.extend({ tags: noteDraft.shape.tags.optional(), links: noteDraft.shape.links.optional() }),
     output: fullNote, risk: 'local-reversible', apply: (input) => service.create({ ...input, tags: input.tags ?? [], links: input.links ?? [] }),
     inverse: (_, caller) => (saved) => () => {
-      mutate({ operation: 'remove', id: saved.id, revision: currentRevision(saved) }, caller);
+      mutate({ operation: 'remove', id: saved.id, revision: undoRevision(saved) }, caller);
       restored.delete(saved.id);
     },
   }));

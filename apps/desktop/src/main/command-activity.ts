@@ -119,6 +119,13 @@ function reportApproval({ activity, current, approval }: { activity: ToolActivit
   if (id) safeObservation(() => activity.approval(id, approval));
 }
 
+function observeUndo(current: CurrentCommand, output: unknown) {
+  const { undone, skipped } = object(output);
+  const changed = Array.isArray(undone) && undone.length > 0;
+  if (!changed) current.updateRisk?.('read');
+  if (Array.isArray(skipped) && skipped.length) current.outcome = changed ? 'partial-failure' : 'failed';
+}
+
 function wrapRegistration({ registration, activity }: { registration: ToolRegistration; activity: ToolActivity }): ToolRegistration {
   const { descriptor, handler } = registration;
   return { ...registration, handler: async (context, options) => {
@@ -129,6 +136,7 @@ function wrapRegistration({ registration, activity }: { registration: ToolRegist
       reportApproval({ activity, current, approval: state.pending ? 'pending' : state.decision ?? 'unknown' });
     } });
     current.outcome = resultOutcome({ output });
+    if (descriptor.id === 'undo') observeUndo(current, output);
     return output;
   } };
 }

@@ -157,6 +157,12 @@ function withBackgroundTools({ plan, scope, toolIds, pluginGuidance }: ChatPlanP
     systemPromptOverlay: plan.runOptions?.systemPromptOverlay + backgroundGuidance + (scope.scheduled ? '' : scheduleGuidance) + pluginGuidance(scope) } };
 }
 
+const activityGuidance = 'For questions about recent changes, use find with activity.list and input {changesOnly: true, period: "today"} or "last-hour" as appropriate. Report partial or incomplete results accurately. To undo the last changes, read undo.target with get, then use undo if requested. Explain any skipped, stale or unavailable inverses.';
+
+function interactiveHistoryGuidance(scope: DesktopRunScope | null, scopedMcp: boolean) {
+  return scopedMcp && scope?.toolProfile === 'full' && scope.libraryChatId ? activityGuidance : '';
+}
+
 function bindChatPlan({ toolIds, pluginGuidance }: ChatPlanPorts) {
   const toolNames = createToolNameMap({ toolIds });
   const approvedTools = ['WebSearch', ...toolIds.map((toolId) => `mcp__jini__${toolNames.wireNameFor({ toolId }) ?? toolId}`), 'mcp__jini__execute_delegated_tool', 'mcp__jini__read_tool_result'];
@@ -164,7 +170,7 @@ function bindChatPlan({ toolIds, pluginGuidance }: ChatPlanPorts) {
     const scopedMcp = scopedToolsAvailable({ id: input.agentId });
     const memoryGuidance = memoryGuidanceFor({ id: input.agentId });
     const guidance = scopedMcp
-      ? `Use search_commands and describe_command to find actions. Call invoke with the command ID in command and its arguments in input. Legacy tool names in skills also work as command aliases. Call get with command get_page_context and input {} for the current page, selection, or visible record IDs. Use skill.search to find installed skills. To create a new skill, call invoke with skill.create (the owner approves it); never write skill files yourself. Use plugin.search to discover plugins by capability and integration.listTools for granted external MCP tools. Use note.search, note.create, and note.append for local notes. For requests to bring back deleted records, find candidates with trash.list and restore them with trash.restore using the Trash IDs. For a request about today or yesterday pass deletedDay to trash.list, and ask when the item is ambiguous. Permanent deletion requires the user's approval. Use undo when the user asks to undo the last changes. Use chat.search to find exact messages in chat history. Use the conversation’s approved references for follow-ups.${pdfGuidance}`
+      ? `Use search_commands and describe_command to find actions. Call invoke with the command ID in command and its arguments in input. Legacy tool names in skills also work as command aliases. Call get with command get_page_context and input {} for the current page, selection, or visible record IDs. Use skill.search to find installed skills. To create a new skill, call invoke with skill.create (the owner approves it); never write skill files yourself. Use plugin.search to discover plugins by capability and integration.listTools for granted external MCP tools. Use note.search, note.create, and note.append for local notes. For requests to bring back deleted records, find candidates with trash.list and restore them with trash.restore using the Trash IDs. For a request about today or yesterday pass deletedDay to trash.list, and ask when the item is ambiguous. Permanent deletion requires the user's approval. Use chat.search to find exact messages in chat history. Use the conversation’s approved references for follow-ups.${pdfGuidance}`
       : 'Use Library, PDF, and Sheets tools for attached files, using the approved references in the message.';
     return {
       prompt: input.prompt, cwd: workDir, auditLocation: 'desktop-chat', allowPersonalMcpSetup: false,
@@ -174,6 +180,7 @@ function bindChatPlan({ toolIds, pluginGuidance }: ChatPlanPorts) {
         ...(input.agentId === 'claude' ? { disallowedTools: ['WebFetch'], allowedTools: approvedTools } : {}),
         systemPromptOverlay: [`You are the Do It For Me chat assistant. ${guidance}${scopedMcp ? pluginGuidance(scope ?? { externalWritesAllowed: false }) : ''}`,
           workspaceGuidance(scope, scopedMcp), scopedMcp && 'For work in outside apps or websites, discover capable plugin or integration tools first. Use action.route with the exact plugin tool and target site or app to choose the safest capable mode. Say the returned switching announcement before escalating to a browser or computer. Keep owner approvals and manual safety stops in effect across modes. Use the same tab.* commands with either browser provider. Never retry a human-only step through another mode. Computer control needs an owner-started app grant.',
+          interactiveHistoryGuidance(scope, scopedMcp),
           credentialInstructions(scopedMcp, scope), scopedMcp && activeEditorGuidance(scope), dataGuidance, ...(scopedMcp ? [viewGuidance, pageGuidance, scheduleGuidance] : []), memoryGuidance].filter(Boolean).join('\n\n'),
       },
     };

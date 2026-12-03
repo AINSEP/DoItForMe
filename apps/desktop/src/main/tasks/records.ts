@@ -1,3 +1,4 @@
+import { StaleInverseError } from '@difm/commands';
 import { liveRecord } from '../trash/service.ts';
 import { isDeepStrictEqual } from 'node:util';
 import type { DatabaseSync } from 'node:sqlite';
@@ -84,13 +85,18 @@ export function createTaskRecords({ db }: { db: DatabaseSync }) {
   const insert = db.prepare(`INSERT INTO tasks (id, type_id, title, status, fields, source_url, reason, evidence, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const update = db.prepare('UPDATE tasks SET title = ?, status = ?, fields = ?, source_url = ?, reason = ?, evidence = ?, updated_at = ? WHERE id = ?');
+  const find = ({ id }: { id: string }) => {
+    const row = select.get(id) as Row | undefined;
+    return row && decode({ row });
+  };
   return {
+    find,
     list: ({ typeId, status, inbox }: { typeId?: string; status?: Task['status']; inbox?: boolean }) =>
       (list.all(typeId ?? null, status ?? null, Number(Boolean(inbox)), ...inboxStatuses) as Row[]).map((row) => decode({ row })),
     get: ({ id }: { id: string }) => {
-      const row = select.get(id) as Row | undefined;
-      if (!row) throw new Error('This task is unavailable.');
-      return decode({ row });
+      const task = find({ id });
+      if (!task) throw new Error('This task is unavailable.');
+      return task;
     },
     insert: ({ task }: { task: Task }) => {
       const { id, typeId, title, status, fields, sourceUrl, reason, evidence, createdAt, updatedAt } = task;
@@ -154,13 +160,12 @@ export function bindTaskWrites({ types, records, now, newId, readSteps, initiali
       return task;
     },
     restore: ({ previous, expected, actor }: { previous: Task; expected: Task; actor: Actor }) => {
-      const current = records.get(expected);
-      if (!isDeepStrictEqual(current, expected)) throw new Error('This task changed since the command ran.');
-      const type = actor === 'agent' ? types.requireEnabled({ id: current.typeId }) : types.get({ id: current.typeId });
-      validate({ task: previous, type, actor, previous: current });
+      if (!isDeepStrictEqual(records.find(expected), expected)) throw new StaleInverseError('This task changed since the command ran.');
+      const type = actor === 'agent' ? types.requireEnabled({ id: expected.typeId }) : types.get({ id: expected.typeId });
+      validate({ task: previous, type, actor, previous: expected });
       // Restore the original revision so several changes to the same task can unwind in order.
       records.update({ task: previous });
-      log({ id: current.id, actor, message: 'Task change undone.' });
+      log({ id: expected.id, actor, message: 'Task change undone.' });
     },
     update: ({ input, actor }: { input: Update; actor: Actor }) => {
       const previous = records.get(input);

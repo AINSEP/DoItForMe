@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { StaleInverseError } from '@difm/commands';
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import type { AdminNavGroup } from '@jini-ai/core/contracts/site/nav';
@@ -41,7 +42,7 @@ function registerSettings({ registry, values, changed }: { registry: DesktopRegi
       const previous = read(names);
       return (expected) => () => {
         if (names.some((key) => JSON.stringify(values.read({ key })) !== JSON.stringify(expected[key as keyof typeof expected]))) {
-          throw new Error('These preferences changed.');
+          throw new StaleInverseError('These preferences changed.');
         }
         values.restore({ entries: Object.entries(previous) });
         changed();

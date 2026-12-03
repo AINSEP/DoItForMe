@@ -1,3 +1,4 @@
+import { StaleInverseError } from '@difm/commands';
 import type { Note } from '@difm/notes';
 import { toMarkdown } from './embedded-documents.ts';
 import { randomUUID } from 'node:crypto';
@@ -107,13 +108,13 @@ function lifecycle(ports: Ports, record: ReturnType<typeof records>) {
   };
   const update = (input: Extract<OfficeCommand, { type: 'trash' | 'rename' }>) => {
     const row = record.get(input.id);
-    if (row.revision !== input.revision) throw new Error('This item changed. Refresh its details and try again.');
+    if (row.revision !== input.revision) throw new StaleInverseError('This item changed. Refresh its details and try again.');
     const title = input.type === 'rename' ? input.title : row.title;
     const trash = input.type === 'trash' ? Number(input.trashed) : row.trashed;
     noteName(ports, row, title);
     const result = db.prepare('UPDATE office_items SET title=?,trashed=?,revision=revision+1,updated=? WHERE id=? AND revision=?')
       .run(title, trash, Date.now(), row.id, row.revision);
-    if (!result.changes) throw new Error('This item changed. Refresh its details and try again.');
+    if (!result.changes) throw new StaleInverseError('This item changed. Refresh its details and try again.');
     changed();
     return summary(record.get(row.id));
   };

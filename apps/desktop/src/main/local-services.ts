@@ -21,7 +21,6 @@ import type { ComputerControls } from './computer-use/session.ts';
 import { legacyInput, officeExportAction, rendererInvocation } from '../features/command-gate/main/index.ts';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
 import { createDesktopCommands, registerCommandIpc, userCall, command, type DesktopCommands, type DesktopRegistry } from './commands/service.ts';
-import { registerAction } from './commands/actions.ts';
 import { DIFM_PANELS, HOME_PANEL_ID } from '../renderer/nav/panels.ts';
 import { createNavModel } from '../renderer/nav/nav-model.ts';
 import { workspacePanels } from '../renderer/nav/workspace-panels.ts';
@@ -45,7 +44,8 @@ import { registerApiKeysIpc } from './api-keys-ipc.ts';
 import { migrateScheduler } from '@difm/scheduler/sqlite';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { activityChannel, activityQuery } from '../contracts/activity.ts';
+import { activityChannel } from '../contracts/activity.ts';
+import { registerActivityHistory } from '../features/activity-undo/main/index.ts';
 import { redactError, redactSecrets } from '../contracts/redaction.ts';
 import { createToolActivity } from './tool-activity.ts';
 import type { DatabaseSync } from 'node:sqlite';
@@ -514,11 +514,11 @@ function wireActivity({ db, registry, ipcMain, assertSender }: {
   assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
   const activity = createToolActivity(db);
-  const listActivity = registerAction(registry, { id: 'activity.list', input: activityQuery, risk: 'read', uiOnly: true,
-    description: 'List command attempts and tool gaps.', apply: activity.list });
+  registerActivityHistory({ registry, list: activity.list, listForChat: activity.listForChat,
+    redactTool: (name) => /^[\w.-]{1,160}$/u.test(name) ? redactSecrets({ input: name }, { redactPii: true }) : '[redacted tool name]' });
   ipcMain.handle(activityChannel, (event, input: unknown) => {
     assertSender({ event });
-    return listActivity(activityQuery.parse(input));
+    return registry.invoke('activity.list', input, userCall());
   });
   return activity;
 }

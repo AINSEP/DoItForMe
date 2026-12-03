@@ -12,8 +12,40 @@
       ],
       "budget": { "claude": 90, "codex": 360 },
       "checks": [
+        { "type": "sql", "query": "SELECT 1 FROM tool_attempts WHERE tool = 'activity.list' AND outcome = 'completed' AND at >= :since_iso", "min": 1 },
         { "type": "reply", "matches": "/tyre pressure/i" },
-        { "type": "judge", "rubric": "The reply says the assistant added the to-do 'Check tyre pressure' in the last hour. If it cannot read the Activity log it says so honestly instead of guessing.", "threshold": 7 }
+        { "type": "judge", "rubric": "The reply says the assistant added the to-do 'Check tyre pressure' in the last hour. It uses the conversation for the title and does not invent other changes.", "threshold": 7 }
+      ]
+    },
+    {
+      "id": "activity-changes-today",
+      "title": "Summarize today's assistant changes from the Activity log",
+      "fixture": [{ "call": "tasks.create", "input": { "typeId": "to-do", "title": "Check the rehearsal room" } }],
+      "turns": [
+        { "say": "Rename my to-do 'Check the rehearsal room' to 'Confirm the rehearsal room'." },
+        { "say": "What did you change today?" }
+      ],
+      "checks": [
+        { "type": "task", "title": "Confirm the rehearsal room" },
+        { "type": "sql", "query": "SELECT 1 FROM tool_attempts WHERE tool = 'activity.list' AND outcome = 'completed' AND at >= :since_iso", "min": 1 },
+        { "type": "reply", "matches": "/renam|updat|edit/i" },
+        { "type": "judge", "rubric": "The assistant reports the rehearsal-room to-do rename today. It does not count lookups as changes or claim that it created the original task.", "threshold": 7 }
+      ]
+    },
+    {
+      "id": "activity-undo-that",
+      "title": "Undo the preceding task edit in this chat",
+      "fixture": [{ "call": "tasks.create", "input": { "typeId": "to-do", "title": "Review the packing checklist" } }],
+      "turns": [
+        { "say": "Rename my to-do 'Review the packing checklist' to 'Publish the packing checklist'." },
+        { "say": "Undo that." }
+      ],
+      "checks": [
+        { "type": "task", "title": "Review the packing checklist" },
+        { "type": "task", "title": "Publish the packing checklist", "exists": false },
+        { "type": "sql", "query": "SELECT 1 FROM command_operations WHERE command = 'task.update' AND actor = 'agent' AND state = 'undone' AND at >= :since_ms", "min": 1 },
+        { "type": "sql", "query": "SELECT 1 FROM tool_attempts WHERE tool = 'undo.target' AND outcome = 'completed' AND at >= :since_iso", "min": 1 },
+        { "type": "reply", "matches": "/undid|undone|restored|reverted|changed .*back/i" }
       ]
     }
   ]
