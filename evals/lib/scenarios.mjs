@@ -35,7 +35,7 @@ export function fill(value, now = new Date()) {
   return value;
 }
 
-const DEFAULTS = { surface: 'dock', engines: ['claude', 'codex'], autoApprove: true, maxFailedTools: 0, budget: { claude: 90, codex: 240 } };
+const DEFAULTS = { surface: 'dock', engines: ['claude', 'codex'], autoApprove: true, maxFailedTools: 0, budget: { claude: 90, codex: 270 }, tier: 'core' };
 
 function validate({ file, c }) {
   const where = `${file} ${c.id ?? '(no id)'}`;
@@ -44,6 +44,7 @@ function validate({ file, c }) {
   if (!['dock', 'main'].includes(c.surface)) throw new Error(`${where}: surface must be dock or main.`);
   for (const e of c.engines) if (!['claude', 'codex'].includes(e)) throw new Error(`${where}: unknown engine ${e}.`);
   if (!Array.isArray(c.checks)) throw new Error(`${where}: checks must be a list.`);
+  if (!['core', 'stress'].includes(c.tier)) throw new Error(`${where}: tier must be core or stress.`);
 }
 
 export async function loadScenarios({ dir }) {
@@ -64,8 +65,10 @@ export async function loadScenarios({ dir }) {
 }
 
 /** Picks the cases for this run and expands them into (case, engine, attempt) runs. */
-export function selectRuns({ cases, page, engine, quick, only, repeat }) {
-  let picked = cases;
+export function selectRuns({ cases, page, engine, quick, stress, only, repeat }) {
+  // Tiers: the default and --quick runs use "core" cases; --stress runs only "tier": "stress" cases.
+  // --case picks by id from either tier.
+  let picked = only ? cases : cases.filter((c) => c.tier === (stress ? 'stress' : 'core'));
   if (page) picked = picked.filter((c) => c.page === page || c.file === `${page}.json`);
   // --case id or id:engine (for example todos-create:claude,trash-restore:codex)
   const wanted = only?.map((x) => x.split(':'));

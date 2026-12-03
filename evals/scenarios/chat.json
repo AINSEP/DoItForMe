@@ -8,7 +8,7 @@
       "stress": "Chat: Add a to-do 'Buy printer paper' due Friday, high priority",
       "surface": "main",
       "turns": [{ "say": "Add a to-do 'Buy printer paper' due Friday, high priority." }],
-      "budget": { "claude": 60, "codex": 180 },
+      "budget": { "claude": 60, "codex": 240 },
       "checks": [
         { "type": "task", "typeId": "to-do", "title": "~Buy printer paper", "fields": { "due-date": "/^\\d{4}-\\d{2}-\\d{2}$/" } },
         { "type": "judge", "rubric": "The assistant confirms it added the to-do 'Buy printer paper' due on a Friday. If it could not store the priority it says so plainly instead of pretending.", "threshold": 7 }

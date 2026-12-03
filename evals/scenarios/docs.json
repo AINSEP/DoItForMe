@@ -8,7 +8,7 @@
       "stress": "Docs: Create a doc 'Team Offsite Plan' and open it",
       "quick": true,
       "turns": [{ "say": "Create a doc called 'Team Offsite Plan' and open it." }],
-      "budget": { "claude": 60, "codex": 180 },
+      "budget": { "claude": 60, "codex": 240 },
       "checks": [
         { "type": "office", "kind": "~document", "title": "~Team Offsite Plan", "fresh": true },
         { "type": "judge", "screenshot": true, "rubric": "The screenshot shows a document titled 'Team Offsite Plan' open in the app's editor, and the reply confirms it was created and opened.", "threshold": 6 }

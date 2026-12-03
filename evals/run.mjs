@@ -1,25 +1,31 @@
 #!/usr/bin/env node
 // DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
-// Usage: npm run evals -- [--page todos] [--engine claude|codex] [--quick] [--repeat 3] [--case id,id]
-//                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed] [--list]
+// Usage: npm run evals -- [--page todos] [--engine claude|codex] [--quick | --stress] [--repeat 3] [--case id,id]
+//                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed] [--shared-data] [--list]
+// Every case gets a fresh data dir and a fresh app host by default; --shared-data keeps one data dir
+// for the whole run and resets it through the bridge between cases (faster, but leaks docs, Library
+// files, action items and plugin states from case to case).
 // Runs ONLY when the owner or the coordinator asks. Never in CI, in Codex Cloud, or automatically.
-import { mkdir, writeFile } from 'node:fs/promises';
+import { realpathSync } from 'node:fs';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { launchBrowser } from './lib/browser.mjs';
 import { runChecks, secretCheck } from './lib/checks.mjs';
 import { repliesSince } from './lib/db.mjs';
-import { bridge, goto, runTurns } from './lib/drive.mjs';
+import { bridge, confirmAppDialog, goto, runTurns } from './lib/drive.mjs';
 import { writeReport } from './lib/report.mjs';
 import { fill, loadScenarios, selectRuns } from './lib/scenarios.mjs';
-import { FORBIDDEN_PORT, startServer, stopTree } from './lib/server.mjs';
+import { buildFile } from './lib/fixture-files.mjs';
+import { buildApp, FORBIDDEN_PORT, startHost, stopHost, stopTree } from './lib/server.mjs';
 import { collectFailures } from './lib/tool-failures.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
 const { values: opt } = parseArgs({
   options: {
-    page: { type: 'string' }, engine: { type: 'string' }, quick: { type: 'boolean', default: false },
+    page: { type: 'string' }, engine: { type: 'string' }, quick: { type: 'boolean', default: false }, stress: { type: 'boolean', default: false },
+    'shared-data': { type: 'boolean', default: false }, 'skip-build': { type: 'boolean', default: false },
     repeat: { type: 'string', default: '1' }, case: { type: 'string' }, port: { type: 'string', default: '5231' },
     'data-root': { type: 'string' }, judge: { type: 'string', default: 'claude' }, headed: { type: 'boolean', default: false },
     list: { type: 'boolean', default: false },
@@ -37,11 +43,16 @@ if (process.env.CI || process.env.CODEX_CI || process.env.CODEX_SANDBOX) {
 const port = Number(opt.port);
 if (port === FORBIDDEN_PORT) { console.error(`Port ${FORBIDDEN_PORT} is the owner's. Use another port.`); process.exit(2); }
 if (opt.engine && !['claude', 'codex'].includes(opt.engine)) { console.error('--engine must be claude or codex.'); process.exit(2); }
+if (opt.quick && opt.stress) { console.error('Pick --quick or --stress, not both.'); process.exit(2); }
+// --case runs are spot checks: tier "case", so they never become the baseline for a quick, stress or core diff.
+const tier = opt.case ? 'case' : opt.stress ? 'stress' : opt.quick ? 'quick' : 'core';
+const fixturesDir = path.join(repo, 'evals', 'fixtures');
+const seeds = JSON.parse(await readFile(path.join(fixturesDir, 'seeds.json'), 'utf8'));
 
 const cases = await loadScenarios({ dir: path.join(repo, 'evals', 'scenarios') });
-const runs = selectRuns({ cases, page: opt.page, engine: opt.engine, quick: opt.quick, only: opt.case?.split(','), repeat: Math.max(1, Number(opt.repeat) || 1) });
+const runs = selectRuns({ cases, page: opt.page, engine: opt.engine, quick: opt.quick, stress: opt.stress, only: opt.case?.split(','), repeat: Math.max(1, Number(opt.repeat) || 1) });
 if (opt.list || !runs.length) {
-  for (const r of runs) log(`${r.c.id.padEnd(34)} ${r.engine.padEnd(7)} ${r.c.page.padEnd(14)} ${r.c.skip ? `SKIP: ${r.c.skip}` : ''}`);
+  for (const r of runs) log(`${r.c.id.padEnd(34)} ${r.engine.padEnd(7)} ${r.c.tier.padEnd(7)} ${r.c.page.padEnd(14)} ${r.c.skip ? `SKIP: ${r.c.skip}` : ''}`);
   log(`${cases.length} cases in total; ${runs.length} runs selected.`);
   process.exit(runs.length ? 0 : 1);
 }
@@ -50,20 +61,21 @@ const startedAt = new Date().toISOString();
 const stamp = startedAt.replace(/[:.]/g, '-').slice(0, 19);
 const dataRoot = opt['data-root'] ?? process.env.DIFM_EVALS_DATA ?? path.join(os.tmpdir(), 'difm-evals');
 const runDir = path.join(dataRoot, `run-${stamp}`);
-const dataDir = path.join(runDir, 'data');
 const shotsDir = path.join(runDir, 'shots');
-await mkdir(dataDir, { recursive: true });
 await mkdir(shotsDir, { recursive: true });
-log(`${runs.length} runs. Artifacts in ${runDir}`);
+log(`${runs.length} runs (${tier} tier, ${opt['shared-data'] ? 'one shared data dir' : 'fresh data dir per case'}). Artifacts in ${runDir}`);
 
-let server;
+// The app resolves its data dir with realpath; the Codex session filter compares against it.
+async function makeDataDir(dir) { await mkdir(dir, { recursive: true }); return realpathSync(dir); }
+
+let host;
 let chromium;
 const attempts = [];
 const stop = async () => {
   await chromium?.browser.close().catch(() => {});
   await chromium?.server.close().catch(() => {});
   await stopTree({ pid: chromium?.pid, log });
-  await stopTree({ pid: server?.pid, log });
+  await stopHost({ host, port, log });
 };
 process.once('SIGINT', () => { void stop().then(() => process.exit(130)); });
 
@@ -76,8 +88,46 @@ async function settle({ page }) {
   }
 }
 
+/** Opens the app in a new browser context (fresh localStorage) and skips first-run screens. */
+async function openApp({ url }) {
+  const context = await chromium.browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => Boolean(window.difm), null, { timeout: 120_000 });
+  // A fresh data dir scans the installed engines on start; wait until Claude Code or Codex is listed.
+  await page.waitForFunction(async () => (await window.difm.chat.listAgents()).some((a) => a.available), null, { timeout: 90_000, polling: 1000 }).catch(() => log('  no engine listed yet'));
+  await page.waitForTimeout(1500);
+  await settle({ page });
+  return { context, page };
+}
+
+/** Drops seed files into the Library like a user would; `office: true` also opens a .docx/.csv as a Doc or Sheet. */
+async function dropFiles({ page, step }) {
+  const files = step.drop.map((spec) => buildFile({ spec, fixturesDir }));
+  let done = false;
+  const pending = page.evaluate(async ({ files }) => {
+    const list = files.map((f) => new File([Uint8Array.from(atob(f.b64), (ch) => ch.charCodeAt(0))], f.name, { type: f.type }));
+    return window.difm.library.drop({ files: list });
+  }, { files }).finally(() => { done = true; });
+  pending.catch(() => {});
+  while (!done) { await sleep(400); if (!done) await confirmAppDialog({ page }); }
+  const result = await pending;
+  if (result.failed?.length) throw new Error(`Seed import failed: ${result.failed.map((f) => `${f.name}: ${f.message}`).join('; ')}`);
+  const found = [];
+  for (const f of files) {
+    const stem = f.name.replace(/\.[^.]+$/, '');
+    const pageOf = await bridge({ page, call: 'library.request', input: { type: 'list', filter: { query: stem, limit: 20 } } });
+    const item = pageOf.items.find((i) => i.name === f.name || i.name.startsWith(stem));
+    if (!item) throw new Error(`Seed file ${f.name} did not show up in the Library.`);
+    const spec = step.drop.find((d) => d.name === f.name);
+    if (spec.tags) await bridge({ page, call: 'library.request', input: { type: 'tags', id: item.id, tags: spec.tags } });
+    found.push(step.office ? await bridge({ page, call: 'views.request', input: { type: 'office', command: { type: 'library', id: item.id } } }) : item);
+  }
+  return found.length === 1 ? found[0] : found;
+}
+
 /**
- * Best-effort clean slate between cases without restarting the server: removes to-dos and other
+ * Best-effort clean slate between cases without restarting the server (--shared-data only): removes to-dos and other
  * tasks, schedules and memories, and restores English, light theme and the dock button. Trash, docs,
  * sheets, decks and Library files stay (emptying Trash needs a confirm), so those checks only count
  * items touched during the case (`fresh`).
@@ -104,25 +154,26 @@ async function resetState({ page }) {
   if (problems.length) log(`  reset: ${problems.join(' | ')}`);
 }
 
-async function runOne({ page, c, engine, attempt }) {
+async function runOne({ page, dataDir, c, engine, attempt }) {
   const key = `${c.id}-${engine}-${attempt}`;
   const base = { id: c.id, page: c.page, engine, attempt };
   if (c.skip) return { ...base, status: 'skipped', skip: c.skip, checks: [], seconds: 0 };
-  const cc = fill(c);
+  if (c.seed && !seeds[c.seed]) throw new Error(`Unknown seed "${c.seed}" (see evals/fixtures/seeds.json).`);
+  const cc = fill({ ...c, fixture: [...(c.seed ? seeds[c.seed] : []), ...(c.fixture ?? [])] });
   const budget = cc.budget[engine];
   log(`\n[${key}] ${cc.title ?? ''}`);
   await settle({ page });
-  if (cc.reset !== false) await resetState({ page });
+  if (opt['shared-data'] && cc.reset !== false) await resetState({ page });
   await goto({ page, route: cc.route ?? 'chat' });
   // Fixture steps call the app bridge; `as` names a result so later inputs can say "$name.id".
   const vars = {};
   const resolve = (v) => typeof v === 'string' && v.startsWith('$') ? v.slice(1).split('.').reduce((o, k) => o?.[k], vars)
     : Array.isArray(v) ? v.map(resolve) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolve(x)])) : v;
-  for (const f of cc.fixture ?? []) {
-    const result = await bridge({ page, call: f.call, input: resolve(f.input) });
+  for (const f of cc.fixture) {
+    const result = f.drop ? await dropFiles({ page, step: f }) : await bridge({ page, call: f.call, input: resolve(f.input) });
     if (f.as) vars[f.as] = result;
   }
-  if (cc.fixture?.length) await goto({ page, route: cc.route ?? 'chat' });
+  if (cc.fixture.length) await goto({ page, route: cc.route ?? 'chat' });
   const since = Date.now();
   const t0 = since;
   const hardDeadline = t0 + Math.max(budget * 2, 180) * 1000;
@@ -130,39 +181,62 @@ async function runOne({ page, c, engine, attempt }) {
   const seconds = Math.round((Date.now() - t0) / 100) / 10;
   await sleep(1500);
   const replies = repliesSince({ dataDir, since }).map((r) => r.content);
-  const checks = await runChecks({ c: cc, dataDir, since, replies, shots: drive.shots, approvals: drive.approvals, judgeEngine: opt.judge, log });
+  const checks = await runChecks({ c: cc, dataDir, since, replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), judgeEngine: opt.judge, log });
   const failures = await collectFailures({ dataDir, since, engine });
-  checks.push({ name: 'failed-tools', what: `<= ${cc.maxFailedTools}`, pass: failures.total <= cc.maxFailedTools, detail: `${failures.total} failed (app ${failures.app}, engine ${failures.engine})${failures.tools.length ? `: ${failures.tools.join(', ')}` : ''}` });
+  checks.push({ name: 'failed-tools', what: `<= ${cc.maxFailedTools}`, pass: failures.total <= cc.maxFailedTools, detail: `${failures.total} failed (app ${failures.app}, engine ${failures.engine})${failures.known404 ? `; ${failures.known404} known Jini 404 (check_messages/get_active_context) not counted` : ''}${failures.tools.length ? `: ${failures.tools.join(', ')}` : ''}` });
   checks.push({ name: 'time', what: `<= ${budget}s`, pass: !drive.timedOut && seconds <= budget, detail: `${seconds}s${drive.timedOut ? ' (timed out)' : ''}; turns ${drive.turnTimes.join(', ')}` });
   const secret = secretCheck({ c: cc, dataDir, replies, transcript: drive.transcript });
   if (secret) checks.push(secret);
   const status = checks.every((x) => x.pass) ? 'pass' : 'fail';
   for (const x of checks) log(`  ${x.pass ? 'ok  ' : 'FAIL'} ${x.name}: ${x.detail.slice(0, 240)}`);
   return {
-    ...base, status, seconds, turnTimes: drive.turnTimes, model: drive.model, failedTools: failures.total, failedDetail: failures,
+    ...base, status, seconds, turnTimes: drive.turnTimes, model: drive.model, failedTools: failures.total, known404: failures.known404, failedDetail: failures,
     approvals: drive.approvals, checks, reply: (replies.at(-1) ?? '').slice(0, 1500), shots: drive.shots.map(home),
   };
 }
 
+async function failed({ page, r, e }) {
+  log(`  ERROR ${e.message.replace(/\s+/g, ' ').slice(0, 600)}`);
+  const shot = path.join(shotsDir, `${r.c.id}-${r.engine}-${r.attempt}-error.png`);
+  await page?.screenshot({ path: shot }).catch(() => {});
+  return { id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, status: 'error', error: e.message.replace(/\s+/g, ' ').slice(0, 600), checks: [], seconds: 0, shots: [home(shot)] };
+}
+
 let exitCode = 0;
 try {
-  server = await startServer({ repo, port, dataDir, logFile: path.join(runDir, 'dev.log'), log });
+  if (!opt['skip-build']) await buildApp({ repo, logFile: path.join(runDir, 'build.log'), log });
   chromium = await launchBrowser({ headless: !opt.headed, log });
-  const context = await chromium.browser.newContext({ viewport: { width: 1440, height: 900 } });
-  const page = await context.newPage();
-  await page.goto(server.url, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(4000);
-  await settle({ page });
-  for (const r of runs) {
-    try {
-      attempts.push(await runOne({ page, ...r }));
-    } catch (e) {
-      log(`  ERROR ${e.message.split('\n')[0]}`);
-      const shot = path.join(shotsDir, `${r.c.id}-${r.engine}-${r.attempt}-error.png`);
-      await page.screenshot({ path: shot }).catch(() => {});
-      attempts.push({ id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, status: 'error', error: e.message.split('\n')[0], checks: [], seconds: 0, shots: [home(shot)] });
-      await page.reload().catch(() => {});
-      await page.waitForTimeout(3000);
+  if (opt['shared-data']) {
+    const dataDir = await makeDataDir(path.join(runDir, 'data'));
+    host = await startHost({ repo, port, dataDir, logFile: path.join(runDir, 'host.log'), log });
+    const { page } = await openApp({ url: host.url });
+    for (const r of runs) {
+      try {
+        attempts.push(await runOne({ page, dataDir, ...r }));
+      } catch (e) {
+        attempts.push(await failed({ page, r, e }));
+        await page.reload().catch(() => {});
+        await page.waitForTimeout(3000);
+      }
+    }
+  } else {
+    for (const r of runs) {
+      if (r.c.skip) { attempts.push(await runOne({ ...r })); continue; }
+      const caseDir = path.join(runDir, 'cases', `${r.c.id}-${r.engine}-${r.attempt}`);
+      let context;
+      let page;
+      try {
+        const dataDir = await makeDataDir(path.join(caseDir, 'data'));
+        host = await startHost({ repo, port, dataDir, logFile: path.join(caseDir, 'host.log'), log });
+        ({ context, page } = await openApp({ url: host.url }));
+        attempts.push(await runOne({ page, dataDir, ...r }));
+      } catch (e) {
+        attempts.push(await failed({ page, r, e }));
+      } finally {
+        await context?.close().catch(() => {});
+        await stopHost({ host, port });
+        host = undefined;
+      }
     }
   }
 } catch (e) {
@@ -174,7 +248,7 @@ try {
 
 await writeFile(path.join(runDir, 'attempts.json'), JSON.stringify(attempts, null, 2));
 if (attempts.length) {
-  const report = await writeReport({ repo, startedAt, options: process.argv.slice(2).join(' ') || '(full suite)', attempts, runDir: home(runDir) });
+  const report = await writeReport({ repo, startedAt, options: process.argv.slice(2).join(' ') || '(full suite)', tier, attempts, runDir: home(runDir) });
   log(`\nReport: ${report.file}`);
   for (const r of report.rows) log(`${r.status.toUpperCase().padEnd(7)} ${r.id} (${r.engine}) ${r.passed}/${r.runs} ${r.seconds}s failed-tools ${r.failedTools}`);
   if (report.regressions) log(`${report.regressions} regression(s) against the previous run.`);

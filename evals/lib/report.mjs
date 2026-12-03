@@ -25,16 +25,21 @@ export function aggregate(attempts) {
     return {
       id: list[0].id, page: list[0].page, engine: list[0].engine, status, passed, runs: ran.length,
       seconds: median(ran.map((a) => a.seconds)), failedTools: Math.max(0, ...ran.map((a) => a.failedTools ?? 0)),
+      known404: Math.max(0, ...ran.map((a) => a.known404 ?? 0)),
       approvals: Math.max(0, ...ran.map((a) => a.approvals?.length ?? 0)), note,
     };
   });
 }
 
-function previousRun({ dir, startedAt }) {
+/** Older JSON files have no tier; infer it from their options. */
+const tierOf = (run) => run.tier ?? (/--case/.test(run.options ?? '') ? 'case' : /--stress/.test(run.options ?? '') ? 'stress' : /--quick/.test(run.options ?? '') ? 'quick' : 'core');
+
+/** The latest earlier run of the same tier (quick runs compare with quick runs, stress with stress). */
+function previousRun({ dir, startedAt, tier }) {
   if (!existsSync(dir)) return null;
   const runs = readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => {
     try { return { file: f, ...JSON.parse(readFileSync(path.join(dir, f), 'utf8')) }; } catch { return null; }
-  }).filter((r) => r?.startedAt && r.startedAt < startedAt).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+  }).filter((r) => r?.startedAt && r.startedAt < startedAt && tierOf(r) === tier).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   return runs.at(-1) ?? null;
 }
 
@@ -56,29 +61,32 @@ function diff({ prev, rows }) {
   return { lines: lines.length ? lines : ['No status changes.'], regressions };
 }
 
-export async function writeReport({ repo, startedAt, options, attempts, runDir }) {
+export async function writeReport({ repo, startedAt, options, tier, attempts, runDir }) {
   const dir = path.join(repo, 'development', 'evals');
   await mkdir(dir, { recursive: true });
   const rows = aggregate(attempts);
-  const prev = previousRun({ dir, startedAt });
+  const prev = previousRun({ dir, startedAt, tier });
   const d = diff({ prev, rows });
   const t = new Date(startedAt);
   const date = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
-  let base = date;
-  for (let i = 2; existsSync(path.join(dir, `${base}.md`)); i++) base = `${date}-${i}`;
+  const stem = tier === 'core' ? date : `${date}-${tier}`;
+  let base = stem;
+  for (let i = 2; existsSync(path.join(dir, `${base}.md`)); i++) base = `${stem}-${i}`;
   const count = (s) => rows.filter((r) => r.status === s).length;
   const md = [
-    `# AI evals ${date}`,
+    `# AI evals ${date} (${tier} tier)`,
     '',
     `Run started ${startedAt}. Options: \`${options}\`. Artifacts (screenshots, logs, data dir): \`${runDir}\`.`,
     '',
     `**${rows.length} case/engine pairs: ${count('pass')} pass, ${count('fail')} fail, ${count('flaky')} flaky, ${count('skipped')} skipped.**`,
     '',
-    '| Case | Page | Engine | Result | Pass rate | Time (s, median) | Failed tools | Approvals | Notes |',
-    '|---|---|---|---|---|---|---|---|---|',
-    ...rows.map((r) => `| ${r.id} | ${esc(r.page)} | ${r.engine} | ${r.status.toUpperCase()} | ${r.passed}/${r.runs} | ${r.seconds} | ${r.failedTools} | ${r.approvals} | ${esc(r.note).slice(0, 400)} |`),
+    '| Case | Page | Engine | Result | Pass rate | Time (s, median) | Failed tools | Known 404 | Approvals | Notes |',
+    '|---|---|---|---|---|---|---|---|---|---|',
+    ...rows.map((r) => `| ${r.id} | ${esc(r.page)} | ${r.engine} | ${r.status.toUpperCase()} | ${r.passed}/${r.runs} | ${r.seconds} | ${r.failedTools} | ${r.known404} | ${r.approvals} | ${esc(r.note).slice(0, 400)} |`),
     '',
-    `## Diff against previous run${prev ? ` (${prev.file})` : ''}`,
+    'Known 404 = Codex calls to `check_messages` / `get_active_context` that hit the known Jini HTTP 404; they never fail a case.',
+    '',
+    `## Diff against the previous ${tier} run${prev ? ` (${prev.file})` : ''}`,
     '',
     ...d.lines,
     '',
@@ -88,6 +96,6 @@ export async function writeReport({ repo, startedAt, options, attempts, runDir }
     '',
   ].join('\n');
   await writeFile(path.join(dir, `${base}.md`), md);
-  await writeFile(path.join(dir, `${base}.json`), `${JSON.stringify({ startedAt, options, rows, attempts: attempts.map(({ transcript, ...a }) => a) }, null, 2)}\n`);
+  await writeFile(path.join(dir, `${base}.json`), `${JSON.stringify({ startedAt, options, tier, rows, attempts: attempts.map(({ transcript, ...a }) => a) }, null, 2)}\n`);
   return { file: path.join(dir, `${base}.md`), rows, regressions: d.regressions };
 }

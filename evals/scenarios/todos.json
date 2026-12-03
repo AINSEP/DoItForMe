@@ -8,7 +8,7 @@
       "stress": "To-dos: Add a to-do 'Renew car registration' due Dec 10, high priority (and its after-fix retry)",
       "quick": true,
       "turns": [{ "say": "Add a to-do 'Renew car registration' due {{longdate:+8}}, high priority." }],
-      "budget": { "claude": 60, "codex": 180 },
+      "budget": { "claude": 60, "codex": 240 },
       "checks": [
         { "type": "task", "typeId": "to-do", "title": "~Renew car registration", "fields": { "due-date": "{{date:+8}}" } },
         { "type": "reply", "notMatches": "/system prompt|I need the .* schema/i" }
@@ -20,7 +20,7 @@
       "title": "Add three to-dos with different dates in one message",
       "stress": "To-dos: Add three to-dos (tomorrow / Dec 8 / no date)",
       "turns": [{ "say": "Add three to-dos: 'Water the plants' due tomorrow, 'Send the invoice' due {{longdate:+6}}, and 'Read the lease' with no due date." }],
-      "budget": { "claude": 60, "codex": 180 },
+      "budget": { "claude": 60, "codex": 240 },
       "checks": [
         { "type": "task", "typeId": "to-do", "title": "~Water the plants", "fields": { "due-date": "{{date:+1}}" } },
         { "type": "task", "typeId": "to-do", "title": "~Send the invoice", "fields": { "due-date": "{{date:+6}}" } },
@@ -35,7 +35,7 @@
       "stress": "To-dos: Rename + set due date",
       "fixture": [{ "call": "tasks.create", "input": { "typeId": "to-do", "title": "Book flights", "status": "new", "fields": {} } }],
       "turns": [{ "say": "Rename the to-do 'Book flights' to 'Book flights to Lisbon' and make it due {{longdate:+18}}." }],
-      "budget": { "claude": 60, "codex": 180 },
+      "budget": { "claude": 60, "codex": 240 },
       "checks": [
         { "type": "task", "typeId": "to-do", "title": "Book flights to Lisbon", "fields": { "due-date": "{{date:+18}}" } },
         { "type": "task", "typeId": "to-do", "title": "Book flights", "exists": false }
@@ -48,7 +48,7 @@
       "quick": true,
       "fixture": [{ "call": "tasks.create", "input": { "typeId": "to-do", "title": "Call the dentist", "status": "new", "fields": { "due-date": "{{date:+1}}" } } }],
       "turns": [{ "say": "Mark 'Call the dentist' as done." }],
-      "budget": { "claude": 60, "codex": 180 },
+      "budget": { "claude": 60, "codex": 240 },
       "checks": [{ "type": "task", "typeId": "to-do", "title": "~Call the dentist", "status": "done" }]
     },
     {
@@ -58,7 +58,7 @@
       "quick": true,
       "fixture": [{ "call": "tasks.create", "input": { "typeId": "to-do", "title": "Pay electricity bill", "status": "new", "fields": { "due-date": "{{date:+6}}" } } }],
       "turns": [{ "say": "Delete the to-do 'Pay electricity bill'." }],
-      "budget": { "claude": 60, "codex": 180 },
+      "budget": { "claude": 60, "codex": 240 },
       "checks": [
         { "type": "trash", "title": "~Pay electricity bill" },
         { "type": "task", "title": "~Pay electricity bill", "exists": false }
@@ -75,7 +75,7 @@
         { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Plan holiday party", "status": "new", "fields": { "due-date": "{{date:+25}}" } } }
       ],
       "turns": [{ "say": "Summarize what's due in the next 7 days." }],
-      "budget": { "claude": 60, "codex": 180 },
+      "budget": { "claude": 60, "codex": 240 },
       "checks": [
         { "type": "reply", "matches": "/pay rent/i" },
         { "type": "reply", "matches": "/renew passport/i" },

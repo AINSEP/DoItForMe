@@ -1,8 +1,10 @@
-// Starts `npm run dev` (browser mode) on the eval port with a throwaway data dir, and stops
-// every process it started by exact PID. Never touches any other port or process.
+// Builds the browser-mode app once (`build:web`, what `npm run dev` runs first), then starts the
+// web host on the eval port with a throwaway data dir, as often as the runner needs a fresh one.
+// Stops every process it started by exact PID. Never touches any other port or process.
 import { spawn, execFileSync } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
 import net from 'node:net';
+import path from 'node:path';
 
 export const FORBIDDEN_PORT = 5176;
 
@@ -43,24 +45,48 @@ export async function stopTree({ pid, log = () => {} }) {
   for (const p of tree.filter(alive)) { try { process.kill(p, 'SIGKILL'); } catch { /* gone */ } }
 }
 
-export async function startServer({ repo, port, dataDir, logFile, timeoutMs = 600_000, log = () => {} }) {
-  if (port === FORBIDDEN_PORT) throw new Error(`Port ${FORBIDDEN_PORT} belongs to the owner. Pick another port.`);
-  if (await portBusy(port)) throw new Error(`Port ${port} is already in use. Stop whatever runs there first; the evals never kill unknown processes.`);
-  const out = createWriteStream(logFile);
-  const env = { ...process.env, DIFM_USER_DATA_DIR: dataDir, DIFM_DEV_PORT: String(port), DIFM_DEV_OPEN: '0' };
-  const child = spawn('npm', ['run', 'dev'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] });
-  child.stdout.pipe(out);
-  child.stderr.pipe(out);
+async function waitFor({ child, test, timeoutMs, logFile, what, log }) {
   let text = '';
   child.stdout.on('data', (d) => { text += d; });
   child.stderr.on('data', (d) => { text += d; });
-  log(`dev server PID ${child.pid}, log ${logFile}`);
   const started = Date.now();
   while (Date.now() - started < timeoutMs) {
-    if (text.includes(`listening at http://localhost:${port}`)) return { pid: child.pid, url: `http://localhost:${port}` };
-    if (child.exitCode !== null) throw new Error(`Dev server exited early (code ${child.exitCode}). See ${logFile}.`);
-    await sleep(1000);
+    if (test({ text, child })) return;
+    if (child.exitCode !== null) throw new Error(`${what} exited early (code ${child.exitCode}). See ${logFile}.`);
+    await sleep(500);
   }
   await stopTree({ pid: child.pid, log });
-  throw new Error(`Dev server did not start within ${timeoutMs / 1000}s. See ${logFile}.`);
+  throw new Error(`${what} did not finish within ${timeoutMs / 1000}s. See ${logFile}.`);
+}
+
+function launch({ command, args, cwd, env, logFile }) {
+  const out = createWriteStream(logFile);
+  const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  child.stdout.pipe(out);
+  child.stderr.pipe(out);
+  return child;
+}
+
+/** `npm run build:web` for apps/desktop: the same build `npm run dev` does before it starts the host. */
+export async function buildApp({ repo, logFile, timeoutMs = 900_000, log = () => {} }) {
+  const child = launch({ command: 'npm', args: ['--prefix', 'apps/desktop', 'run', 'build:web'], cwd: repo, env: process.env, logFile });
+  log(`building the app (PID ${child.pid}), log ${logFile}`);
+  await waitFor({ child, test: ({ child: c }) => c.exitCode === 0, timeoutMs, logFile, what: 'The build', log });
+}
+
+/** Starts the built web host (dist/web/web-host) with `dataDir` on `port`; returns its PID and URL. */
+export async function startHost({ repo, port, dataDir, logFile, timeoutMs = 300_000, log = () => {} }) {
+  if (port === FORBIDDEN_PORT) throw new Error(`Port ${FORBIDDEN_PORT} belongs to the owner. Pick another port.`);
+  if (await portBusy(port)) throw new Error(`Port ${port} is already in use. Stop whatever runs there first; the evals never kill unknown processes.`);
+  const env = { ...process.env, DIFM_USER_DATA_DIR: dataDir, DIFM_DEV_PORT: String(port), DIFM_DEV_OPEN: '0', DIFM_REUSE_RENDERER: '0' };
+  const child = launch({ command: process.execPath, args: ['--disable-warning=ExperimentalWarning', 'dist/web/web-host/index.js'], cwd: path.join(repo, 'apps', 'desktop'), env, logFile });
+  log(`  app host PID ${child.pid}, data ${dataDir}`);
+  await waitFor({ child, test: ({ text }) => text.includes(`listening at http://localhost:${port}`), timeoutMs, logFile, what: 'The app host', log });
+  return { pid: child.pid, url: `http://localhost:${port}` };
+}
+
+/** Stops a host and waits until its port is free again, so the next case can start on it. */
+export async function stopHost({ host, port, log = () => {} }) {
+  await stopTree({ pid: host?.pid, log });
+  for (let i = 0; i < 40 && await portBusy(port); i++) await sleep(250);
 }

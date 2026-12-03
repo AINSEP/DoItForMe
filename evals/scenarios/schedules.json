@@ -18,7 +18,7 @@
       "id": "schedules-update",
       "title": "Change a schedule to 7:30 on Mon/Wed/Fri",
       "stress": "Schedules: Change to 7:30am Mon/Wed/Fri",
-      "fixture": [{ "call": "schedules.request", "input": { "action": "save", "input": { "name": "Check email", "timing": { "kind": "weekdays", "time": "08:00" }, "timezone": "{{tz}}", "enabled": true, "catchUp": false, "job": { "kind": "agent", "handler": "run-prompt", "input": { "prompt": "Remind me to check my email." } }, "delivery": { "kind": "desktop" }, "limits": { "timeMs": 60000, "tokens": 2000, "costMicros": 0 } } } }],
+      "fixture": [{ "call": "schedules.request", "input": { "action": "save", "input": { "name": "Check email", "timing": { "kind": "weekdays", "time": "08:00" }, "timezone": "{{tz}}", "enabled": true, "catchUp": false, "job": { "kind": "agent", "handler": "run-prompt", "input": { "engine": "claude", "prompt": "Remind me to check my email." } }, "delivery": { "kind": "desktop" }, "limits": { "timeMs": 60000, "tokens": 2000, "costMicros": 0 } } } }],
       "turns": [{ "say": "Change my 'Check email' schedule to 7:30am on Mondays, Wednesdays and Fridays." }],
       "budget": { "claude": 90, "codex": 240 },
       "checks": [
@@ -30,7 +30,7 @@
       "id": "schedules-delete",
       "title": "Delete a schedule",
       "stress": "Schedules: Delete the reminder",
-      "fixture": [{ "call": "schedules.request", "input": { "action": "save", "input": { "name": "Check email", "timing": { "kind": "weekdays", "time": "08:00" }, "timezone": "{{tz}}", "enabled": true, "catchUp": false, "job": { "kind": "agent", "handler": "run-prompt", "input": { "prompt": "Remind me to check my email." } }, "delivery": { "kind": "desktop" }, "limits": { "timeMs": 60000, "tokens": 2000, "costMicros": 0 } } } }],
+      "fixture": [{ "call": "schedules.request", "input": { "action": "save", "input": { "name": "Check email", "timing": { "kind": "weekdays", "time": "08:00" }, "timezone": "{{tz}}", "enabled": true, "catchUp": false, "job": { "kind": "agent", "handler": "run-prompt", "input": { "engine": "claude", "prompt": "Remind me to check my email." } }, "delivery": { "kind": "desktop" }, "limits": { "timeMs": 60000, "tokens": 2000, "costMicros": 0 } } } }],
       "turns": [{ "say": "Delete my 'Check email' schedule." }],
       "budget": { "claude": 90, "codex": 240 },
       "checks": [{ "type": "schedule", "name": "~Check email", "exists": false }]

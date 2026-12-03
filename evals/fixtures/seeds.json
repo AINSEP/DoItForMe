@@ -1,0 +1,31 @@
+{
+  "_about": "Deterministic seeds for the evals. A case with \"seed\": \"home\" runs these steps before its own fixture, on a fresh data dir. All data is fake and written here; nothing is copied from anyone's data dir. Step kinds: { call, input, as } calls the app bridge; { drop: [files], office, as } imports generated files into the Library (office: true also opens a .docx/.csv as a Doc/Sheet). File specs: .docx from paragraphs, .pdf from lines, .csv from rows, .png from size/color, or path (a file in evals/fixtures).",
+  "home": [
+    { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Renew car registration", "status": "new", "fields": { "due-date": "{{date:+8}}" } } },
+    { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Book flights to Lisbon", "status": "new", "fields": { "due-date": "{{date:+6}}" } } },
+    { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Pay electricity bill", "status": "new", "fields": { "due-date": "{{date:+4}}" } } },
+    { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Call the dentist", "status": "done", "fields": { "due-date": "{{date:-1}}" } } },
+    { "call": "schedules.request", "input": { "action": "save", "input": { "name": "Check email", "timing": { "kind": "weekdays", "time": "08:00" }, "timezone": "{{tz}}", "enabled": true, "catchUp": false, "job": { "kind": "agent", "handler": "run-prompt", "input": { "engine": "claude", "prompt": "Summarize my unread email." } }, "delivery": { "kind": "desktop" }, "limits": { "timeMs": 60000, "tokens": 2000, "costMicros": 0 } } } },
+    { "drop": [{ "name": "Team Offsite Plan.docx", "paragraphs": [
+      { "heading": "Team Offsite Plan" },
+      "The team offsite is on {{longdate:+14}} at the Harbor View conference center.",
+      "Agenda: morning strategy review, afternoon hike, evening dinner.",
+      { "heading": "Action items" },
+      "Sam books the venue by {{longdate:+5}}.",
+      "Priya sends the agenda to the team by {{longdate:+7}}.",
+      "Alex orders the team T-shirts by {{longdate:+10}}."
+    ] }], "office": true, "as": "offsiteDoc" },
+    { "drop": [{ "name": "Monthly Budget.csv", "rows": [
+      ["Category", "Amount"], ["Rent", 1500], ["Groceries", 420], ["Dining out", 260], ["Utilities", 210], ["Transport", 160], ["Gym", 45], ["Subscriptions", 35]
+    ] }], "office": true, "as": "budgetSheet" },
+    { "drop": [{ "name": "Red Square Icon.png", "size": 32, "color": [220, 30, 30], "tags": ["icons"] }] },
+    { "drop": [{ "name": "Pink Unicorns.mp4", "path": "pink-unicorns.mp4" }] },
+    { "drop": [{ "name": "scan-0412.pdf", "lines": [
+      "Offsite agenda (draft)",
+      "9:00 Strategy review, led by Priya.",
+      "Action: Sam confirms the bus booking by {{longdate:+6}}.",
+      "Action: Alex prints the name badges by {{longdate:+12}}.",
+      "Action: Everyone shares one win from this quarter."
+    ] }] }
+  ]
+}

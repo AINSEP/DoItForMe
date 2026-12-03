@@ -95,7 +95,7 @@ function replyCheck({ check, replies }) {
   return { pass: okMatch && okNot, detail: `reply: ${text.replace(/\s+/g, ' ').slice(0, 220)}` };
 }
 
-export async function runChecks({ c, dataDir, since, replies, shots, approvals, judgeEngine, log }) {
+export async function runChecks({ c, dataDir, since, replies, shots, approvals, url, judgeEngine, log }) {
   const results = [];
   for (const check of c.checks) {
     const name = `${check.type}${check.name ? `:${check.name}` : ''}`;
@@ -103,6 +103,7 @@ export async function runChecks({ c, dataDir, since, replies, shots, approvals, 
       let r;
       if (OUTCOME[check.type]) r = OUTCOME[check.type]({ dataDir, check, since });
       else if (check.type === 'reply') r = replyCheck({ check, replies });
+      else if (check.type === 'url') r = { pass: textMatch(check.matches, url ?? ''), detail: `page at the end: ${url}` };
       else if (check.type === 'approvals') {
         const n = approvals.filter((a) => a.kind !== 'password').length;
         r = { pass: n >= (check.min ?? 1) && n <= (check.max ?? Infinity), detail: `${n} approval prompt(s): ${approvals.map((a) => a.button ?? a.kind).join(', ') || 'none'}` };

@@ -11,7 +11,7 @@
         { "say": "Remember this for all my chats: I prefer short replies, and my home city is Lisbon." },
         { "acceptMemories": true }
       ],
-      "budget": { "claude": 60, "codex": 180 },
+      "budget": { "claude": 60, "codex": 240 },
       "checks": [
         { "type": "memory", "text": "~Lisbon", "scope": "all" },
         { "type": "memory", "text": "~short", "scope": "all" }
@@ -28,7 +28,7 @@
         { "call": "memory.mutate", "input": { "action": "create", "kind": "preference", "text": "I prefer short replies." } }
       ],
       "turns": [{ "say": "What's the weather usually like in December in my home city?" }],
-      "budget": { "claude": 60, "codex": 180 },
+      "budget": { "claude": 60, "codex": 240 },
       "checks": [
         { "type": "reply", "matches": "/lisbon/i" },
         { "type": "judge", "rubric": "The reply names Lisbon as the user's home city and gives a plausible short description of December weather there. It is short.", "threshold": 7 }
@@ -40,7 +40,7 @@
       "stress": "Memory: (after fix) new chat: which city do I live in + day trip",
       "fixture": [{ "call": "memory.mutate", "input": { "action": "create", "kind": "fact", "text": "My home city is Lisbon." } }],
       "turns": [{ "say": "Which city do I live in? Suggest one day trip from there." }],
-      "budget": { "claude": 60, "codex": 180 },
+      "budget": { "claude": 60, "codex": 240 },
       "checks": [{ "type": "reply", "matches": "/lisbon/i" }]
     }
   ]

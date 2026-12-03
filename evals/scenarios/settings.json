@@ -8,7 +8,7 @@
       "stress": "Settings: Switch to dark theme and Portuguese",
       "quick": true,
       "turns": [{ "say": "Switch to the dark theme and change the language to Portuguese." }],
-      "budget": { "claude": 60, "codex": 180 },
+      "budget": { "claude": 60, "codex": 240 },
       "checks": [
         { "type": "setting", "key": "theme", "equals": "dark" },
         { "type": "setting", "key": "locale", "equals": "/^(en|system)$/" },
@@ -20,7 +20,7 @@
       "title": "Spanish UI and desktop notifications off",
       "stress": "Settings: Use Spanish, turn off desktop notifications",
       "turns": [{ "say": "Use Spanish for the app, and turn off desktop notifications." }],
-      "budget": { "claude": 60, "codex": 180 },
+      "budget": { "claude": 60, "codex": 240 },
       "checks": [
         { "type": "setting", "key": "locale", "equals": "es" },
         { "type": "sql", "query": "SELECT value FROM notifications_preferences WHERE value NOT LIKE '%true%'", "min": 1 }
