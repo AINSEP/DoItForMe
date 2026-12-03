@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { QueuePagination } from '../../../features/tasks-run/renderer/index.ts';
-import { pageEntity, pageTab } from '../../../features/first-call/renderer/index.ts';
+import { pageEntity, pageTab, PriorityIndicator } from '../../../features/first-call/renderer/index.ts';
 import { useFormats } from '../../i18n/index.ts';
 import { useI18n, useT } from '@jini-ai/ui';
 import { pluginTranslator, usePluginText } from '../../i18n/plugin-text.ts';
-import { inboxStatuses, statusLabels, taskStatus, taskStatuses, type ListedTaskType, type Task, type TaskStatus } from '../../../contracts/tasks.ts';
+import { inboxStatuses, statusLabels, taskStatus, taskStatuses, todoTypeId, type ListedTaskType, type Task, type TaskStatus } from '../../../contracts/tasks.ts';
 import { Glyph } from '../../components/ShellChrome.tsx';
 import { EmptyState } from '../PageLayout.tsx';
 
@@ -55,15 +55,16 @@ function TaskLabel({ task, type }: { task: Task; type: ListedTaskType | undefine
   return <span className="difm-task-status" data-status={task.status}>{t(displayStatus({ status: task.status, type }))}</span>;
 }
 
-function TaskTable({ rows, types, onSelect }: TablePorts) {
+function TaskTable({ rows, types, onSelect, showPriority }: TablePorts & { showPriority: boolean }) {
   const { t, date, locale } = useFormats();
   return <div className="difm-card difm-task-table difm-task-table-dense"><table>
-    <thead><tr><th scope="col">{t('Task')}</th><th scope="col">{t('Type')}</th><th scope="col">{t('Status')}</th><th scope="col">{t('Updated')}</th></tr></thead>
+    <thead><tr><th scope="col">{t('Task')}</th><th scope="col">{t('Type')}</th>{showPriority && <th scope="col" className="difm-task-priority-column">{t('Priority')}</th>}<th scope="col">{t('Status')}</th><th scope="col">{t('Updated')}</th></tr></thead>
     <tbody>{rows.map((task) => {
       const type = types.get(task.typeId);
       return <tr key={task.id} {...pageEntity({ kind: 'task', id: task.id, title: task.title, revision: task.updatedAt })}>
         <td><TaskName task={task} onSelect={onSelect} /></td>
         <td>{typeName(type, task.typeId, { t, locale })}</td>
+        {showPriority && <td>{task.typeId === todoTypeId && <PriorityIndicator value={task.fields.priority} />}</td>}
         <td><TaskLabel task={task} type={type} /></td>
         <td><time dateTime={task.updatedAt}>{date(new Date(task.updatedAt), { dateStyle: 'short' })}</time></td>
       </tr>;
@@ -98,7 +99,7 @@ export function TaskResults({ rows, types, board, inbox, status, type, onSelect 
   if (!rows.length) return <div className="difm-card">
     <EmptyState title={inbox ? t('No tasks waiting for you') : t('No tasks match this view')} />
   </div>;
-  if (!board) return <TaskTable rows={rows} types={indexed} onSelect={onSelect} />;
+  if (!board) return <TaskTable rows={rows} types={indexed} onSelect={onSelect} showPriority={!type || type.id === todoTypeId} />;
   const pageSize = 25;
   const current = Math.min(page, Math.ceil(rows.length / pageSize) - 1);
   const start = current * pageSize;

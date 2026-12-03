@@ -1,0 +1,13 @@
+.difm-task-table .difm-task-priority-column {
+  width: 5.75rem;
+}
+
+.difm-task-priority {
+  display: inline-flex;
+  vertical-align: middle;
+  color: var(--muted);
+}
+
+.difm-task-priority[data-priority="high"] {
+  color: var(--danger);
+}

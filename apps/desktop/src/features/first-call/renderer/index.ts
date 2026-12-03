@@ -78,3 +78,4 @@ export { PriorityField } from './PriorityField.tsx';
 export { taskPageSize, TaskListPage } from './TaskListPage.tsx';
 
 export { chatTableClass } from './chat-table.ts';
+export { PriorityIndicator } from './PriorityIndicator.tsx';
