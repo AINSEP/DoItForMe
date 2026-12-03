@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { catalogInstall, catalogPlugin, packageId, packageToggle, pluginCatalogQuery } from '../../contracts/plugins.ts';
+import { catalogInstall, catalogPlugin, packageId, packageToggle, pluginCatalogQuery, pluginListEntry, pluginListQuery } from '../../contracts/plugins.ts';
 import type { ExternalMcp } from '../external-mcp.ts';
 import { bindTogglePlugin } from '../plugins/ipc.ts';
 import type { ScopedControls } from '../plugins/scoped-controls.ts';
@@ -10,9 +10,18 @@ import { command, type DesktopRegistry } from './service.ts';
 export function registerPluginCatalog({ registry, packages, mcp, changed, scoped }: {
   registry: DesktopRegistry; packages: PluginPackages; mcp: ExternalMcp; changed: () => void; scoped?: ScopedControls;
 }) {
-  registry.register(command({ id: 'plugin.search', description: 'Search installed and available plugins by capability, name, skills, or a question.',
+  registry.register(command({ id: 'plugin.search', description: 'Search installed and available plugins by capability, name, skills, or a question. '
+    + 'Returns full entries, at most 30. To see every plugin and whether it is installed or enabled, use plugin.list.',
     input: pluginCatalogQuery, output: z.array(catalogPlugin), risk: 'read',
     apply: async (query) => { await packages.ready; return packages.catalog.search(query); } }));
+  registry.register(command({ id: 'plugin.list', description: 'List every plugin in one short answer: id, name, status (available, installed or enabled) and skill names. '
+    + 'Pass status to keep only, for example, enabled plugins.',
+    input: pluginListQuery, output: z.array(pluginListEntry), risk: 'read',
+    apply: async ({ status }) => {
+      await packages.ready;
+      return packages.catalog.search({ query: '', limit: Number.MAX_SAFE_INTEGER }).filter((row) => !status || row.status === status)
+        .map(({ id, name, status: state, family, skills }) => ({ id, name, status: state, family, skills: skills.map((skill) => skill.name) }));
+    } }));
   registry.register(command({ id: 'plugin.describe', description: 'Read a catalog plugin, its skills, and whether it is installed or enabled.',
     input: packageId, output: catalogPlugin.nullable(), risk: 'read',
     apply: async (id) => { await packages.ready; return packages.catalog.describe(id); } }));

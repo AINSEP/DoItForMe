@@ -645,8 +645,9 @@
       ]
     },
     "ipc difm:plugins:list": {
-      "note": "Chat reads an enabled plugin when given its ID.",
+      "note": "Chat lists every plugin with its status through plugin.list, and reads an enabled plugin when given its ID.",
       "tools": [
+        "plugin.list",
         "read_installed_plugin"
       ]
     },

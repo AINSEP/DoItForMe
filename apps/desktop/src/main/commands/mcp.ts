@@ -119,6 +119,7 @@ const desktopKeywords = { 'task.update': 'update task set status', 'note.update'
   'trash.list': 'trash recycle bin recently deleted yesterday find lost file',
   'trash.restore': 'undelete recover restore bring back deleted doc note task chat',
   'trash.purge': 'permanently delete selected trash item', 'trash.empty': 'empty clear all trash bin',
+  'plugin.list': 'list all every installed enabled disabled available plugins inventory which plugins status',
   'skill.create': 'create new make save add skill from this chat reusable procedure workflow SKILL.md learn weekly review' };
 
 function commandCatalog({ registry, installedKeywords }: { registry: DesktopRegistry; installedKeywords: () => Record<string, string>[] }) {

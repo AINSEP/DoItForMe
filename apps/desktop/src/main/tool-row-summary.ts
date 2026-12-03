@@ -47,18 +47,28 @@ function record(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
 }
 
-const valueKeys = new Set(['output', 'result', 'data', 'structuredContent', 'structured_content']);
-const envelopeKeys = new Set([...valueKeys, 'ok', 'status', 'content', 'isError', 'executionId', 'truncated']);
+const valueKeys = ['structuredContent', 'structured_content', 'output', 'result', 'data'];
+const envelopeKeys = new Set([...valueKeys, 'ok', 'status', 'content', 'isError', 'is_error', 'executionId', 'truncated']);
 
-/** MCP and command envelopes wrap the real value; peel the common ones. */
+/** MCP text blocks ([{type: 'text', text}]) joined, parsed as JSON when they hold JSON. */
+function textBlocks(content: unknown): unknown {
+  if (!Array.isArray(content)) return undefined;
+  const text = content.map((block) => record(block)?.text).filter((part): part is string => typeof part === 'string').join('\n');
+  if (!text) return undefined;
+  return parseJson(text) ?? text;
+}
+
+/** MCP and command envelopes wrap the real value; peel the common ones. Codex sends
+ *  {content: [text blocks], structured_content: null}, so a null value falls back to the text. */
 function unwrap(value: unknown): unknown {
   let current = value;
   for (let step = 0; step < 4; step += 1) {
     const object = record(current);
-    const keys = object ? Object.keys(object) : [];
-    const inner = keys.find((key) => valueKeys.has(key));
-    if (!object || !inner || keys.some((key) => !envelopeKeys.has(key))) return current;
-    current = object[inner];
+    if (!object || Object.keys(object).some((key) => !envelopeKeys.has(key))) return current;
+    const inner = valueKeys.find((key) => object[key] !== undefined && object[key] !== null);
+    const next = inner ? object[inner] : textBlocks(object.content);
+    if (next === undefined) return current;
+    current = next;
   }
   return current;
 }

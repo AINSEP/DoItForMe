@@ -26,6 +26,10 @@ export const catalogPlugin = z.strictObject({
   score: z.number().optional(), i18n: pluginCatalogs.optional(),
 });
 export type CatalogPlugin = z.infer<typeof catalogPlugin>;
+export const pluginListQuery = z.strictObject({ status: catalogPlugin.shape.status.optional() });
+export const pluginListEntry = z.strictObject({
+  id: pluginId, name: z.string(), status: catalogPlugin.shape.status, family: pluginFamily, skills: z.array(z.string()),
+});
 export const maxPackageBytes = 32 * 1024 * 1024;
 
 export type PluginFamily = z.infer<typeof pluginFamily>;

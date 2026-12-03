@@ -25,7 +25,7 @@ function registerTaskRecords({ registry, tasks, tracker, trash }: { registry: De
   // An assistant-made To-do waits for the owner's approval, like a document-derived one in Action Items.
   const approvedTodo = (typeId: string, actor: string) => actor === 'agent' && typeId === todoTypeId;
   registry.register(command({ id: 'task.create', description: 'Create a local task. Read its type definition first. '
-    + 'A To-do (typeId "to-do") created by the assistant asks the owner to approve it first.',
+    + 'To-dos (typeId "to-do") the assistant adds need the owner\'s approval.',
     input: taskCreateInput, output: taskRecord, risk: 'local-reversible',
     riskFor: ({ typeId }, { actor }) => approvedTodo(typeId, actor) ? 'external' : 'local-reversible',
     approval: ({ title }) => ({ title: `Add the To-do "${title}"?`, detail: title, confirmLabel: 'Add To-do' }),
