@@ -45,6 +45,7 @@
 }
 .difm-recording-message[role='alert'] { border-inline-start-color: var(--danger); }
 .difm-recording-dialog > .jini-dialog-title { padding-inline-end: calc(var(--overlay-padding) + var(--control-size) + var(--space-2)); }
+.difm-recording-dialog .difm-dialog-body:empty { display: none; }
 .difm-recording-dialog-close {
   grid-area: 1 / 2;
   align-self: center;
