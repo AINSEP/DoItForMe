@@ -6,7 +6,6 @@ import type { SkillLearningStore } from './plugins/skill-learning-store.ts';
 import { fastApiId } from '../contracts/fast-api.ts';
 import { bindFastApiExecutor } from './fast-api-executor.ts';
 import type { FastApiKeys } from './fast-api-keys.ts';
-import { registerSigningCommands } from './pdf/signing-commands.ts';
 import { allowChatPdf } from './pdf/access.ts';
 import type { PdfSigningService } from './pdf/signing.ts';
 import type { PdfApi } from '@difm/pdf';
@@ -252,11 +251,6 @@ function domainTools({ registry, pluginTools, registrations, externalWritesAllow
 }
 
 function bindCommandSurface(ports: ToolPorts, scopeOf: Parameters<typeof domainTools>[0]['scopeOf']) {
-  const { pdf, registry, library } = ports;
-  if (pdf?.signing) registerSigningCommands({
-    registry, signing: pdf.signing, library: pdf.library,
-    allowed: ({ runId, id }) => chatPdfAccess({ scope: scopeOf({ runId }), id, pdf, library }),
-  });
   const [render, ...domain] = domainTools({ ...ports, scopeOf });
   for (const tool of domain) {
     const definition = legacyCommand(tool, ports.mcp, ports.pluginTools?.router);

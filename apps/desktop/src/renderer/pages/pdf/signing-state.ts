@@ -73,6 +73,6 @@ export function useSigningState(bridge: PdfBridge, id: string, enabled: boolean)
 }
 
 export function pendingForSigner(fields: PdfSigningField[], signer: string) {
-  return fields.filter((field) => field.required && !field.value && field.signer === signer.trim())
-    .sort((a, b) => a.page - b.page || a.y - b.y || a.x - b.x);
+  return fields.filter((field) => !field.value && field.signer === signer.trim())
+    .sort((a, b) => Number(b.required) - Number(a.required) || a.page - b.page || a.y - b.y || a.x - b.x);
 }

@@ -8,6 +8,7 @@ import { bindPdfViewer } from './adapter.ts';
 import { PdfFields } from './PdfFields.tsx';
 import { PdfSigningWorkspace } from './PdfSigningWorkspace.tsx';
 import { PdfViewer } from './PdfViewer.tsx';
+import { usePdfView, type PdfView } from './view-state.ts';
 import './pdf.css';
 
 type PdfSource = Awaited<ReturnType<PdfBridge['read']>>;
@@ -30,12 +31,11 @@ function usePdfFile({ bridge, id }: { bridge: PdfBridge; id: string }) {
 
 function pdfNotice({ inspection }: { inspection: PdfResult<PdfInspection> }) {
   if (inspection.kind !== 'ok') return inspection.message;
-  const { encrypted, xfa, signed, hasTextLayer, acroFormFallback } = inspection.value;
+  const { encrypted, xfa, signed, acroFormFallback } = inspection.value;
   if (encrypted) return 'This PDF is encrypted.';
   if (xfa && !acroFormFallback) return 'This document uses XFA forms.';
   if (acroFormFallback && !signed) return 'Draft copies use this PDF’s AcroForm fields.';
   if (signed) return 'This copy is read-only because the PDF has a digital signature.';
-  if (hasTextLayer === false) return 'No searchable text layer was found.';
   return '';
 }
 
@@ -74,18 +74,15 @@ function canEditPdf(info: PdfInspection, electronicSigned?: boolean) {
   return !electronicSigned && !info.encrypted && !info.signed && (!info.xfa || info.acroFormFallback);
 }
 
-type FileProps = { bridge: PdfBridge; id: string; page?: number; onPage?: (page: number) => void };
-type DocumentProps = FileProps & { file: PdfSource; edits: Edits; viewer: Viewer };
+type DocumentProps = { file: PdfSource; edits: Edits; viewer: Viewer; bridge: PdfBridge; id: string; view: PdfView };
 
-function PdfDocumentViewer({ file, edits, viewer, bridge, id, info, page, onPage }: DocumentProps & { info: PdfInspection }) {
-  const source = { bytes: edits.preview ?? file.bytes, viewer, searchable: info.hasTextLayer === true, initialPage: page, onPage };
+function PdfDocumentViewer({ file, edits, viewer, bridge, id, view, info }: DocumentProps & { info: PdfInspection }) {
+  const source = { bytes: edits.preview ?? file.bytes, viewer, searchable: info.hasTextLayer !== false, bridge, id, view };
   if (!canEditPdf(info, file.electronicSigned)) return <PdfViewer {...source} />;
-  return <>
-    <PdfSigningWorkspace bridge={bridge} id={id} initialPage={page} values={edits.values}>
-      {(navigation) => <PdfViewer {...source} navigation={navigation} />}
-    </PdfSigningWorkspace>
-    <PdfFields fields={info.fields} values={edits.values} onChange={edits.change} />
-  </>;
+  return <PdfSigningWorkspace bridge={bridge} id={id} values={edits.values} view={view}
+    form={<PdfFields fields={info.fields} values={edits.values} onChange={edits.change} />}>
+    {(navigation) => <PdfViewer {...source} navigation={navigation} />}
+  </PdfSigningWorkspace>;
 }
 
 function PdfDocumentContent(props: DocumentProps) {
@@ -102,8 +99,9 @@ function PdfDocumentContent(props: DocumentProps) {
   </>;
 }
 
-export default function PdfFile({ id, bridge, page, onPage }: FileProps) {
+export default function PdfFile({ id, bridge, signRoute }: { id: string; bridge: PdfBridge; signRoute: boolean }) {
   const t = useT();
+  const view = usePdfView(bridge, id, signRoute);
   const { file, error } = usePdfFile({ bridge, id });
   const edits = useFormEdits({ bridge, id });
   const viewer = useMemo(() => bindPdfViewer({ bridge }), [bridge]);
@@ -115,7 +113,8 @@ export default function PdfFile({ id, bridge, page, onPage }: FileProps) {
       <button disabled={edits.busy} onClick={() => void edits.run({ action: 'preview' })}>{t('Preview changes')}</button>
       <button disabled={edits.busy} onClick={() => void edits.run({ action: 'save' })}>{t('Save edited copy')}</button>
     </div>}
-    <PdfDocumentContent key={id} file={file} edits={edits} viewer={viewer} id={id} bridge={bridge} page={page} onPage={onPage} />
+    {view.error && <p className="difm-pdf-notice" role="alert">{diagnostic(view.error, t)}</p>}
+    <PdfDocumentContent key={id} file={file} edits={edits} viewer={viewer} id={id} bridge={bridge} view={view} />
     <RecordBacklinks kind="pdf" id={id} />
   </section>;
 }

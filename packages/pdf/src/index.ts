@@ -55,6 +55,7 @@ export interface PdfInspection extends PdfStructure {
 export interface PdfRange { readonly start: number; readonly end: number }
 export interface PdfPageText { readonly page: number; readonly text: string }
 export interface PdfTextInput extends PdfBytes { readonly pages?: readonly number[] }
+export interface PdfLayoutInput extends PdfTextInput { readonly includeRules?: boolean }
 export interface PdfFillInput extends PdfBytes {
   readonly values: Readonly<Record<string, PdfValue>>;
   readonly flatten?: boolean;
@@ -87,7 +88,14 @@ export interface PdfEditPort {
   deletePages(input: PdfPageInput): Promise<PdfResult<Uint8Array>>;
 }
 
+/** Positions are fractions of the rotated page from the top-left, like signing field bounds. */
+export interface PdfLayoutText { readonly text: string; readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+/** A blank to write on: an underscore run in the text, or a thin painted rule. `y` is the line itself. */
+export interface PdfLayoutLine { readonly source: 'underscore' | 'rule'; readonly x: number; readonly y: number; readonly width: number; readonly near?: string; readonly blank?: string }
+export interface PdfPageLayout { readonly page: number; readonly text: readonly PdfLayoutText[]; readonly lines: readonly PdfLayoutLine[] }
+
 export interface PdfTextPort {
+  layout?(input: PdfLayoutInput): Promise<PdfResult<PdfPageLayout[]>>;
   signatureLines?(input: PdfBytes): Promise<PdfResult<PdfSigningSuggestion[]>>;
   profile(input: PdfBytes): Promise<PdfResult<{ hasTextLayer: boolean; scanned: boolean }>>;
   extractText(input: PdfTextInput): Promise<PdfResult<PdfPageText[]>>;
@@ -98,6 +106,7 @@ export interface PdfApi extends Omit<PdfEditPort, 'inspectStructure' | 'signCopy
   signCopy(input: PdfSignInput): Promise<PdfResult<Uint8Array>>;
   inspect(input: PdfBytes): Promise<PdfResult<PdfInspection>>;
   extractText(input: PdfTextInput): Promise<PdfResult<PdfPageText[]>>;
+  layout(input: PdfLayoutInput): Promise<PdfResult<PdfPageLayout[]>>;
 }
 
 export interface PdfViewDocument<Surface> {
@@ -131,6 +140,12 @@ export function createPdf({ edits, text }: { edits: PdfEditPort; text: PdfTextPo
       if (structure.value.encrypted) return unsupported({ reason: 'encrypted' });
       if (structure.value.xfa && !structure.value.acroFormFallback) return unsupported({ reason: 'xfa' });
       return text.extractText(input);
+    },
+    layout: async (input) => {
+      const structure = await edits.inspectStructure(input);
+      if (structure.kind !== 'ok') return structure;
+      if (structure.value.encrypted) return unsupported({ reason: 'encrypted' });
+      return text.layout?.(input) ?? unsupported({ reason: 'no-text-layer' });
     },
     fillForm: (input) => edits.fillForm(input),
     merge: (input) => edits.merge(input),

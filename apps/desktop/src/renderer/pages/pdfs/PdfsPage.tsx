@@ -225,11 +225,11 @@ function PageNotices({ notices }: { notices: string[] }) {
   const [error, status] = notices;
   return <>
     {error && <p role="alert">{t(error)}</p>}
-    {status && <p role="status" className="difm-pdfs-status">{status}</p>}
+    {status && <p role="status" className="difm-pdfs-badge difm-pdfs-status">{status}</p>}
   </>;
 }
 
-function PdfOpen({ id, entry, notices, ...tools }: { id: string; entry?: PdfListEntry; notices: string[] } & Omit<Parameters<typeof EntryTools>[0], 'entry'>) {
+function PdfOpen({ id, signRoute, entry, notices, ...tools }: { id: string; signRoute: boolean; entry?: PdfListEntry; notices: string[] } & Omit<Parameters<typeof EntryTools>[0], 'entry'>) {
   const t = useT();
   const signedCopy = entry?.signing.signedCopyId;
   return <section className="difm-pdfs-open">
@@ -244,13 +244,14 @@ function PdfOpen({ id, entry, notices, ...tools }: { id: string; entry?: PdfList
       {entry && <EntryTools entry={entry} {...tools} />}
     </header>
     <PageNotices notices={notices} />
-    <Suspense fallback={<p role="status">{t('Loading PDF viewer…')}</p>}><PdfFile key={id} id={id} bridge={tools.ports.pdf} /></Suspense>
+    <Suspense fallback={<p role="status">{t('Loading PDF viewer…')}</p>}><PdfFile key={id} id={id} bridge={tools.ports.pdf} signRoute={signRoute} /></Suspense>
   </section>;
 }
 
 export default function PdfsPage(ports: Ports) {
   const t = useT();
-  const id = pdfIdFromHash(usePageHash());
+  const hash = usePageHash();
+  const id = pdfIdFromHash(hash);
   const { entries, error } = usePdfList(ports);
   const action = usePageAction(id);
   const imports = useImports(ports, action);
@@ -270,7 +271,7 @@ export default function PdfsPage(ports: Ports) {
       event.preventDefault();
       if (!action.busy) imports.drop(Array.from(event.dataTransfer.files));
     }}>
-    {id ? <PdfOpen id={id} entry={entries?.find((entry) => entry.id === id)} notices={notices} {...tools} /> : <section className="difm-pdfs-list">
+    {id ? <PdfOpen id={id} signRoute={hash.split('?')[0]?.endsWith('/sign') === true} entry={entries?.find((entry) => entry.id === id)} notices={notices} {...tools} /> : <section className="difm-pdfs-list">
       <PageHeading title={t('PDFs')} description={t('Drop in PDFs to read, fill and sign them. Share a PDF with the assistant to let it work on it.')}
         actions={<IconButton className="difm-button is-primary difm-pdfs-pick" label={t('Choose PDFs to import')} icon="add-line"
           disabled={action.busy} onClick={imports.pick} />} />

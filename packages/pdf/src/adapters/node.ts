@@ -28,6 +28,7 @@ async function nodeText() {
     load,
     imageOperators: new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageXObjectRepeat,
       OPS.paintInlineImageXObjectGroup, OPS.paintImageMaskXObject, OPS.paintImageMaskXObjectGroup, OPS.paintImageMaskXObjectRepeat]),
+    pathOperators: { save: OPS.save, restore: OPS.restore, transform: OPS.transform, constructPath: OPS.constructPath, endPath: OPS.endPath },
   });
 }
 
@@ -49,6 +50,7 @@ export function createNodePdf({ loadFont = defaultFont }: { loadFont?: () => Pro
       signatureLines: async (input) => (await getText())?.signatureLines?.(input) ?? unavailable,
       profile: async (input) => (await getText())?.profile(input) ?? unavailable,
       extractText: async (input) => (await getText())?.extractText(input) ?? unavailable,
+      layout: async (input) => (await getText())?.layout?.(input) ?? unavailable,
     },
   });
 }

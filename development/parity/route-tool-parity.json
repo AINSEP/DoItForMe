@@ -570,6 +570,11 @@
     "ipc difm:pdf:changed": {
       "chatless": "PDF change notification."
     },
+    "ipc difm:pdf:find": {
+      "tools": [
+        "pdf.find_text"
+      ]
+    },
     "ipc difm:pdf:import": {
       "chatless": "User-selected local file."
     },
@@ -581,6 +586,11 @@
     },
     "ipc difm:pdf:load-asset": {
       "chatless": "PDF viewer asset transport."
+    },
+    "ipc difm:pdf:open": {
+      "tools": [
+        "pdf.open"
+      ]
     },
     "ipc difm:pdf:preview": {
       "note": "Creates a draft for user review rather than the viewer's inline preview.",
@@ -615,19 +625,45 @@
       ]
     },
     "ipc difm:pdf:sign-finish": {
-      "chatless": "Owner finalizes a signed copy and its certificate in the viewer."
+      "tools": [
+        "pdf.finish_signing"
+      ],
+      "note": "The user approves saving the signed copy and certificate."
+    },
+    "ipc difm:pdf:sign-start": {
+      "tools": [
+        "pdf.start_signing"
+      ]
     },
     "ipc difm:pdf:sign-state": {
       "tools": [
+        "pdf.signing_state",
         "pdf.detect_sign_fields"
       ],
-      "note": "The viewer reads the full draft. Chat sees fields through detection and the command results."
+      "note": "Chat can read field metadata and completion status."
     },
     "ipc difm:pdf:sign-update": {
       "tools": [
-        "pdf.add_field"
+        "pdf.add_field",
+        "pdf.add_fields",
+        "pdf.update_field",
+        "pdf.remove_field",
+        "pdf.set_signer"
       ],
-      "note": "The assistant can add empty fields. Applying a signature and managing completed fields stay in the viewer."
+      "note": "Applying or clearing values in a signing draft requires the user."
+    },
+    "ipc difm:pdf:view": {
+      "tools": [
+        "pdf.set_view"
+      ]
+    },
+    "ipc difm:pdf:view-changed": {
+      "chatless": "Refreshes the viewer after a page, zoom or signing tab change."
+    },
+    "ipc difm:pdf:view-state": {
+      "tools": [
+        "pdf.view_state"
+      ]
     },
     "ipc difm:phone-runs:changed": {
       "chatless": "Refreshes Inbox when a paired phone run or review changes."
@@ -1267,7 +1303,8 @@
     "route /library/:id": {
       "note": "Limited to items visible to the current chat.",
       "tools": [
-        "library_get"
+        "library_get",
+        "pdf.open"
       ]
     },
     "route /library?tab=all": {
@@ -1340,9 +1377,27 @@
       "tools": [
         "pdf.open",
         "pdf.detect_sign_fields",
-        "pdf.add_field"
+        "pdf.find_text",
+        "pdf.signing_state",
+        "pdf.view_state",
+        "pdf.set_view",
+        "pdf.add_field",
+        "pdf.add_fields",
+        "pdf.update_field",
+        "pdf.remove_field",
+        "pdf.set_signer",
+        "pdf.start_signing",
+        "pdf.finish_signing"
       ],
-      "note": "The PDF viewer with signing. Chat opens a PDF and places empty fields; only the user applies signatures and finishes signing."
+      "note": "The full-page viewer includes signing tools. The user applies marks and approves saving signed copies."
+    },
+    "route /pdfs/:id/sign": {
+      "tools": [
+        "pdf.start_signing",
+        "pdf.signing_state",
+        "pdf.set_view",
+        "pdf.finish_signing"
+      ]
     },
     "route /playground": {
       "note": "Chat can render supported surfaces.",

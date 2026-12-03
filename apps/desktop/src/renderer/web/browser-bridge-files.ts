@@ -68,6 +68,12 @@ export function buildPdfBridge({ call, subscribe }: BrowserTransport): DifmBridg
       return files.length ? call({ channel: PDF_CHANNELS.import, input, files }) : [];
     },
     read: (input) => call({ channel: PDF_CHANNELS.read, input }),
+    open: (input) => call({ channel: PDF_CHANNELS.open, input }),
+    find: (input) => call({ channel: PDF_CHANNELS.find, input }),
+    view: (input) => call({ channel: PDF_CHANNELS.view, input }),
+    viewState: (input) => call({ channel: PDF_CHANNELS.viewState, input }),
+    onViewChanged: ({ listener }) => subscribe({ channel: PDF_CHANNELS.viewChanged, listener }),
+    startSigning: (input) => call({ channel: PDF_CHANNELS.startSigning, input }),
     share: (input) => call({ channel: PDF_CHANNELS.share, input }),
     rename: (input) => call({ channel: PDF_CHANNELS.rename, input }),
     preview: (input) => call({ channel: PDF_CHANNELS.preview, input }),
