@@ -63,10 +63,15 @@ function newLines(text: string, at: 'start' | 'end') {
 }
 
 /** A blank line (a Markdown paragraph break) between text runs that a tool or card sat between,
- *  matching @jini-ai/chat's ASSISTANT_STEP_SEPARATOR rule for saved content. */
+ *  matching @jini-ai/chat's ASSISTANT_STEP_SEPARATOR rule for saved content.
+ *  The first text after a step starts the new message and always clears the step, even when it is the
+ *  reply's first text. Otherwise a reply that opens with a tool call keeps the step set, and its first
+ *  streamed chunk ("I", "isn't en") is split from the rest of the sentence. */
 function stepSeparator(run: LiveRun, delta: string) {
-  if (!run.text || !delta || !(run.step || wholeMessageAgents.has(run.agent))) return '';
+  if (!delta) return '';
+  const boundary = run.step || wholeMessageAgents.has(run.agent);
   run.step = false;
+  if (!boundary || !run.text) return '';
   return '\n'.repeat(Math.max(0, 2 - newLines(run.text, 'end') - newLines(delta, 'start')));
 }
 
