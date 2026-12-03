@@ -160,7 +160,8 @@ const desktopKeywords = { 'task.update': 'update task set status', 'note.update'
   'skill.create': 'create new make save add skill from this chat reusable procedure workflow SKILL.md learn weekly review' };
 
 function commandCatalog({ registry, installedKeywords }: { registry: DesktopRegistry; installedKeywords: () => Record<string, string>[] }) {
-  return desktopCatalog({ list: () => registry.list().map(({ id, description, risk }) => ({ id, description, readOnly: risk === 'read' })),
+  return desktopCatalog({ list: () => registry.list().map(({ id, description, inputSchema, outputSchema, risk }) =>
+      ({ id, description, inputSchema, outputSchema, readOnly: risk === 'read' })),
     keywords: () => mergeKeywordMaps({ maps: [
       { ...legacyKeywords, ...desktopKeywords },
       ...installedKeywords().map((declaration) => Object.fromEntries(Object.entries(declaration).flatMap(([raw, words]) => {
@@ -195,7 +196,7 @@ export function buildCommandTools({ registry, scopeOf, installedKeywords, guidan
         return info ? [summary(info)] : [];
       }).slice(0, limit);
     }),
-    surfaceTool('describe_command', 'Get the input schema, output schema and risk of one command. Send {"command": "<id>"}.', target, ({ command }, context) => {
+    surfaceTool('describe_command', 'Get a command’s schemas, risk and example, or its human-step hint. Send {"command": "<id>"}.', target, ({ command }, context) => {
       const id = resolveCommandId(command);
       const { permitted } = access(context);
       if (permitted(id)) return registry.describe(id);

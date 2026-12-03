@@ -3,7 +3,11 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { z } from 'zod';
 
-const options = { allErrors: true, strict: false, addUsedSchema: false } as const;
+const options = {
+  allErrors: true, strict: false, addUsedSchema: false,
+  // Zod includes the actual prefix constraint as a standard JSON Schema pattern.
+  formats: { starts_with: true },
+} as const;
 const formats = addFormats.default;
 const draft7 = formats(new Ajv(options), { keywords: true });
 const draft2020 = formats(new Ajv2020(options), { keywords: true });

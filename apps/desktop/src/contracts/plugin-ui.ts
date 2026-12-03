@@ -4,7 +4,8 @@ import type { ViewDraft } from './views.ts';
 
 const key = z.string().regex(/^[a-z][a-z0-9-]{0,63}$/u);
 export const uiVersion = z.string().regex(/^\d{1,6}\.\d{1,6}\.\d{1,6}$/u);
-export const contributionId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}\/[a-z][a-z0-9-]{0,63}$/u);
+export const contributionId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}\/[a-z][a-z0-9-]{0,63}$/u)
+  .meta({ examples: ['example/template'] });
 const text = z.string().trim().min(1).max(120);
 const file = z.string().max(200).regex(/^(?:[\w-]+\/)*[\w-]+\.[\w.]+$/u);
 const command = z.strictObject({ id: z.string().max(100), version: uiVersion, scope: z.enum(['read', 'local-write', 'external']) });
