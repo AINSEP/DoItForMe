@@ -3,6 +3,8 @@ import type { PdfSignatureAppearance, PdfSigningField, PdfValue } from '@difm/pd
 import type { PdfBridge } from '../../../contracts/pdf.ts';
 import type { PdfSigningChange, PdfSigningDraft } from '../../../contracts/pdf-signing.ts';
 
+import { invoke } from '../../bridge.ts';
+
 type SigningState = Awaited<ReturnType<PdfBridge['signing']['state']>>;
 
 export function signingError(error: unknown) {
@@ -57,15 +59,18 @@ export function useSigningState(bridge: PdfBridge, id: string, enabled: boolean)
   return {
     state, busy, error, clearError: () => setError(''), refresh,
     detect: () => run(() => bridge.signing.detect({ id })),
-    update: (change: PdfSigningChange) => revise((revision) => bridge.signing.update({ id, revision, change })),
-    finish: (values: Readonly<Record<string, PdfValue>>) => revise((revision) => bridge.signing.finish({ id, revision, values })),
+    update: (change: PdfSigningChange) => revise((revision) => invoke('pdf.signingEdit', { id, revision, change })),
+    finish: (values: Readonly<Record<string, PdfValue>>) => revise(async (revision) => {
+      await invoke('pdf.finish_signing', { id, revision, values });
+      return (await bridge.signing.state({ id })).draft;
+    }),
     adopt: (appearance: PdfSignatureAppearance | null) => run(async () => {
-      await bridge.signing.adopt({ appearance });
+      await invoke('pdf.signingAdopt', { appearance });
       await refresh();
       return true;
     }),
     download: (copyId: string) => run(async () => {
-      const result = await bridge.save({ id: copyId });
+      const result = await invoke('pdf.export', { id: copyId });
       if (result.kind !== 'ok') throw new Error(result.message);
       return result.value.saved;
     }),

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { assistantCorner } from '../../contracts/assistant-context.ts';
+import { assistantMove } from '../../features/command-gate/contracts/index.ts';
 import type { DifmPanel } from '../../renderer/nav/panels.ts';
 import { emptyInput, registerAction } from './actions.ts';
 import type { DesktopCommands } from './service.ts';
@@ -23,5 +23,5 @@ export function registerNavigation({ commands, panels }: { commands: DesktopComm
       input: emptyInput, risk: 'local-reversible', apply: () => commands.setAssistant({ type }) });
   }
   registerAction(registry, { id: 'assistant.move', description: 'Move the assistant launcher to a remembered corner.',
-    input: z.strictObject({ corner: assistantCorner }), risk: 'local-reversible', apply: ({ corner }) => commands.setAssistant({ type: 'move', corner }) });
+    input: assistantMove, risk: 'local-reversible', apply: ({ corner }) => commands.setAssistant({ type: 'move', corner }) });
 }

@@ -123,6 +123,13 @@ function bindOperations({ settings, invoke }: { settings: ReturnType<typeof bind
   };
 }
 
+const providerState = z.object({
+  id: z.string(), name: z.string(), kind: z.enum(['browser', 'server']), enabled: z.boolean(),
+  transcribe: z.boolean(), synthesize: z.boolean(), voices: z.array(audioVoice).optional(),
+  credentialLabel: z.string().optional(), credentialId: z.string().nullable().optional(),
+});
+const settings = z.object({ preferences: audioPreferences, providers: z.array(providerState) });
+
 export function wireAudio({ ipcMain, assertSender, registry, ...ports }: Ports & {
   registry: DesktopRegistry;
   ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
@@ -130,23 +137,22 @@ export function wireAudio({ ipcMain, assertSender, registry, ...ports }: Ports &
   const controller = new AbortController();
   const pending = new Set<Promise<unknown>>();
   const audio = bindOperations({ settings: bindSettings(ports), invoke: bindProviderCall(ports) });
-  const providerState = z.object({
-    id: z.string(), name: z.string(), kind: z.enum(['browser', 'server']), enabled: z.boolean(),
-    transcribe: z.boolean(), synthesize: z.boolean(), voices: z.array(audioVoice).optional(),
-    credentialLabel: z.string().optional(), credentialId: z.string().nullable().optional(),
-  });
-  const settings = z.object({ preferences: audioPreferences, providers: z.array(providerState) });
   const [read, save, transcribe, synthesize] = audioRequest.options;
   const signalFor = (signal?: AbortSignal) =>
     AbortSignal.any([controller.signal, AbortSignal.timeout(30_000), ...(signal ? [signal] : [])]);
   registry.register(command({ id: 'audio.read', description: 'Read the available voice providers and settings.',
-    input: read, output: settings, uiOnly: true, risk: 'read',
-    apply: async (request) => settings.parse(await audio.request({ request, signal: signalFor() })) }));
+    input: read, output: settings, risk: 'read',
+    apply: async (request, caller) => {
+      const state = settings.parse(await audio.request({ request, signal: signalFor(caller.signal) }));
+      if (caller.actor === 'user') return state;
+      return { ...state, providers: state.providers.map(({ credentialId: _credentialId, ...provider }) => provider) };
+    } }));
   registry.register(command({ id: 'audio.save', description: 'Save voice providers, playback preferences and credential bindings.',
     input: save, output: settings, uiOnly: true, risk: 'secret',
     apply: async (request) => settings.parse(await audio.request({ request, signal: signalFor() })) }));
   registry.register(command({ id: 'audio.transcribe', description: 'Transcribe a recording with the selected microphone provider.',
     input: transcribe, output: z.string(), uiOnly: true, risk: 'read',
+    humanStep: { reason: 'os-permission', hint: 'Use the microphone button in chat and grant microphone access if prompted.', assistedBy: 'audio.read' },
     apply: async (request) => z.string().parse(await audio.request({ request, signal: signalFor() })) }));
   registry.register(command({ id: 'audio.synthesize', description: 'Speak a reply with the selected provider.',
     input: synthesize, output: audioData, uiOnly: true, risk: 'read',

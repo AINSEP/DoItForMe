@@ -1,8 +1,10 @@
 import type { AssistantAction } from './assistant-context.ts';
+import type { RendererCommandCall } from '../features/command-gate/contracts/index.ts';
 import type { Approval } from '@difm/commands';
 
 export const COMMAND_CHANNELS = {
   state: 'difm:commands:state',
+  invoke: 'difm:commands:invoke',
   answer: 'difm:commands:answer',
   changed: 'difm:commands:changed',
   navigate: 'difm:commands:navigate',
@@ -15,6 +17,7 @@ export type CommandUiState = {
 };
 
 export interface CommandBridge {
+  invoke: (call: RendererCommandCall) => Promise<unknown>;
   state: () => Promise<CommandUiState>;
   answer: (input: { id: string; approved: boolean }) => Promise<void>;
   navigate: (input: { page: string }) => Promise<unknown>;

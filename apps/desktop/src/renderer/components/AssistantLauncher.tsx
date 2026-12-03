@@ -2,20 +2,22 @@ import { useCallback, useRef, useState, type PointerEvent, type RefObject } from
 import { useT } from '@jini-ai/ui';
 import { Glyph } from './IconButton.tsx';
 import { assistantCorner } from '../../contracts/assistant-context.ts';
+import { invoke } from '../bridge.ts';
+import { assistantPositionKey, rememberAssistantPosition } from '../../features/command-gate/renderer/index.ts';
 import { assistantId } from './ShellChrome.tsx';
 
 const corners = assistantCorner.options;
 type Corner = typeof corners[number];
-const positionKey = 'difm.assistant.corner';
 export const assistantShortcut = /Mac|iPhone|iPad/u.test(navigator.platform) ? '⌘K' : 'Ctrl+K';
 
 export function useAssistantCorner() {
   const [corner, setCorner] = useState<Corner>(() => {
-    const stored = localStorage.getItem(positionKey);
+    const stored = localStorage.getItem(assistantPositionKey);
     return corners.find((value) => value === stored) ?? 'bottom-right';
   });
-  const move = useCallback((value: Corner) => { localStorage.setItem(positionKey, value); setCorner(value); }, []);
-  return { corner, move };
+  const apply = useCallback((value: Corner) => { rememberAssistantPosition(value); setCorner(value); }, []);
+  const move = (corner: Corner) => { void invoke('assistant.move', { corner }); };
+  return { corner, move, apply };
 }
 
 function destination(frame: HTMLElement, { clientX, clientY }: PointerEvent): Corner {

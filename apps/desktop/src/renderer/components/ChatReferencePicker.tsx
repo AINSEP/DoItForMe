@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useT } from '@jini-ai/ui';
 import { maxChatFiles, type ChatFilesBridge, type ChatReference } from '../../contracts/chat-files.ts';
 import { libraryReference } from '../../contracts/library.ts';
-import { readBridge } from '../bridge.ts';
+import { invoke, readBridge } from '../bridge.ts';
 import { notesError } from '../pages/notes/shared.ts';
 import { DialogForm, WorkspaceDialog } from './WorkspaceDialog.tsx';
 
@@ -50,7 +50,7 @@ function useReferenceDraft({ bridge, conversationId, close }: PickerProps) {
     setSaving(true);
     setError('');
     try {
-      await bridge.saveReferences({ conversationId, references: selected.map(({ reference }) => reference) });
+      await invoke('chat.saveReferences', { conversationId, references: selected.map(({ reference }) => reference) });
       close();
     } catch (error) {
       setError(notesError({ error }));

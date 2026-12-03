@@ -18,7 +18,8 @@ import { exportDocument } from './embedded-exports.ts';
 
 export type EmbeddedSources = { library: Library; files: LibraryFileStore; sheets: DesktopSheets; notes: DesktopNotes };
 type Ports = EmbeddedSources & { db: DatabaseSync; store: ViewStore; changed: () => void };
-type Request = z.infer<typeof embeddedCommand>;
+type EditorExport = Extract<z.infer<typeof embeddedCommand>, { type: 'editorExport' }>;
+type Request = Exclude<z.infer<typeof embeddedCommand>, EditorExport>;
 type Block = OfficeBlock;
 type OfficeCatalog = ReturnType<typeof bindOfficeCatalog>;
 
@@ -108,15 +109,17 @@ export function bindEmbeddedEditors(ports: Ports) {
   const open = openEditor(ports, engine, office);
   const execute = executeEdit(ports, engine, open, select, office);
   const download = downloads(ports);
+  const exportFile = async (input: Omit<EditorExport, 'type'>) => {
+    const { block, state } = await open(input);
+    if (state.revision !== input.revision) throw staleEditor();
+    if (state.pending) throw new Error('Accept or undo the suggestions before exporting.');
+    return download(block, state.content, input.format, input.sheet);
+  };
   const request = async (input: Request) => {
     if (input.type === 'editorPatch') return execute({ address: input, revision: input.revision, patch: input.patch });
-    const { block, state, snapshot } = await open(input);
+    const { state, snapshot } = await open(input);
     if (input.type === 'editorOpen') return snapshot;
     if (state.revision !== input.revision) throw staleEditor();
-    if (input.type === 'editorExport') {
-      if (state.pending) throw new Error('Accept or undo the suggestions before exporting.');
-      return download(block, state.content, input.format, input.sheet);
-    }
     const key = selectionKey(input);
     if (input.selection && input.selection.from < input.selection.to) select.set(key, { revision: input.revision, selection: input.selection });
     else select.delete(key);
@@ -126,7 +129,7 @@ export function bindEmbeddedEditors(ports: Ports) {
     if (command.type === 'list') indexPageBlocks(ports.store, office);
     return office.request(command, async (id) => (await open({ id })).state);
   };
-  return { open, execute, request, officeRequest, officeItem: office.get, selection: (address: EditorAddress, revision: number) => selected(select, address, revision) };
+  return { open, execute, request, exportFile, officeRequest, officeItem: office.get, selection: (address: EditorAddress, revision: number) => selected(select, address, revision) };
 }
 
 const selectionKey = ({ id, node }: EditorAddress) => `${id}/${node}`;

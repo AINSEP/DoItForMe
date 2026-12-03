@@ -1,9 +1,13 @@
 import { z } from 'zod';
+import { minimalExample } from './examples.js';
 
 export type Risk = 'read' | 'local-reversible' | 'bulk' | 'external' | 'destructive' | 'secret';
 export type Caller = { actor: 'user' | 'agent'; scope: string; turn: string; operationId?: string; signal?: AbortSignal };
 export type Inverse = () => void | Promise<void>;
 type Schema = Record<string, unknown>;
+
+export const humanStepReasons = ['transport', 'human-signature', 'human-secret', 'os-permission', 'human-decision'] as const;
+export type HumanStep = { reason: typeof humanStepReasons[number]; hint: string; assistedBy?: string };
 
 export type CommandInfo = {
   id: string;
@@ -13,6 +17,8 @@ export type CommandInfo = {
   risk: Risk;
   undoable: boolean;
   uiOnly?: boolean;
+  humanStep?: HumanStep;
+  example?: unknown;
   /** Commands that scheduled and paired-message runs may invoke. */
   background?: boolean;
   /** Agent-plugin capabilities whose guidance should accompany this command's result. */
@@ -24,7 +30,7 @@ export function defineCommand<C extends Caller>() {
   return <I extends z.ZodType, O extends z.ZodType>(spec: {
     id: string; description: string; risk: Risk;
     input: I; output: O;
-    inputSchema?: Schema; outputSchema?: Schema; uiOnly?: boolean; background?: boolean; guidanceCapabilities?: readonly string[];
+    inputSchema?: Schema; outputSchema?: Schema; uiOnly?: boolean; humanStep?: HumanStep; example?: z.input<I>; background?: boolean; guidanceCapabilities?: readonly string[];
     apply: (input: z.output<I>, caller: C) => z.input<O> | Promise<z.input<O>>;
     inverse?: (input: z.output<I>, caller: C) => (output: z.output<O>) => Inverse;
     revision?: (input: z.output<I>, caller: C) => string;
@@ -33,29 +39,36 @@ export function defineCommand<C extends Caller>() {
     approvalDetails?: (input: z.output<I>, caller: C) => unknown;
     // Some commands discover the target asynchronously and enforce a persisted per-target approval.
     handlesApproval?: true;
-  }): Command<C> => ({
-    info: {
-      id: spec.id, description: spec.description, risk: spec.risk, undoable: Boolean(spec.inverse), uiOnly: spec.uiOnly, background: spec.background,
-      ...(spec.guidanceCapabilities ? { guidanceCapabilities: spec.guidanceCapabilities } : {}),
-      inputSchema: spec.inputSchema ?? z.toJSONSchema(spec.input, { io: 'input' }),
-      outputSchema: spec.outputSchema ?? z.toJSONSchema(spec.output),
-    },
-    prepare: (raw, caller) => {
-      const input = spec.input.parse(raw);
-      return {
-        risk: spec.riskFor?.(input, caller) ?? spec.risk,
-        revision: () => spec.revision?.(input, caller) ?? '',
-        approvalDetails: spec.approvalDetails ? () => spec.approvalDetails!(input, caller) : undefined,
-        handlesApproval: spec.handlesApproval,
-        ...(spec.approval ? { approval: () => spec.approval!(input, caller) } : {}),
-        apply: async () => {
-          const undo = spec.inverse?.(input, caller);
-          const output = spec.output.parse(await spec.apply(input, caller));
-          return { output, inverse: undo?.(output) };
-        },
-      };
-    },
-  });
+  }): Command<C> => {
+    const inputSchema = spec.inputSchema ?? z.toJSONSchema(spec.input, { io: 'input' });
+    const accepts = (raw: unknown) => spec.input.safeParse(raw).success;
+    if (spec.example !== undefined && !accepts(spec.example)) throw new Error(`Invalid example for ${spec.id}.`);
+    return {
+      info: {
+        id: spec.id, description: spec.description, risk: spec.risk, undoable: Boolean(spec.inverse), uiOnly: spec.uiOnly, background: spec.background,
+        ...(spec.guidanceCapabilities ? { guidanceCapabilities: spec.guidanceCapabilities } : {}),
+        inputSchema,
+        ...(spec.humanStep ? { humanStep: spec.humanStep } : {}),
+        get example() { return spec.uiOnly ? undefined : spec.example ?? minimalExample(inputSchema, accepts); },
+        outputSchema: spec.outputSchema ?? z.toJSONSchema(spec.output),
+      },
+      prepare: (raw, caller) => {
+        const input = spec.input.parse(raw);
+        return {
+          risk: spec.riskFor?.(input, caller) ?? spec.risk,
+          revision: () => spec.revision?.(input, caller) ?? '',
+          approvalDetails: spec.approvalDetails ? () => spec.approvalDetails!(input, caller) : undefined,
+          handlesApproval: spec.handlesApproval,
+          ...(spec.approval ? { approval: () => spec.approval!(input, caller) } : {}),
+          apply: async () => {
+            const undo = spec.inverse?.(input, caller);
+            const output = spec.output.parse(await spec.apply(input, caller));
+            return { output, inverse: undo?.(output) };
+          },
+        };
+      },
+    };
+  };
 }
 
 export type Command<C extends Caller> = {

@@ -90,7 +90,7 @@ function registerDeckReads({ registry, store, assets }: Ports & { registry: Desk
       return { id, revision: deck.revision, slide };
     } }));
   registry.register(command({ id: 'deck.export', description: 'Read the requested deck revision for PDF or PPTX export.',
-    input: deckExport, output: fullDeck, risk: 'read', uiOnly: true, apply: ({ id, revision }) => {
+    input: deckExport, output: fullDeck, risk: 'read', apply: ({ id, revision }) => {
       const deck = store.get({ id });
       if (deck.revision !== revision) throw new Error('The deck changed. Load the latest revision and export again.');
       return deck;
