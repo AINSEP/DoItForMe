@@ -171,6 +171,7 @@ type ServicePorts = {
   env: NodeJS.ProcessEnv; runtimeEnv: NodeJS.ProcessEnv; platform: NodeJS.Platform;
   ipcMain: Pick<IpcMain, 'handle'>;
   sender: Pick<Parameters<typeof assertChatSender>[0]['ports'], 'ownContents' | 'isTrustedFrame'>;
+  commandNavigationTarget?: Parameters<typeof createDesktopCommands>[0]['navigationTarget'];
   dialog: Parameters<typeof registerDesktopLibrary>[0]['dialog'];
   systemLocale?: () => string;
   window: () => BrowserWindow | undefined;
@@ -219,7 +220,8 @@ async function createDesktopIntegrations({ env, approve, ...ports }: ServicePort
   const mcpRefs = bindMcpCredentials({ db });
   const pluginRefs = bindPluginSecretRefs({ db });
   const cards = createSecretCards();
-  const commands = createDesktopCommands({ db, approve, changed: () => ports.publishChange({ channel: COMMAND_CHANNELS.changed }) });
+  const commands = createDesktopCommands({ db, approve, navigationTarget: ports.commandNavigationTarget,
+    changed: () => ports.publishChange({ channel: COMMAND_CHANNELS.changed }) });
   const review: ChatAgUi['approve'] = (request) => approve(request) ?? (request.daemonRunId ? commands.confirm(request) : undefined);
   const mcp = bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch,
     credentials: { refs: mcpRefs, secrets }, pluginRefs, store: mcpStore, approve: review });

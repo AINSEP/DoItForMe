@@ -57,7 +57,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, cal
   try {
     await listen({ server, port });
     services = await startServices({
-      ...browser, ipcMain: ipc.ipcMain, sender: ipc.sender, word: createWordProcess({}),
+      ...browser, ipcMain: ipc.ipcMain, sender: ipc.sender, commandNavigationTarget: ipc.sender.ownContents, word: createWordProcess({}),
       userData, browserUrl: url, appVersion: version, bundledDir: path.join(appRoot, 'dist', 'agent-plugins'), browserWidgets: true,
       unshareableOrigin: origin.origin, calendarProvider,
       env: runtimeEnvironment({ env }), runtimeEnv: runtimeEnvironment({ env: process.env }), platform: process.platform, fetch, logger: console, focus: () => {},

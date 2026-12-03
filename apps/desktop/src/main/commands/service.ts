@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { CommandRegistry, defineCommand, type Approval, type Caller, type Operation } from '@difm/commands';
 import type { ToolExecutionContext, ToolExecutionOptions } from '@jini-ai/core';
-import type { IpcMain, IpcMainInvokeEvent } from 'electron';
+import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
 import { z } from 'zod';
 import type { AssistantAction } from '../../contracts/assistant-context.ts';
 import { redactData, redactSecrets } from '../../contracts/redaction.ts';
@@ -92,27 +92,41 @@ function operationLog(db: DatabaseSync) {
     { write.run(id, name, actor, scope, turn, risk, at, state); };
 }
 
-export function createDesktopCommands({ db, changed, approve }: { db: DatabaseSync; changed: () => void; approve?: ChatAgUi['approve'] }) {
+export function createDesktopCommands({ db, changed, approve, navigationTarget }: {
+  db: DatabaseSync; changed: () => void; approve?: ChatAgUi['approve']; navigationTarget?: () => WebContents | undefined;
+}) {
   const approvals = approvalQueue(changed, approve);
   const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: operationLog(db), approve: approvals.approve });
   let assistant: CommandUiState['assistant'];
   let navigation: CommandUiState['navigation'] = null;
+  let tabNavigation = new WeakMap<WebContents, NonNullable<CommandUiState['navigation']>>();
   return {
     registry,
     confirm: ({ title, message, detail, signal, daemonRunId }: Parameters<ChatAgUi['approve']>[0]) =>
       approvals.queue({ id: randomUUID(), command: title, description: message, payload: {},
         preview: { title, detail, confirmLabel: 'Confirm this request' } }, { actor: 'agent', origin: 'ai-run', scope: 'desktop', turn: daemonRunId ?? '', signal }),
     navigate: ({ page }: { page: string }) => {
-      navigation = { id: randomUUID(), page };
-      changed();
-      return navigation;
+      const next = { id: randomUUID(), page };
+      const target = navigationTarget?.();
+      if (target) {
+        tabNavigation.set(target, next);
+        target.send(COMMAND_CHANNELS.changed);
+      } else {
+        navigation = next;
+        tabNavigation = new WeakMap();
+        changed();
+      }
+      return next;
     },
     setAssistant: (action: AssistantAction) => {
       assistant = { id: randomUUID(), action };
       changed();
       return action;
     },
-    state: (): CommandUiState => ({ approvals: approvals.list(), navigation, assistant }),
+    state: (): CommandUiState => {
+      const target = navigationTarget?.();
+      return { approvals: approvals.list(), navigation: (target && tabNavigation.get(target)) ?? navigation, assistant };
+    },
     answer: approvals.answer,
     close: approvals.close,
   };
