@@ -15,6 +15,8 @@ export type CommandInfo = {
   uiOnly?: boolean;
   /** Commands that scheduled and paired-message runs may invoke. */
   background?: boolean;
+  /** Agent-plugin capabilities whose guidance should accompany this command's result. */
+  guidanceCapabilities?: readonly string[];
 };
 
 /** The typed input, result and inverse stay together when commands enter the heterogeneous registry. */
@@ -22,7 +24,7 @@ export function defineCommand<C extends Caller>() {
   return <I extends z.ZodType, O extends z.ZodType>(spec: {
     id: string; description: string; risk: Risk;
     input: I; output: O;
-    inputSchema?: Schema; outputSchema?: Schema; uiOnly?: boolean; background?: boolean;
+    inputSchema?: Schema; outputSchema?: Schema; uiOnly?: boolean; background?: boolean; guidanceCapabilities?: readonly string[];
     apply: (input: z.output<I>, caller: C) => z.input<O> | Promise<z.input<O>>;
     inverse?: (input: z.output<I>, caller: C) => (output: z.output<O>) => Inverse;
     revision?: (input: z.output<I>, caller: C) => string;
@@ -34,6 +36,7 @@ export function defineCommand<C extends Caller>() {
   }): Command<C> => ({
     info: {
       id: spec.id, description: spec.description, risk: spec.risk, undoable: Boolean(spec.inverse), uiOnly: spec.uiOnly, background: spec.background,
+      ...(spec.guidanceCapabilities ? { guidanceCapabilities: spec.guidanceCapabilities } : {}),
       inputSchema: spec.inputSchema ?? z.toJSONSchema(spec.input, { io: 'input' }),
       outputSchema: spec.outputSchema ?? z.toJSONSchema(spec.output),
     },

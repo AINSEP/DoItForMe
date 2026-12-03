@@ -3,6 +3,18 @@
   "name": "web-search",
   "version": "1.0.0",
   "description": "Search the public web for sources, research with citations, and compare products in a table.",
+  "keywords": [
+    "search",
+    "web",
+    "research",
+    "sources",
+    "citations",
+    "compare",
+    "products",
+    "news",
+    "latest",
+    "lookup"
+  ],
   "extensions": {
     "jini": {
       "toolKeywords": {
@@ -48,7 +60,10 @@
           "argument": "provider",
           "value": "brave"
         }
-      }
+      },
+      "provides": [
+        "web-search"
+      ]
     }
   }
 }

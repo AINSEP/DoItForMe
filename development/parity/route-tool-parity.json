@@ -149,6 +149,11 @@
     "ipc difm:chat:live-document": {
       "chatless": "Transport for a local chat turn to exchange live document state with its renderer."
     },
+    "ipc difm:chat:agent-plugin-exclusions": {
+      "tools": [
+        "chat.excludeAgentPlugins"
+      ]
+    },
     "ipc difm:chat:redact": {
       "chatless": "Transcript redaction transport."
     },
@@ -650,10 +655,12 @@
       ]
     },
     "ipc difm:plugins:list": {
-      "note": "Chat lists every plugin with its status through plugin.list, and reads an enabled plugin when given its ID.",
+      "note": "Chat lists every plugin with its status through plugin.list, and reads an enabled plugin when given its ID. Agent Plugin guidance also loads automatically per turn (Settings: Automatic, Ask first, Off); chat can search installed plugins (plugin.searchLocal) and load one (plugin.load).",
       "tools": [
         "plugin.list",
-        "read_installed_plugin"
+        "read_installed_plugin",
+        "search_agent_plugin_local",
+        "load_agent_plugin"
       ]
     },
     "ipc difm:plugins:preview": {

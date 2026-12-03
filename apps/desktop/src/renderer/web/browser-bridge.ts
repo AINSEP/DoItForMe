@@ -36,6 +36,7 @@ import { createBrowserRpc, type BrowserTransport } from './browser-rpc.ts';
 function buildChatBridge({ call, subscribe, token }: BrowserTransport & { token: string }): DifmBridge['chat'] {
   return {
     redact: (text) => call({ channel: CHAT_CHANNELS.redact, input: text }),
+    excludeAgentPlugins: (input) => call({ channel: CHAT_CHANNELS.agentPluginExclusions, input }),
     agUiHttp: ({ input, signal }) => fetch(agUiPath, {
       method: 'POST', headers: { Accept: agUiAccept, 'Content-Type': 'application/json', [webBridge.authHeader]: token },
       body: JSON.stringify(input), signal,

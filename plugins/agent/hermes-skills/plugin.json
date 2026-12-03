@@ -11,7 +11,15 @@
     "productivity",
     "note-taking",
     "media",
-    "email"
+    "email",
+    "arxiv",
+    "obsidian",
+    "youtube",
+    "songwriting",
+    "humanizer",
+    "citations",
+    "diagram",
+    "architecture"
   ],
   "extensions": {
     "difm": {
@@ -336,7 +344,10 @@
           "WAF",
           "Fallback"
         ]
-      }
+      },
+      "provides": [
+        "hermes-skills"
+      ]
     }
   }
 }

@@ -3,6 +3,17 @@
   "name": "higgsfield-media",
   "version": "1.2.0",
   "description": "Generate images and video through Higgsfield, then check the asynchronous job for the resulting assets.",
+  "keywords": [
+    "higgsfield",
+    "video",
+    "videos",
+    "clip",
+    "animation",
+    "animate",
+    "image",
+    "images",
+    "generate"
+  ],
   "extensions": {
     "difm": {
       "i18n": {
@@ -35,7 +46,12 @@
           "confirmation": "This Higgsfield request may use workspace credits.",
           "proxyServer": "local-proxy"
         }
-      }
+      },
+      "provides": [
+        "higgsfield",
+        "video-gen",
+        "image-gen"
+      ]
     }
   }
 }

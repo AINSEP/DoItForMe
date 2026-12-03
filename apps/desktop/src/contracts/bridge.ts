@@ -68,6 +68,7 @@ export const CHAT_CHANNELS = {
   renameConversation: 'difm:chat:rename-conversation',
   deleteConversation: 'difm:chat:delete-conversation',
   historyChanged: 'difm:chat:history-changed',
+  agentPluginExclusions: 'difm:chat:agent-plugin-exclusions',
 } as const;
 
 export interface AgentSelection {
@@ -92,7 +93,13 @@ export const MAX_CHAT_PROMPT_LENGTH = 32_000;
 
 export type ChatSurfaceEvent = { readonly kind: 'ext'; readonly name: 'a2ui' | 'mcp-ui'; readonly data: unknown };
 
-export type ChatReplyEvent = ChatSurfaceEvent | { readonly kind: 'status'; readonly code: 'run_terminal'; readonly label: string };
+/** Jini's chat usage strip event: the Agent Plugins guiding this chat, with its per-chat decision and exclusions. */
+export type ChatAgentPluginsEvent = { readonly kind: 'ext'; readonly name: 'agent_plugins'; readonly data: {
+  readonly conversationId: string; readonly state: { readonly decision: unknown; readonly excluded: readonly string[] };
+  readonly plugins: readonly { readonly id: string; readonly name: string }[];
+} };
+
+export type ChatReplyEvent = ChatSurfaceEvent | ChatAgentPluginsEvent | { readonly kind: 'status'; readonly code: 'run_terminal'; readonly label: string };
 
 export interface ConversationBridge {
   search?: (input: { query: string }) => Promise<ChatSearchHit[]>;
@@ -106,6 +113,8 @@ export interface ConversationBridge {
 
 export interface ChatBridge {
   redact?: (text: string) => Promise<string>;
+  /** Saves the Agent Plugins removed from a chat's "Using:" strip so later turns skip them. */
+  excludeAgentPlugins?: (input: { conversationId: string; excluded: readonly string[] }) => Promise<void>;
   agUiIpc?: {
     start: (input: ChatAgUiRequest) => Promise<void>;
     detach: (input: { deliveryId: string }) => Promise<void>;

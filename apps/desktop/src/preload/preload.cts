@@ -318,6 +318,7 @@ const bridge: DifmBridge = {
   },
   chat: {
     redact: (text) => ipcRenderer.invoke('difm:chat:redact', text),
+    excludeAgentPlugins: (input) => ipcRenderer.invoke('difm:chat:agent-plugin-exclusions', input),
     openPublicLink: (input) => ipcRenderer.invoke('difm:chat:open-public-link', input),
     files: {
       upload: (input) => ipcRenderer.invoke('difm:chat:upload-files', input),

@@ -3,6 +3,17 @@
   "name": "openai-voice",
   "version": "1.0.0",
   "description": "Transcribe recordings and voice notes or speak assistant replies with an OpenAI API key from the vault.",
+  "keywords": [
+    "voice",
+    "speech",
+    "transcribe",
+    "dictation",
+    "read",
+    "aloud",
+    "speak",
+    "whisper",
+    "tts"
+  ],
   "extensions": {
     "difm": {
       "displayName": "OpenAI Voice",
@@ -13,21 +24,63 @@
         "transcribe": "audio_transcribe",
         "synthesize": "audio_synthesize",
         "voices": [
-          { "id": "alloy", "label": "Alloy" },
-          { "id": "ash", "label": "Ash" },
-          { "id": "ballad", "label": "Ballad" },
-          { "id": "coral", "label": "Coral" },
-          { "id": "echo", "label": "Echo" },
-          { "id": "fable", "label": "Fable" },
-          { "id": "nova", "label": "Nova" },
-          { "id": "onyx", "label": "Onyx" },
-          { "id": "sage", "label": "Sage" },
-          { "id": "shimmer", "label": "Shimmer" },
-          { "id": "verse", "label": "Verse" },
-          { "id": "marin", "label": "Marin" },
-          { "id": "cedar", "label": "Cedar" }
+          {
+            "id": "alloy",
+            "label": "Alloy"
+          },
+          {
+            "id": "ash",
+            "label": "Ash"
+          },
+          {
+            "id": "ballad",
+            "label": "Ballad"
+          },
+          {
+            "id": "coral",
+            "label": "Coral"
+          },
+          {
+            "id": "echo",
+            "label": "Echo"
+          },
+          {
+            "id": "fable",
+            "label": "Fable"
+          },
+          {
+            "id": "nova",
+            "label": "Nova"
+          },
+          {
+            "id": "onyx",
+            "label": "Onyx"
+          },
+          {
+            "id": "sage",
+            "label": "Sage"
+          },
+          {
+            "id": "shimmer",
+            "label": "Shimmer"
+          },
+          {
+            "id": "verse",
+            "label": "Verse"
+          },
+          {
+            "id": "marin",
+            "label": "Marin"
+          },
+          {
+            "id": "cedar",
+            "label": "Cedar"
+          }
         ]
-      }
+      },
+      "provides": [
+        "voice"
+      ]
     }
   }
 }

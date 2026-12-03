@@ -4,6 +4,7 @@ import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { InstalledPackage, PluginBridge, PluginFamily } from '../../contracts/plugins.ts';
 import { Glyph } from '../components/ShellChrome.tsx';
+import { ToggleSwitch } from '../components/ToggleSwitch.tsx';
 import { EmptyState } from './PageLayout.tsx';
 import { PackageInspector } from './PackageInspector.tsx';
 import { packageError } from './PackageInstall.tsx';
@@ -103,10 +104,8 @@ function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void 
       <div className="jini-plugin-row-actions">
         <button type="button" className="jini-plugin-icon-btn" aria-label={t('Details for {v1}', { v1: pluginText(plugin.name) })} title={t('Plugin details')}
           onClick={onInspect}><Glyph name="eye-line" /></button>
-        <button type="button" className="difm-button" role="switch" aria-label={t('Enable {v1}', { v1: pluginText(plugin.name) })} aria-checked={plugin.enabled}
-          disabled={busy} onClick={() => run(() => bridge.toggle({ id: plugin.id, enabled: !plugin.enabled }))}>
-          {plugin.enabled ? t('Enabled') : t('Disabled')}
-        </button>
+        <ToggleSwitch label={t('Enable {v1}', { v1: pluginText(plugin.name) })} checked={plugin.enabled} disabled={busy}
+          onChange={(enabled) => run(() => bridge.toggle({ id: plugin.id, enabled }))} />
       </div>
     </div>
     {computerUse && <ComputerUseSettings bridge={computerUse} />}

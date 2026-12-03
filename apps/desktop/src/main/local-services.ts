@@ -123,6 +123,7 @@ import { createSecretCards } from './secret-cards.ts';
 import { bindPluginSecretRefs } from './secret-refs.ts';
 import { bindMcpCredentials, createExternalMcpStore } from './external-mcp-store.ts';
 import { createChatAgUiApprovals } from './chat-ag-ui-approvals.ts';
+import { createDesktopAutoPlugins } from './plugins/auto-plugin-runs.ts';
 import { assertChatSender, ChatAgUi, registerChatIpc } from './chat-ipc.ts';
 import { createDesktopChat, type DesktopChat } from './desktop-chat-main.ts';
 import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
@@ -596,6 +597,14 @@ function wireAppData({ commands, tasks, views, ...ports }: Omit<Parameters<typeo
     sidebarGroups: () => createNavModel({ panels: panels(), defaultPanelId: HOME_PANEL_ID }).groups });
 }
 
+function bindAutoPlugins({ db, packages, values, publishChange }: {
+  db: ReturnType<typeof openDesktopDatabase>['db']; packages: ReturnType<typeof createPluginPackages>;
+  values: ReturnType<typeof createAppValues>; publishChange: ServicePorts['publishChange'];
+}) {
+  return createDesktopAutoPlugins({ db, packages, readMode: () => values.read({ key: 'agentPlugins' }),
+    writeMode: (mode) => { values.setAll({ entries: [['agentPlugins', mode]] }); publishChange({ channel: APP_DATA_CHANNELS.changed }); } });
+}
+
 export async function startServices(input: ServicePorts) {
   const ports = { ...input, ipcMain: redactedIpc(input.ipcMain) };
   const { userData, appVersion, publishChange, word, ipcMain, sender, logger } = ports;
@@ -619,7 +628,7 @@ export async function startServices(input: ServicePorts) {
   registerTranscriptionCommands({ registry, ...library, ...pluginTools });
   const ready: Promise<DesktopChat> = createDesktopChat({ registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library,
     views: { ...views, openPage: (route: string) => commands.navigate({ page: route.slice(2) }), openOffice: (route: string) => commands.navigate({ page: route.slice(2) }) },
-    activity, fastApi, skills, phoneArtifacts, browser, postWrite,
+    activity, fastApi, skills, phoneArtifacts, browser, postWrite, autoPlugins: bindAutoPlugins({ db, packages, values, publishChange }),
     credentialTools: { cards, secrets, request: credentialRequests.tool },
     pluginTools: { ...pluginTools, requestCredential: credentialRequests.tool.handler },
     extraTools: [buildLearnedSkillTool({ skills }), ...bindScheduleTools({ schedules })],

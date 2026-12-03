@@ -17,6 +17,7 @@ export const deckGuidance = 'For presentations use deck.create (supply an array 
   'For existing decks use deck.list by title, or use the open record ID on the Slides page. Read slide IDs and revision with deck.get, ' +
   'then use deck.add_slide, deck.update_slide, deck.apply_theme or deck.undo. Read a specific slide with deck.get and its slideId. ' +
   'To use a chart or image, use a Library reference shared with this chat. For charts, the range has a label column followed by numeric values. ' +
+  'Add slides in order so the preview fills in progressively, apply one theme with deck.apply_theme, and finish with a two-line summary of the storyline. ' +
   'Use invoke with these command IDs.';
 
 type Ports = { store: DeckStore; assets: SlideAssets };
@@ -106,7 +107,7 @@ export function registerDeckCommands({ registry, store, assets }: Ports & { regi
   registerDeckReads({ registry, store, assets });
   registry.register(command({ id: 'deck.create', description: 'Create a saved deck and place a live preview in the current chat.',
     input: deckCreate, output: z.union([fullDeck, outlineSchema.extend({ surfaceId: z.uuid().optional(), notice: z.string().optional() })]),
-    risk: 'local-reversible', apply: async (data, caller) => {
+    risk: 'local-reversible', guidanceCapabilities: ['slide-design'], apply: async (data, caller) => {
       for (const content of data.slides ?? []) authorizeSlide(assets, caller, content);
       const deck = store.create(data);
       if (caller.actor === 'user') return deck;
@@ -116,7 +117,7 @@ export function registerDeckCommands({ registry, store, assets }: Ports & { regi
       catch { return { ...outline(deck), notice: 'The deck was saved in Office → Slides. The chat preview could not be displayed.' }; }
     } }));
   registry.register(command({ id: 'deck.add_slide', description: 'Add a typed slide at the end or after afterSlideId.',
-    input: deckAddSlide, output: editReply, risk: 'local-reversible', apply: (data, caller) => {
+    input: deckAddSlide, output: editReply, risk: 'local-reversible', guidanceCapabilities: ['slide-design'], apply: (data, caller) => {
       authorizeSlide(assets, caller, data.slide);
       return editResult(store.edit({ type: 'add_slide', ...data }), caller);
     } }));
