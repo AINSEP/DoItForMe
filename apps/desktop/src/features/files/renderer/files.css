@@ -106,7 +106,7 @@
 }
 .difm-folders-panel header, .difm-folders-panel footer, .difm-folders-panel-filter { padding: var(--space-2) var(--space-3); }
 .difm-folders-panel header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.difm-folders-panel h2 { min-width: 0; margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.difm-folders-panel h2 { min-width: 0; margin: 0; font-size: var(--text-sm); white-space: normal; overflow-wrap: anywhere; }
 .difm-folders-panel header .difm-icon-button { flex: none; }
 .difm-folders-panel .jini-ui-tab-bar { margin: 0; padding-inline: var(--space-2); flex-wrap: nowrap; }
 .difm-folders-panel .jini-ui-tab-bar-item { padding-inline: var(--space-2); white-space: nowrap; }
