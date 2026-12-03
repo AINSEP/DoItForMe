@@ -1,6 +1,6 @@
 # Auto agent-plugin loading: handoff (2026-12-02)
 
-Branch `claude/auto-plugins` (worktree `/Users/la/Programming/DoItForMe-autoplug`). Stopped at the context limit. Work-in-progress commit; **gates not yet run, hand-check not done.**
+Branch `claude/auto-plugins` (worktree `/Users/la/Programming/DoItForMe-autoplug`). Stopped at the context limit. Update (later on 2026-12-02): the Remaining steps are done. Gates pass, and the hand-check results are in `auto-plugins-2026-12-02.md`. The Jini gaps are in `jini-requests-auto-plugins.md`.
 
 ## Done (code written, not yet typechecked)
 - `plugins/agent/{ui-design,presentation-design,image-prompting}`: new guidance-only plugins (original SKILL.md, `keywords`, `extensions.difm.provides`, `enabledByDefault`).
