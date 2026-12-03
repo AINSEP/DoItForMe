@@ -1,8 +1,8 @@
 import { ActionModeAudit } from './action-modes/ActionModeViews.tsx';
-import { useFormats } from '../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useState, type FormEvent } from 'react';
-import { activityApprovals, activityOutcomes, activityRisks, activitySources, type ActivityBridge, type ActivityQuery, type ActivityRow } from '../../contracts/activity.ts';
+import { activityApprovals, activityOutcomes, activityRisks, activitySources, type ActivityBridge, type ActivityQuery } from '../../contracts/activity.ts';
+import { ActivityTable } from '../../features/activity-undo/renderer/index.ts';
 import { EmptyState, PageHeading } from './PageLayout.tsx';
 import './activity.css';
 
@@ -44,22 +44,6 @@ function ActivityFilters({ view, apply }: { view: ActivityQuery['view']; apply: 
   </form>;
 }
 
-function ActivityTable({ rows }: { rows: ActivityRow[] }) {
-  const { t, date, number } = useFormats();
-  return <div className="difm-card difm-task-table difm-activity-table"><table aria-label={t('Assistant activity')}>
-    <thead><tr>{['Time', 'Tool', 'Principal', 'Agent and run', 'Source', 'Risk', 'Approval', 'Outcome', 'Duration', 'Input digest'].map((name) => <th key={name} scope="col">{t(name)}</th>)}</tr></thead>
-    <tbody>{rows.map((row) => <tr key={row.cursor}>
-      <td><time dateTime={row.at}>{date(new Date(row.at), { dateStyle: 'medium', timeStyle: 'short' })}</time></td>
-      <td>{row.tool}{row.loginSite && <><br />{row.loginSite}<br />{row.loginUsername}</>}</td><td>{row.principal}</td>
-      <td>{row.agent || '—'}<br /><code>{row.runId}</code></td>
-      <td>{t(labels[row.source] ?? row.source)}</td><td>{t(labels[row.risk] ?? row.risk)}</td>
-      <td>{t(labels[row.approval] ?? row.approval)}</td><td>{t(labels[row.outcome] ?? row.outcome)}</td>
-      <td>{row.durationMs === null ? '—' : t('{value1} ms', { value1: number(row.durationMs) })}</td>
-      <td><code>{row.digest}</code></td>
-    </tr>)}</tbody>
-  </table></div>;
-}
-
 function useActivity({ bridge, view }: { bridge: ActivityBridge; view: ActivityQuery['view'] }) {
   const [query, setQuery] = useState<ActivityQuery>({ view });
   const [trail, setTrail] = useState<number[]>([]);
@@ -97,7 +81,7 @@ function ActivityList({ bridge, view }: { bridge: ActivityBridge; view: Activity
     </div>
     {error && <p role="alert">{t('Could not load activity. Refresh to try again.')}</p>}
     {!error && !result && <p role="status">{t('Loading activity…')}</p>}
-    {result && (result.rows.length ? <ActivityTable rows={result.rows} />
+    {result && (result.rows.length ? <ActivityTable rows={result.rows} labels={labels} />
       : <p role="status">{view === 'gaps' ? t('No matching tool gaps.') : t('No matching attempts.')}</p>)}
   </>;
 }
