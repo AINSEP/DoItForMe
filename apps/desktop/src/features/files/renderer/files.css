@@ -29,7 +29,7 @@
 .difm-folders-tree-link[aria-current] svg { color: currentColor; }
 .difm-folders-tree-link span, .difm-folders-crumbs span, .difm-folders-crumbs button,
 .difm-folders-title h1, .difm-folders-name span, .difm-folders-name small,
-.difm-folders-kind, .difm-folders-date, .difm-folders-label, .difm-folders-panel h2, .difm-folders-picker-row span {
+.difm-folders-kind, .difm-folders-date, .difm-folders-label, .difm-folders-picker-row span {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
 }
 .difm-folders-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; container: difm-folders-main / inline-size; }
@@ -63,7 +63,7 @@
 .difm-folders-scroll { flex: 1; min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .difm-folders-virtual-row { position: absolute; top: 0; left: 0; width: 100%; }
 .difm-folders-columns, .difm-folders-row {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(3.25rem, 7rem) minmax(4rem, 22%) minmax(5.5rem, 7rem) 32px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(3.25rem, 5.5rem) minmax(4rem, 20%) minmax(5.5rem, 7rem) 32px;
   align-items: center; gap: var(--space-2); padding-inline: var(--space-4) var(--space-2); min-width: 0;
   border-block-end: 1px solid var(--border); font-size: var(--text-sm);
 }
@@ -106,7 +106,8 @@
 }
 .difm-folders-panel header, .difm-folders-panel footer, .difm-folders-panel-filter { padding: var(--space-2) var(--space-3); }
 .difm-folders-panel header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.difm-folders-panel h2 { margin: 0; font-size: var(--text-sm); }
+.difm-folders-panel h2 { min-width: 0; margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.difm-folders-panel header .difm-icon-button { flex: none; }
 .difm-folders-panel .jini-ui-tab-bar { margin: 0; padding-inline: var(--space-2); flex-wrap: nowrap; }
 .difm-folders-panel .jini-ui-tab-bar-item { padding-inline: var(--space-2); white-space: nowrap; }
 .difm-folders-panel footer { border-block-start: 1px solid var(--border); }
@@ -135,7 +136,7 @@
   outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 1px;
 }
 @container difm-folders-main (max-width: 40rem) {
-  .difm-folders-columns, .difm-folders-row { grid-template-columns: minmax(0, 1fr) 4.75rem minmax(3rem, 24%) minmax(4.75rem, 6rem) 28px; }
+  .difm-folders-columns, .difm-folders-row { grid-template-columns: minmax(0, 1fr) 4rem minmax(3rem, 19%) minmax(4.75rem, 5.5rem) 28px; }
 }
 @container difm-folders-main (max-width: 32rem) {
   .difm-folders-columns, .difm-folders-row { grid-template-columns: minmax(0, 1fr) minmax(3rem, 30%) 28px; }
