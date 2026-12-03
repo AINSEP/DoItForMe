@@ -21,7 +21,7 @@ export function useTaskQuery<T>({ bridge, read }: { bridge: Pick<TasksBridge, 'o
     }).catch((error: unknown) => { if (current) setError(taskError({ error })); });
     return () => { current = false; };
   }, [read, revision]);
-  return { data: result?.read === read ? result.data : undefined, error, refresh };
+  return { data: result?.read === read ? result.data : undefined, previousData: result?.data, error, refresh };
 }
 
 export function useTaskAction() {

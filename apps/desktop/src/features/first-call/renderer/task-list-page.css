@@ -6,3 +6,8 @@
   color: var(--fg-2);
   font-size: var(--text-sm);
 }
+
+.difm-task-pages button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}

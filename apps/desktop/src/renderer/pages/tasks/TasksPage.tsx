@@ -127,12 +127,13 @@ function TaskWorkspace({ phoneRuns, bridge, types, inbox, type, filterType, view
 function TaskListContent({ types, inbox, type, filterType, view }: Pick<WorkspaceProps, 'types' | 'inbox' | 'type' | 'filterType' | 'view'>) {
   const { status = '', layout, selectedType = '', list, change } = view;
   const selectionKey = JSON.stringify([selectedType, status, layout]);
+  const rows = list.data ?? (layout !== 'board' ? list.previousData : undefined);
   return <section className="difm-task-list-section">
     <TaskControls types={types} currentType={type} inbox={inbox} typeId={selectedType} status={status} board={layout === 'board'}
       onType={(id) => change({ typeId: id || undefined })} onStatus={(status) => change({ status })}
       onBoard={(board) => change({ layout: board ? 'board' : 'list' })} />
-    <TaskListStatus error={view.navigation.error || list.error} loading={!list.data} />
-    {list.data && <TaskPageResults key={selectionKey} view={view} rows={list.data} types={types} inbox={inbox} type={filterType} />}
+    <TaskListStatus error={view.navigation.error || list.error} loading={!rows} />
+    {rows && <TaskPageResults key={selectionKey} view={view} rows={rows} types={types} inbox={inbox} type={filterType} />}
   </section>;
 }
 
@@ -142,8 +143,9 @@ function TaskPageResults({ view, rows, ...props }: Pick<Parameters<typeof TaskRe
   const options = { ...props, status: view.status ?? '', onSelect: (id: string) => view.change({ id }) };
   if (view.layout === 'board') return <TaskResults {...options} board rows={rows} />;
   const visible = rows.slice(0, taskPageSize);
-  return <TaskListPage offset={view.offset} count={visible.length} more={rows.length > taskPageSize} goTo={(offset) => view.change({ offset })}>
-    <TaskResults {...options} board={false} rows={visible} />
+  const loading = !view.list.data;
+  return <TaskListPage offset={view.offset} count={loading ? undefined : visible.length} more={rows.length > taskPageSize} goTo={(offset) => view.change({ offset })}>
+    {!loading && <TaskResults {...options} board={false} rows={visible} />}
   </TaskListPage>;
 }
 
