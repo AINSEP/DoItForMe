@@ -62,6 +62,12 @@ function ensureReadiness({ task, type, actor, readSteps }: {
   if (unmet) throw new Error(`Complete this step before marking the task ready: ${unmet.label}.`);
 }
 
+const sourceFields = ['source-reference', 'source-location', 'source-quote'] as const;
+
+function documentDerived({ input }: { input: Create }) {
+  return Boolean(input.sourceUrl || input.evidence || sourceFields.some((key) => input.fields?.[key]));
+}
+
 type WritePorts = {
   types: ReturnType<typeof createTaskTypes>; records: ReturnType<typeof createTaskRecords>;
   now: () => string; newId: () => string;
@@ -73,7 +79,8 @@ type WritePorts = {
 export function bindTaskWrites({ types, records, now, newId, readSteps, initializeSteps, log }: WritePorts) {
   return {
     create: ({ input, actor }: { input: Create; actor: Actor }) => {
-      if (actor === 'agent' && input.typeId === todoTypeId) throw new Error('Queue document-derived To-dos in Action Items for user approval.');
+      // The user can ask for a plain To-do in chat; only To-dos taken from a document go through Action Items review.
+      if (actor === 'agent' && input.typeId === todoTypeId && documentDerived({ input })) throw new Error('Queue document-derived To-dos in Action Items for user approval.');
       const type = types.requireEnabled({ id: input.typeId });
       const at = now();
       const { typeId, title, fields = {}, status = 'new', sourceUrl = null, reason = null, evidence = null } = input;
