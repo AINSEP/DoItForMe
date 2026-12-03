@@ -1,5 +1,7 @@
 import { createReplyStream } from './chat-reply-stream.ts';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
+import { isAssistantStepBoundary } from '@jini-ai/chat/core';
+import { translateRunAgentPayload } from '@jini-ai/chat/core/run-events';
 import type { DesktopChat } from './desktop-chat-main.ts';
 import { isStepPayload, terminalReplyText } from './run-activity.ts';
 import { createChatRunProjection, type Reply } from './chat-run-projection.ts';
@@ -18,23 +20,38 @@ type StreamPorts = {
   finish: (reply: Reply, forced: boolean) => void | Promise<void>;
 };
 
+/** Events that end the text before them in the chat pane: a tool call or card, a thinking block (it
+ *  closes the open text message), and the usage and status markers @jini-ai/chat treats as step
+ *  boundaries. All text before such an event must reach the pane first, or the pane starts a new
+ *  paragraph in the middle of the held-back tail of a sentence. */
 function endsMessage(event: RunProtocolEvent) {
-  return event.kind === 'agent' && isStepPayload(event.payload);
+  if (event.kind !== 'agent') return false;
+  if (isStepPayload(event.payload)) return true;
+  const translated = translateRunAgentPayload({ payload: event.payload });
+  return translated?.kind === 'thinking' || Boolean(translated && isAssistantStepBoundary({ event: translated }));
 }
 
 /** Streams the engine's raw reply text in safe chunks a short moment behind the engine. */
 function createLivePreview({ live, rawReplyText }: { live: ReturnType<typeof createReplyStream>; rawReplyText?: () => string }) {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // Raw text length at the last whole release. The raw text only grows, so a repeat (one per thinking delta) is skipped.
+  let finished = 0;
   const release = (publish: (raw: string) => void) => {
     clearTimeout(timer);
     timer = undefined;
     const raw = rawReplyText?.();
     if (raw) publish(raw);
   };
+  const finish = () => {
+    const length = rawReplyText?.().length ?? 0;
+    if (length === finished) return;
+    finished = length;
+    release(live.finish);
+  };
   return {
     schedule: () => { if (rawReplyText) timer ??= setTimeout(() => release(live.preview), 160).unref(); },
-    // Release the whole message before its tool call is shown, so a tool group never lands mid-sentence.
-    endMessage: (event: RunProtocolEvent) => { if (rawReplyText && endsMessage(event)) release(live.finish); },
+    // Release the whole message before anything that ends it is shown, so a break never lands mid-sentence.
+    endMessage: (event: RunProtocolEvent) => { if (rawReplyText && endsMessage(event)) finish(); },
     close: () => clearTimeout(timer),
   };
 }
