@@ -29,7 +29,8 @@
   pointer-events: none;
 }
 
-/* A closed group an item will drop into. */
+/* A closed group an item will drop into; the line elsewhere would point at the wrong place. */
+.jini-sortable:has([data-drop='inside']) [data-dragging]::before { display: none; }
 .jini-sortable [data-part='group'][data-drop='inside'] > [data-part='header'] {
   border-radius: var(--jini-sortable-radius, 6px);
   box-shadow: inset 0 0 0 2px var(--jini-sortable-accent, Highlight);
