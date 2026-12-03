@@ -13,6 +13,7 @@ npm workspaces: `apps/desktop` and `packages/*`. Node >= 22.18.
 - Can't be tested in the cloud: macOS/Windows packaging and signing, the Chrome native host, real engine logins (Claude Code, Codex, agy), and anything that needs the owner's accounts.
 
 ## Rules
+- IRON RULE: anything a user can do, or might struggle with, the in-app AI must be able to figure out and do for them. Every user-facing control needs a registry command for the same outcome, plus the read/context tools the AI needs to use it (positions, IDs, current page or selection). "Chatless" is only for truly human-only acts (signing itself, typing passwords, OS permission grants). Hand-checks must ask the AI to do each new control's job through chat.
 - Never use the OS keychain or Electron safeStorage.
 - Never commit secrets, personal data or build output.
 - Never use OpenCode. Engines are Claude Code, Codex and agy only.
