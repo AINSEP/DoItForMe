@@ -42,7 +42,10 @@
           "Send this command in a private Signal message to {account}": "Envía este comando en un mensaje privado de Signal a {account}",
           "signal-cli REST setup": "Configurar signal-cli REST"
         }
-      }
+      },
+      "provides": [
+        "signal"
+      ]
     }
   }
 }

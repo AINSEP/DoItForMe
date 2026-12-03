@@ -27,6 +27,7 @@ export function bindAgentPackages({ userData }: { userData: string }) {
   });
   const reader = ({ bundled }: { bundled: boolean }) => bundled ? lifecycle.createBundledSourceArchiveReader({}) : archiveReader;
   return {
+    rank: lifecycle.rankInstalledAgentPlugins,
     pack: ({ sourceDir }: { sourceDir: string }, options: PackAgentPluginDirectoryOptional = { allowPaths: ['plugin.json', 'skills'] }) =>
       lifecycle.packAgentPluginDirectory({ sourceDir }, options),
     files: ({ bytes, bundled }: { bytes: Uint8Array; bundled: boolean }) => readPluginArchive({ archive: bytes, reader: reader({ bundled }) }),

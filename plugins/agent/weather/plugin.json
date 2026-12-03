@@ -3,6 +3,17 @@
   "name": "weather",
   "version": "1.0.1",
   "description": "Live US forecasts, presented as tables and charts.",
+  "keywords": [
+    "weather",
+    "forecast",
+    "temperature",
+    "rain",
+    "snow",
+    "wind",
+    "sunny",
+    "storm",
+    "humidity"
+  ],
   "extensions": {
     "difm": {
       "recommendedForSetup": true,
@@ -71,6 +82,9 @@
             "label": "National Weather Service forecast"
           }
         }
+      ],
+      "provides": [
+        "weather"
       ]
     }
   }

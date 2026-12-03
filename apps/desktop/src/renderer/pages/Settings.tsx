@@ -157,6 +157,28 @@ function InterfaceSettings({ preferences, changePreference, onThemeChange, sideb
   );
 }
 
+const agentPluginModes = [
+  { id: 'auto', label: 'Automatic', icon: 'flashlight-line' },
+  { id: 'ask', label: 'Ask first', icon: 'question-line' },
+  { id: 'off', label: 'Off', icon: 'forbid-line' },
+] as const;
+
+function AgentPluginSettings({ mode, onChange }: { mode: SettingsProps['preferences']['agentPlugins']; onChange: SettingsProps['onAgentPluginsChange'] }) {
+  const t = useT();
+  const selected = mode ?? 'auto';
+  return (
+    <section className="difm-card difm-interface-row" aria-label={t('Agent Plugin guidance')}>
+      <div><h3>{t('Agent Plugin guidance')}</h3><p>{t('Load the matching Agent Plugin\'s guidance when a request fits it, such as designing screens, making slides or generating images.')}</p></div>
+      <div className="jini-seg-control" role="group" aria-label={t('Agent Plugin guidance')}>
+        {agentPluginModes.map(({ id, label, icon }) => (
+          <button type="button" key={id} className={`jini-seg-btn${selected === id ? ' active' : ''}`} aria-pressed={selected === id}
+            onClick={() => onChange(id)}><Glyph name={icon} />{t(label)}</button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function LanguageSettings({ selected, onSelect }: {
   selected: SettingsProps['preferences']['locale']; onSelect: SettingsProps['onLocaleChange'];
 }) {
@@ -183,7 +205,7 @@ export function Settings({ inventory, canScan, version, notifications, messaging
   const t = useT();
   return <InlinePageTabs route="settings" label={t('Settings sections')} kicker={t('Settings')} tabs={[
     { id: 'execution', label: t('AI agent'), subtitle: t('Choose Local CLI or BYOK.'), icon: <Glyph name="robot-2-line" />, panel: <AgentSettings inventory={inventory} canScan={canScan} /> },
-    { id: 'action-modes', label: t('How the AI can act'), icon: <Glyph name="shield-check-line" />, panel: <ActionModeSettings /> },
+    { id: 'action-modes', label: t('How the AI can act'), icon: <Glyph name="shield-check-line" />, panel: <><AgentPluginSettings mode={appearance.preferences.agentPlugins} onChange={appearance.onAgentPluginsChange} /><ActionModeSettings /></> },
     { id: 'instructions', label: t('Instructions'), icon: <Glyph name="file-list-3-line" />, panel: <SettingsEmpty title={t('No custom instructions')} /> },
     { id: 'notifications', label: t('Notifications'), icon: <Glyph name="notification-3-line" />, panel: <NotificationSettings bridge={notifications} /> },
     { id: 'voice', label: t('Voice'), icon: <Glyph name="mic-line" />,

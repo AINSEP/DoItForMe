@@ -3,6 +3,17 @@
   "name": "video-gen",
   "version": "1.0.0",
   "description": "Generate videos from a prompt or starting image and save them in Library Media.",
+  "keywords": [
+    "video",
+    "videos",
+    "clip",
+    "clips",
+    "animation",
+    "animate",
+    "movie",
+    "footage",
+    "generate"
+  ],
   "extensions": {
     "jini": {
       "toolKeywords": {
@@ -55,7 +66,10 @@
           "Enter the API key from your DeepInfra account.": "Introduce la clave de API de tu cuenta de DeepInfra.",
           "Get a DeepInfra API key": "Obtener una clave de API de DeepInfra"
         }
-      }
+      },
+      "provides": [
+        "video-gen"
+      ]
     }
   }
 }

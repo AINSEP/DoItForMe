@@ -3,7 +3,20 @@
   "name": "google-calendar",
   "version": "1.0.0",
   "description": "Find meeting times, plan a day around calendar events, and draft or review calendar changes.",
-  "keywords": ["calendar", "google-calendar", "meetings", "availability", "schedule", "agenda"],
+  "keywords": [
+    "calendar",
+    "google-calendar",
+    "meetings",
+    "availability",
+    "schedule",
+    "agenda",
+    "events",
+    "event",
+    "meeting",
+    "free",
+    "busy",
+    "day"
+  ],
   "extensions": {
     "difm": {
       "i18n": {
@@ -68,8 +81,16 @@
           "label": "Google Calendar",
           "title": "Connect Google Calendar",
           "description": "Save your Desktop app OAuth client using the two Google Calendar credential cards, then sign in to your Google account in the browser.",
-          "origins": ["https://www.googleapis.com", "https://accounts.google.com", "https://oauth2.googleapis.com"],
-          "readTools": ["calendar.list_events", "calendar.free_busy", "calendar.propose_event"],
+          "origins": [
+            "https://www.googleapis.com",
+            "https://accounts.google.com",
+            "https://oauth2.googleapis.com"
+          ],
+          "readTools": [
+            "calendar.list_events",
+            "calendar.free_busy",
+            "calendar.propose_event"
+          ],
           "confirmation": "This will change a Google Calendar event and may notify guests. Review the calendar, event details, and notification setting.",
           "proxyServer": "local-proxy",
           "registration": {
@@ -84,7 +105,11 @@
             "authMethod": "client_secret_post"
           }
         }
-      }
+      },
+      "provides": [
+        "google-calendar",
+        "calendar"
+      ]
     }
   }
 }

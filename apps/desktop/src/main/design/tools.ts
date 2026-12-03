@@ -20,7 +20,7 @@ export type DesignPorts = {
 };
 
 type Spec<I extends z.ZodType> = {
-  id: string; description: string; input: I; risk: Risk; uiOnly?: boolean;
+  id: string; description: string; input: I; risk: Risk; uiOnly?: boolean; guidanceCapabilities?: readonly string[];
   apply: (input: z.output<I>, caller: CommandCaller) => unknown;
 };
 
@@ -103,7 +103,7 @@ function screenReply(screen: DesignBoard['screens'][number], warnings: string[])
 
 function registerScreenWrites({ registry, store }: DesignPorts) {
   register(registry, { id: 'design.screen.add', description: 'Add one screen (static HTML fragment with Tailwind classes) in a phone, tablet or desktop frame. Call once per screen so screens appear progressively. Position is optional; screens are laid out in a row.',
-    input: designInputs.screenAdd, risk: 'local-reversible', apply: async ({ boardId, title, frame = 'phone', html: raw, position, after }) => {
+    input: designInputs.screenAdd, risk: 'local-reversible', guidanceCapabilities: ['ui-design'], apply: async ({ boardId, title, frame = 'phone', html: raw, position, after }) => {
       const board = store.get(boardId);
       const { html, warnings } = sanitizeScreenHtml(raw);
       const css = await compileScreenCss(html, board.style);

@@ -117,4 +117,6 @@ export const chatEs = {
   'Open API Keys': 'Abrir Claves de API',
   'Open Secrets': 'Abrir Secretos',
   'Credential request': 'Solicitud de credenciales',
+  'Use Agent Plugin guidance?': '¿Usar la guía de los complementos de agente?',
+  'Load guidance from the matching Agent Plugins for this reply? Decline to answer without it.': '¿Cargar la guía de los complementos de agente adecuados para esta respuesta? Rechaza para responder sin ella.',
 };

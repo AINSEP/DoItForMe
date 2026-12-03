@@ -45,4 +45,8 @@ export const settingsEs = {
   'Available in the assistant and schedule engine pickers.': 'Disponible al elegir motores del asistente y de tareas programadas.',
   'Save a provider key to enable the fast engine.': 'Guarda una clave de proveedor para activar el motor rápido.',
   'Manage saved keys in Secrets': 'Gestionar las claves guardadas en Secretos',
+  'Agent Plugin guidance': 'Guía de los complementos de agente',
+  'Load the matching Agent Plugin\'s guidance when a request fits it, such as designing screens, making slides or generating images.': 'Carga la guía del complemento de agente adecuado cuando una solicitud encaja con él, como diseñar pantallas, crear diapositivas o generar imágenes.',
+  'Automatic': 'Automático',
+  'Ask first': 'Preguntar antes',
 };

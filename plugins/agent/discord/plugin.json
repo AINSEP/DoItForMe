@@ -43,7 +43,10 @@
           "Send this command to {account} in a DM or a selected private channel": "Envía este comando a {account} en un mensaje directo o en un canal privado seleccionado",
           "Discord bot setup": "Configurar el bot de Discord"
         }
-      }
+      },
+      "provides": [
+        "discord"
+      ]
     }
   }
 }

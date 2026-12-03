@@ -3,6 +3,12 @@
   "name": "whatsapp",
   "version": "1.1.0",
   "description": "Receive owner messages and send approved messages through WhatsApp Business Cloud API.",
+  "keywords": [
+    "whatsapp",
+    "messaging",
+    "channel",
+    "pairing"
+  ],
   "extensions": {
     "difm": {
       "i18n": {
@@ -34,7 +40,10 @@
         "accountLabel": "business number",
         "pairingMessage": "Send this command in a private WhatsApp message to {account}",
         "pairingCommand": "/pair {code}"
-      }
+      },
+      "provides": [
+        "whatsapp"
+      ]
     }
   }
 }
