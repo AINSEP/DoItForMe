@@ -32,4 +32,26 @@ export function migrateScheduler({ db }: { db: DatabaseSync }) {
     ) STRICT;
     CREATE INDEX IF NOT EXISTS scheduler_entries ON scheduler_run_entries(run_id);
   `);
+  migrateSlotClaims(db);
+}
+
+function migrateSlotClaims(db: DatabaseSync) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (!db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'scheduler_slot_claims'").get()) {
+      db.exec(`
+        CREATE TABLE scheduler_slot_claims (
+          schedule_id TEXT NOT NULL REFERENCES scheduler_schedules(id) ON DELETE CASCADE,
+          slot_at INTEGER NOT NULL,
+          PRIMARY KEY (schedule_id, slot_at)
+        ) STRICT, WITHOUT ROWID;
+        INSERT INTO scheduler_slot_claims (schedule_id, slot_at)
+          SELECT DISTINCT schedule_id, slot_at FROM scheduler_runs WHERE slot_at IS NOT NULL;
+      `);
+    }
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 }

@@ -47,6 +47,7 @@ export interface SchedulerStore {
   remove: (input: { id: string }) => void;
   due: (input: { now: number; limit: number; busy: string[] }) => Schedule[];
   history: (input: { id?: string; before?: number; limit: number }) => (Run & { cursor: number; scheduleName: string })[];
+  claimSlot: (input: { scheduleId: string; slotAt: number }) => boolean;
   begin: (input: { run: Run; scheduleName: string }) => void;
   running: (input: { id: string }) => boolean;
   finish: (input: { run: Run }) => void;

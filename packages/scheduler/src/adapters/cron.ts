@@ -17,10 +17,7 @@ export function nextOccurrence({ timing, timezone, after }: { timing: Timing; ti
   } catch {
     throw new Error('Enter a valid timezone, such as America/Los_Angeles.');
   }
-  if (timing.kind === 'once') {
-    if (!Number.isSafeInteger(timing.at) || timing.at < 1 || timing.at > 8_640_000_000_000_000) throw new Error('Enter a valid date and time.');
-    return timing.at;
-  }
+  if (timing.kind === 'once') return oneTimeOccurrence(timing.at);
   const expression = cronExpression({ timing });
   if (expression.length > 180 || expression.split(/\s+/).length !== 5) {
     throw new Error('Cron needs five fields: minute, hour, day of month, month, and day of week.');
@@ -33,4 +30,9 @@ export function nextOccurrence({ timing, timezone, after }: { timing: Timing; ti
   }
   if (!next) throw new Error('This cron expression has no future occurrence.');
   return next.getTime();
+}
+
+function oneTimeOccurrence(at: number) {
+  if (!Number.isSafeInteger(at) || at < 1 || at > 8_640_000_000_000_000) throw new Error('Enter a valid date and time.');
+  return at;
 }

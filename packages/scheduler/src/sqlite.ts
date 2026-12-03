@@ -63,6 +63,8 @@ function bindHistory({ db }: { db: DatabaseSync }): SchedulerStore['history'] {
 }
 
 export function createSqliteSchedulerStore({ db }: { db: DatabaseSync }): SchedulerStore {
+  const claimSlot = db.prepare(`INSERT INTO scheduler_slot_claims (schedule_id, slot_at) VALUES (?, ?)
+    ON CONFLICT(schedule_id, slot_at) DO NOTHING`);
   const begin = db.prepare(`INSERT INTO scheduler_runs (id, schedule_id, schedule_name, trigger, slot_at, started_at,
     finished_at, status, summary, tokens, cost_micros) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0)`);
   const running = db.prepare("SELECT 1 FROM scheduler_runs WHERE schedule_id = ? AND status = 'running'");
@@ -71,9 +73,10 @@ export function createSqliteSchedulerStore({ db }: { db: DatabaseSync }): Schedu
   const finish = db.prepare(`UPDATE scheduler_runs SET finished_at = ?, status = ?, summary = ?, tokens = ?, cost_micros = ?
     WHERE id = ? AND status = 'running'`);
   const recover = db.prepare(`UPDATE scheduler_runs SET finished_at = ?, status = 'interrupted',
-    summary = 'The app closed before this run settled. This occurrence will not be replayed.' WHERE status = 'running'`);
+    summary = 'The app closed before this run finished.' WHERE status = 'running'`);
   return {
     ...bindSchedules({ db }), history: bindHistory({ db }),
+    claimSlot: ({ scheduleId, slotAt }) => Number(claimSlot.run(scheduleId, slotAt).changes) === 1,
     begin: ({ run, scheduleName }) => {
       begin.run(run.id, run.scheduleId, scheduleName, run.trigger, run.slotAt, run.startedAt, run.finishedAt, run.status, run.summary);
     },
