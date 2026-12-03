@@ -2,7 +2,7 @@ import { capturePageContext } from '../features/first-call/renderer/index.ts';
 import { currentAssistantContext } from './assistant-context.ts';
 import type { EditorAddress } from '../contracts/embedded-editors.ts';
 import type { ChatBridge } from '../contracts/bridge.ts';
-import { maxDeckExportBytes, type LiveDocumentCall, type LiveDocumentOperation, type LiveDocumentSnapshot, type TimedLiveDocumentOperation } from '../contracts/live-document.ts';
+import { maxDeckExportBytes, type DeckRenderOperation, type LiveDocumentCall, type LiveDocumentOperation, type LiveDocumentSnapshot, type TimedLiveDocumentOperation } from '../contracts/live-document.ts';
 import { readBridge } from './bridge.ts';
 
 type Editor = { address: EditorAddress; hash: string;
@@ -17,19 +17,21 @@ export function registerLiveDocument(address: EditorAddress, handlers: Pick<Edit
   return () => { editors.delete(editor); };
 }
 
+async function exportDeck(token: string, operation: DeckRenderOperation): Promise<LiveDocumentCall> {
+  const decks = readBridge({ win: window })?.decks;
+  if (!decks) throw new Error('Slide rendering is unavailable.');
+  const { renderDeck } = await import('./pages/slides/export.ts');
+  const file = await renderDeck(decks, operation.deck, operation.format);
+  if (file.size > maxDeckExportBytes) throw new Error('The slide export exceeds 64 MB.');
+  return { type: 'exported', token, bytes: new Uint8Array(await file.arrayBuffer()) };
+}
+
 async function runOperation(token: string, operation: TimedLiveDocumentOperation, originalHash: string): Promise<LiveDocumentCall> {
   if (operation.type === 'context') {
     const snapshot = capturePageContext(currentAssistantContext().assistantContext);
     return { type: 'context-reply', token, snapshot };
   }
-  if (operation.type === 'exportDeck') {
-    const decks = readBridge({ win: window })?.decks;
-    if (!decks) throw new Error('Slide rendering is unavailable.');
-    const { renderDeck } = await import('./pages/slides/export.ts');
-    const file = await renderDeck(decks, operation.deck, operation.format);
-    if (file.size > maxDeckExportBytes) throw new Error('The slide export exceeds 64 MB.');
-    return { type: 'exported', token, bytes: new Uint8Array(await file.arrayBuffer()) };
-  }
+  if (operation.type === 'exportDeck') return exportDeck(token, operation);
   const { id, node } = operation.address;
   const editor = originalHash === location.hash
     ? [...editors].find(({ address, hash }) => hash === originalHash && address.id === id && address.node === node)

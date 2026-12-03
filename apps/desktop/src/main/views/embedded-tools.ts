@@ -30,9 +30,11 @@ type Target = z.output<typeof target>;
 type EditorPorts = Pick<Ports, 'editors' | 'store'>;
 type EditorContext = { chat?: string; officeId?: string; viewId?: string; active?: AssistantObject };
 
-function defaultOffice(context: EditorContext, selected?: { id: string; node?: string }) {
-  if (selected?.node) return;
-  return context.officeId ?? selected?.id;
+function resolveOfficeId(ports: EditorPorts, context: EditorContext, target: ReturnType<typeof parseOfficeTarget>, selected?: { id: string; node?: string }) {
+  const { id, node, explicitOffice } = target;
+  if (node) return;
+  if (id) return explicitOffice || ports.editors.findOfficeItem(id) ? id : undefined;
+  if (!selected?.node) return context.officeId ?? selected?.id;
 }
 
 function pageTarget(ports: EditorPorts, { id, node, chat, kind }: { id?: string; node?: string; chat: string; kind: Kind }) {
@@ -47,9 +49,7 @@ function resolveAddress(ports: EditorPorts, context: EditorContext, input: Targe
   if (!chat) throw new Error('Embedded editors require an active chat.');
   const selected = active?.kind === (kind === 'Document' ? 'doc' : 'sheet') ? active : undefined;
   const parsed = parseOfficeTarget(input);
-  const officeId = parsed.node ? undefined : parsed.id
-    ? (parsed.explicitOffice || ports.editors.findOfficeItem(parsed.id) ? parsed.id : undefined)
-    : defaultOffice(context, selected);
+  const officeId = resolveOfficeId(ports, context, parsed, selected);
   if (officeId) return officeAddress(ports, officeId, kind);
   const id = parsed.id ?? selected?.id ?? context.viewId;
   const node = parsed.node ?? contextualNode(active, id, kind);
