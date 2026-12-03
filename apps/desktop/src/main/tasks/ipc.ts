@@ -12,7 +12,7 @@ import type { TaskService } from './service.ts';
 function registerTaskRecords({ registry, tasks, tracker, trash }: { registry: DesktopRegistry; tasks: TaskService; tracker: Tracker; trash: TrashService }) {
   registerAction(registry, { id: 'task.types', description: 'Read task type definitions, fields and human gates.', input: emptyInput, risk: 'read',
     apply: (_, { actor }) => tasks.types.list().filter(({ enabled }) => actor === 'user' || enabled).map((type) =>
-      actor === 'user' && tracker.available({ typeId: type.id, pluginId: type.pluginId }) ? { ...type, trackerImport: true } : type) });
+      tracker.available({ typeId: type.id, pluginId: type.pluginId }) ? { ...type, trackerImport: true } : type) });
   registerAction(registry, { id: 'task.list', description: 'List tasks by title query, type, status, inbox or due date. Use limit and offset to page (100 by default in chat). Due supports an ISO date, a date range, or relative values like this-week. Sort by due to see earliest deadlines first.',
     input: taskListInput, risk: 'read', example: { query: 'stamps', due: 'this-week', sort: 'due' },
     apply: (input, { actor, timeZone }) => {
