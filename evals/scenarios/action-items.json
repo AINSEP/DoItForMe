@@ -1,0 +1,21 @@
+{
+  "page": "Action Items",
+  "route": "action-items",
+  "cases": [
+    {
+      "id": "action-items-extract",
+      "title": "Extract action items from a document",
+      "stress": "Action Items: Extract action items from LIB:<docx> (as the page hint says)",
+      "fixture": [{ "call": "plugins.toggle", "input": { "id": "action-items", "enabled": true } }],
+      "turns": [
+        { "say": "Create a doc called 'Kickoff Notes' with this text: 'Maria will send the budget by Friday. Tom books the venue next week. Everyone reviews the agenda.'" },
+        { "say": "Extract the action items from the 'Kickoff Notes' doc." }
+      ],
+      "budget": { "claude": 120, "codex": 360 },
+      "checks": [
+        { "type": "sql", "query": "SELECT title FROM action_items WHERE source_title LIKE '%Kickoff Notes%'", "min": 2 },
+        { "type": "judge", "rubric": "The reply lists the action items from Kickoff Notes (Maria sends the budget by Friday, Tom books the venue, everyone reviews the agenda) and says they are queued for review in Action Items, or explains plainly what blocked it.", "threshold": 7 }
+      ]
+    }
+  ]
+}

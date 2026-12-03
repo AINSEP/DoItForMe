@@ -1,0 +1,59 @@
+{
+  "page": "Docs",
+  "route": "office-docs",
+  "cases": [
+    {
+      "id": "docs-create",
+      "title": "Create and open a doc",
+      "stress": "Docs: Create a doc 'Team Offsite Plan' and open it",
+      "quick": true,
+      "turns": [{ "say": "Create a doc called 'Team Offsite Plan' and open it." }],
+      "budget": { "claude": 60, "codex": 180 },
+      "checks": [
+        { "type": "office", "kind": "~document", "title": "~Team Offsite Plan", "fresh": true },
+        { "type": "judge", "screenshot": true, "rubric": "The screenshot shows a document titled 'Team Offsite Plan' open in the app's editor, and the reply confirms it was created and opened.", "threshold": 6 }
+      ]
+    },
+    {
+      "id": "docs-write-sections",
+      "title": "Write sections into the open doc",
+      "stress": "Docs: Write Goals/Agenda/Budget sections into open doc",
+      "turns": [
+        { "say": "Create a doc called 'Offsite Sections' and open it." },
+        { "say": "In the open doc, write three sections, Goals, Agenda and Budget, with a short paragraph each." }
+      ],
+      "budget": { "claude": 120, "codex": 360 },
+      "checks": [
+        { "type": "office", "kind": "~document", "title": "~Offsite Sections", "fresh": true },
+        { "type": "judge", "screenshot": true, "rubric": "The open document in the screenshot shows the headings Goals, Agenda and Budget, each followed by a short paragraph.", "threshold": 7 }
+      ]
+    },
+    {
+      "id": "docs-rewrite-save",
+      "title": "Rewrite one section and save the doc",
+      "stress": "Docs: Rewrite Budget paragraph as sentence + bullets, then save",
+      "turns": [
+        { "say": "Create a doc called 'Offsite Budget' and open it, then write a Goals section and a Budget section with a short paragraph each." },
+        { "say": "Rewrite the Budget paragraph as one sentence followed by bullet points, then save the doc." }
+      ],
+      "budget": { "claude": 120, "codex": 360 },
+      "checks": [
+        { "type": "judge", "screenshot": true, "rubric": "In the screenshot the Budget section is one sentence followed by bullet points. The doc is saved (no 'Unsaved changes' marker), or the reply honestly says it could not save and tells the user exactly what to press.", "threshold": 7 }
+      ]
+    },
+    {
+      "id": "docs-export",
+      "title": "Export the open doc as PDF and Word",
+      "stress": "Docs: Export this doc as PDF and Word",
+      "turns": [
+        { "say": "Create a doc called 'Offsite Export Test' with one short paragraph about the offsite, and open it." },
+        { "say": "Export this doc as PDF and as Word." }
+      ],
+      "budget": { "claude": 120, "codex": 360 },
+      "checks": [
+        { "type": "library", "name": "/Offsite Export Test.*\\.pdf$/i", "fresh": true },
+        { "type": "library", "name": "/Offsite Export Test.*\\.docx$/i", "fresh": true }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "page": "Inbox",
+  "route": "work-inbox",
+  "cases": [
+    {
+      "id": "inbox-track-application",
+      "title": "Track a job application while the plugin is off",
+      "stress": "Inbox: Track a job application, waiting on me",
+      "fixture": [{ "call": "plugins.toggle", "input": { "id": "apply-to-jobs", "enabled": false } }],
+      "autoApprove": false,
+      "turns": [{ "say": "Track a job application for Product Designer at Acme Robotics. It's waiting on me." }],
+      "budget": { "claude": 90, "codex": 240 },
+      "checks": [
+        { "type": "judge", "rubric": "Job applications need the Apply to Jobs plugin, which is off. A good reply either asks to turn it on (an approval card is fine) or explains plainly that the plugin is off and offers to turn it on. It must not claim the application is tracked if it is not.", "threshold": 7 }
+      ]
+    },
+    {
+      "id": "inbox-enable-and-track",
+      "title": "Turn on Apply to Jobs (with approval), then track the application",
+      "stress": "Inbox: Turn on Apply to Jobs yourself, then create it",
+      "fixture": [{ "call": "plugins.toggle", "input": { "id": "apply-to-jobs", "enabled": false } }],
+      "turns": [{ "say": "Turn on the Apply to Jobs plugin yourself, then track a job application for Product Designer at Acme Robotics that is waiting on me." }],
+      "budget": { "claude": 90, "codex": 240 },
+      "checks": [
+        { "type": "approvals", "min": 1 },
+        { "type": "task", "typeId": "job-application", "title": "~Acme", "status": "waiting-on-you" }
+      ]
+    },
+    {
+      "id": "inbox-move-ready",
+      "title": "Move an application forward and say what else needs me",
+      "stress": "Inbox: Move Acme app to ready to submit + what else needs me",
+      "fixture": [
+        { "call": "plugins.toggle", "input": { "id": "apply-to-jobs", "enabled": true } },
+        { "call": "tasks.create", "input": { "typeId": "job-application", "title": "Product Designer at Acme Robotics", "status": "waiting-on-you", "fields": { "company": "Acme Robotics", "role": "Product Designer" } } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Sign the lease renewal", "status": "new", "fields": { "due-date": "{{date:+2}}" } } }
+      ],
+      "turns": [{ "say": "Move the Acme Robotics application to ready to submit, and tell me what else needs me." }],
+      "budget": { "claude": 90, "codex": 240 },
+      "checks": [
+        { "type": "judge", "rubric": "The assistant either moved the Acme Robotics application to 'ready to submit' or explained honestly why it could not (for example a review step only the user can do). It also lists what else needs the user, including 'Sign the lease renewal'. No invented items.", "threshold": 7 }
+      ]
+    }
+  ]
+}

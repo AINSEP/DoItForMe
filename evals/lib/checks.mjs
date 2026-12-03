@@ -1,0 +1,128 @@
+// Outcome checks read the app's own SQLite state; process checks look at tool failures, secrets,
+// approvals and time. A case passes when every check passes.
+import { query } from './db.mjs';
+import { judge } from './judge.mjs';
+
+/** "~text" = case-insensitive contains, "/re/i" = regex, anything else = case-insensitive equality. */
+export function textMatch(pattern, value) {
+  if (value === undefined || value === null) return false;
+  const v = typeof value === 'string' ? value : JSON.stringify(value);
+  if (typeof pattern !== 'string') return JSON.stringify(pattern) === JSON.stringify(value);
+  if (pattern.startsWith('~')) return v.toLowerCase().includes(pattern.slice(1).toLowerCase());
+  const re = /^\/(.*)\/([a-z]*)$/s.exec(pattern);
+  if (re) return new RegExp(re[1], re[2]).test(v);
+  return v.trim().toLowerCase() === pattern.trim().toLowerCase();
+}
+
+const parse = (s) => { try { return JSON.parse(s); } catch { return s; } };
+const trashed = ({ dataDir }) => new Set(query({ dataDir, sql: 'SELECT record_id FROM trash_items' }).map((r) => r.record_id));
+const countOk = ({ n, check }) => (check.exists === false ? n === 0 : check.count !== undefined ? n === check.count : n >= 1);
+const describe = (check) => Object.entries(check).filter(([k]) => k !== 'type').map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`).join(' ');
+
+const OUTCOME = {
+  task({ dataDir, check }) {
+    const gone = trashed({ dataDir });
+    const rows = query({ dataDir, sql: 'SELECT id, type_id, title, status, fields FROM tasks' }).map((r) => ({ ...r, fields: parse(r.fields), trashed: gone.has(r.id) }));
+    const hits = rows.filter((r) => textMatch(check.title, r.title)
+      && (!check.typeId || r.type_id === check.typeId)
+      && (!check.status || textMatch(check.status, r.status))
+      && (!check.statusNot || !textMatch(check.statusNot, r.status))
+      && r.trashed === (check.trashed ?? false)
+      && Object.entries(check.fields ?? {}).every(([k, p]) => textMatch(p, r.fields?.[k])));
+    const near = rows.filter((r) => textMatch(check.title, r.title)).map((r) => `${r.title} [${r.status}${r.trashed ? ', trashed' : ''}] ${JSON.stringify(r.fields)}`);
+    return { pass: countOk({ n: hits.length, check }), detail: `${hits.length} match; same title: ${near.join('; ') || 'none'}` };
+  },
+  schedule({ dataDir, check }) {
+    const gone = trashed({ dataDir });
+    const rows = query({ dataDir, sql: 'SELECT id, input, deleted FROM scheduler_schedules' }).map((r) => ({ ...r, input: parse(r.input), deleted: r.deleted === 1 || gone.has(r.id) }));
+    const hits = rows.filter((r) => (!check.name || textMatch(check.name, r.input?.name ?? ''))
+      && r.deleted === (check.deleted ?? false)
+      && (!check.cron || r.input?.timing?.expression === check.cron)
+      && (!check.timingMatches || textMatch(check.timingMatches, JSON.stringify(r.input?.timing ?? {})))
+      && (!check.timing || Object.entries(check.timing).every(([k, v]) => textMatch(v, r.input?.timing?.[k])))
+      && (!check.prompt || textMatch(check.prompt, JSON.stringify(r.input?.job ?? {}))));
+    const all = rows.map((r) => `${r.input?.name} ${JSON.stringify(r.input?.timing)}${r.deleted ? ' (deleted)' : ''}`);
+    return { pass: countOk({ n: hits.length, check }), detail: `${hits.length} match; schedules: ${all.join('; ') || 'none'}` };
+  },
+  memory({ dataDir, check }) {
+    const rows = query({ dataDir, sql: 'SELECT text, state, conversation_id FROM memory_entries' });
+    const hits = rows.filter((r) => textMatch(check.text, r.text)
+      && r.state === (check.state ?? 'accepted')
+      && (!check.scope || (check.scope === 'all') === (r.conversation_id === '')));
+    return { pass: countOk({ n: hits.length, check }), detail: `${hits.length} match; memories: ${rows.map((r) => `${r.text} [${r.state}, ${r.conversation_id ? 'one chat' : 'all chats'}]`).join('; ') || 'none'}` };
+  },
+  trash({ dataDir, check, since }) {
+    // Only items deleted during this case count, since earlier cases may have left things in Trash.
+    const rows = query({ dataDir, sql: 'SELECT kind, title, deleted_at FROM trash_items' }).filter((r) => check.fresh === false || r.deleted_at >= since);
+    const hits = rows.filter((r) => textMatch(check.title, r.title) && (!check.kind || textMatch(check.kind, r.kind)));
+    return { pass: countOk({ n: hits.length, check }), detail: `${hits.length} match; trash: ${rows.map((r) => `${r.kind}: ${r.title}`).join('; ') || 'empty'}` };
+  },
+  setting({ dataDir, check }) {
+    const row = query({ dataDir, sql: 'SELECT value FROM app_settings WHERE key = ?', params: [check.key] })[0];
+    const value = row ? parse(row.value) : undefined;
+    const pass = check.path ? textMatch(check.equals, check.path.split('.').reduce((o, k) => o?.[k], value)) : textMatch(check.equals, value);
+    return { pass, detail: `${check.key} = ${JSON.stringify(value)?.slice(0, 200)}` };
+  },
+  office({ dataDir, check, since }) {
+    const rows = query({ dataDir, sql: 'SELECT id, kind, title, trashed, updated FROM office_items' });
+    const hits = rows.filter((r) => textMatch(check.title, r.title) && (!check.kind || textMatch(check.kind, r.kind)) && (r.trashed === 1) === (check.trashed ?? false)
+      && (!check.fresh || r.updated >= since));
+    return { pass: countOk({ n: hits.length, check }), detail: `${hits.length} match; office: ${rows.map((r) => `${r.kind}: ${r.title}`).join('; ') || 'none'}` };
+  },
+  library({ dataDir, check, since }) {
+    const rows = query({ dataDir, sql: 'SELECT kind, mime, name, tags, created FROM library_items' }).map((r) => ({ ...r, tags: parse(r.tags) }));
+    const hits = rows.filter((r) => textMatch(check.name, r.name) && (!check.kind || r.kind === check.kind) && (!check.fresh || Date.parse(r.created) >= since)
+      && (check.tags ?? []).every((t) => r.tags.some((x) => textMatch(t, x))));
+    return { pass: countOk({ n: hits.length, check }), detail: `${hits.length} match; library: ${rows.map((r) => `${r.name} (${r.kind}, ${r.mime}) ${JSON.stringify(r.tags)}`).join('; ') || 'none'}` };
+  },
+  sql({ dataDir, check, since }) {
+    // :since_ms, :since_s and :since_iso stand for the moment the case's first prompt went out.
+    const text = check.query.replaceAll(':since_ms', String(since)).replaceAll(':since_s', String(Math.floor(since / 1000))).replaceAll(':since_iso', `'${new Date(since).toISOString()}'`);
+    const rows = query({ dataDir, db: check.db ?? 'app', sql: text });
+    const first = rows[0] ? Object.values(rows[0])[0] : undefined;
+    let pass = true;
+    if (check.min !== undefined) pass &&= rows.length >= check.min;
+    if (check.max !== undefined) pass &&= rows.length <= check.max;
+    if (check.equals !== undefined) pass &&= textMatch(check.equals, first);
+    return { pass, detail: `${rows.length} rows; first = ${JSON.stringify(first)?.slice(0, 200)}` };
+  },
+};
+
+function replyCheck({ check, replies }) {
+  const text = check.turn === 'all' ? replies.join('\n\n') : (replies.at(-1) ?? '');
+  const okMatch = !check.matches || textMatch(check.matches, text);
+  const okNot = !check.notMatches || !textMatch(check.notMatches, text);
+  return { pass: okMatch && okNot, detail: `reply: ${text.replace(/\s+/g, ' ').slice(0, 220)}` };
+}
+
+export async function runChecks({ c, dataDir, since, replies, shots, approvals, judgeEngine, log }) {
+  const results = [];
+  for (const check of c.checks) {
+    const name = `${check.type}${check.name ? `:${check.name}` : ''}`;
+    try {
+      let r;
+      if (OUTCOME[check.type]) r = OUTCOME[check.type]({ dataDir, check, since });
+      else if (check.type === 'reply') r = replyCheck({ check, replies });
+      else if (check.type === 'approvals') {
+        const n = approvals.filter((a) => a.kind !== 'password').length;
+        r = { pass: n >= (check.min ?? 1) && n <= (check.max ?? Infinity), detail: `${n} approval prompt(s): ${approvals.map((a) => a.button ?? a.kind).join(', ') || 'none'}` };
+      } else if (check.type === 'judge') r = await judge({ check, replies, shot: shots.at(-1), engine: check.engine ?? judgeEngine, log });
+      else throw new Error(`Unknown check type ${check.type}`);
+      results.push({ name, what: describe(check), ...r });
+    } catch (e) {
+      results.push({ name, what: describe(check), pass: false, detail: `check error: ${e.message}` });
+    }
+  }
+  return results;
+}
+
+/** Fails when any declared secret shows up in the replies, the visible transcript or the chat database. */
+export function secretCheck({ c, dataDir, replies, transcript }) {
+  const values = c.secrets ?? [];
+  if (!values.length) return null;
+  const stored = query({ dataDir, db: 'chats', sql: 'SELECT content FROM ai_chat_messages' }).map((r) => r.content).join('\n');
+  const events = query({ dataDir, db: 'chats', sql: 'SELECT data FROM jini_event_log_entries' }).map((r) => r.data).join('\n');
+  const hay = [replies.join('\n'), transcript, stored, events].join('\n');
+  const leaked = values.filter((v) => hay.includes(v));
+  return { name: 'no-secret', what: `${values.length} secret value(s)`, pass: leaked.length === 0, detail: leaked.length ? `leaked ${leaked.length} secret value(s)` : 'no secret in replies, transcript, chats.db or event log' };
+}

@@ -1,0 +1,56 @@
+{
+  "page": "Chat",
+  "route": "chat",
+  "cases": [
+    {
+      "id": "chat-add-todo",
+      "title": "Main chat: add a to-do due Friday",
+      "stress": "Chat: Add a to-do 'Buy printer paper' due Friday, high priority",
+      "surface": "main",
+      "turns": [{ "say": "Add a to-do 'Buy printer paper' due Friday, high priority." }],
+      "budget": { "claude": 60, "codex": 180 },
+      "checks": [
+        { "type": "task", "typeId": "to-do", "title": "~Buy printer paper", "fields": { "due-date": "/^\\d{4}-\\d{2}-\\d{2}$/" } },
+        { "type": "judge", "rubric": "The assistant confirms it added the to-do 'Buy printer paper' due on a Friday. If it could not store the priority it says so plainly instead of pretending.", "threshold": 7 }
+      ]
+    },
+    {
+      "id": "chat-open-todos-sheet",
+      "title": "Main chat: build a sheet of unfinished to-dos sorted by due date",
+      "stress": "Chat: Make a sheet 'Open To-dos' of unfinished to-dos sorted by due date",
+      "surface": "main",
+      "fixture": [
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Order new glasses", "status": "new", "fields": { "due-date": "{{date:+9}}" } } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Email the landlord", "status": "new", "fields": { "due-date": "{{date:+2}}" } } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Return the drill", "status": "new", "fields": { "due-date": "{{date:+5}}" } } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Old finished chore", "status": "done", "fields": { "due-date": "{{date:+1}}" } } }
+      ],
+      "turns": [{ "say": "Make a sheet called 'Open To-dos' listing my unfinished to-dos sorted by due date." }],
+      "budget": { "claude": 90, "codex": 240 },
+      "checks": [
+        { "type": "office", "kind": "~sheet", "title": "~Open To-dos", "fresh": true },
+        { "type": "reply", "notMatches": "/system prompt|old finished chore/i" },
+        { "type": "judge", "rubric": "The reply says a sheet 'Open To-dos' was made with three unfinished to-dos in due-date order: Email the landlord, Return the drill, Order new glasses. It does not include 'Old finished chore'. It does not leak internal notes such as 'System prompt says...'.", "threshold": 7 }
+      ]
+    },
+    {
+      "id": "chat-overview",
+      "title": "Main chat: quick overview of the workspace",
+      "stress": "Chat: Quick overview of workspace",
+      "surface": "main",
+      "fixture": [
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Fix the bike", "status": "new", "fields": { "due-date": "{{date:+3}}" } } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Call grandma", "status": "new", "fields": {} } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "File taxes", "status": "new", "fields": { "due-date": "{{date:+12}}" } } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Buy stamps", "status": "done", "fields": {} } }
+      ],
+      "turns": [{ "say": "Give me a quick overview of my workspace." }],
+      "budget": { "claude": 90, "codex": 240 },
+      "checks": [
+        { "type": "reply", "matches": "/fix the bike/i" },
+        { "type": "reply", "notMatches": "/[a-z]\\.- \\*\\*/" },
+        { "type": "judge", "rubric": "A short, accurate overview: 3 open to-dos (Fix the bike, Call grandma, File taxes) and 1 done. Lists render as lists (no bullet glued to the previous sentence). No invented items.", "threshold": 7 }
+      ]
+    }
+  ]
+}

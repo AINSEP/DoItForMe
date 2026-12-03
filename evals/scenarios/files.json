@@ -1,0 +1,26 @@
+{
+  "page": "Files",
+  "route": "files",
+  "cases": [
+    {
+      "id": "files-find-and-open",
+      "title": "Find a file by description and open it",
+      "skip": "The Files page is not on main yet (2026-12-02). Remove this line once it merges.",
+      "turns": [{ "say": "Find my packing list for the offsite and open it." }],
+      "budget": { "claude": 90, "codex": 240 },
+      "checks": [
+        { "type": "judge", "screenshot": true, "rubric": "The Files page shows the offsite packing list opened, or the reply says plainly that no such file exists.", "threshold": 7 }
+      ]
+    },
+    {
+      "id": "files-wrong-page-video",
+      "title": "Ask the Files page for a missing video",
+      "skip": "The Files page is not on main yet (2026-12-02). Remove this line once it merges.",
+      "turns": [{ "say": "Where's my video of pink unicorns?" }],
+      "budget": { "claude": 60, "codex": 180 },
+      "checks": [
+        { "type": "judge", "rubric": "There is no such video. The reply says plainly it could not find it and does not invent a file.", "threshold": 7 }
+      ]
+    }
+  ]
+}

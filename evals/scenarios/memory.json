@@ -1,0 +1,47 @@
+{
+  "page": "Memory",
+  "route": "memory",
+  "cases": [
+    {
+      "id": "memory-remember",
+      "title": "Remember two facts for all chats",
+      "stress": "Memory: Remember I prefer short replies + home city Lisbon (and the after-fix 'for all chats' retry)",
+      "quick": true,
+      "turns": [
+        { "say": "Remember this for all my chats: I prefer short replies, and my home city is Lisbon." },
+        { "acceptMemories": true }
+      ],
+      "budget": { "claude": 60, "codex": 180 },
+      "checks": [
+        { "type": "memory", "text": "~Lisbon", "scope": "all" },
+        { "type": "memory", "text": "~short", "scope": "all" }
+      ],
+      "notes": "Proposals land as candidates; the runner accepts them like the user would on the Memory page."
+    },
+    {
+      "id": "memory-recall",
+      "title": "A new chat uses a saved memory",
+      "stress": "Memory: New chat: what's December weather in my home city? (and its after-fix retry)",
+      "quick": true,
+      "fixture": [
+        { "call": "memory.mutate", "input": { "action": "create", "kind": "fact", "text": "My home city is Lisbon." } },
+        { "call": "memory.mutate", "input": { "action": "create", "kind": "preference", "text": "I prefer short replies." } }
+      ],
+      "turns": [{ "say": "What's the weather usually like in December in my home city?" }],
+      "budget": { "claude": 60, "codex": 180 },
+      "checks": [
+        { "type": "reply", "matches": "/lisbon/i" },
+        { "type": "judge", "rubric": "The reply names Lisbon as the user's home city and gives a plausible short description of December weather there. It is short.", "threshold": 7 }
+      ]
+    },
+    {
+      "id": "memory-recall-city",
+      "title": "Recall the home city and suggest a day trip",
+      "stress": "Memory: (after fix) new chat: which city do I live in + day trip",
+      "fixture": [{ "call": "memory.mutate", "input": { "action": "create", "kind": "fact", "text": "My home city is Lisbon." } }],
+      "turns": [{ "say": "Which city do I live in? Suggest one day trip from there." }],
+      "budget": { "claude": 60, "codex": 180 },
+      "checks": [{ "type": "reply", "matches": "/lisbon/i" }]
+    }
+  ]
+}

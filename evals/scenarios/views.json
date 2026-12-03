@@ -1,0 +1,39 @@
+{
+  "page": "Views",
+  "route": "chat",
+  "cases": [
+    {
+      "id": "views-my-week",
+      "title": "Build and pin a page with a table of open to-dos",
+      "stress": "Views: Build 'My Week' page with open to-dos table, pin it (and the 'table is empty' follow-up)",
+      "fixture": [
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Prepare slides", "status": "new", "fields": { "due-date": "{{date:+2}}" } } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Book the venue", "status": "new", "fields": { "due-date": "{{date:+4}}" } } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Already sorted", "status": "done", "fields": {} } }
+      ],
+      "turns": [{ "say": "Build a page called 'My Week' with a table of my to-dos that are not done, and pin it to the sidebar. Then open it." }],
+      "budget": { "claude": 150, "codex": 400 },
+      "checks": [
+        { "type": "sql", "query": "SELECT id FROM editable_views WHERE pinned = 1 AND (page_meta LIKE '%My Week%' OR draft LIKE '%My Week%')", "min": 1 },
+        { "type": "judge", "screenshot": true, "rubric": "The 'My Week' page is open and its table lists 'Prepare slides' and 'Book the venue' (not 'Already sorted'). An empty table, or a warning such as 'The binding result does not match this component slot', fails.", "threshold": 7 }
+      ]
+    },
+    {
+      "id": "views-fix-empty",
+      "title": "Fix a page whose table came out empty",
+      "stress": "Views: Table is empty, fix it to list not-done to-dos",
+      "fixture": [
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Prepare slides", "status": "new", "fields": { "due-date": "{{date:+2}}" } } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Book the venue", "status": "new", "fields": { "due-date": "{{date:+4}}" } } }
+      ],
+      "turns": [
+        { "say": "Build a page called 'Week Board' with a table of to-dos whose status is 'open', pin it and open it." },
+        { "say": "Check the table on Week Board. If it is empty, fix it so it lists my to-dos that are not done." }
+      ],
+      "budget": { "claude": 200, "codex": 500 },
+      "checks": [
+        { "type": "judge", "screenshot": true, "rubric": "The Week Board page (or the reply) shows a table listing 'Prepare slides' and 'Book the venue'. The assistant either verified the table or honestly said it cannot see the rendered page.", "threshold": 6 }
+      ]
+    }
+  ]
+}

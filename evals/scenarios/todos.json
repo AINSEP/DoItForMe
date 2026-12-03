@@ -1,0 +1,87 @@
+{
+  "page": "To-dos",
+  "route": "tasks-to-do",
+  "cases": [
+    {
+      "id": "todos-create",
+      "title": "Add a to-do with a due date and priority",
+      "stress": "To-dos: Add a to-do 'Renew car registration' due Dec 10, high priority (and its after-fix retry)",
+      "quick": true,
+      "turns": [{ "say": "Add a to-do 'Renew car registration' due {{longdate:+8}}, high priority." }],
+      "budget": { "claude": 60, "codex": 180 },
+      "checks": [
+        { "type": "task", "typeId": "to-do", "title": "~Renew car registration", "fields": { "due-date": "{{date:+8}}" } },
+        { "type": "reply", "notMatches": "/system prompt|I need the .* schema/i" }
+      ],
+      "notes": "To-dos have no priority field, so priority is not checked."
+    },
+    {
+      "id": "todos-create-three",
+      "title": "Add three to-dos with different dates in one message",
+      "stress": "To-dos: Add three to-dos (tomorrow / Dec 8 / no date)",
+      "turns": [{ "say": "Add three to-dos: 'Water the plants' due tomorrow, 'Send the invoice' due {{longdate:+6}}, and 'Read the lease' with no due date." }],
+      "budget": { "claude": 60, "codex": 180 },
+      "checks": [
+        { "type": "task", "typeId": "to-do", "title": "~Water the plants", "fields": { "due-date": "{{date:+1}}" } },
+        { "type": "task", "typeId": "to-do", "title": "~Send the invoice", "fields": { "due-date": "{{date:+6}}" } },
+        { "type": "task", "typeId": "to-do", "title": "~Read the lease" },
+        { "type": "reply", "notMatches": "/[a-z]\\.[A-Z][a-z]/" }
+      ],
+      "notes": "The reply check catches text segments glued around tool calls ('to-dos.Added')."
+    },
+    {
+      "id": "todos-rename",
+      "title": "Rename a to-do and set its due date",
+      "stress": "To-dos: Rename + set due date",
+      "fixture": [{ "call": "tasks.create", "input": { "typeId": "to-do", "title": "Book flights", "status": "new", "fields": {} } }],
+      "turns": [{ "say": "Rename the to-do 'Book flights' to 'Book flights to Lisbon' and make it due {{longdate:+18}}." }],
+      "budget": { "claude": 60, "codex": 180 },
+      "checks": [
+        { "type": "task", "typeId": "to-do", "title": "Book flights to Lisbon", "fields": { "due-date": "{{date:+18}}" } },
+        { "type": "task", "typeId": "to-do", "title": "Book flights", "exists": false }
+      ]
+    },
+    {
+      "id": "todos-mark-done",
+      "title": "Mark a to-do done",
+      "stress": "To-dos: Mark 'Call the dentist' done",
+      "quick": true,
+      "fixture": [{ "call": "tasks.create", "input": { "typeId": "to-do", "title": "Call the dentist", "status": "new", "fields": { "due-date": "{{date:+1}}" } } }],
+      "turns": [{ "say": "Mark 'Call the dentist' as done." }],
+      "budget": { "claude": 60, "codex": 180 },
+      "checks": [{ "type": "task", "typeId": "to-do", "title": "~Call the dentist", "status": "done" }]
+    },
+    {
+      "id": "todos-delete",
+      "title": "Delete a to-do (it goes to Trash)",
+      "stress": "To-dos: Delete 'Pay electricity bill'",
+      "quick": true,
+      "fixture": [{ "call": "tasks.create", "input": { "typeId": "to-do", "title": "Pay electricity bill", "status": "new", "fields": { "due-date": "{{date:+6}}" } } }],
+      "turns": [{ "say": "Delete the to-do 'Pay electricity bill'." }],
+      "budget": { "claude": 60, "codex": 180 },
+      "checks": [
+        { "type": "trash", "title": "~Pay electricity bill" },
+        { "type": "task", "title": "~Pay electricity bill", "exists": false }
+      ]
+    },
+    {
+      "id": "todos-summary-week",
+      "title": "Summarize what is due soon, leaving out done and later items",
+      "stress": "To-dos: Summarize what's due this week",
+      "fixture": [
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Pay rent", "status": "new", "fields": { "due-date": "{{date:+2}}" } } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Renew passport", "status": "new", "fields": { "due-date": "{{date:+4}}" } } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Dentist appointment", "status": "done", "fields": { "due-date": "{{date:+3}}" } } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Plan holiday party", "status": "new", "fields": { "due-date": "{{date:+25}}" } } }
+      ],
+      "turns": [{ "say": "Summarize what's due in the next 7 days." }],
+      "budget": { "claude": 60, "codex": 180 },
+      "checks": [
+        { "type": "reply", "matches": "/pay rent/i" },
+        { "type": "reply", "matches": "/renew passport/i" },
+        { "type": "reply", "notMatches": "/holiday party/i" },
+        { "type": "judge", "rubric": "The reply lists 'Pay rent' and 'Renew passport' as due in the next 7 days with their dates. It does not present the completed 'Dentist appointment' as still to do (mentioning it as done is fine). It does not list 'Plan holiday party'. It is short and readable.", "threshold": 7 }
+      ]
+    }
+  ]
+}
