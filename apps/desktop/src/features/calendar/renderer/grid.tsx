@@ -107,7 +107,7 @@ export function CalendarGrid({ data, saving, createDraft, select, shift, ...port
     <FullCalendar ref={calendar} plugins={plugins} locales={[es]} locale={locale === 'es' ? 'es' : 'en'}
       initialView={views[context.range?.view ?? 'month']} initialDate={context.range?.date}
       headerToolbar={{ start: 'title', center: 'backRange,nextRange todayRange', end: 'monthView,weekView,dayView,listView' }}
-      customButtons={buttons} height="auto" dayMaxEvents={3} nowIndicator scrollTime="07:00:00" eventInteractive forceEventDuration
+      customButtons={buttons} height="auto" dayMaxEvents={3} nowIndicator eventInteractive forceEventDuration
       events={entries}
       datesSet={({ view }) => rangeChanged(view.calendar)}
       dateClick={({ view, date, dateStr, allDay }) => {
