@@ -470,6 +470,16 @@
         "office.export"
       ]
     },
+    "ipc difm:commands:invoke/phone.open": {
+      "tools": [
+        "phone.open"
+      ]
+    },
+    "ipc difm:commands:invoke/task.open": {
+      "tools": [
+        "task.open"
+      ]
+    },
     "ipc difm:commands:invoke/pdf.export": {
       "reason": "human-decision",
       "note": "The owner chooses the download destination.",

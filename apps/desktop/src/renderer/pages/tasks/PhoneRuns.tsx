@@ -16,7 +16,9 @@ function PhoneQueueError({ error }: { error: string }) {
   return error ? <p role="alert">{t(error)}</p> : null;
 }
 
-export function PhoneRunList({ bridge }: { bridge: PhoneRunsBridge }) {
+type OpenPhoneRun = NonNullable<PhoneRunsBridge['open']>;
+
+export function PhoneRunList({ bridge, openRun }: { bridge: PhoneRunsBridge; openRun: OpenPhoneRun }) {
   const { t, number } = useFormats();
   const open = useTaskAction();
   const [pages, setPages] = useState<number[]>([]);
@@ -32,17 +34,17 @@ export function PhoneRunList({ bridge }: { bridge: PhoneRunsBridge }) {
       onPrevious={() => setPages(pages.slice(0, -1))}
       onNext={() => { if (data?.next !== undefined) setPages([...pages, data.next]); }} />
 
-    {data && <PhoneQueueRows runs={data.runs} open={bridge.open} showError={open.run} />}
+    {data && <PhoneQueueRows runs={data.runs} open={openRun} showError={open.run} />}
   </section>;
 }
 
 function PhoneQueueRows({ runs, open, showError }: {
-  runs: PhoneRunSummary[]; open: PhoneRunsBridge['open']; showError: ReturnType<typeof useTaskAction>['run'];
+  runs: PhoneRunSummary[]; open: OpenPhoneRun; showError: ReturnType<typeof useTaskAction>['run'];
 }) {
   const { t, date } = useFormats();
   return <ul className="difm-phone-queue">{runs.map((run) => <li key={run.id}>
     <a href={phoneRunHash(run.id)} title={run.title} onClick={(event) => {
-      if (!open || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       showError({ work: async () => { location.hash = (await open({ id: run.id })).href; } });
     }}>{run.title}</a>

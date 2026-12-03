@@ -6,6 +6,8 @@ import type { deckGet, SlideDeck } from '../../../contracts/slides.ts';
 import type { EditorDownload } from '../../../contracts/embedded-editors.ts';
 import { editorExportInput } from '../../../contracts/embedded-editors.ts';
 import { assistantCorner } from '../../../contracts/assistant-context.ts';
+import type { PhoneRunsBridge } from '../../../contracts/phone-runs.ts';
+import type { TasksBridge } from '../../../contracts/tasks.ts';
 
 export { editorExportInput };
 export const assistantMove = z.strictObject({ corner: assistantCorner });
@@ -25,6 +27,8 @@ type RendererCommands = {
   'pdf.set_view': Operation<PdfBridge['view']>;
   'pdf.start_signing': Operation<PdfBridge['startSigning']>;
   'office.export': [z.input<typeof editorExportInput>, EditorDownload];
+  'phone.open': Operation<NonNullable<PhoneRunsBridge['open']>>;
+  'task.open': Operation<NonNullable<TasksBridge['open']>>;
 };
 
 export const rendererCommandId = z.enum({
@@ -40,6 +44,8 @@ export const rendererCommandId = z.enum({
   'pdf.set_view': 'pdf.set_view',
   'pdf.start_signing': 'pdf.start_signing',
   'office.export': 'office.export',
+  'phone.open': 'phone.open',
+  'task.open': 'task.open',
 } satisfies { [Id in keyof RendererCommands]: Id });
 
 export const rendererCommandCall = z.strictObject({ id: rendererCommandId, input: z.unknown() });

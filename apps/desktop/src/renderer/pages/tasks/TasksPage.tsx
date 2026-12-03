@@ -1,12 +1,13 @@
 import type { ChatBridge } from '../../../contracts/bridge.ts';
 import { useTaskRoute } from '../../../features/tasks-run/renderer/index.ts';
+import { invoke } from '../../bridge.ts';
 import { ActionRunModes } from '../action-modes/ActionModeViews.tsx';
 import { usePluginText } from '../../i18n/plugin-text.ts';
 import { useT } from '@jini-ai/ui';
 import type { LibrarySurface } from '../library/library-state.ts';
 import { useCallback, useState } from 'react';
 import type { ListedTaskType, TasksBridge } from '../../../contracts/tasks.ts';
-import { Glyph } from '../../components/ShellChrome.tsx';
+import { IconButton } from '../../components/ShellChrome.tsx';
 import { EmptyState, PageHeading } from '../PageLayout.tsx';
 import { useNotificationParameter } from '../notifications/notification-location.ts';
 import { TaskControls, TaskResults } from './TaskBoard.tsx';
@@ -24,7 +25,7 @@ import './tasks.css';
 type Props = { chat?: ChatBridge; phoneRuns?: PhoneRunsBridge; bridge: TasksBridge; library?: LibrarySurface; types: readonly ListedTaskType[]; inbox: boolean; typeId: string | undefined; };
 
 function useTasksView({ bridge, inbox, typeId }: Props) {
-  const { location, open } = useTaskRoute(bridge);
+  const { location, open } = useTaskRoute((input) => invoke('task.open', input));
   const navigation = useTaskAction();
   const change = (patch: Parameters<typeof open>[0]) => navigation.run({ work: async () => { await open({ inbox, ...patch }); } });
   const [creating, setCreating] = useState(false);
@@ -42,10 +43,8 @@ function TaskPageHeader({ inbox, type, canCreate, onNew, onReferences }: {
   const typeText = usePluginText(type?.i18n);
   if (inbox) return <PageHeading title={t('Inbox')} description={t('Tasks that need your attention.')} />;
   return <PageHeading title={type ? typeText(type.plural) : t('All Tasks')} actions={<>
-    <button type="button" className="difm-button" onClick={onReferences}>{t('Reference data')}</button>
-    {canCreate && <button type="button" className="difm-button is-primary" onClick={onNew}>
-      <Glyph name="add-line" /> {' '}{t('New task')}
-    </button>}
+    <IconButton className="difm-button" icon="book-open-line" label={t('Reference data')} onClick={onReferences} />
+    {canCreate && <IconButton className="difm-button is-primary" icon="add-line" label={t('New task')} onClick={onNew} />}
   </>} />;
 }
 
@@ -99,7 +98,7 @@ function InboxQueues({ phones, view, children }: { phones: PhoneRunsBridge; view
       <a href={tasksHref} aria-current={!phone ? 'page' : undefined}>{t('Tasks')}</a>
       <a href={phoneHref} aria-current={phone ? 'page' : undefined}>{t('Phone runs')}</a>
     </nav>
-    {phone ? <PhoneRunList bridge={phones} /> : children}
+    {phone ? <PhoneRunList bridge={phones} openRun={(input) => invoke('phone.open', input)} /> : children}
   </>;
 }
 
