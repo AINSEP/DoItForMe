@@ -1398,6 +1398,7 @@
       "tools": [
         "files.open",
         "files.get",
+        "files.read",
         "tabs.list",
         "tabs.focus",
         "tabs.close",

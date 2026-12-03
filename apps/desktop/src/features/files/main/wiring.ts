@@ -42,6 +42,7 @@ function createFilesView(db: DatabaseSync, changed: () => void) {
     const current: FilesView = { view: 'list', sort: 'name', direction: 'asc', inspector: 'details', ...(row ? JSON.parse(row.state) as Partial<FilesView> : {}) };
     if (!Object.keys(input).length) return current;
     const next = { ...current, ...input };
+    if (JSON.stringify(next) === JSON.stringify(current)) return current;
     write.run(JSON.stringify(next));
     changed();
     return next;

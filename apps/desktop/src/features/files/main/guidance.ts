@@ -2,13 +2,14 @@
 export const filesGuidance = ' Files (sidebar, under Tasks) puts every file, Doc, Sheet, Slides deck, Design board and custom page in folders.'
   + ' To find, show, move or sort the user\'s files, use the commands files.locate, files.list, files.open, files.move,'
   + ' files.folder.create and files.organize (one approval for a whole folder plan). They see all of the user\'s files, not only shared ones.'
-  + ' Use files.locate and then files.open with the item key. Opening files focuses an existing viewer tab or adds one. Use tabs.list, tabs.focus, tabs.close and tabs.reorder to manage viewer tabs. Use the active viewer file and page in workspace context for references such as “this”, and use the relevant Office, PDF, or Library tools for content and editing.';
+  + ' Use files.locate and then files.open with the item key. Opening files focuses an existing viewer tab or adds one. Use tabs.list, tabs.focus, tabs.close and tabs.reorder to manage viewer tabs. Use the active viewer file and page in workspace context for references such as “this”. To read a text, code, CSV or Word file the user has open, call files.read with its key; use the relevant Office or PDF tools for PDFs, sheets and editing.';
 
 export const filesKeywords: Record<string, string> = {
   'files.locate': 'where is my file find locate search video photo image pdf document receipt anywhere all files folder',
   'files.list': 'list files folders browse finder directory unfiled contents what is in folder',
   'files.open': 'open show reveal select view file folder finder files page viewer tab',
   'files.get': 'file details metadata mime type information',
+  'files.read': 'read what is in this file contents text summarize open tab current document',
   'files.tags': 'edit change set file tags labels',
   'files.share': 'share file with assistant stop sharing make private access approval',
   'files.download': 'download export save a copy of file',
