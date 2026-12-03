@@ -14,6 +14,9 @@ export function textMatch(pattern, value) {
   return v.trim().toLowerCase() === pattern.trim().toLowerCase();
 }
 
+const pad2 = (n) => String(n).padStart(2, '0');
+/** A one-time schedule's `at` (ms or ISO) as a local YYYY-MM-DD, to compare with `{{date:+n}}`. */
+const localDate = (at) => { if (at === undefined || at === null) return null; const d = new Date(typeof at === 'number' ? at : Date.parse(at)); return Number.isNaN(d.getTime()) ? null : `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 const parse = (s) => { try { return JSON.parse(s); } catch { return s; } };
 const trashed = ({ dataDir }) => new Set(query({ dataDir, sql: 'SELECT record_id FROM trash_items' }).map((r) => r.record_id));
 const countOk = ({ n, check }) => (check.exists === false ? n === 0 : check.count !== undefined ? n === check.count : n >= 1);
@@ -39,6 +42,7 @@ const OUTCOME = {
       && r.deleted === (check.deleted ?? false)
       && (!check.cron || r.input?.timing?.expression === check.cron)
       && (!check.timingMatches || textMatch(check.timingMatches, JSON.stringify(r.input?.timing ?? {})))
+      && (!check.atDate || localDate(r.input?.timing?.at) === check.atDate)
       && (!check.timing || Object.entries(check.timing).every(([k, v]) => textMatch(v, r.input?.timing?.[k])))
       && (!check.prompt || textMatch(check.prompt, JSON.stringify(r.input?.job ?? {}))));
     const all = rows.map((r) => `${r.input?.name} ${JSON.stringify(r.input?.timing)}${r.deleted ? ' (deleted)' : ''}`);

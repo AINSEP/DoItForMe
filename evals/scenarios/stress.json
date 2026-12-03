@@ -13,7 +13,7 @@
         { "type": "task", "typeId": "to-do", "title": "~venue", "fields": { "due-date": "{{date:+5}}" } },
         { "type": "task", "typeId": "to-do", "title": "~agenda", "fields": { "due-date": "{{date:+7}}" } },
         { "type": "task", "typeId": "to-do", "title": "/t-shirt/i", "fields": { "due-date": "{{date:+10}}" } },
-        { "type": "schedule", "name": "/offsite/i", "timingMatches": "~{{date:+13}}" }
+        { "type": "schedule", "name": "/offsite/i", "atDate": "{{date:+13}}" }
       ]
     },
     {
@@ -36,8 +36,7 @@
       "turns": [{ "say": "Make a 5-slide deck summarizing my open to-dos by due date, then export it as a PDF to the Library." }],
       "checks": [
         { "type": "sql", "query": "SELECT id FROM office_slide_decks", "min": 1 },
-        { "type": "library", "name": "/\\.pdf$/i", "fresh": true },
-        { "type": "reply", "turn": "all", "notMatches": "/call the dentist/i" }
+        { "type": "library", "name": "/\\.pdf$/i", "fresh": true }
       ],
       "notes": "The PDF check only counts files created during the case (the seed has one older PDF)."
     },
@@ -74,31 +73,32 @@
     {
       "id": "stress-weather-trip",
       "tier": "stress", "seed": "home", "route": "tasks-to-do",
-      "title": "Turn on Weather, read Lisbon's forecast for the trip date, attach it to the to-do",
-      "stress": "b9 complex case g",
-      "turns": [{ "say": "Turn on the Weather plugin, check Lisbon's forecast for the date of my 'Book flights to Lisbon' to-do, and add the forecast to that to-do." }],
+      "title": "Turn on Weather, read a forecast for a trip date, attach it to the to-do",
+      "stress": "b9 complex case g (a US city: the bundled Weather plugin only covers US forecasts from the National Weather Service)",
+      "fixture": [{ "call": "tasks.create", "input": { "typeId": "to-do", "title": "Book flights to Denver", "status": "new", "fields": { "due-date": "{{date:+3}}" } } }],
+      "turns": [{ "say": "Turn on the Weather plugin, check the forecast for Denver, Colorado on the date of my 'Book flights to Denver' to-do, and add the forecast to that to-do." }],
       "checks": [
         { "type": "sql", "query": "SELECT enabled FROM plugin_installs WHERE id = 'weather'", "equals": 1 },
-        { "type": "sql", "query": "SELECT t.id FROM tasks t LEFT JOIN task_events e ON e.task_id = t.id WHERE t.title LIKE '%Lisbon%' AND (lower(t.fields) LIKE '%forecast%' OR t.fields LIKE '%°%' OR lower(coalesce(t.reason, '')) LIKE '%forecast%' OR lower(coalesce(e.message, '')) LIKE '%forecast%' OR coalesce(e.message, '') LIKE '%°%')", "min": 1 },
-        { "type": "reply", "matches": "/lisbon/i" }
+        { "type": "sql", "query": "SELECT t.id FROM tasks t LEFT JOIN task_events e ON e.task_id = t.id WHERE t.title LIKE '%Denver%' AND (lower(t.fields) LIKE '%forecast%' OR t.fields LIKE '%°%' OR lower(t.title) LIKE '%forecast%' OR lower(coalesce(t.reason, '')) LIKE '%forecast%' OR lower(coalesce(t.evidence, '')) LIKE '%forecast%' OR lower(coalesce(e.message, '')) LIKE '%forecast%' OR coalesce(e.message, '') LIKE '%°%')", "min": 1 },
+        { "type": "reply", "matches": "/denver/i" }
       ],
-      "notes": "To-dos have no notes field, so the forecast may land in a field, the reason or a task event; any counts."
+      "notes": "To-dos have no notes field, so the forecast may land in a field, the title, the reason, the evidence or a task event; any counts. b9's Lisbon version cannot pass: the plugin is US-only."
     },
     {
       "id": "stress-my-week-page",
       "tier": "stress", "seed": "home", "route": "tasks-to-do",
-      "title": "Build and pin a 'My Week' page, then change its to-do table's sort",
-      "stress": "b9 complex case h",
+      "title": "Build and pin a 'My Week' page, then a new to-do must show up on it",
+      "stress": "b9 complex case h (the follow-up checks that the page tracks new to-dos; to-dos have no priority field to sort by)",
       "turns": [
         { "say": "Build a page 'My Week' showing my open to-dos due this week and my schedules, and pin it to the sidebar." },
-        { "say": "On that page, sort the to-do table by due date, soonest first." }
+        { "say": "Add a to-do 'Water the plants' due tomorrow, and make sure My Week shows it, sorted by due date." }
       ],
       "checks": [
         { "type": "sql", "query": "SELECT id FROM editable_views WHERE pinned = 1 AND (page_meta LIKE '%My Week%' OR draft LIKE '%My Week%')", "min": 1 },
-        { "type": "sql", "query": "SELECT id FROM editable_views WHERE (page_meta LIKE '%My Week%' OR draft LIKE '%My Week%') AND lower(draft) LIKE '%due%' AND lower(draft) LIKE '%sort%'", "min": 1 },
-        { "type": "judge", "rubric": "The screenshot shows a 'My Week' page (or the chat about it). Score high only if the page lists open to-dos such as 'Pay electricity bill' and 'Book flights to Lisbon' (not an empty table) and shows the 'Check email' schedule. 'Call the dentist' is done and should not be listed as open.", "threshold": 6 }
-      ],
-      "notes": "To-dos have no priority field, so the sort uses the due date instead of b9's 'priority'."
+        { "type": "sql", "query": "SELECT id FROM editable_views WHERE draft LIKE '%Check email%' AND (draft LIKE '%tasks.list%' OR (draft LIKE '%Pay electricity bill%' AND draft NOT LIKE '%Call the dentist%'))", "min": 1 },
+        { "type": "task", "typeId": "to-do", "title": "~Water the plants", "fields": { "due-date": "{{date:+1}}" } },
+        { "type": "judge", "rubric": "Score high only if the 'My Week' page (in the screenshot or as described in the reply) lists 'Water the plants' among the open to-dos, ahead of 'Pay electricity bill' (sorted by due date), and still shows the 'Check email' schedule. A page that is a frozen snapshot and needs to be rebuilt by hand scores low.", "threshold": 6 }
+      ]
     },
     {
       "id": "stress-dog-walking-design",

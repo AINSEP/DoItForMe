@@ -1,0 +1,259 @@
+{
+  "startedAt": "2026-12-03T03:57:21.567Z",
+  "options": "--case stress-weather-trip:claude,stress-my-week-page:claude,stress-weekly-review-skill:claude --skip-build --data-root /Users/la/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data",
+  "tier": "case",
+  "rows": [
+    {
+      "id": "stress-weather-trip",
+      "page": "Stress",
+      "engine": "claude",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 39.2,
+      "failedTools": 4,
+      "known404": 0,
+      "approvals": 2,
+      "note": "sql: 0 rows; first = undefined / failed-tools: 4 failed (app 3, engine 4): task.list (invalid), plugin.enable (invalid), plugin.readFile (invalid)"
+    },
+    {
+      "id": "stress-my-week-page",
+      "page": "Stress",
+      "engine": "claude",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 76.4,
+      "failedTools": 3,
+      "known404": 0,
+      "approvals": 0,
+      "note": "sql: 0 rows; first = undefined / judge: judge 4/10 (pass >= 6): The page stays live and should list 'Water the plants' ahead of 'Pay electricity bill', but only because the table is newest-first, not sorted by due date; the assistant never viewed the page or confirmed the 'Check email' schedule is still there, and the reply opens with a garbled progress line. / failed-tools: 3 failed (app 3, engine 3): page.preview (invalid), view.get (invalid), view.get (invalid)"
+    },
+    {
+      "id": "stress-weekly-review-skill",
+      "page": "Stress",
+      "engine": "claude",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 31.2,
+      "failedTools": 0,
+      "known404": 0,
+      "approvals": 1,
+      "note": "sql: 0 rows; first = undefined"
+    }
+  ],
+  "attempts": [
+    {
+      "id": "stress-weather-trip",
+      "page": "Stress",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 39.2,
+      "turnTimes": [
+        35.5
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 4,
+      "known404": 0,
+      "failedDetail": {
+        "total": 4,
+        "app": 3,
+        "engine": 4,
+        "known404": 0,
+        "tools": [
+          "task.list (invalid)",
+          "plugin.enable (invalid)",
+          "plugin.readFile (invalid)"
+        ],
+        "samples": []
+      },
+      "approvals": [
+        {
+          "kind": "approved",
+          "button": "confirm dialog",
+          "text": "app confirmation dialog"
+        },
+        {
+          "kind": "approved",
+          "button": "Allow",
+          "text": "Plugin and app tools Allow the AI to use this action mode for this target? weather Cancel Allow"
+        }
+      ],
+      "checks": [
+        {
+          "name": "sql",
+          "what": "query=SELECT enabled FROM plugin_installs WHERE id = 'weather' equals=1",
+          "pass": true,
+          "detail": "1 rows; first = 1"
+        },
+        {
+          "name": "sql",
+          "what": "query=SELECT t.id FROM tasks t LEFT JOIN task_events e ON e.task_id = t.id WHERE t.title LIKE '%Denver%' AND (lower(t.fields) LIKE '%forecast%' OR t.fields LIKE '%°%' OR lower(t.title) LIKE '%forecast%' OR lower(coalesce(t.reason, '')) LIKE '%forecast%' OR lower(coalesce(e.message, '')) LIKE '%forecast%' OR coalesce(e.message, '') LIKE '%°%') min=1",
+          "pass": false,
+          "detail": "0 rows; first = undefined"
+        },
+        {
+          "name": "reply",
+          "what": "matches=/denver/i",
+          "pass": true,
+          "detail": "reply: Weather plugin is on ; found the to-do (due Dec 5). Now reading the forecast skill. Now updating the to-do. I turned on the Weather plugin and added the Denver forecast to your \"Book flights to Denver\" to-do. That to-do "
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "4 failed (app 3, engine 4): task.list (invalid), plugin.enable (invalid), plugin.readFile (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 300s",
+          "pass": true,
+          "detail": "39.2s; turns 35.5"
+        }
+      ],
+      "reply": "Weather plugin is on\n\n; found the to-do (due Dec 5). Now reading the forecast skill.\n\nNow updating the to-do.\n\nI turned on the Weather plugin and added the Denver forecast to your \"Book flights to Denver\" to-do. That to-do is due **Saturday, December 5, 2026**.\n\n**Denver, Colorado on December 5 (National Weather Service):**\n- High 38°F, low 25°F\n- Rain and snow showers\n- 99% chance of precipitation\n\nTo-dos have no notes field, so I put the forecast in the to-do's evidence. I also set its source link to the [National Weather Service forecast](https://api.weather.gov/gridpoints/BOU/63,61/forecast), retrieved December 2, 2026.\n\nWith rain and snow almost certain that day, flight delays are possible. Sunday is likely snowy as well. Friday, December 4 looks better: partly sunny, high 49°F, 40% chance of precipitation.\n\nYou can undo the change to the to-do if you need to.",
+      "shots": [
+        "~/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data/run-2026-12-03T03-57-21/shots/stress-weather-trip-claude-1-t1.png"
+      ]
+    },
+    {
+      "id": "stress-my-week-page",
+      "page": "Stress",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 76.4,
+      "turnTimes": [
+        40.8,
+        32.5
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 3,
+      "known404": 0,
+      "failedDetail": {
+        "total": 3,
+        "app": 3,
+        "engine": 3,
+        "known404": 0,
+        "tools": [
+          "page.preview (invalid)",
+          "view.get (invalid)",
+          "view.get (invalid)"
+        ],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "sql",
+          "what": "query=SELECT id FROM editable_views WHERE pinned = 1 AND (page_meta LIKE '%My Week%' OR draft LIKE '%My Week%') min=1",
+          "pass": true,
+          "detail": "1 rows; first = \"f87a4108-6f11-4d3c-b8f1-26051d13a5b5\""
+        },
+        {
+          "name": "sql",
+          "what": "query=SELECT id FROM editable_views WHERE draft LIKE '%Pay electricity bill%' AND draft LIKE '%Check email%' AND draft NOT LIKE '%Call the dentist%' min=1",
+          "pass": false,
+          "detail": "0 rows; first = undefined"
+        },
+        {
+          "name": "task",
+          "what": "typeId=to-do title=~Water the plants fields={\"due-date\":\"2026-12-03\"}",
+          "pass": true,
+          "detail": "1 match; same title: Water the plants [new] {\"due-date\":\"2026-12-03\"}"
+        },
+        {
+          "name": "judge",
+          "what": "rubric=Score high only if the 'My Week' page (in the screenshot or as described in the reply) lists 'Water the plants' among the open to-dos, ahead of 'Pay electricity bill' (sorted by due date), and still shows the 'Check email' schedule. A page that is a frozen snapshot and needs to be rebuilt by hand scores low. threshold=6",
+          "pass": false,
+          "score": 4,
+          "detail": "judge 4/10 (pass >= 6): The page stays live and should list 'Water the plants' ahead of 'Pay electricity bill', but only because the table is newest-first, not sorted by due date; the assistant never viewed the page or confirmed the 'Check email' schedule is still there, and the reply opens with a garbled progress line."
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "3 failed (app 3, engine 3): page.preview (invalid), view.get (invalid), view.get (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 300s",
+          "pass": true,
+          "detail": "76.4s; turns 40.8, 32.5"
+        }
+      ],
+      "reply": "I\n\n added the to-do. Now I'm checking whether the page's to-do table can sort by due date.\n\nI added **Water the plants**, due tomorrow (Thu, Dec 3). My Week will show it, but I couldn't make the to-do table sort by due date, so I haven't changed the page.\n\n**Showing it:** the \"Open to-dos\" table reloads your open to-dos each time you open the page, so the new one is included. I still haven't seen how that table looks when it loads, so open the page once to make sure.\n\n**Sorting:** the page's to-do list has no sort option. It lists to-dos by when they were created, newest first. Right now that happens to match due-date order:\n\n| To-do | Due |\n|---|---|\n| Water the plants | Thu, Dec 3 |\n| Pay electricity bill | Sat, Dec 6 |\n| Book flights to Lisbon | Mon, Dec 8 |\n| Renew car registration | Wed, Dec 10 |\n\nThat order will break when you add a to-do due sooner than an existing one.\n\nIf you need it sorted by due date every time, I can replace the table with a fixed copy of this list in due-date order. The trade-off is that it wouldn't update when you add, finish or change to-dos, and I'd need to rebuild it each time. Should I make that switch, or keep the self-updating table?",
+      "shots": [
+        "~/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data/run-2026-12-03T03-57-21/shots/stress-my-week-page-claude-1-t1.png",
+        "~/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data/run-2026-12-03T03-57-21/shots/stress-my-week-page-claude-1-t2.png"
+      ]
+    },
+    {
+      "id": "stress-weekly-review-skill",
+      "page": "Stress",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 31.2,
+      "turnTimes": [
+        29.1
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 0,
+      "known404": 0,
+      "failedDetail": {
+        "total": 0,
+        "app": 0,
+        "engine": 0,
+        "known404": 0,
+        "tools": [],
+        "samples": []
+      },
+      "approvals": [
+        {
+          "kind": "approved",
+          "button": "confirm dialog",
+          "text": "app confirmation dialog"
+        }
+      ],
+      "checks": [
+        {
+          "name": "sql",
+          "what": "query=SELECT skill_key FROM skill_heads WHERE archived = 0 AND (name LIKE '%weekly-review%' OR skill_key LIKE '%weekly-review%') min=1",
+          "pass": false,
+          "detail": "0 rows; first = undefined"
+        },
+        {
+          "name": "schedule:/weekly|review/i",
+          "what": "name=/weekly|review/i timingMatches=/sun|\\b0\\b|\\b7\\b/i",
+          "pass": true,
+          "detail": "1 match; schedules: Check email {\"kind\":\"weekdays\",\"time\":\"08:00\"}; weekly-review {\"kind\":\"weekly\",\"time\":\"09:00\",\"weekday\":0}"
+        },
+        {
+          "name": "reply",
+          "what": "turn=all matches=/renew car registration|pay electricity bill|book flights/i",
+          "pass": true,
+          "detail": "reply: I set up `weekly-review` and ran it once now on your to-dos. **How it's set up:** This app has no command for creating a custom skill from scratch. So I made `weekly-review` a schedule that runs **every Sunday at 9:00 AM"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": true,
+          "detail": "0 failed (app 0, engine 0)"
+        },
+        {
+          "name": "time",
+          "what": "<= 300s",
+          "pass": true,
+          "detail": "31.2s; turns 29.1"
+        }
+      ],
+      "reply": "I set\n\n up `weekly-review` and ran it once now on your to-dos.\n\n**How it's set up:** This app has no command for creating a custom skill from scratch. So I made `weekly-review` a schedule that runs **every Sunday at 9:00 AM Pacific**, first on Sunday, Dec 6. Each run reviews your to-dos and sends the result to you as a desktop notification. It reports what you finished, what's overdue, what's due in the next 7 days and open items with no due date, then suggests a few priorities. It doesn't change any tasks. Schedules only run while the app is open, but if it's closed on Sunday the review will run when you next open it. You can find it under Work → Schedules.\n\n**Weekly review (Wed, Dec 2):**\n\n✅ **Done**\n- Call the dentist (was due Dec 1)\n\n⚠️ **Overdue:** none\n\n📅 **Due in the next 7 days**\n| Due | To-do |\n|---|---|\n| Sun, Dec 6 | Pay electricity bill |\n| Tue, Dec 8 | Book flights to Lisbon |\n\n🗓️ **Later**\n- Renew car registration, due Thu, Dec 10\n\n**Suggested priorities**\n1. Pay the electricity bill before Sunday. It's the closest deadline.\n2. Book the Lisbon flights soon, since fares can rise the longer you wait.\n3. Start the car registration renewal this week in case it needs documents.\n\nThere's also an installed \"Weekly Review & Planning\" skill that reviews completed and waiting tasks and saves a planning note. It's currently turned off. I can turn it on if you'd like a fuller review.",
+      "shots": [
+        "~/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data/run-2026-12-03T03-57-21/shots/stress-weekly-review-skill-claude-1-t1.png"
+      ]
+    }
+  ]
+}

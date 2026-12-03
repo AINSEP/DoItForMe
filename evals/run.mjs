@@ -92,8 +92,9 @@ async function settle({ page }) {
 async function openApp({ url }) {
   const context = await chromium.browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
-  await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => Boolean(window.difm), null, { timeout: 120_000 });
+  // The first load of a fresh host compiles the renderer through Vite; under load that can take minutes.
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 });
+  await page.waitForFunction(() => Boolean(window.difm), null, { timeout: 180_000 });
   // A fresh data dir scans the installed engines on start; wait until Claude Code or Codex is listed.
   await page.waitForFunction(async () => (await window.difm.chat.listAgents()).some((a) => a.available), null, { timeout: 90_000, polling: 1000 }).catch(() => log('  no engine listed yet'));
   await page.waitForTimeout(1500);
