@@ -301,15 +301,19 @@ function pluginTurn({ chat, turn, approvals, signal }: { chat: DesktopChat; turn
 }
 
 async function executeChat({ ports, input, turn, signal, approvals }: { ports: ChatIpcPorts; input: ChatStart; turn: ChatAgUiTurn; signal: AbortSignal; approvals?: ChatAgUiApprovals }) {
+  const receivedAt = performance.now();
   const handled = await executeCredentialTurn({ ports, input, turn, signal });
   if (handled) return handled;
-  const [chat] = await Promise.all([ports.ready, ports.modelsReady?.()]);
+  // Codex resolves and validates its model against the actual launch context in the executor.
+  // The picker refresh can include unrelated engines and must not hold that launch.
+  const [chat] = await Promise.all([ports.ready, input.agentId === 'codex' ? undefined : ports.modelsReady?.()]);
   assertChatEngine(chat, input);
   await ports.runs?.drain();
   signal.throwIfAborted();
   if (turn.owner === 'external') await ports.conversations.ensure({ id: input.conversationId });
   const { agentPlugins, forgetPlugins } = pluginTurn({ chat, turn, approvals, signal });
-  const { link, dispose } = await launchChatTurn({ chat, ports, input, turn, signal, agentPlugins }).catch((error: unknown) => { forgetPlugins(); throw error; });
+  const { link, dispose } = await chat.measureStartup(input.agentId, () => launchChatTurn({ chat, ports, input, turn, signal, agentPlugins }), receivedAt)
+    .catch((error: unknown) => { forgetPlugins(); throw error; });
   const { runId } = link;
   turn.daemonRunId = runId;
   const cancel = () => chat.host.lifecycle.cancel({ runId, reason: 'Stopped by the user.' });

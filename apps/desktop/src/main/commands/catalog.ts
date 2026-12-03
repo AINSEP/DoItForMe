@@ -5,7 +5,9 @@ import {
 } from '@jini-ai/registry/tool-catalog-builder';
 import { createSystemClock } from '@jini-ai/platform/system';
 
-export function desktopCatalog({ list, keywords = {} }: { list: () => readonly ToolDescriptor[]; keywords?: Record<string, string> | (() => Record<string, string>) }) {
+export function desktopCatalog({ list, keywords = {}, revision }: {
+  list: () => readonly ToolDescriptor[]; keywords?: Record<string, string> | (() => Record<string, string>); revision?: () => number | undefined;
+}) {
   const registry = createToolRegistry({});
   const live = createToolRegistrationScope({ registry });
   const storeFactory = createMemoryCatalogStoreFactory({});
@@ -13,16 +15,21 @@ export function desktopCatalog({ list, keywords = {} }: { list: () => readonly T
   const classifier = createPrefixSourceClassifier({ separator: '.', fallbackSource: 'desktop' });
   let vocabulary: Record<string, string> = {};
   let fingerprint: string | undefined;
+  let previousRevision: number | undefined;
   const refresh = () => {
+    const currentRevision = revision?.();
+    if (currentRevision !== undefined && currentRevision === previousRevision) return;
     const descriptors = list();
     const words = typeof keywords === 'function' ? keywords() : keywords;
     const current = JSON.stringify([descriptors, words]);
-    if (fingerprint === current) return;
-    live.replace({ registrations: descriptors.map((descriptor) => ({
-      descriptor, policy: { authorize: () => 'deny' }, handler: async () => { throw new Error('Discovery metadata only.'); },
-    })) });
-    vocabulary = words;
-    fingerprint = current;
+    if (fingerprint !== current) {
+      live.replace({ registrations: descriptors.map((descriptor) => ({
+        descriptor, policy: { authorize: () => 'deny' }, handler: async () => { throw new Error('Discovery metadata only.'); },
+      })) });
+      vocabulary = words;
+      fingerprint = current;
+    }
+    previousRevision = currentRevision;
   };
   refresh();
   const query = createRefreshingToolCatalogQuery({ registry, seed: () => ({
