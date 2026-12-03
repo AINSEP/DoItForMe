@@ -106,7 +106,7 @@ export function registerDeckCommands({ registry, store, assets }: Ports & { regi
   registerDeckReads({ registry, store, assets });
   registry.register(command({ id: 'deck.create', description: 'Create a saved deck and place a live preview in the current chat.',
     input: deckCreate, output: z.union([fullDeck, outlineSchema.extend({ surfaceId: z.uuid().optional(), notice: z.string().optional() })]),
-    risk: 'local-reversible', guidanceCapabilities: ['presentation-design'], apply: async (data, caller) => {
+    risk: 'local-reversible', guidanceCapabilities: ['slides'], apply: async (data, caller) => {
       for (const content of data.slides ?? []) authorizeSlide(assets, caller, content);
       const deck = store.create(data);
       if (caller.actor === 'user') return deck;
@@ -116,7 +116,7 @@ export function registerDeckCommands({ registry, store, assets }: Ports & { regi
       catch { return { ...outline(deck), notice: 'The deck was saved in Office → Slides. The chat preview could not be displayed.' }; }
     } }));
   registry.register(command({ id: 'deck.add_slide', description: 'Add a typed slide at the end or after afterSlideId.',
-    input: deckAddSlide, output: editReply, risk: 'local-reversible', guidanceCapabilities: ['presentation-design'], apply: (data, caller) => {
+    input: deckAddSlide, output: editReply, risk: 'local-reversible', guidanceCapabilities: ['slides'], apply: (data, caller) => {
       authorizeSlide(assets, caller, data.slide);
       return editResult(store.edit({ type: 'add_slide', ...data }), caller);
     } }));

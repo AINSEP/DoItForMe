@@ -3,7 +3,8 @@ import type { AgentPluginSearchCandidate, AgentPluginSearchMatch } from '@jini-a
 export type AutoPluginExplained = { id: string; name: string; score: number; matched: string[] };
 export type AutoPluginLoaded = { variant: 'full' | 'catalog' | 'pointer'; bytes: number; plugins: AutoPluginExplained[] };
 
-const tokens = (value: string) => value.toLowerCase().match(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*/gu) ?? [];
+/** Same word split as Jini's automatic ranking, so "3-slide" shows "slide". */
+const tokens = (value: string) => value.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
 /** Which query words hit each plugin's provides, id, name or keywords. Display only; ranking stays Jini's. */
 export function explainMatches({ query, candidates, ids, ranked }: {

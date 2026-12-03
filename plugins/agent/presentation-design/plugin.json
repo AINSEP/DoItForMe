@@ -8,7 +8,7 @@
     "difm": {
       "displayName": "Presentation Design",
       "summary": "Guidance for building clear slide decks.",
-      "provides": ["presentation-design", "slides"],
+      "provides": ["slides", "slide-decks"],
       "enabledByDefault": true,
       "desktopGuidance": "For decks and presentations, follow the presentation-design skill before adding slides."
     }

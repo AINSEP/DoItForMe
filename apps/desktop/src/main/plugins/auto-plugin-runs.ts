@@ -65,13 +65,18 @@ type Ports = {
   readMode: () => unknown; writeMode: (mode: ChatAgentPlugins) => void;
 };
 
+/**
+ * With no matching plugin, Jini's offer still carries the one-line-per-plugin catalog; that is sent as a catalog,
+ * not as a full load. Otherwise prefer full text, then the catalog, then a discovery pointer that fits the CLI argument.
+ */
 function pickVariant(offer: AgentPluginGuidanceOffer) {
   const bytes = (text: string) => Buffer.byteLength(text);
-  if (offer.fullPrefix && bytes(offer.fullPrefix) <= maxFullGuidanceBytes) {
+  if (!offer.fullSections.length) return { variant: offer.fullPrefix ? 'catalog' as const : 'none' as const, text: offer.fullPrefix, delivered: [] };
+  if (bytes(offer.fullPrefix) <= maxFullGuidanceBytes) {
     return { variant: 'full' as const, text: offer.fullPrefix, delivered: offer.fullSections.map(({ pluginId }) => pluginId) };
   }
-  if (offer.catalogPrefix) return { variant: 'catalog' as const, text: offer.catalogPrefix, delivered: [] };
-  return offer.fullPrefix ? { variant: 'pointer' as const, text: discoveryPointer, delivered: [] } : { variant: 'none' as const, text: '', delivered: [] };
+  if (offer.catalogPrefix && bytes(offer.catalogPrefix) <= maxFullGuidanceBytes) return { variant: 'catalog' as const, text: offer.catalogPrefix, delivered: [] };
+  return { variant: 'pointer' as const, text: discoveryPointer, delivered: [] };
 }
 
 type RunDeps = Parameters<typeof createScopedAutomaticPluginRuns>[0]['deps'];
@@ -146,7 +151,8 @@ export function createDesktopAutoPlugins({ db, packages, readMode, writeMode }: 
         scope, offerId: randomUUID(), isAttemptLive: () => Promise.resolve(!signal.aborted) });
       const chosen = pickVariant(offer);
       await runs.commit({ scope, offerId: offer.offerId, deliveredIds: chosen.delivered });
-      if (chosen.variant !== 'none') {
+      // Only a turn with matching plugins gets a chat row and Activity entry; the bare catalog is not a load.
+      if (offer.fullSections.length && chosen.variant !== 'none') {
         const candidates = await list();
         turn.report?.({ variant: chosen.variant, bytes: Buffer.byteLength(chosen.text),
           plugins: explainMatches({ query, candidates, ids: offer.fullSections.map(({ pluginId }) => pluginId), ranked: rank({ query, candidates, limit: 8 }, { automatic: true }) }) });
