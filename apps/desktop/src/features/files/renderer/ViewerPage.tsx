@@ -63,16 +63,17 @@ function LibraryActions({ file: { entry, ports }, item, action, download }: {
   const { key } = entry;
   const run = (work: () => Promise<string | void>) => void action.run({ work });
   return <>
-    <button type="button" className="difm-button" disabled={action.busy} onClick={download}><Glyph name="download-2-line" size={16} />{t('Download file')}</button>
-    <button type="button" className="difm-button" disabled={action.busy} onClick={() => run(async () => {
-      await files.request({ type: 'share', key, shared: !item.shared });
-      return item.shared ? 'Sharing stopped.' : 'Available to the assistant.';
-    })}>{t(item.shared ? 'Stop sharing' : 'Share with assistant')}</button>
-    {item.shared && <button type="button" className="difm-button" onClick={() => run(async () => {
+    <IconButton icon="download-2-line" label={t('Download file')} disabled={action.busy} onClick={download} />
+    <IconButton icon="sparkling-line" label={t(item.shared ? 'Stop sharing' : 'Share with assistant')} aria-pressed={item.shared} disabled={action.busy}
+      onClick={() => run(async () => {
+        await files.request({ type: 'share', key, shared: !item.shared });
+        return item.shared ? 'Sharing stopped.' : 'Available to the assistant.';
+      })} />
+    {item.shared && <IconButton icon="links-line" label={t('Copy reference')} onClick={() => run(async () => {
       const reference = libraryReference(item);
       try { await navigator.clipboard.writeText(reference); return 'Reference copied.'; }
       catch { return reference; }
-    })}>{t('Copy reference')}</button>}
+    })} />}
     <ScanControls item={item} library={library} action={action} />
   </>;
 }
@@ -87,7 +88,22 @@ function FileActions({ entry, ports, action, folders, download, item }: OpenFile
   const { key, name } = entry;
   const run = (work: () => Promise<string | void>) => void action.run({ work });
   return <div className="difm-file-viewer-actions">
-    {item && <LibraryActions file={{ entry, ports }} item={item} action={action} download={download} />}
+    <div className="difm-file-viewer-toolbar" role="toolbar" aria-label={t('File actions')}>
+      {item && <LibraryActions file={{ entry, ports }} item={item} action={action} download={download} />}
+      {entry.can.duplicate && <IconButton icon="file-copy-2-line" label={t('Duplicate')} disabled={action.busy}
+        onClick={() => run(async () => { await files.request({ type: 'duplicate', key }); return t('Duplicated.'); })} />}
+      {entry.can.delete && <IconButton icon="delete-bin-line" label={t('Move to Trash')} className="difm-icon-button is-danger" disabled={action.busy}
+        aria-expanded={confirm} onClick={() => setConfirm(true)} />}
+    </div>
+    {confirm && <div className="difm-file-viewer-confirm" role="group" aria-label={t('Move to Trash')}>
+      <p>{t('Move {name} to Trash? You can restore it from Trash.', { name })}</p>
+      <button type="button" className="difm-button" onClick={() => setConfirm(false)}>{t('Cancel')}</button>{' '}
+      <button type="button" className="difm-button is-danger" disabled={action.busy} onClick={() => run(async () => {
+        const result = await files.request({ type: 'delete', keys: [key] });
+        if (result.failed.length) throw new Error(result.failed[0]?.message);
+        await files.request({ type: 'open', folderId: entry.folderId });
+      })}>{t('Confirm move to Trash')}</button>
+    </div>}
     {entry.can.rename && <form onSubmit={(event) => {
       event.preventDefault();
       const value = String(new FormData(event.currentTarget).get('name') ?? '').trim();
@@ -97,18 +113,6 @@ function FileActions({ entry, ports, action, folders, download, item }: OpenFile
       <button className="difm-button" disabled={action.busy}>{t('Rename')}</button>
     </form>}
     <MoveFile key={entry.folderId ?? ''} entry={entry} ports={ports} folders={folders} action={action} />
-    {entry.can.duplicate && <button type="button" className="difm-button" disabled={action.busy}
-      onClick={() => run(async () => { await files.request({ type: 'duplicate', key }); return t('Duplicated.'); })}>{t('Duplicate')}</button>}
-    {entry.can.delete && <button type="button" className="difm-button is-danger" disabled={action.busy} onClick={() => setConfirm(true)}>{t('Move to Trash')}</button>}
-    {confirm && <div>
-      <p>{t('Move {name} to Trash? You can restore it from Trash.', { name })}</p>
-      <button type="button" className="difm-button" onClick={() => setConfirm(false)}>{t('Cancel')}</button>{' '}
-      <button type="button" className="difm-button is-danger" disabled={action.busy} onClick={() => run(async () => {
-        const result = await files.request({ type: 'delete', keys: [key] });
-        if (result.failed.length) throw new Error(result.failed[0]?.message);
-        await files.request({ type: 'open', folderId: entry.folderId });
-      })}>{t('Confirm move to Trash')}</button>
-    </div>}
   </div>;
 }
 

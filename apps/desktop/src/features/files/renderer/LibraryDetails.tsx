@@ -6,6 +6,7 @@ import type { LibraryBridge } from '../../../contracts/library.ts';
 import type { MediaEditState, MediaPreviewChange } from '../../../contracts/media-edits.ts';
 import { canScan } from '../../../contracts/ocr.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
+import { IconButton } from '../../../renderer/components/ShellChrome.tsx';
 import { useBlobUrl } from '../../../renderer/pages/library/MediaPreview.tsx';
 import { useLibraryAction, useLibraryQuery } from '../../../renderer/pages/library/library-state.ts';
 import { useTaskQuery } from '../../../renderer/pages/tasks/task-query.ts';
@@ -149,9 +150,7 @@ export function ScanControls({ item, library, action }: Pick<ItemPorts, 'item' |
   const [showScan, setShowScan] = useState(false);
   if (!canScan(item)) return null;
   return <>
-    <div className="difm-library-controls">
-      <button className="difm-button" disabled={action.busy} onClick={() => setShowScan(true)}>{t('Scan & extract')}</button>
-    </div>
+    <IconButton icon="scan-2-line" label={t('Scan & extract')} disabled={action.busy} onClick={() => setShowScan(true)} />
     {showScan && <Suspense fallback={<p role="status">{t('Loading scan tools…')}</p>}>
       <ScanDialog item={item} library={library} onClose={() => setShowScan(false)} />
     </Suspense>}

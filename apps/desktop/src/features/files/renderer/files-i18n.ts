@@ -1,7 +1,6 @@
 export const filesEs = {
   'Open file tabs': 'Pestañas de archivos abiertas',
-  'Move tab left': 'Mover pestaña a la izquierda',
-  'Move tab right': 'Mover pestaña a la derecha',
+  'Close tab': 'Cerrar pestaña',
   'Download file': 'Descargar archivo',
   'File details': 'Detalles del archivo',
   'File type': 'Tipo de archivo',
