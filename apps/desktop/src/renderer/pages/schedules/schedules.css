@@ -1,31 +1,31 @@
-.difm-schedules { display: grid; gap: 18px; max-width: 1000px; margin: 0 auto; padding: 24px; color: var(--fg); }
-.difm-schedules > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.difm-schedules { display: grid; gap: var(--space-5); max-width: 1000px; margin: 0 auto; padding: var(--space-6); color: var(--fg); }
+.difm-schedules > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .difm-schedules :is(h1, h2, h3, p, dl) { margin: 0; }
-.difm-schedules h1 { font-size: 1.6rem; }
-.difm-schedules h2 { font-size: 1.1rem; }
-.difm-schedules h3 { font-size: 1rem; }
+.difm-schedules h1 { font-size: var(--text-2xl); }
+.difm-schedules h2 { font-size: var(--text-lg); }
+.difm-schedules h3 { font-size: var(--text-lg); }
 .difm-schedules p { color: var(--fg-2); overflow-wrap: anywhere; }
-.difm-schedules [role="alert"] { color: var(--fg); padding: 10px; border-left: 3px solid var(--accent); }
-.difm-schedule-section, .difm-schedule-card { display: grid; gap: 10px; }
-.difm-schedule-card { border: 1px solid var(--border); border-radius: var(--r-sm); padding: 14px; background: var(--surface); }
-.difm-schedules dl, .difm-schedule-actions { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-.difm-schedules dt, .difm-schedules small { color: var(--fg-2); font-size: .8rem; }
-.difm-schedules dd { margin: 3px 0 0; }
+.difm-schedules [role="alert"] { color: var(--fg); padding: var(--space-2-5); border-left: 3px solid var(--accent); }
+.difm-schedule-section, .difm-schedule-card { display: grid; gap: var(--space-2-5); }
+.difm-schedule-card { border: 1px solid var(--border); border-radius: var(--r-sm); padding: var(--space-3-5); background: var(--surface); }
+.difm-schedules dl, .difm-schedule-actions { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.difm-schedules dt, .difm-schedules small { color: var(--fg-2); font-size: var(--text-sm); }
+.difm-schedules dd { margin: var(--space-1) 0 0; }
 .difm-schedules :is(button:not(.difm-button, .jini-btn), select, textarea, input:not([type="checkbox"])) {
   font: inherit; color: var(--fg); background-color: var(--surface-2);
   border: 1px solid var(--border); border-radius: var(--r-sm);
-  padding-block: 7px; padding-inline: 10px var(--select-padding-end, 10px);
+  padding-block: var(--space-2); padding-inline: var(--space-2-5) var(--select-padding-end, var(--space-2-5));
 }
 .difm-schedules button { width: fit-content; cursor: pointer; }
 .difm-schedules button:not(.difm-button, .jini-btn):hover { background: var(--surface-3); }
 .difm-schedules button:disabled { opacity: .55; cursor: default; }
-.difm-schedule-form { min-inline-size: 0; margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 12px 16px; }
-.difm-schedule-form label, .difm-schedule-filter { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.difm-schedule-form { min-inline-size: 0; margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: var(--space-3) var(--space-4); }
+.difm-schedule-form label, .difm-schedule-filter { display: grid; gap: var(--space-1); align-content: start; min-width: 0; }
 .difm-schedule-wide, .difm-schedule-options { grid-column: 1 / -1; }
-.difm-schedule-options { display: grid; gap: 6px; }
-.difm-schedule-options label { display: flex; gap: 8px; align-items: center; }
-.difm-schedule-history, .difm-schedule-plain { display: grid; gap: 8px; padding: 0; list-style: none; margin: 0; }
-.difm-schedule-plain li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.difm-schedule-options { display: grid; gap: var(--space-1-5); }
+.difm-schedule-options label { display: flex; gap: var(--space-2); align-items: center; }
+.difm-schedule-history, .difm-schedule-plain { display: grid; gap: var(--space-2); padding: 0; list-style: none; margin: 0; }
+.difm-schedule-plain li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .difm-schedule-prompt { white-space: pre-wrap; }
 .difm-schedules summary { cursor: pointer; }
-.difm-schedule-filter { margin: 10px 0; max-width: 450px; }
+.difm-schedule-filter { margin: var(--space-2-5) 0; max-width: 450px; }

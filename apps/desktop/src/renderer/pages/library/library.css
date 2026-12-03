@@ -4,11 +4,11 @@
   border-radius: var(--r-lg); color: var(--muted);
 }
 .difm-library-controls { display: flex; align-items: end; gap: var(--space-2); flex-wrap: wrap; }
-.difm-library-controls label { display: grid; gap: .3rem; min-width: min(16rem, 100%); }
+.difm-library-controls label { display: grid; gap: var(--space-1); min-width: min(16rem, 100%); }
 .difm-library-controls input, .difm-library-controls select {
   min-height: 2.25rem; border: 1px solid var(--border-strong);
-  border-radius: .45rem; background-color: transparent; color: inherit;
-  padding-block: .3rem; padding-inline: .6rem var(--select-padding-end, .6rem);
+  border-radius: var(--r-sm); background-color: transparent; color: inherit;
+  padding-block: var(--space-1); padding-inline: var(--space-2-5) var(--select-padding-end, var(--space-2-5));
 }
 .difm-library-filters input { flex: 1 1 12rem; }
 .difm-library-grid {
@@ -23,17 +23,17 @@
 }
 .difm-library-filename { font-weight: 600; }
 .difm-library-thumbnail {
-  display: grid; place-items: center; position: relative; overflow: hidden; border-radius: .4rem;
+  display: grid; place-items: center; position: relative; overflow: hidden; border-radius: var(--r-sm);
   background: color-mix(in srgb, currentColor 6%, transparent); width: 100%; aspect-ratio: 4 / 3;
 }
 .difm-library-thumbnail img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
-.difm-library-file-icon { color: var(--muted); font-size: 2rem; }
-.difm-library-preview-note { display: grid; justify-items: center; gap: .3rem; text-align: center; padding: .6rem; font-size: .85rem; }
+.difm-library-file-icon { color: var(--muted); font-size: var(--text-3xl); }
+.difm-library-preview-note { display: grid; justify-items: center; gap: var(--space-1); text-align: center; padding: var(--space-2-5); font-size: var(--text-md); }
 .difm-library-preview-note .ri { font-size: 1.35em; }
-.difm-library-duration { position: absolute; bottom: .4rem; right: .4rem; padding: .12rem .36rem; background: #151515e6; color: white; border-radius: .25rem; }
+.difm-library-duration { position: absolute; bottom: .4rem; right: .4rem; padding: var(--space-0-5) var(--space-1-5); background: var(--media-scrim); color: var(--media-ink); border-radius: var(--r-xs); }
 .difm-library-text {
   margin: 0; max-height: 36rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
-  padding: .85rem; border: 1px solid var(--border-strong); border-radius: .5rem;
+  padding: var(--space-3-5); border: 1px solid var(--border-strong); border-radius: var(--r-sm);
 }
 .difm-library-document {
   border: 0; background: none; color: inherit; font: inherit; padding: 0; cursor: pointer;
@@ -42,14 +42,14 @@
 .difm-library-document:hover { text-decoration: underline; }
 .difm-library-file-meta { margin: 0 0 var(--space-3); color: var(--muted); }
 .difm-dialog-footer > .difm-library-controls { flex: 1; }
-.difm-library-used-in { margin-top: 1rem; }
-.difm-library-used-in h3, .difm-library-used-in p { margin: .25rem 0; }
+.difm-library-used-in { margin-top: var(--space-4); }
+.difm-library-used-in h3, .difm-library-used-in p { margin: var(--space-1) 0; }
 .difm-library-preview .difm-library-thumbnail { max-width: 30rem; margin: auto; }
-.difm-library-video { display: block; width: 100%; max-height: 53vh; margin: auto; background: #141414; border-radius: .45rem; }
+.difm-library-video { display: block; width: 100%; max-height: 53vh; margin: auto; background: var(--media-bg); border-radius: var(--r-sm); }
 .difm-library-delete { margin-inline-start: auto; color: var(--difm-danger); }
 .difm-library-task h3 { margin: 0; align-self: center; }
 .difm-library-task-files { list-style: none; padding: 0; }
-.difm-library-task-files li { display: flex; justify-content: space-between; align-items: center; gap: .65rem; padding: .25rem 0; }
+.difm-library-task-files li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2-5); padding: var(--space-1) 0; }
 
 .difm-library-details { margin-inline-start: var(--space-2); }
 .difm-image-workspace { position: static; width: 100%; max-width: 66rem; max-height: none; margin: auto; background: var(--surface); color: var(--fg); }

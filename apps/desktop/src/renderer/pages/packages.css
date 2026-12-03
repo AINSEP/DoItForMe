@@ -1,48 +1,48 @@
 .difm-package-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); overflow: hidden; }
 .difm-package-list > li + li { border-top: 1px solid var(--border); }
-.difm-package-note { margin: 0; color: var(--muted); font-size: 13px; }
-:is(.jini-plugin-row-main, .jini-agent-plugin-row-main) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding-right: 14px; }
-:is(.jini-plugin-row-summary, .jini-agent-plugin-row-summary) { display: flex; align-items: center; gap: 12px; flex: 1 1 10rem; min-width: 0; padding: 13px 8px 13px 17px; border: 0; border-radius: var(--r-sm); background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.difm-package-note { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+:is(.jini-plugin-row-main, .jini-agent-plugin-row-main) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); padding-right: var(--space-3-5); }
+:is(.jini-plugin-row-summary, .jini-agent-plugin-row-summary) { display: flex; align-items: center; gap: var(--space-3); flex: 1 1 10rem; min-width: 0; padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4); border: 0; border-radius: var(--r-sm); background: transparent; color: inherit; text-align: left; cursor: pointer; }
 :is(.jini-plugin-row-summary, .jini-agent-plugin-row-summary):hover, :is(.jini-plugin-icon-btn, .jini-agent-plugin-icon-btn):hover:not(:disabled) { background: var(--surface-2); }
 :is(.jini-plugin-row-glyph, .jini-agent-plugin-row-glyph) { display: grid; place-items: center; flex: none; width: 34px; height: 34px; color: var(--muted); background: var(--surface-3); border: 1px solid var(--border); border-radius: var(--r-sm); }
 .jini-plugin-row[data-enabled='true'] :is(.jini-plugin-row-glyph, .jini-agent-plugin-row-glyph) { color: var(--fg); border-color: var(--fg); }
-:is(.jini-plugin-row-text, .jini-agent-plugin-row-text) { display: grid; min-width: 0; gap: 2px; }
-:is(.jini-plugin-row-heading, .jini-agent-plugin-row-heading) { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-:is(.jini-plugin-row-name, .jini-agent-plugin-row-name) { color: var(--fg); font-size: 13.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:is(.jini-plugin-row-version, .jini-agent-plugin-row-version) { flex: none; padding: 1px 7px; color: var(--muted); background: var(--surface-3); border: 1px solid var(--border); border-radius: 999px; font: 11px/1.25 var(--font-mono); }
-:is(.jini-plugin-row-subline, .jini-agent-plugin-row-desc) { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.jini-plugin-row-text, .jini-agent-plugin-row-text) { display: grid; min-width: 0; gap: var(--space-0-5); }
+:is(.jini-plugin-row-heading, .jini-agent-plugin-row-heading) { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
+:is(.jini-plugin-row-name, .jini-agent-plugin-row-name) { color: var(--fg); font-size: var(--text-sm); font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.jini-plugin-row-version, .jini-agent-plugin-row-version) { flex: none; padding: 1px var(--space-2); color: var(--muted); background: var(--surface-3); border: 1px solid var(--border); border-radius: var(--r-pill); font: 11px/1.25 var(--font-mono); }
+:is(.jini-plugin-row-subline, .jini-agent-plugin-row-desc) { color: var(--muted); font-size: var(--text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(.jini-plugin-row-chevron, .jini-agent-plugin-row-chevron) { display: inline-flex; flex: none; color: var(--faint); }
 .jini-plugin-row-summary[aria-expanded='true'] .jini-plugin-chevron-glyph { transform: rotate(90deg); }
-:is(.jini-plugin-row-actions, .jini-agent-plugin-row-actions) { display: flex; align-items: center; gap: 8px; align-self: stretch; margin-left: auto; padding-left: 14px; border-left: 1px solid var(--border); }
+:is(.jini-plugin-row-actions, .jini-agent-plugin-row-actions) { display: flex; align-items: center; gap: var(--space-2); align-self: stretch; margin-left: auto; padding-left: var(--space-3-5); border-left: 1px solid var(--border); }
 :is(.jini-plugin-row-actions, .jini-agent-plugin-row-actions) > .difm-button { min-width: 88px; }
 :is(.jini-plugin-icon-btn, .jini-agent-plugin-icon-btn) { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fg-2); cursor: pointer; }
-:is(.jini-plugin-row-detail, .jini-agent-plugin-row-detail) { padding: 2px 17px 16px 63px; }
-.jini-plugin-row-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0; gap: 4px 14px; font-size: 13px; }
+:is(.jini-plugin-row-detail, .jini-agent-plugin-row-detail) { padding: var(--space-0-5) var(--space-4) var(--space-4) 63px; }
+.jini-plugin-row-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0; gap: var(--space-1) var(--space-3-5); font-size: var(--text-sm); }
 .jini-plugin-row-fact { display: contents; }
 .jini-plugin-row-fact dt { color: var(--muted); }
 .jini-plugin-row-fact dd { margin: 0; }
-.difm-package-panel { display: grid; gap: 12px; }
-.difm-package-review, .difm-plugin-server { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-.difm-package-review p { margin: 4px 0 0; color: var(--muted); }
+.difm-package-panel { display: grid; gap: var(--space-3); }
+.difm-package-review, .difm-plugin-server { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.difm-package-review p { margin: var(--space-1) 0 0; color: var(--muted); }
 .difm-installed-package .jini-plugin-row-summary { cursor: default; }
 .difm-installed-package .jini-plugin-row-summary:hover { background: transparent; }
-.difm-plugin-servers { display: grid; gap: 8px; padding: 0 17px 14px; font-size: 13px; }
+.difm-plugin-servers { display: grid; gap: var(--space-2); padding: 0 var(--space-4) var(--space-3-5); font-size: var(--text-sm); }
 .difm-plugin-server code { display: block; overflow-wrap: anywhere; color: var(--muted); }
 .difm-plugin-servers small, .difm-skill-row small { color: var(--muted); }
-.difm-skill-row { display: flex; align-items: baseline; gap: 8px; padding: 12px 16px; }
+.difm-skill-row { display: flex; align-items: baseline; gap: var(--space-2); padding: var(--space-3) var(--space-4); }
 
 .difm-installed-package[data-enabled='true'] { box-shadow: inset 3px 0 var(--accent); }
 .difm-installed-package [role='switch'][aria-checked='true'] { color: var(--selected-text); background: var(--accent-dim); }
 
-.difm-skill-import { display: grid; gap: 12px; }
-.difm-skill-import > label { display: grid; gap: 6px; max-width: 420px; }
-.difm-skill-import input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-md); color: inherit; background: var(--surface); }
-.difm-skill-import-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 12px 16px; }
-.difm-skill-import-info { display: grid; gap: 3px; overflow-wrap: anywhere; }
+.difm-skill-import { display: grid; gap: var(--space-3); }
+.difm-skill-import > label { display: grid; gap: var(--space-1-5); max-width: 420px; }
+.difm-skill-import input { width: 100%; padding: var(--space-2) var(--space-2-5); border: 1px solid var(--border); border-radius: var(--r-md); color: inherit; background: var(--surface); }
+.difm-skill-import-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
+.difm-skill-import-info { display: grid; gap: var(--space-1); overflow-wrap: anywhere; }
 .difm-skill-import-info p { margin: 0; }
 .difm-skill-import-info small { color: var(--muted); }
-.difm-skill-import-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
-.difm-skill-status { font-size: .875rem; color: var(--muted); text-transform: capitalize; }
+.difm-skill-import-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.difm-skill-status { font-size: var(--text-md); color: var(--muted); text-transform: capitalize; }
 @media (max-width: 740px) {
   .difm-skill-import-row { grid-template-columns: 1fr; }
   .difm-skill-import-actions { justify-content: start; }

@@ -66,7 +66,7 @@
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
   background: var(--surface-2);
-  font: var(--text-xs)/1.5 var(--font-mono);
+  font: var(--font-code);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -87,8 +87,8 @@
   color: var(--accent-ink);
 }
 .difm-dialog .jini-confirm-dialog-actions > button:last-child:hover:not(:disabled) { background: var(--accent-hover); }
-.difm-dialog .jini-confirm-dialog-actions > button.jini-btn-danger { background: var(--danger-fill); color: white; }
-.difm-dialog .jini-confirm-dialog-actions > button.jini-btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger-fill) 90%, black); }
+.difm-dialog .jini-confirm-dialog-actions > button.jini-btn-danger { background: var(--danger-fill); color: var(--danger-fill-ink); }
+.difm-dialog .jini-confirm-dialog-actions > button.jini-btn-danger:hover:not(:disabled) { background: var(--danger-fill-hover); }
 .difm-dialog :is(.jini-dialog-close, .jini-confirm-dialog-actions > button):disabled { opacity: .5; cursor: default; }
 .difm-dialog-body [role='alert'] { color: var(--difm-danger); }
 .difm-dialog-body :where(label) { color: var(--fg-2); font-weight: 600; }

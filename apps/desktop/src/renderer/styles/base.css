@@ -1,0 +1,116 @@
+/*
+ * Base element styles: page defaults and every native form control, so nothing renders as a bare
+ * browser control. Rules use :where() (zero specificity), so any page or component class wins.
+ */
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--bg); color: var(--fg); font: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select { font: inherit; letter-spacing: inherit; }
+a { color: var(--link); text-decoration: none; }
+:where(a:not([class])):hover { text-decoration: underline; }
+:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+::selection { background: color-mix(in srgb, var(--link) 28%, transparent); }
+
+/* Text-like fields, selects and textareas. */
+:where(
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'],
+    [type='button'], [type='submit'], [type='reset'], [type='image'], [type='hidden']),
+  select, textarea
+) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: var(--control-size);
+  margin: 0;
+  padding: var(--space-1) var(--space-2-5);
+  color: var(--fg);
+  background-color: var(--surface);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--r-sm);
+  transition: border-color var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease);
+}
+:where(textarea) { padding-block: var(--space-2); line-height: var(--leading-relaxed); resize: vertical; }
+:where(select[multiple], select[size]:not([size='0'], [size='1'])) { padding: var(--space-1); }
+:where(input, textarea)::placeholder { color: var(--placeholder); opacity: 1; }
+:where(
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']),
+  select, textarea
+):where(:hover:not(:disabled, :focus)) { border-color: color-mix(in srgb, var(--border-strong) 60%, var(--fg)); }
+:where(input, select, textarea):focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: 0;
+  border-color: var(--focus-ring);
+}
+/* Error state outranks page field rules on purpose (doubled attribute). */
+:is(input, select, textarea)[aria-invalid='true'][aria-invalid] { border-color: var(--danger); }
+:is(input, select, textarea)[aria-invalid='true'][aria-invalid]:focus-visible { outline-color: var(--danger); }
+:where(input:read-only:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), textarea:read-only) {
+  background-color: var(--surface-2);
+}
+:where(input:disabled, select:disabled, textarea:disabled, button:disabled) { opacity: .55; cursor: not-allowed; }
+:where(input[type='search'])::-webkit-search-cancel-button { cursor: pointer; }
+:where(input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='week'])::-webkit-calendar-picker-indicator {
+  opacity: .7; cursor: pointer;
+}
+:where(input[type='number']) { font-variant-numeric: tabular-nums; }
+
+/* Select: native picker, custom chevron. Forced colors keep the system affordance. */
+@media (forced-colors: none) {
+  :where(select:not([multiple], [size]:not([size='0'], [size='1']))) {
+    --select-chevron-size: 12px;
+    --select-chevron-inset: var(--space-2);
+    --select-padding-end: calc(var(--select-chevron-inset) + var(--select-chevron-size) + var(--space-2));
+    appearance: none;
+    padding-inline-end: var(--select-padding-end);
+    background-image: var(--select-chevron);
+    background-repeat: no-repeat;
+    background-size: var(--select-chevron-size);
+    background-position: var(--select-chevron-edge, right) var(--select-chevron-inset) center;
+    text-overflow: ellipsis;
+  }
+  select:dir(rtl) { --select-chevron-edge: left; }
+}
+
+/* Checkbox, radio, range and color. */
+:where(input[type='checkbox'], input[type='radio']) {
+  inline-size: var(--icon-size); block-size: var(--icon-size); flex: none;
+  margin: 0; accent-color: var(--accent); cursor: pointer; vertical-align: middle;
+}
+:where(input[type='range']) { accent-color: var(--accent); cursor: pointer; }
+:where(input[type='color']) {
+  inline-size: var(--control-size); block-size: var(--control-size); padding: var(--space-0-5);
+  background: var(--surface); border: var(--border-width) solid var(--border-strong); border-radius: var(--r-sm); cursor: pointer;
+}
+
+/* File inputs: the picker button looks like .difm-button. */
+:where(input[type='file']) { max-inline-size: 100%; color: var(--muted); font-size: var(--text-sm); }
+:where(input[type='file'])::file-selector-button {
+  min-block-size: var(--control-size); margin-inline-end: var(--space-3); padding: var(--space-1) var(--space-3);
+  color: var(--fg-2); background: var(--surface); border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--r-sm); font: var(--weight-semibold) var(--text-sm)/1 var(--font-ui); cursor: pointer;
+}
+:where(input[type='file'])::file-selector-button:hover { background: var(--surface-2); }
+
+/* Buttons that carry no class get the default .difm-button look. */
+:where(button:not([class]), input[type='button'], input[type='submit'], input[type='reset']) {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-block-size: var(--control-size); padding: var(--space-1) var(--space-3);
+  color: var(--fg-2); background: var(--surface); border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--r-sm); font-size: var(--text-sm); font-weight: var(--weight-semibold); cursor: pointer;
+}
+:where(button:not([class]):hover:not(:disabled), input:is([type='button'], [type='submit'], [type='reset']):hover:not(:disabled)) {
+  background: var(--surface-2);
+}
+
+/* Fieldset and legend. */
+:where(fieldset) {
+  min-inline-size: 0; margin: 0; padding: var(--space-3) var(--space-4) var(--space-4);
+  border: var(--border-width) solid var(--border); border-radius: var(--r-md);
+}
+:where(legend) { padding-inline: var(--space-1); color: var(--fg-2); font: var(--font-label); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+}

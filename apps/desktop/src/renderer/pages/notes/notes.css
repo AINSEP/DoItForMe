@@ -1,13 +1,13 @@
-.difm-note-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.8rem; }
+.difm-note-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1-5) var(--space-3); }
 .difm-note-list li span { flex-basis: 100%; }
 .difm-note-list li time { margin-inline-start: auto; }
 .difm-note-editor, .difm-note-fields { display: grid; gap: var(--space-4); }
 .difm-note-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
-.difm-note-fields label, .difm-note-search { display: grid; gap: 0.3rem; }
+.difm-note-fields label, .difm-note-search { display: grid; gap: var(--space-1); }
 .difm-notes-page :is(.difm-note-fields, .difm-note-search, .difm-note-links) :is(input, select), .difm-library-page input {
   box-sizing: border-box; min-width: 0; font: inherit; color: inherit;
-  padding-block: 0.4rem; padding-inline: 0.55rem var(--select-padding-end, 0.55rem);
-  background-color: var(--bg, transparent); border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 0.4rem;
+  padding-block: var(--space-1-5); padding-inline: var(--space-2) var(--select-padding-end, var(--space-2));
+  background-color: var(--bg, transparent); border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: var(--r-sm);
 }
 .difm-notes-page :is(.difm-note-fields, .difm-note-search, .difm-note-links) input { min-block-size: var(--control-size); }
 .difm-note-links {
@@ -16,6 +16,6 @@
 }
 .difm-note-links legend { padding-inline: var(--space-1); color: var(--muted); font-size: var(--text-sm); }
 .difm-note-links .difm-page-actions input { flex: 1 1 18rem; max-inline-size: 30rem; }
-.difm-note-links li { margin-block: 0.3rem; overflow-wrap: anywhere; }
-.difm-note-links li button { margin-inline-start: 0.5rem; }
-.difm-note-backlinks h3 { margin-block-end: 0.3rem; }
+.difm-note-links li { margin-block: var(--space-1); overflow-wrap: anywhere; }
+.difm-note-links li button { margin-inline-start: var(--space-2); }
+.difm-note-backlinks h3 { margin-block-end: var(--space-1); }
