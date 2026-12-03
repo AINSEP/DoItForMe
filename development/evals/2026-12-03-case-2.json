@@ -1,0 +1,472 @@
+{
+  "startedAt": "2026-12-03T14:09:05.570Z",
+  "options": "--case zzchk-heat-main,zzchk-heat-dock,zzchk-thin-main,zzchk-thin-dock --port 5247 --data-root /Users/la/Programming/DoItForMe-research-check/.difm-test/evals2",
+  "tier": "case",
+  "rows": [
+    {
+      "id": "zzchk-heat-main",
+      "page": "Docs",
+      "engine": "claude",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 0,
+      "failedTools": 0,
+      "known404": 0,
+      "approvals": 0,
+      "note": "locator.click: Timeout 30000ms exceeded. Call log: \u001b[2m - waiting for locator('section.difm-chat[data-view=page]').locator('textarea.jini-composer-input')\u001b[22m "
+    },
+    {
+      "id": "zzchk-heat-main",
+      "page": "Docs",
+      "engine": "codex",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 0,
+      "failedTools": 0,
+      "known404": 0,
+      "approvals": 0,
+      "note": "locator.click: Timeout 30000ms exceeded. Call log: \u001b[2m - waiting for locator('section.difm-chat[data-view=page]').locator('textarea.jini-composer-input')\u001b[22m "
+    },
+    {
+      "id": "zzchk-heat-dock",
+      "page": "Docs",
+      "engine": "claude",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 126.7,
+      "failedTools": 2,
+      "known404": 0,
+      "approvals": 1,
+      "note": "office: 0 match; office: Document: Heat Pumps vs Gas Furnaces in Cold Climates / failed-tools: 2 failed (app 2, engine 2): mcp__jini__search_tools (failed), web.fetch (invalid)"
+    },
+    {
+      "id": "zzchk-heat-dock",
+      "page": "Docs",
+      "engine": "codex",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 394.6,
+      "failedTools": 4,
+      "known404": 5,
+      "approvals": 1,
+      "note": "office: 0 match; office: Document: Heat Pumps vs. Gas Furnaces in Cold Climates / failed-tools: 4 failed (app 4, engine 1); 5 known Jini 404 (check_messages/get_active_context) not counted: web.fetch (invalid), web.fetch (invalid), web.fetch (invalid), web.fetch (invalid)"
+    },
+    {
+      "id": "zzchk-thin-main",
+      "page": "Docs",
+      "engine": "claude",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 43.2,
+      "failedTools": 1,
+      "known404": 0,
+      "approvals": 0,
+      "note": "office: 0 match; office: Document: TCP vs UDP: Basic Differences / failed-tools: 1 failed (app 1, engine 1): web.fetch (invalid)"
+    },
+    {
+      "id": "zzchk-thin-main",
+      "page": "Docs",
+      "engine": "codex",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 159.7,
+      "failedTools": 1,
+      "known404": 2,
+      "approvals": 1,
+      "note": "office: 0 match; office: Document: TCP vs. UDP: Basic Differences / failed-tools: 1 failed (app 1, engine 1); 2 known Jini 404 (check_messages/get_active_context) not counted: web.fetch (invalid)"
+    },
+    {
+      "id": "zzchk-thin-dock",
+      "page": "Docs",
+      "engine": "claude",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 62.9,
+      "failedTools": 2,
+      "known404": 1,
+      "approvals": 0,
+      "note": "office: 0 match; office: Document: TCP vs UDP: Basic Differences / failed-tools: 2 failed (app 2, engine 2); 1 known Jini 404 (check_messages/get_active_context) not counted: web.fetch (invalid), web.fetch (invalid)"
+    },
+    {
+      "id": "zzchk-thin-dock",
+      "page": "Docs",
+      "engine": "codex",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 132.1,
+      "failedTools": 1,
+      "known404": 3,
+      "approvals": 0,
+      "note": "office: 0 match; office: Document: TCP vs. UDP / failed-tools: 1 failed (app 1, engine 1); 3 known Jini 404 (check_messages/get_active_context) not counted: web.fetch (invalid)"
+    }
+  ],
+  "attempts": [
+    {
+      "id": "zzchk-heat-main",
+      "page": "Docs",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "error",
+      "error": "locator.click: Timeout 30000ms exceeded. Call log: \u001b[2m - waiting for locator('section.difm-chat[data-view=page]').locator('textarea.jini-composer-input')\u001b[22m ",
+      "checks": [],
+      "seconds": 0,
+      "shots": [
+        "~/Programming/DoItForMe-research-check/.difm-test/evals2/run-2026-12-03T14-09-05/shots/zzchk-heat-main-claude-1-error.png"
+      ]
+    },
+    {
+      "id": "zzchk-heat-main",
+      "page": "Docs",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "error",
+      "error": "locator.click: Timeout 30000ms exceeded. Call log: \u001b[2m - waiting for locator('section.difm-chat[data-view=page]').locator('textarea.jini-composer-input')\u001b[22m ",
+      "checks": [],
+      "seconds": 0,
+      "shots": [
+        "~/Programming/DoItForMe-research-check/.difm-test/evals2/run-2026-12-03T14-09-05/shots/zzchk-heat-main-codex-1-error.png"
+      ]
+    },
+    {
+      "id": "zzchk-heat-dock",
+      "page": "Docs",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 126.7,
+      "turnTimes": [
+        84.9,
+        7.5,
+        18,
+        13.3
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 2,
+      "known404": 0,
+      "failedDetail": {
+        "total": 2,
+        "app": 2,
+        "engine": 2,
+        "known404": 0,
+        "tools": [
+          "mcp__jini__search_tools (failed)",
+          "web.fetch (invalid)"
+        ],
+        "samples": []
+      },
+      "approvals": [
+        {
+          "kind": "approved",
+          "button": "Allow",
+          "text": "Plugin and app tools Allow the AI to use this action mode for this target? web-search Cancel Allow"
+        }
+      ],
+      "checks": [
+        {
+          "name": "office",
+          "what": "kind=Document fresh=true min=1",
+          "pass": false,
+          "detail": "0 match; office: Document: Heat Pumps vs Gas Furnaces in Cold Climates"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "2 failed (app 2, engine 2): mcp__jini__search_tools (failed), web.fetch (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 600s",
+          "pass": true,
+          "detail": "126.7s; turns 84.9, 7.5, 18, 13.3"
+        }
+      ],
+      "reply": "I saved the doc as revision 4, which includes the new summary, then exported it to PDF: [Heat Pumps vs Gas Furnaces in Cold Climates.pdf](#/library/070a0920-ef8f-4b8c-9f2f-93f3aeb8439c). The PDF is in your Library.",
+      "shots": [
+        "~/Programming/DoItForMe-research-check/.difm-test/evals2/run-2026-12-03T14-09-05/shots/zzchk-heat-dock-claude-1-t1.png",
+        "~/Programming/DoItForMe-research-check/.difm-test/evals2/run-2026-12-03T14-09-05/shots/zzchk-heat-dock-claude-1-t2.png",
+        "~/Programming/DoItForMe-research-check/.difm-test/evals2/run-2026-12-03T14-09-05/shots/zzchk-heat-dock-claude-1-t3.png",
+        "~/Programming/DoItForMe-research-check/.difm-test/evals2/run-2026-12-03T14-09-05/shots/zzchk-heat-dock-claude-1-t4.png"
+      ]
+    },
+    {
+      "id": "zzchk-heat-dock",
+      "page": "Docs",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 394.6,
+      "turnTimes": [
+        159.2,
+        76.4,
+        81.2,
+        74.9
+      ],
+      "model": "Model: GPT-6.2-Sol",
+      "failedTools": 4,
+      "known404": 5,
+      "failedDetail": {
+        "total": 4,
+        "app": 4,
+        "engine": 1,
+        "known404": 5,
+        "tools": [
+          "web.fetch (invalid)",
+          "web.fetch (invalid)",
+          "web.fetch (invalid)",
+          "web.fetch (invalid)"
+        ],
+        "samples": [
+          "[{\"type\":\"input_text\",\"text\":\"Script failednWall time 1.4 secondsnOutput:n\"},{\"type\":\"input_text\",\"text\":\"Script error:nSyntaxError: Unexpected token 'S', \"Saved tool\"... is not valid JSONn    at JSON"
+        ]
+      },
+      "approvals": [
+        {
+          "kind": "approved",
+          "button": "Allow",
+          "text": "Plugin and app tools Allow the AI to use this action mode for this target? web-search Cancel Allow"
+        }
+      ],
+      "checks": [
+        {
+          "name": "office",
+          "what": "kind=Document fresh=true min=1",
+          "pass": false,
+          "detail": "0 match; office: Document: Heat Pumps vs. Gas Furnaces in Cold Climates"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "4 failed (app 4, engine 1); 5 known Jini 404 (check_messages/get_active_context) not counted: web.fetch (invalid), web.fetch (invalid), web.fetch (invalid), web.fetch (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 1800s",
+          "pass": true,
+          "detail": "394.6s; turns 159.2, 76.4, 81.2, 74.9"
+        }
+      ],
+      "reply": "I’ll export the open heat pump comparison as a PDF.\n\nExported [Heat Pumps vs. Gas Furnaces in Cold Climates (PDF)](#/library/d6dc1009-b647-40fb-8cba-64309b8141b5) and saved it in your Library.",
+      "shots": [
+        "~/Programming/DoItForMe-research-check/.difm-test/evals2/run-2026-12-03T14-09-05/shots/zzchk-heat-dock-codex-1-t1.png",
+        "~/Programming/DoItForMe-research-check/.difm-test/evals2/run-2026-12-03T14-09-05/shots/zzchk-heat-dock-codex-1-t2.png",
+        "~/Programming/DoItForMe-research-check/.difm-test/evals2/run-2026-12-03T14-09-05/shots/zzchk-heat-dock-codex-1-t3.png",
+        "~/Programming/DoItForMe-research-check/.difm-test/evals2/run-2026-12-03T14-09-05/shots/zzchk-heat-dock-codex-1-t4.png"
+      ]
+    },
+    {
+      "id": "zzchk-thin-main",
+      "page": "Docs",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 43.2,
+      "turnTimes": [
+        40.4
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 1,
+      "known404": 0,
+      "failedDetail": {
+        "total": 1,
+        "app": 1,
+        "engine": 1,
+        "known404": 0,
+        "tools": [
+          "web.fetch (invalid)"
+        ],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "office",
+          "what": "kind=Document fresh=true min=1",
+          "pass": false,
+          "detail": "0 match; office: Document: TCP vs UDP: Basic Differences"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "1 failed (app 1, engine 1): web.fetch (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 200s",
+          "pass": true,
+          "detail": "43.2s; turns 40.4"
+        }
+      ],
+      "reply": "Writing the doc now; RFC 768 checked, the RFC 9293 page was too big to fetch.\n\nI saved the doc as [TCP vs UDP: Basic Differences](#/office-docs?id=cf1443b5-651e-41d8-9a52-c869735c5fab). It has a comparison table, a short section on each protocol and a source list.\n\n- **Main difference:** TCP sets up a connection first, delivers data reliably and in order, and controls how fast it sends. UDP sends without a connection, with no delivery guarantee and less overhead, so it's faster.\n- **Source checks:** I confirmed the RFC 768 (UDP) page directly. The RFC 9293 (TCP) page was too large to fetch, so the TCP details come from secondary sources, and the doc notes this.\n- **Research guide not used:** the web-search plugin's citation guide wouldn't load, so I didn't follow it for this research.\n\nSources:\n- [RFC 768 – User Datagram Protocol](https://www.rfc-editor.org/info/rfc768/)\n- [OpenCSF – Transport Layer](https://w3.cs.jmu.edu/kirkpams/OpenCSF/Books/csf/html/TransLayer.html)\n- [Akamai – Difference Between TCP and UDP](https://www.akamai.com/cloud/guides/difference-between-tcp-and-udp/)",
+      "shots": [
+        "~/Programming/DoItForMe-research-check/.difm-test/evals2/run-2026-12-03T14-09-05/shots/zzchk-thin-main-claude-1-t1.png"
+      ]
+    },
+    {
+      "id": "zzchk-thin-main",
+      "page": "Docs",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 159.7,
+      "turnTimes": [
+        127.1
+      ],
+      "model": "Model: GPT-6.2-Sol",
+      "failedTools": 1,
+      "known404": 2,
+      "failedDetail": {
+        "total": 1,
+        "app": 1,
+        "engine": 1,
+        "known404": 2,
+        "tools": [
+          "web.fetch (invalid)"
+        ],
+        "samples": []
+      },
+      "approvals": [
+        {
+          "kind": "approved",
+          "button": "Allow",
+          "text": "Plugin and app tools Allow the AI to use this action mode for this target? web-search Cancel Allow"
+        }
+      ],
+      "checks": [
+        {
+          "name": "office",
+          "what": "kind=Document fresh=true min=1",
+          "pass": false,
+          "detail": "0 match; office: Document: TCP vs. UDP: Basic Differences"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "1 failed (app 1, engine 1); 2 known Jini 404 (check_messages/get_active_context) not counted: web.fetch (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 600s",
+          "pass": true,
+          "detail": "159.7s; turns 127.1"
+        }
+      ],
+      "reply": "I’ll use the web-search plugin’s research guidance, then save a short comparison in Office Docs.\n\nI saved and opened [TCP vs. UDP: Basic Differences](#/office-docs?id=93d64c0b-6168-4285-abb6-cd1ad79bb29d) in Office Docs. It explains how TCP delivers a reliable, ordered byte stream and how UDP sends individual datagrams without built-in delivery or ordering guarantees. The doc includes file transfer and live audio examples, with links to the relevant RFCs.",
+      "shots": [
+        "~/Programming/DoItForMe-research-check/.difm-test/evals2/run-2026-12-03T14-09-05/shots/zzchk-thin-main-codex-1-t1.png"
+      ]
+    },
+    {
+      "id": "zzchk-thin-dock",
+      "page": "Docs",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 62.9,
+      "turnTimes": [
+        60.2
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 2,
+      "known404": 1,
+      "failedDetail": {
+        "total": 2,
+        "app": 2,
+        "engine": 2,
+        "known404": 1,
+        "tools": [
+          "web.fetch (invalid)",
+          "web.fetch (invalid)"
+        ],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "office",
+          "what": "kind=Document fresh=true min=1",
+          "pass": false,
+          "detail": "0 match; office: Document: TCP vs UDP: Basic Differences"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "2 failed (app 2, engine 2); 1 known Jini 404 (check_messages/get_active_context) not counted: web.fetch (invalid), web.fetch (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 200s",
+          "pass": true,
+          "detail": "62.9s; turns 60.2"
+        }
+      ],
+      "reply": "Now searching and fetching sources.\n\nSources are verified and the doc is created; now I'm writing the content into it.\n\nI saved the doc as [TCP vs UDP: Basic Differences](#/office-docs?id=2c244fd6-0659-4105-8575-b05696d9142a) and opened it. TCP gives reliable, in-order delivery after setting up a connection between the two machines. UDP skips the setup and sends individual messages with only an 8-byte header. It's faster and lighter, but delivery and order aren't guaranteed.\n\nThe doc has a comparison table and a \"when to use which\" section, with linked sources (RFC 768, MDN, Wikipedia). Some parts aren't from a source, and the doc says so: the TCP header size and the everyday examples (web, email, games, video calls). I couldn't fetch the full TCP standard because the page was too large.",
+      "shots": [
+        "~/Programming/DoItForMe-research-check/.difm-test/evals2/run-2026-12-03T14-09-05/shots/zzchk-thin-dock-claude-1-t1.png"
+      ]
+    },
+    {
+      "id": "zzchk-thin-dock",
+      "page": "Docs",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 132.1,
+      "turnTimes": [
+        129.7
+      ],
+      "model": "Model: GPT-6.2-Sol",
+      "failedTools": 1,
+      "known404": 3,
+      "failedDetail": {
+        "total": 1,
+        "app": 1,
+        "engine": 1,
+        "known404": 3,
+        "tools": [
+          "web.fetch (invalid)"
+        ],
+        "samples": [
+          "[{\"type\":\"input_text\",\"text\":\"Script completednWall time 1.2 secondsnOutput:n\"},{\"type\":\"input_text\",\"text\":\"{\"status\":\"fulfilled\",\"value\":{\"content\":[{\"type\":\"text\",\"text\":\"{\"executionId\":\"ed9bc140-8"
+        ]
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "office",
+          "what": "kind=Document fresh=true min=1",
+          "pass": false,
+          "detail": "0 match; office: Document: TCP vs. UDP"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "1 failed (app 1, engine 1); 3 known Jini 404 (check_messages/get_active_context) not counted: web.fetch (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 600s",
+          "pass": true,
+          "detail": "132.1s; turns 129.7"
+        }
+      ],
+      "reply": "I’ll use the research-with-citations skill to check the protocol basics against primary sources, then save a short comparison in Docs.\n\nSaved and opened [TCP vs. UDP](#/office-docs?id=c56c3775-4b6e-40bb-a55b-21c41d7313ea). The doc compares connection setup, delivery and ordering, message boundaries, and overhead. It uses file transfers and live voice calls to illustrate the trade-offs and links to the relevant RFCs.",
+      "shots": [
+        "~/Programming/DoItForMe-research-check/.difm-test/evals2/run-2026-12-03T14-09-05/shots/zzchk-thin-dock-codex-1-t1.png"
+      ]
+    }
+  ]
+}
