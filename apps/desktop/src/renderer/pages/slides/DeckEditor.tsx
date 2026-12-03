@@ -3,6 +3,7 @@ import { useT } from '@jini-ai/ui';
 import { useRef, useState } from 'react';
 import type { DifmBridge } from '../../../contracts/bridge.ts';
 import { blankSlide, deckTheme, maxDeckSlides, slideContent, type DecksBridge, type DeckEditRequest, type SlideContent, type SlideDeck } from '../../../contracts/slides.ts';
+import { Glyph, IconButton } from '../../components/IconButton.tsx';
 import { DeckTitleDialog } from './DeckTitleDialog.tsx';
 import type { ExportFormat } from './export.ts';
 import { useEditorFullscreen } from './fullscreen.ts';
@@ -47,21 +48,22 @@ function DeckToolbar({ deck, disabled, bridge, write, present, action }: {
   });
   return <header className="difm-slide-toolbar" data-fullscreen={fullscreen ? 'true' : undefined}>
     <div className="difm-slide-toolbar-title">
-      {disabled ? <span>{t('All decks')}</span> : <a href={slidesHash()}>{t('All decks')}</a>}
+      {disabled ? <IconButton label={t('All decks')} icon="arrow-left-line" disabled />
+        : <a className="difm-icon-button" href={slidesHash()} title={t('All decks')} aria-label={t('All decks')}><Glyph name="arrow-left-line" size={17} /></a>}
       <h1>{deck.title}</h1>
-      <button type="button" className="difm-button" disabled={disabled} onClick={() => setRenaming(deck.revision)}>{t('Rename')}</button>
+      <IconButton label={t('Rename')} icon="edit-line" disabled={disabled} onClick={() => setRenaming(deck.revision)} />
     </div>
     <div className="difm-slide-actions">
       <label className="difm-slide-theme">{t('Theme')}<select value={deck.theme} disabled={disabled} onChange={(event) => {
         const theme = deckTheme.parse(event.currentTarget.value);
         void action.run(() => write({ type: 'apply_theme', ...target, theme }));
       }}>{deckTheme.options.map((theme) => <option key={theme} value={theme}>{t(themes[theme].label)}</option>)}</select></label>
-      <button type="button" className="difm-button" disabled={disabled || !deck.canUndo} onClick={() =>
-        void action.run(() => write({ type: 'undo', ...target }))}>{t('Undo')}</button>
-      <button type="button" className="difm-button" onClick={toggle}>{fullscreen ? t('Exit full screen') : t('Full screen')}</button>
-      <button type="button" className="difm-button" disabled={disabled} onClick={() => void exportAs('pptx')}>{t('Export PPTX')}</button>
-      <button type="button" className="difm-button" disabled={disabled} onClick={() => void exportAs('pdf')}>{t('Export PDF')}</button>
-      <button type="button" className="difm-button is-primary" disabled={disabled} onClick={present}>{t('Present')}</button>
+      <IconButton label={t('Undo')} icon="arrow-go-back-line" disabled={disabled || !deck.canUndo}
+        onClick={() => void action.run(() => write({ type: 'undo', ...target }))} />
+      <IconButton label={fullscreen ? t('Exit full screen') : t('Full screen')} icon={fullscreen ? 'fullscreen-exit-line' : 'fullscreen-line'} onClick={toggle} />
+      <IconButton label={t('Export PPTX')} icon="file-ppt-2-line" disabled={disabled} onClick={() => void exportAs('pptx')} />
+      <IconButton label={t('Export PDF')} icon="file-pdf-2-line" disabled={disabled} onClick={() => void exportAs('pdf')} />
+      <IconButton label={t('Present')} icon="play-line" disabled={disabled} onClick={present} />
     </div>
     {renaming !== undefined && <DeckTitleDialog title={deck.title} onClose={() => setRenaming(undefined)}
       onSave={async (title) => { await write({ type: 'rename', id: deck.id, revision: renaming, title }); }} />}
