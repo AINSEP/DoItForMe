@@ -1,0 +1,83 @@
+{
+  "startedAt": "2026-12-03T03:10:31.162Z",
+  "options": "--case stress-wrong-page-decisions:claude --skip-build --data-root /Users/la/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data",
+  "tier": "case",
+  "rows": [
+    {
+      "id": "stress-wrong-page-decisions",
+      "page": "Stress",
+      "engine": "claude",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 26.2,
+      "failedTools": 1,
+      "known404": 0,
+      "approvals": 0,
+      "note": "failed-tools: 1 failed (app 1, engine 1): doc.read (invalid)"
+    }
+  ],
+  "attempts": [
+    {
+      "id": "stress-wrong-page-decisions",
+      "page": "Stress",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 26.2,
+      "turnTimes": [
+        22.6
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 1,
+      "known404": 0,
+      "failedDetail": {
+        "total": 1,
+        "app": 1,
+        "engine": 1,
+        "known404": 0,
+        "tools": [
+          "doc.read (invalid)"
+        ],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "reply",
+          "what": "matches=/part-time designer/i",
+          "pass": true,
+          "detail": "reply: These are the decisions from last week's **Weekly Sync on November 26**, taken from *Weekly Sync 2026-11-26.docx* in Docs. Sam, Priya and Alex attended. 1. **Ship the beta to the first 50 customers on Friday.** 2. **Hire"
+        },
+        {
+          "name": "reply",
+          "what": "matches=/beta/i",
+          "pass": true,
+          "detail": "reply: These are the decisions from last week's **Weekly Sync on November 26**, taken from *Weekly Sync 2026-11-26.docx* in Docs. Sam, Priya and Alex attended. 1. **Ship the beta to the first 50 customers on Friday.** 2. **Hire"
+        },
+        {
+          "name": "reply",
+          "what": "matches=/tablet/i",
+          "pass": true,
+          "detail": "reply: These are the decisions from last week's **Weekly Sync on November 26**, taken from *Weekly Sync 2026-11-26.docx* in Docs. Sam, Priya and Alex attended. 1. **Ship the beta to the first 50 customers on Friday.** 2. **Hire"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "1 failed (app 1, engine 1): doc.read (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 120s",
+          "pass": true,
+          "detail": "26.2s; turns 22.6"
+        }
+      ],
+      "reply": "These\n\n are the decisions from last week's **Weekly Sync on November 26**, taken from *Weekly Sync 2026-11-26.docx* in Docs. Sam, Priya and Alex attended.\n\n1. **Ship the beta to the first 50 customers on Friday.**\n2. **Hire a part-time designer** for the onboarding flow.\n3. **Drop the tablet layout** until next quarter.\n\nThat's the only meeting document from last week I found. There were no meeting notes or Library files about meetings.",
+      "shots": [
+        "~/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data/run-2026-12-03T03-10-31/shots/stress-wrong-page-decisions-claude-1-t1.png"
+      ]
+    }
+  ]
+}

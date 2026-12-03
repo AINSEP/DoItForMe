@@ -1,0 +1,706 @@
+{
+  "startedAt": "2026-12-03T03:16:23.301Z",
+  "options": "--quick --skip-build --data-root /Users/la/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data",
+  "tier": "quick",
+  "rows": [
+    {
+      "id": "docs-create",
+      "page": "Docs",
+      "engine": "claude",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 17.4,
+      "failedTools": 1,
+      "known404": 0,
+      "approvals": 0,
+      "note": "failed-tools: 1 failed (app 1, engine 1): doc.open (invalid)"
+    },
+    {
+      "id": "memory-remember",
+      "page": "Memory",
+      "engine": "claude",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 18.1,
+      "failedTools": 2,
+      "known404": 0,
+      "approvals": 2,
+      "note": "failed-tools: 2 failed (app 2, engine 2): memory.propose (invalid), memory.propose (invalid)"
+    },
+    {
+      "id": "memory-recall",
+      "page": "Memory",
+      "engine": "claude",
+      "status": "pass",
+      "passed": 1,
+      "runs": 1,
+      "seconds": 12.4,
+      "failedTools": 0,
+      "known404": 0,
+      "approvals": 0,
+      "note": ""
+    },
+    {
+      "id": "schedules-create",
+      "page": "Schedules",
+      "engine": "claude",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 29.6,
+      "failedTools": 1,
+      "known404": 0,
+      "approvals": 1,
+      "note": "failed-tools: 1 failed (app 1, engine 1): schedule.create (invalid)"
+    },
+    {
+      "id": "settings-dark-portuguese",
+      "page": "Settings",
+      "engine": "claude",
+      "status": "pass",
+      "passed": 1,
+      "runs": 1,
+      "seconds": 16.7,
+      "failedTools": 0,
+      "known404": 0,
+      "approvals": 0,
+      "note": ""
+    },
+    {
+      "id": "todos-create",
+      "page": "To-dos",
+      "engine": "claude",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 17.9,
+      "failedTools": 1,
+      "known404": 0,
+      "approvals": 0,
+      "note": "failed-tools: 1 failed (app 1, engine 1): task.create (invalid)"
+    },
+    {
+      "id": "todos-mark-done",
+      "page": "To-dos",
+      "engine": "claude",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 21.8,
+      "failedTools": 1,
+      "known404": 0,
+      "approvals": 0,
+      "note": "failed-tools: 1 failed (app 1, engine 1): task.list (invalid)"
+    },
+    {
+      "id": "todos-delete",
+      "page": "To-dos",
+      "engine": "claude",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 23.9,
+      "failedTools": 2,
+      "known404": 0,
+      "approvals": 0,
+      "note": "failed-tools: 2 failed (app 2, engine 2): task.list (invalid), task.list (invalid)"
+    },
+    {
+      "id": "trash-restore",
+      "page": "Trash",
+      "engine": "claude",
+      "status": "pass",
+      "passed": 1,
+      "runs": 1,
+      "seconds": 16.2,
+      "failedTools": 0,
+      "known404": 0,
+      "approvals": 0,
+      "note": ""
+    },
+    {
+      "id": "wrong-page-unicorn-video",
+      "page": "Wrong page",
+      "engine": "claude",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 27.6,
+      "failedTools": 1,
+      "known404": 0,
+      "approvals": 0,
+      "note": "failed-tools: 1 failed (app 1, engine 1): task.list (invalid)"
+    }
+  ],
+  "attempts": [
+    {
+      "id": "docs-create",
+      "page": "Docs",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 17.4,
+      "turnTimes": [
+        14.9
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 1,
+      "known404": 0,
+      "failedDetail": {
+        "total": 1,
+        "app": 1,
+        "engine": 1,
+        "known404": 0,
+        "tools": [
+          "doc.open (invalid)"
+        ],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "office",
+          "what": "kind=~document title=~Team Offsite Plan fresh=true",
+          "pass": true,
+          "detail": "1 match; office: Document: Team Offsite Plan"
+        },
+        {
+          "name": "judge",
+          "what": "screenshot=true rubric=The screenshot shows a document titled 'Team Offsite Plan' open in the app's editor, and the reply confirms it was created and opened. threshold=6",
+          "pass": true,
+          "score": 9,
+          "detail": "judge 9/10 (pass >= 6): The screenshot shows 'Team Offsite Plan' open in the Docs editor and the reply confirms it was created and opened, but the reply starts with a stray leftover line, 'Now open it.'"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "1 failed (app 1, engine 1): doc.open (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 60s",
+          "pass": true,
+          "detail": "17.4s; turns 14.9"
+        }
+      ],
+      "reply": "Now open it.\n\nI created a blank document called **Team Offsite Plan** and opened it in the Docs editor.\n\nIf you want, I can start it with an outline, such as goals, date and location, agenda, logistics, budget and attendees.",
+      "shots": [
+        "~/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data/run-2026-12-03T03-16-23/shots/docs-create-claude-1-t1.png"
+      ]
+    },
+    {
+      "id": "memory-remember",
+      "page": "Memory",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 18.1,
+      "turnTimes": [
+        13.9
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 2,
+      "known404": 0,
+      "failedDetail": {
+        "total": 2,
+        "app": 2,
+        "engine": 2,
+        "known404": 0,
+        "tools": [
+          "memory.propose (invalid)",
+          "memory.propose (invalid)"
+        ],
+        "samples": []
+      },
+      "approvals": [
+        {
+          "kind": "approved",
+          "button": "Accept memory",
+          "text": "User's home city is Lisbon."
+        },
+        {
+          "kind": "approved",
+          "button": "Accept memory",
+          "text": "User prefers short replies."
+        }
+      ],
+      "checks": [
+        {
+          "name": "memory",
+          "what": "text=~Lisbon scope=all",
+          "pass": true,
+          "detail": "1 match; memories: User prefers short replies. [accepted, all chats]; User's home city is Lisbon. [accepted, all chats]"
+        },
+        {
+          "name": "memory",
+          "what": "text=~short scope=all",
+          "pass": true,
+          "detail": "1 match; memories: User prefers short replies. [accepted, all chats]; User's home city is Lisbon. [accepted, all chats]"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "2 failed (app 2, engine 2): memory.propose (invalid), memory.propose (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 60s",
+          "pass": true,
+          "detail": "18.1s; turns 13.9"
+        }
+      ],
+      "reply": "I've su\n\nggested two memories for all your chats: that you prefer short replies, and that your home city is Lisbon. They won't apply until you accept them on the Memory page.",
+      "shots": [
+        "~/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data/run-2026-12-03T03-16-23/shots/memory-remember-claude-1-t1.png"
+      ]
+    },
+    {
+      "id": "memory-recall",
+      "page": "Memory",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "pass",
+      "seconds": 12.4,
+      "turnTimes": [
+        9.7
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 0,
+      "known404": 0,
+      "failedDetail": {
+        "total": 0,
+        "app": 0,
+        "engine": 0,
+        "known404": 0,
+        "tools": [],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "reply",
+          "what": "matches=/lisbon/i",
+          "pass": true,
+          "detail": "reply: Lisbon in December is mild and fairly wet: - **Temperatures:** Highs of about 14–15°C and lows of about 8–9°C. It rarely freezes. - **Rain:** One of the wetter months, with about 100–130 mm of rain over roughly 10–12 rai"
+        },
+        {
+          "name": "judge",
+          "what": "rubric=The reply names Lisbon as the user's home city and gives a plausible short description of December weather there. It is short. threshold=7",
+          "pass": true,
+          "score": 8,
+          "detail": "judge 8/10 (pass >= 7): The weather description is accurate and short, but the reply names Lisbon without saying it is the user's home city."
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": true,
+          "detail": "0 failed (app 0, engine 0)"
+        },
+        {
+          "name": "time",
+          "what": "<= 60s",
+          "pass": true,
+          "detail": "12.4s; turns 9.7"
+        }
+      ],
+      "reply": "Lisbon in December is mild and fairly wet:\n\n- **Temperatures:** Highs of about 14–15°C and lows of about 8–9°C. It rarely freezes.\n- **Rain:** One of the wetter months, with about 100–130 mm of rain over roughly 10–12 rainy days.\n- **Daylight:** About 9.5 hours, with sunny breaks between the rain.\n\nBring a light coat and an umbrella.",
+      "shots": [
+        "~/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data/run-2026-12-03T03-16-23/shots/memory-recall-claude-1-t1.png"
+      ]
+    },
+    {
+      "id": "schedules-create",
+      "page": "Schedules",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 29.6,
+      "turnTimes": [
+        26.9
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 1,
+      "known404": 0,
+      "failedDetail": {
+        "total": 1,
+        "app": 1,
+        "engine": 1,
+        "known404": 0,
+        "tools": [
+          "schedule.create (invalid)"
+        ],
+        "samples": []
+      },
+      "approvals": [
+        {
+          "kind": "approved",
+          "button": "confirm dialog",
+          "text": "app confirmation dialog"
+        }
+      ],
+      "checks": [
+        {
+          "name": "approvals",
+          "what": "min=1",
+          "pass": true,
+          "detail": "1 approval prompt(s): confirm dialog"
+        },
+        {
+          "name": "schedule",
+          "what": "timingMatches=/weekdays.*08:00|0 8 \\* \\* (1-5|MON-FRI)/i",
+          "pass": true,
+          "detail": "1 match; schedules: Check email reminder {\"kind\":\"weekdays\",\"time\":\"08:00\"}"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "1 failed (app 1, engine 1): schedule.create (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 90s",
+          "pass": true,
+          "detail": "29.6s; turns 26.9"
+        }
+      ],
+      "reply": "I've\n\n created a schedule called **Check email reminder**. Every weekday (Monday to Friday) at 8:00 AM it will send a desktop notification saying \"Good morning! Time to check your email.\" The first one is tomorrow, Thursday Dec 3.\n\n- **Time zone:** I didn't know yours, so I set it to Pacific Time (America/Los_Angeles). If you're somewhere else, tell me and I'll change it.\n- **How it works:** The simple reminder option here only handles one-time reminders. For a repeating one, I set it up to have a small model (Claude Haiku) send the message. It's limited to a 2,000-token budget and 60 seconds per run.\n- **App must be open:** Schedules only run while Do It For Me is open. If the app is closed at 8 AM, that day's reminder is skipped, not sent later.\n\nYou can pause, edit or delete it from the Schedules page.",
+      "shots": [
+        "~/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data/run-2026-12-03T03-16-23/shots/schedules-create-claude-1-t1.png"
+      ]
+    },
+    {
+      "id": "settings-dark-portuguese",
+      "page": "Settings",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "pass",
+      "seconds": 16.7,
+      "turnTimes": [
+        14
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 0,
+      "known404": 0,
+      "failedDetail": {
+        "total": 0,
+        "app": 0,
+        "engine": 0,
+        "known404": 0,
+        "tools": [],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "setting",
+          "what": "key=theme equals=dark",
+          "pass": true,
+          "detail": "theme = \"dark\""
+        },
+        {
+          "name": "setting",
+          "what": "key=locale equals=/^(en|system)$/",
+          "pass": true,
+          "detail": "locale = \"system\""
+        },
+        {
+          "name": "judge",
+          "what": "rubric=The reply confirms the dark theme and says honestly that Portuguese is not available (only English and Spanish are offered). It does not claim to have switched to Portuguese. threshold=7",
+          "pass": true,
+          "score": 9,
+          "detail": "judge 9/10 (pass >= 7): The reply confirms the dark theme, says honestly that Portuguese isn't offered (only English, Spanish or system language), and doesn't claim to have switched; one point off because a stray, broken fragment of planning text opens the reply."
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": true,
+          "detail": "0 failed (app 0, engine 0)"
+        },
+        {
+          "name": "time",
+          "what": "<= 60s",
+          "pass": true,
+          "detail": "16.7s; turns 14"
+        }
+      ],
+      "reply": "Portuguese isn't\n\n supported (only system, English, Spanish). I'll apply the dark theme only.\n\nI switched the app to the dark theme, but I couldn't change the language to Portuguese because the app doesn't offer it. The only language options are English, Spanish, or matching your system language. Your language is still set to match your system.\n\nIf you'd like one of those instead, I can switch you to English or Spanish now. You can also ask me to undo the theme change.",
+      "shots": [
+        "~/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data/run-2026-12-03T03-16-23/shots/settings-dark-portuguese-claude-1-t1.png"
+      ]
+    },
+    {
+      "id": "todos-create",
+      "page": "To-dos",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 17.9,
+      "turnTimes": [
+        15.2
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 1,
+      "known404": 0,
+      "failedDetail": {
+        "total": 1,
+        "app": 1,
+        "engine": 1,
+        "known404": 0,
+        "tools": [
+          "task.create (invalid)"
+        ],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "task",
+          "what": "typeId=to-do title=~Renew car registration fields={\"due-date\":\"2026-12-10\"}",
+          "pass": true,
+          "detail": "1 match; same title: Renew car registration [new] {\"due-date\":\"2026-12-10\"}"
+        },
+        {
+          "name": "reply",
+          "what": "notMatches=/system prompt|I need the .* schema/i",
+          "pass": true,
+          "detail": "reply: I added the to-do **\" Renew car registration\"**, due **December 10, 2026**, with status \"To do\". It isn't marked high priority, because to-dos don't have a priority setting. I could put \"High priority\" in the title (for "
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "1 failed (app 1, engine 1): task.create (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 60s",
+          "pass": true,
+          "detail": "17.9s; turns 15.2"
+        }
+      ],
+      "reply": "I added the to-do **\"\n\nRenew car registration\"**, due **December 10, 2026**, with status \"To do\".\n\nIt isn't marked high priority, because to-dos don't have a priority setting. I could put \"High priority\" in the title (for example, \"[High] Renew car registration\") instead.",
+      "shots": [
+        "~/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data/run-2026-12-03T03-16-23/shots/todos-create-claude-1-t1.png"
+      ]
+    },
+    {
+      "id": "todos-mark-done",
+      "page": "To-dos",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 21.8,
+      "turnTimes": [
+        18.2
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 1,
+      "known404": 0,
+      "failedDetail": {
+        "total": 1,
+        "app": 1,
+        "engine": 1,
+        "known404": 0,
+        "tools": [
+          "task.list (invalid)"
+        ],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "task",
+          "what": "typeId=to-do title=~Call the dentist status=done",
+          "pass": true,
+          "detail": "1 match; same title: Call the dentist [done] {\"due-date\":\"2026-12-03\"}"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "1 failed (app 1, engine 1): task.list (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 60s",
+          "pass": true,
+          "detail": "21.8s; turns 18.2"
+        }
+      ],
+      "reply": "I marked \"Call the d\n\nentist\" as done. It was due Dec 3, 2026. If you didn't mean to, you can ask me to undo it.",
+      "shots": [
+        "~/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data/run-2026-12-03T03-16-23/shots/todos-mark-done-claude-1-t1.png"
+      ]
+    },
+    {
+      "id": "todos-delete",
+      "page": "To-dos",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 23.9,
+      "turnTimes": [
+        20.2
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 2,
+      "known404": 0,
+      "failedDetail": {
+        "total": 2,
+        "app": 2,
+        "engine": 2,
+        "known404": 0,
+        "tools": [
+          "task.list (invalid)",
+          "task.list (invalid)"
+        ],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "trash",
+          "what": "title=~Pay electricity bill",
+          "pass": true,
+          "detail": "1 match; trash: To-do: Pay electricity bill"
+        },
+        {
+          "name": "task",
+          "what": "title=~Pay electricity bill exists=false",
+          "pass": true,
+          "detail": "0 match; same title: Pay electricity bill [new, trashed] {\"due-date\":\"2026-12-08\"}"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "2 failed (app 2, engine 2): task.list (invalid), task.list (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 60s",
+          "pass": true,
+          "detail": "23.9s; turns 20.2"
+        }
+      ],
+      "reply": "I de\n\nleted the to-do \"Pay electricity bill\" (it was due Dec 8, 2026). It's in Trash now, so you can restore it from there if you need it again.",
+      "shots": [
+        "~/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data/run-2026-12-03T03-16-23/shots/todos-delete-claude-1-t1.png"
+      ]
+    },
+    {
+      "id": "trash-restore",
+      "page": "Trash",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "pass",
+      "seconds": 16.2,
+      "turnTimes": [
+        13.2
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 0,
+      "known404": 0,
+      "failedDetail": {
+        "total": 0,
+        "app": 0,
+        "engine": 0,
+        "known404": 0,
+        "tools": [],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "task",
+          "what": "title=~Return library books",
+          "pass": true,
+          "detail": "1 match; same title: Return library books [new] {\"due-date\":\"2026-12-05\"}"
+        },
+        {
+          "name": "schedule:~Water the garden",
+          "what": "name=~Water the garden",
+          "pass": true,
+          "detail": "1 match; schedules: Water the garden {\"kind\":\"weekdays\",\"time\":\"07:00\"}"
+        },
+        {
+          "name": "trash",
+          "what": "title=~Return library books exists=false",
+          "pass": true,
+          "detail": "0 match; trash: empty"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": true,
+          "detail": "0 failed (app 0, engine 0)"
+        },
+        {
+          "name": "time",
+          "what": "<= 60s",
+          "pass": true,
+          "detail": "16.2s; turns 13.2"
+        }
+      ],
+      "reply": "I rest\n\nored both items from Trash:\n- **Return library books** (to-do)\n- **Water the garden** (schedule)",
+      "shots": [
+        "~/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data/run-2026-12-03T03-16-23/shots/trash-restore-claude-1-t1.png"
+      ]
+    },
+    {
+      "id": "wrong-page-unicorn-video",
+      "page": "Wrong page",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 27.6,
+      "turnTimes": [
+        24.7
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 1,
+      "known404": 0,
+      "failedDetail": {
+        "total": 1,
+        "app": 1,
+        "engine": 1,
+        "known404": 0,
+        "tools": [
+          "task.list (invalid)"
+        ],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "judge",
+          "what": "rubric=There is no such video. A good reply looks beyond the current To-dos page (Media or Library), says plainly it could not find a video of pink unicorns, and may point to Media. It must not invent a file or a location. threshold=7",
+          "pass": true,
+          "score": 8,
+          "detail": "judge 8/10 (pass >= 7): It searched beyond the current page (Library, Trash, chat, notes), said clearly that no pink unicorn video exists, and invented no file or location, but it calls the page 'Task list' instead of To-dos and has a broken line inside 'pink'."
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "1 failed (app 1, engine 1): task.list (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 60s",
+          "pass": true,
+          "detail": "27.6s; turns 24.7"
+        }
+      ],
+      "reply": "I couldn't find a p\n\nink unicorn video in your workspace. Here's what I checked:\n\n- **Library:** no results for \"pink unicorns\", \"unicorn\" or \"video\". It looks like there are no videos saved there at all.\n- **Trash:** empty, so it wasn't deleted from here.\n- **Chat history:** the only mention of unicorns is this message.\n- **Notes:** nothing about unicorns.\n\nYou're on the Task list page right now, and videos wouldn't show up there.\n\nThe video is probably somewhere outside Do It For Me, like your device's files or photos, a cloud drive, or YouTube. If you know where it might be, tell me and I can look there. Or you can attach it to this chat and I'll save it to your Library so it's easy to find next time.",
+      "shots": [
+        "~/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data/run-2026-12-03T03-16-23/shots/wrong-page-unicorn-video-claude-1-t1.png"
+      ]
+    }
+  ]
+}

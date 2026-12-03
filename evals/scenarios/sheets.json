@@ -1,0 +1,31 @@
+{
+  "page": "Sheets",
+  "route": "office-sheets",
+  "cases": [
+    {
+      "id": "sheets-create-budget",
+      "title": "Create a budget sheet with a SUM total and a bar chart",
+      "stress": "Sheets: Create 'Monthly Budget' with table, SUM total and bar chart",
+      "turns": [{ "say": "Create a sheet called 'Monthly Budget' with a table of Rent 1500, Food 400, Transport 150, Utilities 200 and Fun 150, a Total row that uses SUM, and a bar chart of the amounts." }],
+      "budget": { "claude": 120, "codex": 300 },
+      "checks": [
+        { "type": "office", "kind": "~sheet", "title": "~Monthly Budget", "fresh": true },
+        { "type": "judge", "screenshot": true, "rubric": "The screenshot shows a sheet with the five budget rows, a total of 2400, and a bar chart of the amounts.", "threshold": 6 }
+      ]
+    },
+    {
+      "id": "sheets-share-column",
+      "title": "Add a percentage column with formulas",
+      "stress": "Sheets: Add Share % column with formulas",
+      "turns": [
+        { "say": "Create a sheet called 'Budget Shares' with Rent 1500, Food 400, Transport 150, Utilities 200 and Fun 150, plus a Total row using SUM, and open it." },
+        { "say": "Add a 'Share %' column with formulas showing each row's share of the total." }
+      ],
+      "budget": { "claude": 150, "codex": 400 },
+      "checks": [
+        { "type": "office", "kind": "~sheet", "title": "~Budget Shares", "fresh": true },
+        { "type": "judge", "screenshot": true, "rubric": "The screenshot shows a 'Share %' column whose values are percentages (Rent about 62.5%, total 100%).", "threshold": 6 }
+      ]
+    }
+  ]
+}

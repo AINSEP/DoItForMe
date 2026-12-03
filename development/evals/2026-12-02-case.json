@@ -1,0 +1,84 @@
+{
+  "startedAt": "2026-12-03T03:07:41.284Z",
+  "options": "--case trash-restore:codex --skip-build --data-root /Users/la/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data",
+  "tier": "case",
+  "rows": [
+    {
+      "id": "trash-restore",
+      "page": "Trash",
+      "engine": "codex",
+      "status": "pass",
+      "passed": 1,
+      "runs": 1,
+      "seconds": 104.7,
+      "failedTools": 0,
+      "known404": 1,
+      "approvals": 0,
+      "note": "Re-graded after the known-404 fix in tool-failures.mjs (app.db had logged mcp__jini__check_messages as failed): 0 failed tools, 1 known 404."
+    }
+  ],
+  "attempts": [
+    {
+      "id": "trash-restore",
+      "page": "Trash",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "pass",
+      "seconds": 104.7,
+      "turnTimes": [
+        101.6
+      ],
+      "model": "Model: GPT-6.2-Sol",
+      "failedTools": 0,
+      "known404": 1,
+      "failedDetail": {
+        "total": 1,
+        "app": 1,
+        "engine": 0,
+        "known404": 1,
+        "tools": [
+          "mcp__jini__check_messages (failed)"
+        ],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "task",
+          "what": "title=~Return library books",
+          "pass": true,
+          "detail": "1 match; same title: Return library books [new] {\"due-date\":\"2026-12-05\"}"
+        },
+        {
+          "name": "schedule:~Water the garden",
+          "what": "name=~Water the garden",
+          "pass": true,
+          "detail": "1 match; schedules: Water the garden {\"kind\":\"weekdays\",\"time\":\"07:00\"}"
+        },
+        {
+          "name": "trash",
+          "what": "title=~Return library books exists=false",
+          "pass": true,
+          "detail": "0 match; trash: empty"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": true,
+          "detail": "0 failed (app 0, engine 0); 1 known Jini 404 (check_messages/get_active_context) not counted (re-graded)"
+        },
+        {
+          "name": "time",
+          "what": "<= 240s",
+          "pass": true,
+          "detail": "104.7s; turns 101.6"
+        }
+      ],
+      "reply": "I\u2019ll look up both items in Trash and restore the matching records.\n\nRestored the **Return library books** to-do and the **Water the garden** schedule from Trash.",
+      "shots": [
+        "~/.claude/harness-tmp/claude-501/-Users-la-Programming-DoItForMe/39194ac0-e2f5-4347-8742-98774d5c4618/scratchpad/evals-data/run-2026-12-03T03-07-41/shots/trash-restore-codex-1-t1.png"
+      ],
+      "regraded": "Re-graded after the known-404 fix in tool-failures.mjs (app.db had logged mcp__jini__check_messages as failed): 0 failed tools, 1 known 404."
+    }
+  ]
+}
