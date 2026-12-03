@@ -36,7 +36,7 @@ function useLibraryRoute() {
   const [route = '', query] = hash.replace(/^#\/?/u, '').split('?');
   const [panel, candidate] = route.split('/');
   const requestedTab = new URLSearchParams(query).get('tab');
-  const defaultTab = panel === MEDIA_PANEL_ID ? tabs[1] : ['pdfs', 'sheets', 'library-documents'].includes(panel ?? '') ? tabs[4] : tabs[0];
+  const defaultTab = panel === MEDIA_PANEL_ID ? tabs[1] : ['sheets', 'library-documents'].includes(panel ?? '') ? tabs[4] : tabs[0];
   const tab = tabs.find(({ id }) => id === requestedTab) ?? defaultTab;
   const id = noteId.safeParse(candidate);
   const open = ({ itemId, targetTab = tab }: { itemId?: string; targetTab?: LibraryTab }) => {

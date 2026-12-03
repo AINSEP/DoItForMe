@@ -120,6 +120,12 @@ const desktopKeywords = { 'task.update': 'update task set status', 'note.update'
   'trash.restore': 'undelete recover restore bring back deleted doc note task chat',
   'trash.purge': 'permanently delete selected trash item', 'trash.empty': 'empty clear all trash bin',
   'plugin.list': 'list all every installed enabled disabled available plugins inventory which plugins status',
+  'pdf.list': 'list find search my PDFs PDF documents files pages needs signature signing status Office',
+  'pdf.open': 'open show view PDF document viewer page sign review',
+  'pdf.rename': 'rename PDF file name title',
+  'pdf.import': 'import add upload PDF from path folder chat attachment',
+  'pdf.detect_sign_fields': 'detect find signature sign here fields PDF signing draft needs my signature',
+  'pdf.add_field': 'add place signature initials date text field PDF signing page last page',
   'skill.create': 'create new make save add skill from this chat reusable procedure workflow SKILL.md learn weekly review' };
 
 function commandCatalog({ registry, installedKeywords }: { registry: DesktopRegistry; installedKeywords: () => Record<string, string>[] }) {

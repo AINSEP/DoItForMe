@@ -7,6 +7,7 @@ import { fastApiId } from '../contracts/fast-api.ts';
 import { bindFastApiExecutor } from './fast-api-executor.ts';
 import type { FastApiKeys } from './fast-api-keys.ts';
 import { registerSigningCommands } from './pdf/signing-commands.ts';
+import { allowChatPdf } from './pdf/access.ts';
 import type { PdfSigningService } from './pdf/signing.ts';
 import type { PdfApi } from '@difm/pdf';
 import { selectedSkillInstructions } from './skills/service.ts';
@@ -160,20 +161,8 @@ function desktopRegistrations({ packages, tasks, mcp, credentialTools, memory, e
       ...(messageTools?.({ externalWritesAllowed: ports.externalWritesAllowed ?? (() => false) }) ?? []), ...memory.tools(ports.conversationForRun), ...builtIns];
 }
 
-function allowChatPdf({ scope, id, pdf, library }: { scope: DesktopRunScope | null; id: string; pdf: DesktopPdf; library?: DesktopLibrary }) {
-  if (scope?.pdfFileIds?.includes(id) && pdf.library.isShared({ id })) return true;
-  const approved = scope?.approvedFileIds;
-  if (approved?.includes(id)) return true;
-  return allowLinkedPdf({ scope, id, library });
-}
-
-function allowLinkedPdf({ scope, id, library }: { scope: DesktopRunScope | null; id: string; library?: DesktopLibrary }) {
-  const chatId = scope?.libraryChatId;
-  if (!chatId || !library) return false;
-  try {
-    const item = visibleItem({ library: library.library, chatId, reference: `LIB:${id}` });
-    return Boolean(item.source === 'pdf-draft' || scope.attachedFileIds?.includes(id));
-  } catch { return false; }
+function chatPdfAccess({ scope, id, pdf, library }: { scope: DesktopRunScope | null; id: string; pdf: DesktopPdf; library?: DesktopLibrary }) {
+  return allowChatPdf({ scope, id, isShared: pdf.library.isShared, library: library?.library });
 }
 
 type PluginTools = Omit<Parameters<typeof registerPluginInvocationCommands>[0], 'registry' | 'place' | 'canWrite'>;
@@ -250,7 +239,7 @@ function domainTools({ registry, pluginTools, registrations, externalWritesAllow
       taskRead: bindTaskExternalReads({ scopeOf, runner: tasks.runner }), conversationForRun: (runId) => chatForRun({ runId }) }),
     ...libraryTools({ chatForRun, approvedFiles: (input) => scopeOf(input)?.approvedFileIds }),
     ...(notes?.buildTools({ scopeOf }) ?? []),
-    ...(pdf ? buildPdfTools({ ...pdf, chatForRun, allowed: ({ runId, id }) => allowChatPdf({ scope: scopeOf({ runId }), id, pdf, library }) }) : []),
+    ...(pdf ? buildPdfTools({ ...pdf, chatForRun, allowed: ({ runId, id }) => chatPdfAccess({ scope: scopeOf({ runId }), id, pdf, library }) }) : []),
     ...buildTaskRunTools({ tasks, packages, taskScope: (input) => scopeOf(input)?.task, stop }),
   ];
 }
@@ -259,7 +248,7 @@ function bindCommandSurface(ports: ToolPorts, scopeOf: Parameters<typeof domainT
   const { pdf, registry, library } = ports;
   if (pdf?.signing) registerSigningCommands({
     registry, signing: pdf.signing, library: pdf.library,
-    allowed: ({ runId, id }) => allowChatPdf({ scope: scopeOf({ runId }), id, pdf, library }),
+    allowed: ({ runId, id }) => chatPdfAccess({ scope: scopeOf({ runId }), id, pdf, library }),
   });
   const [render, ...domain] = domainTools({ ...ports, scopeOf });
   for (const tool of domain) {

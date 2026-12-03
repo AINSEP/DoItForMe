@@ -224,6 +224,7 @@ const bridge: DifmBridge = {
     import: (input) => ipcRenderer.invoke('difm:pdf:import', input),
     read: (input) => ipcRenderer.invoke('difm:pdf:read', input),
     share: (input) => ipcRenderer.invoke('difm:pdf:share', input),
+    rename: (input) => ipcRenderer.invoke('difm:pdf:rename', input),
     preview: (input) => ipcRenderer.invoke('difm:pdf:preview', input),
     save: (input) => ipcRenderer.invoke('difm:pdf:save', input),
     loadAsset: (input) => ipcRenderer.invoke('difm:pdf:load-asset', input),

@@ -135,7 +135,7 @@ import { bindWordReader } from './notes/adapters/word.ts';
 import { registerSheetsIpc } from './sheets/ipc.ts';
 import { createPdfSigning } from './pdf/signing.ts';
 import { registerPdfIpc } from './pdf/ipc.ts';
-import { bindPdfDialogs } from './pdf/dialogs.ts';
+import { bindPdfDialogs, readPickedPdf } from './pdf/dialogs.ts';
 import { scheduleChangedChannel } from '../contracts/schedules.ts';
 import { createDesktopSchedules, registerScheduleIpc } from './scheduler-wiring.ts';
 import { bindScheduledEngine } from './scheduler/engine.ts';
@@ -381,7 +381,8 @@ function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorkspaceIpc
   const libraryIpc = registerDesktopLibrary({ registry, trash: ports.trash, ...library, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, env: runtimeEnv, platform: ports.platform });
   registerSheetsIpc({ registry, ipcMain, assertSender, sheets: library.sheets, library: library.library });
   registerScheduleIpc({ commands: ports.commands, ipcMain, schedules, assertSender });
-  registerPdfIpc({ registry, ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }) });
+  registerPdfIpc({ registry, ipcMain, assertSender, ...pdf, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }),
+    readPdf: readPickedPdf, items: library.library, navigate: (page) => { ports.commands.navigate({ page }); } });
   wirePluginCommands({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged, scoped });
   return libraryIpc;
 }

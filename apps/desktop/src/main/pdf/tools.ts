@@ -59,7 +59,7 @@ export function buildPdfTools({ api, library, allowed, chatForRun }: { api: PdfA
   const read = async ({ runId, id }: { runId: string; id: string }) => {
     const file = allowed({ runId, id }) ? await library.read({ id }) : undefined;
     if (file) return file;
-    throw new ToolInputError({ message: 'Use a shared PDF library reference included by the user in this message.' });
+    throw new ToolInputError({ message: 'Use a PDF the user shared with the assistant on the PDFs page, attached to this chat, or that you created in it.' });
   };
   return [
     pdfTool({ id: 'pdf_inspect', description: 'Inspect a shared PDF by library UUID for metadata, pages, and form fields.',

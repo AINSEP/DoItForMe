@@ -549,10 +549,10 @@
       "chatless": "User-selected local file."
     },
     "ipc difm:pdf:list": {
-      "note": "Search Library for PDFs available to chat.",
       "tools": [
-        "library_search"
-      ]
+        "pdf.list"
+      ],
+      "note": "Chat sees PDFs shared with it plus PDFs attached to or created in the chat."
     },
     "ipc difm:pdf:load-asset": {
       "chatless": "PDF viewer asset transport."
@@ -568,6 +568,11 @@
       "tools": [
         "pdf_inspect",
         "pdf_extract_text"
+      ]
+    },
+    "ipc difm:pdf:rename": {
+      "tools": [
+        "pdf.rename"
       ]
     },
     "ipc difm:pdf:save": {
@@ -1288,10 +1293,21 @@
       ]
     },
     "route /pdfs": {
-      "chatless": "Legacy Library alias for documents."
+      "tools": [
+        "pdf.list",
+        "pdf.open",
+        "pdf.import",
+        "pdf.rename"
+      ],
+      "note": "Office › PDFs. Chat lists, opens, imports and renames PDFs the user shared with it. Sharing, Trash and download stay with the user."
     },
     "route /pdfs/:id": {
-      "chatless": "Legacy alias for a Library item deep link."
+      "tools": [
+        "pdf.open",
+        "pdf.detect_sign_fields",
+        "pdf.add_field"
+      ],
+      "note": "The PDF viewer with signing. Chat opens a PDF and places empty fields; only the user applies signatures and finishes signing."
     },
     "route /playground": {
       "note": "Chat can render supported surfaces.",

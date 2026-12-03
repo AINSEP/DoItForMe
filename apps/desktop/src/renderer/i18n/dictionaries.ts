@@ -26,6 +26,7 @@ import { memoryEs } from '../pages/memory/memory-i18n.ts';
 import { messagingEs } from '../pages/messaging/messaging-i18n.ts';
 import { notificationsEs } from '../pages/notifications/notifications-i18n.ts';
 import { pdfEs } from '../pages/pdf/pdf-i18n.ts';
+import { pdfsEs } from '../pages/pdfs/pdfs-i18n.ts';
 import { schedulesEs } from '../pages/schedules/schedules-i18n.ts';
 import { sheetsEs } from '../pages/sheets/sheets-i18n.ts';
 import { taskRunnerEs } from '../pages/task-runner/task-runner-i18n.ts';
@@ -55,6 +56,7 @@ export const dictionaries = {
     notesEs,
     notificationsEs,
     pdfEs,
+    pdfsEs,
     sheetsEs,
     schedulesEs,
     taskRunnerEs,

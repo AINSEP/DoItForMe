@@ -20,6 +20,5 @@ export const libraryPanels = [mediaPanel, libraryPanel];
 
 export const libraryRouteAliases = new Map([
   ['library-documents', LIBRARY_PANEL_ID],
-  ['pdfs', LIBRARY_PANEL_ID],
   ['sheets', LIBRARY_PANEL_ID],
 ]);

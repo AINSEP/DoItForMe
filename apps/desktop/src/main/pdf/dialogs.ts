@@ -4,7 +4,7 @@ import path from 'node:path';
 import type { dialog as electronDialog, BrowserWindow } from 'electron';
 import { maxPdfFileBytes } from './library.ts';
 
-async function readPickedPdf({ filePath }: { filePath: string }) {
+export async function readPickedPdf({ filePath }: { filePath: string }) {
   const handle = await open(filePath, 'r');
   try {
     const { size, isFile } = await handle.stat().then((info) => ({ size: info.size, isFile: info.isFile() }));

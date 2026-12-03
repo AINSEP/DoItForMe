@@ -10,6 +10,9 @@ import type { PdfSigningService } from './signing.ts';
 import { PDF_CHANNELS, type PdfBridge } from '../../contracts/pdf.ts';
 import { pdfEdits, pdfFileInput } from './schemas.ts';
 import type { PdfLibrary } from './library.ts';
+import { createPdfCatalog } from './catalog.ts';
+import { registerPdfPageCommands } from './page-commands.ts';
+import type { Library } from '@difm/library';
 
 interface PdfIpcPorts {
   registry: DesktopRegistry;
@@ -21,6 +24,10 @@ interface PdfIpcPorts {
   importPdfs: () => Promise<{ name: string; bytes: Uint8Array }[]>;
   exportPdf: (input: { name: string; bytes: Uint8Array }) => Promise<boolean>;
   loadAsset: (input: PdfAssetRequest) => Promise<Uint8Array>;
+  readPdf: (input: { filePath: string }) => Promise<{ name: string; bytes: Uint8Array }>;
+  /** The whole Library, for chat-linked drafts and attachments. */
+  items?: Library;
+  navigate?: (page: string) => void;
 }
 
 function bindPdfIpc({ ipcMain, assertSender, registry }: PdfIpcPorts) {
@@ -36,7 +43,7 @@ function bindPdfIpc({ ipcMain, assertSender, registry }: PdfIpcPorts) {
   };
 }
 
-function pdfMethods({ library, api, importPdfs, exportPdf, loadAsset }: PdfIpcPorts): Omit<PdfBridge, 'onChanged' | 'signing'> {
+function pdfMethods({ library, api, importPdfs, exportPdf, loadAsset }: PdfIpcPorts): Omit<PdfBridge, 'onChanged' | 'signing' | 'list' | 'rename'> {
   const file = async ({ id }: { id: string }) => {
     const entry = await library.read({ id });
     if (!entry) throw new Error('PDF library item is unavailable.');
@@ -47,7 +54,6 @@ function pdfMethods({ library, api, importPdfs, exportPdf, loadAsset }: PdfIpcPo
     return values && Object.keys(values).length ? api.fillForm({ bytes, values }) : { kind: 'ok', value: bytes };
   };
   return {
-    list: async () => library.list(),
     import: async () => library.add({ files: await importPdfs(), status: 'local' }),
     read: async ({ id }) => {
       const { bytes, signed } = await file({ id });
@@ -72,21 +78,17 @@ export function registerPdfIpc(ports: PdfIpcPorts) {
   bindSigningIpc(bind, ports.signing);
   const empty = z.strictObject({});
   const { registry } = ports;
-  registerAction(registry, {
-    id: 'pdf.list', description: 'List PDFs. Chat sees only PDFs shared by the user.', input: empty, risk: 'read',
-    apply: async (_, { actor }) => {
-      const entries = await methods.list({});
-      return actor === 'user' ? entries : entries.filter(({ status }) => status === 'shared');
-    },
-  });
+  const catalog = createPdfCatalog({ library: ports.library, api: ports.api, signing: ports.signing });
+  registerPdfPageCommands({ registry, library: ports.library, catalog, items: ports.items, navigate: ports.navigate, readPdf: ports.readPdf });
   registerAction(registry, { id: 'pdf.share', description: 'Change whether a local PDF is shared with chat.',
     input: pdfFileInput.extend({ shared: z.boolean() }), risk: 'local-reversible', uiOnly: true, apply: methods.share });
   ports.ipcMain.handle(PDF_CHANNELS.list, (event) => { ports.assertSender({ event }); return registry.invoke('pdf.list', {}, userCall()); });
+  ports.ipcMain.handle(PDF_CHANNELS.rename, (event, input: unknown) => { ports.assertSender({ event }); return registry.invoke('pdf.rename', input, userCall()); });
   ports.ipcMain.handle(PDF_CHANNELS.share, async (event, input: unknown) => {
     ports.assertSender({ event });
     await registry.invoke('pdf.share', input, userCall());
   });
-  bind({ channel: PDF_CHANNELS.import, id: 'import', description: 'Import PDFs picked by the user.', schema: empty, risk: 'bulk', run: methods.import });
+  bind({ channel: PDF_CHANNELS.import, id: 'pick', description: 'Import PDFs picked by the user.', schema: empty, risk: 'bulk', run: methods.import });
   bind({ channel: PDF_CHANNELS.read, id: 'readLocal', description: 'Open a PDF in the user’s PDF viewer.', schema: pdfFileInput, risk: 'read', run: methods.read });
   bind({ channel: PDF_CHANNELS.preview, id: 'preview', description: 'Preview PDF edits in the user’s viewer.', schema: pdfEdits, risk: 'read', run: methods.preview });
   bind({ channel: PDF_CHANNELS.save, id: 'export', description: 'Save a PDF copy to a location selected by the user.',

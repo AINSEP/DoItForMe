@@ -19,7 +19,7 @@ export function registerSigningCommands({ registry, signing, library, allowed }:
 }) {
   const requireAccess = (id: string, caller: CommandCaller) => {
     if (!allowed({ runId: caller.turn, id }) || !library.entry({ id })) {
-      throw new Error('Use a PDF library reference made available by the user in this conversation.');
+      throw new Error('Use a PDF the user shared with the assistant on the PDFs page or made available in this conversation.');
     }
   };
   registerAction(registry, {
