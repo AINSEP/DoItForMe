@@ -616,18 +616,25 @@ function registerConversationIpc(ports: ChatIpcPorts, agUi: ChatAgUi): void {
 function registerAgentPickerIpc(ports: ChatIpcPorts): void {
   const list = ({ rescan }: { rescan: boolean }) => async (event: IpcMainInvokeEvent) => {
     assertChatSender({ event, ports });
-    return ports.listAgents({ rescan });
+    return ports.registry
+      ? ports.registry.invoke(rescan ? 'chat.rescanAgents' : 'chat.agents', {}, userCall())
+      : ports.listAgents({ rescan });
   };
   ports.ipcMain.handle(CHAT_CHANNELS.inventory, list({ rescan: false }));
   ports.ipcMain.handle(CHAT_CHANNELS.rescan, list({ rescan: true }));
   ports.ipcMain.handle(CHAT_CHANNELS.readSelection, async (event) => {
     assertChatSender({ event, ports });
+    if (ports.registry) return ports.registry.invoke('chat.getSelection', {}, userCall());
     const selected = ports.selection.read();
     if (selected?.agentId === fastApiId && !ports.fastModelAvailable?.(selected.model)) return ports.selection.readCli();
     return selected;
   });
   ports.ipcMain.handle(CHAT_CHANNELS.saveSelection, async (event, input: unknown) => {
     assertChatSender({ event, ports });
+    if (ports.registry) {
+      await ports.registry.invoke('chat.setSelection', input, userCall());
+      return;
+    }
     const selection = readAgentSelection({ input });
     if (!selection) throw new Error('Choose a supported agent and model.');
     if (selection.agentId === fastApiId && !ports.fastModelAvailable?.(selection.model)) throw new Error('Choose a preset with a saved API key.');

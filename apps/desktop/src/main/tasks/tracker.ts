@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { maxTrackerBytes, maxTrackerRows, trackerTask, type TrackerPreview, type TrackerTask } from '../../contracts/tracker.ts';
 import type { PluginContributions } from '../../contracts/plugin-contributions.ts';
@@ -57,35 +57,72 @@ export function bindTrackerImport({ tasks, packages, call }: { tasks: TaskServic
     if (!config) throw new Error('Enable the tracker import plugin.');
     return { pluginId, config };
   };
-  let revision = 0;
-  let pending: { token: string; typeId: string; rows: TrackerTask[] } | undefined;
+  const stage = bindTrackerStage({ tasks, requireTracker });
+  return { available, stop: () => { controller.abort(); stage.clear(); },
+    preview: bindPreview({ tasks, call, controller, requireTracker, stage }), review: stage.review, confirm: stage.confirm };
+}
+
+type RequireTracker = (typeId: string) => { pluginId: string; config: Tracker };
+function bindTrackerStage({ tasks, requireTracker }: { tasks: TaskService; requireTracker: RequireTracker }) {
+  const pending = new Map<string, { token: string; typeId: string; config: Tracker; expiresAt: number; rows: TrackerTask[]; ignored: number }>();
+  const current = ({ token, scope }: { token: string; scope: string }) => {
+    const staged = pending.get(scope);
+    if (!staged || staged.token !== token || staged.expiresAt <= Date.now()) throw new Error('Preview your tracker before importing.');
+    const { config } = requireTracker(staged.typeId);
+    if (JSON.stringify(config) !== JSON.stringify(staged.config)) throw new Error('The tracker configuration changed. Preview it again.');
+    const rows = classifyTrackerRows({ rows: staged.rows, existing: tasks.list({ typeId: staged.typeId }), config });
+    return { staged, rows };
+  };
   return {
-    available,
-    stop: () => controller.abort(),
-    preview: async ({ typeId, markdown }: { typeId: string; markdown: string }): Promise<TrackerPreview> => {
-      pending = undefined;
-      const request = ++revision;
+    clear: () => pending.clear(),
+    replace: (scope: string) => pending.delete(scope),
+    save: (scope: string, staged: Omit<NonNullable<ReturnType<typeof pending.get>>, 'expiresAt'>) => {
+      for (const [key, entry] of pending) if (entry.expiresAt <= Date.now()) pending.delete(key);
+      pending.set(scope, { ...staged, expiresAt: Date.now() + 10 * 60_000 });
+    },
+    review: (input: Parameters<typeof current>[0]) => {
+      const { staged, rows } = current(input);
+      return {
+        revision: createHash('sha256').update(JSON.stringify(rows)).digest('hex'),
+        rows: rows.filter(({ duplicate }) => !duplicate).map(({ input, line, trackerStatus }) => ({ line, ...input, trackerStatus })),
+        ignored: staged.ignored,
+      };
+    },
+    confirm: (input: Parameters<typeof current>[0]) => {
+      const { rows } = current(input);
+      const upcoming = rows.filter(({ duplicate }) => !duplicate);
+      const imported = tasks.importTrackerRows({ rows: upcoming });
+      pending.delete(input.scope);
+      return { imported, duplicates: rows.length - imported };
+    },
+  };
+}
+function bindPreview({ tasks, call, controller, requireTracker, stage }: {
+  tasks: TaskService; call: LocalPluginMcp; controller: AbortController; requireTracker: RequireTracker; stage: ReturnType<typeof bindTrackerStage>;
+}) {
+  const requests = new Map<string, string>();
+  return async ({ typeId, markdown, scope, signal }: { typeId: string; markdown: string; scope: string; signal?: AbortSignal }): Promise<TrackerPreview> => {
+    stage.replace(scope);
+    const request = randomUUID();
+    requests.set(scope, request);
+    const active = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
+    try {
       if (Buffer.byteLength(markdown, 'utf8') > maxTrackerBytes) throw new Error('Choose a markdown tracker up to 1 MiB.');
       const { pluginId: id, config } = requireTracker(typeId);
-      const value = await call({ id, server: config.server, tool: config.tool, args: { markdown }, signal: controller.signal, maxResultChars: 3_000_000 });
-      if (revision !== request) throw new Error('The tracker preview was replaced.');
-      requireTracker(typeId);
+      const value = await call({ id, server: config.server, tool: config.tool, args: { markdown }, signal: active, maxResultChars: 3_000_000 });
+      active.throwIfAborted();
+      if (requests.get(scope) !== request) throw new Error('The tracker preview was replaced.');
+      if (JSON.stringify(requireTracker(typeId).config) !== JSON.stringify(config)) throw new Error('The tracker configuration changed. Preview it again.');
       const { rows, ignored } = readTrackerRows(value, typeId);
       const token = randomUUID();
       const classified = classifyTrackerRows({ rows, existing: tasks.list({ typeId }), config });
-      pending = { token, typeId, rows: classified.filter(({ duplicate }) => !duplicate) };
-      return { token, ignored, rows: classified.map(({ input, trackerStatus, line, duplicate }) => ({
-        line, trackerStatus, duplicate, title: input.title, status: input.status ?? 'new',
+      const preview = { token, ignored, rows: classified.map(({ input, trackerStatus, line, duplicate }) => ({
+        line, trackerStatus, duplicate, title: input.title, status: input.status ?? 'new' as const,
       })) };
-    },
-    confirm: ({ token }: { token: string }) => {
-      if (pending?.token !== token) throw new Error('Preview your tracker before importing.');
-      const { typeId, rows } = pending;
-      const { config } = requireTracker(typeId);
-      const upcoming = classifyTrackerRows({ rows, existing: tasks.list({ typeId }), config }).filter(({ duplicate }) => !duplicate);
-      const imported = tasks.importTrackerRows({ rows: upcoming });
-      pending = undefined;
-      return { imported, duplicates: rows.length - imported };
-    },
+      stage.save(scope, { token, typeId, config, rows: classified.filter(({ duplicate }) => !duplicate), ignored });
+      return preview;
+    } finally {
+      if (requests.get(scope) === request) requests.delete(scope);
+    }
   };
 }

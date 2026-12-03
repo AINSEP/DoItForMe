@@ -329,7 +329,7 @@ function WorkspacePage({ panel, context, activity, phoneRuns, tasks, pdf, librar
   const view = panel.render.taskView;
   if (view) return <AdminPresentation>
     {tasks.error && <p role="alert">{t(tasks.error)}</p>}
-    <TasksPage phoneRuns={phoneRuns} library={library && pdf ? { library, pdf } : undefined} bridge={tasks.bridge} types={tasks.types} inbox={view.inbox} typeId={view.typeId} />
+    <TasksPage chat={chat} phoneRuns={phoneRuns} library={library && pdf ? { library, pdf } : undefined} bridge={tasks.bridge} types={tasks.types} inbox={view.inbox} typeId={view.typeId} />
   </AdminPresentation>;
   const Page = Object.hasOwn(pages, panel.id) ? pages[panel.id as keyof typeof pages] : undefined;
   return Page ? <AdminPresentation><Page {...context} activity={activity} /></AdminPresentation> : <PagePlaceholder content={panel.render} description={panel.description} />;

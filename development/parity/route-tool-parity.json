@@ -1,10 +1,15 @@
 {
   "routes": {
     "ipc difm:action-items:decide": {
-      "chatless": "Human gate for suggested tasks."
+      "tools": [
+        "actionItems.review"
+      ],
+      "note": "Chat requests confirmation for the exact pending proposal."
     },
     "ipc difm:action-items:list": {
-      "chatless": "Human review queue for suggested tasks."
+      "tools": [
+        "actionItems.pending"
+      ]
     },
     "ipc difm:action-modes:changed": {
       "chatless": "Action mode, permission, runtime and audit change notification."
@@ -124,7 +129,9 @@
       "chatless": "Change notification for the chat history list."
     },
     "ipc difm:chat:inventory": {
-      "chatless": "Local agent picker."
+      "tools": [
+        "chat.agents"
+      ]
     },
     "ipc difm:chat:inventory-changed": {
       "chatless": "Agent picker change notification."
@@ -144,7 +151,9 @@
       "chatless": "User opens a link in the browser; web_fetch is a separate read."
     },
     "ipc difm:chat:read-selection": {
-      "chatless": "Personal agent preference."
+      "tools": [
+        "chat.getSelection"
+      ]
     },
     "ipc difm:chat:live-document": {
       "chatless": "Transport for a local chat turn to exchange live document state with its renderer."
@@ -166,7 +175,9 @@
       ]
     },
     "ipc difm:chat:rescan-agents": {
-      "chatless": "Local agent picker."
+      "tools": [
+        "chat.rescanAgents"
+      ]
     },
     "ipc difm:chat:resolve-files": {
       "chatless": "Renderer attachment hydration."
@@ -175,7 +186,9 @@
       "chatless": "Saves the user-approved context for the current workspace chat."
     },
     "ipc difm:chat:save-selection": {
-      "chatless": "Personal agent preference."
+      "tools": [
+        "chat.setSelection"
+      ]
     },
     "ipc difm:chat:search": {
       "tools": [
@@ -475,10 +488,10 @@
       "chatless": "Notes change notification."
     },
     "ipc difm:notes:edit-task-draft": {
-      "note": "Chat can save a draft for user review.",
       "tools": [
-        "save_task_draft"
-      ]
+        "task.editDraft"
+      ],
+      "note": "Expected content must match the current saved draft."
     },
     "ipc difm:notes:get": {
       "note": "Set the note ID to read it.",
@@ -649,19 +662,34 @@
       "chatless": "Refreshes Inbox when a paired phone run or review changes."
     },
     "ipc difm:phone-runs:request": {
-      "chatless": "Dispatches typed Inbox actions for paired phone runs."
+      "tools": [
+        "phone.list",
+        "phone.detail",
+        "phone.open",
+        "phone.stop",
+        "phone.decide"
+      ],
+      "note": "Desktop owner scope. Phone decisions require current approval and user confirmation."
     },
     "ipc difm:phone-runs:request/decide": {
-      "chatless": "The owner reads or manages paired runs and reviews from Inbox."
+      "tools": [
+        "phone.decide"
+      ]
     },
     "ipc difm:phone-runs:request/detail": {
-      "chatless": "The owner reads or manages paired runs and reviews from Inbox."
+      "tools": [
+        "phone.detail"
+      ]
     },
     "ipc difm:phone-runs:request/list": {
-      "chatless": "The owner reads or manages paired runs and reviews from Inbox."
+      "tools": [
+        "phone.list"
+      ]
     },
     "ipc difm:phone-runs:request/stop": {
-      "chatless": "The owner reads or manages paired runs and reviews from Inbox."
+      "tools": [
+        "phone.stop"
+      ]
     },
     "ipc difm:plugins:changed": {
       "chatless": "Plugin change notification."
@@ -910,13 +938,18 @@
       "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
     },
     "ipc difm:tasks:approve": {
-      "chatless": "Human-only task approval."
+      "tools": [
+        "task.approveDraft"
+      ]
     },
     "ipc difm:tasks:changed": {
       "chatless": "Task change notification."
     },
     "ipc difm:tasks:confirm-tracker": {
-      "chatless": "Human confirms what to import."
+      "tools": [
+        "task.confirmTracker"
+      ],
+      "note": "Chat confirms the scoped preview token through owner review."
     },
     "ipc difm:tasks:create": {
       "tools": [
@@ -935,7 +968,12 @@
       ]
     },
     "ipc difm:tasks:execute": {
-      "chatless": "Owner starts a task attempt. The assistant receives scoped task commands during execution."
+      "tools": [
+        "task.run",
+        "taskRun.refresh",
+        "taskRun.review"
+      ],
+      "note": "Chat reads the current attempt and approval through task.get. Review decisions require owner confirmation."
     },
     "ipc difm:tasks:list": {
       "tools": [
@@ -943,17 +981,22 @@
       ]
     },
     "ipc difm:tasks:preview-tracker": {
-      "chatless": "Human reviews a tracker before importing it."
+      "tools": [
+        "task.previewTracker"
+      ]
     },
     "ipc difm:tasks:references": {
-      "note": "Reads supported types of task context.",
       "tools": [
+        "task.references",
         "read_task_answers",
         "read_site_notes"
       ]
     },
     "ipc difm:tasks:save-reference": {
-      "chatless": "Owner manages task reference data."
+      "tools": [
+        "task.saveReference"
+      ],
+      "note": "Chat requires owner confirmation to store a sourced fact."
     },
     "ipc difm:tasks:step": {
       "tools": [
@@ -1131,7 +1174,12 @@
       "chatless": "Default location opens the chat shell."
     },
     "route /action-items": {
-      "chatless": "Human review of suggested tasks."
+      "tools": [
+        "actionItems.pending",
+        "actionItems.review",
+        "propose_action_items",
+        "plugin.enable"
+      ]
     },
     "route /activity": {
       "note": "Lists tool gaps in chat. The complete audit and filters are owner UI only.",
@@ -1563,29 +1611,42 @@
     },
     "route /tasks": {
       "tools": [
-        "list_tasks"
+        "task.open",
+        "task.context",
+        "task.list",
+        "task.references"
       ]
     },
     "route /tasks-:type": {
       "tools": [
-        "navigation.open",
-        "list_tasks"
-      ],
-      "note": "To-dos remains in Tasks. Enabled plugin task types appear in Custom at their existing route."
+        "task.open",
+        "task.list",
+        "task.types",
+        "task.previewTracker"
+      ]
     },
     "route /tasks-:type?task=:id": {
       "tools": [
-        "read_task"
+        "task.open",
+        "task.get",
+        "task.context",
+        "task.run"
       ]
     },
     "route /tasks/:id": {
       "tools": [
-        "read_task"
+        "task.open",
+        "task.get",
+        "task.context",
+        "task.run"
       ]
     },
     "route /tasks?task=:id": {
       "tools": [
-        "read_task"
+        "task.open",
+        "task.get",
+        "task.context",
+        "task.run"
       ]
     },
     "route /trash": {
@@ -1617,15 +1678,32 @@
     },
     "route /work-inbox": {
       "tools": [
-        "list_tasks"
+        "task.open",
+        "task.list",
+        "task.context",
+        "phone.list"
+      ]
+    },
+    "route /work-inbox?queue=phone": {
+      "tools": [
+        "phone.open",
+        "phone.list"
       ]
     },
     "route /work-inbox?phoneRun=:id": {
-      "chatless": "The owner opens and reviews the exact paired run by its local ID."
+      "tools": [
+        "phone.open",
+        "phone.detail",
+        "phone.stop",
+        "phone.decide"
+      ]
     },
     "route /work-inbox?task=:id": {
       "tools": [
-        "read_task"
+        "task.open",
+        "task.get",
+        "task.context",
+        "task.run"
       ]
     },
     "route /secrets?tab=saved": {
@@ -1651,6 +1729,51 @@
     },
     "ipc difm:logins:changed": {
       "chatless": "Renderer notification for website password inventory and fill approvals."
+    },
+    "ipc difm:chat:selection-changed": {
+      "chatless": "Selection change notification."
+    },
+    "ipc difm:phone-runs:request/open": {
+      "tools": [
+        "phone.open"
+      ]
+    },
+    "ipc difm:tasks:open": {
+      "tools": [
+        "task.open",
+        "task.context"
+      ]
+    },
+    "route /action-items?item=:id": {
+      "tools": [
+        "actionItems.pending",
+        "actionItems.review"
+      ]
+    },
+    "ipc difm:tasks:execute/run": {
+      "tools": [
+        "task.run"
+      ]
+    },
+    "ipc difm:tasks:execute/refresh": {
+      "tools": [
+        "taskRun.refresh"
+      ]
+    },
+    "ipc difm:tasks:execute/approve": {
+      "tools": [
+        "taskRun.review"
+      ]
+    },
+    "ipc difm:tasks:execute/reject": {
+      "tools": [
+        "taskRun.review"
+      ]
+    },
+    "ipc difm:tasks:execute/edit": {
+      "tools": [
+        "taskRun.review"
+      ]
     }
   }
 }

@@ -61,8 +61,6 @@ export const names: Record<string, [id: string, risk?: Risk]> = {
   'media.convert': ['media.convert'], 'media.rename': ['media.rename'], 'media.tag': ['media.tag'], 'media.undo': ['media.undo'],
   workspace_select_section: ['navigation.selectSection'],
   note_rename: ['note.rename'],
-  list_pending_action_items: ['actionItems.pending'],
-  review_action_item: ['actionItems.review'],
   phone_save_attachment: ['phone.saveAttachment'],
   message_send: ['messaging.send', 'external'],
   message_status: ['messaging.receipt'],
@@ -70,6 +68,7 @@ export const names: Record<string, [id: string, risk?: Risk]> = {
 
 export const legacyAliases = {
   ...Object.fromEntries(Object.entries(names).map(([old, [id]]) => [old, id])),
+  list_pending_action_items: 'actionItems.pending', review_action_item: 'actionItems.review',
   update_task: 'task.update', note_create: 'note.create',
   invoke_plugin_tool: 'plugin.callRead', control_plugin_tool: 'plugin.control',
   list_transcription_providers: 'library.transcriptionProviders', library_transcribe: 'library.transcribe',

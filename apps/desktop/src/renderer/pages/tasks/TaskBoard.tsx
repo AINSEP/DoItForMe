@@ -1,7 +1,9 @@
+import { useState } from 'react';
+import { QueuePagination } from '../../../features/tasks-run/renderer/index.ts';
 import { useFormats } from '../../i18n/index.ts';
 import { useI18n, useT } from '@jini-ai/ui';
 import { pluginTranslator, usePluginText } from '../../i18n/plugin-text.ts';
-import { inboxStatuses, statusLabels, taskStatuses, type ListedTaskType, type Task, type TaskStatus } from '../../../contracts/tasks.ts';
+import { inboxStatuses, statusLabels, taskStatus, taskStatuses, type ListedTaskType, type Task, type TaskStatus } from '../../../contracts/tasks.ts';
 import { Glyph } from '../../components/ShellChrome.tsx';
 import { EmptyState } from '../PageLayout.tsx';
 
@@ -12,7 +14,7 @@ export function displayStatus({ status, type }: { status: TaskStatus; type?: Lis
 type Controls = {
   types: readonly ListedTaskType[]; currentType: ListedTaskType | undefined; inbox: boolean;
   typeId: string; status: string; board: boolean;
-  onType: (type: string) => void; onStatus: (status: string) => void; onBoard: (board: boolean) => void;
+  onType: (type: string) => void; onStatus: (status: TaskStatus | undefined) => void; onBoard: (board: boolean) => void;
 };
 
 export function TaskControls({ types, currentType, inbox, typeId, status, board, onType, onStatus, onBoard }: Controls) {
@@ -24,7 +26,7 @@ export function TaskControls({ types, currentType, inbox, typeId, status, board,
       <option value="">{t('All types')}</option>
       {types.map((type) => <option key={type.id} value={type.id}>{pluginTranslator(type.i18n, i18n)(type.plural)}</option>)}
     </select></label>}
-    <label>{t('Status')}<select value={status} onChange={(event) => onStatus(event.target.value)}>
+    <label>{t('Status')}<select value={status} onChange={(event) => onStatus(taskStatus.safeParse(event.target.value).data)}>
       <option value="">{t('All statuses')}</option>
       {(inbox ? inboxStatuses : taskStatuses).map((status) => <option key={status} value={status}>
         {pluginTranslator(selectedType?.i18n, i18n)(displayStatus({ status, type: selectedType }))}
@@ -44,7 +46,7 @@ function typeName(type: ListedTaskType | undefined, fallback: string, i18n: Pick
 type TablePorts = { rows: readonly Task[]; types: ReadonlyMap<string, ListedTaskType>; onSelect: (id: string) => void };
 
 function TaskName({ task, onSelect }: { task: Task; onSelect: TablePorts['onSelect'] }) {
-  return <button type="button" className="difm-task-name" onClick={() => onSelect(task.id)}>{task.title}</button>;
+  return <button type="button" className="difm-task-name" title={task.title} onClick={() => onSelect(task.id)}>{task.title}</button>;
 }
 
 function TaskLabel({ task, type }: { task: Task; type: ListedTaskType | undefined }) {
@@ -54,7 +56,7 @@ function TaskLabel({ task, type }: { task: Task; type: ListedTaskType | undefine
 
 function TaskTable({ rows, types, onSelect }: TablePorts) {
   const { t, date, locale } = useFormats();
-  return <div className="difm-card difm-task-table"><table>
+  return <div className="difm-card difm-task-table difm-task-table-dense"><table>
     <thead><tr><th scope="col">{t('Task')}</th><th scope="col">{t('Type')}</th><th scope="col">{t('Status')}</th><th scope="col">{t('Updated')}</th></tr></thead>
     <tbody>{rows.map((task) => {
       const type = types.get(task.typeId);
@@ -76,9 +78,9 @@ function BoardColumns({ rows, types, onSelect, statuses, type }: TablePorts & { 
       const tasks = rows.filter((task) => task.status === status);
       return <section className="difm-task-column" key={status}>
         <h2>{typeText(displayStatus({ status, type }))} <span>{number(tasks.length)}</span></h2>
-        <ul>{tasks.map((task) => <li className="difm-card" key={task.id}>
+        <ul>{tasks.map((task) => <li key={task.id}>
           <TaskName task={task} onSelect={onSelect} />
-          <small>{typeName(types.get(task.typeId), task.typeId, { t, locale })}</small>
+          {!type && <small>{typeName(types.get(task.typeId), task.typeId, { t, locale })}</small>}
         </li>)}</ul>
       </section>;
     })}
@@ -89,12 +91,20 @@ export function TaskResults({ rows, types, board, inbox, status, type, onSelect 
   rows: readonly Task[]; types: readonly ListedTaskType[]; board: boolean; inbox: boolean; status: string;
   type: ListedTaskType | undefined; onSelect: (id: string) => void;
 }) {
-  const t = useT();
+  const { t, number } = useFormats();
+  const [page, setPage] = useState(0);
   const indexed = new Map(types.map((type) => [type.id, type]));
   if (!rows.length) return <div className="difm-card">
     <EmptyState title={inbox ? t('No tasks waiting for you') : t('No tasks match this view')} />
   </div>;
-  const ports = { rows, types: indexed, onSelect };
-  if (board) return <BoardColumns {...ports} type={type} statuses={taskStatuses.filter((key) => !status || key === status)} />;
-  return <TaskTable {...ports} />;
+  const pageSize = 25;
+  const current = Math.min(page, Math.ceil(rows.length / pageSize) - 1);
+  const start = current * pageSize;
+  const end = Math.min(start + pageSize, rows.length);
+  const ports = { rows: rows.slice(start, end), types: indexed, onSelect };
+  return <div>
+    <QueuePagination label={t('{first}–{last} of {total}', { first: number(start + 1), last: number(end), total: number(rows.length) })}
+      previous={current > 0} next={end < rows.length} onPrevious={() => setPage(current - 1)} onNext={() => setPage(current + 1)} />
+    {board ? <BoardColumns {...ports} type={type} statuses={taskStatuses.filter((key) => !status || key === status)} /> : <TaskTable {...ports} />}
+  </div>;
 }

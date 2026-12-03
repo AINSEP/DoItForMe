@@ -1,3 +1,5 @@
+import type { ChatBridge } from '../../../contracts/bridge.ts';
+import { RunPicker } from '../../../features/tasks-run/renderer/index.ts';
 import { useFormats } from '../../i18n/index.ts';
 import { usePluginText } from '../../i18n/plugin-text.ts';
 import { useT } from '@jini-ai/ui';
@@ -91,21 +93,16 @@ function Receipts({ receipts }: { receipts: readonly Receipt[] }) {
   </details>;
 }
 
-function RunButton({ detail, type, dispatch, busy }: {
-  detail: TaskDetail; type: ListedTaskType; dispatch: Dispatch; busy: boolean;
+function RunButton({ detail, type, dispatch, busy, chat }: {
+  detail: TaskDetail; type: ListedTaskType; dispatch: Dispatch; busy: boolean; chat?: ChatBridge;
 }) {
-  const t = useT();
   const state = detail.execution?.attempt?.state;
   const eligible = type.enabled && !closedStatuses.has(detail.task.status) && !type.humanStatuses.includes(detail.task.status);
   if (!eligible || state === 'running' || detail.execution?.review) return null;
-  return <div className="difm-page-actions">
-    <button type="button" className="difm-button is-primary" disabled={busy}
-      onClick={() => dispatch({ id: detail.task.id, action: 'run' })}>{state ? t('Run again') : t('Run')}</button>
-    <small>{t('Uses the engine selected in the assistant picker.')}</small>
-  </div>;
+  return <RunPicker id={detail.task.id} retry={Boolean(state)} busy={busy} dispatch={dispatch} chat={chat} />;
 }
 
-export function TaskRunControls({ detail, type, bridge }: { detail: TaskDetail; type: ListedTaskType; bridge: TasksBridge }) {
+export function TaskRunControls({ detail, type, bridge, chat }: { detail: TaskDetail; type: ListedTaskType; bridge: TasksBridge; chat?: ChatBridge }) {
   const t = useT();
   const { run, busy, error } = useTaskAction();
   const dispatch: Dispatch = (input) => run({ work: () => bridge.execute(input) });
@@ -115,7 +112,7 @@ export function TaskRunControls({ detail, type, bridge }: { detail: TaskDetail; 
     {showAttempt && <p role="status">{t(attemptLabels[attempt.state])} · {t(attempt.engine === 'codex' ? 'Codex' : 'Claude')}</p>}
     {error && <p role="alert">{t(error)}</p>}
     {review && <ReviewButtons key={review.approvalId} {...{ detail, type, review, busy, dispatch }} />}
-    <RunButton {...{ detail, type, dispatch, busy }} />
+    <RunButton {...{ detail, type, dispatch, busy, chat }} />
     {receipts && <Receipts receipts={receipts} />}
   </div>;
 }

@@ -1,3 +1,4 @@
+import type { ChatBridge } from '../../../contracts/bridge.ts';
 import { useFormats } from '../../i18n/index.ts';
 import { usePluginText } from '../../i18n/plugin-text.ts';
 import { useT } from '@jini-ai/ui';
@@ -22,13 +23,13 @@ function StepRow({ step, type, onChange, busy }: { step: TaskStep; type: ListedT
   const t = useT();
   const typeText = usePluginText(type.i18n);
   const definition = type.steps.find(({ key }) => key === step.key);
-  return <li className="difm-task-step">
+  return <li className="difm-task-step"><div className="difm-task-step-row">
     <span>{definition ? typeText(definition.label) : step.key}{step.notes && <small>{step.notes}</small>}</span>
     {definition ? <select aria-label={typeText(definition.label)} value={step.state} disabled={busy}
       onChange={(event) => onChange({ step, state: stepState.parse(event.target.value) })}>
       {stepState.options.map((state) => <option key={state} value={state}>{t(stepLabels[state])}</option>)}
     </select> : <span>{t(stepLabels[step.state])}</span>}
-  </li>;
+  </div></li>;
 }
 
 function visibleSteps({ steps, type }: { steps: TaskStep[]; type: ListedTaskType }): TaskStep[] {
@@ -105,7 +106,7 @@ function TaskRemoval({ bridge, detail, onClose }: { bridge: TasksBridge; detail:
   </>;
 }
 
-export function TaskDetails({ id, bridge, types, onClose, library }: { library?: LibrarySurface; id: string; bridge: TasksBridge; types: readonly ListedTaskType[]; onClose: () => void }) {
+export function TaskDetails({ id, bridge, types, onClose, library, chat }: { chat?: ChatBridge; library?: LibrarySurface; id: string; bridge: TasksBridge; types: readonly ListedTaskType[]; onClose: () => void }) {
   const t = useT();
   const read = useCallback(() => bridge.detail({ id }), [bridge, id]);
   const { data: detail, error } = useTaskQuery({ bridge, read });
@@ -125,7 +126,7 @@ export function TaskDetails({ id, bridge, types, onClose, library }: { library?:
     <TaskMetadata task={detail.task} type={type} />
     <RecordBacklinks kind="task" id={detail.task.id} />
     {library && <TaskFiles {...library} taskId={id} />}
-    <TaskRunControls detail={detail} type={type} bridge={bridge} />
+    <TaskRunControls detail={detail} type={type} bridge={bridge} chat={chat} />
     <TaskActivity detail={detail} type={type} bridge={bridge} />
     {editing && <TaskEditor bridge={bridge} task={detail.task} types={[type]} onClose={() => setEditing(false)} onSave={() => setEditing(false)} />}
   </section>;

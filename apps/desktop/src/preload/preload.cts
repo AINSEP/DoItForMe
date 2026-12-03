@@ -38,7 +38,7 @@ const notes: DifmBridge['notes'] = {
   preview: (input) => ipcRenderer.invoke('difm:library:preview', input),
   image: (input) => ipcRenderer.invoke('difm:library:image', input),
   editTaskDraft: (input) => ipcRenderer.invoke('difm:notes:edit-task-draft', input),
-  listReview: () => ipcRenderer.invoke('difm:action-items:list'),
+  listReview: (input) => ipcRenderer.invoke('difm:action-items:list', input),
   decide: (input) => ipcRenderer.invoke('difm:action-items:decide', input),
   onChanged: ({ listener }) => {
     const receive = () => listener();
@@ -188,6 +188,7 @@ const bridge: DifmBridge = {
   },
   messaging: { list: () => ipcRenderer.invoke('difm:messaging:request', { action: 'list' }), request: (input) => ipcRenderer.invoke('difm:messaging:request', input) },
   phoneRuns: {
+    open: (input) => ipcRenderer.invoke('difm:phone-runs:request', { action: 'open', ...input }),
     list: (input) => ipcRenderer.invoke('difm:phone-runs:request', { action: 'list', ...input }),
     detail: (input) => ipcRenderer.invoke('difm:phone-runs:request', { action: 'detail', ...input }),
     stop: (input) => ipcRenderer.invoke('difm:phone-runs:request', { action: 'stop', ...input }),
@@ -240,6 +241,7 @@ const bridge: DifmBridge = {
     loadAsset: (input) => ipcRenderer.invoke('difm:pdf:load-asset', input),
   },
   tasks: {
+    open: (input) => ipcRenderer.invoke('difm:tasks:open', input),
     list: (input) => ipcRenderer.invoke('difm:tasks:list', input),
     types: () => ipcRenderer.invoke('difm:tasks:types'),
     detail: (input) => ipcRenderer.invoke('difm:tasks:detail', input),
@@ -355,6 +357,10 @@ const bridge: DifmBridge = {
       return () => { ipcRenderer.removeListener('difm:chat:inventory-changed', receive); };
     },
     readSelection: () => ipcRenderer.invoke('difm:chat:read-selection'),
+    onSelectionChanged: ({ listener }) => {
+      ipcRenderer.on('difm:chat:selection-changed', listener);
+      return () => { ipcRenderer.removeListener('difm:chat:selection-changed', listener); };
+    },
     saveSelection: (input) => ipcRenderer.invoke('difm:chat:save-selection', input),
     history: {
       search: (input) => ipcRenderer.invoke('difm:chat:search', input),

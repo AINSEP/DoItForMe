@@ -1,3 +1,4 @@
+import type { TaskLocation } from '../features/tasks-run/contracts/index.ts';
 import { z } from 'zod';
 import type { PluginCatalogs } from './plugin-i18n.ts';
 import type { TrackerPreview, TrackerResult } from './tracker.ts';
@@ -79,6 +80,7 @@ export const TASK_CHANNELS = {
 } as const;
 
 export interface TasksBridge {
+  open?: (input: TaskLocation) => Promise<{ href: string }>;
   remove?: (input: { id: string }) => Promise<void>;
   types: () => Promise<ListedTaskType[]>;
   list: (input: z.infer<typeof taskListInput>) => Promise<Task[]>;

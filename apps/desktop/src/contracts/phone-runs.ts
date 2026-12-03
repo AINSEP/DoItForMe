@@ -8,6 +8,7 @@ export const phoneRunRequest = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('detail'), id: z.uuid() }),
   z.strictObject({ action: z.literal('stop'), id: z.uuid() }),
   z.strictObject({ action: z.literal('decide'), id: z.uuid(), approvalId: z.uuid(), decision: z.enum(['approve', 'reject']) }),
+  z.strictObject({ action: z.literal('open'), id: z.uuid().optional() }),
 ]);
 
 export type PhoneRunStatus = 'running' | 'completed' | 'failed' | 'stopped' | 'interrupted';
@@ -24,10 +25,13 @@ export type PhoneRunDetail = PhoneRunSummary & {
 export interface PhoneRunsBridge {
   list(input: { before?: number }): Promise<{ runs: PhoneRunSummary[]; next?: number }>;
   detail(input: { id: string }): Promise<PhoneRunDetail>;
+  open?(input: { id?: string }): Promise<{ href: string }>;
   stop(input: { id: string }): Promise<boolean>;
   decide(input: { id: string; approvalId: string; decision: 'approve' | 'reject' }): Promise<boolean>;
   onChanged(input: { listener: () => void }): () => void;
 }
+
+export const phoneQueueHash = '#/work-inbox?queue=phone';
 
 export function phoneRunHash(id: string) {
   return `#/work-inbox?phoneRun=${encodeURIComponent(id)}`;

@@ -1,6 +1,6 @@
+import { QueuePagination } from '../../../features/tasks-run/renderer/index.ts';
 import { useFormats } from '../../i18n/index.ts';
 import { usePluginText } from '../../i18n/plugin-text.ts';
-import { useT } from '@jini-ai/ui';
 import { useRef, useState } from 'react';
 import type { ListedTaskType, TasksBridge } from '../../../contracts/tasks.ts';
 import { maxTrackerBytes, type TrackerPreview } from '../../../contracts/tracker.ts';
@@ -8,15 +8,21 @@ import { displayStatus } from './TaskBoard.tsx';
 import { useTaskAction } from './task-query.ts';
 
 function TrackerPreviewRows({ preview, type }: { preview: TrackerPreview; type: ListedTaskType }) {
-  const t = useT();
+  const { t, number } = useFormats();
+  const [page, setPage] = useState(0);
+  const limit = 25;
   const typeText = usePluginText(type.i18n);
-  return <div className="difm-task-table difm-import-table"><table>
+  return <div><div className="difm-task-table difm-task-table-dense difm-import-table"><table>
     <thead><tr><th scope="col">{t('Title')}</th><th scope="col">{t('Tracker status')}</th><th scope="col">{t('Import as')}</th></tr></thead>
-    <tbody>{preview.rows.map((row) => <tr key={row.line}>
-      <td>{row.title}</td><td>{row.trackerStatus}</td>
+    <tbody>{preview.rows.slice(page * limit, (page + 1) * limit).map((row) => <tr key={row.line}>
+      <td title={row.title}>{row.title}</td><td title={row.trackerStatus}>{row.trackerStatus}</td>
       <td>{row.duplicate ? t('Already tracked') : typeText(displayStatus({ status: row.status, type }))}</td>
     </tr>)}</tbody>
-  </table></div>;
+  </table></div>
+    <QueuePagination label={t('Page {page}', { page: number(page + 1) })}
+      previous={page > 0} next={(page + 1) * limit < preview.rows.length}
+      onPrevious={() => setPage(page - 1)} onNext={() => setPage(page + 1)} />
+  </div>;
 }
 
 export function TrackerImport({ bridge, type }: { bridge: TasksBridge; type: ListedTaskType }) {
@@ -57,7 +63,7 @@ export function TrackerImport({ bridge, type }: { bridge: TasksBridge; type: Lis
       <p>{t('{imported} to import · {tracked} already tracked · {ignored} unreadable or incomplete', {
         imported: number(count), tracked: number(preview.rows.length - count), ignored: number(preview.ignored),
       })}</p>
-      <TrackerPreviewRows preview={preview} type={type} />
+      <TrackerPreviewRows key={preview.token} preview={preview} type={type} />
       <div className="difm-page-actions">
         <button type="button" className="difm-button is-primary" disabled={busy || !count} onClick={confirm}>{t('Confirm import')}</button>
         <button type="button" className="difm-button" disabled={busy} onClick={() => setPreview(undefined)}>{t('Cancel')}</button>

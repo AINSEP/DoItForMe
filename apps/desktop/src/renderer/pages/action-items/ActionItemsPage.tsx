@@ -1,6 +1,10 @@
+import { QueuePagination } from '../../../features/tasks-run/renderer/index.ts';
+import { useFormats } from '../../i18n/index.ts';
+import { actionItemRoute } from '../../../features/tasks-run/contracts/index.ts';
+import { z } from 'zod';
 import { useI18n, useT } from '@jini-ai/ui';
 import { Glyph } from '../../components/ShellChrome.tsx';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ActionCandidate, NotesBridge } from '../../../contracts/notes.ts';
 import { EmptyState, PageHeading } from '../PageLayout.tsx';
 import { linkHref, notesError, useNotesRead, usePageHash } from '../notes/shared.ts';
@@ -11,7 +15,7 @@ function Candidate({ item, busy, decide }: {
 }) {
   const { t, locale } = useI18n();
   const due = item.dueDate && new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(item.dueDate));
-  return <li id={`action-item-${item.id}`} className="difm-card difm-action-item" tabIndex={-1}>
+  return <article id={`action-item-${item.id}`} className="difm-card difm-action-item" tabIndex={-1}>
     <h2>{item.title}</h2>
     <dl className="difm-card-details"><div><dt>{t('Owner')}</dt><dd>{item.owner ?? t('Unresolved')}</dd></div>
       <div><dt>{t('Due date')}</dt><dd>{item.dueDate ? <time dateTime={item.dueDate}>{due}</time> : t('Unresolved')}</dd></div>
@@ -22,7 +26,7 @@ function Candidate({ item, busy, decide }: {
         onClick={() => decide({ id: item.id, approve: true })}><Glyph name="check-line" />{t('Approve and create To-do')}</button>
       <button type="button" className="difm-button" disabled={busy} onClick={() => decide({ id: item.id, approve: false })}>{t('Dismiss')}</button>
     </div>
-  </li>;
+  </article>;
 }
 
 function useDecisions({ bridge }: { bridge: NotesBridge }) {
@@ -39,31 +43,73 @@ function useDecisions({ bridge }: { bridge: NotesBridge }) {
   return { busy, error, last, decide };
 }
 
-function ActionReview({ bridge }: { bridge: NotesBridge }) {
-  const t = useT();
-  const result = useNotesRead({ bridge, read: bridge.listReview });
-  const { busy, error, last, decide } = useDecisions({ bridge });
-  return <>
-    {last && <p role="status">{last.taskId ? <>{t('To-do created.')} <a href={linkHref({ kind: 'task', id: last.taskId })}>{t('Open task')}</a></> : t('Proposal dismissed.')}</p>}
-    {error && <p role="alert">{t(error)}</p>}
-    {result?.error ? <p role="alert">{t(result.error)}</p>
-      : <CandidateList items={result?.value} busy={busy} decide={(input) => void decide(input)} />}
-  </>;
+function useReviewQueue(bridge: NotesBridge) {
+  const hash = usePageHash();
+  const selected = z.uuid().safeParse(new URLSearchParams(hash.split('?', 2)[1]).get('item')).data;
+  const [pages, setPages] = useState<number[]>([]);
+  const before = pages.at(-1);
+  const list = useCallback(() => bridge.listReview({ before }), [bridge, before]);
+  const readSelected = useCallback(() => selected ? bridge.listReview({ id: selected }) : Promise.resolve({ items: [] }), [bridge, selected]);
+  const result = useNotesRead({ bridge, read: list });
+  const focused = useNotesRead({ bridge, read: readSelected });
+  const item = focused?.value?.items[0];
+  const itemId = item?.id;
+  useEffect(() => {
+    if (itemId) document.getElementById(`action-item-${itemId}`)?.focus();
+  }, [itemId]);
+  return { result, focused, item, selected, pages, setPages };
 }
 
-function CandidateList({ items, busy, decide }: {
-  items?: ActionCandidate[]; busy: boolean; decide(input: { id: string; approve: boolean }): void;
-}) {
-  const t = useT();
-  const hash = usePageHash();
-  const id = new URLSearchParams(hash.split('?', 2)[1]).get('item');
-  useEffect(() => {
-    if (id && items?.some((item) => item.id === id)) document.getElementById(`action-item-${id}`)?.focus();
-  }, [id, items]);
-  if (!items) return <p role="status">{t('Loading action items…')}</p>;
-  if (!items.length) return <EmptyState title={t('No action items to review')}
+function ActionQueue({ queue }: { queue: ReturnType<typeof useReviewQueue> }) {
+  const { t, number } = useFormats();
+  const { result, pages, selected, setPages } = queue;
+  const page = result?.value;
+  if (!result) return <p role="status">{t('Loading action items…')}</p>;
+  if (!page) return null;
+  if (!page.items.length && !pages.length) return <EmptyState title={t('No action items to review')}
     hint={t('Copy a document reference from Library and ask the assistant to extract action items.')} />;
-  return <ul className="difm-card-list">{items.map((item) => <Candidate key={item.id} item={item} busy={busy} decide={decide} />)}</ul>;
+  return <div>
+    <QueuePagination label={t('Page {page}', { page: number(pages.length + 1) })}
+      previous={pages.length > 0} next={page.next !== undefined}
+      onPrevious={() => setPages(pages.slice(0, -1))}
+      onNext={() => { if (page.next !== undefined) setPages([...pages, page.next]); }} />
+    <ul className="difm-card difm-action-queue">{page.items.map((entry) =>
+      <li key={entry.id}><a href={entry.href} title={entry.title} aria-current={entry.id === selected ? 'true' : undefined}>{entry.title}</a>
+        <small>{entry.owner ?? t('Unresolved')}</small>
+      </li>)}</ul>
+
+  </div>;
+}
+
+function ReviewOutcome({ last }: Pick<ReturnType<typeof useDecisions>, 'last'>) {
+  const t = useT();
+  if (!last) return null;
+  if (!last.taskId) return <p role="status">{t('Proposal dismissed.')}</p>;
+  return <p role="status">{t('To-do created.')} <a href={linkHref({ kind: 'task', id: last.taskId })}>{t('Open task')}</a></p>;
+}
+
+function reviewError(queue: ReturnType<typeof useReviewQueue>, outcome: ReturnType<typeof useDecisions>) {
+  const { result, focused, item, selected } = queue;
+  const missing = [selected, focused?.value, !item, !outcome.last].every(Boolean);
+  return result?.error || outcome.error || focused?.error || (missing ? 'This proposal is no longer pending.' : '');
+}
+
+function ActionReview({ bridge }: { bridge: NotesBridge }) {
+  const t = useT();
+  const queue = useReviewQueue(bridge);
+  const { item } = queue;
+  const outcome = useDecisions({ bridge });
+  const error = reviewError(queue, outcome);
+  return <>
+    <ReviewOutcome last={outcome.last} />
+    {error && <p role="alert">{t(error)}</p>}
+    <div className="difm-action-review" data-detail={Boolean(item)}>
+      <ActionQueue queue={queue} />
+      {item && <section className="difm-action-selection"><a className="difm-button" href={actionItemRoute}>{t('Close review')}</a>
+        <Candidate item={item} busy={outcome.busy} decide={(input) => void outcome.decide(input)} />
+      </section>}
+    </div>
+  </>;
 }
 
 export default function ActionItemsPage({ bridge }: { bridge?: NotesBridge }) {

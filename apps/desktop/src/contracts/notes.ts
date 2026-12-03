@@ -64,7 +64,7 @@ export interface NotesBridge {
   image(input: { id: string }): Promise<string>;
   getDocument(input: { id: string }): Promise<LibraryEntry>;
   editTaskDraft(input: z.infer<typeof editTaskDraftInput>): Promise<void>;
-  listReview(): Promise<ActionCandidate[]>;
+  listReview(input?: { id?: string; before?: number }): Promise<{ items: (ActionCandidate & { href: string })[]; next?: number }>;
   decide(input: { id: string; approve: boolean }): Promise<{ taskId: string | null }>;
   onChanged(input: { listener: () => void }): () => void;
 }

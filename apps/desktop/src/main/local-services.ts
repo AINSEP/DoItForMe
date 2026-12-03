@@ -1,3 +1,6 @@
+import { visibleItem } from './library/tools.ts';
+import { maxTrackerBytes } from '../contracts/tracker.ts';
+import { agentSelectionChanged } from '../features/tasks-run/contracts/index.ts';
 import { bindEmbeddedEditors, type EmbeddedSources } from './views/embedded.ts';
 import { createRecords } from './records/store.ts';
 import { TRASH_CHANNELS } from '../contracts/trash.ts';
@@ -46,7 +49,6 @@ import { wireAudio } from './audio.ts';
 import { startDesktopMessaging } from './messaging-wiring.ts';
 import { phoneRunsChanged } from '../contracts/phone-runs.ts';
 import { bindPhoneArtifacts } from './phone-artifacts.ts';
-import { registerPhoneRunIpc } from './phone-run-ipc.ts';
 import { createPhoneRunStore } from './phone-run-store.ts';
 import { bindIncomingChat } from './messaging-chat.ts';
 import { bindPhoneChat, phoneResultLink } from './phone-chat.ts';
@@ -63,7 +65,7 @@ import { desktopTaskPluginId, desktopTaskState, todoDefinition } from './action-
 import { MEMORY_CHANNELS } from '../contracts/memory.ts';
 import { wireDesktopMemory } from './memory-wiring.ts';
 import { createTaskService, type TaskService } from './tasks/service.ts';
-import { registerTaskRunnerIpc } from './task-runner-wiring.ts';
+import { registerActionItemCommands, registerAgentPickerCommands, registerPhoneRunIpc, registerTaskDraftCommands, registerTaskNavigation, registerTaskReferences, registerTaskRunnerIpc } from '../features/tasks-run/main/index.ts';
 import { bindTrackerImport } from './tasks/tracker.ts';
 import { registerTaskIpc } from './tasks/ipc.ts';
 import { registerAppVersionIpc } from './app-version-ipc.ts';
@@ -127,7 +129,7 @@ import { createDesktopAutoPlugins } from './plugins/auto-plugin-runs.ts';
 import { assertChatSender, ChatAgUi, registerChatIpc } from './chat-ipc.ts';
 import { createDesktopChat, type DesktopChat } from './desktop-chat-main.ts';
 import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
-import { createAgentSelectionStore } from './desktop-agent-selection.ts';
+import { createAgentSelectionStore, readAgentSelection } from './desktop-agent-selection.ts';
 import { startDesktopInventory } from './desktop-inventory-cache.ts';
 import { LIBRARY_CHANNELS } from '../contracts/library.ts';
 import { bindScanVision } from './ocr/vision.ts';
@@ -442,16 +444,16 @@ function bindWorkspaceCredentials(ports: Parameters<typeof bindApiKeys>[0] & { c
   return { apiKeys, credentialRequests: bindCredentialRequests({ cards: ports.cards, apiKeys }) };
 }
 
-function wirePhoneRuns({ ports, db, library, history, selection, chat, assertSender, registry }: {
+function wirePhoneRuns({ ports, db, library, history, selection, chat, assertSender, registry, navigate }: {
   ports: ServicePorts; db: ReturnType<typeof createChatDatabase>['db']; library: Awaited<ReturnType<typeof startDesktopLibrary>>;
   history: ReturnType<typeof openChatHistory>['historyReady']; selection: ReturnType<typeof createAgentSelectionStore>;
-  chat: () => Promise<DesktopChat>; assertSender: (input: { event: IpcMainInvokeEvent }) => void; registry: DesktopRegistry;
+  chat: () => Promise<DesktopChat>; assertSender: (input: { event: IpcMainInvokeEvent }) => void; registry: DesktopRegistry; navigate: (href: string) => void;
 }) {
   const store = createPhoneRunStore({ db, changed: () => ports.publishChange({ channel: phoneRunsChanged }) });
   const phoneArtifacts = bindPhoneArtifacts({ ...library, store });
   const link = phoneResultLink({ configured: ports.env['DIFM_PHONE_RESULT_URL'], browser: ports.browserUrl });
   const phone = bindPhoneChat({ store, selection, chat, history, artifacts: phoneArtifacts, link });
-  registerPhoneRunIpc({ registry, ipcMain: ports.ipcMain, assertSender, store, incoming: phone });
+  registerPhoneRunIpc({ registry, ipcMain: ports.ipcMain, assertSender, store, incoming: phone, navigate });
   return { phone, phoneArtifacts };
 }
 
@@ -524,7 +526,7 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   library: Awaited<ReturnType<typeof startDesktopLibrary>>; commands: ReturnType<typeof bindCommands>['commands']; registry: DesktopRegistry;
   values: ReturnType<typeof createAppValues>; selection: ReturnType<typeof createAgentSelectionStore>;
 }) {
-  const { db, file, tasks, packages, mcp, secrets, fastApi, pluginRefs, confirm, scoped, trash } = integrations;
+  const { db, file, tasks, packages, mcp, secrets, fastApi, pluginRefs, scoped, trash } = integrations;
   const { userData, word, window, ipcMain, sender, publishChange } = ports;
   const { dialog } = integrations;
   registerSkillAccess({ registry, packages, workDir: path.join(userData, 'chat-work') });
@@ -534,7 +536,7 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   const { chats, conversations, runs, historyReady } = openChatHistory({ userData, packages });
   const pdf = wirePdf({ db, library: library.pdf, publishChange });
   const memory = wireDesktopMemory({ db, trash, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
-  const notes = wireDesktopNotes({ db, file, trash, library, pdf, packages, tasks, dialog, word, window, confirm, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
+  const notes = wireDesktopNotes({ db, file, trash, library, pdf, packages, tasks, dialog, word, window, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
   const views = wireViews({ ...ports, db, tasks, packages, mcp, registry, pluginTools, trash, image: sharedImages(library.library), sources: { ...library, notes: notes.service } });
   const cleanup = wireTrashCollections({ db, trash, library, chats, runs, publishChange, packages, mcp, logger: ports.logger });
   await packages.ready;
@@ -605,6 +607,33 @@ function bindAutoPlugins({ db, packages, values, publishChange }: {
     writeMode: (mode) => { values.setAll({ entries: [['agentPlugins', mode]] }); publishChange({ channel: APP_DATA_CHANNELS.changed }); } });
 }
 
+function wireTasks({ registry, ipcMain, publishChange, assertSender, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi }:
+  Pick<Awaited<ReturnType<typeof createDesktopIntegrations>>, 'tasks' | 'packages' | 'mcp' | 'fastApi'> &
+  Pick<ServicePorts, 'ipcMain' | 'publishChange'> & {
+    registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void; ready: Promise<DesktopChat>;
+    selection: ReturnType<typeof createAgentSelectionStore>; inventory: ReturnType<typeof startDesktopInventory>;
+    library: Awaited<ReturnType<typeof startDesktopLibrary>>; notes: ReturnType<typeof wireDesktopNotes>; navigate: (href: string) => void;
+  }) {
+  registerTaskNavigation({ ipcMain, assertSender, registry, tasks, navigate });
+  registerTaskDraftCommands({ registry, tasks });
+  registerActionItemCommands({ registry, ...notes.actionItems });
+  const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, available: inventory.available, selected: selection.readCli, validateSelection: (input) => readAgentSelection({ input }), assertSender });
+  const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
+  registerTaskReferences({ registry, tasks, tracker, readTracker: async (reference, caller) => {
+    const chatId = caller.chatScope?.libraryChatId;
+    if (!chatId) throw new Error('Supply markdown or an authorized Library reference from desktop chat.');
+    const item = visibleItem({ library: library.library, reference, chatId, approved: caller.chatScope?.approvedFileIds });
+    if (!item.size || item.size > maxTrackerBytes || !/^text\/(?:markdown|plain)$/u.test(item.mime)) {
+      throw new Error('Choose a markdown tracker up to 1 MiB.');
+    }
+    const bytes = await library.files.read({ ...item, limit: item.size });
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } });
+  registerAgentPickerCommands({ registry, listAgents: inventory.listAgents, ...selection, validate: (input) => readAgentSelection({ input }),
+    fastModelAvailable: fastApi.supports, changed: () => publishChange({ channel: agentSelectionChanged }) });
+  return { tracker, drainTasks };
+}
+
 export async function startServices(input: ServicePorts) {
   const ports = { ...input, ipcMain: redactedIpc(input.ipcMain) };
   const { userData, appVersion, publishChange, word, ipcMain, sender, logger } = ports;
@@ -615,10 +644,11 @@ export async function startServices(input: ServicePorts) {
   const library = await startDesktopLibrary({ db, file, userData, changed: libraryChange({ publishChange }),
     readWord: bindWordReader({ process: word }), vision: bindScanVision({ current: selection.read, chat: () => ready, userData }) });
   const { commands, registry } = bindCommands(integrations);
+  const navigate = (href: string) => { commands.navigate({ page: href.slice(2) }); };
   const { pluginTools, postWrite, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
     assertSender, activity, browser, cleanup, computer, closeLogins } = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection });
   const { incoming, phone, phoneArtifacts, audio, messaging } = wireChannelRuns({ ports, integrations, values, conversations, db: chats.db,
-    library, history: historyReady, selection, chat: () => ready, assertSender, registry });
+    library, history: historyReady, selection, chat: () => ready, assertSender, registry, navigate });
   const { apiKeys, credentialRequests } = bindWorkspaceCredentials({ db, packages, mcp, secrets, pluginRefs, messaging, cards, fastApi });
   migrateScheduler({ db });
   const notifications = wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t });
@@ -637,9 +667,8 @@ export async function startServices(input: ServicePorts) {
   const references = createChatReferences({ db: chats.db, library: library.library, notes: notes.notes });
   const chatFiles = wireChatFiles({ ...ports, library, conversations, references, assertSender });
   wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks });
-  const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, selected: selection.readCli, assertSender });
   const closeBackups = await wireWorkspaceManagement({ ...ports, dialog: integrations.dialog }, assertSender, registry, values, readyRuntime);
-  const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
+  const { tracker, drainTasks } = wireTasks({ ...ports, registry, assertSender, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi });
   const pluginsUpdated = () => { pluginsChanged(); views.refreshPageAccess(); publishChange({ channel: viewChannels.changed }); };
   const libraryIpc = registerWorkspaceSurfaces({ ...ports, dialog: integrations.dialog, db, registry, commands, assertSender, packages, mcp, secrets,
     cards, mcpRefs, pluginRefs, messaging, apiKeys, trash, tasks, tracker, memory, notes, library, schedules, pdf, pluginsChanged: pluginsUpdated, fastApi, controlStore, scoped,

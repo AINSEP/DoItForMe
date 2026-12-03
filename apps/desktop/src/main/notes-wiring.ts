@@ -5,8 +5,6 @@ import { createNotes, createSqliteNotesStorage, notesSchemaV1 } from '@difm/note
 import type { BrowserWindow, Dialog } from 'electron';
 import { actionItemsPluginId, type SourceRef } from '../contracts/notes.ts';
 import { actionItemsSchemaV1 } from './action-items/migration.ts';
-import { buildActionReviewTools } from './action-items/review-tools.ts';
-import type { bindDesktopConfirmation } from './external-mcp-confirmation.ts';
 import { createActionReview } from './action-items/review-store.ts';
 import { bindActionSources, mayReadActionSource, type ScopeLookup } from './action-items/source.ts';
 import { buildActionTools } from './action-items/tools.ts';
@@ -27,10 +25,10 @@ import type { TaskService } from './tasks/service.ts';
 type Ports = {
   trash: TrashService; db: DatabaseSync; file: string; library?: DesktopLibrary; pdf: { api: PdfApi; library: PdfLibrary }; packages: PluginPackages;
   tasks: TaskService; dialog: Pick<Dialog, 'showOpenDialog'>; word: WordProcess; window: () => BrowserWindow | undefined;
-  now: () => number; newId: () => string; changed: () => void; confirm?: ReturnType<typeof bindDesktopConfirmation>;
+  now: () => number; newId: () => string; changed: () => void;
 };
 
-export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dialog, word, window, now, newId, changed, confirm, trash }: Ports) {
+export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dialog, word, window, now, newId, changed, trash }: Ports) {
   const { api, library: pdfs } = pdf;
   const transaction = ({ work }: { work: () => void }) => db.isTransaction ? work() : sqliteTransaction({ db, work });
   transaction({ work: () => db.exec(notesSchemaV1 + documentLibrarySchemaV1 + actionItemsSchemaV1) });
@@ -45,14 +43,14 @@ export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dial
   return {
     service,
     notes,
+    actionItems: { review, enabled },
     buildTools: ({ scopeOf }: { scopeOf: ScopeLookup }) => [
       ...buildNotesTools({ service }),
-      ...(confirm ? buildActionReviewTools({ review, confirm, scopeOf }) : []),
       ...buildActionTools({ read, review, enabled, weekly, scopeOf,
         allowed: (input: { runId: string; source: SourceRef }) => enabled() && mayReadActionSource({ ...input, scopeOf, pdfs, library: library?.library }) }),
     ],
     registerIpc: (ports: Pick<Parameters<typeof registerNotesIpc>[0], 'ipcMain' | 'assertSender' | 'registry'>) =>
-      registerNotesIpc({ ...ports, service, review, tasks, importDocument }),
+      registerNotesIpc({ ...ports, service, importDocument }),
   };
 }
 

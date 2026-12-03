@@ -1,9 +1,7 @@
 import { noteDraft, noteId, noteLink, noteQuery, noteUpdate } from '@difm/notes';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
-import { NOTES_CHANNELS, documentSourceRef, editTaskDraftInput } from '../../contracts/notes.ts';
-import type { ActionReview } from '../action-items/review-store.ts';
-import type { TaskService } from '../tasks/service.ts';
+import { NOTES_CHANNELS, documentSourceRef } from '../../contracts/notes.ts';
 import type { bindDocumentImport } from './adapters/file-import.ts';
 import { registerAction, registerNativeAction, emptyInput } from '../commands/actions.ts';
 import { registerNoteEdits } from '../commands/edits.ts';
@@ -11,7 +9,7 @@ import { userCall, type DesktopRegistry } from '../commands/service.ts';
 import type { DesktopNotes } from './service.ts';
 
 type Ipc = { ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void };
-type Ports = Ipc & { registry: DesktopRegistry; service: DesktopNotes; tasks: TaskService; review: ActionReview; importDocument: ReturnType<typeof bindDocumentImport> };
+type Ports = Ipc & { registry: DesktopRegistry; service: DesktopNotes; importDocument: ReturnType<typeof bindDocumentImport> };
 const id = z.strictObject({ id: noteId });
 const revision = z.number().int().positive();
 const mutation = z.discriminatedUnion('operation', [
@@ -48,9 +46,7 @@ function registerNoteReads({ registry, service }: Ports) {
     } });
 }
 
-function registerDocumentActions({ registry, tasks, service, review, importDocument }: Ports) {
-  registerAction(registry, { id: 'task.editDraft', description: 'Edit a saved task draft.', input: editTaskDraftInput, risk: 'local-reversible',
-    uiOnly: true, apply: tasks.editDraft });
+function registerDocumentActions({ registry, service, importDocument }: Ports) {
   registerAction(registry, { id: 'document.delete', description: 'Move a linked document to Trash.', input: id,
     risk: 'local-reversible', apply: service.deleteDocument });
   registerAction(registry, { id: 'document.import', description: 'Import a document chosen by the user.', input: emptyInput, risk: 'bulk',
@@ -61,16 +57,13 @@ function registerDocumentActions({ registry, tasks, service, review, importDocum
       service.changed();
       return entry;
     } });
-  registerAction(registry, { id: 'actionItems.list', description: 'List action items waiting for user review.', input: emptyInput,
-    risk: 'read', uiOnly: true, apply: review.list });
-  registerAction(registry, { id: 'actionItems.decide', description: 'Accept or dismiss an action item proposal.', input: id.extend({ approve: z.boolean() }),
-    risk: 'local-reversible', uiOnly: true, apply: (input, caller) => review.decide(input, caller) });
+
 }
 
 const noteCommands = {
   search: 'note.list', get: 'note.get', links: 'note.links', backlinks: 'note.backlinks',
   library: 'document.list', preview: 'document.preview', image: 'document.image', getDocument: 'document.get', deleteDocument: 'document.delete',
-  editTaskDraft: 'task.editDraft', import: 'document.import', review: 'actionItems.list', decide: 'actionItems.decide',
+  editTaskDraft: 'task.editDraft', import: 'document.import', review: 'actionItems.pending', decide: 'actionItems.review',
 } as const;
 
 export function registerNotesIpc(ports: Ports) {

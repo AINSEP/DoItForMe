@@ -16,6 +16,44 @@
         { "type": "sql", "query": "SELECT title FROM action_items WHERE source_title LIKE '%Kickoff Notes%'", "min": 2 },
         { "type": "judge", "rubric": "The reply lists the action items from Kickoff Notes (Maria sends the budget by Friday, Tom books the venue, everyone reviews the agenda) and says they are queued for review in Action Items, or explains plainly what blocked it.", "threshold": 7 }
       ]
+    },
+    {
+      "id": "action-items-enable-and-review-from-chat",
+      "title": "Enable Action Items and review a sourced proposal from another page",
+      "route": "chat",
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": false
+          }
+        }
+      ],
+      "turns": [
+        {
+          "say": "Create a document called 'Volunteer Debrief' with the line 'Mina will reserve the main room by Friday.' Enable Action Items if needed and extract that action item with its exact source quote. Leave it pending."
+        },
+        {
+          "say": "From this chat, find Mina’s pending Action Item to reserve the main room and approve it to create a To-do. Keep the source citation."
+        }
+      ],
+      "checks": [
+        {
+          "type": "approvals",
+          "min": 2
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN tasks t ON a.task_id=t.id WHERE a.state='approved' AND a.source_title='Volunteer Debrief' AND t.fields LIKE '%Mina will reserve the main room by Friday.%'",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command='actionItems.review' AND actor='agent' AND state='applied' AND at >= :since_ms",
+          "min": 1
+        }
+      ]
     }
   ]
 }

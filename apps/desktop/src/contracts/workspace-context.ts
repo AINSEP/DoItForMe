@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { readTaskLocation } from '../features/tasks-run/contracts/index.ts';
+import { taskStatus } from './tasks.ts';
 import { pluginId } from './plugins.ts';
 
 const pageNames = {
@@ -26,12 +28,21 @@ const uuid = z.uuid();
 
 export const workspaceContext = z.strictObject({
   page: pageId, section: z.string().max(24).optional(), recordId: uuid.optional(), timeZone: z.string().max(80).optional(), taskTypeId: pluginId.optional(),
+  taskStatus: taskStatus.optional(), taskLayout: z.enum(['list', 'board']).optional(), taskPanel: z.literal('references').optional(),
+  phoneRunId: uuid.optional(), inboxQueue: z.literal('phone').optional(),
 }).refine(({ page, section }) => section === undefined || sectionsFor(page).includes(section));
 
 export type WorkspaceContext = z.infer<typeof workspaceContext>;
 
 export function sectionsFor(page: keyof typeof pageNames): readonly string[] {
   return pageSections[page] ?? [];
+}
+
+function taskContext(task: ReturnType<typeof readTaskLocation>, params: URLSearchParams): Partial<WorkspaceContext> {
+  if (!task) return {};
+  const phoneRunId = task.inbox ? uuid.safeParse(params.get('phoneRun')).data : undefined;
+  const inboxQueue = task.inbox && params.get('queue') === 'phone' ? 'phone' : undefined;
+  return { recordId: task.id, taskTypeId: task.typeId, taskStatus: task.status, taskLayout: task.layout, taskPanel: task.panel, phoneRunId, inboxQueue };
 }
 
 export function readWorkspaceContext(hash: string): WorkspaceContext | undefined {
@@ -45,7 +56,8 @@ export function readWorkspaceContext(hash: string): WorkspaceContext | undefined
   const tab = params.get('tab');
   const section = tab && sections.includes(tab) ? tab : defaultSection(route, sections);
   const recordId = uuid.safeParse(recordFor(route, record, params)).data;
-  return { page: page.data, section, recordId, ...(taskTypeId ? { taskTypeId } : {}) };
+  return { page: page.data, section, recordId, ...taskContext(readTaskLocation(hash), params) };
+
 }
 
 function workspacePage(route: string) {
@@ -66,11 +78,11 @@ function recordFor(route: string, record: string | undefined, query: URLSearchPa
   if (route.startsWith('view-')) return route.slice(5);
   const key = recordQuery.get(route);
   if (key) return query.get(key);
-  if (route.startsWith('tasks') || route === 'work-inbox') return query.get('task');
+  if (route === 'action-items') return query.get('item');
   return recordRoutes.has(route) || routes.has(route) ? record : undefined;
 }
 
-export function describeWorkspace({ page, section, recordId, taskTypeId }: WorkspaceContext) {
+export function describeWorkspace({ page, section, recordId, taskTypeId, taskStatus, taskLayout, phoneRunId }: WorkspaceContext) {
   const location = section ? `${pageNames[page]} (section: ${section})` : pageNames[page];
-  return `Workspace page at the time this turn started: ${location}.${taskTypeId ? ` Task type ID: ${taskTypeId}.` : ''}${recordId ? ` Open record ID: ${recordId}.` : ''}`;
+  return `Workspace page at the time this turn started: ${location}.${taskTypeId ? ` Task type ID: ${taskTypeId}.` : ''}${recordId ? ` Open record ID: ${recordId}.` : ''}${phoneRunId ? ` Open phone run ID: ${phoneRunId}.` : ''}${taskStatus ? ` Task status filter: ${taskStatus}.` : ''}${taskLayout ? ` Task layout: ${taskLayout}.` : ''}`;
 }

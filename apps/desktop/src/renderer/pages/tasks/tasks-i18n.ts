@@ -1,4 +1,18 @@
 export const tasksEs = {
+  'Pagination': 'Paginación',
+  'Page {page}': 'Página {page}',
+  '{first}–{last} of {total}': '{first}–{last} de {total}',
+  'Engine for this run': 'Motor para esta ejecución',
+  'Model for this run': 'Modelo para esta ejecución',
+  'Assistant picker': 'Selector del asistente',
+  'Engine default': 'Predeterminado del motor',
+  'Run task': 'Ejecutar tarea',
+  'Start the next task step with the reviewed engine and model. The selection applies only to this run.':
+    'Inicia el siguiente paso de la tarea con el motor y modelo revisados. La selección se aplica solo a esta ejecución.',
+  'Inbox queues': 'Colas de la bandeja de entrada',
+  'No phone runs yet': 'Todavía no hay ejecuciones desde el teléfono',
+  'Close review': 'Cerrar revisión',
+
   'Type': 'Tipo',
   'All types': 'Todos los tipos',
   'Status': 'Estado',

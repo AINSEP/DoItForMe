@@ -45,7 +45,7 @@ function rendererRoutes() {
   for (const panel of taskTypePanels({ types: examples as Parameters<typeof taskTypePanels>[0]['types'] })) routes.add(`route /${panel.id}`);
   const pinned = [{ id: ':id', title: 'View', pinned: true }];
   for (const panel of viewPanels(pinned as Parameters<typeof viewPanels>[0])) routes.add(`route /${panel.id}`);
-  for (const route of ['/', '/chat?conversation=:id', '/chat?conversation=:id&message=:id', '/schedules?run=:cursor', '/library/:id', '/pdfs/:id', '/pdfs/:id/sign', '/notes/:id', '/tasks/:id', '/tasks?task=:id', '/work-inbox?task=:id', '/work-inbox?phoneRun=:id', '/tasks-:type?task=:id', '/views?view=:id']) {
+  for (const route of ['/', '/chat?conversation=:id', '/chat?conversation=:id&message=:id', '/schedules?run=:cursor', '/library/:id', '/pdfs/:id', '/pdfs/:id/sign', '/notes/:id', '/action-items?item=:id', '/tasks/:id', '/tasks?task=:id', '/work-inbox?task=:id', '/work-inbox?queue=phone', '/work-inbox?phoneRun=:id', '/tasks-:type?task=:id', '/views?view=:id']) {
     routes.add(`route ${route}`);
   }
   return routes;
@@ -60,6 +60,7 @@ const unions = [
   ['difm:messaging:request', 'contracts/messaging.ts', 'messagingRequest', 'action'],
   ['difm:notifications:request', 'contracts/notifications.ts', 'notificationRequest', 'action'],
   ['difm:skills:request', 'contracts/skills.ts', 'skillRequest', 'action'],
+  ['difm:tasks:execute', 'contracts/task-execution.ts', 'taskExecutionInput', 'action'],
   ['difm:phone-runs:request', 'contracts/phone-runs.ts', 'phoneRunRequest', 'action'],
   ['difm:views:request', 'contracts/views.ts', 'viewRequest', 'type'],
 ] as const;
@@ -90,7 +91,7 @@ function ipcRoutes() {
 
 // Restrict command references to tool declarations and their ID constants.
 function commandIds() {
-  const candidates = [...files(`${app}main/**/*.ts`),
+  const candidates = [...files(`${app}main/**/*.ts`), ...files(`${app}features/*/main/**/*.ts`),
     ...files('packages/memory/src/**/*.ts'), app + 'contracts/chat-chart.ts', app + 'main/secret-cards.ts'];
   const commands = new Set<string>();
   const name = /^[a-z][a-zA-Z0-9_.]+$/;

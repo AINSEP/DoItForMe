@@ -108,6 +108,7 @@ export function createTaskService({ db, pluginState, changed }: Ports, { newId =
       artifacts: activity.artifacts.list({ id }), events: activity.events({ id }),
     }),
     typeFor,
+    readDraft: bindDraftReader({ activity, typeFor, records }),
     assertDeletable: ({ id, actor }: Id & { actor: Actor }) => {
       const type = typeFor({ id, actor });
       const { status } = records.get({ id });
@@ -117,9 +118,20 @@ export function createTaskService({ db, pluginState, changed }: Ports, { newId =
       }
     },
     createDraftFromTemplate: bindDraftTemplate({ write: writeDraft, records, types, writes, activity }),
-    ...bindReviewedWrites({ writes, write, activity, guard }),
-    ...bindActivityWrites({ activity, typeFor, write, guard }),
+    ...bindReviewedWrites({ writes, write, activity, guard }), ...bindActivityWrites({ activity, typeFor, write, guard }),
   };
+}
+
+function bindDraftReader({ activity, typeFor, records }: {
+  activity: ReturnType<typeof createTaskActivity>; typeFor: (input: Id & { actor: Actor }) => unknown;
+  records: ReturnType<typeof createTaskRecords>;
+}) {
+  return ({ id, actor }: Id & { actor: Actor }) => {
+      const artifact = activity.artifacts.read({ id });
+      if (!artifact) throw new Error('This draft is unavailable.');
+      typeFor({ id: artifact.taskId, actor });
+      return { ...artifact, taskTitle: records.get({ id: artifact.taskId }).title };
+    };
 }
 
 function bindDraftTemplate({ write, records, types, writes, activity }: {

@@ -31,6 +31,7 @@ function bindSteps({ db }: Pick<Ports, 'db'>) {
 }
 
 function bindArtifacts({ db, newId, now }: Ports) {
+  const read = db.prepare('SELECT id, task_id AS taskId, kind, state, content, file_ref AS fileRef, created_at AS createdAt FROM task_artifacts WHERE id = ?');
   const all = db.prepare('SELECT id, kind, state, content, file_ref AS fileRef, created_at AS createdAt FROM task_artifacts WHERE task_id = ? ORDER BY rowid');
   const insert = db.prepare("INSERT INTO task_artifacts (id, task_id, kind, state, content, file_ref, created_at) VALUES (?, ?, ?, 'draft', ?, ?, ?)");
   const approve = db.prepare("UPDATE task_artifacts SET state = 'approved' WHERE id = ? AND state = 'draft' RETURNING task_id AS taskId");
@@ -38,6 +39,7 @@ function bindArtifacts({ db, newId, now }: Ports) {
     WHERE id=? AND content=? AND state='draft' AND file_ref IS NULL RETURNING task_id AS taskId, kind`);
   return {
     list: ({ id }: Id) => all.all(id) as TaskArtifact[],
+    read: ({ id }: Id) => read.get(id) as (TaskArtifact & { taskId: string }) | undefined,
     edit: ({ id, expected, content }: Id & { expected: string; content: string }) => {
       const row = edit.get(content, id, expected) as { taskId: string; kind: string } | undefined;
       if (!row) throw new Error('This draft changed or was approved. Reopen the current draft.');
