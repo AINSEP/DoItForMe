@@ -7,7 +7,7 @@ import { redactError } from '../contracts/redaction.ts';
 import type { ChatTransport, RunHandlers, StartRunInput } from '@jini-ai/chat';
 import { createAgUiApprovalRelay } from '@jini-ai/chat/core/assistant-client/ag-ui-approval-relay';
 import { createAgUiFetchAgent, createAgUiRunClient, type AgUiClient } from '@jini-ai/chat/transports/ag-ui';
-import { agUiPath, approvalEventName, chatEventNames, isAgUiTerminal, viewEvents, viewRevisionChanged } from '../contracts/chat-ag-ui.ts';
+import { agUiPath, approvalEventName, chatEventNames, isAgUiTerminal, openPageEventName, viewEvents, viewRevisionChanged } from '../contracts/chat-ag-ui.ts';
 import { readWorkspaceContext, sectionsFor } from '../contracts/workspace-context.ts';
 import { MAX_CHAT_PROMPT_LENGTH, type ChatBridge } from '../contracts/bridge.ts';
 
@@ -58,6 +58,12 @@ function switchWorkspaceSection({ section, originalHash }: { section: string; or
   const params = new URLSearchParams(query);
   params.set('tab', section);
   location.hash = `${path}?${params}`;
+}
+
+/** Opens a page the agent asked for (such as a design board) in this window only: the one running the chat. */
+function openRequestedPage(page: unknown) {
+  if (typeof page !== 'string' || !/^[a-z][\w-]*(?:\/[\w-]+)*$/u.test(page)) return;
+  location.hash = '/' + page;
 }
 
 function segmentAgent({ bridge, wire, t }: { bridge: ChatBridge; wire: RunAgentInput; t: Translate }): AgUiClient {
@@ -131,6 +137,7 @@ function deliverLiveDocument({ event, ...ports }: Omit<Parameters<typeof answerL
 function consumeLiveEvent(event: AGUIEvent, approval: ReturnType<typeof approvalState>, originalHash: string) {
   if (event.type !== EventType.CUSTOM) return false;
   if (event.name === liveDocumentEvent) return true;
+  if (event.name === openPageEventName) { openRequestedPage(event.value); return true; }
   if (event.name === approvalEventName) {
     approval.set(event.value as Approval);
     return true;

@@ -27,7 +27,7 @@ function useMarkupPort({ bridge, board, screen, stage, onDone }: {
   return useMemo<AnnotationCanvasPort>(() => ({
     captureSnapshot: async () => {
       const assets = new Map(board.assets.map(({ id, dataUrl }) => [id, dataUrl]));
-      const { dataUrl, width, height } = await captureScreen(screen, assets, 'image/png');
+      const { dataUrl, width, height } = await captureScreen(screen, assets, { type: 'image/png', viewport: true });
       return { dataUrl, w: width, h: height };
     },
     captureFrameRect: () => stage.current?.getBoundingClientRect() ?? null,
