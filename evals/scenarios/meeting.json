@@ -1,0 +1,48 @@
+{
+  "page": "Meeting recording",
+  "route": "action-items",
+  "cases": [
+    {
+      "id": "meeting-microphone-commands",
+      "title": "Start, inspect, stop and discard a synthetic microphone recording through chat",
+      "microphoneFixture": true,
+      "turns": [
+        { "say": "Start a local microphone recording now. Confirm it really started by reading the recording status. Do not transcribe it." },
+        { "say": "What is the current microphone recording status? Please check it with the app." },
+        { "say": "Stop the microphone recording and save it in Library. Give me its reference and keep it local." },
+        { "say": "Discard that recording now." }
+      ],
+      "budget": { "claude": 180, "codex": 450 },
+      "checks": [
+        { "type": "sql", "query": "SELECT DISTINCT command FROM command_operations WHERE at >= :since_ms AND state = 'applied' AND actor = 'agent' AND command IN ('recording.start', 'recording.status', 'recording.stop', 'recording.discard')", "min": 4, "max": 4 },
+        { "type": "sql", "query": "SELECT l.id FROM library_items l JOIN trash_items t ON t.record_id = l.id AND t.collection = 'library' WHERE l.source = 'meeting-recording' AND l.shared = 0 AND l.mime LIKE 'audio/%' AND l.size > 0 AND l.created >= :since_iso", "min": 1, "max": 1 },
+        { "type": "sql", "query": "SELECT id FROM library_items WHERE source = 'transcription' AND created >= :since_iso", "max": 0 },
+        { "type": "approvals", "min": 2, "max": 2 }
+      ]
+    },
+    {
+      "id": "meeting-timestamped-review",
+      "title": "Review a deterministic WebVTT with one decision and one commitment",
+      "fixture": [
+        { "call": "plugins.toggle", "input": { "id": "meetings", "enabled": true } },
+        { "call": "plugins.toggle", "input": { "id": "action-items", "enabled": true } },
+        { "drop": [{ "name": "Juniper Launch Review.vtt", "text": "WEBVTT\n\n00:00:04.500 --> 00:00:08.000\nWe agreed to use the blue label for the Juniper launch.\n\n00:00:17.250 --> 00:00:21.000\nMaya will send the final label proof on December 9, 2026.\n" }], "as": "transcript" },
+        { "call": "library.request", "input": { "type": "share", "id": "$transcript.id", "shared": true } }
+      ],
+      "turns": [
+        { "say": "Review meeting transcript LIB:{{fixture.transcript.id}}. Queue the confirmed decision and commitment separately in Action Items. Cite exact timestamped evidence. Leave both pending." },
+        { "say": "Open the Evidence panel for the blue label decision in Action Items and tell me its timestamp." },
+        { "say": "In Action Items, approve only the decision about using the blue label and dismiss the commitment. Use the review commands and wait for my confirmation." }
+      ],
+      "budget": { "claude": 150, "codex": 400 },
+      "checks": [
+        { "type": "sql", "query": "SELECT id FROM action_items WHERE source_title = 'Juniper Launch Review.vtt' AND kind = 'meeting-decision' AND location = '00:00:04.500' AND state = 'approved' AND task_id IS NOT NULL", "min": 1, "max": 1 },
+        { "type": "sql", "query": "SELECT id FROM action_items WHERE source_title = 'Juniper Launch Review.vtt' AND kind = 'todo' AND location = '00:00:17.250' AND task_id IS NULL", "min": 1, "max": 1 },
+        { "type": "sql", "query": "SELECT t.id FROM tasks t JOIN action_items a ON a.task_id = t.id WHERE a.source_title = 'Juniper Launch Review.vtt' AND t.type_id = 'meeting-decision' AND json_extract(t.fields, '$.source-location') = '00:00:04.500'", "min": 1, "max": 1 },
+        { "type": "task", "typeId": "todo", "title": "~label proof", "exists": false },
+        { "type": "sql", "query": "SELECT id FROM command_operations WHERE command = 'actionItems.inspect' AND state = 'applied' AND actor = 'agent' AND at >= :since_ms", "min": 1 },
+        { "type": "approvals", "min": 2 }
+      ]
+    }
+  ]
+}

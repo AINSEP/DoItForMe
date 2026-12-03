@@ -90,7 +90,7 @@ function png({ size = 32, color = [220, 30, 30] }) {
 const csvCell = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
 const MIME = {
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.pdf': 'application/pdf',
-  '.csv': 'text/csv', '.png': 'image/png', '.mp4': 'video/mp4', '.txt': 'text/plain', '.md': 'text/markdown',
+  '.csv': 'text/csv', '.png': 'image/png', '.mp4': 'video/mp4', '.txt': 'text/plain', '.md': 'text/markdown', '.vtt': 'text/vtt',
 };
 
 /** One drop entry -> { name, type, b64 }. */

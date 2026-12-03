@@ -3,7 +3,7 @@
 import path from 'node:path';
 
 const ENGINE_LABEL = { claude: 'Claude Code', codex: 'Codex CLI' };
-const APPROVE = /^(Approve all|Approve|Allow once|Allow|Confirm and create|Confirm|Apply image edit|Accept|Continue|Yes)$/;
+const APPROVE = /^(Start recording|Discard recording|Upload recording|Share transcript|Approve all|Approve|Allow once|Allow|Confirm and create|Confirm|Apply image edit|Accept|Continue|Yes)$/;
 const DENY = /^(Deny|Decline|Reject|Cancel|Not now)$/;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

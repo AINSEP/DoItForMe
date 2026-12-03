@@ -46,7 +46,8 @@ export function buildNotesBridge({ call, subscribe }: BrowserTransport): DifmBri
     preview: (input) => call({ channel: NOTES_CHANNELS.preview, input }),
     image: (input) => call({ channel: NOTES_CHANNELS.image, input }),
     editTaskDraft: (input) => call({ channel: NOTES_CHANNELS.editTaskDraft, input }),
-    listReview: () => call({ channel: NOTES_CHANNELS.review }),
+    inspectReview: (input) => call({ channel: NOTES_CHANNELS.inspect, input }),
+    listReview: (input) => call({ channel: NOTES_CHANNELS.review, input }),
     decide: (input) => call({ channel: NOTES_CHANNELS.decide, input }),
     onChanged: ({ listener }) => subscribe({ channel: NOTES_CHANNELS.changed, listener }),
   };

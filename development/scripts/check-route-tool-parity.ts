@@ -52,6 +52,7 @@ function rendererRoutes() {
 }
 
 const unions = [
+  ['difm:recording:request', 'features/meeting/contracts/index.ts', 'recordingRequest', 'action'],
   ['difm:library:request', 'main/library/ipc.ts', 'command', 'type'],
   ['difm:sheets:request', 'main/sheets/ipc.ts', 'command', 'type'],
   ['difm:notes:mutate', 'main/notes/ipc.ts', 'mutation', 'operation'],
@@ -90,7 +91,7 @@ function ipcRoutes() {
 
 // Restrict command references to tool declarations and their ID constants.
 function commandIds() {
-  const candidates = [...files(`${app}main/**/*.ts`),
+  const candidates = [...files(`${app}main/**/*.ts`), ...files(`${app}features/*/main/**/*.ts`),
     ...files('packages/memory/src/**/*.ts'), app + 'contracts/chat-chart.ts', app + 'main/secret-cards.ts'];
   const commands = new Set<string>();
   const name = /^[a-z][a-zA-Z0-9_.]+$/;

@@ -47,6 +47,12 @@ export function createChatReferences({ db, library, notes }: { db: DatabaseSync;
   };
   return {
     get,
+    add: ({ conversationId, reference }: { conversationId: string; reference: string }) => {
+      const references = get({ conversationId }).map((item) => item.reference);
+      if (references.includes(reference)) return;
+      if (references.length >= maxChatFiles) throw new Error('Remove a chat reference before adding the transcript.');
+      updateGrants({ conversationId, references: [...references, reference] });
+    },
     register: ({ ipcMain, assertSender }: { ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void }) => {
       ipcMain.handle(chatFileChannels.references, (event, input) => { assertSender({ event }); return get(chatId.parse(input)); });
       ipcMain.handle(chatFileChannels.saveReferences, (event, input) => { assertSender({ event }); return updateGrants(input); });

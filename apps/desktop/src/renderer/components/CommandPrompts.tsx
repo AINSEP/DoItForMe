@@ -1,3 +1,4 @@
+import { MeetingApproval, isMeetingApproval } from '../../features/meeting/renderer/index.ts';
 import { useT } from '@jini-ai/ui';
 import { LoginApprovalPrompt } from '../pages/passwords/LoginApprovalPrompt.tsx';
 import { WorkspaceConfirmation } from './WorkspaceDialog.tsx';
@@ -58,14 +59,30 @@ function CommandApproval({ bridge, proposal }: { bridge: CommandBridge; proposal
     catch { setError(t('This proposal is no longer available.')); }
     finally { setBusy(false); }
   };
+  return isMeetingApproval(proposal.command)
+    ? <MeetingApproval proposal={proposal} error={error} pending={busy} answer={answer} />
+    : <DefaultApproval proposal={proposal} error={error} pending={busy} answer={answer} />;
+}
+
+type ApprovalProps = {
+  proposal: CommandUiState['approvals'][number]; error: string; pending: boolean; answer: (approved: boolean) => Promise<void>;
+};
+
+function DefaultApproval({ proposal, error, pending, answer }: ApprovalProps) {
+  const t = useT();
   const preview = proposal.preview;
-  return <WorkspaceConfirmation title={t(preview?.title ?? 'Approve command')} pending={busy}
+  return <WorkspaceConfirmation title={t(preview?.title ?? 'Approve command')} pending={pending}
     cancelLabel={t('Decline')} confirmLabel={t(preview?.confirmLabel ?? 'Approve')}
     onCancel={() => { void answer(false); }} onConfirm={() => answer(true)}
     body={<>
       <p>{t(proposal.description)}</p>
       {!preview && <p>{t('{command} · revision {revision}', { command: proposal.command, revision: proposal.revision })}</p>}
-      <pre className="difm-confirm-detail">{preview?.detail ?? JSON.stringify(proposal.payload, null, 2)}</pre>
+      <ApprovalDetails proposal={proposal} />
       {error && <p role="alert">{error}</p>}
     </>} />;
+}
+
+function ApprovalDetails({ proposal }: { proposal: CommandUiState['approvals'][number] }) {
+  const detail = proposal.preview?.detail ?? JSON.stringify(proposal.payload, null, 2);
+  return detail ? <pre className="difm-confirm-detail">{detail}</pre> : null;
 }

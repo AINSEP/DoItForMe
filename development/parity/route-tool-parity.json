@@ -1,10 +1,19 @@
 {
   "routes": {
     "ipc difm:action-items:decide": {
-      "chatless": "Human gate for suggested tasks."
+      "tools": [
+        "actionItems.decide"
+      ]
+    },
+    "ipc difm:action-items:inspect": {
+      "tools": [
+        "actionItems.inspect"
+      ]
     },
     "ipc difm:action-items:list": {
-      "chatless": "Human review queue for suggested tasks."
+      "tools": [
+        "actionItems.list"
+      ]
     },
     "ipc difm:action-modes:changed": {
       "chatless": "Action mode, permission, runtime and audit change notification."
@@ -742,6 +751,85 @@
         "set_plugin_enabled"
       ]
     },
+    "ipc difm:recording:capture": {
+      "tools": [
+        "recording.start",
+        "recording.stop",
+        "recording.status",
+        "recording.discard"
+      ],
+      "note": "Trusted microphone transport for recording commands. The OS permission prompt is owner-only."
+    },
+    "ipc difm:recording:changed": {
+      "tools": [
+        "recording.start",
+        "recording.stop",
+        "recording.status",
+        "recording.discard"
+      ],
+      "note": "Trusted microphone transport for recording commands. The OS permission prompt is owner-only."
+    },
+    "ipc difm:recording:renderer": {
+      "tools": [
+        "recording.start",
+        "recording.stop",
+        "recording.status",
+        "recording.discard"
+      ],
+      "note": "Trusted microphone transport for recording commands. The OS permission prompt is owner-only."
+    },
+    "ipc difm:recording:request": {
+      "tools": [
+        "recording.start",
+        "recording.stop",
+        "recording.status",
+        "recording.discard",
+        "library.transcriptionProviders",
+        "library.transcribe",
+        "recording.open",
+        "recording.prepareReview"
+      ]
+    },
+    "ipc difm:recording:request/discard": {
+      "tools": [
+        "recording.discard"
+      ]
+    },
+    "ipc difm:recording:request/open": {
+      "tools": [
+        "recording.open"
+      ]
+    },
+    "ipc difm:recording:request/providers": {
+      "tools": [
+        "library.transcriptionProviders"
+      ]
+    },
+    "ipc difm:recording:request/review": {
+      "tools": [
+        "recording.prepareReview"
+      ]
+    },
+    "ipc difm:recording:request/start": {
+      "tools": [
+        "recording.start"
+      ]
+    },
+    "ipc difm:recording:request/status": {
+      "tools": [
+        "recording.status"
+      ]
+    },
+    "ipc difm:recording:request/stop": {
+      "tools": [
+        "recording.stop"
+      ]
+    },
+    "ipc difm:recording:request/transcribe": {
+      "tools": [
+        "library.transcribe"
+      ]
+    },
     "ipc difm:schedules:changed": {
       "chatless": "Schedules change notification."
     },
@@ -1131,7 +1219,13 @@
       "chatless": "Default location opens the chat shell."
     },
     "route /action-items": {
-      "chatless": "Human review of suggested tasks."
+      "tools": [
+        "actionItems.list",
+        "actionItems.inspect",
+        "actionItems.decide",
+        "propose_action_items",
+        "read_action_source"
+      ]
     },
     "route /activity": {
       "note": "Lists tool gaps in chat. The complete audit and filters are owner UI only.",

@@ -1,3 +1,4 @@
+import { recordingSource } from '../../features/meeting/contracts/index.ts';
 import type { Library, LibraryItem, LibraryLink } from '@difm/library';
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
@@ -61,7 +62,7 @@ export function visibleItem({ library, reference, chatId, approved }: { library:
   const id = reference.slice(4);
   const item = library.get({ id });
   if (item && (item.shared || approved?.includes(id))) return item;
-  if (item && [artifactSource, chatAttachmentSource, 'pdf-draft', transcriptSource].includes(item.source) && linkedToChat({ library, id, chatId })) return item;
+  if (item && [artifactSource, chatAttachmentSource, 'pdf-draft', transcriptSource, recordingSource].includes(item.source) && linkedToChat({ library, id, chatId })) return item;
   throw new ToolInputError({ message: 'This Library item is unavailable. Ask the user to share it or use an output from this chat.' });
 }
 

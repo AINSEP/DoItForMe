@@ -51,13 +51,20 @@ function assertMedia({ mime, size }: LibraryItem, maxBytes: number) {
   if (size < 1 || size > maxBytes) throw new Error(`Choose a nonempty recording up to ${Math.floor(maxBytes / 1024 ** 2)} MiB.`);
 }
 
-function currentRequest({ packages, library, credentials }: Ports, { reference, provider: id }: Input, caller: CommandCaller) {
+function selectedRecording(library: Ports['library'], reference: string, caller: CommandCaller) {
   const scope = caller.chatScope;
-  if (!scope?.libraryChatId || !scope.documentRefs?.includes(reference)) {
+  if (caller.actor === 'agent' && (!scope?.libraryChatId || !scope.documentRefs?.includes(reference))) {
     throw new Error('Include the Library recording reference or attach the recording in the current message.');
   }
-  const chatId = scope.libraryChatId;
-  const item = visibleItem({ library, chatId, reference, approved: scope.approvedFileIds });
+  const chatId = scope?.libraryChatId;
+  const item = chatId ? visibleItem({ library, chatId, reference, approved: scope?.approvedFileIds })
+    : library.get({ id: reference.slice(4) });
+  if (!item) throw new Error('This Library item is unavailable.');
+  return { item, chatId };
+}
+
+function currentRequest({ packages, library, credentials }: Ports, { reference, provider: id }: Input, caller: CommandCaller) {
+  const { item, chatId } = selectedRecording(library, reference, caller);
   const plugin = packages.get({ id });
   const provider = availableProvider(plugin);
   if (!provider) throw new Error('Enable a bundled speech-to-text provider in Agent Plugins.');
@@ -65,7 +72,7 @@ function currentRequest({ packages, library, credentials }: Ports, { reference, 
   const target = { pluginId: id, target: provider.credentialTarget };
   const credentialId = credentials.pluginRefs.get(target);
   if (!credentialId) throw new Error(`Connect ${plugin.name} in its secure API-key card first.`);
-  const revision = JSON.stringify([chatId, item.id, item.name, item.mime, item.size, plugin.digest, credentialId]);
+  const revision = JSON.stringify([chatId, item.id, item.sha256, item.name, item.mime, item.size, plugin.digest, credentialId]);
   return { item, chatId, plugin, provider, target, revision };
 }
 
@@ -79,8 +86,7 @@ const transcriptionReply = z.discriminatedUnion('status', [
 ]);
 
 export function registerTranscriptionCommands({ registry, ...ports }: Ports & { registry: DesktopRegistry }) {
-  const { packages, library, files, call, credentials } = ports;
-  const inFlight = new Set<string>();
+  const { packages, credentials } = ports;
   registry.register(command({ id: 'library.transcriptionProviders', description: 'List enabled speech-to-text plugins, their upload limits and connection status.',
     input: emptyInput, output: z.array(providerInfo), risk: 'read', apply: () => packages.list().flatMap((plugin) => {
       const provider = availableProvider(plugin);
@@ -94,37 +100,50 @@ export function registerTranscriptionCommands({ registry, ...ports }: Ports & { 
     description: 'Send the selected Library recording to a speech-to-text provider and save a time-coded transcript.',
     input, output: transcriptionReply, risk: 'external',
     revision: (data, caller) => currentRequest(ports, data, caller).revision,
+    approval: (data, caller) => {
+      const { item, plugin, provider } = currentRequest(ports, data, caller);
+      return { title: 'Upload recording for transcription?', confirmLabel: 'Upload recording',
+        detail: `${item.name} · ${item.size.toLocaleString()} B\n${plugin.name} · ${provider.origin}` };
+    },
     approvalDetails: (data, caller) => {
       const { item, plugin, provider } = currentRequest(ports, data, caller);
       return { file: item.name, reference: data.reference, provider: plugin.name, destination: provider.origin, bytes: item.size };
     },
-    apply: async (data, caller) => {
-      const signal = caller.signal ?? new AbortController().signal;
-      const { item, chatId, plugin, provider, target, revision } = currentRequest(ports, data, caller);
-      const key = JSON.stringify([chatId, data.reference]);
-      if (inFlight.has(key)) throw new Error('A request for this recording is already in progress in this chat.');
-      const validate = () => {
-        signal.throwIfAborted();
-        if (currentRequest(ports, data, caller).revision !== revision) {
-          throw new Error('The recording, provider or its credential changed. Start a new request.');
-        }
-      };
-      inFlight.add(key);
-      try {
-        const credential = await requirePluginCredential({ ...credentials, ...target });
-        validate();
-        const result = await call({ id: plugin.id, server: provider.server, tool: provider.tool, credential, expectedRoot: plugin.root,
-          args: { file: files.blobPath(item), name: item.name, mime: item.mime, size: item.size }, signal,
-          callTimeoutMs: 180_000, maxResultBytes: 4 * 1024 * 1024, maxResultChars: 900_000 });
-        validate();
-        const vtt = toVtt(result);
-        if (!vtt) return { status: 'no-speech' } as const;
-        const name = item.name.replace(/\.[^.]+$/u, '').slice(0, 215) || item.name.slice(0, 215);
-        const saved = await library.save({ name: `${name} (transcript).vtt`, source: transcriptSource, link: { kind: 'chat', targetId: chatId },
-          stage: ({ name }) => files.stageBytes({ name, bytes: Buffer.from(vtt) }), validate });
-        return { status: 'saved', reference: libraryReference(saved), name: saved.name, path: `#/library/${saved.id}` } as const;
-      } finally {
-        inFlight.delete(key);
+    apply: bindTranscription(ports),
+  }));
+}
+
+function bindTranscription(ports: Ports) {
+  const { library, files, call, credentials } = ports;
+  const inFlight = new Set<string>();
+  return async (data: Input, caller: CommandCaller) => {
+    const signal = caller.signal ?? new AbortController().signal;
+    const { item, chatId, plugin, provider, target, revision } = currentRequest(ports, data, caller);
+    const key = JSON.stringify([chatId, data.reference]);
+    if (inFlight.has(key)) throw new Error('A request for this recording is already in progress in this chat.');
+    const validate = () => {
+      signal.throwIfAborted();
+      if (currentRequest(ports, data, caller).revision !== revision) {
+        throw new Error('The recording, provider or its credential changed. Start a new request.');
       }
-    } }));
+    };
+    inFlight.add(key);
+    try {
+      const credential = await requirePluginCredential({ ...credentials, ...target });
+      validate();
+      const result = await call({ id: plugin.id, server: provider.server, tool: provider.tool, credential, expectedRoot: plugin.root,
+        args: { file: files.blobPath(item), name: item.name, mime: item.mime, size: item.size }, signal,
+        callTimeoutMs: 180_000, maxResultBytes: 4 * 1024 * 1024, maxResultChars: 900_000 });
+      validate();
+      const vtt = toVtt(result);
+      if (!vtt) return { status: 'no-speech' } as const;
+      const name = item.name.replace(/\.[^.]+$/u, '').slice(0, 215) || item.name.slice(0, 215);
+      const saved = await library.save({ name: `${name} (transcript).vtt`, source: transcriptSource,
+        ...(chatId ? { link: { kind: 'chat', targetId: chatId } } : {}),
+        stage: ({ name }) => files.stageBytes({ name, bytes: Buffer.from(vtt) }), validate });
+      return { status: 'saved', reference: libraryReference(saved), name: saved.name, path: `#/library/${saved.id}` } as const;
+    } finally {
+      inFlight.delete(key);
+    }
+  };
 }

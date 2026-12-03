@@ -1,3 +1,5 @@
+import type { DatabaseSync } from 'node:sqlite';
+
 export const actionItemsSchemaV1 = `
   CREATE TABLE IF NOT EXISTS action_items (
     id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL UNIQUE, source_kind TEXT NOT NULL, source_id TEXT NOT NULL,
@@ -8,3 +10,9 @@ export const actionItemsSchemaV1 = `
   ) STRICT;
   CREATE INDEX IF NOT EXISTS action_items_state ON action_items(state);
 `;
+
+export function migrateActionItemKinds(db: DatabaseSync) {
+  if (db.prepare('PRAGMA table_info(action_items)').all().some(({ name }) => name === 'kind')) return;
+  db.exec(`ALTER TABLE action_items ADD COLUMN kind TEXT NOT NULL DEFAULT 'todo'
+    CHECK(kind IN ('todo', 'meeting-decision'))`);
+}

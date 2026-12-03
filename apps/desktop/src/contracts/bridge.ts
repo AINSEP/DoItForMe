@@ -1,3 +1,4 @@
+import type { RecordingBridge } from '../features/meeting/contracts/index.ts';
 import type { LiveDocumentCall, TimedLiveDocumentOperation } from './live-document.ts';
 import type { LoginsBridge } from './logins.ts';
 import type { ActionModesBridge } from './action-modes.ts';
@@ -145,6 +146,7 @@ export interface DifmBridge {
   readonly trash?: TrashBridge;
   readonly actionModes?: ActionModesBridge;
   readonly computerUse?: ComputerUseBridge;
+  readonly recording?: RecordingBridge;
   readonly appData: AppDataBridge;
   readonly setup?: SetupBridge;
   readonly backups?: BackupBridge;

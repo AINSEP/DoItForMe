@@ -127,6 +127,25 @@ async function dropFiles({ page, step }) {
   return found.length === 1 ? found[0] : found;
 }
 
+// Exercise MediaRecorder with a synthetic input and keep the real microphone out of the eval.
+async function installMicrophoneFixture(page) {
+  await page.evaluate(() => {
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { configurable: true, value: async (constraints) => {
+      if (!constraints.audio || constraints.video) throw new Error('The recording fixture accepts an audio-only request.');
+      const context = new AudioContext();
+      const source = context.createOscillator();
+      const output = context.createMediaStreamDestination();
+      source.connect(output);
+      source.start();
+      const track = output.stream.getAudioTracks()[0];
+      const stop = track.stop.bind(track);
+      track.stop = () => { stop(); source.stop(); void context.close(); };
+      await context.resume();
+      return output.stream;
+    } });
+  });
+}
+
 /**
  * Best-effort clean slate between cases without restarting the server (--shared-data only): removes to-dos and other
  * tasks, schedules and memories, and restores English, light theme and the dock button. Trash, docs,
@@ -175,10 +194,14 @@ async function runOne({ page, dataDir, c, engine, attempt }) {
     if (f.as) vars[f.as] = result;
   }
   if (cc.fixture.length) await goto({ page, route: cc.route ?? 'chat' });
+  const turns = cc.turns.map((step) => step.say ? { ...step, say: step.say.replace(/\{\{fixture\.([\w.]+)\}\}/g, (_, field) => String(resolve('$' + field))) } : step);
+  if (cc.microphoneFixture) await installMicrophoneFixture(page);
   const since = Date.now();
   const t0 = since;
   const hardDeadline = t0 + Math.max(budget * 2, 180) * 1000;
-  const drive = await runTurns({ page, c: cc, engine, shotsDir, key, hardDeadline, log });
+  const drive = await runTurns({ page, c: { ...cc, turns }, engine, shotsDir, key, hardDeadline, log }).finally(async () => {
+    if (cc.microphoneFixture) await page.evaluate(() => Reflect.deleteProperty(navigator.mediaDevices, 'getUserMedia')).catch(() => {});
+  });
   const seconds = Math.round((Date.now() - t0) / 100) / 10;
   await sleep(1500);
   const replies = repliesSince({ dataDir, since }).map((r) => r.content);
