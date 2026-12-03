@@ -65,7 +65,7 @@ export default defineConfig({
   // The Admin preview shell imports the parser from the hoisted UI package.
   resolve: { dedupe: ['react', 'react-dom', 'parse5'] },
   // Prebundle dependencies behind lazy routes before the renderer mounts.
-  optimizeDeps: { include: ['csv-parse/browser/esm/sync', '@jini-ai/ui/tab-strip'] },
+  optimizeDeps: { include: ['csv-parse/browser/esm/sync', '@jini-ai/ui/tab-strip', 'pdfjs-dist/build/pdf.worker.min.mjs'] },
   plugins: [react(), contentSecurityPolicy(), excalidrawFonts()],
   worker: { format: 'es' },
   build: {
