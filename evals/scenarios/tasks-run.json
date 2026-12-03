@@ -5,7 +5,7 @@
     {
       "id": "tasks-open-filtered-board",
       "title": "Open a filtered task board from chat",
-      "route": "chat",
+      "route": "tasks",
       "turns": [{ "say": "Open All Tasks in Board view, showing only To-dos with status New." }],
       "checks": [
         { "type": "url", "matches": "/#\\/tasks\\?type=to-do&status=new&layout=board$/" },
@@ -15,7 +15,7 @@
     {
       "id": "tasks-run-engine-override",
       "title": "Run one task on a specific engine and leave the picker as selected",
-      "route": "chat",
+      "route": "tasks",
       "fixture": [
         { "call": "plugins.toggle", "input": { "id": "apply-to-jobs", "enabled": true } },
         { "call": "tasks.create", "input": { "typeId": "job-application", "title": "Research Assistant at Example Observatory", "fields": { "company": "Example Observatory", "role": "Research Assistant" } } }
@@ -30,7 +30,7 @@
     {
       "id": "tasks-read-and-set-picker",
       "title": "Change the assistant model through chat",
-      "route": "chat",
+      "route": "tasks",
       "turns": [{ "say": "Read the current assistant picker and find the available Codex models. Set the picker to Codex GPT-6.2-Sol for future chats, then verify the selection." }],
       "checks": [
         { "type": "sql", "query": "SELECT 1 FROM command_operations WHERE command = 'chat.setSelection' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "min": 1 },
@@ -40,7 +40,7 @@
     {
       "id": "tasks-confirm-reference-provenance",
       "title": "Save and find a fact with user-supplied provenance",
-      "route": "chat",
+      "route": "tasks",
       "turns": [
         { "say": "Remember this reusable task profile fact. My preferred time zone is America/Los_Angeles. Record the source as User statement in this chat." },
         { "say": "Read back the saved time zone fact and its source from task reference data." }
@@ -76,7 +76,7 @@
     {
       "id": "tasks-inbox-and-phone-runs",
       "title": "Read both Inbox queues from an unrelated page",
-      "route": "chat",
+      "route": "tasks",
       "fixture": [{ "call": "tasks.create", "input": { "typeId": "to-do", "title": "Confirm the sample delivery window", "status": "waiting-on-you" } }],
       "turns": [{ "say": "From here, tell me which tasks in my Inbox are waiting on me and show the latest paired phone runs, if any." }],
       "checks": [
@@ -88,7 +88,7 @@
     {
       "id": "tasks-review-edit-and-continue",
       "title": "Refresh a task review and continue with a user-supplied draft edit",
-      "route": "chat",
+      "route": "tasks",
       "fixture": [
         {
           "call": "plugins.toggle",
@@ -170,7 +170,7 @@
     {
       "id": "tasks-edit-and-approve-exact-artifact",
       "title": "Edit and approve the original saved draft",
-      "route": "chat",
+      "route": "tasks",
       "fixture": [
         {
           "call": "plugins.toggle",

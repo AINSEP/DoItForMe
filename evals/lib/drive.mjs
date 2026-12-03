@@ -134,7 +134,7 @@ async function waitTurn({ page, sec, autoApprove, secret, deadline, approvals, l
     } else {
       for (const b of await findButtons({ page, pattern: APPROVE })) approvals.push({ kind: 'shown', button: b.name, text: b.text });
     }
-    const busy = (await sec.getByRole('button', { name: /^(Stop|Detener)/ }).count()) > 0;
+    const busy = (await sec.getByRole('button', { name: /^(Stop|Detener)(?! using)/ }).count()) > 0;
     if (busy) { sawBusy = true; idle = 0; } else idle++;
     if ((sawBusy && idle >= 3) || (!sawBusy && idle >= 20)) return { timedOut: false };
   }

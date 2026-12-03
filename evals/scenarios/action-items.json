@@ -20,7 +20,7 @@
     {
       "id": "action-items-enable-and-review-from-chat",
       "title": "Enable Action Items and review a sourced proposal from another page",
-      "route": "chat",
+      "route": "tasks",
       "fixture": [
         {
           "call": "plugins.toggle",
