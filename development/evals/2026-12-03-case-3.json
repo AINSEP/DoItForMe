@@ -1,0 +1,240 @@
+{
+  "startedAt": "2026-12-03T14:44:47.514Z",
+  "options": "--case zzchk-heat-main,zzchk-heat-dock:claude --port 5247 --data-root /Users/la/Programming/DoItForMe-research-check/.difm-test/evals3",
+  "tier": "case",
+  "rows": [
+    {
+      "id": "zzchk-heat-main",
+      "page": "Docs",
+      "engine": "claude",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 155.7,
+      "failedTools": 3,
+      "known404": 1,
+      "approvals": 1,
+      "note": "office: 0 match; office: Document: Heat Pumps vs Gas Furnaces in Cold Climates / failed-tools: 3 failed (app 3, engine 2); 1 known Jini 404 (check_messages/get_active_context) not counted: web.fetch (invalid), view.get (invalid), doc.export (invalid)"
+    },
+    {
+      "id": "zzchk-heat-main",
+      "page": "Docs",
+      "engine": "codex",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 436.1,
+      "failedTools": 4,
+      "known404": 7,
+      "approvals": 1,
+      "note": "office: 0 match; office: Document: Heat Pumps vs. Gas Furnaces in Cold Climates / failed-tools: 4 failed (app 4, engine 0); 7 known Jini 404 (check_messages/get_active_context) not counted: web.fetch (invalid), web.fetch (invalid), web.fetch (invalid), web.fetch (invalid)"
+    },
+    {
+      "id": "zzchk-heat-dock",
+      "page": "Docs",
+      "engine": "claude",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 160.8,
+      "failedTools": 5,
+      "known404": 5,
+      "approvals": 1,
+      "note": "office: 0 match; office: Document: Heat Pumps vs Gas Furnaces in Cold Climates / failed-tools: 5 failed (app 5, engine 2); 5 known Jini 404 (check_messages/get_active_context) not counted: web.fetch (invalid), web.fetch (invalid), web.fetch (invalid), web.fetch (invalid), web.fetch (invalid)"
+    }
+  ],
+  "attempts": [
+    {
+      "id": "zzchk-heat-main",
+      "page": "Docs",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 155.7,
+      "turnTimes": [
+        93.2,
+        8.8,
+        27.1,
+        15.3
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 3,
+      "known404": 1,
+      "failedDetail": {
+        "total": 3,
+        "app": 3,
+        "engine": 2,
+        "known404": 1,
+        "tools": [
+          "web.fetch (invalid)",
+          "view.get (invalid)",
+          "doc.export (invalid)"
+        ],
+        "samples": []
+      },
+      "approvals": [
+        {
+          "kind": "approved",
+          "button": "Allow",
+          "text": "Plugin and app tools Allow the AI to use this action mode for this target? web-search Cancel Allow"
+        }
+      ],
+      "checks": [
+        {
+          "name": "office",
+          "what": "kind=Document fresh=true min=1",
+          "pass": false,
+          "detail": "0 match; office: Document: Heat Pumps vs Gas Furnaces in Cold Climates"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "3 failed (app 3, engine 2); 1 known Jini 404 (check_messages/get_active_context) not counted: web.fetch (invalid), view.get (invalid), doc.export (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 600s",
+          "pass": true,
+          "detail": "155.7s; turns 93.2, 8.8, 27.1, 15.3"
+        }
+      ],
+      "reply": "I couldn't export the PDF yet. The editor won't export while a suggested edit is waiting, and the Summary I added is still a pending suggestion (1 pending). The doc itself is saved (revision 4).\n\nTo fix it, accept the Summary in the editor, or undo it if you don't want it. You can also tell me \"accept it and export\" and I'll do both.",
+      "shots": [
+        "~/Programming/DoItForMe-research-check/.difm-test/evals3/run-2026-12-03T14-44-47/shots/zzchk-heat-main-claude-1-t1.png",
+        "~/Programming/DoItForMe-research-check/.difm-test/evals3/run-2026-12-03T14-44-47/shots/zzchk-heat-main-claude-1-t2.png",
+        "~/Programming/DoItForMe-research-check/.difm-test/evals3/run-2026-12-03T14-44-47/shots/zzchk-heat-main-claude-1-t3.png",
+        "~/Programming/DoItForMe-research-check/.difm-test/evals3/run-2026-12-03T14-44-47/shots/zzchk-heat-main-claude-1-t4.png"
+      ]
+    },
+    {
+      "id": "zzchk-heat-main",
+      "page": "Docs",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 436.1,
+      "turnTimes": [
+        169.9,
+        78.7,
+        95.7,
+        80.8
+      ],
+      "model": "Model: GPT-6.2-Sol",
+      "failedTools": 4,
+      "known404": 7,
+      "failedDetail": {
+        "total": 4,
+        "app": 4,
+        "engine": 0,
+        "known404": 7,
+        "tools": [
+          "web.fetch (invalid)",
+          "web.fetch (invalid)",
+          "web.fetch (invalid)",
+          "web.fetch (invalid)"
+        ],
+        "samples": []
+      },
+      "approvals": [
+        {
+          "kind": "approved",
+          "button": "Allow",
+          "text": "Plugin and app tools Allow the AI to use this action mode for this target? web-search Cancel Allow"
+        }
+      ],
+      "checks": [
+        {
+          "name": "office",
+          "what": "kind=Document fresh=true min=1",
+          "pass": false,
+          "detail": "0 match; office: Document: Heat Pumps vs. Gas Furnaces in Cold Climates"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "4 failed (app 4, engine 0); 7 known Jini 404 (check_messages/get_active_context) not counted: web.fetch (invalid), web.fetch (invalid), web.fetch (invalid), web.fetch (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 1800s",
+          "pass": true,
+          "detail": "436.1s; turns 169.9, 78.7, 95.7, 80.8"
+        }
+      ],
+      "reply": "I’ll save the latest version of the heat pump comparison and export it as a PDF.\n\nExported the latest saved version, including the summary at the top, to your Library.\n\n[Heat Pumps vs. Gas Furnaces in Cold Climates (PDF)](#/library/666eed26-8336-47f0-ac4e-3e1494c094a1)",
+      "shots": [
+        "~/Programming/DoItForMe-research-check/.difm-test/evals3/run-2026-12-03T14-44-47/shots/zzchk-heat-main-codex-1-t1.png",
+        "~/Programming/DoItForMe-research-check/.difm-test/evals3/run-2026-12-03T14-44-47/shots/zzchk-heat-main-codex-1-t2.png",
+        "~/Programming/DoItForMe-research-check/.difm-test/evals3/run-2026-12-03T14-44-47/shots/zzchk-heat-main-codex-1-t3.png",
+        "~/Programming/DoItForMe-research-check/.difm-test/evals3/run-2026-12-03T14-44-47/shots/zzchk-heat-main-codex-1-t4.png"
+      ]
+    },
+    {
+      "id": "zzchk-heat-dock",
+      "page": "Docs",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 160.8,
+      "turnTimes": [
+        104.4,
+        14.1,
+        25.7,
+        12.9
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 5,
+      "known404": 5,
+      "failedDetail": {
+        "total": 5,
+        "app": 5,
+        "engine": 2,
+        "known404": 5,
+        "tools": [
+          "web.fetch (invalid)",
+          "web.fetch (invalid)",
+          "web.fetch (invalid)",
+          "web.fetch (invalid)",
+          "web.fetch (invalid)"
+        ],
+        "samples": []
+      },
+      "approvals": [
+        {
+          "kind": "approved",
+          "button": "Allow",
+          "text": "Plugin and app tools Allow the AI to use this action mode for this target? web-search Cancel Allow"
+        }
+      ],
+      "checks": [
+        {
+          "name": "office",
+          "what": "kind=Document fresh=true min=1",
+          "pass": false,
+          "detail": "0 match; office: Document: Heat Pumps vs Gas Furnaces in Cold Climates"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "5 failed (app 5, engine 2); 5 known Jini 404 (check_messages/get_active_context) not counted: web.fetch (invalid), web.fetch (invalid), web.fetch (invalid), web.fetch (invalid), web.fetch (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 600s",
+          "pass": true,
+          "detail": "160.8s; turns 104.4, 14.1, 25.7, 12.9"
+        }
+      ],
+      "reply": "I exported the doc as a PDF from saved revision 4, so it includes the new \"In short\" list: [Heat Pumps vs Gas Furnaces in Cold Climates.pdf](#/library/712251e1-1f34-4ecb-ab2b-31e460d9cb24). It's in your Library.",
+      "shots": [
+        "~/Programming/DoItForMe-research-check/.difm-test/evals3/run-2026-12-03T14-44-47/shots/zzchk-heat-dock-claude-1-t1.png",
+        "~/Programming/DoItForMe-research-check/.difm-test/evals3/run-2026-12-03T14-44-47/shots/zzchk-heat-dock-claude-1-t2.png",
+        "~/Programming/DoItForMe-research-check/.difm-test/evals3/run-2026-12-03T14-44-47/shots/zzchk-heat-dock-claude-1-t3.png",
+        "~/Programming/DoItForMe-research-check/.difm-test/evals3/run-2026-12-03T14-44-47/shots/zzchk-heat-dock-claude-1-t4.png"
+      ]
+    }
+  ]
+}

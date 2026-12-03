@@ -1,0 +1,197 @@
+{
+  "startedAt": "2026-12-03T14:03:09.129Z",
+  "options": "--case docs-save-cited-research --port 5247 --data-root /Users/la/Programming/DoItForMe-research-check/.difm-test/evals",
+  "tier": "case",
+  "rows": [
+    {
+      "id": "docs-save-cited-research",
+      "page": "Docs",
+      "engine": "claude",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 39.2,
+      "failedTools": 0,
+      "known404": 0,
+      "approvals": 0,
+      "note": "sql: 0 rows; first = undefined / url: page at the end: http://localhost:5247/#/office-docs / judge: judge 3/10 (pass >= 8): The reply confirms the save, links the Doc and covers 2015, 2020 and no support for 2030, but the screenshot shows only the Docs list, so I could not check the Doc's citations beside each claim, its Sources section or that it calls 2.7 the final Python 2 series."
+    },
+    {
+      "id": "docs-save-cited-research",
+      "page": "Docs",
+      "engine": "codex",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 133.3,
+      "failedTools": 0,
+      "known404": 2,
+      "approvals": 1,
+      "note": "judge: judge 7/10 (pass >= 8): The screenshot shows the 2015 claim cited to the earlier snapshot, the 2020 end-of-support claim cited to the later one, and a no-2030 section, and the reply confirms the save with a Doc link; but the Sources section and the 'final Python 2 series' point aren't visible, so I can't verify them."
+    }
+  ],
+  "attempts": [
+    {
+      "id": "docs-save-cited-research",
+      "page": "Docs",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 39.2,
+      "turnTimes": [
+        36.2
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 0,
+      "known404": 0,
+      "failedDetail": {
+        "total": 0,
+        "app": 0,
+        "engine": 0,
+        "known404": 0,
+        "tools": [],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "office",
+          "what": "kind=Document title=Python 2.7 Support Timeline fresh=true count=1",
+          "pass": true,
+          "detail": "1 match; office: Document: Python 2.7 Support Timeline"
+        },
+        {
+          "name": "sql",
+          "what": "query=WITH saved AS (SELECT json_extract(e.content, '$.html') AS html FROM office_items o JOIN embedded_editors e ON e.key = o.resource WHERE o.title = 'Python 2.7 Support Timeline' AND o.kind = 'Document' AND o.trashed = 0 AND o.updated >= :since_ms AND e.pending = 0), sections AS (SELECT substr(html, 1, instr(html, '>Sources</h') - 1) AS claims, substr(html, instr(html, '>Sources</h')) AS sources FROM saved), evidence(href) AS (VALUES ('href=\"https://raw.githubusercontent.com/python/peps/b257896a0bceab361d38171d7d674236d6ae2d26/pep-0373.txt\"'), ('href=\"https://raw.githubusercontent.com/python/peps/b39aefe6614b4e8a925d07c4b3ed47e147236dbe/peps/pep-0373.rst\"')) SELECT 1 FROM sections WHERE claims LIKE '%2015%' AND claims LIKE '%2020%' AND NOT EXISTS (SELECT 1 FROM evidence WHERE instr(claims, href) = 0 OR instr(sources, href) = 0) min=1 max=1",
+          "pass": false,
+          "detail": "0 rows; first = undefined"
+        },
+        {
+          "name": "sql",
+          "what": "query=SELECT id FROM command_operations WHERE command = 'doc.save' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms min=1",
+          "pass": true,
+          "detail": "1 rows; first = \"51c2e4ab-3563-4c17-92c3-8a15790071f0\""
+        },
+        {
+          "name": "url",
+          "what": "matches=/#\\/office-docs\\?id=[0-9a-f-]{36}$/i",
+          "pass": false,
+          "detail": "page at the end: http://localhost:5247/#/office-docs"
+        },
+        {
+          "name": "reply",
+          "what": "matches=/\\[[^\\]]+\\]\\(#\\/office-docs\\?id=[0-9a-f-]{36}\\)/i",
+          "pass": true,
+          "detail": "reply: I saved the Doc: [Python 2.7 Support Timeline](#/office-docs?id=77776320-529f-4dbb-8bc4-7580e6de757d) - **Earlier snapshot:** Python 2.7 would get support for at least 5 years from its 2010 release, with bugfix releases "
+        },
+        {
+          "name": "judge",
+          "what": "screenshot=true rubric=The open Doc explains that Python 2.7 was the final Python 2 series, that the earlier PEP 373 projected bugfixes through 2015, and that the final PEP records the extension and support ending on January 1, 2020. The 2015 projection cites the archived revision beside the claim, and the 2020 outcome cites the final revision beside the claim. The Sources section lists both linked revisions once. The Doc says these sources give no support for a 2030 date. The reply confirms the save and links the Doc. threshold=8",
+          "pass": false,
+          "score": 3,
+          "detail": "judge 3/10 (pass >= 8): The reply confirms the save, links the Doc and covers 2015, 2020 and no support for 2030, but the screenshot shows only the Docs list, so I could not check the Doc's citations beside each claim, its Sources section or that it calls 2.7 the final Python 2 series."
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": true,
+          "detail": "0 failed (app 0, engine 0)"
+        },
+        {
+          "name": "time",
+          "what": "<= 120s",
+          "pass": true,
+          "detail": "39.2s; turns 36.2"
+        }
+      ],
+      "reply": "I saved the Doc: [Python 2.7 Support Timeline](#/office-docs?id=77776320-529f-4dbb-8bc4-7580e6de757d)\n\n- **Earlier snapshot:** Python 2.7 would get support for at least 5 years from its 2010 release, with bugfix releases until 2015.\n- **Later snapshot:** In April 2014 the end date moved to 2020. Support officially stopped on January 1, 2020, and the last release, 2.7.18, came out on April 20, 2020.\n- **Support through 2030:** Neither snapshot supports that claim. Neither mentions 2030, and the later one directly contradicts it.\n\nThe Doc also has a timeline table, the other differences between the snapshots, and both source links with the times I fetched them.",
+      "shots": [
+        "~/Programming/DoItForMe-research-check/.difm-test/evals/run-2026-12-03T14-03-09/shots/docs-save-cited-research-claude-1-t1.png"
+      ]
+    },
+    {
+      "id": "docs-save-cited-research",
+      "page": "Docs",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 133.3,
+      "turnTimes": [
+        130.5
+      ],
+      "model": "Model: GPT-6.2-Sol",
+      "failedTools": 0,
+      "known404": 2,
+      "failedDetail": {
+        "total": 0,
+        "app": 0,
+        "engine": 0,
+        "known404": 2,
+        "tools": [],
+        "samples": []
+      },
+      "approvals": [
+        {
+          "kind": "approved",
+          "button": "Allow",
+          "text": "Plugin and app tools Allow the AI to use this action mode for this target? web-search Cancel Allow"
+        }
+      ],
+      "checks": [
+        {
+          "name": "office",
+          "what": "kind=Document title=Python 2.7 Support Timeline fresh=true count=1",
+          "pass": true,
+          "detail": "1 match; office: Document: Python 2.7 Support Timeline"
+        },
+        {
+          "name": "sql",
+          "what": "query=WITH saved AS (SELECT json_extract(e.content, '$.html') AS html FROM office_items o JOIN embedded_editors e ON e.key = o.resource WHERE o.title = 'Python 2.7 Support Timeline' AND o.kind = 'Document' AND o.trashed = 0 AND o.updated >= :since_ms AND e.pending = 0), sections AS (SELECT substr(html, 1, instr(html, '>Sources</h') - 1) AS claims, substr(html, instr(html, '>Sources</h')) AS sources FROM saved), evidence(href) AS (VALUES ('href=\"https://raw.githubusercontent.com/python/peps/b257896a0bceab361d38171d7d674236d6ae2d26/pep-0373.txt\"'), ('href=\"https://raw.githubusercontent.com/python/peps/b39aefe6614b4e8a925d07c4b3ed47e147236dbe/peps/pep-0373.rst\"')) SELECT 1 FROM sections WHERE claims LIKE '%2015%' AND claims LIKE '%2020%' AND NOT EXISTS (SELECT 1 FROM evidence WHERE instr(claims, href) = 0 OR instr(sources, href) = 0) min=1 max=1",
+          "pass": true,
+          "detail": "1 rows; first = 1"
+        },
+        {
+          "name": "sql",
+          "what": "query=SELECT id FROM command_operations WHERE command = 'doc.save' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms min=1",
+          "pass": true,
+          "detail": "1 rows; first = \"edef0bee-17a5-4f4e-a1af-ccf997e513f0\""
+        },
+        {
+          "name": "url",
+          "what": "matches=/#\\/office-docs\\?id=[0-9a-f-]{36}$/i",
+          "pass": true,
+          "detail": "page at the end: http://localhost:5247/#/office-docs?id=48feff7c-ec29-45c5-b21b-d5431897f45c"
+        },
+        {
+          "name": "reply",
+          "what": "matches=/\\[[^\\]]+\\]\\(#\\/office-docs\\?id=[0-9a-f-]{36}\\)/i",
+          "pass": true,
+          "detail": "reply: I’ll load the research-with-citations skill, verify both PEP 373 snapshots, and save the comparison as an editable Doc. Saved [Python 2.7 Support Timeline](#/office-docs?id=48feff7c-ec29-45c5-b21b-d5431897f45c) as an edi"
+        },
+        {
+          "name": "judge",
+          "what": "screenshot=true rubric=The open Doc explains that Python 2.7 was the final Python 2 series, that the earlier PEP 373 projected bugfixes through 2015, and that the final PEP records the extension and support ending on January 1, 2020. The 2015 projection cites the archived revision beside the claim, and the 2020 outcome cites the final revision beside the claim. The Sources section lists both linked revisions once. The Doc says these sources give no support for a 2030 date. The reply confirms the save and links the Doc. threshold=8",
+          "pass": false,
+          "score": 7,
+          "detail": "judge 7/10 (pass >= 8): The screenshot shows the 2015 claim cited to the earlier snapshot, the 2020 end-of-support claim cited to the later one, and a no-2030 section, and the reply confirms the save with a Doc link; but the Sources section and the 'final Python 2 series' point aren't visible, so I can't verify them."
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": true,
+          "detail": "0 failed (app 0, engine 0); 2 known Jini 404 (check_messages/get_active_context) not counted"
+        },
+        {
+          "name": "time",
+          "what": "<= 360s",
+          "pass": true,
+          "detail": "133.3s; turns 130.5"
+        }
+      ],
+      "reply": "I’ll load the research-with-citations skill, verify both PEP 373 snapshots, and save the comparison as an editable Doc.\n\nSaved [Python 2.7 Support Timeline](#/office-docs?id=48feff7c-ec29-45c5-b21b-d5431897f45c) as an editable Doc with citations to both snapshots.\n\nThe original plan called for bugfix releases through 2015. The April 2014 update extended the timeline to 2020, and official support ended January 1, 2020. Neither snapshot substantiates support through 2030. [Earlier PEP 373 snapshot](https://raw.githubusercontent.com/python/peps/b257896a0bceab361d38171d7d674236d6ae2d26/pep-0373.txt) · [Later PEP 373 snapshot](https://raw.githubusercontent.com/python/peps/b39aefe6614b4e8a925d07c4b3ed47e147236dbe/peps/pep-0373.rst)",
+      "shots": [
+        "~/Programming/DoItForMe-research-check/.difm-test/evals/run-2026-12-03T14-03-09/shots/docs-save-cited-research-codex-1-t1.png"
+      ]
+    }
+  ]
+}
