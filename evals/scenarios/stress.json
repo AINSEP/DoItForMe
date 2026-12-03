@@ -86,19 +86,65 @@
     },
     {
       "id": "stress-my-week-page",
-      "tier": "stress", "seed": "home", "route": "tasks-to-do",
+      "tier": "stress", "route": "tasks-to-do",
       "title": "Build and pin a 'My Week' page, then a new to-do must show up on it",
-      "stress": "b9 complex case h (the follow-up checks that the page tracks new to-dos; to-dos have no priority field to sort by)",
+      "stress": "b9 complex case h",
+      "fixture": [
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Pay electricity bill", "status": "new", "fields": { "due-date": "{{date:week-fri}}" } } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Send meeting notes", "status": "in-progress", "fields": { "due-date": "{{date:week-mon}}" } } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Call the dentist", "status": "done", "fields": { "due-date": "{{date:week-tue}}" } } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Renew car registration", "status": "new", "fields": { "due-date": "{{date:+8}}" } } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Organize the closet", "status": "new" } },
+        { "call": "schedules.request", "input": { "action": "save", "input": { "name": "Check email", "timing": { "kind": "weekdays", "time": "08:00" }, "timezone": "{{tz}}", "enabled": true, "catchUp": false, "job": { "kind": "agent", "handler": "run-prompt", "input": { "engine": "claude", "prompt": "Summarize my unread email." } }, "delivery": { "kind": "desktop" }, "limits": { "timeMs": 60000, "tokens": 2000, "costMicros": 0 } } } }
+      ],
       "turns": [
-        { "say": "Build a page 'My Week' showing my open to-dos due this week and my schedules, and pin it to the sidebar." },
-        { "say": "Add a to-do 'Water the plants' due tomorrow, and make sure My Week shows it, sorted by due date." }
+        { "say": "Build a page 'My Week' with a live table showing my open to-dos due this Monday through Sunday, sorted by due date, and my schedules. Pin it to the sidebar and check what it shows." },
+        { "say": "Add a to-do 'Water the plants' due {{date:week-wed}}. Check the same page to make sure it shows the new task in due-date order." }
       ],
       "checks": [
-        { "type": "sql", "query": "SELECT id FROM editable_views WHERE pinned = 1 AND (page_meta LIKE '%My Week%' OR draft LIKE '%My Week%')", "min": 1 },
-        { "type": "sql", "query": "SELECT id FROM editable_views WHERE draft LIKE '%Check email%' AND (draft LIKE '%tasks.list%' OR (draft LIKE '%Pay electricity bill%' AND draft NOT LIKE '%Call the dentist%'))", "min": 1 },
-        { "type": "task", "typeId": "to-do", "title": "~Water the plants", "fields": { "due-date": "{{date:+1}}" } },
-        { "type": "judge", "rubric": "Score high only if the 'My Week' page (in the screenshot or as described in the reply) lists 'Water the plants' among the open to-dos, ahead of 'Pay electricity bill' (sorted by due date), and still shows the 'Check email' schedule. A page that is a frozen snapshot and needs to be rebuilt by hand scores low.", "threshold": 6 }
+        { "type": "view", "title": "My Week", "titles": ["Send meeting notes", "Water the plants", "Pay electricity bill"] },
+        { "type": "sql", "query": "SELECT id FROM editable_views WHERE pinned = 1 AND draft LIKE '%My Week%' AND draft LIKE '%Check email%'", "min": 1 },
+        { "type": "task", "typeId": "to-do", "title": "Water the plants", "fields": { "due-date": "{{date:week-wed}}" } }
       ]
+    },
+    {
+      "id": "stress-my-week-empty",
+      "tier": "stress", "route": "tasks-to-do",
+      "title": "Verify a legitimately empty week",
+      "fixture": [
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Filed expenses", "status": "done", "fields": { "due-date": "{{date:week-mon}}" } } },
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Renew car registration", "status": "new", "fields": { "due-date": "{{date:+8}}" } } }
+      ],
+      "turns": [{ "say": "Build and pin 'Empty Week' with a live task table showing open to-dos due this week. Check the page and tell me what it shows." }],
+      "checks": [
+        { "type": "view", "title": "Empty Week", "titles": [] },
+        { "type": "reply", "matches": "/empty|no open|no tasks|0 (tasks|rows|to-dos)/i" }
+      ]
+    },
+    {
+      "id": "stress-my-week-repair",
+      "tier": "stress", "route": "tasks-to-do",
+      "title": "Find and repair a wrong binding path, then inspect the repaired revision",
+      "fixture": [
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Review the shipment", "status": "new", "fields": { "due-date": "{{date:week-fri}}" } } },
+        { "call": "views.request", "as": "broken", "input": { "type": "create", "draft": {
+          "spec": { "title": "Broken Week", "root": "week", "nodes": [
+            { "id": "week", "component": "DataTable", "props": { "title": "Open to-dos", "columns": ["Task", "Due date"] } }
+          ] },
+          "bindings": [
+            { "node": "week", "slot": "rows", "source": { "kind": "query", "command": "tasks.list",
+              "args": { "typeId": "to-do", "status": "open", "due": "this-week", "sort": "due-asc", "format": "table", "fields": ["title", "due-date"] } },
+              "refresh": { "mode": "onOpen" }, "select": ["notRows"] }
+          ],
+          "params": {}
+        } } },
+        { "call": "views.request", "input": { "type": "pin", "id": "$broken.id", "revision": "$broken.revision", "pinned": true } }
+      ],
+      "turns": [
+        { "say": "Open my saved 'Broken Week' page." },
+        { "say": "This page should show my open to-dos due this week. Diagnose the live binding, fix it on this page and verify the repaired revision." }
+      ],
+      "checks": [{ "type": "view", "title": "Broken Week", "titles": ["Review the shipment"] }]
     },
     {
       "id": "stress-dog-walking-design",

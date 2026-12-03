@@ -10,6 +10,12 @@ const longDate = (d) => d.toLocaleDateString('en-US', { month: 'long', day: 'num
 
 function shift({ now, spec }) {
   const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (spec.startsWith('week-')) {
+    const day = WEEKDAYS.indexOf(spec.slice(5));
+    if (day < 0) throw new Error(`Unknown day of this week "${spec}".`);
+    base.setDate(base.getDate() + ((day + 6) % 7) - ((base.getDay() + 6) % 7));
+    return base;
+  }
   const weekday = WEEKDAYS.indexOf(spec.toLowerCase());
   if (weekday >= 0) {
     const ahead = ((weekday - base.getDay() + 7) % 7) || 7;
@@ -20,7 +26,7 @@ function shift({ now, spec }) {
   return new Date(base.getTime() + n * DAY);
 }
 
-/** `{{date:+8}}` -> 2026-12-10, `{{longdate:+8}}` -> December 10, `{{date:fri}}` -> next Friday, `{{tz}}` -> local time zone. */
+/** Dates accept offsets, weekday names for next occurrences, or week-fri for Friday of the current week. */
 export function fill(value, now = new Date()) {
   if (typeof value === 'string') {
     return value
