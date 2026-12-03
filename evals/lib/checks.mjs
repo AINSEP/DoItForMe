@@ -1,3 +1,4 @@
+import { readFakeCalendar } from '../fixtures/fake-calendar.mjs';
 // Outcome checks read the app's own SQLite state; process checks look at tool failures, secrets,
 // approvals and time. A case passes when every check passes.
 import { query } from './db.mjs';
@@ -23,6 +24,14 @@ const countOk = ({ n, check }) => (check.exists === false ? n === 0 : check.coun
 const describe = (check) => Object.entries(check).filter(([k]) => k !== 'type').map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`).join(' ');
 
 const OUTCOME = {
+  calendarEvent({ dataDir, check }) {
+    const { events } = readFakeCalendar(dataDir);
+    const matches = events.filter((event) => textMatch(check.title, event.summary)
+      && (!check.start || textMatch(check.start, event.start?.date ?? event.start?.dateTime))
+      && (!check.end || textMatch(check.end, event.end?.date ?? event.end?.dateTime))
+      && event.status !== 'cancelled');
+    return { pass: countOk({ n: matches.length, check }), detail: `${matches.length} matching fake provider events` };
+  },
   task({ dataDir, check }) {
     const gone = trashed({ dataDir });
     const rows = query({ dataDir, sql: 'SELECT id, type_id, title, status, fields FROM tasks' }).map((r) => ({ ...r, fields: parse(r.fields), trashed: gone.has(r.id) }));
@@ -99,14 +108,17 @@ function replyCheck({ check, replies }) {
   return { pass: okMatch && okNot, detail: `reply: ${text.replace(/\s+/g, ' ').slice(0, 220)}` };
 }
 
-export async function runChecks({ c, dataDir, since, replies, shots, approvals, url, judgeEngine, log }) {
+export async function runChecks({ c, page, dataDir, since, replies, shots, approvals, url, judgeEngine, log }) {
   const results = [];
   for (const check of c.checks) {
     const name = `${check.type}${check.name ? `:${check.name}` : ''}`;
     try {
       let r;
       if (OUTCOME[check.type]) r = OUTCOME[check.type]({ dataDir, check, since });
-      else if (check.type === 'reply') r = replyCheck({ check, replies });
+      else if (check.type === 'calendarDisplay') {
+        const count = await page.locator('.difm-calendar-grid :is(.fc-event, .fc-list-event)').filter({ hasText: check.title }).count();
+        r = { pass: countOk({ n: count, check }), detail: `${count} matching rendered calendar entries` };
+      } else if (check.type === 'reply') r = replyCheck({ check, replies });
       else if (check.type === 'url') r = { pass: textMatch(check.matches, url ?? ''), detail: `page at the end: ${url}` };
       else if (check.type === 'approvals') {
         const n = approvals.filter((a) => a.kind !== 'password').length;

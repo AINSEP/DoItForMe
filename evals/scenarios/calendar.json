@@ -1,0 +1,54 @@
+{
+  "page": "Calendar",
+  "route": "calendar",
+  "cases": [
+    {
+      "id": "calendar-create-and-reschedule",
+      "title": "Create and reschedule an all-day Google Calendar event with approval",
+      "calendarFixture": true,
+      "quick": true,
+      "turns": [
+        { "say": "Open Calendar in month view on {{date:+2}}. Create an all-day Google Calendar event titled Field visit starting {{date:+2}} and ending before {{date:+3}}. Ask for approval." },
+        { "say": "Find Field visit in Calendar and move it to {{date:+4}} through the end of {{date:+4}}. Keep it all day and ask me to approve the change." }
+      ],
+      "checks": [
+        { "type": "approvals", "min": 2 },
+        { "type": "sql", "query": "SELECT DISTINCT command FROM command_operations WHERE command IN ('calendar.create', 'calendar.update') AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "min": 2 },
+        { "type": "calendarEvent", "title": "Field visit", "start": "{{date:+4}}", "end": "{{date:+5}}", "count": 1 },
+        { "type": "calendarEvent", "title": "Field visit", "start": "{{date:+2}}", "exists": false },
+        { "type": "calendarDisplay", "title": "Field visit" }
+      ]
+    },
+    {
+      "id": "calendar-refresh-external-edit",
+      "title": "Refresh Calendar after a Google-side rename",
+      "calendarFixture": true,
+      "turns": [
+        { "calendarExternal": { "id": "briefing", "title": "Original briefing", "start": "{{date:+1}}", "end": "{{date:+2}}" },
+          "say": "Open Calendar in month view on {{date:+1}}. Refresh and tell me if Original briefing is on the calendar." },
+        { "calendarExternal": { "id": "briefing", "title": "Revised briefing" },
+          "say": "The event may have changed on Google Calendar. Refresh the Calendar page and tell me the briefing's current title." }
+      ],
+      "checks": [
+        { "type": "reply", "matches": "~Revised briefing" },
+        { "type": "calendarDisplay", "title": "Revised briefing" },
+        { "type": "calendarDisplay", "title": "Original briefing", "exists": false }
+      ]
+    },
+    {
+      "id": "calendar-controls",
+      "title": "Navigate, inspect sources, select entries, and move a task by chat",
+      "calendarFixture": true,
+      "fixture": [{ "call": "tasks.create", "input": { "typeId": "to-do", "title": "Send the agenda", "fields": { "due-date": "{{date:+1}}" } } }],
+      "turns": [
+        { "say": "Open Calendar on {{date:+1}} in week view, then show the Sources tab. Tell me which sources this page shows." },
+        { "say": "Use Calendar to select the task Send the agenda, move its due date to {{date:+2}}, and clear the selection. Then show day view for that date." },
+        { "say": "Switch Calendar to list view, go to the previous period and then the next period, and tell me the visible range. Finally, go to today in month view." }
+      ],
+      "checks": [
+        { "type": "task", "title": "Send the agenda", "fields": { "due-date": "{{date:+2}}" } },
+        { "type": "url", "matches": "/#\\/calendar$/" }
+      ]
+    }
+  ]
+}

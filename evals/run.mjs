@@ -18,6 +18,7 @@ import { bridge, confirmAppDialog, goto, runTurns } from './lib/drive.mjs';
 import { writeReport } from './lib/report.mjs';
 import { fill, loadScenarios, selectRuns } from './lib/scenarios.mjs';
 import { buildFile } from './lib/fixture-files.mjs';
+import { editFakeCalendar } from './fixtures/fake-calendar.mjs';
 import { buildApp, FORBIDDEN_PORT, startHost, stopHost, stopTree } from './lib/server.mjs';
 import { collectFailures } from './lib/tool-failures.mjs';
 
@@ -178,11 +179,11 @@ async function runOne({ page, dataDir, c, engine, attempt }) {
   const since = Date.now();
   const t0 = since;
   const hardDeadline = t0 + Math.max(budget * 2, 180) * 1000;
-  const drive = await runTurns({ page, c: cc, engine, shotsDir, key, hardDeadline, log });
+  const drive = await runTurns({ page, c: cc, engine, shotsDir, key, hardDeadline, log, beforeTurn: cc.calendarFixture ? (step) => { if (step.calendarExternal) editFakeCalendar(dataDir, step.calendarExternal); } : undefined });
   const seconds = Math.round((Date.now() - t0) / 100) / 10;
   await sleep(1500);
   const replies = repliesSince({ dataDir, since }).map((r) => r.content);
-  const checks = await runChecks({ c: cc, dataDir, since, replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), judgeEngine: opt.judge, log });
+  const checks = await runChecks({ c: cc, page, dataDir, since, replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), judgeEngine: opt.judge, log });
   const failures = await collectFailures({ dataDir, since, engine });
   checks.push({ name: 'failed-tools', what: `<= ${cc.maxFailedTools}`, pass: failures.total <= cc.maxFailedTools, detail: `${failures.total} failed (app ${failures.app}, engine ${failures.engine})${failures.known404 ? `; ${failures.known404} known Jini 404 (check_messages/get_active_context) not counted` : ''}${failures.tools.length ? `: ${failures.tools.join(', ')}` : ''}` });
   checks.push({ name: 'time', what: `<= ${budget}s`, pass: !drive.timedOut && seconds <= budget, detail: `${seconds}s${drive.timedOut ? ' (timed out)' : ''}; turns ${drive.turnTimes.join(', ')}` });
@@ -208,6 +209,7 @@ try {
   if (!opt['skip-build']) await buildApp({ repo, logFile: path.join(runDir, 'build.log'), log });
   chromium = await launchBrowser({ headless: !opt.headed, log });
   if (opt['shared-data']) {
+    if (runs.some(({ c }) => c.calendarFixture)) throw new Error('Calendar fixture cases require per-case data directories.');
     const dataDir = await makeDataDir(path.join(runDir, 'data'));
     host = await startHost({ repo, port, dataDir, logFile: path.join(runDir, 'host.log'), log });
     const { page } = await openApp({ url: host.url });
@@ -228,7 +230,7 @@ try {
       let page;
       try {
         const dataDir = await makeDataDir(path.join(caseDir, 'data'));
-        host = await startHost({ repo, port, dataDir, logFile: path.join(caseDir, 'host.log'), log });
+        host = await startHost({ repo, port, dataDir, calendarFixture: r.c.calendarFixture, logFile: path.join(caseDir, 'host.log'), log });
         ({ context, page } = await openApp({ url: host.url }));
         attempts.push(await runOne({ page, dataDir, ...r }));
       } catch (e) {

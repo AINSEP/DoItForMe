@@ -152,7 +152,7 @@ async function send({ page, sec, text }) {
  * Runs one case's turns. Step kinds: { say }, { newChat: true }, { goto }, { bridge, input },
  * { acceptMemories: true }, { wait: seconds }, { click: "Button name" }.
  */
-export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log }) {
+export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log, beforeTurn }) {
   const approvals = [];
   const shots = [];
   const turnTimes = [];
@@ -162,6 +162,7 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
   let n = 0;
   let timedOut = false;
   for (const step of c.turns) {
+    if (beforeTurn) await beforeTurn(step);
     if (step.goto) { await goto({ page, route: step.goto }); sec = await openSurface({ page, surface: c.surface }); continue; }
     if (step.newChat) { await newChat({ sec, page }); await pickEngine({ page, sec, engine, model: c.models?.[engine] }); continue; }
     if (step.bridge) { await bridge({ page, call: step.bridge, input: step.input }); continue; }

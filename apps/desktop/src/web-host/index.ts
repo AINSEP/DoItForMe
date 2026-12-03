@@ -32,8 +32,10 @@ async function closeServer({ server }: { server: Server }) {
   });
 }
 
-async function startWebHost({ appRoot, origin, port, userData, version, env }: {
-  appRoot: string; origin: URL; port: number; userData: string; version: string; env: NodeJS.ProcessEnv;
+type CalendarProvider = Parameters<typeof startServices>[0]['calendarProvider'];
+
+async function startWebHost({ appRoot, origin, port, userData, version, env, calendarProvider }: {
+  appRoot: string; origin: URL; port: number; userData: string; version: string; env: NodeJS.ProcessEnv; calendarProvider?: CalendarProvider;
 }) {
   const access = createLocalAccess({ origin, externalToken: env['DIFM_AG_UI_EXTERNAL_TOKEN'] });
   const url = origin.href;
@@ -57,7 +59,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env }: {
     services = await startServices({
       ...browser, ipcMain: ipc.ipcMain, sender: ipc.sender, word: createWordProcess({}),
       userData, browserUrl: url, appVersion: version, bundledDir: path.join(appRoot, 'dist', 'agent-plugins'), browserWidgets: true,
-      unshareableOrigin: origin.origin,
+      unshareableOrigin: origin.origin, calendarProvider,
       env: runtimeEnvironment({ env }), runtimeEnv: runtimeEnvironment({ env: process.env }), platform: process.platform, fetch, logger: console, focus: () => {},
       publishChange: clients.broadcast,
       publishInventory: ({ agents }) => clients.broadcast({ channel: CHAT_CHANNELS.inventoryChanged, args: [agents] }),
@@ -95,7 +97,7 @@ function openBrowser({ url, env }: { url: string; env: NodeJS.ProcessEnv }, { la
   if (env['DIFM_DEV_OPEN'] !== '0') void launch(url).catch(() => console.warn('[difm] Open the printed URL in your browser.'));
 }
 
-async function main({ env, appRoot }: { env: NodeJS.ProcessEnv; appRoot: string }) {
+export async function runBrowserHost({ env, appRoot, calendarProvider }: { env: NodeJS.ProcessEnv; appRoot: string; calendarProvider?: CalendarProvider }) {
   const port = Number(env['DIFM_DEV_PORT'] ?? 5176);
   const origin = new URL(`http://localhost:${port}/`);
   const { productName, version } = JSON.parse(readFileSync(path.join(appRoot, 'package.json'), 'utf8')) as { productName: string; version: string };
@@ -105,7 +107,7 @@ async function main({ env, appRoot }: { env: NodeJS.ProcessEnv; appRoot: string 
   try {
     const lease = claimProfile({ mode: 'Browser', userData });
     await recoverWorkspaceRestore(userData);
-    const host = await startWebHost({ appRoot, origin, port, userData: realpathSync(userData), version, env });
+    const host = await startWebHost({ appRoot, origin, port, userData: realpathSync(userData), version, env, calendarProvider });
     lease.ready({ port });
     handleShutdown(host);
     console.info(`DIFM browser listening at ${origin.href} (PID ${process.pid})`);
@@ -121,7 +123,7 @@ async function main({ env, appRoot }: { env: NodeJS.ProcessEnv; appRoot: string 
   }
 }
 
-await main({ env: { ...process.env }, appRoot: process.cwd() }).catch((error: unknown) => {
+if (import.meta.main) await runBrowserHost({ env: { ...process.env }, appRoot: process.cwd() }).catch((error: unknown) => {
   console.error('[difm]', redactError(error));
   process.exit(1);
 });
