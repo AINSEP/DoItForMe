@@ -655,7 +655,7 @@
       "id": "first-call-view-live-tasks",
       "title": "Build a live page that lists upcoming tasks in due-date order",
       "route": "chat",
-      "surface": "dock",
+      "surface": "main",
       "turns": [
         {
           "say": "Make me a page called “Next Workshop” with a live table of my venue to-dos due in the next seven days, earliest first. Show the title and due date, then pin it."
