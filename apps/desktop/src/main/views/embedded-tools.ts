@@ -5,7 +5,7 @@ import { officeHref, officeTitle, type OfficeItem } from '../../contracts/office
 import { withCommandUndo } from '../commands/legacy.ts';
 import type { ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
-import { editorAddress, editorRevision, embeddedPatch, rangeInput, type EditorSnapshot, type EmbeddedPatch, type EditorDownload } from '../../contracts/embedded-editors.ts';
+import { editorAddress, editorRevision, embeddedPatch, rangeInput, type EditorSnapshot, type EmbeddedPatch } from '../../contracts/embedded-editors.ts';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import { desktopNoteTool } from '../notes/tools.ts';
 import { readDocument } from './embedded-documents.ts';
@@ -263,7 +263,7 @@ async function exportChatDocument(ports: DocumentPorts, input: z.output<typeof e
   const revision = input.revision ?? snapshot.revision;
   const formats = 'format' in input ? [input.format] : [...new Set(input.formats)];
   const exports = await Promise.all(formats.map((format) =>
-    editors.request({ ...selected, type: 'editorExport', revision, format }) as Promise<EditorDownload>));
+    editors.exportFile({ ...selected, revision, format })));
   resolveAddress(ports, context, targetFor(selected), 'Document');
   const files = await saveOfficeExports(ports, exports, { chatId: context.chat, signal });
   return { revision, files };
@@ -291,7 +291,7 @@ export function registerDocumentCommands(registry: DesktopRegistry, ports: Docum
     apply: (input, { actor, chatScope, signal = new AbortController().signal }) => {
       if (!('local' in input)) return exportChatDocument(ports, input, chatScope, signal);
       if (actor !== 'user') throw new Error('Download the document through its editor.');
-      return ports.editors.request({ ...input.local, type: 'editorExport' }) as Promise<EditorDownload>;
+      return ports.editors.exportFile(input.local);
     },
   }));
 }

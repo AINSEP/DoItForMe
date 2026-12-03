@@ -54,6 +54,12 @@ export function analyzeContracts(root: string, files: string[]) {
   const program = ts.createProgram(files.map((file) => path.join(root, file)), {
     module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, strict: true,
     allowImportingTsExtensions: true, noEmit: true, skipLibCheck: true,
+    // Parity runs before the workspace builds, so resolve command schemas from source.
+    baseUrl: root,
+    paths: {
+      '@difm/*': ['packages/*/src/index.ts'],
+      '@difm/memory/model': ['packages/memory/src/model.ts'],
+    },
   });
   const checker = program.getTypeChecker();
   const source = (file: string) => program.getSourceFile(path.join(root, file))!;
