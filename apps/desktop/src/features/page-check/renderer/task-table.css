@@ -1,0 +1,20 @@
+.difm-data-table.difm-bound-task-table td {
+  box-sizing: border-box;
+  height: 32px;
+  padding-block: 0;
+  white-space: nowrap;
+}
+.difm-bound-task-table[data-virtual] {
+  max-height: 26rem;
+  overflow: auto;
+}
+.difm-bound-task-table[data-virtual] thead {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+}
+.difm-bound-task-table tr[data-spacer] td {
+  padding: 0;
+  border: 0;
+  height: 0;
+}

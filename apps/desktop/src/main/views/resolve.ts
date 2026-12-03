@@ -1,15 +1,13 @@
 import { z } from 'zod';
 import { collectionQuery } from '../../contracts/records.ts';
 import type { RecordsService } from '../records/store.ts';
-import { redactSecrets } from '@jini-ai/core';
+import { redactSecrets } from '../../contracts/redaction.ts';
 import { componentSlots } from '../../contracts/view-catalog.ts';
 import { lookupBinding, type ViewBinding, type ViewDraft, type ViewRequest } from '../../contracts/views.ts';
-import { taskListInput } from '../../contracts/tasks.ts';
 import { mcpLimits } from '../external-mcp-connection.ts';
 import type { ExternalMcp } from '../external-mcp.ts';
 import { taskReadAllowed } from '../task-runner-external.ts';
 import type { bindPluginToolRead } from '../plugins/invoke-tool.ts';
-import type { TaskService } from '../tasks/service.ts';
 import { selectViewData, viewArguments } from './arguments.ts';
 import type { bindWidgets } from './widgets.ts';
 import type { ViewStore } from './store.ts';
@@ -17,7 +15,8 @@ import type { ViewStore } from './store.ts';
 type Args = ViewDraft['params'];
 type Connector = Extract<ViewBinding['source'], { kind: 'connector' }>;
 type Source = Exclude<ViewBinding['source'], { kind: 'literal' }>;
-type Ports = { records: RecordsService; widgets?: ReturnType<typeof bindWidgets>; store: ViewStore; tasks: TaskService; mcp: ExternalMcp; pluginRead: ReturnType<typeof bindPluginToolRead> };
+type Ports = { records: RecordsService; widgets?: ReturnType<typeof bindWidgets>; store: ViewStore; mcp: ExternalMcp;
+  pluginRead: ReturnType<typeof bindPluginToolRead>; queryTasks: (args: unknown, timeZone?: string) => unknown };
 type Read = Extract<ViewRequest, { type: 'resolve' }>;
 
 export function grantedRead(mcp: ExternalMcp, { id, tool }: Connector) {
@@ -45,13 +44,11 @@ async function readExternal(mcp: ExternalMcp, source: Connector, args: Args, sig
   return data;
 }
 
-function readSource({ tasks, mcp, pluginRead, records }: Ports, source: Source, args: Args, params: Args) {
+function readSource({ queryTasks, mcp, pluginRead, records }: Ports, source: Source, args: Args, params: Args, timeZone?: string) {
   if (source.kind === 'query') {
     if (source.command === 'view.params') return params;
     if (source.command === 'record.query') return records.query(collectionQuery.parse(args));
-    const filter = taskListInput.parse(args);
-    if (filter.typeId) tasks.types.requireEnabled({ id: filter.typeId });
-    return tasks.list(filter);
+    return queryTasks(args, timeZone);
   }
   const signal = AbortSignal.timeout(30_000);
   return source.target === 'plugin' ? pluginRead({ id: source.id, tool: source.tool, arguments: args }, signal)
@@ -89,10 +86,10 @@ export function bindViewResolution(ports: Ports) {
     const { source } = binding;
     if (source.kind === 'literal') throw new Error('Expected a live binding.');
     const args = viewArguments(source.args, params);
-    const key = JSON.stringify([input.id, input.revision, source.kind, source.kind === 'query' ? source.command : [source.target, source.id, source.tool], args]);
+    const key = JSON.stringify([input.id, input.revision, source.kind, source.kind === 'query' ? source.command : [source.target, source.id, source.tool], args, input.timeZone]);
     let work = pending.get(key);
     if (!work) {
-      work = Promise.resolve().then(() => readSource(ports, source, args, params)).finally(() => { pending.delete(key); });
+      work = Promise.resolve().then(() => readSource(ports, source, args, params, input.timeZone)).finally(() => { pending.delete(key); });
       pending.set(key, work);
     }
     try {

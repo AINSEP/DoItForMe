@@ -1017,6 +1017,11 @@
         "view.get"
       ]
     },
+    "ipc difm:views:request/inspect": {
+      "tools": [
+        "view.inspect"
+      ]
+    },
     "ipc difm:views:request/list": {
       "tools": [
         "view.list"
@@ -1067,7 +1072,10 @@
       ]
     },
     "ipc difm:views:request/resolve": {
-      "chatless": "Renderer refresh for an existing configured binding."
+      "tools": [
+        "view.inspect"
+      ],
+      "note": "Refresh data resolves the configured bindings on the current revision. Chat can resolve and inspect the same bindings."
     },
     "ipc difm:views:request/save": {
       "chatless": "User explicitly saves a live view."
@@ -1597,6 +1605,7 @@
     "route /view-:id": {
       "tools": [
         "view.get",
+        "view.inspect",
         "view.update"
       ]
     },
@@ -1606,12 +1615,14 @@
         "view.list",
         "view.place",
         "view.get",
+        "view.inspect",
         "view.update"
       ]
     },
     "route /views?view=:id": {
       "tools": [
         "view.get",
+        "view.inspect",
         "view.update"
       ]
     },

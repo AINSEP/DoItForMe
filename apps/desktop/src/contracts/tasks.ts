@@ -3,6 +3,7 @@ import type { PluginCatalogs } from './plugin-i18n.ts';
 import type { TrackerPreview, TrackerResult } from './tracker.ts';
 import type { TaskExecution, TaskExecutionInput } from './task-execution.ts';
 import { pluginId } from './plugins.ts';
+import type { TaskQuery } from '../features/page-check/contracts/index.ts';
 
 export const todoTypeId = 'to-do';
 export const taskStatuses = ['new', 'screening', 'skipped', 'drafting', 'waiting-on-you', 'in-progress',
@@ -81,7 +82,7 @@ export const TASK_CHANNELS = {
 export interface TasksBridge {
   remove?: (input: { id: string }) => Promise<void>;
   types: () => Promise<ListedTaskType[]>;
-  list: (input: z.infer<typeof taskListInput>) => Promise<Task[]>;
+  list: (input: TaskQuery) => Promise<Task[]>;
   detail: (input: z.infer<typeof taskIdInput>) => Promise<TaskDetail>;
   create: (input: z.infer<typeof taskCreateInput>) => Promise<Task>;
   update: (input: z.infer<typeof taskUpdateInput>) => Promise<Task>;

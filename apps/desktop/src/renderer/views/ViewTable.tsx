@@ -1,6 +1,7 @@
 import { useFormats } from '../i18n/index.ts';
 import { useState, type ReactNode } from 'react';
 import type { CatalogProps } from '../../contracts/view-catalog.ts';
+import { useTaskTableWindow } from '../../features/page-check/renderer/index.ts';
 
 type Table = CatalogProps<'DataTable'>;
 type Cell = Table['rows'][number][number];
@@ -35,7 +36,22 @@ function TableCell({ value, label, onEdit, content }: Omit<Parameters<typeof Edi
   return <td>{onEdit ? <EditCell value={value} label={label} onEdit={onEdit} /> : content ?? (display ?? '—')}</td>;
 }
 
-export function ViewTable({ title, columns, rows, save, renderCell }: Pick<Table, 'title' | 'columns' | 'rows'> & { save?: (rows: Table['rows']) => void; renderCell?: (row: number, column: number) => ReactNode }) {
+function TableHeader({ columns, sort, setSort, virtual }: { columns: string[]; sort?: Sort; setSort: (sort: Sort) => void; virtual: boolean }) {
+  return <thead><tr aria-rowindex={virtual ? 1 : undefined}>{columns.map((column, index) => <th key={index} scope="col"
+    aria-sort={sort?.column === index ? (sort.ascending ? 'ascending' : 'descending') : 'none'}>
+    <button type="button" onClick={() => setSort({ column: index, ascending: sort?.column !== index || !sort.ascending })}>
+      {column}{sort?.column === index && <span aria-hidden="true">{sort.ascending ? ' ↑' : ' ↓'}</span>}
+    </button>
+  </th>)}</tr></thead>;
+}
+
+function TableSpacer({ columns, height }: { columns: number; height: number }) {
+  return height > 0 && <tr data-spacer aria-hidden="true"><td colSpan={columns} style={{ height }} /></tr>;
+}
+
+export function ViewTable({ title, columns, rows, save, renderCell, taskRows = false }: Pick<Table, 'title' | 'columns' | 'rows'> & {
+  save?: (rows: Table['rows']) => void; renderCell?: (row: number, column: number) => ReactNode; taskRows?: boolean;
+}) {
   const { t, locale, number } = useFormats();
   const [sort, setSort] = useState<Sort>();
   const order = rows.map((_, index) => index);
@@ -47,16 +63,20 @@ export function ViewTable({ title, columns, rows, save, renderCell }: Pick<Table
     cells[column] = value;
     save?.(next);
   };
-  return <div className="difm-data-table"><table>
+  const { start, end, virtual, before, after, className, viewportProps } = useTaskTableWindow({
+    rowCount: rows.length, taskRows, editable: Boolean(save), label: title ?? t('Task results'),
+  });
+  return <div className={className} {...viewportProps}>
+    <table aria-rowcount={virtual ? rows.length + 1 : undefined}>
     {title && <caption>{title}</caption>}
-    <thead><tr>{columns.map((column, index) => <th key={index} scope="col"
-      aria-sort={sort?.column === index ? (sort.ascending ? 'ascending' : 'descending') : 'none'}>
-      <button type="button" onClick={() => setSort({ column: index, ascending: sort?.column !== index || !sort.ascending })}>
-        {column}{sort?.column === index && <span aria-hidden="true">{sort.ascending ? ' ↑' : ' ↓'}</span>}
-      </button>
-    </th>)}</tr></thead>
-    <tbody>{order.map((row) => <tr key={row}>{columns.map((column, index) =>
-      <TableCell key={index} content={renderCell?.(row, index)} label={t('{v1}, row {v2}', { v1: column, v2: number(row + 1) })} value={rows[row]?.[index]}
-        onEdit={save ? (value) => edit(row, index, value) : undefined} />)}</tr>)}</tbody>
+    <TableHeader columns={columns} sort={sort} setSort={setSort} virtual={virtual} />
+    <tbody>
+      <TableSpacer columns={columns.length} height={before} />
+      {order.slice(start, end).map((row, position) => <tr key={row} aria-rowindex={virtual ? start + position + 2 : undefined}>{columns.map((column, index) =>
+        <TableCell key={index} content={renderCell?.(row, index)} label={t('{v1}, row {v2}', { v1: column, v2: number(row + 1) })} value={rows[row]?.[index]}
+          onEdit={save ? (value) => edit(row, index, value) : undefined} />)}</tr>)}
+      <TableSpacer columns={columns.length} height={after} />
+      {taskRows && rows.length === 0 && <tr><td colSpan={columns.length}><span role="status">{t('No tasks match this view')}</span></td></tr>}
+    </tbody>
   </table></div>;
 }

@@ -9,6 +9,7 @@ import { collectionQuery, recordMutation } from '../../contracts/records.ts';
 import { viewCatalog, viewContainers } from '../../contracts/view-catalog.ts';
 import { catalogSearch, templateSelection } from '../../contracts/plugin-ui.ts';
 import { checkViewDraft, editableViewComponentId, lookupBinding, viewDraft, viewTarget, viewUpdate, type PersistedView, type ViewDraft } from '../../contracts/views.ts';
+import { viewTaskQuery } from '../../features/page-check/contracts/index.ts';
 import type { ContributionCatalog } from './contribution-catalog.ts';
 import type { TemplateService } from './templates.ts';
 import type { RecordsService } from '../records/store.ts';
@@ -117,6 +118,8 @@ function viewTools(ports: Ports) {
           .map(([name, schema]) => ({ name, children: viewContainers.has(name as keyof typeof viewCatalog),
             slots: Object.keys(schema.shape), ...(component ? { props: z.toJSONSchema(schema) } : {}) })),
         bindings: 'Each binding supplies node, slot, source, and refresh. Node props are literal defaults. A select array walks the response by property or index. A top-level command argument {"$param":"name"} reads a view parameter. An action argument {"$value":"name"} reads a form field or edited rows. For record.query, pass a collection UUID and optional filter, sort, limit, offset, format or fields. For record.create, pass collection and mapped field arguments.',
+        ...(!component || component === 'DataTable' ? { taskQuery: { command: 'tasks.list', arguments: z.toJSONSchema(viewTaskQuery),
+          table: 'Use format "table" with fields in column order, select ["rows"], and refresh mode "onOpen" for live task rows.' } } : {}),
       }) }),
     tool({ id: 'view.place', description: 'Place a catalog view in the current chat as a live editable A2UI surface. Supply spec, bindings and params.',
       schema: viewDraft, run: (input, runId, emit) => place({ input, runId, emit }) }),

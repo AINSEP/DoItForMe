@@ -5,6 +5,7 @@ import { pluginPageRuntimeRequest, type EffectReceipt, type FrameCommandResult, 
 import { importChoices, type ImportReview, type PageBundle } from './page-transfer.ts';
 import { recordMutation } from './records.ts';
 import { componentName, componentSlots, jsonRecord, viewAction, viewContainers, viewKey, viewLabel } from './view-catalog.ts';
+import { inspectViewInput, workspaceTimeZone, type ViewInspection } from '../features/page-check/contracts/index.ts';
 
 import { catalogSearch, contributionId, templateSelection, uiVersion, type CatalogMatch,
   type PluginPageEntry, type TemplateReview, type WidgetEntry, type WidgetMount } from './plugin-ui.ts';
@@ -92,7 +93,8 @@ export const viewRequest = z.discriminatedUnion('type', [
   viewPin.extend({ type: z.literal('pin') }),
   viewTarget.extend({ type: z.literal('undo') }),
   viewTarget.extend({ type: z.literal('delete') }),
-  viewTarget.extend({ type: z.literal('resolve'), node: viewKey, slot: viewKey }),
+  inspectViewInput.extend({ type: z.literal('inspect') }),
+  viewTarget.extend({ type: z.literal('resolve'), node: viewKey, slot: viewKey, timeZone: workspaceTimeZone.optional() }),
   viewTarget.extend({ type: z.literal('recordWrite'), node: viewKey, mutation: recordMutation }),
   viewTarget.extend({ type: z.literal('action'), node: viewKey, slot: z.enum(['action', 'onChange']), values: jsonRecord.optional() }),
   viewTarget.extend({ type: z.literal('writeSlot'), node: viewKey, slot: z.enum(['rows', 'items']), value: z.json() }),
@@ -131,6 +133,7 @@ export type ViewReply<R extends ViewRequest> =
   R extends { type: 'widgetMount' } ? WidgetMount :
   R extends { type: 'widgetEvent' | 'widgetRelease' } ? { complete: true } :
   R extends { type: 'resolve' } ? { value: ViewJson } :
+  R extends { type: 'inspect' } ? ViewInspection :
   R extends { type: 'delete' } ? null :
   R extends { type: 'action' } ? { complete: true } | { approval: EffectReceipt } :
   R extends { type: 'recordWrite' } ? { complete: true } : PersistedView;

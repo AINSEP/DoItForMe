@@ -10,7 +10,7 @@ import { APP_DATA_CHANNELS } from '../contracts/app-data.ts';
 import { wireComputerUse } from './computer-use/wiring.ts';
 import type { ComputerControls } from './computer-use/session.ts';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
-import { createDesktopCommands, registerCommandIpc, type DesktopCommands, type DesktopRegistry } from './commands/service.ts';
+import { command, createDesktopCommands, registerCommandIpc, type DesktopCommands, type DesktopRegistry } from './commands/service.ts';
 import { registerAction } from './commands/actions.ts';
 import { DIFM_PANELS, HOME_PANEL_ID } from '../renderer/nav/panels.ts';
 import { createNavModel } from '../renderer/nav/nav-model.ts';
@@ -37,6 +37,8 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { activityChannel, activityQuery } from '../contracts/activity.ts';
 import { redactError, redactSecrets } from '../contracts/redaction.ts';
+import { inspectViewInput, inspectViewOutput } from '../features/page-check/contracts/index.ts';
+import { bindTaskQuery, bindViewInspection, bindViewTaskQuery } from '../features/page-check/main/index.ts';
 import { createToolActivity } from './tool-activity.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
@@ -299,7 +301,19 @@ function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, pack
   const pages = bindPluginPageRuntime({ catalog, grants, effects, store, changed });
   const widgetFrame = (token: string) => pages.has(token) ? pages.frame(token) : widgets.frame(token);
   if (!browserWidgets) bindDesktopWidgetFrames(protocol, widgetFrame);
-  const resolve = bindViewResolution({ store, records, widgets, tasks, mcp, pluginRead: bindPluginToolRead(pluginTools) });
+  const resolve = bindViewResolution({ store, records, widgets, mcp, pluginRead: bindPluginToolRead(pluginTools),
+    queryTasks: bindViewTaskQuery(bindTaskQuery(tasks)) });
+  const inspect = bindViewInspection({ resolve, redactText: (input) => redactSecrets({ input }), read: (target, { actor, chatId }) => {
+    const { view, conversationId } = store.get(target);
+    if (actor === 'agent' && (!chatId || (!view.saved && conversationId !== chatId))) throw new Error('This page is unavailable in this chat.');
+    return store.current(target).view;
+  } });
+  registry.register(command({ id: 'view.inspect', risk: 'read', input: inspectViewInput, output: inspectViewOutput,
+    description: 'Resolve read bindings on a current page revision and report the default canvas labels, row counts, sample rows and node or slot errors.',
+    apply: async (input, { actor, chatScope, timeZone, signal }) => {
+      await catalog.ready;
+      return inspect(input, { actor, chatId: chatScope?.libraryChatId, timeZone, signal });
+    } }));
   const bundles = bindPageBundles({ store, records, catalog, image, connector: (source) => {
     try {
       if (source.target === 'plugin') requirePluginReadTool(packages, source.id, source.tool);
@@ -361,7 +375,7 @@ function registerWorkspaceIpc({ registry, ipcMain, assertSender, mcp, secrets, c
     open: () => publishChange({ channel: API_KEY_CHANNELS.open }) });
   registerExternalMcpIpc({ registry, ipcMain, mcp, assertSender, trash });
   registerSecretsIpc({ registry, ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp, fastApi, keysChanged, controlStore, scoped });
-  registerTaskIpc({ registry, ipcMain, tasks, tracker, assertSender, trash });
+  registerTaskIpc({ registry, ipcMain, tasks, tracker, assertSender, trash, queryTasks: bindTaskQuery(tasks) });
   memory.registerIpc({ registry, ipcMain, assertSender });
   notes.registerIpc({ registry, ipcMain, assertSender });
 }

@@ -36,7 +36,7 @@ function writeRecord({ store, records }: Ports, input: RecordWrite) {
 type EmbeddedRequest = z.infer<typeof embeddedCommand>;
 type SavedViewCommand = keyof typeof savedViewCommandIds;
 type PageRequest = Exclude<ViewRequest, PluginRuntimeRequest | EmbeddedRequest | { type: 'office' }>;
-type NativeRequest = Exclude<ViewRequest, { type: 'delete' | SavedViewCommand }>;
+type NativeRequest = Exclude<ViewRequest, { type: 'delete' | 'inspect' | SavedViewCommand }>;
 
 function isEditorRequest(input: ViewRequest): input is EmbeddedRequest {
   return input.type.startsWith('editor');
@@ -63,7 +63,7 @@ async function runViewAction({ store, shell, records, effects }: Ports, input: A
   return completed;
 }
 
-function handleView(ports: Ports, input: Exclude<PageRequest, { type: 'delete' | SavedViewCommand }>) {
+function handleView(ports: Ports, input: Extract<NativeRequest, PageRequest>) {
   const { store } = ports;
   switch (input.type) {
     case 'get': return store.get(input).view;
@@ -135,7 +135,7 @@ async function dispatchView(ports: Ports, input: NativeRequest) {
 }
 
 function nativeViewRequest(input: ViewRequest): input is NativeRequest {
-  return input.type !== 'delete' && !Object.hasOwn(savedViewCommandIds, input.type);
+  return input.type !== 'delete' && input.type !== 'inspect' && !Object.hasOwn(savedViewCommandIds, input.type);
 }
 
 export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: Ports & {
@@ -145,7 +145,7 @@ export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: 
   const nameFor = (type: ViewRequest['type']) => 'view.' + (type === 'get' ? 'readLocal' : type);
   for (const input of viewRequest.options) {
     const type = input.shape.type.value;
-    if (type === 'delete' || Object.hasOwn(savedViewCommandIds, type)) continue;
+    if (type === 'delete' || type === 'inspect' || Object.hasOwn(savedViewCommandIds, type)) continue;
     registerNativeAction(registry, { id: nameFor(type), input, description: 'View workspace action: ' + type,
       risk: ['get', 'resolve', 'pluginPages'].includes(type) ? 'read' : 'local-reversible',
       apply: (request) => { if (nativeViewRequest(request)) return dispatchView(ports, request); } });
@@ -158,6 +158,10 @@ export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: 
     assertSender({ event });
     const request = viewRequest.parse(raw);
     if (request.type === 'delete') return registry.invoke('view.delete', { id: request.id, revision: request.revision }, userCall());
+    if (request.type === 'inspect') {
+      const { type, ...input } = request;
+      return registry.invoke(nameFor(type), input, userCall());
+    }
     if (!nativeViewRequest(request)) {
       const { type, ...input } = request;
       return registry.invoke(savedViewCommandIds[type], input, userCall());

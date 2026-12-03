@@ -1,25 +1,25 @@
 import type { TrashService } from '../trash/service.ts';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { TASK_CHANNELS, referenceScope, referenceWriteInput, stepInput, taskCreateInput,
-  taskIdInput, taskListInput, taskRecord } from '../../contracts/tasks.ts';
+  taskIdInput, taskRecord, type Task } from '../../contracts/tasks.ts';
+import { taskQueryInput, type TaskQuery } from '../../features/page-check/contracts/index.ts';
 import { trackerConfirmInput, trackerPreviewInput } from '../../contracts/tracker.ts';
-import { command, userCall, type DesktopRegistry } from '../commands/service.ts';
+import { command, userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import { emptyInput, registerAction } from '../commands/actions.ts';
 import type { bindTrackerImport } from './tracker.ts';
 type Tracker = ReturnType<typeof bindTrackerImport>;
 import type { TaskService } from './service.ts';
 
-function registerTaskRecords({ registry, tasks, tracker, trash }: { registry: DesktopRegistry; tasks: TaskService; tracker: Tracker; trash: TrashService }) {
+type QueryTasks = (input: TaskQuery, caller: CommandCaller) => Task[];
+
+function registerTaskRecords({ registry, tasks, tracker, trash, queryTasks }: {
+  registry: DesktopRegistry; tasks: TaskService; tracker: Tracker; trash: TrashService; queryTasks: QueryTasks;
+}) {
   registerAction(registry, { id: 'task.types', description: 'Read task type definitions, fields and human gates.', input: emptyInput, risk: 'read',
     apply: (_, { actor }) => tasks.types.list().filter(({ enabled }) => actor === 'user' || enabled).map((type) =>
       actor === 'user' && tracker.available({ typeId: type.id, pluginId: type.pluginId }) ? { ...type, trackerImport: true } : type) });
-  registerAction(registry, { id: 'task.list', description: 'List tasks by type, status or inbox.', input: taskListInput, risk: 'read',
-    apply: (input, { actor }) => {
-      if (actor === 'user') return tasks.list(input);
-      if (input.typeId) tasks.types.requireEnabled({ id: input.typeId });
-      const enabled = new Set(tasks.types.list().filter((type) => type.enabled).map(({ id }) => id));
-      return tasks.list(input).filter(({ typeId }) => enabled.has(typeId));
-    } });
+  registerAction(registry, { id: 'task.list', description: 'List tasks by type, status, inbox or relative due date, with optional due-date sorting.',
+    input: taskQueryInput, risk: 'read', apply: queryTasks });
   registerAction(registry, { id: 'task.get', description: 'Read a task with its steps, drafts and activity.', input: taskIdInput, risk: 'read',
     apply: (input, { actor }) => { tasks.typeFor({ ...input, actor }); return tasks.detail(input); } });
   registry.register(command({ id: 'task.create', description: 'Create a local task. Read its type definition first.',
@@ -57,10 +57,11 @@ const commands = {
   previewTracker: 'previewTracker', confirmTracker: 'confirmTracker',
 } as const;
 
-export function registerTaskIpc({ ipcMain, tasks, tracker, assertSender, registry, trash }: {
-  ipcMain: Pick<IpcMain, 'handle'>; tasks: TaskService; tracker: Tracker; registry: DesktopRegistry; trash: TrashService; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+export function registerTaskIpc({ ipcMain, tasks, tracker, assertSender, registry, trash, queryTasks }: {
+  ipcMain: Pick<IpcMain, 'handle'>; tasks: TaskService; tracker: Tracker; registry: DesktopRegistry; trash: TrashService;
+  assertSender: (input: { event: IpcMainInvokeEvent }) => void; queryTasks: QueryTasks;
 }) {
-  registerTaskRecords({ registry, tasks, tracker, trash });
+  registerTaskRecords({ registry, tasks, tracker, trash, queryTasks });
   registerTaskReferences({ registry, tasks, tracker });
   for (const [key, suffix] of Object.entries(commands)) {
     const channel = TASK_CHANNELS[key as keyof typeof commands];
