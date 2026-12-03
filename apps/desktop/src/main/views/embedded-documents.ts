@@ -124,7 +124,8 @@ function insert(root: HTMLElement, patch: Extract<DocumentPatch, { op: 'doc.inse
   const content = fragment(root, patch.markdown);
   if (!content.childNodes.length) throw new Error('Supply document text.');
   if (patch.op === 'doc.insert') {
-    if (!patch.afterSection) root.append(content);
+    if (patch.afterSection === undefined) root.append(content);
+    else if (patch.afterSection === 0) root.prepend(content);
     else sectionBlocks(root, patch.afterSection).at(-1)?.after(content);
     return;
   }

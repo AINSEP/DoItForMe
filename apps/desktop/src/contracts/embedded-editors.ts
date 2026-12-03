@@ -42,7 +42,7 @@ export const embeddedPatch = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('sheet.recalc') }),
   z.strictObject({ op: z.literal('doc.edit'), html, review: z.boolean().optional() }),
   z.strictObject({ op: z.literal('doc.import'), bytes: z.base64().max(7_000_000) }),
-  z.strictObject({ op: z.literal('doc.insert'), markdown, afterSection: section.optional() }),
+  z.strictObject({ op: z.literal('doc.insert'), markdown, afterSection: z.number().int().min(0).max(5_000).optional() }),
   z.strictObject({ op: z.literal('doc.replace_section'), section, markdown }),
   z.strictObject({ op: z.literal('doc.rewrite_selection'), expected: z.string().min(1).max(40_000), markdown }),
   z.strictObject({ op: z.literal('doc.format'), section: section.optional(), bold: z.boolean().optional(), italic: z.boolean().optional(),
