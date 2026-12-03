@@ -6,6 +6,11 @@ import type { AssistantAction } from '../../contracts/assistant-context.ts';
 import type { LoginsBridge } from '../../contracts/logins.ts';
 import type { CommandBridge, CommandUiState } from '../../contracts/commands.ts';
 
+function applyNavigation(previous: string | null | undefined, navigation: CommandUiState['navigation']) {
+  if (previous !== undefined && navigation && navigation.id !== previous) location.hash = '/' + navigation.page;
+  return navigation?.id ?? null;
+}
+
 function useCommandState(bridge: CommandBridge | undefined, showAssistant: (action: AssistantAction) => void) {
   const [state, setState] = useState<CommandUiState>({ approvals: [], navigation: null });
   const lastAssistant = useRef<string | null | undefined>(undefined);
@@ -22,11 +27,7 @@ function useCommandState(bridge: CommandBridge | undefined, showAssistant: (acti
         const assistant = next.assistant;
         if (lastAssistant.current !== undefined && assistant && assistant.id !== lastAssistant.current) showAssistant(assistant.action);
         lastAssistant.current = assistant?.id ?? null;
-        const navigation = next.navigation;
-        if (lastNavigation.current !== undefined && navigation && navigation.id !== lastNavigation.current) {
-          location.hash = '/' + navigation.page;
-        }
-        lastNavigation.current = navigation?.id ?? null;
+        lastNavigation.current = applyNavigation(lastNavigation.current, next.navigation);
       }).catch(() => {});
     };
     const unsubscribe = bridge.onChanged({ listener: refresh });
