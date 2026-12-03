@@ -1,10 +1,11 @@
 import { z } from 'zod';
+import { filesRoute, viewerContext, viewerRoute, type ViewerContext } from '../features/files/contracts/index.ts';
 import { readTaskLocation } from '../features/tasks-run/contracts/index.ts';
 import { taskStatus } from './tasks.ts';
 import { pluginId } from './plugins.ts';
 
 const pageNames = {
-  chat: 'Chat', 'work-inbox': 'Inbox', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', pdfs: 'Office PDFs', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
+  chat: 'Chat', 'work-inbox': 'Inbox', folders: 'Folders', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', pdfs: 'Office PDFs', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
   calendar: 'Calendar', schedules: 'Schedules', memory: 'Memory', tasks: 'All Tasks',
   'task-type': 'Task list',
   playground: 'Playground', design: 'Studio Design', slides: 'Office Slides', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
@@ -24,11 +25,11 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
 };
 
 const pageId = z.enum(Object.keys(pageNames) as [keyof typeof pageNames, ...(keyof typeof pageNames)[]]);
-const routes = new Map([['sheets', 'library'], ['library-media', 'library'], ['library-documents', 'library']]);
+const routes = new Map([['files', 'folders'], ['sheets', 'library'], ['library-media', 'library'], ['library-documents', 'library']]);
 const uuid = z.uuid();
 
 export const workspaceContext = z.strictObject({
-  page: pageId, section: z.string().max(24).optional(), recordId: uuid.optional(), timeZone: z.string().max(80).optional(), taskTypeId: pluginId.optional(),
+  page: pageId, section: z.string().max(24).optional(), recordId: uuid.optional(), timeZone: z.string().max(80).optional(), taskTypeId: pluginId.optional(), viewer: viewerContext.optional(),
   taskStatus: taskStatus.optional(), taskOffset: z.number().int().nonnegative().optional(), taskLayout: z.enum(['list', 'board']).optional(), taskPanel: z.literal('references').optional(),
   phoneRunId: uuid.optional(), inboxQueue: z.literal('phone').optional(),
 }).refine(({ page, section }) => section === undefined || sectionsFor(page).includes(section));
@@ -46,7 +47,7 @@ function taskContext(task: ReturnType<typeof readTaskLocation>, params: URLSearc
   return { recordId: task.id, taskTypeId: task.typeId, taskStatus: task.status, taskOffset: task.offset, taskLayout: task.layout, taskPanel: task.panel, phoneRunId, inboxQueue };
 }
 
-export function readWorkspaceContext(hash: string): WorkspaceContext | undefined {
+export function readWorkspaceContext(hash: string, viewer?: ViewerContext): WorkspaceContext | undefined {
   const [path = '', query] = hash.replace(/^#\/?/u, '').split('?', 2);
   const [route = '', record] = path.split('/', 2);
   const taskTypeId = route.startsWith('tasks-') ? pluginId.safeParse(route.slice(6)).data : undefined;
@@ -56,11 +57,21 @@ export function readWorkspaceContext(hash: string): WorkspaceContext | undefined
   const sections = sectionsFor(page.data);
   const tab = params.get('tab');
   const section = tab && sections.includes(tab) ? tab : defaultSection(route, sections);
-  const recordId = uuid.safeParse(recordFor(route, record, params)).data;
-  return { page: page.data, section, recordId, ...taskContext(readTaskLocation(hash), params) };
+  const recordId = readRecordId(hash, route, record, params);
+  return { page: page.data, section, recordId, viewer: viewer ?? initialViewer(hash), ...taskContext(readTaskLocation(hash), params) };
+}
+
+function initialViewer(hash: string): ViewerContext | undefined {
+  const place = filesRoute(hash);
+  return place && { folderId: place.folder };
+}
+
+function readRecordId(hash: string, route: string, record: string | undefined, params: URLSearchParams) {
+  return viewerRoute(hash)?.id ?? uuid.safeParse(recordFor(route, record, params)).data;
 }
 
 function workspacePage(route: string) {
+  if (!route) return 'chat';
   return route.startsWith('view-') ? 'view' : routes.get(route) ?? route;
 }
 
@@ -71,7 +82,7 @@ function defaultSection(route: string, sections: readonly string[]) {
 
 const recordRoutes = new Set(['slides', 'design', 'notes', 'library', 'pdfs']);
 const recordQuery = new Map([
-  ['views', 'view'], ['playground', 'chart'], ['office-docs', 'id'], ['office-sheets', 'id'],
+  ['views', 'view'], ['playground', 'chart'], ['office-docs', 'id'], ['office-sheets', 'id'], ['files', 'folder'], ['folders', 'folder'],
 ]);
 
 function recordFor(route: string, record: string | undefined, query: URLSearchParams) {
@@ -82,7 +93,21 @@ function recordFor(route: string, record: string | undefined, query: URLSearchPa
   return recordRoutes.has(route) || routes.has(route) ? record : undefined;
 }
 
-export function describeWorkspace({ page, section, recordId, taskTypeId, taskStatus, taskLayout, phoneRunId }: WorkspaceContext) {
+export function describeWorkspace({ page, section, recordId, taskTypeId, viewer, ...task }: WorkspaceContext) {
   const location = section ? `${pageNames[page]} (section: ${section})` : pageNames[page];
-  return `Workspace page at the time this turn started: ${location}.${taskTypeId ? ` Task type ID: ${taskTypeId}.` : ''}${recordId ? ` Open record ID: ${recordId}.` : ''}${phoneRunId ? ` Open phone run ID: ${phoneRunId}.` : ''}${taskStatus ? ` Task status filter: ${taskStatus}.` : ''}${taskLayout ? ` Task layout: ${taskLayout}.` : ''}`;
+  const files = page === 'folders' ? ' The Folders page shows filed items; use the files.* commands.' : '';
+  const record = recordId ? ` ${page === 'folders' && !viewer?.active ? 'Open folder ID' : 'Open record ID'}: ${recordId}.` : '';
+  return `Workspace page at the time this turn started: ${location}.${taskTypeId ? ` Task type ID: ${taskTypeId}.` : ''}${record}${files}${describeViewer(viewer)}${describeTaskDetails(task)}`;
+}
+
+function describeTaskDetails({ phoneRunId, taskStatus, taskLayout }: Pick<WorkspaceContext, 'phoneRunId' | 'taskStatus' | 'taskLayout'>) {
+  return (phoneRunId ? ` Open phone run ID: ${phoneRunId}.` : '') +
+    (taskStatus ? ` Task status filter: ${taskStatus}.` : '') + (taskLayout ? ` Task layout: ${taskLayout}.` : '');
+}
+
+function describeViewer(viewer?: ViewerContext) {
+  const active = viewer?.active;
+  const current = active ? ` Active viewer file: ${JSON.stringify(active)}.` : '';
+  if (!viewer) return current;
+  return current + ` Current folder ID: ${viewer.folderId ?? 'root'}.`;
 }

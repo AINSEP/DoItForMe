@@ -44,7 +44,9 @@
       "note": "Chat requests confirmation for the exact pending proposal."
     },
     "ipc difm:action-items:list": {
-      "tools": ["actionItems.pending"],
+      "tools": [
+        "actionItems.pending"
+      ],
       "note": "Read the pending queue. Decisions still require confirmation."
     },
     "ipc difm:action-modes:changed": {
@@ -354,7 +356,9 @@
     "ipc difm:chat:live-document/context-reply": {
       "reason": "transport",
       "note": "Return the live workspace snapshot to the requesting local chat turn.",
-      "assistedBy": ["get_page_context"]
+      "assistedBy": [
+        "get_page_context"
+      ]
     },
     "ipc difm:chat:live-document/reply": {
       "reason": "transport",
@@ -2224,7 +2228,9 @@
       "note": "Browser commands use the same tool names and require an eligible local chat and target approval."
     },
     "route /chat?conversation=:id": {
-      "tools": ["get_page_context"],
+      "tools": [
+        "get_page_context"
+      ],
       "note": "Chat can report the previous workspace when the window has tracked one."
     },
     "route /chat?conversation=:id&message=:id": {
@@ -2246,6 +2252,61 @@
         "design.board.list",
         "design.board.create",
         "design.board.open"
+      ]
+    },
+    "route /files": {
+      "tools": [
+        "files.open",
+        "files.list",
+        "files.search"
+      ],
+      "note": "Legacy Folders root alias."
+    },
+    "route /folders/:id": {
+      "tools": [
+        "files.open",
+        "files.get",
+        "files.back"
+      ]
+    },
+    "route /files/:id": {
+      "tools": [
+        "files.open",
+        "files.get",
+        "files.read",
+        "files.download",
+        "files.rename",
+        "files.tags",
+        "files.move",
+        "files.duplicate",
+        "files.delete",
+        "files.share",
+        "files.back",
+        "files.label.add",
+        "files.label.remove",
+        "files.item.remove",
+        "files.view"
+      ],
+      "note": "Legacy link into the single Viewer."
+    },
+    "route /files?all=1": {
+      "tools": [
+        "files.open",
+        "files.list"
+      ],
+      "note": "Legacy root link opens Folders."
+    },
+    "route /files?folder=:id": {
+      "tools": [
+        "files.open",
+        "files.list",
+        "files.move",
+        "files.folder.create",
+        "files.search",
+        "files.item.add",
+        "files.item.remove",
+        "files.label.add",
+        "files.label.remove"
       ]
     },
     "route /integrations": {
@@ -2297,6 +2358,13 @@
       "reason": "transport",
       "note": "Legacy Library alias."
     },
+    "route /library-media/:id": {
+      "tools": [
+        "files.open",
+        "files.get"
+      ],
+      "note": "Legacy media links open the matching file viewer tab."
+    },
     "route /library-media?tab=all": {
       "reason": "transport",
       "note": "Legacy Library alias."
@@ -2321,7 +2389,9 @@
       "note": "Limited to items visible to the current chat.",
       "tools": [
         "library_get",
-        "pdf.open"
+        "pdf.open",
+        "files.open",
+        "files.get"
       ]
     },
     "route /library?tab=all": {
@@ -2387,7 +2457,9 @@
         "doc.insert",
         "doc.save",
         "doc.export",
-        "office.export"
+        "office.export",
+        "files.open",
+        "files.get"
       ]
     },
     "route /office-sheets": {
@@ -2395,6 +2467,13 @@
       "tools": [
         "get_page_context",
         "sheet.read_range"
+      ]
+    },
+    "route /office-sheets?id=:id": {
+      "tools": [
+        "sheet.read_range",
+        "files.open",
+        "files.get"
       ]
     },
     "route /pdfs": {
@@ -2421,7 +2500,10 @@
         "pdf.remove_field",
         "pdf.set_signer",
         "pdf.start_signing",
-        "pdf.finish_signing"
+        "pdf.finish_signing",
+        "files.open",
+        "files.get",
+        "files.share"
       ],
       "note": "The full-page viewer includes signing tools. The user applies marks and approves saving signed copies."
     },
@@ -2431,7 +2513,10 @@
         "pdf.start_signing",
         "pdf.signing_state",
         "pdf.set_view",
-        "pdf.finish_signing"
+        "pdf.finish_signing",
+        "files.open",
+        "files.get",
+        "files.share"
       ]
     },
     "route /playground": {
@@ -2492,7 +2577,9 @@
         "schedule.create",
         "schedule.update",
         "schedule.setPaused",
-        "schedule.delete"
+        "schedule.delete",
+        "files.locate",
+        "files.open"
       ]
     },
     "route /schedules?tab=history": {
@@ -2667,7 +2754,12 @@
       ]
     },
     "route /tasks?offset=:offset": {
-      "tools": ["task.open", "task.context", "task.list", "get_page_context"],
+      "tools": [
+        "task.open",
+        "task.context",
+        "task.list",
+        "get_page_context"
+      ],
       "note": "Tasks list pagination uses the same typed navigation as chat."
     },
     "route /tasks": {
@@ -2681,7 +2773,12 @@
       ]
     },
     "route /tasks-:type?offset=:offset": {
-      "tools": ["task.open", "task.context", "task.list", "get_page_context"],
+      "tools": [
+        "task.open",
+        "task.context",
+        "task.list",
+        "get_page_context"
+      ],
       "note": "Tasks list pagination uses the same typed navigation as chat."
     },
     "route /tasks-:type": {
@@ -2760,7 +2857,12 @@
       ]
     },
     "route /work-inbox?offset=:offset": {
-      "tools": ["task.open", "task.context", "task.list", "get_page_context"],
+      "tools": [
+        "task.open",
+        "task.context",
+        "task.list",
+        "get_page_context"
+      ],
       "note": "Tasks list pagination uses the same typed navigation as chat."
     },
     "route /work-inbox": {
@@ -2881,6 +2983,233 @@
         "task.open",
         "task.context",
         "task.list"
+      ]
+    },
+    "ipc difm:files:changed": {
+      "reason": "transport",
+      "note": "Folders reference and preference change notification."
+    },
+    "ipc difm:files:drop": {
+      "tools": [
+        "files.import"
+      ]
+    },
+    "ipc difm:files:request/delete": {
+      "tools": [
+        "files.delete"
+      ]
+    },
+    "ipc difm:files:request/download": {
+      "tools": [
+        "files.download"
+      ]
+    },
+    "ipc difm:files:request/duplicate": {
+      "tools": [
+        "files.duplicate"
+      ]
+    },
+    "ipc difm:files:request/folder-color": {
+      "tools": [
+        "files.folder.color"
+      ]
+    },
+    "ipc difm:files:request/folder-create": {
+      "tools": [
+        "files.folder.create"
+      ]
+    },
+    "ipc difm:files:request/folder-delete": {
+      "tools": [
+        "files.folder.delete"
+      ]
+    },
+    "ipc difm:files:request/folder-move": {
+      "tools": [
+        "files.folder.move"
+      ]
+    },
+    "ipc difm:files:request/folder-rename": {
+      "tools": [
+        "files.folder.rename"
+      ]
+    },
+    "ipc difm:files:request/get": {
+      "tools": [
+        "files.get"
+      ]
+    },
+    "ipc difm:files:request/move": {
+      "tools": [
+        "files.move"
+      ]
+    },
+    "ipc difm:files:request/open": {
+      "tools": [
+        "files.open"
+      ]
+    },
+    "ipc difm:files:request/preview": {
+      "tools": [
+        "files.open"
+      ]
+    },
+    "ipc difm:files:request/rename": {
+      "tools": [
+        "files.rename"
+      ]
+    },
+    "ipc difm:files:request/share": {
+      "tools": [
+        "files.share"
+      ],
+      "note": "Assistant requests require approval."
+    },
+    "ipc difm:files:request/snapshot": {
+      "tools": [
+        "files.list"
+      ]
+    },
+    "ipc difm:files:request/tags": {
+      "tools": [
+        "files.tags"
+      ]
+    },
+    "ipc difm:files:request/view": {
+      "tools": [
+        "files.view"
+      ]
+    },
+    "ipc difm:files:request/back": {
+      "tools": [
+        "files.back"
+      ]
+    },
+    "ipc difm:files:request/item-add": {
+      "tools": [
+        "files.item.add"
+      ]
+    },
+    "ipc difm:files:request/item-remove": {
+      "tools": [
+        "files.item.remove"
+      ]
+    },
+    "ipc difm:files:request/label-add": {
+      "tools": [
+        "files.label.add"
+      ]
+    },
+    "ipc difm:files:request/label-remove": {
+      "tools": [
+        "files.label.remove"
+      ]
+    },
+    "ipc difm:files:request/search": {
+      "tools": [
+        "files.search"
+      ]
+    },
+    "route /folders": {
+      "tools": [
+        "files.list",
+        "files.locate",
+        "files.open",
+        "files.view",
+        "files.import",
+        "files.move",
+        "files.folder.create",
+        "files.folder.rename",
+        "files.folder.move",
+        "files.folder.color",
+        "files.folder.delete",
+        "files.rename",
+        "files.tags",
+        "files.duplicate",
+        "files.delete",
+        "files.organize",
+        "files.back",
+        "files.item.add",
+        "files.item.remove",
+        "files.label.add",
+        "files.label.remove",
+        "files.search"
+      ],
+      "note": "Folders root lists folders. Filed items are references to Library, Media, Office and other source apps."
+    },
+    "route /folders?folder=:id": {
+      "tools": [
+        "files.open",
+        "files.list",
+        "files.move",
+        "files.folder.create",
+        "files.search",
+        "files.item.add",
+        "files.item.remove",
+        "files.label.add",
+        "files.label.remove"
+      ]
+    },
+    "route /folders?folder=:id&item=:key&tab=viewer": {
+      "tools": [
+        "files.open",
+        "files.get",
+        "files.read",
+        "files.download",
+        "files.rename",
+        "files.tags",
+        "files.move",
+        "files.duplicate",
+        "files.delete",
+        "files.share",
+        "files.back",
+        "files.label.add",
+        "files.label.remove",
+        "files.item.remove",
+        "files.view"
+      ]
+    },
+    "route /folders?tab=viewer": {
+      "tools": [
+        "files.open",
+        "files.back"
+      ]
+    },
+    "route /folders?item=:key&tab=viewer": {
+      "tools": [
+        "files.open",
+        "files.get",
+        "files.read",
+        "files.download",
+        "files.rename",
+        "files.tags",
+        "files.move",
+        "files.duplicate",
+        "files.delete",
+        "files.share",
+        "files.back",
+        "files.label.add",
+        "files.label.remove",
+        "files.item.remove",
+        "files.view"
+      ]
+    },
+    "route /folders?folder=:id&tab=viewer": {
+      "tools": [
+        "files.open",
+        "files.back"
+      ]
+    },
+    "route /folders?folder=:id&item=:key": {
+      "tools": [
+        "files.open",
+        "files.back"
+      ]
+    },
+    "route /folders?item=:key": {
+      "tools": [
+        "files.open",
+        "files.back"
       ]
     }
   }

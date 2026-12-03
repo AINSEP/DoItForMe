@@ -14,6 +14,7 @@ import type { bindWordReader } from './notes/adapters/word.ts';
 import { registerLibraryIpc } from './library/ipc.ts';
 import { migrateLinkedDocuments } from './library/document-migration.ts';
 import { migratePdfLibrary } from './library/pdf-migration.ts';
+import { repairSvgItems } from './library/svg-repair.ts';
 import { createLibraryPreviews } from './library/previews.ts';
 import { createScanService } from './ocr/service.ts';
 import type { bindScanVision } from './ocr/vision.ts';
@@ -30,6 +31,7 @@ export async function startDesktopLibrary({ db, file, userData, changed, readWor
     now: () => new Date().toISOString(), changed, cleanupFailed });
   await migratePdfLibrary({ db, library, files });
   await migrateLinkedDocuments({ db, library, files });
+  await repairSvgItems({ db, files });
   const sheets = createDesktopSheets({ library, files });
   const scan = createScanService({ db, library, files, sheets, changed, vision });
   return { library, files, readWord, mediaEdits: bindMediaEdits({ db, library, files, changed }), pdf: createPdfLibrary({ library, files }), sheets, scan };

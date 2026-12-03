@@ -1,6 +1,7 @@
 import { extname } from 'node:path';
 import { fileTypeFromBuffer } from 'file-type';
 import type { LibraryKind } from '../ports.js';
+import { looksLikeSvg, svgMime } from './svg.js';
 
 const byExtension: Readonly<Record<string, string>> = {
   '.txt': 'text/plain', '.md': 'text/markdown', '.csv': 'text/csv', '.tsv': 'text/tab-separated-values',
@@ -25,7 +26,8 @@ function classify({ mime }: { mime: string }): LibraryKind {
 export async function identifyLibraryFile({ name, head }: { name: string; head: Uint8Array }) {
   const parsed = await fileTypeFromBuffer(head).catch(() => undefined);
   const fallback = byExtension[extname(name).toLowerCase()];
-  const detected = parsed?.mime;
+  // file-type does not sniff text formats, so an SVG would otherwise be stored as application/octet-stream.
+  const detected = parsed?.mime ?? (looksLikeSvg(head) ? svgMime : undefined);
   const generic = detected === 'application/zip' || detected === 'application/x-cfb';
   const mime = (generic && fallback ? fallback : detected) ?? fallback ?? 'application/octet-stream';
   return { mime, kind: classify({ mime }) };

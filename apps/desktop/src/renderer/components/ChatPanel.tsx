@@ -26,6 +26,7 @@ import { ChatProgressLine } from './ChatProgress.tsx';
 import { DesktopChatSurfaces } from './ChatSurfaces.tsx';
 import { LIBRARY_PANEL_ID } from '../pages/library/panels.ts';
 import { usePageHash } from '../pages/notes/shared.ts';
+import { readViewerContext } from '../../features/files/renderer/index.ts';
 import { readWorkspaceContext } from '../../contracts/workspace-context.ts';
 import { assistantId, IconButton } from './ShellChrome.tsx';
 import { useAgentPluginExclusions } from './use-agent-plugin-exclusions.ts';
@@ -44,7 +45,7 @@ type Audio = { audio?: AudioBridge; audioSettings?: AudioSettings; hidden: boole
 type AgentPluginsMode = 'auto' | 'ask' | 'off';
 
 function agentRunContext({ selection }: ChatPaneRunContextInput) {
-  const workspace = readWorkspaceContext(location.hash) ?? { page: 'chat' as const };
+  const workspace = readWorkspaceContext(location.hash, readViewerContext(location.hash)) ?? { page: 'chat' as const };
   return { model: selection.model, reasoning: selection.reasoning, ...currentAssistantContext(),
     workspace: { ...workspace, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } };
 }

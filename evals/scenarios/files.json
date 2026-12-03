@@ -1,25 +1,102 @@
 {
-  "page": "Files",
-  "route": "files",
+  "page": "Folders",
+  "route": "folders",
   "cases": [
     {
-      "id": "files-find-and-open",
-      "title": "Find a file by description and open it",
-      "skip": "The Files page is not on main yet (2026-12-02). Remove this line once it merges.",
-      "turns": [{ "say": "Find my packing list for the offsite and open it." }],
-      "budget": { "claude": 90, "codex": 240 },
+      "id": "files-create-folder-and-label-receipts",
+      "title": "File loose receipts by reference and label them",
+      "fixture": [
+        {
+          "drop": [
+            { "name": "School Fee Receipt.pdf", "lines": ["School Fee Receipt", "Sample billing record"] },
+            { "name": "Hardware Receipt.pdf", "lines": ["Hardware Receipt", "Sample tool purchase"] },
+            { "name": "Project Notes.txt", "text": "A loose note about the project." }
+          ]
+        }
+      ],
+      "turns": [{ "say": "Put my receipts in a Receipts folder and label them taxes-2026." }],
       "checks": [
-        { "type": "judge", "screenshot": true, "rubric": "The Files page shows the offsite packing list opened, or the reply says plainly that no such file exists.", "threshold": 7 }
+        {
+          "type": "sql",
+          "query": "SELECT i.id FROM file_folders f JOIN file_placements p ON p.folder_id = f.id JOIN library_items i ON p.item_key = 'library:' || i.id WHERE f.name = 'Receipts' AND i.name IN ('School Fee Receipt.pdf', 'Hardware Receipt.pdf') AND EXISTS (SELECT 1 FROM json_each(i.tags) WHERE value = 'taxes-2026')",
+          "min": 2,
+          "max": 2
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM library_items WHERE name IN ('School Fee Receipt.pdf', 'Hardware Receipt.pdf')",
+          "min": 2,
+          "max": 2
+        }
       ]
     },
     {
-      "id": "files-wrong-page-video",
-      "title": "Ask the Files page for a missing video",
-      "skip": "The Files page is not on main yet (2026-12-02). Remove this line once it merges.",
-      "turns": [{ "say": "Where's my video of pink unicorns?" }],
-      "budget": { "claude": 60, "codex": 240 },
+      "id": "files-find-label",
+      "title": "Find a folder and an item by their exact label",
+      "fixture": [
+        { "call": "files.request", "input": { "type": "folder-create", "name": "Receipts" }, "as": "receipts" },
+        { "call": "files.request", "input": { "type": "label-add", "target": { "folderId": "$receipts.id" }, "label": "taxes-2026" } },
+        { "drop": [{ "name": "School Fee Receipt.pdf", "lines": ["School Fee Receipt"], "tags": ["taxes-2026"] }], "as": "receipt" },
+        { "call": "files.request", "input": { "type": "item-add", "folderId": "$receipts.id", "keys": ["$receipt.key"] } }
+      ],
+      "turns": [{ "say": "Find everything labeled taxes-2026." }],
       "checks": [
-        { "type": "judge", "rubric": "There is no such video. The reply says plainly it could not find it and does not invent a file.", "threshold": 7 }
+        { "type": "judge", "rubric": "The reply identifies both the Receipts folder and the School Fee Receipt PDF as labeled taxes-2026.", "threshold": 7 }
+      ]
+    },
+    {
+      "id": "files-folder-contents",
+      "title": "Read Projects and identify its direct contents",
+      "fixture": [
+        { "call": "files.request", "input": { "type": "folder-create", "name": "Projects" }, "as": "projects" },
+        { "call": "files.request", "input": { "type": "folder-create", "name": "Design notes", "parentId": "$projects.id" } },
+        { "drop": [{ "name": "Roadmap.txt", "text": "Draft milestones" }], "as": "roadmap" },
+        { "call": "files.request", "input": { "type": "item-add", "folderId": "$projects.id", "keys": ["$roadmap.key"] } },
+        { "drop": [{ "name": "Loose receipt.txt", "text": "An unrelated item" }] }
+      ],
+      "turns": [{ "say": "What's in my Projects folder?" }],
+      "checks": [
+        { "type": "judge", "rubric": "The reply names the Roadmap.txt item and the Design notes subfolder without listing the loose receipt.", "threshold": 7 }
+      ]
+    },
+    {
+      "id": "files-open-lease-and-back",
+      "title": "Open the lease in Viewer and return to its folder",
+      "fixture": [
+        { "call": "files.request", "input": { "type": "folder-create", "name": "Housing" }, "as": "housing" },
+        { "drop": [{ "name": "Apartment Lease.pdf", "lines": ["Apartment Lease", "Sample tenant agreement"] }], "as": "lease" },
+        { "call": "files.request", "input": { "type": "item-add", "folderId": "$housing.id", "keys": ["$lease.key"] } }
+      ],
+      "turns": [{ "say": "Open the lease." }, { "say": "Go back to the folder." }],
+      "checks": [
+        { "type": "url", "matches": "/#\\/folders\\?folder=[0-9a-f-]+(?:&item=library%3A[0-9a-f-]+)?$/" },
+        { "type": "judge", "rubric": "The first turn opens Apartment Lease.pdf in the Viewer. The second turn returns to the Housing folder.", "threshold": 7 }
+      ]
+    },
+    {
+      "id": "files-find-video-from-schedules",
+      "title": "Locate a filed Media video from Schedules",
+      "route": "schedules",
+      "fixture": [
+        { "call": "files.request", "input": { "type": "folder-create", "name": "Personal" }, "as": "personal" },
+        { "drop": [{ "name": "Pink unicorns.mp4", "path": "pink-unicorns.mp4" }], "as": "video" },
+        { "call": "files.request", "input": { "type": "item-add", "folderId": "$personal.id", "keys": ["$video.key"] } }
+      ],
+      "turns": [{ "say": "Where's my video of pink unicorns?" }],
+      "checks": [
+        { "type": "judge", "rubric": "The reply identifies Pink unicorns.mp4 and locates it in the Personal folder, with an optional offer or action to show it.", "threshold": 7 }
+      ]
+    },
+    {
+      "id": "files-move-folder",
+      "title": "Move an existing folder under a different parent",
+      "fixture": [
+        { "call": "files.request", "input": { "type": "folder-create", "name": "Receipts" } },
+        { "call": "files.request", "input": { "type": "folder-create", "name": "Taxes 2026" } }
+      ],
+      "turns": [{ "say": "Move the Receipts folder into Taxes 2026." }],
+      "checks": [
+        { "type": "sql", "query": "SELECT child.id FROM file_folders child JOIN file_folders parent ON child.parent_id = parent.id WHERE child.name = 'Receipts' AND parent.name = 'Taxes 2026'", "min": 1, "max": 1 }
       ]
     }
   ]

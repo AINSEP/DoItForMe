@@ -62,6 +62,20 @@ const bridge: DifmBridge = {
       return () => { ipcRenderer.removeListener(channel, receive); };
     },
   },
+  files: {
+    drop: async ({ files, folderId }) => {
+      if (!files.length || files.length > 20) throw new Error('Drop up to 20 local files at a time.');
+      const paths = files.map((file) => webUtils.getPathForFile(file));
+      if (paths.some((path) => !path)) throw new Error('Drop files from your computer.');
+      return ipcRenderer.invoke('difm:files:drop', { paths, folderId });
+    },
+    request: (input) => ipcRenderer.invoke('difm:files:request', input),
+    onChanged: ({ listener }) => {
+      const receive = () => listener();
+      ipcRenderer.on('difm:files:changed', receive);
+      return () => { ipcRenderer.removeListener('difm:files:changed', receive); };
+    },
+  },
   design: {
     request: (input) => ipcRenderer.invoke('difm:design:request', input),
     onChanged: ({ listener }) => {

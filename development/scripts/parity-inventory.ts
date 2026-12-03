@@ -14,6 +14,7 @@ const multiplexers = {
   'computer-use:request': ['main/computer-use/wiring.ts', 'request', 'type'],
   'decks:request': ['contracts/slides.ts', 'deckRequest', 'type'],
   'design:request': ['contracts/design.ts', 'designRequest', 'type'],
+  'files:request': ['features/files/contracts/index.ts', 'filesRequest', 'type'],
   'library:request': ['main/library/ipc.ts', 'command', 'type'],
   'logins:request': ['contracts/logins.ts', 'loginManage', 'action'],
   'mcp:add': ['contracts/external-mcp.ts', 'mcpSourceInput', 'transport'],

@@ -37,7 +37,7 @@ function DeckList({ bridge }: { bridge: DecksBridge }) {
   </section>;
 }
 
-export default function SlidesPage({ bridge }: { bridge?: OfficeBridge }) {
+export default function SlidesPage({ bridge, itemId }: { bridge?: OfficeBridge; itemId?: string }) {
   const t = useT();
   const [id, setId] = useState(() => deckIdFromHash(location.hash));
   useEffect(() => {
@@ -46,5 +46,6 @@ export default function SlidesPage({ bridge }: { bridge?: OfficeBridge }) {
     return () => window.removeEventListener('hashchange', read);
   }, []);
   if (!bridge) return <p role="status">{t('Slides are unavailable.')}</p>;
-  return id ? <DeckEditor key={id} bridge={bridge} id={id} /> : <DeckList bridge={bridge.decks} />;
+  const item = itemId ?? id;
+  return item ? <DeckEditor key={item} bridge={bridge} id={item} /> : <DeckList bridge={bridge.decks} />;
 }

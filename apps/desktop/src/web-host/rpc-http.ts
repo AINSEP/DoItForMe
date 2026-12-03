@@ -8,6 +8,7 @@ import { pipeline } from 'node:stream/promises';
 import type { ReadableStream } from 'node:stream/web';
 import { encode } from '@msgpack/msgpack';
 import { redactSecrets } from '../contracts/redaction.ts';
+import { FILES_CHANNELS } from '../features/files/contracts/index.ts';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
 import { LIBRARY_CHANNELS } from '../contracts/library.ts';
 import { PDF_CHANNELS } from '../contracts/pdf.ts';
@@ -50,6 +51,10 @@ async function sendVideo({ res, value, media }: Reply & { media: Ports['media'] 
 }
 
 function prepareInput({ channel, input, files }: { channel: string; input: unknown; files: string[] }) {
+  if (channel === FILES_CHANNELS.drop) {
+    const folderId = (input as { folderId?: unknown } | null)?.folderId;
+    return { paths: files, ...(folderId === undefined ? {} : { folderId }) };
+  }
   if (channel !== LIBRARY_CHANNELS.drop) return input;
   // Renderer-supplied paths never reach the file-system handler.
   const taskId = (input as { taskId?: unknown } | null)?.taskId;
@@ -75,6 +80,10 @@ function transferDirectory({ req, channel }: { req: IncomingMessage; channel: st
   return channel === backupChannels.download || channel === PDF_CHANNELS.save || channel === COMMAND_CHANNELS.invoke || channel === LIBRARY_CHANNELS.request || req.headers['content-type']?.startsWith('multipart/form-data;');
 }
 
+function fileDownload({ channel, input }: { channel: string; input: unknown }) {
+  return channel === FILES_CHANNELS.request && (input as { type?: unknown } | null)?.type === 'download';
+}
+
 export function createRpcHandler({ ipc, media }: { ipc: Ipc; media: Ports['media'] }, { temp = tmpdir } = {}) {
   const pending = new Set<Promise<void>>();
   const perform = async ({ req, res, channel, client }: Request) => {
@@ -84,6 +93,9 @@ export function createRpcHandler({ ipc, media }: { ipc: Ipc; media: Ports['media
         directory = await mkdtemp(path.join(temp(), 'difm-transfer-'));
       }
       const { input, files } = await readInvocation({ req, channel, directory: directory ?? '' });
+      if (fileDownload({ channel, input })) {
+        directory = await mkdtemp(path.join(temp(), 'difm-transfer-'));
+      }
       const scope: Invocation = { client, files, ...(directory ? { directory } : {}) };
       const value: unknown = await ipc.invoke({ channel, input: prepareInput({ channel, input, files }), scope });
       if (scope.download) await sendDownload({ res, value, file: scope.download });

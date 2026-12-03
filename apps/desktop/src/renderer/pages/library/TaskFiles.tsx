@@ -3,7 +3,7 @@ import { useT } from '@jini-ai/ui';
 import { useCallback, useState } from 'react';
 import type { LibraryItem, LibraryLink } from '@difm/library';
 import type { LibraryBridge } from '../../../contracts/library.ts';
-import { LibraryItemDialog } from './LibraryItemDialog.tsx';
+import { openLibraryFile } from '../../../features/files/renderer/index.ts';
 import { importMessage, useLibraryAction, useLibraryQuery, type LibrarySurface } from './library-state.ts';
 import './library.css';
 
@@ -52,12 +52,10 @@ function LinkedFileResults({ page, ...ports }: Omit<Parameters<typeof LinkedFile
   </>;
 }
 
-export function TaskFiles({ taskId, library, pdf }: LibrarySurface & { taskId: string }) {
+export function TaskFiles({ taskId, library }: LibrarySurface & { taskId: string }) {
   const { t, locale } = useFormats();
   const page = useLinkedFiles({ taskId, library });
   const action = useLibraryAction();
-  const [selected, setSelected] = useState<string>();
-  const item = page.page?.items.find(({ id }) => id === selected);
   const pick = () => action.run({ work: async () => importMessage(await library.request({ type: 'pick', taskId }), t, locale) });
   return <section className="difm-library-task">
     <div className="difm-library-controls"><h3>{t('Linked files')}</h3>
@@ -65,7 +63,6 @@ export function TaskFiles({ taskId, library, pdf }: LibrarySurface & { taskId: s
     </div>
     {action.status && <p role="status">{t(action.status)}</p>}
     {action.error && <p role="alert">{t(action.error)}</p>}
-    <LinkedFileResults page={page} link={{ kind: 'task', targetId: taskId }} library={library} action={action} onOpen={setSelected} />
-    {item && <LibraryItemDialog key={item.id} item={item} library={library} pdf={pdf} onClose={() => setSelected(undefined)} />}
+    <LinkedFileResults page={page} link={{ kind: 'task', targetId: taskId }} library={library} action={action} onOpen={openLibraryFile} />
   </section>;
 }

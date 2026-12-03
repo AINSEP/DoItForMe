@@ -105,7 +105,7 @@ function workspaceGuidance(scope: Pick<DesktopRunScope, 'workspace'> | null, too
   const { workspace } = scope;
   return [
     describeWorkspace(workspace),
-    tools && 'If asked to switch tabs, invoke navigation.selectSection. Its result acknowledges the request.',
+    tools && 'For the Folders workspace, use files.open to open an item in the Viewer and files.back to return to its folder. For sections within a workspace page, use navigation.selectSection.',
     workspace.page === 'secrets' && 'The Secrets page shows masked summaries only. Use the secure credential card for a new or replacement credential.',
   ].filter(Boolean).join(' ');
 }
@@ -121,8 +121,12 @@ function editorFromRoute({ workspace, activeOfficeId, activeViewId }: DesktopRun
   const page = workspace?.page;
   if (page === 'slides' && workspace?.recordId) return 'deck';
   if (page === 'design') return 'design';
-  if (activeOfficeId) return page === 'office-sheets' ? 'sheet' : 'doc';
+  if (activeOfficeId) return officeEditorKind(workspace);
   if (activeViewId) return 'page';
+}
+
+function officeEditorKind(workspace?: WorkspaceContext) {
+  return workspace?.page === 'office-sheets' || workspace?.viewer?.active?.preview === 'sheet' ? 'sheet' : 'doc';
 }
 
 function activeEditorGuidance(scope: DesktopRunScope | null) {

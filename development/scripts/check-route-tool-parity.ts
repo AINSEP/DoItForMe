@@ -44,7 +44,8 @@ function rendererRoutes() {
   for (const panel of viewPanels(pinned as Parameters<typeof viewPanels>[0])) routes.add(`route /${panel.id}`);
   for (const route of [
     '/', '/chat?conversation=:id', '/chat?conversation=:id&message=:id', '/schedules?run=:cursor',
-    '/library/:id', '/pdfs/:id', '/pdfs/:id/sign', '/notes/:id', '/office-docs?id=:id', '/slides/:id',
+    '/files', '/files/:id', '/files?all=1', '/files?folder=:id', '/folders/:id',
+    '/library/:id', '/library-media/:id', '/pdfs/:id', '/pdfs/:id/sign', '/notes/:id', '/office-docs?id=:id', '/office-sheets?id=:id', '/slides/:id',
     '/action-items?item=:id', '/tasks/:id', '/tasks?task=:id', '/tasks?type=:type', '/tasks?status=:status',
     '/tasks?offset=:offset', '/tasks-:type?offset=:offset', '/work-inbox?offset=:offset', '/tasks?layout=board', '/tasks?panel=references', '/tasks-:type?task=:id', '/tasks-:type?status=:status',
     '/tasks-:type?layout=board', '/tasks-:type?panel=references', '/work-inbox?task=:id',
@@ -52,6 +53,16 @@ function rendererRoutes() {
     '/work-inbox?phoneRun=:id', '/views?view=:id',
   ]) {
     routes.add(`route ${route}`);
+  }
+  for (const origin of ['', 'folder=:id']) {
+    const query = new URLSearchParams(origin);
+    for (const [item, viewer] of [[false, false], [true, false], [false, true], [true, true]]) {
+      const params = new URLSearchParams(query);
+      if (item) params.set('item', ':key');
+      if (viewer) params.set('tab', 'viewer');
+      const suffix = decodeURIComponent(params.toString());
+      if (suffix) routes.add(`route /folders?${suffix}`);
+    }
   }
   return routes;
 }

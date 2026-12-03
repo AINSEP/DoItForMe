@@ -178,11 +178,11 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'pdf.finish_signing': 'finish finalize save signed PDF certificate approval',
   'skill.create': 'create new make save add skill from this chat reusable procedure workflow SKILL.md learn weekly review' };
 
-function commandCatalog({ registry, installedKeywords }: { registry: DesktopRegistry; installedKeywords: () => Record<string, string>[] }) {
+function commandCatalog({ registry, installedKeywords, keywords }: { registry: DesktopRegistry; installedKeywords: () => Record<string, string>[]; keywords?: Record<string, string> }) {
   return desktopCatalog({ list: () => registry.list().map(({ id, description, inputSchema, outputSchema, risk }) =>
       ({ id, description, inputSchema, outputSchema, readOnly: risk === 'read' })),
     keywords: () => mergeKeywordMaps({ maps: [
-      { ...legacyKeywords, ...desktopKeywords },
+      { ...legacyKeywords, ...desktopKeywords, ...keywords },
       ...installedKeywords().map((declaration) => Object.fromEntries(Object.entries(declaration).flatMap(([raw, words]) => {
         const id = resolveCommandId(raw);
         return registry.describe(id) ? [[id, words]] : [];
@@ -190,10 +190,10 @@ function commandCatalog({ registry, installedKeywords }: { registry: DesktopRegi
     ] }) });
 }
 
-export function buildCommandTools({ registry, scopeOf, installedKeywords, guidance }: {
-  registry: DesktopRegistry; scopeOf: Scope; installedKeywords: () => Record<string, string>[]; guidance?: CommandGuidance;
+export function buildCommandTools({ registry, scopeOf, installedKeywords, guidance, keywords }: {
+  registry: DesktopRegistry; scopeOf: Scope; installedKeywords: () => Record<string, string>[]; guidance?: CommandGuidance; keywords?: Record<string, string>;
 }) {
-  const catalog = commandCatalog({ registry, installedKeywords });
+  const catalog = commandCatalog({ registry, installedKeywords, keywords });
   const suggest: Suggest = (query, permitted) => catalog.search({ query: query.replace(/[._-]+/gu, ' ') }, { limit: 40 })
     .map(({ id }) => id).filter(permitted).slice(0, 3);
   const access = (context: ToolExecutionContext, options?: ToolExecutionOptions) => session({ registry, scopeOf, suggest, context, options, guidance });

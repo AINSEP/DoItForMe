@@ -50,6 +50,9 @@ import { customPanelId, fallbackViewPanel, isWorkspacePageRoute, viewsPanelId } 
 import { slidesPanelId } from './pages/slides/routes.ts';
 import { PDFS_PANEL_ID } from './pages/pdfs/routes.ts';
 import { designPanelId } from './pages/design/routes.ts';
+import { FoldersWorkspace, useViewerSession } from '../features/files/renderer/index.ts';
+import { usePageHash } from './pages/notes/shared.ts';
+import { FILES_PANEL_ID } from '../features/files/contracts/index.ts';
 import { useAudioSettings } from './audio/use-audio-settings.ts';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useAgentInventory } from './hooks/use-agent-inventory.ts';
@@ -111,7 +114,8 @@ export function App({ model: baseModel, bridge }: AppProps) {
   useWorkspaceModalFocus();
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
   useLegacyOfficeRoute();
-  const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute, aliases: libraryRouteAliases });
+  const { fileViewer, filePage } = useFileWorkspace(bridge, saved);
+  const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute, aliases: workspaceRouteAliases });
   const panel = workspacePanel(model, activeId);
   const version = useAppVersion({ bridge });
   const { activity, phoneRuns, chat, appData, pdf, memory, notes, library, sheets, schedules, calendar, notifications, messaging, views, commands, audio, plugins, secrets, backups, trash, logins } = bridge ?? {};
@@ -120,16 +124,10 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const audioState = useAudioSettings({ audio, plugins });
   const { setupModal, openSetup, sample } = useWorkspaceSetup({ bridge, presentation });
   const chatPage = activeId === HOME_PANEL_ID;
-  const { assistantButton, dockOpen, toggle, closeChat, expandChat, setDockOpen } = useChatDock(chatPage, commands);
+  const { assistantButton, dockOpen, toggle, closeChat, expandChat, setDockOpen } = useChatDock(chatPage, fileViewer, commands);
   const placement = useAssistantCorner();
-  const moveAssistant = placement.apply;
-  const showAssistant = useCallback((action: AssistantAction) => {
-    if (action.type === 'move') { moveAssistant(action.corner); return; }
-    if (chatPage) return;
-    if (action.type === 'close') closeChat();
-    else setDockOpen(true);
-  }, [chatPage, closeChat, moveAssistant, setDockOpen]);
-  const viewPage = renderOffice(activeId, views) ?? renderSpecialPage({ activeId, panel, bridge, views, saved });
+  const showAssistant = useAssistantAction(chatPage, placement.apply, closeChat, setDockOpen);
+  const viewPage = renderActivePage({ activeId, panel, bridge, views, saved, filePage });
   const [secretsVersion, refreshSecrets] = useState(0);
   const manageSecrets = () => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); };
   return (
@@ -144,7 +142,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
         <main className="difm-main" data-chat-page={chatPage} id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-frame" data-corner={placement.corner}>
             <AssistantLauncher button={assistantButton} open={dockOpen} toggle={() => toggle(dockOpen)} placement={placement} />
-            <div className="difm-page-content" key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
+            <div className="difm-page-content" data-file-workspace={Boolean(filePage)} key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
               {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} calendar={calendar} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash }} activity={activity} phoneRuns={phoneRuns} />}
             </div>
           </div>}
@@ -158,6 +156,22 @@ export function App({ model: baseModel, bridge }: AppProps) {
   );
 }
 
+function useAssistantAction(chatPage: boolean, move: ReturnType<typeof useAssistantCorner>['apply'], close: () => void, setOpen: (open: boolean) => void) {
+  return useCallback((action: AssistantAction) => {
+    if (chatPage) return;
+    if (action.type === 'move') move(action.corner);
+    else if (action.type === 'close') close();
+    else setOpen(true);
+  }, [chatPage, close, move, setOpen]);
+}
+
+const workspaceRouteAliases = new Map([...libraryRouteAliases, ['files', FILES_PANEL_ID]]);
+
+function useFileWorkspace(bridge: DifmBridge | undefined, saved: ReturnType<typeof useSavedViews>) {
+  const viewer = useViewerSession(usePageHash(), bridge);
+  return { fileViewer: viewer.viewing && Boolean(bridge?.files), filePage: renderFileWorkspace(bridge, viewer, saved) };
+}
+
 function SkipLink() {
   const t = useT();
   return (
@@ -169,10 +183,11 @@ function SkipLink() {
 
 const assistantDockSessionKey = 'difm.assistant.dock';
 
-function useChatDock(chatPage: boolean, commands: DifmBridge['commands']) {
+function useChatDock(chatPage: boolean, fileViewer: boolean, commands: DifmBridge['commands']) {
   const assistantButton = useRef<HTMLButtonElement>(null);
   const [dockOpen, setDockOpen] = useState(() => sessionStorage.getItem(assistantDockSessionKey) === 'open');
   useOfficeAssistant(setDockOpen);
+  useEffect(() => { if (fileViewer) setDockOpen(true); }, [fileViewer]);
   const closeChat = useCallback(() => {
     setDockOpen(false);
     assistantButton.current?.focus();
@@ -265,6 +280,26 @@ function renderDesignPage(id: string, bridge: DifmBridge | undefined) {
   </Suspense></AdminPresentation>;
 }
 
+const PdfFile = lazy(() => import('./pages/pdf/PdfFile.tsx'));
+const OfficeFileEditor = lazy(() => import('./pages/office/OfficePage.tsx').then(({ OfficeFileEditor }) => ({ default: OfficeFileEditor })));
+
+function ViewerLoading() {
+  const t = useT();
+  return <p className="difm-file-viewer-notice" role="status">{t('Opening file…')}</p>;
+}
+
+function renderFileWorkspace(bridge: DifmBridge | undefined, session: ReturnType<typeof useViewerSession>, saved: ReturnType<typeof useSavedViews>) {
+  if ((!session.place && !session.route) || !bridge?.files) return;
+  const { files, library, pdf, views, decks, design, notes, tasks, chat } = bridge;
+  return <Suspense fallback={<ViewerLoading />}><FoldersWorkspace session={session} ports={{ files, library, pdf, views, decks, design, notes }} tasks={tasks} conversations={chat.history} editors={{
+    deck: (itemId) => <Suspense fallback={<SlidesLoading />}><SlidesPage itemId={itemId} bridge={decks && { decks, library, sheets: bridge.sheets }} /></Suspense>,
+    board: (itemId) => <Suspense fallback={<DesignLoading />}><DesignPage itemId={itemId} bridge={design} /></Suspense>,
+    page: (pinnedId) => views && <AdminPresentation><ViewsPage bridge={views} saved={saved} pinnedId={pinnedId} /></AdminPresentation>,
+    pdf: (file) => <Suspense fallback={<ViewerLoading />}><PdfFile {...file} bridge={pdf} /></Suspense>,
+    office: ({ onOpen, ...file }) => views && <Suspense fallback={<ViewerLoading />}><OfficeFileEditor {...file} onOpen={onOpen} bridge={views} /></Suspense>,
+  }} /></Suspense>;
+}
+
 function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: DifmBridge['views']; saved: ReturnType<typeof useSavedViews> }) {
   if (panel.id === customPanelId && bridge) return <AdminPresentation><CustomPage bridge={bridge} pages={saved.views} error={saved.error} /></AdminPresentation>;
   if (bridge && pluginPageRoute.safeParse(panel.id).success) {
@@ -276,10 +311,11 @@ function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: D
   return <AdminPresentation><ViewsPage bridge={bridge} saved={saved} pinnedId={panel.render.savedViewId} /></AdminPresentation>;
 }
 
-function renderSpecialPage({ activeId, panel, bridge, views, saved }: Omit<Parameters<typeof renderViewsPage>[0], 'bridge'> & {
-  activeId: string; bridge?: DifmBridge; views?: DifmBridge['views'];
+function renderActivePage({ activeId, panel, bridge, views, saved, filePage }: Omit<Parameters<typeof renderViewsPage>[0], 'bridge'> & {
+  activeId: string; bridge?: DifmBridge; views?: DifmBridge['views']; filePage?: ReturnType<typeof renderFileWorkspace>;
 }) {
-  return renderSlidesPage(activeId, bridge) ?? renderDesignPage(activeId, bridge) ?? renderViewsPage({ panel, bridge: views, saved });
+  return filePage ?? renderOffice(activeId, views) ?? renderSlidesPage(activeId, bridge) ?? renderDesignPage(activeId, bridge)
+    ?? renderViewsPage({ panel, bridge: views, saved });
 }
 
 function ToolbarKeys({ bridge, managed }: { bridge?: DifmBridge; managed: () => void }) {
@@ -298,16 +334,15 @@ const PdfsPage = lazy(() => import('./pages/pdfs/PdfsPage.tsx'));
 
 const OfficePage = lazy(() => import('./pages/office/OfficePage.tsx'));
 
-function renderLocalFilePage({ panel, pdf, library, sheets, notes, chat, tasks, t }: {
-  panel: DifmPanel; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; tasks?: TasksBridge;
-  notes?: NotesBridge; chat?: ChatBridge; t: ReturnType<typeof useT>;
+function renderLocalFilePage({ panel, pdf, library, t }: {
+  panel: DifmPanel; pdf?: PdfBridge; library?: LibraryBridge; t: ReturnType<typeof useT>;
 }) {
   if (panel.id === PDFS_PANEL_ID && library && pdf) return <AdminPresentation>
     <Suspense fallback={<p role="status">{t('Loading PDFs…')}</p>}><PdfsPage library={library} pdf={pdf} /></Suspense>
   </AdminPresentation>;
   if ((panel.id === LIBRARY_PANEL_ID || panel.id === MEDIA_PANEL_ID) && library && pdf) return <AdminPresentation>
     <Suspense fallback={<p role="status">{t('Loading Library…')}</p>}>
-      <LibraryPage library={library} pdf={pdf} tasks={tasks} sheets={sheets} notes={notes} conversations={chat?.history} />
+      <LibraryPage library={library} />
     </Suspense>
   </AdminPresentation>;
 }
@@ -333,7 +368,7 @@ function WorkspacePage({ panel, context, activity, phoneRuns, tasks, pdf, librar
   if (panel.id === 'trash') return <Trash bridge={context.trash} />;
   const workPage = renderWorkPage({ panel, notes, memory, schedules, calendar, tasks: tasks.bridge, chat, t });
   if (workPage) return workPage;
-  const filePage = renderLocalFilePage({ panel, library, pdf, sheets, notes, chat, tasks: tasks.bridge, t });
+  const filePage = renderLocalFilePage({ panel, library, pdf, t });
   if (filePage) return filePage;
   const view = panel.render.taskView;
   if (view) return <AdminPresentation>

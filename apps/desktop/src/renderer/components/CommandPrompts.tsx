@@ -6,10 +6,15 @@ import type { AssistantAction } from '../../contracts/assistant-context.ts';
 import type { LoginsBridge } from '../../contracts/logins.ts';
 import type { CommandBridge, CommandUiState } from '../../contracts/commands.ts';
 
+function applyNavigation(previous: string | null | undefined, navigation: CommandUiState['navigation']) {
+  if (previous !== undefined && navigation && navigation.id !== previous) location.hash = '/' + navigation.page;
+  return navigation?.id ?? null;
+}
+
 function useCommandState(bridge: CommandBridge | undefined, showAssistant: (action: AssistantAction) => void) {
   const [state, setState] = useState<CommandUiState>({ approvals: [], navigation: null });
   const lastAssistant = useRef<string | null | undefined>(undefined);
-  const lastNavigation = useRef<string | null>(null);
+  const lastNavigation = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     if (!bridge) return;
     let active = true;
@@ -22,10 +27,7 @@ function useCommandState(bridge: CommandBridge | undefined, showAssistant: (acti
         const assistant = next.assistant;
         if (lastAssistant.current !== undefined && assistant && assistant.id !== lastAssistant.current) showAssistant(assistant.action);
         lastAssistant.current = assistant?.id ?? null;
-        if (next.navigation && next.navigation.id !== lastNavigation.current) {
-          lastNavigation.current = next.navigation.id;
-          location.hash = '/' + next.navigation.page;
-        }
+        lastNavigation.current = applyNavigation(lastNavigation.current, next.navigation);
       }).catch(() => {});
     };
     const unsubscribe = bridge.onChanged({ listener: refresh });

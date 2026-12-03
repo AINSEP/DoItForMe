@@ -123,7 +123,7 @@ async function dropFiles({ page, step }) {
     if (!item) throw new Error(`Seed file ${f.name} did not show up in the Library.`);
     const spec = step.drop.find((d) => d.name === f.name);
     if (spec.tags) await bridge({ page, call: 'library.request', input: { type: 'tags', id: item.id, tags: spec.tags } });
-    found.push(step.office ? await bridge({ page, call: 'views.request', input: { type: 'office', command: { type: 'library', id: item.id } } }) : item);
+    found.push(step.office ? await bridge({ page, call: 'views.request', input: { type: 'office', command: { type: 'library', id: item.id } } }) : { ...item, key: `library:${item.id}` });
   }
   return found.length === 1 ? found[0] : found;
 }
