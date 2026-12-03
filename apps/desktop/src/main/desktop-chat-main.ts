@@ -59,6 +59,7 @@ import type { DesktopNotesWiring } from './notes-wiring.ts';
 import type { DesktopMemory } from './memory-wiring.ts';
 import { buildWorkspaceSectionTool } from './workspace-tools.ts';
 import { deckGuidance } from './slides/tools.ts';
+import { designGuidance } from './design/guidance.ts';
 import { bindViewPlacement, buildViewTools } from './views/tools.ts';
 import { registerPluginInvocationCommands } from './plugins/invoke-tool.ts';
 import { registerPluginActions } from './plugins/actions.ts';
@@ -340,7 +341,7 @@ function startHost({ registry, runtime, userData, appVersion, conversations, eve
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
       skillInstructions: (prompt, scopedTools) => selectedSkillInstructions(packages, prompt, scopedTools),
       isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + describeLearnedSkills({ skills })
-        + (scope.scheduled || scope.channelMessage || scope.phone ? '' : taskGuidance(scope) + embeddedGuidance + (library ? libraryGuidance + sheetGuidance + scanGuidance : '') + ' ' + deckGuidance) }),
+        + (scope.scheduled || scope.channelMessage || scope.phone ? '' : taskGuidance(scope) + embeddedGuidance + (library ? libraryGuidance + sheetGuidance + scanGuidance : '') + ' ' + deckGuidance + ' ' + designGuidance) }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.4' },
       createReporter: desktopReporter,

@@ -5,7 +5,7 @@ const pageNames = {
   chat: 'Chat', 'work-inbox': 'Inbox', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
   schedules: 'Schedules', memory: 'Memory', tasks: 'All Tasks',
   'task-type': 'Task list',
-  playground: 'Playground', slides: 'Office Slides', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
+  playground: 'Playground', design: 'Studio Design', slides: 'Office Slides', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
   'agent-plugins': 'Agent Plugins', skills: 'Skills', integrations: 'Integrations', settings: 'Settings', secrets: 'Secrets', activity: 'Activity', trash: 'Trash',
 } as const;
 
@@ -66,7 +66,7 @@ function recordFor(route: string, record: string | undefined, query: URLSearchPa
   const key = recordQuery.get(route);
   if (key) return query.get(key);
   if (route.startsWith('tasks') || route === 'work-inbox') return query.get('task');
-  return route === 'slides' || route === 'notes' || route === 'library' || routes.has(route) ? record : undefined;
+  return route === 'slides' || route === 'design' || route === 'notes' || route === 'library' || routes.has(route) ? record : undefined;
 }
 
 export function describeWorkspace({ page, section, recordId, taskTypeId }: WorkspaceContext) {

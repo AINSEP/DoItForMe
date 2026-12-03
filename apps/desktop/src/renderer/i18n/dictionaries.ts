@@ -1,5 +1,6 @@
 import { actionModesEn, actionModesEs } from '../pages/action-modes/action-modes-i18n.ts';
 import { slidesEs } from '../pages/slides/slides-i18n.ts';
+import { designEs } from '../pages/design/design-i18n.ts';
 import { officeEs } from '../pages/office/office-i18n.ts';
 import { trashEs } from '../pages/trash-i18n.ts';
 import { skillsEs } from '../pages/skills/skills-i18n.ts';
@@ -65,6 +66,7 @@ export const dictionaries = {
     trashEs,
     officeEs,
     slidesEs,
+    designEs,
     browserEs,
     dialogEs,
     playgroundEs,

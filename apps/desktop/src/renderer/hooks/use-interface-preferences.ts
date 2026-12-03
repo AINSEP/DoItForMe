@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { SortableOrderPort } from '@difm/sortable-nav/react';
 import { useI18n } from '@jini-ai/ui';
 import { resolveLocale } from '../i18n/locales.ts';
 import { useThemePreference } from '@jini-ai/ui/app-shell';
 import { displaySettings, type AppDataBridge, type DisplaySettings, type DisplayUpdates } from '../../contracts/app-data.ts';
-import { defaultSidebarOrder, type SidebarRequest, type SidebarSection } from '../../contracts/sidebar.ts';
+import type { SidebarRequest, SidebarSection } from '../../contracts/sidebar.ts';
+import { sidebarRequestFor } from '../nav/sidebar-layout.ts';
 import { readLegacySidebar } from '../nav/sidebar-preferences.ts';
 
 export type InterfacePreference = 'wrapTabs';
@@ -18,6 +20,16 @@ function readLegacyDisplay(): DisplaySettings {
     chatHistoryOpen: localStorage.getItem('difm-chat-history-open') !== 'false',
     ...readLegacySidebar(),
   };
+}
+
+/** Where the sidebar order lives: the profile database, changed only through the sidebar commands. */
+function sidebarOrderPort(bridge: AppDataBridge): SortableOrderPort {
+  const port: SortableOrderPort = {
+    load: async () => (await bridge.readDisplay(readLegacyDisplay())).sidebarOrder,
+    save: ({ command }) => bridge.changeSidebar(sidebarRequestFor(command)),
+  };
+  const subscribe = bridge.onDisplayChanged;
+  return subscribe ? { ...port, subscribe: (listener) => subscribe({ listener }) } : port;
 }
 
 const themeStorage = { getItem: () => readLegacyDisplay().theme, setItem: () => {} };
@@ -77,6 +89,7 @@ export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | un
     window.addEventListener('languagechange', sync);
     return () => window.removeEventListener('languagechange', sync);
   }, [display.locale, setLocale]);
+  const orderPort = useMemo(() => bridge && sidebarOrderPort(bridge), [bridge]);
   const changePreference = ({ name, value }: { name: InterfacePreference; value: boolean }) => save({ [name]: value });
   return { preferences: display, changePreference, saveError: saveError && t(saveError),
     onLocaleChange: (locale: DisplaySettings['locale']) => save({ locale }),
@@ -84,7 +97,7 @@ export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | un
     sidebar: {
       collapsed: display.sidebarCollapsed ?? false,
       sections: display.sidebarSections ?? {},
-      order: display.sidebarOrder ?? defaultSidebarOrder,
+      orderPort,
       changeOrder: bridge ? changeSidebar : undefined,
       setCollapsed: (sidebarCollapsed: boolean) => save({ sidebarCollapsed }),
       setSection: (section: SidebarSection, open: boolean) => save({ sidebarSections: { [section]: open } }),

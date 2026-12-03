@@ -226,6 +226,29 @@
         "deck.export"
       ]
     },
+    "ipc difm:design:changed": {
+      "chatless": "Design board change notification."
+    },
+    "ipc difm:design:request": {
+      "note": "Chat edits boards with typed design commands; layout, thumbnail and markup saves are owner-only canvas writes.",
+      "tools": [
+        "design.board.create",
+        "design.board.list",
+        "design.board.open",
+        "design.board.rename",
+        "design.board.delete",
+        "design.style.set",
+        "design.screen.add",
+        "design.screen.update",
+        "design.screen.duplicate",
+        "design.screen.remove",
+        "design.screen.capture",
+        "design.sketch.add",
+        "design.image.place",
+        "design.annotate",
+        "design.export"
+      ]
+    },
     "ipc difm:library:changed": {
       "chatless": "Library change notification."
     },
@@ -1128,6 +1151,14 @@
         "navigation.open"
       ],
       "note": "Custom includes saved pages and enabled plugin task pages. Task pages keep their existing tasks-:type routes."
+    },
+    "route /design": {
+      "note": "Chat builds boards with typed design commands.",
+      "tools": [
+        "design.board.list",
+        "design.board.create",
+        "design.board.open"
+      ]
     },
     "route /integrations": {
       "note": "Discovery is scoped to granted tools. Setup is owner-controlled.",
