@@ -141,7 +141,7 @@ function nativeViewRequest(input: ViewRequest): input is NativeRequest {
 
 export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: Ports & {
   registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
-} & Pick<EmbeddedSources, 'library' | 'files'>) {
+} & Pick<EmbeddedSources, 'library' | 'files'> & Parameters<typeof registerDocumentCommands>[1]) {
   registerSavedViewCommands({ registry, ...ports });
   registerDocumentCommands(registry, ports);
   const nameFor = (type: ViewRequest['type']) => 'view.' + (type === 'get' ? 'readLocal' : type);

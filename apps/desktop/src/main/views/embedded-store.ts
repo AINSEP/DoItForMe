@@ -30,6 +30,7 @@ export function bindEditorStore(db: DatabaseSync, changed: () => void) {
   const reset = db.prepare('UPDATE embedded_editor_log SET undone = 1 WHERE key = ? AND undone = 0');
   const latest = (key: string) => db.prepare('SELECT seq, revision, label, before, before_pending FROM embedded_editor_log WHERE key = ? AND undone = 0 ORDER BY seq DESC LIMIT 1').get(key) as Log | undefined;
   const accepted = db.prepare('SELECT before FROM embedded_editor_log WHERE key = ? AND undone = 0 ORDER BY seq DESC LIMIT 1 OFFSET ?');
+  const pending = db.prepare('SELECT label FROM embedded_editor_log WHERE key = ? AND undone = 0 ORDER BY seq DESC LIMIT ?');
   const acceptedContent = (key: string, state: State): EmbeddedContent => {
     if (!state.pending) return state.content;
     const row = accepted.get(key, state.pending - 1);
@@ -64,7 +65,9 @@ export function bindEditorStore(db: DatabaseSync, changed: () => void) {
     else if (input.undo) undo.run(input.undo.seq);
     else if (record) log.run(key, state.revision + 1, label, JSON.stringify(state.content), state.pending);
   };
-  return { get, open, latest, acceptedContent, snapshot, commit };
+  return { get, open, latest, acceptedContent, snapshot, commit,
+    pendingEdits: (key: string, count: number) => pending.all(key, count).map(({ label }) => String(label)).reverse(),
+  };
 }
 
 export type EditorStore = ReturnType<typeof bindEditorStore>;

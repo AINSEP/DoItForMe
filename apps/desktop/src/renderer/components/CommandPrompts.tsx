@@ -64,7 +64,7 @@ function CommandApproval({ bridge, proposal }: { bridge: CommandBridge; proposal
   const decline = t('Decline');
   const body = <>
     <p>{t(proposal.description)}</p>
-    {!preview && <p>{t('{command} · revision {revision}', { command: proposal.command, revision: proposal.revision })}</p>}
+    {!preview && <p>{proposal.command}</p>}
     <pre className="difm-confirm-detail">{preview?.detail ?? JSON.stringify(proposal.payload, null, 2)}</pre>
     {error && <p role="alert">{error}</p>}
   </>;

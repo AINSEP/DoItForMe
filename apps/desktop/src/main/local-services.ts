@@ -19,6 +19,7 @@ import { APP_DATA_CHANNELS } from '../contracts/app-data.ts';
 import { wireComputerUse } from './computer-use/wiring.ts';
 import type { ComputerControls } from './computer-use/session.ts';
 import { legacyInput, officeExportAction, rendererInvocation } from '../features/command-gate/main/index.ts';
+import { createOfficeSession } from '../features/office-session/main/index.ts';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
 import { createDesktopCommands, registerCommandIpc, userCall, command, type DesktopCommands, type DesktopRegistry } from './commands/service.ts';
 import { registerAction } from './commands/actions.ts';
@@ -332,6 +333,7 @@ function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, pack
     } catch { return false; }
   } });
   const editors = bindEmbeddedEditors({ ...sources, db, store, changed });
+  const officeSession = createOfficeSession();
   registry.register(command({ ...officeExportAction({
     read: editors.exportFile,
     check: ({ id, node }, chatId) => {
@@ -350,9 +352,9 @@ function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, pack
       return { name: item.name, reference: `LIB:${item.id}`, page: `#/library/${item.id}` };
     },
   }), output: z.unknown(), outputSchema: {} }));
-  registerViewsIpc({ registry, editors, pages, effects, bundles, store, records, catalog, templates, widgets, resolve, shell, ipcMain,
+  registerViewsIpc({ registry, editors, officeSession, pages, effects, bundles, store, records, catalog, templates, widgets, resolve, shell, ipcMain,
     library: sources.library, files: sources.files, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
-  return { store, records, catalog, templates, editors, widgetFrame, refreshPageAccess: pages.revokeUnavailable };
+  return { store, records, catalog, templates, editors, officeSession, widgetFrame, refreshPageAccess: pages.revokeUnavailable };
 }
 
 function sharedImages(library: Awaited<ReturnType<typeof startDesktopLibrary>>['library']) {

@@ -69,7 +69,7 @@ function tools({ commands, validateInput, selection, scopeOf, enabled, registry 
     return {
       descriptor: { ...definition, id, timeoutMs: id === 'tab.wait_for' ? 135_000 : 125_000 },
       policy: { authorize: ({ principal, run }) => principal.id === 'desktop-operator' && eligible({ runId: run.id }) ? 'allow' : 'deny' },
-      handler: async (context, options) => registry.invoke(id, context.input, { actor: 'agent', scope: eligible({ runId: context.run.id }) ?? context.run.id,
+      handler: async (context, options) => registry.invoke(id, context.input, { actor: 'agent', origin: 'ai-run', scope: eligible({ runId: context.run.id }) ?? context.run.id,
         turn: context.run.id, signal: context.signal, tool: { context, options } }),
     };
   });

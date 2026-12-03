@@ -30,7 +30,7 @@ export async function confirmAppDialog({ page }) {
 }
 
 /** Calls the renderer bridge (window.difm) the same way the app's own pages do, confirming any prompt it raises. */
-export async function bridge({ page, call, input }) {
+export async function bridge({ page, call, input, confirmDialogs = true }) {
   // Nested bridges (pdf.signing.update) walk every segment before the method name.
   const path = call.split('.');
   let done = false;
@@ -40,6 +40,7 @@ export async function bridge({ page, call, input }) {
     if (!target || typeof target[fn] !== 'function') throw new Error(`No bridge call ${path.join('.')}`);
     return JSON.parse(JSON.stringify((await target[fn](input)) ?? null));
   }, { path, input }).finally(() => { done = true; });
+  if (!confirmDialogs) return pending;
   pending.catch(() => {});
   while (!done) { await sleep(400); if (!done) await confirmAppDialog({ page }); }
   return pending;
@@ -110,7 +111,7 @@ async function fillPassword({ page, secret }) {
   return true;
 }
 
-async function waitTurn({ page, sec, autoApprove, secret, deadline, approvals, log }) {
+async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadline, approvals, log }) {
   let sawBusy = false;
   let idle = 0;
   while (Date.now() < deadline) {
@@ -119,6 +120,10 @@ async function waitTurn({ page, sec, autoApprove, secret, deadline, approvals, l
     if (autoApprove !== false) {
       const buttons = await findButtons({ page, pattern: autoApprove === 'deny' ? DENY : APPROVE });
       for (const b of buttons) {
+        if (duringApproval) {
+          await bridge({ page, call: duringApproval.call, input: duringApproval.input, confirmDialogs: false });
+          duringApproval = undefined;
+        }
         approvals.push({ kind: autoApprove === 'deny' ? 'denied' : 'approved', button: b.name, text: b.text });
         log(`  ${autoApprove === 'deny' ? 'deny' : 'approve'}: ${b.name} | ${b.text.slice(0, 120)}`);
         await page.locator(`[data-eval-seen="${b.id}"]`).click().catch((e) => log(`  click failed: ${e.message.split('\n')[0]}`));
@@ -152,7 +157,8 @@ async function send({ page, sec, text }) {
 
 /**
  * Runs one case's turns. Step kinds: { say }, { newChat: true }, { goto }, { bridge, input },
- * { acceptMemories: true }, { wait: seconds }, { click: "Button name" }.
+ * { acceptMemories: true }, { wait: seconds }, { click: "Accessible name", role?, download? }.
+ * A chat turn can also specify { duringApproval: { call, input } } before answering its first approval.
  */
 export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log, beforeTurn }) {
   const approvals = [];
@@ -169,7 +175,17 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
     if (step.newChat) { await newChat({ sec, page }); await pickEngine({ page, sec, engine, model: c.models?.[engine] }); continue; }
     if (step.bridge) { await bridge({ page, call: step.bridge, input: step.input }); continue; }
     if (step.wait) { await page.waitForTimeout(step.wait * 1000); continue; }
-    if (step.click) { await page.getByRole('button', { name: step.click, exact: true }).first().click(); await page.waitForTimeout(800); continue; }
+    if (step.click) {
+      const control = page.getByRole(step.role ?? 'button', { name: step.click, exact: true }).first();
+      if (step.download) {
+        const [download] = await Promise.all([page.waitForEvent('download', { timeout: 10_000 }), control.click()]);
+        const failure = await download.failure();
+        if (failure) throw new Error(`Download failed: ${failure}`);
+      } else await control.click();
+      await page.waitForTimeout(800);
+      for (const b of await findButtons({ page, pattern: APPROVE })) approvals.push({ kind: 'shown', button: b.name, text: b.text });
+      continue;
+    }
     if (step.acceptMemories) {
       const pending = await bridge({ page, call: 'memory.list', input: { state: 'candidate', query: '', offset: 0 } });
       for (const m of pending?.entries ?? []) {
@@ -184,7 +200,7 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
     log(`  turn ${n}: ${step.say.slice(0, 100)}`);
     await send({ page, sec, text: step.say });
     const autoApprove = step.autoApprove ?? c.autoApprove;
-    const r = await waitTurn({ page, sec, autoApprove, secret: step.secret, deadline: hardDeadline, approvals, log });
+    const r = await waitTurn({ page, sec, autoApprove, duringApproval: step.duringApproval, secret: step.secret, deadline: hardDeadline, approvals, log });
     turnTimes.push(Math.round((Date.now() - t0) / 100) / 10);
     const shot = path.join(shotsDir, `${key}-t${n}.png`);
     await page.screenshot({ path: shot }).catch(() => {});

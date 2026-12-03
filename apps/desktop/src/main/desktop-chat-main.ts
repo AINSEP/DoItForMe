@@ -73,7 +73,9 @@ import type { bindPhoneArtifacts } from './phone-artifacts.ts';
 import type { bindMessageTools } from './messaging-tools.ts';
 import type { BrowserCompanion } from './browser-tab/wiring.ts';
 
-type PageServices = Pick<Parameters<typeof buildViewTools>[0], 'store' | 'catalog' | 'templates' | 'records'> & { openPage?: (route: string) => unknown } & { editors?: EmbeddedEditors; openOffice: (route: string) => unknown };
+type PageServices = Pick<Parameters<typeof buildViewTools>[0], 'store' | 'catalog' | 'templates' | 'records'> & { openPage?: (route: string) => unknown } & {
+  editors?: EmbeddedEditors; openOffice: (route: string) => unknown; officeSession: Parameters<typeof buildEmbeddedTools>[0]['officeSession'];
+};
 
 function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   return createErrorReporter({
@@ -218,7 +220,17 @@ function chatEffectTools({ registry, scopeOf, library, views, pluginTools, exter
     buildWorkspaceSectionTool(scopeOf),
     ...(viewPorts ? buildViewTools(viewPorts) : []),
     ...(views?.editors ? buildEmbeddedTools({ ...views, editors: views.editors, chatForRun,
-      openOffice: (route, runId) => openWorkspaceTarget(scopeOf({ runId }), route, views.openOffice), activeViewForRun, activeOfficeForRun: (id) => scopeOf({ runId: id })?.activeOfficeId, selectionForRun: (id) => scopeOf({ runId: id })?.assistantContext?.object, liveDocumentForRun: (id) => scopeOf({ runId: id })?.liveDocument }) : []),
+      scopeForRun: (runId) => scopeOf({ runId }) ?? undefined,
+      openOffice: (route, runId) => {
+        const openPage = scopeOf({ runId })?.openPage;
+        if (openPage) openPage(route.slice(2));
+        else views.openOffice(route);
+      },
+      activateOffice: (route, runId) => {
+        const scope = scopeOf({ runId });
+        if (scope) updateRunWorkspace(scope, readWorkspaceContext(route));
+      },
+    }) : []),
     ...(library ? mediaTools({ scopeOf, ...library }) : []),
     ...buildWebTools({ read, active: (input) => Boolean(scopeOf(input)?.libraryChatId),
       log: ({ runId, origin, status }) => console.info('[difm] public GET', { runId, origin, status }) }),

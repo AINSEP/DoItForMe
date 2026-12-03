@@ -6,6 +6,7 @@ import { judge } from './judge.mjs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PDFDocument } from 'pdf-lib';
+import { strFromU8, unzipSync } from 'fflate';
 
 /** "~text" = case-insensitive contains, "/re/i" = regex, anything else = case-insensitive equality. */
 export function textMatch(pattern, value) {
@@ -90,6 +91,14 @@ const OUTCOME = {
     let hits = rows.filter((r) => textMatch(check.name, r.name) && (!check.kind || r.kind === check.kind) && (!check.fresh || Date.parse(r.created) >= since)
       && (!check.replyLink || replies.some((reply) => reply.includes(`](#/library/${r.id})`)))
       && (check.tags ?? []).every((t) => r.tags.some((x) => textMatch(t, x))));
+    if (check.docxContains) {
+      const content = await Promise.all(hits.map(async (row) => {
+        const bytes = await readFile(path.join(dataDir, 'library', row.sha256));
+        const xml = unzipSync(bytes, { filter: ({ name }) => name === 'word/document.xml' })['word/document.xml'];
+        return xml && strFromU8(xml).includes(check.docxContains);
+      }));
+      hits = hits.filter((_, index) => content[index]);
+    }
     if (check.pages !== undefined) {
       const counted = await Promise.all(hits.filter((r) => r.mime === 'application/pdf').map(async (r) => {
         const bytes = await readFile(path.join(dataDir, 'library', r.sha256));

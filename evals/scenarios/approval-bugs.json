@@ -1,0 +1,193 @@
+{
+  "page": "Approval and active editors",
+  "route": "office-docs",
+  "cases": [
+    {
+      "id": "approval-owner-toggle-and-download",
+      "title": "Owner plugin toggle and Library download run without command approval",
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": false
+          }
+        },
+        {
+          "drop": [
+            {
+              "name": "Approval Practice.pdf",
+              "lines": [
+                "A fake Library download for the approval regression."
+              ]
+            }
+          ]
+        }
+      ],
+      "turns": [
+        {
+          "goto": "agent-plugins"
+        },
+        {
+          "click": "Enable Action Items",
+          "role": "switch"
+        },
+        {
+          "goto": "library"
+        },
+        {
+          "click": "Approval Practice.pdf"
+        },
+        {
+          "click": "Save a copy",
+          "download": true
+        }
+      ],
+      "checks": [
+        {
+          "type": "approvals",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE command = 'plugin.enable' AND actor = 'user' AND risk = 'external' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE command = 'library.export' AND actor = 'user' AND risk = 'external' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        }
+      ]
+    },
+    {
+      "id": "approval-ai-plugin-toggle",
+      "title": "An AI-initiated plugin toggle asks for approval",
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": false
+          }
+        }
+      ],
+      "turns": [
+        {
+          "say": "Enable the installed Action Items plugin using plugin.enable. Confirm that it is enabled after the approval is answered."
+        }
+      ],
+      "checks": [
+        {
+          "type": "approvals",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE command = 'plugin.enable' AND actor = 'agent' AND risk = 'external' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        }
+      ]
+    },
+    {
+      "id": "approval-survives-sidebar-move",
+      "title": "Approve a plugin change after the owner reorders the sidebar",
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": false
+          }
+        }
+      ],
+      "turns": [
+        {
+          "say": "Enable the installed Action Items plugin using plugin.enable. Confirm that it is enabled after the approval is answered.",
+          "duringApproval": {
+            "call": "appData.changeSidebar",
+            "input": {
+              "action": "move",
+              "move": {
+                "kind": "item",
+                "item": "memory",
+                "section": "work",
+                "anchor": "schedules",
+                "position": "before"
+              }
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "type": "approvals",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE command = 'plugin.enable' AND actor = 'agent' AND risk = 'external' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE command = 'sidebar.move' AND actor = 'user' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        }
+      ]
+    },
+    {
+      "id": "approval-doc-open-read",
+      "title": "Read the live Doc with empty input immediately after opening it",
+      "seed": "home",
+      "turns": [
+        {
+          "say": "Find Team Offsite Plan using doc.list. Open it using doc.open, wait for that command to finish, then call doc.read with exactly {} in the same turn. What is the conference center named?"
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations o JOIN command_operations r ON r.turn = o.turn WHERE o.command = 'doc.open' AND r.command = 'doc.read' AND o.actor = 'agent' AND r.actor = 'agent' AND o.state = 'applied' AND r.state = 'applied' AND r.at >= o.at AND o.at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "reply",
+          "matches": "~Harbor View"
+        }
+      ]
+    },
+    {
+      "id": "approval-doc-edit-export",
+      "title": "Export a DOCX containing the edit from the same run",
+      "seed": "home",
+      "turns": [
+        {
+          "say": "Find and open Team Offsite Plan through doc.list and doc.open. Wait for the open to finish, then read the active doc with doc.read {}. Append exactly FINAL-EXPORT-APPROVAL-CHECK using doc.insert and the returned revision, without a doc ID. Then call doc.export for DOCX in this same turn. Give me the Library link."
+        }
+      ],
+      "checks": [
+        {
+          "type": "library",
+          "name": "/^Team Offsite Plan.*\\.docx$/i",
+          "fresh": true,
+          "replyLink": true,
+          "docxContains": "FINAL-EXPORT-APPROVAL-CHECK"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations i JOIN command_operations x ON x.turn = i.turn WHERE i.command = 'doc.insert' AND x.command = 'doc.export' AND i.actor = 'agent' AND x.actor = 'agent' AND i.state = 'applied' AND x.state = 'applied' AND x.at >= i.at AND i.at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "approvals",
+          "min": 0,
+          "max": 0
+        }
+      ]
+    }
+  ]
+}
