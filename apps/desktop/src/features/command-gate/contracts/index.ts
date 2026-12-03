@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { PdfBridge } from '../../../contracts/pdf.ts';
 import type { PdfSigningBridge } from '../../../contracts/pdf-signing.ts';
 import type { ChatFilesBridge } from '../../../contracts/chat-files.ts';
+import type { deckGet, SlideDeck } from '../../../contracts/slides.ts';
 import type { EditorDownload } from '../../../contracts/embedded-editors.ts';
 import { editorExportInput } from '../../../contracts/embedded-editors.ts';
 import { assistantCorner } from '../../../contracts/assistant-context.ts';
@@ -16,6 +17,7 @@ type RendererCommands = {
   'assistant.close': [Record<string, never>, unknown];
   'assistant.move': [z.input<typeof assistantMove>, unknown];
   'chat.saveReferences': Operation<ChatFilesBridge['saveReferences']>;
+  'deck.open': [z.input<typeof deckGet>, SlideDeck];
   'pdf.signingEdit': Operation<PdfSigningBridge['update']>;
   'pdf.signingAdopt': Operation<PdfSigningBridge['adopt']>;
   'pdf.finish_signing': [Parameters<PdfSigningBridge['finish']>[0], unknown];
@@ -30,6 +32,7 @@ export const rendererCommandId = z.enum({
   'assistant.close': 'assistant.close',
   'assistant.move': 'assistant.move',
   'chat.saveReferences': 'chat.saveReferences',
+  'deck.open': 'deck.open',
   'pdf.signingEdit': 'pdf.signingEdit',
   'pdf.signingAdopt': 'pdf.signingAdopt',
   'pdf.finish_signing': 'pdf.finish_signing',

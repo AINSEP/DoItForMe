@@ -425,6 +425,11 @@
         "chat.references"
       ]
     },
+    "ipc difm:commands:invoke/deck.open": {
+      "tools": [
+        "deck.open"
+      ]
+    },
     "ipc difm:commands:invoke/office.export": {
       "tools": [
         "office.export"
