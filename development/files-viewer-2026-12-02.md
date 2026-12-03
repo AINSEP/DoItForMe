@@ -49,3 +49,14 @@ I ran the dev server on port 5241 with a throwaway `.difm-test/data` that held o
 - I did not run `npm run evals -- --page files`.
 - A `sidebar.move` by the user was logged while an approval was pending (Schedules and Memory swapped places), and I don't know what caused it. Any user write while an approval is open still voids that approval, because the registry revision is global.
 - The PDF viewer's signing panel and the inspector are cramped beside the dock at 1440 px.
+
+### Handoff after the owner's corrections (Opus, stopped)
+- I did not start either owner correction (two tabs "Files/Viewer", then "Folders first" with labels). There are no half-done edits and nothing is stashed. The branch is clean at the commit that adds this note.
+- For Codex: the tab work in `3d4e661` (TabStrip, `tabs.*` commands) is superseded by the new design. These still apply: the `files.view` read fix (`59ed4b4`, which unblocked every approval), `files.read` for "what's in this file?", and the icon toolbar in the inspector.
+- Bugs still open from the click-through:
+  - An unexplained user `sidebar.move` was logged during an approval.
+  - The registry revision is global, so any user write voids a pending approval.
+  - The page search matches names only.
+  - Download asks the user for confirmation even on their own click.
+  - The PDF signing panel and the inspector are cramped beside the dock at 1440 px.
+- The dev server and Chromium were already stopped by PID, and port 5241 is free.
