@@ -17,7 +17,7 @@ export const packageInstall = z.strictObject({ token: z.uuid() });
 export const catalogInstall = packageInstall.extend({
   id: pluginId, name: z.string().min(1), version: z.string().min(1), family: pluginFamily, digest: z.string().regex(/^[a-f0-9]{64}$/u),
 });
-export const pluginCatalogQuery = z.strictObject({ query: z.string().max(240), limit: z.number().int().min(1).max(30).optional() });
+export const pluginCatalogQuery = z.strictObject({ query: z.string().max(240).default(''), limit: z.number().int().min(1).max(30).optional() });
 export const catalogPlugin = z.strictObject({
   id: pluginId, name: z.string(), description: z.string(), version: z.string(), family: pluginFamily,
   status: z.enum(['available', 'installed', 'enabled']), available: z.boolean(),
