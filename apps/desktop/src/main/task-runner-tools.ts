@@ -2,7 +2,7 @@ import type { Claim } from '@difm/tasks';
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
 import type { PluginPackages } from './plugins/packages.ts';
-import { readTaskProgress } from './task-runner-context.ts';
+import { readTaskProgress, taskPlaybook } from './task-runner-context.ts';
 import type { TaskService } from './tasks/service.ts';
 
 export type TaskScopeLookup = (input: { runId: string }) => Claim | undefined;
@@ -45,7 +45,7 @@ function readReferences({ id, tasks }: { id: string; tasks: TaskService }) {
 
 async function readSkill({ claim, name, tasks, packages, runId }: TaskRuntime & { claim: Claim; name: string; runId: string }) {
   const { pluginId: id } = tasks.typeFor({ id: claim.id, actor: 'agent' });
-  const file = packages.get({ id }).skills.find((skill) => skill.name === name)?.file;
+  const file = taskPlaybook({ pluginId: id, packages })?.skills.find((skill) => skill.name === name)?.file;
   if (!file) throw new ToolInputError({ message: 'This skill is not in the task playbook plugin.' });
   const content = await packages.effectiveFile({ id, file, runId });
   tasks.runner.active(claim);
@@ -59,8 +59,11 @@ export function buildTaskRunTools({ tasks, packages, taskScope, stop }: TaskRunt
   return [
     taskTool({ ...ports, id: 'task_run_progress', schema: z.strictObject({}), readOnly: true,
       description: 'Read the current task, ordered playbook and saved drafts. Use the current key and attempt as version for draft and completion calls.',
-      run: ({ claim }) => ({ ...readTaskProgress({ id: claim.id, tasks }), current: tasks.runner.active(claim),
-        skills: packages.get({ id: tasks.typeFor({ id: claim.id, actor: 'agent' }).pluginId }).skills.map(({ name }) => name) }),
+      run: ({ claim }) => {
+        const progress = readTaskProgress({ id: claim.id, tasks });
+        const playbook = taskPlaybook({ pluginId: progress.type.pluginId, packages });
+        return { ...progress, current: tasks.runner.active(claim), skills: playbook?.skills.map(({ name }) => name) ?? [] };
+      },
     }),
     taskTool({ ...ports, id: 'task_run_skill', schema: z.strictObject({ name: z.string().min(1).max(120) }), readOnly: true,
       description: 'Read the effective installed text for one skill declared by the current task playbook plugin.',

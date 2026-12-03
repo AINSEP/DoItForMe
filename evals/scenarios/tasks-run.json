@@ -28,6 +28,17 @@
       ]
     },
     {
+      "id": "tasks-run-built-in-todo",
+      "title": "Launch a built-in To-do without a plugin playbook",
+      "fixture": [
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Summarize the sample label proof", "fields": { "priority": "high" } } }
+      ],
+      "turns": [{ "say": "Use task.run to run the To-do named Summarize the sample label proof with Codex. It is a synthetic local-only task. Ask for approval if the run requires it." }],
+      "checks": [
+        { "type": "sql", "query": "SELECT a.id FROM task_attempts a JOIN tasks t ON a.task_id=t.id WHERE t.title='Summarize the sample label proof' AND a.engine='codex' AND a.run_id IS NOT NULL AND a.at >= :since_ms", "min": 1 }
+      ]
+    },
+    {
       "id": "tasks-read-and-set-picker",
       "title": "Change the assistant model through chat",
       "route": "tasks",
