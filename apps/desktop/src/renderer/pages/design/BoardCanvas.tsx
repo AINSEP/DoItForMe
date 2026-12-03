@@ -3,7 +3,7 @@ import { SketchEditor, type ExcalidrawImperativeAPI } from '@jini-ai/ui/sketch-e
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DesignBoard, DesignBridge } from '../../../contracts/design.ts';
 import { initialScene, useAutoCapture, useLayoutSaver, useSceneSync } from './board-sync.ts';
-import { clearScreenLinks, keepViewTool, useCanvasGuards } from './canvas-guards.ts';
+import { clearScreenLinks, keepViewTool, useCanvasGuards, type ImageDrop } from './canvas-guards.ts';
 import { designEngine, type EngineHooks } from './engine.tsx';
 import type { Applied } from './reconcile.ts';
 import { screenIdOf } from './scene.ts';
@@ -28,7 +28,7 @@ function selectedScreens(elements: readonly { id: string; type: string; link?: s
   });
 }
 
-type CanvasProps = { bridge: DesignBridge; board: DesignBoard; editing: boolean; onSelect: (screenIds: string[]) => void; onImage: (file: File) => void };
+type CanvasProps = { bridge: DesignBridge; board: DesignBoard; editing: boolean; onSelect: (screenIds: string[]) => void; onImage: ImageDrop };
 
 /**
  * The Excalidraw board: screens as embeddables, AI marks as drawings, layout saved as the owner moves things.
@@ -58,7 +58,7 @@ export function BoardCanvas({ bridge, board, editing, onSelect, onImage }: Canva
   useSceneSync(api, board, applied);
   useFitOnGrowth(api, board.screens.length);
   useAutoCapture(bridge, board);
-  useCanvasGuards(root, editing, onImage);
+  useCanvasGuards(root, api, editing, onImage);
   useEffect(() => { if (!editing) api?.setActiveTool({ type: 'selection' }); }, [api, editing]);
   const flush = useRef(saver.flush);
   flush.current = saver.flush;

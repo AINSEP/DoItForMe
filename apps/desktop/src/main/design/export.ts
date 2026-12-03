@@ -6,7 +6,8 @@ import { compileScreenCss } from './tailwind.ts';
 
 const escapeHtml = (value: string) => value.replace(/[&<>"]/gu, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]!);
 const slug = (value: string, used: Set<string>) => {
-  let name = value.toLowerCase().replace(/[^a-z0-9]+/gu, '-').replace(/^-|-$/gu, '') || 'screen';
+  // NFKD splits accents off their letters (café -> cafe) before anything outside a-z and 0-9 becomes a dash.
+  let name = value.normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^a-z0-9]+/gu, '-').replace(/^-|-$/gu, '') || 'screen';
   for (let index = 2; used.has(name); index++) name = name.replace(/-\d+$/u, '') + '-' + index;
   used.add(name);
   return name;

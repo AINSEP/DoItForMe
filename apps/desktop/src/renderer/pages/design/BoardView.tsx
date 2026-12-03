@@ -48,9 +48,9 @@ function useBoardCommands(bridge: DesignBridge, board: DesignBoard, run: Action)
     if (result.zipBase64) download(result.name, result.zipBase64);
     return t('Saved {name} to Library.', { name: result.name });
   });
-  const addImage = (file: File) => run('Could not add the image.', async () => {
+  const addImage = (file: File, position?: { x: number; y: number }) => run('Could not add the image.', async () => {
     const dataUrl = await readFile(file);
-    await bridge.request({ type: 'image-place', boardId: board.id, source: { dataUrl }, label: file.name.slice(0, 400), onBoard: true });
+    await bridge.request({ type: 'image-place', boardId: board.id, source: { dataUrl }, label: file.name.slice(0, 400), onBoard: true, ...(position ? { position } : {}) });
   });
   return { exportAs, addImage };
 }

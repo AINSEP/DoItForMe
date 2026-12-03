@@ -1,4 +1,4 @@
-import { CaptureUpdateAction } from '@excalidraw/excalidraw';
+import { CaptureUpdateAction, viewportCoordsToSceneCoords } from '@excalidraw/excalidraw';
 import type { AppState, ExcalidrawImperativeAPI } from '@jini-ai/ui/sketch-editor';
 import { useEffect, useRef, type RefObject } from 'react';
 import { screenIdOf } from './scene.ts';
@@ -32,19 +32,28 @@ const firstImage = (files: FileList | undefined | null) => [...files ?? []].find
 
 function guard(event: Event) { event.preventDefault(); event.stopPropagation(); }
 
+export type ImageDrop = (file: File, position?: { x: number; y: number }) => void;
+
+/** Board coordinates under the pointer, so a dropped image lands where the owner let go of it. */
+export function dropPoint(api: ExcalidrawImperativeAPI | null, event: { clientX: number; clientY: number }) {
+  if (!api) return undefined;
+  const { x, y } = viewportCoordsToSceneCoords(event, api.getAppState());
+  return { x: Math.round(x), y: Math.round(y) };
+}
+
 /**
  * Routes dropped and pasted images to the board's own image placement (Excalidraw's copies would not be saved),
  * and, while hand editing is off, stops double-clicks from starting a text box.
  */
-export function useCanvasGuards(root: RefObject<HTMLElement | null>, editing: boolean, onImage: (file: File) => void) {
-  const latest = useRef({ editing, onImage });
-  latest.current = { editing, onImage };
+export function useCanvasGuards(root: RefObject<HTMLElement | null>, api: ExcalidrawImperativeAPI | null, editing: boolean, onImage: ImageDrop) {
+  const latest = useRef({ api, editing, onImage });
+  latest.current = { api, editing, onImage };
   useEffect(() => {
     const element = root.current;
     if (!element) return;
     const onDrop = (event: DragEvent) => {
       const file = firstImage(event.dataTransfer?.files);
-      if (file) { guard(event); latest.current.onImage(file); }
+      if (file) { guard(event); latest.current.onImage(file, dropPoint(latest.current.api, event)); }
     };
     const onPaste = (event: ClipboardEvent) => {
       const file = firstImage(event.clipboardData?.files);

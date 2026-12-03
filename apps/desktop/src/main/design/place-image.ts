@@ -1,8 +1,9 @@
 import type { z } from 'zod';
-import type { designInputs, DesignScreen } from '../../contracts/design.ts';
+import type { designInputs } from '../../contracts/design.ts';
 import type { CommandCaller } from '../commands/service.ts';
 import type { SlideAssets } from '../slides/assets.ts';
 import { dataUrlBytes, downloadImage, prepareImage } from './images.ts';
+import { placeItem } from './layout.ts';
 import type { DesignStore } from './store.ts';
 
 type Input = z.output<typeof designInputs.imagePlace>;
@@ -24,11 +25,6 @@ async function sourceBytes({ input, caller, store, assets }: { input: Input; cal
   return dataUrlBytes(shot.thumbnail);
 }
 
-function freeSpot(screens: readonly DesignScreen[]) {
-  if (!screens.length) return { x: 0, y: 0 };
-  return { x: Math.min(...screens.map(({ x }) => x)), y: Math.max(...screens.map(({ y, height }) => y + height)) + 200 };
-}
-
 function sourceLabel(input: Input) {
   const { source } = input;
   if (input.label) return input.label;
@@ -43,7 +39,7 @@ export async function placeImage({ store, assets, input, caller }: { store: Desi
   const width = input.width ?? Math.min(image.width, 480);
   const height = width * image.height / image.width;
   if (input.onBoard !== false) {
-    const spot = input.position ?? freeSpot(store.listScreens(input.boardId));
+    const spot = input.position ?? placeItem(store.get(input.boardId), { width, height });
     store.addMarks(input.boardId, [{ id: crypto.randomUUID(), type: 'image', assetId, ...spot, width, height }]);
   }
   return { assetId, token: `asset:${assetId}`, width: image.width, height: image.height };

@@ -60,6 +60,14 @@ export function placeScreen(board: Placed, frame: DeviceFrame, { after, position
   return clearOf(board, place, size, along);
 }
 
+/** A free spot for an image or other item: under the screens at the left edge, then along that row. */
+export function placeItem(board: Placed, size: { width: number; height: number }) {
+  const { screens } = board;
+  const start = screens.length
+    ? { x: Math.min(...screens.map(({ x }) => x)), y: Math.max(...screens.map(({ y, height }) => y + height)) + 200 } : { x: 0, y: 0 };
+  return clearOf(board, start, size, true);
+}
+
 export const frameSize = (frame: DeviceFrame) => frameSizes[frame];
 
 function screenOf(screens: readonly DesignScreen[], id: string) {
