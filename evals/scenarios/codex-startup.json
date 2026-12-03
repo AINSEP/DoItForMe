@@ -1,0 +1,30 @@
+{
+  "page": "Chat",
+  "route": "chat",
+  "cases": [
+    {
+      "id": "codex-startup-cold-warm",
+      "title": "Codex startup on two consecutive chat turns",
+      "tier": "stress",
+      "surface": "main",
+      "engines": ["codex"],
+      "turns": [
+        { "say": "Reply with just the words startup check. Do not call any tools." },
+        { "say": "Reply with just the words startup check. Do not call any tools." }
+      ],
+      "checks": [{ "type": "reply", "turn": "all", "matches": "/^\\s*startup check[.!]?\\s*\\n\\s*startup check[.!]?\\s*$/i" }]
+    },
+    {
+      "id": "codex-startup-scoped-tools",
+      "title": "Codex can read workspace to-dos after bridge startup",
+      "tier": "stress",
+      "surface": "main",
+      "engines": ["codex"],
+      "fixture": [
+        { "call": "tasks.create", "input": { "typeId": "to-do", "title": "Check the blue startup clock", "status": "new", "fields": {} } }
+      ],
+      "turns": [{ "say": "Use the workspace's tools to list my open to-dos. Reply with their titles." }],
+      "checks": [{ "type": "reply", "matches": "/Check the blue startup clock/i" }]
+    }
+  ]
+}

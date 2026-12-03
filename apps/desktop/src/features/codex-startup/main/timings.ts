@@ -1,0 +1,99 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { randomUUID } from 'node:crypto';
+import type { RunAgentPayload, RunEndPayload, RunStartPayload } from '@jini-ai/protocol';
+import type { CodexStartupPhase, ObserveRunStartup } from '../contracts/index.ts';
+
+type Trace = {
+  id: string; started: number; seen: Set<CodexStartupPhase>; runId?: string;
+  expected: number; described: number; describeMs: number;
+};
+
+function observeAgent(payload: RunAgentPayload, mark: (phase: CodexStartupPhase) => void) {
+  if (payload.type === 'status' && payload.label === 'initializing') mark('adapter_initialized');
+  if (payload.type === 'text_delta' && payload.delta.trim()) {
+    mark('first_output');
+    mark('first_text');
+  }
+  if (payload.type === 'tool_use' || payload.type === 'a2ui' || payload.type === 'mcp-ui') mark('first_output');
+}
+
+export class CodexStartupTimings {
+  readonly #active = new AsyncLocalStorage<Trace>();
+  readonly #runs = new Map<string, Trace>();
+  readonly #now: () => number;
+  readonly #write?: (line: string) => void;
+  readonly enabled: boolean;
+
+  constructor({ write, now }: { write?: (line: string) => void; now: () => number }) {
+    this.#now = now;
+    this.#write = write;
+    this.enabled = Boolean(write);
+  }
+
+  #create(started = this.#now()): Trace {
+    return { id: randomUUID(), started, seen: new Set(), expected: 0, described: 0, describeMs: 0 };
+  }
+
+  current() { return this.#active.getStore(); }
+  get(runId: string) { return this.#runs.get(runId); }
+  forget = (runId: string) => { this.#runs.delete(runId); };
+
+  mark(trace: Trace | undefined, phase: CodexStartupPhase, extra?: { count?: number; handlerMs?: number; status?: string }) {
+    if (!trace || trace.seen.has(phase)) return;
+    trace.seen.add(phase);
+    try {
+      this.#write?.('[difm:codex-startup] ' + JSON.stringify({ traceId: trace.id, runId: trace.runId, phase,
+        elapsedMs: phase === 'turn_received' ? 0 : Math.round((this.#now() - trace.started) * 10) / 10, ...extra }));
+    } catch { /* A diagnostic sink must never interrupt a turn. */ }
+  }
+
+  turn = <T>(agentId: string, call: () => T, receivedAt?: number): T => {
+    if (!this.enabled || agentId !== 'codex') return call();
+    const parent = this.current();
+    const trace = parent && !parent.runId ? parent : this.#create(receivedAt);
+    this.mark(trace, 'turn_received');
+    this.mark(trace, receivedAt === undefined ? 'host_turn' : 'chat_preparation');
+    return this.#active.run(trace, call);
+  };
+
+  execute = <T>(runId: string, call: () => T): T => {
+    const trace = this.get(runId);
+    if (!trace) return call();
+    this.mark(trace, 'executor_enter');
+    return this.#active.run(trace, call);
+  };
+
+  #start(runId: string) {
+    const trace = this.current() ?? this.#create();
+    trace.runId = runId;
+    this.#runs.set(runId, trace);
+    this.mark(trace, 'turn_received');
+    this.mark(trace, 'run_created');
+  }
+
+  observe: ObserveRunStartup = ({ runId, event, data }) => {
+    if (!this.enabled) return;
+    if (event === 'start' && (data as RunStartPayload).agentId === 'codex') this.#start(runId);
+    const trace = this.get(runId);
+    if (!trace) return;
+    if (event === 'stdout') this.mark(trace, 'first_stdout');
+    if (event === 'agent') observeAgent(data as RunAgentPayload, (phase) => this.mark(trace, phase));
+    if (event === 'end') {
+      this.mark(trace, 'run_end', { status: (data as RunEndPayload).status });
+      this.forget(runId);
+    }
+  };
+
+  bridgeDescribe = async (runId: string, handle: () => Promise<Response>) => {
+    const trace = this.get(runId);
+    if (!trace || trace.described >= trace.expected) return handle();
+    const started = this.#now();
+    this.mark(trace, 'bridge_catalog_start', { count: trace.expected });
+    const response = await handle();
+    trace.describeMs += this.#now() - started;
+    if (response.ok && ++trace.described === trace.expected) {
+      this.mark(trace, 'bridge_catalog_end', { count: trace.described, handlerMs: Math.round(trace.describeMs * 10) / 10 });
+    }
+    return response;
+  };
+}

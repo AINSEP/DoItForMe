@@ -64,7 +64,8 @@ function listenForRoutes({ host, port, dispatch }: Parameters<PreparedBridge['li
 }
 
 /** Jini's run-bearer callback listener, reachable by its local stdio MCP child. */
-export function bindAssistantBridge({ dispatch: observe }: CommandActivity): AssistantBridgeAppPort {
+export function bindAssistantBridge({ dispatch: observe }: CommandActivity,
+  observeDescribe?: (runId: string, handle: () => Promise<Response>) => Promise<Response>): AssistantBridgeAppPort {
   return {
     prepare: ({ authenticate, reporter }) => {
       const table = createRouteTable({});
@@ -75,10 +76,15 @@ export function bindAssistantBridge({ dispatch: observe }: CommandActivity): Ass
         const decision = authenticate({ authorization });
         if (!decision.allowed) return Response.json({ error: decision.error }, { status: decision.status });
         const target = `${origin}${url}`;
-        const matched = table.match({ method, pathname: new URL(target).pathname });
+        const { pathname } = new URL(target);
+        const matched = table.match({ method, pathname });
         if (matched.kind !== 'route') return new Response(null, { status: 404 });
         const request = toRequest({ incoming, url: target, signal });
-        return observe({ request, caller: decision.caller, handle: async () => matched.route.handler({ request, params: matched.params }) });
+        const handle = () => observe({ request, caller: decision.caller, handle: async () => matched.route.handler({ request, params: matched.params }) });
+        if (observeDescribe && /^GET \/api\/tools\/(?!search$)[^/]+$/u.test(`${method} ${pathname}`)) {
+          return observeDescribe(decision.caller.runId, handle);
+        }
+        return handle();
       };
       return {
         routeHost: {

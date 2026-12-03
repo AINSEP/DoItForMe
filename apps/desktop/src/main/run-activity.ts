@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { EventLog, RunAgentPayload, RunStartPayload } from '@jini-ai/protocol';
 import { redactData, redactSecrets } from '../contracts/redaction.ts';
 import type { CommandActivity } from './command-activity.ts';
+import type { ObserveRunStartup } from '../features/codex-startup/contracts/index.ts';
 import { isBrowserTool, localOperator, type AttemptIdentity, type ToolActivity } from './tool-activity.ts';
 import { displayInput, resultSummary } from './tool-row-summary.ts';
 
@@ -147,9 +148,11 @@ function safeText(run?: LiveRun) {
 }
 
 /** The event log returns its persisted projection to both live subscribers and replay consumers. */
-export function bindRunActivity({ eventLog, activity, observeResult, observePhone }: {
+export function bindRunActivity({ eventLog, activity, observeResult, observePhone, observeStartup, forgetStartup }: {
   eventLog: EventLog; activity: ToolActivity; observeResult: CommandActivity['observeResult'];
   observePhone?: (runId: string, payload: RunAgentPayload) => void;
+  observeStartup?: ObserveRunStartup;
+  forgetStartup?: (runId: string) => void;
 }) {
   const runs = new Map<string, LiveRun>();
   const textForRun = (runId: string) => safeText(runs.get(runId));
@@ -176,11 +179,17 @@ export function bindRunActivity({ eventLog, activity, observeResult, observePhon
   const log: EventLog = {
     ...eventLog,
     append: async (input, options) => {
-      const saved = await eventLog.append({ ...input, data: scrub(input) as typeof input.data }, options);
-      if (input.event === 'end') runs.delete(input.runId);
-      return saved;
+      observeStartup?.(input);
+      try {
+        const saved = await eventLog.append({ ...input, data: scrub(input) as typeof input.data }, options);
+        if (input.event === 'end') runs.delete(input.runId);
+        return saved;
+      } catch (error) {
+        if (input.event === 'start') forgetStartup?.(input.runId);
+        throw error;
+      }
     },
-    drop: (input) => { runs.delete(input.runId); return eventLog.drop(input); },
+    drop: (input) => { runs.delete(input.runId); forgetStartup?.(input.runId); return eventLog.drop(input); },
   };
   return { log, textForRun, rawTextForRun, agentForRun: (id: string) => runs.get(id)?.agent ?? '',
     hasReplyText: (id: string) => runs.get(id)?.sawText === true };
