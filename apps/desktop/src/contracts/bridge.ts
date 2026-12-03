@@ -7,6 +7,7 @@ import type { ComputerUseBridge } from './computer-use.ts';
 import type { CommandBridge } from './commands.ts';
 import type { ApiKeysBridge } from './api-keys.ts';
 import type { DecksBridge } from './slides.ts';
+import type { DesignBridge } from './design.ts';
 import type { AudioBridge } from './audio.ts';
 /**
  * @file The renderer <-> main contract: the only things the preload exposes.
@@ -140,6 +141,7 @@ export interface DifmBridge {
   readonly backups?: BackupBridge;
   readonly views?: ViewsBridge;
   readonly decks?: DecksBridge;
+  readonly design?: DesignBridge;
   readonly secrets: SecretsBridge;
   readonly logins?: LoginsBridge;
   readonly apiKeys?: ApiKeysBridge;

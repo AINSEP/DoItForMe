@@ -26,6 +26,7 @@ import { SHEETS_CHANNEL } from '../../contracts/sheets.ts';
 import { taskExecutionChannel } from '../../contracts/task-execution.ts';
 import { TASK_CHANNELS } from '../../contracts/tasks.ts';
 import { deckChannels } from '../../contracts/slides.ts';
+import { designChannels } from '../../contracts/design.ts';
 import { viewChannels } from '../../contracts/views.ts';
 import { webBridge } from '../../contracts/web-transport.ts';
 import { buildBackupBridge, buildLibraryBridge, buildNotesBridge, buildPdfBridge } from './browser-bridge-files.ts';
@@ -223,6 +224,10 @@ function buildActionModesBridge({ call, subscribe }: BrowserTransport): NonNulla
   };
 }
 
+function designBridge({ call, subscribe }: BrowserTransport): DifmBridge['design'] {
+  return { request: (input) => call({ channel: designChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: designChannels.changed, listener }) };
+}
+
 function buildBrowserBridge(transport: BrowserTransport & { token: string }): DifmBridge {
   const { call, subscribe } = transport;
   return {
@@ -241,6 +246,7 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
     audio: buildAudioBridge(transport),
     messaging: { list: () => call({ channel: messagingChannel, input: { action: 'list' } }), request: (input) => call({ channel: messagingChannel, input }) },
     decks: { request: (input) => call({ channel: deckChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: deckChannels.changed, listener }) },
+    design: designBridge({ call, subscribe }),
     views: { request: (input) => call({ channel: viewChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: viewChannels.changed, listener }) },
     trash: buildTrashBridge(transport),
     computerUse: buildComputerUseBridge(transport),
@@ -266,10 +272,7 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string }): Di
       mutate: (input) => call({ channel: MEMORY_CHANNELS.mutate, input }),
       onChanged: ({ listener }) => subscribe({ channel: MEMORY_CHANNELS.changed, listener }),
     },
-    schedules: {
-      request: (input) => call({ channel: scheduleChannel, input }),
-      onChanged: ({ listener }) => subscribe({ channel: scheduleChangedChannel, listener }),
-    },
+    schedules: { request: (input) => call({ channel: scheduleChannel, input }), onChanged: ({ listener }) => subscribe({ channel: scheduleChangedChannel, listener }) },
     notifications: buildNotificationsBridge(transport),
   };
 }

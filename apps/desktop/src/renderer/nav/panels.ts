@@ -17,6 +17,7 @@ import { todoTypeId, type ListedTaskType } from '../../contracts/tasks.ts';
 import type { AdminPanel } from '@jini-ai/admin/core';
 import { notesPanels } from '../pages/notes/panels.ts';
 import { slidesPanel } from '../pages/slides/routes.ts';
+import { designPanel } from '../pages/design/routes.ts';
 import { memoryPanel } from '../pages/memory/panel.ts';
 
 /** Page metadata used by the toolbar and fallback view. */
@@ -67,6 +68,7 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
   },
   ...libraryPanels,
   slidesPanel,
+  designPanel,
   {
     id: 'playground',
     description: 'Open a visualization from Chat or start a new one.',

@@ -44,6 +44,7 @@ import { CustomPage } from './views/CustomPage.tsx';
 import { ViewsPage, usePluginPages, useSavedViews } from './views/ViewsPage.tsx';
 import { customPanelId, fallbackViewPanel, isWorkspacePageRoute, viewsPanelId } from './views/routes.ts';
 import { slidesPanelId } from './pages/slides/routes.ts';
+import { designPanelId } from './pages/design/routes.ts';
 import { useAudioSettings } from './audio/use-audio-settings.ts';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useAgentInventory } from './hooks/use-agent-inventory.ts';
@@ -244,6 +245,20 @@ function renderSlidesPage(id: string, bridge: DifmBridge | undefined) {
   </Suspense></AdminPresentation>;
 }
 
+const DesignPage = lazy(() => import('./pages/design/DesignPage.tsx'));
+
+function DesignLoading() {
+  const t = useT();
+  return <p role="status">{t('Loading Design…')}</p>;
+}
+
+function renderDesignPage(id: string, bridge: DifmBridge | undefined) {
+  if (id !== designPanelId) return;
+  return <AdminPresentation><Suspense fallback={<DesignLoading />}>
+    <DesignPage bridge={bridge?.design} />
+  </Suspense></AdminPresentation>;
+}
+
 function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: DifmBridge['views']; saved: ReturnType<typeof useSavedViews> }) {
   if (panel.id === customPanelId && bridge) return <AdminPresentation><CustomPage bridge={bridge} pages={saved.views} error={saved.error} /></AdminPresentation>;
   if (bridge && pluginPageRoute.safeParse(panel.id).success) {
@@ -258,7 +273,7 @@ function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: D
 function renderSpecialPage({ activeId, panel, bridge, views, saved }: Omit<Parameters<typeof renderViewsPage>[0], 'bridge'> & {
   activeId: string; bridge?: DifmBridge; views?: DifmBridge['views'];
 }) {
-  return renderSlidesPage(activeId, bridge) ?? renderViewsPage({ panel, bridge: views, saved });
+  return renderSlidesPage(activeId, bridge) ?? renderDesignPage(activeId, bridge) ?? renderViewsPage({ panel, bridge: views, saved });
 }
 
 function ToolbarKeys({ bridge, managed }: { bridge?: DifmBridge; managed: () => void }) {

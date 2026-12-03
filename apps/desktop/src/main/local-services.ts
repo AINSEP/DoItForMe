@@ -86,6 +86,7 @@ import { createViewStore } from './views/store.ts';
 import { deckChannels } from '../contracts/slides.ts';
 import { bindSlideAssets } from './slides/assets.ts';
 import { registerDecksIpc } from './slides/ipc.ts';
+import { wireDesign } from './design/ipc.ts';
 import { createDeckStore } from './slides/store.ts';
 import { viewChannels } from '../contracts/views.ts';
 import { bindPluginToolRead, requirePluginReadTool } from './plugins/invoke-tool.ts';
@@ -374,6 +375,8 @@ function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorkspaceIpc
   const { registry, ipcMain, assertSender, library, tasks, dialog, protocol, window, runtimeEnv, schedules, pdf, packages, mcp, pluginsChanged, scoped } = ports;
   registerWorkspaceIpc(ports);
   wireDecks({ db: ports.db, publishChange: ports.publishChange, ipcMain, assertSender, library, registry });
+  wireDesign({ ipcMain, assertSender, db: ports.db, trash: ports.trash, publishChange: ports.publishChange, registry, library,
+    assets: bindSlideAssets(library), navigate: (page) => { ports.commands.navigate({ page }); } });
   const libraryIpc = registerDesktopLibrary({ registry, trash: ports.trash, ...library, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, env: runtimeEnv, platform: ports.platform });
   registerSheetsIpc({ registry, ipcMain, assertSender, sheets: library.sheets, library: library.library });
   registerScheduleIpc({ commands: ports.commands, ipcMain, schedules, assertSender });
