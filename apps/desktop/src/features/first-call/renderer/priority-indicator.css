@@ -11,3 +11,15 @@
 .difm-task-priority[data-priority="high"] {
   color: var(--danger);
 }
+
+.difm-task-table:has(.difm-task-priority-column) th:first-child {
+  width: 40%;
+}
+
+.difm-task-table:has(.difm-task-priority-column) th:nth-last-child(2) {
+  width: 23%;
+}
+
+.difm-task-table:has(.difm-task-priority-column) th:last-child {
+  width: 12%;
+}
