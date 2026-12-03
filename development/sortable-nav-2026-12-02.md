@@ -93,3 +93,60 @@ Screenshots are in `development/sortable-nav-2026-12-02/`.
   - The reply text is still joined mid-sentence ("…to the top.Studio is now…").
 - **Console 404.** A `Failed to load resource: 404` console error showed in most runs. A dedicated check did not reproduce it, and it looks unrelated to the sidebar.
 - **Not tested:** Electron, Windows, and touch on a real device.
+
+## Follow-up: two known gaps fixed (branch `claude/sortable-gaps`)
+
+This fixes the first two items under "Open issues and notes" above.
+
+### 1. Saved spots of hidden pages are kept
+
+- **`mergeSortableOrder`** builds the full order first: unknown groups stay in the saved group order, and unknown items stay in their saved group. An unknown item belongs to the first group that lists it, even if that group is unknown too. A known item still belongs to the first known group that lists it.
+  - By default the result is that order filtered to what exists now, which is the same output as before.
+  - `{ keepUnknown: true }` returns the full order.
+- **`applySortableCommand`** checks the command against the shown order, so it still throws for hidden ids. It then applies the command to the full order. `insertNear` only moves the named id next to its shown anchor, so hidden ids keep their places and never decide where the move lands.
+  - `{ prune: true }` applies the command to the shown order, which drops unknown ids (the old behavior).
+  - `reset` still clears everything.
+- **DIFM** needs no change. `sidebar.move` goes through `applySortableCommand` and keeps unknown ids by default. The stored schema already accepts any section id.
+
+### 2. Crossing a heading no longer jumps early or sticks
+
+- **The old cause.** The old item collision checked the item under the pointer first, then any group under the pointer. Gaps and headings therefore counted as "first in that group" the moment the pointer touched them. After the preview moved the item, the layout shifted by one row, so the starting point no longer mapped back.
+- **New rule** (`react/collision.ts`):
+  - An item drag is placed by the dragged row's top edge against the row centers as they would be without the dragged row.
+  - Those centers do not depend on where the preview put the row. The same pointer position therefore always gives the same place, and the starting point gives back the starting place.
+  - A heading is crossed at half its height, in both directions.
+  - A heading is its own target only when its group shows no other items (collapsed or empty). Otherwise it means "first in that group".
+  - A cross-group landing below an item is passed to `previewItemMove` with the new `position: 'after'` option, through the collision data.
+- **Unchanged:** section drags still take the section under the pointer, and keyboard drags still use the nearest center.
+- **Fixed during the hand-check: an infinite update loop.** The first version read live rects on every collision. After the preview moved an item into another group, only the moved row had been re-measured, while the group and its neighbors still had stale rects. The rule then flipped the item back and forth until React hit "Maximum update depth exceeded" and the page went blank. The geometry is now taken once when the drag starts. dnd-kit's `Rect` objects follow scrolling, so the snapshot stays right during auto-scroll. The current group and item order come from the sortable data, which is always fresh. The collision is now made per `DndContext` with `createSortableCollision()`, which replaces the `sortableCollision` export, and it is reset on drag start.
+
+### What I ran
+
+- **`npm ci`, `npm run build`:** pass.
+- **`npm run gates`** (parity, i18n check, lint, typecheck, build): **pass**, exit 0, after the last code change.
+- **No automated test suites.** A one-off node script against the built core checked keep, restore, prune and the `SortableCommandError` throw; it is not committed.
+- **Hand-check setup:**
+  - Browser mode on **port 5209**, with `DIFM_USER_DATA_DIR` set to a fresh scratchpad data dir.
+  - Driven by playwright-core with Playwright's bundled Chromium 1228, never Chrome.app.
+  - Real `page.mouse` down/move/up drags.
+- **Processes and ports:** the dev host and the browser were stopped by exact PID. Port 5176 and the owner's userData were not touched.
+
+| # | Check | Result | Screenshot |
+|---|---|---|---|
+| 1 | Enable Apply to Jobs; drag Job Applications to the top of Custom | Pass: `custom: tasks-job-application, custom` | `30-gaps-drag-job-top.png` |
+| 2 | Disable the plugin, then move other pages (Manage pages into Administration, Memory above Inbox, Slides above Docs) | Pass; the stored order still lists `tasks-job-application` first in Custom | n/a |
+| 3 | Re-enable the plugin | Pass: Job Applications is back first in Custom, above Manage pages (checked twice) | `31-gaps-job-back-after-reenable.png` |
+| 4 | Slow drag of Schedules (last in Work) down across the OFFICE heading and back to the exact start | Pass: enters Office about halfway across the heading, returns at the same point; drop at the start changes nothing and does not navigate | `32-…`, `33-…` |
+| 5 | The same upward: Docs across the OFFICE heading into Work and back | Pass: symmetric thresholds, no change, no navigation | n/a |
+| 6 | Cross-group moves in both directions (Manage pages: Custom ↔ Administration) | Pass after the loop fix; before it, moving down into Custom blanked the page | n/a |
+| 7 | Drag the WORK heading below OFFICE | Pass: office, work, tasks, … | `34-gaps-work-below-office.png` |
+| 8 | Drop Memory on the collapsed TASKS heading | Pass: TASKS outlined (`data-drop="inside"`); stored as first in Tasks, which stays collapsed | `35-gaps-drop-on-collapsed.png` |
+| 9 | CSS: no stale drop line while a collapsed group is the target, including after crossing the open Work section (Slides → Tasks) | Pass: the dragged row's `::before` has `display: none` while hovering; Escape then cancels | `36-gaps-no-stale-line.png` |
+| 10 | Plain click on Docs after the drags | Pass: `#/office-docs` | n/a |
+| 11 | Keyboard drag: Space on Inbox, ArrowDown, Space | Pass: "Moved Inbox." | n/a |
+
+### Notes
+
+- **Unknown ids accumulate.** With the default (keep), the stored order keeps ids of removed plugins indefinitely. An app that wants to clean up can call `applySortableCommand(..., { prune: true })`, or reset.
+- **An existing item saved under an unknown group** shows in its default group. Its first move then saves it there, so it does not follow that group back. DIFM's sections are a fixed list, so this does not come up in DIFM.
+- **Not tested:** Electron, touch on a real device, and auto-scroll during a cross-group drag. The snapshot relies on dnd-kit's scroll-following rects, which have not been checked with a scrolled list.

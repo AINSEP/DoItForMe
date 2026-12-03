@@ -61,33 +61,49 @@ export function addDefaultIds({ saved, defaults }: { saved: readonly string[]; d
   return order;
 }
 
-/** Each existing item's saved group: the first existing group that lists it. */
+/**
+ * Each item's saved group. An item that exists now belongs to the first existing group that lists
+ * it, so it shows there. An unknown item (from a disabled plugin, say) belongs to the first group
+ * that lists it, known or not, so it keeps its spot while hidden.
+ */
 function savedHomes(saved: SortableOrder, defaults: SortableLayout) {
   const groups = new Set(defaults.map(({ id }) => id));
   const items = new Set(defaults.flatMap((group) => group.items));
   const homes = new Map<string, string>();
   for (const group of saved.groups) {
-    if (!groups.has(group.id)) continue;
-    for (const item of group.items) if (items.has(item) && !homes.has(item)) homes.set(item, group.id);
+    const shown = groups.has(group.id);
+    for (const item of group.items) if (!homes.has(item) && (shown || !items.has(item))) homes.set(item, group.id);
   }
   return homes;
 }
 
-/**
- * The order to show: the saved order applied to what exists now. Saved groups and items that no
- * longer exist are dropped; new ones keep their default spot; an item the person moved to another
- * group stays there.
- * @complexity O(n²) in the ids.
- */
-export function mergeSortableOrder({ saved, defaults }: { saved: SortableOrder; defaults: SortableLayout }, _optional: Record<string, never> = {}): SortableGroupOrder[] {
+/** The saved order with every default id added, keeping unknown groups and items where they were. */
+function fullOrder(saved: SortableOrder, defaults: SortableLayout): SortableGroupOrder[] {
   const homes = savedHomes(saved, defaults);
-  const existing = new Set(defaults.map(({ id }) => id));
-  const groupIds = addDefaultIds({ saved: saved.groups.map(({ id }) => id).filter((id) => existing.has(id)), defaults: defaults.map(({ id }) => id) });
+  const groupIds = addDefaultIds({ saved: saved.groups.map(({ id }) => id), defaults: defaults.map(({ id }) => id) });
   return groupIds.map((id) => {
     const kept = saved.groups.filter((group) => group.id === id).flatMap((group) => group.items).filter((item) => homes.get(item) === id);
     const fresh = (defaults.find((group) => group.id === id)?.items ?? []).filter((item) => (homes.get(item) ?? id) === id);
     return { id, items: addDefaultIds({ saved: kept, defaults: fresh }) };
   });
+}
+
+/**
+ * The order to show: the saved order applied to what exists now. New groups and items keep their
+ * default spot, and an item the person moved to another group stays there. Saved groups and items
+ * that do not exist now are left out, unless `keepUnknown` is set: then they stay in the result,
+ * in their saved spots, so a page that comes back (a re-enabled plugin, say) returns to its place.
+ * @complexity O(n²) in the ids.
+ */
+export function mergeSortableOrder(
+  { saved, defaults }: { saved: SortableOrder; defaults: SortableLayout },
+  { keepUnknown = false }: { keepUnknown?: boolean } = {},
+): SortableGroupOrder[] {
+  const full = fullOrder(saved, defaults);
+  if (keepUnknown) return full;
+  const groups = new Set(defaults.map(({ id }) => id));
+  const items = new Set(defaults.flatMap((group) => group.items));
+  return full.filter(({ id }) => groups.has(id)).map(({ id, items: ids }) => ({ id, items: ids.filter((item) => items.has(item)) }));
 }
 
 /** The storable form of a merged order. */

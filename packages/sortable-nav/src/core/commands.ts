@@ -39,16 +39,25 @@ function insertNear(list: readonly string[], id: string, anchor: string | undefi
   return remaining;
 }
 
-function moveGroup(groups: SortableGroupOrder[], { group, anchor, position }: Extract<SortableCommand, { type: 'move-group' }>) {
+/** Throws unless every group and item the command names is shown now. */
+function checkCommand(shown: readonly SortableGroupOrder[], command: Exclude<SortableCommand, { type: 'reset' }>) {
+  if (command.type === 'move-group') {
+    if (!shown.some(({ id }) => id === command.group) || !shown.some(({ id }) => id === command.anchor)) throw new SortableCommandError('That group is not available.');
+    return;
+  }
+  const target = shown.find(({ id }) => id === command.group);
+  if (!target || !shown.some(({ items }) => items.includes(command.item))) throw new SortableCommandError('That item or group is not available.');
+  if (command.anchor !== undefined && !target.items.includes(command.anchor)) throw new SortableCommandError('That item is not in the target group.');
+}
+
+/** Hidden groups between shown ones stay where they are: the group moves next to its anchor. */
+function moveGroup(groups: readonly SortableGroupOrder[], { group, anchor, position }: Extract<SortableCommand, { type: 'move-group' }>) {
   const byId = new Map(groups.map((entry) => [entry.id, entry]));
-  if (!byId.has(group) || !byId.has(anchor)) throw new SortableCommandError('That group is not available.');
   return insertNear(groups.map(({ id }) => id), group, anchor, position).flatMap((id) => byId.get(id) ?? []);
 }
 
-function moveItem(groups: SortableGroupOrder[], { item, group, anchor, position = 'after' }: Extract<SortableCommand, { type: 'move-item' }>) {
-  const target = groups.find(({ id }) => id === group);
-  if (!target || !groups.some(({ items }) => items.includes(item))) throw new SortableCommandError('That item or group is not available.');
-  if (anchor !== undefined && !target.items.includes(anchor)) throw new SortableCommandError('That item is not in the target group.');
+/** Hidden items stay where they are: the item moves next to its (shown) anchor, or to the end. */
+function moveItem(groups: readonly SortableGroupOrder[], { item, group, anchor, position = 'after' }: Extract<SortableCommand, { type: 'move-item' }>) {
   return groups.map(({ id, items }) => {
     if (id === group) return { id, items: insertNear(items, item, anchor, position) };
     return { id, items: items.filter((entry) => entry !== item) };
@@ -57,15 +66,20 @@ function moveItem(groups: SortableGroupOrder[], { item, group, anchor, position 
 
 /**
  * Applies one command to a saved order and returns the order to save. Throws
- * `SortableCommandError` when the command names something that does not exist in `defaults`.
+ * `SortableCommandError` when the command names something that is not in `defaults`.
+ *
+ * Saved groups and items that do not exist now (a disabled plugin's page, say) stay in the result,
+ * hidden, in their saved spots, so they return to them when they exist again. The command only
+ * names shown ids, so the move itself never depends on hidden ones. Set `prune` to drop them.
  * @complexity O(n²) in the ids.
  */
 export function applySortableCommand(
   { order, defaults, command }: { order: SortableOrder; defaults: SortableLayout; command: SortableCommand },
-  _optional: Record<string, never> = {},
+  { prune = false }: { prune?: boolean } = {},
 ): SortableOrder {
   if (command.type === 'reset') return emptySortableOrder();
-  const groups = mergeSortableOrder({ saved: order, defaults });
+  checkCommand(mergeSortableOrder({ saved: order, defaults }), command);
+  const groups = mergeSortableOrder({ saved: order, defaults }, { keepUnknown: !prune });
   return toSortableOrder({ groups: command.type === 'move-group' ? moveGroup(groups, command) : moveItem(groups, command) });
 }
 

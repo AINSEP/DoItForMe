@@ -22,6 +22,14 @@ describeSortable({ groups: shown });                                // ids plus 
 
 The commands are `move-group`, `move-item` and `reset`. `stepSortableCommand` gives Move up and Move down, `itemGroupCommands` gives Move to group, and `previewItemMove` and `dropCommand` turn a drag into a preview and then one command. A command that names something missing throws `SortableCommandError`.
 
+### Unknown ids
+
+A saved order can name groups and items that do not exist now, such as the page of a disabled plugin.
+
+- **Shown order:** `mergeSortableOrder` leaves them out. Pass `{ keepUnknown: true }` to get them too, in their saved spots.
+- **Saving:** `applySortableCommand` keeps them in the order it returns, hidden and in place, so a page that comes back returns to its spot. A command can only name ids that exist now, and a move only changes the moved id's place, so hidden ids never decide where it lands. A reset clears them.
+- **Pruning:** pass `{ prune: true }` to `applySortableCommand` to drop them instead.
+
 ## React
 
 ```tsx
@@ -65,6 +73,7 @@ You render the groups and items in their **default** order. `SortableGroups` rea
 - **Menu:** right-click, the hover "…" button (`data-part="menu-button"`), Shift+F10 or the Menu key opens Move up, Move down, Move to group ▸ and Reset order. Escape returns focus to the row.
 - **Shortcuts:** Alt+ArrowUp and Alt+ArrowDown move the focused row one step.
 - **Announcements:** dnd-kit's live announcements play during a drag, and a polite status (`data-part="status"`) follows each committed move. Every string goes through `translate(key, vars)`; the keys are English (`SORTABLE_TRANSLATION_KEYS`).
+- **Crossing groups:** a dragged item is placed by its top edge against the rows as they would be without it, so it enters the next group halfway across the heading and goes back at the same point. Moving back to where the drag started always restores the starting place. A heading is a drop target of its own only when its group is collapsed or shows no other items.
 - **Visuals:** the dragged row stays in the list, dimmed, with a drop line on its top edge, and a floating preview (`data-part="preview"`) follows the pointer. The list auto-scrolls near the edges. A collapsed group an item will drop into gets `data-drop="inside"`.
 - **Collapsed groups:** an item dropped on a collapsed group goes first in it.
 - **`disabled`:** turns off dragging, the menu and the shortcuts, for example in an icon rail.

@@ -5,7 +5,7 @@
 export { SortableGroups, type SortableGroupsProps } from './SortableGroups.js';
 export { SortableGroup, SortableItem, type SortableGroupProps, type SortableItemProps } from './rows.js';
 export { RowKeyboardSensor, RowMouseSensor, RowTouchSensor, useSortableSensors } from './sensors.js';
-export { sortableCollision, sortableKeyboardCoordinates } from './collision.js';
+export { createSortableCollision, sortableKeyboardCoordinates } from './collision.js';
 export { SORTABLE_TRANSLATION_KEYS, englishTranslate, type SortableTranslate } from './translate.js';
 export {
   useSortableOrder, type SortableOrderController, type SortableOrderPort, type UseSortableOrderOptions,

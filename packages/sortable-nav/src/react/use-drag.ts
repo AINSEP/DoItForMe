@@ -4,6 +4,7 @@
  */
 import type { DragEndEvent, DragOverEvent, DragStartEvent, UniqueIdentifier } from '@dnd-kit/core';
 import { useRef, useState } from 'react';
+import { collisionPosition } from './collision.js';
 import { dropCommand, parseSortableHandle, previewItemMove, type SortableCommand, type SortableGroupOrder, type SortableTarget } from '../index.js';
 
 type Groups = readonly SortableGroupOrder[];
@@ -45,13 +46,13 @@ export function useDrag({ merged, closed, onDrop }: {
     shown.current = undefined;
     setActive(targetOf(started.id));
   };
-  const onDragOver = ({ active: dragged, over: target }: DragOverEvent) => {
+  const onDragOver = ({ active: dragged, over: target, collisions }: DragOverEvent) => {
     const item = targetOf(dragged.id);
     const place = targetOf(target?.id);
     setOver(dropInto(item, place, closed));
     if (item?.kind !== 'item' || !place) return;
     const base = shown.current ?? original.current;
-    const next = previewItemMove({ groups: base, item: item.id, over: place }, { closed });
+    const next = previewItemMove({ groups: base, item: item.id, over: place }, { closed, position: collisionPosition(collisions) });
     if (next !== base) show(next);
   };
   const onDragEnd = ({ active: dragged, over: target, activatorEvent }: DragEndEvent) => {

@@ -3,7 +3,7 @@
  * mechanism (pointer, touch, keyboard, or a future native adapter) reports which group or item the
  * dragged one is over; these turn that into a preview order and, at the drop, one command.
  */
-import type { SortableCommand, SortableTarget } from './commands.js';
+import type { SortableCommand, SortablePosition, SortableTarget } from './commands.js';
 import type { SortableGroupOrder } from './order.js';
 
 type Groups = readonly SortableGroupOrder[];
@@ -17,19 +17,20 @@ function arrayMove(list: readonly string[], from: number, to: number) {
 }
 
 /**
- * While dragging an item over another group, shows it in that group: before the item it is over,
- * or first when it is over the group itself. Closed groups are skipped, since their items are not
- * on screen; dropping on one is handled by `dropCommand`. Returns `groups` itself when nothing moves.
+ * While dragging an item over another group, shows it in that group: before the item it is over
+ * (after it when `position` is `after`), or first when it is over the group itself. Closed groups
+ * are skipped, since their items are not on screen; dropping on one is handled by `dropCommand`.
+ * Returns `groups` itself when nothing moves.
  * @complexity O(n) in the ids.
  */
 export function previewItemMove(
   { groups, item, over }: { groups: Groups; item: string; over: SortableTarget },
-  { closed = [] }: { closed?: readonly string[] } = {},
+  { closed = [], position = 'before' }: { closed?: readonly string[]; position?: SortablePosition } = {},
 ): Groups {
   const from = homeOf(groups, item);
   const to = over.kind === 'group' ? groups.find(({ id }) => id === over.id) : homeOf(groups, over.id);
   if (!from || !to || from.id === to.id || closed.includes(to.id)) return groups;
-  const index = over.kind === 'item' ? Math.max(0, to.items.indexOf(over.id)) : 0;
+  const index = over.kind === 'item' ? Math.max(0, to.items.indexOf(over.id) + Number(position === 'after')) : 0;
   return groups.map(({ id, items }) => {
     if (id === from.id) return { id, items: items.filter((entry) => entry !== item) };
     if (id !== to.id) return { id, items };

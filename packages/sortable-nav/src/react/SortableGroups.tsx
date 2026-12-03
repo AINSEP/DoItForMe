@@ -3,7 +3,7 @@
  * `<SortableGroup>` and `<SortableItem>` children in their default order; this shows them in the
  * saved `order` and reports every change as the new order plus the one command that made it.
  */
-import { DndContext, DragOverlay, MeasuringStrategy, type SensorDescriptor } from '@dnd-kit/core';
+import { DndContext, DragOverlay, MeasuringStrategy, type DragStartEvent, type SensorDescriptor } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
@@ -13,7 +13,7 @@ import {
 } from '../index.js';
 import { commandMessage, dragAnnouncements, dragInstructions, useStatus } from './announce.js';
 import { collectSortable, type SortableChildren } from './collect.js';
-import { sortableCollision } from './collision.js';
+import { createSortableCollision } from './collision.js';
 import { labelOf, rowElement, rowFocusable, SortableNavContext, type MenuRequest, type SortableNavValue } from './context.js';
 import { RowMenu } from './RowMenu.js';
 import { SortableGroup, SortableItem } from './rows.js';
@@ -119,11 +119,13 @@ export function SortableGroups(props: SortableGroupsProps) {
   const root = useRef<HTMLDivElement>(null);
   const sensors = (props.useSensorsHook ?? useSortableSensors)();
   const { collected, nav, drag, status, menu, closeMenu } = useSortableGroups(props, root);
+  const [collision] = useState(createSortableCollision);
+  const handlers = { ...drag.handlers, onDragStart: (event: DragStartEvent) => { collision.reset(); drag.handlers.onDragStart(event); } };
   const accessibility = { announcements: dragAnnouncements(collected, nav.translate), screenReaderInstructions: dragInstructions(nav.translate) };
   return <SortableNavContext.Provider value={nav}>
     <div ref={root} role="group" aria-label={props.label} className={['jini-sortable', props.className].filter(Boolean).join(' ')} data-part="root"
       data-dragging={drag.active ? drag.active.kind : undefined} data-disabled={props.disabled || undefined} onDragStart={preventNativeDrag}>
-      <DndContext sensors={sensors} collisionDetection={sortableCollision} measuring={measuring} accessibility={accessibility} {...drag.handlers}>
+      <DndContext sensors={sensors} collisionDetection={collision.detect} measuring={measuring} accessibility={accessibility} {...handlers}>
         <SortableContext items={nav.groups.map(({ id }) => sortableHandle({ kind: 'group', id }))} strategy={verticalListSortingStrategy}>
           {nav.groups.map(({ id }) => collected.groups.get(id))}
         </SortableContext>

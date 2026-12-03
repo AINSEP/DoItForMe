@@ -8,10 +8,10 @@ DIFM has a reusable drag-to-reorder package, `packages/sortable-nav` (`@difm/sor
 - **Types:** `SortableOrder { version: 1, groups: { id, items }[] }`, `SortableLayout` and `SortableCommand`. The commands are `move-group`, `move-item` and `reset`.
 - **Order:**
   - `parseSortableOrder({ stored })`
-  - `mergeSortableOrder({ saved, defaults })`
+  - `mergeSortableOrder({ saved, defaults }, { keepUnknown })`
   - `addDefaultIds`, `toSortableOrder` and `sameGroups`
 - **Commands:**
-  - `applySortableCommand({ order, defaults, command })`, which throws `SortableCommandError`
+  - `applySortableCommand({ order, defaults, command }, { prune })`, which throws `SortableCommandError`. Unknown ids are kept in place unless `prune` is set
   - `stepSortableCommand` (Move up and Move down) and `itemGroupCommands` (Move to group)
 - **Drag:** `previewItemMove` and `dropCommand`.
 - **Agent handles:**
@@ -25,7 +25,7 @@ DIFM has a reusable drag-to-reorder package, `packages/sortable-nav` (`@difm/sor
   - `<SortableItem id label className>`
 - **Hook:** `useSortableOrder({ port: { load, save({ next, command }), subscribe? } }, { describeError, seed, immediateFirstSave })` returns `{ order, ready, onOrderChange, loadError, saveError }`.
 - **Sensors:** `useSortableSensors`, `RowMouseSensor`, `RowTouchSensor` and `RowKeyboardSensor`.
-- **Collision:** `sortableCollision` and `sortableKeyboardCoordinates`.
+- **Collision:** `createSortableCollision()` (one per `DndContext`; `reset()` on drag start) and `sortableKeyboardCoordinates`.
 - **Strings:** `englishTranslate` and `SORTABLE_TRANSLATION_KEYS`.
 
 **Styling hooks:**
