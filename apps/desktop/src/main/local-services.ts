@@ -23,6 +23,7 @@ import { fastApiId } from '../contracts/fast-api.ts';
 import { skillsChangedChannel } from '../contracts/skills.ts';
 import { loadFastApiKeys, type FastApiKeys } from './fast-api-keys.ts';
 import { buildLearnedSkillTool } from './plugins/learned-skill-tool.ts';
+import { registerSkillCreate } from './plugins/skill-create-command.ts';
 import { createSkillLearningStore } from './plugins/skill-learning-store.ts';
 import { bindSkillLearning } from './plugins/skill-learning.ts';
 import { registerSkillLearningIpc } from './plugins/skill-learning-ipc.ts';
@@ -461,6 +462,7 @@ function wireSkillLearning({ ipcMain, assertSender, registry, publishChange, plu
   const learning = bindSkillLearning({ ...ports, changed });
   registerSkillLearningIpc({ registry, ipcMain, assertSender, skills: ports.skills, learning,
     changed: () => { changed(); pluginsChanged(); } });
+  registerSkillCreate({ registry, skills: ports.skills, changed });
   return learning;
 }
 

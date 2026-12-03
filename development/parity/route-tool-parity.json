@@ -645,8 +645,9 @@
       ]
     },
     "ipc difm:plugins:list": {
-      "note": "Chat reads an enabled plugin when given its ID.",
+      "note": "Chat lists every plugin with its status through plugin.list, and reads an enabled plugin when given its ID.",
       "tools": [
+        "plugin.list",
         "read_installed_plugin"
       ]
     },
@@ -828,7 +829,10 @@
       "chatless": "Dispatches typed skill inventory, review and version actions."
     },
     "ipc difm:skills:request/accept": {
-      "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.create"
+      ],
+      "note": "Accepting a proposal saves a skill. In chat the assistant saves a new skill with skill.create after the owner approves it."
     },
     "ipc difm:skills:request/archive": {
       "chatless": "This reviewed skill workflow action is available to the owner in Chat or Skills."

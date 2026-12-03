@@ -7,15 +7,22 @@ import { selectedSkillName } from '../skills/service.ts';
 import { desktopCatalog } from './catalog.ts';
 import { legacyAliases, legacyKeywords } from './aliases.ts';
 import type { CommandCaller, DesktopRegistry } from './service.ts';
+import { argumentError, commandError, unavailableCommand, unknownCommand, writeThroughRead } from './tool-errors.ts';
 
 export const commandToolIds = ['find', 'get', 'search_commands', 'describe_command', 'invoke', 'undo'] as const;
 type ToolId = typeof commandToolIds[number];
 type Scope = (input: { runId: string }) => DesktopRunScope | null;
-const identifier = z.string().min(1).max(100);
+const identifier = z.string().trim().min(1).max(100)
+  .describe('A command ID from search_commands, such as "task.list" or "note.create".');
 const target = z.strictObject({ command: identifier });
-const operation = target.extend({ input: z.record(z.string(), z.unknown()) });
-const search = z.strictObject({ query: z.string().max(240), limit: z.number().int().min(1).max(40).optional() });
-const empty = z.strictObject({});
+const operation = target.extend({ input: z.record(z.string(), z.unknown()).default({})
+  .describe('The command\'s arguments as an object, matching the input schema from describe_command. Use {} when it takes none.') });
+// Lenient on purpose: an empty or extra-keyed search still lists commands instead of failing.
+const search = z.object({
+  query: z.string().max(240).default('').describe('A few words about the action or domain, such as "create task" or "skills". Leave empty to list commands.'),
+  limit: z.number().int().min(1).max(40).default(15).describe('How many commands to return, 1 to 40.'),
+});
+const empty = z.object({});
 const aliases = new Map(Object.entries(legacyAliases));
 export const resolveCommandId = (id: string) => aliases.get(id) ?? id;
 
@@ -23,11 +30,13 @@ function surfaceTool<S extends z.ZodType>(id: ToolId, description: string, input
   data: z.output<S>, context: ToolExecutionContext, options?: ToolExecutionOptions,
 ) => unknown): ToolRegistration {
   return {
-    descriptor: { id, description, inputSchema: z.toJSONSchema(input), readOnly: id !== 'invoke' && id !== 'undo' },
+    descriptor: { id, description, inputSchema: z.toJSONSchema(input, { io: 'input' }), readOnly: id !== 'invoke' && id !== 'undo' },
     policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
     handler: async (context, options) => {
-      try { return await run(input.parse(context.input), context, options); }
-      catch (error) { throw new ToolInputError({ message: error instanceof Error ? error.message : 'The command failed.' }); }
+      const parsed = input.safeParse(context.input ?? {});
+      if (!parsed.success) throw new ToolInputError({ message: argumentError(id, parsed.error) });
+      try { return await run(parsed.data, context, options); }
+      catch (error) { throw new ToolInputError({ message: commandError(error, (parsed.data as { command?: unknown }).command) }); }
     },
   };
 }
@@ -65,8 +74,10 @@ function allowed(scope: DesktopRunScope | null, id: string, info: CommandInfo) {
   return scope.toolProfile === 'full';
 }
 
-function session({ scopeOf, registry, context, options }: {
-  scopeOf: Scope; registry: DesktopRegistry;
+type Suggest = (query: string, permitted: (id: string) => boolean) => string[];
+
+function session({ scopeOf, registry, suggest, context, options }: {
+  scopeOf: Scope; registry: DesktopRegistry; suggest: Suggest;
   context: ToolExecutionContext; options?: ToolExecutionOptions;
 }) {
   const scope = scopeOf({ runId: context.run.id });
@@ -83,7 +94,9 @@ function session({ scopeOf, registry, context, options }: {
     invoke: ({ command, input }: z.infer<typeof operation>, readOnly: boolean) => {
       const id = resolveCommandId(command);
       const info = registry.describe(id);
-      if (!info || !permitted(id) || (readOnly && info.risk !== 'read')) throw new Error('This command is unavailable in the current run.');
+      if (!info) throw new Error(unknownCommand(command, suggest(command, permitted)));
+      if (!permitted(id)) throw new Error(unavailableCommand(id));
+      if (readOnly && info.risk !== 'read') throw new Error(writeThroughRead(id));
       scope?.phone?.check();
       scope?.reportCommand?.(id);
       return registry.invoke(id, input, caller);
@@ -95,34 +108,47 @@ function session({ scopeOf, registry, context, options }: {
   };
 }
 
-export function buildCommandTools({ registry, scopeOf, installedKeywords }: {
-  registry: DesktopRegistry; scopeOf: Scope; installedKeywords: () => Record<string, string>[];
-}) {
-  const catalog = desktopCatalog({ list: () => registry.list().map((info) => ({ ...info, readOnly: info.risk === 'read' })),
+const desktopKeywords = { 'task.update': 'update task set status', 'note.update': 'edit save replace note',
+  'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand tab wrapping chat history',
+  'sidebar.list': 'read sidebar navigation section page order identifiers',
+  'sidebar.move': 'reorder rearrange sidebar navigation move Files above Tasks Work Office Custom drag sort before after',
+  'sidebar.reset': 'restore reset default sidebar section page ordering',
+  'notification.save': 'turn notifications on off alerts quiet hours do not disturb',
+  'visualization.change': 'edit rename delete remove restore duplicate pin saved chart graph playground',
+  'schedule.openRun': 'open exact schedule result run history cursor detail',
+  'trash.list': 'trash recycle bin recently deleted yesterday find lost file',
+  'trash.restore': 'undelete recover restore bring back deleted doc note task chat',
+  'trash.purge': 'permanently delete selected trash item', 'trash.empty': 'empty clear all trash bin',
+  'plugin.list': 'list all every installed enabled disabled available plugins inventory which plugins status',
+  'skill.create': 'create new make save add skill from this chat reusable procedure workflow SKILL.md learn weekly review' };
+
+function commandCatalog({ registry, installedKeywords }: { registry: DesktopRegistry; installedKeywords: () => Record<string, string>[] }) {
+  return desktopCatalog({ list: () => registry.list().map((info) => ({ ...info, readOnly: info.risk === 'read' })),
     keywords: () => mergeKeywordMaps({ maps: [
-      { ...legacyKeywords, 'task.update': 'update task set status', 'note.update': 'edit save replace note',
-        'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand tab wrapping chat history',
-        'sidebar.list': 'read sidebar navigation section page order identifiers',
-        'sidebar.move': 'reorder rearrange sidebar navigation move Files above Tasks Work Office Custom drag sort before after',
-        'sidebar.reset': 'restore reset default sidebar section page ordering',
-        'notification.save': 'turn notifications on off alerts quiet hours do not disturb',
-        'visualization.change': 'edit rename delete remove restore duplicate pin saved chart graph playground',
-        'schedule.openRun': 'open exact schedule result run history cursor detail',
-        'trash.list': 'trash recycle bin recently deleted yesterday find lost file',
-        'trash.restore': 'undelete recover restore bring back deleted doc note task chat',
-        'trash.purge': 'permanently delete selected trash item', 'trash.empty': 'empty clear all trash bin' },
+      { ...legacyKeywords, ...desktopKeywords },
       ...installedKeywords().map((declaration) => Object.fromEntries(Object.entries(declaration).flatMap(([raw, words]) => {
         const id = resolveCommandId(raw);
         return registry.describe(id) ? [[id, words]] : [];
       }))),
     ] }) });
-  const access = (context: ToolExecutionContext, options?: ToolExecutionOptions) => session({ registry, scopeOf, context, options });
+}
+
+export function buildCommandTools({ registry, scopeOf, installedKeywords }: {
+  registry: DesktopRegistry; scopeOf: Scope; installedKeywords: () => Record<string, string>[];
+}) {
+  const catalog = commandCatalog({ registry, installedKeywords });
+  const suggest: Suggest = (query, permitted) => catalog.search({ query: query.replace(/[._-]+/gu, ' ') }, { limit: 40 })
+    .map(({ id }) => id).filter(permitted).slice(0, 3);
+  const access = (context: ToolExecutionContext, options?: ToolExecutionOptions) => session({ registry, scopeOf, suggest, context, options });
   const read = (data: z.infer<typeof operation>, context: ToolExecutionContext, options?: ToolExecutionOptions) => access(context, options).invoke(data, true);
   const summary = ({ id, description, risk, undoable }: CommandInfo) => ({ id, description, risk, undoable });
   return [
-    surfaceTool('find', 'Find records using a read command such as task.list, library.search or note.search.', operation, read),
-    surfaceTool('get', 'Read a record by ID using a read command such as task.get or library.get.', operation, read),
-    surfaceTool('search_commands', 'Search available commands by action or domain. An empty query lists commands.', search, ({ query, limit = 15 }, context) => {
+    surfaceTool('find', 'Run a read command (risk "read") that lists or searches records, such as task.list, note.search or skill.search. '
+      + 'Send {"command": "<id>", "input": {...}}. Use invoke for commands that change data.', operation, read),
+    surfaceTool('get', 'Run a read command that returns one record by ID, such as task.get or library.get. '
+      + 'Send {"command": "<id>", "input": {"id": "..."}}.', operation, read),
+    surfaceTool('search_commands', 'Find command IDs by a few words about the action or domain, such as "create task" or "skills". '
+      + 'Send {"query": "..."}; send {} to list commands. Then call describe_command for a command\'s input schema.', search, ({ query, limit }, context) => {
       const { permitted } = access(context);
       const all = registry.list().filter(({ id }) => permitted(id));
       if (!query.trim()) return all.slice(0, limit).map(summary);
@@ -132,11 +158,15 @@ export function buildCommandTools({ registry, scopeOf, installedKeywords }: {
         return info ? [summary(info)] : [];
       }).slice(0, limit);
     }),
-    surfaceTool('describe_command', 'Get the input schema, output schema and risk of a command.', target, ({ command }, context) => {
+    surfaceTool('describe_command', 'Get the input schema, output schema and risk of one command. Send {"command": "<id>"}.', target, ({ command }, context) => {
       const id = resolveCommandId(command);
-      return access(context).permitted(id) ? registry.describe(id) : null;
+      const { permitted } = access(context);
+      if (permitted(id)) return registry.describe(id);
+      const message = registry.describe(id) ? unavailableCommand(id) : unknownCommand(command, suggest(command, permitted));
+      return { found: false, message };
     }),
-    surfaceTool('invoke', 'Apply one command by ID. External writes and destructive changes require user approval.', operation,
+    surfaceTool('invoke', 'Run one command by ID: send {"command": "<id>", "input": {...}} with input matching describe_command. '
+      + 'Works for read and write commands. External writes and destructive changes ask the owner for approval first.', operation,
       (data, context, options) => access(context, options).invoke(data, false)),
     surfaceTool('undo', 'Undo reversible changes from the latest mutating turn in this chat.', empty, (_, context) => access(context).undo()),
   ];
