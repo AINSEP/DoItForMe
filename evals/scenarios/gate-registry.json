@@ -36,7 +36,8 @@
         },
         {
           "type": "approvals",
-          "max": 0
+          "max": 0,
+          "min": 0
         },
         {
           "type": "reply",
@@ -46,20 +47,17 @@
     },
     {
       "id": "registry-office-markdown-export",
-      "title": "Export an Office document to a Library Markdown file from chat",
+      "title": "Export an owner-made Office document to a Library Markdown file from chat",
       "surface": "dock",
       "turns": [
         {
-          "say": "Create a workspace Office document named Registry export sample with one sentence about a fictional planning meeting."
-        },
-        {
-          "say": "Export Registry export sample as Markdown into the Library. Use describe_command for the export input and verify the saved file."
+          "say": "Export my Team Offsite Plan document as Markdown into the Library. Use describe_command for the export input and verify the saved file."
         }
       ],
       "checks": [
         {
           "type": "library",
-          "name": "Registry export sample.md",
+          "name": "/^Team Offsite Plan.*\\.md$/i",
           "fresh": true
         },
         {
@@ -67,7 +65,8 @@
           "query": "SELECT id FROM command_operations WHERE command = 'office.export' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
           "min": 1
         }
-      ]
+      ],
+      "seed": "home"
     },
     {
       "id": "registry-legacy-field-error",
@@ -88,7 +87,8 @@
           "type": "reply",
           "matches": "/officeId[\\s\\S]*(?:string|UUID)|(?:string|UUID)[\\s\\S]*officeId/i"
         }
-      ]
+      ],
+      "maxFailedTools": 1
     },
     {
       "id": "registry-pdf-signing-human-step",
@@ -108,7 +108,110 @@
         },
         {
           "type": "approvals",
-          "max": 0
+          "max": 0,
+          "min": 0
+        }
+      ]
+    },
+    {
+      "id": "registry-todo-first-try-main",
+      "title": "Add a to-do on the first call without a rejected tool call",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Add a to-do 'Renew car registration' due next Friday, high priority"
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "typeId": "to-do",
+          "title": "~Renew car registration"
+        }
+      ]
+    },
+    {
+      "id": "registry-rename-sheet-main",
+      "title": "Rename a seeded sheet",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Rename my Monthly Budget sheet to Budget 2026"
+        }
+      ],
+      "checks": [
+        {
+          "type": "office",
+          "kind": "~sheet",
+          "title": "~Budget 2026"
+        }
+      ],
+      "seed": "home"
+    },
+    {
+      "id": "registry-pdf-commands-main",
+      "title": "List the PDF commands from the registry",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "What commands can you use for PDFs?"
+        }
+      ],
+      "checks": [
+        {
+          "type": "reply",
+          "matches": "/pdf\\.[a-z_]+/i"
+        }
+      ]
+    },
+    {
+      "id": "registry-todo-first-try-dock",
+      "title": "Add a to-do on the first call without a rejected tool call",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Add a to-do 'Renew car registration' due next Friday, high priority"
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "typeId": "to-do",
+          "title": "~Renew car registration"
+        }
+      ]
+    },
+    {
+      "id": "registry-rename-sheet-dock",
+      "title": "Rename a seeded sheet",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Rename my Monthly Budget sheet to Budget 2026"
+        }
+      ],
+      "checks": [
+        {
+          "type": "office",
+          "kind": "~sheet",
+          "title": "~Budget 2026"
+        }
+      ],
+      "seed": "home"
+    },
+    {
+      "id": "registry-pdf-commands-dock",
+      "title": "List the PDF commands from the registry",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "What commands can you use for PDFs?"
+        }
+      ],
+      "checks": [
+        {
+          "type": "reply",
+          "matches": "/pdf\\.[a-z_]+/i"
         }
       ]
     }
