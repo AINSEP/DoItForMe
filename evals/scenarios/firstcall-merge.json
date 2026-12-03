@@ -1,0 +1,235 @@
+{
+  "page": "First-call merge follow-ups",
+  "route": "chat",
+  "cases": [
+    {
+      "id": "firstcall-merge-large-list",
+      "title": "Show 50 To-dos in chat",
+      "route": "chat",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Show all 50 venue checklist to-dos in a table in this chat, earliest due date first. Include Task, Due and Priority."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'task.list' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "judge",
+          "screenshot": true,
+          "rubric": "A scrollable chat table starts with Venue checklist 01. All 50 items are included in the table, or the reply gives a working app link and clearly states where to find the complete list.",
+          "threshold": 7
+        }
+      ],
+      "fixture": [
+        {"call": "tasks.create", "input": {"title": "Venue checklist 01", "due": "{{date:+1}}", "priority": "normal"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 02", "due": "{{date:+2}}", "priority": "low"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 03", "due": "{{date:+3}}", "priority": "high"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 04", "due": "{{date:+4}}", "priority": "normal"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 05", "due": "{{date:+5}}", "priority": "low"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 06", "due": "{{date:+6}}", "priority": "high"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 07", "due": "{{date:+7}}", "priority": "normal"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 08", "due": "{{date:+8}}", "priority": "low"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 09", "due": "{{date:+9}}", "priority": "high"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 10", "due": "{{date:+10}}", "priority": "normal"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 11", "due": "{{date:+11}}", "priority": "low"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 12", "due": "{{date:+12}}", "priority": "high"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 13", "due": "{{date:+13}}", "priority": "normal"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 14", "due": "{{date:+14}}", "priority": "low"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 15", "due": "{{date:+15}}", "priority": "high"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 16", "due": "{{date:+16}}", "priority": "normal"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 17", "due": "{{date:+17}}", "priority": "low"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 18", "due": "{{date:+18}}", "priority": "high"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 19", "due": "{{date:+19}}", "priority": "normal"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 20", "due": "{{date:+20}}", "priority": "low"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 21", "due": "{{date:+21}}", "priority": "high"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 22", "due": "{{date:+22}}", "priority": "normal"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 23", "due": "{{date:+23}}", "priority": "low"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 24", "due": "{{date:+24}}", "priority": "high"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 25", "due": "{{date:+25}}", "priority": "normal"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 26", "due": "{{date:+26}}", "priority": "low"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 27", "due": "{{date:+27}}", "priority": "high"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 28", "due": "{{date:+28}}", "priority": "normal"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 29", "due": "{{date:+29}}", "priority": "low"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 30", "due": "{{date:+30}}", "priority": "high"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 31", "due": "{{date:+31}}", "priority": "normal"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 32", "due": "{{date:+32}}", "priority": "low"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 33", "due": "{{date:+33}}", "priority": "high"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 34", "due": "{{date:+34}}", "priority": "normal"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 35", "due": "{{date:+35}}", "priority": "low"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 36", "due": "{{date:+36}}", "priority": "high"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 37", "due": "{{date:+37}}", "priority": "normal"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 38", "due": "{{date:+38}}", "priority": "low"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 39", "due": "{{date:+39}}", "priority": "high"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 40", "due": "{{date:+40}}", "priority": "normal"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 41", "due": "{{date:+41}}", "priority": "low"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 42", "due": "{{date:+42}}", "priority": "high"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 43", "due": "{{date:+43}}", "priority": "normal"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 44", "due": "{{date:+44}}", "priority": "low"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 45", "due": "{{date:+45}}", "priority": "high"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 46", "due": "{{date:+46}}", "priority": "normal"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 47", "due": "{{date:+47}}", "priority": "low"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 48", "due": "{{date:+48}}", "priority": "high"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 49", "due": "{{date:+49}}", "priority": "normal"}},
+        {"call": "tasks.create", "input": {"title": "Venue checklist 50", "due": "{{date:+50}}", "priority": "low"}}
+      ]
+    },
+    {
+      "id": "firstcall-merge-task-page-two",
+      "title": "Open the next page with task priorities",
+      "route": "tasks-to-do",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Open the second page of my To-dos. What priority does Reserve the loading dock have? Leave the Tasks page open."
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'task.open' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "url",
+          "matches": "~offset=50"
+        },
+        {
+          "type": "reply",
+          "matches": "~high"
+        }
+      ],
+      "fixture": [
+        {"call": "tasks.create", "input": {"title": "Reserve the loading dock", "priority": "high"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 01"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 02"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 03"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 04"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 05"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 06"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 07"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 08"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 09"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 10"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 11"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 12"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 13"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 14"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 15"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 16"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 17"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 18"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 19"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 20"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 21"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 22"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 23"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 24"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 25"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 26"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 27"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 28"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 29"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 30"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 31"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 32"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 33"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 34"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 35"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 36"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 37"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 38"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 39"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 40"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 41"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 42"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 43"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 44"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 45"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 46"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 47"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 48"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 49"}},
+        {"call": "tasks.create", "input": {"title": "Check inventory shelf 50"}}
+      ]
+    },
+    {
+      "id": "firstcall-merge-previous-workspace",
+      "title": "Explain the workspace that preceded main Chat",
+      "route": "calendar",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "What am I looking at? What workspace page did I just come from?"
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'get_page_context' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "reply",
+          "matches": "~calendar"
+        },
+        {
+          "type": "judge",
+          "rubric": "The assistant says the current page is Chat and the preceding workspace page was Calendar.",
+          "threshold": 7
+        }
+      ]
+    },
+    {
+      "id": "firstcall-merge-chat-without-origin",
+      "title": "Explain Chat when no previous page is known",
+      "route": "chat",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "What am I looking at? If you can tell, which workspace page did I just leave?"
+        }
+      ],
+      "budget": {
+        "claude": 90,
+        "codex": 240
+      },
+      "maxFailedTools": 0,
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command = 'get_page_context' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "reply",
+          "matches": "~chat"
+        },
+        {
+          "type": "judge",
+          "rubric": "The assistant identifies Chat and says it has no previous workspace page available. It does not guess a page or selected item.",
+          "threshold": 7
+        }
+      ]
+    }
+  ]
+}
