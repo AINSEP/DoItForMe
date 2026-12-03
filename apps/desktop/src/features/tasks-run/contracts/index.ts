@@ -14,12 +14,16 @@ export type TaskLocation = z.infer<typeof taskOpenInput>;
 
 const boardLayout = (inbox: boolean | undefined, layout: TaskLocation['layout']) => !inbox && layout === 'board' ? layout : undefined;
 
+function offsetParam(offset: number | undefined, layout: TaskLocation['layout']) {
+  return offset && layout !== 'board' ? String(offset) : undefined;
+}
+
 export function taskHash({ id, typeId, status, inbox, layout, typePage, panel, offset }: TaskLocation) {
   const scopedType = typePage && !inbox ? typeId : undefined;
   const route = inbox ? 'work-inbox' : scopedType ? 'tasks-' + scopedType : 'tasks';
+  const board = boardLayout(inbox, layout);
   const values = { task: id, type: scopedType ? undefined : typeId, status,
-    layout: boardLayout(inbox, layout), panel: inbox || id ? undefined : panel,
-    offset: offset && !boardLayout(inbox, layout) ? String(offset) : undefined };
+    layout: board, panel: inbox || id ? undefined : panel, offset: offsetParam(offset, board) };
   const query = new URLSearchParams(Object.entries(values).filter((entry): entry is [string, string] => Boolean(entry[1]))).toString();
   return '#/' + route + (query ? '?' + query : '');
 }

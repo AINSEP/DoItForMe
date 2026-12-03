@@ -75,6 +75,7 @@ function useTaskTypes(bridge: TasksBridge | undefined) {
 }
 
 function useWorkspaceNav({ model: base, bridge }: AppProps) {
+  useEffect(() => rememberWorkspaceBeforeChat(assistantContextAt), []);
   const saved = useSavedViews(bridge?.views);
   const pluginPages = usePluginPages(bridge?.views);
   const { types, localized, error } = useTaskTypes(bridge?.tasks);
@@ -110,7 +111,6 @@ export function App({ model: baseModel, bridge }: AppProps) {
   useWorkspaceModalFocus();
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
   useLegacyOfficeRoute();
-  useEffect(() => rememberWorkspaceBeforeChat(assistantContextAt), []);
   const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute, aliases: libraryRouteAliases });
   const panel = workspacePanel(model, activeId);
   const version = useAppVersion({ bridge });
