@@ -1,9 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { createImageRaster } from '@difm/library/node';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
-import type { z } from 'zod';
-import { createViewerTabs } from './tabs.ts';
-import { FILES_CHANNELS, type filesViewInput, type FilesView } from '../contracts/index.ts';
+import { z } from 'zod';
+import { FILES_CHANNELS, filesViewInput, type FilesView } from '../contracts/index.ts';
 import type { CommandCaller } from '../../../main/commands/service.ts';
 import { bindContentReader, registerFilesCommands, type FilesCommandPorts } from './commands.ts';
 import type { ReadText } from './search.ts';
@@ -26,9 +25,8 @@ Omit<FilesPorts, 'changed'> & Pick<FilesCommandPorts, 'download' | 'importPaths'
     const result = await raster({ filePath: files.blobPath(item), mime: item.mime });
     return result ? { bytes: new Uint8Array(result.data) } : {};
   };
-  const tabs = createViewerTabs({ db, service, changed });
   const view = createFilesView(db, changed);
-  registerFilesCommands({ registry, service, tabs, navigate: (href, caller) => navigate(href.slice(2), caller),
+  registerFilesCommands({ registry, service, navigate: (href, caller) => navigate(href.slice(2), caller),
     read, preview, view, ipcMain, assertSender, download, importPaths });
   return service;
 }
@@ -39,7 +37,13 @@ function createFilesView(db: DatabaseSync, changed: () => void) {
   const write = db.prepare('INSERT INTO file_view_preferences VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET state = excluded.state');
   return (input: z.output<typeof filesViewInput>): FilesView => {
     const row = read.get() as { state: string } | undefined;
-    const current: FilesView = { view: 'list', sort: 'name', direction: 'asc', inspector: 'details', ...(row ? JSON.parse(row.state) as Partial<FilesView> : {}) };
+    const saved = row ? JSON.parse(row.state) as Record<string, unknown> : {};
+    const current: FilesView = {
+      sort: filesViewInput.shape.sort.safeParse(saved.sort).data ?? 'name',
+      direction: filesViewInput.shape.direction.safeParse(saved.direction).data ?? 'asc',
+      inspector: filesViewInput.shape.inspector.safeParse(saved.inspector).data ?? 'hidden',
+      panel: filesViewInput.shape.panel.safeParse(saved.panel).data ?? 'hidden',
+    };
     if (!Object.keys(input).length) return current;
     const next = { ...current, ...input };
     if (JSON.stringify(next) === JSON.stringify(current)) return current;

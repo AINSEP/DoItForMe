@@ -52,7 +52,7 @@ function listLibrary(library: Library) {
 
 type OfficeRow = { id: string; kind: 'Document' | 'Spreadsheet'; title: string; updated: number; opened: number };
 type DeckRow = { id: string; title: string | null };
-type BoardRow = { id: string; title: string; updated: number; cover: string | null };
+type BoardRow = { id: string; title: string; updated: number };
 type PageRow = { id: string; title: string | null };
 
 const officeEntry = ({ id, kind, title, updated, opened }: OfficeRow): Entry => ({
@@ -64,9 +64,9 @@ const deckEntry = ({ id, title }: DeckRow): Entry => ({
   key: `deck:${id}`, type: 'deck', id, name: title || 'Untitled deck', kind: 'Presentation', preview: 'deck',
   href: `#/slides/${id}`, app: '#/slides', can: can(true, false, false),
 });
-const boardEntry = ({ id, title, updated, cover }: BoardRow): Entry => ({
+const boardEntry = ({ id, title, updated }: BoardRow): Entry => ({
   key: `board:${id}`, type: 'board', id, name: title, kind: 'Design board', preview: 'board', modified: updated,
-  href: `#/design/${id}`, app: '#/design', ...(cover?.startsWith('data:image/') ? { cover } : {}), can: can(true, false, true),
+  href: `#/design/${id}`, app: '#/design', can: can(true, false, true),
 });
 const pageEntry = ({ id, title }: PageRow): Entry => ({
   key: `page:${id}`, type: 'page', id, name: title || 'Untitled page', kind: 'Page', preview: 'page',
@@ -86,9 +86,7 @@ function lazyQueries(db: DatabaseSync, visibility: CatalogVisibility) {
     office: () => query<OfficeRow>('office', `SELECT id, kind, title, updated, opened FROM office_items
       WHERE trashed = 0 AND (reference IS NULL OR reference NOT LIKE 'LIB:%')`),
     decks: () => query<DeckRow>('decks', `SELECT id, json_extract(draft, '$.title') AS title FROM office_slide_decks ORDER BY rowid DESC`),
-    boards: () => query<BoardRow>('boards', `SELECT b.id, b.title, b.updated,
-      (SELECT thumbnail FROM design_screens s WHERE s.board_id = b.id ORDER BY sort LIMIT 1) AS cover
-      FROM design_boards b WHERE ${visibility.boards}`),
+    boards: () => query<BoardRow>('boards', `SELECT b.id, b.title, b.updated FROM design_boards b WHERE ${visibility.boards}`),
     pages: () => query<PageRow>('pages', `SELECT id, json_extract(draft, '$.spec.title') AS title FROM editable_views
       WHERE saved = 1 AND pinned = 1 AND ${visibility.pages}`),
   };

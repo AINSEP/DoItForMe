@@ -46,7 +46,7 @@ import { customPanelId, fallbackViewPanel, isWorkspacePageRoute, viewsPanelId } 
 import { slidesPanelId } from './pages/slides/routes.ts';
 import { PDFS_PANEL_ID } from './pages/pdfs/routes.ts';
 import { designPanelId } from './pages/design/routes.ts';
-import { FilesPage, ViewerPage, ViewerTabs, useViewerSession } from '../features/files/renderer/index.ts';
+import { FoldersWorkspace, useViewerSession } from '../features/files/renderer/index.ts';
 import { usePageHash } from './pages/notes/shared.ts';
 import { FILES_PANEL_ID } from '../features/files/contracts/index.ts';
 import { useAudioSettings } from './audio/use-audio-settings.ts';
@@ -109,8 +109,8 @@ export function App({ model: baseModel, bridge }: AppProps) {
   useWorkspaceModalFocus();
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
   useLegacyOfficeRoute();
-  const { fileViewer, fileTabs, filePage } = useFileWorkspace(bridge);
-  const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute, aliases: libraryRouteAliases });
+  const { fileViewer, filePage } = useFileWorkspace(bridge, saved);
+  const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute, aliases: workspaceRouteAliases });
   const panel = workspacePanel(model, activeId);
   const version = useAppVersion({ bridge });
   const { activity, phoneRuns, chat, appData, pdf, memory, notes, library, sheets, schedules, notifications, messaging, views, commands, audio, plugins, secrets, backups, trash, logins } = bridge ?? {};
@@ -123,7 +123,6 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const placement = useAssistantCorner();
   const showAssistant = useAssistantAction(chatPage, placement.move, closeChat, setDockOpen);
   const viewPage = renderActivePage({ activeId, panel, bridge, views, saved, filePage });
-  const tabs = chatPage ? { chat: fileTabs } : { workspace: fileTabs };
   const [secretsVersion, refreshSecrets] = useState(0);
   const manageSecrets = () => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); };
   return (
@@ -136,11 +135,9 @@ export function App({ model: baseModel, bridge }: AppProps) {
       <div className="difm-workspace">
         <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} />
         <main className="difm-main" data-chat-page={chatPage} id="main-content" tabIndex={-1}>
-          {tabs.chat}
           {!chatPage && <div className="difm-page-frame" data-corner={placement.corner}>
             <AssistantLauncher button={assistantButton} open={dockOpen} toggle={toggle} placement={placement} />
-            {tabs.workspace}
-            <div className="difm-page-content" data-file-viewer={Boolean(filePage)} key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
+            <div className="difm-page-content" data-file-workspace={Boolean(filePage)} key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
               {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash }} activity={activity} phoneRuns={phoneRuns} />}
             </div>
           </div>}
@@ -163,13 +160,11 @@ function useAssistantAction(chatPage: boolean, move: ReturnType<typeof useAssist
   }, [chatPage, close, move, setOpen]);
 }
 
-function useFileWorkspace(bridge?: DifmBridge) {
-  const viewer = useViewerSession(usePageHash(), bridge?.files, bridge?.library, bridge?.views);
-  const fileViewer = Boolean(viewer.route && bridge?.files);
-  const fileTabs = bridge?.files && viewer.tabs.length > 0 && <Suspense fallback={null}>
-    <ViewerTabs tabs={viewer.tabs} activeKey={viewer.activeKey} files={bridge.files} />
-  </Suspense>;
-  return { fileViewer, fileTabs, filePage: renderViewer(bridge, viewer) };
+const workspaceRouteAliases = new Map([...libraryRouteAliases, ['files', FILES_PANEL_ID]]);
+
+function useFileWorkspace(bridge: DifmBridge | undefined, saved: ReturnType<typeof useSavedViews>) {
+  const viewer = useViewerSession(usePageHash(), bridge);
+  return { fileViewer: viewer.viewing && Boolean(bridge?.files), filePage: renderFileWorkspace(bridge, viewer, saved) };
 }
 
 function SkipLink() {
@@ -280,12 +275,6 @@ function renderDesignPage(id: string, bridge: DifmBridge | undefined) {
   </Suspense></AdminPresentation>;
 }
 
-function renderFilesPage(id: string, bridge: DifmBridge | undefined) {
-  if (id !== FILES_PANEL_ID || !bridge?.files) return;
-  const { files, library, pdf, views, decks, design, notes } = bridge;
-  return <AdminPresentation><Suspense fallback={<ViewerLoading />}><FilesPage ports={{ files, library, pdf, views, decks, design, notes }} /></Suspense></AdminPresentation>;
-}
-
 const PdfFile = lazy(() => import('./pages/pdf/PdfFile.tsx'));
 const OfficeFileEditor = lazy(() => import('./pages/office/OfficePage.tsx').then(({ OfficeFileEditor }) => ({ default: OfficeFileEditor })));
 
@@ -294,10 +283,13 @@ function ViewerLoading() {
   return <p className="difm-file-viewer-notice" role="status">{t('Opening file…')}</p>;
 }
 
-function renderViewer(bridge: DifmBridge | undefined, session: ReturnType<typeof useViewerSession>) {
-  if (!session.route || !bridge?.files || !['library', 'office'].includes(session.route.type)) return;
+function renderFileWorkspace(bridge: DifmBridge | undefined, session: ReturnType<typeof useViewerSession>, saved: ReturnType<typeof useSavedViews>) {
+  if ((!session.place && !session.route) || !bridge?.files) return;
   const { files, library, pdf, views, decks, design, notes, tasks, chat } = bridge;
-  return <Suspense fallback={<ViewerLoading />}><ViewerPage session={session} ports={{ files, library, pdf, views, decks, design, notes }} tasks={tasks} conversations={chat.history} editors={{
+  return <Suspense fallback={<ViewerLoading />}><FoldersWorkspace session={session} ports={{ files, library, pdf, views, decks, design, notes }} tasks={tasks} conversations={chat.history} editors={{
+    deck: (itemId) => <Suspense fallback={<SlidesLoading />}><SlidesPage itemId={itemId} bridge={decks && { decks, library, sheets: bridge.sheets }} /></Suspense>,
+    board: (itemId) => <Suspense fallback={<DesignLoading />}><DesignPage itemId={itemId} bridge={design} /></Suspense>,
+    page: (pinnedId) => views && <AdminPresentation><ViewsPage bridge={views} saved={saved} pinnedId={pinnedId} /></AdminPresentation>,
     pdf: (file) => <Suspense fallback={<ViewerLoading />}><PdfFile {...file} bridge={pdf} /></Suspense>,
     office: ({ onOpen, ...file }) => views && <Suspense fallback={<ViewerLoading />}><OfficeFileEditor {...file} onOpen={onOpen} bridge={views} /></Suspense>,
   }} /></Suspense>;
@@ -315,9 +307,9 @@ function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: D
 }
 
 function renderActivePage({ activeId, panel, bridge, views, saved, filePage }: Omit<Parameters<typeof renderViewsPage>[0], 'bridge'> & {
-  activeId: string; bridge?: DifmBridge; views?: DifmBridge['views']; filePage?: ReturnType<typeof renderViewer>;
+  activeId: string; bridge?: DifmBridge; views?: DifmBridge['views']; filePage?: ReturnType<typeof renderFileWorkspace>;
 }) {
-  return filePage ?? renderOffice(activeId, views) ?? renderFilesPage(activeId, bridge) ?? renderSlidesPage(activeId, bridge) ?? renderDesignPage(activeId, bridge)
+  return filePage ?? renderOffice(activeId, views) ?? renderSlidesPage(activeId, bridge) ?? renderDesignPage(activeId, bridge)
     ?? renderViewsPage({ panel, bridge: views, saved });
 }
 

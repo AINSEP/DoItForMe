@@ -16,6 +16,9 @@ import { errorText, type FilesPorts } from './use-files.ts';
 type PreviewProps = { entry: FileEntry; ports: FilesPorts; item?: LibraryItem; download: () => void };
 export type ViewerEditors = {
   pdf: (file: { id: string; signRoute: boolean; onView: (view: PdfViewState) => void }) => ReactNode;
+  deck: (id: string) => ReactNode;
+  board: (id: string) => ReactNode;
+  page: (id: string) => ReactNode;
   office: (file: { id: string; libraryId?: string; onOpen: (id: string) => void }) => ReactNode;
 };
 
@@ -94,6 +97,12 @@ function MediaPreview({ entry, ports }: PreviewProps) {
 export function FilePreview({ editors, onView, onOffice, signRoute, ...props }: PreviewProps & {
   editors: ViewerEditors; onView: (view: PdfViewState) => void; onOffice: (id: string) => void; signRoute: boolean;
 }) {
+  const { entry } = props;
+  if (entry.preview === 'deck' || entry.preview === 'board' || entry.preview === 'page') return editors[entry.preview](entry.id);
+  return renderPreview({ editors, onView, onOffice, signRoute, ...props });
+}
+
+function renderPreview({ editors, onView, onOffice, signRoute, ...props }: Parameters<typeof FilePreview>[0]) {
   const { entry } = props;
   switch (entry.preview) {
     case 'pdf': return editors.pdf({ id: entry.id, signRoute, onView });

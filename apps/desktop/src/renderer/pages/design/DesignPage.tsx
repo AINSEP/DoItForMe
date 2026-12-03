@@ -57,7 +57,7 @@ function BoardList({ bridge }: { bridge: DesignBridge }) {
   </section>;
 }
 
-export default function DesignPage({ bridge }: { bridge?: DesignBridge }) {
+export default function DesignPage({ bridge, itemId }: { bridge?: DesignBridge; itemId?: string }) {
   const t = useT();
   const [id, setId] = useState(() => boardIdFromHash(location.hash));
   useEffect(() => {
@@ -66,5 +66,6 @@ export default function DesignPage({ bridge }: { bridge?: DesignBridge }) {
     return () => window.removeEventListener('hashchange', read);
   }, []);
   if (!bridge) return <p role="status">{t('Design is unavailable.')}</p>;
-  return id ? <BoardView key={id} bridge={bridge} id={id} /> : <BoardList bridge={bridge} />;
+  const item = itemId ?? id;
+  return item ? <BoardView key={item} bridge={bridge} id={item} /> : <BoardList bridge={bridge} />;
 }

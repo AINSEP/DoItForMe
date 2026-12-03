@@ -8,8 +8,10 @@ const schema = `
   CREATE TABLE IF NOT EXISTS file_folders (
     id TEXT PRIMARY KEY, name TEXT NOT NULL, parent_id TEXT, color TEXT, created INTEGER NOT NULL, updated INTEGER NOT NULL
   ) STRICT;
-  CREATE TABLE IF NOT EXISTS file_placements (item_key TEXT PRIMARY KEY, folder_id TEXT NOT NULL, placed INTEGER NOT NULL) STRICT;
-  CREATE INDEX IF NOT EXISTS file_placements_folder ON file_placements(folder_id);
+  CREATE TABLE IF NOT EXISTS file_placements (item_key TEXT NOT NULL, folder_id TEXT NOT NULL, placed INTEGER NOT NULL, PRIMARY KEY (item_key, folder_id)) STRICT;
+  CREATE TABLE IF NOT EXISTS file_folder_labels (
+    folder_id TEXT NOT NULL, label TEXT NOT NULL, PRIMARY KEY (folder_id, label)
+  ) STRICT;
 `;
 type Row = { id: string; name: string; parentId: string | null; color: string | null; created: number; updated: number; live: number };
 type Actor = Parameters<TrashService['move']>[2];
@@ -22,13 +24,19 @@ function statements(db: DatabaseSync, visibleSql: string) {
     rename: db.prepare('UPDATE file_folders SET name = ?, updated = ? WHERE id = ?'),
     color: db.prepare('UPDATE file_folders SET color = ?, updated = ? WHERE id = ?'),
     parent: db.prepare('UPDATE file_folders SET parent_id = ?, updated = ? WHERE id = ?'),
-    placements: db.prepare('SELECT item_key AS key, folder_id AS folderId FROM file_placements'),
+    placements: db.prepare('SELECT item_key AS key, folder_id AS folderId FROM file_placements ORDER BY placed DESC, folder_id'),
+    labels: db.prepare('SELECT folder_id AS folderId, label FROM file_folder_labels ORDER BY label COLLATE NOCASE'),
+    addLabel: db.prepare('INSERT OR IGNORE INTO file_folder_labels VALUES (?, ?)'),
+    removeLabel: db.prepare('DELETE FROM file_folder_labels WHERE folder_id = ? AND label = ?'),
     place: db.prepare(`INSERT INTO file_placements VALUES (?, ?, ?)
-      ON CONFLICT(item_key) DO UPDATE SET folder_id = excluded.folder_id, placed = excluded.placed`),
+      ON CONFLICT(item_key, folder_id) DO NOTHING`),
     unplace: db.prepare('DELETE FROM file_placements WHERE item_key = ?'),
+    removePlacement: db.prepare('DELETE FROM file_placements WHERE item_key = ? AND folder_id = ?'),
+    touch: db.prepare('UPDATE file_folders SET updated = ? WHERE id = ?'),
     subtree: db.prepare(`WITH RECURSIVE tree(id) AS (SELECT ? UNION SELECT f.id FROM file_folders f JOIN tree ON f.parent_id = tree.id)
       SELECT id FROM tree`),
     purgeFolder: db.prepare('DELETE FROM file_folders WHERE id = ?'),
+    purgeLabels: db.prepare('DELETE FROM file_folder_labels WHERE folder_id = ?'),
     purgePlacements: db.prepare('DELETE FROM file_placements WHERE folder_id = ?'),
   };
 }
@@ -104,48 +112,117 @@ export type FileFolderTrash = {
   register: (options: { changed: () => void; beforePurge: (id: string) => void }) => void;
 };
 
+function migrate(db: DatabaseSync) {
+  db.exec(schema);
+  const columns = db.prepare('PRAGMA table_info(file_placements)').all() as { name: string; pk: number }[];
+  if (!columns.some(({ name, pk }) => name === 'folder_id' && pk)) {
+    sqliteTransaction({ db, work: () => db.exec(`
+      ALTER TABLE file_placements RENAME TO file_placements_legacy;
+      ${schema}
+      INSERT INTO file_placements SELECT item_key, folder_id, placed FROM file_placements_legacy;
+      DROP TABLE file_placements_legacy;
+    `) });
+  }
+  db.exec('CREATE INDEX IF NOT EXISTS file_placements_folder ON file_placements(folder_id)');
+}
+
 export function createFileFolders({ db, trash, changed, now = Date.now }: {
   db: DatabaseSync; trash: FileFolderTrash; changed: () => void; now?: () => number;
 }) {
-  db.exec(schema);
+  migrate(db);
   const sql = statements(db, trash.visibleSql);
   trash.register({
     changed,
-    // Purging a folder purges its subfolders; their items return to the top level ("Unfiled").
+    // Purging a folder purges its subfolders; their items remain available in their source apps.
     beforePurge: (id) => {
       for (const { id: child } of sql.subtree.all(id) as { id: string }[]) {
         sql.purgePlacements.run(child);
+        sql.purgeLabels.run(child);
         if (child !== id) sql.purgeFolder.run(child);
       }
     },
   });
-  const list = () => visibleFolders(sql.all.all() as Row[]);
+  const list = () => {
+    const labels = new Map<string, string[]>();
+    for (const { folderId, label } of sql.labels.all() as { folderId: string; label: string }[]) {
+      const tags = labels.get(folderId) ?? [];
+      tags.push(label);
+      labels.set(folderId, tags);
+    }
+    return visibleFolders(sql.all.all() as Row[]).map((folder) => ({ ...folder, tags: labels.get(folder.id) ?? [] }));
+  };
   const writes = bindFolderWrites(sql, list, changed, now);
-  /** Placements whose folder is visible; anything else counts as unfiled. */
-  const placements = () => {
-    const visible = new Set(list().map(({ id }) => id));
-    const placed = new Map<string, string>();
+  const placements = (folders = list()) => {
+    const visible = new Set(folders.map(({ id }) => id));
+    const placed = new Map<string, string[]>();
     for (const { key, folderId } of sql.placements.all() as { key: string; folderId: string }[]) {
-      if (visible.has(folderId)) placed.set(key, folderId);
+      if (!visible.has(folderId)) continue;
+      const ids = placed.get(key) ?? [];
+      ids.push(folderId);
+      placed.set(key, ids);
     }
     return placed;
-  };
-  const place = (keys: readonly string[], folderId: string | null) => {
-    if (folderId) writes.folder(folderId);
-    sqliteTransaction({ db, work: () => {
-      for (const key of new Set(keys)) {
-        if (folderId) sql.place.run(key, folderId, now());
-        else sql.unplace.run(key);
-      }
-    } });
-    changed();
   };
   const remove = (ids: readonly string[], actor: Actor) => {
     for (const id of ids) writes.folder(id);
     trash.move('fileFolder', ids, actor);
     changed();
   };
-  return { list, placements, place, remove, ...writes };
+  const edits = { sql, folder: writes.folder, now, changed };
+  return { list, placements, place: bindPlacementWrite(db, edits, placements), remove, label: bindFolderLabels(edits), ...writes };
+}
+
+type FolderEdits = { sql: ReturnType<typeof statements>; folder: (id: string) => FileFolder; now: () => number; changed: () => void };
+
+function removeFromPrevious(
+  sql: FolderEdits['sql'], key: string, source: string | null | undefined, previous: Map<string, string[]>, affected: Set<string>,
+) {
+  if (source === null) return true;
+  if (source === undefined) {
+    if (sql.unplace.run(key).changes) for (const id of previous.get(key) ?? []) affected.add(id);
+    return true;
+  }
+  if (!sql.removePlacement.run(key, source).changes) return false;
+  affected.add(source);
+  return true;
+}
+
+function bindPlacementWrite(db: DatabaseSync, { sql, folder, now, changed }: FolderEdits, placements: () => Map<string, string[]>) {
+  // An omitted source replaces the placements for older callers. A null source adds a reference.
+  return (keys: readonly string[], folderId: string | null, fromFolderId?: string | null) => {
+    if (folderId) folder(folderId);
+    if (fromFolderId) folder(fromFolderId);
+    if (folderId === fromFolderId) return;
+    const before = fromFolderId === undefined ? placements() : new Map<string, string[]>();
+    const at = now();
+    const affected = new Set<string>();
+    sqliteTransaction({ db, work: () => {
+      for (const key of new Set(keys)) {
+        if (!removeFromPrevious(sql, key, fromFolderId, before, affected)) continue;
+        if (folderId && sql.place.run(key, folderId, at).changes) affected.add(folderId);
+      }
+      for (const id of affected) sql.touch.run(at, id);
+    } });
+    if (affected.size) changed();
+  };
+}
+
+function bindFolderLabels({ sql, folder, now, changed }: FolderEdits) {
+  return (id: string, value: string, add: boolean) => {
+    const tags = folder(id).tags ?? [];
+    const existing = tags.find((tag) => tag.normalize('NFC').toLowerCase() === value.normalize('NFC').toLowerCase());
+    if (add) {
+      if (existing) return tags;
+      if (tags.length >= 20) throw new Error('Use up to 20 labels.');
+      sql.addLabel.run(id, value);
+    } else {
+      if (!existing) return tags;
+      sql.removeLabel.run(id, existing);
+    }
+    sql.touch.run(now(), id);
+    changed();
+    return folder(id).tags ?? [];
+  };
 }
 
 export type FileFolders = ReturnType<typeof createFileFolders>;

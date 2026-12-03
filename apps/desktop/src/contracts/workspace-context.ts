@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { viewerContext, viewerRoute, type ViewerContext } from '../features/files/contracts/index.ts';
+import { filesRoute, viewerContext, viewerRoute, type ViewerContext } from '../features/files/contracts/index.ts';
 import { pluginId } from './plugins.ts';
 
 const pageNames = {
-  chat: 'Chat', 'work-inbox': 'Inbox', files: 'Files', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', pdfs: 'Office PDFs', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
+  chat: 'Chat', 'work-inbox': 'Inbox', folders: 'Folders', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', pdfs: 'Office PDFs', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
   schedules: 'Schedules', memory: 'Memory', tasks: 'All Tasks',
   'task-type': 'Task list',
   playground: 'Playground', design: 'Studio Design', slides: 'Office Slides', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
@@ -22,7 +22,7 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
 };
 
 const pageId = z.enum(Object.keys(pageNames) as [keyof typeof pageNames, ...(keyof typeof pageNames)[]]);
-const routes = new Map([['sheets', 'library'], ['library-media', 'library'], ['library-documents', 'library']]);
+const routes = new Map([['files', 'folders'], ['sheets', 'library'], ['library-media', 'library'], ['library-documents', 'library']]);
 const uuid = z.uuid();
 
 export const workspaceContext = z.strictObject({
@@ -46,7 +46,12 @@ export function readWorkspaceContext(hash: string, viewer?: ViewerContext): Work
   const tab = params.get('tab');
   const section = tab && sections.includes(tab) ? tab : defaultSection(route, sections);
   const recordId = readRecordId(hash, route, record, params);
-  return { page: page.data, section, recordId, viewer, ...(taskTypeId ? { taskTypeId } : {}) };
+  return { page: page.data, section, recordId, viewer: viewer ?? initialViewer(hash), ...(taskTypeId ? { taskTypeId } : {}) };
+}
+
+function initialViewer(hash: string): ViewerContext | undefined {
+  const place = filesRoute(hash);
+  return place && { folderId: place.folder };
 }
 
 function readRecordId(hash: string, route: string, record: string | undefined, params: URLSearchParams) {
@@ -65,7 +70,7 @@ function defaultSection(route: string, sections: readonly string[]) {
 
 const recordRoutes = new Set(['slides', 'design', 'notes', 'library', 'pdfs']);
 const recordQuery = new Map([
-  ['views', 'view'], ['playground', 'chart'], ['office-docs', 'id'], ['office-sheets', 'id'], ['files', 'folder'],
+  ['views', 'view'], ['playground', 'chart'], ['office-docs', 'id'], ['office-sheets', 'id'], ['files', 'folder'], ['folders', 'folder'],
 ]);
 
 function recordFor(route: string, record: string | undefined, query: URLSearchParams) {
@@ -78,19 +83,14 @@ function recordFor(route: string, record: string | undefined, query: URLSearchPa
 
 export function describeWorkspace({ page, section, recordId, taskTypeId, viewer }: WorkspaceContext) {
   const location = section ? `${pageNames[page]} (section: ${section})` : pageNames[page];
-  const files = page === 'files' ? ' The Files page shows folders over all of the user\'s files; use the files.* commands.' : '';
-  const record = recordId ? ` ${page === 'files' && !viewer?.active ? 'Open folder ID' : 'Open record ID'}: ${recordId}.` : '';
+  const files = page === 'folders' ? ' The Folders page shows filed items; use the files.* commands.' : '';
+  const record = recordId ? ` ${page === 'folders' && !viewer?.active ? 'Open folder ID' : 'Open record ID'}: ${recordId}.` : '';
   return `Workspace page at the time this turn started: ${location}.${taskTypeId ? ` Task type ID: ${taskTypeId}.` : ''}${record}${files}${describeViewer(viewer)}`;
 }
 
 function describeViewer(viewer?: ViewerContext) {
   const active = viewer?.active;
   const current = active ? ` Active viewer file: ${JSON.stringify(active)}.` : '';
-  const tabs = viewer?.tabs.length ? ` Open viewer tabs: ${JSON.stringify(viewer.tabs.map(({ key, name, kind }) => ({ key, name, kind })))}.` : '';
-  return current + tabs + describeFileSelection(viewer);
-}
-
-function describeFileSelection(viewer?: ViewerContext) {
-  if (!viewer?.selectedFiles?.length && !viewer?.selectedFolders?.length) return '';
-  return ` Selected Files items: ${JSON.stringify({ keys: viewer.selectedFiles, folderIds: viewer.selectedFolders })}.`;
+  if (!viewer) return current;
+  return current + ` Current folder ID: ${viewer.folderId ?? 'root'}.`;
 }

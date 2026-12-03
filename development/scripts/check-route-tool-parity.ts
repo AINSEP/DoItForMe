@@ -45,8 +45,18 @@ function rendererRoutes() {
   for (const panel of taskTypePanels({ types: examples as Parameters<typeof taskTypePanels>[0]['types'] })) routes.add(`route /${panel.id}`);
   const pinned = [{ id: ':id', title: 'View', pinned: true }];
   for (const panel of viewPanels(pinned as Parameters<typeof viewPanels>[0])) routes.add(`route /${panel.id}`);
-  for (const route of ['/', '/chat?conversation=:id', '/chat?conversation=:id&message=:id', '/schedules?run=:cursor', '/library/:id', '/library-media/:id', '/files/:id', '/files?folder=:id', '/files?all=1', '/office-docs?id=:id', '/office-sheets?id=:id', '/pdfs/:id', '/pdfs/:id/sign', '/notes/:id', '/tasks/:id', '/tasks?task=:id', '/work-inbox?task=:id', '/work-inbox?phoneRun=:id', '/tasks-:type?task=:id', '/views?view=:id']) {
+  for (const route of ['/', '/chat?conversation=:id', '/chat?conversation=:id&message=:id', '/schedules?run=:cursor', '/library/:id', '/library-media/:id', '/files', '/files/:id', '/folders/:id', '/files?folder=:id', '/files?all=1', '/office-docs?id=:id', '/office-sheets?id=:id', '/pdfs/:id', '/pdfs/:id/sign', '/notes/:id', '/tasks/:id', '/tasks?task=:id', '/work-inbox?task=:id', '/work-inbox?phoneRun=:id', '/tasks-:type?task=:id', '/views?view=:id']) {
     routes.add(`route ${route}`);
+  }
+  for (const origin of ['', 'folder=:id']) {
+    const query = new URLSearchParams(origin);
+    for (const [item, viewer] of [[false, false], [true, false], [false, true], [true, true]]) {
+      const params = new URLSearchParams(query);
+      if (item) params.set('item', ':key');
+      if (viewer) params.set('tab', 'viewer');
+      const suffix = decodeURIComponent(params.toString());
+      if (suffix) routes.add(`route /folders?${suffix}`);
+    }
   }
   return routes;
 }

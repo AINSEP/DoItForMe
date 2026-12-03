@@ -38,12 +38,16 @@ export function useFileAction() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
+  const working = useRef(false);
   const run = useCallback(async (work: () => Promise<string | void>) => {
+    if (working.current) return;
+    working.current = true;
     setBusy(true);
     setError('');
+    setStatus('');
     try { setStatus((await work()) ?? ''); }
     catch (failure) { setError(errorText(failure)); setStatus(''); }
-    finally { setBusy(false); }
+    finally { working.current = false; setBusy(false); }
   }, []);
   return { busy, error, status, run, clear: () => { setError(''); setStatus(''); } };
 }

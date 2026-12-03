@@ -1,157 +1,198 @@
 import { useT } from '@jini-ai/ui';
-import type { DragEvent, KeyboardEvent } from 'react';
-import { IconButton } from '../../../renderer/components/ShellChrome.tsx';
-import { EmptyState, PageHeading } from '../../../renderer/pages/PageLayout.tsx';
+import { useMemo, useRef, useState, type DragEvent } from 'react';
+import { Glyph, IconButton } from '../../../renderer/components/ShellChrome.tsx';
+import { useFormats } from '../../../renderer/i18n/index.ts';
+import { EmptyState } from '../../../renderer/pages/PageLayout.tsx';
+import type { FileFolder, FilesSnapshot, FilesView } from '../contracts/index.ts';
 import { FilesBrowser } from './FilesBrowser.tsx';
-import { ContextMenu } from './FilesMenu.tsx';
 import { FolderTree } from './FolderTree.tsx';
-import { MoveDialog } from './MoveDialog.tsx';
-import { FilesDnd, useFolderDrop } from './files-dnd.tsx';
-import { handleFilesKey } from './files-keys.ts';
-import { menuEntries } from './files-menu-entries.ts';
-import { commitRename, dropTargetFolder, filesCommands, menuRows, openMenu, useFilesPage, type FilesPageState } from './use-files-page.ts';
-import type { FilesPorts } from './use-files.ts';
+import { ItemPicker, ManageRow, NewFolder } from './FolderPanels.tsx';
+import { acceptFolderDrop, dropIntoFolder, uploadToFolder } from './folder-drag.ts';
+import { directRows, folderPath, folderRow, itemRow, sortRows, type Row } from './files-model.ts';
+import { useFileAction, useFilesSnapshot, type FilesPorts } from './use-files.ts';
+import { useFilesView, useFolderSearch } from './use-files-page.ts';
 import './files.css';
 
-function Crumb({ folder, label, current, go }: { folder: string | null; label: string; current: boolean; go: () => void }) {
-  const drop = useFolderDrop(`crumb:${folder ?? 'root'}`, folder);
-  return <li><button ref={drop.setNodeRef} type="button" className="difm-files-crumb" data-over={drop.over || undefined}
-    data-drop-folder={folder ?? 'root'} aria-current={current ? 'location' : undefined} onClick={go}>{label}</button></li>;
-}
-
-function Breadcrumbs({ state }: { state: FilesPageState }) {
+function Breadcrumbs({ trail, open }: { trail: FileFolder[]; open: (folder: string | null) => void }) {
   const t = useT();
-  if (state.place.all) return <p className="difm-files-crumbs-label">{t('All files')}</p>;
-  return <nav aria-label={t('Folder path')}><ol className="difm-files-crumbs">
-    <Crumb folder={null} label={t('Files')} current={!state.trail.length} go={() => state.place.go(null)} />
-    {state.trail.map((folder, index) => <Crumb key={folder.id} folder={folder.id} label={folder.name}
-      current={index === state.trail.length - 1} go={() => state.place.go(folder.id)} />)}
-  </ol></nav>;
+  if (!trail.length) return null;
+  return <nav className="difm-folders-crumbs" aria-label={t('Folder path')}>
+    <button type="button" onClick={() => open(null)}>{t('Folders')}</button>
+    {trail.map(({ id, name }, index) => <span key={id}>
+      <Glyph name="arrow-right-s-line" size={14} />
+      {index === trail.length - 1 ? <span aria-current="location" title={name}>{name}</span>
+        : <button type="button" onClick={() => open(id)} title={name}>{name}</button>}
+    </span>)}
+  </nav>;
 }
 
-function SearchBox({ state }: { state: FilesPageState }) {
-  const t = useT();
-  const { search, setSearch } = state;
-  return <div className="difm-files-search" role="search">
-    <input ref={state.searchInput} type="search" value={search.query} maxLength={200} aria-label={t('Search files')}
-      placeholder={search.everywhere ? t('Search everywhere') : t('Search this folder')}
-      onChange={(event) => setSearch({ ...search, query: event.target.value })}
-      onKeyDown={(event) => { if (event.key === 'Escape' && search.query) { event.preventDefault(); setSearch({ ...search, query: '' }); } }} />
-    <IconButton label={t('Search everywhere')} icon="global-line" aria-pressed={search.everywhere}
-      onClick={() => setSearch({ ...search, everywhere: !search.everywhere })} />
-  </div>;
+function useFolderRows(ports: FilesPorts, snapshot: FilesSnapshot | undefined, folderId: string | null, preferences: FilesView) {
+  const { locale } = useFormats();
+  const [query, setQuery] = useState('');
+  const [label, setLabel] = useState('');
+  const [all, setAll] = useState(false);
+  const everywhere = !folderId || all;
+  const { searching, matches, error } = useFolderSearch(ports.files, snapshot, folderId, query, label, everywhere);
+  const filtered = useMemo(() => searching ? matches : snapshot && directRows(snapshot, folderId), [searching, matches, snapshot, folderId]);
+  const rows = useMemo(() => filtered ? sortRows(filtered, preferences, locale) : [], [filtered, preferences, locale]);
+  const tags = useMemo(() => availableLabels(snapshot, locale), [snapshot, locale]);
+  return { rows, query, setQuery, label, setLabel, all, setAll, everywhere, searching, loading: !filtered, error, tags };
 }
 
-function Toolbar({ state }: { state: FilesPageState }) {
-  const t = useT();
-  const commands = filesCommands(state);
-  const parent = state.trail.at(-2)?.id ?? null;
-  return <div className="difm-files-bar">
-    <IconButton label={t('Enclosing folder')} icon="arrow-up-line" disabled={state.place.all || !state.trail.length} onClick={() => state.place.go(parent)} />
-    <Breadcrumbs state={state} />
-    <span className="difm-files-bar-gap" />
-    <SearchBox state={state} />
-    <div className="difm-files-segment" role="group" aria-label={t('View')}>
-      <IconButton label={t('View as list')} icon="list-unordered" aria-pressed={state.view === 'list'} onClick={() => commands.view('list')} />
-      <IconButton label={t('View as icons')} icon="layout-grid-line" aria-pressed={state.view === 'grid'} onClick={() => commands.view('grid')} />
-    </div>
-    <IconButton label={t('New folder')} icon="folder-add-line" disabled={state.action.busy} onClick={commands.newFolder} />
-    <IconButton label={t('File actions')} icon="more-line" aria-haspopup="menu"
-      onClick={(event) => {
-        const anchor = event.currentTarget.getBoundingClientRect();
-        state.overlays.setMenu({ x: anchor.left, y: anchor.bottom, ids: [...state.selection.selected] });
-      }} />
-    <IconButton label={t('Upload files')} icon="upload-2-line" disabled={state.action.busy} onClick={commands.upload} />
-  </div>;
-}
-
-function keyCommands(state: FilesPageState) {
-  const commands = filesCommands(state);
-  const selected = () => {
-    const focus = (document.activeElement as HTMLElement | null)?.dataset.rowId;
-    return state.selection.selected.size ? [...state.selection.selected] : focus ? [focus] : [];
-  };
-  const single = (run: (id: string) => void) => () => { const [id] = selected(); if (id && selected().length === 1) run(id); };
-  return {
-    order: state.order, selection: state.selection,
-    columns: () => (state.view === 'grid' ? getComputedStyle(document.querySelector('.difm-files-grid') ?? document.body).gridTemplateColumns.split(' ').length || 1 : 1),
-    open: () => { for (const id of selected().slice(0, 1)) commands.open(id); },
-    look: single(commands.open),
-    remove: () => { if (state.selection.selected.size) commands.remove(selected()); },
-    rename: single(commands.rename), duplicate: single(commands.duplicate), newFolder: commands.newFolder,
-    up: () => { if (!state.place.all && state.trail.length) state.place.go(state.trail.at(-2)?.id ?? null); },
-    search: () => state.searchInput.current?.focus(),
-  };
-}
-
-function osDrop(state: FilesPageState, event: DragEvent) {
-  if (!event.dataTransfer.types.includes('Files')) return;
-  event.preventDefault();
-  const files = Array.from(event.dataTransfer.files);
-  if (files.length && !state.action.busy) void state.actions.upload(files, dropTargetFolder(event.target, state.folder));
-}
-
-function Content({ state }: { state: FilesPageState }) {
-  const t = useT();
-  if (state.error && !state.snapshot) return <p role="alert">{t(state.error)}</p>;
-  if (!state.snapshot) return <p role="status">{t('Loading files…')}</p>;
-  const label = state.place.all ? t('All files') : state.trail.at(-1)?.name ?? t('Files');
-  if (!state.rows.length) {
-    return <div className="difm-files-scroll" onContextMenu={(event) => { event.preventDefault(); openMenu(state, event); }}>
-      {state.search.query.trim() ? <EmptyState title={t('No matches')} hint={t('Try another name, or search everywhere.')} />
-        : <EmptyState title={t('This folder is empty')} hint={t('Drop files here, or ask the assistant to sort your files into folders.')} />}
-    </div>;
+function availableLabels(snapshot: FilesSnapshot | undefined, locale: string) {
+  const labels = new Map<string, string>();
+  if (!snapshot) return [];
+  const filed = snapshot.items.filter(({ folderId }) => folderId);
+  for (const entry of [...snapshot.folders, ...filed]) {
+    for (const tag of entry.tags ?? []) labels.set(tag.normalize('NFC').toLowerCase(), tag);
   }
-  return <FilesBrowser rows={state.rows} view={state.view} label={label} selection={state.selection} renaming={state.overlays.renaming}
-    library={state.ports.library} where={state.where} sort={state.sort} setSort={(key) => filesCommands(state).sort(key)}
-    open={(id) => filesCommands(state).open(id)} menu={(event, id) => openMenu(state, event, id)} commitRename={(id, name) => commitRename(state, id, name)} />;
+  return [...labels.values()].sort((a, b) => a.localeCompare(b, locale));
 }
 
-function StatusBar({ state }: { state: FilesPageState }) {
+function FolderFilters({ filtering, inside }: { filtering: ReturnType<typeof useFolderRows>; inside: boolean }) {
   const t = useT();
-  const total = state.rows.length;
-  const chosen = state.selection.selected.size;
-  const text = chosen ? t('{selected} of {count} selected', { selected: chosen, count: total }) : total === 1 ? t('1 item') : t('{count} items', { count: total });
-  return <footer className="difm-files-status">
-    <span>{text}</span>
-    {state.action.busy && <span role="status">{t('Working…')}</span>}
-    {state.action.status && <span role="status">{state.action.status}</span>}
-    {state.action.error && <span role="alert" className="difm-files-error">{t(state.action.error)}</span>}
+  const { query, setQuery, label, setLabel, all, setAll, everywhere, tags } = filtering;
+  return <div className="difm-folders-filters" role="search">
+    <div className="difm-folders-search-field"><Glyph name="search-line" size={15} />
+      <input type="search" value={query} maxLength={240} aria-label={t('Search folders and items')}
+        placeholder={t(everywhere ? 'Search folders and items' : 'Search this folder')} onChange={(event) => setQuery(event.target.value)} />
+    </div>
+    {inside && <IconButton icon="global-line" label={t('Search all folders')} aria-pressed={all} onClick={() => setAll(!all)} />}
+    <select aria-label={t('Filter by label')} value={label} onChange={(event) => setLabel(event.target.value)}>
+      <option value="">{t('All labels')}</option>
+      {label && !tags.includes(label) && <option value={label}>{label}</option>}
+      {tags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+    </select>
+  </div>;
+}
+
+function getManagedRow(editing: 'new' | Row | undefined, snapshot: FilesSnapshot | undefined) {
+  if (!snapshot || !editing || editing === 'new') return;
+  if (editing.type === 'folder') {
+    const folder = snapshot.folders.find(({ id }) => id === editing.folder.id);
+    return folder && folderRow(folder);
+  }
+  const entry = snapshot.items.find(({ key, folderId }) => key === editing.entry.key && folderId === editing.entry.folderId);
+  return entry && itemRow(entry);
+}
+
+function useFolderWorkspace(ports: FilesPorts, folderId: string | null) {
+  const { files } = ports;
+  const { snapshot, error } = useFilesSnapshot(ports);
+  const action = useFileAction();
+  const view = useFilesView(files);
+  const filtering = useFolderRows(ports, snapshot, folderId, view.preferences);
+  const panelTrigger = useRef<HTMLElement | null>(null);
+  const [editing, setEditing] = useState<'new' | Row>();
+  const run = (work: () => Promise<string | void>) => void action.run(work);
+  const close = () => {
+    if (editing) setEditing(undefined);
+    else run(() => view.update({ panel: 'hidden' }));
+    panelTrigger.current?.focus();
+  };
+  const edit = (value: 'new' | Row | undefined, trigger: HTMLElement | null) => {
+    panelTrigger.current = trigger;
+    setEditing(value);
+  };
+  const drop = (event: DragEvent, id: string | null) => {
+    if (!acceptFolderDrop(event, id) || action.busy) return;
+    run(() => dropIntoFolder(event, files, id));
+  };
+  const panel = view.preferences.panel;
+  const picker = !editing && folderId && panel !== 'hidden' ? panel : undefined;
+  const open = (folderId: string | null) => run(async () => { await files.request({ type: 'open', folderId }); });
+  return { files, snapshot, error, filtering, view, action, run, close, drop, editing, edit, picker, open };
+}
+
+type Workspace = ReturnType<typeof useFolderWorkspace>;
+
+function FolderHeader({ state, trail, title, inside, upload }: {
+  state: Workspace; trail: FileFolder[]; title: string; inside: boolean; upload: () => void;
+}) {
+  const t = useT();
+  const { open, picker, action, edit, run, view } = state;
+  return <header className="difm-folders-head">
+    <Breadcrumbs trail={trail} open={open} />
+    <div className="difm-folders-title">
+      <h1 title={title}>{title}</h1>
+      <div className="difm-folders-toolbar">
+        {inside && <IconButton label={t('Add from Library/Media')} icon="add-line" aria-expanded={Boolean(picker)} onClick={(event) => {
+          edit(undefined, event.currentTarget);
+          run(() => view.update({ panel: picker ? 'hidden' : 'library' }));
+        }} />}
+        {inside && <IconButton label={t('Upload files')} icon="upload-2-line" disabled={action.busy} onClick={upload} />}
+        <IconButton label={t('New folder')} icon="folder-add-line" disabled={action.busy} onClick={(event) => edit('new', event.currentTarget)} />
+      </div>
+    </div>
+    <FolderFilters filtering={state.filtering} inside={inside} />
+  </header>;
+}
+
+function EmptyFolder({ searching, inside }: { searching: boolean; inside: boolean }) {
+  const t = useT();
+  return <EmptyState title={t(searching ? 'No matches' : inside ? 'This folder is empty' : 'No folders yet')}
+    hint={t(searching ? 'Try another search or label.' : inside ? 'Drop files here or add items from Library or Media.' : 'Create a folder to organize your items.')} />;
+}
+
+function FolderResults({ state, title, inside, reveal }: { state: Workspace; title: string; inside: boolean; reveal?: string }) {
+  const t = useT();
+  const { filtering: { rows, everywhere, searching, loading }, view: { preferences, update }, run, files, open, drop, edit } = state;
+  const error = state.error || state.filtering.error;
+  if (error) return <p role="alert" className="difm-folders-message">{t(error)}</p>;
+  if (loading) return <p className="difm-folders-message" role="status">{t(searching ? 'Searching…' : 'Loading folders…')}</p>;
+  if (!rows.length) return <EmptyFolder searching={searching} inside={inside} />;
+  const where = everywhere && searching ? (row: Row) => folderPath(state.snapshot?.folders ?? [], row.type === 'folder' ? row.folder.parentId : row.entry.folderId)
+    .map(({ name }) => name).join(' / ') : undefined;
+  return <FilesBrowser rows={rows} label={title} preferences={preferences} folderOnly={!inside && !searching}
+    sort={(sort) => run(() => update({ sort, direction: preferences.sort === sort && preferences.direction === 'asc' ? 'desc' : 'asc' }))}
+    reveal={reveal} where={where} open={(row) => {
+      if (row.type === 'folder') open(row.folder.id);
+      else run(async () => { await files.request({ type: 'open', key: row.entry.key, folderId: row.entry.folderId }); });
+    }}
+    manage={(row) => edit(row, document.activeElement as HTMLElement)} drop={drop} />;
+}
+
+function FolderStatus({ action, count }: { action: Workspace['action']; count: number }) {
+  const { t, number } = useFormats();
+  return <footer className="difm-folders-status">
+    <span>{count === 1 ? t('1 item') : t('{count} items', { count: number(count) })}</span>
+    {action.busy && <span role="status">{t('Working…')}</span>}
+    {action.status && <span role="status">{t(action.status)}</span>}
+    {action.error && <span role="alert">{t(action.error)}</span>}
   </footer>;
 }
 
-function Overlays({ state }: { state: FilesPageState }) {
-  const t = useT();
-  const { overlays, snapshot } = state;
-  return <>
-    {overlays.menu && <ContextMenu anchor={overlays.menu} label={t('File actions')} entries={menuEntries(menuRows(state, overlays.menu.ids), filesCommands(state), t)} onClose={overlays.closeMenu} />}
-    {overlays.moving && snapshot && <MoveDialog ids={overlays.moving} folders={snapshot.folders} current={state.folder} onClose={() => overlays.setMoving(undefined)}
-      onMove={(folder) => { const ids = overlays.moving!; overlays.setMoving(undefined); void state.actions.moveTo(ids, folder); }} />}
-  </>;
+function WorkspacePanel({ state, folderId }: { state: Workspace; folderId: string | null }) {
+  const { files, editing, picker, snapshot, close, run, action, view } = state;
+  const shared = { files, run, busy: action.busy, close };
+  if (editing === 'new') return <NewFolder {...shared} folderId={folderId} />;
+  const managed = getManagedRow(editing, snapshot);
+  if (managed) return <ManageRow {...shared} key={managed.id} row={managed} folders={snapshot?.folders ?? []} />;
+  if (picker && folderId) return <ItemPicker {...shared} snapshot={snapshot} folderId={folderId} source={picker}
+    select={(panel) => run(() => view.update({ panel }))} />;
+  return null;
 }
 
-/** Finder-style folders over every saved file, doc, sheet, deck, design board and page. */
-export default function FilesPage({ ports }: { ports: FilesPorts }) {
+export default function FilesPage({ ports, folderId, reveal }: { ports: FilesPorts; folderId: string | null; reveal?: string }) {
   const t = useT();
-  const state = useFilesPage(ports);
-  const title = state.place.all ? t('All files') : state.trail.at(-1)?.name ?? t('Files');
-  return <div className="difm-page difm-files-page" onKeyDown={(event: KeyboardEvent) => handleFilesKey(event, keyCommands(state))}
-    onDragOver={(event) => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); }} onDrop={(event) => osDrop(state, event)}>
-    <PageHeading title={title} />
-    <FilesDnd snapshot={state.snapshot} selected={state.selection.selected} select={state.selection.set} moveTo={(ids, folder) => void state.actions.moveTo(ids, folder)}>
-      <Toolbar state={state} />
-      <div className="difm-files-layout">
-        <FolderTree folders={state.snapshot?.folders ?? []} current={state.folder} all={state.place.all} go={state.place.go} showAll={state.place.showAll}
-          menu={(event, id) => { event.preventDefault(); state.selection.set([id]); state.overlays.setMenu({ x: event.clientX, y: event.clientY, ids: [id] }); }} />
-        <section className="difm-files-main" aria-label={title}><Content state={state} /></section>
-      </div>
-    </FilesDnd>
-    <StatusBar state={state} />
-    <input ref={state.uploadInput} type="file" multiple hidden onChange={(event) => {
-      const files = Array.from(event.target.files ?? []);
-      event.target.value = '';
-      if (files.length) void state.actions.upload(files, state.folder);
-    }} />
-    <Overlays state={state} />
+  const state = useFolderWorkspace(ports, folderId);
+  const upload = useRef<HTMLInputElement>(null);
+  const folders = state.snapshot?.folders ?? [];
+  const trail = folderPath(folders, folderId);
+  const current = trail.at(-1);
+  const title = current?.name ?? t('Folders');
+  return <div className="difm-folders-layout" data-panel={Boolean(state.picker || state.editing)}>
+    <FolderTree folders={folders} current={folderId} open={state.open} drop={state.drop} />
+    <section className="difm-folders-main" aria-label={title} onDragOver={(event) => acceptFolderDrop(event, folderId)} onDrop={(event) => state.drop(event, folderId)}>
+      <FolderHeader state={state} title={title} trail={trail} inside={Boolean(current)} upload={() => upload.current?.click()} />
+      <div className="difm-folders-list"><FolderResults state={state} title={title} inside={Boolean(current)} reveal={reveal} /></div>
+      <FolderStatus action={state.action} count={state.filtering.rows.length} />
+      {current && <input ref={upload} type="file" multiple hidden onChange={(event) => {
+        const filesToUpload = Array.from(event.target.files ?? []);
+        event.target.value = '';
+        if (filesToUpload.length) state.run(() => uploadToFolder(ports.files, filesToUpload, current.id));
+      }} />}
+    </section>
+    <WorkspacePanel state={state} folderId={folderId} />
   </div>;
 }

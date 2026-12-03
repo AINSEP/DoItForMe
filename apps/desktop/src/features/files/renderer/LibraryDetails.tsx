@@ -10,26 +10,10 @@ import { IconButton } from '../../../renderer/components/ShellChrome.tsx';
 import { useBlobUrl } from '../../../renderer/pages/library/MediaPreview.tsx';
 import { useLibraryAction, useLibraryQuery } from '../../../renderer/pages/library/library-state.ts';
 import { useTaskQuery } from '../../../renderer/pages/tasks/task-query.ts';
-import type { FileEntry, FilesBridge } from '../contracts/index.ts';
 
 const ScanDialog = lazy(() => import('../../../renderer/pages/library/ocr/ScanDialog.tsx').then(({ ScanDialog }) => ({ default: ScanDialog })));
 type ItemPorts = { item: LibraryItem; library: LibraryBridge };
 type ReferencePorts = ItemPorts & { tasks?: TasksBridge; conversations?: ConversationBridge };
-
-export function TagEditor({ entry, files, action }: { entry: FileEntry; files: FilesBridge; action: ReturnType<typeof useLibraryAction> }) {
-  const t = useT();
-  const [input, setInput] = useState(entry.tags?.join(', ') ?? '');
-  const submit = () => action.run({ work: async () => {
-    const tags = input.split(',').map((tag) => tag.trim()).filter(Boolean);
-    if (tags.length > 20 || tags.some((tag) => tag.length > 48)) throw new Error('Use up to 20 tags with up to 48 characters each.');
-    await files.request({ type: 'tags', key: entry.key, tags });
-    return 'Tags saved.';
-  } });
-  return <form className="difm-library-controls" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-    <label>{t('Tags')}{' '}<input value={input} onChange={(event) => setInput(event.target.value)} placeholder={t('Separate tags with commas')} maxLength={1000} /></label>
-    <button className="difm-button" disabled={action.busy}>{t('Save tags')}</button>
-  </form>;
-}
 
 type TaskChoice = { id: string; title: string };
 

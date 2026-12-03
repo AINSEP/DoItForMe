@@ -9,9 +9,9 @@ import { clearAssistantObject, selectAssistantObject } from '../../../renderer/a
 import { useFormats } from '../../../renderer/i18n/index.ts';
 import { formatSize, useLibraryAction, useLibraryQuery } from '../../../renderer/pages/library/library-state.ts';
 import type { FileEntry, FilesView } from '../contracts/index.ts';
-import { filesHash } from '../contracts/index.ts';
 import { FilePreview, type ViewerEditors } from './FilePreview.tsx';
-import { ImageReview, ItemReferences, ScanControls, TagEditor } from './LibraryDetails.tsx';
+import { ImageReview, ItemReferences, ScanControls } from './LibraryDetails.tsx';
+import { LabelsEditor } from './LabelsEditor.tsx';
 import { folderPath, kindIcon } from './files-model.ts';
 import { useFilesSnapshot, type FilesPorts } from './use-files.ts';
 import { useFilesView } from './use-files-page.ts';
@@ -19,10 +19,10 @@ import type { ViewerSession } from './viewer-session.ts';
 import './viewer.css';
 
 type Props = {
-  ports: FilesPorts; session: ViewerSession; editors: ViewerEditors;
+  ports: FilesPorts; session: ViewerSession; editors: ViewerEditors; back: () => void;
   tasks?: TasksBridge; conversations?: ConversationBridge;
 };
-type OpenFile = Pick<Props, 'ports' | 'tasks' | 'conversations'> & { entry: FileEntry; activeKey?: string };
+type OpenFile = Pick<Props, 'ports' | 'tasks' | 'conversations'> & { entry: FileEntry };
 
 function Metadata({ entry, folder }: { entry: FileEntry; folder: string }) {
   const { t, locale } = useFormats();
@@ -31,7 +31,7 @@ function Metadata({ entry, folder }: { entry: FileEntry; folder: string }) {
     {entry.mime && <><dt>{t('File type')}</dt><dd>{entry.mime}</dd></>}
     {entry.size !== undefined && <><dt>{t('Size')}</dt><dd>{formatSize({ size: entry.size }, locale)}</dd></>}
     {entry.modified !== undefined && <><dt>{t('Date modified')}</dt><dd>{new Date(entry.modified).toLocaleString(locale)}</dd></>}
-    <dt>{t('Folder')}</dt><dd><a href={filesHash({ folder: entry.folderId, item: entry.key })}>{folder}</a></dd>
+    <dt>{t('Folder')}</dt><dd>{folder}</dd>
   </dl>;
 }
 
@@ -43,12 +43,13 @@ function MoveFile({ ports, entry, folders, action }: Pick<OpenFile, 'ports' | 'e
     event.preventDefault();
     const folderId = String(new FormData(event.currentTarget).get('folder') ?? '') || null;
     if (folderId !== entry.folderId) void action.run({ work: async () => {
-      await ports.files.request({ type: 'move', keys: [entry.key], folderId });
+      if (folderId) await ports.files.request({ type: 'move', keys: [entry.key], folderId, fromFolderId: entry.folderId });
+      else if (entry.folderId) await ports.files.request({ type: 'item-remove', keys: [entry.key], folderId: entry.folderId });
       return t('Moved 1 item.');
     } });
   }}>
     <label>{t('Destination folder')}<select name="folder" defaultValue={entry.folderId ?? ''}>
-      <option value="">{t('Files (top level)')}</option>
+      <option value="">{t('No folder')}</option>
       {folders.map(({ id }) => <option key={id} value={id}>{folderPath(folders, id).map(({ name }) => name).join(' / ')}</option>)}
     </select></label>
     <button className="difm-button" disabled={action.busy}>{t('Move')}</button>
@@ -153,22 +154,22 @@ function Inspector({ file, section, choose, action, item, download }: {
   const { entry, ports, tasks, conversations } = file;
   const { snapshot } = useFilesSnapshot(ports);
   const folders = snapshot?.folders ?? [];
-  const folder = folderPath(folders, entry.folderId).map(({ name }) => name).join(' / ') || t('Files');
+  const folder = folderPath(folders, entry.folderId).map(({ name }) => name).join(' / ') || t('No folder');
   return <aside className="difm-file-viewer-inspector" aria-label={t('File details')}>
-    <TabBar tabs={[{ id: 'details', label: t('Details') }, { id: 'tags', label: t('Tags') }, { id: 'actions', label: t('Actions') }]}
+    <TabBar tabs={[{ id: 'details', label: t('Details') }, { id: 'tags', label: t('Labels') }, { id: 'actions', label: t('Actions') }]}
       activeId={section} ariaLabel={t('File details')} onChange={(id) => choose(id as FilesView['inspector'])} />
-    <div className="difm-file-viewer-inspector-body" role="tabpanel" aria-label={t(section === 'details' ? 'Details' : section === 'tags' ? 'Tags' : 'Actions')}>
+    <div className="difm-file-viewer-inspector-body" role="tabpanel" aria-label={t(section === 'details' ? 'Details' : section === 'tags' ? 'Labels' : 'Actions')}>
       {section === 'details' && <>
         <Metadata entry={entry} folder={folder} />
         {item && <ItemReferences item={item} library={ports.library} action={action} tasks={tasks} conversations={conversations} />}
       </>}
-      {section === 'tags' && <TagEditor key={JSON.stringify(entry.tags)} entry={entry} files={ports.files} action={action} />}
+      {section === 'tags' && <LabelsEditor tags={entry.tags} target={{ key: entry.key }} files={ports.files} busy={action.busy} run={(work) => void action.run({ work })} />}
       {section === 'actions' && <FileActions {...file} folders={folders} action={action} item={item} download={download} />}
     </div>
   </aside>;
 }
 
-function OpenViewer({ file, session, editors }: { file: OpenFile; session: ViewerSession; editors: ViewerEditors }) {
+function OpenViewer({ file, session, editors, back }: { file: OpenFile; session: ViewerSession; editors: ViewerEditors; back: () => void }) {
   const t = useT();
   const { entry, ports } = file;
   const action = useLibraryAction();
@@ -182,16 +183,19 @@ function OpenViewer({ file, session, editors }: { file: OpenFile; session: Viewe
   } });
   return <section className="difm-file-viewer">
     <header className="difm-file-viewer-heading">
-      <Glyph name={kindIcon(entry.kind)} size={22} />
+      <IconButton icon="arrow-left-line" label={t('Back to folder')} onClick={back} />
+      <Glyph name={kindIcon(entry.kind)} size={20} />
       <h1 title={entry.name}>{entry.name}</h1>
-      {copy && <a className="difm-button" href={`#/pdfs/${copy}`}>{t('Open the signed copy')}</a>}
+      {copy && <button type="button" className="difm-button" onClick={() => void action.run({ work: async () => {
+        await ports.files.request({ type: 'open', key: `library:${copy}`, folderId: session.folderId });
+      } })}>{t('Open the signed copy')}</button>}
       <IconButton icon="side-bar-line" label={t('File details')} aria-pressed={inspector !== 'hidden'}
         onClick={() => choose(inspector === 'hidden' ? 'details' : 'hidden')} />
     </header>
     {action.error && <p role="alert" className="difm-file-viewer-notice">{t(action.error)}</p>}
     {action.status && <p role="status" className="difm-file-viewer-notice">{t(action.status)}</p>}
     <div className="difm-file-viewer-layout" data-inspector={inspector !== 'hidden'}>
-      <div className="difm-file-viewer-content" data-type={entry.preview} role="tabpanel" aria-label={entry.name}>
+      <div className="difm-file-viewer-content" data-type={entry.preview} aria-label={entry.name}>
         <FilePreview entry={entry} ports={ports} editors={editors} item={item} download={download} signRoute={Boolean(session.route?.sign)}
           onView={session.setPdfView} onOffice={session.setOfficeId} />
         {item?.kind === 'image' && <ImageReview item={item} library={ports.library} />}
@@ -201,12 +205,14 @@ function OpenViewer({ file, session, editors }: { file: OpenFile; session: Viewe
   </section>;
 }
 
-export function ViewerPage({ session, editors, ...props }: Props) {
+export function ViewerPage({ session, editors, back, ...props }: Props) {
   const t = useT();
   const entry = session.file?.entry;
-  if (entry) return <OpenViewer file={{ ...props, entry, activeKey: session.activeKey }} session={session} editors={editors} key={entry.key} />;
+  if (entry) return <OpenViewer file={{ ...props, entry }} session={session} editors={editors} back={back} key={entry.key} />;
   return <div className="difm-file-viewer-notice">
-    {session.file?.error ? <><p role="alert">{t(session.file.error)}</p><a href={session.route?.home ?? filesHash()}>{t('Back to files')}</a></>
-      : <p role="status">{t('Opening file…')}</p>}
+    {!session.route ? <p>{t('Open an item from a folder, Library, or Media.')}</p>
+      : session.file?.error ? <p role="alert">{t(session.file.error)}</p>
+        : <p role="status">{t('Opening file…')}</p>}
+    <button type="button" className="difm-button" onClick={back}>{t('Back to folder')}</button>
   </div>;
 }

@@ -8,7 +8,7 @@ import type { ChatTransport, RunHandlers, StartRunInput } from '@jini-ai/chat';
 import { createAgUiApprovalRelay } from '@jini-ai/chat/core/assistant-client/ag-ui-approval-relay';
 import { createAgUiFetchAgent, createAgUiRunClient, type AgUiClient } from '@jini-ai/chat/transports/ag-ui';
 import { agUiPath, approvalEventName, chatEventNames, isAgUiTerminal, openPageEventName, viewEvents, viewRevisionChanged } from '../contracts/chat-ag-ui.ts';
-import { fileItemKey, viewerRoute } from '../features/files/contracts/index.ts';
+import { fileItemKey, FILES_PANEL_ID, viewerRoute } from '../features/files/contracts/index.ts';
 import { z } from 'zod';
 import { readWorkspaceContext, sectionsFor } from '../contracts/workspace-context.ts';
 import { MAX_CHAT_PROMPT_LENGTH, type ChatBridge } from '../contracts/bridge.ts';
@@ -66,9 +66,9 @@ function switchWorkspaceSection({ section, originalHash }: { section: string; or
 function isFileDestination(page: string) {
   const [route, query] = page.split('?', 2);
   if (route === 'office-docs' || route === 'office-sheets') return Boolean(viewerRoute('#/' + page));
-  if (route !== 'files' || !query) return false;
+  if ((route !== FILES_PANEL_ID && route !== 'files') || !query) return false;
   return [...new URLSearchParams(query)].every(([key, value]) =>
-    key === 'folder' ? z.uuid().safeParse(value).success : key === 'item' ? fileItemKey.safeParse(value).success : key === 'all' && value === '1');
+    key === 'folder' ? z.uuid().safeParse(value).success : key === 'item' ? fileItemKey.safeParse(value).success : (key === 'tab' && value === 'viewer') || (key === 'all' && value === '1'));
 }
 
 function openRequestedPage(page: unknown) {

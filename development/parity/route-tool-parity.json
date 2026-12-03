@@ -255,12 +255,11 @@
       ]
     },
     "ipc difm:files:changed": {
-      "chatless": "Files folder and placement change notification."
+      "chatless": "Folders reference and preference change notification."
     },
     "ipc difm:files:drop": {
       "tools": [
-        "files.import",
-        "files.move"
+        "files.import"
       ]
     },
     "ipc difm:files:request": {
@@ -282,12 +281,14 @@
         "files.delete",
         "files.organize",
         "files.get",
-        "tabs.list",
-        "tabs.focus",
-        "tabs.close",
-        "tabs.reorder",
         "files.download",
-        "files.share"
+        "files.share",
+        "files.back",
+        "files.item.add",
+        "files.item.remove",
+        "files.label.add",
+        "files.label.remove",
+        "files.search"
       ]
     },
     "ipc difm:files:request/delete": {
@@ -364,31 +365,6 @@
     "ipc difm:files:request/snapshot": {
       "tools": [
         "files.list"
-      ]
-    },
-    "ipc difm:files:request/tabs-close": {
-      "tools": [
-        "tabs.close"
-      ]
-    },
-    "ipc difm:files:request/tabs-focus": {
-      "tools": [
-        "tabs.focus"
-      ]
-    },
-    "ipc difm:files:request/tabs-list": {
-      "tools": [
-        "tabs.list"
-      ]
-    },
-    "ipc difm:files:request/tabs-reorder": {
-      "tools": [
-        "tabs.reorder"
-      ]
-    },
-    "ipc difm:files:request/tabs-visit": {
-      "tools": [
-        "files.open"
       ]
     },
     "ipc difm:files:request/tags": {
@@ -1372,58 +1348,53 @@
     },
     "route /files": {
       "tools": [
-        "files.list",
-        "files.locate",
         "files.open",
-        "files.view",
-        "files.import",
-        "files.move",
-        "files.folder.create",
-        "files.folder.rename",
-        "files.folder.move",
-        "files.folder.color",
-        "files.folder.delete",
-        "files.rename",
-        "files.tags",
-        "files.duplicate",
-        "files.delete",
-        "files.organize",
-        "tabs.focus",
-        "tabs.close",
-        "tabs.reorder"
+        "files.list",
+        "files.search"
       ],
-      "note": "Folders over every Library file, Doc, Sheet, deck, design board and custom page."
+      "note": "Legacy Folders root alias."
+    },
+    "route /folders/:id": {
+      "tools": ["files.open", "files.get", "files.back"]
     },
     "route /files/:id": {
       "tools": [
         "files.open",
         "files.get",
         "files.read",
-        "tabs.list",
-        "tabs.focus",
-        "tabs.close",
-        "tabs.reorder",
         "files.download",
         "files.rename",
         "files.tags",
         "files.move",
         "files.duplicate",
         "files.delete",
-        "files.share"
-      ]
+        "files.share",
+        "files.back",
+        "files.label.add",
+        "files.label.remove",
+        "files.item.remove",
+        "files.view"
+      ],
+      "note": "Legacy link into the single Viewer."
     },
     "route /files?all=1": {
       "tools": [
         "files.open",
         "files.list"
-      ]
+      ],
+      "note": "Legacy root link opens Folders."
     },
     "route /files?folder=:id": {
       "tools": [
         "files.open",
         "files.list",
         "files.move",
-        "files.folder.create"
+        "files.folder.create",
+        "files.search",
+        "files.item.add",
+        "files.item.remove",
+        "files.label.add",
+        "files.label.remove"
       ]
     },
     "route /integrations": {
@@ -1474,11 +1445,7 @@
     "route /library-media/:id": {
       "tools": [
         "files.open",
-        "files.get",
-        "tabs.list",
-        "tabs.focus",
-        "tabs.close",
-        "tabs.reorder"
+        "files.get"
       ],
       "note": "Legacy media links open the matching file viewer tab."
     },
@@ -1503,11 +1470,7 @@
         "library_get",
         "pdf.open",
         "files.open",
-        "files.get",
-        "tabs.list",
-        "tabs.focus",
-        "tabs.close",
-        "tabs.reorder"
+        "files.get"
       ]
     },
     "route /library?tab=all": {
@@ -1565,11 +1528,7 @@
       "tools": [
         "doc.read",
         "files.open",
-        "files.get",
-        "tabs.list",
-        "tabs.focus",
-        "tabs.close",
-        "tabs.reorder"
+        "files.get"
       ]
     },
     "route /office-sheets": {
@@ -1582,11 +1541,7 @@
       "tools": [
         "sheet.read_range",
         "files.open",
-        "files.get",
-        "tabs.list",
-        "tabs.focus",
-        "tabs.close",
-        "tabs.reorder"
+        "files.get"
       ]
     },
     "route /pdfs": {
@@ -1615,10 +1570,6 @@
         "pdf.finish_signing",
         "files.open",
         "files.get",
-        "tabs.list",
-        "tabs.focus",
-        "tabs.close",
-        "tabs.reorder",
         "files.share"
       ],
       "note": "The full-page viewer includes signing tools. The user applies marks and approves saving signed copies."
@@ -1631,10 +1582,6 @@
         "pdf.finish_signing",
         "files.open",
         "files.get",
-        "tabs.list",
-        "tabs.focus",
-        "tabs.close",
-        "tabs.reorder",
         "files.share"
       ]
     },
@@ -1695,7 +1642,9 @@
         "schedule.create",
         "schedule.update",
         "schedule.setPaused",
-        "schedule.delete"
+        "schedule.delete",
+        "files.locate",
+        "files.open"
       ]
     },
     "route /schedules?run=:cursor": {
@@ -1906,6 +1855,138 @@
     "route /work-inbox?task=:id": {
       "tools": [
         "read_task"
+      ]
+    },
+    "ipc difm:files:request/back": {
+      "tools": [
+        "files.back"
+      ]
+    },
+    "ipc difm:files:request/item-add": {
+      "tools": [
+        "files.item.add"
+      ]
+    },
+    "ipc difm:files:request/item-remove": {
+      "tools": [
+        "files.item.remove"
+      ]
+    },
+    "ipc difm:files:request/label-add": {
+      "tools": [
+        "files.label.add"
+      ]
+    },
+    "ipc difm:files:request/label-remove": {
+      "tools": [
+        "files.label.remove"
+      ]
+    },
+    "ipc difm:files:request/search": {
+      "tools": [
+        "files.search"
+      ]
+    },
+    "route /folders": {
+      "tools": [
+        "files.list",
+        "files.locate",
+        "files.open",
+        "files.view",
+        "files.import",
+        "files.move",
+        "files.folder.create",
+        "files.folder.rename",
+        "files.folder.move",
+        "files.folder.color",
+        "files.folder.delete",
+        "files.rename",
+        "files.tags",
+        "files.duplicate",
+        "files.delete",
+        "files.organize",
+        "files.back",
+        "files.item.add",
+        "files.item.remove",
+        "files.label.add",
+        "files.label.remove",
+        "files.search"
+      ],
+      "note": "Folders root lists folders. Filed items are references to Library, Media, Office and other source apps."
+    },
+    "route /folders?folder=:id": {
+      "tools": [
+        "files.open",
+        "files.list",
+        "files.move",
+        "files.folder.create",
+        "files.search",
+        "files.item.add",
+        "files.item.remove",
+        "files.label.add",
+        "files.label.remove"
+      ]
+    },
+    "route /folders?folder=:id&item=:key&tab=viewer": {
+      "tools": [
+        "files.open",
+        "files.get",
+        "files.read",
+        "files.download",
+        "files.rename",
+        "files.tags",
+        "files.move",
+        "files.duplicate",
+        "files.delete",
+        "files.share",
+        "files.back",
+        "files.label.add",
+        "files.label.remove",
+        "files.item.remove",
+        "files.view"
+      ]
+    },
+    "route /folders?tab=viewer": {
+      "tools": [
+        "files.open",
+        "files.back"
+      ]
+    },
+    "route /folders?item=:key&tab=viewer": {
+      "tools": [
+        "files.open",
+        "files.get",
+        "files.read",
+        "files.download",
+        "files.rename",
+        "files.tags",
+        "files.move",
+        "files.duplicate",
+        "files.delete",
+        "files.share",
+        "files.back",
+        "files.label.add",
+        "files.label.remove",
+        "files.item.remove",
+        "files.view"
+      ]
+    },
+    "route /folders?folder=:id&tab=viewer": {
+      "tools": [
+        "files.open",
+        "files.back"
+      ]
+    },
+    "route /folders?folder=:id&item=:key": {
+      "tools": [
+        "files.open",
+        "files.back"
+      ]
+    },
+    "route /folders?item=:key": {
+      "tools": [
+        "files.open",
+        "files.back"
       ]
     }
   }

@@ -92,7 +92,7 @@ function workspaceGuidance(scope: Pick<DesktopRunScope, 'workspace'> | null, too
   const { workspace } = scope;
   return [
     describeWorkspace(workspace),
-    tools && 'For file viewer tabs, use tabs.list, tabs.focus or tabs.close. For sections within a workspace page, use navigation.selectSection.',
+    tools && 'For the Folders workspace, use files.open to open an item in the Viewer and files.back to return to its folder. For sections within a workspace page, use navigation.selectSection.',
     workspace.page === 'secrets' && 'The Secrets page shows masked summaries only. Use the secure credential card for a new or replacement credential.',
   ].filter(Boolean).join(' ');
 }
