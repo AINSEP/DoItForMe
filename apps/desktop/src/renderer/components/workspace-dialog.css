@@ -38,7 +38,6 @@
   justify-self: end;
   margin-inline-end: var(--overlay-padding);
 }
-.difm-dialog--icon-close > .jini-dialog-close { display: none; }
 .difm-dialog--icon-close .jini-dialog-title { padding-inline-end: calc(var(--overlay-padding) + var(--control-size)); }
 .difm-dialog-layout { grid-column: 1 / -1; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-block-size: 0; margin: 0; }
 .difm-dialog-body, .difm-dialog > .jini-confirm-dialog-body {

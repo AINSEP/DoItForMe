@@ -1,6 +1,6 @@
 import { useT } from '@jini-ai/ui';
 import { LoginApprovalPrompt } from '../pages/passwords/LoginApprovalPrompt.tsx';
-import { WorkspaceConfirmation } from './WorkspaceDialog.tsx';
+import { DialogForm, WorkspaceConfirmation, WorkspaceDialog } from './WorkspaceDialog.tsx';
 import { useEffect, useRef, useState } from 'react';
 import type { AssistantAction } from '../../contracts/assistant-context.ts';
 import type { LoginsBridge } from '../../contracts/logins.ts';
@@ -59,13 +59,23 @@ function CommandApproval({ bridge, proposal }: { bridge: CommandBridge; proposal
     finally { setBusy(false); }
   };
   const preview = proposal.preview;
-  return <WorkspaceConfirmation title={t(preview?.title ?? 'Approve command')} pending={busy}
-    cancelLabel={t('Decline')} confirmLabel={t(preview?.confirmLabel ?? 'Approve')}
-    onCancel={() => { void answer(false); }} onConfirm={() => answer(true)}
-    body={<>
-      <p>{t(proposal.description)}</p>
-      {!preview && <p>{t('{command} · revision {revision}', { command: proposal.command, revision: proposal.revision })}</p>}
-      <pre className="difm-confirm-detail">{preview?.detail ?? JSON.stringify(proposal.payload, null, 2)}</pre>
-      {error && <p role="alert">{error}</p>}
-    </>} />;
+  const title = t(preview?.title ?? 'Approve command');
+  const confirm = t(preview?.confirmLabel ?? 'Approve');
+  const decline = t('Decline');
+  const body = <>
+    <p>{t(proposal.description)}</p>
+    {!preview && <p>{t('{command} · revision {revision}', { command: proposal.command, revision: proposal.revision })}</p>}
+    <pre className="difm-confirm-detail">{preview?.detail ?? JSON.stringify(proposal.payload, null, 2)}</pre>
+    {error && <p role="alert">{error}</p>}
+  </>;
+  if (proposal.command.startsWith('schedule.')) {
+    return <WorkspaceDialog title={title} pending={busy} size="small" iconClose alert closeLabel={decline} onClose={() => void answer(false)}>
+      <DialogForm onSubmit={(event) => { event.preventDefault(); void answer(true); }}
+        actions={<button className="difm-button is-primary" type="submit" disabled={busy}>{confirm}</button>}>
+        {body}
+      </DialogForm>
+    </WorkspaceDialog>;
+  }
+  return <WorkspaceConfirmation title={title} pending={busy} cancelLabel={decline} confirmLabel={confirm}
+    onCancel={() => { void answer(false); }} onConfirm={() => answer(true)} body={body} />;
 }

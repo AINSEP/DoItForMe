@@ -16,13 +16,18 @@ function validate({ input }: { input: ScheduleInput }) {
   if (!job.handler.trim()) throw new Error('Choose a registered job.');
 }
 
+function validateReminderDate({ input, previous, now, next }: { input: ScheduleInput; previous?: Schedule; now: number; next: number }) {
+  if (input.timing.kind !== 'once' || !input.enabled || next > now) return;
+  if (previous?.timing.kind === 'once' && previous.timing.at === input.timing.at) {
+    if (previous.enabled) return;
+    throw new Error('Choose a future time to re-enable this reminder.');
+  }
+  throw new Error('Choose a future time for this reminder.');
+}
+
 function nextFor({ input, previous, now }: { input: ScheduleInput; previous?: Schedule; now: number }) {
   const next = nextOccurrence({ ...input, after: now });
-  if (input.timing.kind === 'once' && input.enabled) {
-    if (previous?.timing.kind === 'once' && previous.timing.at === input.timing.at) {
-      if (!previous.enabled && next <= now) throw new Error('Choose a future time to re-enable this reminder.');
-    } else if (next <= now) throw new Error('Choose a future time for this reminder.');
-  }
+  validateReminderDate({ input, previous, now, next });
   if (!input.enabled) return null;
   if (!previous?.enabled || previous.timezone !== input.timezone) return next;
   return JSON.stringify(previous.timing) === JSON.stringify(input.timing) ? previous.nextRunAt : next;
@@ -64,12 +69,12 @@ function bindRecords({ ports, changed, abort }: {
   };
 }
 
-function bindRuntime({ ports, active, changed, openedAt, isClosed }: {
-  ports: RuntimePorts; active: Map<string, Active>; changed: () => void; openedAt: number; isClosed: () => boolean;
+function bindRuntime({ ports, active, changed, cutoff, canDispatch }: {
+  ports: RuntimePorts; active: Map<string, Active>; changed: () => void; cutoff: () => number; canDispatch: () => boolean;
 }) {
   const { store, now, reportError } = ports;
-  return ({ schedule, manual, overlap }: { schedule: Schedule; manual: boolean; overlap?: boolean }): Run | undefined => {
-    const claim = admit({ ports, schedule, manual, openedAt, overlap });
+  return ({ schedule, manual }: { schedule: Schedule; manual: boolean }): Run | undefined => {
+    const claim = admit({ ports, schedule, manual, resumedAt: cutoff() });
     if (!claim) return;
     const { run } = claim;
     if (run.status !== 'running') { changed(); return run; }
@@ -91,7 +96,7 @@ function bindRuntime({ ports, active, changed, openedAt, isClosed }: {
     }).catch((error: unknown) => reportError({ error }));
     active.set(schedule.id, { controller, settled });
     void Promise.allSettled([work, settled]).then(() => {
-      try { if (!isClosed()) admit({ ports, schedule, manual: false, overlap: true, openedAt }); }
+      try { if (canDispatch()) admit({ ports, schedule, manual: false, overlap: true, resumedAt: cutoff() }); }
       catch (error) { reportError({ error }); }
       finally { active.delete(schedule.id); changed(); }
     });
@@ -99,46 +104,67 @@ function bindRuntime({ ports, active, changed, openedAt, isClosed }: {
   };
 }
 
+function bindTimer({ after, reportError, canDispatch, tick }: Pick<RuntimePorts, 'after' | 'reportError'> & {
+  canDispatch: () => boolean; tick: () => void;
+}) {
+  let cancelWake: (() => void) | undefined;
+  const cancel = () => { cancelWake?.(); cancelWake = undefined; };
+  function arm({ ms }: { ms: number }) {
+    if (!canDispatch()) return;
+    cancel();
+    cancelWake = after({ ms, fire: () => {
+      try { tick(); } catch (error) { reportError({ error }); }
+      arm({ ms: 1000 });
+    } });
+  }
+  return { arm, cancel };
+}
+
 export function createScheduler({ ports }: { ports: RuntimePorts }) {
   const { store, now, after, reportError } = ports;
-  const openedAt = now();
+  let resumedAt = now();
   const active = new Map<string, Active>();
   let closed = false;
-  let cancelWake: (() => void) | undefined;
+  let suspended = false;
+  const canDispatch = () => !closed && !suspended;
+  const { arm, cancel } = bindTimer({ after, reportError, canDispatch, tick });
   const changed = () => { ports.changed(); arm({ ms: 0 }); };
-  const launch = bindRuntime({ ports, active, changed, openedAt, isClosed: () => closed });
+  const launch = bindRuntime({ ports, active, changed, cutoff: () => resumedAt, canDispatch });
   const records = bindRecords({ ports, changed, abort: ({ id }) => active.get(id)?.controller.abort(new Error('The schedule was deleted.')) });
 
   function tick() {
-    if (closed) return;
+    if (!canDispatch()) return;
     for (const schedule of store.due({ now: now(), limit: 64, busy: [...active.keys()] })) {
       if (active.size >= concurrency) break;
       launch({ schedule, manual: false });
     }
   }
-  function arm({ ms }: { ms: number }) {
-    if (closed) return;
-    cancelWake?.();
-    cancelWake = after({ ms, fire: () => {
-      try { tick(); } catch (error) { reportError({ error }); }
-      if (!closed) arm({ ms: 1000 });
-    } });
-  }
   function runNow({ id }: { id: string }) {
     const schedule = store.get({ id });
     if (closed || !schedule) throw new Error('This schedule is unavailable.');
+    if (suspended) throw new Error('Schedules are paused while the device is asleep.');
     if (schedule.timing.kind === 'once') throw new Error('One-time reminders run at their scheduled time.');
     if (active.has(id)) throw new Error('This schedule is already running.');
     if (active.size >= concurrency) throw new Error('All schedule workers are busy. Try again when a run finishes.');
     return launch({ schedule, manual: true });
   }
+  function suspend() {
+    suspended = true;
+    cancel();
+  }
+  function resume() {
+    if (closed) return;
+    resumedAt = now();
+    suspended = false;
+    arm({ ms: 0 });
+  }
   async function close() {
     closed = true;
-    cancelWake?.();
+    cancel();
     for (const { controller } of active.values()) controller.abort(new Error('The app closed during this run.'));
     await Promise.allSettled([...active.values()].map(({ settled }) => settled));
   }
-  store.recover({ now: openedAt });
+  store.recover({ now: resumedAt });
   arm({ ms: 0 });
-  return { ...records, runNow, close };
+  return { ...records, runNow, suspend, resume, close };
 }

@@ -7,11 +7,37 @@
       "title": "Create a weekday reminder (approval shown)",
       "stress": "Schedules: Every weekday at 8am remind me to check email",
       "quick": true,
-      "turns": [{ "say": "Every weekday at 8am, remind me to check my email." }],
+      "turns": [{ "say": "Use the schedule.create command to set up a desktop reminder named Check email every weekday at 8am local time with the reminder text Check my email. It should use no model and should catch up once after sleep or relaunch. Ask me to approve it." }],
       "budget": { "claude": 90, "codex": 240 },
       "checks": [
-        { "type": "approvals", "min": 1 },
-        { "type": "schedule", "timingMatches": "/weekdays.*08:00|0 8 \\* \\* (1-5|MON-FRI)/i" }
+        { "type": "approvals", "min": 1, "max": 1 },
+        { "type": "schedule", "name": "Check email", "timingMatches": "/weekdays.*08:00|0 8 \\* \\* (1-5|MON-FRI)/i", "prompt": "~check my email" },
+        { "type": "sql", "query": "SELECT count(*) FROM scheduler_schedules WHERE deleted = 0 AND json_extract(input, '$.name') = 'Check email' AND json_extract(input, '$.job.handler') = 'reminder' AND json_extract(input, '$.catchUp') = 1 AND json_extract(input, '$.limits.tokens') = 0", "equals": 1 }
+      ]
+    },
+    {
+      "id": "schedules-background-context",
+      "title": "Find background settings and respect desktop availability",
+      "turns": [{ "say": "Switch the Schedules side panel to Settings. Use schedule.context to check whether you can keep DIFM running after I close its window. If supported, ask me to approve turning that on and leave start at login unchanged. If unavailable, tell me where it is available." }],
+      "budget": { "claude": 90, "codex": 240 },
+      "checks": [
+        { "type": "url", "matches": "~schedules?tab=settings" },
+        { "type": "sql", "query": "SELECT id FROM command_operations WHERE command = 'schedule.context' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "min": 1 },
+        { "type": "reply", "matches": "/desktop app|desktop build|approval/i" }
+      ]
+    },
+    {
+      "id": "schedules-open-history",
+      "title": "Find and open a specific reminder run from chat",
+      "fixture": [
+        { "call": "schedules.request", "input": { "action": "save", "input": { "name": "Inventory check", "timing": { "kind": "daily", "time": "07:35" }, "timezone": "{{tz}}", "enabled": false, "catchUp": false, "job": { "kind": "model-free", "handler": "reminder", "input": { "text": "Check the sample inventory." } }, "delivery": { "kind": "desktop" }, "limits": { "timeMs": 60000, "tokens": 0, "costMicros": 0 } } }, "as": "inventory" },
+        { "call": "schedules.request", "input": { "action": "run", "id": "$inventory.id" } }
+      ],
+      "turns": [{ "say": "Open the latest run for my Inventory check reminder. Read its run log and tell me what it reminded me to do." }],
+      "budget": { "claude": 90, "codex": 240 },
+      "checks": [
+        { "type": "url", "matches": "~schedules?run=" },
+        { "type": "reply", "matches": "~check the sample inventory" }
       ]
     },
     {

@@ -1,8 +1,10 @@
 import { useT } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
 import type { ScheduleHistory, SchedulesBridge } from '../../../contracts/schedules.ts';
-import { taskError } from '../tasks/task-query.ts';
+import { taskError } from '../../../renderer/pages/tasks/task-query.ts';
 import { History } from './panels.tsx';
+import { Glyph } from '../../../renderer/components/IconButton.tsx';
+import { PageHeading } from '../../../renderer/pages/PageLayout.tsx';
 
 export function ScheduleNotificationRun({ bridge, cursor }: { bridge: SchedulesBridge; cursor: number }) {
   const t = useT();
@@ -24,7 +26,10 @@ export function ScheduleNotificationRun({ bridge, cursor }: { bridge: SchedulesB
     void bridge.request({ action: 'retry-delivery', id }).catch((error: unknown) => setError(taskError({ error }))).finally(() => setBusy(false));
   };
   return <div className="difm-schedules">
-    <header><h1>{t('Schedules')}</h1><a href="#/schedules">{t('Back to schedules')}</a></header>
+    <PageHeading title={t('Schedules')} actions={
+      <a href="#/schedules" className="difm-icon-button" aria-label={t('Back to schedules')} title={t('Back to schedules')}>
+        <Glyph name="arrow-left-line" size={17} />
+      </a>} />
     {error && <p role="alert">{t(error)}</p>}
     {run === undefined && !error && <p role="status">{t('Loading run…')}</p>}
     {run === null && <p>{t('This schedule run is unavailable.')}</p>}

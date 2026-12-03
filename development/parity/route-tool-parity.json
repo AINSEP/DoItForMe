@@ -1417,9 +1417,11 @@
       "note": "Schedules change notification."
     },
     "ipc difm:schedules:request/background": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SCHEDULES-REQUEST-BACKGROUND",
-      "note": "The owner sets desktop background and login preferences."
+      "tools": [
+        "schedule.background",
+        "schedule.context"
+      ],
+      "note": "Changes require owner approval."
     },
     "ipc difm:schedules:request/confirm": {
       "reason": "human-decision",
@@ -1446,7 +1448,13 @@
     },
     "ipc difm:schedules:request/list": {
       "tools": [
+        "schedule.overview",
         "schedule_list"
+      ]
+    },
+    "ipc difm:schedules:request/open-run": {
+      "tools": [
+        "schedule.openRun"
       ]
     },
     "ipc difm:schedules:request/pause": {
@@ -2466,11 +2474,27 @@
       "note": "Creation, edits, and resuming require owner approval.",
       "tools": [
         "schedule_list",
+        "schedule.overview",
         "schedule.context",
         "schedule.create",
         "schedule.update",
         "schedule.setPaused",
         "schedule.delete"
+      ]
+    },
+    "route /schedules?tab=history": {
+      "tools": [
+        "workspace_select_section",
+        "schedule.history",
+        "schedule.openRun"
+      ]
+    },
+    "route /schedules?tab=settings": {
+      "tools": [
+        "workspace_select_section",
+        "schedule.context",
+        "schedule.background",
+        "schedule.pin"
       ]
     },
     "route /schedules?run=:cursor": {
