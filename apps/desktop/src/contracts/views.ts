@@ -92,7 +92,7 @@ export const viewRequest = z.discriminatedUnion('type', [
   viewPin.extend({ type: z.literal('pin') }),
   viewTarget.extend({ type: z.literal('undo') }),
   viewTarget.extend({ type: z.literal('delete') }),
-  viewTarget.extend({ type: z.literal('resolve'), node: viewKey, slot: viewKey }),
+  viewTarget.extend({ type: z.literal('resolve'), node: viewKey, slot: viewKey, timeZone: z.string().min(1).max(100).optional() }),
   viewTarget.extend({ type: z.literal('recordWrite'), node: viewKey, mutation: recordMutation }),
   viewTarget.extend({ type: z.literal('action'), node: viewKey, slot: z.enum(['action', 'onChange']), values: jsonRecord.optional() }),
   viewTarget.extend({ type: z.literal('writeSlot'), node: viewKey, slot: z.enum(['rows', 'items']), value: z.json() }),

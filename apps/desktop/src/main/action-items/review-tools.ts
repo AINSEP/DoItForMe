@@ -8,16 +8,17 @@ const decision = z.strictObject({ id: z.uuid(), approve: z.boolean() });
 const policy = { authorize: ({ principal }: { principal: { id: string } }) =>
   principal.id === 'desktop-operator' ? 'allow' as const : 'deny' as const };
 
-export function buildActionReviewTools({ review, confirm, scopeOf }: {
-  review: ActionReview; confirm: ReturnType<typeof bindDesktopConfirmation>; scopeOf: ScopeLookup;
+export function buildActionReviewTools({ review, confirm, scopeOf, enabled }: {
+  enabled: () => boolean; review: ActionReview; confirm: ReturnType<typeof bindDesktopConfirmation>; scopeOf: ScopeLookup;
 }): ToolRegistration[] {
   const ask = confirm({ label: 'action item review', confirmation: 'Confirm this decision for the pending Action Item.' });
   const pending = (runId: string) => {
-    if (scopeOf({ runId })?.workspace?.page !== 'action-items') throw new ToolInputError({ message: 'Open Action Items to review the pending queue.' });
+    const scope = scopeOf({ runId });
+    if (!enabled() || !scope?.pageContext) throw new ToolInputError({ message: 'Enable Action Items and use an active desktop chat to review the pending queue.' });
     return review.list();
   };
   return [{
-    descriptor: { id: 'list_pending_action_items', description: 'List the items in the open Action Items review queue in display order.',
+    descriptor: { id: 'list_pending_action_items', description: 'List pending Action Items in display order when the user asks to review their queue.',
       readOnly: true, inputSchema: z.toJSONSchema(z.strictObject({})) },
     policy,
     handler: async ({ run }) => pending(run.id).map(({ id, title, owner, dueDate }) => ({ id, title, owner, dueDate })),

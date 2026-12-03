@@ -1,3 +1,4 @@
+import { pageEntity, pageTab } from '../../../features/first-call/renderer/index.ts';
 import { diagnostic } from '../../i18n/diagnostics.ts';
 import { useFormats } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
@@ -128,7 +129,7 @@ function FindHighlights({ items }: { items: PdfFindMatch[] }) {
   </div>;
 }
 
-export type PdfViewerNavigation = { overlay?: (page: number) => ReactNode };
+export type PdfViewerNavigation = { revision?: number; overlay?: (page: number) => ReactNode };
 
 type PdfPagesProps = PdfViewerNavigation & { doc: Document; searchable: boolean; bridge: PdfBridge; id: string; view: PdfView };
 
@@ -156,14 +157,15 @@ function PdfToolbar({ page, pageCount, view, searchable, findButton }: {
     </div>;
 }
 
-function PdfPages({ doc, view, searchable, overlay, bridge, id }: PdfPagesProps) {
+function PdfPages({ doc, view, searchable, overlay, bridge, id, revision }: PdfPagesProps) {
   const { zoom, findOpen } = view.state;
   const page = Math.min(view.state.page, doc.pageCount);
   const setPage = (next: number) => view.change({ page: next });
   const search = useFind({ bridge, id, setPage });
   const findButton = useRef<HTMLButtonElement>(null);
   const matches = findOpen ? search.result?.matches.find((match) => match.page === page)?.items : undefined;
-  return <div className="difm-pdf-viewer" onKeyDown={(event) => {
+  return <div className="difm-pdf-viewer" {...pageEntity({ kind: 'pdf', id, page, revision: revision ?? null, reference: 'PDF:' + id }, true)}
+    {...pageTab(view.state.panel)} onKeyDown={(event) => {
     if (event.key === 'Escape' && findOpen) {
       view.change({ findOpen: false });
       findButton.current?.focus();
@@ -178,12 +180,12 @@ function PdfPages({ doc, view, searchable, overlay, bridge, id }: PdfPagesProps)
   </div>;
 }
 
-export function PdfViewer({ bytes, viewer, navigation, ...props }: Omit<PdfPagesProps, 'doc' | 'overlay'> & {
+export function PdfViewer({ bytes, viewer, navigation, ...props }: Omit<PdfPagesProps, 'doc' | keyof PdfViewerNavigation> & {
   bytes: Uint8Array; viewer: PdfViewerPort<HTMLCanvasElement>; navigation?: PdfViewerNavigation;
 }) {
   const t = useT();
   const loaded = usePdfDocument({ bytes, viewer });
   if (!loaded) return <p role="status">{t('Opening PDF…')}</p>;
   if (loaded.kind !== 'ok') return <p role="alert">{diagnostic(loaded.message, t)}</p>;
-  return <PdfPages {...props} doc={loaded.value} overlay={navigation?.overlay} />;
+  return <PdfPages {...props} doc={loaded.value} {...navigation} />;
 }

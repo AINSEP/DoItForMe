@@ -1,3 +1,4 @@
+import { pageEntity, pageLibraryFilters } from '../../../features/first-call/renderer/index.ts';
 import { useFormats, type Translate } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { officeFileKind, officeHref } from '../../../contracts/office.ts';
@@ -22,6 +23,7 @@ import { LIBRARY_PANEL_ID, MEDIA_PANEL_ID } from './panels.ts';
 import './library.css';
 
 const pageSize = 24;
+const libraryEntity = (id: string) => pageEntity({ kind: 'library', id, revision: null, reference: 'LIB:' + id });
 const tabs = [
   { id: 'all', label: 'All', icon: <Glyph name="apps-line" />, kinds: undefined },
   { id: 'media', label: 'Media', icon: <Glyph name="image-line" />, kinds: ['image', 'video'] },
@@ -54,7 +56,7 @@ function DocumentList({ items, onOpen }: ItemList) {
   const { t, locale } = useFormats();
   return <table className="difm-library-table">
     <thead><tr><th scope="col">{t('Name')}</th><th scope="col">{t('Tags')}</th><th scope="col">{t('Size')}</th></tr></thead>
-    <tbody>{items.map((item) => <tr key={item.id}>
+    <tbody>{items.map((item) => <tr key={item.id} {...libraryEntity(item.id)}>
       <td><button className="difm-library-document" onClick={() => onOpen(item.id)}>{item.name}</button>
         {officeFileKind(item) && <button type="button" className="difm-button difm-library-details" aria-label={t('File details for {name}', { name: item.name })}
           onClick={() => onOpen(`details:${item.id}`)}>{t('Details')}</button>}</td>
@@ -114,7 +116,7 @@ function LibraryResults({ state, documents, library, onOpen }: {
   if (!page) return <p role="status">{t('Loading files…')}</p>;
   return <>
     {page.items.length === 0 ? <EmptyState title={t('No files found')} hint={t('Import a file or clear your filters.')} />
-      : documents ? <DocumentList items={page.items} onOpen={onOpen} /> : <ul className="difm-card-list difm-library-grid">{page.items.map((item) => <li key={item.id}>
+      : documents ? <DocumentList items={page.items} onOpen={onOpen} /> : <ul className="difm-card-list difm-library-grid">{page.items.map((item) => <li key={item.id} {...libraryEntity(item.id)}>
         <FileTile item={item} library={library} onOpen={onOpen} />
       </li>)}</ul>}
     {(state.offset > 0 || page.more) && <nav className="difm-library-controls" aria-label={t('Library pages')}>
@@ -175,7 +177,9 @@ export default function LibraryPage({ library, ...ports }: LibraryPageProps) {
   const activeImage = state.result?.data?.items.some(({ id, kind }) => id === route.itemId && kind === 'image');
   const opened = route.itemId && <OpenLibraryItem itemId={route.itemId} library={library} {...ports} onClose={() => route.open({})} />;
   if (activeImage) return opened;
-  return <div className="difm-page difm-library-page" onDragOver={(event) => {
+  return <div className="difm-page difm-library-page" {...pageLibraryFilters({
+    query: state.query, tag: state.tag, offset: state.offset, kinds: route.tab.kinds ? [...route.tab.kinds] : undefined,
+  })} onDragOver={(event) => {
     if (event.dataTransfer.types.includes('Files')) event.preventDefault();
   }} onDrop={(event) => dropFiles({ event, library, ...action, t, locale })}>
     <PageHeading title={route.tab.id === 'media' ? t('Media') : t('Library')} actions={<button className="difm-button is-primary" disabled={action.busy}

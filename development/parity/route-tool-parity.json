@@ -1,6 +1,6 @@
 {
   "routes": {
-    "route /calendar": { "tools": ["calendar.open", "calendar.navigate", "calendar.context", "calendar.range", "calendar.read", "calendar.refresh", "calendar.select", "calendar.tab", "calendar.create", "calendar.update", "calendar.moveTask"] },
+    "route /calendar": { "tools": ["get_page_context", "calendar.open", "calendar.navigate", "calendar.context", "calendar.range", "calendar.read", "calendar.refresh", "calendar.select", "calendar.tab", "calendar.create", "calendar.update", "calendar.moveTask"] },
     "ipc difm:calendar:request": { "tools": ["calendar.open", "calendar.navigate", "calendar.context", "calendar.range", "calendar.read", "calendar.refresh", "calendar.select", "calendar.tab", "calendar.create", "calendar.update", "calendar.moveTask"] },
     "ipc difm:calendar:changed": { "tools": ["calendar.context", "calendar.read"] },
     "ipc difm:action-items:decide": {
@@ -8,9 +8,8 @@
       "note": "Human gate for suggested tasks."
     },
     "ipc difm:action-items:list": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-ITEMS-LIST",
-      "note": "Human review queue for suggested tasks."
+      "tools": ["actionItems.pending"],
+      "note": "Read the pending queue. Decisions still require confirmation."
     },
     "ipc difm:action-modes:changed": {
       "reason": "transport",
@@ -294,10 +293,16 @@
     },
     "ipc difm:chat:live-document/read": {
       "reason": "transport",
-      "note": "Read the editor snapshot for an authenticated local chat turn.",
+      "note": "Read the editor or workspace snapshot for an authenticated local chat turn.",
       "assistedBy": [
-        "doc.read"
+        "doc.read",
+        "get_page_context"
       ]
+    },
+    "ipc difm:chat:live-document/context-reply": {
+      "reason": "transport",
+      "note": "Return the live workspace snapshot to the requesting local chat turn.",
+      "assistedBy": ["get_page_context"]
     },
     "ipc difm:chat:live-document/reply": {
       "reason": "transport",
@@ -2163,6 +2168,7 @@
     "route /library": {
       "note": "Limited to items shared with or available to the current chat.",
       "tools": [
+        "get_page_context",
         "library_search"
       ]
     },
@@ -2245,6 +2251,7 @@
     "route /notes/:id": {
       "note": "Chat supports reading, renaming and appending.",
       "tools": [
+        "get_page_context",
         "note_search",
         "note_rename",
         "note_append"
@@ -2253,12 +2260,14 @@
     "route /office-docs": {
       "note": "Chat also lists and creates Office documents with doc.list and doc.create.",
       "tools": [
+        "get_page_context",
         "doc.read"
       ]
     },
     "route /office-sheets": {
       "note": "Chat also lists and creates spreadsheets with sheet.list and sheet.create.",
       "tools": [
+        "get_page_context",
         "sheet.read_range"
       ]
     },
@@ -2273,6 +2282,7 @@
     },
     "route /pdfs/:id": {
       "tools": [
+        "get_page_context",
         "pdf.open",
         "pdf.detect_sign_fields",
         "pdf.find_text",
@@ -2291,6 +2301,7 @@
     },
     "route /pdfs/:id/sign": {
       "tools": [
+        "get_page_context",
         "pdf.start_signing",
         "pdf.signing_state",
         "pdf.set_view",
@@ -2498,17 +2509,20 @@
     },
     "route /slides": {
       "tools": [
+        "get_page_context",
         "deck.list",
         "deck.create"
       ]
     },
     "route /tasks": {
       "tools": [
+        "get_page_context",
         "list_tasks"
       ]
     },
     "route /tasks-:type": {
       "tools": [
+        "get_page_context",
         "navigation.open",
         "list_tasks"
       ],
@@ -2516,16 +2530,19 @@
     },
     "route /tasks-:type?task=:id": {
       "tools": [
+        "get_page_context",
         "read_task"
       ]
     },
     "route /tasks/:id": {
       "tools": [
+        "get_page_context",
         "read_task"
       ]
     },
     "route /tasks?task=:id": {
       "tools": [
+        "get_page_context",
         "read_task"
       ]
     },
@@ -2537,6 +2554,7 @@
     },
     "route /view-:id": {
       "tools": [
+        "get_page_context",
         "view.get",
         "view.update"
       ]
@@ -2544,6 +2562,7 @@
     "route /views": {
       "note": "The assistant can list saved views or create and edit an active view.",
       "tools": [
+        "get_page_context",
         "view.list",
         "view.place",
         "view.get",
@@ -2552,12 +2571,14 @@
     },
     "route /views?view=:id": {
       "tools": [
+        "get_page_context",
         "view.get",
         "view.update"
       ]
     },
     "route /work-inbox": {
       "tools": [
+        "get_page_context",
         "list_tasks"
       ]
     },
@@ -2568,6 +2589,7 @@
     },
     "route /work-inbox?task=:id": {
       "tools": [
+        "get_page_context",
         "read_task"
       ]
     }

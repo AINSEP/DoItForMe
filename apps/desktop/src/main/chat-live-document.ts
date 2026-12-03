@@ -1,18 +1,21 @@
 import { randomUUID } from 'node:crypto';
-import type { LiveDocumentOperation, LiveDocumentSnapshot, LiveDocumentCall, TimedLiveDocumentOperation } from '../contracts/live-document.ts';
+import type { LiveDocumentOperation, LiveDocumentSnapshot, LiveDocumentCall, LiveWorkspaceOperation, TimedLiveDocumentOperation } from '../contracts/live-document.ts';
+
+import type { PageContextSnapshot } from '../features/first-call/contracts/index.ts';
 
 const exchangeTimeoutMs = 5000;
 
-type Exchange = { operation: TimedLiveDocumentOperation; resolve: (snapshot?: LiveDocumentSnapshot) => void };
+type Snapshot = LiveDocumentSnapshot | PageContextSnapshot;
+type Exchange = { operation: TimedLiveDocumentOperation; resolve: (snapshot?: Snapshot) => void };
 
 /** A live editor request belongs to one app turn and can be claimed by its reader once. */
 export function createLiveDocumentExchange({ publish }: { publish: (token: string) => void }) {
   const pending = new Map<string, Exchange>();
-  const request = (operation: LiveDocumentOperation, signal: AbortSignal) => {
+  const request = (operation: LiveWorkspaceOperation, signal: AbortSignal) => {
     signal.throwIfAborted();
     const token = randomUUID();
-    return new Promise<LiveDocumentSnapshot | undefined>((resolve) => {
-      const end = (snapshot?: LiveDocumentSnapshot) => {
+    return new Promise<Snapshot | undefined>((resolve) => {
+      const end = (snapshot?: Snapshot) => {
         clearTimeout(timeout);
         signal.removeEventListener('abort', abort);
         pending.delete(token);
@@ -34,8 +37,20 @@ export function createLiveDocumentExchange({ publish }: { publish: (token: strin
       claimed.add(exchange);
       return exchange.operation;
     }
-    if (claimed.has(exchange)) exchange.resolve(input.snapshot ?? undefined);
+    if (claimed.has(exchange) && (input.type === 'context-reply') === (exchange.operation.type === 'context')) {
+      exchange.resolve(input.snapshot ?? undefined);
+    }
   };
-  return { request, handle, close: () => { for (const exchange of pending.values()) exchange.resolve(); } };
+  return {
+    request: async (operation: LiveDocumentOperation, signal: AbortSignal) => {
+      const snapshot = await request(operation, signal);
+      return snapshot && 'html' in snapshot ? snapshot : undefined;
+    },
+    pageContext: async (signal = new AbortController().signal) => {
+      const snapshot = await request({ type: 'context' }, signal);
+      return snapshot && 'route' in snapshot ? snapshot : undefined;
+    },
+    handle, close: () => { for (const exchange of pending.values()) exchange.resolve(); },
+  };
 }
 export type RequestLiveDocument = ReturnType<typeof createLiveDocumentExchange>['request'];

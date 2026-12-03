@@ -1,3 +1,4 @@
+import { pageEntity, pageTab } from '../../../features/first-call/renderer/index.ts';
 import { useFormats } from '../../i18n/index.ts';
 import { useI18n, useT } from '@jini-ai/ui';
 import { pluginTranslator, usePluginText } from '../../i18n/plugin-text.ts';
@@ -58,7 +59,7 @@ function TaskTable({ rows, types, onSelect }: TablePorts) {
     <thead><tr><th scope="col">{t('Task')}</th><th scope="col">{t('Type')}</th><th scope="col">{t('Status')}</th><th scope="col">{t('Updated')}</th></tr></thead>
     <tbody>{rows.map((task) => {
       const type = types.get(task.typeId);
-      return <tr key={task.id}>
+      return <tr key={task.id} {...pageEntity({ kind: 'task', id: task.id, title: task.title, revision: task.updatedAt })}>
         <td><TaskName task={task} onSelect={onSelect} /></td>
         <td>{typeName(type, task.typeId, { t, locale })}</td>
         <td><TaskLabel task={task} type={type} /></td>
@@ -71,12 +72,12 @@ function TaskTable({ rows, types, onSelect }: TablePorts) {
 function BoardColumns({ rows, types, onSelect, statuses, type }: TablePorts & { statuses: readonly TaskStatus[]; type: ListedTaskType | undefined }) {
   const { t, number, locale } = useFormats();
   const typeText = usePluginText(type?.i18n);
-  return <div className="difm-task-board" role="region" aria-label={t('Task board')} tabIndex={0}>
+  return <div className="difm-task-board" {...pageTab('board')} role="region" aria-label={t('Task board')} tabIndex={0}>
     {statuses.map((status) => {
       const tasks = rows.filter((task) => task.status === status);
       return <section className="difm-task-column" key={status}>
         <h2>{typeText(displayStatus({ status, type }))} <span>{number(tasks.length)}</span></h2>
-        <ul>{tasks.map((task) => <li className="difm-card" key={task.id}>
+        <ul>{tasks.map((task) => <li className="difm-card" key={task.id} {...pageEntity({ kind: 'task', id: task.id, title: task.title, revision: task.updatedAt })}>
           <TaskName task={task} onSelect={onSelect} />
           <small>{typeName(types.get(task.typeId), task.typeId, { t, locale })}</small>
         </li>)}</ul>

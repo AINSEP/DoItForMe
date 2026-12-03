@@ -1,3 +1,4 @@
+import { pageEntity } from '../../../features/first-call/renderer/index.ts';
 import { useFormats } from '../../i18n/index.ts';
 import { usePluginText } from '../../i18n/plugin-text.ts';
 import { useT } from '@jini-ai/ui';
@@ -115,7 +116,9 @@ export function TaskDetails({ id, bridge, types, onClose, library }: { library?:
   const back = <button type="button" className="difm-button" onClick={onClose}><Glyph name="arrow-left-line" /> {t('Back to tasks')}</button>;
   if (error) return <div>{back}<p role="alert">{t(error)}</p></div>;
   if (!detail || !type) return <div>{back}<p role="status">{t('Loading task…')}</p></div>;
-  return <section className="difm-card difm-task-section">
+  return <section className="difm-card difm-task-section" {...pageEntity({
+    kind: 'task', id, title: detail.task.title, revision: detail.task.updatedAt,
+  }, true)}>
     <div className="difm-page-actions">{back}<button type="button" className="difm-button" disabled={detail.execution?.attempt?.state === 'running'} onClick={() => setEditing(true)}>{t('Edit task')}</button>
       <TaskRemoval bridge={bridge} detail={detail} onClose={onClose} />
     </div>

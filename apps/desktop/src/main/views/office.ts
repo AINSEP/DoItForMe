@@ -36,8 +36,9 @@ function records(db: DatabaseSync) {
   const byId = db.prepare('SELECT * FROM office_items WHERE id=?');
   const byKey = db.prepare('SELECT * FROM office_items WHERE resource=?');
   const insert = db.prepare('INSERT OR IGNORE INTO office_items (id,kind,title,resource,reference,quick_note,updated) VALUES (?,?,?,?,?,?,?)');
+  const find = (id: string) => byId.get(id) as Row | undefined;
   const get = (id: string) => {
-    const row = byId.get(id) as Row | undefined;
+    const row = find(id);
     if (!row) throw new Error('This Office item is unavailable.');
     return row;
   };
@@ -46,9 +47,11 @@ function records(db: DatabaseSync) {
     return byKey.get(key) as Row;
   };
   const list = (input: Extract<OfficeCommand, { type: 'list' }>) =>
-    (db.prepare(`SELECT * FROM office_items WHERE kind=? AND trashed=? AND instr(lower(title),lower(?))>0
-      ORDER BY max(updated,opened) DESC,title COLLATE NOCASE,id`).all(input.kind, Number(input.trash ?? false), input.search ?? '') as Row[]).map(summary);
-  return { get, ensure, list };
+    (db.prepare(`SELECT o.*, n.revision AS noteRevision FROM office_items o
+      LEFT JOIN notes n ON n.id = o.id AND o.quick_note = 1
+      WHERE o.kind=? AND o.trashed=? AND instr(lower(o.title),lower(?))>0
+      ORDER BY max(o.updated,o.opened) DESC,o.title COLLATE NOCASE,o.id`).all(input.kind, Number(input.trash ?? false), input.search ?? '') as Row[]).map(summary);
+  return { get, find, ensure, list };
 }
 
 function admitLibrary(ports: Ports, record: ReturnType<typeof records>, id: string) {
@@ -155,5 +158,7 @@ export function bindOfficeCatalog(ports: Ports) {
     }
   };
   const touch = (key: string) => ports.db.prepare('UPDATE office_items SET updated=? WHERE resource=?').run(Date.now(), key);
-  return { block, ensure, request, touch, get: (id: string) => summary(record.get(id)) };
+  return { block, ensure, request, touch, get: (id: string) => summary(record.get(id)),
+    find: (id: string) => { const row = record.find(id); return row && summary(row); },
+  };
 }

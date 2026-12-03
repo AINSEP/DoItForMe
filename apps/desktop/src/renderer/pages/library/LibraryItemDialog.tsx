@@ -1,3 +1,4 @@
+import { pageEntity } from '../../../features/first-call/renderer/index.ts';
 import type { MediaPreviewChange } from '../../../contracts/media-edits.ts';
 import { clearAssistantObject, selectAssistantObject } from '../../assistant-context.ts';
 import { officeFileKind, officeHref } from '../../../contracts/office.ts';
@@ -247,7 +248,8 @@ function ImageWorkspace(props: OpenItemDialog) {
     selectAssistantObject({ id: item.id, kind: 'media', title: item.name });
     return () => clearAssistantObject(item.id, 'media');
   }, [item.id, item.name]);
-  return <section className="difm-library-dialog difm-image-workspace" aria-label={item.name}>
+  return <section className="difm-library-dialog difm-image-workspace" aria-label={item.name}
+    {...pageEntity({ kind: 'library', id: item.id, revision: null, reference: 'LIB:' + item.id }, true)}>
     <ItemDetails {...props} />
     <ImageReview item={item} library={library} />
     <button type="button" className="difm-button" onClick={onClose}>{t('Back to files')}</button>
@@ -277,7 +279,8 @@ function FileDialog({ item, library, pdf, sheets, tasks, notes, conversations, o
   const size = sheets && sheetFormat(item) ? 'wide' : item.mime === 'application/pdf' ? 'large' : 'medium';
   return <WorkspaceDialog title={item.name} size={size} onClose={onClose}>
     <div className="difm-dialog-layout">
-      <div className="difm-dialog-body difm-library-preview">
+      <div className="difm-dialog-body difm-library-preview"
+        {...pageEntity({ kind: 'library', id: item.id, revision: null, reference: 'LIB:' + item.id }, true)}>
         <p className="difm-library-file-meta">{item.mime} · {formatSize(item, locale)}</p>
         <ItemPreview item={item} library={library} pdf={pdf} sheets={sheets} notes={notes} />
         <ScanControls item={item} library={library} action={action} />

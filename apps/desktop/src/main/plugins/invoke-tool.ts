@@ -2,7 +2,7 @@ import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
 import { jsonResult } from '../commands/legacy.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
-import { pluginId } from '../../contracts/plugins.ts';
+import { pluginTarget, resolvePluginId } from '../../features/first-call/contracts/index.ts';
 import type { PluginSecretRefs } from '../secret-refs.ts';
 import type { DesktopSecrets } from '../secrets.ts';
 import type { bindViewPlacement } from '../views/tools.ts';
@@ -12,10 +12,13 @@ import type { PluginRecord } from './registry.ts';
 import type { ActionRouter } from '../action-modes/router.ts';
 import type { ScopedControls } from './scoped-controls.ts';
 
-const input = z.strictObject({ id: pluginId, tool: z.string().max(64), arguments: z.record(z.string(), z.unknown()) });
+const input = pluginTarget.extend({ tool: z.string().max(64), arguments: z.record(z.string(), z.unknown()) });
 
 export type PluginToolCredentials = { pluginRefs: PluginSecretRefs; secrets: Pick<DesktopSecrets, 'resolve'> };
-type PluginCall = z.infer<typeof input>;
+type PluginCall = Omit<z.infer<typeof input>, 'id' | 'name'> & { id: string };
+function resolveCall(packages: PluginPackages, { id, name, ...request }: z.output<typeof input>): PluginCall {
+  return { ...request, id: resolvePluginId({ id, name }, packages.listRecords()) };
+}
 type RequestCredential = ToolRegistration['handler'];
 
 function credentialTarget({ plugin, tool, args }: { plugin: PluginRecord; tool: string; args: Record<string, unknown> }) {
@@ -47,7 +50,7 @@ function isChatTool({ contributions }: PluginRecord, tool: string) {
 
 export function bindPluginToolRead({ packages, call, credentials, scoped }: PluginToolPorts) {
   return async (raw: z.input<typeof input>, signal: AbortSignal) => {
-    const { id, tool, arguments: args } = input.parse(raw);
+    const { id, tool, arguments: args } = resolveCall(packages, input.parse(raw));
     const plugin = packages.get({ id });
     const { mcpServers, bundled, enabled } = plugin;
     const servers = mcpServers.filter(({ localEntry }) => localEntry);
@@ -107,7 +110,8 @@ export function registerPluginInvocationCommands(ports: PluginToolPorts & {
   const read = bindPluginToolRead(ports);
   ports.registry.register(command({ id: 'plugin.callRead',
     description: 'Invoke a read-only tool declared by an enabled bundled plugin. Read its skill for arguments.',
-    input, output: z.json(), risk: 'read', background: true, ...reviewMeteredReads(ports), apply: async (request, caller) => {
+    input, output: z.json(), risk: 'read', background: true, ...reviewMeteredReads(ports), apply: async (raw, caller) => {
+      const request = resolveCall(ports.packages, raw);
       if (!caller.tool || !caller.chatScope?.libraryChatId) throw new Error('This action requires an active chat.');
       const { context, options } = caller.tool;
       const result = await performPlugin(ports.router, 'plugin.callRead', request, caller, async () => {
@@ -119,7 +123,8 @@ export function registerPluginInvocationCommands(ports: PluginToolPorts & {
     } }));
   ports.registry.register(command({ id: 'plugin.control', input, output: z.json(), risk: 'external', handlesApproval: true, background: true,
     description: 'Apply a declared plugin control with a current grant. Background controls require owner approval every time. Check live state if the outcome is unknown.',
-    apply: async (request, caller) => {
+    apply: async (raw, caller) => {
+      const request = resolveCall(ports.packages, raw);
       if (!caller.tool || !caller.chatScope?.libraryChatId) throw new Error('This action requires an active chat.');
       const { context, options } = caller.tool;
       const { run, signal } = context;
@@ -134,9 +139,10 @@ export function registerPluginInvocationCommands(ports: PluginToolPorts & {
 function reviewMeteredReads({ packages, credentials }: PluginToolPorts) {
   const targetFor = ({ id, tool, arguments: args }: PluginCall) => credentialTarget({ plugin: packages.get({ id }), tool, args });
   return {
-    riskFor: (request: PluginCall, caller: CommandCaller) =>
-      caller.chatScope && backgroundRun(caller.chatScope) && targetFor(request) ? 'external' as const : 'read' as const,
-    revision: (request: PluginCall) => {
+    riskFor: (request: z.output<typeof input>, caller: CommandCaller) =>
+      caller.chatScope && backgroundRun(caller.chatScope) && targetFor(resolveCall(packages, request)) ? 'external' as const : 'read' as const,
+    revision: (raw: z.output<typeof input>) => {
+      const request = resolveCall(packages, raw);
       const target = targetFor(request);
       return target ? JSON.stringify([packages.get(request).digest, credentials.pluginRefs.get(target)]) : '';
     },

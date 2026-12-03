@@ -14,7 +14,7 @@ export const noteUpdate = noteDraft.extend({ id: noteId, revision: z.number().in
 export type NoteDraft = z.infer<typeof noteDraft>;
 export type NoteLink = z.infer<typeof noteLink>;
 export type Note = NoteDraft & { id: string; revision: number; updatedAt: number };
-export type NoteSummary = Pick<Note, 'id' | 'title' | 'tags' | 'updatedAt'>;
+export type NoteSummary = Pick<Note, 'id' | 'title' | 'tags' | 'updatedAt' | 'revision'>;
 export type NotePage = { notes: NoteSummary[]; truncated: boolean };
 export type NoteStorage = {
   get(input: { id: string }): Note | undefined;

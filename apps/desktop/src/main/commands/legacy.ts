@@ -65,7 +65,7 @@ export function legacyCommand(registration: ToolRegistration, mcp: ExternalMcp, 
   const external = id === 'integration.call';
   const definition = command({
     id, description: descriptor.description ?? id, inputSchema, background: backgroundCommands.has(id),
-    input: legacyInput(inputSchema), output: z.json(), risk: explicitRisk ?? (descriptor.readOnly ? 'read' : 'local-reversible'),
+    example: z.array(z.json()).optional().parse(inputSchema.examples)?.[0], input: legacyInput(inputSchema), output: z.json(), risk: explicitRisk ?? (descriptor.readOnly ? 'read' : 'local-reversible'),
     handlesApproval: id === 'messaging.send' ? true : undefined,
     ...(external ? externalRisk(mcp) : {}),
     apply: async (input, caller) => {

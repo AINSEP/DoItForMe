@@ -1,3 +1,4 @@
+import { pageEntity } from '../../../features/first-call/renderer/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react';
 import { pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningKind, type PdfSigningRect, type PdfSigningSuggestion } from '@difm/pdf';
@@ -72,11 +73,11 @@ function AppliedValue({ field, appearance }: { field: PdfSigningField; appearanc
 }
 
 type FieldTabProps = {
-  field: PdfSigningField; appearance?: PdfSignatureAppearance; active: boolean; busy: boolean; signing: boolean;
+  target: { id: string; revision: number }; field: PdfSigningField; appearance?: PdfSignatureAppearance; active: boolean; selected: boolean; busy: boolean; signing: boolean;
   layer: RefObject<HTMLDivElement | null>; open: () => void; update: (rect: PdfSigningRect) => void;
 };
 
-function FieldTab({ field, appearance, active, busy, signing, layer, open, update }: FieldTabProps) {
+function FieldTab({ target, field, appearance, active, selected, busy, signing, layer, open, update }: FieldTabProps) {
   const t = useT();
   const button = useRef<HTMLButtonElement>(null);
   const { preview, handle } = useFieldGesture({ layer, field, update });
@@ -87,7 +88,8 @@ function FieldTab({ field, appearance, active, busy, signing, layer, open, updat
   }, [active]);
   const label = t(pdfSigningLabels[field.kind]);
   const editing = !signing && !field.value;
-  return <div className="difm-sign-tab" data-active={active} data-completed={Boolean(field.value)} style={position(preview ?? field)}>
+  return <div className="difm-sign-tab" {...pageEntity({ kind: 'pdf-field', id: field.id, parentId: target.id,
+    page: field.page, revision: target.revision }, selected)} data-active={active} data-completed={Boolean(field.value)} style={position(preview ?? field)}>
     <button type="button" ref={button} className="difm-sign-tab-value" disabled={busy}
       aria-label={t('{label} for {signer}, {value3}{value4}', { label, signer: field.signer, value3: t(field.required ? 'required' : 'optional'), value4: field.value ? t(', completed') : '' })}
       title={label + ' · ' + field.signer} onClick={open}><AppliedValue field={field} appearance={appearance} /></button>
@@ -101,8 +103,8 @@ function FieldTab({ field, appearance, active, busy, signing, layer, open, updat
 }
 
 type PageProps = {
-  page: number; fields: PdfSigningField[]; appearances: Record<string, PdfSignatureAppearance>; suggestions: PdfSigningSuggestion[];
-  placement?: PdfSigningKind; active?: string; signing: boolean; busy: boolean; canPlace: boolean;
+  page: number; target: FieldTabProps['target']; fields: PdfSigningField[]; appearances: Record<string, PdfSignatureAppearance>; suggestions: PdfSigningSuggestion[];
+  placement?: PdfSigningKind; active?: string; selected?: string; signing: boolean; busy: boolean; canPlace: boolean;
   add: (kind: PdfSigningKind, rect: PdfSigningRect) => void; open: (field: PdfSigningField) => void;
   update: (field: PdfSigningField, rect: PdfSigningRect) => void;
 };
@@ -114,7 +116,7 @@ function placementAt(element: HTMLDivElement, clientX: number, clientY: number, 
   return boundsFor(kind, (clientX - left) / width - fieldWidth / 2, (clientY - top) / height - fieldHeight / 2);
 }
 
-export function PdfSigningPage({ page, fields, appearances, suggestions, placement, active, signing, busy, canPlace, add, open, update }: PageProps) {
+export function PdfSigningPage({ page, target, fields, appearances, suggestions, placement, active, selected, signing, busy, canPlace, add, open, update }: PageProps) {
   const t = useT();
   const layer = useRef<HTMLDivElement>(null);
   const placing = canPlace && placement;
@@ -141,7 +143,7 @@ export function PdfSigningPage({ page, fields, appearances, suggestions, placeme
         add(placing, rect);
       }} />}
     {suggestions.map((suggestion, i) => <span key={i} className="difm-sign-suggestion" style={position(suggestion)} aria-hidden="true" />)}
-    {fields.map((field) => <FieldTab key={field.id} layer={layer} field={field} active={active === field.id} signing={signing}
+    {fields.map((field) => <FieldTab key={field.id} target={target} layer={layer} field={field} active={active === field.id} selected={selected === field.id} signing={signing}
       appearance={field.value?.kind === 'mark' ? appearances[field.value.appearanceId] : undefined}
       busy={busy} open={() => open(field)} update={(rect) => update(field, rect)} />)}
   </div>;

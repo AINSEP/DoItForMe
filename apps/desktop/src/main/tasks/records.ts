@@ -2,8 +2,9 @@ import { liveRecord } from '../trash/service.ts';
 import { isDeepStrictEqual } from 'node:util';
 import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
+import type { taskDue, taskSort } from '../../features/first-call/contracts/index.ts';
 import { inboxStatuses, todoTypeId, type Task, type TaskDetail, type TaskStep, type TaskType, type taskCreateInput,
-  type taskListInput, type taskUpdateInput } from '../../contracts/tasks.ts';
+  type taskUpdateInput } from '../../contracts/tasks.ts';
 import type { createTaskTypes } from './types.ts';
 import { validateFields } from './types.ts';
 
@@ -26,6 +27,55 @@ function validate({ task, type, actor, previous }: { task: Task; type: TaskType;
   if (actor === 'agent' && previous && protectedStatus(previous.status)) throw new Error('Only you can change this confirmed task.');
 }
 
+type Filter = { query?: string; due?: z.infer<typeof taskDue>; sort?: z.infer<typeof taskSort>; limit?: number; offset?: number };
+
+function localDay(now: Date, timeZone: string | undefined) {
+  const parts = new Intl.DateTimeFormat('en', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).formatToParts(now);
+  return ['year', 'month', 'day'].map((name) => parts.find(({ type }) => type === name)!.value).join('-');
+}
+
+function addDays(day: string, offset: number) {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
+function dueRange(due: NonNullable<Filter['due']>, timeZone: string | undefined) {
+  if (typeof due === 'object') return due;
+  if (/^\d/u.test(due)) return { from: due, to: due };
+  const today = localDay(new Date(), timeZone);
+  if (due === 'today') return { from: today, to: today };
+  if (due === 'tomorrow') {
+    const tomorrow = addDays(today, 1);
+    return { from: tomorrow, to: tomorrow };
+  }
+  if (due === 'overdue') return { from: '', to: addDays(today, -1) };
+  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
+  const monday = addDays(today, -((weekday + 6) % 7) + (due === 'next-week' ? 7 : 0));
+  return { from: monday, to: addDays(monday, 6) };
+}
+
+const deadline = (row: Task) => row.fields['due-date']?.match(/^\d{4}-\d{2}-\d{2}$/u)?.[0];
+
+export function filterTasks(rows: Task[], { query, due, sort, limit, offset = 0 }: Filter, timeZone?: string) {
+  const title = query?.toLocaleLowerCase();
+  const range = due && due !== 'none' ? dueRange(due, timeZone) : undefined;
+  const matching = rows.filter((row) => {
+    if (title && !row.title.toLocaleLowerCase().includes(title)) return false;
+    const date = deadline(row);
+    if (due === 'none') return !date;
+    return !range || Boolean(date && date >= range.from && date <= range.to);
+  });
+  if (sort === 'title') matching.sort((a, b) => a.title.localeCompare(b.title));
+  if (sort === 'due' || sort === 'due-desc') matching.sort((a, b) => {
+    const first = deadline(a);
+    const second = deadline(b);
+    if (!first || !second) return Number(!first) - Number(!second);
+    return sort === 'due' ? first.localeCompare(second) : second.localeCompare(first);
+  });
+  return matching.slice(offset, limit === undefined ? undefined : offset + limit);
+}
+
 export function createTaskRecords({ db }: { db: DatabaseSync }) {
   const select = db.prepare(`SELECT ${taskColumns} FROM tasks WHERE id = ? AND ${liveRecord('task', 'tasks.id')}`);
   const list = db.prepare(`SELECT ${taskColumns} FROM tasks
@@ -35,7 +85,7 @@ export function createTaskRecords({ db }: { db: DatabaseSync }) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const update = db.prepare('UPDATE tasks SET title = ?, status = ?, fields = ?, source_url = ?, reason = ?, evidence = ?, updated_at = ? WHERE id = ?');
   return {
-    list: ({ typeId, status, inbox }: z.infer<typeof taskListInput>) =>
+    list: ({ typeId, status, inbox }: { typeId?: string; status?: Task['status']; inbox?: boolean }) =>
       (list.all(typeId ?? null, status ?? null, Number(Boolean(inbox)), ...inboxStatuses) as Row[]).map((row) => decode({ row })),
     get: ({ id }: { id: string }) => {
       const row = select.get(id) as Row | undefined;
@@ -68,6 +118,16 @@ function documentDerived({ input }: { input: Create }) {
   return Boolean(input.sourceUrl || input.evidence || sourceFields.some((key) => input.fields?.[key]));
 }
 
+function createFields(fields: Task['fields'], due: Create['due'], priority: Create['priority']) {
+  const next = { ...fields };
+  for (const [key, value] of [['due-date', due], ['priority', priority]] as const) {
+    if (value === undefined) continue;
+    if (next[key] !== undefined && next[key] !== value) throw new Error(`Supply one value for ${key}.`);
+    next[key] = value;
+  }
+  return next;
+}
+
 type WritePorts = {
   types: ReturnType<typeof createTaskTypes>; records: ReturnType<typeof createTaskRecords>;
   now: () => string; newId: () => string;
@@ -83,8 +143,9 @@ export function bindTaskWrites({ types, records, now, newId, readSteps, initiali
       if (actor === 'agent' && input.typeId === todoTypeId && documentDerived({ input })) throw new Error('Queue document-derived To-dos in Action Items for user approval.');
       const type = types.requireEnabled({ id: input.typeId });
       const at = now();
-      const { typeId, title, fields = {}, status = 'new', sourceUrl = null, reason = null, evidence = null } = input;
-      const task: Task = { id: newId(), typeId, title, fields, status, sourceUrl, reason, evidence, createdAt: at, updatedAt: at };
+      const { typeId, title, fields = {}, due, priority, status = 'new', sourceUrl = null, reason = null, evidence = null } = input;
+      const task: Task = { id: newId(), typeId, title, fields: createFields(fields, due, priority),
+        status, sourceUrl, reason, evidence, createdAt: at, updatedAt: at };
       validate({ task, type, actor });
       ensureReadiness({ task, type, actor, readSteps });
       records.insert({ task });

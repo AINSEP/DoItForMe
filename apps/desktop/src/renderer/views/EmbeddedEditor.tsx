@@ -1,3 +1,4 @@
+import { pageEntity } from '../../features/first-call/renderer/index.ts';
 import { registerLiveDocument } from '../live-document.ts';
 import { useT } from '@jini-ai/ui';
 import { clearAssistantObject, focusAssistantDocument, selectAssistantObject } from '../assistant-context.ts';
@@ -213,6 +214,13 @@ function HistoryActions({ snapshot, editor }: { snapshot: EditorSnapshot; editor
   </div>;
 }
 
+function editorContext({ id, node, fullScreen }: Props, snapshot?: EditorSnapshot) {
+  if (!snapshot) return;
+  return pageEntity({ kind: snapshot.kind === 'Document' ? 'doc' : 'sheet',
+    id, node, revision: snapshot.revision, title: snapshot.title,
+  }, Boolean(fullScreen));
+}
+
 export default function EmbeddedEditor(props: Props) {
   const t = useT();
   const editor = useEditor(props);
@@ -226,7 +234,7 @@ export default function EmbeddedEditor(props: Props) {
     if (!node) selectAssistantObject({ id, kind: object, title: snapshot.title });
     return () => clearAssistantObject(id, object, node);
   }, [id, node, kind, readOnly, snapshot?.title]);
-  return <section className="difm-embedded-editor" data-office={props.fullScreen} aria-label={props.title}>
+  return <section className="difm-embedded-editor" {...editorContext(props, snapshot)} data-office={props.fullScreen} aria-label={props.title}>
     <EditorHeader props={props} editor={editor} draft={draft} />
     {incoming && editor.dirty && <div role="status">{t('A newer revision is available.')} <button type="button" onClick={editor.reload}>{t('Load latest and discard unsaved changes')}</button></div>}
     {error && <p role="alert">{error}</p>}

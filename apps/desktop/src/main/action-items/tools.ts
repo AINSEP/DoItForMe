@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { actionItem, sourceRef, type ActionItem, type SourceRef } from '../../contracts/notes.ts';
+import { actionItem, actionItemsPluginId, sourceRef, type ActionItem, type SourceRef } from '../../contracts/notes.ts';
 import { desktopNoteTool } from '../notes/tools.ts';
 import type { ActionReview } from './review-store.ts';
 import { quoteLocation, type ReadActionSource, type ScopeLookup } from './source.ts';
@@ -48,6 +48,10 @@ export function buildActionTools({ read, review, allowed, enabled, weekly, scope
     desktopNoteTool({ id: 'propose_action_items', schema: proposeInput, readOnly: false,
       description: 'Save evidence-backed document action items in Work → Action Items for user review. Use exact source quotes, page numbers for PDFs, and null for unknown owners or dates.',
       run: async ({ data, runId }) => {
+        if (!enabled()) return { status: 'needs_plugin', route: '#/action-items',
+          continuation: { command: 'plugin.enable', input: { id: actionItemsPluginId, enabled: true } },
+          message: 'Enabling Action Items requires owner approval. Retry the proposal after approval.',
+        };
         assertGate({ allowed, runId, source: data.source });
         const proposal = await verifyItems({ data, read });
         assertGate({ allowed, runId, source: data.source });

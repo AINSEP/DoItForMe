@@ -1,3 +1,5 @@
+import { capturePageContext } from '../features/first-call/renderer/index.ts';
+import { currentAssistantContext } from './assistant-context.ts';
 import type { EditorAddress } from '../contracts/embedded-editors.ts';
 import type { ChatBridge } from '../contracts/bridge.ts';
 import type { LiveDocumentOperation, LiveDocumentSnapshot } from '../contracts/live-document.ts';
@@ -18,6 +20,11 @@ export async function answerLiveDocument({ token, bridge, originalHash, signal }
   if (!exchange) return;
   const operation = await exchange({ type: 'read', token });
   if (!operation) return;
+  if (operation.type === 'context') {
+    const snapshot = signal.aborted || Date.now() >= operation.expiresAt ? null : capturePageContext(currentAssistantContext().assistantContext);
+    await exchange({ type: 'context-reply', token, snapshot });
+    return;
+  }
   const { id, node } = operation.address;
   const editor = [...editors].find(({ address, hash }) => hash === originalHash && hash === location.hash && address.id === id && address.node === node);
   const snapshot = signal.aborted || Date.now() >= operation.expiresAt ? null : editor?.apply(operation) ?? null;

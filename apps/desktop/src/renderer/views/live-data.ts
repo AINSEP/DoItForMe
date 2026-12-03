@@ -35,7 +35,8 @@ export function useLiveData({ bridge, view, visible }: { bridge: ViewsBridge; vi
         });
       };
       try {
-        const { value } = await bridge.request({ type: 'resolve', id: view.id, revision: view.revision, node: binding.node, slot: binding.slot });
+        const { value } = await bridge.request({ type: 'resolve', id: view.id, revision: view.revision, node: binding.node, slot: binding.slot,
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
         update({ value, error: undefined });
       } catch (error) { update({ value: undefined, error: describeError(error, 'Could not refresh this slot.') }); }
       finally { busy.delete(key); }

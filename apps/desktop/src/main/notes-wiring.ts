@@ -47,7 +47,7 @@ export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dial
     notes,
     buildTools: ({ scopeOf }: { scopeOf: ScopeLookup }) => [
       ...buildNotesTools({ service }),
-      ...(confirm ? buildActionReviewTools({ review, confirm, scopeOf }) : []),
+      ...(confirm ? buildActionReviewTools({ review, confirm, scopeOf, enabled }) : []),
       ...buildActionTools({ read, review, enabled, weekly, scopeOf,
         allowed: (input: { runId: string; source: SourceRef }) => enabled() && mayReadActionSource({ ...input, scopeOf, pdfs, library: library?.library }) }),
     ],

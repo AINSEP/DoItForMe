@@ -1,15 +1,19 @@
 import { useT } from '@jini-ai/ui';
 import { ConfirmDialog, Dialog, type ConfirmDialogProps } from '@jini-ai/ui-kit/react';
 import { useId, type FormEventHandler, type ReactNode } from 'react';
+import { IconButton } from './IconButton.tsx';
 import './workspace-dialog.css';
 
-export function WorkspaceDialog({ title, size = 'medium', pending, onClose, children }: {
+export function WorkspaceDialog({ title, size = 'medium', pending, onClose, children, iconClose }: {
   title: string; size?: 'small' | 'medium' | 'large' | 'wide'; pending?: boolean;
-  onClose: () => void; children: ReactNode;
+  onClose: () => void; children: ReactNode; iconClose?: boolean;
 }) {
   const t = useT();
   return <Dialog open title={title} closeLabel={t('Close')} pending={pending} onClose={() => onClose()}
-    className={`difm-dialog difm-dialog--${size}`} agentHandle={false}>{children}</Dialog>;
+    className={`difm-dialog difm-dialog--${size}${iconClose ? ' difm-dialog--icon-close' : ''}`} agentHandle={false}>
+    {children}
+    {iconClose && <IconButton className="difm-icon-button difm-dialog-icon-close" icon="close-line" label={t('Close')} disabled={pending} onClick={onClose} />}
+  </Dialog>;
 }
 
 export function DialogForm({ children, actions, onSubmit }: {

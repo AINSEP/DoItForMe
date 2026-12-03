@@ -13,24 +13,27 @@ function registerTaskRecords({ registry, tasks, tracker, trash }: { registry: De
   registerAction(registry, { id: 'task.types', description: 'Read task type definitions, fields and human gates.', input: emptyInput, risk: 'read',
     apply: (_, { actor }) => tasks.types.list().filter(({ enabled }) => actor === 'user' || enabled).map((type) =>
       actor === 'user' && tracker.available({ typeId: type.id, pluginId: type.pluginId }) ? { ...type, trackerImport: true } : type) });
-  registerAction(registry, { id: 'task.list', description: 'List tasks by type, status or inbox.', input: taskListInput, risk: 'read',
-    apply: (input, { actor }) => {
+  registerAction(registry, { id: 'task.list', description: 'List tasks by title query, type, status, inbox or due date. Due supports an ISO date, a date range, or relative values like this-week. Sort by due to see earliest deadlines first.',
+    input: taskListInput, risk: 'read', example: { query: 'stamps', due: 'this-week', sort: 'due' },
+    apply: (input, { actor, timeZone }) => {
       if (actor === 'user') return tasks.list(input);
       if (input.typeId) tasks.types.requireEnabled({ id: input.typeId });
       const enabled = new Set(tasks.types.list().filter((type) => type.enabled).map(({ id }) => id));
-      return tasks.list(input).filter(({ typeId }) => enabled.has(typeId));
+      return tasks.list(input, { timeZone, visible: ({ typeId }) => enabled.has(typeId) });
     } });
   registerAction(registry, { id: 'task.get', description: 'Read a task with its steps, drafts and activity.', input: taskIdInput, risk: 'read',
     apply: (input, { actor }) => { tasks.typeFor({ ...input, actor }); return tasks.detail(input); } });
-  registry.register(command({ id: 'task.create', description: 'Create a local task. Read its type definition first.',
+  registry.register(command({ id: 'task.create', description: 'Create a To-do with a title, optional ISO due date and low, normal or high priority. For a different type, use its ID and fields from task.types.',
+    example: { title: 'Buy stamps' },
     input: taskCreateInput, output: taskRecord, risk: 'local-reversible', apply: (input, { actor }) => tasks.create({ input, actor }) }));
   registerAction(registry, { id: 'task.delete', description: 'Move a task or To-do to Trash.', input: taskIdInput, risk: 'local-reversible',
     apply: ({ id }, caller) => {
       tasks.assertDeletable({ id, actor: caller.actor });
       trash.move('task', [id], caller);
     } });
-  registerAction(registry, { id: 'task.setStep', description: 'Change a task step while observing its human gates.', input: stepInput,
-    risk: 'local-reversible', apply: (input, { actor }) => tasks.step({ input, actor }) });
+  registerAction(registry, { id: 'task.setStep', description: 'Change a step from task.get while observing its human gates. Omit notes to keep them or pass null to clear them.', input: stepInput,
+    risk: 'local-reversible', example: { id: '00000000-0000-4000-8000-000000000000', key: 'check', state: 'done' },
+    apply: (input, { actor }) => tasks.step({ input, actor }) });
   registerAction(registry, { id: 'task.approveDraft', description: 'Approve a task draft.', input: taskIdInput,
     risk: 'local-reversible', uiOnly: true, apply: tasks.approve });
 }

@@ -1,3 +1,4 @@
+import { pageEntity, pageTab } from '../../../features/first-call/renderer/index.ts';
 import { useT } from '@jini-ai/ui';
 import { QuickNoteDetails } from './QuickNoteDetails.tsx';
 import { lazy, Suspense, useEffect, useState } from 'react';
@@ -79,7 +80,10 @@ function OfficeRow({ item, choose, request }: { item: OfficeItem; choose: (dialo
   const t = useT();
   const { id, title, revision, kind, trashed } = item;
   const glyph = kind === 'Document' ? 'file-text-line' : 'table-line';
-  return <li className="difm-office-row">
+  return <li className="difm-office-row" {...pageEntity({
+    kind: item.quickNote ? 'note' : kind === 'Document' ? 'doc' : 'sheet',
+    id, title, revision: item.quickNote ? item.noteRevision ?? null : revision,
+  })}>
     <Glyph name={glyph} size={21} />
     <div className="difm-office-row-name">
       {trashed ? <strong>{title}</strong> : <a href={officeHref(item)}>{title}</a>}
@@ -177,7 +181,7 @@ function OfficeList({ kind, bridge, revise }: { kind: OfficeKind; bridge: ViewsB
     if (command.type === 'rename' || command.type === 'trash') revise(updated);
     return updated;
   };
-  return <section className="difm-office-list">
+  return <section className="difm-office-list" {...pageTab(mode)}>
     <PageHeading title={kind === 'Document' ? t('Docs') : t('Sheets')} actions={<button type="button" className="difm-button is-primary" onClick={() => choose({ type: 'create' })}>
       <Glyph name="add-line" size={17} /> {kind === 'Document' ? t('New document') : t('New workbook')}
     </button>} />

@@ -1,3 +1,6 @@
+import { pageContextCommand } from '../features/first-call/main/index.ts';
+import { updateRunWorkspace, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
+import { readWorkspaceContext } from '../contracts/workspace-context.ts';
 import { bindCalendarProvider, registerCalendar, type CalendarProvider } from '../features/calendar/main/index.ts';
 import { calendarChanged } from '../features/calendar/contracts/index.ts';
 import { z } from 'zod';
@@ -269,9 +272,21 @@ function registerChatLink({ ipcMain, shell, assertSender }: Pick<ServicePorts, '
   });
 }
 
+async function refreshPageContext(scope: DesktopRunScope, signal?: AbortSignal) {
+  const snapshot = await scope.pageContext?.(signal);
+  if (!snapshot) return;
+  const workspace = snapshot.workspace ?? readWorkspaceContext(snapshot.route);
+  updateRunWorkspace(scope, workspace, snapshot.assistant);
+  return snapshot;
+}
+
 function bindCommands({ commands, tasks, packages, mcp, pluginsChanged, scoped }: Pick<Awaited<ReturnType<typeof createDesktopIntegrations>>,
   'commands' | 'tasks' | 'packages' | 'mcp' | 'pluginsChanged' | 'scoped'>) {
   const { registry } = commands;
+  commands.registry.register(command({ ...pageContextCommand((scope: DesktopRunScope | undefined) =>
+    scope?.pageContext ? { read: (signal) => refreshPageContext(scope, signal), workspace: scope.workspace, assistant: scope.assistantContext } : undefined),
+    output: z.unknown(), outputSchema: { type: 'object' },
+  }));
   registerTaskEdit({ registry, tasks });
   registerPluginCatalog({ registry, packages, mcp, changed: pluginsChanged, scoped });
   return { commands, registry };
@@ -314,7 +329,7 @@ function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, pack
   } });
   const editors = bindEmbeddedEditors({ ...sources, db, store, changed });
   registry.register(command({ ...officeExportAction({
-    read: async (input) => editors.exportFile(input),
+    read: editors.exportFile,
     check: ({ id, node }, chatId) => {
       if (!node) {
         if (editors.officeItem(id).trashed) throw new Error('Choose an active Office item.');

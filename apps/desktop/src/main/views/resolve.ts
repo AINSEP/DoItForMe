@@ -45,13 +45,26 @@ async function readExternal(mcp: ExternalMcp, source: Connector, args: Args, sig
   return data;
 }
 
-function readSource({ tasks, mcp, pluginRead, records }: Ports, source: Source, args: Args, params: Args) {
+const taskBindingInput = taskListInput.extend({
+  format: z.literal('table').optional(),
+  fields: z.array(z.enum(['title', 'due-date', 'status', 'priority', 'typeId'])).min(1).max(5).optional(),
+});
+
+function listBoundTasks(tasks: TaskService, args: Args, timeZone?: string) {
+  const { format, fields = ['title', 'due-date'], ...filter } = taskBindingInput.parse(args);
+  if (filter.typeId) tasks.types.requireEnabled({ id: filter.typeId });
+  const enabled = new Set(tasks.types.list().filter(({ enabled }) => enabled).map(({ id }) => id));
+  const rows = tasks.list(format === 'table' ? { ...filter, limit: Math.min(filter.limit ?? 250, 250) } : filter,
+    { timeZone, visible: ({ typeId }) => enabled.has(typeId) });
+  if (format !== 'table') return rows;
+  return rows.map((row) => fields.map((field) => field === 'due-date' || field === 'priority' ? row.fields[field] ?? null : row[field]));
+}
+
+function readSource({ tasks, mcp, pluginRead, records }: Ports, source: Source, args: Args, params: Args, timeZone?: string) {
   if (source.kind === 'query') {
     if (source.command === 'view.params') return params;
     if (source.command === 'record.query') return records.query(collectionQuery.parse(args));
-    const filter = taskListInput.parse(args);
-    if (filter.typeId) tasks.types.requireEnabled({ id: filter.typeId });
-    return tasks.list(filter);
+    return listBoundTasks(tasks, args, timeZone);
   }
   const signal = AbortSignal.timeout(30_000);
   return source.target === 'plugin' ? pluginRead({ id: source.id, tool: source.tool, arguments: args }, signal)
@@ -89,10 +102,10 @@ export function bindViewResolution(ports: Ports) {
     const { source } = binding;
     if (source.kind === 'literal') throw new Error('Expected a live binding.');
     const args = viewArguments(source.args, params);
-    const key = JSON.stringify([input.id, input.revision, source.kind, source.kind === 'query' ? source.command : [source.target, source.id, source.tool], args]);
+    const key = JSON.stringify([input.id, input.revision, source.kind, source.kind === 'query' ? source.command : [source.target, source.id, source.tool], args, input.timeZone]);
     let work = pending.get(key);
     if (!work) {
-      work = Promise.resolve().then(() => readSource(ports, source, args, params)).finally(() => { pending.delete(key); });
+      work = Promise.resolve().then(() => readSource(ports, source, args, params, input.timeZone)).finally(() => { pending.delete(key); });
       pending.set(key, work);
     }
     try {

@@ -1,10 +1,10 @@
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import { z } from 'zod';
-import { pluginId } from '../../contracts/plugins.ts';
+import { pluginTarget, resolvePluginId } from '../../features/first-call/contracts/index.ts';
 import type { PluginPackages } from './packages.ts';
 
-const parameters = z.strictObject({ id: pluginId, skill: z.string().max(80).optional(), file: z.string().min(1).max(512).optional() });
+const parameters = pluginTarget.extend({ skill: z.string().max(80).optional(), file: z.string().min(1).max(512).optional() });
 const policy: ToolRegistration['policy'] = {
   authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny',
 };
@@ -41,12 +41,13 @@ function requestedFile({ plugin, requested, skill }: {
 export function buildPluginTool({ packages, scopeOf }: { packages: PluginPackages; scopeOf?: (input: { runId: string }) => DesktopRunScope | null }): ToolRegistration {
   return {
     descriptor: { id: toolId, description: 'Read an enabled Do It For Me plugin manifest or its effective skill, prompt, or supporting text file.',
-      readOnly: true, inputSchema: z.toJSONSchema(parameters) },
+      readOnly: true, inputSchema: { ...z.toJSONSchema(parameters), examples: [{ name: 'Action Items' }] } },
     policy,
     handler: async ({ input, run }) => {
       const parsed = parameters.safeParse(input);
-      if (!parsed.success) throw new ToolInputError({ message: 'Specify the plugin ID and optional skill name.' });
-      const { id, skill, file: requested } = parsed.data;
+      if (!parsed.success) throw new ToolInputError({ message: 'Specify the plugin ID or exact display name and optional skill name.' });
+      const { skill, file: requested } = parsed.data;
+      const id = resolvePluginId(parsed.data, packages.listRecords());
       const plugin = enabledPlugin({ packages, id });
       const file = requestedFile({ plugin, requested, skill });
       if (!/\.(?:md|txt|json)$/i.test(file)) throw new ToolInputError({ message: 'Choose an installed text file.' });
@@ -63,10 +64,10 @@ export function buildPluginTool({ packages, scopeOf }: { packages: PluginPackage
 export function buildPluginLayerTools({ packages }: { packages: PluginPackages }): ToolRegistration[] {
   return [{
     descriptor: { id: 'read_plugin_notes', description: 'Read notes for an enabled plugin.',
-      readOnly: true, inputSchema: z.toJSONSchema(parameters.pick({ id: true })) },
+      readOnly: true, inputSchema: z.toJSONSchema(pluginTarget) },
     policy,
     handler: async ({ input }) => {
-      const { id } = parameters.pick({ id: true }).parse(input);
+      const id = resolvePluginId(pluginTarget.parse(input), packages.listRecords());
       enabledPlugin({ packages, id });
       return { notes: packages.notes({ id }) };
     },

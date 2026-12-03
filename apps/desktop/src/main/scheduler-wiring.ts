@@ -226,12 +226,32 @@ function registerScheduleNavigation({ registry, navigate }: DesktopCommands, sch
     } });
 }
 
+const reminderCreate = z.strictObject({
+  name: z.string().trim().min(1).max(120).optional(),
+  text: reminderInput.shape.text,
+  at: z.union([z.number().int().min(1).max(8_640_000_000_000_000), z.iso.datetime({ offset: true })]),
+});
+const scheduleCreate = z.union([z.strictObject({ input: z.strictObject({ ...scheduleInput.shape, timezone: scheduleInput.shape.timezone.optional() }) }), reminderCreate]);
+
+function scheduleToSave(request: z.output<typeof scheduleCreate>, timeZone?: string) {
+  const timezone = timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if ('input' in request) return scheduleInput.parse({ ...request.input, timezone: request.input.timezone ?? timezone });
+  return scheduleInput.parse({
+    name: request.name ?? request.text.slice(0, 120), timezone,
+    timing: { kind: 'once', at: typeof request.at === 'number' ? request.at : Date.parse(request.at) },
+    job: { kind: 'model-free', handler: 'reminder', input: { text: request.text } },
+    delivery: { kind: 'desktop' }, enabled: true, catchUp: true, limits: { timeMs: 30_000, tokens: 0, costMicros: 0 },
+  });
+}
+
 function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules) {
   const [, , pin, save, confirm, dismiss, pause, run, remove, retry, background] = scheduleAction.options;
   const revision = ({ id }: { id?: string }) => JSON.stringify(schedules.list().find((item) => item.id === id) ?? null);
-  registerAction(registry, { id: 'schedule.create', description: 'Create a schedule that will run while DIFM is open.',
-    input: save.omit({ action: true, id: true }), risk: 'external', riskFor: ({ input }) => input.job.kind === 'model-free' ? 'destructive' : 'external',
-    background: true, apply: schedules.save });
+  registerAction(registry, { id: 'schedule.create', description: 'Create a schedule with owner approval. For a desktop reminder pass text and at (ISO date-time with offset or epoch milliseconds). For recurring prompts use input with timing, job and limits from schedule.context. Time zone defaults to the workspace.',
+    input: scheduleCreate, example: { text: 'Water the herbs', at: '2030-05-12T09:00:00-07:00' },
+    risk: 'external', riskFor: (request) => !('input' in request) || request.input.job.kind === 'model-free' ? 'destructive' : 'external',
+    approvalDetails: (request, { timeZone }) => ({ input: scheduleToSave(request, timeZone) }),
+    background: true, apply: (request, { timeZone }) => schedules.save({ input: scheduleToSave(request, timeZone) }) });
   registerAction(registry, { id: 'schedule.update', description: 'Change an existing schedule.', risk: 'external', revision,
     input: save.omit({ action: true }).required({ id: true }), background: true, apply: schedules.save });
   registerAction(registry, { id: 'schedule.setPaused', description: 'Pause or resume a schedule.',

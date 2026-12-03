@@ -1,3 +1,4 @@
+import { pageEntity } from '../../features/first-call/renderer/index.ts';
 import { useFormats } from '../i18n/index.ts';
 import { displayValue } from '../i18n/numbers.ts';
 import { selectAssistantObject } from '../assistant-context.ts';
@@ -258,7 +259,7 @@ export function ViewCanvas({ bridge, view, visible, context = 'page', preview = 
   const [status, report] = useState('');
   const [approval, approve] = useState<EffectReceipt>();
   const nodes = new Map(view.spec.nodes.map((node) => [node.id, node]));
-  return <div className="difm-view-canvas">
+  return <div className="difm-view-canvas" {...pageEntity({ kind: 'view', id: view.id, revision: view.revision, title: view.spec.title }, context === 'page')}>
     {hasBindings && !fixture && <button type="button" className="difm-button" onClick={refresh}>
       {t('Refresh data')}
     </button>}

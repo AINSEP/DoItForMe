@@ -70,6 +70,7 @@ export const names: Record<string, [id: string, risk?: Risk]> = {
 
 export const legacyAliases = {
   ...Object.fromEntries(Object.entries(names).map(([old, [id]]) => [old, id])),
+  schedule_create: 'schedule.create',
   update_task: 'task.update', note_create: 'note.create',
   invoke_plugin_tool: 'plugin.callRead', control_plugin_tool: 'plugin.control',
   list_transcription_providers: 'library.transcriptionProviders', library_transcribe: 'library.transcribe',

@@ -1,3 +1,4 @@
+import { pageEntity } from '../../../features/first-call/renderer/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useRef, useState } from 'react';
 import type { DifmBridge } from '../../../contracts/bridge.ts';
@@ -76,7 +77,7 @@ function Filmstrip({ deck, index, disabled, select, edit }: {
   return <nav className="difm-slide-filmstrip" aria-label={t('Deck slides')}>
     <button type="button" className="difm-button is-tonal" onClick={() => edit('add')} disabled={disabled || deck.slides.length >= maxDeckSlides}>{t('Add slide')}</button>
     <ol>
-      {deck.slides.map(({ id, content }, position) => <li key={id}>
+      {deck.slides.map(({ id, content }, position) => <li key={id} {...pageEntity({ kind: 'slide', id, parentId: deck.id, page: position + 1, revision: deck.revision, title: content.title })}>
         <button type="button" disabled={disabled && position !== index} aria-current={position === index ? 'step' : undefined}
           onClick={() => select(id)} className="difm-slide-thumbnail">
           <span className="difm-slide-thumbnail-number">{position + 1}</span>
@@ -172,7 +173,9 @@ function DeckWorkspace({ deck, bridge, write }: { deck: SlideDeck; bridge: Offic
     {action.pending && <p className="difm-slide-error" role="status">{t('Working…')}</p>}
     <div className="difm-slide-workspace">
       <Filmstrip deck={deck} index={state.index} select={state.select} edit={(operation) => void editSlides(operation)} disabled={disabled} />
-      <div className="difm-slide-stage" role="region" aria-label={t('Slide canvas')}>
+      <div className="difm-slide-stage" {...pageEntity({ kind: 'slide', id: state.slide.id,
+        parentId: deck.id, page: state.index + 1, revision: deck.revision, title: state.slide.content.title,
+      }, true)} role="region"  aria-label={t('Slide canvas')}>
         <SlidePreview bridge={bridge.decks} content={content} theme={deck.theme} />
         <p className="difm-slide-stage-caption">{t('Slide')} {state.index + 1} {t('of')} {deck.slides.length}</p>
       </div>

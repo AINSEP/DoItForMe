@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { TrackerTask } from '../../contracts/tracker.ts';
-import type { draftInput, eventInput, stepInput } from '../../contracts/tasks.ts';
+import type { draftInput, eventInput, stepInput, taskListInput, Task } from '../../contracts/tasks.ts';
 import { initializeTaskExecution } from '../task-runner-storage.ts';
 import { bindTaskWorkspace } from '../task-runner-workspace.ts';
 import { sqliteTransaction } from '../sqlite-client.ts';
 import { createTaskActivity } from './activity.ts';
-import { bindTaskWrites, createTaskRecords, type Actor } from './records.ts';
+import { bindTaskWrites, createTaskRecords, filterTasks, type Actor } from './records.ts';
 import { createTaskReferences } from './references.ts';
 import { initializeTasks } from './schema.ts';
 import { createTaskTypes } from './types.ts';
@@ -71,6 +71,13 @@ function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<
   };
 }
 
+function bindList(records: ReturnType<typeof createTaskRecords>) {
+  return (input: z.infer<typeof taskListInput>, options?: { timeZone?: string; visible?: (task: Task) => boolean }) => {
+    const rows = records.list(input);
+    return filterTasks(options?.visible ? rows.filter(options.visible) : rows, input, options?.timeZone);
+  };
+}
+
 export function createTaskService({ db, pluginState, changed }: Ports, { newId = randomUUID, now = () => new Date().toISOString() } = {}) {
   initializeTasks({ db });
   const types = createTaskTypes({ db, pluginState });
@@ -102,7 +109,7 @@ export function createTaskService({ db, pluginState, changed }: Ports, { newId =
     importTrackerRows: ({ rows }: { rows: readonly TrackerTask[] }) => write({ work: () => importTrackerRows({ writes, activity, rows }) }),
     types,
     references,
-    list: records.list,
+    list: bindList(records),
     detail: ({ id }: Id) => ({
       task: records.get({ id }), execution: runner.view({ id }), steps: activity.steps.list({ id }),
       artifacts: activity.artifacts.list({ id }), events: activity.events({ id }),

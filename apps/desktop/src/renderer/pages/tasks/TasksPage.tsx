@@ -1,8 +1,9 @@
+import { TaskListPage, taskPageSize } from '../../../features/first-call/renderer/index.ts';
 import { ActionRunModes } from '../action-modes/ActionModeViews.tsx';
 import { usePluginText } from '../../i18n/plugin-text.ts';
 import { useT } from '@jini-ai/ui';
 import type { LibrarySurface } from '../library/library-state.ts';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { taskStatus, type ListedTaskType, type TasksBridge } from '../../../contracts/tasks.ts';
 import { Glyph } from '../../components/ShellChrome.tsx';
 import { useRecordId } from '../notes/shared.ts';
@@ -34,12 +35,29 @@ function useTasksView({ bridge, inbox, typeId, linkedTask }: Props) {
   };
   const [mode, setMode] = useState<'new' | 'references'>();
   const selectedType = typeId ?? typeFilter;
+  const paging = useTaskPages(bridge, { inbox, selectedType, status, board });
+  return { status, setStatus, typeFilter, setTypeFilter, board, setBoard, selected, setSelected, mode, setMode, selectedType, ...paging };
+}
+
+function useTaskPages(bridge: TasksBridge, { inbox, selectedType, status, board }: {
+  inbox: boolean; selectedType?: string; status: string; board: boolean;
+}) {
+  const filterKey = JSON.stringify([inbox, selectedType, status, board]);
+  const [page, setPage] = useState({ filterKey, offset: 0 });
+  const offset = page.filterKey === filterKey ? page.offset : 0;
+  const goTo = useCallback((offset: number) => setPage({ filterKey, offset }), [filterKey]);
   const read = useCallback(() => {
     const parsed = taskStatus.safeParse(status);
-    return bridge.list({ inbox, ...(selectedType ? { typeId: selectedType } : {}), ...(parsed.success ? { status: parsed.data } : {}) });
-  }, [bridge, inbox, selectedType, status]);
+    return bridge.list({ inbox, typeId: selectedType, status: parsed.data,
+      ...(board ? {} : { limit: taskPageSize + 1, offset }),
+    });
+  }, [bridge, inbox, selectedType, status, board, offset]);
   const list = useTaskQuery({ bridge, read });
-  return { status, setStatus, typeFilter, setTypeFilter, board, setBoard, selected, setSelected, mode, setMode, selectedType, list };
+  useEffect(() => {
+    if (list.data?.length === 0 && offset > 0) goTo(offset - taskPageSize);
+  }, [list.data, offset, goTo]);
+  return { list, offset, goTo };
+
 }
 
 function TaskPageHeader({ inbox, type, canCreate, onNew, onReferences }: {
@@ -101,10 +119,20 @@ function TaskWorkspace({ phoneRuns, bridge, types, inbox, type, filterType, view
     <TaskControls types={types} currentType={type} inbox={inbox} typeId={view.typeFilter} status={view.status} board={view.board}
       onType={view.setTypeFilter} onStatus={view.setStatus} onBoard={view.setBoard} />
     {view.list.error && <p role="alert">{t(view.list.error)}</p>}
-    {view.list.data ? <TaskResults rows={view.list.data} types={types} inbox={inbox} board={view.board}
-      status={view.status} type={filterType} onSelect={view.setSelected} />
+    {view.list.data ? <TaskPageResults view={view} rows={view.list.data} types={types} inbox={inbox} type={filterType} />
       : !view.list.error && <p role="status">{t('Loading tasks…')}</p>}
   </div>;
+}
+
+function TaskPageResults({ view, rows, ...props }: Pick<Parameters<typeof TaskResults>[0], 'rows' | 'inbox' | 'types' | 'type'> & {
+  view: ReturnType<typeof useTasksView>;
+}) {
+  const options = { ...props, status: view.status, onSelect: view.setSelected };
+  if (view.board) return <TaskResults {...options} board rows={rows} />;
+  const visible = rows.slice(0, taskPageSize);
+  return <TaskListPage offset={view.offset} count={visible.length} more={rows.length > taskPageSize} goTo={view.goTo}>
+    <TaskResults {...options} board={false} rows={visible} />
+  </TaskListPage>;
 }
 
 export function TasksPage({ bridge, ...props }: Omit<Props, 'bridge' | 'linkedTask'> & { bridge: TasksBridge | undefined }) {
