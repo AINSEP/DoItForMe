@@ -30,6 +30,7 @@
 .difm-task-column {
   flex: 0 0 210px; min-height: 160px; border-radius: var(--r-md); background: var(--surface-2); padding: var(--space-2-5);
 }
+.difm-task-column:only-child { flex: 1; }
 .difm-task-column h2 { font-size: var(--text-sm); display: flex; justify-content: space-between; margin: 0 0 var(--space-2-5); }
 .difm-task-column h2 span, .difm-task-column small { color: var(--muted); }
 .difm-task-column ul { padding: 0; margin: 0; list-style: none; display: grid; gap: var(--space-2); }
@@ -57,7 +58,10 @@
 .difm-task-activity li { margin: var(--space-1-5) 0; }
 .difm-task-activity details { padding: var(--space-2) 0; }
 .difm-task-activity details > :is(button, p) { margin-top: var(--space-1-5); }
-.difm-task-step > span:first-child { display: inline-block; min-width: min(100%, 230px); }
+.difm-task-step-row {
+  display: grid; grid-template-columns: minmax(0, 22rem) max-content;
+  align-items: center; gap: var(--space-3);
+}
 .difm-task-activity small, .difm-task-reference-list small { color: var(--muted); }
 .difm-task-step small { display: block; }
 .difm-task-prose { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -72,3 +76,47 @@
 .difm-phone-runs small { display: block; color: var(--muted); overflow-wrap: anywhere; }
 .difm-phone-runs pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .difm-phone-runs .difm-task-prose { overflow-wrap: anywhere; }
+
+.difm-task-table-dense table { table-layout: fixed; }
+.difm-task-table-dense :is(th, td) { padding-block: var(--space-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.difm-task-table-dense th:first-child { width: 43%; }
+.difm-task-table-dense .difm-task-name, .difm-task-column .difm-task-name {
+  display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.difm-task-column li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline; gap: var(--space-2);
+  background: transparent; border-bottom: 1px solid var(--border); padding-block: var(--space-1);
+}
+.difm-task-column li small { white-space: nowrap; }
+.difm-phone-runs .difm-phone-queue { list-style: none; padding: 0; margin: 0; gap: 0; }
+.difm-phone-queue li { display: flex; align-items: center; gap: var(--space-3); padding-block: var(--space-2); border-bottom: 1px solid var(--border); }
+.difm-phone-queue a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.difm-phone-queue time { color: var(--muted); font-size: var(--text-xs); white-space: nowrap; }
+
+.difm-task-reference-list { display: grid; gap: 0; }
+.difm-task-reference-list .difm-button { justify-content: space-between; min-width: 0; border-radius: 0; border: 0; border-bottom: 1px solid var(--border); }
+.difm-task-reference-list .difm-button :is(span, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.difm-task-list-section { display: grid; gap: var(--space-3); min-inline-size: 0; }
+.difm-inbox-queues { display: flex; gap: var(--space-3); border-bottom: 1px solid var(--border); }
+.difm-inbox-queues a {
+  display: inline-flex; align-items: center; padding: var(--space-2) var(--space-3);
+  border-bottom: 2px solid transparent; color: var(--muted);
+  font-size: var(--text-sm); font-weight: 600; text-decoration: none;
+}
+.difm-inbox-queues a:hover { color: var(--fg); }
+.difm-inbox-queues a[aria-current='page'] { color: var(--fg); border-bottom-color: var(--border-strong); }
+.difm-phone-queue li { min-width: 0; gap: var(--space-2); }
+.difm-phone-queue .difm-task-status { flex: none; }
+.difm-task-reference-category { justify-self: start; min-inline-size: 10rem; }
+.difm-reference-layout { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+.difm-task-reference-list { max-height: 55vh; overflow-y: auto; }
+@media (max-width: 970px) {
+  .difm-reference-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+.difm-reference-layout .difm-task-reference-list { max-height: none; }
+.difm-reference-layout .difm-task-form { display: flex; flex-direction: column; }
+.difm-reference-layout .difm-task-form > fieldset { display: grid; gap: var(--space-3); margin: 0; }
+.difm-reference-layout .difm-task-form > button { align-self: flex-end; }

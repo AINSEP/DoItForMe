@@ -8,11 +8,18 @@ export function useAgentPicker({ bridge, agents, loading }: { bridge: ChatBridge
   const saveSequence = useRef(0);
   useEffect(() => {
     let active = true;
-    void bridge.readSelection().then(
-      (saved) => { if (active) setSelection(saved ?? defaultAgentSelection); },
-      () => { if (active) setSelection(defaultAgentSelection); },
-    );
-    return () => { active = false; };
+    let generation = 0;
+    const refresh = () => {
+      const sequence = saveSequence.current;
+      const request = ++generation;
+      const apply = (saved: AgentSelection | null) => {
+        if (active && sequence === saveSequence.current && request === generation) setSelection(saved ?? defaultAgentSelection);
+      };
+      void bridge.readSelection().then(apply, () => apply(null));
+    };
+    const unsubscribe = bridge.onSelectionChanged?.({ listener: refresh });
+    refresh();
+    return () => { active = false; unsubscribe?.(); };
   }, [bridge]);
 
   const changeSelection = useCallback((next: AgentSelection) => {

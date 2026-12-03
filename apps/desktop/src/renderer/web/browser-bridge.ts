@@ -1,4 +1,5 @@
 import { calendarChanged, calendarChannel } from '../../features/calendar/contracts/index.ts';
+import { agentSelectionChanged, taskOpenChannel } from '../../features/tasks-run/contracts/index.ts';
 import { loginChannel, loginsChanged } from '../../contracts/logins.ts';
 import { actionModeChannels } from '../../contracts/action-modes.ts';
 import { TRASH_CHANNELS } from '../../contracts/trash.ts';
@@ -54,6 +55,7 @@ function buildChatBridge({ call, subscribe, token }: BrowserTransport & { token:
     rescanAgents: () => call({ channel: CHAT_CHANNELS.rescan }),
     onAgentsChanged: ({ listener }) => subscribe({ channel: CHAT_CHANNELS.inventoryChanged, listener }),
     readSelection: () => call({ channel: CHAT_CHANNELS.readSelection }),
+    onSelectionChanged: ({ listener }) => subscribe({ channel: agentSelectionChanged, listener }),
     saveSelection: (input) => call({ channel: CHAT_CHANNELS.saveSelection, input }),
     history: {
       search: (input) => call({ channel: chatSearchChannel, input }),
@@ -79,6 +81,7 @@ function buildChatBridge({ call, subscribe, token }: BrowserTransport & { token:
 
 function buildTasksBridge({ call, subscribe }: BrowserTransport): DifmBridge['tasks'] {
   return {
+    open: (input) => call({ channel: taskOpenChannel, input }),
     list: (input) => call({ channel: TASK_CHANNELS.list, input }),
     types: () => call({ channel: TASK_CHANNELS.types }),
     detail: (input) => call({ channel: TASK_CHANNELS.detail, input }),
@@ -156,6 +159,7 @@ function buildIntegrations(transport: BrowserTransport): Pick<DifmBridge, 'plugi
 function buildRunBridges({ call, subscribe }: BrowserTransport): Pick<DifmBridge, 'phoneRuns' | 'skills'> {
   return {
     phoneRuns: {
+      open: (input) => call({ channel: phoneRunsChannel, input: { action: 'open', ...input } }),
       list: (input) => call({ channel: phoneRunsChannel, input: { action: 'list', ...input } }),
       detail: (input) => call({ channel: phoneRunsChannel, input: { action: 'detail', ...input } }),
       stop: (input) => call({ channel: phoneRunsChannel, input: { action: 'stop', ...input } }),

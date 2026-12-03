@@ -47,28 +47,44 @@ function bindDecisions({ db, tasks, changed, trash }: Pick<Ports, 'db' | 'tasks'
 }
 
 export function createActionReview({ db, tasks, newId, changed, trash }: Ports) {
-  const list = db.prepare(`SELECT ${columns} FROM action_items WHERE state='pending' AND ${trash ? liveRecord('actionItem', 'action_items.id') : '1'} ORDER BY rowid DESC LIMIT ?`);
+  const pending = `state='pending' AND ${trash ? liveRecord('actionItem', 'action_items.id') : '1'}`;
+  const list = db.prepare(`SELECT ${columns}, rowid AS cursor FROM action_items WHERE ${pending} AND rowid < ? ORDER BY rowid DESC LIMIT ?`);
+  const find = db.prepare(`SELECT ${columns} FROM action_items WHERE ${pending} AND id=?`);
+  const read = (limit: number, before = Number.MAX_SAFE_INTEGER) => list.all(before, limit) as (Row & { cursor: number })[];
+  const item = ({ cursor: _cursor, ...row }: Row & { cursor: number }) => decode({ row });
   const insert = db.prepare(`INSERT INTO action_items(id,fingerprint,source_kind,source_id,source_title,title,owner,due_date,quote,location,page)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(fingerprint) DO NOTHING`);
+    VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(fingerprint) DO NOTHING RETURNING id`);
+  const findDuplicate = db.prepare(`SELECT id FROM action_items WHERE ${pending} AND fingerprint=?`);
   return {
-    list: () => (list.all(100) as Row[]).map((row) => decode({ row })),
+    list: () => read(100).map(item),
+    pendingItem: (id: string) => {
+      const row = find.get(id) as Row | undefined;
+      return row && decode({ row });
+    },
+    page: (before?: number) => {
+      const rows = read(26, before);
+      return { items: rows.slice(0, 25).map(item), next: rows.length > 25 ? rows[24]?.cursor : undefined };
+    },
     pendingPage: () => {
-      const rows = list.all(101) as Row[];
-      return { items: rows.slice(0, 100).map((row) => decode({ row })), truncated: rows.length > 100 };
+      const rows = read(101);
+      return { items: rows.slice(0, 100).map(item), truncated: rows.length > 100 };
     },
     decide: bindDecisions({ db, tasks, changed, trash }),
     propose: ({ source, sourceTitle, items }: { source: SourceRef; sourceTitle: string; items: ActionItem[] }) => {
       let queued = 0;
+      const proposals = new Map<string, string>();
       sqliteTransaction({ db, work: () => {
         for (const item of items) {
           const { title, owner, dueDate, quote, location, page } = item;
-          const result = insert.run(newId(), fingerprint({ source, item }), source.kind, source.id, sourceTitle,
-            title, owner, dueDate, quote, location, page);
-          queued += Number(result.changes);
+          const key = fingerprint({ source, item });
+          const inserted = insert.get(newId(), key, source.kind, source.id, sourceTitle, title, owner, dueDate, quote, location, page);
+          const existing = inserted ?? findDuplicate.get(key);
+          if (existing) proposals.set(String(existing['id']), title);
+          if (inserted) queued++;
         }
       } });
       if (queued) changed();
-      return { queued, duplicates: items.length - queued };
+      return { queued, duplicates: items.length - queued, items: [...proposals].map(([id, title]) => ({ id, title })) };
     },
   };
 }

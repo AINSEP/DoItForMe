@@ -1,16 +1,51 @@
 {
   "routes": {
-    "route /calendar": { "tools": ["calendar.open", "calendar.navigate", "calendar.context", "calendar.range", "calendar.read", "calendar.refresh", "calendar.select", "calendar.tab", "calendar.create", "calendar.update", "calendar.moveTask"] },
-    "ipc difm:calendar:request": { "tools": ["calendar.open", "calendar.navigate", "calendar.context", "calendar.range", "calendar.read", "calendar.refresh", "calendar.select", "calendar.tab", "calendar.create", "calendar.update", "calendar.moveTask"] },
-    "ipc difm:calendar:changed": { "tools": ["calendar.context", "calendar.read"] },
+    "route /calendar": {
+      "tools": [
+        "calendar.open",
+        "calendar.navigate",
+        "calendar.context",
+        "calendar.range",
+        "calendar.read",
+        "calendar.refresh",
+        "calendar.select",
+        "calendar.tab",
+        "calendar.create",
+        "calendar.update",
+        "calendar.moveTask"
+      ]
+    },
+    "ipc difm:calendar:request": {
+      "tools": [
+        "calendar.open",
+        "calendar.navigate",
+        "calendar.context",
+        "calendar.range",
+        "calendar.read",
+        "calendar.refresh",
+        "calendar.select",
+        "calendar.tab",
+        "calendar.create",
+        "calendar.update",
+        "calendar.moveTask"
+      ]
+    },
+    "ipc difm:calendar:changed": {
+      "tools": [
+        "calendar.context",
+        "calendar.read"
+      ]
+    },
     "ipc difm:action-items:decide": {
-      "reason": "human-decision",
-      "note": "Human gate for suggested tasks."
+      "tools": [
+        "actionItems.review"
+      ],
+      "note": "Chat requests confirmation for the exact pending proposal."
     },
     "ipc difm:action-items:list": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-ITEMS-LIST",
-      "note": "Human review queue for suggested tasks."
+      "tools": [
+        "actionItems.pending"
+      ]
     },
     "ipc difm:action-modes:changed": {
       "reason": "transport",
@@ -279,9 +314,9 @@
       "note": "Change notification for the chat history list."
     },
     "ipc difm:chat:inventory": {
-      "reason": "gap",
-      "issue": "DIFM-AI-CHAT-INVENTORY",
-      "note": "Local agent picker."
+      "tools": [
+        "chat.agents"
+      ]
     },
     "ipc difm:chat:inventory-changed": {
       "reason": "transport",
@@ -339,9 +374,9 @@
       "note": "User opens a link in the browser; web_fetch is a separate read."
     },
     "ipc difm:chat:read-selection": {
-      "reason": "gap",
-      "issue": "DIFM-AI-CHAT-READ-SELECTION",
-      "note": "Personal agent preference."
+      "tools": [
+        "chat.getSelection"
+      ]
     },
     "ipc difm:chat:redact": {
       "reason": "transport",
@@ -358,9 +393,9 @@
       ]
     },
     "ipc difm:chat:rescan-agents": {
-      "reason": "gap",
-      "issue": "DIFM-AI-CHAT-RESCAN-AGENTS",
-      "note": "Local agent picker."
+      "tools": [
+        "chat.rescanAgents"
+      ]
     },
     "ipc difm:chat:resolve-files": {
       "reason": "transport",
@@ -374,9 +409,9 @@
       ]
     },
     "ipc difm:chat:save-selection": {
-      "reason": "gap",
-      "issue": "DIFM-AI-CHAT-SAVE-SELECTION",
-      "note": "Personal agent preference."
+      "tools": [
+        "chat.setSelection"
+      ]
     },
     "ipc difm:chat:search": {
       "tools": [
@@ -1017,8 +1052,9 @@
       "note": "Notes change notification."
     },
     "ipc difm:notes:edit-task-draft": {
-      "note": "Chat can save a draft for user review.",
+      "note": "Expected content must match the current saved draft.",
       "tools": [
+        "task.editDraft",
         "save_task_draft"
       ]
     },
@@ -1228,23 +1264,24 @@
       "note": "Refreshes Inbox when a paired phone run or review changes."
     },
     "ipc difm:phone-runs:request/decide": {
-      "reason": "human-decision",
-      "note": "The owner reads or manages paired runs and reviews from Inbox."
+      "tools": [
+        "phone.decide"
+      ]
     },
     "ipc difm:phone-runs:request/detail": {
-      "reason": "gap",
-      "issue": "DIFM-AI-PHONE-RUNS-REQUEST-DETAIL",
-      "note": "The owner reads or manages paired runs and reviews from Inbox."
+      "tools": [
+        "phone.detail"
+      ]
     },
     "ipc difm:phone-runs:request/list": {
-      "reason": "gap",
-      "issue": "DIFM-AI-PHONE-RUNS-REQUEST-LIST",
-      "note": "The owner reads or manages paired runs and reviews from Inbox."
+      "tools": [
+        "phone.list"
+      ]
     },
     "ipc difm:phone-runs:request/stop": {
-      "reason": "gap",
-      "issue": "DIFM-AI-PHONE-RUNS-REQUEST-STOP",
-      "note": "The owner reads or manages paired runs and reviews from Inbox."
+      "tools": [
+        "phone.stop"
+      ]
     },
     "ipc difm:plugins:changed": {
       "reason": "transport",
@@ -1557,16 +1594,19 @@
       "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
     },
     "ipc difm:tasks:approve": {
-      "reason": "human-decision",
-      "note": "Human-only task approval."
+      "tools": [
+        "task.approveDraft"
+      ]
     },
     "ipc difm:tasks:changed": {
       "reason": "transport",
       "note": "Task change notification."
     },
     "ipc difm:tasks:confirm-tracker": {
-      "reason": "human-decision",
-      "note": "Human confirms what to import."
+      "tools": [
+        "task.confirmTracker"
+      ],
+      "note": "Chat confirms the scoped preview ID through owner review."
     },
     "ipc difm:tasks:create": {
       "tools": [
@@ -1585,27 +1625,29 @@
       ]
     },
     "ipc difm:tasks:execute/approve": {
-      "reason": "human-decision",
-      "note": "Only the owner approves or rejects a proposed task execution step."
+      "tools": [
+        "taskRun.review"
+      ]
     },
     "ipc difm:tasks:execute/edit": {
-      "reason": "gap",
-      "issue": "DIFM-AI-TASKS-EXECUTE-EDIT",
-      "note": "Manage an active task attempt or draft from the task runner."
+      "tools": [
+        "taskRun.review"
+      ]
     },
     "ipc difm:tasks:execute/refresh": {
-      "reason": "gap",
-      "issue": "DIFM-AI-TASKS-EXECUTE-REFRESH",
-      "note": "Manage an active task attempt or draft from the task runner."
+      "tools": [
+        "taskRun.refresh"
+      ]
     },
     "ipc difm:tasks:execute/reject": {
-      "reason": "human-decision",
-      "note": "Only the owner approves or rejects a proposed task execution step."
+      "tools": [
+        "taskRun.review"
+      ]
     },
     "ipc difm:tasks:execute/run": {
-      "reason": "gap",
-      "issue": "DIFM-AI-TASKS-EXECUTE-RUN",
-      "note": "Manage an active task attempt or draft from the task runner."
+      "tools": [
+        "task.run"
+      ]
     },
     "ipc difm:tasks:list": {
       "tools": [
@@ -1613,31 +1655,33 @@
       ]
     },
     "ipc difm:tasks:preview-tracker": {
-      "reason": "gap",
-      "issue": "DIFM-AI-TASKS-PREVIEW-TRACKER",
-      "note": "Human reviews a tracker before importing it."
+      "tools": [
+        "task.previewTracker"
+      ]
     },
     "ipc difm:tasks:references": {
       "note": "Reads supported types of task context.",
       "tools": [
+        "task.references",
         "read_task_answers",
         "read_site_notes"
       ]
     },
     "ipc difm:tasks:save-reference/answer": {
-      "reason": "gap",
-      "issue": "DIFM-AI-TASKS-SAVE-REFERENCE-ANSWER",
-      "note": "Owner manages task reference data."
+      "tools": [
+        "task.saveReference"
+      ]
     },
     "ipc difm:tasks:save-reference/fact": {
-      "reason": "gap",
-      "issue": "DIFM-AI-TASKS-SAVE-REFERENCE-FACT",
-      "note": "Owner manages task reference data."
+      "tools": [
+        "task.saveReference"
+      ],
+      "note": "Chat requires owner confirmation to store a sourced fact."
     },
     "ipc difm:tasks:save-reference/site": {
-      "reason": "gap",
-      "issue": "DIFM-AI-TASKS-SAVE-REFERENCE-SITE",
-      "note": "Owner manages task reference data."
+      "tools": [
+        "task.saveReference"
+      ]
     },
     "ipc difm:tasks:step": {
       "tools": [
@@ -2080,9 +2124,12 @@
       "note": "Default location opens the chat shell."
     },
     "route /action-items": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ROUTE-ACTION-ITEMS",
-      "note": "Human review of suggested tasks."
+      "tools": [
+        "actionItems.pending",
+        "actionItems.review",
+        "propose_action_items",
+        "plugin.enable"
+      ]
     },
     "route /activity": {
       "note": "Lists tool gaps in chat. The complete audit and filters are owner UI only.",
@@ -2285,10 +2332,21 @@
       ]
     },
     "route /office-docs": {
-      "tools": ["doc.list", "doc.create", "doc.open", "doc.read"]
+      "tools": [
+        "doc.list",
+        "doc.create",
+        "doc.open",
+        "doc.read"
+      ]
     },
     "route /office-docs?id=:id": {
-      "tools": ["doc.open", "doc.read", "doc.save", "doc.export", "office.export"]
+      "tools": [
+        "doc.open",
+        "doc.read",
+        "doc.save",
+        "doc.export",
+        "office.export"
+      ]
     },
     "route /office-sheets": {
       "note": "Chat also lists and creates spreadsheets with sheet.list and sheet.create.",
@@ -2538,32 +2596,57 @@
       ]
     },
     "route /slides/:id": {
-      "tools": ["deck.get", "deck.open", "deck.save", "deck.export"]
+      "tools": [
+        "deck.get",
+        "deck.open",
+        "deck.save",
+        "deck.export"
+      ]
     },
     "route /tasks": {
       "tools": [
+        "task.open",
+        "task.context",
+        "task.list",
+        "task.references",
         "list_tasks"
       ]
     },
     "route /tasks-:type": {
+      "note": "To-dos remains in Tasks. Enabled plugin task types appear in Custom at their existing route.",
       "tools": [
+        "task.open",
+        "task.list",
+        "task.types",
+        "task.previewTracker",
         "navigation.open",
         "list_tasks"
-      ],
-      "note": "To-dos remains in Tasks. Enabled plugin task types appear in Custom at their existing route."
+      ]
     },
     "route /tasks-:type?task=:id": {
       "tools": [
+        "task.open",
+        "task.get",
+        "task.context",
+        "task.run",
         "read_task"
       ]
     },
     "route /tasks/:id": {
       "tools": [
+        "task.open",
+        "task.get",
+        "task.context",
+        "task.run",
         "read_task"
       ]
     },
     "route /tasks?task=:id": {
       "tools": [
+        "task.open",
+        "task.get",
+        "task.context",
+        "task.run",
         "read_task"
       ]
     },
@@ -2596,17 +2679,120 @@
     },
     "route /work-inbox": {
       "tools": [
+        "task.open",
+        "task.list",
+        "task.context",
+        "phone.list",
         "list_tasks"
       ]
     },
     "route /work-inbox?phoneRun=:id": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ROUTE-WORK-INBOX-PHONERUN-ID",
-      "note": "The owner opens and reviews the exact paired run by its local ID."
+      "tools": [
+        "phone.open",
+        "phone.detail",
+        "phone.stop",
+        "phone.decide"
+      ]
     },
     "route /work-inbox?task=:id": {
       "tools": [
+        "task.open",
+        "task.get",
+        "task.context",
+        "task.run",
         "read_task"
+      ]
+    },
+    "route /work-inbox?queue=phone": {
+      "tools": [
+        "phone.open",
+        "phone.list"
+      ]
+    },
+    "ipc difm:chat:selection-changed": {
+      "reason": "transport",
+      "note": "Notifies renderer pickers that the saved agent selection changed."
+    },
+    "ipc difm:phone-runs:request/open": {
+      "tools": [
+        "phone.open"
+      ]
+    },
+    "ipc difm:tasks:open": {
+      "tools": [
+        "task.open",
+        "task.context"
+      ]
+    },
+    "route /action-items?item=:id": {
+      "tools": [
+        "actionItems.pending",
+        "actionItems.review"
+      ]
+    },
+    "route /tasks?status=:status": {
+      "tools": [
+        "task.open",
+        "task.context",
+        "task.list"
+      ]
+    },
+    "route /tasks?type=:type": {
+      "tools": [
+        "task.open",
+        "task.context",
+        "task.list"
+      ]
+    },
+    "route /tasks?layout=board": {
+      "tools": [
+        "task.open",
+        "task.context",
+        "task.list"
+      ]
+    },
+    "route /tasks?panel=references": {
+      "tools": [
+        "task.open",
+        "task.context",
+        "task.references",
+        "task.saveReference"
+      ]
+    },
+    "route /tasks-:type?status=:status": {
+      "tools": [
+        "task.open",
+        "task.context",
+        "task.list"
+      ]
+    },
+    "route /tasks-:type?layout=board": {
+      "tools": [
+        "task.open",
+        "task.context",
+        "task.list"
+      ]
+    },
+    "route /tasks-:type?panel=references": {
+      "tools": [
+        "task.open",
+        "task.context",
+        "task.references",
+        "task.saveReference"
+      ]
+    },
+    "route /work-inbox?status=:status": {
+      "tools": [
+        "task.open",
+        "task.context",
+        "task.list"
+      ]
+    },
+    "route /work-inbox?type=:type": {
+      "tools": [
+        "task.open",
+        "task.context",
+        "task.list"
       ]
     }
   }

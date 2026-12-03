@@ -1,9 +1,10 @@
+import type { ChatBridge } from '../../../contracts/bridge.ts';
 import { useFormats } from '../../i18n/index.ts';
 import { usePluginText } from '../../i18n/plugin-text.ts';
 import { useT } from '@jini-ai/ui';
 import { useCallback, useState } from 'react';
 import { stepState, type ListedTaskType, type Task, type TaskDetail, type TaskStep, type TasksBridge } from '../../../contracts/tasks.ts';
-import { Glyph } from '../../components/ShellChrome.tsx';
+import { IconButton } from '../../components/ShellChrome.tsx';
 import { TaskRunControls } from '../task-runner/TaskRunControls.tsx';
 import { displayStatus } from './TaskBoard.tsx';
 import { RecordBacklinks, TaskArtifactContent, TaskFieldValue } from '../notes/task-links.tsx';
@@ -22,13 +23,13 @@ function StepRow({ step, type, onChange, busy }: { step: TaskStep; type: ListedT
   const t = useT();
   const typeText = usePluginText(type.i18n);
   const definition = type.steps.find(({ key }) => key === step.key);
-  return <li className="difm-task-step">
+  return <li className="difm-task-step"><div className="difm-task-step-row">
     <span>{definition ? typeText(definition.label) : step.key}{step.notes && <small>{step.notes}</small>}</span>
     {definition ? <select aria-label={typeText(definition.label)} value={step.state} disabled={busy}
       onChange={(event) => onChange({ step, state: stepState.parse(event.target.value) })}>
       {stepState.options.map((state) => <option key={state} value={state}>{t(stepLabels[state])}</option>)}
     </select> : <span>{t(stepLabels[step.state])}</span>}
-  </li>;
+  </div></li>;
 }
 
 function visibleSteps({ steps, type }: { steps: TaskStep[]; type: ListedTaskType }): TaskStep[] {
@@ -95,28 +96,28 @@ function TaskRemoval({ bridge, detail, onClose }: { bridge: TasksBridge; detail:
   if (!remove) return null;
   const { id, title } = detail.task;
   return <>
-    <button type="button" className="difm-button"
+    <IconButton className="difm-button" label={t('Move to Trash')} icon="delete-bin-line"
       disabled={removal.busy || ['running', 'waiting'].includes(detail.execution?.attempt?.state ?? '')}
       onClick={() => {
         if (!window.confirm(t('Move “{title}” to Trash?', { title }))) return;
         removal.run({ work: async () => { await remove({ id }); onClose(); } });
-      }}>{t('Move to Trash')}</button>
+      }} />
     {removal.error && <p role="alert">{t(removal.error)}</p>}
   </>;
 }
 
-export function TaskDetails({ id, bridge, types, onClose, library }: { library?: LibrarySurface; id: string; bridge: TasksBridge; types: readonly ListedTaskType[]; onClose: () => void }) {
+export function TaskDetails({ id, bridge, types, onClose, library, chat }: { chat?: ChatBridge; library?: LibrarySurface; id: string; bridge: TasksBridge; types: readonly ListedTaskType[]; onClose: () => void }) {
   const t = useT();
   const read = useCallback(() => bridge.detail({ id }), [bridge, id]);
   const { data: detail, error } = useTaskQuery({ bridge, read });
   const [editing, setEditing] = useState(false);
   const type = types.find((entry) => entry.id === detail?.task.typeId);
   const typeText = usePluginText(type?.i18n);
-  const back = <button type="button" className="difm-button" onClick={onClose}><Glyph name="arrow-left-line" /> {t('Back to tasks')}</button>;
+  const back = <IconButton className="difm-button" label={t('Back to tasks')} icon="arrow-left-line" onClick={onClose} />;
   if (error) return <div>{back}<p role="alert">{t(error)}</p></div>;
   if (!detail || !type) return <div>{back}<p role="status">{t('Loading task…')}</p></div>;
   return <section className="difm-card difm-task-section">
-    <div className="difm-page-actions">{back}<button type="button" className="difm-button" disabled={detail.execution?.attempt?.state === 'running'} onClick={() => setEditing(true)}>{t('Edit task')}</button>
+    <div className="difm-page-actions">{back}<IconButton className="difm-button" label={t('Edit task')} icon="edit-line" disabled={detail.execution?.attempt?.state === 'running'} onClick={() => setEditing(true)} />
       <TaskRemoval bridge={bridge} detail={detail} onClose={onClose} />
     </div>
     <div><p className="difm-task-type">{typeText(type.name)}</p><h2>{detail.task.title}</h2>
@@ -125,7 +126,7 @@ export function TaskDetails({ id, bridge, types, onClose, library }: { library?:
     <TaskMetadata task={detail.task} type={type} />
     <RecordBacklinks kind="task" id={detail.task.id} />
     {library && <TaskFiles {...library} taskId={id} />}
-    <TaskRunControls detail={detail} type={type} bridge={bridge} />
+    <TaskRunControls detail={detail} type={type} bridge={bridge} chat={chat} />
     <TaskActivity detail={detail} type={type} bridge={bridge} />
     {editing && <TaskEditor bridge={bridge} task={detail.task} types={[type]} onClose={() => setEditing(false)} onSave={() => setEditing(false)} />}
   </section>;

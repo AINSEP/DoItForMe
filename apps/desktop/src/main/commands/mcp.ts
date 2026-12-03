@@ -41,6 +41,9 @@ function surfaceTool<S extends z.ZodType>(id: ToolId, description: string, input
   };
 }
 
+const taskTurnCommands = new Set([
+  'taskRun.progress', 'taskRun.skill', 'taskRun.references', 'taskRun.draft', 'taskRun.complete', 'integration.call', 'integration.listTools',
+]);
 const phoneCommands = new Set(['web.fetch', 'integration.listTools', 'integration.call', 'phone.saveAttachment']);
 
 const pluginReads = new Set(['plugin.search', 'plugin.describe', 'plugin.readFile', 'plugin.readNotes', 'plugin.load', 'plugin.searchLocal', 'skill.read']);
@@ -57,18 +60,20 @@ function phoneAllowed(id: string, info: CommandInfo) {
 
 // Task, phone and background runs each have a closed allowlist.
 function restrictedRun(scope: DesktopRunScope, id: string, info: CommandInfo) {
-  if (scope.task) return /^(taskRun\.|integration\.(call|listTools)$)/u.test(id);
+  if (scope.task) return taskTurnCommands.has(id);
   if (scope.phone) return phoneAllowed(id, info);
   if (scope.scheduled && id.startsWith('schedule.') && !scheduledScheduleCommands.has(id)) return false;
   return isBackground(scope) ? scope.toolProfile === 'full' && (info.background === true || backgroundReads.has(id)) : undefined;
 }
+
+const restrictedToOtherRuns = (id: string) => id === 'phone.saveAttachment' || (id.startsWith('taskRun.') && taskTurnCommands.has(id));
 
 function allowed(scope: DesktopRunScope | null, id: string, info: CommandInfo) {
   if (!scope || info.uiOnly) return false;
   const restricted = restrictedRun(scope, id, info);
   if (restricted !== undefined) return restricted;
   if (/^(tab|logins)\./u.test(id)) return scope.browserChat === true;
-  if (/^(taskRun|phone)\./u.test(id)) return false;
+  if (restrictedToOtherRuns(id)) return false;
   if (scope.toolProfile === 'skills') return id === 'skill.read' || id === 'plugin.readFile';
   if (scope.toolProfile === 'memory') return /^(memory|library|pdf|sheet|web|weather)\./u.test(id);
   return scope.toolProfile === 'full';

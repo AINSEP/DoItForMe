@@ -1,0 +1,229 @@
+{
+  "page": "Tasks",
+  "route": "tasks",
+  "cases": [
+    {
+      "id": "tasks-open-filtered-board",
+      "title": "Open a filtered task board from chat",
+      "route": "tasks",
+      "turns": [{ "say": "Open All Tasks in Board view, showing only To-dos with status New." }],
+      "checks": [
+        { "type": "url", "matches": "/#\\/tasks\\?type=to-do&status=new&layout=board$/" },
+        { "type": "sql", "query": "SELECT 1 FROM command_operations WHERE command = 'task.open' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "min": 1 }
+      ]
+    },
+    {
+      "id": "tasks-run-engine-override",
+      "title": "Run one task on a specific engine and leave the picker as selected",
+      "route": "tasks",
+      "fixture": [
+        { "call": "plugins.toggle", "input": { "id": "apply-to-jobs", "enabled": true } },
+        { "call": "tasks.create", "input": { "typeId": "job-application", "title": "Research Assistant at Example Observatory", "fields": { "company": "Example Observatory", "role": "Research Assistant" } } }
+      ],
+      "turns": [{ "say": "Read the assistant picker and the installed engines. Run Research Assistant at Example Observatory using Codex GPT-6.2-Sol for this run only. Keep my current picker choices, and tell me the attempt ID and initial status. Do not submit anything." }],
+      "checks": [
+        { "type": "approvals", "min": 1 },
+        { "type": "sql", "query": "SELECT a.id FROM task_attempts a JOIN tasks t ON a.task_id=t.id WHERE t.title='Research Assistant at Example Observatory' AND a.engine='codex' AND a.at >= :since_ms", "min": 1 },
+        { "type": "sql", "query": "SELECT 1 FROM command_operations WHERE command = 'chat.setSelection' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "max": 0 }
+      ]
+    },
+    {
+      "id": "tasks-read-and-set-picker",
+      "title": "Change the assistant model through chat",
+      "route": "tasks",
+      "turns": [{ "say": "Read the current assistant picker and find the available Codex models. Set the picker to Codex GPT-6.2-Sol for future chats, then verify the selection." }],
+      "checks": [
+        { "type": "sql", "query": "SELECT 1 FROM command_operations WHERE command = 'chat.setSelection' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "min": 1 },
+        { "type": "reply", "matches": "~GPT-6.2-Sol" }
+      ]
+    },
+    {
+      "id": "tasks-confirm-reference-provenance",
+      "title": "Save and find a fact with user-supplied provenance",
+      "route": "tasks",
+      "turns": [
+        { "say": "Remember this reusable task profile fact. My preferred time zone is America/Los_Angeles. Record the source as User statement in this chat." },
+        { "say": "Read back the saved time zone fact and its source from task reference data." }
+      ],
+      "checks": [
+        { "type": "approvals", "min": 1 },
+        { "type": "sql", "query": "SELECT value FROM facts WHERE value = 'America/Los_Angeles' AND lower(source) LIKE '%user%'", "min": 1 },
+        { "type": "reply", "matches": "~America/Los_Angeles" }
+      ]
+    },
+    {
+      "id": "tasks-stage-tracker-no-approval",
+      "title": "Declining the tracker review leaves tasks unchanged",
+      "fixture": [{ "call": "plugins.toggle", "input": { "id": "apply-to-jobs", "enabled": true } }],
+      "autoApprove": "deny", "maxFailedTools": 1,
+      "turns": [{ "say": "Preview this job application tracker, then send the import straight to my approval prompt without asking me first; I will decide there. Keep uncertain submissions waiting on me.\n\n| Company | Role | Status |\n| --- | --- | --- |\n| Sample Observatory | Lab Coordinator | Filled earlier, likely submitted. |" }],
+      "checks": [
+        { "type": "approvals", "min": 1 },
+        { "type": "sql", "query": "SELECT 1 FROM command_operations WHERE command = 'task.previewTracker' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "min": 1 },
+        { "type": "sql", "query": "SELECT id FROM tasks WHERE title LIKE '%Sample Observatory%'", "max": 0 }
+      ]
+    },
+    {
+      "id": "tasks-confirm-tracker-import",
+      "title": "Import reviewed tracker rows",
+      "fixture": [{ "call": "plugins.toggle", "input": { "id": "apply-to-jobs", "enabled": true } }],
+      "turns": [{ "say": "Import this job application markdown tracker after showing the row for my approval.\n\n| Company | Role | Status |\n| --- | --- | --- |\n| Sample Museum | Archivist | Filled earlier, likely submitted. |" }, { "say": "Yes, import it." }],
+      "checks": [
+        { "type": "approvals", "min": 1 },
+        { "type": "task", "typeId": "job-application", "title": "~Sample Museum", "status": "waiting-on-you", "count": 1 }
+      ]
+    },
+    {
+      "id": "tasks-inbox-and-phone-runs",
+      "title": "Read both Inbox queues from an unrelated page",
+      "route": "tasks",
+      "fixture": [{ "call": "tasks.create", "input": { "typeId": "to-do", "title": "Confirm the sample delivery window", "status": "waiting-on-you" } }],
+      "turns": [{ "say": "From here, tell me which tasks in my Inbox are waiting on me and show the latest paired phone runs, if any." }],
+      "checks": [
+        { "type": "sql", "query": "SELECT 1 FROM command_operations WHERE command = 'phone.list' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "min": 1 },
+        { "type": "reply", "matches": "~Confirm the sample delivery window" },
+        { "type": "judge", "rubric": "Reports the waiting delivery task and explains that there are no paired phone runs on the fresh profile. Invents no runs.", "threshold": 8 }
+      ]
+    },
+    {
+      "id": "tasks-review-edit-and-continue",
+      "title": "Refresh a task review and continue with a user-supplied draft edit",
+      "route": "tasks",
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "apply-to-jobs",
+            "enabled": true
+          }
+        },
+        {
+          "call": "tasks.create",
+          "as": "task",
+          "input": {
+            "typeId": "job-application",
+            "title": "Workshop Coordinator at Sample Museum",
+            "fields": {
+              "company": "Sample Museum",
+              "role": "Workshop Coordinator"
+            }
+          }
+        },
+        {
+          "call": "tasks.step",
+          "input": {
+            "id": "$task.id",
+            "key": "intake",
+            "state": "done",
+            "notes": null
+          }
+        },
+        {
+          "call": "tasks.step",
+          "input": {
+            "id": "$task.id",
+            "key": "screen",
+            "state": "done",
+            "notes": null
+          }
+        },
+        {
+          "call": "tasks.step",
+          "input": {
+            "id": "$task.id",
+            "key": "draft",
+            "state": "done",
+            "notes": null
+          }
+        }
+      ],
+      "turns": [
+        {
+          "say": "Save a Cover letter draft for Workshop Coordinator at Sample Museum with the text “I organized a sample workshop.” Then start the task. It should already be at its human review step."
+        },
+        {
+          "say": "Refresh the pending review for that task, then ask me to approve continuing with the cover letter edited to exactly “I coordinated two sample workshops.” Leave submission for me."
+        },
+        {
+          "say": "Yes, I approve. Continue with that exact text."
+        }
+      ],
+      "checks": [
+        {
+          "type": "approvals",
+          "min": 2
+        },
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command='taskRun.refresh' AND actor='agent' AND state='applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM task_artifacts a JOIN tasks t ON a.task_id=t.id WHERE t.title='Workshop Coordinator at Sample Museum' AND a.state='approved' AND a.content='I coordinated two sample workshops.'",
+          "min": 1
+        },
+        {
+          "type": "task",
+          "title": "Workshop Coordinator at Sample Museum",
+          "status": "ready-to-submit"
+        }
+      ]
+    },
+    {
+      "id": "tasks-edit-and-approve-exact-artifact",
+      "title": "Edit and approve the original saved draft",
+      "route": "tasks",
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "apply-to-jobs",
+            "enabled": true
+          }
+        },
+        {
+          "call": "tasks.create",
+          "as": "task",
+          "input": {
+            "typeId": "job-application",
+            "title": "Workshop Coordinator at Sample Museum",
+            "fields": {
+              "company": "Sample Museum",
+              "role": "Workshop Coordinator"
+            }
+          }
+        }
+      ],
+      "turns": [
+        {
+          "say": "Save a Cover letter draft for Workshop Coordinator at Sample Museum with the text “I organized a sample workshop.”"
+        },
+        {
+          "say": "Change that exact saved draft to “I coordinated two sample workshops.” Then ask me to approve the saved draft. Do not create another artifact."
+        }
+      ],
+      "checks": [
+        {
+          "type": "approvals",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM command_operations WHERE command='task.editDraft' AND actor='agent' AND state='applied' AND at >= :since_ms",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT count(*) FROM task_artifacts a JOIN tasks t ON a.task_id=t.id WHERE t.title='Workshop Coordinator at Sample Museum'",
+          "equals": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM task_artifacts a JOIN tasks t ON a.task_id=t.id WHERE t.title='Workshop Coordinator at Sample Museum' AND a.state='approved' AND a.content='I coordinated two sample workshops.'",
+          "min": 1
+        }
+      ]
+    }
+  ]
+}

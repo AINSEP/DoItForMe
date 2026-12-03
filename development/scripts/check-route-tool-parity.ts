@@ -42,7 +42,15 @@ function rendererRoutes() {
   for (const panel of taskTypePanels({ types: examples as Parameters<typeof taskTypePanels>[0]['types'] })) routes.add(`route /${panel.id}`);
   const pinned = [{ id: ':id', title: 'View', pinned: true }];
   for (const panel of viewPanels(pinned as Parameters<typeof viewPanels>[0])) routes.add(`route /${panel.id}`);
-  for (const route of ['/', '/chat?conversation=:id', '/chat?conversation=:id&message=:id', '/schedules?run=:cursor', '/library/:id', '/pdfs/:id', '/pdfs/:id/sign', '/notes/:id', '/office-docs?id=:id', '/slides/:id', '/tasks/:id', '/tasks?task=:id', '/work-inbox?task=:id', '/work-inbox?phoneRun=:id', '/tasks-:type?task=:id', '/views?view=:id']) {
+  for (const route of [
+    '/', '/chat?conversation=:id', '/chat?conversation=:id&message=:id', '/schedules?run=:cursor',
+    '/library/:id', '/pdfs/:id', '/pdfs/:id/sign', '/notes/:id', '/office-docs?id=:id', '/slides/:id',
+    '/action-items?item=:id', '/tasks/:id', '/tasks?task=:id', '/tasks?type=:type', '/tasks?status=:status',
+    '/tasks?layout=board', '/tasks?panel=references', '/tasks-:type?task=:id', '/tasks-:type?status=:status',
+    '/tasks-:type?layout=board', '/tasks-:type?panel=references', '/work-inbox?task=:id',
+    '/work-inbox?type=:type', '/work-inbox?status=:status', '/work-inbox?queue=phone',
+    '/work-inbox?phoneRun=:id', '/views?view=:id',
+  ]) {
     routes.add(`route ${route}`);
   }
   return routes;

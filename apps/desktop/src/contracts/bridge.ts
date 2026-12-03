@@ -128,6 +128,7 @@ export interface ChatBridge {
   rescanAgents: () => Promise<DesktopAgentSummary[]>;
   onAgentsChanged?: (input: { listener: (agents: DesktopAgentSummary[]) => void }) => () => void;
   readSelection: () => Promise<AgentSelection | null>;
+  onSelectionChanged?: (input: { listener: () => void }) => () => void;
   saveSelection: (input: AgentSelection) => Promise<void>;
   history?: ConversationBridge;
   files?: ChatFilesBridge;

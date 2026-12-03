@@ -1,34 +1,54 @@
+import { QueuePagination } from '../../../features/tasks-run/renderer/index.ts';
+import { useFormats } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useCallback, useState } from 'react';
-import { phoneRunHash, type PhoneReview, type PhoneRunDetail, type PhoneRunsBridge, type PhoneRunSummary } from '../../../contracts/phone-runs.ts';
+import { phoneQueueHash, phoneRunHash, type PhoneReview, type PhoneRunDetail, type PhoneRunsBridge, type PhoneRunSummary } from '../../../contracts/phone-runs.ts';
 import { useTaskAction, useTaskQuery } from './task-query.ts';
 
 const labels = { running: 'Running', completed: 'Completed', failed: 'Failed', stopped: 'Stopped', interrupted: 'Interrupted' };
-const inbox = '#/work-inbox';
 
 function runLabel({ waiting, status }: PhoneRunSummary) {
   return waiting ? 'Waiting for approval' : labels[status];
 }
 
-export function PhoneRunList({ bridge }: { bridge: PhoneRunsBridge }) {
+function PhoneQueueError({ error }: { error: string }) {
   const t = useT();
+  return error ? <p role="alert">{t(error)}</p> : null;
+}
+
+export function PhoneRunList({ bridge }: { bridge: PhoneRunsBridge }) {
+  const { t, number } = useFormats();
+  const open = useTaskAction();
   const [pages, setPages] = useState<number[]>([]);
   const before = pages.at(-1);
   const read = useCallback(() => bridge.list({ before }), [bridge, before]);
   const { data, error } = useTaskQuery({ bridge, read });
-  if (!error && !data?.runs.length && !pages.length) return null;
-  return <section className="difm-card difm-task-section difm-phone-runs" aria-labelledby="phone-runs-title">
-    <h2 id="phone-runs-title">{t('Phone runs')}</h2>
-    {error && <p role="alert">{error}</p>}
-    {data && <ul>{data.runs.map((run) => <li key={run.id}>
-      <a href={phoneRunHash(run.id)}>{run.title}</a>
-      <small>{run.channel} · {runLabel(run)} · <time dateTime={new Date(run.at).toISOString()}>{new Date(run.at).toLocaleString()}</time></small>
-    </li>)}</ul>}
-    <div className="difm-page-actions">
-      {!!pages.length && <button type="button" className="difm-button" onClick={() => setPages(pages.slice(0, -1))}>{t('Newer runs')}</button>}
-      {data?.next !== undefined && <button type="button" className="difm-button" onClick={() => setPages([...pages, data.next!])}>{t('Older runs')}</button>}
-    </div>
+  const empty = data && !data.runs.length && !pages.length;
+  return <section className="difm-card difm-task-section difm-phone-runs" aria-label={t('Phone runs')}>
+    {empty && <p role="status">{t('No phone runs yet')}</p>}
+    <PhoneQueueError error={error || open.error} />
+    <QueuePagination label={t('Page {page}', { page: number(pages.length + 1) })}
+      previous={pages.length > 0} next={data?.next !== undefined}
+      onPrevious={() => setPages(pages.slice(0, -1))}
+      onNext={() => { if (data?.next !== undefined) setPages([...pages, data.next]); }} />
+
+    {data && <PhoneQueueRows runs={data.runs} open={bridge.open} showError={open.run} />}
   </section>;
+}
+
+function PhoneQueueRows({ runs, open, showError }: {
+  runs: PhoneRunSummary[]; open: PhoneRunsBridge['open']; showError: ReturnType<typeof useTaskAction>['run'];
+}) {
+  const { t, date } = useFormats();
+  return <ul className="difm-phone-queue">{runs.map((run) => <li key={run.id}>
+    <a href={phoneRunHash(run.id)} title={run.title} onClick={(event) => {
+      if (!open || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      showError({ work: async () => { location.hash = (await open({ id: run.id })).href; } });
+    }}>{run.title}</a>
+    <span className="difm-task-status">{t(runLabel(run))}</span>
+    <time dateTime={new Date(run.at).toISOString()}>{date(new Date(run.at), { dateStyle: 'short', timeStyle: 'short' })}</time>
+  </li>)}</ul>;
 }
 
 function ReviewCard({ review, busy, decide }: {
@@ -71,14 +91,14 @@ export function PhoneRunPage({ bridge, id }: { bridge: PhoneRunsBridge; id: stri
   } });
   return <section className="difm-card difm-task-section difm-phone-runs">
     <div className="difm-page-actions">
-      <a className="difm-button" href={inbox}>{t('Back to Inbox')}</a>
+      <a className="difm-button" href={phoneQueueHash}>{t('Back to Inbox')}</a>
       {detail?.status === 'running' && <button type="button" className="difm-button" disabled={action.busy} onClick={() =>
         action.run({ work: async () => { if (!await bridge.stop({ id })) throw new Error('This run has already ended.'); } })}>{t('Stop run')}</button>}
     </div>
     {(error || action.error) && <p role="alert">{error || action.error}</p>}
     {!detail && !error && <p role="status">{t('Loading phone run…')}</p>}
     {detail && <>
-      <div><p className="difm-task-type">{detail.channel}</p><h2>{detail.title}</h2><p role="status">{runLabel(detail)}</p></div>
+      <div><p className="difm-task-type">{detail.channel}</p><h2>{detail.title}</h2><p role="status">{t(runLabel(detail))}</p></div>
       {!!detail.reviews.length && <section><h3>{t('Action reviews')}</h3><ul>{detail.reviews.map((review) =>
         <ReviewCard key={review.id} review={review} busy={action.busy} decide={decide} />)}</ul></section>}
       <Transcript detail={detail} />
