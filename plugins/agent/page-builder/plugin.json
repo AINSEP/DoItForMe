@@ -26,6 +26,7 @@
         "page.preview": "preview show draft page",
         "page.pin": "publish pin save Custom sidebar",
         "page.list": "list find saved Custom pages",
+        "view.inspect": "inspect verify rendered page live bindings labels row counts sample rows errors",
         "sheet.read_range": "spreadsheet workbook cells rows read",
         "sheet.set_range": "fill spreadsheet workbook cells values formula",
         "doc.read": "embedded document selection sections read",

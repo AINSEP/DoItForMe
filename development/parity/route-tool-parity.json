@@ -1908,6 +1908,11 @@
         "view.get"
       ]
     },
+    "ipc difm:views:request/inspect": {
+      "tools": [
+        "view.inspect"
+      ]
+    },
     "ipc difm:views:request/list": {
       "tools": [
         "view.list"
@@ -2078,8 +2083,10 @@
       ]
     },
     "ipc difm:views:request/resolve": {
-      "reason": "transport",
-      "note": "Renderer refresh for an existing configured binding."
+      "tools": [
+        "view.inspect"
+      ],
+      "note": "Refresh data resolves the configured bindings on the current revision. Chat can resolve and inspect the same bindings."
     },
     "ipc difm:views:request/save": {
       "reason": "gap",
@@ -2729,6 +2736,7 @@
       "tools": [
         "get_page_context",
         "view.get",
+        "view.inspect",
         "view.update"
       ]
     },
@@ -2739,6 +2747,7 @@
         "view.list",
         "view.place",
         "view.get",
+        "view.inspect",
         "view.update"
       ]
     },
@@ -2746,6 +2755,7 @@
       "tools": [
         "get_page_context",
         "view.get",
+        "view.inspect",
         "view.update"
       ]
     },

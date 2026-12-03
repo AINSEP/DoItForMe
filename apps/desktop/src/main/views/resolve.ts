@@ -1,15 +1,13 @@
 import { z } from 'zod';
 import { collectionQuery } from '../../contracts/records.ts';
 import type { RecordsService } from '../records/store.ts';
-import { redactSecrets } from '@jini-ai/core';
+import { redactSecrets } from '../../contracts/redaction.ts';
 import { componentSlots } from '../../contracts/view-catalog.ts';
 import { lookupBinding, type ViewBinding, type ViewDraft, type ViewRequest } from '../../contracts/views.ts';
-import { taskListInput } from '../../contracts/tasks.ts';
 import { mcpLimits } from '../external-mcp-connection.ts';
 import type { ExternalMcp } from '../external-mcp.ts';
 import { taskReadAllowed } from '../task-runner-external.ts';
 import type { bindPluginToolRead } from '../plugins/invoke-tool.ts';
-import type { TaskService } from '../tasks/service.ts';
 import { selectViewData, viewArguments } from './arguments.ts';
 import type { bindWidgets } from './widgets.ts';
 import type { ViewStore } from './store.ts';
@@ -17,7 +15,8 @@ import type { ViewStore } from './store.ts';
 type Args = ViewDraft['params'];
 type Connector = Extract<ViewBinding['source'], { kind: 'connector' }>;
 type Source = Exclude<ViewBinding['source'], { kind: 'literal' }>;
-type Ports = { records: RecordsService; widgets?: ReturnType<typeof bindWidgets>; store: ViewStore; tasks: TaskService; mcp: ExternalMcp; pluginRead: ReturnType<typeof bindPluginToolRead> };
+type Ports = { records: RecordsService; widgets?: ReturnType<typeof bindWidgets>; store: ViewStore; mcp: ExternalMcp;
+  pluginRead: ReturnType<typeof bindPluginToolRead>; queryTasks: (args: unknown, timeZone?: string) => unknown };
 type Read = Extract<ViewRequest, { type: 'resolve' }>;
 
 export function grantedRead(mcp: ExternalMcp, { id, tool }: Connector) {
@@ -45,26 +44,11 @@ async function readExternal(mcp: ExternalMcp, source: Connector, args: Args, sig
   return data;
 }
 
-const taskBindingInput = taskListInput.extend({
-  format: z.literal('table').optional(),
-  fields: z.array(z.enum(['title', 'due-date', 'status', 'priority', 'typeId'])).min(1).max(5).optional(),
-});
-
-function listBoundTasks(tasks: TaskService, args: Args, timeZone?: string) {
-  const { format, fields = ['title', 'due-date'], ...filter } = taskBindingInput.parse(args);
-  if (filter.typeId) tasks.types.requireEnabled({ id: filter.typeId });
-  const enabled = new Set(tasks.types.list().filter(({ enabled }) => enabled).map(({ id }) => id));
-  const rows = tasks.list(format === 'table' ? { ...filter, limit: Math.min(filter.limit ?? 250, 250) } : filter,
-    { timeZone, visible: ({ typeId }) => enabled.has(typeId) });
-  if (format !== 'table') return rows;
-  return rows.map((row) => fields.map((field) => field === 'due-date' || field === 'priority' ? row.fields[field] ?? null : row[field]));
-}
-
-function readSource({ tasks, mcp, pluginRead, records }: Ports, source: Source, args: Args, params: Args, timeZone?: string) {
+function readSource({ queryTasks, mcp, pluginRead, records }: Ports, source: Source, args: Args, params: Args, timeZone?: string) {
   if (source.kind === 'query') {
     if (source.command === 'view.params') return params;
     if (source.command === 'record.query') return records.query(collectionQuery.parse(args));
-    return listBoundTasks(tasks, args, timeZone);
+    return queryTasks(args, timeZone);
   }
   const signal = AbortSignal.timeout(30_000);
   return source.target === 'plugin' ? pluginRead({ id: source.id, tool: source.tool, arguments: args }, signal)
@@ -95,6 +79,13 @@ function widgetSlot(ports: Ports, node: ViewDraft['spec']['nodes'][number], slot
   return accepts ? z.json().refine(accepts) : undefined;
 }
 
+function bindingPath(source: Source, args: Args, path: ViewBinding['select']) {
+  // Older table bindings read the rows directly or used numeric array paths.
+  if (source.kind === 'query' && source.command === 'tasks.list' && args['format'] === 'table'
+    && (!path?.length || typeof path[0] === 'number')) return ['rows', ...(path ?? [])];
+  return path;
+}
+
 export function bindViewResolution(ports: Ports) {
   const pending = new Map<string, Promise<unknown>>();
   return async (input: Read) => {
@@ -109,7 +100,7 @@ export function bindViewResolution(ports: Ports) {
       pending.set(key, work);
     }
     try {
-      const selected = selectViewData(await work, binding.select);
+      const selected = selectViewData(await work, bindingPath(source, args, binding.select));
       readSlot(ports, input);
       const value = schema.safeParse(selected);
       if (!value.success) throw new Error('The binding result does not match this component slot.');

@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { viewRevisionChanged } from '../../contracts/chat-ag-ui.ts';
-import type { PersistedView, ViewBinding, ViewJson, ViewsBridge } from '../../contracts/views.ts';
+import type { PersistedView, ViewBinding, ViewsBridge } from '../../contracts/views.ts';
+import { bindingKey, isTaskBinding, type SlotState } from '../../features/page-check/contracts/index.ts';
+import { readBridge } from '../bridge.ts';
 
-type SlotState = { value?: ViewJson; error?: string };
-const keyOf = ({ node, slot }: ViewBinding) => `${node}.${slot}`;
 export const describeError = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback;
 
 const isRecordsBinding = ({ source }: ViewBinding) => source.kind === 'query' && source.command === 'record.query';
+
+function subscribeQueries(bridge: ViewsBridge, bindings: ViewBinding[], read: (binding: ViewBinding) => void) {
+  const offRecords = bridge.onChanged({ listener: () => bindings.filter(isRecordsBinding).forEach(read) });
+  const liveTasks = bindings.filter((binding) => isTaskBinding(binding) && binding.refresh.mode !== 'manual');
+  const offTasks = liveTasks.length ? readBridge({ win: window })?.tasks.onChanged({ listener: () => liveTasks.forEach(read) }) : undefined;
+  return () => { offRecords(); offTasks?.(); };
+}
 
 export function useLiveData({ bridge, view, visible }: { bridge: ViewsBridge; view: PersistedView; visible: boolean }) {
   const [state, setState] = useState<{ revision: number; slots: Record<string, SlotState> }>();
@@ -22,9 +29,11 @@ export function useLiveData({ bridge, view, visible }: { bridge: ViewsBridge; vi
     let active = true;
     const timers: number[] = [];
     const busy = new Set<string>();
+    const repeat = new Set<string>();
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const read = async (binding: ViewBinding) => {
-      const key = keyOf(binding);
-      if (busy.has(key)) return;
+      const key = bindingKey(binding);
+      if (busy.has(key)) { repeat.add(key); return; }
       busy.add(key);
       const update = (slot: SlotState) => {
         if (!active) return;
@@ -35,21 +44,18 @@ export function useLiveData({ bridge, view, visible }: { bridge: ViewsBridge; vi
         });
       };
       try {
-        const { value } = await bridge.request({ type: 'resolve', id: view.id, revision: view.revision, node: binding.node, slot: binding.slot,
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+        const { value } = await bridge.request({ type: 'resolve', id: view.id, revision: view.revision, node: binding.node, slot: binding.slot, timeZone });
         update({ value, error: undefined });
       } catch (error) { update({ value: undefined, error: describeError(error, 'Could not refresh this slot.') }); }
-      finally { busy.delete(key); }
+      finally { busy.delete(key); if (repeat.delete(key) && active) void read(binding); }
     };
     for (const binding of view.bindings.filter(({ source }) => source.kind !== 'literal')) {
-      if (manual || (firstOpen && binding.refresh.mode !== 'manual')) void read(binding);
+      if (manual || ((firstOpen || isTaskBinding(binding)) && binding.refresh.mode !== 'manual')) void read(binding);
       if (binding.refresh.mode === 'interval') {
         timers.push(window.setInterval(() => { if (!document.hidden) void read(binding); }, binding.refresh.seconds * 1000));
       }
     }
-    const off = bridge.onChanged({ listener: () => {
-      view.bindings.filter(isRecordsBinding).forEach((binding) => void read(binding));
-    } });
+    const off = subscribeQueries(bridge, view.bindings, (binding) => void read(binding));
     return () => { active = false; off(); timers.forEach((timer) => window.clearInterval(timer)); };
   }, [bridge, view, visible, refreshes]);
   return {

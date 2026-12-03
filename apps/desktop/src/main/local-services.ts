@@ -49,6 +49,7 @@ import path from 'node:path';
 import { activityChannel } from '../contracts/activity.ts';
 import { registerActivityHistory } from '../features/activity-undo/main/index.ts';
 import { redactError, redactSecrets } from '../contracts/redaction.ts';
+import { bindTaskQuery, bindViewTaskQuery, registerViewInspection } from '../features/page-check/main/index.ts';
 import { createToolActivity } from './tool-activity.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
@@ -325,7 +326,10 @@ function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, pack
   const pages = bindPluginPageRuntime({ catalog, grants, effects, store, changed });
   const widgetFrame = (token: string) => pages.has(token) ? pages.frame(token) : widgets.frame(token);
   if (!browserWidgets) bindDesktopWidgetFrames(protocol, widgetFrame);
-  const resolve = bindViewResolution({ store, records, widgets, tasks, mcp, pluginRead: bindPluginToolRead(pluginTools) });
+  const resolve = bindViewResolution({ store, records, widgets, mcp, pluginRead: bindPluginToolRead(pluginTools),
+    queryTasks: bindViewTaskQuery(bindTaskQuery(tasks)) });
+  registerViewInspection({ registry, ready: catalog.ready, get: store.get, current: store.current, resolve,
+    redactText: (input) => redactSecrets({ input }) });
   const bundles = bindPageBundles({ store, records, catalog, image, connector: (source) => {
     try {
       if (source.target === 'plugin') requirePluginReadTool(packages, source.id, source.tool);
@@ -407,7 +411,7 @@ function registerWorkspaceIpc({ registry, ipcMain, assertSender, mcp, secrets, c
     open: () => publishChange({ channel: API_KEY_CHANNELS.open }) });
   registerExternalMcpIpc({ registry, ipcMain, mcp, assertSender, trash });
   registerSecretsIpc({ registry, ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp, fastApi, keysChanged, controlStore, scoped });
-  registerTaskIpc({ registry, ipcMain, tasks, tracker, assertSender, trash });
+  registerTaskIpc({ registry, ipcMain, tasks, tracker, assertSender, trash, queryTasks: bindTaskQuery(tasks) });
   memory.registerIpc({ registry, ipcMain, assertSender });
   notes.registerIpc({ registry, ipcMain, assertSender });
 }

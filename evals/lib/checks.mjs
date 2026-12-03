@@ -130,6 +130,25 @@ function replyCheck({ check, replies }) {
   return { pass: okMatch && okNot, detail: `reply: ${text.replace(/\s+/g, ' ').slice(0, 220)}` };
 }
 
+async function viewCheck({ page, check }) {
+  const data = await page.evaluate(async (title) => {
+    const views = window.difm.views;
+    const entry = (await views.request({ type: 'list' })).find((view) => view.pinned && view.title === title);
+    if (!entry) return null;
+    const { id, revision } = entry;
+    const view = await views.request({ type: 'get', id });
+    const result = await views.request({ type: 'inspect', id, revision, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+    const tables = view.bindings.filter(({ slot, source }) => slot === 'rows' && source.kind === 'query' && source.command === 'tasks.list')
+      .map(({ node }) => node);
+    return { ...result, taskTables: result.components.filter(({ node, component, visible }) => visible && component === 'DataTable' && tables.includes(node)) };
+  }, check.title);
+  if (!data) return { pass: false, detail: `No pinned page named ${check.title}` };
+  const table = data.taskTables.find(({ rowCount, sampleRows }) => rowCount === check.titles.length &&
+    JSON.stringify(sampleRows?.map((row) => row[0])) === JSON.stringify(check.titles));
+  return { pass: Boolean(table) && data.bindingErrors.length === 0,
+    detail: `Task tables: ${JSON.stringify(data.taskTables)}. Binding errors: ${JSON.stringify(data.bindingErrors)}.` };
+}
+
 export async function runChecks({ c, page, dataDir, since, replies, shots, approvals, url, judgeEngine, log }) {
   const results = [];
   for (const check of c.checks) {
@@ -137,6 +156,7 @@ export async function runChecks({ c, page, dataDir, since, replies, shots, appro
     try {
       let r;
       if (OUTCOME[check.type]) r = await OUTCOME[check.type]({ dataDir, check, since, replies });
+      else if (check.type === 'view') r = await viewCheck({ page, check });
       else if (check.type === 'calendarDisplay') {
         const count = await page.locator('.difm-calendar-grid :is(.fc-event, .fc-list-event)').filter({ hasText: check.title }).count();
         r = { pass: countOk({ n: count, check }), detail: `${count} matching rendered calendar entries` };

@@ -64,7 +64,7 @@ async function runViewAction({ store, shell, records, effects }: Ports, input: A
   return completed;
 }
 
-function handleView(ports: Ports, input: Exclude<PageRequest, { type: 'delete' | SavedViewCommand }>) {
+function handleView(ports: Ports, input: Extract<NativeRequest, PageRequest>) {
   const { store } = ports;
   switch (input.type) {
     case 'get': return store.get(input).view;

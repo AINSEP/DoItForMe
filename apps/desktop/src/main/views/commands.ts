@@ -7,7 +7,7 @@ import type { ViewStore } from './store.ts';
 import type { TemplateService } from './templates.ts';
 
 export const savedViewCommandIds = {
-  list: 'view.list', templateUpgrade: 'view.templateUpgrade', undo: 'view.undo', pin: 'view.pin',
+  list: 'view.list', templateUpgrade: 'view.templateUpgrade', undo: 'view.undo', pin: 'view.pin', inspect: 'view.inspect',
 } as const;
 
 export function registerSavedViewCommands({ registry, store, templates }: {

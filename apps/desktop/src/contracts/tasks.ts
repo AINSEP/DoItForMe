@@ -4,6 +4,7 @@ import type { PluginCatalogs } from './plugin-i18n.ts';
 import type { TrackerPreview, TrackerResult } from './tracker.ts';
 import type { TaskExecution, TaskExecutionInput } from './task-execution.ts';
 import { pluginId } from './plugins.ts';
+import type { TaskQuery } from '../features/page-check/contracts/index.ts';
 
 export const todoTypeId = 'to-do';
 export const taskStatuses = ['new', 'screening', 'skipped', 'drafting', 'waiting-on-you', 'in-progress',
@@ -45,10 +46,10 @@ export const taskPriority = z.enum(['low', 'normal', 'high']);
 const date = z.iso.date();
 export const taskDue = z.union([
   date,
-  z.enum(['today', 'tomorrow', 'this-week', 'next-week', 'overdue', 'none']),
+  z.enum(['today', 'tomorrow', 'this-week', 'next-week', 'next-7-days', 'overdue', 'none']),
   z.strictObject({ from: date, to: date }).refine(({ from, to }) => from <= to, 'Use a due date range in chronological order.'),
 ]);
-export const taskSort = z.enum(['due', 'due-desc', 'updated', 'title']);
+export const taskSort = z.enum(['due', 'due-asc', 'due-desc', 'updated', 'title']);
 
 export const taskListInput = z.strictObject({ typeId: pluginId.optional(), status: taskStatus.optional(), inbox: z.boolean().optional(),
   query: z.string().trim().max(120).optional(), due: taskDue.optional(), sort: taskSort.optional(), limit: z.number().int().min(1).max(500).optional(), offset: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
@@ -94,7 +95,7 @@ export interface TasksBridge {
   open?: (input: TaskLocation) => Promise<{ href: string }>;
   remove?: (input: { id: string }) => Promise<void>;
   types: () => Promise<ListedTaskType[]>;
-  list: (input: z.infer<typeof taskListInput>) => Promise<Task[]>;
+  list: (input: TaskQuery) => Promise<Task[]>;
   detail: (input: z.infer<typeof taskIdInput>) => Promise<TaskDetail>;
   create: (input: z.input<typeof taskCreateInput>) => Promise<Task>;
   update: (input: z.infer<typeof taskUpdateInput>) => Promise<Task>;

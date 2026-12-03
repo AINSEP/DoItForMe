@@ -72,8 +72,9 @@ function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<
 }
 
 function bindList(records: ReturnType<typeof createTaskRecords>) {
-  return (input: z.infer<typeof taskListInput>, options?: { timeZone?: string; visible?: (task: Task) => boolean }) => {
-    const rows = records.list(input);
+  type ListInput = Omit<z.infer<typeof taskListInput>, 'status'> & { status?: Task['status'] | 'open' };
+  return (input: ListInput, options?: { timeZone?: string; visible?: (task: Task) => boolean }) => {
+    const rows = records.list({ ...input, status: input.status === 'open' ? undefined : input.status });
     return filterTasks(options?.visible ? rows.filter(options.visible) : rows, input, options?.timeZone);
   };
 }

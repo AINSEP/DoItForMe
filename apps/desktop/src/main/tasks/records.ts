@@ -28,7 +28,8 @@ function validate({ task, type, actor, previous }: { task: Task; type: TaskType;
   if (actor === 'agent' && previous && protectedStatus(previous.status)) throw new Error('Only you can change this confirmed task.');
 }
 
-type Filter = { query?: string; due?: z.infer<typeof taskDue>; sort?: z.infer<typeof taskSort>; limit?: number; offset?: number };
+type Filter = { status?: Task['status'] | 'open'; query?: string; due?: z.infer<typeof taskDue>; sort?: z.infer<typeof taskSort>; limit?: number; offset?: number };
+const closedStatuses = new Set<Task['status']>(['done', 'skipped', 'submitted']);
 
 function localDay(now: Date, timeZone: string | undefined) {
   const parts = new Intl.DateTimeFormat('en', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).formatToParts(now);
@@ -51,6 +52,7 @@ function dueRange(due: NonNullable<Filter['due']>, timeZone: string | undefined)
     return { from: tomorrow, to: tomorrow };
   }
   if (due === 'overdue') return { from: '', to: addDays(today, -1) };
+  if (due === 'next-7-days') return { from: today, to: addDays(today, 6) };
   const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
   const monday = addDays(today, -((weekday + 6) % 7) + (due === 'next-week' ? 7 : 0));
   return { from: monday, to: addDays(monday, 6) };
@@ -58,21 +60,22 @@ function dueRange(due: NonNullable<Filter['due']>, timeZone: string | undefined)
 
 const deadline = (row: Task) => row.fields['due-date']?.match(/^\d{4}-\d{2}-\d{2}$/u)?.[0];
 
-export function filterTasks(rows: Task[], { query, due, sort, limit, offset = 0 }: Filter, timeZone?: string) {
+export function filterTasks(rows: Task[], { status, query, due, sort, limit, offset = 0 }: Filter, timeZone?: string) {
   const title = query?.toLocaleLowerCase();
   const range = due && due !== 'none' ? dueRange(due, timeZone) : undefined;
   const matching = rows.filter((row) => {
+    if (status === 'open' && closedStatuses.has(row.status)) return false;
     if (title && !row.title.toLocaleLowerCase().includes(title)) return false;
     const date = deadline(row);
     if (due === 'none') return !date;
     return !range || Boolean(date && date >= range.from && date <= range.to);
   });
   if (sort === 'title') matching.sort((a, b) => a.title.localeCompare(b.title));
-  if (sort === 'due' || sort === 'due-desc') matching.sort((a, b) => {
+  if (sort === 'due' || sort === 'due-asc' || sort === 'due-desc') matching.sort((a, b) => {
     const first = deadline(a);
     const second = deadline(b);
     if (!first || !second) return Number(!first) - Number(!second);
-    return sort === 'due' ? first.localeCompare(second) : second.localeCompare(first);
+    return sort === 'due-desc' ? second.localeCompare(first) : first.localeCompare(second);
   });
   return matching.slice(offset, limit === undefined ? undefined : offset + limit);
 }

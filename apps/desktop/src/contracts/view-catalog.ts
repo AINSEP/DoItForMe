@@ -21,6 +21,7 @@ const tone = z.enum(['neutral', 'positive', 'warning', 'negative']);
 const title = viewLabel.optional();
 export const viewAction = z.strictObject({ command: z.enum(['view.setParams', 'link.open', 'record.create', 'effect.simulate']), args: jsonRecord });
 export const viewCell = z.union([shortText, z.number(), z.boolean(), z.null()]);
+export const maxViewTableRows = 500;
 export const chartStyle = z.enum(['line', 'bar', 'area', 'pie', 'donut']);
 export const viewChart = z.strictObject({
   style: chartStyle, title, series: title, comparisonSeries: title,
@@ -57,7 +58,7 @@ export const viewCatalog = {
   Markdown: z.strictObject({ text: body }),
   Image: z.strictObject({ reference: z.string().regex(/^LIB:[0-9a-f-]{36}$/u), alt: viewLabel }),
   DataTable: z.strictObject({ title, columns: z.array(viewLabel).min(1).max(20),
-    rows: z.array(z.array(viewCell).min(1).max(20)).max(250), editable: z.boolean().optional(), onChange: viewAction.optional() }),
+    rows: z.array(z.array(viewCell).min(1).max(20)).max(maxViewTableRows), editable: z.boolean().optional(), onChange: viewAction.optional() }),
   Chart: viewChart,
   SlideDeck: z.strictObject({ deckId: z.uuid() }),
   List: z.strictObject({ items: z.array(shortText).max(100), ordered: z.boolean().optional() }),
