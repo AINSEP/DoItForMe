@@ -46,7 +46,7 @@ function rendererRoutes() {
     '/', '/chat?conversation=:id', '/chat?conversation=:id&message=:id', '/schedules?run=:cursor',
     '/library/:id', '/pdfs/:id', '/pdfs/:id/sign', '/notes/:id', '/office-docs?id=:id', '/slides/:id',
     '/action-items?item=:id', '/tasks/:id', '/tasks?task=:id', '/tasks?type=:type', '/tasks?status=:status',
-    '/tasks?layout=board', '/tasks?panel=references', '/tasks-:type?task=:id', '/tasks-:type?status=:status',
+    '/tasks?offset=:offset', '/tasks-:type?offset=:offset', '/work-inbox?offset=:offset', '/tasks?layout=board', '/tasks?panel=references', '/tasks-:type?task=:id', '/tasks-:type?status=:status',
     '/tasks-:type?layout=board', '/tasks-:type?panel=references', '/work-inbox?task=:id',
     '/work-inbox?type=:type', '/work-inbox?status=:status', '/work-inbox?queue=phone',
     '/work-inbox?phoneRun=:id', '/views?view=:id',

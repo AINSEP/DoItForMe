@@ -28,31 +28,23 @@ type Props = { chat?: ChatBridge; phoneRuns?: PhoneRunsBridge; bridge: TasksBrid
 function useTasksView({ bridge, inbox, typeId }: Props) {
   const { location, open } = useTaskRoute((input) => invoke('task.open', input));
   const navigation = useTaskAction();
-  const change = (patch: Parameters<typeof open>[0]) => navigation.run({ work: async () => { await open({ inbox, ...patch }); } });
+  const change = (patch: Parameters<typeof open>[0]) => navigation.run({ work: async () => {
+    const reset = 'typeId' in patch || 'status' in patch || 'layout' in patch;
+    await open({ inbox, ...(reset && { offset: undefined }), ...patch });
+  } });
   const [creating, setCreating] = useState(false);
   const selectedType = typeId ?? location.typeId;
   const { id: selected, status, layout, panel } = location;
-  const paging = useTaskPages(bridge, { inbox, selectedType, status, board: layout === 'board' });
-  return { navigation, change, creating, setCreating, selected, selectedType, status, layout, panel, ...paging, location };
-}
-
-function useTaskPages(bridge: TasksBridge, { inbox, selectedType, status, board }: {
-  inbox: boolean; selectedType?: string; status?: Parameters<TasksBridge['list']>[0]['status']; board: boolean;
-}) {
-  const filterKey = JSON.stringify([inbox, selectedType, status, board]);
-  const [page, setPage] = useState({ filterKey, offset: 0 });
-  const offset = page.filterKey === filterKey ? page.offset : 0;
-  const goTo = useCallback((offset: number) => setPage({ filterKey, offset }), [filterKey]);
-  const read = useCallback(() => {
-    return bridge.list({ inbox, typeId: selectedType, status,
-      ...(board ? {} : { limit: taskPageSize + 1, offset }),
-    });
-  }, [bridge, inbox, selectedType, status, board, offset]);
+  const board = layout === 'board';
+  const offset = location.offset ?? 0;
+  const read = useCallback(() => bridge.list({ inbox, typeId: selectedType, status,
+    ...(board ? {} : { limit: taskPageSize + 1, offset }),
+  }), [bridge, inbox, selectedType, status, board, offset]);
   const list = useTaskQuery({ bridge, read });
   useEffect(() => {
-    if (list.data?.length === 0 && offset > 0) goTo(offset - taskPageSize);
-  }, [list.data, offset, goTo]);
-  return { list, offset, goTo };
+    if (list.data?.length === 0 && offset > 0) window.location.replace(taskHash({ ...location, offset: undefined }));
+  }, [list.data, offset, location]);
+  return { navigation, change, creating, setCreating, selected, selectedType, status, layout, panel, list, offset, location };
 }
 
 function TaskPageHeader({ inbox, type, canCreate, onNew, onReferences }: {
@@ -150,7 +142,7 @@ function TaskPageResults({ view, rows, ...props }: Pick<Parameters<typeof TaskRe
   const options = { ...props, status: view.status ?? '', onSelect: (id: string) => view.change({ id }) };
   if (view.layout === 'board') return <TaskResults {...options} board rows={rows} />;
   const visible = rows.slice(0, taskPageSize);
-  return <TaskListPage offset={view.offset} count={visible.length} more={rows.length > taskPageSize} goTo={view.goTo}>
+  return <TaskListPage offset={view.offset} count={visible.length} more={rows.length > taskPageSize} goTo={(offset) => view.change({ offset })}>
     <TaskResults {...options} board={false} rows={visible} />
   </TaskListPage>;
 }

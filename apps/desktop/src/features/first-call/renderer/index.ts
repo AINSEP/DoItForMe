@@ -56,7 +56,7 @@ function currentRoute() {
   const [path, raw] = location.hash.replace(/^#\/?/u, '').split('?', 2);
   const query = new URLSearchParams(raw);
   const params = new URLSearchParams();
-  for (const key of ['id', 'task', 'phoneRun', 'view', 'chart', 'run', 'tab']) {
+  for (const key of ['id', 'task', 'phoneRun', 'view', 'chart', 'run', 'tab', 'type', 'status', 'layout', 'panel', 'offset', 'queue', 'item']) {
     const value = query.get(key);
     if (value && /^[\w-]{1,80}$/u.test(value)) params.set(key, value);
   }
@@ -76,3 +76,5 @@ export function capturePageContext(assistant: AssistantContext) {
 
 export { PriorityField } from './PriorityField.tsx';
 export { taskPageSize, TaskListPage } from './TaskListPage.tsx';
+
+export { chatTableClass } from './chat-table.ts';

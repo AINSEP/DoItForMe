@@ -2,6 +2,7 @@ import { useT } from '@jini-ai/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { z as catalog } from 'zod/v3';
 import type { z } from 'zod';
+import { chatTableClass } from '../../features/first-call/renderer/index.ts';
 import { dataViewComponentId, dataViewProps, type uiBlock } from '../../contracts/chat-ui.ts';
 import { readBridge } from '../bridge.ts';
 import { ViewTable } from '../views/ViewTable.tsx';
@@ -62,7 +63,7 @@ export function LibraryImage({ reference, alt }: Pick<Extract<Block, { type: 'im
 
 function DataTable({ columns, rows }: Extract<Block, { type: 'table' }>) {
   const values = rows.map((row) => row.map((value) => value && typeof value === 'object' ? value.label : value));
-  return <ViewTable columns={columns} rows={values} renderCell={(row, column) => {
+  return <ViewTable columns={columns} rows={values} containerClassName={chatTableClass} renderCell={(row, column) => {
     const value = rows[row]?.[column];
     return value && typeof value === 'object' ? <ExternalLink key={value.url} {...value} /> : undefined;
   }} />;

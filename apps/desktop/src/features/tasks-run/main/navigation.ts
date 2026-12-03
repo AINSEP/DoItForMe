@@ -8,7 +8,7 @@ export function registerTaskNavigation({ ipcMain, assertSender, registry, tasks,
   ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
   registry: DesktopRegistry; tasks: TaskService; navigate: (href: string) => void;
 }) {
-  registerAction(registry, { id: 'task.open', description: 'Open a task, All Tasks, a task type page, the Inbox, or reference data. Set status, type filter and List or Board layout.',
+  registerAction(registry, { id: 'task.open', description: 'Open a task, All Tasks, a task type page, the Inbox, or reference data. Set status, type filter, List or Board layout, and offset for the requested page (50 tasks per list page).',
     input: taskOpenInput, risk: 'local-reversible', apply: (input, caller) => {
       const { actor } = caller;
       if (input.typeId) {

@@ -2626,6 +2626,10 @@
         "deck.export"
       ]
     },
+    "route /tasks?offset=:offset": {
+      "tools": ["task.open", "task.context", "task.list", "get_page_context"],
+      "note": "Tasks list pagination uses the same typed navigation as chat."
+    },
     "route /tasks": {
       "tools": [
         "task.open",
@@ -2635,6 +2639,10 @@
         "get_page_context",
         "list_tasks"
       ]
+    },
+    "route /tasks-:type?offset=:offset": {
+      "tools": ["task.open", "task.context", "task.list", "get_page_context"],
+      "note": "Tasks list pagination uses the same typed navigation as chat."
     },
     "route /tasks-:type": {
       "note": "To-dos remains in Tasks. Enabled plugin task types appear in Custom at their existing route.",
@@ -2707,6 +2715,10 @@
         "view.get",
         "view.update"
       ]
+    },
+    "route /work-inbox?offset=:offset": {
+      "tools": ["task.open", "task.context", "task.list", "get_page_context"],
+      "note": "Tasks list pagination uses the same typed navigation as chat."
     },
     "route /work-inbox": {
       "tools": [

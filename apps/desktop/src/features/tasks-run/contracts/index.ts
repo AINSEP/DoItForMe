@@ -14,11 +14,12 @@ export type TaskLocation = z.infer<typeof taskOpenInput>;
 
 const boardLayout = (inbox: boolean | undefined, layout: TaskLocation['layout']) => !inbox && layout === 'board' ? layout : undefined;
 
-export function taskHash({ id, typeId, status, inbox, layout, typePage, panel }: TaskLocation) {
+export function taskHash({ id, typeId, status, inbox, layout, typePage, panel, offset }: TaskLocation) {
   const scopedType = typePage && !inbox ? typeId : undefined;
   const route = inbox ? 'work-inbox' : scopedType ? 'tasks-' + scopedType : 'tasks';
   const values = { task: id, type: scopedType ? undefined : typeId, status,
-    layout: boardLayout(inbox, layout), panel: inbox || id ? undefined : panel };
+    layout: boardLayout(inbox, layout), panel: inbox || id ? undefined : panel,
+    offset: offset && !boardLayout(inbox, layout) ? String(offset) : undefined };
   const query = new URLSearchParams(Object.entries(values).filter((entry): entry is [string, string] => Boolean(entry[1]))).toString();
   return '#/' + route + (query ? '?' + query : '');
 }
@@ -26,6 +27,7 @@ export function taskHash({ id, typeId, status, inbox, layout, typePage, panel }:
 function taskLocationFromQuery(params: URLSearchParams, inbox: boolean) {
   const layout = params.get('layout') === 'board' && !inbox ? 'board' : 'list';
   return { status: taskStatus.safeParse(params.get('status')).data, layout,
+    offset: layout === 'list' ? taskListInput.shape.offset.safeParse(Number(params.get('offset') ?? 0)).data || undefined : undefined,
     panel: !inbox && params.get('panel') === 'references' ? 'references' : undefined } as const;
 }
 

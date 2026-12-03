@@ -42,3 +42,11 @@ export function resolvePluginId(input: z.output<typeof pluginTarget>, plugins: r
 }
 
 export { contextEntity, libraryFilters, pageContextSnapshot, type ContextEntity, type LibraryFilters, type PageContextSnapshot } from './page-context.ts';
+
+export const chatTableRowLimit = 50;
+
+export function omitRedundantLiteralTypes({ jsonSchema }: { jsonSchema: Record<string, unknown> }) {
+  if (jsonSchema.const !== undefined || jsonSchema.enum !== undefined) {
+    delete jsonSchema.type;
+  }
+}

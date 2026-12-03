@@ -11,7 +11,7 @@ export function TaskListPage({ children, offset, count, more, goTo }: {
   const { t, number } = useFormats();
   return <div data-difm-context-tab="list">
     {(offset > 0 || more) && <nav className="difm-task-pages" aria-label={t('Task pages')}>
-      <IconButton label={t('Previous page')} icon="arrow-left-s-line" disabled={offset === 0} onClick={() => goTo(offset - taskPageSize)} />
+      <IconButton label={t('Previous page')} icon="arrow-left-s-line" disabled={offset === 0} onClick={() => goTo(Math.max(0, offset - taskPageSize))} />
       <span aria-live="polite">{t('Tasks {first}–{last}', { first: number(offset + 1), last: number(offset + count) })}</span>
       <IconButton label={t('Next page')} icon="arrow-right-s-line" disabled={!more} onClick={() => goTo(offset + taskPageSize)} />
     </nav>}

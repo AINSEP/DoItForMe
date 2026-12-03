@@ -35,7 +35,7 @@ function TableCell({ value, label, onEdit, content }: Omit<Parameters<typeof Edi
   return <td>{onEdit ? <EditCell value={value} label={label} onEdit={onEdit} /> : content ?? (display ?? '—')}</td>;
 }
 
-export function ViewTable({ title, columns, rows, save, renderCell }: Pick<Table, 'title' | 'columns' | 'rows'> & { save?: (rows: Table['rows']) => void; renderCell?: (row: number, column: number) => ReactNode }) {
+export function ViewTable({ title, columns, rows, save, renderCell, containerClassName }: Pick<Table, 'title' | 'columns' | 'rows'> & { save?: (rows: Table['rows']) => void; renderCell?: (row: number, column: number) => ReactNode; containerClassName?: string }) {
   const { t, locale, number } = useFormats();
   const [sort, setSort] = useState<Sort>();
   const order = rows.map((_, index) => index);
@@ -47,7 +47,7 @@ export function ViewTable({ title, columns, rows, save, renderCell }: Pick<Table
     cells[column] = value;
     save?.(next);
   };
-  return <div className="difm-data-table"><table>
+  return <div className={containerClassName ? `difm-data-table ${containerClassName}` : "difm-data-table"}><table>
     {title && <caption>{title}</caption>}
     <thead><tr>{columns.map((column, index) => <th key={index} scope="col"
       aria-sort={sort?.column === index ? (sort.ascending ? 'ascending' : 'descending') : 'none'}>

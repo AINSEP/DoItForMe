@@ -1,0 +1,14 @@
+.difm-data-table.difm-chat-table {
+  max-block-size: min(25rem, 45vh);
+  overflow: auto;
+}
+
+.difm-chat-table :is(th, td) {
+  white-space: nowrap;
+}
+
+.difm-chat-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-2);
+}

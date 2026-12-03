@@ -1,3 +1,4 @@
+import { chatTableRowLimit, omitRedundantLiteralTypes } from '../features/first-call/contracts/index.ts';
 import { randomUUID } from 'node:crypto';
 import { validatedA2uiMessage } from '@jini-ai/agentic/render-surface';
 import { ToolInputError, type SurfaceEmitter, type ToolRegistration } from '@jini-ai/core';
@@ -13,14 +14,14 @@ const pie = z.strictObject({
   data: z.array(z.strictObject({ name: z.string().min(1).max(80), value: z.number().min(0) })).min(1).max(24),
 });
 const renderInput = z.strictObject({
-  surfaceId: z.uuid().optional().describe('Supply the existing surface ID when editing. Every update replaces its root component.'),
+  surfaceId: z.uuid().optional(),
   components: z.array(z.union([dataViewRoot, pie])).length(1),
 });
 const descriptor = {
   id: renderUiToolId,
-  description: 'Create or update an inline A2UI data surface. Supports cards, lists, tables, line/bar/area/pie/donut charts, Library images, forms and links. To edit, reuse surfaceId and supply the replacement root.',
+  description: `Create or update an inline A2UI data surface. Supports tables of up to ${chatTableRowLimit} rows, cards, lists, charts, Library images, forms and links. For larger task lists, use task.open to open the paginated Tasks page and link to its route. To edit, reuse surfaceId and supply the replacement root.`,
   readOnly: true,
-  inputSchema: z.toJSONSchema(renderInput, { target: 'draft-7' }),
+  inputSchema: z.toJSONSchema(renderInput, { target: 'draft-7', override: omitRedundantLiteralTypes }),
 } satisfies ToolRegistration['descriptor'];
 
 const catalogId = createLabCatalog({}).catalogId;
