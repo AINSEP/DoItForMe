@@ -3,6 +3,7 @@ import { useT } from '@jini-ai/ui';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningKind, type PdfSigningRect, type PdfSigningSuggestion, type PdfValue } from '@difm/pdf';
 import { pdfSigningPanels, type PdfBridge, type PdfSigningPanel } from '../../../contracts/pdf.ts';
+import { pdfsHash } from '../pdfs/routes.ts';
 import { Glyph, IconButton } from '../../components/IconButton.tsx';
 import { TabBar, TabPanel } from '../../components/SectionTabs.tsx';
 import type { PdfView } from './view-state.ts';
@@ -234,7 +235,7 @@ function FieldsPanel({ workspace, form }: { workspace: Workspace; form: ReactNod
     const suggestions = await signing.detect();
     if (!suggestions) return;
     const fresh = suggestions.filter((candidate) => !fields.some((field) => overlaps(candidate, field)));
-    setNotice(fresh.length ? 'Review the proposed fields and choose which to add.' : 'No new signature fields were detected.');
+    setNotice(fresh.length ? '' : 'No new signature fields were detected.');
     if (fresh.length) review.open(fresh);
     else review.close();
   };
@@ -242,7 +243,7 @@ function FieldsPanel({ workspace, form }: { workspace: Workspace; form: ReactNod
   return <>
     {!guided && <>
       <SigningPalette signer={signer} disabled={busy || !signer} required={placement.required} setRequired={placement.setRequired}
-        placement={placement.placement} select={placement.setPlacement} detect={() => void detect()} detectingDisabled={busy}
+        placement={placement.placement} select={placement.setPlacement} detect={() => void detect()} detectingDisabled={busy} firstField={!fields.length}
         place={() => { if (placement.placement) void placement.add(placement.placement, boundsFor(placement.placement, 0.38, 0.46)); }} />
       {!signer && <button type="button" className="difm-button" onClick={() => view.change({ panel: 'signers' })}>{t('Set signer')}</button>}
       <ProposalReview workspace={workspace} />
@@ -284,20 +285,19 @@ function SignPanel({ workspace, hasSaved }: { workspace: Workspace; hasSaved: bo
   const t = useT();
   const { busy, guided, pending, next, open, signer, view } = workspace;
   return <>
-    {signer && <p className="difm-sign-badge">{t('Signing as {signer}', { signer })}</p>}
-    <div className="difm-pdf-controls">
-      <button type="button" className="difm-button" disabled={busy} onClick={() => open({ kind: 'adopt' })}>
-        <Glyph name="quill-pen-line" size={16} />{t('Adopt signature')}
-      </button>
+    <div className="difm-sign-row">
+      {signer && <p className="difm-sign-badge">{t('Signing as {signer}', { signer })}</p>}
+      <IconButton label={t('Adopt signature')} icon="quill-pen-line" disabled={busy} onClick={() => open({ kind: 'adopt' })} />
       {hasSaved && <IconButton label={t('Forget saved signature')} icon="delete-bin-line" disabled={busy} onClick={() => open({ kind: 'forget' })} />}
     </div>
-    {guided && <>
-      <p className="difm-sign-hint">{pending.length ? t('Select the highlighted field to continue.') : t('No pending fields for this signer.')}</p>
-      <div className="difm-pdf-controls">
-        <IconButton label={t('Next signing field')} icon="arrow-right-line" disabled={busy || !pending.length} onClick={next} />
-        <IconButton label={t('Exit signing')} icon="logout-box-r-line" disabled={busy} onClick={() => view.change({ guided: false, panel: 'fields', focusedFieldId: null })} />
-      </div>
-    </>}
+    {guided && <div className="difm-sign-row">
+      {pending.length > 0
+        ? <button type="button" className="difm-button" disabled={busy} onClick={next}>
+          <Glyph name="arrow-right-line" size={16} />{t('Next signing field')}
+        </button>
+        : <p className="difm-sign-hint">{t('No pending fields for this signer.')}</p>}
+      <IconButton label={t('Exit signing')} icon="logout-box-r-line" disabled={busy} onClick={() => view.change({ guided: false, panel: 'fields', focusedFieldId: null })} />
+    </div>}
   </>;
 }
 
@@ -311,10 +311,13 @@ function PanelContent({ workspace, appearances, form }: Omit<DialogProps, 'inclu
   if (draft.signedCopy) {
     const copy = draft.signedCopy;
     return <>
-      <p className="difm-sign-badge" role="status">{t('Signed copy saved to Library as {name}.', { name: copy.name })}</p>
-      <IconButton label={t('Download signed copy')} icon="download-2-line" disabled={busy} onClick={() => {
-        void signing.download(copy.id).then((saved) => { if (saved) workspace.setNotice('Signed PDF exported.'); });
-      }} />
+      <p className="difm-sign-hint" role="status">{t('Signed copy saved to Library as {name}.', { name: copy.name })}</p>
+      <div className="difm-sign-row">
+        <a className="difm-button is-primary" href={pdfsHash(copy.id)}><Glyph name="file-pdf-2-line" size={16} />{t('Open the signed copy')}</a>
+        <IconButton label={t('Download signed copy')} icon="download-2-line" disabled={busy} onClick={() => {
+          void signing.download(copy.id).then((saved) => { if (saved) workspace.setNotice('Signed PDF exported.'); });
+        }} />
+      </div>
     </>;
   }
   switch (workspace.view.state.panel) {
@@ -344,17 +347,19 @@ function SigningPanel({ workspace, appearances, includesFormEdits, form }: Dialo
   const group = useId();
   const { draft, signing, notice, popup, view } = workspace;
   const panel = view.state.panel;
-  return <aside className="difm-sign-panel" aria-label={t('Signing tools')}>
-    <TabBar group={group} label={t("Signing tools")} tabs={signingTabs} active={panel}
+  const signed = Boolean(draft?.signedCopy);
+  const content = <>
+    <PanelContent workspace={workspace} appearances={appearances} form={form} />
+    {!popup && signing.error && <p className="difm-sign-message" role="alert">{t(signing.error)}</p>}
+    {notice && <p className="difm-sign-message" role="status">{t(notice)}</p>}
+  </>;
+  return <aside className="difm-sign-panel" aria-label={t('Signing tools')} data-signed={signed}>
+    {!signed && <TabBar group={group} label={t("Signing tools")} tabs={signingTabs} active={panel}
       select={(id) => {
         const selected = pdfSigningPanels.find((tab) => tab === id);
         if (selected) view.change({ panel: selected });
-      }} />
-    <TabPanel group={group} active={panel}>
-      <PanelContent workspace={workspace} appearances={appearances} form={form} />
-      {!popup && signing.error && <p className="difm-sign-message" role="alert">{t(signing.error)}</p>}
-      {notice && <p className="difm-sign-message" role="status">{t(notice)}</p>}
-    </TabPanel>
+      }} />}
+    {signed ? <div className="difm-tab-panel">{content}</div> : <TabPanel group={group} active={panel}>{content}</TabPanel>}
     {draft && !draft.signedCopy && <PanelFooter workspace={workspace} />}
     {popup && <WorkspaceDialogs key={popup.kind} workspace={workspace} appearances={appearances} includesFormEdits={includesFormEdits} />}
   </aside>;

@@ -31,6 +31,13 @@ export function checkAppearance(appearance: PdfSignatureAppearance | null) {
   checkPng(appearance.initials.png);
 }
 
+/** The signer's calendar date on this computer; the stored `at` stays a UTC timestamp for the certificate. */
+export function localSigningDate(at: string) {
+  const date = new Date(at);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 function filledValue({ field, input, appearance, at }: {
   field: PdfSigningField; input: Fill; appearance?: PdfSignatureAppearance; at: string;
 }): PdfSigningValue {
@@ -42,7 +49,7 @@ function filledValue({ field, input, appearance, at }: {
     if (field.required && !input.checked) throw new Error('Select the required checkbox to continue.');
     return { kind: 'checkbox', checked: Boolean(input.checked), at };
   }
-  const text = field.kind === 'date' ? at.slice(0, 10) : field.kind === 'name' ? field.signer : input.text;
+  const text = field.kind === 'date' ? localSigningDate(at) : field.kind === 'name' ? field.signer : input.text;
   if (!text) throw new Error('Enter text for this field.');
   return { kind: 'text', text, at };
 }

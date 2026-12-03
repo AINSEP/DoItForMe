@@ -109,7 +109,7 @@ export function SignatureDialog({ signer, current, save, close, busy, error }: {
       <label>{t('Full name')} <input required maxLength={120} value={name} disabled={busy}
         onChange={(event) => adoption.setName(event.currentTarget.value)} /></label>
       <div className="difm-pdf-controls" aria-label={t('Signature method')}>
-        {methods.map((option) => <button key={option} type="button" aria-pressed={method === option}
+        {methods.map((option) => <button key={option} type="button" className="difm-button" aria-pressed={method === option}
           disabled={busy || loading} onClick={() => adoption.select(option)}>{t(methodLabels[option])}</button>)}
       </div>
       {method === 'type'
@@ -119,8 +119,8 @@ export function SignatureDialog({ signer, current, save, close, busy, error }: {
         {t('Save as my reusable appearance in this DIFM profile')}</label>
       {error && <p role="alert">{t(error)}</p>}
       <div className="difm-pdf-controls">
-        <button type="button" disabled={busy} onClick={close}>{t('Cancel')}</button>
-        <button disabled={busy || loading || !appearance?.name || (appearance.kind === 'type' && !appearance.initials)}>{t('Adopt')}</button>
+        <button type="button" className="difm-button" disabled={busy} onClick={close}>{t('Cancel')}</button>
+        <button className="difm-button is-primary" disabled={busy || loading || !appearance?.name || (appearance.kind === 'type' && !appearance.initials)}>{t('Adopt')}</button>
       </div>
     </form>
   </SigningDialog>;

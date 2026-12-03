@@ -1,7 +1,7 @@
 import { useFormats } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { pdfSigningKinds, pdfSigningLabels, type PdfSigningField, type PdfSigningKind, type PdfSigningSuggestion } from '@difm/pdf';
-import { IconButton } from '../../components/IconButton.tsx';
+import { Glyph, IconButton } from '../../components/IconButton.tsx';
 import { signingDragType } from './PdfSigningPage.tsx';
 
 const fieldIcons: Record<PdfSigningKind, string> = {
@@ -12,15 +12,15 @@ const fieldIcons: Record<PdfSigningKind, string> = {
 type Palette = {
   signer: string; required: boolean; setRequired: (value: boolean) => void; disabled: boolean;
   placement?: PdfSigningKind; select: (kind?: PdfSigningKind) => void; place: () => void;
-  detect: () => void; detectingDisabled: boolean;
+  detect: () => void; detectingDisabled: boolean; firstField: boolean;
 };
 
-export function SigningPalette({ signer, required, setRequired, disabled, placement, select, place, detect, detectingDisabled }: Palette) {
+export function SigningPalette({ signer, required, setRequired, disabled, placement, select, place, detect, detectingDisabled, firstField }: Palette) {
   const t = useT();
   return <div className="difm-sign-palette">
     <div className="difm-sign-palette-head">
       <h3>{t('Add a field')}</h3>
-      <IconButton icon="scan-line" label={t('Detect signature fields')} disabled={detectingDisabled} onClick={detect} />
+      <IconButton icon="magic-line" label={t('Detect signature fields')} disabled={detectingDisabled} onClick={detect} />
     </div>
     <div className="difm-sign-palette-grid" role="group" aria-label={t('Signing field palette')}>
       {pdfSigningKinds.map((kind) => <IconButton key={kind} className="difm-icon-button difm-sign-palette-tab"
@@ -31,7 +31,7 @@ export function SigningPalette({ signer, required, setRequired, disabled, placem
           event.dataTransfer.effectAllowed = 'copy';
         }} />)}
     </div>
-    <p className="difm-sign-hint">{signer ? t('Drag a field onto the PDF or select a field and click the page.') : t('Enter a signer to place fields.')}</p>
+    {(!signer || firstField) && <p className="difm-sign-hint">{signer ? t('Drag a field onto the PDF or select a field and click the page.') : t('Enter a signer to place fields.')}</p>}
     <label className="difm-sign-check"><input type="checkbox" checked={required} disabled={disabled}
       onChange={(event) => setRequired(event.currentTarget.checked)} />{t('Required for new fields')}</label>
     {placement && <div className="difm-pdf-controls">
@@ -50,13 +50,14 @@ export function SigningReview({ suggestions, selected, toggle, go, busy, canAcce
   const { t, number } = useFormats();
   return <fieldset className="difm-sign-review">
     <legend>{t('Review detected signature fields')}</legend>
-    <ul>{suggestions.map(({ page, label, source }, i) => <li key={i}>
+    <ul>{suggestions.map(({ page, label }, i) => <li key={i}>
       <label className="difm-sign-check"><input type="checkbox" checked={selected.has(i)} disabled={busy} onChange={() => toggle(i)} />
-        {label || t('Signature')} · {source === 'widget' ? t('AcroForm widget') : t('PDF text')}</label>
+        {t('{label} · Page {page}', { label: label || t('Signature'), page: number(page) })}</label>
       <IconButton icon="arrow-right-up-line" label={t('Go to page {page}', { page: number(page) })} onClick={() => go(page)} />
     </li>)}</ul>
     <div className="difm-pdf-controls">
-      <button type="button" className="difm-button" disabled={busy || !canAccept || !selected.size} onClick={accept}>{t('Add selected fields')}</button>
+      <button type="button" className="difm-button is-primary" disabled={busy || !canAccept || !selected.size} onClick={accept}>
+        <Glyph name="add-line" size={16} />{t('Add selected fields')}</button>
       <IconButton icon="close-line" label={t('Dismiss suggestions')} disabled={busy} onClick={close} />
     </div>
   </fieldset>;

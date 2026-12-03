@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningFieldInput, type PdfSigningRect } from '@difm/pdf';
 import type { PdfSigningChange } from '../../../contracts/pdf-signing.ts';
 import { SignaturePreview } from './SignatureDialog.tsx';
+import { Glyph, IconButton } from '../../components/IconButton.tsx';
 import { SigningDialog } from './signing-dialog.tsx';
 
 type BaseProps = { field: PdfSigningField; busy: boolean; error: string; close: () => void };
@@ -48,13 +49,12 @@ export function EditSigningField({ field, close, busy, error, change }: BaseProp
       {completed ? <p>{t('Clear the applied value to edit or remove this field.')}</p> : <FieldBounds values={values} setValues={setValues} />}
       {(invalid || error) && <p role="alert">{invalid || error}</p>}
       <div className="difm-pdf-controls">
-        <button type="button" disabled={busy} onClick={close}>{t('Cancel')}</button>
+        {!completed && <IconButton className="difm-icon-button is-danger difm-sign-remove" icon="delete-bin-line" label={t('Remove field')}
+          disabled={busy} onClick={() => change({ action: 'remove', fieldId: field.id })} />}
+        <button type="button" className="difm-button" disabled={busy} onClick={close}>{t('Cancel')}</button>
         {completed
-          ? <button type="button" disabled={busy} onClick={() => change({ action: 'clear', fieldId: field.id })}>{t('Clear value')}</button>
-          : <>
-            <button disabled={busy || !signer.trim()}>{t('Save field')}</button>
-            <button type="button" disabled={busy} onClick={() => change({ action: 'remove', fieldId: field.id })}>{t('Remove field')}</button>
-          </>}
+          ? <button type="button" className="difm-button is-primary" disabled={busy} onClick={() => change({ action: 'clear', fieldId: field.id })}>{t('Clear value')}</button>
+          : <button className="difm-button is-primary" disabled={busy || !signer.trim()}>{t('Save field')}</button>}
       </div>
     </form>
   </SigningDialog>;
@@ -70,13 +70,13 @@ function ApplyInput({ field, appearance, adopt, text, checked, setText, setCheck
     case 'signature':
     case 'initials':
       return appearance ? <div className="difm-sign-apply-preview"><SignaturePreview appearance={appearance} initials={field.kind === 'initials'} /></div>
-        : <button type="button" disabled={busy} onClick={adopt}>{t('Adopt signature and initials')}</button>;
+        : <button type="button" className="difm-button" disabled={busy} onClick={adopt}><Glyph name="quill-pen-line" size={16} />{t('Adopt signature and initials')}</button>;
     case 'text':
       return <label>{t('Text')} <input required maxLength={300} value={text} onChange={(event) => setText(event.currentTarget.value)} /></label>;
     case 'checkbox':
       return <label className="difm-sign-check"><input type="checkbox" checked={checked} onChange={(event) => setChecked(event.currentTarget.checked)} /> {t('Checked')}</label>;
     case 'date':
-      return <p>{new Date().toISOString().slice(0, 10)} {t('(UTC)')}</p>;
+      return <p>{new Date().toLocaleDateString('en-CA')}</p>;
     case 'name':
       return <p>{field.signer}</p>;
   }
@@ -114,8 +114,8 @@ export function ApplySigningField(props: ApplyProps) {
       {mark && appearance && <p>{t('Applying this mark adds it to the signing draft for this PDF.')}</p>}
       {error && <p role="alert">{t(error)}</p>}
       <div className="difm-pdf-controls">
-        <button type="button" disabled={busy} onClick={close}>{t('Cancel')}</button>
-        <button disabled={disabled}>{t(label)}</button>
+        <button type="button" className="difm-button" disabled={busy} onClick={close}>{t('Cancel')}</button>
+        <button className="difm-button is-primary" disabled={disabled}>{t(label)}</button>
       </div>
     </form>
   </SigningDialog>;

@@ -158,3 +158,9 @@
 .difm-sign-apply-preview { padding: var(--space-2); }
 .difm-sign-apply-preview .difm-sign-script { font-size: var(--text-display); overflow-wrap: anywhere; }
 .difm-sign-apply-preview .difm-sign-preview { display: block; max-width: 100%; max-height: 130px; }
+.difm-sign-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1-5); min-width: 0; width: 100%; }
+.difm-sign-row > .difm-sign-badge { margin-inline-end: auto; }
+.difm-sign-row > a.difm-button { display: inline-flex; align-items: center; gap: var(--space-1-5); text-decoration: none; }
+.difm-sign-dialog .difm-pdf-controls:last-child { justify-content: flex-end; }
+.difm-sign-dialog .difm-sign-remove { margin-inline-end: auto; color: var(--danger); }
+.difm-sign-dialog .difm-button { display: inline-flex; align-items: center; gap: var(--space-1-5); }

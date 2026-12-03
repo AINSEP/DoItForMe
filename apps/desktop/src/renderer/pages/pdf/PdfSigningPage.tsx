@@ -107,9 +107,11 @@ type PageProps = {
   update: (field: PdfSigningField, rect: PdfSigningRect) => void;
 };
 
+/** Centers the new field on the pointer, so a click or drop lands where the user aimed. */
 function placementAt(element: HTMLDivElement, clientX: number, clientY: number, kind: PdfSigningKind) {
   const { left, top, width, height } = element.getBoundingClientRect();
-  return boundsFor(kind, (clientX - left) / width, (clientY - top) / height);
+  const [fieldWidth, fieldHeight] = sizes[kind];
+  return boundsFor(kind, (clientX - left) / width - fieldWidth / 2, (clientY - top) / height - fieldHeight / 2);
 }
 
 export function PdfSigningPage({ page, fields, appearances, suggestions, placement, active, signing, busy, canPlace, add, open, update }: PageProps) {

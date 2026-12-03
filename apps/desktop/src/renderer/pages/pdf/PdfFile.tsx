@@ -31,12 +31,11 @@ function usePdfFile({ bridge, id }: { bridge: PdfBridge; id: string }) {
 
 function pdfNotice({ inspection }: { inspection: PdfResult<PdfInspection> }) {
   if (inspection.kind !== 'ok') return inspection.message;
-  const { encrypted, xfa, signed, hasTextLayer, acroFormFallback } = inspection.value;
+  const { encrypted, xfa, signed, acroFormFallback } = inspection.value;
   if (encrypted) return 'This PDF is encrypted.';
   if (xfa && !acroFormFallback) return 'This document uses XFA forms.';
   if (acroFormFallback && !signed) return 'Draft copies use this PDF’s AcroForm fields.';
   if (signed) return 'This copy is read-only because the PDF has a digital signature.';
-  if (hasTextLayer === false) return 'No searchable text layer was found.';
   return '';
 }
 
