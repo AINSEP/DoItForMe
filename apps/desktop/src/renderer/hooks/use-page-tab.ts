@@ -1,4 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
+
+function subscribeToHash(listener: () => void) {
+  window.addEventListener('hashchange', listener);
+  return () => window.removeEventListener('hashchange', listener);
+}
 
 function tabFromHash({ fallback, ids }: { fallback: string; ids: readonly string[] }) {
   const id = new URLSearchParams(location.hash.split('?')[1]).get('tab');
@@ -6,12 +11,7 @@ function tabFromHash({ fallback, ids }: { fallback: string; ids: readonly string
 }
 
 export function usePageTab({ route, ids, fallback }: { route: string; ids: readonly string[]; fallback: string }) {
-  const [tab, setTab] = useState(() => tabFromHash({ fallback, ids }));
-  useEffect(() => {
-    const syncTab = () => setTab(tabFromHash({ fallback, ids }));
-    window.addEventListener('hashchange', syncTab);
-    return () => window.removeEventListener('hashchange', syncTab);
-  }, [fallback, ids]);
+  const tab = useSyncExternalStore(subscribeToHash, () => tabFromHash({ fallback, ids }));
   const onTabChange = (id: string) => { location.hash = `/${route}?tab=${encodeURIComponent(id)}`; };
   return { tab, onTabChange };
 }
