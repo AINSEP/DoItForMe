@@ -13,7 +13,9 @@ export const designCraft = [
   'Screen HTML: write a static body fragment (no html/head/body tags, no scripts, no external URLs) styled with Tailwind utility classes. ' +
   'Style guide tokens are utilities: bg-canvas, bg-surface, bg-primary, bg-accent, text-ink, text-muted, text-primary, border-line, font-display, font-body, rounded-card, rounded-control, rounded-pill. ' +
   'Use them instead of arbitrary colors so the set stays consistent; tints such as bg-primary/10 are fine. The root element must fill the frame: <div class="min-h-screen bg-canvas font-body text-ink">. ' +
-  'Phone frames are 393×852 CSS px (include a 44px status bar row with time, signal and battery as inline SVG, and a home indicator); tablet 834×1194; desktop 1440×900 (desktop pages may scroll, design the first viewport with care).',
+  'Phone frames are 393 CSS px wide with an 852 px viewport (include a 44px status bar row with time, signal and battery as inline SVG, and a home indicator); tablet 834×1194; desktop 1440×900. ' +
+  'Frames grow to the full page height, so long pages (such as a landing page) show completely: let the page flow, do not clip the root with h-screen or overflow-hidden. ' +
+  'For a bottom tab bar or bottom button, make the root a flex column (min-h-screen flex flex-col), put the content in a flex-1 section and the bar last with sticky bottom-0.',
   'Make it beautiful: clear hierarchy with one focal point per screen, generous and consistent spacing on a 4/8 px rhythm, at most 2 font families and 4–5 type sizes, ' +
   'tight letter-spacing on large display type, real-looking content (specific product names, prices, times, people), never lorem ipsum or "Item 1". ' +
   'Use inline SVG icons (24px, 1.5–2px stroke, consistent style), soft layered shadows, subtle borders, and imagery made from CSS gradients or inline SVG illustrations. ' +

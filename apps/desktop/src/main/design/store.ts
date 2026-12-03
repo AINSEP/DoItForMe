@@ -15,7 +15,7 @@ const schema = `
   CREATE TABLE IF NOT EXISTS design_screens (
     id TEXT PRIMARY KEY, board_id TEXT NOT NULL, title TEXT NOT NULL, frame TEXT NOT NULL, x REAL NOT NULL, y REAL NOT NULL,
     width REAL NOT NULL, html TEXT NOT NULL, css TEXT NOT NULL, revision INTEGER NOT NULL, marks TEXT NOT NULL,
-    thumbnail TEXT, thumb_revision INTEGER, sort INTEGER NOT NULL
+    thumbnail TEXT, thumb_revision INTEGER, sort INTEGER NOT NULL, content_height REAL
   ) STRICT;
   CREATE INDEX IF NOT EXISTS design_screens_board ON design_screens(board_id, sort);
   CREATE TABLE IF NOT EXISTS design_assets (
@@ -28,16 +28,29 @@ const schema = `
 `;
 
 type BoardRow = { id: string; title: string; revision: number; style: string; sketch: string; marks: string };
-type ScreenRow = Omit<DesignScreen, 'marks' | 'height' | 'thumbnailRevision'> & { marks: string; thumbRevision: number | null };
+type ScreenRow = Omit<DesignScreen, 'marks' | 'height' | 'contentHeight' | 'thumbnailRevision'> & { marks: string; thumbRevision: number | null; contentHeight: number | null };
 export type NewScreen = { boardId: string; title: string; frame: DeviceFrame; html: string; css: string; x: number; y: number; width?: number };
 export type ScreenPatch = Partial<Pick<DesignScreen, 'title' | 'frame' | 'html' | 'css' | 'x' | 'y' | 'width'>>;
 
-const screenColumns = `id, title, frame, x, y, width, html, css, revision, marks, thumb_revision AS thumbRevision`;
+const screenColumns = `id, title, frame, x, y, width, html, css, revision, marks, thumb_revision AS thumbRevision, content_height AS contentHeight`;
+
+/** The measured page height, kept between the viewport and the frame's maximum (a frame change resets it). */
+export function contentHeightOf(frame: DeviceFrame, measured: number | null | undefined) {
+  const size = frameSizes[frame];
+  return Math.min(size.maxHeight, Math.max(size.height, measured ?? size.height));
+}
 
 function toScreen(row: ScreenRow): DesignScreen {
-  const { thumbRevision, marks, ...rest } = row;
-  const size = frameSizes[row.frame];
-  return { ...rest, height: row.width * size.height / size.width, marks: JSON.parse(marks) as ScreenMark[], thumbnailRevision: thumbRevision };
+  const { thumbRevision, marks, contentHeight: measured, ...rest } = row;
+  const contentHeight = contentHeightOf(row.frame, measured);
+  return { ...rest, height: row.width * contentHeight / frameSizes[row.frame].width, contentHeight,
+    marks: JSON.parse(marks) as ScreenMark[], thumbnailRevision: thumbRevision };
+}
+
+/** Boards made before screens grew to their content height get the column. */
+function migrate(db: DatabaseSync) {
+  const columns = db.prepare('PRAGMA table_info(design_screens)').all() as { name: string }[];
+  if (!columns.some(({ name }) => name === 'content_height')) db.exec('ALTER TABLE design_screens ADD COLUMN content_height REAL');
 }
 
 function statements(db: DatabaseSync, trash: TrashService | undefined) {
@@ -55,13 +68,13 @@ function statements(db: DatabaseSync, trash: TrashService | undefined) {
     screens: db.prepare(`SELECT ${screenColumns} FROM design_screens WHERE board_id = ? ORDER BY sort`),
     screen: db.prepare(`SELECT ${screenColumns} FROM design_screens WHERE id = ? AND board_id = ?`),
     insertScreen: db.prepare(`INSERT INTO design_screens VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, NULL, NULL,
-      (SELECT coalesce(max(sort), 0) + 1 FROM design_screens WHERE board_id = ?))`),
+      (SELECT coalesce(max(sort), 0) + 1 FROM design_screens WHERE board_id = ?), NULL)`),
     updateScreen: db.prepare(`UPDATE design_screens SET title = ?, frame = ?, x = ?, y = ?, width = ?, html = ?, css = ?, marks = ?,
-      revision = revision + 1 WHERE id = ?`),
+      content_height = CASE WHEN frame = ? THEN content_height END, revision = revision + 1 WHERE id = ?`),
     move: db.prepare('UPDATE design_screens SET x = ?, y = ?, width = ? WHERE id = ? AND board_id = ?'),
     removeScreen: db.prepare('DELETE FROM design_screens WHERE id = ? AND board_id = ?'),
     thumbnail: db.prepare('SELECT thumbnail, thumb_revision AS revision, revision AS current FROM design_screens WHERE id = ? AND board_id = ?'),
-    setThumbnail: db.prepare('UPDATE design_screens SET thumbnail = ?, thumb_revision = ? WHERE id = ? AND revision = ?'),
+    setThumbnail: db.prepare('UPDATE design_screens SET thumbnail = ?, thumb_revision = ?, content_height = coalesce(?, content_height) WHERE id = ? AND revision = ?'),
     assets: db.prepare('SELECT id, label, mime, data AS dataUrl, width, height FROM design_assets WHERE board_id = ?'),
     insertAsset: db.prepare('INSERT INTO design_assets VALUES (?, ?, ?, ?, ?, ?, ?)'),
     insertMarkup: db.prepare('INSERT INTO design_markups VALUES (?, ?, ?, ?, ?, ?)'),
@@ -126,9 +139,11 @@ function screenWrites(sql: Statements, reads: ReturnType<typeof boardReads>, tou
     return reads.screen(screen.boardId, id);
   };
   const update = (boardId: string, screenId: string, patch: ScreenPatch & { marks?: ScreenMark[] }) => {
-    const next = { ...reads.screen(boardId, screenId), ...patch };
+    // Fields the caller left out arrive as undefined; they keep the stored value.
+    const given = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined)) as typeof patch;
+    const next = { ...reads.screen(boardId, screenId), ...given };
     if (patch.frame && patch.width === undefined) next.width = frameSizes[patch.frame].width;
-    sql.updateScreen.run(next.title, next.frame, next.x, next.y, next.width, next.html, next.css, JSON.stringify(next.marks), screenId);
+    sql.updateScreen.run(next.title, next.frame, next.x, next.y, next.width, next.html, next.css, JSON.stringify(next.marks), next.frame, screenId);
     touch(boardId);
     return reads.screen(boardId, screenId);
   };
@@ -141,9 +156,9 @@ function screenWrites(sql: Statements, reads: ReturnType<typeof boardReads>, tou
 }
 
 function mediaWrites(sql: Statements, reads: ReturnType<typeof boardReads>, changed: () => void, touch: (id: string) => void) {
-  const saveThumbnail = (boardId: string, screenId: string, revision: number, dataUrl: string) => {
+  const saveThumbnail = (boardId: string, screenId: string, shot: { revision: number; dataUrl: string; height?: number | undefined }) => {
     reads.screen(boardId, screenId);
-    const saved = sql.setThumbnail.run(dataUrl, revision, screenId, revision).changes > 0;
+    const saved = sql.setThumbnail.run(shot.dataUrl, shot.revision, shot.height ?? null, screenId, shot.revision).changes > 0;
     if (saved) changed();
     return saved;
   };
@@ -174,6 +189,7 @@ function mediaWrites(sql: Statements, reads: ReturnType<typeof boardReads>, chan
 
 export function createDesignStore({ db, changed, trash }: { db: DatabaseSync; changed: () => void; trash?: TrashService }) {
   db.exec(schema);
+  migrate(db);
   const sql = statements(db, trash);
   if (trash) {
     registerTrashTable(trash, 'designBoard', db, 'design_boards', { title: 'title', kind: "'Design board'", changed,

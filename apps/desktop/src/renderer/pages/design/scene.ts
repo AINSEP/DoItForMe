@@ -7,6 +7,11 @@ import type { DesignScreen, SketchSpec } from '../../../contracts/design.ts';
 export type Element = ExcalidrawElement & Record<string, unknown>;
 type Rect = { x: number; y: number; width: number; height: number };
 
+/** A changed copy of an element with a new version, so Excalidraw redraws it and collaborators see the change. */
+export function patch(element: Element, fields: Record<string, unknown>): Element {
+  return { ...element, ...fields, version: element.version + 1, versionNonce: Math.floor(Math.random() * 2 ** 31), updated: Date.now() } as Element;
+}
+
 const screenHost = 'screen.difm.invalid';
 export const screenLink = (id: string) => `https://${screenHost}/${id}`;
 export function screenIdFromLink(link: string | null | undefined) {
