@@ -102,7 +102,16 @@ export type Approval = {
 
 type ResultObserver<C> = (input: { id: string; input: unknown; caller: C; output: unknown }) => unknown;
 
-type Applied = Operation & { inverse?: Inverse };
+type UndoIssue = { command: string; status: 'unavailable' | 'stale' | 'skipped'; reason: string };
+type Applied = Operation & { inverse?: Inverse; inverseFailure?: UndoIssue };
+
+function undoIssue({ command, inverse }: Applied, allowed: (id: string) => boolean): UndoIssue | undefined {
+  if (!allowed(command)) return { command, status: 'skipped', reason: 'This command is unavailable in this chat.' };
+  if (!inverse) return { command, status: 'unavailable', reason: 'No inverse was recorded for this change.' };
+}
+
+/** An inverse refused to overwrite state that changed after the original command. */
+export class StaleInverseError extends Error {}
 
 /** Serialize by key so object property order does not affect an approval. JSON payloads only. */
 function canonical(value: unknown): string {
@@ -207,31 +216,48 @@ export class CommandRegistry<C extends Caller> {
     finally { this.#writes--; }
   }
 
+  #undoPlan({ scope, actor }: C) {
+    const operations = this.#history.filter((item) => item.scope === scope && item.actor === actor);
+    const turn = operations.at(-1)?.turn ?? null;
+    return { turn, entries: operations.filter((item) => item.turn === turn).reverse() };
+  }
+
+  undoTarget(caller: C, commandAllowed: (id: string) => boolean = () => true) {
+    if (this.#writes || this.#undoing) return { status: 'busy' as const, turn: null, operations: [] };
+    const { turn, entries } = this.#undoPlan(caller);
+    return { status: turn === null ? 'empty' : 'ready', turn, operations: entries.map((operation) =>
+      undoIssue(operation, commandAllowed) ?? operation.inverseFailure ?? { command: operation.command, status: 'available' as const }) };
+  }
+
   async undo(caller: C, commandAllowed: (id: string) => boolean = () => true) {
     if (this.#writes || this.#undoing) throw new Error('Another command is still running.');
+    const { turn: target, entries } = this.#undoPlan(caller);
+    const result = { turn: target, undone: [] as string[], skipped: [] as UndoIssue[] };
+    if (target === null) return result;
     const { log, newId, now } = this.#options;
     const { scope, actor, turn } = caller;
-    const operations = this.#history.filter((item) => item.scope === scope && item.actor === actor);
-    const target = operations.at(-1)?.turn;
-    const result = { turn: target ?? null, undone: [] as string[], skipped: [] as { command: string; reason: string }[] };
     const entry: Operation = { id: newId(), command: 'undo', actor, scope, turn, at: now(), risk: 'local-reversible', state: 'started' };
     log(entry);
     this.#undoing = true;
     try {
-      for (const operation of operations.filter((item) => item.turn === target).reverse()) {
-        if (!operation.inverse || !commandAllowed(operation.command)) {
-          result.skipped.push({ command: operation.command, reason: 'No inverse is available.' });
+      for (const operation of entries) {
+        const issue = undoIssue(operation, commandAllowed);
+        if (issue) { result.skipped.push(issue); continue; }
+        const { inverse } = operation;
+        if (!inverse) continue;
+        try {
+          await inverse();
+        } catch (error) {
+          const stale = error instanceof StaleInverseError;
+          const failure: UndoIssue = { command: operation.command, status: stale ? 'stale' : 'skipped',
+            reason: stale ? 'The target changed after the original command.' : 'The inverse could not be applied.' };
+          operation.inverseFailure = failure;
+          result.skipped.push(failure);
           continue;
         }
-        try {
-          await operation.inverse();
-          log({ ...operation, state: 'undone' });
-          const index = this.#history.indexOf(operation);
-          this.#history.splice(index, 1);
-          result.undone.push(operation.command);
-        } catch (error) {
-          result.skipped.push({ command: operation.command, reason: error instanceof Error ? error.message : 'State changed.' });
-        }
+        this.#history.splice(this.#history.indexOf(operation), 1);
+        result.undone.push(operation.command);
+        log({ ...operation, state: 'undone' });
       }
       log({ ...entry, state: 'applied' });
       return result;

@@ -2,7 +2,7 @@ import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import type { ToolDescriptor } from '@jini-ai/core';
 import type { ToolAttemptAuditSink } from '@jini-ai/core/contracts/site/daemon-tool-audit';
-import type { ActivityBridge, ActivityQuery, ActivityRow } from '../contracts/activity.ts';
+import type { ActivityQuery, ActivityRow } from '../contracts/activity.ts';
 import { redactData, redactSecrets } from '../contracts/redaction.ts';
 
 const pageSize = 50;
@@ -44,24 +44,37 @@ function orderedJson(_key: string, value: unknown) {
   return Object.fromEntries(Object.entries(value).sort(([left], [right]) => left < right ? -1 : Number(left > right)));
 }
 
-function listActivity(db: DatabaseSync): ActivityBridge['list'] {
-  return async (query: ActivityQuery) => {
-    const where: string[] = [];
-    const args: SQLInputValue[] = [];
-    if (query.view === 'gaps') where.push("source IN ('native', 'browser')");
-    if (query.before) { where.push('seq < ?'); args.push(query.before); }
-    for (const field of ['source', 'risk', 'approval', 'outcome'] as const) {
-      if (query[field]) { where.push(`${field} = ?`); args.push(query[field]); }
+type ListFilters = { since?: string; changesOnly?: boolean };
+type ChatRow = Pick<ActivityRow, 'cursor' | 'at' | 'tool' | 'source' | 'risk' | 'approval' | 'outcome'>;
+const chatColumns = 'seq AS cursor, at, tool, source, risk, approval, outcome';
+const ownerColumns = chatColumns + ', run_id AS runId, principal, agent, digest, duration_ms AS durationMs, login_site AS loginSite, login_username AS loginUsername';
+
+function queryFilters(query: ActivityQuery) {
+  const where: string[] = [];
+  const args: SQLInputValue[] = [];
+  if (query.view === 'gaps') where.push("source IN ('native', 'browser')");
+  if (query.before) { where.push('seq < ?'); args.push(query.before); }
+  for (const field of ['source', 'risk', 'approval', 'outcome'] as const) {
+    if (query[field]) { where.push(`${field} = ?`); args.push(query[field]); }
+  }
+  for (const field of ['tool', 'principal'] as const) {
+    if (query[field]) {
+      where.push(`instr(lower(${field}), lower(?)) > 0`);
+      args.push(redactSecrets({ input: query[field] }));
     }
-    for (const field of ['tool', 'principal'] as const) {
-      if (query[field]) {
-        where.push(`instr(lower(${field}), lower(?)) > 0`);
-        args.push(redactSecrets({ input: query[field] }));
-      }
-    }
-    const rows = db.prepare(`SELECT seq AS cursor, at, run_id AS runId, principal, agent, tool, source, risk, approval,
-      outcome, digest, duration_ms AS durationMs, login_site AS loginSite, login_username AS loginUsername FROM tool_attempts
-      ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY seq DESC LIMIT ${pageSize + 1}`).all(...args) as ActivityRow[];
+  }
+  return { where, args };
+}
+
+function listActivity<T extends ChatRow>(db: DatabaseSync, audience: 'owner' | 'chat') {
+  const columns = audience === 'chat' ? chatColumns : ownerColumns;
+  return async (query: ActivityQuery, { since, changesOnly }: ListFilters = {}) => {
+    const { where, args } = queryFilters(query);
+    if (audience === 'chat') { where.push('principal = ?'); args.push(localOperator); }
+    if (since) { where.push('at >= ?'); args.push(since); }
+    if (changesOnly) where.push("risk IN ('write', 'destructive', 'credential') AND outcome IN ('completed', 'partial-failure')");
+    const rows = db.prepare(`SELECT ${columns} FROM tool_attempts
+      ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY seq DESC LIMIT ${pageSize + 1}`).all(...args) as T[];
     const page = rows.slice(0, pageSize);
     return { rows: page, ...(rows.length > pageSize ? { next: page.at(-1)?.cursor } : {}) };
   };
@@ -102,7 +115,7 @@ export function createToolActivity(db: DatabaseSync) {
   };
   const approval = (id: string, value: ActivityRow['approval']) => { approve.run(value, id); };
   const risk = (id: string, value: ActivityRow['risk']) => { classify.run(value, id); };
-  return { begin, finish, approval, risk, login, list: listActivity(db) };
+  return { begin, finish, approval, risk, login, list: listActivity<ActivityRow>(db, 'owner'), listForChat: listActivity<ChatRow>(db, 'chat') };
 }
 
 export type ToolActivity = ReturnType<typeof createToolActivity>;

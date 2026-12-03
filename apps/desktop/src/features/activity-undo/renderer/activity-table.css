@@ -1,0 +1,11 @@
+.difm-activity-table table {
+  min-width: 56rem;
+  table-layout: fixed;
+}
+
+.difm-task-table.difm-activity-table :is(th, td) {
+  padding: var(--space-2) var(--space-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

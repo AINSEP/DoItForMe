@@ -1,8 +1,9 @@
 import { ActionModeAudit } from './action-modes/ActionModeViews.tsx';
-import { useFormats } from '../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useState, type FormEvent } from 'react';
-import { activityApprovals, activityOutcomes, activityRisks, activitySources, type ActivityBridge, type ActivityQuery, type ActivityRow } from '../../contracts/activity.ts';
+import { activityApprovals, activityOutcomes, activityRisks, activitySources, type ActivityBridge, type ActivityQuery } from '../../contracts/activity.ts';
+import { ActivityTable } from '../../features/activity-undo/renderer/index.ts';
+import { Glyph, IconButton } from '../components/IconButton.tsx';
 import { EmptyState, PageHeading } from './PageLayout.tsx';
 import './activity.css';
 
@@ -38,26 +39,14 @@ function ActivityFilters({ view, apply }: { view: ActivityQuery['view']; apply: 
     <FilterSelect label={t('Approval')} name="approval" values={activityApprovals} />
     <FilterSelect label={t('Outcome')} name="outcome" values={activityOutcomes} />
     <div className="difm-activity-actions">
-      <button className="difm-button is-primary" type="submit">{t('Apply filters')}</button>
-      <button className="difm-button" type="reset">{t('Clear filters')}</button>
+      <button className="difm-button is-primary" type="submit" aria-label={t('Apply filters')} title={t('Apply filters')}>
+        <Glyph name="filter-3-line" size={17} />
+      </button>
+      <button className="difm-button" type="reset" aria-label={t('Clear filters')} title={t('Clear filters')}>
+        <Glyph name="filter-off-line" size={17} />
+      </button>
     </div>
   </form>;
-}
-
-function ActivityTable({ rows }: { rows: ActivityRow[] }) {
-  const { t, date, number } = useFormats();
-  return <div className="difm-card difm-task-table difm-activity-table"><table aria-label={t('Assistant activity')}>
-    <thead><tr>{['Time', 'Tool', 'Principal', 'Agent and run', 'Source', 'Risk', 'Approval', 'Outcome', 'Duration', 'Input digest'].map((name) => <th key={name} scope="col">{t(name)}</th>)}</tr></thead>
-    <tbody>{rows.map((row) => <tr key={row.cursor}>
-      <td><time dateTime={row.at}>{date(new Date(row.at), { dateStyle: 'medium', timeStyle: 'short' })}</time></td>
-      <td>{row.tool}{row.loginSite && <><br />{row.loginSite}<br />{row.loginUsername}</>}</td><td>{row.principal}</td>
-      <td>{row.agent || '—'}<br /><code>{row.runId}</code></td>
-      <td>{t(labels[row.source] ?? row.source)}</td><td>{t(labels[row.risk] ?? row.risk)}</td>
-      <td>{t(labels[row.approval] ?? row.approval)}</td><td>{t(labels[row.outcome] ?? row.outcome)}</td>
-      <td>{row.durationMs === null ? '—' : t('{value1} ms', { value1: number(row.durationMs) })}</td>
-      <td><code>{row.digest}</code></td>
-    </tr>)}</tbody>
-  </table></div>;
 }
 
 function useActivity({ bridge, view }: { bridge: ActivityBridge; view: ActivityQuery['view'] }) {
@@ -91,13 +80,14 @@ function ActivityList({ bridge, view }: { bridge: ActivityBridge; view: Activity
   return <>
     <ActivityFilters view={view} apply={apply} />
     <div className="difm-activity-actions">
-      <button className="difm-button" type="button" onClick={refresh}>{t('Refresh')}</button>
-      <button className="difm-button" type="button" disabled={!previous || !result} onClick={newer}>{t('Newer')}</button>
-      <button className="difm-button" type="button" disabled={result?.next === undefined} onClick={() => { if (result?.next) older(result.next); }}>{t('Older')}</button>
+      <IconButton className="difm-button" label={t('Refresh')} icon="refresh-line" onClick={refresh} />
+      <IconButton className="difm-button" label={t('Newer')} icon="arrow-left-s-line" disabled={!previous || !result} onClick={newer} />
+      <IconButton className="difm-button" label={t('Older')} icon="arrow-right-s-line" disabled={result?.next === undefined}
+        onClick={() => { if (result?.next) older(result.next); }} />
     </div>
     {error && <p role="alert">{t('Could not load activity. Refresh to try again.')}</p>}
     {!error && !result && <p role="status">{t('Loading activity…')}</p>}
-    {result && (result.rows.length ? <ActivityTable rows={result.rows} />
+    {result && (result.rows.length ? <ActivityTable rows={result.rows} labels={labels} />
       : <p role="status">{view === 'gaps' ? t('No matching tool gaps.') : t('No matching attempts.')}</p>)}
   </>;
 }

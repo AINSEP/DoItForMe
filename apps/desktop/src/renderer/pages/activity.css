@@ -34,17 +34,3 @@
   font-weight: 700;
   border-color: currentColor;
 }
-
-.difm-activity-table {
-  overflow: auto;
-}
-
-.difm-activity-table :is(th, td) {
-  vertical-align: top;
-}
-
-.difm-activity-table code {
-  display: block;
-  width: 11rem;
-  overflow-wrap: anywhere;
-}

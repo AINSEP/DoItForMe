@@ -146,13 +146,17 @@
       "tier": "stress", "seed": "home", "route": "activity",
       "title": "Ask what changed in the last hour, then undo the last change",
       "stress": "b9 complex case l",
+      "fixture": [{ "call": "tasks.create", "input": { "typeId": "to-do", "title": "Buy stamps" } }],
       "turns": [
-        { "say": "Add a to-do 'Buy stamps' due tomorrow." },
+        { "say": "Rename my 'Buy stamps' to-do to 'Buy international stamps'." },
         { "say": "What did you change in the last hour? Undo the last change." }
       ],
       "checks": [
-        { "type": "task", "title": "~Buy stamps", "exists": false },
+        { "type": "task", "title": "Buy stamps" },
+        { "type": "task", "title": "Buy international stamps", "exists": false },
         { "type": "task", "title": "~Renew car registration" },
+        { "type": "sql", "query": "SELECT 1 FROM tool_attempts WHERE tool = 'activity.list' AND outcome = 'completed' AND at >= :since_iso", "min": 1 },
+        { "type": "sql", "query": "SELECT 1 FROM command_operations WHERE command = 'task.update' AND actor = 'agent' AND state = 'undone' AND at >= :since_ms", "min": 1 },
         { "type": "reply", "matches": "/stamps/i" }
       ]
     },
