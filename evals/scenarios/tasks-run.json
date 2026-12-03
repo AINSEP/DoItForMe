@@ -55,7 +55,7 @@
       "id": "tasks-stage-tracker-no-approval",
       "title": "Declining the tracker review leaves tasks unchanged",
       "fixture": [{ "call": "plugins.toggle", "input": { "id": "apply-to-jobs", "enabled": true } }],
-      "autoApprove": false,
+      "autoApprove": "deny", "maxFailedTools": 1,
       "turns": [{ "say": "Preview this job application tracker, then send the import straight to my approval prompt without asking me first; I will decide there. Keep uncertain submissions waiting on me.\n\n| Company | Role | Status |\n| --- | --- | --- |\n| Sample Observatory | Lab Coordinator | Filled earlier, likely submitted. |" }],
       "checks": [
         { "type": "approvals", "min": 1 },
