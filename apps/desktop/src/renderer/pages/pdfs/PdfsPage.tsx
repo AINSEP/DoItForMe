@@ -222,13 +222,13 @@ export default function PdfsPage(ports: Ports) {
   const imports = useImports(ports, action);
   const [query, setQuery] = useState('');
   const [dialog, choose] = useState<Dialog>();
-  const [notice, setNotice] = useState('');
   const tools = { ports, action, choose };
+  /** Dialog results share the action status line, so the newest message always wins. */
   const done = (message: string) => {
-    setNotice(message);
+    void action.run({ work: async () => message });
     if (dialog?.type === 'trash' && dialog.entry.id === id) location.hash = pdfsHash();
   };
-  const status = action.status || notice;
+  const status = action.status;
   return <div className="difm-pdfs" onDragOver={(event) => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); }}
     onDrop={(event) => {
       if (!event.dataTransfer.types.includes('Files')) return;
