@@ -11,7 +11,7 @@ const subscribe = (listener: () => void) => {
   window.addEventListener('hashchange', listener);
   return () => { listeners.delete(listener); window.removeEventListener('hashchange', listener); };
 };
-const snapshot = () => active?.hash === location.hash ? active.object : undefined;
+const snapshot = (hash = location.hash) => active?.hash === hash ? active.object : undefined;
 
 export function selectAssistantObject(object: AssistantObject) {
   if (active?.hash === location.hash && JSON.stringify(active.object) === JSON.stringify(object)) return;
@@ -35,8 +35,12 @@ export function clearAssistantObject(id: string, kind: AssistantObject['kind'], 
 
 export function useAssistantObject() { return useSyncExternalStore(subscribe, snapshot); }
 
+export function assistantContextAt(hash: string): AssistantContext {
+  const page = hash.replace(/^#\/?/u, '').split('?')[0] ?? '';
+  return { page, object: snapshot(hash) };
+}
+
 export function currentAssistantContext() {
-  const page = location.hash.replace(/^#\/?/u, '').split('?')[0] ?? '';
-  const context: AssistantContext = { page, object: snapshot() };
+  const context = assistantContextAt(location.hash);
   return { activeViewId: currentViewId(), activeOfficeId: currentOfficeId(), assistantContext: context };
 }

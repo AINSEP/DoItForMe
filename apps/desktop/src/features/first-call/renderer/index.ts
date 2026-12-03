@@ -1,4 +1,4 @@
-import { contextEntity, libraryFilters, pageContextSnapshot, type ContextEntity, type LibraryFilters } from '../contracts/index.ts';
+import { contextEntity, libraryFilters, pageContextSnapshot, type ContextEntity, type LibraryFilters, type PageContextSnapshot } from '../contracts/index.ts';
 import type { AssistantContext } from '../../../contracts/assistant-context.ts';
 import { readWorkspaceContext } from '../../../contracts/workspace-context.ts';
 
@@ -31,13 +31,13 @@ function insideScrollContainer(element: Element, bounds: Pick<DOMRect, 'left' | 
   return true;
 }
 
-function readEntities() {
+function readEntities(root: ParentNode) {
   const entities: ContextEntity[] = [];
   const seen = new Set<string>();
-  const selections = [...document.querySelectorAll(`[${attributes.selected}]`)].reverse();
+  const selections = [...root.querySelectorAll(`[${attributes.selected}]`)].reverse();
   const selected = selections.find((element) => element.getAttribute(attributes.entity)?.startsWith('{"kind":"pdf-field",') && inViewport(element))
     ?? selections.find(inViewport);
-  const targets = document.querySelectorAll(`[${attributes.entity}]`);
+  const targets = root.querySelectorAll(`[${attributes.entity}]`);
   for (const target of selected ? [selected, ...targets] : targets) {
     if (!inViewport(target)) continue;
     const parsed = contextEntity.safeParse(JSON.parse(target.getAttribute(attributes.entity) ?? 'null'));
@@ -52,26 +52,48 @@ function readEntities() {
   return { visibleEntities: entities, selection: selected && entities[0] };
 }
 
-function currentRoute() {
-  const [path, raw] = location.hash.replace(/^#\/?/u, '').split('?', 2);
+function routeForHash(hash: string) {
+  const [path, raw] = hash.replace(/^#\/?/u, '').split('?', 2);
   const query = new URLSearchParams(raw);
   const params = new URLSearchParams();
   for (const key of ['id', 'task', 'phoneRun', 'view', 'chart', 'run', 'tab', 'type', 'status', 'layout', 'panel', 'offset', 'queue', 'item']) {
     const value = query.get(key);
     if (value && /^[\w-]{1,80}$/u.test(value)) params.set(key, value);
   }
-  return '#/' + (path ?? '') + (params.size ? '?' + params.toString() : '');
+  return '#/' + (path || 'chat') + (params.size ? '?' + params.toString() : '');
 }
 
-export function capturePageContext(assistant: AssistantContext) {
-  const route = currentRoute();
+function captureWorkspace(assistant: AssistantContext, hash: string, root: ParentNode) {
+  const route = routeForHash(hash);
   const workspace = readWorkspaceContext(route);
-  const tab = [...document.querySelectorAll(`[${attributes.tab}]`)].find(inViewport)?.getAttribute(attributes.tab);
-  const filters = [...document.querySelectorAll(`[${attributes.filters}]`)].find(inViewport)?.getAttribute(attributes.filters);
+  const tab = [...root.querySelectorAll(`[${attributes.tab}]`)].find(inViewport)?.getAttribute(attributes.tab);
+  const filters = [...root.querySelectorAll(`[${attributes.filters}]`)].find(inViewport)?.getAttribute(attributes.filters);
   return pageContextSnapshot.parse({
     route, tab: tab ?? workspace?.section ?? null, workspace, assistant,
-    ...readEntities(), libraryFilters: libraryFilters.safeParse(JSON.parse(filters ?? 'null')).data,
+    ...readEntities(root), libraryFilters: libraryFilters.safeParse(JSON.parse(filters ?? 'null')).data,
   });
+}
+
+let previousWorkspace: PageContextSnapshot | undefined;
+
+export function rememberWorkspaceBeforeChat(assistantAt: (hash: string) => AssistantContext) {
+  const remember = (event: HashChangeEvent) => {
+    const previous = new URL(event.oldURL).hash;
+    const next = routeForHash(new URL(event.newURL).hash);
+    const page = readWorkspaceContext(routeForHash(previous))?.page;
+    if (!next.startsWith('#/chat?') && next !== '#/chat') return;
+    if (!page || page === 'chat') return;
+    const root = document.querySelector('.difm-main[data-chat-page="false"] .difm-page-content');
+    previousWorkspace = captureWorkspace(assistantAt(previous), previous, root ?? document.createDocumentFragment());
+  };
+  window.addEventListener('hashchange', remember);
+  return () => window.removeEventListener('hashchange', remember);
+}
+
+export function capturePageContext(assistant: AssistantContext): PageContextSnapshot {
+  const current = captureWorkspace(assistant, location.hash, document);
+  if (current.workspace?.page !== 'chat' || !previousWorkspace) return current;
+  return { ...current, previousWorkspace };
 }
 
 export { PriorityField } from './PriorityField.tsx';

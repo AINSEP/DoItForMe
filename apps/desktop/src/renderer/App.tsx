@@ -1,3 +1,5 @@
+import { rememberWorkspaceBeforeChat } from '../features/first-call/renderer/index.ts';
+import { assistantContextAt } from './assistant-context.ts';
 import { loadCalendarPage } from '../features/calendar/renderer/index.ts';
 import { invoke } from './bridge.ts';
 import { ActionModeBanners } from './pages/action-modes/ActionModeViews.tsx';
@@ -108,6 +110,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
   useWorkspaceModalFocus();
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
   useLegacyOfficeRoute();
+  useEffect(() => rememberWorkspaceBeforeChat(assistantContextAt), []);
   const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute, aliases: libraryRouteAliases });
   const panel = workspacePanel(model, activeId);
   const version = useAppVersion({ bridge });

@@ -9,22 +9,29 @@ type PageContextPorts = {
   assistant?: AssistantContext;
 };
 
-function liveResult({ assistant, workspace, selection, ...page }: PageContextSnapshot) {
+function workspaceResult({ assistant, workspace, selection, ...page }: Omit<PageContextSnapshot, 'previousWorkspace'>) {
   const object = assistant?.object ?? null;
-  return { ...page, workspace: workspace ?? null, selection: selection ?? object, assistant: object, live: true };
+  return { ...page, workspace: workspace ?? null, selection: selection ?? object, assistant: object };
+}
+
+function liveResult({ previousWorkspace, ...page }: PageContextSnapshot) {
+  return { ...workspaceResult(page), live: true,
+    ...(previousWorkspace ? { previousWorkspace: workspaceResult(previousWorkspace) } : {}),
+    ...(page.workspace?.page === 'chat' && !previousWorkspace ? { message: 'The user is on Chat. No previous workspace page is available in this window.' } : {}),
+  };
 }
 
 function turnStartResult({ assistant, workspace }: PageContextPorts) {
   const path = assistant?.page || workspace?.page || 'chat';
   const tab = workspace?.section ?? null;
   const route = ['#/' + path, tab && 'tab=' + tab].filter(Boolean).join('?');
-  return { ...liveResult({ route, tab, workspace, assistant, visibleEntities: [] }), live: false };
+  return { ...liveResult({ route, tab, workspace: workspace ?? (path === 'chat' ? { page: 'chat' } : undefined), assistant, visibleEntities: [] }), live: false };
 }
 
 export function pageContextCommand<Scope>(readPorts: (scope: Scope | undefined) => PageContextPorts | undefined) {
   return {
     id: 'get_page_context',
-    description: 'Read the current workspace route, tab, selection and visible entities with IDs and revisions. Call when the user says “this file”, “current page” or “selected slide”, and after navigating. PDF and Library references still require chat access.',
+    description: 'Read the current workspace route, tab, selection and visible entities with IDs and revisions. On Chat, previousWorkspace is the last workspace page visited in this window, if known. Describe it as the previous page. Call when the user says “this file”, “current page” or “selected slide”, and after navigating. PDF and Library references still require chat access.',
     input: z.strictObject({}),
     example: {},
     risk: 'read' as const,

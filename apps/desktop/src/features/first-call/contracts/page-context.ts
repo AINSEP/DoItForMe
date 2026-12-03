@@ -18,7 +18,7 @@ export const libraryFilters = z.strictObject({
 });
 export type LibraryFilters = z.infer<typeof libraryFilters>;
 
-export const pageContextSnapshot = z.strictObject({
+const workspaceSnapshot = z.strictObject({
   route: z.string().max(320).regex(/^#\/[\w/?=&-]*$/u),
   tab: z.string().max(24).nullable(),
   workspace: workspaceContext.optional(), assistant: assistantContext.optional(),
@@ -26,4 +26,5 @@ export const pageContextSnapshot = z.strictObject({
   visibleEntities: z.array(contextEntity).max(30),
   libraryFilters: libraryFilters.optional(),
 });
+export const pageContextSnapshot = workspaceSnapshot.extend({ previousWorkspace: workspaceSnapshot.optional() });
 export type PageContextSnapshot = z.infer<typeof pageContextSnapshot>;
