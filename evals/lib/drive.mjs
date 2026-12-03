@@ -31,13 +31,14 @@ export async function confirmAppDialog({ page }) {
 
 /** Calls the renderer bridge (window.difm) the same way the app's own pages do, confirming any prompt it raises. */
 export async function bridge({ page, call, input }) {
-  const [ns, fn] = call.split('.');
+  const parts = call.split('.');
+  const fn = parts.pop();
   let done = false;
-  const pending = page.evaluate(async ({ ns, fn, input }) => {
-    const target = window.difm?.[ns];
-    if (!target || typeof target[fn] !== 'function') throw new Error(`No bridge call ${ns}.${fn}`);
+  const pending = page.evaluate(async ({ parts, fn, input }) => {
+    const target = parts.reduce((at, key) => at?.[key], window.difm);
+    if (!target || typeof target[fn] !== 'function') throw new Error(`No bridge call ${[...parts, fn].join('.')}`);
     return JSON.parse(JSON.stringify((await target[fn](input)) ?? null));
-  }, { ns, fn, input }).finally(() => { done = true; });
+  }, { parts, fn, input }).finally(() => { done = true; });
   pending.catch(() => {});
   while (!done) { await sleep(400); if (!done) await confirmAppDialog({ page }); }
   return pending;

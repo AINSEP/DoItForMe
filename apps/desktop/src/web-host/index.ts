@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { redactError } from '../contracts/redaction.ts';
 import { recoverWorkspaceRestore } from '../main/backups/restore.ts';
 import { readFileSync, realpathSync } from 'node:fs';
@@ -54,7 +55,9 @@ async function startWebHost({ appRoot, origin, port, userData, version, env }: {
   };
   try {
     await listen({ server, port });
+    const fixture = env['DIFM_DEV_MAIL_FIXTURE'];
     services = await startServices({
+      ...(fixture ? { mailFixture: JSON.parse(await readFile(fixture, 'utf8')) as unknown } : {}),
       ...browser, ipcMain: ipc.ipcMain, sender: ipc.sender, word: createWordProcess({}),
       userData, browserUrl: url, appVersion: version, bundledDir: path.join(appRoot, 'dist', 'agent-plugins'), browserWidgets: true,
       unshareableOrigin: origin.origin,
@@ -74,6 +77,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env }: {
 function runtimeEnvironment({ env }: { env: NodeJS.ProcessEnv }) {
   const runtime = { ...env };
   delete runtime['DIFM_AG_UI_EXTERNAL_TOKEN'];
+  delete runtime['DIFM_DEV_MAIL_FIXTURE'];
   return runtime;
 }
 

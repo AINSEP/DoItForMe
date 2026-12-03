@@ -1,3 +1,4 @@
+import { INBOX_TRIAGE_CHANNELS } from '../../contracts/inbox-triage.ts';
 import { loginChannel, loginsChanged } from '../../contracts/logins.ts';
 import { actionModeChannels } from '../../contracts/action-modes.ts';
 import { TRASH_CHANNELS } from '../../contracts/trash.ts';
@@ -77,6 +78,17 @@ function buildChatBridge({ call, subscribe, token }: BrowserTransport & { token:
 
 function buildTasksBridge({ call, subscribe }: BrowserTransport): DifmBridge['tasks'] {
   return {
+    triage: {
+      context: () => call({ channel: INBOX_TRIAGE_CHANNELS.context }),
+      list: (input) => call({ channel: INBOX_TRIAGE_CHANNELS.list, input }),
+      get: (input) => call({ channel: INBOX_TRIAGE_CHANNELS.get, input }),
+      refresh: () => call({ channel: INBOX_TRIAGE_CHANNELS.refresh }),
+      open: (input) => call({ channel: INBOX_TRIAGE_CHANNELS.open, input }),
+      openSource: (input) => call({ channel: INBOX_TRIAGE_CHANNELS.openSource, input }),
+      source: (input) => call({ channel: INBOX_TRIAGE_CHANNELS.source, input }),
+      update: (input) => call({ channel: INBOX_TRIAGE_CHANNELS.update, input }),
+      review: (input) => call({ channel: INBOX_TRIAGE_CHANNELS.review, input }),
+    },
     list: (input) => call({ channel: TASK_CHANNELS.list, input }),
     types: () => call({ channel: TASK_CHANNELS.types }),
     detail: (input) => call({ channel: TASK_CHANNELS.detail, input }),

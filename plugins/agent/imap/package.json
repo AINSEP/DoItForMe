@@ -1,0 +1,6 @@
+{
+  "name": "@difm/imap-mailbox",
+  "private": true,
+  "type": "module",
+  "main": "mailbox.mjs"
+}

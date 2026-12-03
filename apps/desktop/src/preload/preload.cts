@@ -230,6 +230,17 @@ const bridge: DifmBridge = {
     loadAsset: (input) => ipcRenderer.invoke('difm:pdf:load-asset', input),
   },
   tasks: {
+    triage: {
+      context: () => ipcRenderer.invoke('difm:triage:context'),
+      list: (input) => ipcRenderer.invoke('difm:triage:list', input),
+      get: (input) => ipcRenderer.invoke('difm:triage:get', input),
+      refresh: () => ipcRenderer.invoke('difm:triage:refresh'),
+      open: (input) => ipcRenderer.invoke('difm:triage:open', input),
+      openSource: (input) => ipcRenderer.invoke('difm:triage:open-source', input),
+      source: (input) => ipcRenderer.invoke('difm:triage:source', input),
+      update: (input) => ipcRenderer.invoke('difm:triage:update', input),
+      review: (input) => ipcRenderer.invoke('difm:triage:review', input),
+    },
     list: (input) => ipcRenderer.invoke('difm:tasks:list', input),
     types: () => ipcRenderer.invoke('difm:tasks:types'),
     detail: (input) => ipcRenderer.invoke('difm:tasks:detail', input),

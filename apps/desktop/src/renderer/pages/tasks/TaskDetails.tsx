@@ -7,6 +7,7 @@ import { Glyph } from '../../components/ShellChrome.tsx';
 import { TaskRunControls } from '../task-runner/TaskRunControls.tsx';
 import { displayStatus } from './TaskBoard.tsx';
 import { RecordBacklinks, TaskArtifactContent, TaskFieldValue } from '../notes/task-links.tsx';
+import { InboxTriageDetails } from './InboxTriage.tsx';
 import { TaskEditor } from './TaskEditor.tsx';
 import { TaskFiles } from '../library/TaskFiles.tsx';
 import type { LibrarySurface } from '../library/library-state.ts';
@@ -105,16 +106,26 @@ function TaskRemoval({ bridge, detail, onClose }: { bridge: TasksBridge; detail:
   </>;
 }
 
-export function TaskDetails({ id, bridge, types, onClose, library }: { library?: LibrarySurface; id: string; bridge: TasksBridge; types: readonly ListedTaskType[]; onClose: () => void }) {
+type TaskDetailsProps = { library?: LibrarySurface; id: string; bridge: TasksBridge; types: readonly ListedTaskType[]; onClose: () => void };
+
+export function TaskDetails({ id, bridge, types, onClose, library }: TaskDetailsProps) {
   const t = useT();
   const read = useCallback(() => bridge.detail({ id }), [bridge, id]);
   const { data: detail, error } = useTaskQuery({ bridge, read });
-  const [editing, setEditing] = useState(false);
   const type = types.find((entry) => entry.id === detail?.task.typeId);
-  const typeText = usePluginText(type?.i18n);
   const back = <button type="button" className="difm-button" onClick={onClose}><Glyph name="arrow-left-line" /> {t('Back to tasks')}</button>;
   if (error) return <div>{back}<p role="alert">{t(error)}</p></div>;
   if (!detail || !type) return <div>{back}<p role="status">{t('Loading task…')}</p></div>;
+  if (detail.task.typeId === 'email-triage' && bridge.triage) return <InboxTriageDetails tasks={bridge} triage={bridge.triage} id={id} />;
+  return <StandardTaskDetails {...{ detail, type, bridge, library, onClose, back }} />;
+}
+
+function StandardTaskDetails({ detail, type, bridge, library, onClose, back }: DetailPorts &
+  Pick<TaskDetailsProps, 'library' | 'onClose'> & { back: React.ReactNode }) {
+  const t = useT();
+  const typeText = usePluginText(type.i18n);
+  const [editing, setEditing] = useState(false);
+  const { id } = detail.task;
   return <section className="difm-card difm-task-section">
     <div className="difm-page-actions">{back}<button type="button" className="difm-button" disabled={detail.execution?.attempt?.state === 'running'} onClick={() => setEditing(true)}>{t('Edit task')}</button>
       <TaskRemoval bridge={bridge} detail={detail} onClose={onClose} />

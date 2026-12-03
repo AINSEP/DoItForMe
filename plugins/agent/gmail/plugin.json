@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "gmail",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Search and triage Gmail, read threads, and prepare or send replies through Do It For Me.",
   "keywords": ["email", "mail", "inbox", "draft replies"],
   "extensions": {
@@ -11,6 +11,10 @@
           "Search and triage Gmail, read threads, and prepare or send replies through Do It For Me.": "Busca y organiza mensajes en Gmail, lee conversaciones y prepara o envía respuestas desde Do It For Me.",
           "Connect Gmail": "Conectar Gmail",
           "Gmail OAuth client": "Cliente OAuth de Gmail",
+          "Save the Gmail OAuth client ID": "Guardar el ID de cliente OAuth de Gmail",
+          "Save the Gmail OAuth client secret": "Guardar el secreto de cliente OAuth de Gmail",
+          "Enter the client ID from Google Auth Platform → Clients.": "Introduce el ID de cliente de Google Auth Platform → Clientes.",
+          "Enter the client secret from Google Auth Platform → Clients.": "Introduce el secreto de cliente de Google Auth Platform → Clientes.",
           "Add your Google Desktop OAuth client under Gmail OAuth client in Secrets, then sign in to the Gmail account you want to use. Sending requires approval.": "Añade el cliente OAuth de escritorio de Google en Cliente OAuth de Gmail, dentro de Secretos. Después inicia sesión en la cuenta de Gmail que quieras usar. Los envíos requieren aprobación.",
           "inbox-triage": "Organizar la bandeja de entrada",
           "draft-reply": "Redactar una respuesta"
@@ -35,6 +39,7 @@
           "label": "Gmail OAuth client secret",
           "category": "general",
           "intro": "Use the client secret for the same Google Cloud Desktop app OAuth client.",
+          "keyHint": "Enter the client secret from Google Auth Platform → Clients.",
           "saveKind": "api",
           "baseUrl": "https://oauth2.googleapis.com"
         }

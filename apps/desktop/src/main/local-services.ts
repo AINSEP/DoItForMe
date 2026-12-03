@@ -1,3 +1,4 @@
+import { registerInboxTriage } from './plugins/inbox-triage.ts';
 import { bindEmbeddedEditors, type EmbeddedSources } from './views/embedded.ts';
 import { createRecords } from './records/store.ts';
 import { TRASH_CHANNELS } from '../contracts/trash.ts';
@@ -155,6 +156,7 @@ type ServicePorts = {
   shell: Pick<Shell, 'openExternal'>;
   word: Parameters<typeof wireDesktopNotes>[0]['word'];
   browserWidgets?: boolean;
+  mailFixture?: unknown;
   protocol: Parameters<typeof registerDesktopLibrary>[0]['protocol'];
   notification: NotificationHost;
   background?: ReturnType<typeof bindBackgroundResidency>['attach'];
@@ -539,6 +541,8 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   await packages.ready;
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   registerCommandIpc({ commands, ipcMain, assertSender });
+  await registerInboxTriage({ db, tasks, packages, secrets, pluginRefs, commands, assertSender, ipcMain,
+    shell: ports.shell, fixture: ports.mailFixture, gmailToken: () => mcp.managedBearer({ pluginId: 'gmail', server: 'gmail' }) });
   const activity = wireActivity({ db, registry, ipcMain, assertSender });
   const browser = await integrations.startBrowser();
   const computer = await wireComputerControl({ ports, integrations, registry, assertSender, readyRuntime });

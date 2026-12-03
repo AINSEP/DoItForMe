@@ -75,10 +75,12 @@ export async function buildApp({ repo, logFile, timeoutMs = 900_000, log = () =>
 }
 
 /** Starts the built web host (dist/web/web-host) with `dataDir` on `port`; returns its PID and URL. */
-export async function startHost({ repo, port, dataDir, logFile, timeoutMs = 300_000, log = () => {} }) {
+export async function startHost({ repo, port, dataDir, logFile, mailFixture, timeoutMs = 300_000, log = () => {} }) {
   if (port === FORBIDDEN_PORT) throw new Error(`Port ${FORBIDDEN_PORT} belongs to the owner. Pick another port.`);
   if (await portBusy(port)) throw new Error(`Port ${port} is already in use. Stop whatever runs there first; the evals never kill unknown processes.`);
   const env = { ...process.env, DIFM_USER_DATA_DIR: dataDir, DIFM_DEV_PORT: String(port), DIFM_DEV_OPEN: '0', DIFM_REUSE_RENDERER: '0' };
+  if (mailFixture) env.DIFM_DEV_MAIL_FIXTURE = mailFixture;
+  else delete env.DIFM_DEV_MAIL_FIXTURE;
   const child = launch({ command: process.execPath, args: ['--disable-warning=ExperimentalWarning', 'dist/web/web-host/index.js'], cwd: path.join(repo, 'apps', 'desktop'), env, logFile });
   log(`  app host PID ${child.pid}, data ${dataDir}`);
   await waitFor({ child, test: ({ text }) => text.includes(`listening at http://localhost:${port}`), timeoutMs, logFile, what: 'The app host', log });

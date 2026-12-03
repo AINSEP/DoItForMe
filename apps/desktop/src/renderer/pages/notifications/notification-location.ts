@@ -10,7 +10,7 @@ function readHash() {
   return window.location.hash;
 }
 
-export function useNotificationParameter({ key }: { key: 'task' | 'run' | 'phoneRun' }) {
+export function useNotificationParameter({ key }: { key: 'task' | 'run' | 'phoneRun' | 'tab' }) {
   const hash = useSyncExternalStore(subscribe, readHash);
   return new URLSearchParams(hash.split('?')[1]).get(key) ?? undefined;
 }

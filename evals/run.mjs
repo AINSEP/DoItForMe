@@ -68,6 +68,10 @@ log(`${runs.length} runs (${tier} tier, ${opt['shared-data'] ? 'one shared data 
 // The app resolves its data dir with realpath; the Codex session filter compares against it.
 async function makeDataDir(dir) { await mkdir(dir, { recursive: true }); return realpathSync(dir); }
 
+if (opt['shared-data'] && runs.some(({ c }) => !c.skip && c.mailFixture)) {
+  throw new Error('Run the mailbox fixture cases with a fresh data directory per case.');
+}
+
 let host;
 let chromium;
 const attempts = [];
@@ -82,7 +86,7 @@ process.once('SIGINT', () => { void stop().then(() => process.exit(130)); });
 async function settle({ page }) {
   await page.keyboard.press('Escape').catch(() => {});
   // A fresh data dir starts on the workspace setup screen; skip it the way a user would.
-  for (const name of [/^Skip( for now| setup)?$/i, /^(Get started|Start|Done|Finish)$/i]) {
+  for (const name of [/^(Set up later|Skip( for now| setup)?)$/i, /^(Get started|Start|Done|Finish)$/i]) {
     const b = page.getByRole('button', { name }).first();
     if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(800); }
   }
@@ -228,7 +232,8 @@ try {
       let page;
       try {
         const dataDir = await makeDataDir(path.join(caseDir, 'data'));
-        host = await startHost({ repo, port, dataDir, logFile: path.join(caseDir, 'host.log'), log });
+        const mailFixture = r.c.mailFixture ? path.join(fixturesDir, r.c.mailFixture) : undefined;
+        host = await startHost({ repo, port, dataDir, logFile: path.join(caseDir, 'host.log'), log, mailFixture });
         ({ context, page } = await openApp({ url: host.url }));
         attempts.push(await runOne({ page, dataDir, ...r }));
       } catch (e) {

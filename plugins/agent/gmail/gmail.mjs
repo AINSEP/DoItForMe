@@ -4,8 +4,8 @@ delete process.env.DIFM_MCP_ACCESS_TOKEN;
 
 export class MailError extends Error {}
 
-export async function gmail({ path, query, method = 'GET', body }) {
-  if (!accessToken) throw new MailError('Connect Gmail through the Do It For Me plugin card.');
+export async function gmail({ path, query, method = 'GET', body, token = accessToken, signal }) {
+  if (!token) throw new MailError('Connect Gmail through the Do It For Me plugin card.');
   const url = new URL(path, api);
   for (const [key, value] of Object.entries(query ?? {})) {
     for (const item of Array.isArray(value) ? value : [value]) {
@@ -13,8 +13,8 @@ export async function gmail({ path, query, method = 'GET', body }) {
     }
   }
   const response = await fetch(url, {
-    method, redirect: 'error', signal: AbortSignal.timeout(8_000),
-    headers: { Authorization: `Bearer ${accessToken}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    method, redirect: 'error', signal: AbortSignal.any([AbortSignal.timeout(8_000), ...(signal ? [signal] : [])]),
+    headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   if (!response.ok) {

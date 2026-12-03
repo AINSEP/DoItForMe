@@ -11,6 +11,7 @@ import { useNotificationParameter } from '../notifications/notification-location
 import { TaskControls, TaskResults } from './TaskBoard.tsx';
 import type { PhoneRunsBridge } from '../../../contracts/phone-runs.ts';
 import { PhoneRunList, PhoneRunPage } from './PhoneRuns.tsx';
+import { InboxTriageQueue } from './InboxTriage.tsx';
 import { TaskDetails } from './TaskDetails.tsx';
 import { TaskEditor } from './TaskEditor.tsx';
 import { TaskReferences } from './TaskReferences.tsx';
@@ -36,7 +37,8 @@ function useTasksView({ bridge, inbox, typeId, linkedTask }: Props) {
   const selectedType = typeId ?? typeFilter;
   const read = useCallback(() => {
     const parsed = taskStatus.safeParse(status);
-    return bridge.list({ inbox, ...(selectedType ? { typeId: selectedType } : {}), ...(parsed.success ? { status: parsed.data } : {}) });
+    return bridge.list({ inbox, ...(selectedType ? { typeId: selectedType } : {}), ...(parsed.success ? { status: parsed.data } : {}) })
+      .then((rows) => inbox && bridge.triage ? rows.filter(({ typeId }) => typeId !== 'email-triage') : rows);
   }, [bridge, inbox, selectedType, status]);
   const list = useTaskQuery({ bridge, read });
   return { status, setStatus, typeFilter, setTypeFilter, board, setBoard, selected, setSelected, mode, setMode, selectedType, list };
@@ -68,8 +70,8 @@ function TaskView({ bridge, types, inbox, typeId, library, linkedTask, phoneRuns
   const view = useTasksView({ bridge, types, inbox, typeId, linkedTask });
   const type = types.find(({ id }) => id === typeId);
   const filterType = types.find(({ id }) => id === view.selectedType);
-  const available = types.filter(({ id, enabled }) => enabled && (!typeId || id === typeId));
-  const createTypes = filterType?.enabled ? [filterType] : available;
+  const available = types.filter(({ id, enabled }) => id !== 'email-triage' && enabled && (!typeId || id === typeId));
+  const createTypes = filterType?.enabled && filterType.id !== 'email-triage' ? [filterType] : available;
   const closeMode = () => view.setMode(undefined);
   const closeDetail = () => {
     if (linkedTask) window.location.hash = window.location.hash.split('?')[0] ?? '';
@@ -78,13 +80,21 @@ function TaskView({ bridge, types, inbox, typeId, library, linkedTask, phoneRuns
   if (view.selected) return <TaskDetails library={library} key={view.selected} id={view.selected} types={types} bridge={bridge} onClose={closeDetail} />;
   if (view.mode === 'references') return <TaskReferences bridge={bridge} typeId={filterType?.id} onClose={closeMode} />;
   return <>
-    <TaskWorkspace phoneRuns={phoneRuns} bridge={bridge} types={types} inbox={inbox} type={type} filterType={filterType} view={view}
+    <TaskWorkspace phoneRuns={phoneRuns} bridge={bridge} types={visibleTypes({ types, inbox, bridge })} inbox={inbox} type={type} filterType={filterType} view={view}
       canCreate={Boolean(createTypes.length)} />
     {view.mode === 'new' && <TaskEditor bridge={bridge} types={createTypes} onClose={closeMode} onSave={(id) => {
       closeMode();
       view.setSelected(id);
     }} />}
   </>;
+}
+
+function visibleTypes({ types, inbox, bridge }: Pick<Props, 'inbox' | 'bridge' | 'types'>) {
+  return inbox && bridge.triage ? types.filter(({ id }) => id !== 'email-triage') : types;
+}
+
+function TaskInboxEmail({ inbox, bridge }: Pick<Props, 'inbox' | 'bridge'>) {
+  return inbox && bridge.triage ? <InboxTriageQueue tasks={bridge} triage={bridge.triage} /> : null;
 }
 
 function TaskWorkspace({ phoneRuns, bridge, types, inbox, type, filterType, view, canCreate }: Omit<Props, 'typeId'> & {
@@ -94,6 +104,7 @@ function TaskWorkspace({ phoneRuns, bridge, types, inbox, type, filterType, view
   const t = useT();
   return <div className="difm-page difm-task-page">
     <TaskPageHeader inbox={inbox} type={type} canCreate={canCreate} onNew={() => view.setMode('new')} onReferences={() => view.setMode('references')} />
+    <TaskInboxEmail inbox={inbox} bridge={bridge} />
     {inbox && <ActionRunModes />}
     {inbox && phoneRuns && <PhoneRunList bridge={phoneRuns} />}
     <TaskTypeNotice types={types} type={type} inbox={inbox} />

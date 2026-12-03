@@ -1555,7 +1555,17 @@
     },
     "route /work-inbox": {
       "tools": [
-        "list_tasks"
+        "list_tasks",
+        "triage.context",
+        "triage.list",
+        "triage.refresh",
+        "triage.open",
+        "mailbox.accounts",
+        "mailbox.list",
+        "mailbox.read",
+        "triage.upsert",
+        "ui.open_keys",
+        "navigation.open"
       ]
     },
     "route /work-inbox?phoneRun=:id": {
@@ -1563,8 +1573,53 @@
     },
     "route /work-inbox?task=:id": {
       "tools": [
-        "read_task"
+        "read_task",
+        "triage.get",
+        "triage.open"
       ]
+    },
+    "route /work-inbox?task=:id&tab=:tab": {
+      "tools": [
+        "triage.open",
+        "triage.get",
+        "triage.source",
+        "triage.openSource",
+        "triage.update",
+        "triage.review"
+      ]
+    },
+    "route /work-inbox?tab=reviewed": {
+      "tools": [
+        "triage.open",
+        "triage.list"
+      ]
+    },
+    "ipc difm:triage:context": {
+      "tools": ["triage.context"]
+    },
+    "ipc difm:triage:list": {
+      "tools": ["triage.list"]
+    },
+    "ipc difm:triage:get": {
+      "tools": ["triage.get"]
+    },
+    "ipc difm:triage:refresh": {
+      "tools": ["triage.refresh"]
+    },
+    "ipc difm:triage:open": {
+      "tools": ["triage.open"]
+    },
+    "ipc difm:triage:open-source": {
+      "tools": ["triage.openSource"]
+    },
+    "ipc difm:triage:source": {
+      "tools": ["triage.source"]
+    },
+    "ipc difm:triage:update": {
+      "tools": ["triage.update"]
+    },
+    "ipc difm:triage:review": {
+      "tools": ["triage.review"]
     },
     "route /secrets?tab=saved": {
       "note": "Starts a human-only credential card. Chat cannot retrieve the value.",

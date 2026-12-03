@@ -58,7 +58,13 @@ export function bindDesktopMcp({ db, userData, appVersion, packages, dialog, win
   const ready = packages.ready.then(() => {
     for (const plugin of packages.listBundled()) mcp.reconcilePlugin({ id: plugin.id, servers: plugin.mcpServers });
   }).catch(() => console.warn('[difm] Could not reconcile bundled plugin connections.'));
-  return { ...mcp, callPlugin: call, refreshPluginSessions: call.refresh, close: async () => { await ready; await adapter.close(); await Promise.all([mcp.close(), call.close()]); } };
+  const managedBearer = ({ pluginId, server }: { pluginId: string; server: string }) => {
+    const plugin = packages.find({ id: pluginId });
+    const { config, managedStdio } = plugin?.mcpServers.find(({ name }) => name === server) ?? {};
+    if (!plugin?.bundled || !plugin.enabled || !config || !managedStdio) return Promise.resolve(undefined);
+    return managed.bearer({ id: pluginServerId({ pluginId, server }), pluginId, config, managedStdio });
+  };
+  return { ...mcp, managedBearer, callPlugin: call, refreshPluginSessions: call.refresh, close: async () => { await ready; await adapter.close(); await Promise.all([mcp.close(), call.close()]); } };
 }
 
 function combineMcpAdapters({ hosted, managed, managedConfigured, confirmCall }: {

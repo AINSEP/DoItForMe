@@ -63,12 +63,36 @@ function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<
     } }),
     createReviewed: ({ input, record }: { input: Parameters<typeof writes.create>[0]['input']; record: (input: { task: ReturnType<typeof writes.create> }) => void }) =>
       write({ work: () => { const task = writes.create({ input, actor: 'user' }); record({ task }); return task; } }),
-    editDraft: (input: Parameters<typeof activity.artifacts.edit>[0]) => write({ work: () => {
+    editDraft: ({ actor = 'user', ...input }: Parameters<typeof activity.artifacts.edit>[0] & { actor?: Actor }) => write({ work: () => {
       guard.draft({ id: input.id });
       const { taskId, kind } = activity.artifacts.edit(input);
-      activity.log({ id: taskId, actor: 'user', message: `Draft edited: ${kind}.` });
+      activity.log({ id: taskId, actor, message: `Draft edited: ${kind}.` });
     } }),
   };
+}
+
+function bindTransactions({ db, changed }: Pick<Ports, 'db' | 'changed'>) {
+  let taskTransaction = false;
+  const write = <T,>({ work }: { work: () => T }): T => {
+    if (taskTransaction) return work();
+    let completed!: T;
+    sqliteTransaction({ db, work: () => { completed = work(); } });
+    changed();
+    return completed;
+  };
+  const writeDraft: typeof write = ({ work }) => {
+    if (!db.isTransaction) return write({ work });
+    const result = work();
+    changed();
+    return result;
+  };
+  const transaction = <T,>(work: () => T) => write({ work: () => {
+    if (taskTransaction) return work();
+    taskTransaction = true;
+    try { return work(); }
+    finally { taskTransaction = false; }
+  } });
+  return { write, writeDraft, transaction };
 }
 
 export function createTaskService({ db, pluginState, changed }: Ports, { newId = randomUUID, now = () => new Date().toISOString() } = {}) {
@@ -81,24 +105,14 @@ export function createTaskService({ db, pluginState, changed }: Ports, { newId =
   const references = createTaskReferences({ db, now });
   const writes = bindTaskWrites({ types, records, newId, now, readSteps: activity.steps.list,
     initializeSteps: activity.steps.initialize, log: activity.log });
-  const write = <T,>({ work }: { work: () => T }): T => {
-    let completed!: T;
-    sqliteTransaction({ db, work: () => { completed = work(); } });
-    changed();
-    return completed;
-  };
-  const writeDraft: typeof write = ({ work }) => {
-    if (!db.isTransaction) return write({ work });
-    const result = work();
-    changed();
-    return result;
-  };
+  const { write, writeDraft, transaction } = bindTransactions({ db, changed });
   const typeFor = ({ id, actor }: Id & { actor: Actor }) => {
     const { typeId } = records.get({ id });
     return actor === 'agent' ? types.requireEnabled({ id: typeId }) : types.get({ id: typeId });
   };
   return {
     runner,
+    transaction,
     importTrackerRows: ({ rows }: { rows: readonly TrackerTask[] }) => write({ work: () => importTrackerRows({ writes, activity, rows }) }),
     types,
     references,

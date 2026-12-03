@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "imap",
+  "version": "1.0.0",
+  "description": "Read recent mail over TLS for the Work Inbox.",
+  "extensions": {
+    "difm": {
+      "displayName": "IMAP",
+      "desktopGuidance": "For IMAP setup, enable the IMAP plugin and request the secure card with secrets.requestCredential and {pluginId: imap, target: accounts}. The user enters their server settings and app passwords in the card. Use mailbox.accounts, mailbox.list, and mailbox.read after setup.",
+      "credentialCards": [{
+        "target": "accounts",
+        "title": "IMAP accounts",
+        "label": "IMAP account settings",
+        "category": "general",
+        "saveKind": "api",
+        "baseUrl": "https://imap.difm.invalid",
+        "intro": "Enter a JSON array of up to eight IMAP accounts. Use a TLS host and an app password where your provider offers one.",
+        "keyHint": "Each account needs host, user, and password. Port is optional and defaults to 993."
+      }],
+      "i18n": {
+        "es": {
+          "Read recent mail over TLS for the Work Inbox.": "Lee correo reciente mediante TLS para la bandeja de trabajo.",
+          "IMAP accounts": "Cuentas IMAP",
+          "IMAP account settings": "Configuración de cuentas IMAP",
+          "Enter a JSON array of up to eight IMAP accounts. Use a TLS host and an app password where your provider offers one.": "Introduce una lista JSON de hasta ocho cuentas IMAP. Usa un servidor TLS y una contraseña de aplicación si tu proveedor la ofrece.",
+          "Each account needs host, user, and password. Port is optional and defaults to 993.": "Cada cuenta necesita host, user y password. El puerto es opcional y el valor predeterminado es 993."
+        }
+      }
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import type { InboxTriageBridge } from './inbox-triage.ts';
 import { z } from 'zod';
 import type { PluginCatalogs } from './plugin-i18n.ts';
 import type { TrackerPreview, TrackerResult } from './tracker.ts';
@@ -79,6 +80,7 @@ export const TASK_CHANNELS = {
 } as const;
 
 export interface TasksBridge {
+  triage?: InboxTriageBridge;
   remove?: (input: { id: string }) => Promise<void>;
   types: () => Promise<ListedTaskType[]>;
   list: (input: z.infer<typeof taskListInput>) => Promise<Task[]>;
