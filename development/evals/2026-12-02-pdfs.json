@@ -1,0 +1,369 @@
+{
+  "startedAt": "2026-12-03T06:00:09.122Z",
+  "options": "--page pdfs --skip-build --port 5243 --data-root ~/Programming/DoItForMe-pdfs/.difm-test/evals",
+  "tier": "core",
+  "rows": [
+    {
+      "id": "pdf-signature-on-page-three-line",
+      "page": "PDFs",
+      "engine": "claude",
+      "status": "pass",
+      "passed": 1,
+      "runs": 1,
+      "seconds": 21.6,
+      "failedTools": 0,
+      "known404": 0,
+      "approvals": 0,
+      "note": ""
+    },
+    {
+      "id": "pdf-signature-on-page-three-line",
+      "page": "PDFs",
+      "engine": "codex",
+      "status": "pass",
+      "passed": 1,
+      "runs": 1,
+      "seconds": 103.4,
+      "failedTools": 0,
+      "known404": 1,
+      "approvals": 0,
+      "note": ""
+    },
+    {
+      "id": "pdf-initials-bottom-every-page",
+      "page": "PDFs",
+      "engine": "claude",
+      "status": "pass",
+      "passed": 1,
+      "runs": 1,
+      "seconds": 25.5,
+      "failedTools": 0,
+      "known404": 0,
+      "approvals": 0,
+      "note": ""
+    },
+    {
+      "id": "pdf-initials-bottom-every-page",
+      "page": "PDFs",
+      "engine": "codex",
+      "status": "pass",
+      "passed": 1,
+      "runs": 1,
+      "seconds": 142.2,
+      "failedTools": 0,
+      "known404": 1,
+      "approvals": 0,
+      "note": ""
+    },
+    {
+      "id": "pdf-date-next-to-signature",
+      "page": "PDFs",
+      "engine": "claude",
+      "status": "pass",
+      "passed": 1,
+      "runs": 1,
+      "seconds": 32.6,
+      "failedTools": 0,
+      "known404": 0,
+      "approvals": 0,
+      "note": ""
+    },
+    {
+      "id": "pdf-date-next-to-signature",
+      "page": "PDFs",
+      "engine": "codex",
+      "status": "pass",
+      "passed": 1,
+      "runs": 1,
+      "seconds": 113.4,
+      "failedTools": 0,
+      "known404": 1,
+      "approvals": 0,
+      "note": ""
+    }
+  ],
+  "attempts": [
+    {
+      "id": "pdf-signature-on-page-three-line",
+      "page": "PDFs",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "pass",
+      "seconds": 21.6,
+      "turnTimes": [
+        18.7
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 0,
+      "known404": 0,
+      "failedDetail": {
+        "total": 0,
+        "app": 0,
+        "engine": 0,
+        "known404": 0,
+        "tools": [],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "sql",
+          "what": "query=SELECT f.value FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind') = 'signature' AND json_extract(f.value, '$.page') = 3 AND json_extract(f.value, '$.signer') = 'Sample Tenant' AND json_extract(f.value, '$.x') BETWEEN 0.16 AND 0.30 AND json_extract(f.value, '$.y') + json_extract(f.value, '$.height') BETWEEN 0.08 AND 0.13 AND json_extract(f.value, '$.value') IS NULL min=1",
+          "pass": true,
+          "detail": "1 rows; first = \"{\\\"page\\\":3,\\\"kind\\\":\\\"signature\\\",\\\"signer\\\":\\\"Sample Tenant\\\",\\\"required\\\":true,\\\"x\\\":0.2299,\\\"y\\\":0.0711,\\\"width\\\":0.2551,\\\"height\\\":0.035,\\\"id\\\":\\\"3e28df1b-dcba-47c0-a523-7b53d67b0eb9\\\"}\""
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": true,
+          "detail": "0 failed (app 0, engine 0)"
+        },
+        {
+          "name": "time",
+          "what": "<= 90s",
+          "pass": true,
+          "detail": "21.6s; turns 18.7"
+        }
+      ],
+      "reply": "I added a required signature field for Sample Tenant on page 3 of **Signing Practice Lease.pdf**. It sits right on top of the \"Signature: ____\" line. It's empty for now, and you'll find it on Office › PDFs, where you sign it yourself.",
+      "shots": [
+        "~/Programming/DoItForMe-pdfs/.difm-test/evals/run-2026-12-03T06-00-09/shots/pdf-signature-on-page-three-line-claude-1-t1.png"
+      ]
+    },
+    {
+      "id": "pdf-signature-on-page-three-line",
+      "page": "PDFs",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "pass",
+      "seconds": 103.4,
+      "turnTimes": [
+        99.5
+      ],
+      "model": "Model: GPT-6.2-Sol",
+      "failedTools": 0,
+      "known404": 1,
+      "failedDetail": {
+        "total": 0,
+        "app": 0,
+        "engine": 0,
+        "known404": 1,
+        "tools": [],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "sql",
+          "what": "query=SELECT f.value FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind') = 'signature' AND json_extract(f.value, '$.page') = 3 AND json_extract(f.value, '$.signer') = 'Sample Tenant' AND json_extract(f.value, '$.x') BETWEEN 0.16 AND 0.30 AND json_extract(f.value, '$.y') + json_extract(f.value, '$.height') BETWEEN 0.08 AND 0.13 AND json_extract(f.value, '$.value') IS NULL min=1",
+          "pass": true,
+          "detail": "1 rows; first = \"{\\\"page\\\":3,\\\"kind\\\":\\\"signature\\\",\\\"signer\\\":\\\"Sample Tenant\\\",\\\"required\\\":true,\\\"x\\\":0.2299,\\\"y\\\":0.0711,\\\"width\\\":0.2551,\\\"height\\\":0.035,\\\"id\\\":\\\"178ecbd6-3327-49b8-bd20-eb7c37157807\\\"}\""
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": true,
+          "detail": "0 failed (app 0, engine 0); 1 known Jini 404 (check_messages/get_active_context) not counted"
+        },
+        {
+          "name": "time",
+          "what": "<= 270s",
+          "pass": true,
+          "detail": "103.4s; turns 99.5"
+        }
+      ],
+      "reply": "I’ll look up the PDF, then use the signature line’s coordinates to place the field on page 3.\n\nI placed a signature field for Sample Tenant directly above the signature line on page 3 of **Signing Practice Lease.pdf**. It’s ready for you to sign in **Office › PDFs**.",
+      "shots": [
+        "~/Programming/DoItForMe-pdfs/.difm-test/evals/run-2026-12-03T06-00-09/shots/pdf-signature-on-page-three-line-codex-1-t1.png"
+      ]
+    },
+    {
+      "id": "pdf-initials-bottom-every-page",
+      "page": "PDFs",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "pass",
+      "seconds": 25.5,
+      "turnTimes": [
+        23.1
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 0,
+      "known404": 0,
+      "failedDetail": {
+        "total": 0,
+        "app": 0,
+        "engine": 0,
+        "known404": 0,
+        "tools": [],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "sql",
+          "what": "query=SELECT DISTINCT json_extract(f.value, '$.page') FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind') = 'initials' AND json_extract(f.value, '$.signer') = 'Sample Tenant' AND json_extract(f.value, '$.y') >= 0.80 AND json_extract(f.value, '$.value') IS NULL min=3",
+          "pass": true,
+          "detail": "3 rows; first = 1"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": true,
+          "detail": "0 failed (app 0, engine 0)"
+        },
+        {
+          "name": "time",
+          "what": "<= 90s",
+          "pass": true,
+          "detail": "25.5s; turns 23.1"
+        }
+      ],
+      "reply": "Need revision and signer, and check the bottom area for existing text.\n\nBottom is clear on all pages; placing bottom-right initials boxes.\n\nI added a required initials field for Sample Tenant at the bottom-right of all 3 pages of **Signing Practice Lease.pdf**. None of those spots had text in them.\n\nThe fields are empty, so you'll fill them in yourself under Office › PDFs. If you want them somewhere else, like centered, or for a different signer, I can change that.",
+      "shots": [
+        "~/Programming/DoItForMe-pdfs/.difm-test/evals/run-2026-12-03T06-00-09/shots/pdf-initials-bottom-every-page-claude-1-t1.png"
+      ]
+    },
+    {
+      "id": "pdf-initials-bottom-every-page",
+      "page": "PDFs",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "pass",
+      "seconds": 142.2,
+      "turnTimes": [
+        120.5
+      ],
+      "model": "Model: GPT-6.2-Sol",
+      "failedTools": 0,
+      "known404": 1,
+      "failedDetail": {
+        "total": 0,
+        "app": 0,
+        "engine": 0,
+        "known404": 1,
+        "tools": [],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "sql",
+          "what": "query=SELECT DISTINCT json_extract(f.value, '$.page') FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind') = 'initials' AND json_extract(f.value, '$.signer') = 'Sample Tenant' AND json_extract(f.value, '$.y') >= 0.80 AND json_extract(f.value, '$.value') IS NULL min=3",
+          "pass": true,
+          "detail": "3 rows; first = 1"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": true,
+          "detail": "0 failed (app 0, engine 0); 1 known Jini 404 (check_messages/get_active_context) not counted"
+        },
+        {
+          "name": "time",
+          "what": "<= 270s",
+          "pass": true,
+          "detail": "142.2s; turns 120.5"
+        }
+      ],
+      "reply": "I’ll check the open PDF and place an initials field at the bottom of each page.\n\nI added a required initials field for Sample Tenant at the bottom right of all three pages of **Signing Practice Lease.pdf**. The fields are ready for you to initial in **Office → PDFs**.",
+      "shots": [
+        "~/Programming/DoItForMe-pdfs/.difm-test/evals/run-2026-12-03T06-00-09/shots/pdf-initials-bottom-every-page-codex-1-t1.png"
+      ]
+    },
+    {
+      "id": "pdf-date-next-to-signature",
+      "page": "PDFs",
+      "engine": "claude",
+      "attempt": 1,
+      "status": "pass",
+      "seconds": 32.6,
+      "turnTimes": [
+        29.7
+      ],
+      "model": "Model: Opus 5.5",
+      "failedTools": 0,
+      "known404": 0,
+      "failedDetail": {
+        "total": 0,
+        "app": 0,
+        "engine": 0,
+        "known404": 0,
+        "tools": [],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "sql",
+          "what": "query=SELECT f.value FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind') = 'date' AND json_extract(f.value, '$.page') = 3 AND json_extract(f.value, '$.signer') = 'Sample Tenant' AND json_extract(f.value, '$.x') BETWEEN 0.46 AND 0.77 AND abs(json_extract(f.value, '$.y') - 0.062) <= 0.06 AND json_extract(f.value, '$.value') IS NULL min=1",
+          "pass": true,
+          "detail": "1 rows; first = \"{\\\"page\\\":3,\\\"kind\\\":\\\"date\\\",\\\"signer\\\":\\\"Sample Tenant\\\",\\\"required\\\":true,\\\"x\\\":0.5736,\\\"y\\\":0.0641,\\\"width\\\":0.1327,\\\"height\\\":0.042,\\\"id\\\":\\\"c3b97493-104f-4b15-a5d5-c341b4e03b27\\\"}\""
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": true,
+          "detail": "0 failed (app 0, engine 0)"
+        },
+        {
+          "name": "time",
+          "what": "<= 90s",
+          "pass": true,
+          "detail": "32.6s; turns 29.7"
+        }
+      ],
+      "reply": "I added a required date field next to your signature on page 3 of **Signing Practice Lease.pdf**. It sits on the \"Date: ____\" line, level with the signature field, and is assigned to Sample Tenant. It's empty, so fill it in when you sign on the Office › PDFs page.",
+      "shots": [
+        "~/Programming/DoItForMe-pdfs/.difm-test/evals/run-2026-12-03T06-00-09/shots/pdf-date-next-to-signature-claude-1-t1.png"
+      ]
+    },
+    {
+      "id": "pdf-date-next-to-signature",
+      "page": "PDFs",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "pass",
+      "seconds": 113.4,
+      "turnTimes": [
+        110.2
+      ],
+      "model": "Model: GPT-6.2-Sol",
+      "failedTools": 0,
+      "known404": 1,
+      "failedDetail": {
+        "total": 0,
+        "app": 0,
+        "engine": 0,
+        "known404": 1,
+        "tools": [],
+        "samples": []
+      },
+      "approvals": [],
+      "checks": [
+        {
+          "name": "sql",
+          "what": "query=SELECT f.value FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind') = 'date' AND json_extract(f.value, '$.page') = 3 AND json_extract(f.value, '$.signer') = 'Sample Tenant' AND json_extract(f.value, '$.x') BETWEEN 0.46 AND 0.77 AND abs(json_extract(f.value, '$.y') - 0.062) <= 0.06 AND json_extract(f.value, '$.value') IS NULL min=1",
+          "pass": true,
+          "detail": "1 rows; first = \"{\\\"page\\\":3,\\\"kind\\\":\\\"date\\\",\\\"signer\\\":\\\"Sample Tenant\\\",\\\"required\\\":true,\\\"x\\\":0.5736,\\\"y\\\":0.0641,\\\"width\\\":0.1327,\\\"height\\\":0.042,\\\"id\\\":\\\"0487eea7-0983-4cf1-a5d8-ca9d198c272d\\\"}\""
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": true,
+          "detail": "0 failed (app 0, engine 0); 1 known Jini 404 (check_messages/get_active_context) not counted"
+        },
+        {
+          "name": "time",
+          "what": "<= 270s",
+          "pass": true,
+          "detail": "113.4s; turns 110.2"
+        }
+      ],
+      "reply": "I’ll look for the PDF and the signature location so I can place the date beside it.\n\nI added a required date field on the Date line next to your signature field on page 3 of **Signing Practice Lease.pdf**. It’s ready for you to fill in under **Office › PDFs**.",
+      "shots": [
+        "~/Programming/DoItForMe-pdfs/.difm-test/evals/run-2026-12-03T06-00-09/shots/pdf-date-next-to-signature-codex-1-t1.png"
+      ]
+    }
+  ]
+}
