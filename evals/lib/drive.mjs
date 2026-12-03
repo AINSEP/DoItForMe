@@ -134,7 +134,9 @@ async function waitTurn({ page, sec, autoApprove, secret, deadline, approvals, l
     } else {
       for (const b of await findButtons({ page, pattern: APPROVE })) approvals.push({ kind: 'shown', button: b.name, text: b.text });
     }
-    const busy = (await sec.getByRole('button', { name: /^(Stop|Detener)(?! using| el uso)/ }).count()) > 0;
+    // The composer renders this control only during a run. Other buttons, such as Stop playback,
+    // can remain visible after the reply and their labels vary with the workspace language.
+    const busy = await sec.locator('button.jini-composer-send--stop').isVisible();
     if (busy) { sawBusy = true; idle = 0; } else idle++;
     if ((sawBusy && idle >= 3) || (!sawBusy && idle >= 20)) return { timedOut: false };
   }
