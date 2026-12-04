@@ -129,12 +129,12 @@ function FindHighlights({ items }: { items: PdfFindMatch[] }) {
   </div>;
 }
 
-export type PdfViewerNavigation = { revision?: number; overlay?: (page: number) => ReactNode };
+export type PdfViewerNavigation = { revision?: number; overlay?: (page: number) => ReactNode; signingTools?: ReactNode };
 
 type PdfPagesProps = PdfViewerNavigation & { doc: Document; searchable: boolean; bridge: PdfBridge; id: string; view: PdfView };
 
-function PdfToolbar({ page, pageCount, view, searchable, findButton }: {
-  page: number; pageCount: number; view: PdfView; searchable: boolean; findButton: React.RefObject<HTMLButtonElement | null>;
+function PdfToolbar({ page, pageCount, view, searchable, findButton, signingTools }: {
+  page: number; pageCount: number; view: PdfView; searchable: boolean; findButton: React.RefObject<HTMLButtonElement | null>; signingTools?: ReactNode;
 }) {
   const { t, number } = useFormats();
   const { zoom, findOpen } = view.state;
@@ -154,10 +154,11 @@ function PdfToolbar({ page, pageCount, view, searchable, findButton }: {
       <IconButton ref={findButton} icon="search-line" label={t(searchable ? 'Find text in PDF' : 'No searchable text layer was found.')}
         disabled={!searchable} aria-expanded={searchable && findOpen} aria-controls={searchable && findOpen ? 'pdf-find' : undefined}
         onClick={() => view.change({ findOpen: !findOpen })} />
+      {signingTools}
     </div>;
 }
 
-function PdfPages({ doc, view, searchable, overlay, bridge, id, revision }: PdfPagesProps) {
+function PdfPages({ doc, view, searchable, overlay, bridge, id, revision, signingTools }: PdfPagesProps) {
   const { zoom, findOpen } = view.state;
   const page = Math.min(view.state.page, doc.pageCount);
   const setPage = (next: number) => view.change({ page: next });
@@ -171,7 +172,7 @@ function PdfPages({ doc, view, searchable, overlay, bridge, id, revision }: PdfP
       findButton.current?.focus();
     }
   }}>
-    <PdfToolbar page={page} pageCount={doc.pageCount} view={view} searchable={searchable} findButton={findButton} />
+    <PdfToolbar page={page} pageCount={doc.pageCount} view={view} searchable={searchable} findButton={findButton} signingTools={signingTools} />
     {searchable && findOpen && <PdfSearch search={search} />}
     <PdfCanvas key={page} doc={doc} page={page} zoom={zoom}>
       {matches && <FindHighlights items={matches} />}

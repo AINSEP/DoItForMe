@@ -1,3 +1,4 @@
+import { workspaceFileGrants } from '../workspace-files.ts';
 import type { MediaEdits } from './media-edits.ts';
 import type { TrashService } from '../trash/service.ts';
 import { registerAction, registerNativeAction } from '../commands/actions.ts';
@@ -59,7 +60,7 @@ type LibraryIpc = LibraryDialogs & {
 function allowed({ library, id, caller }: { library: Library; id: string; caller: CommandCaller }) {
   caller.signal?.throwIfAborted();
   return caller.actor === 'user' ? libraryItem({ id, library })
-    : visibleItem({ library, reference: 'LIB:' + id, chatId: caller.scope, approved: caller.chatScope?.approvedFileIds });
+    : visibleItem({ library, reference: 'LIB:' + id, chatId: caller.scope, approved: workspaceFileGrants(caller.chatScope) });
 }
 
 const fileId = z.strictObject({ id });

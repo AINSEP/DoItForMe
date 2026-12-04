@@ -29,8 +29,6 @@ import { ChatProgressLine } from './ChatProgress.tsx';
 import { DesktopChatSurfaces } from './ChatSurfaces.tsx';
 import { LIBRARY_PANEL_ID } from '../pages/library/panels.ts';
 import { usePageHash } from '../pages/notes/shared.ts';
-import { readViewerContext } from '../../features/files/renderer/index.ts';
-import { readWorkspaceContext } from '../../contracts/workspace-context.ts';
 import { assistantId, IconButton } from './ShellChrome.tsx';
 import { useAgentPluginExclusions } from './use-agent-plugin-exclusions.ts';
 import './chat-agent-picker.css';
@@ -48,9 +46,7 @@ type Audio = { audio?: AudioBridge; audioSettings?: AudioSettings; hidden: boole
 type AgentPluginsMode = 'auto' | 'ask' | 'off';
 
 function agentRunContext({ selection }: ChatPaneRunContextInput) {
-  const workspace = readWorkspaceContext(location.hash, readViewerContext(location.hash)) ?? { page: 'chat' as const };
-  return { model: selection.model, reasoning: selection.reasoning, ...currentAssistantContext(),
-    workspace: { ...workspace, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } };
+  return { model: selection.model, reasoning: selection.reasoning, ...currentAssistantContext() };
 }
 
 function ChatNotices({ notices }: { notices: (string | null)[] }) {
@@ -261,7 +257,7 @@ function AssistantContextBadge() {
   const t = useT();
   if (!object) return null;
   const detail = object.kind === 'sheet' ? [object.sheet, object.range].filter(Boolean).join(' · ')
-    : object.kind === 'doc' ? object.text : undefined;
+    : object.kind === 'doc' ? object.text : object.kind === 'pdf' ? t('Page {page}', { page: object.page }) : undefined;
   return <div className="difm-assistant-context" aria-label={t('Current context')} title={detail}>
     <span>{t('Current context')}</span><strong>{object.title}</strong>{detail && <small>{detail}</small>}
   </div>;

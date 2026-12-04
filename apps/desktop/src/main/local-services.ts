@@ -1,3 +1,4 @@
+import { workspaceFileGrants } from './workspace-files.ts';
 import { approvalChannels, chatApprovalHref } from '../contracts/chat-approval.ts';
 import { createChatApprovalCards, type ChatApprovalCards } from './chat-approval-cards.ts';
 import { pageContextCommand } from '../features/first-call/main/index.ts';
@@ -723,7 +724,7 @@ function wireTasks({ registry, ipcMain, publishChange, assertSender, tasks, pack
   registerTaskReferences({ registry, tasks, tracker, readTracker: async (reference, caller) => {
     const chatId = caller.chatScope?.libraryChatId;
     if (!chatId) throw new Error('Supply markdown or an authorized Library reference from desktop chat.');
-    const item = visibleItem({ library: library.library, reference, chatId, approved: caller.chatScope?.approvedFileIds });
+    const item = visibleItem({ library: library.library, reference, chatId, approved: workspaceFileGrants(caller.chatScope) });
     if (!item.size || item.size > maxTrackerBytes || !/^text\/(?:markdown|plain)$/u.test(item.mime)) {
       throw new Error('Choose a markdown tracker up to 1 MiB.');
     }

@@ -1,3 +1,4 @@
+import { workspaceFileGrants } from '../workspace-files.ts';
 import type { LibraryItem } from '@difm/library';
 import { z } from 'zod';
 import { libraryReference, transcriptSource } from '../../contracts/library.ts';
@@ -57,7 +58,7 @@ function selectedRecording(library: Ports['library'], reference: string, caller:
     throw new Error('Include the Library recording reference or attach the recording in the current message.');
   }
   const chatId = scope?.libraryChatId;
-  const item = chatId ? visibleItem({ library, chatId, reference, approved: scope?.approvedFileIds })
+  const item = chatId ? visibleItem({ library, chatId, reference, approved: workspaceFileGrants(scope) })
     : library.get({ id: reference.slice(4) });
   if (!item) throw new Error('This Library item is unavailable.');
   return { item, chatId };

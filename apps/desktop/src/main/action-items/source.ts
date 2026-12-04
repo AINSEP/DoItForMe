@@ -1,3 +1,4 @@
+import { workspaceFileGrants } from '../workspace-files.ts';
 import type { PdfApi } from '@difm/pdf';
 import type { Notes } from '@difm/notes';
 import { transcriptSource } from '../../contracts/library.ts';
@@ -19,7 +20,7 @@ export function mayReadActionSource({ source, runId, scopeOf, pdfs, library }: {
 }) {
   const scope = scopeOf({ runId });
   if (!scope) return false;
-  if (source.kind !== 'note' && scope.approvedFileIds?.includes(source.id)) return true;
+  if (source.kind !== 'note' && workspaceFileGrants(scope)?.includes(source.id)) return true;
   if (source.kind === 'pdf') return mayReadPdf({ source, scope, pdfs });
   if (source.kind === 'library') return mayReadLibrarySource({ source, scope, library });
   return scope.documentRefs?.includes(sourceReference(source)) === true;

@@ -19,6 +19,7 @@ type RendererCommands = {
   'assistant.close': [Record<string, never>, unknown];
   'assistant.move': [z.input<typeof assistantMove>, unknown];
   'chat.saveReferences': Operation<ChatFilesBridge['saveReferences']>;
+  'doc.import_files': [{ mode: 'create'; sources: string[] } | { mode: 'append'; sources: string[]; target: { id: string; node?: string; revision: number } }, unknown];
   'deck.open': [z.input<typeof deckGet>, SlideDeck];
   'pdf.signingEdit': Operation<PdfSigningBridge['update']>;
   'pdf.signingAdopt': Operation<PdfSigningBridge['adopt']>;
@@ -37,6 +38,7 @@ export const rendererCommandId = z.enum({
   'assistant.move': 'assistant.move',
   'chat.saveReferences': 'chat.saveReferences',
   'deck.open': 'deck.open',
+  'doc.import_files': 'doc.import_files',
   'pdf.signingEdit': 'pdf.signingEdit',
   'pdf.signingAdopt': 'pdf.signingAdopt',
   'pdf.finish_signing': 'pdf.finish_signing',

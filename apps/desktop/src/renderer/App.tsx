@@ -251,9 +251,9 @@ function SlidesLoading() {
   return <p role="status">{t('Loading Slides…')}</p>;
 }
 
-function renderOffice(id: string, bridge: DifmBridge['views']) {
+function renderOffice(id: string, bridge?: DifmBridge) {
   const kind = id === 'office-docs' ? 'Document' : id === 'office-sheets' ? 'Spreadsheet' : undefined;
-  if (bridge && kind) return <Suspense fallback={<OfficeLoading />}><OfficePage kind={kind} bridge={bridge} /></Suspense>;
+  if (bridge?.views && kind) return <Suspense fallback={<OfficeLoading />}><OfficePage kind={kind} bridge={bridge.views} library={bridge.library} /></Suspense>;
 }
 
 const SlidesPage = lazy(() => import('./pages/slides/SlidesPage.tsx'));
@@ -314,7 +314,7 @@ function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: D
 function renderActivePage({ activeId, panel, bridge, views, saved, filePage }: Omit<Parameters<typeof renderViewsPage>[0], 'bridge'> & {
   activeId: string; bridge?: DifmBridge; views?: DifmBridge['views']; filePage?: ReturnType<typeof renderFileWorkspace>;
 }) {
-  return filePage ?? renderOffice(activeId, views) ?? renderSlidesPage(activeId, bridge) ?? renderDesignPage(activeId, bridge)
+  return filePage ?? renderOffice(activeId, bridge) ?? renderSlidesPage(activeId, bridge) ?? renderDesignPage(activeId, bridge)
     ?? renderViewsPage({ panel, bridge: views, saved });
 }
 

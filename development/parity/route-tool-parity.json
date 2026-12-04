@@ -5,7 +5,10 @@
       "note": "Only the operator may answer an approval. The typed chat.answerApproval command is available to the trusted renderer."
     },
     "ipc difm:chat:pending-approval": {
-      "tools": ["chat.pendingApproval", "chat.openPendingApproval"]
+      "tools": [
+        "chat.pendingApproval",
+        "chat.openPendingApproval"
+      ]
     },
     "ipc difm:chat:approval-changed": {
       "reason": "transport",
@@ -778,8 +781,10 @@
       ]
     },
     "ipc difm:library:drop": {
-      "reason": "human-decision",
-      "note": "User-selected local files."
+      "tools": [
+        "files.import"
+      ],
+      "note": "The UI imports dropped files. Chat imports user-specified paths with consent."
     },
     "ipc difm:library:get-document": {
       "note": "Supported text excerpts.",
@@ -1254,11 +1259,10 @@
       ]
     },
     "ipc difm:pdf:sign-update/apply": {
-      "reason": "human-signature",
-      "note": "The owner enters or applies the actual signing value.",
-      "assistedBy": [
-        "pdf.start_signing"
-      ]
+      "tools": [
+        "pdf.apply_saved_signature"
+      ],
+      "note": "Chat applies a saved mark after inline approval. The owner creates or uploads a new mark in the viewer."
     },
     "ipc difm:pdf:sign-update/clear": {
       "reason": "human-signature",
@@ -2430,7 +2434,8 @@
       "note": "Limited to items shared with or available to the current chat.",
       "tools": [
         "get_page_context",
-        "library_search"
+        "library_search",
+        "files.import"
       ]
     },
     "route /library-documents": {
@@ -2442,8 +2447,11 @@
       "note": "Legacy alias for a Library item deep link."
     },
     "route /library-media": {
-      "reason": "transport",
-      "note": "Legacy Library alias."
+      "tools": [
+        "files.import",
+        "library_search"
+      ],
+      "note": "Drop media or import it by path and view it in Media."
     },
     "route /library-media/:id": {
       "tools": [
@@ -2533,7 +2541,9 @@
         "doc.create",
         "doc.open",
         "get_page_context",
-        "doc.read"
+        "doc.read",
+        "doc.import_files",
+        "files.import"
       ]
     },
     "route /office-docs?id=:id": {
@@ -2546,21 +2556,25 @@
         "doc.export",
         "office.export",
         "files.open",
-        "files.get"
+        "files.get",
+        "doc.import_files",
+        "files.import"
       ]
     },
     "route /office-sheets": {
       "note": "Chat also lists and creates spreadsheets with sheet.list and sheet.create.",
       "tools": [
         "get_page_context",
-        "sheet.read_range"
+        "sheet.read_range",
+        "files.import"
       ]
     },
     "route /office-sheets?id=:id": {
       "tools": [
         "sheet.read_range",
         "files.open",
-        "files.get"
+        "files.get",
+        "files.import"
       ]
     },
     "route /pdfs": {
@@ -2590,9 +2604,10 @@
         "pdf.finish_signing",
         "files.open",
         "files.get",
-        "files.share"
+        "files.share",
+        "pdf.apply_saved_signature"
       ],
-      "note": "The full-page viewer includes signing tools. The user applies marks and approves saving signed copies."
+      "note": "Place and adjust fields in the viewer. Saved marks and finalization require owner approval when initiated from chat."
     },
     "route /pdfs/:id/sign": {
       "tools": [
@@ -2603,7 +2618,8 @@
         "pdf.finish_signing",
         "files.open",
         "files.get",
-        "files.share"
+        "files.share",
+        "pdf.apply_saved_signature"
       ]
     },
     "route /playground": {
@@ -2828,7 +2844,8 @@
         "get_page_context",
         "deck.list",
         "deck.create",
-        "deck.open"
+        "deck.open",
+        "files.import"
       ]
     },
     "route /slides/:id": {
@@ -2837,7 +2854,9 @@
         "deck.get",
         "deck.open",
         "deck.save",
-        "deck.export"
+        "deck.export",
+        "files.import",
+        "deck.add_slide"
       ]
     },
     "route /tasks?offset=:offset": {
@@ -3297,6 +3316,11 @@
       "tools": [
         "files.open",
         "files.back"
+      ]
+    },
+    "ipc difm:commands:invoke/doc.import_files": {
+      "tools": [
+        "doc.import_files"
       ]
     }
   }

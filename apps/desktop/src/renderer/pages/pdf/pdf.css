@@ -101,6 +101,10 @@
 @container difm-pdf (min-width: 45rem) {
   .difm-sign-workspace { grid-template-columns: minmax(0, 1fr) minmax(16rem, 19rem); }
   .difm-sign-panel { max-block-size: max(20rem, calc(100dvh - 9rem)); }
+  .difm-pdf-document .difm-sign-finish-compact { display: none; }
+}
+@container difm-pdf (width < 45rem) {
+  .difm-sign-footer button[data-finish="true"] { display: none; }
 }
 .difm-sign-layer { position: absolute; inset: 0; pointer-events: none; }
 .difm-sign-layer[data-drop="true"] { pointer-events: auto; }
@@ -119,13 +123,13 @@
   display: block; width: 100%; height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: clamp(8px, 49cqh, 13px); padding-inline: var(--space-1); line-height: 1;
 }
-.difm-sign-tab .difm-sign-script { font-size: clamp(8px, 82cqh, 42px); }
+.difm-sign-tab .difm-sign-script { font-size: clamp(5px, min(82cqh, calc(180cqw / var(--signature-length, 10))), 42px); }
 .difm-sign-tab .difm-sign-preview { width: 100%; height: 100%; object-fit: contain; }
 .difm-pdf-document .difm-sign-tab .difm-sign-move, .difm-pdf-document .difm-sign-tab .difm-sign-resize {
   position: absolute; touch-action: none; border: 1px solid var(--sign-tab-border); background: var(--sign-field-bg);
 }
-.difm-pdf-document .difm-sign-tab .difm-sign-move { right: 0; top: 0; line-height: 1; font-size: var(--text-2xs); cursor: grab; }
-.difm-pdf-document .difm-sign-tab .difm-sign-resize { right: -2px; bottom: -2px; width: 10px; height: 10px; cursor: nwse-resize; }
+.difm-pdf-document .difm-sign-tab .difm-sign-move { right: 0; top: 0; min-width: 14px; min-height: 14px; line-height: 1; font-size: var(--text-2xs); cursor: grab; }
+.difm-pdf-document .difm-sign-tab .difm-sign-resize { right: -2px; bottom: -2px; width: 14px; height: 14px; cursor: nwse-resize; }
 .difm-sign-workspace button:focus-visible, .difm-sign-dialog button:focus-visible { outline: 2px solid var(--sign-focus); outline-offset: 2px; }
 
 .difm-sign-dialog {
@@ -133,12 +137,16 @@
   padding: var(--space-5); color: var(--fg); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-md);
 }
 .difm-sign-dialog::backdrop { background: var(--overlay-scrim); }
-.difm-sign-dialog h3 { margin: 0 0 var(--space-3); }
+.difm-sign-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin-block-end: var(--space-3); }
+.difm-sign-dialog-head h3 { margin: 0; }
+.difm-sign-trigger { display: inline-flex; align-items: center; gap: var(--space-1-5); }
+.difm-sign-place-help { flex-basis: 100%; color: var(--muted); }
+.difm-sign-field-list li { display: flex; align-items: center; gap: var(--space-1); }
 .difm-sign-dialog > p, .difm-sign-dialog > .difm-pdf-controls { margin-top: var(--space-2-5); }
 .difm-sign-form, .difm-sign-images { display: grid; gap: var(--space-3); }
 .difm-sign-form label:not(.difm-sign-check) { display: grid; gap: var(--space-1); }
 .difm-sign-check { display: inline-flex; align-items: center; gap: var(--space-1-5); }
-.difm-sign-fonts, .difm-sign-art, .difm-sign-bounds, .difm-sign-review { min-width: 0; margin: 0; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--r-sm); }
+.difm-sign-fonts, .difm-sign-art, .difm-sign-review { min-width: 0; margin: 0; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--r-sm); }
 .difm-sign-form .difm-sign-fonts label {
   display: grid; grid-template-columns: auto minmax(82px, .45fr) minmax(0, 1fr) minmax(0, .4fr);
   align-items: center; gap: var(--space-2); padding: var(--space-1-5);
@@ -150,7 +158,6 @@
 }
 .difm-sign-art canvas { width: 100%; aspect-ratio: 640 / 168; margin-bottom: var(--space-1-5); touch-action: none; }
 .difm-sign-art img { margin-top: var(--space-1-5); }
-.difm-sign-bounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .difm-sign-review ul { display: grid; gap: var(--space-1-5); max-height: 200px; overflow: auto; list-style: none; margin: var(--space-1) 0 var(--space-2-5); padding: 0; }
 .difm-sign-review li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .difm-sign-review li button { flex-shrink: 0; }

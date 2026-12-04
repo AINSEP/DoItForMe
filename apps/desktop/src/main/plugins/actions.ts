@@ -1,3 +1,4 @@
+import { workspaceFileGrants } from '../workspace-files.ts';
 import { z } from 'zod';
 import type { Command } from '@difm/commands';
 import type { PluginContributions } from '../../contracts/plugin-contributions.ts';
@@ -51,7 +52,7 @@ function prepareAction({ raw, caller, library, call, credentials, scopeOf, plugi
   const signal = caller.signal;
   if (!signal || !scope || scope.task || (scope.toolProfile !== 'full' && !scope.phone) || !available()) throw new Error('This plugin action is unavailable.');
   if (JSON.stringify(args).length > 8_000) throw new Error('The request is too large.');
-  const access = { library, chatId: scope.scheduled ? undefined : scope.libraryChatId, approved: scope.approvedFileIds };
+  const access = { library, chatId: scope.scheduled ? undefined : scope.libraryChatId, approved: workspaceFileGrants(scope) };
   const base = { id: plugin.id, server, signal, expectedRoot: plugin.root };
   let approvedRequest: { args: Record<string, unknown>; target: string; keyId: string; title: string;
     reference?: string; sourceId?: string } | undefined;

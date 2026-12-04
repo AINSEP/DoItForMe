@@ -1,4 +1,12 @@
 export const officeEs = {
+  'Drop DOCX, Markdown, text, PDF or image files': 'Suelta archivos DOCX, Markdown, de texto, PDF o imágenes',
+  'Drop XLSX or CSV files': 'Suelta archivos XLSX o CSV',
+  'Save or review your changes before dropping files here.': 'Guarda o revisa tus cambios antes de soltar archivos aquí.',
+  'Added {count} file to this document.': 'Se añadió {count} archivo a este documento.',
+  'Added {count} files to this document.': 'Se añadieron {count} archivos a este documento.',
+  'Skipped unsupported files.': 'Se omitieron los archivos no compatibles.',
+  'The import could not finish.': 'No se pudo completar la importación.',
+  'Choose DOCX, Markdown, text, PDF or image files. Text documents can be up to 5 MB.': 'Elige archivos DOCX, Markdown, de texto, PDF o imágenes. Los documentos de texto pueden ocupar hasta 5 MB.',
   'Move “': '¿Mover «',
   '” to Office Trash?': '» a la papelera de Office?',
   'Quick note': 'Nota rápida',

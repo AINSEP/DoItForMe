@@ -6,8 +6,6 @@ import { useI18n, useT } from '@jini-ai/ui';
 import { createContext, useEffect, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useChatPane, type UseChatPaneOptions, type UseChatPaneResult } from '@jini-ai/chat/react/chat-pane';
 import { groupSurfaceUpdates } from '../../contracts/chat-ui-events.ts';
-import { readViewerContext } from '../../features/files/renderer/index.ts';
-import { readWorkspaceContext } from '../../contracts/workspace-context.ts';
 import { MAX_CHAT_PROMPT_LENGTH } from '../../contracts/bridge.ts';
 
 export type HeldMessage = { id: string; text: string };
@@ -25,13 +23,12 @@ function useQueueControls({ messages, update, redact }: { messages: readonly Hel
     const user = current.conversation.messages.findLast(({ role }) => role === 'user');
     if (!user) return;
     const { agentId, model, reasoning } = current.selection;
-    const workspace = readWorkspaceContext(location.hash, readViewerContext(location.hash));
     submitting.current = true;
     setSending(true);
     try {
       await current.conversation.sendMessage(user.content, {
         agentId, attachments: user.attachments, secretRedaction: user.secretRedaction,
-        context: { model, reasoning, ...currentAssistantContext(), workspace: { ...(workspace ?? { page: 'chat' }), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } },
+        context: { model, reasoning, ...currentAssistantContext() },
       });
     } finally {
       submitting.current = false;
@@ -46,7 +43,7 @@ function useQueueControls({ messages, update, redact }: { messages: readonly Hel
     setSending(true);
     const { agentId, model, reasoning } = current.selection;
     try {
-      await current.conversation.sendMessage(message.text, { agentId, context: { model, reasoning, ...currentAssistantContext(), workspace: readWorkspaceContext(location.hash, readViewerContext(location.hash)) },
+      await current.conversation.sendMessage(message.text, { agentId, context: { model, reasoning, ...currentAssistantContext() },
         onAccepted: () => discard(message) });
     } finally {
       submitting.current = false;
