@@ -1,4 +1,9 @@
 export const notificationsEs = {
+  'Notification severity': 'Gravedad de la notificación',
+  'Critical': 'Crítica',
+  'High': 'Alta',
+  'Normal': 'Normal',
+  'Low': 'Baja',
   'Close notifications': 'Cerrar notificaciones',
   'Notification not found.': 'No se encontró la notificación.',
   'Open link at {host}': 'Abrir enlace en {host}',

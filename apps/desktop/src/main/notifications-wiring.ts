@@ -124,7 +124,7 @@ export function createDesktopNotifications({ db, changed, focus, extra = [], ...
   const test = ({ title, body }: z.output<typeof testNotificationInput>) => {
     const id = 'test:' + randomUUID();
     service.enqueue({ channels: [channel], event: {
-      id, name: 'schedule-finished', at: clock.nowMs(), target: { kind: 'inbox' },
+      id, name: 'schedule-finished', severity: 'low', at: clock.nowMs(), target: { kind: 'inbox' },
       title: title ? redactSecrets({ input: title }) : 'Test notification',
       body: body ? redactSecrets({ input: body }) : 'This is what a notification looks like.',
     } });
@@ -148,11 +148,11 @@ export function registerNotificationIpc({ ipcMain, notifications, assertSender, 
   });
   registerAction(registry, { id: 'notification.setOpen', description: 'Open or close the notification bell popover.',
     input: z.strictObject({ open: z.boolean() }), risk: 'local-reversible', apply: ({ open }) => navigation.setOpen(open) });
-  registerAction(registry, { id: 'notification.open', description: 'Open the task or schedule run linked to a notification from notification.inbox.',
+  registerAction(registry, { id: 'notification.open', description: 'Open the task or schedule run linked to a notification by ID from dashboard.get or notification.inbox.',
     input: retry.omit({ action: true }), risk: 'local-reversible', apply: ({ id }) => {
-      const entry = service.inbox({ channel, limit: 30 }).entries.find(({ event }) => event.id === id);
+      const entry = service.find({ channel, id });
       if (!entry) throw new Error('Notification not found.');
-      const { target } = entry.event;
+      const { target } = entry;
       if (target.kind !== 'inbox') service.markRead({ channel, id });
       navigation.openTarget(target);
     } });

@@ -5,6 +5,7 @@ import { createMemory, createSqliteMemoryStorage, migrateMemory } from '@difm/me
 import { createNodePdf } from '@difm/pdf/node';
 import { createScheduler } from '@difm/scheduler';
 import { createSqliteSchedulerStore, migrateScheduler } from '@difm/scheduler/sqlite';
+import { migrateNotifications } from '@difm/notifications/sqlite';
 import type { DatabaseSync } from 'node:sqlite';
 import { actionItemsSchemaV1, migrateActionItemKinds } from '../../src/main/action-items/migration.ts';
 import { createActionReview } from '../../src/main/action-items/review-store.ts';
@@ -15,6 +16,7 @@ import { startDesktopLibrary } from '../../src/main/library-wiring.ts';
 import { createDocuments } from '../../src/main/notes/documents.ts';
 import { documentLibrarySchemaV1 } from '../../src/main/notes/migration.ts';
 import { createDesktopNotes } from '../../src/main/notes/service.ts';
+import { migrateDesktopNotificationSources } from '../../src/main/notifications-migration.ts';
 import { createPdfSigning } from '../../src/main/pdf/signing.ts';
 import { createPhoneRunStore } from '../../src/main/phone-run-store.ts';
 import { createPluginLayers } from '../../src/main/plugins/layers.ts';
@@ -256,7 +258,10 @@ async function seedWork({ saveFile, tasks, review, folders }: Services, phone: R
 
 async function seedSchedules(db: DatabaseSync, now: Date) {
   migrateScheduler({ db });
-  const scheduler = createScheduler({ ports: { store: createSqliteSchedulerStore({ db }), now: () => now.getTime(), newId: randomUUID, changed,
+  migrateNotifications({ db });
+  migrateDesktopNotificationSources({ db });
+  const store = createSqliteSchedulerStore({ db });
+  const scheduler = createScheduler({ ports: { store, now: () => now.getTime(), newId: randomUUID, changed,
     // Seeding persists paused records. No timers or external jobs run in this process.
     after: () => () => {}, run: async () => { throw new Error('Demo seed does not run schedules.'); }, reportError: ({ error }) => { throw error; },
   } });
@@ -267,10 +272,17 @@ async function seedSchedules(db: DatabaseSync, now: Date) {
       ['Dry Store closeout', 'Count returned and damaged lantern crates.', { kind: 'daily', time: '17:45' }],
       ['Pilot crate pickup', 'Check that the pickup confirmation reached the desk.', { kind: 'once', at: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 6, 9).getTime() }],
     ] as const) {
-      scheduler.save({ input: scheduleInput.parse({ name, timing, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      const schedule = scheduler.save({ input: scheduleInput.parse({ name, timing, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         enabled: false, catchUp: false, job: { kind: 'model-free', handler: 'reminder', input: { text } },
         delivery: { kind: 'desktop' }, limits: { timeMs: 60_000, tokens: 0, costMicros: 0 },
       }) });
+      if (name === 'East Ramp weekly audit') {
+        const at = now.getTime() - 25 * 60_000;
+        const run = { id: randomUUID(), scheduleId: schedule.id, trigger: 'manual' as const, slotAt: null, startedAt: at - 3_000,
+          finishedAt: null, status: 'running' as const, summary: '', entries: [], usage: { tokens: 0, costMicros: 0 } };
+        store.begin({ run, scheduleName: name });
+        store.finish({ run: { ...run, finishedAt: at, status: 'failed', summary: 'The training desk did not return the lighting checklist.' } });
+      }
     }
   } finally { await scheduler.close(); }
 }

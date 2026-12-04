@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import type { CommandCaller, DesktopRegistry } from '../../../main/commands/service.ts';
 import {
-  calendarChannel, calendarPanelTab, calendarSelection, createEvent, empty, googleEvent, moveTask,
+  calendarChannel, calendarHash, calendarPanelTab, calendarSelection, createEvent, empty, googleEvent, moveTask,
   navigateCalendar, openCalendar, readCalendar, updateEvent, visibleRange,
   type Bounds, type CalendarContext,
 } from '../contracts/index.ts';
@@ -22,7 +22,7 @@ const writeRequired = 'Grant Google Calendar write access in Integrations before
 type Ports = {
   registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void; user: () => CommandCaller;
-  changed: () => void; show: () => void; provider: CalendarProvider; local: LocalSources;
+  changed: () => void; show: (href?: string) => void; provider: CalendarProvider; local: LocalSources;
   mayWrite: (caller: CommandCaller) => boolean;
 };
 
@@ -98,11 +98,24 @@ function registerSelection({ registry, changed }: Ports, context: CalendarContex
   }));
 }
 
+function registerReads({ registry }: Ports, data: ReturnType<typeof calendarData>, context: CalendarContext) {
+  const target = ({ bounds }: z.infer<typeof readCalendar>) => bounds ?? context.range?.bounds ?? null;
+  registry.register(command({
+    id: 'calendar.read', risk: 'read', input: readCalendar, output: z.json(),
+    description: 'Read tasks with due dates, scheduled occurrences, and the latest synced Google events. Dense schedules appear as one all-day marker per day with a recurrence field. Omit bounds to read the visible range. Use schedule.overview for schedule definitions and calendar.refresh for fresh Google data.',
+    apply: (input) => data.read(target(input)),
+  }));
+  registry.register(command({
+    id: 'calendar.refresh', risk: 'read', input: readCalendar, output: z.json(),
+    description: 'Read all pages of Google events plus tasks and scheduled occurrences for the visible Calendar range, or give explicit RFC 3339 start and exclusive end bounds.',
+    apply: (input, caller) => data.refresh(target(input), caller.signal),
+  }));
+}
+
 export function registerCalendar(ports: Ports) {
   const { registry, show, changed } = ports;
   const context: CalendarContext = { range: null, navigation: null, selected: null, tab: 'events' };
   const data = calendarData(ports);
-  const target = ({ bounds }: z.infer<typeof readCalendar>) => bounds ?? context.range?.bounds ?? null;
   const navigation = (input: z.infer<typeof navigateCalendar>) => {
     context.navigation = { ...input, token: randomUUID() };
     show();
@@ -111,8 +124,11 @@ export function registerCalendar(ports: Ports) {
   };
   registry.register(command({
     id: 'calendar.open', risk: 'local-reversible', input: openCalendar, output: z.null(),
-    description: 'Open the Calendar page. Optionally choose month, week, day or list view and a YYYY-MM-DD date.',
-    apply: (input) => Object.keys(input).length ? navigation(input) : (show(), null),
+    description: 'Open the Calendar page. Optionally choose month, week, day or list view and a YYYY-MM-DD date. Pass the calendar.read entry ID and date to open that item in Day view.',
+    apply: ({ id, date, view }) => {
+      if (id && date) { show(calendarHash(date, id)); return null; }
+      return date || view ? navigation({ date, view }) : (show(), null);
+    },
   }));
   registry.register(command({
     id: 'calendar.navigate', risk: 'local-reversible', input: navigateCalendar, output: z.null(),
@@ -133,19 +149,11 @@ export function registerCalendar(ports: Ports) {
     description: 'Read the current Calendar view, visible date range, selected entry ID, and Events or Sources tab.',
     apply: () => ({ ...context }),
   }));
-  registry.register(command({
-    id: 'calendar.read', risk: 'read', input: readCalendar, output: z.json(),
-    description: 'Read tasks with due dates, scheduled occurrences, and the latest synced Google events. Dense schedules appear as one all-day marker per day with a recurrence field. Omit bounds to read the visible range. Use schedule.overview for schedule definitions and calendar.refresh for fresh Google data.',
-    apply: (input) => data.read(target(input)),
-  }));
-  registry.register(command({
-    id: 'calendar.refresh', risk: 'read', input: readCalendar, output: z.json(),
-    description: 'Read all pages of Google events plus tasks and scheduled occurrences for the visible Calendar range, or give explicit RFC 3339 start and exclusive end bounds.',
-    apply: (input, caller) => data.refresh(target(input), caller.signal),
-  }));
+  registerReads(ports, data, context);
   registerSelection(ports, context);
   registerWrites(ports, data, () => context.range?.bounds ?? null);
   registerIpc(ports);
+  return data;
 }
 
 function registerIpc({ registry, ...ports }: Ports) {

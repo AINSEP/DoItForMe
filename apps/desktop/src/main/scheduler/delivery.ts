@@ -2,12 +2,23 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { Run } from '@difm/scheduler';
 import { redactSecrets } from '../../contracts/redaction.ts';
 import type { DesktopNotification } from '../../contracts/notifications.ts';
-import type { DesktopSchedule, ScheduleHistory } from '../../contracts/schedules.ts';
+import type { DesktopSchedule, ScheduleDelivery, ScheduleHistory } from '../../contracts/schedules.ts';
 import type { createDesktopNotifications } from '../notifications-wiring.ts';
 
 type Delivery = NonNullable<ScheduleHistory['delivery']>;
 type Notifications = ReturnType<typeof createDesktopNotifications>;
 const eventId = ({ id }: { id: string }) => 'schedule-delivery:' + id;
+
+function deliveryEvent({ run, schedule, delivery, cursor, text, label }: {
+  run: Run; schedule: DesktopSchedule; delivery: ScheduleDelivery; cursor: number; text: string; label: string;
+}): DesktopNotification {
+  return {
+    id: eventId(run), name: 'schedule-finished', at: run.finishedAt!, severity: schedule.severity ?? 'low',
+    title: redactSecrets({ input: schedule.name }), body: redactSecrets({ input: text }).slice(0, 16_000),
+    target: { kind: 'schedule-run', cursor }, scheduleDelivery: { label },
+    ...(delivery.kind === 'channel' ? { messagingPairingIds: { [delivery.id]: delivery.pairingId } } : {}),
+  };
+}
 
 export function bindScheduleDelivery({ db, notifications }: { db: DatabaseSync; notifications: Notifications }) {
   // The profile lease guarantees the previous process cannot still be sending.
@@ -18,6 +29,7 @@ export function bindScheduleDelivery({ db, notifications }: { db: DatabaseSync; 
   `);
   const cursor = db.prepare('SELECT sequence AS cursor FROM scheduler_runs WHERE id = ?');
   const suppressSummary = db.prepare('DELETE FROM notifications_desktop_events WHERE run_sequence = ?');
+  const setSeverity = db.prepare('UPDATE notifications_desktop_events SET severity = ? WHERE run_sequence = ?');
   const status = db.prepare(`
     SELECT CASE WHEN json_extract(e.event, '$.inboxOnly') = 1 THEN 'Available in the notification inbox'
       ELSE json_extract(e.event, '$.scheduleDelivery.label') END AS label, d.status, d.attempts
@@ -32,16 +44,15 @@ export function bindScheduleDelivery({ db, notifications }: { db: DatabaseSync; 
   return {
     record: ({ run, schedule, text, label }: { run: Run; schedule: DesktopSchedule; text?: string; label: string }) => {
       const { delivery } = schedule;
-      if (!delivery || run.status !== 'succeeded') return;
+      const severity = schedule.severity ?? 'low';
       const target = cursor.get(run.id) as { cursor: number };
-      suppressSummary.run(target.cursor);
+      setSeverity.run(severity, target.cursor);
+      if (!delivery || run.status !== 'succeeded') return;
+      if ((delivery.kind === 'desktop' && text) || !['critical', 'high'].includes(severity)) {
+        suppressSummary.run(target.cursor);
+      }
       if (!text) return;
-      const event: DesktopNotification = {
-        id: eventId(run), name: 'schedule-finished', at: run.finishedAt!,
-        title: redactSecrets({ input: schedule.name }), body: redactSecrets({ input: text }).slice(0, 16_000),
-        target: { kind: 'schedule-run', ...target }, scheduleDelivery: { label },
-        ...(delivery.kind === 'channel' ? { messagingPairingIds: { [delivery.id]: delivery.pairingId } } : {}),
-      };
+      const event = deliveryEvent({ run, schedule, delivery, cursor: target.cursor, text, label });
       const channel = delivery.kind === 'desktop' ? 'desktop' : delivery.id;
       notifications.service.enqueue({ event, channels: [channel] });
       if (!notifications.hasChannel(channel)) deny.run(event.id);

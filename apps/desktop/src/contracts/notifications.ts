@@ -1,4 +1,5 @@
 import type { NotificationEntry, NotificationEvent } from '@difm/notifications';
+import { notificationSeverities } from '@difm/notifications';
 import { z } from 'zod';
 
 export const notificationChannel = 'difm:notifications:request';
@@ -12,6 +13,8 @@ export const triggerLabels = {
   'approval-expiring': 'Approval expires soon',
 } as const;
 export type NotificationTrigger = keyof typeof triggerLabels;
+export const notificationSeverity = z.enum(notificationSeverities);
+export const notificationSeverityLabels = { critical: 'Critical', high: 'High', normal: 'Normal', low: 'Low' } as const;
 
 const time = z.string().regex(/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/u);
 const preferences = z.strictObject({
@@ -39,7 +42,8 @@ export type DesktopNotification = NotificationEvent & {
   inboxOnly?: boolean;
 };
 
-const eventId = z.string().min(1).max(100);
+export const notificationId = z.string().min(1).max(100);
+const eventId = notificationId;
 export const testNotificationInput = z.strictObject({
   title: z.string().trim().min(1).max(120).optional(),
   body: z.string().trim().min(1).max(2000).optional(),
@@ -52,6 +56,11 @@ export const notificationRequest = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('retry'), id: eventId }),
   z.strictObject({ action: z.literal('acknowledge'), token: z.uuid() }),
 ]);
+
+export function notificationHash({ target }: { target: Exclude<NotificationTarget, { kind: 'inbox' }> }) {
+  if (target.kind === 'task') return `#/tasks?task=${encodeURIComponent(target.id)}`;
+  return `#/schedules?run=${target.cursor}`;
+}
 
 export type NotificationOpen = { token: string } & (
   { target: NotificationTarget } | { dismiss: true }

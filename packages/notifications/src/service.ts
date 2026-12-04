@@ -76,6 +76,8 @@ export function createNotifications<E extends NotificationEvent>(ports: Ports<E>
       unread: store.unreadCount({ channel }),
     }),
     markRead: (input: { channel: string; id?: string }) => store.markRead({ ...input, at: clock.nowMs() }),
+    find: store.find,
+    urgent: store.urgent,
     eventForDelivery: store.eventForDelivery,
     retry: (input: { channel: string; id: string }) => store.retry({ ...input, now: clock.nowMs() }),
   };

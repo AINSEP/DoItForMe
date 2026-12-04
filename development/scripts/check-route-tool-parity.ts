@@ -44,6 +44,7 @@ function rendererRoutes() {
   for (const panel of viewPanels(pinned as Parameters<typeof viewPanels>[0])) routes.add(`route /${panel.id}`);
   for (const route of [
     '/', '/chat?conversation=:id', '/chat?conversation=:id&message=:id', '/schedules?run=:cursor',
+    '/dashboard?notification=:id', '/calendar?date=:date&event=:id',
     '/files', '/files/:id', '/files?all=1', '/files?folder=:id', '/folders/:id',
     '/library/:id', '/library-media/:id', '/pdfs/:id', '/pdfs/:id/sign', '/notes/:id', '/office-docs?id=:id', '/office-sheets?id=:id', '/slides/:id',
     '/action-items?item=:id', '/tasks/:id', '/tasks?task=:id', '/tasks?type=:type', '/tasks?status=:status',
