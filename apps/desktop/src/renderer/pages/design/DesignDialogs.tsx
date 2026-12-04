@@ -1,6 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { boardTitle, designFonts, styleGuide, type StyleGuide } from '../../../contracts/design.ts';
+import { DialogX } from '../../components/WorkspaceDialog.tsx';
 import { designError } from './live-design.ts';
 
 export function DesignModal({ title, onClose, children, className = '' }: {
@@ -14,6 +15,7 @@ export function DesignModal({ title, onClose, children, className = '' }: {
   }, []);
   return <dialog ref={dialog} aria-label={title} className={`difm-design-modal ${className}`} onClose={onClose}
     onKeyDown={(event) => { if (event.key === 'Escape') event.stopPropagation(); }}>
+    <DialogX onClose={onClose} />
     {children}
   </dialog>;
 }

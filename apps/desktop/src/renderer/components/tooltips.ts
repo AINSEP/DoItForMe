@@ -53,11 +53,16 @@ export function installTooltips(doc: Document = document) {
   const bubble = createBubble(doc);
   let timer = 0;
   let current: Element | null = null;
-  const hide = () => {
+  // Dialogs resize while they load, so a visible bubble follows its anchor and goes when the anchor does.
+  const follow = () => {
+    if (!current) return;
+    if (current.isConnected) { place({ bubble, anchor: current, doc }); requestAnimationFrame(follow); } else hide();
+  };
+  function hide() {
     clearTimeout(timer);
     current = null;
     if (bubble.matches(':popover-open')) bubble.hidePopover();
-  };
+  }
   const show = (anchor: Element) => {
     const text = textOf(anchor);
     if (!text || !anchor.isConnected) return;
@@ -65,6 +70,7 @@ export function installTooltips(doc: Document = document) {
     bubble.textContent = text;
     if (!bubble.matches(':popover-open')) bubble.showPopover();
     place({ bubble, anchor, doc });
+    requestAnimationFrame(follow);
   };
   const arm = (event: Event, wait: number) => {
     const anchor = owner(event.target);

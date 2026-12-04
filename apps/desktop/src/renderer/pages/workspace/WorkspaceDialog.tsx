@@ -1,11 +1,10 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { useT } from '@jini-ai/ui';
+import { DialogX } from '../../components/WorkspaceDialog.tsx';
 import './workspace.css';
 
 export function WorkspaceDialog({ title, busy, close, children }: {
   title: string; busy?: boolean; close: () => void; children: ReactNode;
 }) {
-  const t = useT();
   const id = useId();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -21,7 +20,7 @@ export function WorkspaceDialog({ title, busy, close, children }: {
     }}>
     <header className="difm-workspace-dialog-head">
       <h2 id={id}>{title}</h2>
-      <button type="button" className="difm-button" disabled={busy} onClick={close}>{t('Close')}</button>
+      <DialogX onClose={close} disabled={busy} />
     </header>
     {children}
   </dialog>;

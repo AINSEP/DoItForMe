@@ -49,3 +49,9 @@ export function WorkspaceConfirmation({ body, cancelLabel, confirmLabel, ...prop
     cancelLabel={cancel} confirmLabel={confirmLabel} actionAccessibleNames={{ cancel, confirm: confirmLabel }}
     errorLabel={t('The action could not be completed.')} />;
 }
+
+/** The X every one-off modal shows at the top right; the dialog must be positioned (native dialogs are). */
+export function DialogX({ onClose, disabled, label }: { onClose: () => void; disabled?: boolean; label?: string }) {
+  const t = useT();
+  return <IconButton className="difm-icon-button difm-dialog-x" icon="close-line" label={label ?? t('Close')} disabled={disabled} onClick={onClose} />;
+}

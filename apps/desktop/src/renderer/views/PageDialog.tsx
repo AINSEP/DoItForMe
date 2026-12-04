@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { DialogX } from '../components/WorkspaceDialog.tsx';
 
 export function PageDialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -7,6 +8,7 @@ export function PageDialog({ title, close, children }: { title: string; close: (
     event.preventDefault();
     close();
   }}>
+    <DialogX onClose={close} />
     <h2>{title}</h2>
     {children}
   </dialog>;

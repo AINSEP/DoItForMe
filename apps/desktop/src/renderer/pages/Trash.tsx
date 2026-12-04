@@ -1,3 +1,4 @@
+import { DialogX } from '../components/WorkspaceDialog.tsx';
 import { useFormats, type Translate } from '../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -82,6 +83,7 @@ function AuditDialog({ item, bridge, close }: { item: TrashItem; bridge: TrashBr
     return () => { active = false; };
   }, [bridge, item.id]);
   return <dialog ref={dialog} className="difm-trash-audit" aria-labelledby="trash-audit-title" onCancel={(event) => { event.preventDefault(); close(); }}>
+    <DialogX onClose={close} />
     <h2 id="trash-audit-title">{t('Deletion audit')}</h2>
     <p>{item.title}</p>
     {entry === null && <p role="alert">{t('This audit entry is unavailable.')}</p>}
@@ -95,7 +97,6 @@ function AuditDialog({ item, bridge, close }: { item: TrashItem; bridge: TrashBr
       {entry.deletedBy.turn && <><dt>{entry.deletedBy.actor === 'agent' ? t('AI run ID') : t('Source')}</dt><dd>{entry.deletedBy.turn}</dd></>}
       {entry.deletedBy.operationId && <><dt>{t('Command operation ID')}</dt><dd>{entry.deletedBy.operationId}</dd></>}
     </dl>}
-    <button type="button" className="difm-button" autoFocus onClick={close}>{t('Close')}</button>
   </dialog>;
 }
 
