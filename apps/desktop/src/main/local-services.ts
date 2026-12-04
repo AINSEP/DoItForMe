@@ -452,7 +452,7 @@ function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorkspaceIpc
 
 function wireAgentRuntime({ userData, runtimeEnv, values, publishInventory, fastApi, bundledDir }:
   Pick<ServicePorts, 'userData' | 'runtimeEnv' | 'publishInventory' | 'bundledDir'> & { values: ReturnType<typeof createAppValues>; fastApi: FastApiKeys }) {
-  const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: runtimeEnv }), bundledDir });
+  const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: runtimeEnv }), bundledDir, userData });
   const inventory = startDesktopInventory({
     userData, values, scan: async (input) => (await readyRuntime).scanAgents(input), publish: (agents) => publishInventory({ agents }), additional: fastApi.engine,
   });

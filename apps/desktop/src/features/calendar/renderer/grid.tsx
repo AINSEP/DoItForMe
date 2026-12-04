@@ -9,7 +9,7 @@ import { useI18n } from '@jini-ai/ui';
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react';
 import type { CalendarBridge, CalendarContext, CalendarEntry, CalendarRead, Navigation, View } from '../contracts/index.ts';
 import type { EventDraft } from './editor.tsx';
-import { sourceType } from './side-panel.tsx';
+import { recurrenceLabel, sourceType } from './side-panel.tsx';
 
 const timedClickMs = 30 * 60_000;
 const plugins = [dayGrid, timeGrid, interaction, list];
@@ -30,7 +30,8 @@ function getRange(api: CalendarApi) {
   const view = (Object.keys(views) as View[]).find((key) => views[key] === api.view.type) ?? 'month';
   return {
     view, date: api.formatIso(api.getDate()).slice(0, 10),
-    bounds: { start: api.formatIso(api.view.activeStart), end: api.formatIso(api.view.activeEnd) },
+    bounds: { start: api.formatIso(api.view.activeStart), end: api.formatIso(api.view.activeEnd),
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
   };
 }
 
@@ -102,12 +103,13 @@ export function CalendarGrid({ data, saving, createDraft, select, shift, ...port
   }), [t, navigate]);
 
   const entries = useMemo(() => data.entries.map((item) => toFullCalendar(item, canUpdate)), [data.entries, canUpdate]);
+  const repeats = useMemo(() => new Map(data.entries.map((entry) => [entry.id, recurrenceLabel(entry)])), [data.entries]);
   const sourceFor = (event: EventApi) => sourceType[event.id.split(':')[0] as keyof typeof sourceType];
   return <div className="difm-calendar-grid" ref={grid}>
     <FullCalendar ref={calendar} plugins={plugins} locales={[es]} locale={locale === 'es' ? 'es' : 'en'}
       initialView={views[context.range?.view ?? 'month']} initialDate={context.range?.date}
       headerToolbar={{ start: 'title', center: 'backRange,nextRange todayRange', end: 'monthView,weekView,dayView,listView' }}
-      customButtons={buttons} height="auto" dayMaxEvents={3} nowIndicator eventInteractive forceEventDuration
+      customButtons={buttons} height="auto" dayMaxEvents={3} nowIndicator eventInteractive
       events={entries}
       datesSet={({ view }) => rangeChanged(view.calendar)}
       dateClick={({ view, date, dateStr, allDay }) => {
@@ -122,7 +124,9 @@ export function CalendarGrid({ data, saving, createDraft, select, shift, ...port
       }}
       eventClick={({ event }) => select(event.id)}
       eventDidMount={({ event, el }) => {
-        const label = t('{source}: {title}', { source: t(sourceFor(event)), title: event.title });
+        const name = t('{source}: {title}', { source: t(sourceFor(event)), title: event.title });
+        const repeat = repeats.get(event.id);
+        const label = repeat ? t('{event} · {recurrence}', { event: name, recurrence: t(repeat) }) : name;
         el.setAttribute('aria-label', label);
         el.title = label;
       }}

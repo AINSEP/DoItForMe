@@ -143,11 +143,8 @@ function previousMessages({ messages, messageId }: {
   return index === -1 ? messages : messages.slice(0, index);
 }
 
-function sessionKey(input: ChatStart) {
-  const workspace: NonNullable<ChatStart['workspace']> = input.workspace ?? { page: 'chat' };
-  return JSON.stringify([input.agentId, input.model ?? 'default', input.reasoning ?? 'default',
-    workspace.page, workspace.section, workspace.recordId, workspace.taskTypeId,
-    workspace.viewer?.folderId, workspace.viewer?.active?.id, input.activeViewId, input.activeOfficeId]);
+function sessionKey(input: ChatStart, workDir: string) {
+  return JSON.stringify([input.agentId, input.model ?? 'default', workDir]);
 }
 
 async function prepareConversationTurn({ input, conversations, files, references }: ChatTurnPorts & { input: ChatStart }) {
@@ -372,7 +369,7 @@ async function runChatAttempt(attempt: ChatAttempt, receivedAt?: number): Promis
 
 async function resumeFor({ input, chat, ports, prepared }: Omit<ChatAttempt, 'turn' | 'signal'>) {
   if (!chat.canResumeSession?.(input.agentId) || !ports.runs) return {};
-  const key = sessionKey(input);
+  const key = sessionKey(input, chat.workDir);
   const latest = prepared.history.at(-1);
   const resumeSessionId = await ports.runs.resume({ conversationId: prepared.conversationId, agentId: input.agentId,
     sessionKey: key, previousReply: latest?.role === 'assistant' ? latest.id : undefined });

@@ -11,25 +11,43 @@ export function cronExpression({ timing }: { timing: Timing }): string {
   return `${minute} ${hour} * * ${timing.kind === 'weekly' ? timing.weekday : day}`;
 }
 
-export function nextOccurrence({ timing, timezone, after }: { timing: Timing; timezone: string; after: number }): number {
+function validateTimeZone(timezone: string) {
   try {
     new Intl.DateTimeFormat('en', { timeZone: timezone });
   } catch {
     throw new Error('Enter a valid timezone, such as America/Los_Angeles.');
   }
-  if (timing.kind === 'once') return oneTimeOccurrence(timing.at);
+}
+
+function validatedExpression(timing: Timing) {
   const expression = cronExpression({ timing });
   if (expression.length > 180 || expression.split(/\s+/).length !== 5) {
     throw new Error('Cron needs five fields: minute, hour, day of month, month, and day of week.');
   }
-  let next: Date | null;
+  return expression;
+}
+
+function occurrenceAfter(expression: string, timezone: string) {
+  const cron = new Cron(expression, { timezone, mode: '5-part' });
+  return (after: number) => cron.nextRun(new Date(after))?.getTime();
+}
+
+export function recurrence({ timing, timezone }: { timing: Exclude<Timing, { kind: 'once' }>; timezone: string }) {
+  return occurrenceAfter(validatedExpression(timing), timezone);
+}
+
+export function nextOccurrence({ timing, timezone, after }: { timing: Timing; timezone: string; after: number }): number {
+  validateTimeZone(timezone);
+  if (timing.kind === 'once') return oneTimeOccurrence(timing.at);
+  const expression = validatedExpression(timing);
+  let next: number | undefined;
   try {
-    next = new Cron(expression, { timezone, mode: '5-part' }).nextRun(new Date(after));
+    next = occurrenceAfter(expression, timezone)(after);
   } catch (error) {
     throw new Error(`Invalid cron expression. ${error instanceof Error ? error.message : ''}`);
   }
-  if (!next) throw new Error('This cron expression has no future occurrence.');
-  return next.getTime();
+  if (next === undefined) throw new Error('This cron expression has no future occurrence.');
+  return next;
 }
 
 function oneTimeOccurrence(at: number) {

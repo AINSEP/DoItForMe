@@ -13,7 +13,11 @@ export const span = z.object({ start: eventTime, end: eventTime }).refine(
     : start.includes('T') && end.includes('T') && Date.parse(start) < Date.parse(end),
   'The end must follow the start. Use two dates or two timestamps with offsets.',
 );
-export const bounds = z.strictObject({ start: timestamp, end: timestamp }).refine(
+const timeZone = z.string().max(80).refine((value) => {
+  try { new Intl.DateTimeFormat('en', { timeZone: value }); return true; }
+  catch { return false; }
+});
+export const bounds = z.strictObject({ start: timestamp, end: timestamp, timeZone: timeZone.optional() }).refine(
   ({ start, end }) => Date.parse(end) > Date.parse(start) && Date.parse(end) - Date.parse(start) <= 50 * 86_400_000,
   'Provide an increasing calendar range of at most 50 days.',
 );
@@ -50,9 +54,11 @@ export const googleEvent = z.object({
   status: z.string().optional(),
 });
 export type GoogleEvent = z.infer<typeof googleEvent>;
+export type ScheduleEntry = { id: string; source: 'schedule'; title: string; scheduleId: string; start: string }
+  & ({ allDay: false } | { allDay: true; recurrence: 'hourly' | 'dense' });
 export type CalendarEntry =
   | { id: string; source: 'task'; title: string; start: string; allDay: boolean; taskId: string }
-  | { id: string; source: 'schedule'; title: string; start: string; allDay: false; scheduleId: string }
+  | ScheduleEntry
   | (GoogleEvent & { id: string; source: 'google' });
 
 export type GoogleAccess = 'unavailable' | 'read' | 'write';

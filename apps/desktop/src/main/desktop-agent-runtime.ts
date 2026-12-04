@@ -97,14 +97,17 @@ function bindInventory({ runtime, readEnv }: { runtime: NativeRuntime; readEnv: 
   };
 }
 
-async function withEngineAdapters(bindings: RuntimeBindings, bundledDir?: string) {
-  if (!bundledDir) return bindings;
-  const url = pathToFileURL(join(bundledDir, 'engine-adapters', 'native-session.mjs'));
-  const { bindAntigravityResume } = await import(url.href) as { bindAntigravityResume: (input: RuntimeBindings) => RuntimeBindings };
-  return bindAntigravityResume(bindings);
+async function withEngineAdapters(bindings: RuntimeBindings, bundledDir?: string, userData?: string) {
+  if (!bundledDir || !userData) return bindings;
+  const adapters = join(bundledDir, 'engine-adapters');
+  const [agy, codex] = await Promise.all([
+    import(pathToFileURL(join(adapters, 'native-session.mjs')).href) as Promise<{ bindAntigravityResume: (input: RuntimeBindings) => RuntimeBindings }>,
+    import(pathToFileURL(join(adapters, 'session-store.mjs')).href) as Promise<{ bindCodexSessionStore: (input: RuntimeBindings, userData: string) => RuntimeBindings }>,
+  ]);
+  return codex.bindCodexSessionStore(agy.bindAntigravityResume(bindings), userData);
 }
 
-export async function createDesktopAgentRuntime({ baseEnv, bundledDir }: { baseEnv: NodeJS.ProcessEnv; bundledDir?: string }, {
+export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData }: { baseEnv: NodeJS.ProcessEnv; bundledDir?: string; userData?: string }, {
   readLogin = readLoginShellEnvironment,
 }: { readLogin?: ReadLogin } = {}) {
   const explicitPath = baseEnv['DIFM_AGENT_PATH'];
@@ -112,7 +115,7 @@ export async function createDesktopAgentRuntime({ baseEnv, bundledDir }: { baseE
   const hostEnv = await loginEnv();
   const runtime = createNativeAgentRuntime({ env: hostEnv }, { codex: { disablePlugins: true } });
   const { readEnv, scanAgents, setupEngines } = bindInventory({ runtime, readEnv: loginEnv });
-  const bindings = bindDesktopRuntime({ runtime, readEnv, bindings: await withEngineAdapters(createAgentRuntimeBindings({ runtime }), bundledDir) });
+  const bindings = bindDesktopRuntime({ runtime, readEnv, bindings: await withEngineAdapters(createAgentRuntimeBindings({ runtime }), bundledDir, userData) });
   return {
     hostEnv, bindings, scanAgents, setupEngines, dispose: () => runtime.dispose({}),
     execution: bindDesktopExecution({ env: hostEnv }),

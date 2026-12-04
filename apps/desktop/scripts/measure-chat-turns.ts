@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { openSync, closeSync } from 'node:fs';
+import { openSync, closeSync, writeSync } from 'node:fs';
 import { mkdir, readdir, realpath } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
@@ -69,7 +69,6 @@ async function withHost<T>({ port, dataDir, signal, action }: {
   const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'dist/web/web-host/index.js'], {
     cwd: app, env, stdio: ['ignore', 'pipe', log],
   });
-  closeSync(log);
   const done = exited(child);
   void done.catch(() => {});
   const phases = new Map<string, Map<string, Phase>>();
@@ -78,6 +77,7 @@ async function withHost<T>({ port, dataDir, signal, action }: {
     lines.on('line', (line) => {
       if (line.includes(`listening at ${url}/`)) resolve();
       if (!tracePrefix.test(line)) return;
+      writeSync(log, line + '\n');
       const point = JSON.parse(line.replace(tracePrefix, '')) as Phase;
       if (!point.runId) return;
       const run = phases.get(point.runId) ?? new Map<string, Phase>();
@@ -97,6 +97,7 @@ async function withHost<T>({ port, dataDir, signal, action }: {
       if (!await Promise.race([done.then(() => true, () => true), delay(10_000, false, { ref: false })])) child.kill('SIGKILL');
     }
     lines.close();
+    closeSync(log);
     await done.catch(() => {});
   }
 }
@@ -156,16 +157,16 @@ async function measureTurn(input: Measurement, threadId: string, prompt: string,
   const run = await findPhases(input, runId);
   const end = run?.get('run_end');
   return {
-    turn, 'spawn → initializing (s)': seconds(elapsed(run, 'child_spawned', 'adapter_initialized')),
-    'initializing → first token (s)': outcome.succeeded ? seconds(elapsed(run, 'adapter_initialized', 'first_text')) : null,
+    turn, 'spawn → first stdout (s)': seconds(elapsed(run, 'child_spawned', 'first_child_stdout')),
+    'first stdout → first model text (s)': outcome.succeeded ? seconds(elapsed(run, 'first_child_stdout', 'first_text')) : null,
     'total (s)': seconds(outcome.totalMs), 'input tokens': tokens ?? null, 'session ID': end?.sessionId ?? null,
     resumed: end?.resumed ?? false, attempts, success: outcome.succeeded && end?.phase === 'run_end',
   };
 }
 
 function warmLimit(row: Awaited<ReturnType<typeof measureTurn>>, sessionId: string) {
-  const startup = row['spawn → initializing (s)'];
-  return row.resumed && row['session ID'] === sessionId && startup !== null && startup <= 5;
+  const startup = row['spawn → first stdout (s)'];
+  return row.resumed && row['session ID'] === sessionId && startup !== null && startup <= 8;
 }
 
 function perTurnInputTokens(previous: Awaited<ReturnType<typeof measureTurn>>[], row: Awaited<ReturnType<typeof measureTurn>>) {
@@ -183,7 +184,7 @@ async function measure(input: Measurement) {
   const cumulative = input.agentId === 'codex' || input.agentId === 'antigravity';
   console.table(cumulative ? results.map((row, i) => perTurnInputTokens(results.slice(0, i), row)) : results);
   const firstSession = results[0]?.['session ID'];
-  const complete = results.every((row) => row.success && row['initializing → first token (s)'] !== null);
+  const complete = results.every((row) => row.success && row['first stdout → first model text (s)'] !== null);
   if (!complete || !firstSession || !results.slice(1).every((row) => warmLimit(row, firstSession))) process.exitCode = 1;
 }
 

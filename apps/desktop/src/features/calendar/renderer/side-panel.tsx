@@ -6,6 +6,12 @@ import type { CalendarEntry, CalendarRead, PanelTab } from '../contracts/index.t
 export const sources = { task: 'Tasks', schedule: 'Schedules', google: 'Google Calendar' } as const;
 export const sourceType = { task: 'Task due', schedule: 'Schedule', google: 'Google event' } as const;
 
+export function recurrenceLabel(entry: CalendarEntry) {
+  if (entry.source === 'schedule' && entry.allDay) {
+    return entry.recurrence === 'hourly' ? 'Runs every hour' : 'Runs more than once within six hours';
+  }
+}
+
 const status = { write: 'Connected', read: 'Read only', unavailable: 'Disconnected' } as const;
 const tabs = { events: 'Events', sources: 'Sources' } as const;
 
@@ -56,15 +62,19 @@ function SourceList({ google }: Pick<CalendarRead, 'google'>) {
       </>;
 }
 
-function EventDetails({ data, entry, select, edit }: Omit<Props, 'tab' | 'tabTo'>) {
+type DetailsProps = Omit<Props, 'tab' | 'tabTo'>;
+
+function SelectedEvent({ data, entry, select, edit }: DetailsProps & { entry: CalendarEntry }) {
   const { t, locale } = useI18n();
-  if (entry) return <div className="difm-calendar-details">
+  const repeat = recurrenceLabel(entry);
+  return <div className="difm-calendar-details">
         <div className="difm-calendar-detail-top">
           <span className={'difm-calendar-badge difm-calendar-source-' + entry.source}>{t(sourceType[entry.source])}</span>
           <IconButton label={t('Clear selection')} icon="close-line" onClick={() => select(null)} />
         </div>
         <h2>{entry.title}</h2>
         <p>{eventDate(locale, entry.start, entry.allDay)}</p>
+        {repeat && <p>{t(repeat)}</p>}
         {entry.source === 'google' && <>
           <p>{t(entry.allDay ? 'End date (exclusive)' : 'End')} · {eventDate(locale, entry.end, entry.allDay)}</p>
           {entry.location && <p>{entry.location}</p>}
@@ -72,12 +82,18 @@ function EventDetails({ data, entry, select, edit }: Omit<Props, 'tab' | 'tabTo'
         {(entry.source === 'task' || (entry.source === 'google' && data.canUpdate)) &&
           <button type="button" onClick={() => edit(entry)}>{t(entry.source === 'task' ? 'Move task due date' : 'Edit event')}</button>}
       </div>;
+}
+
+function EventDetails({ entry, ...props }: DetailsProps) {
+  const { data, select } = props;
+  const { t, locale } = useI18n();
+  if (entry) return <SelectedEvent {...props} entry={entry} />;
   return data.entries.length ? <ul className="difm-calendar-entry-list">
         {data.entries.map((event) => <li key={event.id}>
           <button type="button" className={'difm-calendar-source-' + event.source} onClick={() => select(event.id)}>
             <span className="difm-calendar-dot" aria-hidden="true" />
             <span className="difm-calendar-entry-text"><strong>{event.title}</strong>
-              <small>{t(sourceType[event.source])} · {eventDate(locale, event.start, event.allDay)}</small></span>
+              <small>{t(recurrenceLabel(event) ?? sourceType[event.source])} · {eventDate(locale, event.start, event.allDay)}</small></span>
           </button>
         </li>)}
       </ul> : <p>{t('No entries in this range.')}</p>;
