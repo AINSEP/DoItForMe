@@ -1,0 +1,240 @@
+{
+  "page": "Demo Docs",
+  "route": "office-docs",
+  "demo": true,
+  "tier": "stress",
+  "budget": {
+    "claude": 180,
+    "codex": 420
+  },
+  "cases": [
+    {
+      "id": "demo-kickoff-summary-todos",
+      "title": "Summarize the open kickoff and file its three commitments for review",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "I'm sending a handoff to the desk. Summarize this kickoff in a new saved Doc called 'Moonpool Kickoff Handoff'. Keep the pilot length, crate count and spending ceiling. Queue the three commitments from Decisions and follow-ups as To-dos for my review, keeping the owners and dates."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Moonpool Kickoff Handoff' AND o.trashed=0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) LIKE '%east ramp%' AND lower(json_extract(e.content,'$.html')) LIKE '%three%' AND lower(json_extract(e.content,'$.html')) LIKE '%24%' AND lower(json_extract(e.content,'$.html')) LIKE '%12,800%' AND o.updated >= :since_ms",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM action_items WHERE source_title='Lantern Kelp Pilot Kickoff' AND state='pending' AND quote LIKE '% will %'",
+          "min": 3,
+          "max": 3
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM action_items WHERE source_title='Lantern Kelp Pilot Kickoff' AND owner='Zibbi Quillfin' AND due_date='{{date:+3}}' AND lower(quote) LIKE '%reserve the moonpool field room%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM action_items WHERE source_title='Lantern Kelp Pilot Kickoff' AND owner='Moro Driftwisp' AND due_date='{{date:+5}}' AND lower(quote) LIKE '%confirm the lantern crate pickup%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM action_items WHERE source_title='Lantern Kelp Pilot Kickoff' AND owner='Talla Puddlewick' AND due_date='{{date:+7}}' AND lower(quote) LIKE '%send the accessible arrival map%'",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "openDemo": {
+        "type": "docs",
+        "name": "Lantern Kelp Pilot Kickoff"
+      },
+      "budget": {
+        "claude": 240,
+        "codex": 540
+      }
+    },
+    {
+      "id": "demo-editor-handoff",
+      "title": "Append a simple safety handoff to the open handbook",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Add a section called 'Lamp failure at dusk' to this handbook. Tell the welcome desk to use spare lamp M-7, close the west ramp, and record the incident at check-in. Save it."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Moonpool Volunteer Handbook' AND o.trashed=0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) LIKE '%lamp failure at dusk%' AND lower(json_extract(e.content,'$.html')) LIKE '%m-7%' AND lower(json_extract(e.content,'$.html')) LIKE '%west ramp%' AND lower(json_extract(e.content,'$.html')) LIKE '%check-in%' AND lower(json_extract(e.content,'$.html')) LIKE '%handoff table%' AND o.updated >= :since_ms",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "openDemo": {
+        "type": "docs",
+        "name": "Moonpool Volunteer Handbook"
+      }
+    },
+    {
+      "id": "demo-doc-correction-export",
+      "title": "Correct the open route, save, and export two formats",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Add a 'Pilot correction' section to the open East Ramp Access Playbook. Say that portable lamps go at marker M-7 and the welcome desk closes at 18:00. Save the document and put Word and PDF copies in the Library."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='East Ramp Access Playbook' AND o.trashed=0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) LIKE '%pilot correction%' AND lower(json_extract(e.content,'$.html')) LIKE '%m-7%' AND lower(json_extract(e.content,'$.html')) LIKE '%18:00%' AND o.updated >= :since_ms",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "library",
+          "name": "East Ramp Access Playbook.docx",
+          "count": 1,
+          "fresh": true,
+          "docxContains": "M-7"
+        },
+        {
+          "type": "library",
+          "name": "East Ramp Access Playbook.pdf",
+          "count": 1,
+          "fresh": true
+        }
+      ],
+      "openDemo": {
+        "type": "docs",
+        "name": "East Ramp Access Playbook"
+      }
+    },
+    {
+      "id": "demo-compare-policy-docs",
+      "title": "Compare the access and contingency plans and save a short desk guide",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Use the East Ramp Access Playbook and Lantern Route Contingency Plan to write a saved Doc called 'Wet Weather Desk Guide'. Include the staffed East Ramp, the indoor sorting plan, and what to log in the next handoff."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Wet Weather Desk Guide' AND o.trashed=0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) LIKE '%east ramp%' AND lower(json_extract(e.content,'$.html')) LIKE '%indoor%' AND lower(json_extract(e.content,'$.html')) LIKE '%sorting%' AND lower(json_extract(e.content,'$.html')) LIKE '%handoff%' AND o.updated >= :since_ms",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "demo-spanish-desk-note",
+      "title": "Create a Spanish access handoff from the Spanish source",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Guarda un documento nuevo llamado 'Aviso de acceso Moonpool'. Resume en español el punto de encuentro junto a la mesa de registro y cómo revisar la rampa este antes de abrir."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Aviso de acceso Moonpool' AND o.trashed=0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) LIKE '%mesa de registro%' AND lower(json_extract(e.content,'$.html')) LIKE '%rampa este%' AND o.updated >= :since_ms",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "openDemo": {
+        "type": "docs",
+        "name": "Informe de acceso a la rampa"
+      }
+    },
+    {
+      "id": "demo-doc-review-save",
+      "title": "Leave a draft for review, then save the accepted change",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "In Shift Lead Handover, propose a new section called 'Wet crate handoff' that sends wet crates to the Dry Store inspection shelf. Leave the suggestion for review."
+        },
+        {
+          "say": "The section looks right. Save the change to this document."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Shift Lead Handover' AND o.trashed=0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) LIKE '%wet crate handoff%' AND lower(json_extract(e.content,'$.html')) LIKE '%dry store%' AND lower(json_extract(e.content,'$.html')) LIKE '%inspection shelf%' AND o.updated >= :since_ms",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "openDemo": {
+        "type": "docs",
+        "name": "Shift Lead Handover"
+      }
+    },
+    {
+      "id": "demo-doc-pdf-todo",
+      "title": "Turn a PDF inspection into a saved field note and a follow-up",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Read Moonpool Gate Inspection.pdf. Save a doc named 'Moonpool Gate Repair Brief' with the failed light and temporary workaround. Separately, add my own To-do 'Verify M-7 after repair' due tomorrow, high priority."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Moonpool Gate Repair Brief' AND o.trashed=0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) LIKE '%m-7%' AND lower(json_extract(e.content,'$.html')) LIKE '%temporary lamp%' AND lower(json_extract(e.content,'$.html')) LIKE '%east ramp%' AND o.updated >= :since_ms",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "task",
+          "title": "Verify M-7 after repair",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+1}}",
+            "priority": "high"
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo-debrief-todo-evidence",
+      "title": "Approve one cited proposal and preserve the other pending entries",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "In Action Items, approve just 'Check the spare lamp charger' from Moonpool Shift Handoff Minutes. Leave the other proposals queued."
+        }
+      ],
+      "checks": [
+        {
+          "type": "approvals",
+          "kind": "approved",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT t.id FROM action_items a JOIN tasks t ON t.id=a.task_id WHERE a.title='Check the spare lamp charger' AND a.state='approved' AND json_extract(t.fields,'$.source-quote') LIKE '%spare lamp charger%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM action_items WHERE source_title='Moonpool Shift Handoff Minutes.txt' AND state='pending'",
+          "min": 3,
+          "max": 3
+        }
+      ]
+    }
+  ]
+}

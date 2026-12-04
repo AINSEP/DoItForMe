@@ -4,7 +4,8 @@ import type { TrashService } from '../trash/service.ts';
 import { registerAction, registerNativeAction } from '../commands/actions.ts';
 import { userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import { visibleItem } from './tools.ts';
-import { libraryKinds, libraryLinkKinds, type Library } from '@difm/library';
+import { librarySearch, libraryTags } from './schemas.ts';
+import { libraryLinkKinds, type Library } from '@difm/library';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
 import { fieldsSchema, pageNumber, pageRange, reviewSubmission, scanEngine, tableSchema } from '../../contracts/ocr.ts';
@@ -21,11 +22,6 @@ import { readLibraryText } from './text.ts';
 const id = z.uuid();
 const taskId = id.optional();
 const targetLink = z.strictObject({ kind: z.enum(libraryLinkKinds), targetId: z.string().min(1).max(160) });
-export const libraryTags = z.array(z.string().max(48)).max(20);
-export const librarySearch = {
-  query: z.string().max(240).optional(), tag: z.string().max(48).optional(),
-  kinds: z.array(z.enum(libraryKinds)).max(4).optional(),
-};
 const filter = z.strictObject({
   ...librarySearch, link: targetLink.optional(), limit: z.number().int().min(1).max(100).optional(),
   offset: z.number().int().min(0).optional(),

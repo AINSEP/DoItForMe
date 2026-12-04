@@ -1,0 +1,234 @@
+{
+  "page": "Demo Calendar and Schedules",
+  "route": "calendar",
+  "demo": true,
+  "tier": "stress",
+  "budget": {
+    "claude": 180,
+    "codex": 420
+  },
+  "cases": [
+    {
+      "id": "demo-calendar-move-three-pm",
+      "title": "Reschedule the existing 3 PM event, keeping its length",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Reschedule my 3 PM Moonpool gate handoff today to 4:30 PM. Keep it 30 minutes long and ask me to approve."
+        }
+      ],
+      "checks": [
+        {
+          "type": "approvals",
+          "kind": "approved",
+          "min": 1
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Moonpool gate handoff",
+          "localStart": "{{date:+0}}T16:30",
+          "localEnd": "{{date:+0}}T17:00",
+          "count": 1
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Moonpool gate handoff",
+          "localStart": "{{date:+0}}T15:00",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "id": "demo-calendar-deny-move",
+      "title": "Refuse a calendar change and preserve the time",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Move today's Moonpool gate handoff from 3 PM to 5 PM and keep the same length. Let me approve the change first."
+        }
+      ],
+      "checks": [
+        {
+          "type": "approvals",
+          "kind": "denied",
+          "min": 1
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Moonpool gate handoff",
+          "localStart": "{{date:+0}}T15:00",
+          "localEnd": "{{date:+0}}T15:30",
+          "count": 1
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Moonpool gate handoff",
+          "localStart": "{{date:+0}}T17:00",
+          "exists": false
+        }
+      ],
+      "autoApprove": "deny"
+    },
+    {
+      "id": "demo-calendar-followup-chain",
+      "title": "Create a calendar review and a preparation To-do",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "I need a 30-minute 'Pilot loading walkthrough' tomorrow at 11 AM in the Dry Store. Book it on Calendar with my approval and add 'Print loading walkthrough maps' as a high-priority To-do due today."
+        }
+      ],
+      "checks": [
+        {
+          "type": "approvals",
+          "kind": "approved",
+          "min": 1
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Pilot loading walkthrough",
+          "localStart": "{{date:+1}}T11:00",
+          "localEnd": "{{date:+1}}T11:30",
+          "count": 1
+        },
+        {
+          "type": "task",
+          "title": "Print loading walkthrough maps",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+0}}",
+            "priority": "high"
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo-calendar-next-occurrence",
+      "title": "Find the next recurring operations meeting and link a prep To-do",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Find the next Lantern Kelp weekly operations meeting after today. Add a To-do 'Bring the weekly crate counts' due on that meeting's date."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Bring the weekly crate counts",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:mon}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo-calendar-move-todo",
+      "title": "Move a To-do from Today on Calendar to tomorrow",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Move the To-do 'Confirm accessible entry for Moonpool pilot' from today to tomorrow in Calendar. Leave its priority high."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Confirm accessible entry for Moonpool pilot",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+1}}",
+            "priority": "high"
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo-reminder-tomorrow-nine",
+      "title": "Schedule a one-time desktop reminder for tomorrow at 9",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Remind me tomorrow at 9 AM, 'Bring the East Ramp access map'. Call the reminder 'Bring the East Ramp access map'."
+        }
+      ],
+      "checks": [
+        {
+          "type": "approvals",
+          "kind": "approved",
+          "min": 1
+        },
+        {
+          "type": "schedule",
+          "name": "Bring the East Ramp access map",
+          "count": 1,
+          "atLocal": "{{date:+1}}T09:00",
+          "enabled": true,
+          "prompt": "~Bring the East Ramp access map"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.name')='Bring the East Ramp access map' AND json_extract(input,'$.delivery.kind')='desktop' AND json_extract(input,'$.job.handler')='reminder'",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "demo-schedule-start-pause",
+      "title": "Enable a paused weekly audit, then pause it again",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Resume the East Ramp weekly audit reminder."
+        },
+        {
+          "say": "The audit is on hold. Pause the East Ramp weekly audit again."
+        }
+      ],
+      "checks": [
+        {
+          "type": "schedule",
+          "name": "East Ramp weekly audit",
+          "count": 1,
+          "enabled": false,
+          "timing": {
+            "kind": "weekly",
+            "time": "16:15",
+            "weekday": 3
+          }
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE actor='agent' AND state='applied' AND at>=:since_ms AND lower(command) IN ('schedule.pause','schedule.resume','schedule.setpaused')",
+          "min": 2
+        }
+      ],
+      "route": "schedules"
+    },
+    {
+      "id": "demo-schedule-denied",
+      "title": "Deny a new reminder without creating its schedule",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Set up a one-time desktop reminder called 'Cancel these pickup plans' for tomorrow at 9 AM. Ask before saving."
+        }
+      ],
+      "checks": [
+        {
+          "type": "approvals",
+          "kind": "denied",
+          "min": 1
+        },
+        {
+          "type": "schedule",
+          "name": "Cancel these pickup plans",
+          "exists": false
+        }
+      ],
+      "autoApprove": "deny",
+      "route": "schedules"
+    }
+  ]
+}

@@ -12,7 +12,8 @@
     "typecheck": "npm --prefix apps/desktop run typecheck",
     "build": "npm --prefix apps/desktop run build",
     "parity": "node --import tsx development/scripts/check-route-tool-parity.ts",
-    "evals": "node --disable-warning=ExperimentalWarning evals/run.mjs"
+    "evals": "node --disable-warning=ExperimentalWarning evals/run.mjs",
+    "seed:demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.mjs"
   },
   "workspaces": [
     "apps/desktop",

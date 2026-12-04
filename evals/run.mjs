@@ -6,6 +6,7 @@
 // for the whole run and resets it through the bridge between cases (faster, but leaks docs, Library
 // files, action items and plugin states from case to case).
 // Runs ONLY when the owner or the coordinator asks. Never in CI, in Codex Cloud, or automatically.
+import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -16,7 +17,7 @@ import { runChecks, secretCheck } from './lib/checks.mjs';
 import { repliesSince } from './lib/db.mjs';
 import { bridge, confirmAppDialog, goto, runTurns } from './lib/drive.mjs';
 import { writeReport } from './lib/report.mjs';
-import { fill, loadScenarios, selectRuns } from './lib/scenarios.mjs';
+import { demoRoutes, fill, loadScenarios, selectRuns } from './lib/scenarios.mjs';
 import { buildFile } from './lib/fixture-files.mjs';
 import { editFakeCalendar } from './fixtures/fake-calendar.mjs';
 import { buildApp, FORBIDDEN_PORT, startHost, stopHost, stopTree } from './lib/server.mjs';
@@ -37,7 +38,7 @@ const log = (...a) => console.log(...a);
 const home = (p) => p.replace(os.homedir(), '~');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-if (process.env.CI || process.env.CODEX_CI || process.env.CODEX_SANDBOX) {
+if (!opt.list && (process.env.CI || process.env.CODEX_CI || process.env.CODEX_SANDBOX)) {
   console.error('The AI evals never run in CI or Codex Cloud. Run them locally when the owner or coordinator asks.');
   process.exit(2);
 }
@@ -56,6 +57,10 @@ if (opt.list || !runs.length) {
   for (const r of runs) log(`${r.c.id.padEnd(34)} ${r.engine.padEnd(7)} ${r.c.tier.padEnd(7)} ${r.c.page.padEnd(14)} ${r.c.skip ? `SKIP: ${r.c.skip}` : ''}`);
   log(`${cases.length} cases in total; ${runs.length} runs selected.`);
   process.exit(runs.length ? 0 : 1);
+}
+
+if (opt['shared-data'] && runs.some(({ c }) => c.demo || c.calendarFixture)) {
+  throw new Error('Demo and Calendar cases require per-case data directories.');
 }
 
 const startedAt = new Date().toISOString();
@@ -185,16 +190,24 @@ async function runOne({ page, dataDir, c, engine, attempt }) {
   log(`\n[${key}] ${cc.title ?? ''}`);
   await settle({ page });
   if (opt['shared-data'] && cc.reset !== false) await resetState({ page });
-  await goto({ page, route: cc.route ?? 'chat' });
-  // Fixture steps call the app bridge; `as` names a result so later inputs can say "$name.id".
   const vars = {};
+  let route = cc.route ?? 'chat';
+  if (cc.openDemo) {
+    const { type, name } = cc.openDemo;
+    const manifest = JSON.parse(await readFile(path.join(dataDir, 'lantern-kelp-demo.json'), 'utf8'));
+    vars.demoItem = manifest[type]?.[name];
+    if (!vars.demoItem) throw new Error(`Demo ${type} item not found: ${name}`);
+    if (cc.surface === 'dock') route = demoRoutes[type](vars.demoItem);
+  }
+  await goto({ page, route });
+  // Fixture steps call the app bridge; `as` names a result so later inputs can say "$name.id".
   const resolve = (v) => typeof v === 'string' && v.startsWith('$') ? v.slice(1).split('.').reduce((o, k) => o?.[k], vars)
     : Array.isArray(v) ? v.map(resolve) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolve(x)])) : v;
   for (const f of cc.fixture) {
     const result = f.drop ? await dropFiles({ page, step: f }) : await bridge({ page, call: f.call, input: resolve(f.input) });
     if (f.as) vars[f.as] = result;
   }
-  if (cc.fixture.length) await goto({ page, route: cc.route ?? 'chat' });
+  if (cc.fixture.length) await goto({ page, route });
   const turns = cc.turns.map((step) => step.say ? { ...step, say: step.say.replace(/\{\{fixture\.([\w.]+)\}\}/g, (_, field) => String(resolve('$' + field))) } : step);
   if (cc.microphoneFixture) await installMicrophoneFixture(page);
   const since = Date.now();
@@ -232,7 +245,6 @@ try {
   if (!opt['skip-build']) await buildApp({ repo, logFile: path.join(runDir, 'build.log'), log });
   chromium = await launchBrowser({ headless: !opt.headed, log });
   if (opt['shared-data']) {
-    if (runs.some(({ c }) => c.calendarFixture)) throw new Error('Calendar fixture cases require per-case data directories.');
     const dataDir = await makeDataDir(path.join(runDir, 'data'));
     host = await startHost({ repo, port, dataDir, logFile: path.join(runDir, 'host.log'), log });
     const { page } = await openApp({ url: host.url });
@@ -253,7 +265,12 @@ try {
       let page;
       try {
         const dataDir = await makeDataDir(path.join(caseDir, 'data'));
-        host = await startHost({ repo, port, dataDir, calendarFixture: r.c.calendarFixture, logFile: path.join(caseDir, 'host.log'), log });
+        if (r.c.demo) {
+          log(`  seeding isolated demo profile for ${r.c.id}`);
+          execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'scripts/seed-demo.mjs', '--user-data', dataDir],
+            { cwd: repo, timeout: 300_000, stdio: 'inherit' });
+        }
+        host = await startHost({ repo, port, dataDir, calendarFixture: r.c.demo || r.c.calendarFixture, logFile: path.join(caseDir, 'host.log'), log });
         ({ context, page } = await openApp({ url: host.url }));
         attempts.push(await runOne({ page, dataDir, ...r }));
       } catch (e) {

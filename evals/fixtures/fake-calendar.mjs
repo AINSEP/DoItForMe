@@ -18,13 +18,13 @@ function persist(dataDir, state) {
   renameSync(file + '.tmp', file);
 }
 
-export function editFakeCalendar(dataDir, { id, title, start, end, cancelled = false }) {
+export function editFakeCalendar(dataDir, { id, title, start, end, description, location, cancelled = false }) {
   const state = readFakeCalendar(dataDir);
   const previous = state.events.find((event) => event.id === id);
   const date = (value) => value.length === 10 ? { date: value } : { dateTime: value };
   const revision = previous ? Number(previous.etag.slice(1, -1)) + 1 : 1;
   const event = { ...previous, id, summary: title ?? previous?.summary, etag: JSON.stringify(String(revision)),
-    status: cancelled ? 'cancelled' : 'confirmed', ...(start && { start: date(start) }), ...(end && { end: date(end) }) };
+    status: cancelled ? 'cancelled' : 'confirmed', ...(description !== undefined && { description }), ...(location !== undefined && { location }), ...(start && { start: date(start) }), ...(end && { end: date(end) }) };
   state.events = state.events.filter((item) => item.id !== id).concat(event);
   persist(dataDir, state);
 }
@@ -54,7 +54,7 @@ export function createFakeCalendar(dataDir) {
     const previous = state.events.find((event) => event.id === id);
     if (method === 'PATCH' && (!previous || ifMatch(headers) !== previous.etag)) return new Response(null, { status: 412 });
     if (method === 'POST' && previous) return new Response(null, { status: 409 });
-    editFakeCalendar(dataDir, { id, title: draft.summary, start: dateValue(draft.start), end: dateValue(draft.end) });
+    editFakeCalendar(dataDir, { id, title: draft.summary, start: dateValue(draft.start), end: dateValue(draft.end), description: draft.description, location: draft.location });
     return Response.json(readFakeCalendar(dataDir).events.find((event) => event.id === id));
   };
   const tools = { 'calendar.list_events': listEvents, 'calendar.create_event': createEvent, 'calendar.update_event': updateEvent };

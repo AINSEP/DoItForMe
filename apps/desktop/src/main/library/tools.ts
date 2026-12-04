@@ -10,7 +10,7 @@ import type { ScanService } from '../ocr/service.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
 import type { TaskService } from '../tasks/service.ts';
 import type { LibraryFileStore } from './files.ts';
-import { librarySearch, libraryTags } from './ipc.ts';
+import { librarySearch, libraryTags } from './schemas.ts';
 import { readLibraryText, wordDocumentFormat } from './text.ts';
 
 const reference = z.string().regex(chatFileReference);

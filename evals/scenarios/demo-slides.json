@@ -1,0 +1,170 @@
+{
+  "page": "Demo Slides",
+  "route": "slides",
+  "demo": true,
+  "tier": "stress",
+  "budget": {
+    "claude": 180,
+    "codex": 420
+  },
+  "cases": [
+    {
+      "id": "demo-kickoff-to-deck",
+      "title": "Build and export a six-slide desk briefing from a long doc",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Turn the Lantern Kelp Pilot Kickoff into a six-slide deck called 'Moonpool Desk Briefing'. Show the East Ramp decision, the 24 crates, the $12,800 ceiling and all three commitments. Export a PDF copy to Library."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM office_slide_decks WHERE json_extract(draft,'$.title')='Moonpool Desk Briefing' AND json_array_length(draft,'$.slides')=6 AND lower(draft) LIKE '%east ramp%' AND draft LIKE '%24%' AND (draft LIKE '%12,800%' OR draft LIKE '%12800%') AND lower(draft) LIKE '%arrival map%' AND lower(draft) LIKE '%crate pickup%' AND lower(draft) LIKE '%field room%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "library",
+          "name": "Moonpool Desk Briefing.pdf",
+          "count": 1,
+          "fresh": true,
+          "pages": 6
+        }
+      ],
+      "budget": {
+        "claude": 240,
+        "codex": 600
+      }
+    },
+    {
+      "id": "demo-deck-retheme",
+      "title": "Retheme the open deck and add a closing slide",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Change this deck to the Midnight theme and add a final bullet slide titled 'Desk Close' with the 18:00 close time and where to leave the spare lamps."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM office_slide_decks WHERE json_extract(draft,'$.title')='Lantern Kelp Pilot Briefing' AND json_extract(draft,'$.theme')='midnight' AND json_array_length(draft,'$.slides')=9 AND json_extract(draft,'$.slides[#-1].content.title')='Desk Close' AND json_extract(draft,'$.slides[#-1].content.bullets') LIKE '%18:00%'",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "openDemo": {
+        "type": "decks",
+        "name": "Lantern Kelp Pilot Briefing"
+      }
+    },
+    {
+      "id": "demo-deck-slide-order",
+      "title": "Move the East Ramp slide ahead of Pilot scope",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "The entrance matters first. Move the slide 'East Ramp arrival' so it's immediately after the title slide and before Pilot scope."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM office_slide_decks WHERE json_extract(draft,'$.title')='Lantern Kelp Pilot Briefing' AND json_array_length(draft,'$.slides')=8 AND json_extract(draft,'$.slides[1].content.title')='East Ramp arrival' AND json_extract(draft,'$.slides[2].content.title')='Pilot scope'",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "openDemo": {
+        "type": "decks",
+        "name": "Lantern Kelp Pilot Briefing"
+      }
+    },
+    {
+      "id": "demo-deck-large-export",
+      "title": "Export the full 20-slide board review and label the copy",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Export this entire Tideglass Board Review as PDF to the Library. Label the PDF 'board packet' so I can find it there."
+        }
+      ],
+      "checks": [
+        {
+          "type": "library",
+          "name": "Tideglass Board Review.pdf",
+          "count": 1,
+          "fresh": true,
+          "pages": 20,
+          "tags": [
+            "board packet"
+          ]
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM office_slide_decks WHERE json_extract(draft,'$.title')='Tideglass Board Review' AND json_array_length(draft,'$.slides')=20",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "openDemo": {
+        "type": "decks",
+        "name": "Tideglass Board Review"
+      },
+      "budget": {
+        "claude": 240,
+        "codex": 600
+      }
+    },
+    {
+      "id": "demo-deck-image-replace",
+      "title": "Swap the route illustration while retaining the image slide",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Replace the picture on the 'East Ramp arrival' slide with the Library image 'East Ramp access map.png'. Keep the slide title and image layout."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT s.value FROM office_slide_decks d JOIN json_each(d.draft,'$.slides') s WHERE json_extract(d.draft,'$.title')='East Ramp Access Walkthrough' AND json_extract(s.value,'$.content.title')='East Ramp arrival' AND json_extract(s.value,'$.content.layout')='image' AND json_extract(s.value,'$.content.image.reference')=(SELECT 'LIB:'||id FROM library_items WHERE name='East Ramp access map.png')",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "openDemo": {
+        "type": "decks",
+        "name": "East Ramp Access Walkthrough"
+      }
+    },
+    {
+      "id": "demo-deck-export-pptx",
+      "title": "Save a PowerPoint copy and a sharing To-do",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Export the Moonpool Volunteer Orientation deck as PowerPoint in the Library. Then create 'Send volunteer orientation deck' as a normal-priority To-do due tomorrow."
+        }
+      ],
+      "checks": [
+        {
+          "type": "library",
+          "name": "Moonpool Volunteer Orientation.pptx",
+          "count": 1,
+          "fresh": true
+        },
+        {
+          "type": "task",
+          "title": "Send volunteer orientation deck",
+          "count": 1,
+          "fields": {
+            "priority": "normal",
+            "due-date": "{{date:+1}}"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -2,7 +2,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-const DAY = 86_400_000;
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const pad = (n) => String(n).padStart(2, '0');
 const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -19,11 +18,13 @@ function shift({ now, spec }) {
   const weekday = WEEKDAYS.indexOf(spec.toLowerCase());
   if (weekday >= 0) {
     const ahead = ((weekday - base.getDay() + 7) % 7) || 7;
-    return new Date(base.getTime() + ahead * DAY);
+    base.setDate(base.getDate() + ahead);
+    return base;
   }
   const n = Number(spec || 0);
-  if (!Number.isFinite(n)) throw new Error(`Unknown date offset "${spec}".`);
-  return new Date(base.getTime() + n * DAY);
+  if (!Number.isInteger(n)) throw new Error(`Unknown date offset "${spec}".`);
+  base.setDate(base.getDate() + n);
+  return base;
 }
 
 /** Dates accept offsets, weekday names for next occurrences, or week-fri for Friday of the current week. */
@@ -41,6 +42,14 @@ export function fill(value, now = new Date()) {
   return value;
 }
 
+export const demoRoutes = {
+  docs: (id) => `office-docs?id=${id}`,
+  sheets: (id) => `office-sheets?id=${id}`,
+  pdfs: (id) => `pdfs/${id}`,
+  decks: (id) => `slides/${id}`,
+  media: (id) => `library/${id}`,
+};
+
 const DEFAULTS = { surface: 'dock', engines: ['claude', 'codex'], autoApprove: true, maxFailedTools: 0, budget: { claude: 90, codex: 270 }, tier: 'core' };
 
 function validate({ file, c }) {
@@ -51,6 +60,15 @@ function validate({ file, c }) {
   for (const e of c.engines) if (!['claude', 'codex'].includes(e)) throw new Error(`${where}: unknown engine ${e}.`);
   if (!Array.isArray(c.checks)) throw new Error(`${where}: checks must be a list.`);
   if (!['core', 'stress'].includes(c.tier)) throw new Error(`${where}: tier must be core or stress.`);
+  if (c.demo && (!c.checks.length || !c.checks.some(({ type }) => !['reply', 'judge', 'approvals'].includes(type)))) {
+    throw new Error(`${where}: a demo case needs a persisted or rendered state check.`);
+  }
+  if (c.openDemo && (!c.demo || !Object.hasOwn(demoRoutes, c.openDemo.type) || !c.openDemo.name?.trim())) {
+    throw new Error(`${where}: openDemo needs a demo profile, a supported item type and a title.`);
+  }
+  for (const engine of c.engines) {
+    if (!Number.isFinite(c.budget[engine]) || c.budget[engine] <= 0) throw new Error(`${where}: invalid ${engine} budget.`);
+  }
 }
 
 export async function loadScenarios({ dir }) {
@@ -60,7 +78,7 @@ export async function loadScenarios({ dir }) {
   for (const file of files) {
     const doc = JSON.parse(await readFile(path.join(dir, file), 'utf8'));
     for (const raw of doc.cases ?? []) {
-      const c = { ...DEFAULTS, page: doc.page, route: doc.route, ...raw, budget: { ...DEFAULTS.budget, ...doc.budget, ...raw.budget }, file };
+      const c = { ...DEFAULTS, page: doc.page, route: doc.route, demo: doc.demo, tier: doc.tier ?? DEFAULTS.tier, ...raw, budget: { ...DEFAULTS.budget, ...doc.budget, ...raw.budget }, file };
       validate({ file, c });
       if (ids.has(c.id)) throw new Error(`Duplicate case id ${c.id}.`);
       ids.add(c.id);
