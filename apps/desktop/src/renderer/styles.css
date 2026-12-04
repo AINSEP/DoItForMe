@@ -106,18 +106,25 @@
 .cms-nav.is-rail .cms-group { height: 1px; padding: 0; margin: var(--space-3) var(--space-2-5); width: auto; background: var(--border); color: transparent; font-size: 0; overflow: hidden; }
 .cms-nav.is-rail .cms-rail-toggle svg { transform: rotate(180deg); }
 
-/* Theme: System / Light / Dark segmented control in the sidebar footer (one cycling button in the rail). */
-.difm-theme-toggle { display: inline-flex; gap: 2px; padding: 2px; background: var(--surface-2); border: var(--border-width) solid var(--border); border-radius: var(--r-sm); }
-.difm-theme-toggle button, .difm-theme-cycle {
-  display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-xs); background: transparent; color: var(--faint); cursor: pointer;
-  transition: background var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+/* Quick settings (gear next to the bell): same popover shape as the notification inbox. */
+.difm-settings-menu { position: relative; }
+.difm-settings-popover {
+  position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + var(--space-2)); z-index: var(--z-popover);
+  inline-size: min(320px, calc(100vw - 24px)); display: grid; background: var(--surface);
+  border: 1px solid var(--border-strong); border-radius: var(--r-lg); box-shadow: var(--overlay-shadow); overflow: hidden;
 }
-.difm-theme-toggle button { inline-size: 26px; block-size: 22px; }
-.difm-theme-toggle button:hover { color: var(--fg); }
-.difm-theme-toggle button[aria-pressed='true'] { background: var(--surface-3); color: var(--fg); }
-.difm-theme-toggle button:focus-visible, .difm-theme-cycle:focus-visible { outline-offset: -1px; }
-.difm-theme-cycle { inline-size: var(--icon-button-size); block-size: var(--icon-button-size); border-radius: var(--r-sm); }
-.difm-theme-cycle:hover { background: var(--hover-bg); color: var(--fg); }
+.difm-settings-popover header {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+  padding: var(--space-3) var(--space-4); border-block-end: 1px solid var(--border);
+}
+.difm-settings-popover h2 { margin: 0; font: var(--card-title); }
+.difm-settings-row { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); color: var(--fg); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.difm-settings-row .jini-seg-control { width: fit-content; }
+.difm-settings-all {
+  display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-4);
+  border-block-start: 1px solid var(--border); color: var(--fg); font-size: var(--text-sm); font-weight: var(--weight-semibold); text-decoration: none;
+}
+.difm-settings-all:hover { background: var(--hover-bg); }
 
 @media (max-width: 720px) {
   .cms-nav:not(.is-rail) { width: clamp(132px, 30vw, 180px); }
@@ -159,8 +166,6 @@
 :root[data-theme='light'] .difm-workspace { padding: 0; }
 :root[data-theme='light'] .difm-main { border-width: var(--border-width) 0 0 var(--border-width); border-radius: 0; }
 :root[data-theme='light'] .cms-item.active { background: var(--accent-dim); color: var(--accent-text); font-weight: var(--weight-semibold); box-shadow: none; border-radius: var(--r-nav); }
-:root[data-theme='light'] .difm-theme-toggle { background: transparent; }
-:root[data-theme='light'] .difm-theme-toggle button[aria-pressed='true'] { background: transparent; color: var(--fg); box-shadow: inset 0 -2px 0 var(--accent); }
 :root[data-theme='light'] .difm-past-chats-search { background: var(--surface); }
 .difm-chat .jini-chat-pane .jini-composer { background: var(--input-fill); }
 :root[data-theme='light'] .difm-past-chats-list li[data-current] { background: var(--accent-dim); box-shadow: none; border-radius: var(--r-sm); }

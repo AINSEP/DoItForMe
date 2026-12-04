@@ -7,8 +7,8 @@ export { Glyph, IconButton } from './IconButton.tsx';
 export const assistantId = 'difm-assistant';
 export const chatApprovalNoticeId = 'difm-chat-approval-slot';
 
-export function Toolbar({ version, notifications, keys, recording, assistant }: {
-  version: string | null; notifications?: NotificationsBridge; keys?: ReactNode; recording?: ReactNode; assistant?: ReactNode;
+export function Toolbar({ version, notifications, keys, recording, assistant, settings }: {
+  version: string | null; notifications?: NotificationsBridge; keys?: ReactNode; recording?: ReactNode; assistant?: ReactNode; settings?: ReactNode;
 }) {
   const t = useT();
   return (
@@ -22,6 +22,7 @@ export function Toolbar({ version, notifications, keys, recording, assistant }: 
         {recording}
         {assistant}
         {keys}
+        {settings}
         {notifications && <NotificationBell bridge={notifications} />}
       </div>
     </header>

@@ -32,6 +32,7 @@ import { ChatPanel } from './components/ChatPanel.tsx';
 import { AssistantLauncher, useAssistantCorner } from './components/AssistantLauncher.tsx';
 import { hasWorkspaceModal, useWorkspaceModalFocus } from './components/workspace-overlay-focus.ts';
 import { assistantId, Toolbar } from './components/ShellChrome.tsx';
+import { SettingsMenu } from './components/SettingsMenu.tsx';
 import { PagePlaceholder } from './components/PagePlaceholder.tsx';
 import { AgentPlugins } from './pages/AgentPlugins.tsx';
 import { Plugins } from './pages/Plugins.tsx';
@@ -152,11 +153,13 @@ export function App({ model: baseModel, bridge }: AppProps) {
       <CommandPrompts bridge={commands} logins={logins} showAssistant={showAssistant} />
       <SkipLink />
       <div><Toolbar keys={<ToolbarKeys bridge={bridge} managed={() => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); }} />} version={version} notifications={notifications} recording={meeting.toolbar}
+        settings={<SettingsMenu theme={presentation.preferences.theme} font={presentation.preferences.font} locale={presentation.preferences.locale}
+          onLocaleChange={presentation.onLocaleChange}
+          onThemeChange={presentation.onThemeChange} onFontChange={presentation.onFontChange} />}
         assistant={<AssistantLauncher hidden={chatPage} button={assistantButton} open={dockOpen} toggle={() => toggle(dockOpen)} placement={placement} />} />
         <ActionModeBanners bridge={bridge} /></div>
       <div className="difm-workspace">
-        <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} calendar={calendar}
-          theme={presentation.preferences.theme} onThemeChange={presentation.onThemeChange} />
+        <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} calendar={calendar} />
         <main className="difm-main" data-chat-page={chatPage} data-dock-side={placement.side} id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-frame" data-corner={placement.corner}>
             <PageSectionContext.Provider value={pageSection}><div className="difm-page-content" data-file-workspace={Boolean(filePage)} key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
