@@ -55,6 +55,30 @@ type FillPorts = Pick<Ports, 'target' | 'vault' | 'changed' | 'unshareableOrigin
   approvals: ReturnType<typeof createLoginApprovals>;
 };
 
+async function approveLogin(display: { site: string; username: string }, submit: boolean, caller: CommandCaller, approvals: FillPorts['approvals']) {
+  const ask = caller.chatScope?.approveInChat;
+  if (!ask || !caller.signal) return approvals.ask({ ...display, submit }, caller);
+  return approveInChat(ask, caller.signal, display, submit, caller.tool?.options?.onApprovalStateChange);
+}
+
+async function approveInChat(ask: NonNullable<NonNullable<CommandCaller['chatScope']>['approveInChat']>, signal: AbortSignal,
+  display: { site: string; username: string }, submit: boolean, report: ToolExecutionOptions['onApprovalStateChange']) {
+  let remember = false;
+  let approved = false;
+  try {
+    report?.({ pending: true });
+    approved = await ask({
+      signal,
+      descriptor: { id: 'logins.fill', metadata: { title: 'Allow saved sign-in?', actionVerb: 'Allow once',
+        summary: submit ? 'Allow the assistant to fill and submit this sign-in form with the saved login.'
+          : 'Allow the assistant to fill this sign-in form with the saved login.' } },
+      details: [{ label: 'Website', value: display.site }, { label: 'Username or email', value: display.username }],
+      remember: { label: 'Allow for this site', accepted: () => { remember = true; } },
+    });
+    return approved ? (remember ? 'always' : 'once') : 'deny';
+  } finally { report?.({ pending: false, decision: approved ? 'approved' : 'declined' }); }
+}
+
 async function prepareFill(input: LoginFill, caller: CommandCaller, { target, vault, approvals, unshareableOrigin }: FillPorts) {
   const { chatId, signal } = interactive(caller);
   const entry = await vault.read(input.id);
@@ -67,7 +91,7 @@ async function prepareFill(input: LoginFill, caller: CommandCaller, { target, va
   const display = { site: publicLoginText(site), username };
   auditLoginTarget({ ...display, needsApproval: matching && !alreadyAllowed });
   if (!matching) return { status: 'denied', reason: 'origin_mismatch' };
-  const decision = alreadyAllowed ? 'existing' : await approvals.ask({ ...display, submit: Boolean(input.submitRef) }, caller);
+  const decision = alreadyAllowed ? 'existing' : await approveLogin(display, Boolean(input.submitRef), caller, approvals);
   if (decision === 'deny') return { status: 'denied', reason: 'owner_declined' };
   return { destination, signal, decision, revision: entry.row.revision, site };
 }

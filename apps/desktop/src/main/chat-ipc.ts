@@ -1,3 +1,5 @@
+import { approvalAnswer, approvalChannels, approvalTool, type ApprovalNotice } from '../contracts/chat-approval.ts';
+import { createChatApprovalCards, type ApprovalProposal, type AskChatApproval, type ChatApprovalCards } from './chat-approval-cards.ts';
 import { liveDocumentCall } from '../contracts/live-document.ts';
 import { assistantContext } from '../contracts/assistant-context.ts';
 import { redactError, redactSecrets } from '../contracts/redaction.ts';
@@ -52,6 +54,7 @@ interface ChatIpcPorts {
   files?: ChatFiles;
   references?: ChatReferences;
   credentialRequests?: CredentialRequests;
+  openApproval?: (notice: ApprovalNotice) => void;
   modelsReady?: ReturnType<typeof startDesktopInventory>['modelsReady'];
   conversations: ChatDatabasePorts['conversations'];
   search?: ChatDatabasePorts['search'];
@@ -189,7 +192,7 @@ function chatCanShareTab(turn: ChatAgUiTurn, agentId: string): true | undefined 
   if (turn.owner === 'app' && usesScopedChatMcp({ id: agentId })) return true;
 }
 
-function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttachments, approved, turn, agentPlugins }: { input: ChatStart; turn: ChatAgUiTurn; agentPlugins?: AutoPluginTurn } & PreparedTurn) {
+function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttachments, approved, turn, agentPlugins, ask }: { input: ChatStart; turn: ChatAgUiTurn; agentPlugins?: AutoPluginTurn; ask?: AskChatApproval } & PreparedTurn) {
   const { model, reasoning } = input;
   const selected = prepared?.details ?? [];
   const attachedFileIds = [...priorAttachments.ids, ...selected.map(({ reference }) => reference.slice(4))];
@@ -199,7 +202,7 @@ function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttac
   const browserChat = chatCanShareTab(turn, input.agentId);
   const selectWorkspaceSection = (section: string) => turn.selectSection(section);
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, browserChat, assistantContext: input.assistantContext, activeOfficeId: input.activeOfficeId, workspace: input.workspace, selectWorkspaceSection, openPage: (page: string) => turn.openPage(page), reportCommand: (id: string) => turn.step(id), ...(turn.owner === 'app' && { liveDocument: turn.liveDocument.request, saveLiveDocument: turn.liveDocument.save, renderDeck: turn.liveDocument.renderDeck, pageContext: turn.liveDocument.pageContext }), ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt }),
+    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, browserChat, approveInChat: ask, assistantContext: input.assistantContext, activeOfficeId: input.activeOfficeId, workspace: input.workspace, selectWorkspaceSection, openPage: (page: string) => turn.openPage(page), reportCommand: (id: string) => turn.step(id), ...(turn.owner === 'app' && { liveDocument: turn.liveDocument.request, saveLiveDocument: turn.liveDocument.save, renderDeck: turn.liveDocument.renderDeck, pageContext: turn.liveDocument.pageContext }), ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt }),
       ...libraryReferences({ prompt: input.prompt }), ...selected.map(({ reference }) => reference), ...approved.files], memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }), ...(agentPlugins ? { agentPlugins } : {}) } };
 }
 
@@ -222,8 +225,8 @@ function deliverAgentEvent({ event, turn }: { event: RunProtocolEvent; turn: Cha
   if (translated && translated.kind !== 'raw') turn.project(translated);
 }
 
-async function launchChatTurn({ chat, input, ports, turn, signal, agentPlugins }: {
-  chat: DesktopChat; input: ChatStart; ports: ChatIpcPorts; turn: ChatAgUiTurn; signal: AbortSignal; agentPlugins?: AutoPluginTurn;
+async function launchChatTurn({ chat, input, ports, turn, signal, agentPlugins, ask }: {
+  chat: DesktopChat; input: ChatStart; ports: ChatIpcPorts; turn: ChatAgUiTurn; signal: AbortSignal; agentPlugins?: AutoPluginTurn; ask?: AskChatApproval;
 }) {
   const prepared = await prepareConversationTurn({ input, ...ports });
   const { conversationId, prompt } = prepared;
@@ -234,7 +237,7 @@ async function launchChatTurn({ chat, input, ports, turn, signal, agentPlugins }
     ports.runs?.start(draft);
     signal.throwIfAborted();
     const active = activeViewId ? '\n\nActive saved view ID for this turn (inspect with view.get before editing): ' + activeViewId : '';
-    const { runId } = await chat.host.startTurn({ prompt: prompt + active + describeAssistantContext(input.assistantContext) + (input.activeOfficeId ? '\n\nActive Office item ID: ' + input.activeOfficeId : ''), agentId }, chatTurnOptions({ input, ...prepared, turn, agentPlugins }));
+    const { runId } = await chat.host.startTurn({ prompt: prompt + active + describeAssistantContext(input.assistantContext) + (input.activeOfficeId ? '\n\nActive Office item ID: ' + input.activeOfficeId : ''), agentId }, chatTurnOptions({ input, ...prepared, turn, agentPlugins, ask }));
     try { ports.runs?.bind({ pendingId, runId }); }
     catch (error) { logChatWriteError(error); }
     return { link: { ...draft, runId, pendingId }, dispose: prepared.prepared?.dispose };
@@ -295,12 +298,12 @@ function assertChatEngine(chat: DesktopChat, { agentId, model }: AgentSelection)
 }
 
 /** App chats get automatic Agent Plugin guidance; the turn's plugin run is forgotten when the reply settles. */
-function pluginTurn({ chat, turn, approvals, signal }: { chat: DesktopChat; turn: ChatAgUiTurn; approvals?: ChatAgUiApprovals; signal: AbortSignal }) {
-  const agentPlugins = turn.owner === 'app' && chat.autoPlugins ? chatAgentPluginTurn({ turn, approvals, signal }) : undefined;
+function pluginTurn({ chat, turn, ask, signal }: { chat: DesktopChat; turn: ChatAgUiTurn; ask?: AskChatApproval; signal: AbortSignal }) {
+  const agentPlugins = turn.owner === 'app' && chat.autoPlugins ? chatAgentPluginTurn({ turn, ask, signal }) : undefined;
   return { agentPlugins, forgetPlugins: () => { if (agentPlugins) chat.autoPlugins?.forget({ turnId: agentPlugins.turnId }); } };
 }
 
-async function executeChat({ ports, input, turn, signal, approvals }: { ports: ChatIpcPorts; input: ChatStart; turn: ChatAgUiTurn; signal: AbortSignal; approvals?: ChatAgUiApprovals }) {
+async function executeChat({ ports, input, turn, signal, ask }: { ports: ChatIpcPorts; input: ChatStart; turn: ChatAgUiTurn; signal: AbortSignal; ask?: AskChatApproval }) {
   const receivedAt = performance.now();
   const handled = await executeCredentialTurn({ ports, input, turn, signal });
   if (handled) return handled;
@@ -311,8 +314,8 @@ async function executeChat({ ports, input, turn, signal, approvals }: { ports: C
   await ports.runs?.drain();
   signal.throwIfAborted();
   if (turn.owner === 'external') await ports.conversations.ensure({ id: input.conversationId });
-  const { agentPlugins, forgetPlugins } = pluginTurn({ chat, turn, approvals, signal });
-  const { link, dispose } = await chat.measureStartup(input.agentId, () => launchChatTurn({ chat, ports, input, turn, signal, agentPlugins }), receivedAt)
+  const { agentPlugins, forgetPlugins } = pluginTurn({ chat, turn, ask, signal });
+  const { link, dispose } = await chat.measureStartup(input.agentId, () => launchChatTurn({ chat, ports, input, turn, signal, agentPlugins, ask }), receivedAt)
     .catch((error: unknown) => { forgetPlugins(); throw error; });
   const { runId } = link;
   turn.daemonRunId = runId;
@@ -388,13 +391,15 @@ type Address = { runId: string; owner: string };
 export class ChatAgUi {
   readonly #ports: ChatIpcPorts;
   readonly #approvals: ChatAgUiApprovals;
+  readonly #cards: ChatApprovalCards;
   readonly #stopped = new Set<string>();
   #active?: ActiveRun;
   #last?: ChatAgUiTurn;
 
-  constructor({ ports, approvals }: { ports: ChatIpcPorts; approvals: ChatAgUiApprovals }) {
+  constructor({ ports, approvals, cards = createChatApprovalCards() }: { ports: ChatIpcPorts; approvals: ChatAgUiApprovals; cards?: ChatApprovalCards }) {
     this.#ports = ports;
     this.#approvals = approvals;
+    this.#cards = cards;
   }
 
   #find({ runId, owner }: Address) {
@@ -414,7 +419,7 @@ export class ChatAgUi {
     const cancel = new AbortController();
     this.#active = { turn, cancel };
     ports.runs?.protect?.({ requestId: launch.requestId, id: scopedLaunch.conversationId });
-    turn.settled = executeChat({ ports, input: scopedLaunch, turn, signal: cancel.signal, approvals: this.#approvals }).catch((error: unknown) => ({
+    turn.settled = executeChat({ ports, input: scopedLaunch, turn, signal: cancel.signal, ask: owner === 'app' ? (proposal) => this.#ask({ turn, proposal }) : undefined }).catch((error: unknown) => ({
       status: cancel.signal.aborted ? 'canceled' as const : 'failed' as const,
       ...(error instanceof Error ? { message: redactSecrets({ input: error.message }) } : {}),
     })).then((result) => {
@@ -468,9 +473,23 @@ export class ChatAgUi {
     return messages;
   }
 
-  approve({ daemonRunId, ...request }: ChatApproval & { daemonRunId?: string }) {
+  #ask({ turn, proposal }: { turn: ChatAgUiTurn; proposal: ApprovalProposal }) {
+    const active = this.#active;
+    if (active?.turn !== turn || active.cancel.signal.aborted) return Promise.resolve(false);
+    const signal = AbortSignal.any([proposal.signal, active.cancel.signal]);
+    return this.#cards.ask({ turn, proposal: { ...proposal, signal }, record: (cardId, resource) => {
+      this.#ports.runs?.recordApproval({ conversationId: turn.threadId, messageId: turn.messageId!, cardId, resource });
+    } });
+  }
+
+  pendingApproval() { return this.#cards.pending(); }
+  answerApproval(input: Parameters<ChatApprovalCards['answer']>[0]) { return this.#cards.answer(input); }
+
+  approve({ daemonRunId, proposal, ...request }: ChatApproval & { daemonRunId?: string; proposal?: ApprovalProposal }) {
     const turn = this.#active?.turn;
-    if (turn && turn.daemonRunId === daemonRunId && daemonRunId) return this.#approvals.request({ ...request, turn });
+    if (!daemonRunId || turn?.daemonRunId !== daemonRunId) return;
+    if (turn.owner === 'app') return proposal ? this.#ask({ turn, proposal }) : Promise.resolve(false);
+    return this.#approvals.request({ ...request, turn });
   }
 }
 
@@ -506,6 +525,35 @@ function registerRedaction(ports: ChatIpcPorts) {
     assertChatSender({ event, ports });
     return ports.registry ? ports.registry.invoke('chat.redact', { text }, userCall())
       : redactSecrets({ input: redact.parse({ text }).text });
+  });
+}
+
+function registerApprovalIpc(ports: ChatIpcPorts, chat: ChatAgUi) {
+  const answer = (input: Parameters<ChatAgUi['answerApproval']>[0]) => chat.answerApproval(input);
+  const invoke = ports.registry && registerAction(ports.registry, { id: approvalTool, input: approvalAnswer,
+    risk: 'local-reversible', uiOnly: true, description: 'Record the operator’s decision on a pending chat approval.', apply: answer });
+  ports.ipcMain.handle(approvalChannels.answer, (event, input: unknown) => {
+    assertChatSender({ event, ports });
+    const parsed = approvalAnswer.parse(input);
+    return invoke ? invoke(parsed) : answer(parsed);
+  });
+  const readPending = ({ actor, scope }: ReturnType<typeof userCall>) => {
+    const request = chat.pendingApproval();
+    return actor === 'user' || request?.conversationId === scope ? request ?? null : null;
+  };
+  const pending = ports.registry && registerAction(ports.registry, { id: 'chat.pendingApproval', input: emptyInput,
+    risk: 'read', description: 'Find the card awaiting the operator’s approval in the current chat.', apply: (_, caller) => readPending(caller) });
+  if (ports.registry) registerAction(ports.registry, { id: 'chat.openPendingApproval', input: emptyInput,
+    risk: 'local-reversible', description: 'Open the current chat at the card awaiting the operator’s approval.',
+    apply: (_, caller) => {
+      const notice = readPending(caller);
+      if (!notice || !ports.openApproval) return false;
+      ports.openApproval(notice);
+      return true;
+    } });
+  ports.ipcMain.handle(approvalChannels.pending, (event) => {
+    assertChatSender({ event, ports });
+    return pending ? pending({}) : chat.pendingApproval() ?? null;
   });
 }
 
@@ -545,6 +593,7 @@ export function registerChatIpc(ports: ChatIpcPorts, agUi: ChatAgUi): void {
     if (reader?.sender === event.sender) reader.detach();
   });
   registerLiveDocumentIpc(ports, agUi);
+  registerApprovalIpc(ports, agUi);
   ports.ipcMain.handle(CHAT_CHANNELS.stop, async (event, input: { runId?: unknown } | null) => {
     assertChatSender({ event, ports });
     return agUi.stop({ runId: readId({ value: input?.runId }), owner });

@@ -1,7 +1,7 @@
 import { MeetingApproval, isMeetingApproval } from '../../features/meeting/renderer/index.ts';
 import { useT } from '@jini-ai/ui';
 import { LoginApprovalPrompt } from '../pages/passwords/LoginApprovalPrompt.tsx';
-import { DialogForm, WorkspaceConfirmation, WorkspaceDialog } from './WorkspaceDialog.tsx';
+import { WorkspaceConfirmation } from './WorkspaceDialog.tsx';
 import { useEffect, useRef, useState } from 'react';
 import type { AssistantAction } from '../../contracts/assistant-context.ts';
 import type { LoginsBridge } from '../../contracts/logins.ts';
@@ -44,6 +44,7 @@ export function CommandPrompts({ bridge, logins, showAssistant }: {
   const { approvals } = useCommandState(bridge, showAssistant);
   const proposal = approvals[0];
   return <>
+    {/* The queue serves page actions and runs without an inline chat. */}
     {bridge && proposal && <CommandApproval key={proposal.id} bridge={bridge} proposal={proposal} />}
     <LoginApprovalPrompt bridge={logins} />
   </>;
@@ -82,14 +83,6 @@ function DefaultApproval({ proposal, error, pending, answer }: ApprovalProps) {
     <ApprovalDetails proposal={proposal} />
     {error && <p role="alert">{error}</p>}
   </>;
-  if (proposal.command.startsWith('schedule.')) {
-    return <WorkspaceDialog title={title} pending={pending} size="small" iconClose alert closeLabel={decline} onClose={() => void answer(false)}>
-      <DialogForm onSubmit={(event) => { event.preventDefault(); void answer(true); }}
-        actions={<button className="difm-button is-primary" type="submit" disabled={pending}>{confirm}</button>}>
-        {body}
-      </DialogForm>
-    </WorkspaceDialog>;
-  }
   return <WorkspaceConfirmation title={title} pending={pending} cancelLabel={decline} confirmLabel={confirm}
     onCancel={() => { void answer(false); }} onConfirm={() => answer(true)} body={body} />;
 }

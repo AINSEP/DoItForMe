@@ -1,4 +1,4 @@
-import type { ApprovalPreview, HumanStep, Risk } from '@difm/commands';
+import type { ApprovalCopy, ApprovalPreview, HumanStep, Risk } from '@difm/commands';
 import { z } from 'zod';
 import { jsonResult } from './legacy.ts';
 import { command, userCall, type CommandCaller, type DesktopRegistry } from './service.ts';
@@ -11,6 +11,7 @@ export function registerAction<I extends z.ZodType>(registry: DesktopRegistry, s
   riskFor?: (input: z.output<I>, caller: CommandCaller) => Risk;
   approvalDetails?: (input: z.output<I>, caller: CommandCaller) => unknown;
   revision?: (input: z.output<I>, caller: CommandCaller) => string;
+  approvalCopy?: ApprovalCopy;
   approval?: (input: z.output<I>, caller: CommandCaller) => ApprovalPreview;
   uiOnly?: boolean; humanStep?: HumanStep; example?: z.input<I>; background?: boolean;
 }) {

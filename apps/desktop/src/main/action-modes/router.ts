@@ -45,27 +45,43 @@ async function askOwner({ dialog, focus }: ConsentPorts, { mode, target, parent,
   return response === 1 && !signal.aborted;
 }
 
+function reviewTarget(ports: ConsentPorts, { mode, target, caller }: Target & { caller: CommandCaller }) {
+  const ask = caller.chatScope?.approveInChat;
+  if (!ask) {
+    const owner = ownerWindow(ports, { mode, target, caller });
+    return { signal: owner.signal, confirm: () => askOwner(ports, { ...owner, mode, target }) };
+  }
+  const signal = caller.signal ?? caller.tool?.context.signal;
+  if (!signal) throw new Error('The action mode permission is unavailable.');
+  return { signal, confirm: () => ask({
+    signal,
+    descriptor: { id: 'action.permission', metadata: { title: 'Allow this action mode?',
+      summary: 'Allow the AI to use this action mode for this target.', actionVerb: 'Allow' } },
+    details: [{ label: 'Action mode', value: modeNames[mode], translateValue: true }, { label: 'Target', value: target }],
+  }) };
+}
+
 function createConsent(ports: ConsentPorts) {
   const { store, changed } = ports;
   const pending = new Set<string>();
   return async ({ mode, target, caller }: Target & { caller: CommandCaller }) => {
     if (store.permission(mode, target)) return;
-    const owner = ownerWindow(ports, { mode, target, caller });
+    const { signal, confirm } = reviewTarget(ports, { mode, target, caller });
     const key = JSON.stringify([mode, target]);
     if (pending.has(key)) throw new Error('A permission request for this target is already open.');
-    owner.signal.throwIfAborted();
-    const report = caller.tool?.options?.onApprovalStateChange;
+    signal.throwIfAborted();
+    const report = caller.tool?.options?.onApprovalStateChange ?? (() => {});
     pending.add(key);
     let accepted = false;
     try {
-      report?.({ pending: true });
-      accepted = await askOwner(ports, { ...owner, mode, target }) && store.enabled(mode);
+      report({ pending: true });
+      accepted = await confirm() && !signal.aborted && store.enabled(mode);
       if (!accepted) throw new Error('The action mode permission was declined.');
       store.permit(mode, target, true);
       changed();
     } finally {
       pending.delete(key);
-      report?.({ pending: false, decision: accepted ? 'approved' : 'declined' });
+      report({ pending: false, decision: accepted ? 'approved' : 'declined' });
     }
   };
 }

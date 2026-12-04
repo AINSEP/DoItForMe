@@ -35,4 +35,4 @@ function bootstrap(token: string) {
   })();`;
 }
 
-export const pluginPageDocument = (token: string, script: string) => frameDocument(bootstrap(token), script);
+export const pluginPageDocument = (token: string, script: string) => frameDocument(token, bootstrap(token), script);

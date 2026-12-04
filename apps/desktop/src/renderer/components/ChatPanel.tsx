@@ -23,7 +23,8 @@ import { focusMessage } from './ChatHistorySearch.tsx';
 import { AssistantHeader, ChatHistory, type DockControls } from './AssistantHeader.tsx';
 import { ChatQueueBoundary, ChatQueueFooter, ChatRetry, useDesktopChatPane, type HeldMessage } from './ChatQueue.tsx';
 import { ChatReferencePicker } from './ChatReferencePicker.tsx';
-import { ChatApproval } from './ChatApproval.tsx';
+import { ChatApprovalNotice } from './ChatApproval.tsx';
+import { followExternalAnchor } from '../external-link.ts';
 import { ChatProgressLine } from './ChatProgress.tsx';
 import { DesktopChatSurfaces } from './ChatSurfaces.tsx';
 import { LIBRARY_PANEL_ID } from '../pages/library/panels.ts';
@@ -117,7 +118,6 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
   }
 
   return <>
-    <ChatApproval approval={transport.approval} />
     <ChatPane useTHook={useT} useChatPaneHook={useDesktopChatPane} transport={transport} conversationId={conversationId ?? null}
       redactUserText={redactChatCredentials}
       initialDraft={session.sample?.prompt} initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
@@ -154,26 +154,28 @@ function useLinkedChat({ session, busy, dock, transcript, ready }: {
 }) {
   const hash = usePageHash();
   const params = new URLSearchParams(hash.split('?')[1]);
-  const id = params.get('conversation');
+  const id = !dock && hash.startsWith('#/chat?') ? params.get('conversation') : null;
   const message = params.get('message');
+  const approval = params.get('approval');
   const handled = useRef<string | null>(null);
   useEffect(() => {
-    if (dock || !hash.startsWith('#/chat?') || !id) {
+    if (!id) {
       handled.current = null;
       return;
     }
-    if (busy || session.loading || handled.current === hash) return;
+    if ((busy && !approval) || session.loading || handled.current === hash) return;
     handled.current = hash;
-    session.select({ id, refresh: Boolean(message) });
-  }, [busy, dock, hash, id, message, session]);
+    if (!approval || session.active?.id !== id) session.select({ id, refresh: Boolean(message) });
+  }, [approval, busy, hash, id, message, session]);
 
   useEffect(() => {
-    if (dock || !hash.startsWith('#/chat?') || !message || session.active?.id !== id || session.loading || !ready) return;
+    if (approval || dock || !message || session.active?.id !== id || session.loading || !ready) return;
+    if (!hash.startsWith('#/chat?')) return;
     const frame = requestAnimationFrame(() => {
       focusMessage({ root: transcript.current, message });
     });
     return () => cancelAnimationFrame(frame);
-  }, [dock, hash, id, message, ready, session.active?.id, session.loading, session.messages, transcript]);
+  }, [approval, dock, hash, id, message, ready, session.active?.id, session.loading, session.messages, transcript]);
 }
 
 type Sample = { prompt: string };
@@ -189,6 +191,10 @@ function useSampleChat({ sample, session, busy }: { sample?: Sample; session: Se
 
 function chatHeader({ dock, history, ...rest }: { dock?: DockControls; session: Session; busy: boolean; history: History; search?: NonNullable<ChatBridge['history']>['search'] }) {
   return <AssistantHeader {...rest} dock={dock} history={dock ? undefined : history} />;
+}
+
+function visibleConversation(hidden: boolean, chatId?: string) {
+  return hidden ? undefined : chatId;
 }
 
 function AssistantChat({ bridge, inventory, dock, history, sample, agentPluginsMode, meetingReview, ...audio }: Audio & {
@@ -210,7 +216,8 @@ function AssistantChat({ bridge, inventory, dock, history, sample, agentPluginsM
   const chatId = session.active?.id;
   const transport = useMemo(() => createChatTransport({ bridge, threadId: chatId ?? '', copy: () => copy.current, onReply: (reply) => listen.current?.(reply) }), [bridge, chatId]);
   const header = chatHeader({ dock, session, busy, history, search: bridge.history?.search });
-  return <DesktopChatSurfaces transport={transport}>
+  return <DesktopChatSurfaces transport={transport} approvals={bridge.approvals} conversationId={chatId}>
+    <ChatApprovalNotice approvals={bridge.approvals} visibleConversation={visibleConversation(audio.hidden, chatId)} />
     <div className="difm-chat-conversation" ref={transcript}>
       {picker.selection && chatId
         ? <ChatQueueBoundary key={chatId + '/' + session.transcriptRevision} redact={bridge.redact} messages={held.get(chatId) ?? []} update={(apply) => setHeld((current) => {
@@ -237,7 +244,8 @@ export function ChatPanel({ bridge, inventory, hidden, dock, history, audio, aud
   bridge: ChatBridge | undefined; inventory: Inventory; dock?: DockControls; history: History; sample?: Sample; agentPluginsMode?: AgentPluginsMode; meetingReview?: MeetingReviewDraft;
 }) {
   const t = useT();
-  return <section id={assistantId} tabIndex={dock ? -1 : undefined} className="difm-chat" aria-label={t(dock ? 'Assistant' : 'Chat')} hidden={hidden} data-view={dock ? 'dock' : 'page'}>
+  return <section id={assistantId} tabIndex={dock ? -1 : undefined} className="difm-chat" onClick={(event) => followExternalAnchor(event, true)}
+    onAuxClick={(event) => followExternalAnchor(event, true)} aria-label={t(dock ? 'Assistant' : 'Chat')} hidden={hidden} data-view={dock ? 'dock' : 'page'}>
     {dock && <AssistantContextBadge />}
     {bridge ? <AssistantChat bridge={bridge} inventory={inventory} dock={dock} history={history} sample={sample} hidden={hidden} audio={audio} audioSettings={audioSettings}
       agentPluginsMode={agentPluginsMode} meetingReview={meetingReview} /> : <div className="difm-chat-conversation">

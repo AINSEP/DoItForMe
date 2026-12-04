@@ -1,8 +1,11 @@
+import { followExternalAnchor, openBrowserLink } from '../external-link.ts';
 import { pageEntity } from '../../features/first-call/renderer/index.ts';
 import { useFormats } from '../i18n/index.ts';
 import { displayValue } from '../i18n/numbers.ts';
 import { selectAssistantObject } from '../assistant-context.ts';
 import { lazy, Suspense } from 'react';
+import { hasBrowserBridge } from '../web/browser-bridge.ts';
+import { viewArguments } from '../../contracts/view-arguments.ts';
 import type { EffectReceipt } from '../../contracts/plugin-pages.ts';
 import { EffectApproval } from './EffectApproval.tsx';
 import { useId, useState, type ReactNode } from 'react';
@@ -10,10 +13,9 @@ import { Markdown } from '@jini-ai/chat/react';
 import { useT } from '@jini-ai/ui';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { Glyph, IconButton } from '../components/ShellChrome.tsx';
-import { publicViewLink, viewCatalog, type CatalogProps } from '../../contracts/view-catalog.ts';
+import { publicViewLink, viewAction, viewCatalog, type CatalogProps } from '../../contracts/view-catalog.ts';
 import type { PersistedView, ViewDraft, ViewJson, ViewNode, ViewRequest, ViewsBridge } from '../../contracts/views.ts';
 import { DeckEmbed } from '../pages/slides/DeckEmbed.tsx';
-import { readBridge } from '../bridge.ts';
 import { NumericChart } from '../components/ChatCharts.tsx';
 import { LibraryImage } from '../components/ChatDataView.tsx';
 import { Calendar, DateTime, Diff, McpWidget, Timeline } from './ViewDisplay.tsx';
@@ -31,6 +33,17 @@ type Props = ViewDraft['params'];
 type Action = (slot: 'action' | 'onChange', values?: Props) => void;
 type Write = (slot: 'rows' | 'items', value: ViewJson) => void;
 type Controls = { record: (mutation: RecordMutation) => Promise<boolean>; act: Action; write: Write; writable: (slot: 'rows' | 'items') => boolean; taskRows: boolean };
+function openViewLink({ props, slot, params, values, report }: {
+  props: Props; slot: 'action' | 'onChange'; params: Props; values?: Props; report: (message: string) => void;
+}) {
+  const action = viewAction.safeParse(props[slot]).data;
+  if (action?.command !== 'link.open') return false;
+  try {
+    openBrowserLink(publicViewLink.parse(viewArguments(action.args, params, values).url));
+  } catch (error) { report(describeError(error, 'Could not apply the action.')); }
+  return true;
+}
+
 type Children = { id: string; label?: string; content: ReactNode }[];
 
 function ViewTabs({ children }: { children: Children }) {
@@ -48,13 +61,9 @@ function ViewTabs({ children }: { children: Children }) {
 }
 
 function MarkdownBlock({ text }: CatalogProps<'Markdown'>) {
-  return <div className="difm-view-markdown" onClickCapture={(event) => {
-    const anchor = event.target instanceof Element ? event.target.closest('a') : null;
-    if (!anchor) return;
-    event.preventDefault();
-    const url = publicViewLink.safeParse(anchor.getAttribute('href'));
-    if (url.success) void readBridge({ win: window })?.chat.openPublicLink?.({ url: url.data }).catch(() => {});
-  }}><Markdown>{text}</Markdown></div>;
+  return <div className="difm-view-markdown" onClick={(event) => followExternalAnchor(event)} onAuxClick={(event) => followExternalAnchor(event)}>
+    <Markdown>{text}</Markdown>
+  </div>;
 }
 
 function Checklist({ items, save }: Pick<CatalogProps<'Checklist'>, 'items'> & { save?: (items: CatalogProps<'Checklist'>['items']) => void }) {
@@ -175,6 +184,7 @@ function bindNode({ node, view, slots, bridge, report, preview, approve }: NodeP
     act: (slot, values) => {
       if (preview) { report('Action simulated in preview.'); return; }
       report('');
+      if (hasBrowserBridge(window) && openViewLink({ props: node.props, slot, params: view.params, values, report })) return;
       void bridge.request({ type: 'action', ...target, slot, values }).then((result) => {
         if ('approval' in result) approve(result.approval);
         else report('Action completed.');

@@ -1,7 +1,15 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { McpUiHost } from '@jini-ai/ui/mcp-ui';
+import { mcpUiSandboxPath, mcpUiSandboxUrl } from '../../contracts/mcp-ui-sandbox.ts';
+import { hasBrowserBridge } from '../web/browser-bridge.ts';
+import { parseUIResource, type McpUiToolCallHandler } from '@jini-ai/protocol/mcp-ui';
+import { approvalDecision, approvalTool, approvalUriPrefix } from '../../contracts/chat-approval.ts';
+import type { ChatBridge } from '../../contracts/bridge.ts';
+import { openCardLink } from '../external-link.ts';
+import { usePageHash } from '../pages/notes/shared.ts';
 import { useI18n } from '@jini-ai/ui';
 import type { ChatTransport } from '@jini-ai/chat';
-import { A2uiSurfaceCard, ChatSurfacesProvider, createExtEventRendererRegistry, JiniChatProvider, type ChatSurfaces } from '@jini-ai/chat/react';
+import { A2uiSurfaceCard, ChatSurfacesProvider, createExtEventRendererRegistry, JiniChatProvider, McpUiSurfaceCard, mcpUiSurfaceSlotKey, type ExtEventRenderProps, type ChatSurfaces } from '@jini-ai/chat/react';
 import { a2uiSurfaceIdOf } from '@jini-ai/protocol/a2ui';
 import { buildA2uiCatalogFromRegistry } from '@jini-ai/ui/a2ui';
 import { chatDeckEntry } from '../pages/slides/DeckEmbed.tsx';
@@ -27,7 +35,7 @@ const pieChartEntry = {
 
 const entries = [pieChartEntry, dataViewEntry, chatViewEntry, chatDeckEntry];
 const surfaces: ChatSurfaces = {
-  mcpUi: { Host: () => null },
+  mcpUi: { Host: McpUiHost },
   interactiveUi: { defaultRegistry: {
     list: () => entries,
     resolveById: ({ id }) => entries.find((entry) => entry.id === id) ?? null,
@@ -42,11 +50,44 @@ extensions.register({ name: 'a2ui', renderer: (props) => <A2uiSurfaceCard {...pr
   slotKey: ({ data }) => a2uiSurfaceIdOf({ message: data }),
 });
 
-extensions.register({ name: 'mcp-ui', renderer: (props) => <ChatSecretCard {...props} /> }, { slotKey: secretCardSlot });
+const CardReply = createContext<McpUiToolCallHandler | undefined>(undefined);
+function useSandboxProxyUrl() {
+  return useMemo(() => new URL(hasBrowserBridge(window) ? `http://127.0.0.1:${location.port}${mcpUiSandboxPath}` : mcpUiSandboxUrl), []);
+}
 
-export function DesktopChatSurfaces({ transport, children }: { transport: ChatTransport; children: ReactNode }) {
+function McpCard(props: ExtEventRenderProps) {
+  const redeem = useContext(CardReply);
+  const sandboxProxyUrl = useSandboxProxyUrl();
+  const hash = usePageHash();
+  const card = useRef<HTMLDivElement>(null);
+  const resource = parseUIResource({ value: props.events.at(-1) });
+  const uri = resource?.resource.uri;
+  const cardId = uri?.startsWith(approvalUriPrefix) ? uri.slice(approvalUriPrefix.length) : undefined;
+  useEffect(() => {
+    if (!cardId || new URLSearchParams(hash.split('?')[1]).get('approval') !== cardId) return;
+    card.current?.scrollIntoView({ block: 'center' });
+    card.current?.focus({ preventScroll: true });
+  }, [cardId, hash]);
+  if (!resource) return <ChatSecretCard {...props} />;
+  return <div ref={card} tabIndex={cardId ? -1 : undefined} data-approval-card={cardId}>
+    <McpUiSurfaceCard {...props} sandboxProxyUrl={sandboxProxyUrl} onOpenLink={openCardLink} onToolCall={cardId ? redeem : undefined} />
+  </div>;
+}
+
+extensions.register({ name: 'mcp-ui', renderer: (props) => <McpCard {...props} /> }, {
+  slotKey: (input) => secretCardSlot(input) ?? mcpUiSurfaceSlotKey(input),
+});
+
+export function DesktopChatSurfaces({ transport, children, approvals, conversationId }: {
+  transport: ChatTransport; children: ReactNode; approvals?: ChatBridge['approvals']; conversationId?: string;
+}) {
   const { locale, t } = useI18n();
+  const redeem: McpUiToolCallHandler = ({ name, arguments: args }) => {
+    const answer = approvalDecision.safeParse(args);
+    if (name !== approvalTool || !answer.success || !conversationId || !approvals) throw new Error(t('This approval is no longer available.'));
+    return approvals.recordDecision({ conversationId, answer: answer.data });
+  };
   return <ChatSurfacesProvider surfaces={surfaces}>
-    <JiniChatProvider transport={transport} i18n={{ locale, t }} extEventRendererRegistry={extensions}>{children}</JiniChatProvider>
+    <JiniChatProvider transport={transport} i18n={{ locale, t }} extEventRendererRegistry={extensions}><CardReply.Provider value={redeem}>{children}</CardReply.Provider></JiniChatProvider>
   </ChatSurfacesProvider>;
 }

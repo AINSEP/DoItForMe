@@ -15,7 +15,7 @@ import { registerAction, registerNativeAction } from '../commands/actions.ts';
 import { userCall, type DesktopRegistry } from '../commands/service.ts';
 import { viewKey } from '../../contracts/view-catalog.ts';
 import { draftOf } from '../../contracts/views.ts';
-import { viewArguments } from './arguments.ts';
+import { viewArguments } from '../../contracts/view-arguments.ts';
 import { registerSavedViewCommands, savedViewCommandIds, setViewParams } from './commands.ts';
 import type { bindViewResolution } from './resolve.ts';
 import type { ContributionCatalog } from './contribution-catalog.ts';

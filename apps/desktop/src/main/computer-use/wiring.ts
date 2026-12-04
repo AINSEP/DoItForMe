@@ -203,7 +203,7 @@ class ComputerUseHost {
       const execute = async () => {
         this.operations++;
         this.armIdleStop();
-        try { return await this.call(operation, input, signal); }
+        try { return await this.call(operation, input, signal, caller?.chatScope?.approveInChat); }
         finally { this.operations--; this.armIdleStop(); }
       };
       if (!granted || !caller || caller.actor !== 'agent') return execute();

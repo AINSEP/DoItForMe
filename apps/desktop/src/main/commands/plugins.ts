@@ -74,6 +74,7 @@ export function registerPluginCatalog({ registry, packages, mcp, changed, scoped
       return result;
     } });
   registerAction(registry, { id: 'plugin.enable', description: 'Enable or disable an installed plugin.',
+    approvalCopy: { title: 'Change plugin availability', summary: 'Change whether this installed plugin is enabled.', actionVerb: 'Apply change' },
     input: pluginTarget.extend({ enabled: z.boolean() }), risk: 'external', example: { name: 'Action Items', enabled: true },
     approvalDetails: (input) => ({ ...installed(input), enabled: input.enabled }),
     revision: (input) => {

@@ -1,3 +1,4 @@
+import { bindDesktopMcpUiSandbox } from './mcp-ui-sandbox.ts';
 import { redactError } from '../contracts/redaction.ts';
 import { recoverWorkspaceRestore } from './backups/restore.ts';
 /** Electron window and application lifecycle. */
@@ -50,7 +51,7 @@ function acceptPhoneLink(values: readonly string[]) {
 
 function openMainWindow(): void {
   if (mainWindow) return;
-  mainWindow = createMainWindow({ BrowserWindow, preloadPath: path.join(distDir, 'preload', 'preload.cjs'), target, isTrustedFrame });
+  mainWindow = createMainWindow({ BrowserWindow, preloadPath: path.join(distDir, 'preload', 'preload.cjs'), target, openExternal: (url) => shell.openExternal(url) });
   mainWindow.webContents.on('did-finish-load', showPhoneRun);
   mainWindow.once('closed', () => { mainWindow = undefined; });
 }
@@ -129,6 +130,7 @@ if (!app.requestSingleInstanceLock()) {
     if (desktopServicesReady && !mainWindow) openMainWindow();
   });
   void app.whenReady().then(async () => {
+    bindDesktopMcpUiSandbox(protocol, target);
     // Packaged builds get the icon from build/icon.png via electron-builder; dev runs set the Dock icon here.
     if (!app.isPackaged) {
       try { app.dock?.setIcon(path.join(distDir, '..', 'build', 'icon.png')); } catch { /* icon is cosmetic */ }

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { viewCatalog, viewKey } from '../../contracts/view-catalog.ts';
 import { matchesData } from '../../contracts/widget-data.ts';
 import type { ViewDraft, ViewRequest } from '../../contracts/views.ts';
-import { viewArguments } from './arguments.ts';
+import { viewArguments } from '../../contracts/view-arguments.ts';
 import { setViewParams } from './commands.ts';
 import { activeWidget, type ContributionCatalog } from './contribution-catalog.ts';
 import { createWidgetMounts, widgetDocument } from './widget-frame.ts';

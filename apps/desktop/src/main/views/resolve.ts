@@ -8,7 +8,8 @@ import { mcpLimits } from '../external-mcp-connection.ts';
 import type { ExternalMcp } from '../external-mcp.ts';
 import { taskReadAllowed } from '../task-runner-external.ts';
 import type { bindPluginToolRead } from '../plugins/invoke-tool.ts';
-import { selectViewData, viewArguments } from './arguments.ts';
+import { selectViewData } from './arguments.ts';
+import { viewArguments } from '../../contracts/view-arguments.ts';
 import type { bindWidgets } from './widgets.ts';
 import type { ViewStore } from './store.ts';
 

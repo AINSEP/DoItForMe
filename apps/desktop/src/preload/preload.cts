@@ -369,6 +369,14 @@ const bridge: DifmBridge = {
     remove: (input) => ipcRenderer.invoke('difm:mcp:remove', input),
   },
   chat: {
+    approvals: {
+      recordDecision: (input) => ipcRenderer.invoke('difm:chat:answer-approval', input),
+      readPending: () => ipcRenderer.invoke('difm:chat:pending-approval'),
+      onChanged: ({ listener }) => {
+        ipcRenderer.on('difm:chat:approval-changed', listener);
+        return () => { ipcRenderer.removeListener('difm:chat:approval-changed', listener); };
+      },
+    },
     redact: (text) => ipcRenderer.invoke('difm:chat:redact', text),
     excludeAgentPlugins: (input) => ipcRenderer.invoke('difm:chat:agent-plugin-exclusions', input),
     openPublicLink: (input) => ipcRenderer.invoke('difm:chat:open-public-link', input),

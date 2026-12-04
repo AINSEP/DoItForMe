@@ -1,3 +1,4 @@
+import type { UIResource } from '@jini-ai/protocol/mcp-ui';
 import { liveDocumentEvent } from '../contracts/live-document.ts';
 import { createLiveDocumentExchange } from './chat-live-document.ts';
 import { randomUUID } from 'node:crypto';
@@ -21,6 +22,8 @@ export class ChatAgUiTurn {
   #segmentOffset = 0;
   #segmentId: string;
   #terminal = false;
+  #pendingApprovals = 0;
+  readonly #lifetime = new AbortController();
   #step?: string;
   #pausedEvents: AGUIEvent[] | undefined;
   daemonRunId?: string;
@@ -46,7 +49,7 @@ export class ChatAgUiTurn {
   } });
 
   get segmentId() { return this.#segmentId; }
-  get awaitingInput() { return this.#pausedEvents !== undefined; }
+  get awaitingInput() { return this.#pendingApprovals > 0 || this.#pausedEvents !== undefined; }
   get terminal() { return this.#terminal; }
 
   emit(event: AGUIEvent) {
@@ -87,6 +90,18 @@ export class ChatAgUiTurn {
     for (const event of queued) this.emit(event);
   }
 
+  get lifetime() { return this.#lifetime.signal; }
+
+  approvalOpened(resource: unknown) {
+    this.#pendingApprovals++;
+    this.project({ kind: 'ext', name: 'mcp-ui', data: resource });
+  }
+
+  approvalClosed(resource: UIResource) {
+    this.#pendingApprovals--;
+    if (!this.#terminal) this.project({ kind: 'ext', name: 'mcp-ui', data: resource });
+  }
+
   step(stepName: string) {
     if (this.#terminal) return;
     this.closeStep();
@@ -122,6 +137,7 @@ export class ChatAgUiTurn {
   finish({ status, message }: { status: Status; message?: string }) {
     if (this.#pausedEvents) this.beginSegment({ runId: randomUUID() });
     this.#terminal = true;
+    this.#lifetime.abort();
     this.liveDocument.close();
     this.closeStep();
     this.closeMessage();

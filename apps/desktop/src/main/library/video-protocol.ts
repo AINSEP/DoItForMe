@@ -1,3 +1,4 @@
+import { mcpUiSandboxScheme } from '../../contracts/mcp-ui-sandbox.ts';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { open } from 'node:fs/promises';
 import { Readable } from 'node:stream';
@@ -12,6 +13,7 @@ const playable = ({ kind, mime }: Pick<LibraryItem, 'kind' | 'mime'>) => kind ==
 
 export function registerLibraryScheme({ protocol }: { protocol: Pick<typeof electronProtocol, 'registerSchemesAsPrivileged'> }) {
   protocol.registerSchemesAsPrivileged([{ scheme, privileges: { standard: true, secure: true, stream: true } },
+    { scheme: mcpUiSandboxScheme, privileges: { standard: true, secure: true } },
     { scheme: widgetFrameScheme, privileges: { standard: true, secure: true } }]);
 }
 

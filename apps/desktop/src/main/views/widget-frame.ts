@@ -27,8 +27,24 @@ function bootstrap(token: string) {
   })();`;
 }
 
-export function frameDocument(bootstrapCode: string, script: string) {
-  const code = `${bootstrapCode}\n${script.replace(/<\/script/giu, '<\\/script')}`;
+function frameLinks(token: string) {
+  return `(() => {
+    function follow(event) {
+      if (!event.isTrusted || (event.type === 'auxclick' && event.button !== 1)) return;
+      const anchor = event.target.closest?.('a[href]');
+      const url = anchor?.getAttribute('href');
+      if (!url || url.startsWith('#')) return;
+      event.preventDefault();
+      parent.postMessage({ type: 'difm-frame-link', token: ${JSON.stringify(token)}, url }, '*');
+    }
+    document.addEventListener('click', follow, true);
+    document.addEventListener('auxclick', follow, true);
+  })();`;
+}
+
+export function frameDocument(token: string, bootstrapCode: string, script: string) {
+  const code = `${frameLinks(token)}
+${bootstrapCode}\n${script.replace(/<\/script/giu, '<\\/script')}`;
   const hash = createHash('sha256').update(code).digest('base64');
   return {
     html: `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><div id="root"></div><script>${code}</script></html>`,
@@ -36,7 +52,7 @@ export function frameDocument(bootstrapCode: string, script: string) {
   };
 }
 
-export const widgetDocument = (token: string, script: string) => frameDocument(bootstrap(token), script);
+export const widgetDocument = (token: string, script: string) => frameDocument(token, bootstrap(token), script);
 
 export function createWidgetMounts<Target = WidgetTarget>() {
   const mounts = new Map<string, Mount<Target>>();

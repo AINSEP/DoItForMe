@@ -1,3 +1,4 @@
+import { mcpUiSandboxDocument, mcpUiSandboxPolicy } from '../main/mcp-ui-sandbox.ts';
 import { redactError } from '../contracts/redaction.ts';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
@@ -61,9 +62,19 @@ function handleChat({ req, res, access, chat }: Request & Pick<Ports, 'access' |
   return serveChat({ req, res, chat: service, owner });
 }
 
+function isChatRoute(url: string | undefined) { return url === agUiPath || url === agUiPath + '/stop'; }
+
+function serveMcpUiSandbox(res: ServerResponse, origin: string) {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Content-Security-Policy', `${mcpUiSandboxPolicy}; frame-ancestors ${origin}`);
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.end(mcpUiSandboxDocument(origin));
+}
+
 async function serve({ req, res, ...ports }: Request & Ports) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (ports.access.sandbox({ req })) return serveMcpUiSandbox(res, ports.access.sandboxOrigin);
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('Referrer-Policy', 'no-referrer');
@@ -73,7 +84,7 @@ async function serve({ req, res, ...ports }: Request & Ports) {
   if (res.destroyed) return;
   if (!ready) return reject({ res, code: 503 });
   if (req.url === webBridge.connection) return reject({ res, code: ports.access.rpc({ req }) ? 204 : 403 });
-  if (req.url === agUiPath || req.url === agUiPath + '/stop') return handleChat({ req, res, ...ports });
+  if (isChatRoute(req.url)) return handleChat({ req, res, ...ports });
   if (req.url?.startsWith(webBridge.rpc + '/')) return handleRpc({ req, res, ...ports });
   return serveRenderer({ req, res, access: ports.access, renderer: ports.renderer, widgetFrame: ports.widgetFrame });
 }

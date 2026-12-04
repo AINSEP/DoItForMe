@@ -33,6 +33,7 @@ function matchesPlugin(packages: PluginPackages, { id, tool }: { id: string; too
     plugin.mcpServers.some((server) => server.writeTools?.includes(tool)));
 }
 
+// This confirmation is reached from the owner-only action.settings command.
 async function installRuntime(id: RuntimeId, runtimes: Awaited<ReturnType<typeof bindActionRuntimes>>, ports: Pick<Ports, 'window' | 'dialog' | 't'>) {
     const runtime = runtimes.get(id);
     if (!(await runtime.status()).supported || runtime.ready()) return;

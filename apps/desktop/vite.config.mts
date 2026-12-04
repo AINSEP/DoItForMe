@@ -14,11 +14,12 @@ export const DEV_SERVER = { host: '127.0.0.1', port: Number(process.env['DIFM_DE
  * own bundle and the bundled PDF worker. Dev also allows React refresh and Vite's HMR socket.
  */
 function contentSecurityPolicy(): Plugin {
-  const base = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' difm-media: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-src 'self' https: difm-widget:";
+  const base = `default-src 'self'; img-src 'self' data: blob:; media-src 'self' difm-media: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'none'`;
+  const frames = "frame-src 'self' https: difm-widget: difm-mcp-ui:";
   const policies = {
-    build: `${base}; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:`,
+    build: `${base}; ${frames}; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:`,
     // `worker-src blob:`: Vite's dev client pings the server from a blob SharedWorker.
-    serve: `${base}; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' ws://${DEV_SERVER.host}:${DEV_SERVER.port} ws://localhost:${DEV_SERVER.port}`,
+    serve: `${base}; ${frames} http://127.0.0.1:${DEV_SERVER.port}; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' ws://${DEV_SERVER.host}:${DEV_SERVER.port} ws://localhost:${DEV_SERVER.port}`,
   };
   let command: 'build' | 'serve' = 'build';
   return {

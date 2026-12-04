@@ -1,3 +1,4 @@
+import type { UIResource } from '@jini-ai/protocol/mcp-ui';
 import type { DatabaseSync } from 'node:sqlite';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { EventLog, RunAgentPayload, RunEndPayload, RunErrorPayload, RunProtocolEvent } from '@jini-ai/protocol';
@@ -65,11 +66,32 @@ function bindRunRecovery({ db, finish, setSessionId, markSaved }: {
   };
 }
 
+function bindApprovalOutcomes(db: DatabaseSync) {
+  db.exec(`CREATE TABLE IF NOT EXISTS desktop_chat_approval_outcomes (
+    cardId TEXT PRIMARY KEY, conversationId TEXT NOT NULL REFERENCES ai_chats(id) ON DELETE CASCADE,
+    messageId TEXT NOT NULL, resource TEXT NOT NULL
+  ) STRICT`);
+  const write = db.prepare(`INSERT INTO desktop_chat_approval_outcomes VALUES (?, ?, ?, ?)
+    ON CONFLICT(cardId) DO UPDATE SET resource = excluded.resource`);
+  const read = db.prepare('SELECT resource FROM desktop_chat_approval_outcomes WHERE conversationId = ? AND messageId = ? ORDER BY rowid');
+  const clear = db.prepare('DELETE FROM desktop_chat_approval_outcomes WHERE conversationId = ? AND messageId = ?');
+  return {
+    record: ({ conversationId, messageId, cardId, resource }: { conversationId: string; messageId: string; cardId: string; resource: UIResource }) => {
+      write.run(cardId, conversationId, messageId, JSON.stringify(resource));
+    },
+    read: (conversationId: string, messageId: string) => read.all(conversationId, messageId).map(({ resource }) => ({
+      kind: 'ext' as const, name: 'mcp-ui', data: JSON.parse(String(resource)) as UIResource,
+    })),
+    clear: (conversationId: string, messageId: string) => { clear.run(conversationId, messageId); },
+  };
+}
+
 export function createChatRunStore({ db, saveMessage, setSessionId }: { db: DatabaseSync; saveMessage: Persist; setSessionId: SetSession }) {
   db.exec(`CREATE TABLE IF NOT EXISTS desktop_chat_runs (
     runId TEXT PRIMARY KEY, conversationId TEXT NOT NULL REFERENCES ai_chats(id) ON DELETE CASCADE,
     messageId TEXT NOT NULL, agentId TEXT NOT NULL, saved INTEGER NOT NULL DEFAULT 0
   ) STRICT`);
+  const outcomes = bindApprovalOutcomes(db);
   const insert = db.prepare('INSERT INTO desktop_chat_runs (runId, conversationId, messageId, agentId) VALUES (?, ?, ?, ?)');
   const bind = db.prepare('UPDATE desktop_chat_runs SET runId = ? WHERE runId = ? AND saved = 0');
   const selectLink = db.prepare('SELECT conversationId, messageId FROM desktop_chat_runs WHERE runId = ?');
@@ -78,9 +100,11 @@ export function createChatRunStore({ db, saveMessage, setSessionId }: { db: Data
   let preparing: { requestId: string; id?: string } | undefined;
   const finish = async ({ link, reply }: { link: RunLink; reply: Reply }) => {
     const { conversationId, agentId, runId, messageId } = link;
-    const { content, events, status } = reply;
+    const { content, status } = reply;
+    const events = [...reply.events, ...outcomes.read(conversationId, messageId)];
     await saveMessage({ conversationId, message: { id: messageId, role: 'assistant', content, agentId,
       runId, runStatus: status, ...(events.length ? { events } : {}) } });
+    outcomes.clear(conversationId, messageId);
     saved.run(runId);
     if (link.pendingId) saved.run(link.pendingId);
   };
@@ -90,6 +114,7 @@ export function createChatRunStore({ db, saveMessage, setSessionId }: { db: Data
     return work;
   };
   return {
+    recordApproval: outcomes.record,
     link: (runId: string) => selectLink.get(runId) as Pick<RunLink, 'conversationId' | 'messageId'> | undefined,
     protect: (input: { requestId: string; id?: string }) => { preparing = input; },
     unprotect: ({ requestId }: { requestId: string }) => { if (preparing?.requestId === requestId) preparing = undefined; },

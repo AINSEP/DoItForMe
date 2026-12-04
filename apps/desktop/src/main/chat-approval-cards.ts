@@ -1,0 +1,157 @@
+import { randomUUID } from 'node:crypto';
+import { SURFACE_EXCHANGE_ID_PARAM, type ToolDescriptor } from '@jini-ai/core';
+import type { HumanConfirmSpec } from '@jini-ai/core/contracts/site/human-confirm';
+import type { SurfaceDetail } from '@jini-ai/core/contracts/cards';
+import { createTimeoutScheduler } from '@jini-ai/daemon/scheduler';
+import { createSurfaceExchangeStore } from '@jini-ai/daemon/surface-exchanges';
+import { requireHumanConfirm } from '@jini-ai/daemon/surface-exchanges/human-confirm';
+import { createSystemClock } from '@jini-ai/platform/system';
+import type { UIResource, UIResourceUri } from '@jini-ai/protocol/mcp-ui';
+import { buildConfirmationSurface, buildOutcomeSurface, toolApprovalConfirmation } from '@jini-ai/ui/mcp-ui/surfaces';
+import { approvalTool, approvalUriPrefix, type ApprovalAnswer, type ApprovalNotice } from '../contracts/chat-approval.ts';
+import { redactData } from '../contracts/redaction.ts';
+import type { ChatAgUiTurn } from './chat-ag-ui-turn.ts';
+
+export type ApprovalProposal = {
+  descriptor: Pick<ToolDescriptor, 'id' | 'inputSchema' | 'metadata'>;
+  input?: unknown;
+  details?: readonly (SurfaceDetail & { translateValue?: boolean })[];
+  danger?: boolean;
+  timeoutMs?: number;
+  remember?: { label: string; accepted: () => void };
+  signal: AbortSignal;
+};
+export type AskChatApproval = (proposal: ApprovalProposal) => Promise<boolean>;
+
+type Result = 'Approval granted.' | 'Approval declined.' | 'This approval is no longer available.';
+const unavailable: Result = 'This approval is no longer available.';
+const app = { appName: 'DoItForMe', appVersion: '1' };
+type RecordOutcome = (cardId: string, resource: UIResource) => void;
+
+type Text = (key: string, vars?: Record<string, string>) => string;
+type Pending = ApprovalNotice & { signal: AbortSignal; canRemember: boolean };
+type Store = ReturnType<typeof createSurfaceExchangeStore>;
+type Ports = { changed: () => void; locale: () => string; t: Text; surfaceExchanges: Store; pending: Map<string, Pending> };
+type Ask = { turn: ChatAgUiTurn; proposal: ApprovalProposal; record: RecordOutcome };
+
+function reviewData<T>(value: T): T {
+  const safe = JSON.stringify(redactData(value));
+  // Keep directional controls visible in an approval, including ones supplied by an external tool.
+  return JSON.parse(safe.replace(/[\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu,
+    (character) => `\\\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`));
+}
+
+function cardSpec(proposal: ApprovalProposal, locale: string, t: Text) {
+  const { descriptor, input, details } = reviewData({ descriptor: proposal.descriptor, input: proposal.input, details: proposal.details });
+  const metadata = descriptor.metadata;
+  const spec = toolApprovalConfirmation({
+    descriptor: { ...descriptor, metadata: metadata && { ...metadata, title: metadata.title && t(metadata.title),
+      summary: metadata.summary && t(metadata.summary), actionVerb: metadata.actionVerb && t(metadata.actionVerb) } },
+    input,
+    details: details?.map(({ translateValue, ...row }) => ({
+      ...row, label: t(row.label), value: translateValue && typeof row.value === 'string' ? t(row.value) : row.value,
+    })),
+    locale, danger: proposal.danger,
+  });
+  const disclosure = spec.detailDisclosure;
+  return { ...spec, detailDisclosure: disclosure && { ...disclosure, label: t(disclosure.label) } };
+}
+
+function confirmationResource({ exchangeId, expiresAtMs, spec, uri, lang, t, remember }: {
+  exchangeId: string; expiresAtMs: number; spec: HumanConfirmSpec; uri: UIResourceUri; lang: string; t: Text; remember?: string;
+}) {
+  const action = (decision: ApprovalAnswer['answer']['decision'], label: string) => ({
+    label, toolName: approvalTool, params: { [SURFACE_EXCHANGE_ID_PARAM]: exchangeId, decision },
+  });
+  return buildConfirmationSurface({
+    ...spec, uri, app, lang, preferredFrameSize: ['100%', '290px'], expiresAtMs,
+    text: { working: t('Submitting…'), done: t('Response received.'), failedPrefix: t('Could not send your approval.'), expired: t(unavailable) },
+    confirm: action('confirm', spec.confirmLabel), cancel: action('cancel', t('Decline')),
+    alternatives: remember ? [{ id: 'remember', ...action('remember', t(remember)) }] : undefined,
+  });
+}
+
+function recordDecision(answer: Awaited<ReturnType<typeof requireHumanConfirm>>, signal: AbortSignal, remember?: ApprovalProposal['remember']): Result {
+  if (signal.aborted) return unavailable;
+  if (!answer.confirmed) return answer.reason === 'declined' ? 'Approval declined.' : unavailable;
+  if (answer.choice === 'remember') remember?.accepted();
+  return 'Approval granted.';
+}
+
+async function askApproval({ turn, proposal, record }: Ask, { t, locale, changed, surfaceExchanges, pending }: Ports) {
+  const { timeoutMs = 90_000, remember } = proposal;
+  const signal = AbortSignal.any([proposal.signal, turn.lifetime, AbortSignal.timeout(timeoutMs)]);
+  if (signal.aborted || turn.terminal || turn.owner !== 'app' || !turn.messageId || pending.size) return false;
+  const notice = { conversationId: turn.threadId, messageId: turn.messageId, cardId: randomUUID() };
+  const uri: UIResourceUri = `${approvalUriPrefix}${notice.cardId}`;
+  const lang = locale();
+  const spec = cardSpec(proposal, lang, t);
+  const outcome = (message: Result) => buildOutcomeSurface({
+    uri, title: spec.title, state: message === 'Approval granted.' ? 'success' : 'partial',
+    message: t(message), app, lang, preferredFrameSize: ['100%', '112px'],
+  });
+  let exchangeId = '';
+  let result: Result = unavailable;
+  try {
+    const answer = await requireHumanConfirm({
+      ctx: { executionId: randomUUID(), principal: { id: turn.threadId, roles: ['owner'] }, run: { id: turn.runId }, signal, input: {} },
+      surfaces: { surfaceExchanges },
+      spec: { ...spec, toolId: approvalTool, alternatives: remember ? [{ choice: 'remember', id: 'remember', label: remember.label }] : [] },
+      requireDeleteGrant: async () => {},
+      render: ({ exchange }) => {
+        exchangeId = exchange.id;
+        return confirmationResource({ exchangeId, expiresAtMs: Math.min(exchange.expiresAtMs(), Date.now() + timeoutMs),
+          spec, uri, lang, t, remember: remember?.label });
+      },
+    }, { emitSurface: async ({ payload }) => {
+      signal.throwIfAborted();
+      if (pending.size) throw new Error(t('Another approval is waiting in chat.'));
+      // A restart keeps the card's place in history but cannot revive the held-open call.
+      record(notice.cardId, outcome(unavailable));
+      pending.set(exchangeId, { ...notice, signal, canRemember: Boolean(remember) });
+      turn.approvalOpened(payload['resource']);
+      changed();
+    } });
+    result = recordDecision(answer, signal, remember);
+  } finally {
+    if (pending.delete(exchangeId)) {
+      try {
+        const resource = outcome(result);
+        record(notice.cardId, resource);
+        turn.approvalClosed(resource);
+      } finally { changed(); }
+    }
+  }
+  return result === 'Approval granted.';
+}
+
+function deliverDecision({ conversationId, answer }: ApprovalAnswer, { pending, surfaceExchanges, t }: Ports) {
+  const exchangeId = answer[SURFACE_EXCHANGE_ID_PARAM];
+  const entry = pending.get(exchangeId);
+  if (entry?.conversationId !== conversationId || entry.signal.aborted) throw new Error(t(unavailable));
+  if (answer.decision === 'remember' && !entry.canRemember) throw new Error(t(unavailable));
+  const params = answer.decision === 'remember' ? { decision: 'confirm', choice: 'remember' } : { decision: answer.decision };
+  const delivered = surfaceExchanges.deliver({ exchangeId, principalId: conversationId, params }, { toolId: approvalTool, channel: 'mcp-ui' });
+  if (!delivered.ok) throw new Error(t(unavailable));
+  return { delivered: true };
+}
+
+export function createChatApprovalCards({ changed = () => {}, locale = () => 'en', t = (key) => key }: {
+  changed?: () => void; locale?: () => string; t?: Text;
+} = {}) {
+  const surfaceExchanges = createSurfaceExchangeStore({
+    clock: createSystemClock(), scheduler: createTimeoutScheduler({}),
+    idGenerator: { newId: randomUUID }, defaultChannel: 'mcp-ui',
+  }, { idleTtlMs: 90_000, maxLifetimeMs: 90_000 });
+  const pending = new Map<string, Pending>();
+  const ports = { pending, surfaceExchanges, changed, locale, t };
+  return {
+    ask: (input: Ask) => askApproval(input, ports),
+    pending: (): ApprovalNotice | undefined => {
+      const entry = pending.values().next().value;
+      if (entry && !entry.signal.aborted) return { conversationId: entry.conversationId, messageId: entry.messageId, cardId: entry.cardId };
+    },
+    answer: (input: ApprovalAnswer) => deliverDecision(input, ports),
+  };
+}
+export type ChatApprovalCards = ReturnType<typeof createChatApprovalCards>;

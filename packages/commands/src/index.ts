@@ -12,7 +12,10 @@ type Schema = Record<string, unknown>;
 export const humanStepReasons = ['transport', 'human-signature', 'human-secret', 'os-permission', 'human-decision'] as const;
 export type HumanStep = { reason: typeof humanStepReasons[number]; hint: string; assistedBy?: string };
 
+export type ApprovalCopy = { title: string; summary: string; actionVerb: string };
+
 export type CommandInfo = {
+  approvalCopy?: ApprovalCopy;
   id: string;
   description: string;
   inputSchema: Schema;
@@ -37,6 +40,7 @@ export function defineCommand<C extends Caller>() {
     apply: (input: z.output<I>, caller: C) => z.input<O> | Promise<z.input<O>>;
     inverse?: (input: z.output<I>, caller: C) => (output: z.output<O>) => Inverse;
     revision?: (input: z.output<I>, caller: C) => string;
+    approvalCopy?: ApprovalCopy;
     approval?: (input: z.output<I>, caller: C) => ApprovalPreview;
     riskFor?: (input: z.output<I>, caller: C) => Risk;
     approvalDetails?: (input: z.output<I>, caller: C) => unknown;
@@ -53,6 +57,7 @@ export function defineCommand<C extends Caller>() {
         id: spec.id, description: spec.description, risk: spec.risk, undoable: Boolean(spec.inverse), uiOnly: spec.uiOnly, background: spec.background,
         ...(spec.guidanceCapabilities ? { guidanceCapabilities: spec.guidanceCapabilities } : {}),
         inputSchema,
+        ...(spec.approvalCopy ? { approvalCopy: spec.approvalCopy } : {}),
         ...(spec.humanStep ? { humanStep: spec.humanStep } : {}),
         get example() { return spec.uiOnly ? undefined : spec.example ?? minimalExample(inputSchema, accepts); },
         outputSchema: spec.outputSchema ?? z.toJSONSchema(spec.output),

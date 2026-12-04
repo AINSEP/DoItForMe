@@ -1,39 +1,33 @@
-import { confirmationTitle } from '../i18n/confirmation-text.ts';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useT } from '@jini-ai/ui';
-import { useState, useSyncExternalStore } from 'react';
-import { WorkspaceConfirmation } from './WorkspaceDialog.tsx';
-import type { createChatTransport } from '../chat-transport.ts';
+import { chatApprovalHref, type ApprovalNotice } from '../../contracts/chat-approval.ts';
+import type { ChatBridge } from '../../contracts/bridge.ts';
+import { Glyph } from './ShellChrome.tsx';
 
-type ApprovalPort = ReturnType<typeof createChatTransport>['approval'];
-
-function ApprovalDialog({ value, answer }: {
-  value: NonNullable<ReturnType<ApprovalPort['get']>>; answer: (allow: boolean) => Promise<void>;
+export function ChatApprovalNotice({ approvals, visibleConversation }: {
+  approvals: ChatBridge['approvals']; visibleConversation?: string;
 }) {
   const t = useT();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const decide = async (allow: boolean) => {
-    if (busy) return;
-    setBusy(true);
-    setError('');
-    try { await answer(allow); }
-    catch { setError(t('The action could not be completed.')); }
-    finally { setBusy(false); }
-  };
-  return <WorkspaceConfirmation title={confirmationTitle(value.title, t)} pending={busy}
-    cancelLabel={t('Decline')} confirmLabel={t('Confirm this request')}
-    body={<><p>{t(value.message)}</p><pre className="difm-confirm-detail">{value.detail}</pre>
-      {error && <p role="alert">{error}</p>}</>}
-    onCancel={() => { void decide(false); }} onConfirm={() => decide(true)} />;
-}
-
-export function ChatApproval({ approval }: { approval: ApprovalPort }) {
-  const t = useT();
-  const pending = useSyncExternalStore(approval.subscribe, approval.get);
-  const [error, setError] = useState('');
-  if (!pending) return error ? <p role="status">{t(error)}</p> : null;
-  return <ApprovalDialog key={pending.exchangeId} value={pending} answer={async (allow) => {
-    setError('');
-    if (!await approval.answer(pending, allow)) setError(t('This confirmation is no longer available.'));
-  }} />;
+  const [pending, setPending] = useState<ApprovalNotice | null>(null);
+  useEffect(() => {
+    if (!approvals) return;
+    let active = true;
+    let sequence = 0;
+    const refresh = () => {
+      const request = ++sequence;
+      void approvals.readPending().then((value) => {
+        if (active && request === sequence) setPending(value);
+      }).catch(() => {});
+    };
+    const off = approvals.onChanged({ listener: refresh });
+    refresh();
+    return () => { active = false; off(); };
+  }, [approvals]);
+  if (!pending || pending.conversationId === visibleConversation) return null;
+  return createPortal(<div className="difm-chat-approval-notice" role="status">
+    <a className="difm-button" href={chatApprovalHref(pending)} title={t('Open the approval in chat')}>
+      <Glyph name="chat-3-line" />{t('Approval waiting in chat')}
+    </a>
+  </div>, document.body);
 }

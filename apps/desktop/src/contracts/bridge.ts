@@ -1,3 +1,4 @@
+import type { ApprovalAnswer, ApprovalNotice } from './chat-approval.ts';
 import type { CalendarBridge } from '../features/calendar/contracts/index.ts';
 import type { RecordingBridge } from '../features/meeting/contracts/index.ts';
 import type { LiveDocumentCall, TimedLiveDocumentOperation } from './live-document.ts';
@@ -115,6 +116,11 @@ export interface ConversationBridge {
 }
 
 export interface ChatBridge {
+  approvals?: {
+    recordDecision: (input: ApprovalAnswer) => Promise<unknown>;
+    readPending: () => Promise<ApprovalNotice | null>;
+    onChanged: (input: { listener: () => void }) => () => void;
+  };
   redact?: (text: string) => Promise<string>;
   /** Saves the Agent Plugins removed from a chat's "Using:" strip so later turns skip them. */
   excludeAgentPlugins?: (input: { conversationId: string; excluded: readonly string[] }) => Promise<void>;

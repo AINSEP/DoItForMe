@@ -1,3 +1,4 @@
+import { followFrameLink } from '../external-link.ts';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -32,7 +33,8 @@ function acceptCommand(port: MessagePort, mount: PluginPageMount, run: OnCommand
 function connect(frame: HTMLIFrameElement, mount: PluginPageMount, run: OnCommand) {
   let port: MessagePort | undefined;
   const ready = (event: MessageEvent) => {
-    if (port || event.origin !== 'null' || event.source !== frame.contentWindow) return;
+    if (event.origin !== 'null' || event.source !== frame.contentWindow) return;
+    if (followFrameLink(event, mount.token) || port) return;
     if (event.data?.type !== 'difm-page-ready' || event.data?.token !== mount.token) return;
     const channel = new MessageChannel();
     port = channel.port1;

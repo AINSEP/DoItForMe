@@ -53,6 +53,7 @@ function externalRisk(mcp: ExternalMcp) {
       return 'external' as const;
     },
     revision: (input: unknown) => target(mcp, input).revision,
+    approvalCopy: { title: 'Call an external integration', summary: 'Allow this integration to run the requested action.', actionVerb: 'Allow request' },
   };
 }
 

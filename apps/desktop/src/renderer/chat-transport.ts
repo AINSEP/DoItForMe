@@ -5,9 +5,8 @@ import { assistantContext as contextSchema } from '../contracts/assistant-contex
 import { EventType, type AGUIEvent, type RunAgentInput } from '@ag-ui/core';
 import { redactError } from '../contracts/redaction.ts';
 import type { ChatTransport, RunHandlers, StartRunInput } from '@jini-ai/chat';
-import { createAgUiApprovalRelay } from '@jini-ai/chat/core/assistant-client/ag-ui-approval-relay';
 import { createAgUiFetchAgent, createAgUiRunClient, type AgUiClient } from '@jini-ai/chat/transports/ag-ui';
-import { agUiPath, approvalEventName, chatEventNames, isAgUiTerminal, openPageEventName, viewEvents, viewRevisionChanged } from '../contracts/chat-ag-ui.ts';
+import { agUiPath, chatEventNames, isAgUiTerminal, openPageEventName, viewEvents, viewRevisionChanged } from '../contracts/chat-ag-ui.ts';
 import { fileItemKey, FILES_PANEL_ID, viewerRoute } from '../features/files/contracts/index.ts';
 import { z } from 'zod';
 import { readWorkspaceContext, sectionsFor } from '../contracts/workspace-context.ts';
@@ -18,7 +17,6 @@ import type { Translate } from './i18n/index.ts';
 const english: Translate = (key, vars) => key.replace(/\{(\w+)\}/gu, (match, name: string) => String(vars?.[name] ?? match));
 
 type Copy = { t: Translate; locale: string };
-type Approval = { exchangeId: string; title: string; message: string; detail: string; expiresAtMs: number };
 type Reader = (input: { wire: RunAgentInput; signal: AbortSignal; receive: (event: AGUIEvent) => void }) => Promise<void>;
 
 function readOverIpc({ bridge, wire, signal, receive }: Parameters<Reader>[0] & { bridge: NonNullable<ChatBridge['agUiIpc']> }) {
@@ -125,34 +123,16 @@ function startInput({ input, threadId, copy }: { input: StartRunInput; threadId:
   };
 }
 
-function approvalState() {
-  let pending: Approval | null = null;
-  const listeners = new Set<() => void>();
-  const set = (value: Approval | null) => {
-    if (value === pending) return;
-    pending = value;
-    for (const listener of listeners) listener();
-  };
-  return { set, get: () => pending, subscribe: (listener: () => void) => {
-    listeners.add(listener);
-    return () => { listeners.delete(listener); };
-  } };
-}
-
 function deliverLiveDocument({ event, ...ports }: Omit<Parameters<typeof answerLiveDocument>[0], 'token'> & { event: AGUIEvent }) {
   if (event.type === EventType.CUSTOM && event.name === liveDocumentEvent && typeof event.value === 'string') {
     void answerLiveDocument({ token: event.value, ...ports }).catch(() => {});
   }
 }
 
-function consumeLiveEvent(event: AGUIEvent, approval: ReturnType<typeof approvalState>, originalHash: string, openPage: (page: unknown) => void) {
+function consumeLiveEvent(event: AGUIEvent, originalHash: string, openPage: (page: unknown) => void) {
   if (event.type !== EventType.CUSTOM) return false;
   if (event.name === liveDocumentEvent) return true;
   if (event.name === openPageEventName) { openPage(event.value); return true; }
-  if (event.name === approvalEventName) {
-    approval.set(event.value as Approval);
-    return true;
-  }
   if (event.name === 'difm.workspace-section' && typeof event.value === 'string') {
     switchWorkspaceSection({ section: event.value, originalHash });
     return true;
@@ -162,63 +142,34 @@ function consumeLiveEvent(event: AGUIEvent, approval: ReturnType<typeof approval
   return true;
 }
 
-function observeSegment({ bridge, relay, approval, wire, signal, handlers, t, observeReply }: {
-  bridge: ChatBridge; relay: ReturnType<typeof createAgUiApprovalRelay>; approval: ReturnType<typeof approvalState>;
+function observeSegment({ bridge, wire, signal, handlers, t, observeReply }: {
+  bridge: ChatBridge;
   wire: RunAgentInput; signal: AbortSignal; handlers: RunHandlers; t: Translate; observeReply?: (event: AGUIEvent) => void;
 }) {
   const originalHash = location.hash;
   let editorHash = originalHash;
-  let relayInput = wire;
   const client = createAgUiRunClient({ ports: {
     endpoint: agUiPath, runIdPrefix: '', mintId: () => wire.runId, customEventNames: chatEventNames,
     createAgent: () => segmentAgent({ bridge, wire, t }),
     observe: ({ event: raw }) => {
       if (signal.aborted) return;
       const event = raw as AGUIEvent;
-      if (event.type === EventType.RUN_STARTED && !wire.resume?.length) {
-        // A reload can reattach to a later delivery segment of the same logical run.
-        relayInput = emptyInput({ threadId: wire.threadId, runId: event.runId });
-      }
       deliverLiveDocument({ event, bridge, editorHash, signal });
-      relay.observe({ threadId: wire.threadId, input: relayInput, event });
       observeReply?.(event);
       if (event.type === EventType.RUN_ERROR && event.code === 'abort') {
         handlers.onCheckpoint?.({ id: wire.runId, role: 'assistant', content: '', runStatus: 'canceled' });
       }
     },
-    onLiveEvent: ({ event }) => consumeLiveEvent(event, approval, originalHash, (page) => {
+    onLiveEvent: ({ event }) => consumeLiveEvent(event, originalHash, (page) => {
       editorHash = openRequestedPage(page) ?? editorHash;
     }),
   } });
   const input = { conversationId: wire.threadId, signal, history: [] };
   const attached: RunHandlers = { ...handlers, onDone: (events) => { if (!signal.aborted) handlers.onDone(events); } };
-  if (wire.parentRunId && wire.resume?.length) {
-    return client.resumeAgUiRun({ input, handlers: attached, threadId: wire.threadId,
-      parentRunId: wire.parentRunId, resume: wire.resume });
-  }
   return client.startAgUiRun({ input, handlers: attached });
 }
 
 type SegmentInput = Pick<Parameters<typeof observeSegment>[0], 'wire' | 'signal' | 'handlers'>;
-
-function attachReader({ relay, approval, segment }: {
-  relay: ReturnType<typeof createAgUiApprovalRelay>; approval: ReturnType<typeof approvalState>;
-  segment: (input: SegmentInput) => Promise<{ runId: string }>;
-}) {
-  return async ({ wire, runId, signal, handlers }: SegmentInput & { runId: string }) => {
-    signal.throwIfAborted();
-    const relayed = relay.beginTurn({ threadId: wire.threadId, signal, handlers: {
-      ...handlers, onDone: (events) => { approval.set(null); handlers.onDone(events); },
-    } });
-    relay.bindRun({ threadId: wire.threadId, runId });
-    try { await segment({ wire, signal, handlers: relayed }); }
-    catch (error) {
-      // A remount already detached this reader and may have registered a new reader for the same run.
-      if (!signal.aborted) relay.discard({ runId });
-      throw error;
-    }
-  };
-}
 
 type SpokenReply = (reply: { conversationId: string; text: string }) => void;
 
@@ -233,36 +184,21 @@ function trackReply(wire: RunAgentInput, notify: SpokenReply) {
 }
 
 function shouldTrackReply(wire: RunAgentInput) {
-  return !wire.parentRunId || Boolean(wire.resume?.length);
+  return !wire.parentRunId;
 }
 
 function completedReply(event: AGUIEvent) {
   return event.type === EventType.RUN_FINISHED && event.outcome?.type !== 'interrupt';
 }
 
-function createResumeRelay(segment: (params: SegmentInput) => Promise<{ runId: string }>, copy: () => Copy) {
-  const relay: ReturnType<typeof createAgUiApprovalRelay> = createAgUiApprovalRelay({ ports: {
-    isAccepted: () => false,
-    copy: { get expired() { return copy().t('This approval expired.'); }, get unsent() { return copy().t('Could not send your approval.'); } },
-    resume: ({ input, handlers, threadId, parentRunId, resume }) => {
-      const wire = { ...emptyInput({ threadId, runId: crypto.randomUUID() }), parentRunId, resume };
-      relay.bindResume({ input: wire });
-      return segment({ wire, signal: input.signal, handlers });
-    },
-  } });
-  return relay;
-}
-
 export function createChatTransport({ bridge, threadId, onReply, copy = () => ({ t: english, locale: 'en' }) }: {
   bridge: ChatBridge; threadId: string; onReply?: SpokenReply; copy?: () => Copy;
 }) {
-  const approval = approvalState();
   const progress = createChatProgress();
   let stopWork: Promise<void> | undefined;
   let spoken: ReturnType<typeof trackReply> | undefined;
-  const relay = createResumeRelay((params) => segment(params), copy);
   const segment = (params: SegmentInput): Promise<{ runId: string }> =>
-    observeSegment({ bridge, relay, approval, t: copy().t, ...params, observeReply: (event) => {
+    observeSegment({ bridge, t: copy().t, ...params, observeReply: (event) => {
       progress.observe(event);
       if (shouldTrackReply(params.wire)) spoken?.(event);
       if (completedReply(event) || event.type === EventType.RUN_ERROR) spoken = undefined;
@@ -270,15 +206,12 @@ export function createChatTransport({ bridge, threadId, onReply, copy = () => ({
   const stopRun = (runId: string) => {
     spoken = undefined;
     progress.clear();
-    relay.release({ runId });
-    approval.set(null);
     stopWork ??= bridge.stop({ runId }).catch((error: unknown) => {
       throw new Error(redactError(error));
     }).finally(() => { stopWork = undefined; });
     return stopWork;
   };
 
-  const attach = attachReader({ relay, approval, segment });
   const transport: ChatTransport = {
     startRun: async (input, handlers) => {
       await stopWork;
@@ -288,27 +221,19 @@ export function createChatTransport({ bridge, threadId, onReply, copy = () => ({
       const cancel = input.cancelSignal;
       cancel?.addEventListener('abort', stop, { once: true });
       try {
-        await attach({ wire, runId: wire.runId, signal: input.signal, handlers });
+        await segment({ wire, signal: input.signal, handlers });
         return { runId: wire.runId };
       } finally { cancel?.removeEventListener('abort', stop); }
     },
     stopRun,
-    reattachRun: (runId, handlers, options) => attach({
-      wire: { ...emptyInput({ threadId, runId: crypto.randomUUID() }), parentRunId: runId },
-      runId, signal: options?.signal ?? new AbortController().signal, handlers,
-    }),
+    reattachRun: async (runId, handlers, options) => {
+      await segment({
+        wire: { ...emptyInput({ threadId, runId: crypto.randomUUID() }), parentRunId: runId },
+        signal: options?.signal ?? new AbortController().signal, handlers,
+      });
+    },
     fetchRunStatus: async () => null,
   };
 
-  return Object.assign(transport, { progress, approval: bindApprovalControls({ approval, relay }) });
-}
-
-function bindApprovalControls({ approval, relay }: {
-  approval: ReturnType<typeof approvalState>; relay: ReturnType<typeof createAgUiApprovalRelay>;
-}) {
-  return { ...approval, answer: async (value: Approval, allow: boolean) => {
-    const sent = await relay.answer({ exchangeId: value.exchangeId, allow });
-    if (approval.get() === value) approval.set(null);
-    return sent;
-  } };
+  return Object.assign(transport, { progress });
 }

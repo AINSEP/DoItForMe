@@ -1,6 +1,7 @@
+import type { ApprovalProposal } from '../chat-approval-cards.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { CommandRegistry, defineCommand, type Approval, type Caller, type Operation } from '@difm/commands';
+import { CommandRegistry, defineCommand, type Approval, type ApprovalCopy, type Caller, type Operation } from '@difm/commands';
 import type { ToolExecutionContext, ToolExecutionOptions } from '@jini-ai/core';
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
 import { z } from 'zod';
@@ -30,12 +31,36 @@ function phoneApproval(proposal: Approval, caller: CommandCaller) {
   return trackApproval(approval, caller);
 }
 
-function relayApproval(relay: ChatAgUi['approve'] | undefined, proposal: Approval, caller: CommandCaller) {
+function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<DesktopRegistry['describe']>): ApprovalProposal {
+  const metadata: Partial<ApprovalCopy> = info?.approvalCopy ?? {};
+  const { title, confirmLabel, detail } = proposal.preview ?? { title: undefined, confirmLabel: undefined, detail: undefined };
+  return {
+    signal, input: proposal.payload, danger: proposal.risk === 'destructive',
+    descriptor: { id: proposal.command, inputSchema: info?.inputSchema, metadata: {
+      title: metadata.title ?? title,
+      summary: metadata.summary ?? 'Review the details before allowing this action.',
+      actionVerb: metadata.actionVerb ?? confirmLabel ?? 'Approve',
+    } },
+    details: detail ? [{ label: 'Review', value: detail }] : [],
+  };
+}
+
+function relayApproval(relay: ChatAgUi['approve'] | undefined, proposal: Approval, caller: CommandCaller, info: ReturnType<DesktopRegistry['describe']>) {
   const { signal, turn: daemonRunId } = caller;
-  if (!relay || !signal) return;
-  const preview = proposal.preview ?? { title: 'Approve command', detail: proposal.command + '\n\n' + JSON.stringify(redactData(proposal.payload), null, 2) };
-  const approval = relay({ daemonRunId, signal, ...preview, message: redactSecrets({ input: proposal.description }) });
+  if (!signal || caller.actor !== 'agent') return;
+  const card = commandCard(proposal, signal, info);
+  const approval = caller.chatScope?.approveInChat?.(card) ?? relay?.({
+    daemonRunId, proposal: card, signal, ...legacyReview(proposal),
+  });
   if (approval) return trackApproval(approval, caller);
+}
+
+function legacyReview(proposal: Approval) {
+  return {
+    title: proposal.preview?.title ?? 'Approve command',
+    detail: proposal.preview?.detail ?? JSON.stringify(redactData(proposal.payload), null, 2),
+    message: redactSecrets({ input: proposal.description }),
+  };
 }
 
 async function trackApproval(approval: Promise<boolean>, caller: CommandCaller) {
@@ -46,7 +71,7 @@ async function trackApproval(approval: Promise<boolean>, caller: CommandCaller) 
   finally { report?.({ pending: false, decision: approved ? 'approved' : 'declined' }); }
 }
 
-function approvalQueue(changed: () => void, relay?: ChatAgUi['approve']) {
+function approvalQueue(changed: () => void) {
   const pending = new Map<string, { proposal: Approval; finish: (approved: boolean) => void }>();
   const queue = (proposal: Approval, caller: CommandCaller) => new Promise<boolean>((resolve) => {
     if (caller.signal?.aborted) { resolve(false); return; }
@@ -69,8 +94,6 @@ function approvalQueue(changed: () => void, relay?: ChatAgUi['approve']) {
   });
   return {
     queue,
-    approve: (proposal: Approval, caller: CommandCaller) =>
-      phoneApproval(proposal, caller) ?? relayApproval(relay, proposal, caller) ?? queue(proposal, caller),
     list: () => [...pending.values()].map(({ proposal }) => redactData(proposal)),
     answer: ({ id, approved }: { id: string; approved: boolean }) => {
       const request = pending.get(id);
@@ -95,8 +118,12 @@ function operationLog(db: DatabaseSync) {
 export function createDesktopCommands({ db, changed, approve, navigationTarget }: {
   db: DatabaseSync; changed: () => void; approve?: ChatAgUi['approve']; navigationTarget?: () => WebContents | undefined;
 }) {
-  const approvals = approvalQueue(changed, approve);
-  const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: operationLog(db), approve: approvals.approve });
+  const approvals = approvalQueue(changed);
+  const registry: DesktopRegistry = new CommandRegistry<CommandCaller>({
+    newId: randomUUID, now: Date.now, log: operationLog(db),
+    approve: (proposal, caller) => phoneApproval(proposal, caller) ??
+      relayApproval(approve, proposal, caller, registry.describe(proposal.command)) ?? approvals.queue(proposal, caller),
+  });
   let assistant: CommandUiState['assistant'];
   let navigation: CommandUiState['navigation'] = null;
   let tabNavigation = new WeakMap<WebContents, NonNullable<CommandUiState['navigation']>>();

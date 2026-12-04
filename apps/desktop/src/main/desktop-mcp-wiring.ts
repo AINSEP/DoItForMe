@@ -31,17 +31,17 @@ function withDeclaredWrites({ adapter, packages }: {
   };
 }
 
-export function bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch, credentials, pluginRefs, store, approve }: {
+export function bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch, credentials, pluginRefs, store, approve, t }: {
   db: DatabaseSync; userData: string; appVersion: string; packages: PluginPackages; dialog: Pick<Dialog, 'showMessageBox'>;
   window: () => BrowserWindow | undefined; shell: Pick<Shell, 'openExternal'>; env: NodeJS.ProcessEnv; fetch: typeof globalThis.fetch; credentials: ConnectionSecrets & { secrets: Pick<DesktopSecrets, 'list'> }; store: ReturnType<typeof createExternalMcpStore>;
-  pluginRefs: PluginSecretRefs; approve: ChatAgUi['approve'];
+  pluginRefs: PluginSecretRefs; approve: ChatAgUi['approve']; t?: (key: string, vars?: Record<string, string>) => string;
 }) {
   const declarations = () => packages.list().flatMap((plugin) =>
     plugin.bundled ? plugin.mcpServers.flatMap(({ config, oauth }) => config?.transport === 'http' && oauth
       ? [{ ...oauth, endpoint: config.url, pluginId: plugin.id }] : []) : []);
   const vault = bindDesktopMcpVault({ db, userData, env });
   const openBrowser = ({ url }: { url: string }) => shell.openExternal(url);
-  const confirm = bindMcpConfirmation({ dialog, window, approve });
+  const confirm = bindMcpConfirmation({ dialog, window, approve, t });
   const resolveClientField: Parameters<typeof bindMcpOAuth>[0]['resolveClientField'] = async (input) => {
     const id = pluginRefs.get(input);
     return id ? credentials.secrets.resolve({ id }) : undefined;

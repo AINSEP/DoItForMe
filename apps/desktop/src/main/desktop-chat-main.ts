@@ -376,7 +376,7 @@ function startHost({ registry, legacyInput, runtime, userData, appVersion, conve
     .then((host) => {
       if (!lifecycle) throw new Error('The assistant run lifecycle is unavailable.');
       return { host: { ...host, startTurn: (...args: Parameters<typeof host.startTurn>) => startup.turn(args[0].agentId, () => host.startTurn(...args)) },
-        finishRun: lifecycle.finish, bufferedText: activityLog.textForRun, rawReplyText: activityLog.rawTextForRun };
+        scopeOf, finishRun: lifecycle.finish, bufferedText: activityLog.textForRun, rawReplyText: activityLog.rawTextForRun };
     });
 }
 
@@ -390,9 +390,9 @@ export async function createDesktopChat({ registry, legacyInput, userData, appVe
     write: runtime.hostEnv['DIFM_CODEX_STARTUP_TIMING'] === '1' ? (line) => console.info(line) : undefined });
   try {
     await packages.ready;
-    const { host, finishRun, bufferedText, rawReplyText } = await startHost({ registry, legacyInput, runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite, autoPlugins, featureGuidance, startup });
+    const { host, scopeOf, finishRun, bufferedText, rawReplyText } = await startHost({ registry, legacyInput, runtime, userData, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite, autoPlugins, featureGuidance, startup });
     return {
-      host, finishRun, bufferedText, rawReplyText, autoPlugins, measureStartup: startup.turn,
+      host, scopeOf, finishRun, bufferedText, rawReplyText, autoPlugins, measureStartup: startup.turn,
       supportsFastModel: fastApi?.supports,
       isAgentInstalled: ({ id }: { id: string }) => id === fastApiId ? fastApi?.supports() === true : runtime.isAgentInstalled({ id }),
       close: async () => {

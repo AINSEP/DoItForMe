@@ -23,6 +23,7 @@
   "components/ChatDataView.tsx": {
     "bridge.openPublicLink": 2
   },
+  "components/ChatSurfaces.tsx": { "bridge.recordDecision": 1 },
   "components/ChatPanel.tsx": {
     "bridge.redact": 2
   },

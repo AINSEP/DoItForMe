@@ -255,16 +255,20 @@ function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules
   const [, , pin, save, confirm, dismiss, pause, run, remove, retry] = scheduleAction.options;
   const revision = ({ id }: { id?: string }) => JSON.stringify(schedules.list().find((item) => item.id === id) ?? null);
   registerAction(registry, { id: 'schedule.create', description: 'Create a schedule with owner approval. For a desktop reminder pass text and at (ISO date-time with offset or epoch milliseconds). For recurring prompts use input with timing, job and limits from schedule.context. Time zone defaults to the workspace.',
+    approvalCopy: { title: 'Create a schedule', summary: 'Save this schedule with the timing, job and delivery shown below.', actionVerb: 'Create schedule' },
     input: scheduleCreate, example: { text: 'Water the herbs', at: '2030-05-12T09:00:00-07:00' },
     risk: 'external', riskFor: (request) => !('input' in request) || request.input.job.kind === 'model-free' ? 'destructive' : 'external',
     approvalDetails: (request, { timeZone }) => ({ input: scheduleToSave(request, timeZone) }),
     background: true, apply: (request, { timeZone }) => schedules.save({ input: scheduleToSave(request, timeZone) }) });
-  registerAction(registry, { id: 'schedule.update', description: 'Change an existing schedule.', risk: 'external', revision,
+  registerAction(registry, { id: 'schedule.update', description: 'Change an existing schedule.',
+    approvalCopy: { title: 'Change the schedule', summary: 'Save these changes to the existing schedule.', actionVerb: 'Save changes' }, risk: 'external', revision,
     input: save.omit({ action: true }).required({ id: true }), background: true, apply: schedules.save });
   registerAction(registry, { id: 'schedule.setPaused', description: 'Pause or resume a schedule.',
+    approvalCopy: { title: 'Resume the schedule', summary: 'Allow this schedule to run again.', actionVerb: 'Resume schedule' },
     input: pause.omit({ action: true }), risk: 'external', riskFor: ({ paused }) => paused ? 'local-reversible' : 'external',
     revision, background: true, apply: schedules.pause });
-  registerAction(registry, { id: 'schedule.run', description: 'Run an existing schedule now.', input: run.omit({ action: true }),
+  registerAction(registry, { id: 'schedule.run', description: 'Run an existing schedule now.',
+    approvalCopy: { title: 'Run the schedule now', summary: 'Start one run of this schedule immediately.', actionVerb: 'Run now' }, input: run.omit({ action: true }),
     risk: 'external', revision, apply: schedules.runNow });
   registerAction(registry, { id: 'schedule.delete', description: 'Move a schedule and its run history to Trash.', input: remove.omit({ action: true }),
     risk: 'local-reversible', background: true, apply: ({ id }, caller) => {

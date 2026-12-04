@@ -1,3 +1,4 @@
+import { followFrameLink } from '../external-link.ts';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -48,7 +49,8 @@ type OnWidgetEvent = (event: string, payload: ViewJson) => void;
 function connectFrame(frame: HTMLIFrameElement, mount: WidgetMount, receive: OnWidgetEvent, onConnect: (port: MessagePort) => void) {
   let port: MessagePort | undefined;
   const ready = (message: MessageEvent) => {
-    if (message.source !== frame.contentWindow || message.origin !== 'null' || port) return;
+    if (message.source !== frame.contentWindow || message.origin !== 'null') return;
+    if (followFrameLink(message, mount.token) || port) return;
     if (message.data?.type !== 'difm-widget-ready' || message.data?.token !== mount.token) return;
     const channel = new MessageChannel();
     port = channel.port1;

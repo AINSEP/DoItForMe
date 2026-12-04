@@ -95,15 +95,23 @@ export function nativeComputerControls(mainWindow: () => BrowserWindow | undefin
         return () => { owner.removeListener('closed', stop); close(); };
       } catch (error) { owner.removeListener('closed', stop); throw error; }
     },
-    approveClipboard: async (signal) => {
+    approveClipboard: async (signal, ask) => {
+      if (ask) return ask({
+        signal, timeoutMs: 30_000,
+        descriptor: { id: 'computer.readClipboard', metadata: { title: 'Share clipboard text?',
+          summary: 'Share the current system clipboard text with the assistant?', actionVerb: 'Share once' } },
+        details: [{ label: 'Review', value: 'The system clipboard may contain text copied from another app. Check its contents before sharing.', translateValue: true }],
+      });
       const owner = mainWindow();
       if (!owner || owner.isDestroyed()) return false;
+      const deadline = AbortSignal.any([signal, AbortSignal.timeout(30_000)]);
+      if (deadline.aborted) return false;
       const { response } = await dialog.showMessageBox(owner, {
         type: 'question', title: 'Share clipboard text?', message: 'Share the current system clipboard text with the assistant?',
         detail: 'The system clipboard may contain text copied from another app. Check its contents before sharing.',
-        buttons: ['Cancel', 'Share once'], defaultId: 0, cancelId: 0, signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
+        buttons: ['Cancel', 'Share once'], defaultId: 0, cancelId: 0, signal: deadline,
       });
-      return response === 1;
+      return response === 1 && !deadline.aborted;
     },
   };
 }

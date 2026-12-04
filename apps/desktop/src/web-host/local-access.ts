@@ -1,3 +1,4 @@
+import { mcpUiSandboxPath } from '../contracts/mcp-ui-sandbox.ts';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { webBridge } from '../contracts/web-transport.ts';
@@ -18,6 +19,10 @@ export function createLocalAccess({ origin, token = randomBytes(32).toString('he
   const sameOrigin = (req: IncomingMessage) => req.headers.origin === origin.origin;
   return {
     token, protocol, local,
+    sandboxOrigin: origin.origin,
+    sandbox: ({ req }: Request) => req.url === mcpUiSandboxPath && req.method === 'GET'
+      && req.socket.localAddress === '127.0.0.1' && req.socket.remoteAddress === '127.0.0.1'
+      && req.headers.host === `127.0.0.1:${origin.port}` && req.headers['sec-fetch-dest'] === 'iframe',
     document: ({ req }: Request) => req.method === 'GET' && req.headers['sec-fetch-mode'] === 'navigate'
       && req.headers['sec-fetch-dest'] === 'document' && ['none', 'same-origin'].includes(req.headers['sec-fetch-site'] ?? ''),
     rpc: ({ req }: Request) => req.method === 'POST' && sameOrigin(req)

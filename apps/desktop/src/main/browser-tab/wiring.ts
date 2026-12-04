@@ -27,6 +27,7 @@ type BrowserModule = { commands: Record<string, Definition>; validateInput: (id:
 type IsolatedModule = { createIsolatedBrowser: (ports: { runtime: string; userData: string; allowed: (origin: string) => boolean; active: (active: boolean) => void; banner: () => string }) => Engine };
 type BrowserScope = (input: { runId: string }) => DesktopRunScope | null;
 
+// The Chrome companion requests sharing from its own toolbar, outside a chat turn.
 function approveShare({ dialog, window, focus }: { dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined; focus: () => void }) {
   return async ({ origin, signal: lifetime }: { origin: string; signal: AbortSignal }) => {
     const parent = window();

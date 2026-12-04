@@ -1,3 +1,5 @@
+import { approvalChannels, chatApprovalHref } from '../contracts/chat-approval.ts';
+import { createChatApprovalCards, type ChatApprovalCards } from './chat-approval-cards.ts';
 import { pageContextCommand } from '../features/first-call/main/index.ts';
 import { updateRunWorkspace, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
 import { readWorkspaceContext } from '../contracts/workspace-context.ts';
@@ -124,7 +126,7 @@ import { startWorkspaceBackups } from './backups/service.ts';
 import { registerSetupIpc } from './workspace-setup.ts';
 import { registerAppDataIpc } from './app-data-ipc.ts';
 import type { bindBackgroundResidency } from './background-residency.ts';
-import { bindLocalizedDialogs, nativeText } from './localized-dialog.ts';
+import { bindLocalizedDialogs, nativeLocale, nativeText } from './localized-dialog.ts';
 import { createAppValues } from './app-values.ts';
 import { openDesktopDatabase } from './desktop-database.ts';
 import { createChatReferences } from './chat-references.ts';
@@ -207,7 +209,8 @@ async function createDesktopIntegrations({ env, approve, ...ports }: ServicePort
   registerAppVersionIpc({ ipcMain: ports.ipcMain, app: { getVersion: () => appVersion }, isTrustedFrame: ports.sender.isTrustedFrame });
   const { db, file } = openDesktopDatabase({ userData, name: 'app.db' });
   const values = createAppValues({ db });
-  const t = ports.systemLocale && nativeText(values, ports.systemLocale);
+  const locale = () => nativeLocale(values, ports.systemLocale ?? (() => 'en'));
+  const t = nativeText(values, ports.systemLocale ?? (() => 'en'));
   const dialog = t ? bindLocalizedDialogs(ports.dialog, t) : ports.dialog;
   const trashChanged = () => ports.publishChange({ channel: TRASH_CHANNELS.changed });
   const trash = createTrashService({ db, changed: trashChanged, retention: () => readTrashRetention(values) });
@@ -224,7 +227,7 @@ async function createDesktopIntegrations({ env, approve, ...ports }: ServicePort
     changed: () => ports.publishChange({ channel: COMMAND_CHANNELS.changed }) });
   const review: ChatAgUi['approve'] = (request) => approve(request) ?? (request.daemonRunId ? commands.confirm(request) : undefined);
   const mcp = bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch,
-    credentials: { refs: mcpRefs, secrets }, pluginRefs, store: mcpStore, approve: review });
+    credentials: { refs: mcpRefs, secrets }, pluginRefs, store: mcpStore, approve: review, t });
   const modes = await createActionModes({ ...ports, db, packages, dialog, t, integration: (id, name) => {
     const connection = mcp.catalog({ id });
     const tool = connection?.tools.find((descriptor) => descriptor.name === name);
@@ -241,14 +244,14 @@ async function createDesktopIntegrations({ env, approve, ...ports }: ServicePort
     ports.publishChange({ channel: TASK_CHANNELS.changed });
     ports.publishChange({ channel: PLUGIN_CHANNELS.changed });
   };
-  const confirm = bindDesktopConfirmation({ dialog, window, approve: review });
+  const confirm = bindDesktopConfirmation({ dialog, window, approve: review, t });
   const startBrowser = async () => {
     browser = await startBrowserCompanion({ ...ports, packages, modes, dialog, t });
     return browser;
   };
   const controlStore = createPluginControlStore({ db });
   const scoped = bindScopedControls({ store: controlStore, packages, secrets, call: mcp.callPlugin, confirm });
-  return { db, file, values, trash, trashChanged, tasks, packages, skills, mcp, secrets, fastApi, cards, mcpRefs, pluginRefs, pluginsChanged, observePluginChange, confirm, startBrowser, controlStore, scoped, modes, commands, dialog, t };
+  return { db, file, values, trash, trashChanged, tasks, packages, skills, mcp, secrets, fastApi, cards, mcpRefs, pluginRefs, pluginsChanged, observePluginChange, confirm, startBrowser, controlStore, scoped, modes, commands, dialog, t, locale };
 }
 
 function openChatHistory({ userData, packages }: Parameters<typeof createChatDatabase>[0]) {
@@ -308,8 +311,8 @@ function bindCommands({ commands, tasks, packages, mcp, pluginsChanged, scoped }
   return { commands, registry };
 }
 
-function wireChat(ports: ConstructorParameters<typeof ChatAgUi>[0]['ports']) {
-  const chat = new ChatAgUi({ ports, approvals: createChatAgUiApprovals() });
+function wireChat(ports: ConstructorParameters<typeof ChatAgUi>[0]['ports'], cards: ChatApprovalCards) {
+  const chat = new ChatAgUi({ ports, approvals: createChatAgUiApprovals(), cards });
   registerChatIpc(ports, chat);
   return chat;
 }
@@ -778,11 +781,32 @@ function wireRecording({ ipcMain, publishChange, registry, commands, assertSende
   return { references, recording };
 }
 
+function bindChatApproval({ publishChange, logger }: Pick<ServicePorts, 'publishChange' | 'logger'>) {
+  let chat: ChatAgUi | undefined;
+  let scopeOf: DesktopChat['scopeOf'] | undefined;
+  const request: ChatAgUi['approve'] = (request) => {
+    const ask = request.daemonRunId && scopeOf?.({ runId: request.daemonRunId })?.approveInChat;
+    if (ask) return request.proposal ? ask(request.proposal) : Promise.resolve(false);
+    return chat?.approve(request);
+  };
+  return {
+    request,
+    bindRuntime: (ready: Promise<DesktopChat>) => {
+      void ready.then((service) => { scopeOf = service.scopeOf; })
+        .catch((error: unknown) => logger.error('[difm] Chat initialization failed', redactError(error)));
+    },
+    bindChat: (ports: Parameters<typeof wireChat>[0], { locale, t }: Pick<Awaited<ReturnType<typeof createDesktopIntegrations>>, 'locale' | 't'>) => {
+      chat = wireChat(ports, createChatApprovalCards({ locale, t, changed: () => publishChange({ channel: approvalChannels.changed }) }));
+      return chat;
+    },
+  };
+}
+
 export async function startServices(input: ServicePorts) {
   const ports = { ...input, ipcMain: redactedIpc(input.ipcMain) };
   const { userData, appVersion, publishChange, word, ipcMain, sender, logger } = ports;
-  let chat: ChatAgUi | undefined;
-  const integrations = await createDesktopIntegrations({ ...ports, approve: (request) => chat?.approve(request) });
+  const approval = bindChatApproval(ports);
+  const integrations = await createDesktopIntegrations({ ...ports, approve: approval.request });
   const { db, file, values, trash, trashChanged, tasks, packages, skills, mcp, secrets, fastApi, cards, mcpRefs, pluginRefs, pluginsChanged, confirm, controlStore, scoped } = integrations;
   const selection = createAgentSelectionStore({ userData, values });
   const library = await startDesktopLibrary({ db, file, userData, changed: libraryChange({ publishChange }),
@@ -819,11 +843,11 @@ export async function startServices(input: ServicePorts) {
     keysChanged: bindKeyChange({ selection, fastApi, inventory, publishChange }) });
   const learning = wireSkillLearning({ ipcMain, assertSender, registry, skills, packages, conversations, runs,
     eventLog: historyReady, chat: () => ready, publishChange, pluginsChanged: pluginsUpdated });
-  void ready.catch((error: unknown) => logger.error('[difm] Chat initialization failed', redactError(error)));
-  chat = wireChat({ credentialRequests,
+  approval.bindRuntime(ready);
+  const chat = approval.bindChat({ credentialRequests, openApproval: (notice) => navigate(chatApprovalHref(notice)),
     ipcMain, ready, registry, conversations, runs, historyReady, trash, search: chats.search, listAgents: inventory.listAgents, modelsReady: inventory.modelsReady, selection, fastModelAvailable: fastApi.supports, files: chatFiles, references,
     ...sender,
-  });
+  }, integrations);
   const close = bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, phone, learning, browser, audio, stopTracker: tracker.stop, logger, closeBackups });
   const stopTrash = wireTrashMaintenance({ registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady });
   return { chat, widgetFrame: views.widgetFrame, close: async () => { recording.close(); commands.close(); closeLogins(); await computer.close(); await integrations.modes.close(); await stopTrash(); await cleanup(); await close(); } };

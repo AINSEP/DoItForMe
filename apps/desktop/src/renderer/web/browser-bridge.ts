@@ -1,3 +1,5 @@
+import { approvalChannels } from '../../contracts/chat-approval.ts';
+import { openBrowserLink } from '../external-link.ts';
 import { calendarChanged, calendarChannel } from '../../features/calendar/contracts/index.ts';
 import { agentSelectionChanged, taskOpenChannel } from '../../features/tasks-run/contracts/index.ts';
 import { LIBRARY_CHANNELS } from '../../contracts/library.ts';
@@ -40,6 +42,11 @@ import { createBrowserRpc, type BrowserTransport } from './browser-rpc.ts';
 
 function buildChatBridge({ call, subscribe, token }: BrowserTransport & { token: string }): DifmBridge['chat'] {
   return {
+    approvals: {
+      recordDecision: (input) => call({ channel: approvalChannels.answer, input }),
+      readPending: () => call({ channel: approvalChannels.pending }),
+      onChanged: ({ listener }) => subscribe({ channel: approvalChannels.changed, listener }),
+    },
     redact: (text) => call({ channel: CHAT_CHANNELS.redact, input: text }),
     excludeAgentPlugins: (input) => call({ channel: CHAT_CHANNELS.agentPluginExclusions, input }),
     agUiHttp: ({ input, signal }) => fetch(agUiPath, {
@@ -78,7 +85,7 @@ function buildChatBridge({ call, subscribe, token }: BrowserTransport & { token:
       references: (input) => call({ channel: chatFileChannels.references, input }),
       saveReferences: (input) => call({ channel: chatFileChannels.saveReferences, input }),
     },
-    openPublicLink: (input) => call({ channel: chatFileChannels.openPublicLink, input }),
+    openPublicLink: async ({ url }) => openBrowserLink(url),
   };
 }
 

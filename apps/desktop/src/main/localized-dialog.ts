@@ -14,10 +14,14 @@ import type { AppValues } from './app-values.ts';
 const spanish: Readonly<Record<string, string>> = { ...shellEs, ...chatEs, ...libraryEs, ...notificationsEs, ...browserEs, ...workspaceEs, ...actionModesEs, ...schedulesEs };
 type NativeDialogs = Pick<Dialog, 'showMessageBox' | 'showOpenDialog' | 'showSaveDialog'>;
 
+export function nativeLocale(values: AppValues, systemLocale: () => string) {
+  const preference = displaySettings.shape.locale.safeParse(values.read({ key: 'locale' })).data;
+  return preference && preference !== 'system' ? preference : systemLocale();
+}
+
 export function nativeText(values: AppValues, systemLocale: () => string) {
   return (key: string, vars?: Record<string, string>) => {
-    const preference = displaySettings.shape.locale.safeParse(values.read({ key: 'locale' })).data;
-    const locale = preference && preference !== 'system' ? preference : systemLocale();
+    const locale = nativeLocale(values, systemLocale);
     const template = /^es(?:-|$)/iu.test(locale) && Object.hasOwn(spanish, key) ? spanish[key] ?? key : key;
     return template.replace(/\{(\w+)\}/gu, (match, name: string) => vars?.[name] ?? match);
   };

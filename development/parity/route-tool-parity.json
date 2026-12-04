@@ -1,5 +1,16 @@
 {
   "routes": {
+    "ipc difm:chat:answer-approval": {
+      "reason": "human-decision",
+      "note": "Only the operator may answer an approval. The typed chat.answerApproval command is available to the trusted renderer."
+    },
+    "ipc difm:chat:pending-approval": {
+      "tools": ["chat.pendingApproval", "chat.openPendingApproval"]
+    },
+    "ipc difm:chat:approval-changed": {
+      "reason": "transport",
+      "note": "Notifies the shell when the pending chat approval changes."
+    },
     "route /calendar": {
       "tools": [
         "get_page_context",

@@ -1,3 +1,4 @@
+import type { AskChatApproval } from '../chat-approval-cards.ts';
 import type { ComputerElement, ComputerProviderApp, ComputerSnapshot, ComputerTarget, ComputerUseCapabilities, ComputerUseProvider } from '../../contracts/computer-use.ts';
 import { computerThumbnail, validateComputerImage, type createComputerAudit } from './audit.ts';
 import { requiresComputerHandoff, targetElement } from './policy.ts';
@@ -6,7 +7,7 @@ import { computerTools, type ComputerTool } from './tools.ts';
 export type ComputerControls = {
   hotkey: string;
   show(input: { stop: () => void }): Promise<() => void>;
-  approveClipboard(signal: AbortSignal): Promise<boolean>;
+  approveClipboard(signal: AbortSignal, ask?: AskChatApproval): Promise<boolean>;
 };
 
 export type ComputerSession = {
@@ -183,7 +184,7 @@ export function bindComputerCall({ sessionOf, assertEnabled, stop, audit, contro
   audit: ReturnType<typeof createComputerAudit>; controls?: ComputerControls; changed: () => void;
 }) {
   let busy = false;
-  return async (operation: Exclude<ComputerTool, 'capabilities'>, raw: unknown, callerSignal: AbortSignal) => {
+  return async (operation: Exclude<ComputerTool, 'capabilities'>, raw: unknown, callerSignal: AbortSignal, ask?: AskChatApproval) => {
     const session = sessionOf();
     const id = audit.start(operation, requestedAppName(session, raw));
     let thumbnail: string | null = null;
@@ -197,7 +198,7 @@ export function bindComputerCall({ sessionOf, assertEnabled, stop, audit, contro
       const signal = AbortSignal.any([callerSignal, session.controller.signal]);
       signal.throwIfAborted();
       const result = await dispatchComputerTool({
-        session, signal, approveClipboard: controls.approveClipboard,
+        session, signal, approveClipboard: (lifetime) => controls.approveClipboard(lifetime, ask),
         dispatched: () => { status = 'unverified'; audit.finish(id, status, thumbnail); },
         handoff: (reason) => {
           status = 'handoff';
