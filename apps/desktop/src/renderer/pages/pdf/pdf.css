@@ -52,7 +52,7 @@
 .difm-sign-panel .difm-tab-panel:focus-visible { outline-offset: -2px; }
 .difm-sign-workspace p, .difm-sign-dialog p { margin: 0; }
 .difm-sign-footer { display: grid; justify-items: start; gap: var(--space-2); border-top: 1px solid var(--border); padding: var(--space-3); }
-.difm-sign-footer > .difm-button { width: 100%; justify-content: center; }
+.difm-sign-footer > .difm-button { inline-size: 100%; justify-content: center; }
 .difm-sign-badge {
   display: inline-flex; align-items: center; min-width: 0; max-width: 100%; box-sizing: border-box;
   padding: var(--space-0-5) var(--space-2); border-radius: var(--r-md);

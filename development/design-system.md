@@ -22,6 +22,12 @@ Everything visual is drawn from tokens. No hard-coded hex, rgba, px font sizes o
 2. Expose it as a DIFM name in `styles/themes.css`.
 3. Use the DIFM name in components. Check contrast in light AND dark.
 
+## Buttons
+- `.difm-button` (and unclassed buttons) size to their content (`inline-size: fit-content`), so they never stretch in flex-column or grid parents.
+- Full width is opt-in: add `.is-block` (`inline-size: 100%`). Current exceptions: PDF signing footer CTA, Slides asset-list rows.
+- Neutral: white fill with black ink in dark mode, white outlined in light mode. Primary (`.is-primary`): Bumble yellow, black ink. Tonal (`.is-tonal`): yellow tint.
+- Height is `--control-size`; never set widths or heights on buttons by hand.
+
 ## Do
 - Use `var(--text-*)`, `var(--space-*)`, `var(--r-*)`, `var(--shadow-*)`, `color-mix()` on tokens for tints.
 - Reuse Jini classes and the notification-popover shape for popovers.

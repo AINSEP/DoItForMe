@@ -22,12 +22,17 @@
 .difm-browser-reconnect { display: flex; align-items: center; gap: var(--space-3); }
 .difm-button {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1-5);
+  inline-size: fit-content; max-inline-size: 100%; /* size to content, never stretch in flex/grid parents; .is-block opts in */
   min-height: var(--control-size); padding: 0 var(--space-3);
   border: var(--border-width) solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface);
   color: var(--fg); font-size: var(--text-sm); font-weight: var(--weight-medium); line-height: 1; cursor: pointer;
   transition: background var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease);
 }
 .difm-button:hover:not(:disabled) { background: var(--hover-bg); border-color: var(--accent); }
+.difm-button.is-block { inline-size: 100%; }
+/* Neutral buttons in dark mode: white fill, black ink, so they stand out. */
+:root[data-theme='dark'] .difm-button:not(.is-primary, .is-tonal) { background: var(--fg); border-color: var(--fg); color: var(--surface); }
+:root[data-theme='dark'] .difm-button:not(.is-primary, .is-tonal):hover:not(:disabled) { background: color-mix(in srgb, var(--fg) 86%, transparent); border-color: var(--fg); }
 .difm-button.is-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .difm-button.is-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
 .difm-button.is-tonal { background: var(--accent-dim); border-color: transparent; color: var(--accent-text); }
