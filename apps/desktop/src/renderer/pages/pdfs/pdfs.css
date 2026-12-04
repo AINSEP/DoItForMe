@@ -30,7 +30,7 @@
 .difm-pdfs-row-name h1 { margin: 0; font-size: var(--text-xl); overflow-wrap: anywhere; }
 .difm-pdfs-meta { color: var(--muted); font-size: var(--text-xs); }
 .difm-pdfs-tools { display: flex; gap: var(--space-1); color: var(--fg-2); }
-.difm-pdfs-tools [aria-pressed='true'] { color: var(--accent); }
+.difm-pdfs-tools [aria-pressed='true'] { color: var(--accent-text); }
 
 .difm-pdfs-badges { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .difm-pdfs-badge {

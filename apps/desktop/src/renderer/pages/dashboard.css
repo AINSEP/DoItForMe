@@ -6,7 +6,7 @@
 .difm-dashboard-list li { padding: var(--space-2) 0; overflow-wrap: anywhere; }
 .difm-dashboard-list li + li { border-block-start: var(--border-width) solid var(--border); }
 .difm-dashboard-list a { color: var(--fg); text-decoration: underline; text-underline-offset: 0.2em; }
-.difm-dashboard-list a:hover { color: var(--accent); }
+.difm-dashboard-list a:hover { color: var(--accent-text); }
 .difm-dashboard-list p, .difm-dashboard-empty { margin: var(--space-1) 0 0; color: var(--muted); font-size: var(--text-sm); }
 .difm-dashboard-severity { margin-inline-end: var(--space-2); }
 .difm-dashboard-severity[data-severity='critical'] {

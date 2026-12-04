@@ -30,7 +30,7 @@
 .difm-button:hover:not(:disabled) { background: var(--hover-bg); border-color: var(--accent); }
 .difm-button.is-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .difm-button.is-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
-.difm-button.is-tonal { background: var(--accent-dim); border-color: transparent; color: var(--accent); }
+.difm-button.is-tonal { background: var(--accent-dim); border-color: transparent; color: var(--accent-text); }
 .difm-button.is-tonal:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .difm-button:disabled, .difm-icon-button:disabled { opacity: .5; cursor: default; }
 .difm-icon-button {
@@ -82,8 +82,8 @@
 .cms-item svg { width: 16px; height: 16px; color: var(--fg); flex-shrink: 0; }
 .cms-item:hover svg { color: var(--fg); }
 .cms-item > span:not(.soon) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cms-item.active { background: var(--accent-dim); color: var(--accent); font-weight: var(--weight-semibold); }
-.cms-item.active svg { color: var(--accent); }
+.cms-item.active { background: var(--accent-dim); color: var(--accent-text); font-weight: var(--weight-semibold); }
+.cms-item.active svg { color: var(--accent-text); }
 .cms-item:focus-visible, .cms-rail-toggle:focus-visible, .cms-group-toggle:focus-visible { outline-offset: -2px; }
 .cms-item.is-soon, .cms-item.is-soon svg { color: var(--faint); }
 .cms-item .soon, .tab-bar .soon { margin-inline-start: auto; font-size: var(--text-3xs); font-weight: var(--weight-medium); color: var(--faint); background: var(--surface-2); padding: 1px var(--space-1-5); border-radius: var(--r-pill); white-space: nowrap; }
@@ -158,7 +158,7 @@
 /* Light theme: one white surface. Sections are divided by hairlines, with no grey layers or grey selection in the nav. */
 :root[data-theme='light'] .difm-workspace { padding: 0; }
 :root[data-theme='light'] .difm-main { border-width: var(--border-width) 0 0 var(--border-width); border-radius: 0; }
-:root[data-theme='light'] .cms-item.active { background: var(--accent-dim); color: var(--accent); font-weight: var(--weight-semibold); box-shadow: none; border-radius: var(--r-nav); }
+:root[data-theme='light'] .cms-item.active { background: var(--accent-dim); color: var(--accent-text); font-weight: var(--weight-semibold); box-shadow: none; border-radius: var(--r-nav); }
 :root[data-theme='light'] .difm-theme-toggle { background: transparent; }
 :root[data-theme='light'] .difm-theme-toggle button[aria-pressed='true'] { background: transparent; color: var(--fg); box-shadow: inset 0 -2px 0 var(--accent); }
 :root[data-theme='light'] .difm-past-chats-search { background: var(--surface); }
