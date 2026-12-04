@@ -8,6 +8,7 @@ import { CalendarEditor, MoveTaskDialog, type EventDraft } from './editor.tsx';
 import { CalendarGrid } from './grid.tsx';
 import { CalendarSidePanel } from './side-panel.tsx';
 import { useCalendarState, type CalendarPagePorts } from './state.ts';
+import { pageEntity, pageTab } from '../../first-call/renderer/index.ts';
 import './calendar.css';
 
 type CalendarState = ReturnType<typeof useCalendarState>;
@@ -72,6 +73,15 @@ function useCalendarEditing(ports: CalendarPagePorts, { data, save, saving }: Ca
   return { calendar, setDraft, edit, shift, create, dialogs };
 }
 
+function eventSelection(entry?: CalendarEntry) {
+  if (!entry) return {};
+  const title = entry.title.slice(0, 240);
+  if (entry.source === 'google') return pageEntity({ kind: 'calendar-event', id: entry.eventId, revision: entry.etag, title }, true);
+  const record = entry.source === 'task' ? { kind: 'task' as const, id: entry.taskId }
+    : { kind: 'schedule' as const, id: entry.scheduleId };
+  return pageEntity({ ...record, revision: null, title }, true);
+}
+
 export default function CalendarPage(ports: CalendarPagePorts) {
   const { bridge } = ports;
   const state = useCalendarState(ports);
@@ -79,7 +89,7 @@ export default function CalendarPage(ports: CalendarPagePorts) {
   const editing = useCalendarEditing(ports, state);
   const select = (id: string | null) => { void bridge.request({ action: 'select', input: { id } }).catch(reportError); };
   const entry = data.entries.find(({ id }) => id === context?.selected);
-  return <section className="difm-calendar" aria-labelledby="calendar-title">
+  return <section className="difm-calendar" aria-labelledby="calendar-title" {...pageTab(context?.tab ?? 'events')} {...eventSelection(entry)}>
     <CalendarHeader state={state} create={editing.create} />
     <div className="difm-calendar-layout">
       {context && <CalendarGrid calendar={editing.calendar} bridge={bridge} context={context} data={data} saving={saving}

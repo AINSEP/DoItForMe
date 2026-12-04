@@ -25,3 +25,8 @@
 .difm-office:has([data-office='true']) .difm-office-tabs { position: sticky; top: 0; z-index: 24; background: var(--surface); }
 .difm-office .difm-embedded-editor[data-office='true'] { border-radius: 0; border-inline: 0; }
 .difm-office .difm-word-tools { position: sticky; top: 44px; z-index: 15; }
+
+.difm-office-list { container: difm-office-list / inline-size; }
+@container difm-office-list (width < 26rem) {
+  .difm-office-row time { display: none; }
+}

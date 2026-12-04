@@ -1,3 +1,4 @@
+import { workspaceFileGrants } from '../workspace-files.ts';
 import { randomUUID } from 'node:crypto';
 import { validatedA2uiMessage } from '@jini-ai/agentic/render-surface';
 import type { SurfaceEmitter } from '@jini-ai/core';
@@ -40,7 +41,7 @@ function authorizeSlide(assets: SlideAssets, caller: CommandCaller, content: Sli
   if (!asset) return;
   const before = previous && linkedAsset(previous);
   if (before?.reference === asset.reference && before.kind === asset.kind) return;
-  assets.authorize(chatId, asset.reference, asset.kind, caller.chatScope?.approvedFileIds);
+  assets.authorize(chatId, asset.reference, asset.kind, workspaceFileGrants(caller.chatScope));
 }
 
 function outline({ id, title, theme, revision, canUndo, slides }: SlideDeck) {

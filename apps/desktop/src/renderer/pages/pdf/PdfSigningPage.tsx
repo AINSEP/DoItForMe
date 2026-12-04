@@ -41,6 +41,18 @@ function useFieldGesture({ layer, field, update }: {
   return {
     preview,
     handle: (mode: Gesture['mode']) => ({
+      onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => {
+        const offsets = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+        const offset = offsets[event.key as keyof typeof offsets];
+        if (!offset) return;
+        event.preventDefault();
+        const [dx, dy] = offset;
+        const { x, y, width, height } = field;
+        const step = event.shiftKey ? 0.05 : 0.01;
+        update(mode === 'move'
+          ? { x: clamp(x + dx! * step, 0, 1 - width), y: clamp(y + dy! * step, 0, 1 - height), width, height }
+          : { x, y, width: clamp(width + dx! * step, 0.01, 1 - x), height: clamp(height + dy! * step, 0.01, 1 - y) });
+      },
       onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
         if (event.button !== 0 || !layer.current) return;
         const { width, height } = layer.current.getBoundingClientRect();
@@ -66,18 +78,18 @@ function useFieldGesture({ layer, field, update }: {
 function AppliedValue({ field, appearance }: { field: PdfSigningField; appearance?: PdfSignatureAppearance }) {
   const t = useT();
   const { value, kind } = field;
-  if (value?.kind === 'mark') return appearance ? <SignaturePreview appearance={appearance} initials={kind === 'initials'} /> : 'Applied';
+  if (value?.kind === 'mark') return appearance ? <SignaturePreview appearance={appearance} initials={kind === 'initials'} /> : t('Applied');
   if (value?.kind === 'text') return value.text;
   if (value?.kind === 'checkbox') return value.checked ? '✓' : '☐';
-  return <><span aria-hidden="true">➜</span> {t(pdfSigningLabels[kind])}</>;
+  return t(pdfSigningLabels[kind]);
 }
 
 type FieldTabProps = {
-  target: { id: string; revision: number }; field: PdfSigningField; appearance?: PdfSignatureAppearance; active: boolean; selected: boolean; busy: boolean; signing: boolean;
-  layer: RefObject<HTMLDivElement | null>; open: () => void; update: (rect: PdfSigningRect) => void;
+  target: { id: string; revision: number }; field: PdfSigningField; appearance?: PdfSignatureAppearance; active: boolean; selected: boolean; busy: boolean;
+  layer: RefObject<HTMLDivElement | null>; open: () => void; edit: () => void; update: (rect: PdfSigningRect) => void;
 };
 
-function FieldTab({ target, field, appearance, active, selected, busy, signing, layer, open, update }: FieldTabProps) {
+function FieldTab({ target, field, appearance, active, selected, busy, layer, open, edit, update }: FieldTabProps) {
   const t = useT();
   const button = useRef<HTMLButtonElement>(null);
   const { preview, handle } = useFieldGesture({ layer, field, update });
@@ -87,25 +99,26 @@ function FieldTab({ target, field, appearance, active, selected, busy, signing, 
     button.current.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [active]);
   const label = t(pdfSigningLabels[field.kind]);
-  const editing = !signing && !field.value;
+  const editing = !field.value;
+  const signer = field.signer || t('You');
   return <div className="difm-sign-tab" {...pageEntity({ kind: 'pdf-field', id: field.id, parentId: target.id,
     page: field.page, revision: target.revision }, selected)} data-active={active} data-completed={Boolean(field.value)} style={position(preview ?? field)}>
     <button type="button" ref={button} className="difm-sign-tab-value" disabled={busy}
-      aria-label={t('{label} for {signer}, {value3}{value4}', { label, signer: field.signer, value3: t(field.required ? 'required' : 'optional'), value4: field.value ? t(', completed') : '' })}
-      title={label + ' · ' + field.signer} onClick={open}><AppliedValue field={field} appearance={appearance} /></button>
+      aria-label={t('{label} for {signer}, {value3}{value4}', { label, signer, value3: t(field.required ? 'required' : 'optional'), value4: field.value ? t(', completed') : '' })}
+      title={label + ' · ' + signer} onClick={open}><AppliedValue field={field} appearance={appearance} /></button>
     {editing && <>
       <button type="button" title={t('Drag to move')} aria-label={t('Move {label}', { label })} disabled={busy}
-        className="difm-sign-move" onClick={(event) => { if (event.detail === 0) open(); }} {...handle('move')}>⠿</button>
+        className="difm-sign-move" onClick={(event) => { if (event.detail === 0) edit(); }} {...handle('move')}>⠿</button>
       <button type="button" title={t('Drag to resize')} aria-label={t('Resize {label}', { label })} disabled={busy}
-        className="difm-sign-resize" onClick={(event) => { if (event.detail === 0) open(); }} {...handle('resize')} />
+        className="difm-sign-resize" onClick={(event) => { if (event.detail === 0) edit(); }} {...handle('resize')} />
     </>}
   </div>;
 }
 
 type PageProps = {
   page: number; target: FieldTabProps['target']; fields: PdfSigningField[]; appearances: Record<string, PdfSignatureAppearance>; suggestions: PdfSigningSuggestion[];
-  placement?: PdfSigningKind; active?: string; selected?: string; signing: boolean; busy: boolean; canPlace: boolean;
-  add: (kind: PdfSigningKind, rect: PdfSigningRect) => void; open: (field: PdfSigningField) => void;
+  placement?: PdfSigningKind; active?: string; selected?: string; busy: boolean; canPlace: boolean; signer: string;
+  add: (kind: PdfSigningKind, rect: PdfSigningRect) => void; open: (field: PdfSigningField) => void; edit: (field: PdfSigningField) => void;
   update: (field: PdfSigningField, rect: PdfSigningRect) => void;
 };
 
@@ -116,7 +129,7 @@ function placementAt(element: HTMLDivElement, clientX: number, clientY: number, 
   return boundsFor(kind, (clientX - left) / width - fieldWidth / 2, (clientY - top) / height - fieldHeight / 2);
 }
 
-export function PdfSigningPage({ page, target, fields, appearances, suggestions, placement, active, selected, signing, busy, canPlace, add, open, update }: PageProps) {
+export function PdfSigningPage({ page, target, fields, appearances, suggestions, placement, active, selected, busy, canPlace, signer, add, open, edit, update }: PageProps) {
   const t = useT();
   const layer = useRef<HTMLDivElement>(null);
   const placing = canPlace && placement;
@@ -130,7 +143,7 @@ export function PdfSigningPage({ page, target, fields, appearances, suggestions,
     onDrop={(event) => {
       if (!canPlace) return;
       const kind = pdfSigningKinds.find((value) => value === event.dataTransfer.getData(signingDragType));
-      if (!kind) return;
+      if (!kind || (!signer && kind !== 'signature' && kind !== 'initials')) return;
       event.preventDefault();
       add(kind, placementAt(event.currentTarget, event.clientX, event.clientY, kind));
     }}
@@ -143,8 +156,8 @@ export function PdfSigningPage({ page, target, fields, appearances, suggestions,
         add(placing, rect);
       }} />}
     {suggestions.map((suggestion, i) => <span key={i} className="difm-sign-suggestion" style={position(suggestion)} aria-hidden="true" />)}
-    {fields.map((field) => <FieldTab key={field.id} target={target} layer={layer} field={field} active={active === field.id} selected={selected === field.id} signing={signing}
+    {fields.map((field) => <FieldTab key={field.id} target={target} layer={layer} field={field} active={active === field.id} selected={selected === field.id}
       appearance={field.value?.kind === 'mark' ? appearances[field.value.appearanceId] : undefined}
-      busy={busy} open={() => open(field)} update={(rect) => update(field, rect)} />)}
+      busy={busy} open={() => open(field)} edit={() => edit(field)} update={(rect) => update(field, rect)} />)}
   </div>;
 }

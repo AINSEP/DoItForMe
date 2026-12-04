@@ -2,6 +2,7 @@ import { diagnostic } from '../../i18n/diagnostics.ts';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useMemo, useState } from 'react';
 import type { PdfInspection, PdfResult, PdfValue } from '@difm/pdf';
+import { clearAssistantObject, selectAssistantObject } from '../../assistant-context.ts';
 import type { PdfBridge, PdfViewState } from '../../../contracts/pdf.ts';
 import { RecordBacklinks } from '../notes/task-links.tsx';
 import { bindPdfViewer } from './adapter.ts';
@@ -99,11 +100,17 @@ function PdfDocumentContent(props: DocumentProps) {
   </>;
 }
 
-export default function PdfFile({ id, bridge, signRoute, onView }: { id: string; bridge: PdfBridge; signRoute: boolean; onView?: (view: PdfViewState) => void }) {
+export default function PdfFile({ id, title, bridge, signRoute, onView }: { id: string; title?: string; bridge: PdfBridge; signRoute: boolean; onView?: (view: PdfViewState) => void }) {
   const t = useT();
   const view = usePdfView(bridge, id, signRoute);
   useEffect(() => { onView?.(view.state); }, [onView, view.state]);
   const { file, error } = usePdfFile({ bridge, id });
+  const { page, focusedFieldId } = view.state;
+  useEffect(() => {
+    if (!title) return;
+    selectAssistantObject({ kind: 'pdf', id, title, page, fieldId: focusedFieldId ?? undefined });
+    return () => clearAssistantObject(id, 'pdf');
+  }, [id, title, page, focusedFieldId]);
   const edits = useFormEdits({ bridge, id });
   const viewer = useMemo(() => bindPdfViewer({ bridge }), [bridge]);
   if (error) return <p role="alert">{diagnostic(error, t)}</p>;

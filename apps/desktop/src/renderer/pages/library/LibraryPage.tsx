@@ -1,8 +1,9 @@
 import { pageEntity, pageLibraryFilters } from '../../../features/first-call/renderer/index.ts';
-import { useFormats, type Translate } from '../../i18n/index.ts';
+import { FileDropHint, useFileDrop } from '../../components/FileDrop.tsx';
+import { useFormats } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useCallback, useId, useState } from 'react';
-import type { DragEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { LibraryItem, LibraryKind } from '@difm/library';
 import type { LibraryBridge } from '../../../contracts/library.ts';
 import { openLibraryFile } from '../../../features/files/renderer/index.ts';
@@ -116,22 +117,16 @@ function LibraryResults({ state, documents, library, onOpen }: {
   </>;
 }
 
-function dropFiles({ event, busy, library, run, t, locale }: {
-  event: DragEvent; busy: boolean; library: LibraryBridge; t: Translate; locale: string; run: ReturnType<typeof useLibraryAction>['run'];
-}) {
-  if (!event.dataTransfer.types.includes('Files')) return;
-  event.preventDefault();
-  if (busy) return;
-  const files = Array.from(event.dataTransfer.files);
-  if (files.length) void run({ work: async () => importMessage(await library.drop({ files }), t, locale) });
-}
-
 export default function LibraryPage({ library }: { library: LibraryBridge }) {
   const { t, locale } = useFormats();
   const route = useLibraryRoute();
   const state = useFilters({ library, tab: route.tab });
   const action = useLibraryAction();
   const id = useId();
+  const drop = useFileDrop((files) => {
+    state.resetPage();
+    void action.run({ work: async () => importMessage(await library.drop({ files }), t, locale) });
+  }, action.busy);
   const select = (targetTab: LibraryTab) => {
     if (targetTab === route.tab) return;
     state.resetPage();
@@ -140,12 +135,10 @@ export default function LibraryPage({ library }: { library: LibraryBridge }) {
   const pick = () => action.run({ work: async () => importMessage(await library.request({ type: 'pick' }), t, locale) });
   return <div className="difm-page difm-library-page" {...pageLibraryFilters({
     query: state.query, tag: state.tag, offset: state.offset, kinds: route.tab.kinds ? [...route.tab.kinds] : undefined,
-  })} onDragOver={(event) => {
-    if (event.dataTransfer.types.includes('Files')) event.preventDefault();
-  }} onDrop={(event) => dropFiles({ event, library, ...action, t, locale })}>
+  })} {...drop.handlers}>
     <PageHeading title={route.tab.id === 'media' ? t('Media') : t('Library')} actions={<button className="difm-button is-primary" disabled={action.busy}
       onClick={() => void pick()}>{t('Import files')}</button>} />
-    <p className="difm-library-drop">{action.busy ? t('Importing files…') : t('Drop files here to import them.')}</p>
+    <FileDropHint label={t('Drop files here to import them.')} over={drop.over} busy={action.busy} />
     {action.error && <p role="alert">{t(action.error)}</p>}
     {action.status && <p role="status">{action.status}</p>}
     <TabBar tabs={tabs} active={route.tab.id} select={(id) => select(tabs.find((tab) => tab.id === id) ?? tabs[0])}

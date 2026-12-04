@@ -16,6 +16,8 @@ const object = z.discriminatedUnion('kind', [
   editor.extend({ kind: z.literal('doc'), text: z.string().max(4000).optional() }),
   editor.extend({ kind: z.literal('sheet'), sheet: sheetName.optional(), range: a1Range.optional() }),
   z.strictObject({ kind: z.literal('media'), id, title: label }),
+  z.strictObject({ kind: z.literal('file'), id, title: label }),
+  z.strictObject({ kind: z.literal('pdf'), id, title: label, page: z.number().int().positive(), fieldId: id.optional() }),
   z.strictObject({ kind: z.literal('component'), id, node: component, title: label }),
   z.strictObject({ kind: z.literal('deck'), id, title: label }),
   z.strictObject({ kind: z.literal('design'), id, title: label, screens: z.array(z.strictObject({ id, title: label })).max(24) }),

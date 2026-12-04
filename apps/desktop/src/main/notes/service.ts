@@ -1,3 +1,4 @@
+import { workspaceFileGrants } from '../workspace-files.ts';
 import { legacyDocumentSource } from '../../contracts/library.ts';
 import type { Library } from '@difm/library';
 import type { TrashActor } from '../../contracts/trash.ts';
@@ -34,7 +35,7 @@ function linkVisibility({ tasks, pdfs, files }: Pick<Ports, 'tasks' | 'pdfs'> & 
       if (kind === 'task') return Boolean(tasks.typeFor({ id, actor: caller.actor }));
       if (kind === 'pdf' && pdfs.isShared({ id })) return true;
       return Boolean(files && visibleItem({ library: files, reference: 'LIB:' + id,
-        chatId: caller.scope, approved: caller.chatScope?.approvedFileIds }));
+        chatId: caller.scope, approved: workspaceFileGrants(caller.chatScope) }));
     } catch { return false; }
   };
 }

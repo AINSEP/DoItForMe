@@ -123,10 +123,10 @@ function useViewerLibraryItem({ ports: { library }, entry }: Pick<OpenFile, 'ent
   return useLibraryQuery({ bridge: library, read })?.data ?? undefined;
 }
 
-function useMediaSelection(entry: FileEntry) {
+function useFileSelection(entry: FileEntry) {
   useEffect(() => {
-    if (entry.preview !== 'image') return;
-    const model = { id: entry.id, title: entry.name, kind: 'media' as const };
+    if (['pdf', 'document', 'sheet', 'deck', 'board', 'page'].includes(entry.preview)) return;
+    const model = { id: entry.id, title: entry.name, kind: entry.preview === 'image' ? 'media' as const : 'file' as const };
     selectAssistantObject(model);
     return () => clearAssistantObject(model.id, model.kind);
   }, [entry.preview, entry.id, entry.name]);
@@ -177,7 +177,7 @@ function OpenViewer({ file, session, editors, back }: { file: OpenFile; session:
   const item = useViewerLibraryItem(file);
   const { preferences: { inspector }, update } = useFilesView(ports.files);
   const copy = useSignedCopy(ports, entry);
-  useMediaSelection(entry);
+  useFileSelection(entry);
   const choose = (section: FilesView['inspector']) => void action.run({ work: () => update({ inspector: section }) });
   const download = () => void action.run({ work: async () => {
     if (await ports.files.request({ type: 'download', key: entry.key })) return 'Copy saved.';

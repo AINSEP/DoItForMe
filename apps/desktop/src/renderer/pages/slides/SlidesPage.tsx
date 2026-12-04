@@ -1,7 +1,12 @@
 import { useFormats } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
-import { useEffect, useState } from 'react';
-import type { DecksBridge, DeckSummary } from '../../../contracts/slides.ts';
+import { useCallback, useEffect, useState } from 'react';
+import type { LibraryBridge } from '../../../contracts/library.ts';
+import type { DeckSummary } from '../../../contracts/slides.ts';
+import { dropLibraryFiles } from '../../bridge.ts';
+import { FileDropHint, useFileDrop } from '../../components/FileDrop.tsx';
+import { libraryFileHref } from '../../../features/files/contracts/index.ts';
+import { importMessage, useLibraryAction, useLibraryQuery } from '../library/library-state.ts';
 import { IconButton } from '../../components/IconButton.tsx';
 import { PageHeading } from '../PageLayout.tsx';
 import { DeckEditor, type OfficeBridge } from './DeckEditor.tsx';
@@ -22,17 +27,53 @@ function DeckTile({ deck }: { deck: DeckSummary }) {
   </a></li>;
 }
 
-function DeckList({ bridge }: { bridge: DecksBridge }) {
+function ImportedPresentations({ library }: { library: LibraryBridge }) {
   const t = useT();
-  const { value: decks, error } = useDeckList(bridge);
+  const read = useCallback(() => library.request({ type: 'list', filter: { query: '.pptx', limit: 100 } }), [library]);
+  const presentations = useLibraryQuery({ bridge: library, read })?.data?.items.filter(({ name }) => /\.pptx$/iu.test(name)) ?? [];
+  if (!presentations.length) return null;
+  return <section className="difm-slides-imports">
+    <h2>{t('Imported presentations')}</h2>
+    <ul>{presentations.map(({ id, name }) => <li key={id}><a href={libraryFileHref(id)}>{name}</a></li>)}</ul>
+  </section>;
+}
+
+function usePresentationDrop(library?: LibraryBridge) {
+  const { t, locale } = useFormats();
+  const action = useLibraryAction();
+  const drop = useFileDrop((files) => void action.run({ work: async () => {
+    const accepted = files.filter(({ name }) => /\.pptx$/iu.test(name));
+    if (!accepted.length) throw new Error('Drop PowerPoint (.pptx) files');
+    const summary = importMessage(await dropLibraryFiles(library!, accepted), t, locale);
+    return [summary, accepted.length !== files.length ? t('Skipped unsupported files.') : ''].filter(Boolean).join(' ');
+  } }), !library || action.busy);
+  return { ...drop, ...action };
+}
+
+function PresentationDropStatus({ drop }: { drop: ReturnType<typeof usePresentationDrop> }) {
+  const t = useT();
+  return <>
+    {drop.error && <p role="alert">{t(drop.error)}</p>}
+    {drop.status && <p role="status">{drop.status}</p>}
+  </>;
+}
+
+function DeckList({ bridge }: { bridge: OfficeBridge }) {
+  const t = useT();
+  const { value: decks, error } = useDeckList(bridge.decks);
+  const { library } = bridge;
+  const drop = usePresentationDrop(library);
   const [creating, setCreating] = useState(false);
-  return <section className="difm-deck-list">
+  return <section className="difm-deck-list" {...drop.handlers}>
     <PageHeading title={t('Slides')} actions={<IconButton label={t('New deck')} icon="add-line" onClick={() => setCreating(true)} />} />
+    {library && <FileDropHint label={t('Drop PowerPoint (.pptx) files')} over={drop.over} busy={drop.busy} />}
     {error && <p role="alert">{t(error)}</p>}
+    <PresentationDropStatus drop={drop} />
+    {library && <ImportedPresentations library={library} />}
     {decks ? (decks.length ? <ul>{decks.map((deck) => <DeckTile key={deck.id} deck={deck} />)}</ul>
       : <p>{t('Create a deck or ask the assistant to outline one.')}</p>) : !error && <p role="status">{t('Loading decks…')}</p>}
     {creating && <DeckTitleDialog onClose={() => setCreating(false)} onSave={async (title) => {
-      const { id } = await bridge.request({ type: 'create', title });
+      const { id } = await bridge.decks.request({ type: 'create', title });
       location.hash = slidesHash(id);
     }} />}
   </section>;
@@ -48,5 +89,5 @@ export default function SlidesPage({ bridge, itemId }: { bridge?: OfficeBridge; 
   }, []);
   if (!bridge) return <p role="status">{t('Slides are unavailable.')}</p>;
   const item = itemId ?? id;
-  return item ? <DeckEditor key={item} bridge={bridge} id={item} /> : <DeckList bridge={bridge.decks} />;
+  return item ? <DeckEditor key={item} bridge={bridge} id={item} /> : <DeckList bridge={bridge} />;
 }

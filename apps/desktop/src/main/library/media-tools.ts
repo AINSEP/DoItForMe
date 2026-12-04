@@ -1,3 +1,4 @@
+import { workspaceFileGrants } from '../workspace-files.ts';
 import { z } from 'zod';
 import type { Library } from '@difm/library';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
@@ -18,7 +19,7 @@ export function mediaTools({ mediaEdits, library, scopeOf }: {
     const selected = object?.kind === 'media' ? object.id : undefined;
     const key = id ?? selected;
     if (!key) throw new Error('Select an image in Media or Library Files.');
-    if (key !== selected) visibleItem({ library, reference: 'LIB:' + key, chatId: scope.libraryChatId, approved: scope.approvedFileIds });
+    if (key !== selected) visibleItem({ library, reference: 'LIB:' + key, chatId: scope.libraryChatId, approved: workspaceFileGrants(scope) });
     return key;
   };
   return [

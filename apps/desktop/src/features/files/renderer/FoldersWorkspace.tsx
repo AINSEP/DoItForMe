@@ -1,5 +1,6 @@
 import { useT } from '@jini-ai/ui';
 import { TabBar } from '@jini-ai/ui/tab-strip';
+import { pageTab } from '../../first-call/renderer/index.ts';
 import { Glyph } from '../../../renderer/components/ShellChrome.tsx';
 import type { ConversationBridge } from '../../../contracts/bridge.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
@@ -18,7 +19,7 @@ export function FoldersWorkspace({ ports, session, editors, tasks, conversations
   const back = () => void action.run(async () => {
     await files.request({ type: 'back', folderId: session.folderId, key: session.file?.entry?.key });
   });
-  return <div className="difm-folders-workspace">
+  return <div className="difm-folders-workspace" {...pageTab(session.viewing ? 'viewer' : 'folders')}>
     <div className="difm-folders-tabs">
       <TabBar ariaLabel={t('Folders workspace')} activeId={session.viewing ? 'viewer' : 'folders'} tabs={[
         { id: 'folders', label: t('Folders'), icon: <Glyph name="folder-3-line" size={15} /> },

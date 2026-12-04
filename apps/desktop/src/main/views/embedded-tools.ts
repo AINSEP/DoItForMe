@@ -1,3 +1,8 @@
+import { workspaceFileGrants } from '../workspace-files.ts';
+import { visibleItem } from '../library/tools.ts';
+import { libraryItem } from '../library/files.ts';
+import { libraryFileReference } from '../../contracts/library.ts';
+import { registerAction } from '../commands/actions.ts';
 import { officeTarget as target, parseOfficeTarget } from '../../features/first-call/contracts/index.ts';
 import type { OfficeSession } from '../../features/office-session/contracts/index.ts';
 import { activeLiveDocument, isLiveDocumentPatch, readLiveDocument, updateLiveDocument } from './live-document.ts';
@@ -297,6 +302,29 @@ async function exportRevision(ports: DocumentPorts, address: z.output<typeof edi
 }
 
 export function registerDocumentCommands(registry: DesktopRegistry, ports: DocumentPorts) {
+  const sources = z.array(libraryFileReference).min(1).max(20);
+  registerAction(registry, {
+    id: 'doc.import_files', risk: 'local-reversible',
+    input: z.discriminatedUnion('mode', [
+      z.strictObject({ mode: z.literal('create'), sources }),
+      z.strictObject({ mode: z.literal('append'), sources, target: versioned }),
+    ]),
+    description: 'Convert Library DOCX, Markdown, text, PDF or image files into Docs, or append them to a document. Imports PDF links and image previews. Use LIB references. For append use the revision from doc.read.',
+    apply: async (input, caller) => {
+      const items = [...new Set(input.sources)].map((reference) => caller.actor === 'user'
+        ? libraryItem({ library: ports.library, id: reference.slice(4) })
+        : visibleItem({ library: ports.library, reference, chatId: caller.scope, approved: workspaceFileGrants(caller.chatScope) }));
+      if (input.mode === 'create') {
+        const docs = await ports.editors.importDocuments(items);
+        return { documents: Array.isArray(docs) ? docs.map((doc) => ({ ...doc, route: officeHref(doc) })) : [] };
+      }
+      const address = caller.actor === 'user' ? editorAddress.parse({ id: input.target.id, node: input.target.node })
+        : resolveAddress(ports, editorContext(caller.chatScope), input.target, 'Document');
+      const saved = await ports.editors.importDocuments(items, { address, revision: input.target.revision });
+      if (Array.isArray(saved)) throw new Error('The document changed. Read the current revision and retry saving.');
+      return { id: address.id, revision: saved.revision, title: saved.title, imported: items.length };
+    },
+  });
   registry.register(command({
     id: 'doc.save', description: 'Save edits to the active document. Use {} for the open document, or give its target and optional revision from doc.read. Returns the saved revision, and for an Office doc its title and route. Link the route as Markdown in the reply.',
     input: z.union([saveInput, z.strictObject({ local: localSave })]), inputSchema: z.toJSONSchema(saveInput),

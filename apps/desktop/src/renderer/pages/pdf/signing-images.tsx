@@ -9,6 +9,17 @@ function png(canvas: HTMLCanvasElement): PdfSignatureImage {
   return { kind: 'image', png: data };
 }
 
+export function typedInitialsImage(initials: string) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 640;
+  canvas.height = 96;
+  const context = canvas.getContext('2d')!;
+  context.font = '56px cursive';
+  context.fillStyle = '#17212a';
+  context.fillText(initials, 8, 72, 620);
+  return croppedInk(canvas) ?? png(canvas);
+}
+
 export function pngUrl(image: PdfSignatureImage) {
   return 'data:image/png;base64,' + image.png;
 }

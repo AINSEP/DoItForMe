@@ -1,3 +1,4 @@
+import { workspaceFileGrants } from '../workspace-files.ts';
 import type { Library } from '@difm/library';
 import { z } from 'zod';
 import { fieldsSchema, pageNumber, pageRange, reviewSubmission, scanColumn, scanEngine, tableSchema, type ExtractReview } from '../../contracts/ocr.ts';
@@ -49,7 +50,7 @@ export function registerScanCommands({ registry, library, scan }: {
     if (caller.actor === 'user' && 'id' in input) return input.id;
     const chatId = caller.chatScope?.libraryChatId;
     if (!chatId || !('reference' in input)) throw new Error('Supply a Library reference shared with this chat.');
-    return visibleItem({ library, chatId, reference: input.reference, approved: caller.chatScope?.approvedFileIds }).id;
+    return visibleItem({ library, chatId, reference: input.reference, approved: workspaceFileGrants(caller.chatScope) }).id;
   };
   registry.register(command({ id: scanCommandIds.ocr,
     description: 'Run local OCR on a shared or attached PDF or photo and read a bounded excerpt. Use a range of up to 24 consecutive pages.',

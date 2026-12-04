@@ -115,11 +115,11 @@ function attachmentAwareUser(history: StartRunInput['history'], { t, locale }: C
 function startInput({ input, threadId, copy }: { input: StartRunInput; threadId: string; copy: Copy }): RunAgentInput {
   const { id, content, attachmentRefs, secretRedaction } = attachmentAwareUser(input.history, copy);
   if (!input.agentId) throw new Error(copy.t('Choose an installed agent.'));
-  const { model, reasoning, activeViewId, activeOfficeId, assistantContext, workspace } = input.context ?? {};
+  const { model, reasoning, activeViewId, activeOfficeId, assistantContext, workspace, pageContext } = input.context ?? {};
   return { ...emptyInput({ threadId, runId: crypto.randomUUID() }),
     messages: [{ id, role: 'user', content }],
     forwardedProps: { agentId: input.agentId, model, reasoning, activeViewId, activeOfficeId,
-      assistantContext: contextSchema.safeParse(assistantContext).data, workspace, attachmentRefs, secretRedaction },
+      assistantContext: contextSchema.safeParse(assistantContext).data, workspace, pageContext, attachmentRefs, secretRedaction },
   };
 }
 

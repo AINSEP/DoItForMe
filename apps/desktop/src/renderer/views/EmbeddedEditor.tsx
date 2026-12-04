@@ -1,3 +1,5 @@
+import { FileDropHint, docsDropLabel, sheetsDropLabel, useOfficeDrop } from '../pages/office/office-drop.ts';
+import { libraryFileHref, viewerRoute } from '../../features/files/contracts/index.ts';
 import { pageEntity } from '../../features/first-call/renderer/index.ts';
 import { registerLiveDocument } from '../live-document.ts';
 import { useT } from '@jini-ai/ui';
@@ -171,6 +173,18 @@ function EditorGlyph({ name }: { name: string }) {
   return <Glyph name={name} size={17} />;
 }
 
+function isLibraryFileLink(href: string) {
+  const route = viewerRoute(href);
+  return route?.type === 'library' && href === libraryFileHref(route.id);
+}
+
+function openLibraryFileLink(event: React.MouseEvent<HTMLDivElement>) {
+  const href = (event.target as Element).closest('a')?.getAttribute('href');
+  if (!href || !isLibraryFileLink(href)) return;
+  event.preventDefault();
+  location.hash = href;
+}
+
 function EmbeddedDocument({ editor, snapshot, readOnly, draft, address }: { editor: Controls; snapshot: DocumentSnapshot; readOnly: boolean; draft: React.RefObject<string>; address: EditorAddress }) {
   const t = useT();
   const imageSource = useImageSource({ bridge: readBridge({ win: window })?.notes });
@@ -208,8 +222,9 @@ function EmbeddedDocument({ editor, snapshot, readOnly, draft, address }: { edit
     selectAssistantObject({ ...address, kind: 'doc', title: snapshot.title, text: selection?.text.slice(0, 4000) });
     editor.selection(selection);
   };
-  return <div className="difm-embedded-document" data-suggested={snapshot.pending > 0} onFocusCapture={() => activate()}>
-    <WordProcessor handle={live} html={snapshot.html} label={snapshot.title + t(' content')} imageSource={imageSource} Glyph={EditorGlyph}
+  return <div className="difm-embedded-document" data-suggested={snapshot.pending > 0} onFocusCapture={() => activate()}
+    onClick={openLibraryFileLink}>
+    <WordProcessor handle={live} allowLocalLink={isLibraryFileLink} html={snapshot.html} label={snapshot.title + t(' content')} imageSource={imageSource} Glyph={EditorGlyph}
       readOnly={readOnly || snapshot.pending > 0 || editor.busy}
       onSelection={activate} onChange={(html) => {
         draft.current = html;
@@ -240,23 +255,55 @@ function editorContext({ id, node, fullScreen }: Props, snapshot?: EditorSnapsho
 export default function EmbeddedEditor(props: Props) {
   const t = useT();
   const editor = useEditor(props);
-  const { snapshot, error, incoming, status } = editor;
+  const { snapshot } = editor;
   const draft = useRef('');
   const { id, node, readOnly } = props;
   const kind = snapshot?.kind;
+  const drop = useEditorFileDrop(props, editor);
   useEffect(() => {
-    if (!kind || readOnly) return;
-    const object = kind === 'Document' ? 'doc' : 'sheet';
+    if (!snapshot || readOnly) return;
+    const object = snapshot.kind === 'Document' ? 'doc' : 'sheet';
     if (!node) selectAssistantObject({ id, kind: object, title: snapshot.title });
     return () => clearAssistantObject(id, object, node);
   }, [id, node, kind, readOnly, snapshot?.title]);
-  return <section className="difm-embedded-editor" {...editorContext(props, snapshot)} data-office={props.fullScreen} aria-label={props.title}>
+  return <section className="difm-embedded-editor" {...editorContext(props, snapshot)} {...drop.handlers} data-office={props.fullScreen} aria-label={props.title}>
     <EditorHeader props={props} editor={editor} draft={draft} />
-    {incoming && editor.dirty && <div role="status">{t('A newer revision is available.')} <button type="button" onClick={editor.reload}>{t('Load latest and discard unsaved changes')}</button></div>}
+    <EditorDropStatus drop={drop} />
+    <EditorNotices editor={editor} />
+    {snapshot ? <EditorContent snapshot={snapshot} editor={editor} readOnly={props.readOnly || drop.busy} draft={draft} address={{ id, node }} />
+      : !editor.error && <p role="status">{t('Opening editor…')}</p>}
+  </section>;
+}
+
+function blocksFileDrop({ snapshot, busy, dirty, incoming }: Controls) {
+  return !snapshot || busy || dirty || Boolean(incoming) || Boolean(snapshot.pending);
+}
+
+function useEditorFileDrop({ id, node, fullScreen, readOnly }: Props, editor: Controls) {
+  const { snapshot } = editor;
+  const library = fullScreen && !readOnly ? readBridge({ win: window })?.library : undefined;
+  const kind = snapshot?.kind ?? 'Document';
+  const drop = useOfficeDrop({ library, kind, target: snapshot && { id, node, revision: snapshot.revision },
+    blocked: blocksFileDrop(editor) });
+  return { ...drop, handlers: library ? drop.handlers : undefined, visible: Boolean(library && snapshot), kind };
+}
+
+function EditorDropStatus({ drop }: { drop: ReturnType<typeof useEditorFileDrop> }) {
+  const t = useT();
+  return <>
+    {drop.visible && <FileDropHint label={t(drop.kind === 'Spreadsheet' ? sheetsDropLabel : docsDropLabel)} over={drop.over} busy={drop.busy} />}
+    {drop.error && <p role="alert">{drop.error}</p>}
+    {drop.status && <p role="status">{drop.status}</p>}
+  </>;
+}
+
+function EditorNotices({ editor: { incoming, dirty, reload, error, status } }: { editor: Controls }) {
+  const t = useT();
+  return <>
+    {incoming && dirty && <div role="status">{t('A newer revision is available.')} <button type="button" onClick={reload}>{t('Load latest and discard unsaved changes')}</button></div>}
     {error && <p role="alert">{error}</p>}
     {status && <p role="status">{status}</p>}
-    {snapshot ? <EditorContent snapshot={snapshot} editor={editor} readOnly={props.readOnly} draft={draft} address={{ id, node }} /> : !error && <p role="status">{t('Opening editor…')}</p>}
-  </section>;
+  </>;
 }
 
 function EditorContent({ snapshot, editor, readOnly, draft, address }: { snapshot: EditorSnapshot; editor: Controls; readOnly: boolean; draft: React.RefObject<string>; address: EditorAddress }) {

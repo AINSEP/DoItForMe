@@ -1,3 +1,4 @@
+import { workspaceFileGrants } from '../workspace-files.ts';
 import type { Library } from '@difm/library';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import { visibleItem } from '../library/tools.ts';
@@ -12,7 +13,7 @@ export function allowChatPdf({ scope, id, isShared, library }: {
 }) {
   if (!scope) return false;
   if (isShared({ id })) return true;
-  if (scope.approvedFileIds?.includes(id)) return true;
+  if (workspaceFileGrants(scope)?.includes(id)) return true;
   return allowLinkedPdf({ scope, id, library });
 }
 

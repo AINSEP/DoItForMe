@@ -4,6 +4,7 @@ import type { CommandCaller, DesktopRegistry } from '../commands/service.ts';
 import { selectedPdfSigner, type PdfSigningDraft } from '../../contracts/pdf-signing.ts';
 import type { PdfLibrary } from './library.ts';
 import { addAgentField, addSigningFields, editAgentField, finishSigning, setSigner, signingField, updateFieldTarget } from './signing-schemas.ts';
+import { appearanceKey, isMark, sameSigner } from './signing-fields.ts';
 import { pdfFileInput } from './schemas.ts';
 import { requireReadyToFinish, type PdfSigningService } from './signing.ts';
 
@@ -36,7 +37,7 @@ function registerFieldCommands({ registry, signing, requireAccess }: PdfSigningC
   const bounds = 'Page is one-based. Bounds are fractions of the rotated page from the top-left.';
   registerAction(registry, {
     id: 'pdf.add_field', input: addAgentField, risk: 'local-reversible',
-    description: 'Add an empty signing field to a draft for review. ' + bounds,
+    description: 'Add an empty signing field to a draft for review. For a signature or initials the signer may be an empty string to let the owner sign it. ' + bounds,
     apply: ({ id, revision, field }, caller) => add({ id, revision, fields: [field] }, caller),
   });
   registerAction(registry, {
@@ -66,15 +67,20 @@ function registerFieldCommands({ registry, signing, requireAccess }: PdfSigningC
 }
 
 export function registerSigningCommands(ports: PdfSigningCommands) {
-  const { registry, signing, library, requireAccess } = ports;
   registerFieldCommands(ports);
+  registerSigningDetails(ports);
+  registerApplySavedSignature(ports);
+  registerFinishSigning(ports);
+}
+
+function registerSigningDetails({ registry, signing, library, requireAccess }: PdfSigningCommands) {
   registerAction(registry, {
     id: 'pdf.signing_state', input: pdfFileInput, risk: 'read',
     description: 'Read the signing draft revision, signer name, assigned signers, field IDs, bounds and completion status.',
     apply: ({ id }, caller) => {
       requireAccess(id, caller);
-      const { draft } = signing.state({ id });
-      return { ...publicDraft(draft), selectedSigner: selectedPdfSigner(draft), assignedSigners: [...new Set(draft.fields.map(({ signer }) => signer))] };
+      const { draft, saved } = signing.state({ id });
+      return { ...publicDraft(draft), savedSigner: saved?.name, selectedSigner: selectedPdfSigner(draft), assignedSigners: [...new Set(draft.fields.map(({ signer }) => signer))] };
     },
   });
   registerAction(registry, {
@@ -95,6 +101,9 @@ export function registerSigningCommands(ports: PdfSigningCommands) {
       return publicDraft(await signing.update({ id, revision, change: { action: 'signer', signer } }));
     },
   });
+}
+
+function registerFinishSigning({ registry, signing, library, requireAccess }: PdfSigningCommands) {
   registerAction(registry, {
     id: 'pdf.finish_signing', input: finishSigning, risk: 'external',
     description: 'Ask the user to approve saving a signed PDF and certificate after they apply their marks and complete all required fields.',
@@ -112,6 +121,35 @@ export function registerSigningCommands(ports: PdfSigningCommands) {
     apply: async (input, caller) => {
       requireAccess(input.id, caller);
       return publicDraft(await signing.finish(input, caller.actor, caller.signal));
+    },
+  });
+}
+
+function registerApplySavedSignature({ registry, signing, library, requireAccess }: PdfSigningCommands) {
+  const readTarget = ({ id, revision, fieldId }: ReturnType<typeof updateFieldTarget.parse>, caller: CommandCaller) => {
+    requireAccess(id, caller);
+    const { draft, saved } = signing.state({ id });
+    if (draft.revision !== revision || draft.signedCopy) throw new Error('The signing draft changed. Reload it and try again.');
+    const field = editableField(draft.fields, fieldId);
+    if (!isMark(field.kind)) throw new Error('Choose a signature or initials field.');
+    if (!saved || (field.signer && !sameSigner(field.signer, saved.name))) throw new Error('Adopt a signature for the assigned signer first.');
+    return { saved, field, document: library.entry({ id })!.name };
+  };
+  registerAction(registry, {
+    id: 'pdf.apply_saved_signature', input: updateFieldTarget, risk: 'external',
+    description: 'Ask in chat before applying the owner’s saved signature or initials to an empty field. Read pdf.signing_state for the field ID and revision. The PDF still needs to be finalized.',
+    revision: (input, caller) => {
+      const { saved, document } = readTarget(input, caller);
+      return JSON.stringify([input.revision, document, appearanceKey(saved)]);
+    },
+    approval: (input, caller) => {
+      const { saved, field, document } = readTarget(input, caller);
+      return { title: 'Apply saved signature', confirmLabel: 'Apply signature',
+        detail: `Apply the saved ${field.kind} for ${saved.name} on page ${field.page} of ${document}.` };
+    },
+    apply: async (input, caller) => {
+      const { saved } = readTarget(input, caller);
+      return publicDraft(await signing.update({ ...input, change: { action: 'apply', fieldId: input.fieldId, appearance: saved } }));
     },
   });
 }

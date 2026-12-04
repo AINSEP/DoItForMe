@@ -10,10 +10,11 @@ const page = z.number().int().positive();
 const kind = z.enum(pdfSigningKinds);
 const fraction = z.number().min(0).max(1);
 const fieldProperties = z.strictObject({
-  page, kind, signer: signerName, required: z.boolean(),
+  page, kind, signer: z.union([signerName, z.literal('')]), required: z.boolean(),
   x: fraction, y: fraction, width: fraction.refine((value) => value >= 0.01), height: fraction.refine((value) => value >= 0.01),
 });
-export const signingField = fieldProperties.refine(({ x, y, width, height }) => x + width <= 1.000001 && y + height <= 1.000001, 'The signing field must fit on the page.');
+export const signingField = fieldProperties.refine(({ kind, signer }) => signer || kind === 'signature' || kind === 'initials',
+  'Set a signer for this field.').refine(({ x, y, width, height }) => x + width <= 1.000001 && y + height <= 1.000001, 'The signing field must fit on the page.');
 
 const image = z.strictObject({
   kind: z.literal('image'),

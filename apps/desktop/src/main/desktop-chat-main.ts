@@ -1,3 +1,4 @@
+import { workspaceFileGrants } from './workspace-files.ts';
 import { updateRunWorkspace } from './desktop-agent-turn-policy.ts';
 import { readWorkspaceContext } from '../contracts/workspace-context.ts';
 import { mediaTools } from './library/media-tools.ts';
@@ -201,14 +202,14 @@ function chatEffectTools({ registry, scopeOf, library, views, pluginTools, exter
   const allowedImage = (runId: string, reference: string) => {
     const chatId = chatForRun(runId);
     if (!chatId || !library) return false;
-    try { return visibleItem({ library: library.library, chatId, reference, approved: scopeOf({ runId })?.approvedFileIds }).kind === 'image'; }
+    try { return visibleItem({ library: library.library, chatId, reference, approved: workspaceFileGrants(scopeOf({ runId })) }).kind === 'image'; }
     catch { return false; }
   };
   const allowedSource = (runId: string, reference: string) => {
     if (reference.startsWith('DOC:')) return scopeOf({ runId })?.documentRefs?.includes(reference) === true;
     const chatId = chatForRun(runId);
     if (!chatId || !library) return false;
-    try { return Boolean(visibleItem({ library: library.library, chatId, reference, approved: scopeOf({ runId })?.approvedFileIds })); }
+    try { return Boolean(visibleItem({ library: library.library, chatId, reference, approved: workspaceFileGrants(scopeOf({ runId })) })); }
     catch { return false; }
   };
   const viewPorts = views && { ...views, chatForRun, allowedImage, allowedSource, activeViewForRun,
@@ -271,7 +272,7 @@ function domainTools({ registry, pluginTools, registrations, externalWritesAllow
       },
       phoneScope: (input) => scopeOf(input)?.phone,
       taskRead: bindTaskExternalReads({ scopeOf, runner: tasks.runner }), conversationForRun: (runId) => chatForRun({ runId }) }),
-    ...libraryTools({ chatForRun, approvedFiles: (input) => scopeOf(input)?.approvedFileIds }),
+    ...libraryTools({ chatForRun, approvedFiles: (input) => workspaceFileGrants(scopeOf(input)) }),
     ...(notes?.buildTools({ scopeOf }) ?? []),
     ...(pdf ? buildPdfTools({ ...pdf, chatForRun, allowed: ({ runId, id }) => chatPdfAccess({ scope: scopeOf({ runId }), id, pdf, library }) }) : []),
     ...buildTaskRunTools({ tasks, packages, taskScope: (input) => scopeOf(input)?.task, stop }),

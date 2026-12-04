@@ -1,9 +1,8 @@
 export const pdfsEs = {
   'PDFs': 'PDF',
   'PDF': 'PDF',
-  'Drop in PDFs, read, fill and sign them.': 'Suelta archivos PDF para leerlos, rellenarlos y firmarlos.',
-  'Drop in PDFs to read, fill and sign them. Share a PDF with the assistant to let it work on it.':
-    'Suelta archivos PDF para leerlos, rellenarlos y firmarlos. Comparte un PDF con el asistente para que pueda trabajar con él.',
+  'Drop in PDFs to read, fill and sign them.':
+    'Suelta archivos PDF para leerlos, rellenarlos y firmarlos.',
   'Loading PDFs…': 'Cargando PDF…',
   'Assistant draft': 'Borrador del asistente',
   'Back to all PDFs': 'Volver a todos los PDF',

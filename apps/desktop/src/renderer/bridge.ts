@@ -1,6 +1,7 @@
 /** @file Typed access to the preload bridge. Missing (e.g. opened in a plain browser) is not an error. */
 import { BRIDGE_GLOBAL, type DifmBridge } from '../contracts/bridge.ts';
 
+import type { LibraryBridge } from '../contracts/library.ts';
 import { createCommandPort } from '../features/command-gate/renderer/index.ts';
 
 export function readBridge({ win }: { win: Window }): DifmBridge | undefined {
@@ -12,3 +13,8 @@ export const invoke = createCommandPort(async (call) => {
   if (!commands) throw new Error('Workspace commands are unavailable.');
   return commands.invoke(call);
 });
+
+/** Browser File objects use the upload transport before the native import command runs. */
+export function dropLibraryFiles(library: LibraryBridge, files: File[]) {
+  return library.drop({ files });
+}

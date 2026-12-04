@@ -1,3 +1,4 @@
+import { workspaceFileGrants } from '../workspace-files.ts';
 import type { z } from 'zod';
 import type { designInputs } from '../../contracts/design.ts';
 import type { CommandCaller } from '../commands/service.ts';
@@ -14,7 +15,7 @@ async function sourceBytes({ input, caller, store, assets }: { input: Input; cal
     if (caller.actor === 'agent') {
       const chatId = caller.chatScope?.libraryChatId;
       if (!chatId) throw new Error('Library images can be placed from an active chat.');
-      assets.authorize(chatId, source.reference, 'image', caller.chatScope?.approvedFileIds);
+      assets.authorize(chatId, source.reference, 'image', workspaceFileGrants(caller.chatScope));
     }
     return assets.image(source.reference);
   }

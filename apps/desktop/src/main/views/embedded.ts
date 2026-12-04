@@ -2,11 +2,12 @@ import { StaleInverseError } from '@difm/commands';
 import { bindOfficeCatalog, type OfficeBlock } from './office.ts';
 import type { OfficeCommand } from '../../contracts/office.ts';
 import type { DatabaseSync } from 'node:sqlite';
-import type { Library } from '@difm/library';
+import type { Library, LibraryItem } from '@difm/library';
 import type { ViewStore } from './store.ts';
 import type { DesktopSheets } from '../sheets-wiring.ts';
 import type { DesktopNotes } from '../notes/service.ts';
 import type { LibraryFileStore } from '../library/files.ts';
+import { libraryFileHref } from '../../features/files/contracts/index.ts';
 import { libraryItem } from '../library/files.ts';
 import { viewCatalog } from '../../contracts/view-catalog.ts';
 import type { EditorAddress, EditorDownload, EditorSelection, EmbeddedContent, EmbeddedPatch, embeddedCommand } from '../../contracts/embedded-editors.ts';
@@ -53,12 +54,26 @@ async function loadDocument({ notes, library, files }: EmbeddedSources, { refere
     return { kind: 'Document', html: format === 'md' ? fromMarkdown(body) : literalDocument(body) };
   }
   const item = libraryItem({ library, id });
-  if (!/\.docx$/iu.test(item.name) || item.size > 5 * 1024 * 1024) throw new Error('Choose a DOCX file up to 5 MB.');
-  return { kind: 'Document', html: await importDocx(Buffer.from(await files.read({ ...item, limit: item.size }))) };
+  return { kind: 'Document', html: await documentFileHtml(files, item) };
+}
+
+const escapeHtml = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+
+async function documentFileHtml(files: LibraryFileStore, item: LibraryItem) {
+  const name = escapeHtml(item.name);
+  if (item.kind === 'image') return `<p><span data-library-image="library-image:${item.id}" aria-label="${name}"></span></p>`;
+  if (item.mime === 'application/pdf') return `<p><a href="${libraryFileHref(item.id)}">${name}</a></p>`;
+  if (!/\.(docx|md|markdown|txt)$/iu.test(item.name) || item.size > 5 * 1024 * 1024) {
+    throw new Error('Choose DOCX, Markdown, text, PDF or image files. Text documents can be up to 5 MB.');
+  }
+  const bytes = await files.read({ ...item, limit: item.size });
+  if (/\.docx$/iu.test(item.name)) return importDocx(Buffer.from(bytes));
+  const body = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  return /\.txt$/iu.test(item.name) ? literalDocument(body) : fromMarkdown(body);
 }
 
 function literalDocument(text: string) {
-  const safe = text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  const safe = escapeHtml(text);
   return cleanDocument(`<p>${safe.replaceAll(/\r?\n/gu, '<br>')}</p>`);
 }
 
@@ -137,8 +152,28 @@ export function bindEmbeddedEditors(ports: Ports) {
     if (command.type === 'list') indexPageBlocks(ports.store, office);
     return office.request(command, async (id) => (await open({ id })).state);
   };
-  return { open, execute, request, exportFile, officeRequest, officeItem: office.get, findOfficeItem: office.find,
+  const importDocuments = bindDocumentImports({ files: ports.files, changed: ports.changed, open, execute, office });
+  return { open, execute, request, exportFile, officeRequest, importDocuments, officeItem: office.get, findOfficeItem: office.find,
     pendingEdits: engine.pendingEdits, selection: (address: EditorAddress, revision: number) => selected(select, address, revision),
+  };
+}
+
+function bindDocumentImports({ files, changed, open, execute, office }: Pick<Ports, 'files' | 'changed'> & {
+  open: ReturnType<typeof openEditor>; execute: ReturnType<typeof executeEdit>; office: OfficeCatalog;
+}) {
+  return async (items: LibraryItem[], target?: { address: EditorAddress; revision: number }) => {
+    const fragments = await Promise.all(items.map((item) => documentFileHtml(files, item)));
+    if (target) {
+      const { snapshot } = await open(target.address);
+      if (snapshot.kind !== 'Document' || snapshot.pending) throw new Error('Accept or undo the suggestions before importing.');
+      return execute({ ...target, patch: { op: 'doc.edit', html: snapshot.html + fragments.join('') } });
+    }
+    const imported = items.map(({ id, name }) => {
+      const reference = 'LIB:' + id;
+      return office.ensure({ component: 'Document', key: `Document:${reference}`, title: name.slice(0, 120), reference });
+    });
+    changed();
+    return imported;
   };
 }
 

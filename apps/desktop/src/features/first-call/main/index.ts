@@ -31,7 +31,7 @@ function turnStartResult({ assistant, workspace }: PageContextPorts) {
 export function pageContextCommand<Scope>(readPorts: (scope: Scope | undefined) => PageContextPorts | undefined) {
   return {
     id: 'get_page_context',
-    description: 'Read the current workspace route, tab, selection and visible entities with IDs and revisions. On Chat, previousWorkspace is the last workspace page visited in this window, if known. Describe it as the previous page. Call when the user says “this file”, “current page” or “selected slide”, and after navigating. PDF and Library references still require chat access.',
+    description: 'Read the current workspace route, tab, selection and visible entities with IDs and revisions. On Chat, previousWorkspace is the last workspace page visited in this window, if known. Describe it as the previous page. Call when the user says “this file”, “current page” or “selected slide”, and after navigating. The open file is available for this run. Other PDF and Library references follow chat visibility.',
     input: z.strictObject({}),
     example: {},
     risk: 'read' as const,

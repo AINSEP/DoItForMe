@@ -280,10 +280,12 @@ function registerFileDetails({ registry, service, download, importPaths, view }:
     description: 'Import user-requested local files by absolute path. The user approves the exact paths. Optionally file them in an existing folder.',
     input: z.strictObject({ paths: z.array(z.string().max(4096).refine(isAbsolute, 'Use an absolute file path.')).min(1).max(20), folderId: parent.optional() }),
     approval: ({ paths }) => ({ title: 'Import these files?', confirmLabel: 'Import files', detail: paths.join('\n') }),
-    apply: async ({ paths, folderId }) => {
+    apply: async ({ paths, folderId }, caller) => {
       if (folderId) service.folders.folder(folderId);
       const result = await importPaths(paths);
-      const keys = (result.ids ?? []).map((id) => `library:${id}`);
+      const ids = result.ids ?? [];
+      const keys = ids.map((id) => `library:${id}`);
+      if (caller.chatScope) caller.chatScope.approvedFileIds = [...(caller.chatScope.approvedFileIds ?? []), ...ids];
       if (keys.length && folderId) service.move(keys, folderId, null);
       return { ...result, keys, names: paths.map((path) => basename(path)) };
     } });

@@ -24,14 +24,14 @@ export function SigningPalette({ signer, required, setRequired, disabled, placem
     </div>
     <div className="difm-sign-palette-grid" role="group" aria-label={t('Signing field palette')}>
       {pdfSigningKinds.map((kind) => <IconButton key={kind} className="difm-icon-button difm-sign-palette-tab"
-        label={t(pdfSigningLabels[kind])} icon={fieldIcons[kind]} draggable={!disabled}
-        disabled={disabled} aria-pressed={placement === kind} onClick={() => select(placement === kind ? undefined : kind)}
+        label={t(pdfSigningLabels[kind])} icon={fieldIcons[kind]} draggable={!disabled && Boolean(signer || kind === 'signature' || kind === 'initials')}
+        disabled={disabled || (!signer && kind !== 'signature' && kind !== 'initials')} aria-pressed={placement === kind} onClick={() => select(placement === kind ? undefined : kind)}
         onDragStart={(event) => {
           event.dataTransfer.setData(signingDragType, kind);
           event.dataTransfer.effectAllowed = 'copy';
         }} />)}
     </div>
-    {(!signer || firstField) && <p className="difm-sign-hint">{signer ? t('Drag a field onto the PDF or select a field and click the page.') : t('Enter a signer to place fields.')}</p>}
+    {firstField && <p className="difm-sign-hint">{t('Drag a field onto the PDF or select a field and click the page.')}</p>}
     <label className="difm-sign-check"><input type="checkbox" checked={required} disabled={disabled}
       onChange={(event) => setRequired(event.currentTarget.checked)} />{t('Required for new fields')}</label>
     {placement && <div className="difm-pdf-controls">

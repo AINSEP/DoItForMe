@@ -38,11 +38,15 @@ export function localSigningDate(at: string) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+function canUseAppearance(signer: string, appearance?: PdfSignatureAppearance): appearance is PdfSignatureAppearance {
+  return Boolean(appearance && (!signer || sameSigner(signer, appearance.name)));
+}
+
 function filledValue({ field, input, appearance, at }: {
   field: PdfSigningField; input: Fill; appearance?: PdfSignatureAppearance; at: string;
 }): PdfSigningValue {
   if (isMark(field.kind)) {
-    if (!appearance || !sameSigner(field.signer, appearance.name)) throw new Error('Adopt a signature for the assigned signer first.');
+    if (!canUseAppearance(field.signer, appearance)) throw new Error('Adopt a signature for the assigned signer first.');
     return { kind: 'mark', appearanceId: appearanceKey(appearance), at };
   }
   if (field.kind === 'checkbox') {
@@ -63,7 +67,7 @@ function applyValue(draft: PdfSigningDraft, field: PdfSigningField, change: Fill
   checkAppearance(appearance ?? null);
   const value = filledValue({ field, input: change, appearance, at: new Date().toISOString() });
   if (value.kind === 'mark' && appearance) draft.appearances[value.appearanceId] = appearance;
-  replaceField(draft, { ...field, value });
+  replaceField(draft, { ...field, signer: field.signer || appearance?.name || '', value });
 }
 
 function changeField({ draft, change, saved }: {
