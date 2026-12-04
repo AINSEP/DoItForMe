@@ -1,4 +1,12 @@
 export const libraryEs = {
+  'Release to import files': 'Suelta para importar los archivos',
+  'Drop files to add them to this folder': 'Suelta archivos para añadirlos a esta carpeta',
+  'Drop files to import them to Library': 'Suelta archivos para importarlos a la Biblioteca',
+  'Files imported to Library.': 'Archivos importados a la Biblioteca.',
+  'Drop PowerPoint (.pptx) files': 'Suelta archivos de PowerPoint (.pptx)',
+  'Imported presentations': 'Presentaciones importadas',
+  'Drop an image to add a slide': 'Suelta una imagen para añadir una diapositiva',
+  'This deck already has the maximum number of slides.': 'Esta presentación ya tiene el número máximo de diapositivas.',
   'Loading image…': 'Cargando imagen…',
   'Reading document…': 'Leyendo documento…',
   'Back to source': 'Volver al original',

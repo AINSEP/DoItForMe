@@ -1,5 +1,6 @@
 export const notificationsEs = {
   'Close notifications': 'Cerrar notificaciones',
+  'Notification not found.': 'No se encontró la notificación.',
   'Open link at {host}': 'Abrir enlace en {host}',
   'Available in the notification inbox': 'Disponible en la bandeja de notificaciones',
   'Send test notification': 'Enviar notificación de prueba',

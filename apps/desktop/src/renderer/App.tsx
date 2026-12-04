@@ -29,7 +29,6 @@ import { ChatPanel } from './components/ChatPanel.tsx';
 import { AssistantLauncher, useAssistantCorner } from './components/AssistantLauncher.tsx';
 import { hasWorkspaceModal, useWorkspaceModalFocus } from './components/workspace-overlay-focus.ts';
 import { assistantId, Toolbar } from './components/ShellChrome.tsx';
-import { ThemePicker } from './components/ThemePicker.tsx';
 import { PagePlaceholder } from './components/PagePlaceholder.tsx';
 import { AgentPlugins } from './pages/AgentPlugins.tsx';
 import { Plugins } from './pages/Plugins.tsx';
@@ -136,13 +135,13 @@ export function App({ model: baseModel, bridge }: AppProps) {
       <CommandPrompts bridge={commands} logins={logins} showAssistant={showAssistant} />
       <SkipLink />
       <div><Toolbar keys={<ToolbarKeys bridge={bridge} managed={() => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); }} />} version={version} notifications={notifications} recording={meeting.toolbar}
-        themePicker={<ThemePicker theme={presentation.preferences.theme} onChange={presentation.onThemeChange} />} />
+        assistant={<AssistantLauncher hidden={chatPage} button={assistantButton} open={dockOpen} toggle={() => toggle(dockOpen)} placement={placement} />} />
         <ActionModeBanners bridge={bridge} /></div>
       <div className="difm-workspace">
-        <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} calendar={calendar} />
-        <main className="difm-main" data-chat-page={chatPage} id="main-content" tabIndex={-1}>
+        <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} calendar={calendar}
+          theme={presentation.preferences.theme} onThemeChange={presentation.onThemeChange} />
+        <main className="difm-main" data-chat-page={chatPage} data-dock-side={placement.side} id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-frame" data-corner={placement.corner}>
-            <AssistantLauncher button={assistantButton} open={dockOpen} toggle={() => toggle(dockOpen)} placement={placement} />
             <div className="difm-page-content" data-file-workspace={Boolean(filePage)} key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
               {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} calendar={calendar} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash }} activity={activity} phoneRuns={phoneRuns} />}
             </div>
@@ -252,9 +251,9 @@ function SlidesLoading() {
   return <p role="status">{t('Loading Slides…')}</p>;
 }
 
-function renderOffice(id: string, bridge: DifmBridge['views']) {
+function renderOffice(id: string, bridge?: DifmBridge) {
   const kind = id === 'office-docs' ? 'Document' : id === 'office-sheets' ? 'Spreadsheet' : undefined;
-  if (bridge && kind) return <Suspense fallback={<OfficeLoading />}><OfficePage kind={kind} bridge={bridge} /></Suspense>;
+  if (bridge?.views && kind) return <Suspense fallback={<OfficeLoading />}><OfficePage kind={kind} bridge={bridge.views} library={bridge.library} /></Suspense>;
 }
 
 const SlidesPage = lazy(() => import('./pages/slides/SlidesPage.tsx'));
@@ -315,7 +314,7 @@ function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: D
 function renderActivePage({ activeId, panel, bridge, views, saved, filePage }: Omit<Parameters<typeof renderViewsPage>[0], 'bridge'> & {
   activeId: string; bridge?: DifmBridge; views?: DifmBridge['views']; filePage?: ReturnType<typeof renderFileWorkspace>;
 }) {
-  return filePage ?? renderOffice(activeId, views) ?? renderSlidesPage(activeId, bridge) ?? renderDesignPage(activeId, bridge)
+  return filePage ?? renderOffice(activeId, bridge) ?? renderSlidesPage(activeId, bridge) ?? renderDesignPage(activeId, bridge)
     ?? renderViewsPage({ panel, bridge: views, saved });
 }
 

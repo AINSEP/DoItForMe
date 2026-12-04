@@ -1,3 +1,4 @@
+import { DialogX } from '../components/WorkspaceDialog.tsx';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { CollectionSnapshot, RecordMutation, RecordRow, RecordValues } from '../../contracts/records.ts';
@@ -68,6 +69,7 @@ function EditRecord({ schema, row, write, close }: { schema: Schema; row: Record
     void apply({ operation: 'patch', ...target, values });
   };
   return <dialog className="difm-view-dialog" ref={dialog} onCancel={close} aria-label={t('Edit record')}>
+    <DialogX onClose={close} />
     <h3>{t('Edit record')}</h3>
     <fieldset disabled={busy}><ViewForm fields={editorFields(schema, row)} submitLabel={t('Save record')} submit={submit} />
       <div className="difm-view-controls">

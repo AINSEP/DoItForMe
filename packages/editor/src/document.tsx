@@ -36,6 +36,7 @@ type Selection = { from: number; to: number; text: string };
 type Props = {
   html: string; readOnly?: boolean; label: string; imageSource?: EditorImageSource; Glyph: EditorIcon;
   handle?: Ref<WordProcessorHandle | null>;
+  allowLocalLink?: (href: string) => boolean;
   onChange: (html: string) => void; onSelection: (selection: Selection | null) => void;
 };
 
@@ -119,7 +120,7 @@ function WordCount({ editor }: { editor: Editor }) {
 
 let liveRevision = 0;
 
-export function WordProcessor({ html, label, readOnly, imageSource, Glyph, handle, onChange, onSelection }: Props) {
+export function WordProcessor({ html, label, readOnly, imageSource, Glyph, handle, allowLocalLink, onChange, onSelection }: Props) {
   const source = useRef(imageSource);
   source.current = imageSource;
   const [paged, setPaged] = useState(true);
@@ -129,7 +130,7 @@ export function WordProcessor({ html, label, readOnly, imageSource, Glyph, handl
   const revision = useRef(0);
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({ link: { openOnClick: false, isAllowedUri: (href) => safeLink({ href }) } }),
+      StarterKit.configure({ link: { openOnClick: false, isAllowedUri: (href) => safeLink({ href }) || allowLocalLink?.(href) === true } }),
       Typeface, ParagraphOptions, Subscript, Superscript, Highlight, PageBreak, Columns, PageProperties, PageRegion, Footnote, Contents, Comment, TableKit, TaskList, TaskItem.configure({ nested: true }),
       libraryImage({ resolve: async (input) => source.current?.resolve(input), embedded: true }),
     ],

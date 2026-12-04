@@ -1,10 +1,11 @@
 import { useI18n, useT } from '@jini-ai/ui';
 import { IconButton } from '../../components/IconButton.tsx';
-import { useCallback, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { marked } from 'marked';
 import type { DeliveryStatus, NotificationEntry } from '@difm/notifications';
 import type { DesktopNotification, NotificationInbox, NotificationsBridge } from '../../../contracts/notifications.ts';
 import { externalLink } from '../../../contracts/external-link.ts';
+import { shortUrl } from '../../components/LinkedText.tsx';
 import { taskError } from '../tasks/task-query.ts';
 import { useNotificationInbox } from './notification-inbox.ts';
 import { notificationHash } from './notification-location.ts';
@@ -26,9 +27,9 @@ function NotificationBody({ body }: { body: string }) {
   return <p className="difm-notification-body">{marked.Lexer.lexInline(body).map((token, index) => {
     const url = token.type === 'link' && externalLink(token.href);
     if (!url) return token.raw;
-    return <a key={index} href={url.href} target="_blank" rel="noopener noreferrer" title={url.href}
+    return <a key={index} className="difm-inline-link" href={url.href} target="_blank" rel="noopener noreferrer" title={url.href}
       aria-label={t('Open link at {host}', { host: url.hostname })}>
-      {url.hostname}
+      {shortUrl(url.href)}
     </a>;
   })}</p>;
 }
@@ -40,17 +41,20 @@ function InboxItem({ entry, act, dismiss }: {
   const number = new Intl.NumberFormat(locale);
   const { event, status, attempts, readAt } = entry;
   const date = new Date(event.at);
+  const failed = ['failed', 'denied', 'uncertain'].includes(status);
   return <li className="difm-notification-item" data-unread={readAt === null}>
-    {event.target.kind === 'inbox' ? <strong>{t(event.title)}</strong>
-      : <a className="difm-notification-title" href={notificationHash({ target: event.target })}
-        onClick={() => { act({ action: 'read', id: event.id }); dismiss(); }}><strong>{t(event.title)}</strong></a>}
+    {event.target.kind === 'inbox' ? <span className="difm-notification-title">{t(event.title)}</span>
+      : <a className="difm-notification-open difm-notification-title" href={notificationHash({ target: event.target })}
+        onClick={() => { act({ action: 'read', id: event.id }); dismiss(); }}>{t(event.title)}</a>}
     <NotificationBody body={t(event.body)} />
     {event.approval && <small>{t('Expires {date}', { date: new Date(event.approval.expiresAt).toLocaleString(locale) })}</small>}
     <div className="difm-notification-meta">
       <time dateTime={date.toISOString()}>{date.toLocaleString(locale)}</time>
-      <span>{t(status === 'delivered' && event.inboxOnly ? 'Available in the notification inbox' : deliveryLabels[status])}
-        {attempts > 1 && status !== 'delivered' && <> · {t('{count} attempts', { count: number.format(attempts) })}</>}</span>
-      {status === 'failed' && <button type="button" className="difm-button" onClick={() => act({ action: 'retry', id: event.id })}>{t('Retry delivery')}</button>}
+      <span className="difm-notification-status" data-tone={failed ? 'warning' : 'quiet'}>
+        {t(status === 'delivered' && event.inboxOnly ? 'Available in the notification inbox' : deliveryLabels[status])}
+        {attempts > 1 && status !== 'delivered' && <> · {t('{count} attempts', { count: number.format(attempts) })}</>}
+      </span>
+      {status === 'failed' && <button type="button" className="difm-notification-retry" onClick={() => act({ action: 'retry', id: event.id })}>{t('Retry delivery')}</button>}
     </div>
   </li>;
 }
@@ -75,8 +79,7 @@ function InboxPanel({ id, snapshot, error, act, dismiss }: {
 export function NotificationBell({ bridge }: { bridge: NotificationsBridge }) {
   const { locale, t } = useI18n();
   const [open, setOpen] = useState(false);
-  const reveal = useCallback(() => setOpen(true), []);
-  const { snapshot, error, report } = useNotificationInbox({ bridge, reveal });
+  const { snapshot, error, report } = useNotificationInbox({ bridge, setOpen });
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const unread = snapshot?.unread ?? 0;

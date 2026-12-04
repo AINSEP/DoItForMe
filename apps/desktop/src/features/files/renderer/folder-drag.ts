@@ -16,8 +16,8 @@ export function startFolderDrag(event: DragEvent, row: Row) {
   event.dataTransfer.setData(mime, JSON.stringify(data));
 }
 
-export function acceptFolderDrop(event: DragEvent, folderId: string | null) {
-  if (!event.dataTransfer.types.includes(mime) && !(folderId && event.dataTransfer.types.includes('Files'))) return false;
+export function acceptFolderDrop(event: DragEvent) {
+  if (!event.dataTransfer.types.includes(mime) && !event.dataTransfer.types.includes('Files')) return false;
   event.preventDefault();
   event.stopPropagation();
   event.dataTransfer.dropEffect = event.dataTransfer.types.includes('Files') ? 'copy' : 'move';
@@ -25,9 +25,9 @@ export function acceptFolderDrop(event: DragEvent, folderId: string | null) {
 }
 
 export async function dropIntoFolder(event: DragEvent, files: FilesBridge, folderId: string | null) {
-  if (!acceptFolderDrop(event, folderId)) return;
+  if (!acceptFolderDrop(event)) return;
   const uploads = Array.from(event.dataTransfer.files);
-  if (folderId && uploads.length) return uploadToFolder(files, uploads, folderId);
+  if (uploads.length) return uploadToFolder(files, uploads, folderId);
   const raw = event.dataTransfer.getData(mime);
   if (!raw) return;
   const data = draggedRow.parse(JSON.parse(raw));
@@ -41,8 +41,13 @@ export async function dropIntoFolder(event: DragEvent, files: FilesBridge, folde
   return 'Moved 1 item.';
 }
 
-export async function uploadToFolder(files: FilesBridge, uploads: File[], folderId: string) {
+export async function uploadToFolder(files: FilesBridge, uploads: File[], folderId: string | null) {
   const result = await files.drop({ files: uploads, folderId });
   if (result.failed.length) throw new Error(result.failed.map(({ message }) => message).join(' '));
+  if (!folderId) {
+    const id = result.ids?.length === 1 ? result.ids[0] : undefined;
+    if (id) await files.request({ type: 'open', key: 'library:' + id, folderId });
+    else return 'Files imported to Library.';
+  }
   return 'Upload complete.';
 }

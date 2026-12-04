@@ -1,5 +1,5 @@
 import { userCall, type DesktopRegistry } from './commands/service.ts';
-import { registerAction } from './commands/actions.ts';
+import { emptyInput, registerAction } from './commands/actions.ts';
 import { redactError, redactSecrets } from '../contracts/redaction.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -8,7 +8,7 @@ import { createNotifications } from '@difm/notifications';
 import { createSqliteNotificationStore, migrateNotifications } from '@difm/notifications/sqlite';
 import { createNodeOutboxScheduler } from '@jini-ai/infra/events/outbox';
 import { createSystemClock } from '@jini-ai/platform/system';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { notificationChannel, notificationRequest, testNotificationInput, type DesktopNotification, type DesktopNotificationPreferences,
   type NotificationOpen } from '../contracts/notifications.ts';
 import { bindDesktopNotificationChannel, type NativeNotificationPorts } from './desktop-notification-adapter.ts';
@@ -64,8 +64,14 @@ function bindNativeOpen({ service, changed, focus, isClosed, now }: {
 }) {
   let current: NotificationOpen | null = null;
   let last: { deliveryId: string; at: number } | undefined;
+  const request = (action: { target: DesktopNotification['target'] } | { dismiss: true }) => {
+    current = { token: randomUUID(), ...action };
+    changed();
+  };
   return {
     current: () => current,
+    setOpen: (open: boolean) => request(open ? { target: { kind: 'inbox' } } : { dismiss: true }),
+    openTarget: (target: DesktopNotification['target']) => request({ target }),
     acknowledge: ({ token }: { token: string }) => { if (current?.token === token) current = null; },
     open: ({ deliveryId }: { deliveryId: string }) => {
       const at = now();
@@ -74,9 +80,8 @@ function bindNativeOpen({ service, changed, focus, isClosed, now }: {
       if (!event) return;
       last = { deliveryId, at };
       if (event.target.kind !== 'inbox') service.markRead({ id: event.id, channel });
-      current = { token: randomUUID(), target: event.target };
       focus();
-      changed();
+      request({ target: event.target });
     },
   };
 }
@@ -137,9 +142,20 @@ export function registerNotificationIpc({ ipcMain, notifications, assertSender, 
   assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
   const { service, navigation, wake, changed } = notifications;
-  const [inbox, preferences, save, read, retry, acknowledge] = notificationRequest.options;
-  registerAction(registry, { id: 'notification.inbox', description: 'Read the desktop notification inbox.', input: inbox, risk: 'read',
-    uiOnly: true, apply: () => ({ ...service.inbox({ channel, limit: 30 }), open: navigation.current() }) });
+  const [, preferences, save, read, retry, acknowledge] = notificationRequest.options;
+  registerAction(registry, { id: 'notification.inbox', description: 'Read the desktop notification inbox.', input: emptyInput, risk: 'read',
+    apply: (_, caller) => ({ ...service.inbox({ channel, limit: 30 }), ...(caller.actor === 'user' && { open: navigation.current() }) }),
+  });
+  registerAction(registry, { id: 'notification.setOpen', description: 'Open or close the notification bell popover.',
+    input: z.strictObject({ open: z.boolean() }), risk: 'local-reversible', apply: ({ open }) => navigation.setOpen(open) });
+  registerAction(registry, { id: 'notification.open', description: 'Open the task or schedule run linked to a notification from notification.inbox.',
+    input: retry.omit({ action: true }), risk: 'local-reversible', apply: ({ id }) => {
+      const entry = service.inbox({ channel, limit: 30 }).entries.find(({ event }) => event.id === id);
+      if (!entry) throw new Error('Notification not found.');
+      const { target } = entry.event;
+      if (target.kind !== 'inbox') service.markRead({ channel, id });
+      navigation.openTarget(target);
+    } });
   registerAction(registry, { id: 'notification.preferences', description: 'Read notification preferences and quiet hours.',
     input: preferences.omit({ action: true }), risk: 'read', background: true, apply: service.preferences });
   registerAction(registry, { id: 'notification.save', description: 'Change desktop notification triggers or local quiet hours. Omitted preferences are preserved.',
@@ -152,10 +168,11 @@ export function registerNotificationIpc({ ipcMain, notifications, assertSender, 
       changed();
       wake();
     } });
-  registerAction(registry, { id: 'notification.read', description: 'Mark a desktop notification read, or all when ID is omitted.', input: read,
-    risk: 'local-reversible', uiOnly: true, apply: ({ id }) => { if (service.markRead({ channel, id })) changed(); } });
-  registerAction(registry, { id: 'notification.retry', description: 'Retry a failed desktop notification delivery.', input: retry,
-    risk: 'external', uiOnly: true, apply: ({ id }) => { if (service.retry({ channel, id })) { changed(); wake(); } } });
+  registerAction(registry, { id: 'notification.read', description: 'Mark a desktop notification read, or all when ID is omitted.', input: read.omit({ action: true }),
+    risk: 'local-reversible', apply: ({ id }) => { if (service.markRead({ channel, id })) changed(); } });
+  registerAction(registry, { id: 'notification.retry', description: 'Retry a failed desktop notification delivery.',
+    approvalCopy: { title: 'Retry delivery', summary: 'Review the details before allowing this action.', actionVerb: 'Retry delivery' }, input: retry.omit({ action: true }),
+    risk: 'external', apply: ({ id }) => { if (service.retry({ channel, id })) { changed(); wake(); } } });
   registerAction(registry, { id: 'notification.acknowledge', description: 'Acknowledge a desktop notification navigation request.',
     input: acknowledge, risk: 'local-reversible', uiOnly: true, apply: navigation.acknowledge });
   registerAction(registry, { id: 'notification.test', description: 'Send a test notification to the DIFM bell immediately. Optionally supply a title and message body. Use this to demo notifications without creating a schedule.',
@@ -164,7 +181,7 @@ export function registerNotificationIpc({ ipcMain, notifications, assertSender, 
     assertSender({ event });
     const request = notificationRequest.parse(input);
     const { action, ...fields } = request;
-    const result = await registry.invoke('notification.' + action, action === 'preferences' || action === 'save' ? fields : request, userCall());
+    const result = await registry.invoke('notification.' + action, action === 'acknowledge' ? request : fields, userCall());
     return result ?? undefined;
   });
 }

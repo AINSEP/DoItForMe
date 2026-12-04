@@ -1,3 +1,5 @@
+import type { LibraryBridge } from '../../../contracts/library.ts';
+import { FileDropHint, docsDropLabel, sheetsDropLabel, useOfficeDrop } from './office-drop.ts';
 import { pageEntity, pageTab } from '../../../features/first-call/renderer/index.ts';
 import { useT } from '@jini-ai/ui';
 import { QuickNoteDetails } from './QuickNoteDetails.tsx';
@@ -17,7 +19,7 @@ type Dialog = { type: 'create' } | { type: 'rename' | 'trash'; item: OfficeItem 
 type Mutation = Exclude<OfficeCommand, { type: 'list' }>;
 type Request = (command: Mutation) => Promise<OfficeItem>;
 
-function useOfficeList(bridge: ViewsBridge, kind: OfficeKind, mode: Mode, search: string) {
+function useOfficeList(bridge: ViewsBridge, kind: OfficeKind, mode: Mode, search: string, revision: number, library?: LibraryBridge) {
   const [items, setItems] = useState<OfficeItem[]>();
   const [error, report] = useState('');
   useEffect(() => {
@@ -34,8 +36,9 @@ function useOfficeList(bridge: ViewsBridge, kind: OfficeKind, mode: Mode, search
     };
     read();
     const stop = bridge.onChanged({ listener: read });
-    return () => { live = false; stop(); };
-  }, [bridge, kind, mode, search]);
+    const stopLibrary = library?.onChanged({ listener: read });
+    return () => { live = false; stop(); stopLibrary?.(); };
+  }, [bridge, kind, mode, search, revision, library]);
   return { items, error };
 }
 
@@ -86,7 +89,7 @@ function OfficeRow({ item, choose, request }: { item: OfficeItem; choose: (dialo
   const { id, title, revision, kind, trashed } = item;
   const glyph = kind === 'Document' ? 'file-text-line' : 'table-line';
   return <li className="difm-office-row" {...officeRowContext(item)}>
-    <Glyph name={glyph} size={21} />
+    <Glyph name={glyph} size={20} />
     <div className="difm-office-row-name">
       {trashed ? <strong>{title}</strong> : <a href={officeHref(item)}>{title}</a>}
       <small>{item.quickNote ? t('Quick note') : kind === 'Document' ? t('Document') : t('Workbook')}</small>
@@ -116,8 +119,8 @@ function useOpenOffice(bridge: ViewsBridge, id: string, libraryId?: string) {
   return result?.id === id ? result : undefined;
 }
 
-export default function OfficePage({ kind, bridge }: { kind: OfficeKind; bridge: ViewsBridge }) {
-  return <div className="difm-office"><OfficeList bridge={bridge} kind={kind} /></div>;
+export default function OfficePage(props: { kind: OfficeKind; bridge: ViewsBridge; library?: LibraryBridge }) {
+  return <div className="difm-office"><OfficeList {...props} key={props.kind} /></div>;
 }
 
 export function OfficeFileEditor({ bridge, id, libraryId, onOpen }: {
@@ -133,21 +136,24 @@ export function OfficeFileEditor({ bridge, id, libraryId, onOpen }: {
     title={active.item.title} readOnly={false} fullScreen extra={active.item.quickNote && <QuickNoteDetails id={active.item.id} />} /></Suspense>;
 }
 
-function OfficeList({ kind, bridge }: { kind: OfficeKind; bridge: ViewsBridge }) {
+function OfficeList({ kind, bridge, library }: { kind: OfficeKind; bridge: ViewsBridge; library?: LibraryBridge }) {
   const t = useT();
   const [search, setSearch] = useState('');
   const [mode, setMode] = useState<Mode>('all');
   const [dialog, choose] = useState<Dialog>();
   const [problem, report] = useState('');
-  const { items, error } = useOfficeList(bridge, kind, mode, search);
+  const [revision, refresh] = useState(0);
+  const { items, error } = useOfficeList(bridge, kind, mode, search, revision, library);
+  const drop = useOfficeDrop({ library, kind, changed: () => { setMode('all'); setSearch(''); refresh((old) => old + 1); } });
   const request: Request = async (command) => {
     report('');
     const updated = await bridge.request({ type: 'office', command });
     return updated;
   };
-  return <section className="difm-office-list" {...pageTab(mode)}>
+  return <section className="difm-office-list" {...pageTab(mode)} {...drop.handlers}>
     <PageHeading title={kind === 'Document' ? t('Docs') : t('Sheets')} actions={<IconButton className="difm-button is-primary"
       label={kind === 'Document' ? t('New document') : t('New workbook')} icon="add-line" onClick={() => choose({ type: 'create' })} />} />
+    {library && <OfficeDropStatus drop={drop} kind={kind} />}
     <div className="difm-office-filters">
       <div role="group" aria-label={t('Office list')}>{(['all', 'recent', 'trash'] as const).map((tab) => <button type="button"
         className="difm-button" key={tab} aria-pressed={mode === tab} onClick={() => setMode(tab)}>{tab === 'all' ? t('All files') : tab === 'recent' ? t('Recent') : t('Trash')}</button>)}</div>
@@ -160,6 +166,15 @@ function OfficeList({ kind, bridge }: { kind: OfficeKind; bridge: ViewsBridge })
     }} mode={mode} />
     {dialog && <OfficeDialog dialog={dialog} kind={kind} request={request} close={() => choose(undefined)} />}
   </section>;
+}
+
+function OfficeDropStatus({ drop, kind }: { drop: ReturnType<typeof useOfficeDrop>; kind: OfficeKind }) {
+  const t = useT();
+  return <>
+    <FileDropHint label={t(kind === 'Document' ? docsDropLabel : sheetsDropLabel)} over={drop.over} busy={drop.busy} />
+    {drop.error && <p role="alert">{drop.error}</p>}
+    {drop.status && <p role="status">{drop.status}</p>}
+  </>;
 }
 
 function OfficeResults({ items, choose, request, mode }: { items?: OfficeItem[]; choose: (value: Dialog) => void; request: (command: Mutation) => void; mode: Mode }) {

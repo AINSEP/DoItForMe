@@ -1,0 +1,56 @@
+/*
+ * DIFM's Jini theme, the Modernist way (same shape as Open Marketing's themes/modernist.css): scoped
+ * `--jini-*` overrides on top of the palette that `applyAdminTheme` installs from
+ * theme/difm-theme.ts. White panels, black text, one purple accent. Edit colors there; edit
+ * roles, radii and elevation here. themes.css points DIFM's own variable names at these.
+ */
+:root[data-admin-theme='difm'][data-color-scheme='light'] {
+  --jini-accent: var(--jini-primary); --jini-accent-ink: var(--jini-primary-ink);
+  --jini-accent-hover: color-mix(in srgb, var(--jini-primary) 85%, var(--jini-primary-ink));
+  --jini-accent-strong: #4b25c9; --jini-link: #4b25c9;
+  --jini-accent-soft: #5b34e514; --jini-accent-ring: #5b34e54d;
+  --jini-success-bg: #e8f5ee; --jini-warning-bg: #fdf2d8; --jini-danger-bg: #fceceb;
+  --jini-danger-fill: #b3261e;
+  --jini-app-bg: var(--jini-bg); --jini-shell-bg: var(--jini-bg);
+  --jini-panel-bg: var(--jini-bg); --jini-panel-border: var(--jini-border);
+  --jini-panel-shadow: none; --jini-panel-backdrop: none; --jini-panel-texture: none;
+  --jini-rail-bg: var(--jini-bg); --jini-rail-border: var(--jini-border); --jini-rail-shadow: none; --jini-rail-backdrop: none;
+  --jini-overlay-bg: #0c0c1066; --jini-overlay-backdrop: none; --jini-overlay-shadow: 0 16px 56px #0c0c1038;
+  --jini-control-bg: var(--jini-bg); --jini-control-border: #cfcfd6; --jini-control-off: #a8a8b2;
+  --jini-control-shadow: none; --jini-control-shadow-hover: none; --jini-control-shadow-pressed: none; --jini-control-shadow-inset: none;
+  --jini-seg-active: #fff; --jini-input-fill: #f4f4f6; /* the chat input is the one grey surface */
+  --jini-shadow-xs: none; --jini-shadow-sm: none;
+  --jini-shadow-md: 0 4px 10px -2px #0c0c1024; --jini-shadow-lg: 0 8px 20px -6px #0c0c1038;
+  --jini-chart-1: #3a5bc7; --jini-chart-2: #a24f1f; --jini-chart-3: #117064; --jini-chart-4: #7650a3;
+  --jini-chart-5: #86651a; --jini-chart-6: #a63b6c; --jini-chart-7: #2c7299; --jini-chart-8: #5f712d;
+}
+
+:root[data-admin-theme='difm'][data-color-scheme='dark'] {
+  --jini-accent: var(--jini-primary); --jini-accent-ink: var(--jini-primary-ink);
+  --jini-accent-hover: color-mix(in srgb, var(--jini-primary) 85%, var(--jini-primary-ink));
+  --jini-accent-strong: #a996ff; --jini-link: #a996ff;
+  --jini-accent-soft: #6d4aff24; --jini-accent-ring: #a996ff59;
+  --jini-success-bg: #16342a; --jini-warning-bg: #3a2f14; --jini-danger-bg: #3d1f1d;
+  --jini-danger-fill: #b3261e;
+  --jini-app-bg: var(--jini-bg); --jini-shell-bg: var(--jini-bg);
+  --jini-panel-bg: #111114; --jini-panel-border: var(--jini-border);
+  --jini-panel-shadow: none; --jini-panel-backdrop: none; --jini-panel-texture: none;
+  --jini-rail-bg: var(--jini-bg); --jini-rail-border: var(--jini-border); --jini-rail-shadow: none; --jini-rail-backdrop: none;
+  --jini-overlay-bg: #000000a6; --jini-overlay-backdrop: none; --jini-overlay-shadow: 0 16px 56px #0000008c;
+  --jini-control-bg: #18181c; --jini-control-border: #303037; --jini-control-off: #54545c;
+  --jini-control-shadow: none; --jini-control-shadow-hover: none; --jini-control-shadow-pressed: none; --jini-control-shadow-inset: none;
+  --jini-seg-active: #2a2a30; --jini-input-fill: #18181c;
+  --jini-shadow-xs: none; --jini-shadow-sm: none;
+  --jini-shadow-md: 0 4px 10px -2px #00000066; --jini-shadow-lg: 0 8px 20px -6px #0000008c;
+  --jini-chart-1: #83a1ff; --jini-chart-2: #f3a071; --jini-chart-3: #57c5af; --jini-chart-4: #c4a0f0;
+  --jini-chart-5: #d5b65b; --jini-chart-6: #ed8cba; --jini-chart-7: #7bc2ee; --jini-chart-8: #abc66b;
+}
+
+/* Shape (both schemes): rounded cards and rows like Open Marketing, hairline borders, no heavy shadows. */
+:root[data-admin-theme='difm'] {
+  --jini-radius-xs: 4px; --jini-radius-sm: 8px; --jini-radius-md: 12px; --jini-radius-lg: 16px;
+  --jini-border-width: 1px; --jini-focus-width: 2px;
+  --jini-font-weight-heading: 600; --jini-tracking-heading: -.012em; --jini-tracking-eyebrow: .08em;
+  --jini-tab-bg: var(--jini-surface); --jini-tab-active-bg: var(--jini-panel-bg);
+  --jini-nav-active-bg: var(--jini-accent-soft); --jini-nav-active-text: var(--jini-accent-strong);
+}

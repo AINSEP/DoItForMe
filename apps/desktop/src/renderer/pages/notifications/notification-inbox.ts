@@ -3,8 +3,8 @@ import type { NotificationInbox, NotificationsBridge } from '../../../contracts/
 import { taskError } from '../tasks/task-query.ts';
 import { notificationHash } from './notification-location.ts';
 
-function subscribeInbox({ bridge, update, report, reveal }: {
-  bridge: NotificationsBridge; update: (value: NotificationInbox) => void; report: (message: string) => void; reveal: () => void;
+function subscribeInbox({ bridge, update, report, setOpen }: {
+  bridge: NotificationsBridge; update: (value: NotificationInbox) => void; report: (message: string) => void; setOpen: (open: boolean) => void;
 }) {
   let generation = 0;
   const refresh = () => {
@@ -14,10 +14,14 @@ function subscribeInbox({ bridge, update, report, reveal }: {
       update(snapshot);
       report('');
       if (snapshot.open) {
-        const { target, token } = snapshot.open;
-        if (target.kind === 'inbox') reveal();
-        else window.location.hash = notificationHash({ target });
-        void bridge.request({ action: 'acknowledge', token }).catch((error: unknown) => report(taskError({ error })));
+        const action = snapshot.open;
+        if ('dismiss' in action) setOpen(false);
+        else if (action.target.kind === 'inbox') setOpen(true);
+        else {
+          setOpen(false);
+          window.location.hash = notificationHash({ target: action.target });
+        }
+        void bridge.request({ action: 'acknowledge', token: action.token }).catch((error: unknown) => report(taskError({ error })));
       }
     }).catch((error: unknown) => { if (generation === request) report(taskError({ error })); });
   };
@@ -26,9 +30,9 @@ function subscribeInbox({ bridge, update, report, reveal }: {
   return () => { generation += 1; dispose(); };
 }
 
-export function useNotificationInbox({ bridge, reveal }: { bridge: NotificationsBridge; reveal: () => void }) {
+export function useNotificationInbox({ bridge, setOpen }: { bridge: NotificationsBridge; setOpen: (open: boolean) => void }) {
   const [snapshot, setSnapshot] = useState<NotificationInbox>();
   const [error, setError] = useState('');
-  useEffect(() => subscribeInbox({ bridge, update: setSnapshot, report: setError, reveal }), [bridge, reveal]);
+  useEffect(() => subscribeInbox({ bridge, update: setSnapshot, report: setError, setOpen }), [bridge, setOpen]);
   return { snapshot, error, report: setError };
 }

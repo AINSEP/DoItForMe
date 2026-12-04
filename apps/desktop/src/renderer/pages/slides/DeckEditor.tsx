@@ -1,3 +1,5 @@
+import { dropLibraryFiles } from '../../bridge.ts';
+import { FileDropHint, useFileDrop } from '../../components/FileDrop.tsx';
 import { pageEntity } from '../../../features/first-call/renderer/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useRef, useState } from 'react';
@@ -49,7 +51,7 @@ function DeckToolbar({ deck, disabled, bridge, write, present, action }: {
   return <header className="difm-slide-toolbar" data-fullscreen={fullscreen ? 'true' : undefined}>
     <div className="difm-slide-toolbar-title">
       {disabled ? <IconButton label={t('All decks')} icon="arrow-left-line" disabled />
-        : <a className="difm-icon-button" href={slidesHash()} title={t('All decks')} aria-label={t('All decks')}><Glyph name="arrow-left-line" size={17} /></a>}
+        : <a className="difm-icon-button" href={slidesHash()} title={t('All decks')} aria-label={t('All decks')}><Glyph name="arrow-left-line" size={16} /></a>}
       <h1>{deck.title}</h1>
       <IconButton label={t('Rename')} icon="edit-line" disabled={disabled} onClick={() => setRenaming(deck.revision)} />
     </div>
@@ -169,8 +171,22 @@ function DeckWorkspace({ deck, bridge, write }: { deck: SlideDeck; bridge: Offic
   const [presenting, present] = useState(false);
   const content = state.draft?.content ?? state.slide.content;
   const disabled = action.pending || Boolean(state.draft);
-  return <section className="difm-slides-editor">
+  const library = bridge.library;
+  const drop = useFileDrop((files) => void action.run(async () => {
+    if (state.draft) throw new Error('Save or review your changes before dropping files here.');
+    const image = files.find((file) => file.type.startsWith('image/') || /\.(png|jpe?g|gif|webp)$/iu.test(file.name));
+    if (!image) throw new Error('Drop an image to add a slide');
+    if (deck.slides.length >= maxDeckSlides) throw new Error('This deck already has the maximum number of slides.');
+    const imported = await dropLibraryFiles(library!, [image]);
+    const id = imported.ids?.[0];
+    if (!id) throw new Error(imported.failed[0]?.message ?? 'Could not import this file.');
+    const updated = await write({ type: 'add_slide', id: deck.id, revision: deck.revision, afterSlideId: state.slide.id,
+      slide: { layout: 'image', title: image.name.slice(0, 120), notes: '', image: { reference: `LIB:${id}`, alt: image.name.slice(0, 200) } } });
+    state.select(updated.slides[state.index + 1]!.id);
+  }), !library || action.pending);
+  return <section className="difm-slides-editor" {...drop.handlers}>
     <DeckToolbar deck={deck} disabled={disabled} bridge={bridge.decks} action={action} write={write} present={() => present(true)} />
+    {library && <FileDropHint label={t('Drop an image to add a slide')} over={drop.over} busy={action.pending && drop.over} />}
     {action.error && <p className="difm-slide-error" role="alert">{t(action.error)}</p>}
     {action.pending && <p className="difm-slide-error" role="status">{t('Working…')}</p>}
     <div className="difm-slide-workspace">

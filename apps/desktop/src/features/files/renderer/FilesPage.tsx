@@ -1,3 +1,4 @@
+import { FileDropHint } from '../../../renderer/components/FileDrop.tsx';
 import { useT } from '@jini-ai/ui';
 import { useMemo, useRef, useState, type DragEvent } from 'react';
 import { Glyph, IconButton } from '../../../renderer/components/ShellChrome.tsx';
@@ -53,7 +54,7 @@ function FolderFilters({ filtering, inside }: { filtering: ReturnType<typeof use
   const t = useT();
   const { query, setQuery, label, setLabel, all, setAll, everywhere, tags } = filtering;
   return <div className="difm-folders-filters" role="search">
-    <div className="difm-folders-search-field"><Glyph name="search-line" size={15} />
+    <div className="difm-folders-search-field"><Glyph name="search-line" size={16} />
       <input type="search" value={query} maxLength={240} aria-label={t('Search folders and items')}
         placeholder={t(everywhere ? 'Search folders and items' : 'Search this folder')} onChange={(event) => setQuery(event.target.value)} />
     </div>
@@ -95,7 +96,7 @@ function useFolderWorkspace(ports: FilesPorts, folderId: string | null) {
     setEditing(value);
   };
   const drop = (event: DragEvent, id: string | null) => {
-    if (!acceptFolderDrop(event, id) || action.busy) return;
+    if (!acceptFolderDrop(event) || action.busy) return;
     run(() => dropIntoFolder(event, files, id));
   };
   const panel = view.preferences.panel;
@@ -177,14 +178,20 @@ export default function FilesPage({ ports, folderId, reveal }: { ports: FilesPor
   const t = useT();
   const state = useFolderWorkspace(ports, folderId);
   const upload = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
   const folders = state.snapshot?.folders ?? [];
   const trail = folderPath(folders, folderId);
   const current = trail.at(-1);
   const title = current?.name ?? t('Folders');
   return <div className="difm-folders-layout" data-panel={Boolean(state.picker || state.editing)}>
     <FolderTree folders={folders} current={folderId} open={state.open} drop={state.drop} />
-    <section className="difm-folders-main" aria-label={title} onDragOver={(event) => acceptFolderDrop(event, folderId)} onDrop={(event) => state.drop(event, folderId)}>
+    <section className="difm-folders-main" aria-label={title} onDragOver={(event) => {
+      if (acceptFolderDrop(event) && event.dataTransfer.types.includes('Files')) setOver(true);
+    }} onDragLeave={(event) => {
+      if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setOver(false);
+    }} onDrop={(event) => { setOver(false); state.drop(event, folderId); }}>
       <FolderHeader state={state} title={title} trail={trail} inside={Boolean(current)} upload={() => upload.current?.click()} />
+      <FileDropHint label={t(current ? 'Drop files to add them to this folder' : 'Drop files to import them to Library')} over={over} />
       <div className="difm-folders-list"><FolderResults state={state} title={title} inside={Boolean(current)} reveal={reveal} /></div>
       <FolderStatus action={state.action} count={state.filtering.rows.length} />
       {current && <input ref={upload} type="file" multiple hidden onChange={(event) => {

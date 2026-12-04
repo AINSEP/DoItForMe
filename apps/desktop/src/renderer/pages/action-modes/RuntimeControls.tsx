@@ -23,7 +23,7 @@ function RuntimeUsage({ value, busy, error, task }: { value: RuntimeStatus; busy
   const t = useT();
   const size = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 1 }).format(value.bytes / 1_000_000);
   return <div className="difm-action-runtime">
-    <span>{t('Runtime disk use')} · {t('{size} MB', { size })}</span>
+    {value.bytes > 0 && <span>{t('Runtime disk use')} · {t('{size} MB', { size })}</span>}
     {value.installing && <span role="status">{t('Downloading runtime…')}</span>}
     {!value.supported && <span>{t('Runtime unavailable on this platform')}</span>}
     {value.supported && !value.installed && <button type="button" className="difm-button" disabled={busy || value.installing} onClick={() => task('install')}>
@@ -37,7 +37,6 @@ function RuntimeUsage({ value, busy, error, task }: { value: RuntimeStatus; busy
 }
 
 export function PluginRuntimeUsage({ id }: { id: string }) {
-  const t = useT();
   if (id === 'browser-tab' || id === 'computer-use') return <RuntimeControls id={id} />;
-  return <small className="difm-action-runtime">{t('Runtime disk use')} · {t('{size} MB', { size: '0' })}</small>;
+  return null;
 }

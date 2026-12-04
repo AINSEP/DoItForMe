@@ -3,7 +3,7 @@ import { useT } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
 import type { BoardSummary, DesignBridge } from '../../../contracts/design.ts';
 import { IconButton } from '../../components/IconButton.tsx';
-import { PageHeading } from '../PageLayout.tsx';
+import { EmptyState, PageHeading } from '../PageLayout.tsx';
 import { BoardView } from './BoardView.tsx';
 import { TitleDialog } from './DesignDialogs.tsx';
 import { designError, useBoardList } from './live-design.ts';
@@ -29,7 +29,7 @@ function BoardTile({ board, rename, remove }: { board: BoardSummary; rename: () 
 
 function BoardTiles({ boards, rename, remove }: { boards: BoardSummary[]; rename: (board: BoardSummary) => void; remove: (id: string) => void }) {
   const t = useT();
-  if (!boards.length) return <p>{t('Create a board, or ask the assistant to design an app or a website.')}</p>;
+  if (!boards.length) return <EmptyState title={t('No boards yet')} hint={t('Create a board, or ask the assistant to design an app or a website.')} />;
   return <ul>{boards.map((board) => <BoardTile key={board.id} board={board} rename={() => rename(board)} remove={() => remove(board.id)} />)}</ul>;
 }
 
@@ -43,7 +43,7 @@ function BoardList({ bridge }: { bridge: DesignBridge }) {
     bridge.request({ type: 'board-delete', id }).catch((reason: unknown) => setProblem(designError(reason, 'Could not move the board to Trash.')));
   };
   return <section className="difm-design-list">
-    <PageHeading title={t('Design')} actions={<button type="button" className="difm-button is-primary" onClick={() => setEdit({ kind: 'create' })}>{t('New board')}</button>} />
+    <PageHeading title={t('Design')} actions={<IconButton className="difm-button is-primary" icon="add-line" label={t('New board')} onClick={() => setEdit({ kind: 'create' })} />} />
     {(error || problem) && <p role="alert">{t(problem || error)}</p>}
     {boards ? <BoardTiles boards={boards} rename={(board) => setEdit({ kind: 'rename', board })} remove={remove} />
       : !error && <p role="status">{t('Loading boards…')}</p>}

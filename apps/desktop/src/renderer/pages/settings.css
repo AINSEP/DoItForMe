@@ -1,6 +1,5 @@
-.difm-inline-settings .jini-seg-control { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; background: var(--surface-2); }
-.difm-inline-settings .jini-seg-btn { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); font-size: var(--text-sm); }
-.difm-inline-settings .jini-seg-btn.active { background: var(--surface); color: var(--fg); }
+.difm-inline-settings { container-type: inline-size; }
+.difm-inline-settings .jini-seg-control { flex-wrap: wrap; width: fit-content; max-width: 100%; }
 .difm-cli-inventory { margin-top: var(--space-5); }
 .difm-cli-inventory .jini-section-head h3 { margin: 0; font-size: var(--text-md); }
 .difm-cli-inventory .jini-section-head p, .difm-cli-scope { margin: 0; color: var(--muted); font-size: var(--text-sm); }
@@ -25,3 +24,6 @@
 .difm-language-settings .jini-settings-language-tile { position: relative; text-align: start; }
 .difm-language-settings input { position: absolute; inline-size: 1px; block-size: 1px; opacity: 0; }
 .difm-language-settings .jini-settings-language-tile:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.difm-font-settings > summary { color: var(--muted); font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; }
+.difm-font-settings[open] > summary { margin-block-end: var(--space-3); }

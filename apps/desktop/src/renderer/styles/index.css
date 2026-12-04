@@ -1,8 +1,5 @@
-/* The design system, in load order. Import this once (styles.css does). See README.md. */
-@import './typography.css';
-@import './tokens.css';
-@import './theme-light.css';
-@import './theme-dark.css';
-@import './color-roles.css';
-@import './jini-bridge.css';
+/* The design system, in load order. Import this once (styles.css does), after the three Jini stylesheets. See README.md. */
+@import './difm-theme.css';
+@import './themes.css';
+@import './jini-components.css';
 @import './base.css';

@@ -53,7 +53,9 @@ export const notificationRequest = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('acknowledge'), token: z.uuid() }),
 ]);
 
-export type NotificationOpen = { token: string; target: NotificationTarget };
+export type NotificationOpen = { token: string } & (
+  { target: NotificationTarget } | { dismiss: true }
+);
 export type NotificationInbox = {
   entries: NotificationEntry<DesktopNotification>[];
   unread: number;

@@ -20,7 +20,7 @@ type Dialog = { type: 'rename' | 'trash'; entry: PdfListEntry };
 const isPdf = (file: File) => file.type === 'application/pdf' || /\.pdf$/iu.test(file.name);
 
 /** Every PDF in Library, refreshed when PDFs, signing drafts or Library items change. */
-function usePdfList({ pdf, library }: Ports) {
+function usePdfList({ pdf, library }: Ports, revision: number) {
   const [entries, setEntries] = useState<PdfListEntry[]>();
   const [error, setError] = useState('');
   useEffect(() => {
@@ -38,7 +38,7 @@ function usePdfList({ pdf, library }: Ports) {
     const stopPdf = pdf.onChanged({ listener: read });
     const stopLibrary = library.onChanged({ listener: read });
     return () => { live = false; stopPdf(); stopLibrary(); };
-  }, [pdf, library]);
+  }, [pdf, library, revision]);
   return { entries, error };
 }
 
@@ -146,7 +146,7 @@ function usePageAction(view: string | undefined) {
   };
 }
 
-function useImports({ pdf, library }: Ports, action: Action) {
+function useImports({ pdf, library }: Ports, action: Action, changed: () => void) {
   const { t, locale } = useFormats();
   const [importing, setImporting] = useState(false);
   /** Only imports switch the drop zone to "Importing PDFs…"; other page actions just disable it. */
@@ -160,12 +160,15 @@ function useImports({ pdf, library }: Ports, action: Action) {
     importWork(async () => {
       const note = skipped ? t(skipped === 1 ? 'Skipped {count} file that is not a PDF.' : 'Skipped {count} files that are not PDFs.', { count: skipped }) : '';
       if (!pdfs.length) return note;
-      return [importMessage(await library.drop({ files: pdfs }), t, locale), note].filter(Boolean).join(' ');
+      const result = await library.drop({ files: pdfs });
+      if (result.imported) changed();
+      return [importMessage(result, t, locale), note].filter(Boolean).join(' ');
     });
   };
   const pick = () => importWork(async () => {
     const added = await pdf.import({});
     if (!added.length) return;
+    changed();
     return t(added.length === 1 ? 'Imported {count} PDF.' : 'Imported {count} PDFs.', { count: added.length.toLocaleString(locale) });
   });
   return { drop, pick, importing };
@@ -244,7 +247,7 @@ function PdfOpen({ id, signRoute, entry, notices, ...tools }: { id: string; sign
       {entry && <EntryTools entry={entry} {...tools} />}
     </header>
     <PageNotices notices={notices} />
-    <Suspense fallback={<p role="status">{t('Loading PDF viewer…')}</p>}><PdfFile key={id} id={id} bridge={tools.ports.pdf} signRoute={signRoute} /></Suspense>
+    <Suspense fallback={<p role="status">{t('Loading PDF viewer…')}</p>}><PdfFile key={id} id={id} title={entry?.name} bridge={tools.ports.pdf} signRoute={signRoute} /></Suspense>
   </section>;
 }
 
@@ -252,9 +255,10 @@ export default function PdfsPage(ports: Ports) {
   const t = useT();
   const hash = usePageHash();
   const id = pdfIdFromHash(hash);
-  const { entries, error } = usePdfList(ports);
+  const [revision, setRevision] = useState(0);
+  const { entries, error } = usePdfList(ports, revision);
   const action = usePageAction(id);
-  const imports = useImports(ports, action);
+  const imports = useImports(ports, action, () => setRevision((current) => current + 1));
   const [query, setQuery] = useState('');
   const [dialog, choose] = useState<Dialog>();
   const tools = { ports, action, choose };
@@ -272,13 +276,13 @@ export default function PdfsPage(ports: Ports) {
       if (!action.busy) imports.drop(Array.from(event.dataTransfer.files));
     }}>
     {id ? <PdfOpen id={id} signRoute={hash.split('?')[0]?.endsWith('/sign') === true} entry={entries?.find((entry) => entry.id === id)} notices={notices} {...tools} /> : <section className="difm-pdfs-list">
-      <PageHeading title={t('PDFs')} description={t('Drop in PDFs to read, fill and sign them. Share a PDF with the assistant to let it work on it.')}
+      <PageHeading title={t('PDFs')} description={t('Drop in PDFs to read, fill and sign them.')}
         actions={<IconButton className="difm-button is-primary difm-pdfs-pick" label={t('Choose PDFs to import')} icon="add-line"
           disabled={action.busy} onClick={imports.pick} />} />
       <PageNotices notices={notices} />
       <DropZone busy={action.busy} importing={imports.importing} pick={imports.pick} drop={imports.drop} />
       <div className="difm-pdfs-filters">
-        <Glyph name="search-line" size={17} />
+        <Glyph name="search-line" size={16} />
         <input type="search" aria-label={t('Search PDFs')} placeholder={t('Search by name')} maxLength={240} value={query}
           onChange={(event) => setQuery(event.target.value)} />
       </div>

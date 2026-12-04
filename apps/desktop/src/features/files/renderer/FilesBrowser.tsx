@@ -87,10 +87,10 @@ function BrowserRow({ row, location, reveal, open, manage, drop, date, folderOnl
   const kind = rowKind(row);
   return <div className="difm-folders-row" data-revealed={row.id.endsWith('/' + reveal) || undefined} draggable
     onDragStart={(event) => startFolderDrag(event, row)}
-    onDragOver={folder ? (event) => acceptFolderDrop(event, folder.id) : undefined}
+    onDragOver={folder ? (event) => acceptFolderDrop(event) : undefined}
     onDrop={folder ? (event) => drop(event, folder.id) : undefined}>
     <button type="button" className="difm-folders-name" data-virtual-focus onClick={() => open(row)} title={location ? `${row.name} · ${location}` : row.name}>
-      <Glyph name={kindIcon(kind)} size={17} /><span>{row.name}</span>
+      <Glyph name={kindIcon(kind)} size={16} /><span>{row.name}</span>
       {location && <small>{location}</small>}
     </button>
     <span className="difm-folders-kind">{kindText(folder, kind, folderOnly, t, number)}</span>

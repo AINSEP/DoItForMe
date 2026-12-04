@@ -1,5 +1,5 @@
 import { useT } from '@jini-ai/ui';
-import { ConfirmDialog, Dialog, type ConfirmDialogProps } from '@jini-ai/ui-kit/react';
+import { ConfirmDialog, type ConfirmDialogProps } from '@jini-ai/ui-kit/react';
 import { useNativeDialog } from '@jini-ai/ui-kit/react/native';
 import { useId, type FormEventHandler, type ReactNode } from 'react';
 import { IconButton } from './IconButton.tsx';
@@ -22,13 +22,11 @@ function IconCloseDialog({ title, className, closeLabel, pending, onClose, child
   </dialog>;
 }
 
-export function WorkspaceDialog({ size = 'medium', iconClose, closeLabel, ...props }: WorkspaceDialogProps) {
+/** Every workspace dialog has a titled header with an X, a scrolling body and a footer for the primary action. */
+export function WorkspaceDialog({ size = 'medium', iconClose: _iconClose, closeLabel, ...props }: WorkspaceDialogProps) {
   const t = useT();
   const label = closeLabel ?? t('Close');
-  const className = `difm-dialog difm-dialog--${size}`;
-  if (iconClose) return <IconCloseDialog {...props} closeLabel={label} className={`${className} difm-dialog--icon-close`} />;
-  return <Dialog open title={props.title} closeLabel={label} pending={props.pending} onClose={() => props.onClose()}
-    className={className} agentHandle={false}>{props.children}</Dialog>;
+  return <IconCloseDialog {...props} closeLabel={label} className={`difm-dialog difm-dialog--${size} difm-dialog--icon-close`} />;
 }
 
 export function DialogForm({ children, actions, onSubmit }: {
@@ -50,4 +48,10 @@ export function WorkspaceConfirmation({ body, cancelLabel, confirmLabel, ...prop
     consequence={props.tone === 'danger' ? t('Cannot be undone.') : undefined}
     cancelLabel={cancel} confirmLabel={confirmLabel} actionAccessibleNames={{ cancel, confirm: confirmLabel }}
     errorLabel={t('The action could not be completed.')} />;
+}
+
+/** The X every one-off modal shows at the top right; the dialog must be positioned (native dialogs are). */
+export function DialogX({ onClose, disabled, label }: { onClose: () => void; disabled?: boolean; label?: string }) {
+  const t = useT();
+  return <IconButton className="difm-icon-button difm-dialog-x" icon="close-line" label={label ?? t('Close')} disabled={disabled} onClick={onClose} />;
 }

@@ -32,29 +32,35 @@
   --fc-page-bg-color: var(--surface);
   --fc-neutral-bg-color: var(--surface-2);
   --fc-neutral-text-color: var(--muted);
-  --fc-today-bg-color: var(--accent-dim);
+  --fc-today-bg-color: var(--hover-bg);
   --fc-button-text-color: var(--fg);
   --fc-button-bg-color: var(--surface-2);
   --fc-button-border-color: var(--border-strong);
   --fc-button-hover-bg-color: var(--surface-3);
   --fc-button-hover-border-color: var(--border-strong);
-  --fc-button-active-bg-color: var(--accent-dim);
-  --fc-button-active-border-color: var(--accent);
+  --fc-button-active-bg-color: var(--seg-active);
+  --fc-button-active-border-color: var(--border-strong);
   --fc-event-text-color: var(--fg);
   --fc-list-event-hover-bg-color: var(--surface-2);
   --fc-now-indicator-color: var(--danger);
   --fc-more-link-bg-color: var(--surface-2);
   --fc-more-link-text-color: var(--fg);
-  --fc-highlight-color: var(--accent-dim);
+  --fc-highlight-color: var(--hover-bg);
   --fc-small-font-size: var(--text-sm);
 }
 .difm-calendar-grid .fc-toolbar { flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
 .difm-calendar-grid .fc .fc-toolbar.fc-header-toolbar { margin-block-end: var(--space-3); }
 .difm-calendar-grid .fc .fc-toolbar-title { font: var(--card-title); }
-.difm-calendar-grid .fc .fc-button { font: var(--font-label); min-block-size: var(--control-size-sm); }
+.difm-calendar-grid .fc .fc-button { font: var(--font-label); font-size: var(--text-xs); min-block-size: var(--control-size-sm); padding-block: 0; border-radius: var(--r-sm); box-shadow: none; }
+.difm-calendar-grid .fc .fc-button-group > .fc-button:not(:first-child) { border-start-start-radius: 0; border-end-start-radius: 0; }
+.difm-calendar-grid .fc .fc-button-group > .fc-button:not(:last-child) { border-start-end-radius: 0; border-end-end-radius: 0; }
+.difm-calendar-grid .fc a { color: inherit; text-decoration: none; }
+.difm-calendar-grid .fc .fc-col-header-cell-cushion { padding-block: var(--space-2); color: var(--faint); font-size: var(--text-xs); font-weight: var(--weight-medium); }
+.difm-calendar-grid .fc .fc-daygrid-day-number { padding: var(--space-1-5) var(--space-2); color: var(--muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.difm-calendar-grid .fc .fc-day-today .fc-daygrid-day-number { color: var(--fg); font-weight: var(--weight-semibold); }
+.difm-calendar-grid .fc .fc-scrollgrid { border-color: var(--border); }
 .difm-calendar-grid .fc .fc-daygrid-day { block-size: var(--space-16); }
 .difm-calendar-grid .fc .fc-day-other .fc-daygrid-day-top { opacity: 1; }
-.difm-calendar-grid .fc .fc-day-other .fc-daygrid-day-number { color: var(--muted); }
 .difm-calendar-grid .fc-theme-standard .fc-popover { background: var(--surface); color: var(--fg); }
 .difm-calendar-grid:has(.fc-more-popover) { overflow: visible; }
 .difm-calendar-grid .fc .fc-more-popover { max-inline-size: min(24rem, calc(100vw - 2 * var(--space-3))); }
@@ -67,15 +73,17 @@
   box-shadow: none;
 }
 .difm-calendar-grid .fc .fc-button[aria-pressed='true'] {
-  color: var(--selected-text-on-tint);
-  background: var(--accent-dim);
-  border-color: var(--accent);
+  color: var(--fg);
+  background: var(--seg-active);
+  border-color: var(--border-strong);
 }
 .difm-calendar-source-task { --calendar-source: var(--calendar-task); }
 .difm-calendar-source-schedule { --calendar-source: var(--calendar-schedule); }
 .difm-calendar-source-google { --calendar-source: var(--calendar-google); }
 .difm-calendar .fc .fc-event {
-  --fc-event-border-color: var(--calendar-source);
+  --fc-event-border-color: transparent;
+  border-radius: var(--r-xs);
+  border-inline-start: 2px solid var(--calendar-source);
   --fc-event-bg-color: color-mix(in srgb, var(--calendar-source) 16%, var(--surface));
   --fc-event-text-color: var(--fg);
   --fc-event-dot-color: var(--calendar-source);
@@ -83,11 +91,12 @@
 }
 .difm-calendar .fc .fc-event .fc-event-main { color: var(--fg); }
 .difm-calendar .fc-list-event-dot { border-color: var(--calendar-source); }
-.difm-calendar .fc .fc-event-title { font-weight: 600; }
+.difm-calendar .fc .fc-event-title { font-weight: var(--weight-medium); }
 .difm-calendar .fc-daygrid-event .fc-event-title { text-overflow: ellipsis; }
-.difm-calendar-tabs { padding: var(--space-2); border-block-end: var(--border-width) solid var(--border); }
-.difm-calendar-tabs button { flex: 1; }
-.difm-calendar-tabs button[aria-selected='true'] { background: var(--accent-dim); color: var(--selected-text-on-tint); }
+.difm-calendar-tabs { gap: 2px; margin: var(--space-2); padding: 2px; background: var(--surface-2); border: var(--border-width) solid var(--border); border-radius: var(--r-sm); }
+.difm-calendar-tabs button { flex: 1; min-block-size: 24px; padding: 0 var(--space-2-5); border: var(--border-width) solid transparent; border-radius: var(--r-xs); background: transparent; color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-medium); cursor: pointer; }
+.difm-calendar-tabs button:hover { color: var(--fg); }
+.difm-calendar-tabs button[aria-selected='true'] { background: var(--seg-active); border-color: var(--border); color: var(--fg); }
 .difm-calendar-panel-content { padding: var(--space-3); max-block-size: max(40dvh, calc(var(--space-16) * 6)); overflow: auto; }
 .difm-calendar-panel-content p, .difm-calendar-notice {
   margin: 0;
@@ -119,12 +128,13 @@
   inline-size: 100%;
   text-align: start;
   padding: var(--space-2);
-  color: var(--fg);
-  background: var(--surface-2);
   border: var(--border-width) solid var(--border);
   border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
 }
-.difm-calendar-entry-list button:hover { background: var(--surface-3); }
+.difm-calendar-entry-list button:hover { background: var(--hover-bg); border-color: var(--border-strong); }
 .difm-calendar-entry-text { display: grid; min-inline-size: 0; gap: var(--space-0-5); overflow-wrap: anywhere; }
 .difm-calendar-entry-text small { color: var(--muted); }
 .difm-calendar-details { display: grid; gap: var(--space-2); overflow-wrap: anywhere; }

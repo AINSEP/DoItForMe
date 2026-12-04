@@ -49,6 +49,7 @@ const phoneCommands = new Set(['web.fetch', 'integration.listTools', 'integratio
 const pluginReads = new Set(['plugin.search', 'plugin.describe', 'plugin.readFile', 'plugin.readNotes', 'plugin.load', 'plugin.searchLocal', 'skill.read']);
 const backgroundReads = new Set([...pluginReads, 'library.search', 'library.get']);
 const scheduledScheduleCommands = new Set(['schedule.history', 'schedule.openRun']);
+const notificationInboxCommands = new Set(['notification.inbox', 'notification.open', 'notification.read', 'notification.retry', 'notification.setOpen']);
 const historyCommands = new Set(['activity.list', 'undo.target']);
 
 function isBackground(scope: DesktopRunScope) {
@@ -76,6 +77,7 @@ function restrictedRun(scope: DesktopRunScope, id: string, info: CommandInfo) {
 const restrictedToOtherRuns = (id: string) => id === 'phone.saveAttachment' || (id.startsWith('taskRun.') && taskTurnCommands.has(id));
 
 function desktopContextAvailable(scope: DesktopRunScope, id: string) {
+  if (notificationInboxCommands.has(id)) return Boolean(scope.pageContext && isInteractiveChat(scope));
   return id !== 'get_page_context' || Boolean(scope.pageContext);
 }
 
@@ -153,6 +155,9 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'sidebar.list': 'read sidebar navigation section page order identifiers',
   'sidebar.move': 'reorder rearrange sidebar navigation move Files above Tasks Work Office Custom drag sort before after',
   'sidebar.reset': 'restore reset default sidebar section page ordering',
+  'notification.inbox': 'recent notifications unread alerts bell',
+  'notification.read': 'mark notifications read clear unread count',
+  'notification.setOpen': 'open close show hide notification bell popover',
   'notification.save': 'turn notifications on off alerts quiet hours do not disturb',
   'notification.test': 'show notification bell send test alert demo preview immediately',
   'visualization.change': 'edit rename delete remove restore duplicate pin saved chart graph playground',

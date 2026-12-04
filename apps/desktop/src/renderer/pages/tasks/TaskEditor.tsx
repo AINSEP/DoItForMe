@@ -3,6 +3,7 @@ import { diagnostic } from '../../i18n/diagnostics.ts';
 import { useI18n, useT } from '@jini-ai/ui';
 import { pluginTranslator, usePluginText } from '../../i18n/plugin-text.ts';
 import { useState, type FormEvent } from 'react';
+import { Disclosure } from '../../components/Disclosure.tsx';
 import { DialogForm, WorkspaceDialog } from '../../components/WorkspaceDialog.tsx';
 import { taskStatuses, todoTypeId, type ListedTaskType, type Task, type TaskStatus, type TasksBridge } from '../../../contracts/tasks.ts';
 import { displayStatus } from './TaskBoard.tsx';
@@ -30,25 +31,39 @@ function CustomField({ field, task, type }: { field: ListedTaskType['fields'][nu
   </label>;
 }
 
+function StatusEvidence({ status, task }: { status: TaskStatus; task: Task | undefined }) {
+  const t = useT();
+  if (status === 'skipped') return <label className="difm-task-wide">{t('Reason for skipping')}
+    <textarea name="reason" required maxLength={16000} rows={3} defaultValue={task?.reason ?? ''} />
+  </label>;
+  if (status === 'submitted') return <label className="difm-task-wide">{t('Submission confirmation')}
+    <textarea name="evidence" required maxLength={16000} rows={3} defaultValue={task?.evidence ?? ''}
+      placeholder={t('Confirmation URL, reference number, or screenshot reference')} />
+  </label>;
+  return null;
+}
+
+const essentialFieldKeys = new Set(['priority', 'due-date']);
+
 function TaskEditorFields({ type, task, status, onStatus }: {
   type: ListedTaskType; task: Task | undefined; status: TaskStatus; onStatus: (status: TaskStatus) => void;
 }) {
   const t = useT();
   const typeText = usePluginText(type.i18n);
+  const essential = type.fields.filter(({ key, required }) => required || essentialFieldKeys.has(key));
+  const more = type.fields.filter((field) => !essential.includes(field));
+  const filled = more.some(({ key }) => task?.fields[key]) || Boolean(task?.sourceUrl);
   return <>
     <label className="difm-task-wide">{t('Title')}<input name="title" required maxLength={120} data-jini-autofocus defaultValue={task?.title} /></label>
-    <label>{t('Status')}<select value={status} onChange={(event) => onStatus(event.target.value as TaskStatus)}>
-      {taskStatuses.map((status) => <option key={status} value={status}>{typeText(displayStatus({ status, type }))}</option>)}
-    </select></label>
-    <label>{t('Source URL')}<input name="url" type="url" maxLength={4000} defaultValue={task?.sourceUrl ?? ''} /></label>
-    {type.fields.map((field) => <CustomField key={field.key} field={field} task={task} type={type} />)}
-    {status === 'skipped' && <label className="difm-task-wide">{t('Reason for skipping')}
-      <textarea name="reason" required maxLength={16000} rows={3} defaultValue={task?.reason ?? ''} />
-    </label>}
-    {status === 'submitted' && <label className="difm-task-wide">{t('Submission confirmation')}
-      <textarea name="evidence" required maxLength={16000} rows={3} defaultValue={task?.evidence ?? ''}
-        placeholder={t('Confirmation URL, reference number, or screenshot reference')} />
-    </label>}
+    {essential.map((field) => <CustomField key={field.key} field={field} task={task} type={type} />)}
+    <Disclosure defaultOpen={filled || status !== 'new'}>
+      <label>{t('Status')}<select value={status} onChange={(event) => onStatus(event.target.value as TaskStatus)}>
+        {taskStatuses.map((status) => <option key={status} value={status}>{typeText(displayStatus({ status, type }))}</option>)}
+      </select></label>
+      <label>{t('Source URL')}<input name="url" type="url" maxLength={4000} defaultValue={task?.sourceUrl ?? ''} /></label>
+      {more.map((field) => <CustomField key={field.key} field={field} task={task} type={type} />)}
+      <StatusEvidence status={status} task={task} />
+    </Disclosure>
   </>;
 }
 

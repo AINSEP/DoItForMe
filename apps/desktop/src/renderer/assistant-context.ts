@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { AssistantContext, AssistantObject } from '../contracts/assistant-context.ts';
 import { readViewerContext } from '../features/files/renderer/index.ts';
+import { capturePageContext } from '../features/first-call/renderer/index.ts';
 import { currentOfficeId } from './pages/office/routes.ts';
 import { currentViewId } from './views/routes.ts';
 
@@ -15,6 +16,7 @@ const subscribe = (listener: () => void) => {
 const snapshot = (hash = location.hash) => active?.hash === hash ? active.object : undefined;
 
 export function selectAssistantObject(object: AssistantObject) {
+  object = { ...object, title: object.title.trim().slice(0, 160) || object.kind };
   if (active?.hash === location.hash && JSON.stringify(active.object) === JSON.stringify(object)) return;
   active = { hash: location.hash, object };
   emit();
@@ -43,5 +45,8 @@ export function assistantContextAt(hash: string): AssistantContext {
 
 export function currentAssistantContext() {
   const context = assistantContextAt(location.hash);
-  return { activeViewId: currentViewId(), activeOfficeId: currentOfficeId() ?? readViewerContext(location.hash)?.active?.officeId, assistantContext: context };
+  const pageContext = capturePageContext(context, readViewerContext(location.hash));
+  const workspace = pageContext.workspace && { ...pageContext.workspace, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+  return { activeViewId: currentViewId(), activeOfficeId: currentOfficeId() ?? workspace?.viewer?.active?.officeId,
+    assistantContext: context, workspace, pageContext };
 }

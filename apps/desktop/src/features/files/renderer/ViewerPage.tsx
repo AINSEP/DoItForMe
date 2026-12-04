@@ -13,6 +13,7 @@ import type { FileEntry, FilesView } from '../contracts/index.ts';
 import { FilePreview, type ViewerEditors } from './FilePreview.tsx';
 import { ImageReview, ItemReferences, ScanControls } from './LibraryDetails.tsx';
 import { LabelsEditor } from './LabelsEditor.tsx';
+import { fileTypeLabel } from './file-type-label.ts';
 import { folderPath, kindIcon } from './files-model.ts';
 import { useFilesSnapshot, type FilesPorts } from './use-files.ts';
 import { useFilesView } from './use-files-page.ts';
@@ -28,8 +29,7 @@ type OpenFile = Pick<Props, 'ports' | 'tasks' | 'conversations'> & { entry: File
 function Metadata({ entry, folder }: { entry: FileEntry; folder: string }) {
   const { t, locale } = useFormats();
   return <dl className="difm-file-viewer-meta">
-    <dt>{t('Kind')}</dt><dd>{t(entry.kind)}</dd>
-    {entry.mime && <><dt>{t('File type')}</dt><dd>{entry.mime}</dd></>}
+    <dt>{t('Type')}</dt><dd>{t(fileTypeLabel(entry.mime) ?? entry.kind)}</dd>
     {entry.size !== undefined && <><dt>{t('Size')}</dt><dd>{formatSize({ size: entry.size }, locale)}</dd></>}
     {entry.modified !== undefined && <><dt>{t('Date modified')}</dt><dd>{new Date(entry.modified).toLocaleString(locale)}</dd></>}
     <dt>{t('Folder')}</dt><dd>{folder}</dd>
@@ -123,10 +123,10 @@ function useViewerLibraryItem({ ports: { library }, entry }: Pick<OpenFile, 'ent
   return useLibraryQuery({ bridge: library, read })?.data ?? undefined;
 }
 
-function useMediaSelection(entry: FileEntry) {
+function useFileSelection(entry: FileEntry) {
   useEffect(() => {
-    if (entry.preview !== 'image') return;
-    const model = { id: entry.id, title: entry.name, kind: 'media' as const };
+    if (['pdf', 'document', 'sheet', 'deck', 'board', 'page'].includes(entry.preview)) return;
+    const model = { id: entry.id, title: entry.name, kind: entry.preview === 'image' ? 'media' as const : 'file' as const };
     selectAssistantObject(model);
     return () => clearAssistantObject(model.id, model.kind);
   }, [entry.preview, entry.id, entry.name]);
@@ -157,8 +157,11 @@ function Inspector({ file, section, choose, action, item, download }: {
   const folders = snapshot?.folders ?? [];
   const folder = folderPath(folders, entry.folderId).map(({ name }) => name).join(' / ') || t('No folder');
   return <aside className="difm-file-viewer-inspector" aria-label={t('File details')}>
-    <TabBar tabs={[{ id: 'details', label: t('Details') }, { id: 'tags', label: t('Labels') }, { id: 'actions', label: t('Actions') }]}
-      activeId={section} ariaLabel={t('File details')} onChange={(id) => choose(id as FilesView['inspector'])} />
+    <div className="difm-file-viewer-inspector-head">
+      <TabBar tabs={[{ id: 'details', label: t('Details') }, { id: 'tags', label: t('Labels') }, { id: 'actions', label: t('Actions') }]}
+        activeId={section} ariaLabel={t('File details')} onChange={(id) => choose(id as FilesView['inspector'])} />
+      <IconButton icon="close-line" label={t('Close details panel')} className="difm-icon-button difm-file-viewer-inspector-close" onClick={() => choose('hidden')} />
+    </div>
     <div className="difm-file-viewer-inspector-body" role="tabpanel" aria-label={t(section === 'details' ? 'Details' : section === 'tags' ? 'Labels' : 'Actions')}>
       {section === 'details' && <>
         <Metadata entry={entry} folder={folder} />
@@ -177,7 +180,7 @@ function OpenViewer({ file, session, editors, back }: { file: OpenFile; session:
   const item = useViewerLibraryItem(file);
   const { preferences: { inspector }, update } = useFilesView(ports.files);
   const copy = useSignedCopy(ports, entry);
-  useMediaSelection(entry);
+  useFileSelection(entry);
   const choose = (section: FilesView['inspector']) => void action.run({ work: () => update({ inspector: section }) });
   const download = () => void action.run({ work: async () => {
     if (await ports.files.request({ type: 'download', key: entry.key })) return 'Copy saved.';
@@ -192,7 +195,7 @@ function OpenViewer({ file, session, editors, back }: { file: OpenFile; session:
       {copy && <button type="button" className="difm-button" onClick={() => void action.run({ work: async () => {
         await ports.files.request({ type: 'open', key: `library:${copy}`, folderId: session.folderId });
       } })}>{t('Open the signed copy')}</button>}
-      <IconButton icon="side-bar-line" label={t('File details')} aria-pressed={inspector !== 'hidden'}
+      <IconButton icon="side-bar-line" label={t(inspector === 'hidden' ? 'Show file details' : 'Hide file details')} aria-pressed={inspector !== 'hidden'}
         onClick={() => choose(inspector === 'hidden' ? 'details' : 'hidden')} />
     </header>
     {action.error && <p role="alert" className="difm-file-viewer-notice">{t(action.error)}</p>}

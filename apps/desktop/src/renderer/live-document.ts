@@ -1,4 +1,3 @@
-import { capturePageContext } from '../features/first-call/renderer/index.ts';
 import { waitForLiveEditor } from '../features/office-session/renderer/index.ts';
 import { currentAssistantContext } from './assistant-context.ts';
 import type { EditorAddress } from '../contracts/embedded-editors.ts';
@@ -29,7 +28,7 @@ async function exportDeck(token: string, operation: DeckRenderOperation): Promis
 
 async function runOperation(token: string, operation: TimedLiveDocumentOperation, editorHash: string, signal: AbortSignal): Promise<LiveDocumentCall> {
   if (operation.type === 'context') {
-    const snapshot = capturePageContext(currentAssistantContext().assistantContext);
+    const snapshot = currentAssistantContext().pageContext;
     return { type: 'context-reply', token, snapshot };
   }
   if (operation.type === 'exportDeck') return exportDeck(token, operation);

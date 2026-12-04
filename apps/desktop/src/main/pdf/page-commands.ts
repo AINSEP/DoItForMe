@@ -33,7 +33,7 @@ export function registerPdfPageCommands({ registry, library, catalog, items, req
   registerAction(registry, {
     id: 'pdf.list', input: listInput, risk: 'read',
     description: 'List PDFs on the Office › PDFs page with page counts, dates and signing progress (fields placed and still pending). ' +
-      'The assistant sees PDFs the user shared with it, plus PDFs attached to or created in this chat.',
+      'The assistant sees the open PDF, shared PDFs and PDFs attached to or created in this chat.',
     apply: ({ query }, caller) => catalog.list({ query, include: ({ id }) => mayUse(caller, id) }),
   });
   registerAction(registry, {

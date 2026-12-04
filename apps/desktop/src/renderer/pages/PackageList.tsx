@@ -48,10 +48,30 @@ export function useInstalledPackages({ bridge }: { bridge: PluginBridge | undefi
   return { packages, error, busy, run };
 }
 
+type McpServer = InstalledPackage['mcpServers'][number];
+
+/** Hosted MCP servers a person can connect (stdio and HTTP). Servers that run from a local entry are internal. */
+function remoteServers(plugin: InstalledPackage) {
+  return plugin.mcpServers.filter(({ localEntry }) => !localEntry);
+}
+
+/** One plain server with no setup card: its Connect button sits in the plugin row itself. */
+function inlineServer(plugin: InstalledPackage): McpServer | undefined {
+  const [only, ...rest] = remoteServers(plugin);
+  return only && !rest.length && only.config && !only.connectCard ? only : undefined;
+}
+
+function connectServer({ bridge, plugin, name, run }: RowPorts & { name: string }) {
+  run(async () => {
+    await bridge.connect({ id: plugin.id, server: name });
+    location.hash = '/integrations';
+  });
+}
+
 function PluginMcpServers({ plugin, bridge, run, busy }: RowPorts) {
   const t = useT();
-  const servers = plugin.mcpServers.filter(({ localEntry }) => !localEntry);
-  if (!servers.length) return null;
+  const servers = remoteServers(plugin);
+  if (!servers.length || inlineServer(plugin)) return null;
   return <div className="difm-plugin-servers">
     <strong>{t('MCP servers')}</strong>
     {servers.map((server) => <PluginServer key={server.name} server={server} plugin={plugin} busy={busy} run={run} bridge={bridge} />)}
@@ -59,14 +79,11 @@ function PluginMcpServers({ plugin, bridge, run, busy }: RowPorts) {
   </div>;
 }
 
-function PluginServer({ server, plugin, busy, run, bridge }: RowPorts & { server: InstalledPackage['mcpServers'][number] }) {
+function PluginServer({ server, plugin, busy, run, bridge }: RowPorts & { server: McpServer }) {
   const t = useT();
   const pluginText = usePluginText(plugin.i18n);
   const { name, config, connectCard } = server;
-  const connect = () => run(async () => {
-    await bridge.connect({ id: plugin.id, server: name });
-    location.hash = '/integrations';
-  });
+  const connect = () => connectServer({ plugin, bridge, busy, run, name });
   if (connectCard) return <PluginConnectCard title={pluginText(connectCard.title)} description={pluginText(connectCard.description)} id={`${plugin.id}-${name}-connect`} enabled={plugin.enabled}
     busy={busy} connect={connect} />;
   return <div className="difm-plugin-server">
@@ -82,6 +99,18 @@ type RowPorts = { plugin: InstalledPackage; bridge: PluginBridge; busy: boolean;
 function computerUseBridge(plugin: InstalledPackage) {
   if (!plugin.bundled || !plugin.contributions?.computerUse) return undefined;
   return readBridge({ win: window })?.computerUse;
+}
+
+function InlinePluginConnect(ports: RowPorts) {
+  const t = useT();
+  const { plugin, busy } = ports;
+  const server = inlineServer(plugin);
+  if (!server) return null;
+  return <button type="button" className="difm-button" disabled={busy || !plugin.enabled}
+    title={plugin.enabled ? undefined : t('Enable this plugin to connect its servers.')}
+    onClick={() => connectServer({ ...ports, name: server.name })}>
+    {server.config?.transport === 'stdio' ? t('Run and connect') : t('Connect')}
+  </button>;
 }
 
 function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void }) {
@@ -102,14 +131,18 @@ function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void 
         </div>
       </div>
       <div className="jini-plugin-row-actions">
+        <span className="difm-status-pill" data-on={plugin.enabled}>{plugin.enabled ? t('Enabled') : t('Disabled')}</span>
+        <InlinePluginConnect {...ports} />
         <button type="button" className="jini-plugin-icon-btn" aria-label={t('Details for {v1}', { v1: pluginText(plugin.name) })} title={t('Plugin details')}
           onClick={onInspect}><Glyph name="eye-line" /></button>
         <ToggleSwitch label={t('Enable {v1}', { v1: pluginText(plugin.name) })} checked={plugin.enabled} disabled={busy}
           onChange={(enabled) => run(() => bridge.toggle({ id: plugin.id, enabled }))} />
       </div>
     </div>
-    {computerUse && <ComputerUseSettings bridge={computerUse} />}
-    <PluginRuntimeUsage id={plugin.id} />
+    <div className="difm-package-extras">
+      {computerUse && <ComputerUseSettings bridge={computerUse} />}
+      <PluginRuntimeUsage id={plugin.id} />
+    </div>
     <PluginMcpServers {...ports} />
   </li>;
 }
@@ -143,7 +176,16 @@ export function PackageList({ bridge, family, downloaded, includeAgentPlugins }:
   const [query, setQuery] = useState('');
   const rows = packages?.filter((plugin) => (includeAgentPlugins || plugin.family === family) && matchesPackage(plugin, query));
   return <div className="difm-package-panel" aria-busy={busy}>
-    <label>{t('Search plugins')} <input type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} /></label>
+    <div className="difm-package-toolbar">
+      <label className="difm-search">
+        <Glyph name="search-line" />
+        <input type="search" aria-label={t('Search plugins')} placeholder={t('Search plugins')} value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
+      </label>
+      <button type="button" className="difm-button is-primary"
+        onClick={() => { location.hash = `/${family === 'agent' ? 'agent-plugins' : 'plugins'}?tab=add`; }}>
+        <Glyph name="add-line" />{t('Add a plugin')}
+      </button>
+    </div>
     <PackageStatus error={error} loading={!packages} />
     {rows?.length === 0 && (query.trim() ? <p>{t('No matching plugins.')}</p> : <NoPackages family={family} downloaded={downloaded} />)}
     {!!rows?.length && <ul className="difm-package-list">

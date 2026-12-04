@@ -1,12 +1,13 @@
 .difm-memory-page { gap: var(--space-4); }
-.difm-memory-filters { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3) var(--space-5); }
-.difm-memory-filters label, .difm-memory-editor label { display: grid; gap: var(--space-1); font-size: var(--text-sm); font-weight: 600; }
+.difm-memory-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); }
+.difm-memory-filters > input[type='search'] { flex: 1 1 200px; max-width: 420px; }
+.difm-memory-filters label, .difm-memory-editor label { display: grid; gap: var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-medium); }
 .difm-memory-filters label { flex: 1 1 200px; max-width: 420px; }
 .difm-memory-page :is(input, select, textarea) { min-width: 0; }
 .difm-memory-page textarea { resize: vertical; }
 .difm-memory-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1-5); }
 .difm-memory-actions [aria-pressed='true'] {
-  background: var(--accent-dim); color: var(--selected-text); border-color: var(--border-strong);
+  background: var(--selected-bg); color: var(--selected-text); border-color: var(--border-strong);
 }
 .difm-memory-item, .difm-memory-editor { display: grid; gap: var(--space-3); }
 .difm-memory-editor { max-width: 680px; }

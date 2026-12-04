@@ -1,0 +1,64 @@
+/*
+ * Jini components that read their own variable names (chat pane, MCP-UI, install card) are pointed
+ * at DIFM's roles, which in turn come from `--jini-*` (see themes.css). The root `--jini-*` tokens
+ * themselves are NOT redefined here: difm-theme.css is the source.
+ */
+:root { --difm-chat-border: var(--border); --difm-chat-border-strong: var(--border-strong); }
+
+/* Jini's chat pane sets its own palette on .jini-chat-pane, so map it on the same element. */
+.difm-chat .jini-chat-pane, .jini-runtime-popover.jini-runtime-popover {
+  --jini-chat-bg: var(--surface);
+  --jini-chat-panel: var(--surface);
+  --jini-chat-text: var(--fg);
+  --jini-chat-text-strong: var(--fg);
+  --jini-chat-muted: var(--muted);
+  --jini-chat-faint: var(--faint);
+  --jini-chat-border: var(--difm-chat-border);
+  --jini-chat-border-soft: var(--difm-chat-border);
+  --jini-chat-border-strong: var(--difm-chat-border-strong);
+  --jini-chat-subtle: var(--surface-2);
+  --jini-chat-accent: var(--accent);
+  --jini-chat-accent-soft: var(--accent-dim);
+  --jini-chat-danger: var(--danger);
+  --jini-chat-radius: var(--radius);
+  --jini-chat-radius-lg: var(--r-lg);
+  --jini-chat-popover-shadow: var(--shadow-md);
+  --jini-chat-user-bubble: var(--surface-3);
+  --jini-chat-user-bubble-ink: var(--fg);
+  --jini-chat-font-body: var(--font-ui);
+  --jini-chat-font-mono: var(--font-mono);
+}
+
+/* MCP-UI copies these values into an isolated document with a neutral color scheme. */
+:root[data-theme='dark'] .difm-chat [data-mcpui-host] {
+  --jini-bg: var(--jini-theme-dark-bg);
+  --jini-surface: var(--jini-theme-dark-surface);
+  --jini-text: var(--jini-theme-dark-text);
+  --jini-muted: var(--jini-theme-dark-muted);
+  --jini-border: var(--jini-theme-dark-border);
+  --jini-primary: var(--jini-theme-dark-primary);
+  --jini-primary-ink: var(--jini-theme-dark-primary-ink);
+  --jini-danger: var(--jini-theme-dark-danger);
+}
+
+/* Jini admin cards (install tab card) read their own --jini-admin-* names. */
+.jini-install-tab-card {
+  --jini-admin-space-2: var(--space-2);
+  --jini-admin-space-3: var(--space-3);
+  --jini-admin-space-4: var(--space-4);
+  --jini-admin-border: var(--border);
+  --jini-admin-border-strong: var(--border-strong);
+  --jini-admin-r-md: var(--r-md);
+  --jini-admin-r-sm: var(--r-sm);
+  --jini-admin-surface-2: var(--surface-2);
+  --jini-admin-surface-3: var(--surface-3);
+  --jini-admin-fg: var(--fg);
+  --jini-admin-fg-2: var(--fg-2);
+  --jini-admin-muted: var(--muted);
+  --jini-admin-accent: var(--accent);
+  --jini-admin-text-sm: var(--text-sm);
+  --jini-admin-danger: var(--danger);
+  --jini-admin-danger-bg: var(--danger-soft);
+  --jini-admin-ok: var(--success);
+  --jini-admin-ok-bg: var(--success-soft);
+}

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type PointerEvent, type RefObject } from 'react';
+import { useCallback, useState, type RefObject } from 'react';
 import { useT } from '@jini-ai/ui';
 import { Glyph } from './IconButton.tsx';
 import { assistantCorner } from '../../contracts/assistant-context.ts';
@@ -17,12 +17,7 @@ export function useAssistantCorner() {
   });
   const apply = useCallback((value: Corner) => { rememberAssistantPosition(value); setCorner(value); }, []);
   const move = (corner: Corner) => { void invoke('assistant.move', { corner }); };
-  return { corner, move, apply };
-}
-
-function destination(frame: HTMLElement, { clientX, clientY }: PointerEvent): Corner {
-  const { left, top, width, height } = frame.getBoundingClientRect();
-  return corners[(clientY > top + height / 2 ? 2 : 0) + (clientX > left + width / 2 ? 1 : 0)]!;
+  return { corner, side: corner.endsWith('left') ? 'left' : 'right', move, apply };
 }
 
 function moveByKey(event: React.KeyboardEvent, placement: ReturnType<typeof useAssistantCorner>, button: RefObject<HTMLButtonElement | null>) {
@@ -34,48 +29,20 @@ function moveByKey(event: React.KeyboardEvent, placement: ReturnType<typeof useA
   requestAnimationFrame(() => button.current?.focus());
 }
 
-export function AssistantLauncher({ button, open, toggle, placement }: {
-  button: RefObject<HTMLButtonElement | null>; open: boolean; toggle: () => void; placement: ReturnType<typeof useAssistantCorner>;
+/**
+ * The assistant switch lives in the app toolbar, next to notifications, so it never floats over page content.
+ * Alt+Left / Alt+Right moves the assistant panel to the other side of the page.
+ */
+export function AssistantLauncher({ button, open, toggle, placement, hidden }: {
+  hidden?: boolean; button: RefObject<HTMLButtonElement | null>; open: boolean; toggle: () => void; placement: ReturnType<typeof useAssistantCorner>;
 }) {
   const t = useT();
-  const start = useRef<{ x: number; y: number }>(null);
-  const suppressClick = useRef(false);
-  const [drag, setDrag] = useState<{ x: number; y: number }>();
   const label = t(open ? 'Hide assistant' : 'Open assistant');
-  return <div className="difm-assistant-strip" data-side={placement.corner.endsWith('left') ? 'left' : 'right'}>
-    <button ref={button} type="button" className="difm-assistant-fab" aria-label={label}
-      title={label + ' (' + assistantShortcut + ') · ' + t('Drag to move')}
-      aria-keyshortcuts="Meta+K Control+K" aria-expanded={open} aria-controls={assistantId}
-      onKeyDown={(event) => moveByKey(event, placement, button)}
-      onPointerDown={(event) => {
-        if (event.button !== 0) return;
-        suppressClick.current = false;
-        start.current = { x: event.clientX, y: event.clientY };
-        event.currentTarget.setPointerCapture(event.pointerId);
-      }}
-      onPointerMove={(event) => {
-        const origin = start.current;
-        if (!origin || Math.hypot(event.clientX - origin.x, event.clientY - origin.y) < 6 && !drag) return;
-        suppressClick.current = true;
-        setDrag({ x: event.clientX, y: event.clientY });
-      }}
-      onPointerUp={(event) => {
-        start.current = null;
-        setDrag(undefined);
-        const frame = event.currentTarget.closest<HTMLElement>('.difm-page-frame');
-        if (!suppressClick.current || !frame) return;
-        placement.move(destination(frame, event));
-        requestAnimationFrame(() => button.current?.focus());
-      }}
-      onPointerCancel={() => { start.current = null; setDrag(undefined); }}
-      onClick={() => {
-        if (suppressClick.current) { suppressClick.current = false; return; }
-        toggle();
-      }}>
-      <Glyph name={open ? 'close-line' : 'sparkling-2-line'} size={21} />
-    </button>
-    {drag && <span className="difm-assistant-fab difm-assistant-drag" aria-hidden="true" style={{ left: drag.x, top: drag.y }}>
-      <Glyph name="sparkling-2-line" size={21} />
-    </span>}
-  </div>;
+  if (hidden) return null;
+  return <button ref={button} type="button" className="difm-icon-button difm-assistant-toggle"
+    aria-label={label} title={label + ' (' + assistantShortcut + ')'}
+    aria-keyshortcuts="Meta+K Control+K" aria-expanded={open} aria-controls={assistantId}
+    onKeyDown={(event) => moveByKey(event, placement, button)} onClick={toggle}>
+    <Glyph name="sparkling-2-line" size={16} />
+  </button>;
 }

@@ -1,5 +1,6 @@
 import { contextEntity, libraryFilters, pageContextSnapshot, type ContextEntity, type LibraryFilters, type PageContextSnapshot } from '../contracts/index.ts';
-import type { AssistantContext } from '../../../contracts/assistant-context.ts';
+import { assistantContext, type AssistantContext } from '../../../contracts/assistant-context.ts';
+import type { ViewerContext } from '../../files/contracts/index.ts';
 import { readWorkspaceContext } from '../../../contracts/workspace-context.ts';
 
 const attributes = {
@@ -31,15 +32,19 @@ function insideScrollContainer(element: Element, bounds: Pick<DOMRect, 'left' | 
   return true;
 }
 
+function selectedEntityElement(root: ParentNode) {
+  const selections = [...root.querySelectorAll(`[${attributes.selected}]`)].reverse();
+  return selections.find((element) => element.getAttribute(attributes.entity)?.startsWith('{"kind":"pdf-field",'))
+    ?? selections[0];
+}
+
 function readEntities(root: ParentNode) {
   const entities: ContextEntity[] = [];
   const seen = new Set<string>();
-  const selections = [...root.querySelectorAll(`[${attributes.selected}]`)].reverse();
-  const selected = selections.find((element) => element.getAttribute(attributes.entity)?.startsWith('{"kind":"pdf-field",') && inViewport(element))
-    ?? selections.find(inViewport);
+  const selected = selectedEntityElement(root);
   const targets = root.querySelectorAll(`[${attributes.entity}]`);
   for (const target of selected ? [selected, ...targets] : targets) {
-    if (!inViewport(target)) continue;
+    if (target !== selected && !inViewport(target)) continue;
     const parsed = contextEntity.safeParse(JSON.parse(target.getAttribute(attributes.entity) ?? 'null'));
     if (!parsed.success) continue;
     const entity = parsed.data;
@@ -56,20 +61,21 @@ function routeForHash(hash: string) {
   const [path, raw] = hash.replace(/^#\/?/u, '').split('?', 2);
   const query = new URLSearchParams(raw);
   const params = new URLSearchParams();
-  for (const key of ['id', 'task', 'phoneRun', 'view', 'chart', 'run', 'tab', 'type', 'status', 'layout', 'panel', 'offset', 'queue', 'item']) {
+  for (const key of ['id', 'task', 'phoneRun', 'view', 'chart', 'run', 'tab', 'type', 'status', 'layout', 'panel', 'offset', 'queue', 'folder', 'item']) {
     const value = query.get(key);
-    if (value && /^[\w-]{1,80}$/u.test(value)) params.set(key, value);
+    if (value && /^[\w:-]{1,80}$/u.test(value)) params.set(key, value);
   }
-  return '#/' + (path || 'chat') + (params.size ? '?' + params.toString() : '');
+  const search = params.toString().replaceAll('%3A', ':');
+  return '#/' + (path || 'chat') + (search ? '?' + search : '');
 }
 
-function captureWorkspace(assistant: AssistantContext, hash: string, root: ParentNode) {
+function captureWorkspace(assistant: AssistantContext, hash: string, root: ParentNode, viewer?: ViewerContext) {
   const route = routeForHash(hash);
-  const workspace = readWorkspaceContext(route);
+  const workspace = readWorkspaceContext(hash, viewer);
   const tab = [...root.querySelectorAll(`[${attributes.tab}]`)].find(inViewport)?.getAttribute(attributes.tab);
   const filters = [...root.querySelectorAll(`[${attributes.filters}]`)].find(inViewport)?.getAttribute(attributes.filters);
   return pageContextSnapshot.parse({
-    route, tab: tab ?? workspace?.section ?? null, workspace, assistant,
+    route, tab: tab ?? workspace?.section ?? null, workspace, assistant: assistantContext.safeParse(assistant).data,
     ...readEntities(root), libraryFilters: libraryFilters.safeParse(JSON.parse(filters ?? 'null')).data,
   });
 }
@@ -90,8 +96,9 @@ export function rememberWorkspaceBeforeChat(assistantAt: (hash: string) => Assis
   return () => window.removeEventListener('hashchange', remember);
 }
 
-export function capturePageContext(assistant: AssistantContext): PageContextSnapshot {
-  const current = captureWorkspace(assistant, location.hash, document);
+export function capturePageContext(assistant: AssistantContext, viewer?: ViewerContext): PageContextSnapshot {
+  const root = document.querySelector('.difm-page-content') ?? document;
+  const current = captureWorkspace(assistant, location.hash, root, viewer);
   if (current.workspace?.page !== 'chat' || !previousWorkspace) return current;
   return { ...current, previousWorkspace };
 }

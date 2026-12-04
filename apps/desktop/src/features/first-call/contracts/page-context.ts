@@ -3,13 +3,18 @@ import { assistantContext } from '../../../contracts/assistant-context.ts';
 import { workspaceContext } from '../../../contracts/workspace-context.ts';
 
 const id = z.uuid();
+const calendarEvent = z.strictObject({ kind: z.literal('calendar-event'), id: z.string().min(1).max(512),
+  revision: z.string().min(1).max(512).nullable(), title: z.string().max(240).optional(),
+  node: z.string().max(64).optional(),
+});
 const revision = z.union([z.number().int().nonnegative(), z.iso.datetime()]).nullable();
-export const contextEntity = z.strictObject({
-  kind: z.enum(['task', 'note', 'pdf', 'pdf-field', 'slide', 'library', 'doc', 'sheet', 'view']),
+const workspaceEntity = z.strictObject({
+  kind: z.enum(['task', 'note', 'pdf', 'pdf-field', 'slide', 'library', 'doc', 'sheet', 'view', 'schedule']),
   id, revision, parentId: id.optional(), page: z.number().int().positive().optional(),
   node: z.string().max(64).optional(), title: z.string().max(240).optional(),
   reference: z.string().max(60).optional(),
 });
+export const contextEntity = z.discriminatedUnion('kind', [workspaceEntity, calendarEvent]);
 export type ContextEntity = z.infer<typeof contextEntity>;
 
 export const libraryFilters = z.strictObject({
@@ -19,7 +24,7 @@ export const libraryFilters = z.strictObject({
 export type LibraryFilters = z.infer<typeof libraryFilters>;
 
 const workspaceSnapshot = z.strictObject({
-  route: z.string().max(320).regex(/^#\/[\w/?=&-]*$/u),
+  route: z.string().max(320).regex(/^#\/[\w:/?=&-]*$/u),
   tab: z.string().max(24).nullable(),
   workspace: workspaceContext.optional(), assistant: assistantContext.optional(),
   selection: contextEntity.optional(),
