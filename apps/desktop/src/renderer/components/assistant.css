@@ -134,8 +134,10 @@
 /* Narrow windows: the chat column keeps its width and the past-chats panel becomes an overlay drawer (closed with its X or the header toggle). */
 .difm-chat { position: relative; }
 .difm-chat-history-close { display: none; position: absolute; inset-block-start: var(--space-2); inset-inline-end: var(--space-2); z-index: 1; }
+.difm-chat-history-backdrop { display: none; }
 .difm-chat > :first-child:not(.difm-chat-history) { min-inline-size: min(360px, 100%); }
 @media (max-width: 759px) {
+  .difm-chat-history-backdrop { display: block; position: absolute; inset: 0; z-index: 5; padding: 0; border: 0; background: var(--overlay-scrim); cursor: pointer; }
   .difm-chat-history { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 6; flex: none; inline-size: min(320px, 92%); border-inline-start: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); }
   .difm-chat-history .difm-chat-history-close { display: grid; }
   .difm-chat-history .difm-past-chats-head { padding-inline-end: var(--space-8); }

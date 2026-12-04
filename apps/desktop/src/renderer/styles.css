@@ -130,9 +130,15 @@
 .difm-main[data-dock-side='left'] { flex-direction: row-reverse; }
 .difm-main[data-dock-side='left'] .difm-chat[data-view='dock'] { border-inline-start: 0; border-inline-end: 1px solid var(--border); }
 .difm-chat[data-view='dock'] { flex-basis: clamp(300px, 34vw, 430px); }
-@media (max-width: 760px) {
-  .difm-main:not([data-chat-page='true']) { flex-direction: column; }
-  .difm-chat[data-view='dock'] { flex-basis: 46%; min-height: 0; border-inline-start: 0; border-block-start: 1px solid var(--border); }
+.difm-dock-backdrop { display: none; }
+/* Below 760px there is no room beside the page: the assistant dock becomes an overlay drawer (visible X in its header, a backdrop, Escape). */
+@media (max-width: 759px) {
+  .difm-main { position: relative; }
+  .difm-chat[data-view='dock'] {
+    position: absolute; inset-block: 0; inset-inline: auto 0; z-index: 8; flex: none; inline-size: min(420px, 100%);
+    border-inline: 1px solid var(--border-strong); box-shadow: var(--shadow-lg);
+  }
+  .difm-dock-backdrop { display: block; position: absolute; inset: 0; z-index: 7; padding: 0; border: 0; background: var(--overlay-scrim); cursor: pointer; }
 }
 
 /* Tooltips (components/tooltips.ts): one styled bubble in the top layer, above dialogs. */

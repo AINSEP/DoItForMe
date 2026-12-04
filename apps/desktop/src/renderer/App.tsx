@@ -118,6 +118,12 @@ function useSectionLabel({ groups, activeId }: { groups: readonly { label?: stri
   return label ? t(label) : undefined;
 }
 
+/** Below 760px the dock is an overlay drawer: a click outside it closes it (the CSS hides this above that width). */
+function DockBackdrop({ show, close }: { show: boolean; close: () => void }) {
+  const t = useT();
+  return show ? <button type="button" className="difm-dock-backdrop" tabIndex={-1} aria-label={t('Close assistant')} onClick={close} /> : null;
+}
+
 export function App({ model: baseModel, bridge }: AppProps) {
   useWorkspaceModalFocus();
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
@@ -155,6 +161,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
               {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} calendar={calendar} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash }} activity={activity} phoneRuns={phoneRuns} />}
             </div></PageSectionContext.Provider>
           </div>}
+          <DockBackdrop show={!chatPage && dockOpen} close={closeChat} />
           <ChatPanel bridge={chat} sample={sample} audio={audio} audioSettings={audioState.settings} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen} meetingReview={meeting.review} agentPluginsMode={presentation.preferences.agentPlugins}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
         </main>

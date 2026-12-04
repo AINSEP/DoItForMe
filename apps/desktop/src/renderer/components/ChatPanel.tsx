@@ -191,7 +191,7 @@ function useSampleChat({ sample, session, busy }: { sample?: Sample; session: Se
  * closed; the saved `chatHistoryOpen` is never changed by narrowing. A change to the saved value
  * (the toggle's wide-window path, or the assistant's commands) opens or closes the drawer too.
  */
-function useHistoryView(history: History): History {
+function useHistoryView(history: History): History & { overlay: boolean } {
   const narrow = useNarrowWindow({ below: DRAWER_BELOW });
   const [drawer, setDrawer] = useState(false);
   const saved = useRef(history.open);
@@ -200,7 +200,7 @@ function useHistoryView(history: History): History {
     saved.current = history.open;
     setDrawer(history.open);
   }, [history.open]);
-  return narrow ? { open: drawer, toggle: () => setDrawer((open) => !open) } : history;
+  return narrow ? { open: drawer, toggle: () => setDrawer((open) => !open), overlay: true } : { ...history, overlay: false };
 }
 
 function chatHeader({ dock, history, ...rest }: { dock?: DockControls; session: Session; busy: boolean; history: History; search?: NonNullable<ChatBridge['history']>['search'] }) {
@@ -251,7 +251,7 @@ function AssistantChat({ bridge, inventory, dock, history, sample, agentPluginsM
             !picker.selection ? t('Loading agent selection…') : null]} />
         </div></>}
     </div>
-    {!dock && <ChatHistory session={session} busy={busy} open={view.open} history={bridge.history} close={view.toggle} />}
+    {!dock && <ChatHistory session={session} busy={busy} open={view.open} overlay={view.overlay} history={bridge.history} close={view.toggle} />}
   </DesktopChatSurfaces>;
 }
 
