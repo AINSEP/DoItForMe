@@ -22,7 +22,17 @@ export const bounds = z.strictObject({ start: timestamp, end: timestamp, timeZon
   'Provide an increasing calendar range of at most 50 days.',
 );
 export const visibleRange = z.strictObject({ view: calendarView, date, bounds });
-export const openCalendar = z.strictObject({ view: calendarView.optional(), date: date.optional() });
+export const openCalendar = z.strictObject({ view: calendarView.optional(), date: date.optional(), id: z.string().min(1).max(1024).optional() })
+  .refine((input) => !input.id || input.date, 'Supply the date of the selected Calendar entry.');
+export const calendarHash = (date: string, id: string) => '#/calendar?' + new URLSearchParams({ date, event: id });
+export function readCalendarHash(hash: string) {
+  const [route, query] = hash.split('?', 2);
+  if (route !== '#/calendar') return;
+  const params = new URLSearchParams(query);
+  const day = date.safeParse(params.get('date')).data;
+  const id = z.string().min(1).max(1024).safeParse(params.get('event')).data;
+  if (day && id) return { date: day, id };
+}
 export const navigateCalendar = z.strictObject({
   direction: z.enum(['prev', 'next', 'today']).optional(), view: calendarView.optional(), date: date.optional(),
 });

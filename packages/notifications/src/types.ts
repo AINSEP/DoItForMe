@@ -1,11 +1,15 @@
 import type { DispatchResult, FencedOutboxPort } from '@jini-ai/infra/events/outbox';
 
+export const notificationSeverities = ['critical', 'high', 'normal', 'low'] as const;
+export type NotificationSeverity = typeof notificationSeverities[number];
+
 export interface NotificationEvent {
   id: string;
   name: string;
   at: number;
   title: string;
   body: string;
+  severity: NotificationSeverity;
 }
 
 export interface QuietHours {
@@ -37,6 +41,8 @@ export interface NotificationStore<E extends NotificationEvent> {
   getPreferences(): NotificationPreferences<E['name']> | undefined;
   putPreferences(input: { preferences: NotificationPreferences<E['name']> }): void;
   list(input: { channel: string; limit: number }): NotificationEntry<E>[];
+  find(input: { channel: string; id: string }): E | undefined;
+  urgent(input: { channel: string; limit: number }): { critical: number; high: number; events: E[] };
   unreadCount(input: { channel: string }): number;
   markRead(input: { channel: string; id?: string; at: number }): boolean;
   eventForDelivery(input: { channel: string; deliveryId: string }): E | undefined;

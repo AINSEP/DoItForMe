@@ -13,6 +13,7 @@ export function migrateDesktopNotificationSources({ db }: { db: DatabaseSync }) 
       name TEXT NOT NULL,
       task_id TEXT,
       run_sequence INTEGER,
+      severity TEXT,
       at INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec') * 1000 AS INTEGER)),
       CHECK ((task_id IS NULL) <> (run_sequence IS NULL))
     ) STRICT;
@@ -39,4 +40,7 @@ export function migrateDesktopNotificationSources({ db }: { db: DatabaseSync }) 
         VALUES ('schedule-finished', NEW.sequence, NEW.finished_at);
       END;
   `);
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('notifications_desktop_events') WHERE name = 'severity'").get()) {
+    db.exec('ALTER TABLE notifications_desktop_events ADD COLUMN severity TEXT');
+  }
 }

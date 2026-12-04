@@ -28,7 +28,9 @@ function sameRequest(left: DesktopScheduleInput, right: DesktopScheduleInput) {
 export function equivalentSchedule(schedules: readonly Schedule[], requested: DesktopScheduleInput) {
   const matches = schedules.flatMap((schedule) => {
     const { id, name, timing, timezone, enabled, catchUp, job, limits } = schedule;
-    const parsed = scheduleInput.safeParse({ name, timing, timezone, enabled, catchUp, job, limits, delivery: 'delivery' in schedule ? schedule.delivery : undefined });
+    const delivery = 'delivery' in schedule ? schedule.delivery : undefined;
+    const severity = 'severity' in schedule ? schedule.severity : undefined;
+    const parsed = scheduleInput.safeParse({ name, timing, timezone, enabled, catchUp, job, limits, delivery, severity });
     return parsed.success && sameRequest(parsed.data, requested) ? [{ id, schedule, input: parsed.data }] : [];
   });
   if (matches.length <= 1) return matches[0];

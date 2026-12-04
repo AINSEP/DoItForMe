@@ -14,6 +14,37 @@
       "reason": "transport",
       "note": "Notifies the shell when the pending chat approval changes."
     },
+    "route /dashboard": {
+      "tools": [
+        "dashboard.get",
+        "dashboard.open",
+        "get_page_context",
+        "notification.open",
+        "notification.read",
+        "chat.openPendingApproval",
+        "actionItems.inspect",
+        "actionItems.decide",
+        "task.open",
+        "task.update",
+        "calendar.open",
+        "schedule.openRun",
+        "dashboard.openSigning",
+        "phone.open"
+      ],
+      "note": "Chat approval cards are answered by the operator. The assistant can open the same card, proposal, run, task, event, or unsigned PDF draft as the Dashboard links."
+    },
+    "route /dashboard?notification=:id": {
+      "tools": ["notification.open", "notification.read"]
+    },
+    "route /calendar?date=:date&event=:id": {
+      "tools": ["calendar.open", "calendar.select", "get_page_context"]
+    },
+    "ipc difm:commands:invoke/dashboard.get": {
+      "tools": ["dashboard.get"]
+    },
+    "ipc difm:commands:invoke/notification.open": {
+      "tools": ["notification.open"]
+    },
     "route /calendar": {
       "tools": [
         "get_page_context",

@@ -29,7 +29,7 @@ const app = { appName: 'DoItForMe', appVersion: '1' };
 type RecordOutcome = (cardId: string, resource: UIResource) => void;
 
 type Text = (key: string, vars?: Record<string, string>) => string;
-type Pending = ApprovalNotice & { signal: AbortSignal; canRemember: boolean };
+type Pending = ApprovalNotice & { signal: AbortSignal; canRemember: boolean; title: string };
 type Store = ReturnType<typeof createSurfaceExchangeStore>;
 type Ports = { changed: () => void; locale: () => string; t: Text; surfaceExchanges: Store; pending: Map<string, Pending> };
 type Ask = { turn: ChatAgUiTurn; proposal: ApprovalProposal; record: RecordOutcome };
@@ -108,7 +108,7 @@ async function askApproval({ turn, proposal, record }: Ask, { t, locale, changed
       if (pending.size) throw new Error(t('Another approval is waiting in chat.'));
       // A restart keeps the card's place in history but cannot revive the held-open call.
       record(notice.cardId, outcome(unavailable));
-      pending.set(exchangeId, { ...notice, signal, canRemember: Boolean(remember) });
+      pending.set(exchangeId, { ...notice, signal, canRemember: Boolean(remember), title: spec.title });
       turn.approvalOpened(payload['resource']);
       changed();
     } });
@@ -145,12 +145,17 @@ export function createChatApprovalCards({ changed = () => {}, locale = () => 'en
   }, { idleTtlMs: 90_000, maxLifetimeMs: 90_000 });
   const pending = new Map<string, Pending>();
   const ports = { pending, surfaceExchanges, changed, locale, t };
+  const pendingNotice = () => {
+    const entry = pending.values().next().value;
+    if (entry && !entry.signal.aborted) return { conversationId: entry.conversationId, messageId: entry.messageId, cardId: entry.cardId, title: entry.title };
+  };
   return {
     ask: (input: Ask) => askApproval(input, ports),
     pending: (): ApprovalNotice | undefined => {
-      const entry = pending.values().next().value;
-      if (entry && !entry.signal.aborted) return { conversationId: entry.conversationId, messageId: entry.messageId, cardId: entry.cardId };
+      const notice = pendingNotice();
+      if (notice) return { conversationId: notice.conversationId, messageId: notice.messageId, cardId: notice.cardId };
     },
+    pendingSummary: pendingNotice,
     answer: (input: ApprovalAnswer) => deliverDecision(input, ports),
   };
 }

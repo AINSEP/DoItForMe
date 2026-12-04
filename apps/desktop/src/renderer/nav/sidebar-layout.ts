@@ -5,7 +5,7 @@ import { sidebarSection, sidebarSectionByLabel, type SidebarMove, type SidebarOr
 export type NamedGroup = AdminNavGroup & { section: SidebarSection; label: string };
 
 /**
- * Splits the nav into the pinned groups (no known section label, such as Chat) and the sortable
+ * Splits the nav into the pinned groups (including Dashboard and Chat) and the sortable
  * sections, both in their default order.
  */
 export function sidebarGroups(groups: readonly AdminNavGroup[]) {

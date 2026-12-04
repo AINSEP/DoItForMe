@@ -2,10 +2,11 @@ import { contextEntity, libraryFilters, pageContextSnapshot, type ContextEntity,
 import { assistantContext, type AssistantContext } from '../../../contracts/assistant-context.ts';
 import type { ViewerContext } from '../../files/contracts/index.ts';
 import { readWorkspaceContext } from '../../../contracts/workspace-context.ts';
+import { dashboardPage, dashboardSummary, type DashboardSummary } from '../../../contracts/dashboard.ts';
 
 const attributes = {
   entity: 'data-difm-context-entity', selected: 'data-difm-context-selected',
-  tab: 'data-difm-context-tab', filters: 'data-difm-context-filters',
+  tab: 'data-difm-context-tab', filters: 'data-difm-context-filters', dashboard: 'data-difm-context-dashboard',
 } as const;
 
 export function pageEntity(entity: ContextEntity, selected = false) {
@@ -14,6 +15,7 @@ export function pageEntity(entity: ContextEntity, selected = false) {
 
 export const pageTab = (tab: string) => ({ [attributes.tab]: tab });
 export const pageLibraryFilters = (filters: LibraryFilters) => ({ [attributes.filters]: JSON.stringify(filters) });
+export const pageDashboard = (summary: DashboardSummary) => ({ [attributes.dashboard]: JSON.stringify(summary) });
 
 function inViewport(element: Element) {
   if (!element.checkVisibility({ visibilityProperty: true })) return false;
@@ -69,6 +71,11 @@ function routeForHash(hash: string) {
   return '#/' + (path || 'chat') + (search ? '?' + search : '');
 }
 
+function readDashboard(root: ParentNode) {
+  const summary = root.querySelector(`[${attributes.dashboard}]`)?.getAttribute(attributes.dashboard);
+  return dashboardSummary.safeParse(JSON.parse(summary ?? 'null')).data;
+}
+
 function captureWorkspace(assistant: AssistantContext, hash: string, root: ParentNode, viewer?: ViewerContext) {
   const route = routeForHash(hash);
   const workspace = readWorkspaceContext(hash, viewer);
@@ -77,6 +84,7 @@ function captureWorkspace(assistant: AssistantContext, hash: string, root: Paren
   return pageContextSnapshot.parse({
     route, tab: tab ?? workspace?.section ?? null, workspace, assistant: assistantContext.safeParse(assistant).data,
     ...readEntities(root), libraryFilters: libraryFilters.safeParse(JSON.parse(filters ?? 'null')).data,
+    dashboard: workspace?.page === dashboardPage ? readDashboard(root) : undefined,
   });
 }
 

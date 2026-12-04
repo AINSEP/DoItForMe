@@ -1,6 +1,7 @@
 import type { DeliveryStatus } from '@difm/notifications';
 import type { Run, Schedule, ScheduleInput } from '@difm/scheduler';
 import { z } from 'zod';
+import { notificationSeverity } from './notifications.ts';
 import { backgroundInput, runCursor, schedulePageSize, type BackgroundPreferences } from '../features/schedules/contracts/index.ts';
 
 export type { BackgroundPreferences } from '../features/schedules/contracts/index.ts';
@@ -49,6 +50,7 @@ const job = z.discriminatedUnion('handler', [
 ]);
 export const scheduleInput = z.strictObject({
   name: z.string().trim().min(1).max(120), timing, timezone: z.string().trim().min(1).max(100), enabled: z.boolean(), catchUp: z.boolean(), job, delivery: delivery.optional(),
+  severity: notificationSeverity.optional(),
   limits: z.strictObject({ timeMs: z.number().int().min(1000).max(600_000), tokens: z.number().int().min(0).max(100_000), costMicros: z.literal(0) }),
 }).refine(({ job, limits }) => job.kind === 'model-free' ? limits.tokens === 0 : limits.tokens > 0,
   'Set a positive token budget for prompt runs and zero for other schedules.')

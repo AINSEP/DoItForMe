@@ -6,6 +6,8 @@ import { useMeetingControls } from '../features/meeting/renderer/index.ts';
 import { ActionModeBanners } from './pages/action-modes/ActionModeViews.tsx';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n, useT } from '@jini-ai/ui';
+import { dashboardPage } from '../contracts/dashboard.ts';
+import Dashboard from './pages/Dashboard.tsx';
 import type { AssistantAction } from '../contracts/assistant-context.ts';
 import { pluginTranslator } from './i18n/plugin-text.ts';
 import type { ListedTaskType, TasksBridge } from '../contracts/tasks.ts';
@@ -339,7 +341,7 @@ function ToolbarKeys({ bridge, managed }: { bridge?: DifmBridge; managed: () => 
     ? <ApiKeysLauncher bridge={bridge.apiKeys} openLink={bridge.chat.openPublicLink} managed={managed} /> : null;
 }
 
-const pages = { activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, settings: Settings, secrets: Secrets, playground: Playground } as const;
+const pages = { [dashboardPage]: Dashboard, activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, settings: Settings, secrets: Secrets, playground: Playground } as const;
 
 const CalendarPage = lazy(loadCalendarPage);
 const SchedulesPage = lazy(() => import('../features/schedules/renderer/index.ts'));

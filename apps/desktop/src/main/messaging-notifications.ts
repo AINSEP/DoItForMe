@@ -21,7 +21,7 @@ function bindApprovalPrompts({ db, messaging, now, channel, enabled }: Ports): S
     const approvals = list.all(at, channel, pairing.id) as Approval[];
     for (const { id, expiresAt, taskId } of approvals) {
       enqueue({ channels: [channel], event: { id: `${channel}-review:${pairing.id}:${id}`, name: 'task-waiting', at,
-        title: 'Task review ready', body: 'Open Work in DIFM to review the task.', target: { kind: 'task', id: taskId },
+        severity: 'high', title: 'Task review ready', body: 'Open Work in DIFM to review the task.', target: { kind: 'task', id: taskId },
         messagingPairingIds: { [channel]: pairing.id }, approval: { id, expiresAt } } });
     }
   };

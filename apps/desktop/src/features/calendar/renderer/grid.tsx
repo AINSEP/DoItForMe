@@ -84,9 +84,9 @@ function useCalendarNavigation({ calendar, grid, bridge, context, reportError, r
   return { navigate, rangeChanged: (api: CalendarApi) => { if (!applying.current) showRange(api); } };
 }
 
-export function CalendarGrid({ data, saving, createDraft, select, shift, ...ports }: Omit<GridPorts, 'grid'> & {
+export function CalendarGrid({ data, saving, createDraft, select, shift, linkedDate, ...ports }: Omit<GridPorts, 'grid'> & {
   data: CalendarRead; saving: boolean; createDraft: (draft: EventDraft) => void; select: (id: string) => void;
-  shift: (arg: EventChangeArg) => void;
+  shift: (arg: EventChangeArg) => void; linkedDate?: string;
 }) {
   const { t, locale } = useI18n();
   const { calendar, context } = ports;
@@ -107,7 +107,7 @@ export function CalendarGrid({ data, saving, createDraft, select, shift, ...port
   const sourceFor = (event: EventApi) => sourceType[event.id.split(':')[0] as keyof typeof sourceType];
   return <div className="difm-calendar-grid" ref={grid}>
     <FullCalendar ref={calendar} plugins={plugins} locales={[es]} locale={locale === 'es' ? 'es' : 'en'}
-      initialView={views[context.range?.view ?? 'month']} initialDate={context.range?.date}
+      initialView={views[linkedDate ? 'day' : context.range?.view ?? 'month']} initialDate={linkedDate ?? context.range?.date}
       headerToolbar={{ start: 'title', center: 'backRange,nextRange todayRange', end: 'monthView,weekView,dayView,listView' }}
       customButtons={buttons} height="auto" dayMaxEvents={3} nowIndicator eventInteractive
       events={entries}

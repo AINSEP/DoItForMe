@@ -5,6 +5,7 @@ import { DialogForm, WorkspaceDialog } from '../../../renderer/components/Worksp
 import { Disclosure } from '../../../renderer/components/Disclosure.tsx';
 import type { Timing } from '@difm/scheduler';
 import type { DesktopScheduleInput, ScheduleContext, ScheduleDelivery } from '../../../contracts/schedules.ts';
+import { notificationSeverity, notificationSeverityLabels } from '../../../contracts/notifications.ts';
 
 type RepeatKind = Exclude<Timing['kind'], 'once'>;
 
@@ -47,7 +48,7 @@ function readForm({ form, kind, handler, delivery }: {
 }): DesktopScheduleInput {
   const once = kind === 'once';
   return {
-    name: entry({ form, key: 'name' }), delivery,
+    name: entry({ form, key: 'name' }), delivery, severity: notificationSeverity.parse(entry({ form, key: 'severity' })),
     timezone: once ? Intl.DateTimeFormat().resolvedOptions().timeZone : entry({ form, key: 'timezone' }),
     timing: kind === 'once' ? { kind, at: new Date(entry({ form, key: 'once' })).getTime() } : readTiming({ form, kind }),
     enabled: form.has('enabled'), catchUp: form.has('catchUp'),
@@ -266,6 +267,13 @@ function ReminderTime({ timing }: { timing?: Timing }) {
     defaultValue={timing?.kind === 'once' ? localDateTime(timing.at) : ''} /></label>;
 }
 
+function SeverityField({ severity }: Pick<DesktopScheduleInput, 'severity'>) {
+  const t = useT();
+  return <label>{t('Notification severity')}<select name="severity" defaultValue={severity ?? 'low'}>
+    {notificationSeverity.options.map((value) => <option key={value} value={value}>{t(notificationSeverityLabels[value])}</option>)}
+  </select></label>;
+}
+
 export function ScheduleEditor({ initial, context, busy, error, onSave, onClose }: {
   initial?: DesktopScheduleInput; context: ScheduleContext; busy: boolean; error: string;
   onSave: (input: DesktopScheduleInput) => void; onClose: () => void;
@@ -291,6 +299,7 @@ export function ScheduleEditor({ initial, context, busy, error, onSave, onClose 
         <JobFields initial={initial} context={context} handler={handler} setHandler={changeHandler} />
         <TimingFields initial={initial?.timing} kind={kind} setKind={setKind} allowsOnce={handler === 'reminder'} />
         <DeliveryField initial={initial} targets={context.deliveryTargets} handler={handler} />
+        <SeverityField severity={initial?.severity} />
         <Disclosure defaultOpen={hasCustomOptions(initial)}>
           <LimitsAndOptions initial={initial} />
         </Disclosure>

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { assistantContext } from '../../../contracts/assistant-context.ts';
 import { workspaceContext } from '../../../contracts/workspace-context.ts';
+import { dashboardSummary } from '../../../contracts/dashboard.ts';
 
 const id = z.uuid();
 const calendarEvent = z.strictObject({ kind: z.literal('calendar-event'), id: z.string().min(1).max(512),
@@ -30,6 +31,7 @@ const workspaceSnapshot = z.strictObject({
   selection: contextEntity.optional(),
   visibleEntities: z.array(contextEntity).max(30),
   libraryFilters: libraryFilters.optional(),
+  dashboard: dashboardSummary.optional(),
 });
 export const pageContextSnapshot = workspaceSnapshot.extend({ previousWorkspace: workspaceSnapshot.optional() });
 export type PageContextSnapshot = z.infer<typeof pageContextSnapshot>;

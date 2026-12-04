@@ -129,6 +129,7 @@ import { registerAppDataIpc } from './app-data-ipc.ts';
 import type { bindBackgroundResidency } from './background-residency.ts';
 import { bindLocalizedDialogs, nativeLocale, nativeText } from './localized-dialog.ts';
 import { createAppValues } from './app-values.ts';
+import { registerDashboard } from './dashboard.ts';
 import { openDesktopDatabase } from './desktop-database.ts';
 import { createChatReferences } from './chat-references.ts';
 import { createChatFiles } from './chat-files.ts';
@@ -698,8 +699,8 @@ function wireWorkspaceCommands({ ports, assertSender, commands, integrations, sc
   const { mcp, tasks } = integrations;
   registerTranscriptionCommands({ registry: commands.registry, ...library, ...pluginTools });
   const propose = bindPluginToolRead(pluginTools);
-  registerCalendar({ registry: commands.registry, ipcMain: ports.ipcMain, assertSender, user: userCall,
-    show: () => { commands.navigate({ page: 'calendar' }); },
+  return registerCalendar({ registry: commands.registry, ipcMain: ports.ipcMain, assertSender, user: userCall,
+    show: (href = '#/calendar') => { commands.navigate({ page: href.slice(2) }); },
     changed: () => ports.publishChange({ channel: calendarChanged }),
     local: { tasks: () => tasks.list({}), schedules: schedules.list },
     mayWrite: (caller) => caller.actor === 'user' || (caller.chatScope?.externalWritesAllowed === true && allowExternalWrites({ tasks })),
@@ -792,11 +793,9 @@ function bindChatApproval({ publishChange, logger }: Pick<ServicePorts, 'publish
   };
   return {
     request,
-    bindRuntime: (ready: Promise<DesktopChat>) => {
-      void ready.then((service) => { scopeOf = service.scopeOf; })
-        .catch((error: unknown) => logger.error('[difm] Chat initialization failed', redactError(error)));
-    },
     bindChat: (ports: Parameters<typeof wireChat>[0], { locale, t }: Pick<Awaited<ReturnType<typeof createDesktopIntegrations>>, 'locale' | 't'>) => {
+      void ports.ready.then((service) => { scopeOf = service.scopeOf; })
+        .catch((error: unknown) => logger.error('[difm] Chat initialization failed', redactError(error)));
       chat = wireChat(ports, createChatApprovalCards({ locale, t, changed: () => publishChange({ channel: approvalChannels.changed }) }));
       return chat;
     },
@@ -824,7 +823,7 @@ export async function startServices(input: ServicePorts) {
   const schedules = startSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
     trash, packages, call: mcp.callPlugin, notifications, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
-  wireWorkspaceCommands({ ports, assertSender, commands, integrations, schedules, pluginTools, library });
+  const calendar = wireWorkspaceCommands({ ports, assertSender, commands, integrations, schedules, pluginTools, library });
   const { references, recording } = wireRecording({ ...ports, registry, commands, assertSender, library, notes, chats, trash });
   const ready: Promise<DesktopChat> = createDesktopChat({ registry, legacyInput, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library,
     views: { ...views, openPage: (route: string) => commands.navigate({ page: route.slice(2) }), openOffice: (route: string) => commands.navigate({ page: route.slice(2) }) },
@@ -844,11 +843,11 @@ export async function startServices(input: ServicePorts) {
     keysChanged: bindKeyChange({ selection, fastApi, inventory, publishChange }) });
   const learning = wireSkillLearning({ ipcMain, assertSender, registry, skills, packages, conversations, runs,
     eventLog: historyReady, chat: () => ready, publishChange, pluginsChanged: pluginsUpdated });
-  approval.bindRuntime(ready);
   const chat = approval.bindChat({ credentialRequests, openApproval: (notice) => navigate(chatApprovalHref(notice)),
     ipcMain, ready, registry, conversations, runs, historyReady, trash, search: chats.search, listAgents: inventory.listAgents, selection, fastModelAvailable: fastApi.supports, files: chatFiles, references,
     ...sender,
   }, integrations);
+  registerDashboard({ commands, db, chatDb: chats.db, tasks, notifications, calendar, actionItems: notes.actionItems, pendingChat: () => chat.pendingApprovalSummary() });
   const close = bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, phone, learning, browser, audio, stopTracker: tracker.stop, logger, closeBackups });
   const stopTrash = wireTrashMaintenance({ registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady });
   return { chat, widgetFrame: views.widgetFrame, close: async () => { recording.close(); commands.close(); closeLogins(); await computer.close(); await integrations.modes.close(); await stopTrash(); await cleanup(); await close(); } };

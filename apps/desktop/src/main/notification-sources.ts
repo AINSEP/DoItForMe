@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { redactSecrets } from '../contracts/redaction.ts';
-import { triggerLabels, type DesktopNotification } from '../contracts/notifications.ts';
+import { notificationSeverity, triggerLabels, type DesktopNotification } from '../contracts/notifications.ts';
 import { sqliteTransaction } from './sqlite-client.ts';
 
 const batch = 100;
@@ -15,6 +15,7 @@ const scheduleOutcomes: Readonly<Partial<Record<string, string>>> = {
 type Source = {
   sequence: number; name: DesktopNotification['name']; taskId: string | null; runCursor: number | null;
   label: string | null; runStatus: string | null; at: number;
+  scheduleSeverity: string | null;
 };
 type Approval = { id: string; taskId: string; expiresAt: number; title: string };
 
@@ -22,19 +23,26 @@ function inboxLabel({ title, fallback }: { title: string | null; fallback: strin
   return title ? redactSecrets({ input: title }).slice(0, 160) : fallback;
 }
 
-function fromSource({ sequence, name, taskId, runCursor, label, runStatus, at }: Source): DesktopNotification {
+function fromSource({ sequence, name, taskId, runCursor, label, runStatus, at, scheduleSeverity }: Source): DesktopNotification {
   const id = `result:${sequence}`;
   if (taskId !== null) return { id, name, at, title: triggerLabels[name],
+    severity: name === 'task-failed' ? 'high' : name === 'task-done' ? 'low' : 'normal',
     body: inboxLabel({ title: label, fallback: 'Task' }), target: { kind: 'task', id: taskId } };
   if (runCursor === null) throw new Error('Notification target is missing.');
+  const configured = notificationSeverity.safeParse(scheduleSeverity).data;
+  const severity = configured === 'critical' ? 'critical'
+    : runStatus === 'succeeded' ? configured ?? 'low' : 'high';
   return { id, name, at, title: scheduleOutcomes[runStatus ?? ''] ?? triggerLabels[name],
+    severity,
     body: inboxLabel({ title: label, fallback: 'Schedule' }), target: { kind: 'schedule-run', cursor: runCursor } };
 }
 
 function bindOutcomes({ db }: Ports) {
   const pending = db.prepare(`SELECT n.sequence, n.name, n.task_id AS taskId, n.run_sequence AS runCursor,
-    coalesce(t.title, r.schedule_name) AS label, r.status AS runStatus, n.at FROM notifications_desktop_events n
+    coalesce(t.title, r.schedule_name) AS label, r.status AS runStatus, n.at,
+    coalesce(n.severity, json_extract(s.input, '$.severity')) AS scheduleSeverity FROM notifications_desktop_events n
     LEFT JOIN tasks t ON t.id = n.task_id LEFT JOIN scheduler_runs r ON r.sequence = n.run_sequence
+    LEFT JOIN scheduler_schedules s ON s.id = r.schedule_id
     ORDER BY n.sequence LIMIT ?`);
   const remove = db.prepare('DELETE FROM notifications_desktop_events WHERE sequence = ?');
   return ({ enqueue }: { enqueue: Enqueue }) => {
@@ -62,7 +70,7 @@ function bindApprovals({ db }: Ports) {
     let inserted = 0;
     for (const { id, taskId, expiresAt, title } of rows) {
       inserted += Number(enqueue({ event: { id: `approval:${id}`, at: now, name: 'approval-expiring',
-        title: triggerLabels['approval-expiring'], body: inboxLabel({ title, fallback: 'Task' }),
+        severity: 'high', title: triggerLabels['approval-expiring'], body: inboxLabel({ title, fallback: 'Task' }),
         target: { kind: 'task', id: taskId }, approval: { id, expiresAt } } }));
     }
     return inserted;

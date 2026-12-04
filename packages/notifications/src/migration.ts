@@ -10,6 +10,10 @@ export function migrateNotifications({ db }: { db: DatabaseSync }) {
     ) STRICT;
     CREATE INDEX IF NOT EXISTS notifications_recent ON notifications_events(at DESC, id DESC);
     CREATE INDEX IF NOT EXISTS notifications_unread ON notifications_events(id) WHERE read_at IS NULL;
+    UPDATE notifications_events SET event = json_set(event, '$.severity', 'normal')
+      WHERE json_type(event, '$.severity') IS NULL;
+    CREATE INDEX IF NOT EXISTS notifications_urgent ON notifications_events(json_extract(event, '$.severity'), at DESC, id DESC)
+      WHERE read_at IS NULL AND json_extract(event, '$.severity') IN ('critical', 'high');
     CREATE TABLE IF NOT EXISTS notifications_outbox (
       id TEXT PRIMARY KEY,
       event_id TEXT NOT NULL REFERENCES notifications_events(id) ON DELETE CASCADE,

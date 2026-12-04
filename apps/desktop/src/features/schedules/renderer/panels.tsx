@@ -62,6 +62,7 @@ export function Proposals({ proposals, context, busy, act, review }: {
           <p>{t(proposal.input.enabled ? 'Enabled' : 'Paused')} · {t(proposal.input.catchUp ? 'Catch up once after wake or relaunch' : 'Skip missed runs')}</p>
           <JobProposal job={proposal.input.job} context={context} />
           {proposal.input.delivery && <p>{t('Delivery ·')} {t(deliveryLabel(proposal.input.delivery, context.deliveryTargets))}</p>}
+          {proposal.input.severity && <p>{t('Notification severity')} · {t(notificationSeverityLabels[proposal.input.severity])}</p>}
           <p>{t('Time limit: {duration}', { duration: number(proposal.input.limits.timeMs / 1000, { style: 'unit', unit: 'second' }) })}
             {proposal.input.limits.tokens > 0 && <> · {t('Reported token budget: {count}', { count: number(proposal.input.limits.tokens) })}</>}</p>
         </div>
@@ -166,3 +167,4 @@ export function History({ items, title, more, busy, retry }: {
     {more && <button disabled={busy} onClick={more}>{t('Load older runs')}</button>}
   </section>;
 }
+import { notificationSeverityLabels } from '../../../contracts/notifications.ts';

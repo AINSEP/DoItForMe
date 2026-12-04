@@ -196,7 +196,9 @@ export function createDesktopSchedules(ports: Ports) {
   };
   const save = (required: { id?: string; input: DesktopScheduleInput }) => {
     validate(required);
-    return scheduler.save(required);
+    const existing = required.id ? scheduler.list().find(({ id }) => id === required.id) as DesktopSchedule | undefined : undefined;
+    const input = { ...required.input, severity: required.input.severity ?? existing?.severity };
+    return scheduler.save({ ...required, input });
   };
   const creation = bindScheduleCreation(scheduler, save);
   const proposals = bindScheduleProposals({ now, newId: randomUUID, changed, validate, save: creation.create });
@@ -249,6 +251,7 @@ const reminderCreate = z.strictObject({
   name: z.string().trim().min(1).max(120).optional(),
   text: reminderInput.shape.text,
   at: z.union([z.number().int().min(1).max(8_640_000_000_000_000), z.iso.datetime({ offset: true })]),
+  severity: scheduleInput.shape.severity,
 });
 const scheduleCreate = z.union([z.strictObject({ input: z.strictObject({ ...scheduleInput.shape, timezone: scheduleInput.shape.timezone.optional() }) }), reminderCreate]);
 
@@ -256,7 +259,7 @@ function scheduleToSave(request: z.output<typeof scheduleCreate>, timeZone?: str
   const timezone = timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   if ('input' in request) return scheduleInput.parse({ ...request.input, timezone: request.input.timezone ?? timezone });
   return scheduleInput.parse({
-    name: request.name ?? request.text.slice(0, 120), timezone,
+    name: request.name ?? request.text.slice(0, 120), timezone, severity: request.severity,
     timing: { kind: 'once', at: typeof request.at === 'number' ? request.at : Date.parse(request.at) },
     job: { kind: 'model-free', handler: 'reminder', input: { text: request.text } },
     delivery: { kind: 'desktop' }, enabled: true, catchUp: true, limits: { timeMs: 30_000, tokens: 0, costMicros: 0 },
@@ -266,7 +269,7 @@ function scheduleToSave(request: z.output<typeof scheduleCreate>, timeZone?: str
 function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules) {
   const [, , pin, save, confirm, dismiss, pause, run, remove, retry] = scheduleAction.options;
   const revision = ({ id }: { id?: string }) => JSON.stringify(schedules.list().find((item) => item.id === id) ?? null);
-  registerAction(registry, { id: 'schedule.create', description: 'Save a new schedule or update a matching one with owner approval. First find existing schedules with schedule.overview and use schedule.update when you have the ID. For a desktop reminder pass text and at (ISO date-time with offset or epoch milliseconds). For recurring prompts use input with timing, job and limits from schedule.context. Time zone defaults to the workspace.',
+  registerAction(registry, { id: 'schedule.create', description: 'Save a new schedule or update a matching one with owner approval. First find existing schedules with schedule.overview and use schedule.update when you have the ID. For a desktop reminder pass text and at (ISO date-time with offset or epoch milliseconds). For recurring prompts use input with timing, job and limits from schedule.context. Time zone defaults to the workspace. Optionally set notification severity to critical, high, normal or low.',
     approvalCopy: { title: 'Save a schedule', summary: 'Save this schedule with the timing, job and delivery shown below.', actionVerb: 'Save schedule' },
     input: scheduleCreate, example: { text: 'Water the herbs', at: '2030-05-12T09:00:00-07:00' },
     risk: 'external', riskFor: (request) => !('input' in request) || request.input.job.kind === 'model-free' ? 'destructive' : 'external',
@@ -277,7 +280,7 @@ function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules
       return existing ? { id: existing.id, input } : { input };
     },
     background: true, apply: (request, { timeZone }) => schedules.create({ input: scheduleToSave(request, timeZone) }) });
-  registerAction(registry, { id: 'schedule.update', description: 'Change an existing schedule.',
+  registerAction(registry, { id: 'schedule.update', description: 'Change an existing schedule. Pass severity in input to set its notification severity, or omit it to keep the current setting.',
     approvalCopy: { title: 'Change the schedule', summary: 'Save these changes to the existing schedule.', actionVerb: 'Save changes' }, risk: 'external', revision,
     input: save.omit({ action: true }).required({ id: true }), background: true, apply: schedules.save });
   registerAction(registry, { id: 'schedule.setPaused', description: 'Pause or resume a schedule.',

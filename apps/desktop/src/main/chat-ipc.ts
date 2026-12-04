@@ -564,6 +564,7 @@ export class ChatAgUi {
   }
 
   pendingApproval() { return this.#cards.pending(); }
+  pendingApprovalSummary() { return this.#cards.pendingSummary(); }
   answerApproval(input: Parameters<ChatApprovalCards['answer']>[0]) { return this.#cards.answer(input); }
 
   approve({ daemonRunId, proposal, ...request }: ChatApproval & { daemonRunId?: string; proposal?: ApprovalProposal }) {
@@ -624,10 +625,11 @@ function registerApprovalIpc(ports: ChatIpcPorts, chat: ChatAgUi) {
   };
   const pending = ports.registry && registerAction(ports.registry, { id: 'chat.pendingApproval', input: emptyInput,
     risk: 'read', description: 'Find the card awaiting the operator’s approval in the current chat.', apply: (_, caller) => readPending(caller) });
-  if (ports.registry) registerAction(ports.registry, { id: 'chat.openPendingApproval', input: emptyInput,
-    risk: 'local-reversible', description: 'Open the current chat at the card awaiting the operator’s approval.',
-    apply: (_, caller) => {
-      const notice = readPending(caller);
+  if (ports.registry) registerAction(ports.registry, { id: 'chat.openPendingApproval', input: z.strictObject({ id: z.uuid().optional() }),
+    risk: 'local-reversible', description: 'Open the current chat at the card awaiting the operator’s approval, or pass the card ID from the Dashboard.',
+    apply: ({ id }, caller) => {
+      const notice = id && caller.chatScope?.workspace?.page === 'dashboard' ? chat.pendingApproval() : readPending(caller);
+      if (id && notice?.cardId !== id) return false;
       if (!notice || !ports.openApproval) return false;
       ports.openApproval(notice);
       return true;
