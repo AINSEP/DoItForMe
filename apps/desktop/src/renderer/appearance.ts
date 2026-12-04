@@ -3,6 +3,8 @@
  * `data-font` on <html> switches between Inter and Geist; XX * applies before the first paint. The saved light/dark preference arrives later from the app
  * database through Jini's theme hook, which overwrites the first-paint guess below.
  */
+import { installDifmTheme } from './theme/difm-theme.ts';
+
 export const interfaceFonts = ['inter', 'geist'] as const;
 export type InterfaceFont = typeof interfaceFonts[number];
 const fontKey = 'difm.font';
@@ -22,8 +24,10 @@ export function applyFont(font: InterfaceFont) {
 export function applyFirstPaintAppearance() {
   applyFont(readFont());
   const root = document.documentElement;
-  if (root.dataset['theme']) return;
-  const resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  root.dataset['theme'] = resolved;
-  root.style.colorScheme = resolved;
+  if (!root.dataset['theme']) {
+    const resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    root.dataset['theme'] = resolved;
+    root.style.colorScheme = resolved;
+  }
+  installDifmTheme({ root });
 }

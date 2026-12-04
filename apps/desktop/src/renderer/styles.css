@@ -1,3 +1,6 @@
+@import '@jini-ai/ui/styles/variables.css';
+@import '@jini-ai/ui/admin-widgets.css';
+@import '@jini-ai/ui-kit/react/native/styles.css';
 @import './styles/index.css';
 @import './pages/pages.css';
 @import './components/assistant.css';
@@ -72,12 +75,12 @@
 .cms-section, .cms-section-items { display: flex; flex-direction: column; gap: var(--space-0-5); }
 .cms-section-items[hidden] { display: none; }
 .cms-group { font-size: var(--text-3xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fg); padding: var(--space-3) var(--space-2) var(--space-1); }
-.cms-group-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: start; background: transparent; border: 0; border-radius: var(--r-sm); cursor: pointer; }
+.cms-group-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: start; background: transparent; border: 0; border-radius: var(--r-nav); cursor: pointer; }
 .cms-group-toggle:hover { color: var(--fg-2); }
 .cms-group-chevron { width: 12px; height: 12px; opacity: 0; transition: transform var(--duration-base) var(--ease), opacity var(--duration-fast) var(--ease); }
 .cms-group-toggle:is(:hover, :focus-visible) .cms-group-chevron, .cms-group-toggle.is-closed .cms-group-chevron { opacity: .8; }
 .cms-group-toggle.is-closed .cms-group-chevron { transform: rotate(-90deg); }
-.cms-item { display: flex; align-items: center; gap: var(--space-2-5); padding: var(--space-1-5) var(--space-2-5); min-height: 32px; border-radius: var(--r-md); font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--fg); cursor: pointer; position: relative; transition: background var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); }
+.cms-item { display: flex; align-items: center; gap: var(--space-2-5); padding: var(--space-1-5) var(--space-2-5); min-height: 32px; border-radius: var(--r-nav); font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--fg); cursor: pointer; position: relative; transition: background var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); }
 .cms-item:hover { background: var(--hover-bg); color: var(--fg); }
 .cms-item svg { width: 16px; height: 16px; color: var(--fg); flex-shrink: 0; }
 .cms-item:hover svg { color: var(--fg); }
@@ -152,7 +155,7 @@
 /* Light theme: one white surface. Sections are divided by hairlines, with no grey layers or grey selection in the nav. */
 :root[data-theme='light'] .difm-workspace { padding: 0; }
 :root[data-theme='light'] .difm-main { border-width: var(--border-width) 0 0 var(--border-width); border-radius: 0; }
-:root[data-theme='light'] .cms-item.active { background: var(--accent-dim); color: var(--accent); font-weight: var(--weight-semibold); box-shadow: none; border-radius: var(--r-md); }
+:root[data-theme='light'] .cms-item.active { background: var(--accent-dim); color: var(--accent); font-weight: var(--weight-semibold); box-shadow: none; border-radius: var(--r-nav); }
 :root[data-theme='light'] .difm-theme-toggle { background: transparent; }
 :root[data-theme='light'] .difm-theme-toggle button[aria-pressed='true'] { background: transparent; color: var(--fg); box-shadow: inset 0 -2px 0 var(--accent); }
 :root[data-theme='light'] .difm-past-chats-search { background: var(--surface); }

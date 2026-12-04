@@ -1,50 +1,9 @@
 /*
- * Feeds DIFM's tokens into Jini's variable contract (@jini-ai/ui variables.css and the chat pane),
- * so Jini components restyle with the app. Edit tokens, not this file.
- * `:root:root` doubles the specificity so these win over Jini's own :root defaults whatever order
- * the stylesheets load in.
+ * Jini components that read their own variable names (chat pane, MCP-UI, install card) are pointed
+ * at DIFM's roles, which in turn come from `--jini-*` (see themes.css). The root `--jini-*` tokens
+ * themselves are NOT redefined here: difm-theme.css is the source.
  */
-:root:root {
-  --jini-bg: var(--bg);
-  --jini-surface: var(--surface);
-  --jini-bg-subtle: var(--surface-2);
-  --jini-text: var(--fg);
-  --jini-text-secondary: var(--fg-2);
-  --jini-text-faint: var(--faint);
-  --jini-muted: var(--muted);
-  --jini-border: var(--border);
-  --jini-border-strong: var(--border-strong);
-  --jini-backdrop: var(--overlay-scrim);
-  --jini-primary: var(--accent);
-  --jini-primary-ink: var(--accent-ink);
-  --jini-link: var(--link);
-  --jini-danger: var(--danger);
-  --jini-success: var(--success);
-  --jini-warning: var(--warning);
-
-  --jini-font-body: var(--font-ui);
-  --jini-font-heading: var(--font-display);
-  --jini-font-mono: var(--font-mono);
-  --jini-theme-chat-font-body: var(--font-ui);
-  --jini-theme-chat-font-mono: var(--font-mono);
-  --jini-radius: var(--radius);
-  --jini-density: var(--density);
-  --jini-duration-fast: var(--duration-fast);
-  --jini-duration-base: var(--duration-base);
-  --jini-duration-slow: var(--duration-slow);
-  --jini-ease-out: var(--ease-out);
-  --jini-ease-in-out: var(--ease-in-out);
-
-  --jini-chart-1: var(--chart-color-1);
-  --jini-chart-2: var(--chart-color-2);
-  --jini-chart-3: var(--chart-color-3);
-  --jini-chart-4: var(--chart-color-4);
-  --jini-chart-5: var(--chart-color-5);
-  --jini-chart-6: var(--chart-color-6);
-
-  --difm-chat-border: var(--border);
-  --difm-chat-border-strong: var(--border-strong);
-}
+:root { --difm-chat-border: var(--border); --difm-chat-border-strong: var(--border-strong); }
 
 /* Jini's chat pane sets its own palette on .jini-chat-pane, so map it on the same element. */
 .difm-chat .jini-chat-pane, .jini-runtime-popover.jini-runtime-popover {

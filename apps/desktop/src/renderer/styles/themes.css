@@ -1,12 +1,12 @@
 /*
- * The DIFM design language, in one file: fonts, type scale, spacing, radii, borders, surface layers,
- * roles, focus, motion. Direction: precision and density, neutral near-black layers, hairline
- * borders instead of boxes, one sans font, almost no accent color.
+ * DIFM's own names: fonts, type scale, spacing, sizes, motion, and the color roles pages use.
+ * The colors, radii and elevation are NOT defined here. They come from Jini's `--jini-*` contract
+ * (palette: theme/difm-theme.ts, extras: difm-theme.css), imported first in styles.css.
  *
  * Fonts: the sans family is ONE variable, --font-sans. `data-font` on <html> picks Inter (default)
- * or Geist, so the whole app (Jini included, through jini-bridge.css) flips live.
- * Themes: Jini's theme hook sets `data-theme="light|dark"` (the resolved value, never "system") and
- * `color-scheme` on <html>. Light is the default block; dark overrides it.
+ * or Geist, so the whole app flips live (the Jini theme's font stacks point at it).
+ * Themes: `data-theme="light|dark"` (resolved, never "system") is set by Jini's theme hook and
+ * mirrored onto `data-color-scheme` by theme/difm-theme.ts.
  */
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/geist';
@@ -61,7 +61,7 @@
   --font-code: var(--weight-regular) var(--text-xs)/1.5 var(--font-mono);
 
   /* ---- Spacing. --density scales every step: 1 default, .875 compact, 1.125 roomy. ------- */
-  --density: 1;
+  --density: var(--jini-density, 1);
   --space-0-5: calc(2px * var(--density));
   --space-1: calc(4px * var(--density));
   --space-1-5: calc(6px * var(--density));
@@ -77,13 +77,14 @@
   --space-12: calc(48px * var(--density));
   --space-16: calc(64px * var(--density));
 
-  /* ---- Radius: sharp. 3 chips, 5 controls, 6 cards, 8 panels and dialogs (the maximum). ---- */
-  --radius: 6px;
-  --r-xs: 3px;
-  --r-sm: 5px;
-  --r-md: 6px;
-  --r-lg: 8px;
-  --r-xl: 8px;
+  /* ---- Radius: Jini's scale (xs 4, sm 8, md 12, lg 16), set in difm-theme.css. ---- */
+  --radius: var(--jini-radius);
+  --r-xs: var(--jini-radius-xs);
+  --r-sm: var(--jini-radius-sm);
+  --r-md: var(--jini-radius-md);
+  --r-lg: var(--jini-radius-lg);
+  --r-xl: var(--jini-radius-lg);
+  --r-nav: 6px; /* the sidebar keeps its sharp 6px rows */
   --r-pill: 999px;
   --r-round: 50%;
 
@@ -113,9 +114,9 @@
 
   /* ---- Depth is borders. Shadows are tight and only lift floating layers. --------------- */
   --shadow-sm: none;
-  --shadow-md: 0 4px 10px -2px var(--shadow-color-strong);
-  --shadow-lg: 0 8px 20px -6px var(--shadow-color-overlay);
-  --overlay-shadow: var(--shadow-lg);
+  --shadow-md: var(--jini-shadow-md);
+  --shadow-lg: var(--jini-shadow-lg);
+  --overlay-shadow: var(--jini-overlay-shadow);
 
   /* ---- Motion. -------------------------------------------------------------------------- */
   --duration-fast: 100ms;
@@ -168,106 +169,55 @@
 :root[data-font='inter'] { --font-sans: var(--font-inter); }
 
 /*
- * LIGHT. Layers, back to front: --bg (window, sidebar, toolbar) < --surface (the content panel and
- * everything raised on it) < --surface-2 (hover, inputs, chips, table header) < --surface-3 (pressed,
- * selected). Contrast (WCAG AA): fg 17:1, fg-2 13:1, muted 6.4:1, faint 5.5:1, placeholder 4.6:1 on
- * --surface; borders are decorative hairlines, --border-strong clears 3:1 against nothing and is only
- * used for control outlines next to a label.
+ * COLOR ROLES. DIFM's own names for the colors pages use. Every value comes from Jini's `--jini-*`
+ * contract (palette in theme/difm-theme.ts, extras in difm-theme.css), so light, dark and any future
+ * theme flip together. Layers, back to front: --bg (window, sidebar) < --surface (panels, cards) <
+ * --surface-2 (hover, inputs, chips) < --surface-3 (pressed, selected).
  */
-:root, :root[data-theme='light'] {
-  color-scheme: light;
-  --bg: #fff;
-  --surface: #fff;
-  --surface-2: #f5f3ff;
-  --surface-3: #ece8fd;
-  --fg: #0e0e11;
-  --fg-2: #2a2a30;
-  --muted: #5b5b66;
-  --faint: #666671;
-  --placeholder: #70707b;
-  --border: #e3e3e8;
-  --border-strong: #cfcfd6;
-  --control-off: #a8a8b2;
-  --seg-active: #fff;
-  --input-fill: #f4f4f6; /* the chat input is the one grey surface */
+:root {
+  --bg: var(--jini-app-bg);
+  --surface: var(--jini-panel-bg);
+  --surface-2: var(--jini-surface);
+  --surface-3: color-mix(in srgb, var(--jini-surface) 92%, var(--jini-primary));
+  --fg: var(--jini-text);
+  --fg-2: color-mix(in srgb, var(--jini-text) 88%, var(--jini-bg));
+  --muted: var(--jini-muted);
+  --faint: color-mix(in srgb, var(--jini-muted) 92%, var(--jini-bg));
+  --placeholder: color-mix(in srgb, var(--jini-muted) 86%, var(--jini-bg));
+  --border: var(--jini-border);
+  --border-strong: var(--jini-control-border);
+  --control-off: var(--jini-control-off);
+  --seg-active: var(--jini-seg-active);
+  --input-fill: var(--jini-input-fill);
 
-  /* Design system: white surfaces, black text, one purple accent (primary buttons, selection, links, focus, toggles). No grey fills except the chat input. White on accent 6.9:1. */
-  --accent: #5b34e5;
-  --accent-ink: #fff;
-  --accent-dim: #5b34e514;
-  --accent-ring: #5b34e54d;
-  --focus-ring: #5b34e5;
-  --link: #4b25c9;
+  --accent: var(--jini-accent);
+  --accent-ink: var(--jini-accent-ink);
+  --accent-dim: var(--jini-accent-soft);
+  --accent-ring: var(--jini-accent-ring);
+  --focus-ring: var(--jini-link);
+  --link: var(--jini-link);
 
-  --danger: #b3261e;
-  --danger-fill: #b3261e;
+  --danger: var(--jini-danger);
+  --danger-fill: var(--jini-danger-fill);
   --danger-fill-ink: #fff;
-  --success: #1b6b4e;
-  --success-soft: #e8f5ee;
-  --warning: #8a5a00;
-  --warning-soft: #fdf2d8;
+  --success: var(--jini-success);
+  --success-soft: var(--jini-success-bg);
+  --warning: var(--jini-warning);
+  --warning-soft: var(--jini-warning-bg);
 
-  --overlay-scrim: #0c0c1066;
-  --shadow-color: #0c0c1014;
-  --shadow-color-strong: #0c0c1024;
-  --shadow-color-overlay: #0c0c1038;
+  --overlay-scrim: var(--jini-overlay-bg);
+  --shadow-color: color-mix(in srgb, var(--jini-text) 8%, transparent);
+  --shadow-color-strong: color-mix(in srgb, var(--jini-text) 14%, transparent);
+  --shadow-color-overlay: color-mix(in srgb, var(--jini-text) 22%, transparent);
 
-  --chart-color-1: #3a5bc7;
-  --chart-color-2: #a24f1f;
-  --chart-color-3: #117064;
-  --chart-color-4: #7650a3;
-  --chart-color-5: #86651a;
-  --chart-color-6: #a63b6c;
-  --chart-color-7: #2c7299;
-  --chart-color-8: #5f712d;
-}
-
-/* DARK. Same roles on near-black layers. fg 16:1, muted 6.7:1, faint 5.6:1, placeholder 4.6:1 on --surface. */
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --bg: #0a0a0c;
-  --surface: #111114;
-  --surface-2: #18181c;
-  --surface-3: #212126;
-  --fg: #ededf0;
-  --fg-2: #d0d0d6;
-  --muted: #9b9ba5;
-  --faint: #8c8c96;
-  --placeholder: #7d7d88;
-  --border: #212126;
-  --border-strong: #303037;
-  --control-off: #54545c;
-  --seg-active: #2a2a30;
-  --input-fill: var(--surface-2);
-
-  --accent: #6d4aff;
-  --accent-ink: #fff;
-  --accent-dim: #6d4aff24;
-  --accent-ring: #a996ff59;
-  --focus-ring: #a996ff;
-  --link: #a996ff;
-
-  --danger: #f4857e;
-  --danger-fill: #b3261e;
-  --danger-fill-ink: #fff;
-  --success: #8fd8b8;
-  --success-soft: #16342a;
-  --warning: #e8bf68;
-  --warning-soft: #3a2f14;
-
-  --overlay-scrim: #000000a6;
-  --shadow-color: #00000040;
-  --shadow-color-strong: #00000066;
-  --shadow-color-overlay: #0000008c;
-
-  --chart-color-1: #83a1ff;
-  --chart-color-2: #f3a071;
-  --chart-color-3: #57c5af;
-  --chart-color-4: #c4a0f0;
-  --chart-color-5: #d5b65b;
-  --chart-color-6: #ed8cba;
-  --chart-color-7: #7bc2ee;
-  --chart-color-8: #abc66b;
+  --chart-color-1: var(--jini-chart-1);
+  --chart-color-2: var(--jini-chart-2);
+  --chart-color-3: var(--jini-chart-3);
+  --chart-color-4: var(--jini-chart-4);
+  --chart-color-5: var(--jini-chart-5);
+  --chart-color-6: var(--jini-chart-6);
+  --chart-color-7: var(--jini-chart-7);
+  --chart-color-8: var(--jini-chart-8);
 }
 
 /* Derived roles: computed from the active theme's values. */
