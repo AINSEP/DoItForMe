@@ -5,6 +5,7 @@ import { recoverWorkspaceRestore } from './backups/restore.ts';
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, Notification, powerMonitor, protocol, shell, utilityProcess, type Event } from 'electron';
+import { applyDockIcon } from '@jini-ai/desktop-host/electron/windows';
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
 import { phoneRunFromLink, phoneRunHash } from '../contracts/phone-runs.ts';
 import { pathToFileURL } from 'node:url';
@@ -18,6 +19,7 @@ import { nativeComputerControls } from './computer-use/native-controls.ts';
 import { createMainWindow } from './window.ts';
 
 const distDir = path.resolve(import.meta.dirname, '..');
+const devIcon = app.isPackaged ? undefined : path.join(distDir, '..', 'build', 'icon.png');
 const target = resolveRendererTarget({
   isPackaged: app.isPackaged,
   devUrl: process.env['DIFM_RENDERER_URL'],
@@ -51,7 +53,10 @@ function acceptPhoneLink(values: readonly string[]) {
 
 function openMainWindow(): void {
   if (mainWindow) return;
-  mainWindow = createMainWindow({ BrowserWindow, preloadPath: path.join(distDir, 'preload', 'preload.cjs'), target, openExternal: (url) => shell.openExternal(url) });
+  mainWindow = createMainWindow({
+    BrowserWindow, preloadPath: path.join(distDir, 'preload', 'preload.cjs'), target,
+    icon: process.platform === 'darwin' ? undefined : devIcon, openExternal: (url) => shell.openExternal(url),
+  });
   mainWindow.webContents.on('did-finish-load', showPhoneRun);
   mainWindow.once('closed', () => { mainWindow = undefined; });
 }
@@ -111,7 +116,9 @@ function configureDesktopProfile(): boolean {
 }
 
 registerLibraryScheme({ protocol });
+// Resolve the existing profile before changing the development display name.
 const standardProfile = configureDesktopProfile();
+if (!app.isPackaged) app.setName('Do It For Me');
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -131,9 +138,9 @@ if (!app.requestSingleInstanceLock()) {
   });
   void app.whenReady().then(async () => {
     bindDesktopMcpUiSandbox(protocol, target);
-    // Packaged builds get the icon from build/icon.png via electron-builder; dev runs set the Dock icon here.
-    if (!app.isPackaged) {
-      try { app.dock?.setIcon(path.join(distDir, '..', 'build', 'icon.png')); } catch { /* icon is cosmetic */ }
+    if (devIcon) {
+      app.setAboutPanelOptions({ applicationName: app.getName(), applicationVersion: app.getVersion(), version: '', iconPath: devIcon });
+      applyDockIcon({ dock: app.dock, iconPath: devIcon, reportFailure: () => {} });
     }
     const userData = app.getPath('userData');
     claimProfile({ userData, mode: 'Desktop' });
