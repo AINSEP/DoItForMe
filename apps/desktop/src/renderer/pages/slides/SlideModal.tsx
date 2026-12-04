@@ -1,4 +1,5 @@
 import { useEffect, useRef, type KeyboardEventHandler, type ReactNode } from 'react';
+import { DialogX } from '../../components/WorkspaceDialog.tsx';
 
 export function SlideModal({ title, onClose, children, onKeyDown, className = '' }: {
   title: string; onClose: () => void; children: ReactNode; className?: string;
@@ -15,6 +16,7 @@ export function SlideModal({ title, onClose, children, onKeyDown, className = ''
       if (event.key === 'Escape') event.stopPropagation();
       onKeyDown?.(event);
     }}>
+    <DialogX onClose={onClose} />
     {children}
   </dialog>;
 }

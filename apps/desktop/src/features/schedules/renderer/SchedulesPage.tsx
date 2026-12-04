@@ -237,7 +237,7 @@ function SchedulesWorkspace({ bridge }: { bridge: SchedulesBridge }) {
 
   return <div className="difm-schedules" lang={locale}>
     <PageHeading title={t('Schedules')} description={t('Schedules pause when DIFM quits.')}
-      actions={<IconButton label={t('New schedule')} icon="add-line" className="difm-icon-button difm-schedule-add"
+      actions={<IconButton label={t('New schedule')} icon="add-line" className="difm-button is-primary"
         disabled={busy} onClick={() => setEditor('new')} />} />
     {error && !editor && <p role="alert">{t(error)}</p>}
     {editor && <ScheduleEditor key={initial?.id ?? 'new'} initial={initial} context={context} busy={busy} error={error} onSave={save} onClose={close} />}

@@ -9,16 +9,19 @@
   font-size: var(--text-lg); line-height: 1.5;
 }
 .difm-file-viewer-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
-.difm-file-viewer-layout[data-inspector='true'] { grid-template-columns: minmax(0, 1fr) minmax(13rem, 24%); }
+.difm-file-viewer-layout[data-inspector='true'] { grid-template-columns: minmax(0, 1fr) minmax(16rem, 26%); }
 .difm-file-viewer-content { overflow: auto; min-width: 0; min-height: 0; padding: var(--space-4); background: var(--surface-2); }
 .difm-file-viewer-content:is([data-type='document'], [data-type='sheet'], [data-type='deck'], [data-type='board']) { padding: 0; display: flex; flex-direction: column; }
 .difm-file-viewer-notice { margin: 0; padding: var(--space-2) var(--space-4); }
 .difm-file-viewer-inspector { min-width: 0; overflow: auto; border-inline-start: 1px solid var(--border); background: var(--surface); }
-.difm-file-viewer-inspector .jini-ui-tab-bar { position: sticky; top: 0; z-index: 1; background: var(--surface); flex-wrap: nowrap; margin-bottom: 0; }
+.difm-file-viewer-inspector-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--space-1); padding-inline-end: var(--space-2); background: var(--surface); border-block-end: 1px solid var(--border); }
+.difm-file-viewer-inspector-head .jini-ui-tab-bar { flex: 1; min-width: 0; flex-wrap: nowrap; margin-bottom: 0; border-block-end: 0; }
+.difm-file-viewer-inspector-close { width: var(--control-size-sm); height: var(--control-size-sm); }
 .difm-file-viewer-inspector .jini-ui-tab-bar-item { flex: 1 1 0; min-width: 0; padding-inline: var(--space-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .difm-file-viewer-inspector-body { padding: var(--space-3); }
 .difm-file-viewer-inspector :is(form, label) { display: grid; align-items: start; gap: var(--space-2); min-width: 0; }
-.difm-file-viewer-inspector form > button { justify-self: start; }
+.difm-file-viewer-inspector form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.difm-file-viewer-inspector form > button { justify-self: end; }
 .difm-file-viewer-inspector :is(input, select) { width: 100%; min-width: 0; }
 .difm-file-viewer-actions { display: grid; gap: var(--space-3); align-items: start; }
 .difm-file-viewer-actions > button { justify-self: start; }
@@ -29,9 +32,9 @@
 .difm-file-viewer-toolbar .difm-icon-button.is-danger { color: var(--difm-danger); }
 .difm-file-viewer-toolbar .difm-icon-button:disabled { opacity: .45; cursor: default; }
 .difm-file-viewer-confirm p { margin: 0 0 var(--space-2); }
-.difm-file-viewer-meta { display: grid; gap: var(--space-1); margin: 0 0 var(--space-3); }
+.difm-file-viewer-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1-5) var(--space-4); margin: 0 0 var(--space-3); }
 .difm-file-viewer-meta dt { font-size: var(--text-sm); color: var(--muted); }
-.difm-file-viewer-meta dd { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
+.difm-file-viewer-meta dd { margin: 0; overflow-wrap: anywhere; text-align: end; }
 .difm-file-viewer-image { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; margin: auto; }
 .difm-file-viewer-content :is(video, audio) { display: block; width: 100%; margin: auto; }
 .difm-file-viewer-content video { max-height: 100%; }

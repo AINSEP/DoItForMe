@@ -2,6 +2,7 @@ import { useT } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
 import type { PluginPageEntry } from '../../contracts/plugin-ui.ts';
 import type { PersistedView, ViewSummary, ViewsBridge } from '../../contracts/views.ts';
+import { IconButton } from '../components/IconButton.tsx';
 import { EmptyState, PageHeading } from '../pages/PageLayout.tsx';
 import { CanvasEditor } from './CanvasEditor.tsx';
 import { downloadPage } from './PageTransfer.tsx';
@@ -135,7 +136,7 @@ function ViewList({ bridge, views, error }: { bridge: ViewsBridge; views: ViewSu
   const t = useT();
   const [creating, setCreating] = useState(false);
   return <section className="difm-views-page">
-    <PageHeading title={t('Views')} actions={<button type="button" className="difm-button is-primary" disabled={creating} onClick={() => setCreating(true)}>{t('New view')}</button>} />
+    <PageHeading title={t('Views')} actions={<IconButton className="difm-button is-primary" icon="add-line" label={t('New view')} disabled={creating} onClick={() => setCreating(true)} />} />
     {error && <p role="alert">{t(error)}</p>}
     {creating && <ViewEditor onClose={() => setCreating(false)} onSave={async (draft) => {
       const { id } = await bridge.request({ type: 'create', draft });

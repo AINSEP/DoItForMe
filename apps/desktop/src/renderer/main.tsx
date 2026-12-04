@@ -10,6 +10,7 @@ import { UiKitProvider, type UiKit } from '@jini-ai/ui/react-kit';
 import { App } from './App.tsx';
 import { readBridge } from './bridge.ts';
 import { installBrowserBridge } from './web/browser-bridge.ts';
+import { installTooltips } from './components/tooltips.ts';
 import { BrowserConfirmations } from './web/BrowserConfirmations.tsx';
 import { createNavModel } from './nav/nav-model.ts';
 import { DIFM_PANELS, HOME_PANEL_ID } from './nav/panels.ts';
@@ -28,6 +29,8 @@ function BrowserReconnect({ status }: { status: NonNullable<typeof browserReload
     <button className="difm-button" type="button" onClick={() => window.location.reload()}>{t('Reload DIFM')}</button>
   </aside>;
 }
+
+installTooltips();
 
 const iconStyle = document.createElement('style');
 iconStyle.dataset['jiniRemixicon'] = '';

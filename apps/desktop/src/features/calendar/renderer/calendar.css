@@ -117,8 +117,13 @@
   inline-size: 100%;
   text-align: start;
   padding: var(--space-2);
-  border-color: var(--border);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--fg);
+  cursor: pointer;
 }
+.difm-calendar-entry-list button:hover { background: var(--surface-2); }
 .difm-calendar-entry-text { display: grid; min-inline-size: 0; gap: var(--space-0-5); overflow-wrap: anywhere; }
 .difm-calendar-entry-text small { color: var(--muted); }
 .difm-calendar-details { display: grid; gap: var(--space-2); overflow-wrap: anywhere; }

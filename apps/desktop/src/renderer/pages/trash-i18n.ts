@@ -11,6 +11,7 @@ export const trashEs = {
   'Deletion audit': 'Registro de eliminación',
   'This audit entry is unavailable.': 'Este registro no está disponible.',
   'Loading audit entry…': 'Cargando registro…',
+  'Technical details': 'Detalles técnicos',
   'Audit ID': 'ID del registro',
   'Item ID': 'ID del elemento',
   'AI run ID': 'ID de la ejecución de IA',

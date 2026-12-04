@@ -136,13 +136,13 @@ export function App({ model: baseModel, bridge }: AppProps) {
       <CommandPrompts bridge={commands} logins={logins} showAssistant={showAssistant} />
       <SkipLink />
       <div><Toolbar keys={<ToolbarKeys bridge={bridge} managed={() => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); }} />} version={version} notifications={notifications} recording={meeting.toolbar}
+        assistant={<AssistantLauncher hidden={chatPage} button={assistantButton} open={dockOpen} toggle={() => toggle(dockOpen)} placement={placement} />}
         themePicker={<ThemePicker theme={presentation.preferences.theme} onChange={presentation.onThemeChange} />} />
         <ActionModeBanners bridge={bridge} /></div>
       <div className="difm-workspace">
         <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} calendar={calendar} />
-        <main className="difm-main" data-chat-page={chatPage} id="main-content" tabIndex={-1}>
+        <main className="difm-main" data-chat-page={chatPage} data-dock-side={placement.side} id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-frame" data-corner={placement.corner}>
-            <AssistantLauncher button={assistantButton} open={dockOpen} toggle={() => toggle(dockOpen)} placement={placement} />
             <div className="difm-page-content" data-file-workspace={Boolean(filePage)} key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
               {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} calendar={calendar} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash }} activity={activity} phoneRuns={phoneRuns} />}
             </div>

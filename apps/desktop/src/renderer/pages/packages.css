@@ -52,5 +52,7 @@
   margin: 0 var(--space-4) var(--space-3) calc(var(--space-4) + var(--control-size) + var(--space-3));
 }
 .difm-installed-package > .difm-action-runtime { color: var(--muted); font-size: var(--text-xs); }
-.difm-package-panel > label { display: grid; gap: var(--space-1-5); max-width: 420px; font: var(--font-label); color: var(--fg-2); }
-.difm-package-panel > label > input { font: var(--font-body); }
+.difm-package-panel > input[type='search'] { max-width: 420px; }
+.difm-package-extras { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.difm-package-extras:empty { display: none; }
+.difm-package-extras .difm-action-runtime { margin: 0; }

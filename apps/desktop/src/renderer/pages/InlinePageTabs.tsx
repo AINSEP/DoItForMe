@@ -1,20 +1,32 @@
 import { useId } from 'react';
 import { useT, type SettingsDialogTab } from '@jini-ai/ui';
 import '@jini-ai/ui/settings-dialog.css';
+import { SideTabs, type SideTabGroup } from '../components/SideTabs.tsx';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { usePageTab } from '../hooks/use-page-tab.ts';
 import { PageHeading } from './PageLayout.tsx';
 
-export function InlinePageTabs({ route, label, kicker, tabs }: {
-  route: string; label: string; kicker: string; tabs: readonly [SettingsDialogTab, ...SettingsDialogTab[]];
-}) {
+type Props = { route: string; label: string; kicker: string; tabs: readonly [SettingsDialogTab, ...SettingsDialogTab[]];
+  /** Section names mapped to tab ids: renders a grouped left list instead of a tab bar. */
+  groups?: readonly { label: string; ids: readonly string[] }[] };
+
+export function InlinePageTabs({ route, label, kicker, tabs, groups }: Props) {
   const group = useId();
   const t = useT();
   const { tab, onTabChange } = usePageTab({ route, ids: tabs.map(({ id }) => id), fallback: tabs[0].id });
   const active = tabs.find(({ id }) => id === tab) ?? tabs[0];
   return <section className={`difm-page difm-inline-tabs difm-inline-${route}`}>
     <PageHeading title={t(active.title ?? active.label)} kicker={t(kicker)} description={active.subtitle} />
-    <TabBar tabs={tabs.map((item) => ({ ...item, handle: `tab-${item.id}` }))} active={active.id} select={onTabChange} group={group} label={label} />
-    <TabPanel group={group} active={active.id}>{active.panel}</TabPanel>
+    {groups ? <div className="difm-side-layout">
+      <SideTabs groups={sideGroups({ groups, tabs })} active={active.id} select={onTabChange} group={group} label={label} />
+      <TabPanel group={group} active={active.id}>{active.panel}</TabPanel>
+    </div> : <>
+      <TabBar tabs={tabs.map((item) => ({ ...item, handle: `tab-${item.id}` }))} active={active.id} select={onTabChange} group={group} label={label} />
+      <TabPanel group={group} active={active.id}>{active.panel}</TabPanel>
+    </>}
   </section>;
+}
+
+function sideGroups({ groups, tabs }: Pick<Props, 'groups' | 'tabs'>): SideTabGroup[] {
+  return (groups ?? []).map(({ label, ids }) => ({ label, tabs: tabs.filter(({ id }) => ids.includes(id)) }));
 }

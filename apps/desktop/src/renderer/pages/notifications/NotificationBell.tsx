@@ -3,6 +3,7 @@ import { IconButton } from '../../components/IconButton.tsx';
 import { useId, useRef, useState } from 'react';
 import type { DeliveryStatus, NotificationEntry } from '@difm/notifications';
 import type { DesktopNotification, NotificationInbox, NotificationsBridge } from '../../../contracts/notifications.ts';
+import { LinkedText } from '../../components/LinkedText.tsx';
 import { taskError } from '../tasks/task-query.ts';
 import { useNotificationInbox } from './notification-inbox.ts';
 import { notificationHash } from './notification-location.ts';
@@ -26,15 +27,17 @@ function InboxItem({ entry, act, dismiss }: {
   const number = new Intl.NumberFormat(locale);
   const { event, status, attempts, readAt } = entry;
   const date = new Date(event.at);
+  const failed = status === 'failed' || status === 'denied' || status === 'uncertain';
   return <li className="difm-notification-item" data-unread={readAt === null}>
-    <a href={notificationHash({ target: event.target })} onClick={() => { act({ action: 'read', id: event.id }); dismiss(); }}>
-      <strong>{t(event.title)}</strong><span>{t(event.body)}</span>
-      {event.approval && <small>{t('Expires {date}', { date: new Date(event.approval.expiresAt).toLocaleString(locale) })}</small>}
+    <a className="difm-notification-open" href={notificationHash({ target: event.target })} onClick={() => { act({ action: 'read', id: event.id }); dismiss(); }}>
+      {t(event.title)}
     </a>
+    <p className="difm-notification-body"><LinkedText text={t(event.body)} /></p>
+    {event.approval && <small>{t('Expires {date}', { date: new Date(event.approval.expiresAt).toLocaleString(locale) })}</small>}
     <div className="difm-notification-meta">
       <time dateTime={date.toISOString()}>{date.toLocaleString(locale)}</time>
-      <span>{t(deliveryLabels[status])}{attempts > 1 && <> · {t('{count} attempts', { count: number.format(attempts) })}</>}</span>
-      {status === 'failed' && <button type="button" className="difm-button" onClick={() => act({ action: 'retry', id: event.id })}>{t('Retry delivery')}</button>}
+      <span className="difm-notification-status" data-tone={failed ? 'warning' : 'quiet'}>{t(deliveryLabels[status])}{attempts > 1 && <> · {t('{count} attempts', { count: number.format(attempts) })}</>}</span>
+      {status === 'failed' && <button type="button" className="difm-notification-retry" onClick={() => act({ action: 'retry', id: event.id })}>{t('Retry delivery')}</button>}
     </div>
   </li>;
 }

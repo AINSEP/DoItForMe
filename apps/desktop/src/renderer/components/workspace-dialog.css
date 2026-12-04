@@ -96,3 +96,11 @@
 .difm-dialog-body :where(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea) { min-inline-size: 0; max-inline-size: 100%; }
 .difm-dialog-body :where(textarea) { resize: vertical; }
 .difm-dialog-body :where(input[type='checkbox'], input[type='radio']) { accent-color: var(--accent); }
+
+/* One-off modals (views, design, slides, trash audit, Computer Use, setup): X at the top right, title clears it. */
+.difm-dialog-x { position: absolute; inset-block-start: var(--space-3); inset-inline-end: var(--space-3); z-index: 1; }
+:is(.difm-view-dialog, .difm-design-modal, .difm-slide-modal, .difm-trash-audit, .difm-computer-dialog, .difm-workspace-dialog) > :is(h2, h3, .difm-workspace-dialog-head, .difm-computer-heading) { padding-inline-end: calc(var(--control-size) + var(--space-2)); }
+:is(.difm-view-dialog, .difm-design-modal, .difm-slide-modal, .difm-trash-audit, .difm-computer-dialog, .difm-workspace-dialog) {
+  border: 1px solid var(--border-strong); border-radius: var(--r-lg); box-shadow: var(--overlay-shadow);
+}
+:is(.difm-view-dialog, .difm-design-modal, .difm-slide-modal, .difm-trash-audit, .difm-computer-dialog, .difm-workspace-dialog)::backdrop { background: var(--overlay-scrim); }

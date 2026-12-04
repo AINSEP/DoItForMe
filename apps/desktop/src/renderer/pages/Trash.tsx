@@ -1,3 +1,5 @@
+import { Disclosure } from '../components/Disclosure.tsx';
+import { DialogX } from '../components/WorkspaceDialog.tsx';
 import { useFormats, type Translate } from '../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -60,7 +62,7 @@ function TrashTable({ items, ids, toggle, selectAll, openAudit }: {
       </tr></thead>
       <tbody>{items.map((item) => <tr key={item.id}>
         <td><input type="checkbox" aria-label={t('Select {title}', { title: item.title })} checked={ids.has(item.id)} onChange={() => toggle(item.id)} /></td>
-        <th scope="row"><span>{item.title}</span><small>{item.slug ?? item.recordId}</small></th>
+        <th scope="row"><span>{item.title}</span></th>
         <td>{t(item.kind)}</td>
         <td><TrashTime value={item.deletedAt} /></td>
         <td><button type="button" className="difm-trash-audit-link" title={t('View deletion audit entry')} onClick={() => openAudit(item)}>{t(actorText(item.deletedBy))}</button></td>
@@ -82,20 +84,22 @@ function AuditDialog({ item, bridge, close }: { item: TrashItem; bridge: TrashBr
     return () => { active = false; };
   }, [bridge, item.id]);
   return <dialog ref={dialog} className="difm-trash-audit" aria-labelledby="trash-audit-title" onCancel={(event) => { event.preventDefault(); close(); }}>
+    <DialogX onClose={close} />
     <h2 id="trash-audit-title">{t('Deletion audit')}</h2>
     <p>{item.title}</p>
     {entry === null && <p role="alert">{t('This audit entry is unavailable.')}</p>}
     {entry === undefined && <p role="status">{t('Loading audit entry…')}</p>}
     {entry && <dl>
-      <dt>{t('Audit ID')}</dt><dd>{entry.id}</dd>
-      <dt>{t('Item ID')}</dt><dd>{entry.recordId}</dd>
       <dt>{t('Kind')}</dt><dd>{t(entry.kind)}</dd>
       <dt>{t('Deleted at')}</dt><dd><TrashTime value={entry.deletedAt} /></dd>
       <dt>{t('Deleted by')}</dt><dd>{t(actorText(entry.deletedBy))}</dd>
+    </dl>}
+    {entry && <Disclosure label={t('Technical details')} className="difm-trash-technical"><dl>
+      <dt>{t('Audit ID')}</dt><dd>{entry.id}</dd>
+      <dt>{t('Item ID')}</dt><dd>{entry.recordId}</dd>
       {entry.deletedBy.turn && <><dt>{entry.deletedBy.actor === 'agent' ? t('AI run ID') : t('Source')}</dt><dd>{entry.deletedBy.turn}</dd></>}
       {entry.deletedBy.operationId && <><dt>{t('Command operation ID')}</dt><dd>{entry.deletedBy.operationId}</dd></>}
-    </dl>}
-    <button type="button" className="difm-button" autoFocus onClick={close}>{t('Close')}</button>
+    </dl></Disclosure>}
   </dialog>;
 }
 
@@ -141,10 +145,12 @@ function TrashToolbar({ refreshing, load, count, actions }: {
   const disabled = busy || !ids.size;
   return <div className="difm-trash-toolbar">
     <span aria-live="polite">{t('{count} selected', { count: number(ids.size) })}</span>
-    <button type="button" className="difm-button" disabled={busy || refreshing} onClick={() => void load()}>{refreshing ? t('Refreshing…') : t('Refresh')}</button>
-    <button type="button" className="difm-button" disabled={disabled} onClick={() => void act('restore')}>{t('Restore')}</button>
-    <button type="button" className="difm-button difm-trash-danger" disabled={disabled} onClick={() => void act('purge')}>{t('Delete permanently')}</button>
-    <button type="button" className="difm-button difm-trash-danger" disabled={busy || !count} onClick={() => void act('empty')}>{t('Empty Trash')}</button>
+    <div className="difm-trash-actions">
+      <button type="button" className="difm-button" disabled={busy || refreshing} onClick={() => void load()}>{refreshing ? t('Refreshing…') : t('Refresh')}</button>
+      <button type="button" className="difm-button" disabled={disabled} onClick={() => void act('restore')}>{t('Restore')}</button>
+      <button type="button" className="difm-button difm-trash-danger" disabled={disabled} onClick={() => void act('purge')}>{t('Delete permanently')}</button>
+      <button type="button" className="difm-button difm-trash-danger" disabled={busy || !count} onClick={() => void act('empty')}>{t('Empty Trash')}</button>
+    </div>
   </div>;
 }
 

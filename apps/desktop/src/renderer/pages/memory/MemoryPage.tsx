@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { memoryQueryLimit, type MemoryDraft, type MemoryEntry, type MemoryState } from '@difm/memory/model';
 import type { ConversationBridge } from '../../../contracts/bridge.ts';
 import type { MemoryBridge } from '../../../contracts/memory.ts';
+import { IconButton } from '../../components/IconButton.tsx';
 import { EmptyState, PageHeading } from '../PageLayout.tsx';
 import { MemoryEditor } from './MemoryEditor.tsx';
 import { MemoryEntries } from './MemoryEntries.tsx';
@@ -20,10 +21,8 @@ function MemoryFilters({ view }: { view: MemoryView }) {
       <button className="difm-button" type="button" aria-pressed={filter.state === 'candidate'}
         onClick={() => select({ state: 'candidate' })}>{t('Candidates')}</button>
     </div>
-    <label>{t('Search memory')}
-      <input type="search" value={filter.query} maxLength={memoryQueryLimit}
-        onChange={(event) => setFilter({ ...filter, query: event.target.value, offset: 0 })} />
-    </label>
+    <input type="search" aria-label={t('Search memory')} placeholder={t('Search memory')} value={filter.query} maxLength={memoryQueryLimit}
+      onChange={(event) => setFilter({ ...filter, query: event.target.value, offset: 0 })} />
   </div>;
 }
 
@@ -51,8 +50,8 @@ function MemoryWorkspace({ bridge, history }: { bridge: MemoryBridge; history?: 
   };
   return <div className="difm-page difm-memory-page">
     <PageHeading title={t('Memory')} description={t('Accepted entries are available to assistant engines within their scope.')}
-      actions={!editor && <button type="button" className="difm-button is-primary" disabled={view.busy}
-        onClick={() => openEditor({})}>{t('Add memory')}</button>} />
+      actions={!editor && <IconButton className="difm-button is-primary" icon="add-line" label={t('Add memory')} disabled={view.busy}
+        onClick={() => openEditor({})} />} />
     {view.error && <p role="alert">{t(view.error)}</p>}
     {editor ? <MemoryEditor chats={chats} entry={editor.entry} busy={view.busy} onSave={(draft) => { void save(draft); }} onCancel={closeEditor} />
       : <><MemoryFilters view={view} />

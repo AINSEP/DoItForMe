@@ -1,3 +1,4 @@
+import { DialogX } from '../../components/WorkspaceDialog.tsx';
 import { useFormats } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -110,8 +111,8 @@ function SettingsDialog({ children, onClose }: { children: ReactNode; onClose: (
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
   return <dialog ref={dialog} className="difm-computer-dialog" aria-label={t('Computer Use settings')} onClose={onClose}>
-    <div className="difm-computer-heading"><h2>{t('Computer Use settings')}</h2>
-      <form method="dialog"><button className="difm-button" type="submit">{t('Close')}</button></form></div>{children}
+    <DialogX onClose={onClose} />
+    <div className="difm-computer-heading"><h2>{t('Computer Use settings')}</h2></div>{children}
   </dialog>;
 }
 
