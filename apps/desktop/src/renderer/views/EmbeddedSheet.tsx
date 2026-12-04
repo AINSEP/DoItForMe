@@ -192,11 +192,11 @@ function SheetCharts({ snapshot }: { snapshot: Snapshot }) {
   </div>;
 }
 
-export function EmbeddedSheet({ snapshot, editor, readOnly, address }: { snapshot: Snapshot; editor: EditorControls; readOnly: boolean; address: EditorAddress }) {
-  return readOnly ? <SheetPreview snapshot={snapshot} /> : <EditableSheet snapshot={snapshot} editor={editor} address={address} />;
+export function EmbeddedWorkbook({ snapshot, editor, readOnly, address }: { snapshot: Snapshot; editor: EditorControls; readOnly: boolean; address: EditorAddress }) {
+  return readOnly ? <SheetPreview snapshot={snapshot} /> : <EditableWorkbook snapshot={snapshot} editor={editor} address={address} />;
 }
 
-function EditableSheet({ snapshot, editor, address }: { snapshot: Snapshot; editor: EditorControls; address: EditorAddress }) {
+function EditableWorkbook({ snapshot, editor, address }: { snapshot: Snapshot; editor: EditorControls; address: EditorAddress }) {
   const t = useT();
   const select = (range: { sheet: string; range?: string }) => selectAssistantObject({ ...address, kind: 'sheet', title: snapshot.title, sheet: range.sheet, range: a1Range.safeParse(range.range).data });
   const { host, grid, ready, error, save } = useNativeGrid(snapshot, editor, select);

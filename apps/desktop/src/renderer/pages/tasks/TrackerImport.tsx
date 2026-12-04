@@ -3,7 +3,7 @@ import { useFormats } from '../../i18n/index.ts';
 import { usePluginText } from '../../i18n/plugin-text.ts';
 import { useRef, useState } from 'react';
 import type { ListedTaskType, TasksBridge } from '../../../contracts/tasks.ts';
-import { maxTrackerBytes, type TrackerPreview } from '../../../contracts/tracker.ts';
+import { maxTrackerBytes, trackerSource, type TrackerPreview } from '../../../contracts/tracker.ts';
 import { displayStatus } from './TaskBoard.tsx';
 import { useTaskAction } from './task-query.ts';
 
@@ -27,6 +27,7 @@ function TrackerPreviewRows({ preview, type }: { preview: TrackerPreview; type: 
 
 export function TrackerImport({ bridge, type }: { bridge: TasksBridge; type: ListedTaskType }) {
   const { t, number } = useFormats();
+  const pluginText = usePluginText(type.i18n);
   const fileInput = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<TrackerPreview>();
   const [summary, setSummary] = useState<{ imported: number; duplicates: number }>();
@@ -36,8 +37,8 @@ export function TrackerImport({ bridge, type }: { bridge: TasksBridge; type: Lis
     setPreview(undefined);
     setSummary(undefined);
     run({ work: async () => {
-      if (!file.size || file.size > maxTrackerBytes) throw new Error('Choose a markdown tracker up to 1 MiB.');
-      setPreview(await bridge.previewTracker({ typeId: type.id, markdown: await file.text() }));
+      if (!file.size || file.size > maxTrackerBytes) throw new Error('Choose a Markdown or CSV tracker up to 1 MiB.');
+      setPreview(await bridge.previewTracker({ typeId: type.id, ...trackerSource(file.name, file.type, await file.text()) }));
     } });
   };
   const confirm = () => run({ work: async () => {
@@ -47,8 +48,8 @@ export function TrackerImport({ bridge, type }: { bridge: TasksBridge; type: Lis
     setPreview(undefined);
   } });
   return <div className="difm-import">
-    <button type="button" className="difm-button" disabled={busy} onClick={() => fileInput.current?.click()}>{t('Import from markdown tracker')}</button>
-    <input ref={fileInput} type="file" accept=".md,.markdown,text/markdown" hidden onChange={(event) => {
+    <button type="button" className="difm-button" disabled={busy} onClick={() => fileInput.current?.click()}>{t('Import Markdown or CSV')}</button>
+    <input ref={fileInput} type="file" accept=".md,.markdown,.csv,text/markdown,text/csv" hidden onChange={(event) => {
       const [file] = event.currentTarget.files ?? [];
       event.currentTarget.value = '';
       if (file) filePicked({ file });
@@ -57,7 +58,7 @@ export function TrackerImport({ bridge, type }: { bridge: TasksBridge; type: Lis
       {t(summary.imported === 1 ? 'Imported {count} task.' : 'Imported {count} tasks.', { count: number(summary.imported) })}
       {summary.duplicates > 0 && <> {t('{count} already tracked.', { count: number(summary.duplicates) })}</>}
     </p>}
-    {error && <p role="alert">{t(error)}</p>}
+    {error && <p role="alert">{pluginText(error)}</p>}
     {preview && <section className="difm-card difm-task-section">
       <h2>{t('Review tracker import')}</h2>
       <p>{t('{imported} to import · {tracked} already tracked · {ignored} unreadable or incomplete', {

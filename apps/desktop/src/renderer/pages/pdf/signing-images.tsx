@@ -1,6 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import { useRef, useState, type PointerEvent } from 'react';
 import type { PdfSignatureImage } from '@difm/pdf';
+import { signatureInitialsFont, signatureInk } from '../../theme/difm-theme.ts';
 import { maxSignatureImageLength } from '../../../contracts/pdf-signing.ts';
 
 function png(canvas: HTMLCanvasElement): PdfSignatureImage {
@@ -14,8 +15,8 @@ export function typedInitialsImage(initials: string) {
   canvas.width = 640;
   canvas.height = 96;
   const context = canvas.getContext('2d')!;
-  context.font = '56px cursive';
-  context.fillStyle = '#17212a';
+  context.font = signatureInitialsFont;
+  context.fillStyle = signatureInk;
   context.fillText(initials, 8, 72, 620);
   return croppedInk(canvas) ?? png(canvas);
 }
@@ -55,7 +56,7 @@ function drawInk(event: PointerEvent<HTMLCanvasElement>, start: boolean) {
   const x = (event.clientX - bounds.left) * canvas.width / bounds.width;
   const y = (event.clientY - bounds.top) * canvas.height / bounds.height;
   const context = canvas.getContext('2d')!;
-  context.strokeStyle = '#17212a';
+  context.strokeStyle = signatureInk;
   context.lineCap = 'round';
   context.lineJoin = 'round';
   context.lineWidth = 4;

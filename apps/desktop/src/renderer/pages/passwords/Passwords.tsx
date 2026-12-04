@@ -105,6 +105,6 @@ export function Passwords({ bridge }: { bridge: LoginsBridge }) {
     {error && !modal && <p role="alert">{t(error)}</p>}
     {!data && !error && <p role="status">{t('Loading passwords…')}</p>}
     {data && <LoginRows rows={data.rows.filter((row) => matches(row, query))} {...{ bridge, status }} choose={(action, row) => choose({ action, row })} />}
-    {modal && <PasswordModal {...{ modal, bridge, inventory, close, status }} />}
+    {modal && <PasswordModal {...{ modal, bridge, inventory, status }} close={close} />}
   </div>;
 }

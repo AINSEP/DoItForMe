@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { redactData, redactSecrets } from '../../../contracts/redaction.ts';
 import { referenceScope, referenceWriteInput, type ReferenceData } from '../../../contracts/tasks.ts';
-import { trackerConfirmInput, trackerPreviewInput } from '../../../contracts/tracker.ts';
+import { trackerConfirmInput, trackerPreviewInput, type TrackerSource } from '../../../contracts/tracker.ts';
 import { registerAction } from '../../../main/commands/actions.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../../../main/commands/service.ts';
 import { jsonResult } from '../../../main/commands/legacy.ts';
@@ -10,7 +10,7 @@ import type { bindTrackerImport } from '../../../main/tasks/tracker.ts';
 
 type Ports = {
   registry: DesktopRegistry; tasks: TaskService; tracker: ReturnType<typeof bindTrackerImport>;
-  readTracker: (reference: string, caller: CommandCaller) => Promise<string>;
+  readTracker: (reference: string, caller: CommandCaller) => Promise<TrackerSource>;
 };
 function readReferences(tasks: TaskService, { typeId, query, kind, offset = 0, limit }: z.output<typeof referenceInput>, caller: CommandCaller) {
   const term = query?.toLowerCase();
@@ -67,10 +67,10 @@ function registerReferences({ registry, tasks }: Pick<Ports, 'registry' | 'tasks
 function registerTrackerCommands({ registry, tracker, readTracker }: Omit<Ports, 'tasks'>) {
   const scope = (caller: CommandCaller) => caller.actor + ':' + caller.scope;
   const staged = (input: { token: string } | { previewId: string }, caller: CommandCaller) => ({ token: 'token' in input ? input.token : input.previewId, scope: scope(caller) });
-  registerAction(registry, { id: 'task.previewTracker', description: 'Stage markdown tracker rows for review. Supply markdown or an authorized LIB: reference. Use task.types to find types supporting import.',
+  registerAction(registry, { id: 'task.previewTracker', description: 'Stage Markdown or CSV tracker rows for review. Supply markdown, csv or an authorized LIB: reference. Use task.types to find types supporting import.',
     input: trackerPreviewInput, risk: 'local-reversible', apply: async (input, caller) => {
-      const markdown = 'markdown' in input ? input.markdown : await readTracker(input.reference, caller);
-      const preview = await tracker.preview({ typeId: input.typeId, markdown, scope: scope(caller), signal: caller.signal });
+      const source = 'reference' in input ? await readTracker(input.reference, caller) : input;
+      const preview = await tracker.preview({ typeId: input.typeId, source, scope: scope(caller), signal: caller.signal });
       if (caller.actor !== 'agent') return preview;
       const { token: previewId, ...rows } = preview;
       return { ...redactData(rows), previewId };

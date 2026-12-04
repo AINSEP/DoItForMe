@@ -275,7 +275,7 @@
       "tools": [
         "settings.set"
       ],
-      "note": "Includes locale, theme, tab wrapping, chat-history visibility, and sidebar rail and section visibility."
+      "note": "Includes locale, theme, interface font, tab wrapping, chat-history visibility, and sidebar rail and section visibility."
     },
     "ipc difm:audio:changed": {
       "reason": "transport",
@@ -1812,6 +1812,7 @@
       ]
     },
     "ipc difm:tasks:preview-tracker": {
+      "note": "Previews Markdown or CSV tracker rows from inline input or an authorized Library file before confirmation.",
       "tools": [
         "task.previewTracker"
       ]
@@ -2812,9 +2813,11 @@
       ]
     },
     "route /settings?tab=interface": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "note": "Read or set the color scheme and the saved Inter or Geist interface font from this tab.",
       "tools": [
-        "workspace_select_section"
+        "workspace_select_section",
+        "settings.get",
+        "settings.set"
       ]
     },
     "route /settings?tab=language": {
@@ -2941,12 +2944,13 @@
       "note": "Tasks list pagination uses the same typed navigation as chat."
     },
     "route /tasks-:type": {
-      "note": "To-dos remains in Tasks. Enabled plugin task types appear in Custom at their existing route.",
+      "note": "To-dos remains in Tasks. Enabled plugin types appear in Custom. Types that support tracker import can preview Markdown or CSV and confirm the preview.",
       "tools": [
         "task.open",
         "task.list",
         "task.types",
         "task.previewTracker",
+        "task.confirmTracker",
         "get_page_context",
         "navigation.open",
         "list_tasks"

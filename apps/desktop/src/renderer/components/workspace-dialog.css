@@ -57,10 +57,10 @@
   padding: var(--space-3) var(--overlay-padding);
   border-block-start: 1px solid var(--border);
 }
-.difm-dialog.jini-confirm-dialog[open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
-.difm-dialog .jini-confirm-dialog-body p { margin: 0; color: var(--fg-2); white-space: pre-wrap; }
-.difm-dialog .jini-confirm-dialog-body p + p { margin-block-start: var(--space-3); }
-.difm-dialog .jini-confirm-dialog-consequence:empty { display: none; }
+.difm-confirm-description p { margin: 0; color: var(--fg-2); white-space: pre-wrap; }
+.difm-confirm-description p + p { margin-block-start: var(--space-3); }
+.difm-dialog-footer .difm-button.is-danger { background: var(--danger-fill); color: var(--danger-fill-ink); border-color: var(--danger-fill); }
+.difm-dialog-footer .difm-button.is-danger:hover:not(:disabled) { background: var(--danger-fill-hover); }
 .difm-confirm-detail {
   margin: var(--space-3) 0;
   padding: var(--space-3);

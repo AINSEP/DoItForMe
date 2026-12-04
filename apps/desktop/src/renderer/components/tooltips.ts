@@ -9,12 +9,20 @@ const delay = 350;
 const gap = 8;
 
 function textOf(element: Element) {
-  return element.getAttribute('data-tooltip') ?? element.getAttribute('title') ?? '';
+  const tooltip = element.getAttribute('data-tooltip') ?? element.getAttribute('title');
+  if (tooltip) return tooltip;
+  const ids = element.getAttribute('aria-labelledby')?.trim().split(/\s+/u);
+  const labelled = ids?.map((id) => element.ownerDocument.getElementById(id)?.textContent?.trim()).filter(Boolean).join(' ');
+  return labelled || element.getAttribute('aria-label') || '';
 }
 
 /** The nearest element that carries a tooltip. */
 function owner(target: EventTarget | null) {
-  return target instanceof Element ? target.closest('[title]:not([title=""]), [data-tooltip]') : null;
+  if (!(target instanceof Element)) return null;
+  const explicit = target.closest('[title]:not([title=""]), [data-tooltip]');
+  if (explicit) return explicit;
+  const button = target.closest('button:is([aria-label], [aria-labelledby]):has(svg, i[class^="ri-"])');
+  return button && !button.textContent?.trim() ? button : null;
 }
 
 /** Moves `title` into `data-tooltip`, keeping the accessible name when the element has no text of its own. */

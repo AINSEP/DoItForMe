@@ -18,7 +18,7 @@ export function diagnostic(message: string, t: Translate, number: (value: number
     if (match) {
       const values = Object.fromEntries(fields.map((field, index) => {
         const value = match[index + 1] ?? '';
-        return [field, field === 'field' ? value : number(Number(value))];
+        return [field, field === 'size' || field === 'count' ? number(Number(value)) : value];
       }));
       return t(key, values);
     }

@@ -223,7 +223,7 @@ function AdoptAppearance({ workspace, appearances, field }: Omit<DialogProps, 'i
       setNotice('Signature and initials adopted.');
     }
   };
-  return <SignatureDialog {...base} error={base.error || error} signer={name} current={appearances.get(name)}
+  return <SignatureDialog {...base} close={base.close} error={base.error || error} signer={name} current={appearances.get(name)}
     fieldKind={field?.kind} save={(appearance, remember) => void save(appearance, remember)} />;
 }
 
@@ -241,7 +241,7 @@ function WorkspaceDialogs({ workspace, appearances, includesFormEdits }: DialogP
   const fieldId = 'fieldId' in popup ? popup.fieldId : undefined;
   const field = fields.find(({ id }) => id === fieldId);
   if (popup.kind === 'adopt') return <AdoptAppearance workspace={workspace} appearances={appearances} field={field} />;
-  if (!field) return <SigningDialog title={t('Signing field')} {...base}><p>{t('This field is no longer available.')}</p><button onClick={base.close}>{t('Close')}</button></SigningDialog>;
+  if (!field) return <SigningDialog title={t('Signing field')} {...base} close={base.close}><p>{t('This field is no longer available.')}</p><button onClick={base.close}>{t('Close')}</button></SigningDialog>;
   const change = async (change: PdfSigningChange) => {
     const draft = await signing.update(change);
     if (!draft) return;

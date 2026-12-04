@@ -233,10 +233,6 @@ function chatEffectTools({ registry, scopeOf, library, views, pluginTools, exter
         if (openPage) openPage(route.slice(2));
         else views.openOffice(route);
       },
-      activateOffice: (route, runId) => {
-        const scope = scopeOf({ runId });
-        if (scope) updateRunWorkspace(scope, readWorkspaceContext(route));
-      },
     }) : []),
     ...(library ? mediaTools({ scopeOf, ...library }) : []),
     ...buildWebTools({ read, active: (input) => Boolean(scopeOf(input)?.libraryChatId),

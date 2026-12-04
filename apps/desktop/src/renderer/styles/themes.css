@@ -12,6 +12,22 @@
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
 
+@font-face {
+  font-family: "Great Vibes";
+  src: url("../../../../../packages/pdf/assets/signature-fonts/GreatVibes-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Allura";
+  src: url("../../../../../packages/pdf/assets/signature-fonts/Allura-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Sacramento";
+  src: url("../../../../../packages/pdf/assets/signature-fonts/Sacramento-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
 :root {
   /* ---- Fonts ---------------------------------------------------------------------------- */
   --font-inter: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
@@ -139,6 +155,14 @@
   --fixed-ink: #111;
   --paper: #fff;
   --paper-ink: #17212a;
+  --design-note-bg: #fffbe6;
+  --design-placeholder-ink: #6b6f76;
+  --design-mark-yellow: #f59f00;
+  --design-mark-blue: #1c7ed6;
+  --design-mark-green: #2f9e44;
+  --design-mark-pink: #d6336c;
+  --design-mark-gray: #495057;
+  --design-mark-red: #e03131;
   --print-border: #999;
   --media-bg: #141414;
   --media-scrim: #151515e6;

@@ -1,4 +1,5 @@
 import { redactData } from '../../contracts/redaction.ts';
+import { z } from 'zod';
 import type { TrashService } from '../trash/service.ts';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { TASK_CHANNELS, stepInput, taskCreateInput,
@@ -10,7 +11,7 @@ import type { bindTrackerImport } from './tracker.ts';
 type Tracker = ReturnType<typeof bindTrackerImport>;
 import type { TaskService } from './service.ts';
 
-type QueryTasks = (input: TaskQuery, caller: CommandCaller) => Task[];
+type QueryTasks = (input: TaskQuery, caller: CommandCaller) => { rows: Task[]; total: number };
 
 function registerTaskRecords({ registry, tasks, tracker, trash, queryTasks }: {
   registry: DesktopRegistry; tasks: TaskService; tracker: Tracker; trash: TrashService; queryTasks: QueryTasks;
@@ -18,11 +19,12 @@ function registerTaskRecords({ registry, tasks, tracker, trash, queryTasks }: {
   registerAction(registry, { id: 'task.types', description: 'Read task type definitions, fields and human gates.', input: emptyInput, risk: 'read',
     apply: (_, { actor }) => tasks.types.list().filter(({ enabled }) => actor === 'user' || enabled).map((type) =>
       tracker.available({ typeId: type.id, pluginId: type.pluginId }) ? { ...type, trackerImport: true } : type) });
-  registerAction(registry, { id: 'task.list',
-    description: 'List tasks by title, type, status, inbox or due date. Use limit and offset to page (100 by default in chat). Use status open to omit completed tasks. Due accepts an ISO date, a range, or a relative window. Sort by due or due-asc for earliest first.',
-    input: taskQueryInput, risk: 'read', example: { query: 'stamps', status: 'open', due: 'this-week', sort: 'due-asc' },
+  registry.register(command({ id: 'task.list',
+    description: 'List tasks by text in the title (query), type, status, inbox or due date. Returns rows and the total matching count before pagination. Use limit and offset to page (100 by default in chat). Use status open to omit completed tasks. Due accepts an ISO date, a range, or a relative window. Sort by due or due-asc for earliest first.',
+    input: taskQueryInput, output: z.strictObject({ rows: z.array(taskRecord), total: z.number().int().nonnegative() }),
+    risk: 'read', example: { query: 'stamps', status: 'open', due: 'this-week', sort: 'due-asc' },
     apply: (input, caller) => caller.actor === 'user' ? queryTasks(input, caller)
-      : redactData(queryTasks({ ...input, limit: input.limit ?? 100 }, caller)) });
+      : redactData(queryTasks({ ...input, limit: input.limit ?? 100 }, caller)) }));
   registerAction(registry, { id: 'task.get', description: 'Read a task with its steps, drafts and activity.', input: taskIdInput, risk: 'read',
     apply: (input, { actor }) => { tasks.typeFor({ ...input, actor }); return tasks.detail(input); } });
   registry.register(command({ id: 'task.create', description: 'Create a To-do with a title, optional ISO due date and low, normal or high priority. For a different type, use its ID and fields from task.types.',
@@ -54,6 +56,7 @@ export function registerTaskIpc({ ipcMain, tasks, tracker, assertSender, registr
     ipcMain.handle(channel, async (event, input: unknown) => {
       assertSender({ event });
       const output = await registry.invoke('task.' + suffix, input ?? {}, userCall());
+      if (key === 'list') return (output as ReturnType<QueryTasks>).rows;
       return output ?? undefined;
     });
   }

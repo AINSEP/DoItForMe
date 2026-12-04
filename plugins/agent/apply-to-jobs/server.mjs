@@ -48,7 +48,11 @@ async function readBoard({ board }, signal) {
 
 serve({
   parse_tracker: {
-    inputSchema: { type: 'object', properties: { markdown: { type: 'string' } }, required: ['markdown'] },
+    inputSchema: { oneOf: [
+      { type: 'object', properties: { markdown: { type: 'string' } }, required: ['markdown'], additionalProperties: false },
+      { type: 'object', properties: { csvRows: { type: 'array', maxItems: 501, items: { type: 'array', items: { type: 'string' } } } },
+        required: ['csvRows'], additionalProperties: false },
+    ] },
     structuredOnly: true,
     run: parseTracker,
   },

@@ -30,11 +30,11 @@ function registerSettings({ registry, values, changed }: { registry: DesktopRegi
   const read = (names: string[]) => Object.fromEntries(names.map((key) => [key, values.read({ key })]));
   const saved = () => reportedSettings.parse(storedSettings.parse(read(keys)));
   registerAction(registry, {
-    id: 'settings.get', description: 'Read the saved app language, theme, layout, chat history and sidebar preferences.', risk: 'read',
+    id: 'settings.get', description: 'Read the saved app language, theme, interface font, layout, chat history and sidebar preferences.', risk: 'read',
     input: emptyInput, apply: saved, background: true,
   });
   registry.register(command({
-    id: 'settings.set', description: 'Change app language (locale), theme, tab wrapping, chat history, sidebar visibility or automatic Agent Plugin guidance (agentPlugins: auto, ask or off). In sidebarSections, true expands a section and false collapses it. Unspecified preferences are preserved.',
+    id: 'settings.set', description: 'Change app language (locale), theme, interface font (font: inter or geist), tab wrapping, chat history, sidebar visibility or automatic Agent Plugin guidance (agentPlugins: auto, ask or off). In sidebarSections, true expands a section and false collapses it. Unspecified preferences are preserved.',
     risk: 'local-reversible', input: displayUpdates, output: reportedSettings, background: true,
     apply: (input) => { applyDisplayUpdates(values, input); changed(); return saved(); },
     inverse: (input) => {
@@ -62,7 +62,10 @@ export function registerAppDataIpc({ db, ipcMain, assertSender, values, registry
     });
   };
   handle({ channel: APP_DATA_CHANNELS.readDisplay, action: (input) => {
-    const legacy = displaySettings.omit({ sidebarOrder: true }).extend({ locale: displaySettings.shape.locale.default('system') }).parse(input);
+    const legacy = displaySettings.omit({ sidebarOrder: true }).extend({
+      locale: displaySettings.shape.locale.default('system'),
+      font: displaySettings.shape.font.default('inter'),
+    }).parse(input);
     const missing: [string, unknown][] = [];
     const display = Object.fromEntries(Object.keys(displaySettings.shape).map((key) => {
       const fallback = legacy[key as keyof typeof legacy];

@@ -4,12 +4,10 @@ import { frameSizes, type DesignScreen, type ScreenMark } from '../../../contrac
 import { screenDocument } from './screen-document.ts';
 import { useAssets, useScreen } from './screen-store.ts';
 
-const markColors: Record<string, string> = {
-  yellow: '#f59f00', blue: '#1c7ed6', green: '#2f9e44', pink: '#d6336c', gray: '#495057', red: '#e03131',
-};
+
 
 function Mark({ mark }: { mark: ScreenMark }) {
-  const color = markColors[mark.color ?? 'red'] ?? markColors['red'];
+  const color = `var(--design-mark-${mark.color ?? 'red'})`;
   const { x, y, width = 0, height = 0 } = mark;
   switch (mark.kind) {
     case 'box': return <rect x={x} y={y} width={width} height={height} rx={10} fill="none" stroke={color} strokeWidth={4} />;
@@ -22,7 +20,7 @@ function Mark({ mark }: { mark: ScreenMark }) {
 
 function NoteMarks({ marks }: { marks: readonly ScreenMark[] }) {
   return <>{marks.filter((mark) => mark.text).map((mark) =>
-    <div key={mark.id} className="difm-design-mark-note" style={{ left: mark.x, top: mark.y + (mark.kind === 'note' ? 0 : (mark.height ?? 0) + 8), borderColor: markColors[mark.color ?? 'red'] }}>{mark.text}</div>)}</>;
+    <div key={mark.id} className="difm-design-mark-note" style={{ left: mark.x, top: mark.y + (mark.kind === 'note' ? 0 : (mark.height ?? 0) + 8), borderColor: `var(--design-mark-${mark.color ?? 'red'})` }}>{mark.text}</div>)}</>;
 }
 
 /** AI marks drawn over a screen, in the screen's own CSS pixels. */

@@ -82,7 +82,7 @@ function SessionSettings({ model, state }: { model: ReturnType<typeof useCompute
   </section>;
 }
 
-function ComputerUseModal({ bridge }: { bridge: ComputerUseBridge }) {
+function ComputerUseControls({ bridge }: { bridge: ComputerUseBridge }) {
   const t = useT();
   const model = useComputerSettings(bridge);
   const { state, busy, error } = model;
@@ -121,6 +121,6 @@ export function ComputerUseSettings({ bridge }: { bridge: ComputerUseBridge }) {
   const [open, setOpen] = useState(false);
   return <>
     <button type="button" className="difm-button" onClick={() => setOpen(true)}>{t('Computer Use settings')}</button>
-    {open && <SettingsDialog onClose={() => setOpen(false)}><ComputerUseModal bridge={bridge} /></SettingsDialog>}
+    {open && <SettingsDialog onClose={() => setOpen(false)}><ComputerUseControls bridge={bridge} /></SettingsDialog>}
   </>;
 }

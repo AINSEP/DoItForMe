@@ -110,7 +110,7 @@ function registerReviews(registry: DesktopRegistry, { tasks, ready }: Ports, lau
   const { runner } = tasks;
   const review = ({ id, approvalId }: { id: string; approvalId: string }, caller: CommandCaller) => {
     const detail = readCurrent(tasks, { id }, caller);
-    if (detail.execution.review?.approvalId !== approvalId) throw new Error('This review has changed. Open the current request.');
+    if (detail.execution.review?.approvalId !== approvalId) throw new Error('This review has changed. Use task.get for the current approval ID, then call taskRun.refresh.');
     return detail;
   };
   registerAction(registry, { id: 'taskRun.refresh', description: 'Refresh an existing task review and return its current approval ID and expiration.',

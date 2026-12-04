@@ -24,6 +24,14 @@ export const difmAdminTheme: AdminTheme = {
   density: 1,
 };
 
+export const signatureInitialsFont = '56px cursive';
+export const signatureInk = '#17212a';
+export const signatureFontStacks = {
+  'Great Vibes': '"Great Vibes", cursive',
+  Allura: '"Allura", cursive',
+  Sacramento: '"Sacramento", cursive',
+} as const;
+
 function syncColorScheme({ root }: { root: HTMLElement }) {
   const scheme = root.dataset['theme'] === 'dark' ? 'dark' : 'light';
   if (root.dataset['colorScheme'] !== scheme) root.dataset['colorScheme'] = scheme;

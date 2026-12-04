@@ -6,8 +6,14 @@ export const maxTrackerBytes = 1024 * 1024;
 export const maxTrackerRows = 500;
 
 const libraryReference = z.string().regex(/^LIB:/u).refine((value) => z.uuid().safeParse(value.slice(4)).success, 'Use a LIB: reference with a UUID.');
+export type TrackerSource = { markdown: string } | { csv: string };
+export function trackerSource(name: string, mime: string, text: string): TrackerSource {
+  return /\.csv$/iu.test(name) || mime === 'text/csv' ? { csv: text } : { markdown: text };
+}
+
 export const trackerPreviewInput = z.union([
   z.strictObject({ typeId: pluginId, markdown: z.string().min(1).max(maxTrackerBytes) }),
+  z.strictObject({ typeId: pluginId, csv: z.string().min(1).max(maxTrackerBytes) }),
   z.strictObject({ typeId: pluginId, reference: libraryReference }),
 ]);
 // The in-app AI receives the preview id as previewId: results returned to it redact any field named token.
