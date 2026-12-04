@@ -1,8 +1,8 @@
 /** Owns the Electron process and its Vite server, unless using a standalone DIFM renderer. */
 import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { createServer } from 'vite';
+import { devElectronPath } from './dev-app.ts';
 import { desktopViteMarker, isStandaloneRenderer, rendererIdentity, reportPortInUse } from './dev-port.ts';
 
 const appRoot = path.resolve(import.meta.dirname, '..');
@@ -22,25 +22,23 @@ async function startRenderer({ port, standalone }: { port: number; standalone: b
   catch (error) { await server.close(); throw error; }
 }
 
-async function electronPath({ close }: { close: () => Promise<void> }) {
-  try { return createRequire(import.meta.url)('electron') as string; }
-  catch (error) { await close(); throw error; }
-}
-
 async function runElectron({ url, close }: { url: string; close: () => Promise<void> }) {
-  const binary = await electronPath({ close });
-  const electron = spawn(binary, ['.'], { cwd: appRoot, stdio: 'inherit', env: { ...process.env, DIFM_RENDERER_URL: url } });
-  const stop = () => { electron.kill(); };
-  process.once('SIGINT', stop);
-  process.once('SIGTERM', stop);
-  return new Promise<number>((resolve, reject) => {
-    electron.once('error', reject);
-    electron.once('exit', (code) => resolve(code ?? 0));
-  }).finally(async () => {
-    process.removeListener('SIGINT', stop);
-    process.removeListener('SIGTERM', stop);
+  try {
+    const binary = devElectronPath(appRoot);
+    const electron = spawn(binary, ['.'], { cwd: appRoot, stdio: 'inherit', env: { ...process.env, DIFM_RENDERER_URL: url } });
+    const stop = () => { electron.kill(); };
+    process.once('SIGINT', stop);
+    process.once('SIGTERM', stop);
+    return await new Promise<number>((resolve, reject) => {
+      electron.once('error', reject);
+      electron.once('exit', (code, signal) => resolve(code ?? (signal === 'SIGINT' || signal === 'SIGTERM' ? 0 : 1)));
+    }).finally(() => {
+      process.removeListener('SIGINT', stop);
+      process.removeListener('SIGTERM', stop);
+    });
+  } finally {
     await close();
-  });
+  }
 }
 
 async function main({ port, env }: { port: number; env: NodeJS.ProcessEnv }) {

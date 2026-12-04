@@ -15,6 +15,7 @@ export interface MainWindowPorts {
   readonly preloadPath: string;
   readonly target: RendererTarget;
   readonly openExternal: (url: string) => Promise<void>;
+  readonly icon?: string;
 }
 
 /** Keeps navigation inside the shell and hands browser URLs to the OS. */
@@ -40,7 +41,7 @@ function guardContents({ window, target, openExternal, log }: Pick<MainWindowPor
 
 /** Opens the window and loads the renderer target. */
 export function createMainWindow(
-  { BrowserWindow, preloadPath, target, openExternal }: MainWindowPorts,
+  { BrowserWindow, preloadPath, target, openExternal, icon }: MainWindowPorts,
   { log = console }: { log?: WindowLogger } = {},
 ): BrowserWindowInstance {
   const window = new BrowserWindow({
@@ -49,6 +50,7 @@ export function createMainWindow(
     minWidth: 900,
     minHeight: 560,
     title: 'Do It For Me',
+    ...(icon ? { icon } : {}),
     show: false,
     webPreferences: { preload: preloadPath, contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
