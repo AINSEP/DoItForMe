@@ -1,13 +1,13 @@
 .difm-side-tabs { display: grid; align-content: start; gap: var(--space-4); min-width: 0; }
 .difm-side-tab-group { display: grid; gap: var(--space-0-5); }
-.difm-side-tab-heading { margin: 0 0 var(--space-1); padding-inline: var(--space-2-5); color: var(--muted); font-size: var(--text-3xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.difm-side-tab-heading { margin: 0 0 var(--space-1); padding-inline: var(--space-2-5); color: var(--muted); font-size: var(--text-3xs); font-weight: var(--weight-semibold); letter-spacing: 0.06em; text-transform: uppercase; }
 .difm-side-tabs button {
   display: flex; align-items: center; justify-content: flex-start; gap: var(--space-2); width: 100%; min-width: 0; min-height: var(--control-size-sm); padding: var(--space-1) var(--space-2-5);
-  border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fg-2); font: inherit; font-size: var(--text-sm); font-weight: 600; text-align: start; cursor: pointer;
+  border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fg-2); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); text-align: start; cursor: pointer;
 }
 .difm-side-tabs button > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .difm-side-tabs button:hover { background: var(--surface-2); color: var(--fg); }
-.difm-side-tabs button[aria-selected='true'] { background: var(--accent-dim); color: var(--selected-text); }
+.difm-side-tabs button[aria-selected='true'] { background: var(--selected-bg); color: var(--selected-text); }
 .difm-side-tabs button:focus-visible { outline-offset: -2px; }
 
 .difm-side-layout { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); gap: var(--space-6); align-items: start; min-width: 0; }

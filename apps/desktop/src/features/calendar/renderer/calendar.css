@@ -65,8 +65,8 @@
   box-shadow: none;
 }
 .difm-calendar-grid .fc .fc-button[aria-pressed='true'] {
-  color: var(--selected-text-on-tint);
-  background: var(--accent-dim);
+  color: var(--fg);
+  background: var(--selected-bg);
   border-color: var(--accent);
 }
 .difm-calendar-source-task { --calendar-source: var(--calendar-task); }
@@ -81,11 +81,11 @@
 }
 .difm-calendar .fc .fc-event .fc-event-main { color: var(--fg); }
 .difm-calendar .fc-list-event-dot { border-color: var(--calendar-source); }
-.difm-calendar .fc .fc-event-title { font-weight: 600; }
+.difm-calendar .fc .fc-event-title { font-weight: var(--weight-medium); }
 .difm-calendar .fc-daygrid-event .fc-event-title { text-overflow: ellipsis; }
 .difm-calendar-tabs { padding: var(--space-2); border-block-end: var(--border-width) solid var(--border); }
 .difm-calendar-tabs button { flex: 1; }
-.difm-calendar-tabs button[aria-selected='true'] { background: var(--accent-dim); color: var(--selected-text-on-tint); }
+.difm-calendar-tabs button[aria-selected='true'] { background: var(--selected-bg); color: var(--fg); }
 .difm-calendar-panel-content { padding: var(--space-3); max-block-size: max(40dvh, calc(var(--space-16) * 6)); overflow: auto; }
 .difm-calendar-panel-content p, .difm-calendar-notice {
   margin: 0;

@@ -4,7 +4,9 @@
   gap: var(--space-2);
 }
 
-.cms-nav.is-rail .difm-sidebar-footer { justify-content: center; }
+.difm-sidebar-footer .cms-rail-toggle-row, .difm-sidebar-footer .cms-rail-toggle { margin-inline-start: auto; }
+.cms-nav.is-rail .difm-sidebar-footer { flex-direction: column; justify-content: center; }
+.cms-nav.is-rail .difm-sidebar-footer .cms-rail-toggle { margin-inline-start: 0; }
 
 /* @difm/sortable-nav themed with DIFM's tokens (the menu and drag preview are portaled, so :root). */
 :root {

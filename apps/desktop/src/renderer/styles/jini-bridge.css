@@ -5,27 +5,6 @@
  * the stylesheets load in.
  */
 :root:root {
-  --jini-theme-light-bg: var(--light-bg);
-  --jini-theme-light-surface: var(--light-surface);
-  --jini-theme-light-text: var(--light-fg);
-  --jini-theme-light-muted: var(--light-muted);
-  --jini-theme-light-border: var(--light-border);
-  --jini-theme-light-primary: var(--light-accent);
-  --jini-theme-light-primary-ink: var(--light-accent-ink);
-  --jini-theme-light-danger: var(--light-danger);
-  --jini-theme-light-success: var(--light-success);
-  --jini-theme-light-warning: var(--light-warning);
-  --jini-theme-dark-bg: var(--dark-bg);
-  --jini-theme-dark-surface: var(--dark-surface);
-  --jini-theme-dark-text: var(--dark-fg);
-  --jini-theme-dark-muted: var(--dark-muted);
-  --jini-theme-dark-border: var(--dark-border);
-  --jini-theme-dark-primary: var(--dark-accent);
-  --jini-theme-dark-primary-ink: var(--dark-accent-ink);
-  --jini-theme-dark-danger: var(--dark-danger);
-  --jini-theme-dark-success: var(--dark-success);
-  --jini-theme-dark-warning: var(--dark-warning);
-
   --jini-bg: var(--bg);
   --jini-surface: var(--surface);
   --jini-bg-subtle: var(--surface-2);

@@ -23,7 +23,7 @@
 .difm-scan-body .difm-scan-check { display: flex; align-items: center; gap: var(--space-1-5); }
 .difm-scan-check input { width: auto; }
 .difm-scan-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1-5); }
-.difm-scan-buttons [aria-pressed="true"] { background: var(--accent-dim); border-color: var(--accent); }
+.difm-scan-buttons [aria-pressed="true"] { background: var(--selected-bg); border-color: var(--accent); }
 .difm-scan-value { margin: 0; padding: var(--space-2); overflow-wrap: anywhere; background: var(--surface-2); border-radius: var(--r-sm); }
 .difm-scan-body input[aria-invalid="true"] { outline: 1px solid var(--difm-danger); }
 .difm-scan-actions {

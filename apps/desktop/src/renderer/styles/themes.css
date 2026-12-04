@@ -1,0 +1,282 @@
+/*
+ * The DIFM design language, in one file: fonts, type scale, spacing, radii, borders, surface layers,
+ * roles, focus, motion. Direction: precision and density, neutral near-black layers, hairline
+ * borders instead of boxes, one sans font, almost no accent color.
+ *
+ * Fonts: the sans family is ONE variable, --font-sans. `data-font` on <html> picks Inter (default)
+ * or Geist, so the whole app (Jini included, through jini-bridge.css) flips live.
+ * Themes: Jini's theme hook sets `data-theme="light|dark"` (the resolved value, never "system") and
+ * `color-scheme` on <html>. Light is the default block; dark overrides it.
+ */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+
+:root {
+  /* ---- Fonts ---------------------------------------------------------------------------- */
+  --font-inter: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-geist: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: var(--font-inter);
+  --font-ui: var(--font-sans);
+  --font-display: var(--font-sans);
+  --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-print: Arial, sans-serif;
+
+  /* Size scale. --text-md is body text. */
+  --text-3xs: 10px;
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 18px;
+  --text-2xl: 22px;
+  --text-3xl: 28px;
+  --text-display: 36px;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-strong: 600;
+  --weight-bold: 600;
+
+  --leading-none: 1;
+  --leading-tight: 1.25;
+  --leading-snug: 1.35;
+  --leading-normal: 1.45;
+  --leading-relaxed: 1.6;
+
+  --tracking-tight: -.012em;
+  --tracking-caps: .06em;
+
+  /* Roles: the shorthand values pages use. */
+  --font-body: var(--weight-regular) var(--text-md)/var(--leading-normal) var(--font-ui);
+  --font-page-title: var(--weight-semibold) var(--text-2xl)/var(--leading-tight) var(--font-display);
+  --font-hero: var(--weight-semibold) clamp(22px, 3vw, var(--text-3xl))/var(--leading-tight) var(--font-display);
+  --card-title: var(--weight-semibold) var(--text-md)/var(--leading-snug) var(--font-display);
+  --font-section-title: var(--weight-semibold) var(--text-sm)/var(--leading-snug) var(--font-display);
+  --font-label: var(--weight-medium) var(--text-sm)/var(--leading-normal) var(--font-ui);
+  --font-kicker: var(--weight-medium) var(--text-2xs)/var(--leading-normal) var(--font-ui);
+  --font-code: var(--weight-regular) var(--text-xs)/1.5 var(--font-mono);
+
+  /* ---- Spacing. --density scales every step: 1 default, .875 compact, 1.125 roomy. ------- */
+  --density: 1;
+  --space-0-5: calc(2px * var(--density));
+  --space-1: calc(4px * var(--density));
+  --space-1-5: calc(6px * var(--density));
+  --space-2: calc(8px * var(--density));
+  --space-2-5: calc(10px * var(--density));
+  --space-3: calc(12px * var(--density));
+  --space-3-5: calc(14px * var(--density));
+  --space-4: calc(16px * var(--density));
+  --space-5: calc(20px * var(--density));
+  --space-6: calc(24px * var(--density));
+  --space-8: calc(32px * var(--density));
+  --space-10: calc(40px * var(--density));
+  --space-12: calc(48px * var(--density));
+  --space-16: calc(64px * var(--density));
+
+  /* ---- Radius: sharp. 3 chips, 5 controls, 6 cards, 8 panels and dialogs (the maximum). ---- */
+  --radius: 6px;
+  --r-xs: 3px;
+  --r-sm: 5px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --r-xl: 8px;
+  --r-pill: 999px;
+  --r-round: 50%;
+
+  /* ---- Sizes, borders, icons. Icons are 16px, 20px in the rail, drawn on the pixel grid. --- */
+  --control-size: 32px;
+  --control-size-sm: 26px;
+  --control-size-lg: 38px;
+  --icon-button-size: 28px;
+  --icon-size: 16px;
+  --icon-size-lg: 20px;
+  --icon-glyph: 16px;
+  --border-width: 1px;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 1px;
+
+  /* ---- Layout. -------------------------------------------------------------------------- */
+  --card-inset: var(--space-4);
+  --card-gap: var(--space-3);
+  --section-gap: var(--space-6);
+  --toolbar-gap: var(--space-3);
+  --toolbar-height: 44px;
+  --sidebar-width: 224px;
+  --sidebar-rail-width: 56px;
+  --panel-gap: var(--space-2);
+  --overlay-inset: clamp(var(--space-2), 2vw, var(--space-6));
+  --overlay-padding: clamp(var(--space-4), 2vw, var(--card-inset));
+
+  /* ---- Depth is borders. Shadows are tight and only lift floating layers. --------------- */
+  --shadow-sm: none;
+  --shadow-md: 0 4px 10px -2px var(--shadow-color-strong);
+  --shadow-lg: 0 8px 20px -6px var(--shadow-color-overlay);
+  --overlay-shadow: var(--shadow-lg);
+
+  /* ---- Motion. -------------------------------------------------------------------------- */
+  --duration-fast: 100ms;
+  --duration-base: 150ms;
+  --duration-slow: 260ms;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out: cubic-bezier(.4, 0, .2, 1);
+  --ease: ease;
+
+  /* ---- Layers. -------------------------------------------------------------------------- */
+  --z-raised: 2;
+  --z-toolbar: 4;
+  --z-skip: 5;
+  --z-popover: 70;
+  --z-drag: 75;
+
+  /* ---- Colors that never follow light or dark: things drawn on documents, media, alerts. -- */
+  --fixed-white: #fff;
+  --fixed-black: #000;
+  --fixed-ink: #111;
+  --paper: #fff;
+  --paper-ink: #17212a;
+  --print-border: #999;
+  --media-bg: #141414;
+  --media-scrim: #151515e6;
+  --media-ink: #fff;
+  --ocr-highlight-border: #d05c0b;
+  --ocr-highlight-bg: #ffad383f;
+  --sign-tab-bg: #fff3b9e8;
+  --sign-tab-border: #a77a01;
+  --sign-tab-done-bg: #fcfff0bd;
+  --sign-tab-done-border: #687240;
+  --sign-tab-active: #573ba9;
+  --sign-field-bg: #ffffef;
+  --sign-palette-bg: #fff1b6;
+  --sign-palette-border: #ae810a;
+  --sign-palette-active: #ffe182;
+  --sign-suggestion-border: #7861bb;
+  --sign-suggestion-bg: #ae98fc45;
+  --sign-focus: #7353be;
+  --banner-browser-bg: #ffe6a0;
+  --banner-browser-ink: #111;
+  --banner-computer-bg: #9d2434;
+  --banner-computer-ink: #fff;
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5' fill='none' stroke='%23808088' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+:root[data-font='geist'] { --font-sans: var(--font-geist); }
+:root[data-font='inter'] { --font-sans: var(--font-inter); }
+
+/*
+ * LIGHT. Layers, back to front: --bg (window, sidebar, toolbar) < --surface (the content panel and
+ * everything raised on it) < --surface-2 (hover, inputs, chips, table header) < --surface-3 (pressed,
+ * selected). Contrast (WCAG AA): fg 17:1, fg-2 13:1, muted 6.4:1, faint 5.5:1, placeholder 4.6:1 on
+ * --surface; borders are decorative hairlines, --border-strong clears 3:1 against nothing and is only
+ * used for control outlines next to a label.
+ */
+:root, :root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f4f6;
+  --surface: #fff;
+  --surface-2: #f4f4f6;
+  --surface-3: #e8e8ec;
+  --fg: #0e0e11;
+  --fg-2: #2a2a30;
+  --muted: #5b5b66;
+  --faint: #666671;
+  --placeholder: #70707b;
+  --border: #e3e3e8;
+  --border-strong: #cfcfd6;
+  --control-off: #a8a8b2;
+  --seg-active: #fff;
+
+  /* Accent: primary buttons and the active nav item only. Selection is neutral. */
+  --accent: #16161a;
+  --accent-ink: #fff;
+  --accent-dim: #16161a12;
+  --accent-ring: #2f55d44d;
+  --focus-ring: #2f55d4;
+  --link: #2450c0;
+
+  --danger: #b3261e;
+  --danger-fill: #b3261e;
+  --danger-fill-ink: #fff;
+  --success: #1b6b4e;
+  --success-soft: #e8f5ee;
+  --warning: #8a5a00;
+  --warning-soft: #fdf2d8;
+
+  --overlay-scrim: #0c0c1066;
+  --shadow-color: #0c0c1014;
+  --shadow-color-strong: #0c0c1024;
+  --shadow-color-overlay: #0c0c1038;
+
+  --chart-color-1: #3a5bc7;
+  --chart-color-2: #a24f1f;
+  --chart-color-3: #117064;
+  --chart-color-4: #7650a3;
+  --chart-color-5: #86651a;
+  --chart-color-6: #a63b6c;
+  --chart-color-7: #2c7299;
+  --chart-color-8: #5f712d;
+}
+
+/* DARK. Same roles on near-black layers. fg 16:1, muted 6.7:1, faint 5.6:1, placeholder 4.6:1 on --surface. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0a0a0c;
+  --surface: #111114;
+  --surface-2: #18181c;
+  --surface-3: #212126;
+  --fg: #ededf0;
+  --fg-2: #d0d0d6;
+  --muted: #9b9ba5;
+  --faint: #8c8c96;
+  --placeholder: #7d7d88;
+  --border: #212126;
+  --border-strong: #303037;
+  --control-off: #54545c;
+  --seg-active: #2a2a30;
+
+  --accent: #ededf0;
+  --accent-ink: #0a0a0c;
+  --accent-dim: #ededf014;
+  --accent-ring: #7c98ff59;
+  --focus-ring: #7c98ff;
+  --link: #8fa8ff;
+
+  --danger: #f4857e;
+  --danger-fill: #b3261e;
+  --danger-fill-ink: #fff;
+  --success: #8fd8b8;
+  --success-soft: #16342a;
+  --warning: #e8bf68;
+  --warning-soft: #3a2f14;
+
+  --overlay-scrim: #000000a6;
+  --shadow-color: #00000040;
+  --shadow-color-strong: #00000066;
+  --shadow-color-overlay: #0000008c;
+
+  --chart-color-1: #83a1ff;
+  --chart-color-2: #f3a071;
+  --chart-color-3: #57c5af;
+  --chart-color-4: #c4a0f0;
+  --chart-color-5: #d5b65b;
+  --chart-color-6: #ed8cba;
+  --chart-color-7: #7bc2ee;
+  --chart-color-8: #abc66b;
+}
+
+/* Derived roles: computed from the active theme's values. */
+:root {
+  --accent-hover: color-mix(in srgb, var(--accent) 85%, var(--accent-ink));
+  --selected-text: var(--fg);
+  --selected-text-on-tint: var(--fg);
+  --danger-soft: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  --danger-fill-hover: color-mix(in srgb, var(--danger-fill) 90%, var(--fixed-black));
+  --difm-danger: var(--danger);
+  /* A row or chip that is selected: a neutral lift, not a color. */
+  --selected-bg: var(--surface-3);
+  --hover-bg: color-mix(in srgb, var(--fg) 5%, transparent);
+}

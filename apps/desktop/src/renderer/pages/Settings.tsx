@@ -15,6 +15,7 @@ import { NotificationSettings } from './notifications/NotificationSettings.tsx';
 import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
 import { Glyph } from '../components/ShellChrome.tsx';
 import { themeChoices, themeModes } from '../components/ThemePicker.tsx';
+import { applyFont, interfaceFonts, readFont, type InterfaceFont } from '../appearance.ts';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
 import { InlinePageTabs } from './InlinePageTabs.tsx';
 import type { AudioBridge } from '../../contracts/audio.ts';
@@ -130,6 +131,22 @@ function SidebarOrderSettings({ change }: { change: SettingsProps['sidebar']['ch
   </section>;
 }
 
+function FontSettings() {
+  const t = useT();
+  const [font, setFont] = useState(readFont);
+  const choose = (next: InterfaceFont) => { applyFont(next); setFont(next); };
+  return <details className="difm-card difm-font-settings">
+    <summary>{t('Experimental')}</summary>
+    <div className="difm-interface-row">
+      <div><h3>{t('Interface font')}</h3><p>{t('Compare the two interface fonts. Saved on this computer only.')}</p></div>
+      <div className="jini-seg-control" role="group" aria-label={t('Interface font')}>
+        {interfaceFonts.map((id) => <button type="button" key={id} className={`jini-seg-btn${font === id ? ' active' : ''}`}
+          aria-pressed={font === id} onClick={() => choose(id)}>{t(id === 'inter' ? 'Inter' : 'Geist')}</button>)}
+      </div>
+    </div>
+  </details>;
+}
+
 function InterfaceSettings({ preferences, changePreference, onThemeChange, sidebar }: Pick<SettingsProps,
   'preferences' | 'changePreference' | 'onThemeChange' | 'sidebar'>) {
   const t = useT();
@@ -153,6 +170,7 @@ function InterfaceSettings({ preferences, changePreference, onThemeChange, sideb
           onChange={(event) => changePreference({ name: 'wrapTabs', value: event.currentTarget.checked })} />
       </label>
       <SidebarOrderSettings change={sidebar.changeOrder} />
+      <FontSettings />
     </div>
   );
 }

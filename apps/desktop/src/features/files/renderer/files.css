@@ -25,7 +25,7 @@
 }
 .difm-folders-tree-link svg { flex: none; color: var(--muted); }
 .difm-folders-tree-link:hover { background: var(--surface-3, var(--border)); }
-.difm-folders-tree-link[aria-current] { background: var(--accent-dim); color: var(--selected-text-on-tint); font-weight: 600; }
+.difm-folders-tree-link[aria-current] { background: var(--selected-bg); color: var(--fg); font-weight: var(--weight-medium); }
 .difm-folders-tree-link[aria-current] svg { color: currentColor; }
 .difm-folders-tree-link span, .difm-folders-crumbs span, .difm-folders-crumbs button,
 .difm-folders-title h1, .difm-folders-name span, .difm-folders-name small,
@@ -43,7 +43,7 @@
   border: 1px solid var(--border); border-radius: var(--r-sm); width: 32px; height: 32px; padding: 0;
 }
 .difm-folders-toolbar .difm-icon-button[aria-expanded='true'],
-.difm-folders-filters .difm-icon-button[aria-pressed='true'] { background: var(--accent-dim); color: var(--selected-text-on-tint); }
+.difm-folders-filters .difm-icon-button[aria-pressed='true'] { background: var(--selected-bg); color: var(--fg); }
 .difm-folders-crumbs { color: var(--muted); font-size: var(--text-sm); gap: var(--space-1); }
 .difm-folders-crumbs > span { gap: var(--space-1); }
 .difm-folders-crumbs svg { flex: none; }
@@ -70,16 +70,16 @@
 .difm-folders-columns { min-height: 34px; flex: none; background: var(--surface-2); border-block-start: 1px solid var(--border); }
 .difm-folders-columns button {
   min-width: 0; padding: var(--space-1) 0; text-align: start; width: fit-content; display: flex;
-  align-items: center; gap: var(--space-1); border: 0; background: transparent; color: var(--muted); cursor: pointer; font-weight: 600;
+  align-items: center; gap: var(--space-1); border: 0; background: transparent; color: var(--muted); cursor: pointer; font-weight: var(--weight-medium);
 }
 .difm-folders-columns button:hover, .difm-folders-columns button[aria-pressed='true'] { color: var(--fg); }
 .difm-folders-row { height: 100%; color: var(--muted); }
 .difm-folders-row:is(:hover, :focus-within) { background: var(--surface-2); }
-.difm-folders-row[data-revealed='true'] { background: var(--accent-dim); }
+.difm-folders-row[data-revealed='true'] { background: var(--selected-bg); }
 .difm-folders-name {
   width: fit-content; max-width: 100%; min-width: 0; display: flex; align-items: center; gap: var(--space-2);
   padding: var(--space-1) 0; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fg);
-  cursor: pointer; font: inherit; font-weight: 600; text-align: start;
+  cursor: pointer; font: inherit; font-weight: var(--weight-medium); text-align: start;
 }
 .difm-folders-name:hover span { text-decoration: underline; }
 .difm-folders-name svg { color: var(--muted); flex: none; }

@@ -10,6 +10,6 @@ type IconButtonProps = Omit<ComponentPropsWithRef<'button'>, 'type' | 'title' | 
 
 export function IconButton({ label, icon, className, children, ...props }: IconButtonProps) {
   return <button {...props} type="button" className={className ?? 'difm-icon-button'} title={label} aria-label={label}>
-    <Glyph name={icon} size={17} />{children}
+    <Glyph name={icon} size={16} />{children}
   </button>;
 }

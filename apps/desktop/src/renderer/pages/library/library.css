@@ -16,7 +16,7 @@
 .difm-library-filename, .difm-library-tile small {
   display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.difm-library-filename { font-weight: 600; }
+.difm-library-filename { font-weight: var(--weight-medium); }
 .difm-library-thumbnail {
   display: grid; place-items: center; position: relative; overflow: hidden; border-radius: var(--r-sm);
   background: color-mix(in srgb, currentColor 6%, transparent); width: 100%; aspect-ratio: 4 / 3;
@@ -32,7 +32,7 @@
 }
 .difm-library-document {
   border: 0; background: none; color: inherit; font: inherit; padding: 0; cursor: pointer;
-  font-weight: 600; text-align: left; overflow-wrap: anywhere;
+  font-weight: var(--weight-medium); text-align: left; overflow-wrap: anywhere;
 }
 .difm-library-document:hover { text-decoration: underline; }
 .difm-library-file-meta { margin: 0 0 var(--space-3); color: var(--muted); }

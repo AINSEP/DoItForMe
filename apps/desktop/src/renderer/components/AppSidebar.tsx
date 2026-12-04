@@ -8,6 +8,8 @@ import { useCallback, useLayoutEffect, useMemo, useRef, type MouseEvent, type Re
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
 import { sidebarGroups, type NamedGroup } from '../nav/sidebar-layout.ts';
 import './sidebar-order.css';
+import { SidebarThemeToggle } from './ThemePicker.tsx';
+import type { DisplaySettings } from '../../contracts/app-data.ts';
 import { customPanelId, viewsPanelId } from '../views/routes.ts';
 import { DIFM_PANELS } from '../nav/panels.ts';
 import type { CalendarBridge } from '../../features/calendar/contracts/index.ts';
@@ -115,8 +117,9 @@ function openCalendar(event: MouseEvent<HTMLDivElement>, calendar?: CalendarBrid
   void calendar.request({ action: 'open', input: {} }).catch(() => { location.hash = '/calendar'; });
 }
 
-export function AppSidebar({ groups, activeId, preferences, calendar }: {
+export function AppSidebar({ groups, activeId, preferences, calendar, theme, onThemeChange }: {
   groups: readonly AdminNavGroup[]; activeId: string; preferences: SidebarPreferences; calendar?: CalendarBridge;
+  theme: DisplaySettings['theme']; onThemeChange: (theme: DisplaySettings['theme']) => void;
 }) {
   const t = useT();
   const scroll = useRef<HTMLDivElement>(null);
@@ -130,6 +133,7 @@ export function AppSidebar({ groups, activeId, preferences, calendar }: {
         <SortableSections groups={groups} preferences={preferences} root={scroll} />
       </div>
       <Sidebar.Footer className="difm-sidebar-footer">
+        <SidebarThemeToggle theme={theme} onChange={onThemeChange} />
         <Sidebar.RailToggle expandLabel={t('Expand sidebar')} collapseLabel={t('Collapse sidebar')} />
       </Sidebar.Footer>
     </Sidebar>

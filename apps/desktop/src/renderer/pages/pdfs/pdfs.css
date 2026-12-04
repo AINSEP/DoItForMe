@@ -12,7 +12,7 @@
 }
 .difm-pdfs-drop strong { color: var(--fg); font-size: var(--text-lg); }
 .difm-pdfs-drop:hover:not(:disabled), .difm-pdfs-drop:focus-visible { border-color: var(--accent); color: var(--fg-2); }
-.difm-pdfs-drop[data-over='true'] { border-color: var(--accent); background: var(--accent-dim); color: var(--selected-text-on-tint); }
+.difm-pdfs-drop[data-over='true'] { border-color: var(--accent); background: var(--selected-bg); color: var(--fg); }
 .difm-pdfs-drop:disabled { cursor: progress; }
 
 .difm-pdfs-filters {
@@ -25,7 +25,7 @@
 .difm-pdfs-row { min-width: 0; display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; padding: var(--space-3); color: var(--difm-danger); }
 .difm-pdfs-row + .difm-pdfs-row { border-top: 1px solid var(--border); }
 .difm-pdfs-row-name { flex: 1 1 14rem; display: grid; min-width: 0; color: var(--fg); }
-.difm-pdfs-row-name a { font-weight: 650; color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
+.difm-pdfs-row-name a { font-weight: var(--weight-semibold); color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
 .difm-pdfs-row-name a:hover { color: var(--link); text-decoration: underline; }
 .difm-pdfs-row-name h1 { margin: 0; font-size: var(--text-xl); overflow-wrap: anywhere; }
 .difm-pdfs-meta { color: var(--muted); font-size: var(--text-xs); }
@@ -35,11 +35,11 @@
 .difm-pdfs-badges { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .difm-pdfs-badge {
   display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-0-5) var(--space-2);
-  border-radius: 999px; background: var(--surface-2); color: var(--fg-2); font-size: var(--text-xs); font-weight: 600; white-space: nowrap;
+  border-radius: 999px; background: var(--surface-2); color: var(--fg-2); font-size: var(--text-xs); font-weight: var(--weight-medium); white-space: nowrap;
 }
 .difm-pdfs-badge[data-tone='success'] { background: var(--success-soft); color: var(--success); }
 .difm-pdfs-badge[data-tone='warning'] { background: var(--warning-soft); color: var(--warning); }
-.difm-pdfs-badge[data-tone='accent'] { background: var(--accent-dim); color: var(--selected-text-on-tint); }
+.difm-pdfs-badge[data-tone='accent'] { background: var(--selected-bg); color: var(--fg); }
 
 .difm-pdfs-open { display: grid; gap: var(--space-3); min-width: 0; }
 .difm-pdfs-open-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border); }

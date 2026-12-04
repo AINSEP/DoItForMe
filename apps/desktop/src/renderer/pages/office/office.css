@@ -3,12 +3,12 @@
 .difm-office-list .is-primary, .difm-office-home { display: inline-flex; align-items: center; gap: var(--space-2); }
 .difm-office-filters { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); margin: 0; }
 .difm-office-filters [role='group'] { display: flex; gap: var(--space-1); }
-.difm-office-filters [aria-pressed='true'] { background: var(--accent-dim); color: var(--selected-text-on-tint); }
+.difm-office-filters [aria-pressed='true'] { background: var(--selected-bg); color: var(--fg); }
 .difm-office-rows { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
 .difm-office-row { min-width: 0; display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3); color: var(--muted); }
 .difm-office-row + .difm-office-row { border-top: 1px solid var(--border); }
 .difm-office-row-name { flex: 1; display: grid; min-width: 0; }
-.difm-office-row-name a, .difm-office-row-name strong { font-weight: 650; color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
+.difm-office-row-name a, .difm-office-row-name strong { font-weight: var(--weight-semibold); color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
 .difm-office-row-name a:hover { color: var(--link); text-decoration: underline; }
 .difm-office-row time { font-size: var(--text-xs); }
 .difm-office-row-tools { display: flex; gap: var(--space-1); }
@@ -16,7 +16,7 @@
 .difm-office-tabs a { color: var(--fg-2); text-decoration: none; white-space: nowrap; }
 .difm-office-home { padding: 0 var(--space-3); }
 .difm-office-tab { display: flex; align-items: center; gap: var(--space-1); padding-inline-start: var(--space-2); border-radius: var(--r-sm); }
-.difm-office-tab[data-selected='true'] { background: var(--accent-dim); }
+.difm-office-tab[data-selected='true'] { background: var(--selected-bg); }
 .difm-office-form, .difm-office-form label:has(input:not([type='checkbox'])) { display: grid; gap: var(--space-2); }
 .difm-office-form footer { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
 

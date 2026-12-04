@@ -22,7 +22,7 @@
   display: grid;
   gap: var(--space-1);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .difm-mcp-form button {

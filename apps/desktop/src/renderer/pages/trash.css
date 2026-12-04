@@ -6,7 +6,7 @@
 .difm-trash-table table { border-collapse: collapse; min-width: 30rem; width: 100%; }
 .difm-trash-table th, .difm-trash-table td { padding: var(--space-3); text-align: start; border-block-end: 1px solid var(--border); }
 .difm-trash-table tbody tr:last-child > * { border-block-end: 0; }
-.difm-trash-table th[scope='row'] { font-weight: 600; overflow-wrap: anywhere; }
+.difm-trash-table th[scope='row'] { font-weight: var(--weight-medium); overflow-wrap: anywhere; }
 .difm-trash-table small { display: block; font-weight: normal; color: var(--fg-2); }
 .difm-trash-audit-link { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .difm-trash .difm-trash-danger:not(:disabled), .difm-trash-error { color: var(--difm-danger); }
