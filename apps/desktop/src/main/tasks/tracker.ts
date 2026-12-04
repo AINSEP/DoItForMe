@@ -1,15 +1,31 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { maxTrackerBytes, maxTrackerRows, trackerTask, type TrackerPreview, type TrackerTask } from '../../contracts/tracker.ts';
+import { parse } from 'csv-parse/sync';
+import { maxTrackerBytes, maxTrackerRows, trackerSource, trackerTask, type TrackerPreview, type TrackerSource, type TrackerTask } from '../../contracts/tracker.ts';
 import type { PluginContributions } from '../../contracts/plugin-contributions.ts';
 import type { Task } from '../../contracts/tasks.ts';
+import type { CommandCaller } from '../commands/service.ts';
+import type { DesktopLibrary } from '../library-wiring.ts';
+import { visibleItem } from '../library/tools.ts';
 import type { LocalPluginMcp } from '../plugins/local-mcp.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
+import { workspaceFileGrants } from '../workspace-files.ts';
 import type { TaskService } from './service.ts';
 
 type Tracker = NonNullable<PluginContributions['tracker']>;
 type Identity = { title: string; fields?: Task['fields'] };
 const parsed = z.object({ rows: z.array(z.unknown()).max(maxTrackerRows), ignored: z.number().int().nonnegative() });
+
+export async function readTrackerFile({ library, files }: Pick<DesktopLibrary, 'library' | 'files'>, reference: string, caller: CommandCaller) {
+  const chatId = caller.chatScope?.libraryChatId;
+  if (!chatId) throw new Error('Supply Markdown, CSV, or an authorized Library reference from desktop chat.');
+  const item = visibleItem({ library, reference, chatId, approved: workspaceFileGrants(caller.chatScope) });
+  if (!item.size || item.size > maxTrackerBytes || !/^text\/(?:markdown|plain|csv)$/u.test(item.mime)) {
+    throw new Error('Choose a Markdown or CSV tracker up to 1 MiB.');
+  }
+  const bytes = await files.read({ ...item, limit: item.size });
+  return trackerSource(item.name, item.mime, new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+}
 
 function identity({ item, config }: { item: Identity; config: Tracker }) {
   const normalized = (value: string | undefined) => (value ?? '').normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -97,19 +113,35 @@ function bindTrackerStage({ tasks, requireTracker }: { tasks: TaskService; requi
     },
   };
 }
+function trackerArgs(source: TrackerSource) {
+  const content = 'csv' in source ? source.csv : source.markdown;
+  if (!content.trim() || Buffer.byteLength(content, 'utf8') > maxTrackerBytes) {
+    throw new Error('Choose a Markdown or CSV tracker up to 1 MiB.');
+  }
+  if (!('csv' in source)) return { markdown: source.markdown };
+  let csvRows: string[][];
+  try {
+    csvRows = parse(source.csv, { bom: true, skip_empty_lines: true, relax_column_count: true }) as string[][];
+  } catch {
+    throw new Error('Choose a valid CSV tracker.');
+  }
+  if (csvRows.length > maxTrackerRows + 1) throw new Error('Choose a CSV tracker with up to 500 rows.');
+  return { csvRows };
+}
+
 function bindPreview({ tasks, call, controller, requireTracker, stage }: {
   tasks: TaskService; call: LocalPluginMcp; controller: AbortController; requireTracker: RequireTracker; stage: ReturnType<typeof bindTrackerStage>;
 }) {
   const requests = new Map<string, string>();
-  return async ({ typeId, markdown, scope, signal }: { typeId: string; markdown: string; scope: string; signal?: AbortSignal }): Promise<TrackerPreview> => {
+  return async ({ typeId, source, scope, signal }: { typeId: string; source: TrackerSource; scope: string; signal?: AbortSignal }): Promise<TrackerPreview> => {
     stage.replace(scope);
     const request = randomUUID();
     requests.set(scope, request);
     const active = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
     try {
-      if (Buffer.byteLength(markdown, 'utf8') > maxTrackerBytes) throw new Error('Choose a markdown tracker up to 1 MiB.');
+      const args = trackerArgs(source);
       const { pluginId: id, config } = requireTracker(typeId);
-      const value = await call({ id, server: config.server, tool: config.tool, args: { markdown }, signal: active, maxResultChars: 3_000_000 });
+      const value = await call({ id, server: config.server, tool: config.tool, args, signal: active, maxResultChars: 3_000_000 });
       active.throwIfAborted();
       if (requests.get(scope) !== request) throw new Error('The tracker preview was replaced.');
       if (JSON.stringify(requireTracker(typeId).config) !== JSON.stringify(config)) throw new Error('The tracker configuration changed. Preview it again.');

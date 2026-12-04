@@ -10,11 +10,15 @@ function plain({ text }) {
 function tableHeader({ line, separator }) {
     if (!line.includes('|') || !separator.includes('|'))
         return;
-    const headings = cells({ line }).map((text) => plain({ text }).toLowerCase().replace(/[^a-z]/g, ''));
+    const headings = cells({ line });
     const divider = cells({ line: separator });
     if (divider.length !== headings.length || !divider.every((cell) => /^:?-{3,}:?$/.test(cell)))
         return;
-    const column = ({ names }) => headings.findIndex((name) => names.includes(name));
+    return trackerColumns(headings.map((text) => plain({ text })));
+}
+function trackerColumns(headings) {
+    const normalized = headings.map((text) => text.toLowerCase().replace(/[^a-z]/g, ''));
+    const column = ({ names }) => normalized.findIndex((name) => names.includes(name));
     const columns = {
         company: column({ names: ['company', 'employer', 'organization'] }),
         role: column({ names: ['role', 'job', 'position', 'title', 'jobtitle'] }),
@@ -54,8 +58,8 @@ function sourceUrl({ row, columns }) {
     const cells = [row[columns.url], row[columns.role], row[columns.company]];
     return cells.join(' ').match(/https?:\/\/[^\s)\]<>]+/i)?.[0];
 }
-function fieldsFromRow({ row, columns }) {
-    const cell = (column) => plain({ text: row[column] ?? '' });
+function fieldsFromRow({ row, columns, clean }) {
+    const cell = (column) => clean(row[column] ?? '');
     const entries = [
         ['company', cell(columns.company)], ['role', cell(columns.role)], ['req-id', cell(columns.req)],
         ['ats', cell(columns.ats)], ['deadline', cell(columns.deadline)], ['pay', cell(columns.pay)],
@@ -63,18 +67,19 @@ function fieldsFromRow({ row, columns }) {
     ];
     return Object.fromEntries(entries.filter(([, value]) => value).map(([key, value]) => [key, value.slice(0, 4_000)]));
 }
-function parseRow({ row, columns, line }) {
-    const fields = fieldsFromRow({ row, columns });
+function parseRow({ row, columns, line, csv = false }) {
+    const clean = csv ? (text) => text.trim() : (text) => plain({ text });
+    const fields = fieldsFromRow({ row, columns, clean });
     const { company, role } = fields;
     if (!company || !role)
         return;
-    const trackerStatus = plain({ text: row[columns.status] ?? '' }).slice(0, 15_900);
+    const trackerStatus = clean(row[columns.status] ?? '').slice(0, 15_900);
     const status = mapStatus({ text: trackerStatus });
     const input = {
         typeId: jobApplicationTypeId, title: `${role} · ${company}`.slice(0, 120), status, fields,
         sourceUrl: sourceUrl({ row, columns }) ?? null,
         ...(status === 'skipped' ? { reason: trackerStatus } : {}),
-        ...(status === 'submitted' ? { evidence: `Markdown tracker: ${trackerStatus}` } : {}),
+        ...(status === 'submitted' ? { evidence: `${csv ? 'CSV' : 'Markdown'} tracker: ${trackerStatus}` } : {}),
     };
     return { line, input, trackerStatus };
 }
@@ -103,7 +108,18 @@ function updateFence({ line, fence }) {
     const marker = /^\s*(\x60{3,}|~{3,})/.exec(line)?.[1]?.[0];
     return { marker, fence: marker && fence === marker ? undefined : fence ?? marker };
 }
-export function parseTracker({ markdown }) {
+function parseCsvRows([headings = [], ...records]) {
+    const table = trackerColumns(headings);
+    const rows = table ? records.flatMap((row, index) => {
+        const task = row.length === table.width && parseRow({ row, columns: table.columns, line: index + 2, csv: true });
+        return task ? [task] : [];
+    }) : [];
+    if (!rows.length)
+        throw new Error('No CSV tracker rows found. Include Company, Role, and Status columns.');
+    return { rows, ignored: records.length - rows.length };
+}
+export function parseTracker({ markdown, csvRows }) {
+    if (csvRows) return parseCsvRows(csvRows);
     const lines = markdown.split(/\r?\n/);
     const rows = [];
     let ignored = 0;

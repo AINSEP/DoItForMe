@@ -35,22 +35,6 @@
 .difm-pdf-field span { display: flex; gap: var(--space-1-5); align-items: baseline; }
 .difm-pdf-field input[type='checkbox'] { justify-self: start; }
 
-@font-face {
-  font-family: "Great Vibes";
-  src: url("../../../../../../packages/pdf/assets/signature-fonts/GreatVibes-Regular.ttf") format("truetype");
-  font-display: swap;
-}
-@font-face {
-  font-family: "Allura";
-  src: url("../../../../../../packages/pdf/assets/signature-fonts/Allura-Regular.ttf") format("truetype");
-  font-display: swap;
-}
-@font-face {
-  font-family: "Sacramento";
-  src: url("../../../../../../packages/pdf/assets/signature-fonts/Sacramento-Regular.ttf") format("truetype");
-  font-display: swap;
-}
-
 .difm-pdf-canvas-frame {
   position: relative; width: calc(var(--pdf-scale) * 100%); max-width: calc(var(--pdf-scale) * 67.5rem); margin-inline: auto;
 }

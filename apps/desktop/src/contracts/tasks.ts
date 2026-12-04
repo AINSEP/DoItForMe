@@ -1,7 +1,7 @@
 import type { TaskLocation } from '../features/tasks-run/contracts/index.ts';
 import { z } from 'zod';
 import type { PluginCatalogs } from './plugin-i18n.ts';
-import type { TrackerPreview, TrackerResult } from './tracker.ts';
+import type { TrackerPreview, TrackerResult, TrackerSource } from './tracker.ts';
 import type { TaskExecution, TaskExecutionInput } from './task-execution.ts';
 import { pluginId } from './plugins.ts';
 import type { TaskQuery } from '../features/page-check/contracts/index.ts';
@@ -103,7 +103,7 @@ export interface TasksBridge {
   approve: (input: z.infer<typeof taskIdInput>) => Promise<void>;
   references: (input: { typeId?: string }) => Promise<ReferenceData>;
   saveReference: (input: z.infer<typeof referenceWriteInput>) => Promise<void>;
-  previewTracker: (input: { typeId: string; markdown: string }) => Promise<TrackerPreview>;
+  previewTracker: (input: { typeId: string } & TrackerSource) => Promise<TrackerPreview>;
   confirmTracker: (input: { token: string }) => Promise<TrackerResult>;
   execute: (input: TaskExecutionInput) => Promise<void>;
   onChanged: (input: { listener: () => void }) => () => void;

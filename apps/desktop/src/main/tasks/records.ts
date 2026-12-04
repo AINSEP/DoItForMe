@@ -60,7 +60,7 @@ function dueRange(due: NonNullable<Filter['due']>, timeZone: string | undefined)
 
 const deadline = (row: Task) => row.fields['due-date']?.match(/^\d{4}-\d{2}-\d{2}$/u)?.[0];
 
-export function filterTasks(rows: Task[], { status, query, due, sort, limit, offset = 0 }: Filter, timeZone?: string) {
+export function filterTaskPage(rows: Task[], { status, query, due, sort, limit, offset = 0 }: Filter, timeZone?: string) {
   const title = query?.toLocaleLowerCase();
   const range = due && due !== 'none' ? dueRange(due, timeZone) : undefined;
   const matching = rows.filter((row) => {
@@ -77,7 +77,11 @@ export function filterTasks(rows: Task[], { status, query, due, sort, limit, off
     if (!first || !second) return Number(!first) - Number(!second);
     return sort === 'due-desc' ? second.localeCompare(first) : first.localeCompare(second);
   });
-  return matching.slice(offset, limit === undefined ? undefined : offset + limit);
+  return { rows: matching.slice(offset, limit === undefined ? undefined : offset + limit), total: matching.length };
+}
+
+export function filterTasks(rows: Task[], input: Filter, timeZone?: string) {
+  return filterTaskPage(rows, input, timeZone).rows;
 }
 
 export function createTaskRecords({ db }: { db: DatabaseSync }) {

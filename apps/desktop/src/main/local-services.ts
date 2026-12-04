@@ -1,4 +1,3 @@
-import { workspaceFileGrants } from './workspace-files.ts';
 import { approvalChannels, chatApprovalHref } from '../contracts/chat-approval.ts';
 import { createChatApprovalCards, type ChatApprovalCards } from './chat-approval-cards.ts';
 import { pageContextCommand } from '../features/first-call/main/index.ts';
@@ -7,8 +6,6 @@ import { readWorkspaceContext } from '../contracts/workspace-context.ts';
 import { bindCalendarProvider, registerCalendar, type CalendarProvider } from '../features/calendar/main/index.ts';
 import { calendarChanged } from '../features/calendar/contracts/index.ts';
 import { z } from 'zod';
-import { visibleItem } from './library/tools.ts';
-import { maxTrackerBytes } from '../contracts/tracker.ts';
 import { agentSelectionChanged } from '../features/tasks-run/contracts/index.ts';
 import { wireMeetingRecording } from '../features/meeting/main/index.ts';
 import { recordingChannels, recordingSource } from '../features/meeting/contracts/index.ts';
@@ -81,7 +78,7 @@ import { MEMORY_CHANNELS } from '../contracts/memory.ts';
 import { wireDesktopMemory } from './memory-wiring.ts';
 import { createTaskService, type TaskService } from './tasks/service.ts';
 import { registerActionItemCommands, registerAgentPickerCommands, registerPhoneRunIpc, registerTaskDraftCommands, registerTaskNavigation, registerTaskReferences, registerTaskRunnerIpc } from '../features/tasks-run/main/index.ts';
-import { bindTrackerImport } from './tasks/tracker.ts';
+import { bindTrackerImport, readTrackerFile } from './tasks/tracker.ts';
 import { registerTaskIpc } from './tasks/ipc.ts';
 import { registerAppVersionIpc } from './app-version-ipc.ts';
 import { createPluginLayers } from './plugins/layers.ts';
@@ -729,16 +726,7 @@ function wireTasks({ registry, ipcMain, publishChange, assertSender, tasks, pack
   registerActionItemCommands({ registry, ...notes.actionItems });
   const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, available: inventory.available, selected: selection.readCli, validateSelection: (input) => readAgentSelection({ input }), assertSender });
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
-  registerTaskReferences({ registry, tasks, tracker, readTracker: async (reference, caller) => {
-    const chatId = caller.chatScope?.libraryChatId;
-    if (!chatId) throw new Error('Supply markdown or an authorized Library reference from desktop chat.');
-    const item = visibleItem({ library: library.library, reference, chatId, approved: workspaceFileGrants(caller.chatScope) });
-    if (!item.size || item.size > maxTrackerBytes || !/^text\/(?:markdown|plain)$/u.test(item.mime)) {
-      throw new Error('Choose a markdown tracker up to 1 MiB.');
-    }
-    const bytes = await library.files.read({ ...item, limit: item.size });
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } });
+  registerTaskReferences({ registry, tasks, tracker, readTracker: (reference, caller) => readTrackerFile(library, reference, caller) });
   registerAgentPickerCommands({ registry, listAgents: inventory.listAgents, ...selection, validate: (input) => readAgentSelection({ input }),
     fastModelAvailable: fastApi.supports, changed: () => publishChange({ channel: agentSelectionChanged }) });
   return { tracker, drainTasks };

@@ -5,6 +5,7 @@ import { resolveLocale } from '../i18n/locales.ts';
 import { useThemePreference } from '@jini-ai/ui/app-shell';
 import { displaySettings, type AppDataBridge, type DisplaySettings, type DisplayUpdates } from '../../contracts/app-data.ts';
 import type { SidebarRequest, SidebarSection } from '../../contracts/sidebar.ts';
+import { applyFont, readLegacyFont } from '../appearance.ts';
 import { sidebarRequestFor } from '../nav/sidebar-layout.ts';
 import { readLegacySidebar } from '../nav/sidebar-preferences.ts';
 
@@ -14,6 +15,7 @@ function readLegacyDisplay(): DisplaySettings {
   const theme = displaySettings.shape.theme.safeParse(localStorage.getItem('difm.theme'));
   return {
     locale: 'system',
+    font: readLegacyFont(),
     theme: theme.success ? theme.data : 'system',
     hideAssistantButton: localStorage.getItem('difm.interface.hideAssistantButton') !== 'false',
     wrapTabs: localStorage.getItem('difm.interface.wrapTabs') !== 'false',
@@ -82,6 +84,7 @@ export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | un
     storage: themeStorage, storageKey: 'difm.theme', defaultPreference: 'system', matchMedia, root: document.documentElement,
   });
   useEffect(() => { setTheme(display.theme); }, [display.theme, setTheme]);
+  useEffect(() => { applyFont(display.font); }, [display.font]);
   useEffect(() => {
     const sync = () => setLocale(resolveLocale(display.locale));
     sync();
@@ -93,6 +96,7 @@ export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | un
   const changePreference = ({ name, value }: { name: InterfacePreference; value: boolean }) => save({ [name]: value });
   return { preferences: display, changePreference, saveError: saveError && t(saveError),
     onLocaleChange: (locale: DisplaySettings['locale']) => save({ locale }),
+    onFontChange: (font: DisplaySettings['font']) => save({ font }),
     onThemeChange: (theme: DisplaySettings['theme']) => save({ theme }),
     onAgentPluginsChange: (agentPlugins: NonNullable<DisplaySettings['agentPlugins']>) => save({ agentPlugins }),
     sidebar: {

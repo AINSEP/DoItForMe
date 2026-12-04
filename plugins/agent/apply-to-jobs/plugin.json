@@ -45,6 +45,7 @@
           "Screening": "Evaluación",
           "Cover letter": "Carta de presentación",
           "Application answer": "Respuesta de la solicitud",
+          "No CSV tracker rows found. Include Company, Role, and Status columns.": "El CSV no contiene filas que se puedan importar. Incluye las columnas Company (empresa), Role (puesto) y Status (estado).",
           "PDF": "PDF",
           "Greenhouse job feed": "Fuente de ofertas de Greenhouse"
         }

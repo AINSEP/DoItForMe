@@ -28,7 +28,7 @@ export function CreateBackupDialog({ busy, error, close, create }: ModalProps & 
   const t = useT();
   const [include, setInclude] = useState(false);
   const [mismatch, setMismatch] = useState(false);
-  return <WorkspaceDialog title={t('Create workspace backup')} busy={busy} close={close}>
+  return <WorkspaceDialog title={t('Create workspace backup')} busy={busy} onClose={close}>
     <form className="difm-workspace-fields" onSubmit={(event) => {
       event.preventDefault();
       if (!include) { create({}); return; }
@@ -60,7 +60,7 @@ export function CreateBackupDialog({ busy, error, close, create }: ModalProps & 
 
 export function RestoreBackupDialog({ busy, error, close, backup, restore }: ModalProps & { backup?: BackupRecord; restore: (input: Restore) => void }) {
   const t = useT();
-  return <WorkspaceDialog title={t('Restore workspace backup')} busy={busy} close={close}>
+  return <WorkspaceDialog title={t('Restore workspace backup')} busy={busy} onClose={close}>
     <form className="difm-workspace-fields" onSubmit={(event) => {
       event.preventDefault();
       const value = new FormData(event.currentTarget).get('passphrase');

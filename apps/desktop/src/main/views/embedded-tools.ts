@@ -7,12 +7,12 @@ import { officeTarget as target, parseOfficeTarget } from '../../features/first-
 import type { OfficeSession } from '../../features/office-session/contracts/index.ts';
 import { activeLiveDocument, isLiveDocumentPatch, readLiveDocument, updateLiveDocument } from './live-document.ts';
 import type { AssistantObject } from '../../contracts/assistant-context.ts';
-import { officeHref, officeTitle, type OfficeItem } from '../../contracts/office.ts';
+import { officeHref, officePanel, officeTitle, type OfficeItem } from '../../contracts/office.ts';
 import { withCommandUndo } from '../commands/legacy.ts';
 import type { ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
 import { editorAddress, editorRevision, embeddedPatch, rangeInput, type EditorSnapshot, type EmbeddedPatch } from '../../contracts/embedded-editors.ts';
-import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
+import { updateRunWorkspace, type DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import { desktopNoteTool } from '../notes/tools.ts';
 import { readDocument } from './embedded-documents.ts';
 import { bounds, readRange } from './embedded-sheets.ts';
@@ -22,7 +22,7 @@ import { command, type DesktopRegistry } from '../commands/service.ts';
 import { officeExportFile, saveOfficeExports } from '../library/office-exports.ts';
 
 type Ports = {
-  openOffice: (route: string, runId: string) => void; activateOffice: (route: string, runId: string) => void;
+  openOffice: (route: string, runId: string) => void;
   editors: EmbeddedEditors; store: ViewStore; officeSession: OfficeSession;
   chatForRun: (id: string) => string | undefined;
   scopeForRun: (runId: string) => DesktopRunScope | undefined;
@@ -379,7 +379,7 @@ function officeTools(ports: Ports, kind: Kind) {
         const scope = ports.scopeForRun(runId);
         await ports.officeSession.open({
           navigate: () => ports.openOffice(item.route, runId),
-          activate: () => ports.activateOffice(item.route, runId),
+          activate: () => { if (scope) updateRunWorkspace(scope, { page: officePanel(kind), recordId: id }); },
           waitForDocument: scope?.liveDocument, documentId: kind === 'Document' ? id : undefined, signal,
         });
         return item;

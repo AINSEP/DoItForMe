@@ -5,9 +5,13 @@ import { sidebarOrder, sidebarSection, type SidebarRequest } from './sidebar.ts'
 
 export const sidebarSections = z.partialRecord(sidebarSection, z.boolean());
 
+export const interfaceFont = z.enum(['inter', 'geist']);
+export type InterfaceFont = z.infer<typeof interfaceFont>;
+
 export const displaySettings = z.object({
   locale: z.enum(['system', 'en', 'es']),
   theme: z.enum(['light', 'dark', 'system']),
+  font: interfaceFont,
   wrapTabs: z.boolean(),
   hideAssistantButton: z.boolean(),
   chatHistoryOpen: z.boolean(),
@@ -62,7 +66,7 @@ export const APP_DATA_CHANNELS = {
 
 export interface AppDataBridge {
   onDisplayChanged?: (input: { listener: () => void }) => () => void;
-  readDisplay: (legacy: Omit<DisplaySettings, 'locale'> & Partial<Pick<DisplaySettings, 'locale'>>) => Promise<DisplaySettings>;
+  readDisplay: (legacy: Omit<DisplaySettings, 'locale' | 'font'> & Partial<Pick<DisplaySettings, 'locale' | 'font'>>) => Promise<DisplaySettings>;
   saveDisplay: (settings: DisplayUpdates) => Promise<void>;
   changeSidebar: (request: SidebarRequest) => Promise<void>;
   onChartsChanged: (input: { listener: () => void }) => () => void;

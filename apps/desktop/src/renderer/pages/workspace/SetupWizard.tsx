@@ -153,7 +153,7 @@ export function SetupWizard({ ports, language, close, openSample }: {
     <><p>{t('Prepare this prompt in a new chat. You can edit it before sending.')}</p><blockquote>{t(sample)}</blockquote></>,
   ];
   return <>
-    <WorkspaceDialog title={t('Set up your workspace')} close={defer} busy={busy}>
+    <WorkspaceDialog title={t('Set up your workspace')} onClose={defer} busy={busy}>
       <p className="difm-workspace-meta">{t('Step {step} of {total}', { step: number(step + 1), total: number(steps.length) })}</p>
       <h3>{t(steps[step]!)}</h3>
       <div className="difm-workspace-fields">{panels[step]}</div>

@@ -95,7 +95,7 @@ function bindReviewActions({ write, store, workspace, reviews, steps }: RunnerPo
         if (attempt?.state !== 'waiting') throw new Error('This task is no longer waiting for review.');
         const approval = requireApproval({ approval: store.approval({ id }), approvalId });
         if (requireCurrent && (approval.state !== 'pending' || !reviews.valid({ task, approval }) || !matchesReview({ store, approval, task }))) {
-          throw new Error('This task review is no longer current.');
+          throw new Error('This task review is no longer current. Call taskRun.refresh with the task ID and current approval ID before retrying.');
         }
         reviews.decide({ task, approval, decision, edits });
         if (decision === 'reject') steps.settle({ attempt, state: 'rejected' });

@@ -16,7 +16,7 @@ import { useImageSource } from '../pages/notes/shared.ts';
 import { describeError } from './live-data.ts';
 import './embedded-editors.css';
 
-const EmbeddedSheet = lazy(() => import('./EmbeddedSheet.tsx').then(({ EmbeddedSheet }) => ({ default: EmbeddedSheet })));
+const EmbeddedWorkbook = lazy(() => import('./EmbeddedSheet.tsx').then(({ EmbeddedWorkbook }) => ({ default: EmbeddedWorkbook })));
 
 type Props = EditorAddress & { bridge: ViewsBridge; title: string; readOnly: boolean; fullScreen?: boolean; extra?: ReactNode };
 type DocumentSnapshot = Extract<EditorSnapshot, { kind: 'Document' }>;
@@ -309,7 +309,7 @@ function EditorNotices({ editor: { incoming, dirty, reload, error, status } }: {
 function EditorContent({ snapshot, editor, readOnly, draft, address }: { snapshot: EditorSnapshot; editor: Controls; readOnly: boolean; draft: React.RefObject<string>; address: EditorAddress }) {
   const t = useT();
   return snapshot.kind === 'Document' ? <EmbeddedDocument editor={editor} snapshot={snapshot} readOnly={readOnly} draft={draft} address={address} />
-    : <Suspense fallback={<p role="status">{t('Loading workbook controls…')}</p>}><EmbeddedSheet editor={editor} snapshot={snapshot} readOnly={readOnly} address={address} /></Suspense>;
+    : <Suspense fallback={<p role="status">{t('Loading workbook controls…')}</p>}><EmbeddedWorkbook editor={editor} snapshot={snapshot} readOnly={readOnly} address={address} /></Suspense>;
 }
 
 function EditorHeader({ props, editor, draft }: { props: Props; editor: Controls; draft: React.RefObject<string> }) {

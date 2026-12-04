@@ -15,7 +15,7 @@ import { NotificationSettings } from './notifications/NotificationSettings.tsx';
 import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
 import { Glyph } from '../components/ShellChrome.tsx';
 import { themeChoices, themeModes } from '../components/ThemePicker.tsx';
-import { applyFont, interfaceFonts, readFont, type InterfaceFont } from '../appearance.ts';
+import { interfaceFont, type InterfaceFont } from '../../contracts/app-data.ts';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
 import { InlinePageTabs } from './InlinePageTabs.tsx';
 import type { AudioBridge } from '../../contracts/audio.ts';
@@ -131,24 +131,22 @@ function SidebarOrderSettings({ change }: { change: SettingsProps['sidebar']['ch
   </section>;
 }
 
-function FontSettings() {
+function FontSettings({ font, choose }: { font: InterfaceFont; choose: SettingsProps['onFontChange'] }) {
   const t = useT();
-  const [font, setFont] = useState(readFont);
-  const choose = (next: InterfaceFont) => { applyFont(next); setFont(next); };
   return <details className="difm-card difm-font-settings">
     <summary>{t('Experimental')}</summary>
     <div className="difm-interface-row">
       <div><h3>{t('Interface font')}</h3><p>{t('Compare the two interface fonts. Saved on this computer only.')}</p></div>
       <div className="jini-seg-control" role="group" aria-label={t('Interface font')}>
-        {interfaceFonts.map((id) => <button type="button" key={id} className={`jini-seg-btn${font === id ? ' active' : ''}`}
+        {interfaceFont.options.map((id) => <button type="button" key={id} className={`jini-seg-btn${font === id ? ' active' : ''}`}
           aria-pressed={font === id} onClick={() => choose(id)}>{t(id === 'inter' ? 'Inter' : 'Geist')}</button>)}
       </div>
     </div>
   </details>;
 }
 
-function InterfaceSettings({ preferences, changePreference, onThemeChange, sidebar }: Pick<SettingsProps,
-  'preferences' | 'changePreference' | 'onThemeChange' | 'sidebar'>) {
+function InterfaceSettings({ preferences, changePreference, onThemeChange, onFontChange, sidebar }: Pick<SettingsProps,
+  'preferences' | 'changePreference' | 'onThemeChange' | 'onFontChange' | 'sidebar'>) {
   const t = useT();
   return (
     <div className="difm-interface-settings">
@@ -170,7 +168,7 @@ function InterfaceSettings({ preferences, changePreference, onThemeChange, sideb
           onChange={(event) => changePreference({ name: 'wrapTabs', value: event.currentTarget.checked })} />
       </label>
       <SidebarOrderSettings change={sidebar.changeOrder} />
-      <FontSettings />
+      <FontSettings font={preferences.font} choose={onFontChange} />
     </div>
   );
 }

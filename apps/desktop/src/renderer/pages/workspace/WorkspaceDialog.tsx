@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { DialogX } from '../../components/WorkspaceDialog.tsx';
 import './workspace.css';
 
-export function WorkspaceDialog({ title, busy, close, children }: {
-  title: string; busy?: boolean; close: () => void; children: ReactNode;
+export function WorkspaceDialog({ title, busy, onClose, children }: {
+  title: string; busy?: boolean; onClose: () => void; children: ReactNode;
 }) {
   const id = useId();
   const ref = useRef<HTMLDialogElement>(null);
@@ -16,11 +16,11 @@ export function WorkspaceDialog({ title, busy, close, children }: {
     onKeyDown={(event) => { if (event.key === 'Escape') event.stopPropagation(); }}
     onCancel={(event) => {
       event.preventDefault();
-      if (!busy) close();
+      if (!busy) onClose();
     }}>
     <header className="difm-workspace-dialog-head">
       <h2 id={id}>{title}</h2>
-      <DialogX onClose={close} disabled={busy} />
+      <DialogX onClose={onClose} disabled={busy} />
     </header>
     {children}
   </dialog>;

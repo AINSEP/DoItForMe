@@ -7,6 +7,7 @@ export const dialogEs = {
   'Move a plugin file’s local improvement to Trash.': 'Envía a la papelera la mejora local de un archivo del complemento.',
   'Restore the previous revision of a saved view.': 'Restaura la revisión anterior de una vista guardada.',
   'Preview or apply a template upgrade to a saved view. Preview with apply false, then use the returned digest to apply.': 'Previsualiza o aplica una actualización de plantilla a una vista guardada. Usa apply false para previsualizarla y luego usa el resumen criptográfico devuelto para aplicarla.',
+  'This changes access and can be undone.': 'Esto cambia el acceso y se puede deshacer.',
   'Cannot be undone.': 'No se puede deshacer.',
   'The action could not be completed.': 'No se pudo completar la acción.',
   'Close preview': 'Cerrar vista previa',

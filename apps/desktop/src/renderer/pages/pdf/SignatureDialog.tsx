@@ -1,6 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import { useState, type CSSProperties } from 'react';
 import { pdfSignatureFonts, type PdfSignatureAppearance, type PdfSignatureFont, type PdfSignatureImage, type PdfSigningKind } from '@difm/pdf';
+import { signatureFontStacks } from '../../theme/difm-theme.ts';
 import { SigningDialog } from './signing-dialog.tsx';
 import { typedInitialsImage, pngUrl, SigningPad, SigningUpload } from './signing-images.tsx';
 
@@ -12,7 +13,7 @@ export function SignaturePreview({ appearance, initials }: { appearance: PdfSign
   const t = useT();
   if (appearance.kind === 'type') {
     const text = initials ? appearance.initials : appearance.name;
-    const style = { fontFamily: `"${appearance.font}", cursive`, '--signature-length': Math.max(1, Array.from(text).length) } as CSSProperties;
+    const style = { fontFamily: signatureFontStacks[appearance.font], '--signature-length': Math.max(1, Array.from(text).length) } as CSSProperties;
     return <span className="difm-sign-script" style={style}>{text}</span>;
   }
   return <img className="difm-sign-preview" src={pngUrl(initials ? appearance.initials : appearance.signature)} alt={initials ? t('Adopted initials') : t('Adopted signature')} />;

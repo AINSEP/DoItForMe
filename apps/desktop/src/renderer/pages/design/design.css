@@ -30,7 +30,7 @@
 .difm-design-toolbar-title, .difm-design-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
 .difm-design-toolbar-title h1 { margin: 0 var(--space-2); font: 650 18px/1.2 var(--font-display); overflow-wrap: anywhere; }
 .difm-design-status { margin: 0; color: var(--fg-2); font-size: var(--text-sm); }
-.difm-design-status[role='alert'] { color: var(--danger, #c92a2a); }
+.difm-design-status[role='alert'] { color: var(--danger); }
 .difm-design-empty {
   position: absolute; z-index: 2; inset-block-start: 76px; inset-inline: 0; width: max-content; max-width: 90%; margin: 0 auto;
   padding: var(--space-2) var(--space-4); border-radius: 999px; background: var(--surface); color: var(--fg-2);
@@ -42,16 +42,16 @@
 .difm-design-canvas:not(.is-editing) :is(.App-toolbar-container, .App-menu__left, .App-bottom-bar, .layer-ui__wrapper__top-right .sidebar-trigger, .main-menu-trigger, .HintViewer) { display: none !important; }
 .difm-design-actions .difm-icon-button[aria-pressed='true'] { color: var(--accent); background: var(--selected-bg); }
 
-.difm-design-frame { position: relative; overflow: hidden; background: #fff; border-radius: 32px; }
+.difm-design-frame { position: relative; overflow: hidden; background: var(--paper); border-radius: 32px; }
 .difm-design-frame::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%); pointer-events: none; }
-.difm-design-frame.is-missing { display: grid; place-items: center; color: #6b6f76; font: 16px/1.4 system-ui; }
+.difm-design-frame.is-missing { display: grid; place-items: center; color: var(--design-placeholder-ink); font: 16px/1.4 var(--font-ui); }
 .difm-design-frame-inner { position: absolute; inset-block-start: 0; inset-inline-start: 0; transform-origin: 0 0; }
-.difm-design-document { display: block; border: 0; background: #fff; }
+.difm-design-document { display: block; border: 0; background: var(--paper); }
 .difm-design-marks { position: absolute; inset: 0; pointer-events: none; }
 .difm-design-marks svg { position: absolute; inset: 0; overflow: visible; }
 .difm-design-mark-note {
   position: absolute; max-width: 220px; padding: 8px 10px; border: 2px solid; border-radius: 10px;
-  background: #fffbe6; color: #1e1e1e; font: 600 15px/1.35 system-ui, sans-serif; box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+  background: var(--design-note-bg); color: var(--paper-ink); font: 600 15px/1.35 var(--font-ui); box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
 }
 
 .difm-design-modal {
@@ -77,7 +77,7 @@
 .difm-design-modal.is-markup { width: min(1000px, calc(100% - 32px)); }
 .difm-design-markup-head p { margin: calc(var(--space-2) * -1) 0 var(--space-3); color: var(--fg-2); }
 .difm-design-markup-stage {
-  position: relative; margin-inline: auto; overflow: hidden; border-radius: 20px; background: #fff;
+  position: relative; margin-inline: auto; overflow: hidden; border-radius: 20px; background: var(--paper);
   box-shadow: 0 0 0 1px var(--border), 0 16px 40px -16px rgb(0 0 0 / 35%);
 }
 .difm-design-markup-dock { display: flex; justify-content: center; min-height: 72px; margin-block: var(--space-3); }

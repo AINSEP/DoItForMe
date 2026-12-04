@@ -6,7 +6,7 @@ import { initializeTaskExecution } from '../task-runner-storage.ts';
 import { bindTaskWorkspace } from '../task-runner-workspace.ts';
 import { sqliteTransaction } from '../sqlite-client.ts';
 import { createTaskActivity } from './activity.ts';
-import { bindTaskWrites, createTaskRecords, filterTasks, type Actor } from './records.ts';
+import { bindTaskWrites, createTaskRecords, filterTaskPage, type Actor } from './records.ts';
 import { createTaskReferences } from './references.ts';
 import { initializeTasks } from './schema.ts';
 import { createTaskTypes } from './types.ts';
@@ -71,12 +71,13 @@ function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<
   };
 }
 
-function bindList(records: ReturnType<typeof createTaskRecords>) {
+function bindTaskQueries(records: ReturnType<typeof createTaskRecords>) {
   type ListInput = Omit<z.infer<typeof taskListInput>, 'status'> & { status?: Task['status'] | 'open' };
-  return (input: ListInput, options?: { timeZone?: string; visible?: (task: Task) => boolean }) => {
+  const listPage = (input: ListInput, options?: { timeZone?: string; visible?: (task: Task) => boolean }) => {
     const rows = records.list({ ...input, status: input.status === 'open' ? undefined : input.status });
-    return filterTasks(options?.visible ? rows.filter(options.visible) : rows, input, options?.timeZone);
+    return filterTaskPage(options?.visible ? rows.filter(options.visible) : rows, input, options?.timeZone);
   };
+  return { listPage, list: (...args: Parameters<typeof listPage>) => listPage(...args).rows };
 }
 
 export function createTaskService({ db, pluginState, changed }: Ports, { newId = randomUUID, now = () => new Date().toISOString() } = {}) {
@@ -110,7 +111,7 @@ export function createTaskService({ db, pluginState, changed }: Ports, { newId =
     importTrackerRows: ({ rows }: { rows: readonly TrackerTask[] }) => write({ work: () => importTrackerRows({ writes, activity, rows }) }),
     types,
     references,
-    list: bindList(records),
+    ...bindTaskQueries(records),
     detail: ({ id }: Id) => ({
       task: records.get({ id }), execution: runner.view({ id }), steps: activity.steps.list({ id }),
       artifacts: activity.artifacts.list({ id }), events: activity.events({ id }),
@@ -164,7 +165,7 @@ function importTrackerRows({ writes, activity, rows }: {
 }) {
   for (const { input, trackerStatus } of rows) {
     const task = writes.create({ input, actor: 'user' });
-    const message = trackerStatus ? `Imported tracker status: ${trackerStatus}` : 'Imported from markdown tracker.';
+    const message = trackerStatus ? `Imported tracker status: ${trackerStatus}` : 'Imported from tracker.';
     activity.log({ id: task.id, actor: 'user', message });
   }
   return rows.length;
