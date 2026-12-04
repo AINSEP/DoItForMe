@@ -216,7 +216,7 @@ const exportInput = z.union([
 ]);
 const localSave = editorAddress.extend({ revision: editorRevision, html: z.string().max(4_000_000), review: z.boolean().optional() });
 const localExport = editorAddress.extend({ revision: editorRevision, format: docFormat });
-const saveReply = versioned.extend({ saved: z.literal(true), title: z.string().optional(), route: z.string().optional() });
+const saveReply = versioned.extend({ saved: z.literal(true), pending: z.literal(0), title: z.string().optional(), route: z.string().optional() });
 const exportReply = z.strictObject({ revision: editorRevision, files: z.array(officeExportFile), pendingSuggestions: z.number().int(),
   suggestions: z.array(z.string()).optional(), message: z.string().optional() });
 const downloadReply = z.strictObject({
@@ -234,7 +234,7 @@ async function confirmDocumentSave(editors: EmbeddedEditors, selected: z.output<
   const { snapshot } = await editors.open(selected);
   if (snapshot.revision !== revision || snapshot.pending) throw changedDocument();
   const office = selected.node ? undefined : editors.officeItem(selected.id);
-  return { ...replyTarget(selected), revision, saved: true as const, ...(office && { title: office.title, route: officeHref(office) }) };
+  return { ...replyTarget(selected), revision, saved: true as const, pending: 0 as const, ...(office && { title: office.title, route: officeHref(office) }) };
 }
 
 async function saveChatDocument(ports: EditorPorts, input: z.output<typeof saveInput>, scope: DesktopRunScope | undefined, signal: AbortSignal) {
@@ -326,7 +326,7 @@ export function registerDocumentCommands(registry: DesktopRegistry, ports: Docum
     },
   });
   registry.register(command({
-    id: 'doc.save', description: 'Save edits to the active document. Use {} for the open document, or give its target and optional revision from doc.read. Returns the saved revision, and for an Office doc its title and route. Link the route as Markdown in the reply.',
+    id: 'doc.save', description: 'Save edits to the active document. Use {} for the open document, or give its target and optional revision from doc.read. A successful save returns saved true, pending 0 and the saved revision. Link the Office document using the returned title and route.',
     input: z.union([saveInput, z.strictObject({ local: localSave })]), inputSchema: z.toJSONSchema(saveInput),
     output: z.union([saveReply, z.custom<EditorSnapshot>((value) => (value as EditorSnapshot | undefined)?.kind === 'Document')]),
     outputSchema: z.toJSONSchema(saveReply),

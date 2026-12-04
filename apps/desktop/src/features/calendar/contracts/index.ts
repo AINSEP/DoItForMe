@@ -36,7 +36,10 @@ export function readCalendarHash(hash: string) {
 export const navigateCalendar = z.strictObject({
   direction: z.enum(['prev', 'next', 'today']).optional(), view: calendarView.optional(), date: date.optional(),
 });
-export const readCalendar = z.strictObject({ bounds: bounds.optional() });
+export const readCalendar = z.union([
+  z.strictObject({ bounds: bounds.optional().describe('RFC 3339 start and exclusive end, with optional timeZone. Omit for the visible range.') }),
+  bounds,
+]);
 export const calendarSelection = z.strictObject({ id: z.string().max(1024).nullable() });
 export const calendarPanelTab = z.enum(['events', 'sources']);
 

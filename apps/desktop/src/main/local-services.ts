@@ -789,10 +789,14 @@ function bindChatApproval({ publishChange, logger }: Pick<ServicePorts, 'publish
   };
   return {
     request,
-    bindChat: (ports: Parameters<typeof wireChat>[0], { locale, t }: Pick<Awaited<ReturnType<typeof createDesktopIntegrations>>, 'locale' | 't'>) => {
+    bindChat: (ports: Parameters<typeof wireChat>[0], { locale, t, commands }: Pick<Awaited<ReturnType<typeof createDesktopIntegrations>>, 'locale' | 't' | 'commands'>) => {
       void ports.ready.then((service) => { scopeOf = service.scopeOf; })
         .catch((error: unknown) => logger.error('[difm] Chat initialization failed', redactError(error)));
-      chat = wireChat(ports, createChatApprovalCards({ locale, t, changed: () => publishChange({ channel: approvalChannels.changed }) }));
+      chat = wireChat(ports, createChatApprovalCards({ locale, t, changed: () => {
+        // A command can open a workspace page before requesting approval. Reveal its existing chat card in the dock.
+        if (chat?.pendingApproval()) commands.setAssistant({ type: 'open' });
+        publishChange({ channel: approvalChannels.changed });
+      } }));
       return chat;
     },
   };

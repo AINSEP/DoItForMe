@@ -38,7 +38,7 @@ export function localSigningDate(at: string) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-function canUseAppearance(signer: string, appearance?: PdfSignatureAppearance): appearance is PdfSignatureAppearance {
+export function canUseAppearance(signer: string, appearance?: PdfSignatureAppearance | null): appearance is PdfSignatureAppearance {
   return Boolean(appearance && (!signer || sameSigner(signer, appearance.name)));
 }
 
