@@ -1,4 +1,5 @@
 export const shellEs = {
+  'More options': 'Más opciones',
   'Skip to content': 'Saltar al contenido',
   'App controls': 'Controles de la aplicación',
   'Main navigation': 'Navegación principal',
