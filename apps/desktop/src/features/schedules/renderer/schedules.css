@@ -64,8 +64,6 @@
 .difm-schedule-row .difm-schedule-actions { flex-wrap: nowrap; gap: 0; justify-content: flex-end; }
 .difm-schedules :is(button, a).difm-icon-button { display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; padding: 0; text-decoration: none; }
 .difm-schedules .difm-schedule-actions .difm-icon-button { min-width: 1.625rem; width: 1.625rem; }
-.difm-schedules .difm-icon-button.difm-schedule-add { background: var(--accent-dim); color: var(--selected-text-on-tint); }
-.difm-schedules .difm-icon-button.difm-schedule-add:hover { background: var(--accent); color: var(--accent-ink); }
 .difm-schedule-badge {
   display: inline-block; justify-self: start; border-radius: var(--r-pill); padding: var(--space-0-5) var(--space-2);
   font-size: var(--text-xs); white-space: nowrap; background: var(--surface-2); color: var(--fg-2);

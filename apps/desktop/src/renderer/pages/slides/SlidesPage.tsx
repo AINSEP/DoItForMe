@@ -3,7 +3,7 @@ import { useT } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
 import type { DecksBridge, DeckSummary } from '../../../contracts/slides.ts';
 import { IconButton } from '../../components/IconButton.tsx';
-import { PageHeading } from '../PageLayout.tsx';
+import { EmptyState, PageHeading } from '../PageLayout.tsx';
 import { DeckEditor, type OfficeBridge } from './DeckEditor.tsx';
 import { DeckTitleDialog } from './DeckTitleDialog.tsx';
 import { useDeckList } from './live-decks.ts';
@@ -27,10 +27,10 @@ function DeckList({ bridge }: { bridge: DecksBridge }) {
   const { value: decks, error } = useDeckList(bridge);
   const [creating, setCreating] = useState(false);
   return <section className="difm-deck-list">
-    <PageHeading title={t('Slides')} actions={<IconButton label={t('New deck')} icon="add-line" onClick={() => setCreating(true)} />} />
+    <PageHeading title={t('Slides')} actions={<IconButton className="difm-button is-primary" label={t('New deck')} icon="add-line" onClick={() => setCreating(true)} />} />
     {error && <p role="alert">{t(error)}</p>}
     {decks ? (decks.length ? <ul>{decks.map((deck) => <DeckTile key={deck.id} deck={deck} />)}</ul>
-      : <p>{t('Create a deck or ask the assistant to outline one.')}</p>) : !error && <p role="status">{t('Loading decks…')}</p>}
+      : <EmptyState title={t('No decks yet')} hint={t('Create a deck or ask the assistant to outline one.')} />) : !error && <p role="status">{t('Loading decks…')}</p>}
     {creating && <DeckTitleDialog onClose={() => setCreating(false)} onSave={async (title) => {
       const { id } = await bridge.request({ type: 'create', title });
       location.hash = slidesHash(id);

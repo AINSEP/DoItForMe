@@ -15,6 +15,7 @@ export const designEs = {
   'Could not move the board to Trash.': 'No se pudo mover el tablero a la papelera.',
   '{count} screen': '{count} pantalla',
   '{count} screens': '{count} pantallas',
+  'No boards yet': 'Todavía no hay tableros',
   'Create a board, or ask the assistant to design an app or a website.': 'Crea un tablero o pide al asistente que diseñe una app o un sitio web.',
   'Loading boards…': 'Cargando tableros…',
   'Opening board…': 'Abriendo tablero…',

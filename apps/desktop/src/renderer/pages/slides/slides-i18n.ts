@@ -62,6 +62,7 @@ export const slidesEs = {
   'slides': 'diapositivas',
   'Slides': 'Diapositivas',
   'New deck': 'Nueva presentación',
+  'No decks yet': 'Todavía no hay presentaciones',
   'Create a deck or ask the assistant to outline one.': 'Crea una presentación o pide al asistente que prepare un esquema.',
   'Loading decks…': 'Cargando presentaciones…',
   'Loading Slides…': 'Cargando Diapositivas…',
