@@ -1,5 +1,5 @@
 export const publishedChatEs = {
-  'Running {name}…': 'Ejecutando {name}…',
+  'Running {name}…': 'Trabajando…',
   'Used 1 tool': 'Se usó 1 herramienta',
   'Used {count} tools': 'Se usaron {count} herramientas',
   '{count} failed': '{count} con error',

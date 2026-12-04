@@ -42,7 +42,8 @@ function mergeCatalogs(...catalogs: (Readonly<Record<string, string>> | undefine
 }
 
 export const dictionaries = {
-  en: mergeCatalogs(SETTINGS_DIALOG_DICTIONARIES.en, actionModesEn),
+  // Jini fills {name} with the transport wrapper's tool id (often a bare "Invoke"), so the running label drops it.
+  en: mergeCatalogs(SETTINGS_DIALOG_DICTIONARIES.en, actionModesEn, { 'Running {name}…': 'Working…' }),
   es: mergeCatalogs(
     SETTINGS_DIALOG_DICTIONARIES.es,
     filesEs,
