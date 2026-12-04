@@ -25,3 +25,14 @@
 }
 .difm-shell[data-wrap-tabs='false'] :is(.difm-tab-bar button, .jini-tabbed-dialog-nav-item, .jini-ui-tab-bar-item) { flex-shrink: 0; }
 .difm-inline-tabs { gap: var(--space-4); min-width: 0; }
+
+/* Compact tab bars (PDF signing panel, Views) keep the flat underline style. */
+:is(.difm-sign-panel, .difm-view-tabs) .difm-tab-bar { padding-inline: 0; }
+:is(.difm-sign-panel, .difm-view-tabs) .difm-tab-bar button {
+  margin-bottom: -1px; padding: var(--space-2) var(--space-2-5); background: transparent; border-color: transparent;
+  border-bottom: 2px solid transparent; border-radius: var(--r-xs) var(--r-xs) 0 0;
+}
+:is(.difm-sign-panel, .difm-view-tabs) .difm-tab-bar button:hover:not(:disabled) { background: var(--hover-bg); }
+:is(.difm-sign-panel, .difm-view-tabs) .difm-tab-bar button[aria-selected='true'] {
+  background: transparent; border-color: transparent; border-bottom-color: var(--accent); z-index: auto;
+}
