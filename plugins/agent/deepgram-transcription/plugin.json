@@ -16,6 +16,7 @@
   ],
   "extensions": {
     "difm": {
+      "enabledByDefault": true,
       "displayName": "Deepgram Transcription",
       "desktopGuidance": "For speech-to-text setup, read transcribe-recordings. The host sends recordings only after a per-file confirmation.",
       "speechToText": {

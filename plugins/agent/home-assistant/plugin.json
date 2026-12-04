@@ -23,6 +23,7 @@
   ],
   "extensions": {
     "difm": {
+      "enabledByDefault": true,
       "displayName": "Home Assistant",
       "desktopGuidance": "For Home Assistant readings or what's on, read what-is-on-in-the-house. For explicitly requested device changes, scenes, or scripts, read set-the-scene. The owner connects and grants access in the plugin Settings tab. Never ask for a token in chat.",
       "chatTools": {

@@ -15,6 +15,7 @@
   ],
   "extensions": {
     "difm": {
+      "enabledByDefault": true,
       "displayName": "Page Builder",
       "desktopGuidance": "For page, tracker, workspace, dashboard or widget requests, read the build-a-page skill before creating or editing.",
       "toolKeywords": {

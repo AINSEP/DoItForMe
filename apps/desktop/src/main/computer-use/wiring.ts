@@ -5,6 +5,7 @@ import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
 import { computerUseChannels, type ComputerProviderApp, type ComputerUseCapabilities, type ComputerUseProvider, type ComputerUseProviderOption, type ComputerUseState } from '../../contracts/computer-use.ts';
 import type { LoginFill, LoginTarget } from '../../contracts/logins.ts';
+import { PLUGIN_CHANNELS } from '../../contracts/plugins.ts';
 import { pluginIdleMs } from '../plugins/idle-session.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
@@ -50,7 +51,6 @@ class ComputerUseHost {
   selected: ProviderEntry;
   appChoices = new Map<string, ComputerProviderApp>();
   notice: string | null = null;
-  config: string | null = null;
   closed = false;
 
   constructor(ports: SessionPorts) {
@@ -170,12 +170,22 @@ class ComputerUseHost {
     this.stop('Computer-use provider changed.');
   }
 
-  state(): ComputerUseState {
+  setupIssue() {
+    if (!this.ports.controls) return 'Use the desktop app to set up computer control.';
+    if (!this.ports.modes.store.enabled('computer')) return 'Turn on computer control in Action Modes.';
+    if (!this.selected.implemented) return 'Select a working provider in Computer Use settings.';
+    if (this.session) return;
+    return process.platform === 'darwin'
+      ? 'Allow Cua Driver in Accessibility and Screen Recording, then start a session in Computer Use settings.'
+      : 'Start a session and choose the allowed apps in Computer Use settings.';
+  }
+
+  state(mcpConfig: string | null): ComputerUseState {
     return {
       enabled: this.enabled, native: Boolean(this.ports.controls), active: Boolean(this.session), provider: this.selected.id,
       providers: this.ports.providers.map(({ id, label, implemented }) => ({ id, label, implemented })),
       grants: [...(this.session?.apps.values() ?? [])].map(appSummary), notice: this.notice,
-      mcpConfig: this.enabled ? this.config : null, hotkey: this.ports.controls?.hotkey ?? null,
+      mcpConfig: this.enabled ? mcpConfig : null, hotkey: this.ports.controls?.hotkey ?? null,
     };
   }
 
@@ -231,9 +241,9 @@ function registerControlCommands({ registry, host }: { registry: DesktopRegistry
   }));
 }
 
-function registerComputerTools({ registry, ipcMain, assertSender, host }: {
+function registerComputerTools({ registry, ipcMain, assertSender, host, config }: {
   registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>;
-  assertSender: (input: { event: IpcMainInvokeEvent }) => void; host: ComputerUseHost;
+  assertSender: (input: { event: IpcMainInvokeEvent }) => void; host: ComputerUseHost; config: () => Promise<string | null>;
 }) {
   for (const [operation, tool] of computerToolEntries) {
     registry.register(command({
@@ -252,7 +262,7 @@ function registerComputerTools({ registry, ipcMain, assertSender, host }: {
       case 'start': await host.start(input.apps); break;
       case 'stop': host.stop('Computer control stopped.'); break;
     }
-    return host.state();
+    return host.state(await config());
   });
 }
 
@@ -263,7 +273,7 @@ export async function wireComputerUse({ db, packages, userData, registry, ipcMai
 }) {
   const plugin = packages.listBundled().find(({ contributions }) => contributions?.computerUse);
   const declaration = plugin?.contributions?.computerUse;
-  if (!plugin || !declaration) return { loginTarget: undefined, refresh: () => {}, stop: () => {}, granted: () => undefined, close: async () => {} };
+  if (!plugin || !declaration) return { loginTarget: undefined, refresh: () => {}, stop: () => {}, granted: () => undefined, setupIssue: () => undefined, close: async () => {} };
   const root = path.join(packages.bundledDir, plugin.id);
   const { providers } = await import(pathToFileURL(path.join(root, declaration.adapter)).href) as { providers: ProviderEntry[] };
   const enabled = () => {
@@ -271,19 +281,27 @@ export async function wireComputerUse({ db, packages, userData, registry, ipcMai
     return modes.store.enabled('computer') && current?.enabled === true && current.bundled === true && current.digest === plugin.digest;
   };
   const host = new ComputerUseHost({ db, providers, pluginId: plugin.id, controls, env, readPath, enabled, modes,
-    changed: () => publishChange({ channel: computerUseChannels.changed }) });
-  registerComputerTools({ registry, ipcMain, assertSender, host });
-  const endpoint = controls ? await openComputerMcp({ userData, script: path.join(root, declaration.mcp), run: host.run.bind(host) }).catch(() => null) : null;
-  host.config = endpoint?.config ?? null;
+    changed: () => { publishChange({ channel: computerUseChannels.changed }); publishChange({ channel: PLUGIN_CHANNELS.changed }); } });
+  let endpoint: Promise<Awaited<ReturnType<typeof openComputerMcp>> | null> | undefined;
+  const config = async () => {
+    if (!controls || !host.enabled) return null;
+    endpoint ??= openComputerMcp({ userData, script: path.join(root, declaration.mcp), run: host.run.bind(host) }).catch(() => {
+      endpoint = undefined;
+      return null;
+    });
+    return (await endpoint)?.config ?? null;
+  };
+  registerComputerTools({ registry, ipcMain, assertSender, host, config });
   return {
     loginTarget: host.loginTarget.bind(host),
     stop: () => host.stop('Computer control stopped.'),
+    setupIssue: () => host.setupIssue(),
     granted: (target?: string) => [...(host.session?.apps.values() ?? [])].find(({ id, name }) => !target || target === id || target === name)?.name,
     refresh: () => { if ((host.session || host.starting) && !host.enabled) host.stop('The computer-use plugin was disabled.'); },
     close: async () => {
       host.closed = true;
       host.stop('Computer control stopped.');
-      await endpoint?.close();
+      await (await endpoint)?.close();
     },
   };
 }

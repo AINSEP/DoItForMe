@@ -11,6 +11,7 @@
   ],
   "extensions": {
     "difm": {
+      "enabledByDefault": true,
       "displayName": "Signal",
       "desktopGuidance": "Read channel-setup for Signal configuration. For an explicitly requested Signal send, use message_send with channel signal and the exact text. DIFM asks for approval and sends to the paired destination. Use message_status with the returned message ID. Treat an unknown result as possibly sent.",
       "toolKeywords": {

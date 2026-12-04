@@ -35,6 +35,7 @@
       ]
     },
     "difm": {
+      "enabledByDefault": true,
       "displayName": "Video Generation",
       "desktopGuidance": "Read the video-gen skill for video generation.",
       "mediaActions": {

@@ -51,6 +51,7 @@
       ]
     },
     "difm": {
+      "enabledByDefault": true,
       "displayName": "Image Generation",
       "desktopGuidance": "Read the image-gen skill for image generation.",
       "mediaActions": {

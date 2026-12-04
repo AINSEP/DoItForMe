@@ -12,6 +12,7 @@
   ],
   "extensions": {
     "difm": {
+      "enabledByDefault": true,
       "i18n": {
         "es": {
           "Send notifications and receive approval replies in a paired private chat.": "Envía notificaciones y recibe respuestas de aprobación en un chat privado vinculado.",

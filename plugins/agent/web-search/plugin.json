@@ -36,6 +36,7 @@
       ]
     },
     "difm": {
+      "enabledByDefault": true,
       "recommendedForSetup": true,
       "i18n": {
         "es": {

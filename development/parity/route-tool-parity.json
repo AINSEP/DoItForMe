@@ -1390,9 +1390,10 @@
       ]
     },
     "ipc difm:plugins:list": {
-      "note": "Chat lists every plugin with its status through plugin.list, and reads an enabled plugin when given its ID. Agent Plugin guidance also loads automatically per turn (Settings: Automatic, Ask first, Off); chat can search installed plugins (plugin.searchLocal) and load one (plugin.load).",
+      "note": "Chat lists plugin enablement and missing setup with plugin.list, and explains the required setup through plugin.describe. Chat can also search and load task guidance.",
       "tools": [
         "plugin.list",
+        "plugin.describe",
         "read_installed_plugin",
         "search_agent_plugin_local",
         "load_agent_plugin"
@@ -2276,8 +2277,11 @@
       ]
     },
     "route /agent-plugins": {
-      "note": "Installation and removal remain owner actions.",
+      "note": "The docked assistant can inspect enablement and setup and request a toggle on this page.",
       "tools": [
+        "plugin.list",
+        "plugin.describe",
+        "plugin.enable",
         "read_installed_plugin",
         "set_plugin_enabled",
         "read_plugin_notes",
@@ -2649,8 +2653,11 @@
       ]
     },
     "route /plugins": {
-      "note": "Installed enabled plugin content and confirmation-gated toggling.",
+      "note": "The docked assistant can read plugin status and setup, inspect content, and request approval to toggle a plugin.",
       "tools": [
+        "plugin.list",
+        "plugin.describe",
+        "plugin.enable",
         "read_installed_plugin",
         "set_plugin_enabled"
       ]

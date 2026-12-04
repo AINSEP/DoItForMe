@@ -1,21 +1,60 @@
 {
-  "calendly": "Calendly",
-  "charts-echarts": "ECharts Charts",
-  "charts-recharts": "Recharts Charts",
-  "composio": "Composio",
-  "ffmpeg-transcode": "FFmpeg Transcode",
-  "github": "GitHub",
-  "google-workspace": "Google Workspace",
-  "jev": "Jev",
+  "calendly": {
+    "name": "Calendly",
+    "enabledByDefault": true
+  },
+  "charts-echarts": {
+    "name": "ECharts Charts",
+    "enabledByDefault": true
+  },
+  "charts-recharts": {
+    "name": "Recharts Charts",
+    "enabledByDefault": true
+  },
+  "composio": {
+    "name": "Composio",
+    "enabledByDefault": true
+  },
+  "ffmpeg-transcode": {
+    "name": "FFmpeg Transcode",
+    "enabledByDefault": true
+  },
+  "github": {
+    "name": "GitHub",
+    "enabledByDefault": true
+  },
+  "google-workspace": {
+    "name": "Google Workspace",
+    "enabledByDefault": true
+  },
+  "jev": {
+    "name": "Jev",
+    "enabledByDefault": true
+  },
   "kuinetic": {
     "name": "kUInetic",
     "enabledByDefault": true
   },
-  "meilisearch": "Meilisearch",
-  "opentelemetry": "OpenTelemetry",
-  "posthog": "PostHog",
-  "resend": "Resend",
-  "sentry": "Sentry",
+  "meilisearch": {
+    "name": "Meilisearch",
+    "enabledByDefault": true
+  },
+  "opentelemetry": {
+    "name": "OpenTelemetry",
+    "enabledByDefault": true
+  },
+  "posthog": {
+    "name": "PostHog",
+    "enabledByDefault": true
+  },
+  "resend": {
+    "name": "Resend",
+    "enabledByDefault": true
+  },
+  "sentry": {
+    "name": "Sentry",
+    "enabledByDefault": true
+  },
   "shadcn-ui": {
     "name": "shadcn/ui",
     "enabledByDefault": true
@@ -24,8 +63,14 @@
     "name": "Slide Design",
     "enabledByDefault": true
   },
-  "software-engineering": "Software Engineering",
-  "supabase": "Supabase",
+  "software-engineering": {
+    "name": "Software Engineering",
+    "enabledByDefault": true
+  },
+  "supabase": {
+    "name": "Supabase",
+    "enabledByDefault": true
+  },
   "ui-ux-design": {
     "name": "UI/UX Design",
     "enabledByDefault": true

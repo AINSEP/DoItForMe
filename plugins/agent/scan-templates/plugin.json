@@ -15,6 +15,7 @@
   ],
   "extensions": {
     "difm": {
+      "enabledByDefault": true,
       "displayName": "Scan Templates",
       "desktopGuidance": "For a receipt expense or invoice line-item extraction, read the receipts or invoices skill in scan-templates. Use the Library reference in the user's request and prepare a review with the file tools.",
       "provides": [

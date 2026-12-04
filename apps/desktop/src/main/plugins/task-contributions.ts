@@ -32,10 +32,12 @@ export function bindPluginTaskData({ db, tasks, registry, trash }: {
     conflict: 'This task type already has an answer for this key. Move the current answer to Trash before restoring this item.',
   });
   return {
-    publish: ({ record, definitions }: { record: Omit<PluginRecord, 'enabled'>; definitions: ReturnType<typeof taskDefinitions> }) => {
+    publish: ({ record, definitions, enabledOnInstall }: {
+      record: Omit<PluginRecord, 'enabled'>; definitions: ReturnType<typeof taskDefinitions>; enabledOnInstall?: boolean;
+    }) => {
       sqliteTransaction({ db, work: () => {
         tasks.types.register({ pluginId: record.id, definitions });
-        registry.publish({ ...record, taskTypeIds: definitions.map(({ id }) => id) });
+        registry.publish({ ...record, taskTypeIds: definitions.map(({ id }) => id) }, { enabledOnInstall });
       } });
     },
     data: ({ id }: { id: string }) => tasks.types.list().filter((type) => type.pluginId === id).map(({ id: typeId, plural, installed }) => ({

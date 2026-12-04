@@ -23,6 +23,7 @@
       "credentialCards": []
     },
     "difm": {
+      "enabledByDefault": true,
       "displayName": "Security Guidance",
       "desktopGuidance": "Read the security-guidance skill for security guidance.",
       "postWrite": {

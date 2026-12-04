@@ -32,8 +32,22 @@ export function agentPluginCandidate(record: PluginRecord): AgentPluginSearchCan
   };
 }
 
-export function listAgentPluginCandidates({ packages }: { packages: Pick<Packages, 'listRecords'> }) {
-  return packages.listRecords().flatMap((record) => agentPluginCandidate(record) ?? []);
+export function bindAgentPluginCandidates({ packages }: { packages: Pick<Packages, 'listRecords'> }) {
+  type Metadata = { revision: string; candidate: AgentPluginSearchCandidate };
+  let previous = new Map<string, Metadata>();
+  return () => {
+    const current = new Map<string, Metadata>();
+    const candidates = packages.listRecords().flatMap((record) => {
+      const revision = JSON.stringify([record.root, record.digest, record.name, record.version, record.skills]);
+      const cached = previous.get(record.id);
+      const candidate = cached?.revision === revision ? cached.candidate : agentPluginCandidate(record);
+      if (!candidate) return [];
+      current.set(record.id, { revision, candidate });
+      return [{ ...candidate, enabled: record.enabled }];
+    });
+    previous = current;
+    return candidates;
+  };
 }
 
 /** The plugin's entry skill: the one named like the plugin, else its first skill. */
@@ -86,7 +100,8 @@ export function bindAgentPluginResolver({ packages }: { packages: Packages }) {
     const content = await packages.effectiveFile({ id: pluginId, file: target }).catch(() => undefined);
     if (content === undefined) return { ok: false, reason: `Agent Plugin '${pluginId}' has no readable '${target}'.` };
     const note = record.enabled ? '' : `Agent Plugin '${pluginId}' is installed, off. Read-only guidance follows; its tools are unavailable until enabled.\n\n`;
-    const body = target === chosen.file ? `${content.trim()}${inventory(record, chosen)}\n\n${framing}` : content.trim();
+    const guidance = record.contributions?.desktopGuidance;
+    const body = target === chosen.file ? [guidance, `${content.trim()}${inventory(record, chosen)}`, framing].filter(Boolean).join('\n\n') : content.trim();
     return { ok: true, promptPrefix: `${note}<<AGENT_PLUGIN pluginId="${pluginId}">>\n${body}\n<</AGENT_PLUGIN>>` };
   };
 }

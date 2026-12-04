@@ -62,7 +62,7 @@ const scopedControls = z.strictObject({
 export const pluginContributions = z.object({
   ui: pluginUi.optional(), toolKeywords: z.record(name, z.union([z.string().max(240), z.array(z.string().max(240)).max(200)])).optional(),
   displayName: text.optional(), recommendedForSetup: z.boolean().optional(),
-  /** Guidance-only plugins with no servers may start enabled on first install. */
+  /** Start this bundled plugin enabled when first installed. */
   enabledByDefault: z.boolean().optional(), desktopGuidance: z.string().max(3000).optional(),
   actions: z.record(name, z.object({ label: text, quote: name, credentials: z.record(name, name) })).optional(),
   postWrite: z.object({

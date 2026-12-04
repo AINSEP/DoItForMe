@@ -19,6 +19,7 @@
   ],
   "extensions": {
     "difm": {
+      "enabledByDefault": true,
       "i18n": {
         "es": {
           "Find meeting times, plan a day around calendar events, and draft or review calendar changes.": "Encuentra horarios para reuniones, planifica el día con tus eventos y prepara o revisa cambios en el calendario.",

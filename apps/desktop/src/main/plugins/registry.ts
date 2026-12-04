@@ -20,7 +20,7 @@ export function createPluginRegistry({ db }: { db: DatabaseSync }) {
   ) STRICT`);
   const list = db.prepare(`SELECT payload, enabled FROM plugin_installs WHERE ${liveRecord('plugin', 'plugin_installs.id')} ORDER BY rowid`);
   const select = db.prepare(`SELECT payload, enabled FROM plugin_installs WHERE id = ? AND ${liveRecord('plugin', 'plugin_installs.id')}`);
-  const insert = db.prepare(`INSERT INTO plugin_installs (id, payload) VALUES (?, ?)
+  const insert = db.prepare(`INSERT INTO plugin_installs (id, payload, enabled) VALUES (?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET payload = excluded.payload`);
   db.exec('CREATE TABLE IF NOT EXISTS trash_plugin_cleanup (id TEXT PRIMARY KEY, family TEXT NOT NULL) STRICT');
   const reserved = db.prepare(`SELECT 1 FROM plugin_installs WHERE id = ? AND NOT (${liveRecord('plugin', 'plugin_installs.id')})
@@ -33,7 +33,9 @@ export function createPluginRegistry({ db }: { db: DatabaseSync }) {
       return row && decode({ row });
     },
     reserved: ({ id }: { id: string }) => Boolean(reserved.get(id, id)),
-    publish: (record: Omit<PluginRecord, 'enabled'>) => { insert.run(record.id, JSON.stringify(record)); },
+    publish: (record: Omit<PluginRecord, 'enabled'>, { enabledOnInstall = false } = {}) => {
+      insert.run(record.id, JSON.stringify(record), Number(enabledOnInstall));
+    },
     toggle: ({ id, enabled }: { id: string; enabled: boolean }) => { toggle.run(Number(enabled), id); },
   };
 }

@@ -18,6 +18,7 @@
   ],
   "extensions": {
     "difm": {
+      "enabledByDefault": true,
       "i18n": {
         "es": {
           "Search and triage Gmail, read threads, and prepare or send replies through Do It For Me.": "Busca y organiza mensajes en Gmail, lee conversaciones y prepara o envía respuestas desde Do It For Me.",

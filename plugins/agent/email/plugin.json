@@ -11,6 +11,7 @@
   ],
   "extensions": {
     "difm": {
+      "enabledByDefault": true,
       "displayName": "Email",
       "desktopGuidance": "Read channel-setup for Email configuration. For an explicitly requested Email send, use message_send with channel email and the exact text. DIFM asks for approval and sends to the paired destination. Use message_status with the returned message ID. Treat an unknown result as possibly sent.",
       "toolKeywords": {

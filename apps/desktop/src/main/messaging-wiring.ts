@@ -20,14 +20,13 @@ import { bindMessagingVault } from './messaging-vault-adapter.ts';
 import { bindWebhookListener } from './messaging-webhook.ts';
 import type { LocalPluginMcp } from './plugins/local-mcp.ts';
 import type { PluginPackages } from './plugins/packages.ts';
-import { sqliteTransaction } from './sqlite-client.ts';
 import type { TaskService } from './tasks/service.ts';
 
 type Messaging = ReturnType<typeof createMessaging>;
 type IpcPorts = { ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void };
 type Ports = IpcPorts & { registry: DesktopRegistry; userData: string; db: DatabaseSync; tasks: TaskService; packages: PluginPackages; call: LocalPluginMcp;
   receive: (input: IncomingText) => Promise<void>; phone: ReturnType<typeof bindPhoneChat>; usePhoneTasks: () => boolean;
-  audio: ReturnType<typeof wireAudio> };
+  audio: ReturnType<typeof wireAudio>; changed: () => void };
 type Channel = { id: string; name: string; config: PluginChannel; i18n?: PluginCatalogs };
 
 function bindPolling({ messaging, enabled, signal }: { messaging: Messaging; enabled: () => boolean; signal: AbortSignal }) {
@@ -55,21 +54,12 @@ async function applyMessagingAction({ messaging, request }: { messaging: Messagi
   }
 }
 
-function restoreLegacyChannel({ db, channel, hasAccount }: { db: DatabaseSync; channel: Channel; hasAccount: boolean }) {
-  if (!channel.config.legacyAccounts) return;
-  sqliteTransaction({ db, work: () => {
-    const restored = db.prepare('INSERT OR IGNORE INTO messaging_channel_upgrades (id) VALUES (?)').run(channel.id);
-    if (Number(restored.changes) && hasAccount) db.prepare('UPDATE plugin_installs SET enabled = 1 WHERE id = ?').run(channel.id);
-  } });
-}
-
 function openChannel({ db, userData, tasks, packages, call, receive, phone, usePhoneTasks, audio, channel, signal }: Omit<Ports, keyof IpcPorts> & {
   channel: Channel; signal: AbortSignal;
 }) {
   const { id, name, config } = channel;
   const { server, binding, legacyAccounts, webhook, continuous, attachments, phoneTasks, replyResults, allowPairedSenderAcrossChats, ...labels } = config;
   const vault = bindMessagingVault({ userData, id, binding });
-  restoreLegacyChannel({ db, channel, hasAccount: Boolean(vault.account({})) });
   const enabled = () => packages.enabled({ id });
   const now = Date.now;
   const events = createMessagingEvents({ db, channel: id });
@@ -100,14 +90,15 @@ function openChannel({ db, userData, tasks, packages, call, receive, phone, useP
       return receive({ channel: name, text, signal, reply });
     } },
   });
-  const receiver = webhook ? bindWebhookListener({ id, config: webhook, active: () => enabled() && Boolean(vault.account({})),
-    receive: messaging.webhook, signal }) : bindPolling({ messaging, enabled, signal });
+  const connected = () => enabled() && Boolean(vault.account({}));
+  const receiver = webhook ? bindWebhookListener({ id, config: webhook, active: connected,
+    receive: messaging.webhook, signal }) : bindPolling({ messaging, enabled: connected, signal });
   return { view: { id, name, i18n: channel.i18n, ...labels }, enabled, receiver, messaging, events, voice, last4: vault.last4, close: vault.close,
     notifications: bindMessagingNotifications({ db, messaging, now, channel: id, legacyEvents: legacyAccounts, enabled }) };
 }
 
-function registerMessagingIpc({ ipcMain, assertSender, channels, signal, registry }: IpcPorts & {
-  channels: ReturnType<typeof openChannel>[]; signal: AbortSignal; registry: DesktopRegistry;
+function registerMessagingIpc({ ipcMain, assertSender, channels, signal, registry, changed }: IpcPorts & {
+  channels: ReturnType<typeof openChannel>[]; signal: AbortSignal; registry: DesktopRegistry; changed: () => void;
 }) {
   const pending = new Set<Promise<unknown>>();
   const handle = async (input: unknown) => {
@@ -117,6 +108,7 @@ function registerMessagingIpc({ ipcMain, assertSender, channels, signal, registr
     const channel = channels.find(({ view, enabled }) => view.id === request.id && (enabled() || request.action === 'disconnect'));
     if (!channel) throw new Error('Enable the channel plugin to manage its settings.');
     await applyMessagingAction({ messaging: channel.messaging, request });
+    if (request.action === 'connect' || request.action === 'disconnect') changed();
     if (request.action === 'unpair' || request.action === 'disconnect') channel.voice.clear();
     return { ...channel.messaging.status(), pollingProblem: request.action === 'status' ? channel.receiver.problem() : null,
       voiceProblem: channel.voice.problem() };
@@ -161,7 +153,6 @@ function bindChannelSend(find: (id: string) => ReturnType<typeof openChannel> | 
 export function startDesktopMessaging(ports: Ports) {
   const { db, packages } = ports;
   migrateMessaging({ db });
-  db.exec('CREATE TABLE IF NOT EXISTS messaging_channel_upgrades (id TEXT PRIMARY KEY) STRICT');
   const controller = new AbortController();
   const channels = packages.list().flatMap(({ id, name, bundled, contributions, i18n }) => bundled && contributions?.channel
     ? [openChannel({ ...ports, channel: { id, name, config: contributions.channel, i18n }, signal: controller.signal })] : []);

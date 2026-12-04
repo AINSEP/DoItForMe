@@ -26,9 +26,11 @@ export const catalogPlugin = z.strictObject({
   score: z.number().optional(), i18n: pluginCatalogs.optional(),
 });
 export type CatalogPlugin = z.infer<typeof catalogPlugin>;
-export const pluginListQuery = z.strictObject({ status: catalogPlugin.shape.status.optional() });
+export const pluginSetupItems = z.array(z.strictObject({ instruction: z.string(), label: z.string().optional() }));
+export type PluginSetupItems = z.infer<typeof pluginSetupItems>;
+export const pluginListQuery = z.strictObject({ status: catalogPlugin.shape.status.optional(), needsSetup: z.boolean().optional() });
 export const pluginListEntry = z.strictObject({
-  id: pluginId, name: z.string(), status: catalogPlugin.shape.status, family: pluginFamily, skills: z.array(z.string()),
+  id: pluginId, name: z.string(), status: catalogPlugin.shape.status, family: pluginFamily, skills: z.array(z.string()), setup: pluginSetupItems,
 });
 export const maxPackageBytes = 32 * 1024 * 1024;
 
@@ -40,6 +42,7 @@ export type InstalledPackage = {
   description: string;
   family: PluginFamily;
   enabled: boolean;
+  setup?: PluginSetupItems;
   bundled?: true;
   files: readonly string[];
   skills: readonly { name: string; file: string }[];
