@@ -176,7 +176,7 @@
  */
 :root, :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f4f4f6;
+  --bg: #fff;
   --surface: #fff;
   --surface-2: #f4f4f6;
   --surface-3: #e8e8ec;

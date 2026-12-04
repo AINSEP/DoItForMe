@@ -148,3 +148,14 @@
 }
 .difm-tooltip[data-side='above']::after { top: 100%; border-top-color: var(--fg); }
 .difm-tooltip[data-side='below']::after { bottom: 100%; border-bottom-color: var(--fg); }
+
+/* Light theme: one white surface. Sections are divided by hairlines, with no grey layers or grey selection in the nav. */
+:root[data-theme='light'] .difm-workspace { padding: 0; }
+:root[data-theme='light'] .difm-main { border-width: var(--border-width) 0 0 var(--border-width); border-radius: 0; }
+:root[data-theme='light'] .cms-item.active { background: transparent; color: var(--fg); font-weight: var(--weight-semibold); box-shadow: inset 2px 0 0 var(--fg); border-radius: 0; }
+:root[data-theme='light'] .difm-theme-toggle { background: transparent; }
+:root[data-theme='light'] .difm-theme-toggle button[aria-pressed='true'] { background: transparent; color: var(--fg); box-shadow: inset 0 -2px 0 var(--fg); }
+:root[data-theme='light'] :is(.difm-chat .jini-chat-pane .jini-composer, .difm-past-chats-search) { background: var(--surface); }
+:root[data-theme='light'] .difm-past-chats-list li[data-current] { background: transparent; box-shadow: inset 2px 0 0 var(--fg); border-radius: 0; }
+:root[data-theme='light'] .difm-past-chats-list li:hover { background: var(--hover-bg); }
+:root[data-theme='light'] :is(.difm-icon-button[aria-pressed='true'], .difm-icon-button[aria-expanded='true'], .difm-chat-head-actions .difm-icon-button[aria-expanded='true']) { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 var(--border-width) var(--border-strong); }
