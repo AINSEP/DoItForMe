@@ -108,8 +108,10 @@ function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void 
           onChange={(enabled) => run(() => bridge.toggle({ id: plugin.id, enabled }))} />
       </div>
     </div>
-    {computerUse && <ComputerUseSettings bridge={computerUse} />}
-    <PluginRuntimeUsage id={plugin.id} />
+    <div className="difm-package-extras">
+      {computerUse && <ComputerUseSettings bridge={computerUse} />}
+      <PluginRuntimeUsage id={plugin.id} />
+    </div>
     <PluginMcpServers {...ports} />
   </li>;
 }
@@ -143,7 +145,7 @@ export function PackageList({ bridge, family, downloaded, includeAgentPlugins }:
   const [query, setQuery] = useState('');
   const rows = packages?.filter((plugin) => (includeAgentPlugins || plugin.family === family) && matchesPackage(plugin, query));
   return <div className="difm-package-panel" aria-busy={busy}>
-    <label>{t('Search plugins')} <input type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} /></label>
+    <input type="search" aria-label={t('Search plugins')} placeholder={t('Search plugins')} value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
     <PackageStatus error={error} loading={!packages} />
     {rows?.length === 0 && (query.trim() ? <p>{t('No matching plugins.')}</p> : <NoPackages family={family} downloaded={downloaded} />)}
     {!!rows?.length && <ul className="difm-package-list">

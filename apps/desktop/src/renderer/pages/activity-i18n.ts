@@ -1,4 +1,5 @@
 export const activityEs = {
+  'Filters': 'Filtros',
   'Any': 'Cualquiera',
   'Tool': 'Herramienta',
   'Principal': 'Identidad',

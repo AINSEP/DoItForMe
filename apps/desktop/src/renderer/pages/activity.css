@@ -30,7 +30,4 @@
   grid-column: 1 / -1;
 }
 
-.difm-activity [aria-pressed="true"] {
-  font-weight: 700;
-  border-color: currentColor;
-}
+.difm-activity-disclosure .difm-disclosure-body { display: block; }

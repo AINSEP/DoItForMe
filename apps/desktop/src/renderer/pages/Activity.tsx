@@ -1,9 +1,11 @@
 import { ActionModeAudit } from './action-modes/ActionModeViews.tsx';
 import { useT } from '@jini-ai/ui';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { activityApprovals, activityOutcomes, activityRisks, activitySources, type ActivityBridge, type ActivityQuery } from '../../contracts/activity.ts';
 import { ActivityTable } from '../../features/activity-undo/renderer/index.ts';
+import { Disclosure } from '../components/Disclosure.tsx';
 import { Glyph, IconButton } from '../components/IconButton.tsx';
+import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { EmptyState, PageHeading } from './PageLayout.tsx';
 import './activity.css';
 
@@ -78,7 +80,7 @@ function ActivityList({ bridge, view }: { bridge: ActivityBridge; view: Activity
   const t = useT();
   const { result, error, previous, apply, newer, older, refresh } = useActivity({ bridge, view });
   return <>
-    <ActivityFilters view={view} apply={apply} />
+    <Disclosure label={t('Filters')} className="difm-activity-disclosure"><ActivityFilters view={view} apply={apply} /></Disclosure>
     <div className="difm-activity-actions">
       <IconButton className="difm-button" label={t('Refresh')} icon="refresh-line" onClick={refresh} />
       <IconButton className="difm-button" label={t('Newer')} icon="arrow-left-s-line" disabled={!previous || !result} onClick={newer} />
@@ -95,15 +97,16 @@ function ActivityList({ bridge, view }: { bridge: ActivityBridge; view: Activity
 export function Activity({ activity: bridge }: { activity?: ActivityBridge }) {
   const t = useT();
   const [view, setView] = useState<ActivityQuery['view']>('attempts');
+  const group = useId();
   return <div className="difm-activity">
     <PageHeading title={t('Activity')} description={t('Review assistant tool attempts and browser or native tool use.')} />
     {bridge ? <>
-      <div className="difm-activity-actions" role="group" aria-label={t('Activity view')}>
-        <button className="difm-button" type="button" aria-pressed={view === 'attempts'} onClick={() => setView('attempts')}>{t('Attempts')}</button>
-        <button className="difm-button" type="button" aria-pressed={view === 'gaps'} onClick={() => setView('gaps')}>{t('Tool gaps')}</button>
-      </div>
-      {view === 'attempts' && <ActionModeAudit />}
-      <ActivityList key={view} bridge={bridge} view={view} />
+      <TabBar tabs={[{ id: 'attempts', label: t('Attempts') }, { id: 'gaps', label: t('Tool gaps') }]} active={view}
+        select={(id) => setView(id === 'gaps' ? 'gaps' : 'attempts')} group={group} label={t('Activity view')} />
+      <TabPanel group={group} active={view}>
+        {view === 'attempts' && <ActionModeAudit />}
+        <ActivityList key={view} bridge={bridge} view={view} />
+      </TabPanel>
     </> : <EmptyState title={t('Activity is unavailable.')} />}
   </div>;
 }
