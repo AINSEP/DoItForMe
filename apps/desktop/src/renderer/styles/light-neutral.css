@@ -21,3 +21,8 @@
 :root[data-theme='light'] :is(.jini-agent-card, .difm-cli-card, .difm-settings-note, .difm-media-proposal, .difm-overlay-conflict, .difm-calendar-notice) {
   background: var(--surface); border: var(--border-width) solid var(--border);
 }
+
+/* Purple text and borders stay; purple fills do not (the sidebar's active item is the one exception). */
+:root[data-theme='light'] .difm-button.is-tonal { background: var(--surface); border-color: var(--border-strong); }
+:root[data-theme='light'] .difm-status-pill[data-on='true'] { background: var(--surface); }
+:root[data-theme='light'] { --jini-chat-accent-soft: var(--surface-2); }
