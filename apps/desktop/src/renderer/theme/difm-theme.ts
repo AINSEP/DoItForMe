@@ -13,7 +13,7 @@ export const difmAdminTheme: AdminTheme = {
   name: 'difm',
   fonts: { body: 'var(--font-sans)', heading: 'var(--font-sans)', mono: 'var(--font-mono)' },
   light: {
-    primary: '#5b34e5', primaryInk: '#ffffff', bg: '#ffffff', surface: '#f5f3ff', text: '#0e0e11',
+    primary: '#5b34e5', primaryInk: '#ffffff', bg: '#ffffff', surface: '#f6f6f8', text: '#0e0e11',
     muted: '#5b5b66', border: '#e3e3e8', danger: '#b3261e', success: '#1b6b4e', warning: '#8a5a00',
   },
   dark: {
