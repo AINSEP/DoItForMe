@@ -178,8 +178,8 @@
   color-scheme: light;
   --bg: #fff;
   --surface: #fff;
-  --surface-2: #f4f4f6;
-  --surface-3: #e8e8ec;
+  --surface-2: #f5f3ff;
+  --surface-3: #ece8fd;
   --fg: #0e0e11;
   --fg-2: #2a2a30;
   --muted: #5b5b66;
@@ -189,14 +189,15 @@
   --border-strong: #cfcfd6;
   --control-off: #a8a8b2;
   --seg-active: #fff;
+  --input-fill: #f4f4f6; /* the chat input is the one grey surface */
 
-  /* Accent: primary buttons and the active nav item only. Selection is neutral. */
-  --accent: #16161a;
+  /* Design system: white surfaces, black text, one purple accent (primary buttons, selection, links, focus, toggles). No grey fills except the chat input. White on accent 6.9:1. */
+  --accent: #5b34e5;
   --accent-ink: #fff;
-  --accent-dim: #16161a12;
-  --accent-ring: #2f55d44d;
-  --focus-ring: #2f55d4;
-  --link: #2450c0;
+  --accent-dim: #5b34e514;
+  --accent-ring: #5b34e54d;
+  --focus-ring: #5b34e5;
+  --link: #4b25c9;
 
   --danger: #b3261e;
   --danger-fill: #b3261e;
@@ -237,13 +238,14 @@
   --border-strong: #303037;
   --control-off: #54545c;
   --seg-active: #2a2a30;
+  --input-fill: var(--surface-2);
 
-  --accent: #ededf0;
-  --accent-ink: #0a0a0c;
-  --accent-dim: #ededf014;
-  --accent-ring: #7c98ff59;
-  --focus-ring: #7c98ff;
-  --link: #8fa8ff;
+  --accent: #6d4aff;
+  --accent-ink: #fff;
+  --accent-dim: #6d4aff24;
+  --accent-ring: #a996ff59;
+  --focus-ring: #a996ff;
+  --link: #a996ff;
 
   --danger: #f4857e;
   --danger-fill: #b3261e;
@@ -277,6 +279,6 @@
   --danger-fill-hover: color-mix(in srgb, var(--danger-fill) 90%, var(--fixed-black));
   --difm-danger: var(--danger);
   /* A row or chip that is selected: a neutral lift, not a color. */
-  --selected-bg: var(--surface-3);
-  --hover-bg: color-mix(in srgb, var(--fg) 5%, transparent);
+  --selected-bg: color-mix(in srgb, var(--accent) 10%, transparent);
+  --hover-bg: color-mix(in srgb, var(--accent) 6%, transparent);
 }

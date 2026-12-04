@@ -20,15 +20,15 @@
 .difm-button {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1-5);
   min-height: var(--control-size); padding: 0 var(--space-3);
-  border: var(--border-width) solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface-2);
+  border: var(--border-width) solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface);
   color: var(--fg); font-size: var(--text-sm); font-weight: var(--weight-medium); line-height: 1; cursor: pointer;
   transition: background var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease);
 }
-.difm-button:hover:not(:disabled) { background: var(--surface-3); }
+.difm-button:hover:not(:disabled) { background: var(--hover-bg); border-color: var(--accent); }
 .difm-button.is-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .difm-button.is-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
-.difm-button.is-tonal { background: var(--surface-3); border-color: transparent; color: var(--fg); }
-.difm-button.is-tonal:hover:not(:disabled) { background: color-mix(in srgb, var(--surface-3) 80%, var(--fg)); }
+.difm-button.is-tonal { background: var(--accent-dim); border-color: transparent; color: var(--accent); }
+.difm-button.is-tonal:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .difm-button:disabled, .difm-icon-button:disabled { opacity: .5; cursor: default; }
 .difm-icon-button {
   display: inline-grid; place-items: center; width: var(--icon-button-size); height: var(--icon-button-size);
@@ -152,10 +152,11 @@
 /* Light theme: one white surface. Sections are divided by hairlines, with no grey layers or grey selection in the nav. */
 :root[data-theme='light'] .difm-workspace { padding: 0; }
 :root[data-theme='light'] .difm-main { border-width: var(--border-width) 0 0 var(--border-width); border-radius: 0; }
-:root[data-theme='light'] .cms-item.active { background: transparent; color: var(--fg); font-weight: var(--weight-semibold); box-shadow: inset 2px 0 0 var(--fg); border-radius: 0; }
+:root[data-theme='light'] .cms-item.active { background: transparent; color: var(--fg); font-weight: var(--weight-semibold); box-shadow: inset 2px 0 0 var(--accent); border-radius: 0; }
 :root[data-theme='light'] .difm-theme-toggle { background: transparent; }
-:root[data-theme='light'] .difm-theme-toggle button[aria-pressed='true'] { background: transparent; color: var(--fg); box-shadow: inset 0 -2px 0 var(--fg); }
-:root[data-theme='light'] :is(.difm-chat .jini-chat-pane .jini-composer, .difm-past-chats-search) { background: var(--surface); }
-:root[data-theme='light'] .difm-past-chats-list li[data-current] { background: transparent; box-shadow: inset 2px 0 0 var(--fg); border-radius: 0; }
+:root[data-theme='light'] .difm-theme-toggle button[aria-pressed='true'] { background: transparent; color: var(--fg); box-shadow: inset 0 -2px 0 var(--accent); }
+:root[data-theme='light'] .difm-past-chats-search { background: var(--surface); }
+.difm-chat .jini-chat-pane .jini-composer { background: var(--input-fill); }
+:root[data-theme='light'] .difm-past-chats-list li[data-current] { background: transparent; box-shadow: inset 2px 0 0 var(--accent); border-radius: 0; }
 :root[data-theme='light'] .difm-past-chats-list li:hover { background: var(--hover-bg); }
-:root[data-theme='light'] :is(.difm-icon-button[aria-pressed='true'], .difm-icon-button[aria-expanded='true'], .difm-chat-head-actions .difm-icon-button[aria-expanded='true']) { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 var(--border-width) var(--border-strong); }
+:root[data-theme='light'] :is(.difm-icon-button[aria-pressed='true'], .difm-icon-button[aria-expanded='true'], .difm-chat-head-actions .difm-icon-button[aria-expanded='true']) { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 var(--border-width) var(--accent); }
