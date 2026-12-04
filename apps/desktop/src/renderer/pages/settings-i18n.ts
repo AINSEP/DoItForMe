@@ -1,4 +1,7 @@
 export const settingsEs = {
+  'Talk and notify': 'Hablar y avisos',
+  'App': 'Aplicación',
+  'About': 'Acerca de',
   'Settings sections': 'Secciones de configuración',
   'Language': 'Idioma',
   'Interface language': 'Idioma de la interfaz',

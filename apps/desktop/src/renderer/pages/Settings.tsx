@@ -201,9 +201,16 @@ function LanguageSettings({ selected, onSelect }: {
   </fieldset>;
 }
 
+const settingsGroups = [
+  { label: 'Assistant', ids: ['execution', 'action-modes', 'instructions', 'memory'] },
+  { label: 'Talk and notify', ids: ['voice', 'messaging', 'notifications'] },
+  { label: 'App', ids: ['interface', 'language', 'workspace'] },
+  { label: 'About', ids: ['privacy', 'about'] },
+] as const;
+
 export function Settings({ inventory, canScan, version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash, ...appearance }: SettingsProps) {
   const t = useT();
-  return <InlinePageTabs route="settings" label={t('Settings sections')} kicker={t('Settings')} tabs={[
+  return <InlinePageTabs route="settings" label={t('Settings sections')} kicker={t('Settings')} groups={settingsGroups} tabs={[
     { id: 'execution', label: t('AI agent'), subtitle: t('Choose Local CLI or BYOK.'), icon: <Glyph name="robot-2-line" />, panel: <AgentSettings inventory={inventory} canScan={canScan} /> },
     { id: 'action-modes', label: t('How the AI can act'), icon: <Glyph name="shield-check-line" />, panel: <><AgentPluginSettings mode={appearance.preferences.agentPlugins} onChange={appearance.onAgentPluginsChange} /><ActionModeSettings /></> },
     { id: 'instructions', label: t('Instructions'), icon: <Glyph name="file-list-3-line" />, panel: <SettingsEmpty title={t('No custom instructions')} /> },
@@ -211,7 +218,7 @@ export function Settings({ inventory, canScan, version, notifications, messaging
     { id: 'voice', label: t('Voice'), icon: <Glyph name="mic-line" />,
       panel: <VoiceSettings bridge={audio} state={audioState} secrets={secrets} /> },
     { id: 'messaging', label: t('Messaging'), icon: <Glyph name="chat-3-line" />, panel: <MessagingSettings bridge={messaging} /> },
-    { id: 'privacy', label: t('Privacy'), icon: <Glyph name="shield-check-line" />,
+    { id: 'privacy', label: t('Privacy'), icon: <Glyph name="lock-line" />,
       panel: <SettingsEmpty title={t('Local transcripts')} hint={t('Do It For Me saves your chat transcripts on this computer.')} /> },
     { id: 'language', label: t('Language'), icon: <Glyph name="global-line" />,
       panel: <LanguageSettings selected={appearance.preferences.locale} onSelect={appearance.onLocaleChange} /> },

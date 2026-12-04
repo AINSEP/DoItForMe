@@ -94,7 +94,7 @@ function AuditDialog({ item, bridge, close }: { item: TrashItem; bridge: TrashBr
       <dt>{t('Deleted at')}</dt><dd><TrashTime value={entry.deletedAt} /></dd>
       <dt>{t('Deleted by')}</dt><dd>{t(actorText(entry.deletedBy))}</dd>
     </dl>}
-    {entry && <Disclosure label="Technical details" className="difm-trash-technical"><dl>
+    {entry && <Disclosure label={t('Technical details')} className="difm-trash-technical"><dl>
       <dt>{t('Audit ID')}</dt><dd>{entry.id}</dd>
       <dt>{t('Item ID')}</dt><dd>{entry.recordId}</dd>
       {entry.deletedBy.turn && <><dt>{entry.deletedBy.actor === 'agent' ? t('AI run ID') : t('Source')}</dt><dd>{entry.deletedBy.turn}</dd></>}
