@@ -34,13 +34,17 @@ export function DockPastChats({ session, busy, search }: {
   const t = useT();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const close = useRef(() => setOpen(false)).current;
   useDismiss({ open, close, root });
   return <div className="difm-dock-past-chats" ref={root}>
-    <IconButton label={t('Past chats')} icon="chat-history-line" aria-expanded={open} aria-controls={panelId}
+    <IconButton ref={trigger} label={t('Past chats')} icon="chat-history-line" aria-expanded={open} aria-controls={panelId}
       onClick={() => setOpen((current) => !current)} />
     {open && <div className="difm-dock-past-chats-panel" id={panelId} role="dialog" aria-label={t('Past chats')} data-menu-panel="">
-      <PastChats session={session} busy={busy} search={search} onOpened={close} />
+      <PastChats session={session} busy={busy} search={search} onOpened={close} onClose={() => {
+        close();
+        trigger.current?.focus();
+      }} />
     </div>}
   </div>;
 }

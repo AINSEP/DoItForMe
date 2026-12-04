@@ -14,7 +14,7 @@ export function Toolbar({ version, notifications, keys, recording, assistant }: 
   return (
     <header className="difm-toolbar">
       <span className="difm-toolbar-brand">
-        <span className="difm-toolbar-mark" aria-hidden="true">{t('D')}</span>
+        <img className="difm-toolbar-mark" src="./favicon.svg" alt="" aria-hidden="true" width="28" height="28" />
         <strong>{t('Do It For Me')}</strong>{version && <small>{version}</small>}
       </span>
       <div className="difm-toolbar-actions" role="group" aria-label={t('App controls')}>

@@ -17,6 +17,7 @@ export interface PastChatsProps {
   search?: Search;
   /** Called after a chat is reopened, so a popover can close itself. */
   onOpened?: () => void;
+  onClose?: () => void;
 }
 
 function chatDate({ updatedAt, locale }: { updatedAt?: number; locale: string }) {
@@ -98,7 +99,7 @@ function ChatList({ chats, session, blocked, reopen, term }: { chats: readonly C
   </ul>;
 }
 
-export function PastChats({ session, busy, search, onOpened }: PastChatsProps) {
+export function PastChats({ session, busy, search, onOpened, onClose }: PastChatsProps) {
   const t = useT();
   const [query, setQuery] = useState('');
   const term = query.trim();
@@ -111,8 +112,11 @@ export function PastChats({ session, busy, search, onOpened }: PastChatsProps) {
   return <div className="difm-past-chats">
     <div className="difm-past-chats-head">
       <h2>{t('Chats')}</h2>
-      <IconButton label={t('New chat')} icon="edit-box-line" disabled={blocked || session.active?.messageCount === 0}
-        onClick={() => { session.create(); onOpened?.(); }} />
+      <div className="difm-past-chats-head-actions">
+        <IconButton label={t('New chat')} icon="edit-box-line" disabled={blocked || session.active?.messageCount === 0}
+          onClick={() => { session.create(); onOpened?.(); }} />
+        {onClose && <IconButton label={t('Hide conversations')} icon="close-line" onClick={onClose} />}
+      </div>
     </div>
     <input className="difm-past-chats-search" type="search" value={query} maxLength={chatSearchLimit}
       placeholder={t('Search chats')} aria-label={t('Search chats')} onChange={(event) => setQuery(event.target.value)} />

@@ -55,9 +55,10 @@ export function AssistantHeader({ session, busy, dock, history, search }: {
   </header>;
 }
 
-export function ChatHistory({ session, busy, open, history }: { session: Session; busy: boolean; open: boolean; history?: ConversationBridge }) {
+export function ChatHistory({ session, busy, open, history, close }: { session: Session; busy: boolean; open: boolean; history?: ConversationBridge; close: () => void }) {
   const t = useT();
   return <aside className="difm-chat-history" id={historyId} aria-label={t('Conversations')} hidden={!open}>
+    {open && <IconButton className="difm-icon-button difm-chat-history-close" label={t('Hide conversations')} icon="close-line" onClick={close} />}
     {open && <PastChats session={session} busy={busy} search={history?.search} />}
   </aside>;
 }
