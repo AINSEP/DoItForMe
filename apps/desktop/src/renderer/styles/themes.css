@@ -52,7 +52,7 @@
 
   /* Roles: the shorthand values pages use. */
   --font-body: var(--weight-regular) var(--text-md)/var(--leading-normal) var(--font-ui);
-  --font-page-title: var(--weight-semibold) var(--text-2xl)/var(--leading-tight) var(--font-display);
+  --font-page-title: var(--jini-font-weight-heading) var(--jini-font-size-xl)/var(--leading-tight) var(--font-display);
   --font-hero: var(--weight-semibold) clamp(22px, 3vw, var(--text-3xl))/var(--leading-tight) var(--font-display);
   --card-title: var(--weight-semibold) var(--text-md)/var(--leading-snug) var(--font-display);
   --font-section-title: var(--weight-semibold) var(--text-sm)/var(--leading-snug) var(--font-display);
