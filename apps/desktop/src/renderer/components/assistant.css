@@ -32,7 +32,10 @@
 .difm-chat .jini-chat-pane__body { display: flex; flex: 1; flex-direction: column; }
 .difm-chat .jini-chat-pane .jini-message-list { flex: 1; height: auto; min-height: 0; padding: var(--space-4) var(--space-4) var(--space-2); }
 .difm-chat .jini-chat-pane .jini-chat-pane__controls { position: static; display: block; flex: none; padding: 0 var(--space-4) var(--space-3-5); background: transparent; }
-.difm-chat .jini-chat-pane .jini-message-list__jump { inset-inline-end: 16px; bottom: calc(var(--jini-chat-controls-height, 160px) + 8px); }
+/* The controls sit below the list in normal flow, so the jump button rides the bottom edge of the list's own
+   scroll area (sticky) instead of being pinned over the composer: it can never cover the composer, Cancel or a reply. */
+.difm-chat .jini-chat-pane__body .jini-message-list__jump { position: sticky; inset-inline: auto; bottom: var(--space-2); z-index: 2; }
+.difm-chat .jini-chat-pane .jini-message-list__jump-btn { width: 34px; height: 34px; margin-inline-end: var(--space-1); box-shadow: var(--shadow-md); }
 .difm-chat .jini-chat-pane .jini-composer { padding: 0; background: var(--surface-2); border: 1px solid var(--difm-chat-border-strong); border-radius: var(--r-lg); }
 .difm-chat .jini-chat-pane .jini-composer:focus-within { border-color: var(--faint); }
 .difm-chat .jini-chat-pane .jini-composer-input { min-height: 106px; padding: var(--space-5) var(--space-3-5) var(--space-2-5); background: transparent; }
