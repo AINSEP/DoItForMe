@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const ENGINE_LABEL = { claude: 'Claude Code', codex: 'Codex CLI' };
 const APPROVE = /^(Start recording|Discard recording|Upload recording|Share transcript|Approve all|Approve|Allow once|Allow|Confirm and create|Confirm|Apply image edit|Accept|Continue|Yes)$/;
-const CARD_APPROVE = /^(Create To-do|Create Meeting Decision|Create schedule|Resume schedule|Save changes|Move to Trash|Organize|Save signed copy)$/;
+const CARD_APPROVE = /^(Create To-do|Create Meeting Decision|Create schedule|Resume schedule|Save schedule|Save changes|Move to Trash|Organize|Save signed copy)$/;
 const DENY = /^(Deny|Decline|Reject|Cancel|Not now)$/;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -130,12 +130,10 @@ async function fillPassword({ page, secret }) {
   return true;
 }
 
-async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadline, approvals, log, isBusy }) {
-  let sawBusy = false;
-  let idle = 0;
+async function waitTurn({ page, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply }) {
   while (Date.now() < deadline) {
     await sleep(1000);
-    if (secret && await fillPassword({ page, secret }).catch(() => false)) { approvals.push({ kind: 'password', text: 'secure login card filled with fake values' }); idle = 0; continue; }
+    if (secret && await fillPassword({ page, secret }).catch(() => false)) { approvals.push({ kind: 'password', text: 'secure login card filled with fake values' }); continue; }
     if (autoApprove !== false) {
       const buttons = await findButtons({ page, pattern: autoApprove === 'deny' ? DENY : APPROVE });
       for (const b of buttons) {
@@ -150,21 +148,17 @@ async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadli
         } catch (error) { log(`  click failed: ${error.message.split('\n')[0]}`); }
         await page.waitForTimeout(600);
       }
-      if (buttons.length) { idle = 0; continue; }
+      if (buttons.length) continue;
       if (autoApprove === true && await confirmAppDialog({ page })) {
         approvals.push({ kind: 'approved', button: 'confirm dialog', text: 'app confirmation dialog' });
         log('  approve: app confirmation dialog');
-        idle = 0;
         continue;
       }
     } else {
       for (const b of await findButtons({ page, pattern: APPROVE })) approvals.push({ kind: 'shown', button: b.name, text: b.text });
     }
-    // The composer renders this control only during a run. Other buttons, such as Stop playback,
-    // can remain visible after the reply and their labels vary with the workspace language.
-    const busy = isBusy?.() || await sec.locator('button.jini-composer-send--stop').isVisible();
-    if (busy) { sawBusy = true; idle = 0; } else idle++;
-    if ((sawBusy && idle >= 3) || (!sawBusy && idle >= 20)) return { timedOut: false };
+    // Route changes can hide the composer while the run is still active.
+    if (hasReply()) return { timedOut: false };
   }
   return { timedOut: true };
 }
@@ -181,7 +175,7 @@ async function send({ page, sec, text }) {
  * { acceptMemories: true }, { wait: seconds }, { click: "Accessible name", role?, download? }.
  * A chat turn can also specify { duringApproval: { call, input } } before answering its first approval.
  */
-export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log, beforeTurn, checkpoint, isBusy, progress }) {
+export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log, beforeTurn, checkpoint, hasReply, progress }) {
   const approvals = [];
   const shots = [];
   const turnTimes = [];
@@ -237,7 +231,7 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
       log(`  turn ${n}: ${step.say.slice(0, 100)}`);
       await send({ page, sec, text: step.say });
       const autoApprove = step.autoApprove ?? c.autoApprove;
-      const r = await waitTurn({ page, sec, autoApprove, duringApproval: step.duringApproval, secret: step.secret, deadline: hardDeadline, approvals, log, isBusy: () => isBusy?.(t0) });
+      const r = await waitTurn({ page, autoApprove, duringApproval: step.duringApproval, secret: step.secret, deadline: hardDeadline, approvals, log, hasReply: () => hasReply(t0) });
       actor = 'harness';
       turnTimes.push(Math.round((Date.now() - t0) / 100) / 10);
       const shot = path.join(shotsDir, `${key}-t${n}.png`);

@@ -80,10 +80,10 @@ function takeSnapshot(folders: FileFolders, catalog: FileCatalog, tags: ReturnTy
   for (const folder of listed) if (folder.parentId) count(folder.parentId);
   const savedTags = tags.list();
   const items = catalog.list().flatMap((entry) => {
-    const ids = placed.get(entry.key) ?? [null];
-    return ids.map((folderId) => {
+    const placements = placed.get(entry.key) ?? [{ folderId: null }];
+    return placements.map(({ folderId, ...placement }) => {
       if (folderId) count(folderId);
-      return { ...entry, tags: entry.libraryId ? entry.tags : savedTags.get(entry.key) ?? [], folderId };
+      return { ...entry, ...placement, tags: entry.libraryId ? entry.tags : savedTags.get(entry.key) ?? [], folderId };
     });
   });
   return { folders: listed.map((folder) => ({ ...folder, count: counts.get(folder.id) ?? 0 })), items };
@@ -96,7 +96,8 @@ export function createFilesService(ports: FilesPorts) {
   const find = (key: string, folderId?: string | null): FileEntry => {
     const entry = catalog.find(key);
     const placements = folders.placements().get(entry.key) ?? [];
-    return { ...entry, tags: tags.read(entry), folderId: folderId && placements.includes(folderId) ? folderId : placements[0] ?? null };
+    const placement = placements.find((item) => item.folderId === folderId) ?? placements[0] ?? { folderId: null };
+    return { ...entry, ...placement, tags: tags.read(entry) };
   };
   const move = (keys: readonly string[], folderId: string | null, fromFolderId?: string | null) => {
     folders.place([...new Set(keys)].map((key) => catalog.find(key).key), folderId, fromFolderId);

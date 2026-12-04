@@ -46,6 +46,7 @@ function compact(entry: FileEntry, folders: readonly FileFolder[]) {
     key: entry.key, name: entry.name, kind: entry.kind, labels: entry.tags, folderId: entry.folderId, folder: folderPath(folders, entry.folderId) || null,
     ...(entry.size === undefined ? {} : { size: entry.size }),
     ...(entry.modified ? { modified: new Date(entry.modified).toISOString() } : {}),
+    ...(entry.placed === undefined ? {} : { addedAt: new Date(entry.placed).toISOString() }),
   };
 }
 
@@ -53,6 +54,7 @@ const listInput = z.strictObject({
   folderId: parent.optional().describe('Folder to list; null or omitted lists the top level.'),
   path: z.string().trim().max(400).optional(), query: z.string().trim().max(240).optional(),
   everywhere: z.boolean().optional().describe('Search all folders. Defaults to true when query is set and no folder is named.'),
+  sort: z.enum(['name', 'added']).optional().describe('Use added for most recently filed first. The default is name.'),
   offset: z.number().int().min(0).max(100_000).optional(),
 });
 
@@ -72,7 +74,7 @@ function listFiles(service: FilesService, input: z.output<typeof listInput>) {
   const query = input.query?.toLowerCase();
   const inScope = (entry: FileEntry) => everywhere || (folderId !== null && entry.folderId === folderId);
   const matching = items.filter((entry) => inScope(entry) && (!query || entry.name.toLowerCase().includes(query)))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => (input.sort === 'added' ? (b.placed ?? -1) - (a.placed ?? -1) : 0) || a.name.localeCompare(b.name));
   const offset = input.offset ?? 0;
   const children = everywhere && query ? folders.filter((folder) => folder.name.toLowerCase().includes(query)) : folders.filter((folder) => folder.parentId === folderId && (!query || folder.name.toLowerCase().includes(query)));
   return {
@@ -116,7 +118,7 @@ function registerItemCommands({ registry, service, preview }: FilesCommandPorts)
   registerAction(registry, { id: 'files.snapshot', risk: 'read', uiOnly: true, description: 'Read all folders and source items for the Folders workspace.',
     input: emptyInput, apply: () => service.snapshot() });
   registerAction(registry, { id: 'files.list', risk: 'read',
-    description: 'List the Folders root or a folder by ID or full path. For a folder name without its full path, use files.search. Use everywhere true to enumerate the source catalog, including loose items.',
+    description: 'List the Folders root or a folder by ID or full path. For a folder name without its full path, use files.search. Use sort added for recently added files, ordered by addedAt in that folder. Use everywhere true to enumerate the source catalog, including loose items.',
     input: listInput, apply: (input) => listFiles(service, input) });
   registerAction(registry, { id: 'files.move', risk: 'local-reversible',
     description: 'Move item references between folders with fromFolderId and folderId. To retain other references, specify fromFolderId. To file loose items, pass fromFolderId null. If omitted, replace all existing placements.',

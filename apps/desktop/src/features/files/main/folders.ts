@@ -14,6 +14,7 @@ const schema = `
   ) STRICT;
 `;
 type Row = { id: string; name: string; parentId: string | null; color: string | null; created: number; updated: number; live: number };
+type Placement = { folderId: string; placed: number };
 type Actor = Parameters<TrashService['move']>[2];
 
 function statements(db: DatabaseSync, visibleSql: string) {
@@ -24,7 +25,7 @@ function statements(db: DatabaseSync, visibleSql: string) {
     rename: db.prepare('UPDATE file_folders SET name = ?, updated = ? WHERE id = ?'),
     color: db.prepare('UPDATE file_folders SET color = ?, updated = ? WHERE id = ?'),
     parent: db.prepare('UPDATE file_folders SET parent_id = ?, updated = ? WHERE id = ?'),
-    placements: db.prepare('SELECT item_key AS key, folder_id AS folderId FROM file_placements ORDER BY placed DESC, folder_id'),
+    placements: db.prepare('SELECT item_key AS key, folder_id AS folderId, placed FROM file_placements ORDER BY placed DESC, folder_id'),
     labels: db.prepare('SELECT folder_id AS folderId, label FROM file_folder_labels ORDER BY label COLLATE NOCASE'),
     addLabel: db.prepare('INSERT OR IGNORE INTO file_folder_labels VALUES (?, ?)'),
     removeLabel: db.prepare('DELETE FROM file_folder_labels WHERE folder_id = ? AND label = ?'),
@@ -154,11 +155,11 @@ export function createFileFolders({ db, trash, changed, now = Date.now }: {
   const writes = bindFolderWrites(sql, list, changed, now);
   const placements = (folders = list()) => {
     const visible = new Set(folders.map(({ id }) => id));
-    const placed = new Map<string, string[]>();
-    for (const { key, folderId } of sql.placements.all() as { key: string; folderId: string }[]) {
+    const placed = new Map<string, Placement[]>();
+    for (const { key, folderId, placed: at } of sql.placements.all() as (Placement & { key: string })[]) {
       if (!visible.has(folderId)) continue;
       const ids = placed.get(key) ?? [];
-      ids.push(folderId);
+      ids.push({ folderId, placed: at });
       placed.set(key, ids);
     }
     return placed;
@@ -175,11 +176,11 @@ export function createFileFolders({ db, trash, changed, now = Date.now }: {
 type FolderEdits = { sql: ReturnType<typeof statements>; folder: (id: string) => FileFolder; now: () => number; changed: () => void };
 
 function removeFromPrevious(
-  sql: FolderEdits['sql'], key: string, source: string | null | undefined, previous: Map<string, string[]>, affected: Set<string>,
+  sql: FolderEdits['sql'], key: string, source: string | null | undefined, previous: Map<string, Placement[]>, affected: Set<string>,
 ) {
   if (source === null) return true;
   if (source === undefined) {
-    if (sql.unplace.run(key).changes) for (const id of previous.get(key) ?? []) affected.add(id);
+    if (sql.unplace.run(key).changes) for (const { folderId } of previous.get(key) ?? []) affected.add(folderId);
     return true;
   }
   if (!sql.removePlacement.run(key, source).changes) return false;
@@ -187,13 +188,13 @@ function removeFromPrevious(
   return true;
 }
 
-function bindPlacementWrite(db: DatabaseSync, { sql, folder, now, changed }: FolderEdits, placements: () => Map<string, string[]>) {
+function bindPlacementWrite(db: DatabaseSync, { sql, folder, now, changed }: FolderEdits, placements: () => Map<string, Placement[]>) {
   // An omitted source replaces the placements for older callers. A null source adds a reference.
   return (keys: readonly string[], folderId: string | null, fromFolderId?: string | null) => {
     if (folderId) folder(folderId);
     if (fromFolderId) folder(fromFolderId);
     if (folderId === fromFolderId) return;
-    const before = fromFolderId === undefined ? placements() : new Map<string, string[]>();
+    const before = fromFolderId === undefined ? placements() : new Map<string, Placement[]>();
     const at = now();
     const affected = new Set<string>();
     sqliteTransaction({ db, work: () => {

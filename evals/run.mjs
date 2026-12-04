@@ -14,7 +14,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { launchBrowser } from './lib/browser.mjs';
 import { runChecks, secretCheck } from './lib/checks.mjs';
-import { query, repliesSince } from './lib/db.mjs';
+import { hasSettledReply, repliesSince } from './lib/db.mjs';
 import { bridge, confirmAppDialog, goto, runTurns } from './lib/drive.mjs';
 import { writeReport } from './lib/report.mjs';
 import { demoRoutes, fill, loadScenarios, selectRuns } from './lib/scenarios.mjs';
@@ -227,7 +227,9 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {} }) {
   const t0 = since;
   const hardDeadline = t0 + Math.max(budget * 2, 180) * 1000;
   const drive = await runTurns({ page, c: { ...cc, turns }, engine, shotsDir, key, hardDeadline, log, progress: state,
-    isBusy: (start) => query({ dataDir, db: 'chats', sql: "SELECT 1 FROM ai_chat_messages WHERE role='assistant' AND created_at >= ? AND run_status IN ('queued','running') LIMIT 1", params: [start] }).length > 0, checkpoint: (checks, routes, approvals) => runChecks({ c: { checks }, page, dataDir, since, url: page.url(), routes, approvals, log }), beforeTurn: cc.calendarFixture ? (step) => { if (step.calendarExternal) editFakeCalendar(dataDir, step.calendarExternal); } : undefined }).finally(async () => {
+    hasReply: (start) => hasSettledReply({ dataDir, since: start }),
+    checkpoint: (checks, routes, approvals) => runChecks({ c: { checks }, page, dataDir, since, url: page.url(), routes, approvals, log }),
+    beforeTurn: cc.calendarFixture ? (step) => { if (step.calendarExternal) editFakeCalendar(dataDir, step.calendarExternal); } : undefined }).finally(async () => {
     if (cc.microphoneFixture) await page.evaluate(() => Reflect.deleteProperty(navigator.mediaDevices, 'getUserMedia')).catch(() => {});
   });
   const seconds = Math.round((Date.now() - t0) / 100) / 10;

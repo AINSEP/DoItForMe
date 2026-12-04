@@ -4,7 +4,7 @@ import type { CommandCaller, DesktopRegistry } from '../commands/service.ts';
 import { selectedPdfSigner, type PdfSigningDraft } from '../../contracts/pdf-signing.ts';
 import type { PdfLibrary } from './library.ts';
 import { addAgentField, addSigningFields, editAgentField, finishSigning, setSigner, signingField, updateFieldTarget } from './signing-schemas.ts';
-import { appearanceKey, isMark, sameSigner } from './signing-fields.ts';
+import { appearanceKey, canUseAppearance, isMark } from './signing-fields.ts';
 import { pdfFileInput } from './schemas.ts';
 import { requireReadyToFinish, type PdfSigningService } from './signing.ts';
 
@@ -76,11 +76,15 @@ export function registerSigningCommands(ports: PdfSigningCommands) {
 function registerSigningDetails({ registry, signing, library, requireAccess }: PdfSigningCommands) {
   registerAction(registry, {
     id: 'pdf.signing_state', input: pdfFileInput, risk: 'read',
-    description: 'Read the signing draft revision, signer name, assigned signers, field IDs, bounds and completion status.',
+    description: 'Read signing fields, revision and saved-signature eligibility. For an unsigned PDF whose required fields need the signer, call pdf.start_signing with the same id to open the human signing step.',
     apply: ({ id }, caller) => {
       requireAccess(id, caller);
       const { draft, saved } = signing.state({ id });
-      return { ...publicDraft(draft), savedSigner: saved?.name, selectedSigner: selectedPdfSigner(draft), assignedSigners: [...new Set(draft.fields.map(({ signer }) => signer))] };
+      const state = publicDraft(draft);
+      const fields = state.fields.map((field) => ({ ...field,
+        canApplySavedSignature: !draft.signedCopy && !field.completed && isMark(field.kind) && canUseAppearance(field.signer, saved),
+      }));
+      return { ...state, fields, savedSigner: saved?.name, selectedSigner: selectedPdfSigner(draft), assignedSigners: [...new Set(draft.fields.map(({ signer }) => signer))] };
     },
   });
   registerAction(registry, {
@@ -132,12 +136,14 @@ function registerApplySavedSignature({ registry, signing, library, requireAccess
     if (draft.revision !== revision || draft.signedCopy) throw new Error('The signing draft changed. Reload it and try again.');
     const field = editableField(draft.fields, fieldId);
     if (!isMark(field.kind)) throw new Error('Choose a signature or initials field.');
-    if (!saved || (field.signer && !sameSigner(field.signer, saved.name))) throw new Error('Adopt a signature for the assigned signer first.');
+    if (!saved || !canUseAppearance(field.signer, saved)) {
+      throw new Error('Only the signer can adopt a signature. Open the human signing step with pdf.start_signing using this PDF id, then ask the signer to adopt their signature and complete their fields.');
+    }
     return { saved, field, document: library.entry({ id })!.name };
   };
   registerAction(registry, {
     id: 'pdf.apply_saved_signature', input: updateFieldTarget, risk: 'external',
-    description: 'Ask in chat before applying the owner’s saved signature or initials to an empty field. Read pdf.signing_state for the field ID and revision. The PDF still needs to be finalized.',
+    description: 'Ask in chat before applying the owner’s saved mark to an eligible field. Use pdf.signing_state for the field ID, revision and canApplySavedSignature. If false, open pdf.start_signing for the human to complete their fields.',
     revision: (input, caller) => {
       const { saved, document } = readTarget(input, caller);
       return JSON.stringify([input.revision, document, appearanceKey(saved)]);

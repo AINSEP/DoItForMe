@@ -11,7 +11,11 @@ type PageContextPorts = {
 
 function workspaceResult({ assistant, workspace, selection, ...page }: Omit<PageContextSnapshot, 'previousWorkspace'>) {
   const object = assistant?.object ?? null;
-  return { ...page, workspace: workspace ?? null, selection: selection ?? object, assistant: object };
+  const signingHandoff = workspace?.page === 'pdfs' && workspace.recordId ? {
+    command: 'pdf.start_signing', input: { id: workspace.recordId }, humanStep: 'adopt-signature',
+  } : undefined;
+  return { ...page, workspace: workspace ?? null, selection: selection ?? object, assistant: object,
+    ...(signingHandoff ? { signingHandoff } : {}) };
 }
 
 function liveResult({ previousWorkspace, ...page }: PageContextSnapshot) {

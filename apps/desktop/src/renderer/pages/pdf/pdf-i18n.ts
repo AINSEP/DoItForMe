@@ -4,6 +4,7 @@ export const pdfEs = {
   'Field settings': 'Configuración del campo',
   'Click the page to place the field.': 'Haz clic en la página para colocar el campo.',
   'Apply saved signature': 'Aplicar firma guardada',
+  'Only the signer can adopt a signature. Open the human signing step with pdf.start_signing using this PDF id, then ask the signer to adopt their signature and complete their fields.': 'Solo la persona firmante puede adoptar una firma. Abre el paso de firma manual con pdf.start_signing y el ID de este PDF. Luego pídele que adopte su firma y complete sus campos.',
   'Apply saved signature?': '¿Aplicar la firma guardada?',
   'Choose a signature or initials field.': 'Elige un campo de firma o iniciales.',
   'Set a signer for this field.': 'Asigna un firmante a este campo.',

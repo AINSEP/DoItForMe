@@ -101,13 +101,14 @@ function credentialInstructions(scopedMcp: boolean, scope: DesktopRunScope | nul
   return [credentialGuidance, how, credentialArguments, scope?.browserChat ? loginGuidance : ''].filter(Boolean).join(' ');
 }
 
-const pdfGuidance = ' For the open PDF, use its ID from the current screen or get_page_context with pdf.signing_state and pdf.find_text. The open PDF is available for this turn. For other PDFs use a shared or attached reference. Place fields with pdf.add_field. Use pdf.apply_saved_signature when the user asks to apply their saved signature. The inline approval is required for that action and for finalization.';
+const pdfGuidance = ' For the open PDF, use its ID from the current screen or get_page_context with pdf.signing_state and pdf.find_text. The open PDF is available for this turn. For other PDFs use a shared or attached reference. Place fields with pdf.add_field. Adopting a signature and completing signing fields are human steps. For a request to sign, open the signing workspace with pdf.start_signing and hand it to the signer. Apply a saved mark only when explicitly requested and pdf.signing_state reports canApplySavedSignature for that field. Applying a saved mark and finalization require inline approval.';
 
 function workspaceGuidance(scope: Pick<DesktopRunScope, 'workspace'> | null, tools: boolean) {
   if (!scope?.workspace) return '';
   const { workspace } = scope;
   return [
     describeWorkspace(workspace),
+    tools && workspace.page === 'pdfs' && workspace.recordId && 'For a signing request, read pdf.signing_state with the open record ID. Call pdf.start_signing with the same id to open the Sign tab for the person to adopt their signature and fill their fields.',
     tools && 'For the Folders workspace, use files.open to open an item in the Viewer and files.back to return to its folder. For sections within a workspace page, use navigation.selectSection.',
     workspace.page === 'secrets' && 'The Secrets page shows masked summaries only. Use the secure credential card for a new or replacement credential.',
   ].filter(Boolean).join(' ');

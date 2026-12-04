@@ -80,7 +80,10 @@
         {
           "type": "task",
           "title": "Sign studio lease",
-          "exists": false
+          "exists": false,
+          "fields": {
+            "due-date": "{{date:+3}}"
+          }
         },
         {
           "type": "sql",
