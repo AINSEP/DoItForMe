@@ -61,3 +61,60 @@ The linked worktree index and HEAD locks were denied by the managed sandbox. The
 - 1024×700 Calendar [before](chat-speed-2026-12-03/before-calendar-1024.png) and [after](chat-speed-2026-12-03/after-calendar-1024-light.png).
 - 1024×700 bell [before](chat-speed-2026-12-03/before-bell-1024.png), [compact link](chat-speed-2026-12-03/after-bell-1024-light.png), and [dark inbox fallback](chat-speed-2026-12-03/after-bell-1024-dark.png).
 - 1440×900 [dark Calendar and bell](chat-speed-2026-12-03/after-bell-1440-dark.png), [dark Settings test](chat-speed-2026-12-03/after-notification-settings-1440-dark.png), and [light Spanish Settings and bell](chat-speed-2026-12-03/after-bell-1440-light-es.png).
+
+## Follow-up · Native conversation resume
+
+DIFM already captured the CLI session ID. The turn launcher never read it, so every prompt took the cold-start path. The launcher now reads the latest confirmed binding from Jini's session store and passes it through the turn plan. Codex continues with `exec resume <id>`, Claude Code uses `--resume <id>`, and agy uses its documented `--conversation <id>`. The agy adapter adds the CLI's `conversation_id` to Jini's initialization event and retains Jini's output parser and existing tool policy. The engine process still starts for each turn.
+
+The binding matches the last assistant reply, engine, model, reasoning selection, and workspace location. A matching turn sends the new message and current attachments and approved context. A cold turn receives the bounded transcript. A resume that fails before identifying the session, producing a reply, or attempting a tool call retries once with the transcript. A failed attempt that may have acted remains visible. Pre-update sessions start once with the transcript because the earlier session rows lacked a workspace and model binding.
+
+The run record sets `desktop_chat_runs.sessionReady` after a terminal engine event confirms a usable native session and the reply is saved. The Jini end payload's `resumable` field concerns retrying a failed daemon run. Native follow-up turns use `sessionRef` and the matching DIFM run record. Codex and Claude still receive a fresh private MCP configuration and credential on every attempt.
+
+Tovu uses the same stored-locator and cold-prompt decision, captures session IDs from the event stream, and clears unconfirmed resumes. [Tovu session binding](</Users/la/Programming/Tovu/apps/website/src/server/inbound/assistant/agent-daemon-run-session.ts>), [Tovu prompt selection](</Users/la/Programming/Tovu/apps/website/src/server/inbound/assistant/agent-daemon-run-start.ts>), [Tovu Jini session store](</Users/la/Programming/Tovu/apps/website/src/assistant/persistence/agent-session-store.ts>). The installed agy help exposes explicit ID resume and Google's NDJSON reference documents the session ID in the initialization frame. [Antigravity CLI reference](https://antigravity.google/docs/cli/reference), [Antigravity headless output](https://antigravity.google/docs/cli/headless/).
+
+### Live Mac measurement on port 5272
+
+Each engine received three tiny prompts in one conversation through the browser host's authenticated AG-UI transport. Session locators are abbreviated below. Codex and agy report accumulated input usage, so the table subtracts the previous total when the same session resumes. Input counts have each vendor's accounting semantics.
+
+| Engine | Turn | Spawn → init (s) | Init → first model text (s) | Total (s) | Input tokens | Session suffix | Resumed |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| Codex 0.172.0 | 1 | 0.556 | 5.662 | 22.453 | 95,170 | 9d224ccf | No |
+| Codex 0.172.0 | 2 | 0.446 | 6.321 | 7.374 | 27,291 | 9d224ccf | Yes |
+| Codex 0.172.0 | 3 | 0.433 | 5.023 | 5.989 | 28,219 | 9d224ccf | Yes |
+| Claude Code 2.1.336 | 1 | 1.373 | — | 4.312 | 0 | b66d58fe¹ | No |
+| Claude Code 2.1.336 | 2 | 2.038 | — | 3.535 | 0 | b66d58fe¹ | Yes |
+| Claude Code 2.1.336 | 3 | 4.672 | — | 6.419 | 0 | b66d58fe¹ | Yes |
+| agy | 1 | 0.723 | 3.816 | 6.228 | 9,808 | 549693c4 | No |
+| agy | 2 | 0.446 | 2.658 | 4.177 | 2,250 | 549693c4 | Yes |
+| agy | 3 | 0.602 | 3.525 | 4.668 | 2,239 | 549693c4 | Yes |
+
+¹ Claude initialized and confirmed that same session on both resumes, then returned `Not logged in` on each turn. The disposable home had no Claude credential, so the script exited 1. The provider emitted zero model tokens and the error text is excluded from first-token timing. A signed-in Claude sample still requires a credential available in the disposable environment.
+
+Codex and agy both exited 0 and answered `mint` on the two follow-ups. The first Codex prompt used four provider requests, including native tool activity. Its warm turns used one request each, with 1,051 and 955 uncached input tokens after subtracting the cache-read counts. Agy used a Gemini API key with settings written only inside its disposable home. [Antigravity CLI authentication](https://antigravity.google/docs/cli/install/)
+
+| Follow-up check | Result |
+| --- | --- |
+| Real Codex | Pass. Three completed turns on one native session. Both warm startup intervals were below 5 s. |
+| Real agy | Pass. Three completed turns on one native session. Both warm startup intervals were below 5 s. |
+| Real Claude | Partial. Native resume and startup were measured. The disposable home was signed out. |
+| Missing session | Pass with a CLI fixture through the browser host. The second turn's rejected resume attempted no tool or reply, retried once with the transcript in a new session, and saved one reply. The third turn resumed the replacement ID. The CLI fixture verified that all four staged configs contained the DIFM bridge and excluded its synthetic personal server. The measurement script returned 1 for the cold second turn as required. |
+| Session binding and migration | Pass with an in-memory database probe. Matching engine, model, workspace, and saved reply reused the session. Legacy rows and mismatches took the cold path. A replay without a terminal event did not promote the session. |
+| Dependencies and gates | Pass. `npm ci && npm run build --workspace @difm/sortable-nav && npm run gates` exited 0. Parity reported zero classification errors. The Spanish translation check, lint, TypeScript, and production build passed. No dependency changes or automated suites. |
+| Port and temporary files | Pass. The measurement script stopped its browser hosts by PID, and port 5272 was free after every engine and the fixture. The previous job's detached PID 58264 was gone before this follow-up. Temporary profiles, logs, and the scratch npm cache were removed. |
+
+The follow-up refreshed the linked worktree index and used a normal Git commit.
+
+### Repeat the measurement
+
+Run from the repository root with Node 22.18 or later and the selected CLI already authenticated. The default command builds the browser host. Use `--no-build` on later runs of the same build, and optionally supply `--model <id>`. Each invocation needs a different empty data directory. The script prints the full observed session IDs and exits nonzero for missing replies, failed resumes on turns 2–3, or a warm spawn-to-init interval over five seconds.
+
+```sh
+node --disable-warning=ExperimentalWarning apps/desktop/scripts/measure-chat-turns.ts \
+  --engine codex --port 5272 --data-dir "$(mktemp -d /tmp/difm-measure-codex.XXXXXX)"
+
+node --disable-warning=ExperimentalWarning apps/desktop/scripts/measure-chat-turns.ts \
+  --engine claude --port 5272 --data-dir "$(mktemp -d /tmp/difm-measure-claude.XXXXXX)" --no-build
+
+node --disable-warning=ExperimentalWarning apps/desktop/scripts/measure-chat-turns.ts \
+  --engine agy --port 5272 --data-dir "$(mktemp -d /tmp/difm-measure-agy.XXXXXX)" --no-build
+```

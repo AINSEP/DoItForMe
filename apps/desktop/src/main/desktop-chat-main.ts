@@ -118,7 +118,7 @@ function bindDesktopExecutor({ startupToolIds, onLifecycle, catalog, fastApi, po
         const agent = { id: input.agentId };
         if (postWrite) runs.set(input.runId, { cwd: input.cwd, calls: new Map(), pending: new Set() });
         const executor = usesScopedChatMcp(agent) ? isolated : unbridged;
-        return startup.execute(input.runId, () => executor.run({ ...input, prompt: redactSecrets({ input: input.prompt }) }, optional))
+        return startup.execute(input.runId, () => executor.run({ ...input, prompt: redactSecrets({ input: input.prompt }) }, optional), optional?.resumeSessionId)
           .catch((error: unknown) => { runs.delete(input.runId); throw error; });
       },
     };
@@ -395,6 +395,7 @@ export async function createDesktopChat({ registry, legacyInput, userData, appVe
     return {
       host, scopeOf, finishRun, bufferedText, rawReplyText, autoPlugins, measureStartup: startup.turn,
       supportsFastModel: fastApi?.supports,
+      canResumeSession: (id: string) => runtime.bindings.defs.get({ id })?.resumesSessionViaCli === true,
       isAgentInstalled: ({ id }: { id: string }) => id === fastApiId ? fastApi?.supports() === true : runtime.isAgentInstalled({ id }),
       close: async () => {
         try { await host.close({}); } finally { await runtime.dispose(); }

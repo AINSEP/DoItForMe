@@ -139,4 +139,8 @@ for (const entry of readdirSync(source, { withFileTypes: true })) {
   } else if (entry.isDirectory()) await copyPlugin(entry.name);
 }
 
+const engineAdapters = path.join(output, 'engine-adapters');
+mkdirSync(engineAdapters);
+transpileModules(path.join(source, 'antigravity'), engineAdapters);
+
 writeFileSync(path.join(output, 'reviewed-pages.json'), JSON.stringify(admitted, null, 2));

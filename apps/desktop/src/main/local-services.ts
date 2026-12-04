@@ -257,7 +257,7 @@ async function createDesktopIntegrations({ env, approve, ...ports }: ServicePort
 function openChatHistory({ userData, packages }: Parameters<typeof createChatDatabase>[0]) {
   const chats = createChatDatabase({ userData, packages });
   const { conversations } = chats;
-  const runs = createChatRunStore({ db: chats.db, saveMessage: conversations.saveMessage, setSessionId: chats.sessions.setSessionId });
+  const runs = createChatRunStore({ db: chats.db, saveMessage: conversations.saveMessage, ...chats.sessions });
   const historyReady = chats.eventLog.then(async (eventLog) => {
     if (chats.migrationError) throw chats.migrationError;
     await runs.recover({ eventLog });
@@ -450,9 +450,9 @@ function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorkspaceIpc
   return libraryIpc;
 }
 
-function wireAgentRuntime({ userData, runtimeEnv, values, publishInventory, fastApi }:
-  Pick<ServicePorts, 'userData' | 'runtimeEnv' | 'publishInventory'> & { values: ReturnType<typeof createAppValues>; fastApi: FastApiKeys }) {
-  const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: runtimeEnv }) });
+function wireAgentRuntime({ userData, runtimeEnv, values, publishInventory, fastApi, bundledDir }:
+  Pick<ServicePorts, 'userData' | 'runtimeEnv' | 'publishInventory' | 'bundledDir'> & { values: ReturnType<typeof createAppValues>; fastApi: FastApiKeys }) {
+  const readyRuntime = createDesktopAgentRuntime({ baseEnv: omitDesktopVaultKey({ env: runtimeEnv }), bundledDir });
   const inventory = startDesktopInventory({
     userData, values, scan: async (input) => (await readyRuntime).scanAgents(input), publish: (agents) => publishInventory({ agents }), additional: fastApi.engine,
   });

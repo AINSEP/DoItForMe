@@ -2,12 +2,15 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import type { RunAgentPayload, RunEndPayload, RunStartPayload } from '@jini-ai/protocol';
 import type { CodexStartupPhase, ObserveRunStartup } from '../contracts/index.ts';
-import { chatEngineIds } from '../../../contracts/chat-engines.ts';
+import { chatEngineIds, nativeSessionId } from '../../../contracts/chat-engines.ts';
 
 type Trace = {
   id: string; agentId: string; started: number; seen: Set<CodexStartupPhase>; runId?: string;
   expected: number; described: number; describeMs: number;
+  requestedSession?: string; sessionId?: string;
 };
+
+type Details = { count?: number; handlerMs?: number; status?: string; sessionId?: string; resumed?: boolean };
 
 function observeAgent(payload: RunAgentPayload, mark: (phase: CodexStartupPhase) => void) {
   if (payload.type === 'status' && payload.label === 'initializing') mark('adapter_initialized');
@@ -40,7 +43,7 @@ export class CodexStartupTimings {
   get(runId: string) { return this.#runs.get(runId); }
   forget = (runId: string) => { this.#runs.delete(runId); };
 
-  mark(trace: Trace | undefined, phase: CodexStartupPhase, extra?: { count?: number; handlerMs?: number; status?: string }) {
+  mark(trace: Trace | undefined, phase: CodexStartupPhase, extra?: Details) {
     if (!trace || trace.seen.has(phase)) return;
     trace.seen.add(phase);
     try {
@@ -59,9 +62,10 @@ export class CodexStartupTimings {
     return this.#active.run(trace, call);
   };
 
-  execute = <T>(runId: string, call: () => T): T => {
+  execute = <T>(runId: string, call: () => T, requestedSession?: string | null): T => {
     const trace = this.get(runId);
     if (!trace) return call();
+    trace.requestedSession = nativeSessionId(requestedSession);
     this.mark(trace, 'executor_enter');
     return this.#active.run(trace, call);
   };
@@ -75,6 +79,16 @@ export class CodexStartupTimings {
     this.mark(trace, 'run_created');
   }
 
+  #agent(trace: Trace, payload: RunAgentPayload) {
+    if (payload.type === 'status') trace.sessionId = nativeSessionId(payload.sessionId) ?? trace.sessionId;
+    observeAgent(payload, (phase) => this.mark(trace, phase));
+  }
+
+  #end(trace: Trace, { status, sessionRef }: RunEndPayload) {
+    const sessionId = nativeSessionId(sessionRef) ?? trace.sessionId;
+    this.mark(trace, 'run_end', { status, sessionId, resumed: Boolean(sessionId && sessionId === trace.requestedSession) });
+  }
+
   observe: ObserveRunStartup = ({ runId, event, data }) => {
     if (!this.enabled) return;
     if (event === 'start') {
@@ -84,9 +98,9 @@ export class CodexStartupTimings {
     const trace = this.get(runId);
     if (!trace) return;
     if (event === 'stdout') this.mark(trace, 'first_stdout');
-    if (event === 'agent') observeAgent(data as RunAgentPayload, (phase) => this.mark(trace, phase));
+    if (event === 'agent') this.#agent(trace, data as RunAgentPayload);
     if (event === 'end') {
-      this.mark(trace, 'run_end', { status: (data as RunEndPayload).status });
+      this.#end(trace, data as RunEndPayload);
       this.forget(runId);
     }
   };
