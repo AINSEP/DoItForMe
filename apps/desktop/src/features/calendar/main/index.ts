@@ -60,7 +60,7 @@ function registerWrites(ports: Ports, data: ReturnType<typeof calendarData>, cur
   };
   registry.register(command({
     id: 'calendar.create', risk: 'external', input: createEvent, output: googleEvent,
-    description: 'Create an event on the connected primary Google Calendar after approval. Use RFC 3339 timestamps with offsets, or two dates with an exclusive end for all-day events.',
+    description: 'Create an event on the connected primary Google Calendar after approval. Include the optional location when the user specifies a venue. Use RFC 3339 timestamps with offsets, or two dates with an exclusive end for all-day events.',
     revision: accessRevision(createTool), approval: (input) => ({
       title: 'Create on Google Calendar', detail: JSON.stringify({ calendar: 'primary', ...input }, null, 2), confirmLabel: 'Approve',
     }),
@@ -99,7 +99,7 @@ function registerSelection({ registry, changed }: Ports, context: CalendarContex
 }
 
 function registerReads({ registry }: Ports, data: ReturnType<typeof calendarData>, context: CalendarContext) {
-  const target = ({ bounds }: z.infer<typeof readCalendar>) => bounds ?? context.range?.bounds ?? null;
+  const target = (input: z.infer<typeof readCalendar>) => 'start' in input ? input : input.bounds ?? context.range?.bounds ?? null;
   registry.register(command({
     id: 'calendar.read', risk: 'read', input: readCalendar, output: z.json(),
     description: 'Read tasks with due dates, scheduled occurrences, and the latest synced Google events. Dense schedules appear as one all-day marker per day with a recurrence field. Omit bounds to read the visible range. Use schedule.overview for schedule definitions and calendar.refresh for fresh Google data.',
@@ -107,7 +107,7 @@ function registerReads({ registry }: Ports, data: ReturnType<typeof calendarData
   }));
   registry.register(command({
     id: 'calendar.refresh', risk: 'read', input: readCalendar, output: z.json(),
-    description: 'Read all pages of Google events plus tasks and scheduled occurrences for the visible Calendar range, or give explicit RFC 3339 start and exclusive end bounds.',
+    description: 'Read all pages of Google events plus tasks and scheduled occurrences. Pass {start, end} with RFC 3339 offsets and an exclusive end, or {} for the visible Calendar range. The {bounds: {start, end}} form also works.',
     apply: (input, caller) => data.refresh(target(input), caller.signal),
   }));
 }

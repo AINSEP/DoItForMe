@@ -36,13 +36,18 @@ export function readCalendarHash(hash: string) {
 export const navigateCalendar = z.strictObject({
   direction: z.enum(['prev', 'next', 'today']).optional(), view: calendarView.optional(), date: date.optional(),
 });
-export const readCalendar = z.strictObject({ bounds: bounds.optional() });
+export const readCalendar = z.union([
+  z.strictObject({ bounds: bounds.optional().describe('RFC 3339 start and exclusive end, with optional timeZone. Omit for the visible range.') }),
+  bounds,
+]);
 export const calendarSelection = z.strictObject({ id: z.string().max(1024).nullable() });
 export const calendarPanelTab = z.enum(['events', 'sources']);
 
 const title = z.string().trim().min(1).max(160);
 const notifications = z.enum(['none', 'all', 'externalOnly']);
-export const createEvent = z.strictObject({ ...span.shape, title, sendUpdates: notifications.default('none') })
+export const createEvent = z.strictObject({
+  ...span.shape, title, location: z.string().trim().max(240).optional(), sendUpdates: notifications.default('none'),
+})
   .refine((value) => span.safeParse(value).success, 'The end must follow the start. Use two dates or two timestamps with offsets.');
 export const updateEvent = z.strictObject({
   ...span.shape, eventId: z.string().min(1).max(512), etag: z.string().min(1).max(512), title: title.optional(),

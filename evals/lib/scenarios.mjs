@@ -28,17 +28,21 @@ function shift({ now, spec }) {
 }
 
 /** Dates accept offsets, weekday names for next occurrences, or week-fri for Friday of the current week. */
-export function fill(value, now = new Date()) {
+export function fill(value, now = new Date(), browser) {
   if (typeof value === 'string') {
     return value
       .replace(/\{\{tz\}\}/g, Intl.DateTimeFormat().resolvedOptions().timeZone)
       .replace(/\{\{(date|longdate):([^}]*)\}\}/g, (_, kind, spec) => {
         const d = shift({ now, spec: spec.trim() });
         return kind === 'date' ? isoDate(d) : longDate(d);
+      })
+      .replace(/\{\{browser\.([\w.]+)\}\}/g, (placeholder, name) => {
+        const field = name.split('.').reduce((entry, key) => entry?.[key], browser);
+        return field === undefined ? placeholder : String(field);
       });
   }
-  if (Array.isArray(value)) return value.map((v) => fill(v, now));
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fill(v, now)]));
+  if (Array.isArray(value)) return value.map((v) => fill(v, now, browser));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fill(v, now, browser)]));
   return value;
 }
 

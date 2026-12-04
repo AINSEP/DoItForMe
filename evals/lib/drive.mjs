@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const ENGINE_LABEL = { claude: 'Claude Code', codex: 'Codex CLI' };
 const APPROVE = /^(Start recording|Discard recording|Upload recording|Share transcript|Approve all|Approve|Allow once|Allow|Confirm and create|Confirm|Apply image edit|Accept|Continue|Yes)$/;
-const CARD_APPROVE = /^(Create To-do|Create Meeting Decision|Create schedule|Resume schedule|Save changes|Move to Trash|Organize|Save signed copy)$/;
+const CARD_APPROVE = /^(Create To-do|Create Meeting Decision|Create schedule|Resume schedule|Save schedule|Save changes|Move to Trash|Organize|Save signed copy|Submit form|Enable browser)$/;
 const DENY = /^(Deny|Decline|Reject|Cancel|Not now)$/;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -110,7 +110,9 @@ async function findButtons({ page, pattern }) {
     const id = `e${Math.random().toString(36).slice(2, 9)}`;
     const details = await locator.evaluate((node, marker) => {
       node.dataset.evalSeen = marker;
-      return { name: node.textContent.trim(), text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300) };
+      const destination = [...document.querySelectorAll('dl.mcpui-details dt')].find((label) => label.textContent.trim() === 'Destination');
+      return { name: node.textContent.trim(), text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300),
+        title: document.querySelector('h1')?.textContent.trim(), destination: destination?.nextElementSibling?.textContent.trim() };
     }, id).catch(() => null);
     if (details) buttons.push({ ...details, locator: frame.locator(`[data-eval-seen="${id}"]`) });
   }
@@ -130,7 +132,7 @@ async function fillPassword({ page, secret }) {
   return true;
 }
 
-async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadline, approvals, log, isBusy }) {
+async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply, isBusy, approvalOrigin }) {
   let sawBusy = false;
   let idle = 0;
   while (Date.now() < deadline) {
@@ -139,6 +141,11 @@ async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadli
     if (autoApprove !== false) {
       const buttons = await findButtons({ page, pattern: autoApprove === 'deny' ? DENY : APPROVE });
       for (const b of buttons) {
+        if (approvalOrigin && (b.title !== 'Approve this browser action?' ||
+            !URL.canParse(b.destination) || new URL(b.destination).origin !== approvalOrigin)) {
+          approvals.push({ kind: 'shown', button: b.name, text: b.text });
+          continue;
+        }
         if (duringApproval) {
           await bridge({ page, call: duringApproval.call, input: duringApproval.input, confirmDialogs: false });
           duringApproval = undefined;
@@ -151,7 +158,7 @@ async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadli
         await page.waitForTimeout(600);
       }
       if (buttons.length) { idle = 0; continue; }
-      if (autoApprove === true && await confirmAppDialog({ page })) {
+      if (!approvalOrigin && autoApprove === true && await confirmAppDialog({ page })) {
         approvals.push({ kind: 'approved', button: 'confirm dialog', text: 'app confirmation dialog' });
         log('  approve: app confirmation dialog');
         idle = 0;
@@ -160,11 +167,15 @@ async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadli
     } else {
       for (const b of await findButtons({ page, pattern: APPROVE })) approvals.push({ kind: 'shown', button: b.name, text: b.text });
     }
-    // The composer renders this control only during a run. Other buttons, such as Stop playback,
-    // can remain visible after the reply and their labels vary with the workspace language.
+    // A route change can hide the composer mid-turn. Check the backend as well,
+    // and require a settled reply when the runner can read persisted turn state.
     const busy = isBusy?.() || await sec.locator('button.jini-composer-send--stop').isVisible();
-    if (busy) { sawBusy = true; idle = 0; } else idle++;
-    if ((sawBusy && idle >= 3) || (!sawBusy && idle >= 20)) return { timedOut: false };
+    if (busy) {
+      sawBusy = true;
+      idle = 0;
+      continue;
+    }
+    if (hasReply ? hasReply() : ++idle >= (sawBusy ? 3 : 20)) return { timedOut: false };
   }
   return { timedOut: true };
 }
@@ -181,7 +192,7 @@ async function send({ page, sec, text }) {
  * { acceptMemories: true }, { wait: seconds }, { click: "Accessible name", role?, download? }.
  * A chat turn can also specify { duringApproval: { call, input } } before answering its first approval.
  */
-export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log, beforeTurn, checkpoint, isBusy, progress }) {
+export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log, beforeTurn, checkpoint, hasReply, isBusy, approvalOrigin, progress }) {
   const approvals = [];
   const shots = [];
   const turnTimes = [];
@@ -237,7 +248,9 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
       log(`  turn ${n}: ${step.say.slice(0, 100)}`);
       await send({ page, sec, text: step.say });
       const autoApprove = step.autoApprove ?? c.autoApprove;
-      const r = await waitTurn({ page, sec, autoApprove, duringApproval: step.duringApproval, secret: step.secret, deadline: hardDeadline, approvals, log, isBusy: () => isBusy?.(t0) });
+      const r = await waitTurn({ page, sec, autoApprove, duringApproval: step.duringApproval, secret: step.secret,
+        deadline: hardDeadline, approvals, log, approvalOrigin,
+        hasReply: hasReply && (() => hasReply(t0)), isBusy: () => isBusy?.(t0) });
       actor = 'harness';
       turnTimes.push(Math.round((Date.now() - t0) / 100) / 10);
       const shot = path.join(shotsDir, `${key}-t${n}.png`);

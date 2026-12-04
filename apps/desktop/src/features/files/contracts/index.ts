@@ -49,7 +49,7 @@ export type FileKindLabel = 'PDF' | 'Image' | 'Video' | 'Audio' | 'Text' | 'Docu
 
 export type FileEntry = {
   key: string; type: FileItemType; id: string; name: string; kind: FileKindLabel; preview: FilePreviewKind;
-  tags?: string[]; shared?: boolean; mime?: string; size?: number; modified?: number; folderId: string | null;
+  tags?: string[]; shared?: boolean; mime?: string; size?: number; modified?: number; folderId: string | null; placed?: number;
   /** Where "Open" goes: the item's own editor. */
   href: string;
   /** Where "Reveal in its app" goes: the item's list page. */

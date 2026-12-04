@@ -10,7 +10,7 @@ export function ActionModeBanners({ bridge: app }: { bridge?: DifmBridge }) {
   const t = useT();
   const { value } = useActionData(bridge, readModeState);
   const [failed, setFailed] = useState(false);
-  const modes = ['browser-tab', 'isolated-browser', 'computer'] as const;
+  const modes = ['browser-tab', 'computer'] as const;
   if (!bridge || !modes.some((mode) => value?.active[mode])) return null;
   return <div className="difm-action-banners">
     {modes.map((mode) => value?.active[mode] && <div key={mode} className="difm-action-banner" data-mode={mode}>
