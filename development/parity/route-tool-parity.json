@@ -492,6 +492,11 @@
         "deck.open"
       ]
     },
+    "ipc difm:commands:invoke/notification.test": {
+      "tools": [
+        "notification.test"
+      ]
+    },
     "ipc difm:commands:invoke/office.export": {
       "tools": [
         "office.export"
@@ -2714,7 +2719,8 @@
         "settings.get",
         "settings.set",
         "notification.preferences",
-        "notification.save"
+        "notification.save",
+        "notification.test"
       ],
       "note": "Local administration follows each section’s own access policy."
     },
@@ -2770,7 +2776,8 @@
     "route /settings?tab=notifications": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
       "tools": [
-        "workspace_select_section"
+        "workspace_select_section",
+        "notification.test"
       ]
     },
     "route /settings?tab=privacy": {

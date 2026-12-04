@@ -15,7 +15,7 @@ export function useNotificationParameter({ key }: { key: 'task' | 'run' | 'phone
   return new URLSearchParams(hash.split('?')[1]).get(key) ?? undefined;
 }
 
-export function notificationHash({ target }: { target: NotificationTarget }) {
+export function notificationHash({ target }: { target: Exclude<NotificationTarget, { kind: 'inbox' }> }) {
   if (target.kind === 'task') return `#/tasks?task=${encodeURIComponent(target.id)}`;
   return `#/schedules?run=${target.cursor}`;
 }

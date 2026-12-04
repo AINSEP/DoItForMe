@@ -135,12 +135,12 @@ export function registerCalendar(ports: Ports) {
   }));
   registry.register(command({
     id: 'calendar.read', risk: 'read', input: readCalendar, output: z.json(),
-    description: 'Read tasks with due dates, schedules, and the latest synced Google events. Omit bounds to read the visible range. For an arbitrary range or fresh Google data use calendar.refresh.',
+    description: 'Read tasks with due dates, one-time reminders, and the latest synced Google events. Omit bounds to read the visible range. Use schedule.overview for recurring schedules and calendar.refresh for fresh Google data.',
     apply: (input) => data.read(target(input)),
   }));
   registry.register(command({
     id: 'calendar.refresh', risk: 'read', input: readCalendar, output: z.json(),
-    description: 'Read all pages of Google events plus tasks and schedules for the visible Calendar range, or give explicit RFC 3339 start and exclusive end bounds.',
+    description: 'Read all pages of Google events plus tasks and one-time reminders for the visible Calendar range, or give explicit RFC 3339 start and exclusive end bounds.',
     apply: (input, caller) => data.refresh(target(input), caller.signal),
   }));
   registerSelection(ports, context);

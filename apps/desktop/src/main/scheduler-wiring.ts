@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
-import { createScheduler, nextOccurrence, runChatRetention, type Job, type JobContext, type JobResult } from '@difm/scheduler';
+import { createScheduler, nextOccurrence, runChatRetention, type Job, type JobContext, type JobResult, type Schedule } from '@difm/scheduler';
 import { createSqliteSchedulerStore } from '@difm/scheduler/sqlite';
 import { redactError, redactSecrets } from '../contracts/redaction.ts';
 import { createSystemClock } from '@jini-ai/platform/system';
@@ -21,6 +21,7 @@ import { bindScheduleProposals } from './scheduler/proposals.ts';
 import { bindScheduledPrompt, templateFor, type ScheduledEngine } from './scheduler/run-prompt.ts';
 import { bindScheduleWatch, initializeWatchStorage } from './scheduler/watch.ts';
 import { upgradeDesktopSchedules } from './scheduler/upgrades.ts';
+import { equivalentSchedule } from './scheduler/equivalent.ts';
 import type { PluginPackages } from './plugins/packages.ts';
 import type { LocalPluginMcp } from './plugins/local-mcp.ts';
 
@@ -153,6 +154,16 @@ function bindScheduleWorkspace({ tasks, chats, historyReady, deliveryTargets, ba
   return { context, pin, readBackground: background?.read, saveBackground };
 }
 
+function bindScheduleCreation(scheduler: ReturnType<typeof createScheduler>, save: (required: { id?: string; input: DesktopScheduleInput }) => Schedule) {
+  const equivalent = (input: DesktopScheduleInput) => equivalentSchedule(scheduler.list(), input);
+  const create = ({ input }: { input: DesktopScheduleInput }) => {
+    const match = equivalent(input);
+    if (match && JSON.stringify(match.input) === JSON.stringify(input)) return match.schedule;
+    return save({ input, id: match?.id });
+  };
+  return { create, equivalent };
+}
+
 export function createDesktopSchedules(ports: Ports) {
   const { db, tasks, trash } = ports;
   const changed = bindNotifications({ publish: ports.changed });
@@ -187,7 +198,8 @@ export function createDesktopSchedules(ports: Ports) {
     validate(required);
     return scheduler.save(required);
   };
-  const proposals = bindScheduleProposals({ now, newId: randomUUID, changed, validate, save });
+  const creation = bindScheduleCreation(scheduler, save);
+  const proposals = bindScheduleProposals({ now, newId: randomUUID, changed, validate, save: creation.create });
   const workspace = bindScheduleWorkspace({ ...ports, changed, readers: watch.readers });
   const pause = ({ id, paused }: { id: string; paused: boolean }) => {
     const schedule = scheduler.list().find((item) => item.id === id);
@@ -195,7 +207,7 @@ export function createDesktopSchedules(ports: Ports) {
     return scheduler.pause({ id, paused });
   };
   const history = (input: Parameters<typeof scheduler.history>[0]) => scheduler.history(input).map((run) => ({ ...run, delivery: delivery.status(run) }));
-  return { ...scheduler, ...workspace, trash: ports.trash, save, proposals, pause, history, deliveryTargets: ports.deliveryTargets,
+  return { ...scheduler, ...workspace, ...creation, trash: ports.trash, save, proposals, pause, history, deliveryTargets: ports.deliveryTargets,
     retryDelivery: delivery.retry };
 }
 
@@ -254,12 +266,17 @@ function scheduleToSave(request: z.output<typeof scheduleCreate>, timeZone?: str
 function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules) {
   const [, , pin, save, confirm, dismiss, pause, run, remove, retry] = scheduleAction.options;
   const revision = ({ id }: { id?: string }) => JSON.stringify(schedules.list().find((item) => item.id === id) ?? null);
-  registerAction(registry, { id: 'schedule.create', description: 'Create a schedule with owner approval. For a desktop reminder pass text and at (ISO date-time with offset or epoch milliseconds). For recurring prompts use input with timing, job and limits from schedule.context. Time zone defaults to the workspace.',
-    approvalCopy: { title: 'Create a schedule', summary: 'Save this schedule with the timing, job and delivery shown below.', actionVerb: 'Create schedule' },
+  registerAction(registry, { id: 'schedule.create', description: 'Save a new schedule or update a matching one with owner approval. First find existing schedules with schedule.overview and use schedule.update when you have the ID. For a desktop reminder pass text and at (ISO date-time with offset or epoch milliseconds). For recurring prompts use input with timing, job and limits from schedule.context. Time zone defaults to the workspace.',
+    approvalCopy: { title: 'Save a schedule', summary: 'Save this schedule with the timing, job and delivery shown below.', actionVerb: 'Save schedule' },
     input: scheduleCreate, example: { text: 'Water the herbs', at: '2030-05-12T09:00:00-07:00' },
     risk: 'external', riskFor: (request) => !('input' in request) || request.input.job.kind === 'model-free' ? 'destructive' : 'external',
-    approvalDetails: (request, { timeZone }) => ({ input: scheduleToSave(request, timeZone) }),
-    background: true, apply: (request, { timeZone }) => schedules.save({ input: scheduleToSave(request, timeZone) }) });
+    revision: (request, { timeZone }) => JSON.stringify(schedules.equivalent(scheduleToSave(request, timeZone))?.schedule ?? null),
+    approvalDetails: (request, { timeZone }) => {
+      const input = scheduleToSave(request, timeZone);
+      const existing = schedules.equivalent(input);
+      return existing ? { id: existing.id, input } : { input };
+    },
+    background: true, apply: (request, { timeZone }) => schedules.create({ input: scheduleToSave(request, timeZone) }) });
   registerAction(registry, { id: 'schedule.update', description: 'Change an existing schedule.',
     approvalCopy: { title: 'Change the schedule', summary: 'Save these changes to the existing schedule.', actionVerb: 'Save changes' }, risk: 'external', revision,
     input: save.omit({ action: true }).required({ id: true }), background: true, apply: schedules.save });

@@ -56,7 +56,7 @@ export function updateRunWorkspace(scope: DesktopRunScope, workspace?: Workspace
   scope.activeViewId = viewPages.has(page) ? workspace?.recordId : undefined;
 }
 
-const scheduleGuidance = 'Use schedule.list to find schedules, their full editable configuration, and delivery routes. Use schedule.context to find available engines and templates. Use schedule.create, schedule.update, schedule.setPaused, and schedule.delete to manage schedules. Creation, edits and resuming require owner approval.';
+const scheduleGuidance = 'Use schedule.overview before saving any schedule. Review the existing names, jobs and delivery routes, then update the existing schedule with schedule.update if it serves the same request. If several schedules match, ask which one to update. Use schedule.context for engines and templates. Use schedule.create, schedule.setPaused and schedule.delete as needed. Creation, edits and resuming require owner approval. To demo the notification bell, call notification.test for an immediate test notification.';
 const backgroundGuidance = ' Use search_commands and describe_command to discover available commands and invoke to run them. Use plugin.callRead for declared plugin reads and integration.listTools and integration.call for granted integrations. Paid actions and external writes require owner approval. Respect declined or expired requests. ';
 
 const dataGuidance = `Use ${renderUiToolId} for static visual answers or to edit a legacy data card. Use one root with component "${dataViewComponentId}" and blocks. Supported blocks include card, table, chart, list, image, form and link. `

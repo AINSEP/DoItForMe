@@ -73,6 +73,7 @@ import type { bindPhoneArtifacts } from './phone-artifacts.ts';
 import type { bindMessageTools } from './messaging-tools.ts';
 import type { BrowserCompanion } from './browser-tab/wiring.ts';
 import { bindCodexStartup } from '../features/codex-startup/main/index.ts';
+import { withRunHttpMcp } from './chat-mcp-transport.ts';
 
 type CodexStartup = ReturnType<typeof bindCodexStartup>;
 
@@ -104,10 +105,10 @@ function bindDesktopExecutor({ startupToolIds, onLifecycle, catalog, fastApi, po
     const driver = { ...required, lifecycle: postWrite ? inspectNativeWrites(observed, postWrite, runs) : observed };
     const { mcpJsonInjection, ...unbridgedOptions } = options;
     if (!mcpJsonInjection) throw new Error('The assistant requires staged CLI configuration.');
-    const unbridged = createAgentExecutor(driver, unbridgedOptions);
+    const unbridged = createAgentExecutor(startup.ports(driver), unbridgedOptions);
     const isolated = createAgentExecutor(startup.ports(driver), {
       ...unbridgedOptions,
-      mcpJsonInjection: startup.bridge({ ...mcpJsonInjection, startupToolIds }),
+      mcpJsonInjection: startup.bridge(withRunHttpMcp({ ...mcpJsonInjection, startupToolIds })),
     });
     const fast = fastApi && bindFastApiExecutor({ keys: fastApi, lifecycle: required.lifecycle, bridge: mcpJsonInjection, catalog });
     return {

@@ -1,4 +1,11 @@
 export const notificationsEs = {
+  'Close notifications': 'Cerrar notificaciones',
+  'Open link at {host}': 'Abrir enlace en {host}',
+  'Available in the notification inbox': 'Disponible en la bandeja de notificaciones',
+  'Send test notification': 'Enviar notificación de prueba',
+  'Test notification': 'Notificación de prueba',
+  'This is what a notification looks like.': 'Así se muestra una notificación.',
+  'Test notification added to the bell.': 'Notificación de prueba añadida a la campana.',
   'Quiet hours': 'Horas de silencio',
   'Pause desktop alerts during quiet hours': 'Pausar avisos de escritorio durante las horas de silencio',
   'Start': 'Inicio',

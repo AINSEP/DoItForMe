@@ -134,7 +134,7 @@ export function RunStatus({ status }: { status: ScheduleHistory['status'] }) {
 function DeliveryResult({ delivery, retry }: { delivery: NonNullable<ScheduleHistory['delivery']>; retry?: () => void }) {
   const t = useT();
   return <div>
-    <p>{t('Delivery ·')} {delivery.label} · {t(deliveryStatuses[delivery.status])}{delivery.attempts > 0 && t(' · Attempts: ') + delivery.attempts}</p>
+    <p>{t('Delivery ·')} {t(delivery.label)} · {t(deliveryStatuses[delivery.status])}{delivery.attempts > 0 && t(' · Attempts: ') + delivery.attempts}</p>
     {delivery.status === 'uncertain' && <p>{t('The send may have reached its destination. Check the destination for the result.')}</p>}
     {(delivery.status === 'failed' || delivery.status === 'denied') && retry && <button onClick={retry}>{t('Retry delivery')}</button>}
   </div>;

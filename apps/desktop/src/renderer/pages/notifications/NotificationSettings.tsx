@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import { triggerLabels, type DesktopNotificationPreferences, type NotificationsBridge, type NotificationTrigger } from '../../../contracts/notifications.ts';
 import type { notificationPreferenceUpdate } from '../../../contracts/notifications.ts';
 import { taskError } from '../tasks/task-query.ts';
+import { invoke } from '../../bridge.ts';
 import './notifications.css';
 
 type Preferences = DesktopNotificationPreferences;
@@ -32,6 +33,13 @@ function PreferencesForm({ initial, bridge }: { initial: Preferences; bridge: No
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const sendTest = () => {
+    setBusy(true);
+    setError('');
+    setStatus('');
+    void invoke('notification.test', {}).then(() => setStatus('Test notification added to the bell.'))
+      .catch((error: unknown) => setError(taskError({ error }))).finally(() => setBusy(false));
+  };
   const dirty = Object.keys(updates).length > 0;
   const quietHours = updates.quietHours === undefined ? initial.quietHours : updates.quietHours;
   return <form className="difm-notification-settings" onSubmit={(event) => {
@@ -55,8 +63,9 @@ function PreferencesForm({ initial, bridge }: { initial: Preferences; bridge: No
     <QuietHoursFields hours={quietHours} busy={busy} update={(quietHours) => setUpdates({ ...updates, quietHours })} />
     <div className="difm-notification-save">
       <button type="submit" className="difm-button is-primary" disabled={!dirty || busy}>{t('Save preferences')}</button>
+      <button type="button" className="difm-button" disabled={busy} onClick={sendTest}>{t('Send test notification')}</button>
       {error && <span role="alert">{t(error)}</span>}
-      {status && !dirty && <span role="status">{t(status)}</span>}
+      {status && <span role="status">{t(status)}</span>}
     </div>
   </form>;
 }

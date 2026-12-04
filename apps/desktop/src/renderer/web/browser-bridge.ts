@@ -201,12 +201,16 @@ function buildSetupBridge({ call }: BrowserTransport): NonNullable<DifmBridge['s
   };
 }
 
+async function requestNotificationPermission() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    await Notification.requestPermission().catch(() => {});
+  }
+}
+
 function buildNotificationsBridge({ call, subscribe }: BrowserTransport): DifmBridge['notifications'] {
   return {
-    request: (input) => {
-      if (input.action === 'save' && 'Notification' in window && Notification.permission === 'default') {
-        void Notification.requestPermission().catch(() => {});
-      }
+    request: async (input) => {
+      if (input.action === 'retry' || input.action === 'save') await requestNotificationPermission();
       return call({ channel: notificationChannel, input });
     },
     onChanged: ({ listener }) => subscribe({ channel: notificationsChangedChannel, listener }),
@@ -254,7 +258,10 @@ function filesBridge({ call, subscribe }: BrowserTransport): DifmBridge['files']
 
 function buildCommandBridge({ call, subscribe }: BrowserTransport): DifmBridge['commands'] {
   return {
-    invoke: (input) => call({ channel: COMMAND_CHANNELS.invoke, input }),
+    invoke: async (input) => {
+      if (input.id === 'notification.test') await requestNotificationPermission();
+      return call({ channel: COMMAND_CHANNELS.invoke, input });
+    },
     state: () => call({ channel: COMMAND_CHANNELS.state }),
     answer: (input) => call({ channel: COMMAND_CHANNELS.answer, input }),
     navigate: (input) => call({ channel: COMMAND_CHANNELS.navigate, input }),

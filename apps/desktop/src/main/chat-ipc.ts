@@ -55,7 +55,6 @@ interface ChatIpcPorts {
   references?: ChatReferences;
   credentialRequests?: CredentialRequests;
   openApproval?: (notice: ApprovalNotice) => void;
-  modelsReady?: ReturnType<typeof startDesktopInventory>['modelsReady'];
   conversations: ChatDatabasePorts['conversations'];
   search?: ChatDatabasePorts['search'];
   trash?: import('./trash/service.ts').TrashService;
@@ -307,9 +306,8 @@ async function executeChat({ ports, input, turn, signal, ask }: { ports: ChatIpc
   const receivedAt = performance.now();
   const handled = await executeCredentialTurn({ ports, input, turn, signal });
   if (handled) return handled;
-  // Codex resolves and validates its model against the actual launch context in the executor.
-  // The picker refresh can include unrelated engines and must not hold that launch.
-  const [chat] = await Promise.all([ports.ready, input.agentId === 'codex' ? undefined : ports.modelsReady?.()]);
+  // Each executor validates its own model against the actual launch context.
+  const chat = await ports.ready;
   assertChatEngine(chat, input);
   await ports.runs?.drain();
   signal.throwIfAborted();

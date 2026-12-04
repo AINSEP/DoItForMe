@@ -845,7 +845,7 @@ export async function startServices(input: ServicePorts) {
     eventLog: historyReady, chat: () => ready, publishChange, pluginsChanged: pluginsUpdated });
   approval.bindRuntime(ready);
   const chat = approval.bindChat({ credentialRequests, openApproval: (notice) => navigate(chatApprovalHref(notice)),
-    ipcMain, ready, registry, conversations, runs, historyReady, trash, search: chats.search, listAgents: inventory.listAgents, modelsReady: inventory.modelsReady, selection, fastModelAvailable: fastApi.supports, files: chatFiles, references,
+    ipcMain, ready, registry, conversations, runs, historyReady, trash, search: chats.search, listAgents: inventory.listAgents, selection, fastModelAvailable: fastApi.supports, files: chatFiles, references,
     ...sender,
   }, integrations);
   const close = bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, phone, learning, browser, audio, stopTracker: tracker.stop, logger, closeBackups });

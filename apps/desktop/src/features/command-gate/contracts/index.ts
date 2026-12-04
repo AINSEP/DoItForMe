@@ -8,6 +8,7 @@ import { editorExportInput } from '../../../contracts/embedded-editors.ts';
 import { assistantCorner } from '../../../contracts/assistant-context.ts';
 import type { PhoneRunsBridge } from '../../../contracts/phone-runs.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
+import type { testNotificationInput } from '../../../contracts/notifications.ts';
 
 export { editorExportInput };
 export const assistantMove = z.strictObject({ corner: assistantCorner });
@@ -20,6 +21,7 @@ type RendererCommands = {
   'assistant.move': [z.input<typeof assistantMove>, unknown];
   'chat.saveReferences': Operation<ChatFilesBridge['saveReferences']>;
   'deck.open': [z.input<typeof deckGet>, SlideDeck];
+  'notification.test': [z.input<typeof testNotificationInput>, { id: string }];
   'pdf.signingEdit': Operation<PdfSigningBridge['update']>;
   'pdf.signingAdopt': Operation<PdfSigningBridge['adopt']>;
   'pdf.finish_signing': [Parameters<PdfSigningBridge['finish']>[0], unknown];
@@ -37,6 +39,7 @@ export const rendererCommandId = z.enum({
   'assistant.move': 'assistant.move',
   'chat.saveReferences': 'chat.saveReferences',
   'deck.open': 'deck.open',
+  'notification.test': 'notification.test',
   'pdf.signingEdit': 'pdf.signingEdit',
   'pdf.signingAdopt': 'pdf.signingAdopt',
   'pdf.finish_signing': 'pdf.finish_signing',

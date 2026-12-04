@@ -5,12 +5,13 @@ import type { DesktopNotification } from '../contracts/notifications.ts';
 export type NativeNotificationPorts = {
   Notification: typeof Notification;
   platform: NodeJS.Platform;
+  development?: boolean;
   t?: (message: string) => string;
   setWindowsAppId: (input: { id: string }) => void;
 };
 
 type Open = (input: { deliveryId: string }) => void;
-type Dispatch = Awaited<ReturnType<NotificationChannel<DesktopNotification>['send']>>;
+export type DesktopDispatch = Awaited<ReturnType<NotificationChannel<DesktopNotification>['send']>> | { kind: 'inbox-only' };
 const nativeBody = 'Open Do It For Me for details.';
 
 function escapedXml({ value }: { value: string }) {
@@ -22,16 +23,20 @@ function windowsToast({ id, title, body }: { id: string; title: string; body: st
     <text>${escapedXml({ value: title })}</text><text>${escapedXml({ value: body })}</text></binding></visual></toast>`;
 }
 
-function showNative({ toast, release }: { toast: Notification; release: () => void }): Promise<Dispatch> {
+function showNative({ toast, release, fallback }: { toast: Notification; release: () => void; fallback: boolean }): Promise<DesktopDispatch> {
   return new Promise((resolve) => {
-    const finish = ({ kind }: Dispatch) => {
+    const finish = ({ kind }: DesktopDispatch) => {
       clearTimeout(timeout);
       toast.removeListener('show', shown);
       toast.removeListener('failed', failed);
       resolve({ kind });
     };
     const shown = () => finish({ kind: 'delivered' });
-    const failed = () => { release(); finish({ kind: 'confirmed-no-effect' }); };
+    const failed = () => {
+      release();
+      console.warn('[difm] Electron declined native notification delivery', { developmentFallback: fallback });
+      finish({ kind: fallback ? 'inbox-only' : 'confirmed-no-effect' });
+    };
     const timeout = setTimeout(() => finish({ kind: 'uncertain' }), 6_000);
     timeout.unref();
     toast.once('show', shown);
@@ -53,20 +58,20 @@ function keepClickable({ toast, live, open }: { toast: Notification; live: Set<N
   return release;
 }
 
-export function bindDesktopNotificationChannel({ Notification, platform, setWindowsAppId, open, t = (key) => key }: NativeNotificationPorts & { open: Open }) {
+export function bindDesktopNotificationChannel({ Notification, platform, development, setWindowsAppId, open, t = (key) => key }: NativeNotificationPorts & { open: Open }) {
   const live = new Set<Notification>();
   const windows = platform === 'win32';
-  const channel: NotificationChannel<DesktopNotification> = {
+  const channel = {
     send: async ({ deliveryId, event }) => {
-      if (!Notification.isSupported()) return { kind: 'permanent-failure' };
+      if (!Notification.isSupported()) return { kind: 'inbox-only' };
       const title = t(event.title);
-      const body = t(event.scheduleDelivery ? event.body.slice(0, 240) : nativeBody);
+      const body = t(event.scheduleDelivery || event.target.kind === 'inbox' ? event.body.slice(0, 240) : nativeBody);
       const toast = new Notification({ id: deliveryId, title, body,
         ...(windows ? { toastXml: windowsToast({ id: deliveryId, title, body }) } : {}) });
       const release = keepClickable({ toast, live, open: () => open({ deliveryId }) });
-      return showNative({ toast, release });
+      return showNative({ toast, release, fallback: platform === 'darwin' && development === true });
     },
-  };
+  } satisfies { send: (input: Parameters<NotificationChannel<DesktopNotification>['send']>[0]) => Promise<DesktopDispatch> };
   const activate = () => {
     if (!windows) return;
     setWindowsAppId({ id: 'ai.difm.desktop' });

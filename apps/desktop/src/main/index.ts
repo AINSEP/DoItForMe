@@ -145,7 +145,7 @@ if (!app.requestSingleInstanceLock()) {
       unshareableOrigin: target.kind === 'url' ? new URL(target.url).origin : undefined,
       env, runtimeEnv: process.env, platform: process.platform, ipcMain, protocol, dialog, systemLocale: () => app.getLocale(), shell, word: utilityProcess,
       window: () => mainWindow, computerControls: nativeComputerControls(() => mainWindow), sender: { ownContents: () => mainWindow?.webContents, isTrustedFrame },
-      notification: { native: { Notification, platform: process.platform, setWindowsAppId: ({ id }) => app.setAppUserModelId(id) } },
+      notification: { native: { Notification, platform: process.platform, development: !app.isPackaged, setWindowsAppId: ({ id }) => app.setAppUserModelId(id) } },
       focus: focusExistingWindow, background: background.attach, publishChange, publishInventory, fetch, logger: console,
       schedulePower: ({ suspend, resume }) => {
         powerMonitor.on('suspend', suspend);

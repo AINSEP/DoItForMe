@@ -1,6 +1,6 @@
 import { userCall, type DesktopRegistry } from './commands/service.ts';
 import { registerAction } from './commands/actions.ts';
-import { redactError } from '../contracts/redaction.ts';
+import { redactError, redactSecrets } from '../contracts/redaction.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
@@ -8,7 +8,8 @@ import { createNotifications } from '@difm/notifications';
 import { createSqliteNotificationStore, migrateNotifications } from '@difm/notifications/sqlite';
 import { createNodeOutboxScheduler } from '@jini-ai/infra/events/outbox';
 import { createSystemClock } from '@jini-ai/platform/system';
-import { notificationChannel, notificationRequest, type DesktopNotification, type DesktopNotificationPreferences,
+import type { z } from 'zod';
+import { notificationChannel, notificationRequest, testNotificationInput, type DesktopNotification, type DesktopNotificationPreferences,
   type NotificationOpen } from '../contracts/notifications.ts';
 import { bindDesktopNotificationChannel, type NativeNotificationPorts } from './desktop-notification-adapter.ts';
 import { bindNotificationSources } from './notification-sources.ts';
@@ -72,7 +73,7 @@ function bindNativeOpen({ service, changed, focus, isClosed, now }: {
       const event = service.eventForDelivery({ channel, deliveryId });
       if (!event) return;
       last = { deliveryId, at };
-      service.markRead({ id: event.id, channel });
+      if (event.target.kind !== 'inbox') service.markRead({ id: event.id, channel });
       current = { token: randomUUID(), target: event.target };
       focus();
       changed();
@@ -96,18 +97,38 @@ export function createDesktopNotifications({ db, changed, focus, extra = [], ...
   const clock = createSystemClock();
   const open = (input: { deliveryId: string }) => navigation.open(input);
   const adapter = 'native' in host ? bindDesktopNotificationChannel({ ...host.native, open }) : host.bindNative({ open });
-  const channels = new Map([[channel, adapter.channel]]);
+  const saveInboxOnly = db.prepare("UPDATE notifications_events SET event = json_set(event, '$.inboxOnly', json('true')) WHERE id = ?");
+  const desktop: SupplementalNotificationChannel['adapter'] = {
+    send: async (input) => {
+      const result = await adapter.channel.send(input);
+      if (result.kind !== 'inbox-only') return result;
+      saveInboxOnly.run(input.event.id);
+      return { kind: 'delivered' };
+    },
+  };
+  const channels = new Map([[channel, desktop]]);
   for (const adapter of extra) channels.set(adapter.id, adapter.adapter);
   const supplemental = new Map(extra.map((adapter) => [adapter.id, adapter]));
   const service = createNotifications<DesktopNotification>({
-    store, defaults, channels, localMinute, explicit: (event) => Boolean(event.scheduleDelivery),
+    store, defaults, channels, localMinute, explicit: (event) => Boolean(event.scheduleDelivery) || event.target.kind === 'inbox',
     eligible: (input) => sources.eligible(input) && (supplemental.get(input.channel)?.eligible(input) ?? true),
     clock, scheduler: createNodeOutboxScheduler({}), random: Math.random, logger: console,
   });
   const pump = bindNotificationPump({ service, sources, now: clock.nowMs, changed, extra });
   const navigation = bindNativeOpen({ service, changed, focus, isClosed: pump.isClosed, now: clock.nowMs });
+  const test = ({ title, body }: z.output<typeof testNotificationInput>) => {
+    const id = 'test:' + randomUUID();
+    service.enqueue({ channels: [channel], event: {
+      id, name: 'schedule-finished', at: clock.nowMs(), target: { kind: 'inbox' },
+      title: title ? redactSecrets({ input: title }) : 'Test notification',
+      body: body ? redactSecrets({ input: body }) : 'This is what a notification looks like.',
+    } });
+    changed();
+    pump.wake();
+    return { id };
+  };
   adapter.activate();
-  return { service, navigation, ...pump, changed, hasChannel: (id: string) => channels.has(id) };
+  return { service, navigation, ...pump, changed, test, hasChannel: (id: string) => channels.has(id) };
 }
 
 export function registerNotificationIpc({ ipcMain, notifications, assertSender, registry }: {
@@ -137,6 +158,8 @@ export function registerNotificationIpc({ ipcMain, notifications, assertSender, 
     risk: 'external', uiOnly: true, apply: ({ id }) => { if (service.retry({ channel, id })) { changed(); wake(); } } });
   registerAction(registry, { id: 'notification.acknowledge', description: 'Acknowledge a desktop notification navigation request.',
     input: acknowledge, risk: 'local-reversible', uiOnly: true, apply: navigation.acknowledge });
+  registerAction(registry, { id: 'notification.test', description: 'Send a test notification to the DIFM bell immediately. Optionally supply a title and message body. Use this to demo notifications without creating a schedule.',
+    input: testNotificationInput, risk: 'local-reversible', apply: notifications.test });
   ipcMain.handle(notificationChannel, async (event, input: unknown) => {
     assertSender({ event });
     const request = notificationRequest.parse(input);

@@ -154,6 +154,7 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'sidebar.move': 'reorder rearrange sidebar navigation move Files above Tasks Work Office Custom drag sort before after',
   'sidebar.reset': 'restore reset default sidebar section page ordering',
   'notification.save': 'turn notifications on off alerts quiet hours do not disturb',
+  'notification.test': 'show notification bell send test alert demo preview immediately',
   'visualization.change': 'edit rename delete remove restore duplicate pin saved chart graph playground',
   'schedule.openRun': 'open exact schedule result run history cursor detail',
   'trash.list': 'trash recycle bin recently deleted yesterday find lost file',

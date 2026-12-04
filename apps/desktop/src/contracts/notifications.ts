@@ -28,7 +28,7 @@ export const notificationPreferenceUpdate = z.strictObject({
 });
 export type DesktopNotificationPreferences = z.infer<typeof preferences>;
 
-export type NotificationTarget = { kind: 'task'; id: string } | { kind: 'schedule-run'; cursor: number };
+export type NotificationTarget = { kind: 'task'; id: string } | { kind: 'schedule-run'; cursor: number } | { kind: 'inbox' };
 export type DesktopNotification = NotificationEvent & {
   name: NotificationTrigger;
   target: NotificationTarget;
@@ -36,9 +36,14 @@ export type DesktopNotification = NotificationEvent & {
   approval?: { id: string; expiresAt: number };
   messagingPairingId?: string;
   messagingPairingIds?: Record<string, string>;
+  inboxOnly?: boolean;
 };
 
 const eventId = z.string().min(1).max(100);
+export const testNotificationInput = z.strictObject({
+  title: z.string().trim().min(1).max(120).optional(),
+  body: z.string().trim().min(1).max(2000).optional(),
+});
 export const notificationRequest = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('inbox') }),
   z.strictObject({ action: z.literal('preferences') }),

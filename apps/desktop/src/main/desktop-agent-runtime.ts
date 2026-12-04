@@ -49,7 +49,7 @@ function bindDesktopRuntime({ runtime, readEnv }: { runtime: NativeRuntime; read
         const def = original && bindDesktopCliCapabilities({ def: original });
         // The pinned Jini definitions omit the per-run MCP isolation declaration.
         return def && usesScopedChatMcp({ id })
-          ? { ...def, mcpHttp: false, mcpIsolation: { perRun: 'DIFM run-scoped stdio MCP configuration' } }
+          ? { ...def, mcpIsolation: { perRun: 'DIFM run-scoped MCP configuration' } }
           : def;
       },
     },

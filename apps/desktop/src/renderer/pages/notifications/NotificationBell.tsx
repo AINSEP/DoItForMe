@@ -1,8 +1,10 @@
 import { useI18n, useT } from '@jini-ai/ui';
 import { IconButton } from '../../components/IconButton.tsx';
-import { useId, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
+import { marked } from 'marked';
 import type { DeliveryStatus, NotificationEntry } from '@difm/notifications';
 import type { DesktopNotification, NotificationInbox, NotificationsBridge } from '../../../contracts/notifications.ts';
+import { externalLink } from '../../../contracts/external-link.ts';
 import { taskError } from '../tasks/task-query.ts';
 import { useNotificationInbox } from './notification-inbox.ts';
 import { notificationHash } from './notification-location.ts';
@@ -19,6 +21,18 @@ const deliveryLabels: Record<DeliveryStatus, string> = {
   uncertain: 'Desktop delivery unknown',
 };
 
+function NotificationBody({ body }: { body: string }) {
+  const t = useT();
+  return <p className="difm-notification-body">{marked.Lexer.lexInline(body).map((token, index) => {
+    const url = token.type === 'link' && externalLink(token.href);
+    if (!url) return token.raw;
+    return <a key={index} href={url.href} target="_blank" rel="noopener noreferrer" title={url.href}
+      aria-label={t('Open link at {host}', { host: url.hostname })}>
+      {url.hostname}
+    </a>;
+  })}</p>;
+}
+
 function InboxItem({ entry, act, dismiss }: {
   entry: NotificationEntry<DesktopNotification>; act: (request: Action) => void; dismiss: () => void;
 }) {
@@ -27,13 +41,15 @@ function InboxItem({ entry, act, dismiss }: {
   const { event, status, attempts, readAt } = entry;
   const date = new Date(event.at);
   return <li className="difm-notification-item" data-unread={readAt === null}>
-    <a href={notificationHash({ target: event.target })} onClick={() => { act({ action: 'read', id: event.id }); dismiss(); }}>
-      <strong>{t(event.title)}</strong><span>{t(event.body)}</span>
-      {event.approval && <small>{t('Expires {date}', { date: new Date(event.approval.expiresAt).toLocaleString(locale) })}</small>}
-    </a>
+    {event.target.kind === 'inbox' ? <strong>{t(event.title)}</strong>
+      : <a className="difm-notification-title" href={notificationHash({ target: event.target })}
+        onClick={() => { act({ action: 'read', id: event.id }); dismiss(); }}><strong>{t(event.title)}</strong></a>}
+    <NotificationBody body={t(event.body)} />
+    {event.approval && <small>{t('Expires {date}', { date: new Date(event.approval.expiresAt).toLocaleString(locale) })}</small>}
     <div className="difm-notification-meta">
       <time dateTime={date.toISOString()}>{date.toLocaleString(locale)}</time>
-      <span>{t(deliveryLabels[status])}{attempts > 1 && <> · {t('{count} attempts', { count: number.format(attempts) })}</>}</span>
+      <span>{t(status === 'delivered' && event.inboxOnly ? 'Available in the notification inbox' : deliveryLabels[status])}
+        {attempts > 1 && status !== 'delivered' && <> · {t('{count} attempts', { count: number.format(attempts) })}</>}</span>
       {status === 'failed' && <button type="button" className="difm-button" onClick={() => act({ action: 'retry', id: event.id })}>{t('Retry delivery')}</button>}
     </div>
   </li>;
@@ -44,8 +60,11 @@ function InboxPanel({ id, snapshot, error, act, dismiss }: {
 }) {
   const t = useT();
   return <section className="difm-notification-inbox" id={id} aria-label={t('Notification inbox')}>
-    <header><h2>{t('Recent notifications')}</h2>{Boolean(snapshot?.unread) && <button type="button" className="difm-button"
-      onClick={() => act({ action: 'read' })}>{t('Mark all read')}</button>}</header>
+    <header><h2>{t('Recent notifications')}</h2><div className="difm-notification-header-actions">
+      {Boolean(snapshot?.unread) && <button type="button" className="difm-button"
+        onClick={() => act({ action: 'read' })}>{t('Mark all read')}</button>}
+      <IconButton icon="close-line" label={t('Close notifications')} onClick={dismiss} />
+    </div></header>
     {error && <p role="alert">{t(error)}</p>}
     {snapshot ? <ul>{snapshot.entries.map((entry) => <InboxItem key={entry.event.id} entry={entry} act={act} dismiss={dismiss} />)}</ul>
       : !error && <p role="status">{t('Loading notifications…')}</p>}
@@ -56,7 +75,8 @@ function InboxPanel({ id, snapshot, error, act, dismiss }: {
 export function NotificationBell({ bridge }: { bridge: NotificationsBridge }) {
   const { locale, t } = useI18n();
   const [open, setOpen] = useState(false);
-  const { snapshot, error, report } = useNotificationInbox({ bridge });
+  const reveal = useCallback(() => setOpen(true), []);
+  const { snapshot, error, report } = useNotificationInbox({ bridge, reveal });
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const unread = snapshot?.unread ?? 0;

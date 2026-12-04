@@ -19,7 +19,8 @@ export function bindScheduleDelivery({ db, notifications }: { db: DatabaseSync; 
   const cursor = db.prepare('SELECT sequence AS cursor FROM scheduler_runs WHERE id = ?');
   const suppressSummary = db.prepare('DELETE FROM notifications_desktop_events WHERE run_sequence = ?');
   const status = db.prepare(`
-    SELECT json_extract(e.event, '$.scheduleDelivery.label') AS label, d.status, d.attempts
+    SELECT CASE WHEN json_extract(e.event, '$.inboxOnly') = 1 THEN 'Available in the notification inbox'
+      ELSE json_extract(e.event, '$.scheduleDelivery.label') END AS label, d.status, d.attempts
     FROM notifications_outbox d JOIN notifications_events e ON e.id = d.event_id WHERE e.id = ?
   `);
   const deny = db.prepare("UPDATE notifications_outbox SET status = 'denied' WHERE event_id = ? AND status = 'pending'");

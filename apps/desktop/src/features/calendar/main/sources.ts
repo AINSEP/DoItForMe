@@ -1,4 +1,4 @@
-import { nextOccurrence, type Schedule } from '@difm/scheduler';
+import type { Schedule } from '@difm/scheduler';
 import { eventTime, type Bounds, type CalendarEntry } from '../contracts/index.ts';
 
 type Task = { id: string; title: string; fields: Record<string, unknown> };
@@ -23,27 +23,13 @@ function taskEntries(tasks: readonly Task[], range: Bounds): CalendarEntry[] {
 }
 
 function scheduleEntries(schedules: readonly Schedule[], range: Bounds): CalendarEntry[] {
-  const entries: CalendarEntry[] = [];
   const start = Date.parse(range.start);
   const end = Date.parse(range.end);
-  for (const schedule of schedules) {
-    if (!schedule.enabled || schedule.nextRunAt === null) continue;
-    const { id, name, timing, timezone, nextRunAt } = schedule;
-    // The scheduler supplies occurrence calculation and DST handling, including the persisted next slot.
-    let at = nextRunAt;
-    try {
-      if (timing.kind !== 'once' && at < start) at = nextOccurrence({ timing, timezone, after: start - 1 });
-      while (at >= start && at < end) {
-        entries.push({ id: 'schedule:' + id + ':' + at, source: 'schedule', title: name,
-          start: new Date(at).toISOString(), allDay: false, scheduleId: id });
-        if (timing.kind === 'once') break;
-        at = nextOccurrence({ timing, timezone, after: at });
-      }
-    } catch {
-      // Legacy invalid schedules must not block the other calendar sources.
-    }
-  }
-  return entries;
+  return schedules.flatMap(({ id, name, timing, nextRunAt, enabled }) => {
+    if (!enabled || timing.kind !== 'once' || nextRunAt === null || !(nextRunAt >= start && nextRunAt < end)) return [];
+    return [{ id: 'schedule:' + id + ':' + nextRunAt, source: 'schedule', title: name,
+      start: new Date(nextRunAt).toISOString(), allDay: false, scheduleId: id }];
+  });
 }
 
 export function localEntries(sources: LocalSources, bounds: Bounds) {

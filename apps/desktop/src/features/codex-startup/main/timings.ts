@@ -2,14 +2,16 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import type { RunAgentPayload, RunEndPayload, RunStartPayload } from '@jini-ai/protocol';
 import type { CodexStartupPhase, ObserveRunStartup } from '../contracts/index.ts';
+import { chatEngineIds } from '../../../contracts/chat-engines.ts';
 
 type Trace = {
-  id: string; started: number; seen: Set<CodexStartupPhase>; runId?: string;
+  id: string; agentId: string; started: number; seen: Set<CodexStartupPhase>; runId?: string;
   expected: number; described: number; describeMs: number;
 };
 
 function observeAgent(payload: RunAgentPayload, mark: (phase: CodexStartupPhase) => void) {
   if (payload.type === 'status' && payload.label === 'initializing') mark('adapter_initialized');
+  if (payload.type === 'status' && payload.label === 'starting_model') mark('starting_model');
   if (payload.type === 'text_delta' && payload.delta.trim()) {
     mark('first_output');
     mark('first_text');
@@ -30,8 +32,8 @@ export class CodexStartupTimings {
     this.enabled = Boolean(write);
   }
 
-  #create(started = this.#now()): Trace {
-    return { id: randomUUID(), started, seen: new Set(), expected: 0, described: 0, describeMs: 0 };
+  #create(agentId: string, started = this.#now()): Trace {
+    return { id: randomUUID(), agentId, started, seen: new Set(), expected: 0, described: 0, describeMs: 0 };
   }
 
   current() { return this.#active.getStore(); }
@@ -42,15 +44,16 @@ export class CodexStartupTimings {
     if (!trace || trace.seen.has(phase)) return;
     trace.seen.add(phase);
     try {
-      this.#write?.('[difm:codex-startup] ' + JSON.stringify({ traceId: trace.id, runId: trace.runId, phase,
+      const label = trace.agentId === 'codex' ? 'codex-startup' : 'engine-startup';
+      this.#write?.(`[difm:${label}] ` + JSON.stringify({ traceId: trace.id, agentId: trace.agentId, runId: trace.runId, phase,
         elapsedMs: phase === 'turn_received' ? 0 : Math.round((this.#now() - trace.started) * 10) / 10, ...extra }));
     } catch { /* A diagnostic sink must never interrupt a turn. */ }
   }
 
   turn = <T>(agentId: string, call: () => T, receivedAt?: number): T => {
-    if (!this.enabled || agentId !== 'codex') return call();
+    if (!this.enabled || !chatEngineIds.includes(agentId)) return call();
     const parent = this.current();
-    const trace = parent && !parent.runId ? parent : this.#create(receivedAt);
+    const trace = parent?.agentId === agentId && !parent.runId ? parent : this.#create(agentId, receivedAt);
     this.mark(trace, 'turn_received');
     this.mark(trace, receivedAt === undefined ? 'host_turn' : 'chat_preparation');
     return this.#active.run(trace, call);
@@ -63,8 +66,9 @@ export class CodexStartupTimings {
     return this.#active.run(trace, call);
   };
 
-  #start(runId: string) {
-    const trace = this.current() ?? this.#create();
+  #start(runId: string, agentId: string) {
+    const active = this.current();
+    const trace = active?.agentId === agentId ? active : this.#create(agentId);
     trace.runId = runId;
     this.#runs.set(runId, trace);
     this.mark(trace, 'turn_received');
@@ -73,7 +77,10 @@ export class CodexStartupTimings {
 
   observe: ObserveRunStartup = ({ runId, event, data }) => {
     if (!this.enabled) return;
-    if (event === 'start' && (data as RunStartPayload).agentId === 'codex') this.#start(runId);
+    if (event === 'start') {
+      const { agentId } = data as RunStartPayload;
+      if (agentId && chatEngineIds.includes(agentId)) this.#start(runId, agentId);
+    }
     const trace = this.get(runId);
     if (!trace) return;
     if (event === 'stdout') this.mark(trace, 'first_stdout');
