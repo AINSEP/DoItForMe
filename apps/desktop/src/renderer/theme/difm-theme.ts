@@ -8,7 +8,7 @@
  */
 import { applyAdminTheme, type AdminTheme } from '@jini-ai/ui/theme';
 
-/** Purple accent, white surfaces, black text. Fonts follow `--font-sans` (Inter or Geist, `data-font`). */
+/** Purple accent in light mode, Bumble-yellow accent in dark mode (owner, Dec 4); white surfaces, black text. Fonts follow `--font-sans` (Inter or Geist, `data-font`). */
 export const difmAdminTheme: AdminTheme = {
   name: 'difm',
   fonts: { body: 'var(--font-sans)', heading: 'var(--font-sans)', mono: 'var(--font-mono)' },
@@ -17,7 +17,7 @@ export const difmAdminTheme: AdminTheme = {
     muted: '#5b5b66', border: '#e3e3e8', danger: '#b3261e', success: '#1b6b4e', warning: '#8a5a00',
   },
   dark: {
-    primary: '#6d4aff', primaryInk: '#ffffff', bg: '#0a0a0c', surface: '#18181c', text: '#ededf0',
+    primary: '#ffc629', primaryInk: '#0e0e11', bg: '#0a0a0c', surface: '#18181c', text: '#ededf0',
     muted: '#9b9ba5', border: '#212126', danger: '#f4857e', success: '#8fd8b8', warning: '#e8bf68',
   },
   radius: '12px',

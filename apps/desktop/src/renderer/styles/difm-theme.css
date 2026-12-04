@@ -1,7 +1,7 @@
 /*
  * DIFM's Jini theme, the Modernist way (same shape as Open Marketing's themes/modernist.css): scoped
  * `--jini-*` overrides on top of the palette that `applyAdminTheme` installs from
- * theme/difm-theme.ts. White panels, black text, one purple accent. Edit colors there; edit
+ * theme/difm-theme.ts. White panels, black text, one accent: purple in light, Bumble yellow in dark. Edit colors there; edit
  * roles, radii and elevation here. themes.css points DIFM's own variable names at these.
  */
 :root[data-admin-theme='difm'][data-color-scheme='light'] {
@@ -28,8 +28,8 @@
 :root[data-admin-theme='difm'][data-color-scheme='dark'] {
   --jini-accent: var(--jini-primary); --jini-accent-ink: var(--jini-primary-ink);
   --jini-accent-hover: color-mix(in srgb, var(--jini-primary) 85%, var(--jini-primary-ink));
-  --jini-accent-strong: #a996ff; --jini-link: #a996ff;
-  --jini-accent-soft: #6d4aff24; --jini-accent-ring: #a996ff59;
+  --jini-accent-strong: #ffd25e; --jini-link: #ffd25e;
+  --jini-accent-soft: #ffc6291f; --jini-accent-ring: #ffc62966;
   --jini-success-bg: #16342a; --jini-warning-bg: #3a2f14; --jini-danger-bg: #3d1f1d;
   --jini-danger-fill: #b3261e;
   --jini-app-bg: var(--jini-bg); --jini-shell-bg: var(--jini-bg);
