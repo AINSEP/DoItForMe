@@ -3,6 +3,7 @@ import { useMeetingReviewDraft } from '../../features/meeting/renderer/index.ts'
 import { currentAssistantContext, useAssistantObject } from '../assistant-context.ts';
 import { useI18n, useT } from '@jini-ai/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNarrowWindow, DRAWER_BELOW } from '../hooks/use-narrow-window.ts';
 import type { ComposerDiscoverySelection } from '@jini-ai/chat/react';
 import { ChatPane, type ChatPaneActivity, type ChatPaneRunContextInput, type ChatPaneComposerHandle } from '@jini-ai/chat/react/chat-pane';
 import { fastApiId, fastApiLabel } from '../../contracts/fast-api.ts';
@@ -185,6 +186,15 @@ function useSampleChat({ sample, session, busy }: { sample?: Sample; session: Se
   }, [sample, busy, session]);
 }
 
+/** Below the drawer width the past-chats panel overlays the chat, so it starts closed instead of covering it. */
+function useCloseHistoryWhenNarrow(history: History) {
+  const narrow = useNarrowWindow({ below: DRAWER_BELOW });
+  useEffect(() => {
+    if (narrow && history.open) history.toggle();
+    // Only on entering narrow: after that the toggle (and the assistant's commands) own the state.
+  }, [narrow]);
+}
+
 function chatHeader({ dock, history, ...rest }: { dock?: DockControls; session: Session; busy: boolean; history: History; search?: NonNullable<ChatBridge['history']>['search'] }) {
   return <AssistantHeader {...rest} dock={dock} history={dock ? undefined : history} />;
 }
@@ -202,6 +212,7 @@ function AssistantChat({ bridge, inventory, dock, history, sample, agentPluginsM
   const listen = useRef<ReplyListener['current']>(null);
   const picker = useAgentPicker({ bridge, agents: inventory.agents, loading: inventory.loading });
   const session = useSessionChats({ history: bridge.history, redact: bridge.redact });
+  useCloseHistoryWhenNarrow(history);
   const [held, setHeld] = useState<ReadonlyMap<string, readonly HeldMessage[]>>(() => new Map());
   const [activity, setActivity] = useState<ChatPaneActivity>('ready');
   const busy = activity === 'queued' || activity === 'streaming';
@@ -232,7 +243,7 @@ function AssistantChat({ bridge, inventory, dock, history, sample, agentPluginsM
             !picker.selection ? t('Loading agent selection…') : null]} />
         </div></>}
     </div>
-    {!dock && <ChatHistory session={session} busy={busy} open={history.open} history={bridge.history} />}
+    {!dock && <ChatHistory session={session} busy={busy} open={history.open} history={bridge.history} close={history.toggle} />}
   </DesktopChatSurfaces>;
 }
 
