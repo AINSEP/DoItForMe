@@ -186,13 +186,21 @@ function useSampleChat({ sample, session, busy }: { sample?: Sample; session: Se
   }, [sample, busy, session]);
 }
 
-/** Below the drawer width the past-chats panel overlays the chat, so it starts closed instead of covering it. */
-function useCloseHistoryWhenNarrow(history: History) {
+/**
+ * Below the drawer width the past-chats panel is an overlay drawer. Its open state is local and starts
+ * closed; the saved `chatHistoryOpen` is never changed by narrowing. A change to the saved value
+ * (the toggle's wide-window path, or the assistant's commands) opens or closes the drawer too.
+ */
+function useHistoryView(history: History): History {
   const narrow = useNarrowWindow({ below: DRAWER_BELOW });
+  const [drawer, setDrawer] = useState(false);
+  const saved = useRef(history.open);
   useEffect(() => {
-    if (narrow && history.open) history.toggle();
-    // Only on entering narrow: after that the toggle (and the assistant's commands) own the state.
-  }, [narrow]);
+    if (saved.current === history.open) return;
+    saved.current = history.open;
+    setDrawer(history.open);
+  }, [history.open]);
+  return narrow ? { open: drawer, toggle: () => setDrawer((open) => !open) } : history;
 }
 
 function chatHeader({ dock, history, ...rest }: { dock?: DockControls; session: Session; busy: boolean; history: History; search?: NonNullable<ChatBridge['history']>['search'] }) {
@@ -212,7 +220,7 @@ function AssistantChat({ bridge, inventory, dock, history, sample, agentPluginsM
   const listen = useRef<ReplyListener['current']>(null);
   const picker = useAgentPicker({ bridge, agents: inventory.agents, loading: inventory.loading });
   const session = useSessionChats({ history: bridge.history, redact: bridge.redact });
-  useCloseHistoryWhenNarrow(history);
+  const view = useHistoryView(history);
   const [held, setHeld] = useState<ReadonlyMap<string, readonly HeldMessage[]>>(() => new Map());
   const [activity, setActivity] = useState<ChatPaneActivity>('ready');
   const busy = activity === 'queued' || activity === 'streaming';
@@ -222,7 +230,7 @@ function AssistantChat({ bridge, inventory, dock, history, sample, agentPluginsM
   useAgentPluginExclusions({ bridge, messages: session.messages });
   const chatId = session.active?.id;
   const transport = useMemo(() => createChatTransport({ bridge, threadId: chatId ?? '', copy: () => copy.current, onReply: (reply) => listen.current?.(reply) }), [bridge, chatId]);
-  const header = chatHeader({ dock, session, busy, history, search: bridge.history?.search });
+  const header = chatHeader({ dock, session, busy, history: view, search: bridge.history?.search });
   return <DesktopChatSurfaces transport={transport} approvals={bridge.approvals} conversationId={chatId}>
     <ChatApprovalNotice approvals={bridge.approvals} visibleConversation={visibleConversation(audio.hidden, chatId)} />
     <div className="difm-chat-conversation" ref={transcript}>
@@ -243,7 +251,7 @@ function AssistantChat({ bridge, inventory, dock, history, sample, agentPluginsM
             !picker.selection ? t('Loading agent selection…') : null]} />
         </div></>}
     </div>
-    {!dock && <ChatHistory session={session} busy={busy} open={history.open} history={bridge.history} close={history.toggle} />}
+    {!dock && <ChatHistory session={session} busy={busy} open={view.open} history={bridge.history} close={view.toggle} />}
   </DesktopChatSurfaces>;
 }
 
