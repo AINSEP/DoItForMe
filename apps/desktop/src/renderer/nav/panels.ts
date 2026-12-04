@@ -50,7 +50,7 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
     id: HOME_PANEL_ID,
     description: 'Ask for an outcome, drop in files, and follow each run.',
     render: { title: 'Chat', toolbarIcon: 'home-4-line', summary: 'Start a chat or continue a conversation.' },
-    nav: { label: 'Chat', order: 10, icon: '<rect x="2" y="2" width="6" height="6" rx="1.5"/><rect x="10" y="2" width="6" height="9" rx="1.5"/><rect x="2" y="10" width="6" height="6" rx="1.5"/><rect x="10" y="13" width="6" height="3" rx="1.5"/>' },
+    nav: { label: 'Chat', order: 10, icon: '<path d="M3.5 3h11A1.5 1.5 0 0 1 16 4.5v6a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3h-2A1.5 1.5 0 0 1 2 10.5v-6A1.5 1.5 0 0 1 3.5 3z"/>' },
   },
   {
     id: 'work-inbox',
