@@ -103,7 +103,7 @@ try {
     await page.keyboard.press('Escape').catch(() => {});
   }
 } catch (error) {
-  await failure('setup', 'Start the isolated browser host', error);
+  await failure('setup', 'Start the browser-mode app', error);
 } finally {
   await cleanup().catch((error) => failure('cleanup', 'Remove the isolated profile', error));
 }

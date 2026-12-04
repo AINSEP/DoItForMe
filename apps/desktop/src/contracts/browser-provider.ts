@@ -12,7 +12,6 @@ export type BrowserStep = {
 };
 
 export type BrowserProvider = {
-  capabilities: Readonly<Record<BrowserOperation, boolean>>;
   stop(): void;
   origin(): string | undefined;
   fillLogin?(step: { input: LoginBrowserFields; credentials: LoginCredentials; chatId: string; signal: AbortSignal }): Promise<LoginFillResult>;

@@ -37,6 +37,6 @@ function RuntimeUsage({ value, busy, error, task }: { value: RuntimeStatus; busy
 }
 
 export function PluginRuntimeUsage({ id }: { id: string }) {
-  if (id === 'browser-tab' || id === 'computer-use') return <RuntimeControls id={id} />;
+  if (id === 'computer-use') return <RuntimeControls id={id} />;
   return null;
 }

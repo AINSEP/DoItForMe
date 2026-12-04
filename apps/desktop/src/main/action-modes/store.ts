@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { actionModes, type ActionAudit, type ActionMode, type ActionModeState, type ActionRun } from '../../contracts/action-modes.ts';
 
-const defaults: ActionModeState['enabled'] = { plugin: true, 'browser-tab': true, 'isolated-browser': false, computer: true };
+const defaults: ActionModeState['enabled'] = { plugin: true, 'browser-tab': true, computer: true };
 
 function websiteOrigin(input: string) {
   const url = URL.canParse(input) ? new URL(input) : null;
@@ -13,7 +13,7 @@ function websiteOrigin(input: string) {
 
 export function actionTarget(mode: ActionMode, raw: string) {
   const target = raw.trim();
-  if (mode === 'browser-tab' || mode === 'isolated-browser') return websiteOrigin(target);
+  if (mode === 'browser-tab') return websiteOrigin(target);
   if (!target || target.length > 250 || /[\p{C}]/u.test(target)) throw new Error('Enter a valid plugin ID or application name.');
   return target;
 }
@@ -28,24 +28,31 @@ export function bindActionModeStore(db: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS action_mode_audit_run ON action_mode_audit(runId, id);`);
   const setting = db.prepare('SELECT value FROM action_mode_settings WHERE key = ?');
   const save = db.prepare('INSERT OR REPLACE INTO action_mode_settings VALUES (?, ?)');
+  db.exec(`INSERT OR REPLACE INTO action_mode_settings
+    SELECT 'browser-tab', 'true' FROM action_mode_settings WHERE key = 'browser' AND value = 'isolated-browser';
+    DELETE FROM action_mode_settings WHERE key IN ('browser', 'isolated-browser');
+    DELETE FROM action_mode_permissions WHERE mode = 'isolated-browser';`);
+  const chromeIntegration = (engine: 'claude') => setting.get('chrome-integration:' + engine)?.value !== 'false';
   const list = db.prepare('SELECT target FROM action_mode_permissions WHERE mode = ? ORDER BY target');
   const one = db.prepare('SELECT 1 FROM action_mode_permissions WHERE mode = ? AND target = ?');
   const add = db.prepare('INSERT OR IGNORE INTO action_mode_permissions VALUES (?, ?)');
   const remove = db.prepare('DELETE FROM action_mode_permissions WHERE mode = ? AND target = ?');
   const record = db.prepare('INSERT INTO action_mode_audit (at, runId, mode, target, operation, outcome) VALUES (?, ?, ?, ?, ?, ?)');
-  const recent = db.prepare('SELECT at, runId, mode, target, operation, outcome FROM action_mode_audit ORDER BY id DESC LIMIT 80');
+  const recent = db.prepare(`SELECT at, runId, mode, target, operation, outcome FROM action_mode_audit
+    WHERE mode IN ('plugin', 'browser-tab', 'computer') ORDER BY id DESC LIMIT 80`);
   const runRows = db.prepare(`SELECT runId, mode, MAX(at) AS at FROM action_mode_audit
-    WHERE outcome <> 'declined' AND runId IN (SELECT runId FROM action_mode_audit GROUP BY runId ORDER BY MAX(id) DESC LIMIT 30)
+    WHERE mode IN ('plugin', 'browser-tab', 'computer') AND outcome <> 'declined' AND runId IN (SELECT runId FROM action_mode_audit GROUP BY runId ORDER BY MAX(id) DESC LIMIT 30)
     GROUP BY runId, mode ORDER BY at DESC`);
   const enabled = (mode: ActionMode) => (setting.get(mode)?.value ?? String(defaults[mode])) === 'true';
   return {
     enabled,
     toggle: (mode: ActionMode, value: boolean) => save.run(mode, String(value)),
-    browser: (): ActionModeState['browser'] => setting.get('browser')?.value === 'isolated-browser' ? 'isolated-browser' : 'browser-tab',
-    prefer: (mode: ActionModeState['browser']) => save.run('browser', mode),
+    chromeIntegration,
+    setChromeIntegration: (engine: 'claude', value: boolean) => save.run('chrome-integration:' + engine, String(value)),
     permission: (mode: ActionMode, target: string) => Boolean(one.get(mode, target)),
     permit: (mode: ActionMode, target: string, allow: boolean) => (allow ? add : remove).run(mode, target),
     settings: () => ({
+      chromeIntegration: { claude: chromeIntegration('claude') },
       enabled: Object.fromEntries(actionModes.map((mode) => [mode, enabled(mode)])) as ActionModeState['enabled'],
       permissions: Object.fromEntries(actionModes.map((mode) => [mode, list.all(mode).map(({ target }) => String(target))])) as ActionModeState['permissions'],
     }),

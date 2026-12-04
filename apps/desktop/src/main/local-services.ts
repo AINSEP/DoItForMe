@@ -247,7 +247,7 @@ async function createDesktopIntegrations({ env, approve, ...ports }: ServicePort
   };
   const confirm = bindDesktopConfirmation({ dialog, window, approve: review, t });
   const startBrowser = async () => {
-    browser = await startBrowserCompanion({ ...ports, packages, modes, dialog, t });
+    browser = await startBrowserCompanion({ ...ports, packages, modes, dialog });
     return browser;
   };
   const controlStore = createPluginControlStore({ db });
@@ -621,7 +621,7 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   const { modes } = integrations;
   modes.attach({ stop: (mode) => {
     if (mode === 'computer') computer.stop();
-    if (mode === 'browser-tab' || mode === 'isolated-browser') browser.stop(mode);
+    if (mode === 'browser-tab') browser.stop();
   }, computer: computer.granted });
   wireActionModeIpc({ registry, modes, ipcMain, assertSender, runLink: runs.link });
   return { pluginTools, postWrite, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,

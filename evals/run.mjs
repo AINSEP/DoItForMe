@@ -2,14 +2,14 @@
 // DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
 // Usage: npm run evals -- [--page todos] [--engine claude|codex] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
 //                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed] [--shared-data] [--list]
-// Browser cases accept --browser-provider isolated|shared. --browser-runtime DIR can reuse an installed disposable isolated runtime.
+// Browser cases use a hidden DIFM Chrome companion. --real-chrome selects Claude in Chrome for an owner-supervised run.
 // Every case gets a fresh data dir and a fresh app host by default; --shared-data keeps one data dir
 // for the whole run and resets it through the bridge between cases (faster, but leaks docs, Library
 // files, action items and plugin states from case to case).
 // Runs ONLY when the owner or the coordinator asks. Never in CI, in Codex Cloud, or automatically.
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
-import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -34,7 +34,7 @@ const { values: opt } = parseArgs({
     'shared-data': { type: 'boolean', default: false }, 'skip-build': { type: 'boolean', default: false },
     repeat: { type: 'string', default: '1' }, case: { type: 'string' }, port: { type: 'string', default: '5231' },
     'data-root': { type: 'string' }, judge: { type: 'string', default: 'claude' }, headed: { type: 'boolean', default: false },
-    'browser-runtime': { type: 'string' }, 'browser-provider': { type: 'string', default: 'isolated' },
+    'real-chrome': { type: 'boolean', default: false },
     list: { type: 'boolean', default: false }, coverage: { type: 'boolean', default: false }, holdout: { type: 'boolean', default: false },
   },
 });
@@ -50,7 +50,10 @@ if (!opt.list && !opt.coverage && (process.env.CI || process.env.CODEX_CI || pro
 const port = Number(opt.port);
 if (FORBIDDEN_PORTS.has(port)) { console.error(`Port ${port} is the owner's. Use another port.`); process.exit(2); }
 if (opt.engine && !['claude', 'codex'].includes(opt.engine)) { console.error('--engine must be claude or codex.'); process.exit(2); }
-if (!['isolated', 'shared'].includes(opt['browser-provider'])) throw new Error('--browser-provider must be isolated or shared.');
+const realChrome = opt['real-chrome'];
+if (realChrome && ((opt.engine && opt.engine !== 'claude') || (opt.page && opt.page !== 'browser'))) {
+  throw new Error('--real-chrome only supports Claude Code and browser fixtures.');
+}
 if ([opt.quick, opt.stress, opt.holdout].filter(Boolean).length > 1) { console.error('Choose one of --quick, --stress or --holdout.'); process.exit(2); }
 // --case runs are spot checks: tier "case", so they never become the baseline for a quick, stress or core diff.
 const tier = opt.case ? 'case' : opt.holdout ? 'holdout' : opt.stress ? 'stress' : opt.quick ? 'quick' : 'core';
@@ -63,7 +66,7 @@ if (opt.coverage) {
   process.exit(await writeCoverage({ repo, cases }) ? 0 : 1);
 }
 const allTiers = opt.list && !opt.quick && !opt.stress && !opt.holdout;
-const runs = selectRuns({ cases, allTiers, holdout: opt.holdout, page: opt.page, engine: opt.engine, quick: opt.quick, stress: opt.stress, only: opt.case?.split(','), repeat: Math.max(1, Number(opt.repeat) || 1) });
+const runs = selectRuns({ cases, allTiers, holdout: opt.holdout, page: realChrome ? 'browser' : opt.page, engine: realChrome ? 'claude' : opt.engine, quick: opt.quick, stress: opt.stress, only: opt.case?.split(','), repeat: Math.max(1, Number(opt.repeat) || 1) });
 if (opt.list || !runs.length) {
   for (const r of runs) log(`${r.c.id.padEnd(34)} ${r.engine.padEnd(7)} ${r.c.tier.padEnd(7)} ${r.c.page.padEnd(14)} ${r.c.skip ? `SKIP: ${r.c.skip}` : r.c.holdout ? 'HOLDOUT' : ''}`);
   log(`${cases.length} cases in total; ${runs.length} runs selected.`);
@@ -73,11 +76,7 @@ if (opt.list || !runs.length) {
 if (opt['shared-data'] && runs.some(({ c }) => c.demo || c.calendarFixture || c.browserFixture)) {
   throw new Error('Demo, Calendar and browser cases require per-case data directories.');
 }
-const browserRuntime = opt['browser-runtime'] && realpathSync(opt['browser-runtime']);
-const sharedBrowser = opt['browser-provider'] === 'shared';
-if (sharedBrowser && (browserRuntime || runs.some(({ c }) => !c.browserFixture))) {
-  throw new Error('The shared provider is only for browser fixture cases and uses no isolated runtime.');
-}
+if (runs.some(({ c }) => c.browserFixture) && opt.headed) throw new Error('Browser fixtures require a headless eval app.');
 
 const startedAt = new Date().toISOString();
 const stamp = startedAt.replace(/[:.]/g, '-').slice(0, 19);
@@ -225,30 +224,21 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     // Turn it off in Calendar write scenarios against the isolated fake provider.
     await bridge({ page, call: 'plugins.toggle', input: { id: 'apply-to-jobs', enabled: false } });
   }
-  if (browserFixture) {
-    const mode = browserFixture.mode;
-    const call = (input) => bridge({ page, call: 'actionModes.request', input });
-    await call({ action: 'toggle', mode, enabled: true });
-    await call({ action: 'browser', mode });
-    if (mode === 'isolated-browser') {
-      await call({ action: 'permission', mode, target: browserFixture.origin, allowed: true });
-      if (!(await call({ action: 'runtime', id: 'browser-tab' })).installed) await call({ action: 'install', id: 'browser-tab' });
-      if (!(await call({ action: 'runtime', id: 'browser-tab' })).installed) throw new Error('The isolated browser runtime is not installed.');
-    }
-  }
   for (const f of cc.fixture) {
     const result = f.drop ? await dropFiles({ page, step: f }) : await bridge({ page, call: f.call, input: resolve(f.input) });
     if (f.as) vars[f.as] = result;
   }
   if (cc.fixture.length) await goto({ page, route });
-  const turns = cc.turns.map((step) => step.say ? { ...step, say: step.say.replace(/\{\{fixture\.([\w.]+)\}\}/g, (_, field) => String(resolve('$' + field))) } : step);
+  const realChromeContext = realChrome ? `Use Claude in Chrome in a new tab and interact only with this local fixture at ${browserFixture.origin}. Use the DIFM approval card before each submission that writes fixture data, including intermediate reservation steps, and leave any sign-in or CAPTCHA to me. ` : '';
+  const turns = cc.turns.map((step) => step.say ? { ...step, say: realChromeContext + step.say.replace(/\{\{fixture\.([\w.]+)\}\}/g, (_, field) => String(resolve('$' + field))) } : step);
   if (cc.microphoneFixture) await installMicrophoneFixture(page);
   const since = Date.now();
   state.since = since;
   const t0 = since;
   const hardDeadline = t0 + Math.max(budget * 2, 180) * 1000;
-  const drive = await runTurns({ page, c: { ...cc, turns }, engine, shotsDir, key, hardDeadline, log, progress: state,
-    isBusy: (start) => query({ dataDir, db: 'chats', sql: "SELECT 1 FROM ai_chat_messages WHERE role='assistant' AND created_at >= ? AND run_status IN ('queued','running') LIMIT 1", params: [start] }).length > 0, checkpoint: (checks, routes, approvals) => runChecks({ c: { checks }, page, dataDir, browserFixture, since, url: page.url(), routes, approvals, log }), beforeTurn: cc.calendarFixture ? (step) => { if (step.calendarExternal) editFakeCalendar(dataDir, step.calendarExternal); } : undefined }).finally(async () => {
+  const models = realChrome ? { claude: /^(?:claude-)?opus[- ]5[-.]5$/i } : cc.models;
+  const drive = await runTurns({ page, c: { ...cc, turns, models }, engine, shotsDir, key, hardDeadline, log, progress: state,
+    approvalOrigin: realChrome ? browserFixture.origin : undefined, isBusy: (start) => query({ dataDir, db: 'chats', sql: "SELECT 1 FROM ai_chat_messages WHERE role='assistant' AND created_at >= ? AND run_status IN ('queued','running') LIMIT 1", params: [start] }).length > 0, checkpoint: (checks, routes, approvals) => runChecks({ c: { checks }, page, dataDir, browserFixture, since, url: page.url(), routes, approvals, log }), beforeTurn: cc.calendarFixture ? (step) => { if (step.calendarExternal) editFakeCalendar(dataDir, step.calendarExternal); } : undefined }).finally(async () => {
     if (cc.microphoneFixture) await page.evaluate(() => Reflect.deleteProperty(navigator.mediaDevices, 'getUserMedia')).catch(() => {});
   });
   const seconds = Math.round((Date.now() - t0) / 100) / 10;
@@ -320,20 +310,17 @@ try {
         if (r.c.browserFixture) {
           const now = new Date();
           const site = await startBrowserFixture({ date: fill('{{date:+7}}', now) });
-          browserFixture = { ...site, now, mode: sharedBrowser ? 'browser-tab' : 'isolated-browser', facts: { ...site.facts, origin: site.origin } };
-          log(`  browser fixture at ${site.origin}`);
-          if (browserRuntime) {
-            const parent = path.join(dataDir, 'plugin-runtimes');
-            await mkdir(parent, { recursive: true });
-            await symlink(browserRuntime, path.join(parent, 'browser-tab'), 'junction');
-          }
+          browserFixture = { ...site, now, mode: realChrome ? 'claude-in-chrome' : 'browser-tab', facts: { ...site.facts, origin: site.origin } };
+          log(`  browser fixture at ${site.origin} (${browserFixture.mode})`);
         }
         host = await startHost({ repo, port, dataDir, calendarFixture: r.c.demo || r.c.calendarFixture, trace: true, logFile: path.join(caseDir, 'host.log'), log });
         ({ context, page } = await openApp({ url: host.url }));
-        if (sharedBrowser) {
+        if (browserFixture && !realChrome) {
           await bridge({ page, call: 'actionModes.request', input: { action: 'state' }, confirmDialogs: false });
           companion = await openCompanion({ repo, profile: path.join(caseDir, 'chromium'), dataDir, origin: browserFixture.origin });
-          await page.getByRole('button', { name: 'Allow this tab', exact: true }).click({ timeout: 15_000 });
+          await page.getByRole('button', { name: 'Allow this tab', exact: true }).click({ timeout: 15_000 }).catch(async (error) => {
+            throw new Error(await companion.shareStatus() || 'The browser share confirmation did not appear.', { cause: error });
+          });
           await page.waitForFunction(async (origin) => (await window.difm.actionModes.request({ action: 'state' })).active['browser-tab'] === origin,
             browserFixture.origin, { timeout: 15_000 });
         }
@@ -361,7 +348,7 @@ try {
 
 await writeFile(path.join(runDir, 'attempts.json'), JSON.stringify(attempts, null, 2));
 if (attempts.length) {
-  const report = await writeReport({ repo, startedAt, options: process.argv.slice(2).join(' ') || '(full suite)', tier, attempts, runDir: home(runDir) });
+  const report = await writeReport({ repo: realChrome ? runDir : repo, startedAt, options: process.argv.slice(2).join(' ') || '(full suite)', tier, attempts, runDir: home(runDir) });
   log(`\nReport: ${report.file}`);
   for (const r of report.rows) log(`${r.status.toUpperCase().padEnd(7)} ${r.id} (${r.engine}) ${r.passed}/${r.runs} ${r.seconds}s failed-tools ${r.failedTools}`);
   if (report.regressions) log(`${report.regressions} regression(s) against the previous run.`);

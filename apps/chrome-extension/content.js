@@ -5,7 +5,7 @@
   let state;
   let banner;
   let watchBanner;
-  const { inspect, perform, documentStop, randomHex, inspectLogin, fillLogin, clear: clearPolicy } = createDocumentPolicy({
+  const { inspect, perform, documentStop, randomHex, planSubmission, submitForm, inspectLogin, fillLogin, clear: clearPolicy } = createDocumentPolicy({
     ignoredElement: () => banner,
     navigate(url) { location.assign(url); return { status: 'navigating' }; },
   });
@@ -78,9 +78,11 @@
     const action = inspect(command, input);
     if (!action) return { status: 'unavailable' };
     if (action.reason) return { reason: action.reason, url: action.url };
+    const form = action.mode === 'review_form' ? planSubmission(input) : undefined;
+    if (form && form.status !== 'ready') return form.reason ? { reason: form.reason } : form;
     const ticket = randomHex(16);
-    state.ticket = { ticket, command, input, action, expires: Date.now() + 10_000 };
-    return { status: 'ready', ticket, url: action.url };
+    state.ticket = { ticket, command, input, action, form, expires: Date.now() + (form ? 110_000 : 10_000) };
+    return { status: 'ready', ticket, url: action.url, form };
   }
 
   function apply(message) {
@@ -98,7 +100,9 @@
     const fresh = inspect(command, input);
     if (fresh?.reason) return { reason: fresh.reason, url: fresh.url };
     if (!fresh || ['element', 'option', 'mode', 'url'].some((key) => fresh[key] !== pending.action[key])) return { status: 'unavailable' };
-    return { status: 'ok', command, result: perform(command, input, fresh) };
+    if (pending.form && message.approved !== true) return { status: 'unavailable' };
+    const result = pending.form ? submitForm(input, fresh.element, pending.form) : perform(command, input, fresh);
+    return { status: 'ok', command, result };
   }
 
   function clearCaptureMask() {

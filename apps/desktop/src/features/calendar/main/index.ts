@@ -60,7 +60,7 @@ function registerWrites(ports: Ports, data: ReturnType<typeof calendarData>, cur
   };
   registry.register(command({
     id: 'calendar.create', risk: 'external', input: createEvent, output: googleEvent,
-    description: 'Create an event on the connected primary Google Calendar after approval. Use RFC 3339 timestamps with offsets, or two dates with an exclusive end for all-day events.',
+    description: 'Create an event on the connected primary Google Calendar after approval. Include the optional location when the user specifies a venue. Use RFC 3339 timestamps with offsets, or two dates with an exclusive end for all-day events.',
     revision: accessRevision(createTool), approval: (input) => ({
       title: 'Create on Google Calendar', detail: JSON.stringify({ calendar: 'primary', ...input }, null, 2), confirmLabel: 'Approve',
     }),

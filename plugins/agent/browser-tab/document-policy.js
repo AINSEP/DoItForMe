@@ -176,7 +176,7 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
   function clickDecision(element) {
     if (nativeSubmit(element)) {
       const url = searchDestination(element);
-      return url ? { mode: 'link', url } : { reason: 'submit' };
+      return url ? { mode: 'link', url } : { mode: 'review_form' };
     }
     if (element.matches('input[type="image"]')) return { reason: 'submit' };
     if (element instanceof HTMLAnchorElement) {
@@ -206,15 +206,17 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
     }
     if (reason && (reason !== 'sign_in' || command !== 'tab.navigate')) return { reason };
     if (command === 'tab.navigate') {
+      const url = webUrl(input.url)?.href;
+      if (url === location.href && !navigationDecision(url, location.origin)) return { url, mode: 'current_document' };
       const reason = destinationStop(input.url);
-      return reason ? { reason, url: input.url } : { url: new URL(input.url).href, mode: 'link' };
+      return reason ? { reason, url: input.url } : { url, mode: 'link' };
     }
     if (command === 'tab.snapshot' || command === 'tab.screenshot' || command === 'tab.scroll') return {};
     const element = elements.get(input.ref);
     if (command === 'tab.wait_for') return input.ref && !element ? null : {};
     if (!visible(element) || !actionability(element)) return null;
     if (command === 'tab.extract_table') return element.matches('table,[role="table"],[role="grid"]') ? { element } : null;
-    if (command === 'tab.submit') return { reason: 'submit' }; // The shared tab keeps submissions human-only.
+    if (command === 'tab.submit') return nativeSubmit(element) ? { element, mode: 'review_form' } : { reason: 'manual_control' };
     const targetStop = targetReason(element);
     if (targetStop) return { reason: targetStop };
     if (command === 'tab.click') {
@@ -240,7 +242,10 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
     const action = formDestination(button, 'post');
     const { form } = button;
     const label = safeName(button);
-    const category = action && sensitivity(decodeURI(action.pathname) + ' ' + label);
+    let pathname;
+    try { pathname = action && decodeURIComponent(action.pathname); }
+    catch { return { reason: 'submit' }; }
+    const category = pathname && sensitivity(pathname + ' ' + label);
     const irreversible = /\b(?:delete|cancel|transfer|reset|unsubscribe|upload|approve|commit|give access|eliminar|borrar|cancelar|transferir)\b/iu;
     if (!action || action.search || !label || (category && category !== 'submit') ||
         irreversible.test([action.pathname, label, form.id, form.getAttribute('aria-label')].join(' ').replace(/[_/-]/gu, ' ')) ||
@@ -252,10 +257,34 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
     const invalid = [...form.elements].filter((field) => field.willValidate && !field.validity.valid);
     if (invalid.length) return { status: 'validation_error', fields: invalid.slice(0, 8).map((field) =>
       ({ name: safeName(field), message: field.validationMessage.slice(0, 200) })) };
-    const entries = [...new FormData(form, button)];
-    const body = new URLSearchParams(entries).toString();
-    if (body.length > 6000) return { reason: 'submit' };
-    return { status: 'ready', url: action.href, label, body, fields: entries.map(([name, value]) => ({ label: name, value })) };
+    // Reading controls directly also avoids firing the site's formdata event during review.
+    const values = fields.flatMap((field) => {
+      if (['checkbox', 'radio'].includes(field.type) && !field.checked) return [];
+      const entries = field instanceof HTMLSelectElement ? [...field.selectedOptions].filter(availableOption).map((option) => option.value) : [field.value];
+      return entries.map((value) => ({ label: safeName(field) || field.name, name: field.name, value }));
+    });
+    if (JSON.stringify(values).length > 6000) return { reason: 'submit' };
+    return { status: 'ready', url: action.href, label, fields: values };
+  }
+
+  function submitForm(input, button, approved) {
+    const form = button.form;
+    const plan = planSubmission(input);
+    if (!form || JSON.stringify(plan) !== JSON.stringify(approved)) return { status: 'unavailable',
+      instruction: 'The form changed during review. Take a fresh snapshot and ask for approval again.' };
+    // Submit the reviewed values through a fresh form so the site's submit handlers cannot change the draft.
+    const submission = document.createElement('form');
+    Object.assign(submission, { method: 'post', action: plan.url, target: '_self' });
+    for (const { name, value } of plan.fields) {
+      const field = document.createElement('input');
+      Object.assign(field, { type: 'hidden', name, value });
+      submission.append(field);
+    }
+    submission.hidden = true;
+    document.body.append(submission);
+    try { HTMLFormElement.prototype.submit.call(submission); }
+    finally { submission.remove(); }
+    return { status: 'submitting', instruction: 'Take a fresh snapshot to confirm the result or read any validation errors.' };
   }
 
   function extractTable(element) {
@@ -272,7 +301,8 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
   function perform(command, input, action) {
     const { element, option, mode, url } = action;
     if (mode === 'login') return { status: 'login_required', site: location.origin, controls: login.controls(),
-      instruction: 'Use a matching saved login only if the user asked to sign in. Guest or credential-free sign-in requires the user.' };
+      instruction: 'Use a matching saved login only if the user asked to sign in. This result lists saved-login controls. For guest access, ask the user to check the visible options and continue in Chrome.' };
+    if (mode === 'current_document') return { status: 'navigated', url };
     if (mode === 'link') {
       return navigate(url);
     }
@@ -311,7 +341,7 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
   }
 
   return {
-    inspect, perform, documentStop, randomHex, planSubmission,
+    inspect, perform, documentStop, randomHex, planSubmission, submitForm,
     inspectLogin(input) {
       const reason = documentStop();
       if (reason !== 'sign_in') return reason ? { reason } : { status: 'unavailable' };

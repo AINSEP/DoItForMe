@@ -119,11 +119,6 @@
         "action.settings"
       ]
     },
-    "ipc difm:action-modes:request/browser": {
-      "tools": [
-        "action.settings"
-      ]
-    },
     "ipc difm:action-modes:request/install": {
       "tools": [
         "action.settings"
@@ -131,7 +126,7 @@
     },
     "ipc difm:action-modes:request/permission": {
       "reason": "human-decision",
-      "note": "The owner decides whether to grant site access. The assistant can request an isolated site grant or revoke access.",
+      "note": "The owner shares and approves a Chrome tab from the extension. The assistant can check and revoke the grant.",
       "assistedBy": [
         "action.settings"
       ]
@@ -513,6 +508,11 @@
     "ipc difm:commands:changed": {
       "reason": "transport",
       "note": "Notifies the renderer of command state changes."
+    },
+    "ipc difm:commands:invoke/action.chromeIntegration": {
+      "tools": [
+        "action.chromeIntegration"
+      ]
     },
     "ipc difm:commands:invoke/assistant.close": {
       "tools": [
@@ -2374,7 +2374,8 @@
         "tab.wait_for",
         "tab.extract_table",
         "tab.screenshot",
-        "action.route"
+        "action.route",
+        "action.reviewBrowser"
       ],
       "note": "Browser commands use the same tool names and require an eligible local chat and target approval."
     },
@@ -2813,9 +2814,10 @@
       "tools": [
         "workspace_select_section",
         "action.route",
-        "action.settings"
+        "action.settings",
+        "action.chromeIntegration"
       ],
-      "note": "Read and manage the browser provider, runtime and permissions. The owner approves provider enablement and new site access."
+      "note": "Read the Chrome extension share state, change the Claude Code Chrome preference for future runs, and manage permissions."
     },
     "route /settings?tab=execution": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",

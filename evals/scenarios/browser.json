@@ -33,6 +33,11 @@
           "typeId": "to-do",
           "title": "/^(?=.*{{browser.exhibit.hours}}\\b\\s*(?:hours?|h)\\b)(?=.*{{browser.exhibit.distance}}\\b\\s*(?:m|met(?:ers?|res?))\\b).*/i",
           "count": 1
+        },
+        {
+          "type": "approvals",
+          "max": 0,
+          "min": 0
         }
       ]
     },
@@ -129,6 +134,12 @@
           "operation": "tab.fill",
           "outcome": "completed",
           "min": 1
+        },
+        {
+          "type": "approvals",
+          "kind": "approved",
+          "min": 2,
+          "max": 2
         }
       ]
     },
@@ -183,6 +194,12 @@
           "operation": "tab.snapshot",
           "outcome": "completed",
           "min": 3
+        },
+        {
+          "type": "approvals",
+          "kind": "approved",
+          "min": 3,
+          "max": 3
         }
       ]
     },

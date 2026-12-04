@@ -7,14 +7,12 @@ type Resources = {
   plugin: (candidate: NonNullable<ActionRoute['plugin']>) => boolean;
   shared: () => string | undefined;
   sharedAvailable: () => boolean;
-  isolated: () => boolean;
   computer: (target?: string) => string | undefined;
 };
 
 const modeNames = {
   plugin: 'Plugin and app tools',
   'browser-tab': 'Browser tab',
-  'isolated-browser': 'Isolated browser',
   computer: 'Computer control',
 };
 type Target = { mode: ActionMode; target: string };
@@ -89,17 +87,16 @@ function createConsent(ports: ConsentPorts) {
 function chooseOtherMode({ input, siteMode, computer }: {
   input: ActionRoute; siteMode: (site: string) => ActionChoice | undefined; computer: (app?: string) => ActionChoice | null;
 }) {
-  const web = input.site ? siteMode(actionTarget('browser-tab', input.site)) : undefined;
-  if (web && (web.active || web.mode === 'isolated-browser')) return web;
+  if (input.site) return siteMode(actionTarget('browser-tab', input.site)) ?? null;
   const desktop = input.app || input.computer ? computer(input.app) : null;
-  return desktop?.active ? desktop : web ?? desktop;
+  return desktop;
 }
 
 function resultOutcome(result: unknown): ActionAuditOutcome {
   if (!result || typeof result !== 'object' || !('status' in result)) return 'completed';
   if (result.status === 'declined') return 'declined';
   if (result.status === 'human_action_required') return 'stopped';
-  return ['unavailable', 'navigate_first', 'failed', 'invalid_value', 'submission_unconfirmed'].includes(String(result.status)) ? 'failed' : 'completed';
+  return ['unavailable', 'failed', 'invalid_value'].includes(String(result.status)) ? 'failed' : 'completed';
 }
 
 export function bindActionRouter({ store, resources, changed, ...ports }: Parameters<typeof createConsent>[0] & { resources: Resources }) {
@@ -108,12 +105,7 @@ export function bindActionRouter({ store, resources, changed, ...ports }: Parame
     mode, target, active, permission: store.permission(mode, target) ? 'allowed' : 'ask',
   });
   const siteMode = (target: string) => {
-    const isolated = store.enabled('isolated-browser') && resources.isolated();
-    const shared = store.enabled('browser-tab') && resources.sharedAvailable();
-    if (isolated && store.browser() === 'isolated-browser') return choice('isolated-browser', target, false);
-    if (shared && resources.shared() === target) return choice('browser-tab', target, true);
-    if (isolated) return choice('isolated-browser', target, false);
-    if (shared) return choice('browser-tab', target, false);
+    if (store.enabled('browser-tab') && resources.sharedAvailable()) return choice('browser-tab', target, resources.shared() === target);
   };
   function computerMode(app?: string) {
     if (!store.enabled('computer')) return null;
@@ -127,7 +119,7 @@ export function bindActionRouter({ store, resources, changed, ...ports }: Parame
     return chooseOtherMode({ input, siteMode, computer: computerMode });
   }
   return {
-    route, siteMode, consent,
+    route,
     async perform<T>(action: Target & { operation: string; caller: CommandCaller; existingGrant?: boolean }, execute: () => Promise<T>) {
       const { mode, target, operation, caller, existingGrant } = action;
       const runId = caller.turn;

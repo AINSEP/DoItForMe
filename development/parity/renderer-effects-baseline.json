@@ -124,7 +124,6 @@
     "bridge.decide": 1
   },
   "pages/action-modes/ActionModeSettings.tsx": {
-    "bridge.request/browser": 1,
     "bridge.request/install": 1,
     "bridge.request/permission": 1,
     "bridge.request/toggle": 1

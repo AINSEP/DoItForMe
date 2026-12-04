@@ -64,7 +64,7 @@ export async function writeCoverage({ repo, cases }) {
   if (browser.length < 8 || !browserDock.length || !browserMain.length || !browserJourney) {
     errors.push('Browser coverage needs eight Codex cases across dock and main Chat plus the browser settings journey.');
   }
-  rows.push(`| Settings | Browser providers | \`settings?tab=action-modes\` | ${browserDock.join(', ') || 'Missing'} | ${browserMain.join(', ') || 'Missing'} | ${browserJourney ? '\`--section browser\`' : 'Missing'} |`);
+  rows.push(`| Settings | Chrome extension connection | \`settings?tab=action-modes\` | ${browserDock.join(', ') || 'Missing'} | ${browserMain.join(', ') || 'Missing'} | ${browserJourney ? '\`--section browser\`' : 'Missing'} |`);
   const workflows = cases.filter((c) => c.workflow && !c.skip);
   const held = workflows.filter((c) => c.holdout);
   if (workflows.length < 20 || held.length * 5 !== workflows.length) errors.push('Require at least 20 workflows with exactly 20% held out.');

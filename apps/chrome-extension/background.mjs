@@ -97,14 +97,17 @@ async function handleRequest(grant, message) {
     state(grant);
     return { status: 'ok' };
   }
-  if (grant.reason || !grant.documentId || !['probe', 'apply', 'loginProbe'].includes(message.method)) return unavailable;
-  const documentId = grant.documentId;
+  if (grant.reason || !['probe', 'apply', 'loginProbe'].includes(message.method)) return unavailable;
   const tab = await chrome.tabs.get(grant.tabId);
-  if (shared !== grant || grant.documentId !== documentId || !eligible(tab, grant.origin) || tab.status !== 'complete') return unavailable;
+  if (shared !== grant || !eligible(tab, grant.origin)) return unavailable;
+  if (tab.status !== 'complete' || grant.navigating === grant.revision) return { status: 'loading' };
+  if (!grant.documentId && !await syncDocument(grant)) return { status: 'loading' };
+  const { documentId, revision } = grant;
   if (message.method === 'apply' && message.credentials) grant.filledLogin = true;
   const result = await sendPage(grant, message.method, { input: message.input, command: message.command,
-    ticket: message.ticket, text: message.text, credentials: message.credentials }, documentId);
+    ticket: message.ticket, text: message.text, credentials: message.credentials, approved: message.approved }, documentId);
   if (shared !== grant) return unavailable;
+  if (['navigating', 'submitting'].includes(result?.result?.status)) grant.navigating = revision;
   return !grant.filledLogin && result?.result?.status === 'ok' && ['tab.snapshot', 'tab.screenshot'].includes(result?.command) ? capture(grant, documentId, result) : result;
 }
 
