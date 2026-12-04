@@ -42,10 +42,10 @@ function ActivityFilters({ view, apply }: { view: ActivityQuery['view']; apply: 
     <FilterSelect label={t('Outcome')} name="outcome" values={activityOutcomes} />
     <div className="difm-activity-actions">
       <button className="difm-button is-primary" type="submit" aria-label={t('Apply filters')} title={t('Apply filters')}>
-        <Glyph name="filter-3-line" size={17} />
+        <Glyph name="filter-3-line" size={16} />
       </button>
       <button className="difm-button" type="reset" aria-label={t('Clear filters')} title={t('Clear filters')}>
-        <Glyph name="filter-off-line" size={17} />
+        <Glyph name="filter-off-line" size={16} />
       </button>
     </div>
   </form>;

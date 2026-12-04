@@ -130,7 +130,7 @@ function DocumentActions({ snapshot, editor, draft }: { snapshot: DocumentSnapsh
       onClick={() => setReview((active) => !active)} />
     <IconButton label={review ? t('Save as suggestion') : t('Save document')} icon="save-line" disabled={blocked || !editor.dirty}
       onClick={() => void editor.patch({ op: 'doc.edit', html: draft.current, review })} />
-    <ToolMenu label={t('Document files')} icon={<Glyph name="file-settings-line" size={17} />}>
+    <ToolMenu label={t('Document files')} icon={<Glyph name="file-settings-line" size={16} />}>
       {exportDisabled ? <span>{t('Save or review your changes to use file actions.')}</span> : <>
         <MenuAction name="Import DOCX" run={() => file.current?.click()} />
         <MenuAction name="Export DOCX" run={() => void editor.exportFile('docx')} />
@@ -168,7 +168,7 @@ function printDocument(section: HTMLElement | null) {
 }
 
 function EditorGlyph({ name }: { name: string }) {
-  return <Glyph name={name} size={17} />;
+  return <Glyph name={name} size={16} />;
 }
 
 function EmbeddedDocument({ editor, snapshot, readOnly, draft, address }: { editor: Controls; snapshot: DocumentSnapshot; readOnly: boolean; draft: React.RefObject<string>; address: EditorAddress }) {
@@ -267,7 +267,7 @@ function EditorContent({ snapshot, editor, readOnly, draft, address }: { snapsho
 
 function EditorHeader({ props, editor, draft }: { props: Props; editor: Controls; draft: React.RefObject<string> }) {
   const { snapshot } = editor;
-  return <header><h3><Glyph name={snapshot?.kind === 'Spreadsheet' ? 'table-line' : 'file-text-line'} size={19} /> {snapshot?.title ?? props.title}</h3>
+  return <header><h3><Glyph name={snapshot?.kind === 'Spreadsheet' ? 'table-line' : 'file-text-line'} size={20} /> {snapshot?.title ?? props.title}</h3>
     {snapshot && !props.readOnly && <div className="difm-editor-file-actions">
       {props.extra}<HistoryActions snapshot={snapshot} editor={editor} />
       {snapshot.kind === 'Document' && <DocumentActions snapshot={snapshot} editor={editor} draft={draft} />}

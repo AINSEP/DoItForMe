@@ -2,7 +2,7 @@
 .difm-disclosure > summary {
   display: inline-flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) var(--space-1-5);
   margin-inline-start: calc(var(--space-1-5) * -1); border-radius: var(--r-sm); cursor: pointer; list-style: none;
-  color: var(--muted); font-size: var(--text-sm); font-weight: 600;
+  color: var(--muted); font-size: var(--text-sm); font-weight: var(--weight-medium);
 }
 .difm-disclosure > summary::-webkit-details-marker { display: none; }
 .difm-disclosure > summary::before {

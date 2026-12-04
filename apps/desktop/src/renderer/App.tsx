@@ -29,7 +29,6 @@ import { ChatPanel } from './components/ChatPanel.tsx';
 import { AssistantLauncher, useAssistantCorner } from './components/AssistantLauncher.tsx';
 import { hasWorkspaceModal, useWorkspaceModalFocus } from './components/workspace-overlay-focus.ts';
 import { assistantId, Toolbar } from './components/ShellChrome.tsx';
-import { ThemePicker } from './components/ThemePicker.tsx';
 import { PagePlaceholder } from './components/PagePlaceholder.tsx';
 import { AgentPlugins } from './pages/AgentPlugins.tsx';
 import { Plugins } from './pages/Plugins.tsx';
@@ -136,11 +135,11 @@ export function App({ model: baseModel, bridge }: AppProps) {
       <CommandPrompts bridge={commands} logins={logins} showAssistant={showAssistant} />
       <SkipLink />
       <div><Toolbar keys={<ToolbarKeys bridge={bridge} managed={() => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); }} />} version={version} notifications={notifications} recording={meeting.toolbar}
-        assistant={<AssistantLauncher hidden={chatPage} button={assistantButton} open={dockOpen} toggle={() => toggle(dockOpen)} placement={placement} />}
-        themePicker={<ThemePicker theme={presentation.preferences.theme} onChange={presentation.onThemeChange} />} />
+        assistant={<AssistantLauncher hidden={chatPage} button={assistantButton} open={dockOpen} toggle={() => toggle(dockOpen)} placement={placement} />} />
         <ActionModeBanners bridge={bridge} /></div>
       <div className="difm-workspace">
-        <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} calendar={calendar} />
+        <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} calendar={calendar}
+          theme={presentation.preferences.theme} onThemeChange={presentation.onThemeChange} />
         <main className="difm-main" data-chat-page={chatPage} data-dock-side={placement.side} id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-frame" data-corner={placement.corner}>
             <div className="difm-page-content" data-file-workspace={Boolean(filePage)} key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>

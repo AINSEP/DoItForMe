@@ -6,8 +6,10 @@
 html, body, #root { height: 100%; margin: 0; }
 body {
   background: var(--bg); color: var(--fg); font: var(--font-body);
-  -webkit-font-smoothing: antialiased;
+  -webkit-font-smoothing: antialiased; font-optical-sizing: auto; font-feature-settings: 'cv11', 'ss03';
 }
+h1, h2, h3, h4 { text-wrap: balance; }
+code, kbd, pre, samp { font-family: var(--font-mono); font-feature-settings: normal; }
 button, input, textarea, select { font: inherit; letter-spacing: inherit; }
 a { color: var(--link); text-decoration: none; }
 :where(a:not([class])):hover { text-decoration: underline; }
@@ -26,8 +28,8 @@ a { color: var(--link); text-decoration: none; }
   margin: 0;
   padding: var(--space-1) var(--space-2-5);
   color: var(--fg);
-  background-color: var(--surface);
-  border: var(--border-width) solid var(--border-strong);
+  background-color: var(--surface-2);
+  border: var(--border-width) solid var(--border);
   border-radius: var(--r-sm);
   transition: border-color var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease);
 }
@@ -37,17 +39,17 @@ a { color: var(--link); text-decoration: none; }
 :where(
   input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']),
   select, textarea
-):where(:hover:not(:disabled, :focus)) { border-color: color-mix(in srgb, var(--border-strong) 60%, var(--fg)); }
+):where(:hover:not(:disabled, :focus)) { border-color: var(--border-strong); }
 /* Fields: accent border plus a soft halo. The transparent outline still shows in forced colors. */
 :where(input, select, textarea):focus-visible {
   outline: var(--focus-ring-width) solid transparent;
   outline-offset: 0;
   border-color: var(--focus-ring);
-  box-shadow: 0 0 0 3px var(--accent-ring);
+  box-shadow: 0 0 0 1px var(--focus-ring);
 }
 /* Error state outranks page field rules on purpose (doubled attribute). */
 :is(input, select, textarea)[aria-invalid='true'][aria-invalid] { border-color: var(--danger); }
-:is(input, select, textarea)[aria-invalid='true'][aria-invalid]:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 28%, transparent); }
+:is(input, select, textarea)[aria-invalid='true'][aria-invalid]:focus-visible { box-shadow: 0 0 0 1px var(--danger); }
 :where(input:read-only:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), textarea:read-only) {
   background-color: var(--surface-2);
 }
@@ -91,7 +93,7 @@ a { color: var(--link); text-decoration: none; }
 :where(input[type='file'])::file-selector-button {
   min-block-size: var(--control-size); margin-inline-end: var(--space-3); padding: var(--space-1) var(--space-3);
   color: var(--fg-2); background: var(--surface); border: var(--border-width) solid var(--border-strong);
-  border-radius: var(--r-sm); font: var(--weight-semibold) var(--text-sm)/1 var(--font-ui); cursor: pointer;
+  border-radius: var(--r-sm); font: var(--weight-medium) var(--text-sm)/1 var(--font-ui); cursor: pointer;
 }
 :where(input[type='file'])::file-selector-button:hover { background: var(--surface-2); }
 
@@ -99,11 +101,11 @@ a { color: var(--link); text-decoration: none; }
 :where(button:not([class]), input[type='button'], input[type='submit'], input[type='reset']) {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   min-block-size: var(--control-size); padding: var(--space-1) var(--space-3);
-  color: var(--fg-2); background: var(--surface); border: var(--border-width) solid var(--border-strong);
-  border-radius: var(--r-sm); font-size: var(--text-sm); font-weight: var(--weight-semibold); cursor: pointer;
+  color: var(--fg-2); background: var(--surface-2); border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--r-sm); font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer;
 }
 :where(button:not([class]):hover:not(:disabled), input:is([type='button'], [type='submit'], [type='reset']):hover:not(:disabled)) {
-  background: var(--surface-2);
+  background: var(--surface-3);
 }
 
 /* Fieldset and legend. */
@@ -116,3 +118,5 @@ a { color: var(--link); text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
 }
+
+strong, b, th { font-weight: var(--weight-semibold); }

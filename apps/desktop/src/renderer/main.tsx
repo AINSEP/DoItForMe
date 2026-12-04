@@ -11,6 +11,7 @@ import { App } from './App.tsx';
 import { readBridge } from './bridge.ts';
 import { installBrowserBridge } from './web/browser-bridge.ts';
 import { installTooltips } from './components/tooltips.ts';
+import { applyFirstPaintAppearance } from './appearance.ts';
 import { BrowserConfirmations } from './web/BrowserConfirmations.tsx';
 import { createNavModel } from './nav/nav-model.ts';
 import { DIFM_PANELS, HOME_PANEL_ID } from './nav/panels.ts';
@@ -30,6 +31,7 @@ function BrowserReconnect({ status }: { status: NonNullable<typeof browserReload
   </aside>;
 }
 
+applyFirstPaintAppearance();
 installTooltips();
 
 const iconStyle = document.createElement('style');

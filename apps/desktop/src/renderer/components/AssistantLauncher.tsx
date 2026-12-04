@@ -43,6 +43,6 @@ export function AssistantLauncher({ button, open, toggle, placement, hidden }: {
     aria-label={label} title={label + ' (' + assistantShortcut + ')'}
     aria-keyshortcuts="Meta+K Control+K" aria-expanded={open} aria-controls={assistantId}
     onKeyDown={(event) => moveByKey(event, placement, button)} onClick={toggle}>
-    <Glyph name="sparkling-2-line" size={17} />
+    <Glyph name="sparkling-2-line" size={16} />
   </button>;
 }

@@ -53,7 +53,7 @@ function FolderFilters({ filtering, inside }: { filtering: ReturnType<typeof use
   const t = useT();
   const { query, setQuery, label, setLabel, all, setAll, everywhere, tags } = filtering;
   return <div className="difm-folders-filters" role="search">
-    <div className="difm-folders-search-field"><Glyph name="search-line" size={15} />
+    <div className="difm-folders-search-field"><Glyph name="search-line" size={16} />
       <input type="search" value={query} maxLength={240} aria-label={t('Search folders and items')}
         placeholder={t(everywhere ? 'Search folders and items' : 'Search this folder')} onChange={(event) => setQuery(event.target.value)} />
     </div>

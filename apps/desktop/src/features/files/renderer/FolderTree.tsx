@@ -21,7 +21,7 @@ export function FolderTree({ folders, current, open, drop }: Props) {
     return flatten(null, 0);
   }, [folders]);
   const treeButton = (id: string | null, name: string, depth: number) => <button type="button" aria-current={current === id ? 'location' : undefined}
-    className="difm-folders-tree-link" data-virtual-focus style={{ paddingInlineStart: `${8 + Math.min(5, depth) * 12}px` }}
+    className="difm-folders-tree-link" data-virtual-focus style={{ '--depth': Math.min(5, depth), paddingInlineStart: `${8 + Math.min(5, depth) * 12}px` } as React.CSSProperties}
     onClick={() => open(id)} onDragOver={(event) => acceptFolderDrop(event, id)} onDrop={(event) => drop(event, id)} title={name}>
     <Glyph name={current === id ? 'folder-open-line' : 'folder-3-line'} size={16} /><span>{name}</span>
   </button>;

@@ -28,7 +28,7 @@
 .difm-file-viewer-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .difm-file-viewer-toolbar .difm-icon-button { width: 32px; height: 32px; padding: 0; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); }
 .difm-file-viewer-toolbar .difm-icon-button:hover:not(:disabled) { background: var(--surface-2); }
-.difm-file-viewer-toolbar .difm-icon-button[aria-pressed='true'] { background: var(--accent-dim); color: var(--selected-text-on-tint); }
+.difm-file-viewer-toolbar .difm-icon-button[aria-pressed='true'] { background: var(--selected-bg); color: var(--fg); }
 .difm-file-viewer-toolbar .difm-icon-button.is-danger { color: var(--difm-danger); }
 .difm-file-viewer-toolbar .difm-icon-button:disabled { opacity: .45; cursor: default; }
 .difm-file-viewer-confirm p { margin: 0 0 var(--space-2); }

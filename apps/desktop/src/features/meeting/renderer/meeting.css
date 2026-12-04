@@ -96,7 +96,7 @@
   cursor: pointer;
 }
 .difm-action-rows button:hover { background: var(--surface-2); }
-.difm-action-rows button[aria-pressed='true'] { color: var(--fg); background: var(--accent-dim); }
+.difm-action-rows button[aria-pressed='true'] { color: var(--fg); background: var(--selected-bg); }
 .difm-action-rows button:focus-visible { outline-offset: -2px; }
 .difm-action-kind {
   display: flex;

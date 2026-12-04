@@ -72,7 +72,7 @@
 .difm-sign-badge {
   display: inline-flex; align-items: center; min-width: 0; max-width: 100%; box-sizing: border-box;
   padding: var(--space-0-5) var(--space-2); border-radius: var(--r-md);
-  background: var(--surface-2); color: var(--fg-2); font-size: var(--text-xs); font-weight: 600; overflow-wrap: anywhere;
+  background: var(--surface-2); color: var(--fg-2); font-size: var(--text-xs); font-weight: var(--weight-medium); overflow-wrap: anywhere;
 }
 .difm-sign-hint, .difm-sign-message { font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
 .difm-sign-message[role="alert"] { color: var(--danger); }
@@ -84,7 +84,7 @@
   width: 100%; min-width: 0; padding: 0; border: 1px solid var(--border);
   border-radius: var(--r-sm); background: var(--surface-2); color: var(--fg-2); cursor: grab;
 }
-.difm-sign-palette-grid .difm-sign-palette-tab[aria-pressed="true"] { background: var(--accent-dim); color: var(--selected-text-on-tint); border-color: var(--accent); }
+.difm-sign-palette-grid .difm-sign-palette-tab[aria-pressed="true"] { background: var(--selected-bg); color: var(--fg); border-color: var(--accent); }
 .difm-sign-signer > label, label.difm-sign-signer { display: grid; gap: var(--space-1); font-size: var(--text-sm); }
 .difm-sign-field-list { margin: 0; padding: 0; list-style: none; gap: var(--space-1); }
 .difm-sign-field-link {

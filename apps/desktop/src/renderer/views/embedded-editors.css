@@ -23,7 +23,7 @@
 .difm-embedded-editor[data-office='true'] .difm-word-processor .tiptap { min-height: 740px; }
 .difm-sheet-charts { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--bg); }
 .difm-embedded-chart { margin: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
-.difm-embedded-chart figcaption { font-weight: 600; }
+.difm-embedded-chart figcaption { font-weight: var(--weight-medium); }
 .difm-embedded-chart small { font-weight: 400; color: var(--muted); }
 
 .difm-document-print { display: none; }
@@ -57,6 +57,6 @@
   .difm-document-print [data-page-break] { break-after: page; }
   .difm-document-print [data-columns='2'] { columns: 2; }
   .difm-document-print [data-columns='3'] { columns: 3; }
-  .difm-document-print [data-paragraph-style='title'] { font-size: 24pt; font-weight: bold; }
+  .difm-document-print [data-paragraph-style='title'] { font-size: 24pt; font-weight: var(--weight-semibold); }
   .difm-document-print [data-paragraph-style='subtitle'] { font-size: 16pt; }
 }
