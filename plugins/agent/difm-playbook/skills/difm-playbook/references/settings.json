@@ -1,6 +1,6 @@
 {
   "id": "settings",
   "title": "Settings / Configuración",
-  "en": "Use settings.get to read the current values and settings.set to apply a requested change. Use sidebar.list and sidebar.move for nav ordering. Check the live page and persisted setting after the change. Permission grants and operating-system access belong to the owner.",
-  "es": "Usa settings.get para leer valores y settings.set para aplicar un cambio. Usa sidebar.list y sidebar.move para el orden. Verifica la página y el valor guardado. Los permisos y el acceso al sistema corresponden al usuario."
+  "en": "Use settings.get to read the current values and settings.set to apply a requested change. Use sidebar.list and sidebar.move for nav ordering. Check the live page and persisted setting after the change. Permission grants and operating-system access belong to the owner. For desktop banners, read notification.permission and open the OS pane with notification.openSettings. The owner grants permission there. See references/watches.json.",
+  "es": "Usa settings.get para leer valores y settings.set para aplicar un cambio. Usa sidebar.list y sidebar.move para el orden. Verifica la página y el valor guardado. Los permisos y el acceso al sistema corresponden al usuario. Para los avisos de escritorio, consulta notification.permission y abre el panel del sistema con notification.openSettings. El usuario concede el permiso allí. Consulta references/watches.json."
 }

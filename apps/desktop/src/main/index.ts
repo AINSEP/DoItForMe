@@ -152,7 +152,12 @@ if (!app.requestSingleInstanceLock()) {
       unshareableOrigin: target.kind === 'url' ? new URL(target.url).origin : undefined,
       env, runtimeEnv: process.env, platform: process.platform, ipcMain, protocol, dialog, systemLocale: () => app.getLocale(), shell, word: utilityProcess,
       window: () => mainWindow, computerControls: nativeComputerControls(() => mainWindow), sender: { ownContents: () => mainWindow?.webContents, isTrustedFrame },
-      notification: { native: { Notification, platform: process.platform, development: !app.isPackaged, setWindowsAppId: ({ id }) => app.setAppUserModelId(id) } },
+      notification: { native: { Notification, platform: process.platform, development: !app.isPackaged,
+        openPost: (url) => shell.openExternal(url),
+        openSettings: process.platform === 'darwin' ? () => shell.openExternal('x-apple.systempreferences:com.apple.Notifications-Settings.extension?id='
+          + encodeURIComponent(process.execPath.includes(path.sep + '.dev-app' + path.sep) ? 'ai.doitforme.dev' : app.isPackaged ? 'ai.difm.desktop' : 'com.github.Electron'))
+          : process.platform === 'win32' ? () => shell.openExternal('ms-settings:notifications') : undefined,
+        setWindowsAppId: ({ id }) => app.setAppUserModelId(id) } },
       focus: focusExistingWindow, background: background.attach, publishChange, publishInventory, fetch, logger: console,
       schedulePower: ({ suspend, resume }) => {
         powerMonitor.on('suspend', suspend);

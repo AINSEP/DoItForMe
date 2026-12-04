@@ -3,7 +3,7 @@ import { SaxesParser, type SaxesTagNS } from 'saxes';
 
 const fields = new Set(['id', 'guid', 'title', 'link', 'description', 'summary', 'content', 'published', 'pubDate', 'updated']);
 
-type FeedItem = { key: string; text: string };
+type FeedItem = { key: string; identity: string; title?: string; link?: string; description?: string; text: string };
 type Field = { name: string; text: string };
 
 function openField({ local, attributes }: SaxesTagNS, data: Map<string, string>): Field | undefined {
@@ -25,7 +25,7 @@ function toItem(data: Map<string, string>): FeedItem | undefined {
   const identity = data.get('guid') || data.get('id') || link || title;
   const text = [title, link, date, description].filter(Boolean).join('\n').slice(0, 900);
   if (!identity || !text) return;
-  return { key: createHash('sha256').update(identity).digest('hex'), text };
+  return { key: createHash('sha256').update(identity).digest('hex'), identity, title, link, description, text };
 }
 
 export function parseFeed(xml: string) {

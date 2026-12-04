@@ -6,6 +6,8 @@ export type NativeNotificationPorts = {
   Notification: typeof Notification;
   platform: NodeJS.Platform;
   development?: boolean;
+  openSettings?: () => Promise<void>;
+  openPost?: (url: string) => Promise<void>;
   t?: (message: string) => string;
   setWindowsAppId: (input: { id: string }) => void;
 };

@@ -1,3 +1,4 @@
+import { WatchesWorkspace, ScheduleViewTabs } from './WatchesWorkspace.tsx';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
 import type { BackgroundPreferences, DesktopSchedule, DesktopScheduleInput, ScheduleContext, ScheduleOverview, ScheduleProposal, SchedulesBridge } from '../../../contracts/schedules.ts';
@@ -241,6 +242,7 @@ function SchedulesWorkspace({ bridge }: { bridge: SchedulesBridge }) {
         disabled={busy} onClick={() => setEditor('new')} />} />
     {error && !editor && <p role="alert">{t(error)}</p>}
     {editor && <ScheduleEditor key={initial?.id ?? 'new'} initial={initial} context={context} busy={busy} error={error} onSave={save} onClose={close} />}
+    <ScheduleViewTabs watches={false} />
     <div className="difm-schedules-layout">
       <div className="difm-schedule-section">
         <Proposals proposals={overview?.proposals ?? []} context={context} busy={busy} act={act} review={reviewScheduleProposal(run)} />
@@ -253,9 +255,10 @@ function SchedulesWorkspace({ bridge }: { bridge: SchedulesBridge }) {
 }
 
 export default function SchedulesPage({ bridge }: { bridge: SchedulesBridge }) {
+  const { tab } = usePageTab({ route: 'schedules', ids: tabs, fallback: 'history' });
   const cursor = Number(useNotificationParameter({ key: 'run' }));
   if (Number.isSafeInteger(cursor) && cursor > 0 && cursor < Number.MAX_SAFE_INTEGER) {
     return <ScheduleNotificationRun key={cursor} bridge={bridge} cursor={cursor} />;
   }
-  return <SchedulesWorkspace bridge={bridge} />;
+  return tab === 'watches' ? <WatchesWorkspace bridge={bridge} /> : <SchedulesWorkspace bridge={bridge} />;
 }

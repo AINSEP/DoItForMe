@@ -1,6 +1,6 @@
 {
   "id": "schedules",
   "title": "Schedules / Programaciones",
-  "en": "Use schedule.overview and schedule.context for saved schedule IDs, status and timing. Use schedule.create or schedule.update for cadence and delivery, schedule.setPaused for pausing, and schedule.history or schedule.openRun for runs. Desktop schedules run while the app is open. Confirm the one-time date, timezone and enablement.",
-  "es": "Usa schedule.overview y schedule.context para consultar ID, estado y hora. Usa schedule.create o schedule.update para frecuencia y entrega, schedule.setPaused para pausar y schedule.history o schedule.openRun para las ejecuciones. El escritorio debe estar abierto. Verifica fecha, zona horaria y activación."
+  "en": "Use schedule.overview and schedule.context for saved schedule IDs, status and timing. Use schedule.create or schedule.update for cadence and delivery, schedule.setPaused for pausing, and schedule.history or schedule.openRun for runs. Desktop schedules run while the app is open. Confirm the one-time date, timezone and enablement. For new-post watches use watch.list and watch.create. Load references/watches.json for the complete workflow.",
+  "es": "Usa schedule.overview y schedule.context para consultar ID, estado y hora. Usa schedule.create o schedule.update para frecuencia y entrega, schedule.setPaused para pausar y schedule.history o schedule.openRun para las ejecuciones. El escritorio debe estar abierto. Verifica fecha, zona horaria y activación. Para seguir publicaciones nuevas usa watch.list y watch.create. Carga references/watches.json para ver el flujo completo."
 }

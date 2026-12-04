@@ -1,3 +1,6 @@
+import { bindFeedWatch } from './scheduler/feed-watch.ts';
+import { isFeedWatch, registerWatchCommands } from './scheduler/watch-commands.ts';
+import { feedWatchJobInput } from '../contracts/watches.ts';
 import { liveRecord, type TrashService } from './trash/service.ts';
 import { registerTrashTable } from './trash/sql.ts';
 import { registerAction } from './commands/actions.ts';
@@ -59,7 +62,7 @@ async function runWatch({ watch, input, context }: {
     } };
 }
 
-function bindJobs({ chats, historyReady, tasks, protectedChat, runEngine, watch, trash }: Ports & { watch: ReturnType<typeof bindScheduleWatch> }) {
+function bindJobs({ chats, historyReady, tasks, protectedChat, runEngine, watch, feedWatch, trash }: Ports & { watch: ReturnType<typeof bindScheduleWatch>; feedWatch: ReturnType<typeof bindFeedWatch> }) {
   const agent = bindScheduledPrompt({ tasks, runEngine, watch });
   return async ({ job, context: original }: { job: Job; context: JobContext }): Promise<JobResult> => {
     const context = { ...original, record: ({ text }: { text: string }) => original.record({ text: redactSecrets({ input: text }) }) };
@@ -70,6 +73,7 @@ function bindJobs({ chats, historyReady, tasks, protectedChat, runEngine, watch,
     if (job.kind === 'agent' && job.handler === 'run-prompt') {
       return agent({ input: scheduledPromptInput.parse(job.input), context });
     }
+    if (job.kind === 'model-free' && job.handler === 'watch-feed') return feedWatch.run({ input: feedWatchJobInput.parse(job.input), context });
     if (job.kind === 'model-free' && job.handler === 'watch-url') {
       return runWatch({ watch, input: watchInput.parse(job.input), context });
     }
@@ -171,16 +175,17 @@ export function createDesktopSchedules(ports: Ports) {
   initializeWatchStorage({ db });
   upgradeDesktopSchedules({ db, packages: ports.packages });
   const watch = bindScheduleWatch(ports);
+  const feedWatch = bindFeedWatch(db, ports.packages);
   const delivery = bindScheduleDelivery({ db, notifications: ports.notifications });
   const scheduler = createScheduler({ ports: {
-    store: createSqliteSchedulerStore({ db }), now, newId: randomUUID, run: bindJobs({ ...ports, watch }), changed,
+    store: createSqliteSchedulerStore({ db }), now, newId: randomUUID, run: bindJobs({ ...ports, watch, feedWatch }), changed,
     settle: ({ run, schedule, result }) => {
       const desktop = schedule as DesktopSchedule;
       const route = desktop.delivery;
       const label = route?.kind === 'channel'
         ? ports.packages.list().find(({ id }) => route.id === id)?.name ?? route.id
         : 'Desktop notification';
-      delivery.record({ run, schedule: desktop, text: result?.deliveryText, label });
+      delivery.record({ run, schedule: desktop, text: result?.deliveryText, posts: result?.deliveryPosts, label });
     },
     after: ({ ms, fire }) => { const timer = setTimeout(fire, ms); timer.unref(); return () => clearTimeout(timer); },
     reportError: ({ error }) => console.error('[difm] Schedule settlement failed', redactError(error)),
@@ -210,7 +215,7 @@ export function createDesktopSchedules(ports: Ports) {
   };
   const history = (input: Parameters<typeof scheduler.history>[0]) => scheduler.history(input).map((run) => ({ ...run, delivery: delivery.status(run) }));
   return { ...scheduler, ...workspace, ...creation, trash: ports.trash, save, proposals, pause, history, deliveryTargets: ports.deliveryTargets,
-    retryDelivery: delivery.retry };
+    retryDelivery: delivery.retry, readFeed: feedWatch.read };
 }
 
 type Schedules = ReturnType<typeof createDesktopSchedules>;
@@ -218,8 +223,8 @@ type Schedules = ReturnType<typeof createDesktopSchedules>;
 function registerScheduleReads(registry: DesktopRegistry, schedules: Schedules) {
   const [list, context, , , , , , , , , , history] = scheduleAction.options;
   registerAction(registry, { id: 'schedule.overview', description: 'List schedules and pending proposals. Use limit and offset to page through schedules.', input: list.omit({ action: true }), risk: 'read',
-    apply: ({ offset = 0, limit }) => {
-      const all = schedules.list();
+    apply: ({ offset = 0, limit }, caller) => {
+      const all = (schedules.list() as DesktopSchedule[]).filter((schedule) => caller.actor !== 'user' || !isFeedWatch(schedule));
       return { schedules: all.slice(offset, limit === undefined ? undefined : offset + limit), total: all.length, proposals: schedules.proposals.list() };
     } });
   registerAction(registry, { id: 'schedule.context', description: 'List available engines, schedule templates, readers, delivery routes, desktop background preferences, and the user\'s IANA timeZone (use it as the timezone of new schedules).',
@@ -310,6 +315,7 @@ export function registerScheduleIpc({ ipcMain, schedules, assertSender, commands
   ipcMain: Pick<IpcMain, 'handle'>; schedules: Schedules; commands: DesktopCommands; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
   const { registry } = commands;
+  registerWatchCommands(registry, schedules);
   registerScheduleReads(registry, schedules);
   registerScheduleNavigation(commands, schedules);
   registerScheduleChanges(registry, schedules);

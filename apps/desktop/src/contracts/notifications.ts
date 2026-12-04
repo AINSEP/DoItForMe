@@ -1,6 +1,7 @@
 import type { NotificationEntry, NotificationEvent } from '@difm/notifications';
 import { notificationSeverities } from '@difm/notifications';
 import { z } from 'zod';
+import type { WatchPost } from './watches.ts';
 
 export const notificationChannel = 'difm:notifications:request';
 export const notificationsChangedChannel = 'difm:notifications:changed';
@@ -36,6 +37,8 @@ export type DesktopNotification = NotificationEvent & {
   name: NotificationTrigger;
   target: NotificationTarget;
   scheduleDelivery?: { label: string };
+  watchPosts?: WatchPost[];
+  bannerBody?: string;
   approval?: { id: string; expiresAt: number };
   messagingPairingId?: string;
   messagingPairingIds?: Record<string, string>;
@@ -63,7 +66,7 @@ export function notificationHash({ target }: { target: Exclude<NotificationTarge
 }
 
 export type NotificationOpen = { token: string } & (
-  { target: NotificationTarget } | { dismiss: true }
+  { target: NotificationTarget; postUrl?: string } | { dismiss: true }
 );
 export type NotificationInbox = {
   entries: NotificationEntry<DesktopNotification>[];
@@ -71,6 +74,7 @@ export type NotificationInbox = {
   open: NotificationOpen | null;
 };
 type Request = z.input<typeof notificationRequest>;
+export type NotificationPermission = { host: 'electron' | 'browser'; supported: boolean; permission: 'unknown' | 'granted' | 'denied' | 'default'; settingsAvailable: boolean };
 type Response = {
   inbox: NotificationInbox;
   preferences: DesktopNotificationPreferences;

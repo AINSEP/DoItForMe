@@ -59,6 +59,19 @@ const scopedControls = z.strictObject({
   instructions: z.string().trim().min(1).max(500),
 });
 
+const feedUrlTemplate = z.string().max(2048).refine((value) => {
+  const parts = value.split('{value}');
+  if (parts.length !== 2 || !parts[0]?.startsWith('https://')) return false;
+  const url = URL.parse(value.replace('{value}', 'feed-identifier'));
+  return Boolean(url && !url.username && !url.password && url.pathname.includes('feed-identifier'));
+});
+const jsonPath = z.array(name).min(1).max(8);
+const feedFallback = z.strictObject({
+  source: feedUrlTemplate,
+  fallbacks: z.array(feedUrlTemplate).min(1).max(3),
+  json: z.strictObject({ url: feedUrlTemplate, rows: jsonPath, id: jsonPath, title: jsonPath, link: jsonPath, summary: jsonPath.optional() }).optional(),
+});
+
 export const pluginContributions = z.object({
   ui: pluginUi.optional(), toolKeywords: z.record(name, z.union([z.string().max(240), z.array(z.string().max(240)).max(200)])).optional(),
   displayName: text.optional(), recommendedForSetup: z.boolean().optional(),
@@ -76,6 +89,7 @@ export const pluginContributions = z.object({
   scopedControls: scopedControls.optional(),
   channel: pluginChannel.optional(),
   audio: pluginAudio.optional(),
+  feedFallbacks: z.array(feedFallback).max(12).optional(),
   feeds: z.record(name, z.object({ server: name, tool: name, label: text, origin: httpsOrigin })).optional(),
   surfaceUpgrades: z.array(z.object({ blockType: name, rows: name, unitField: name.optional(), unitPrefix: z.string().max(5).optional(),
     columns: z.array(z.object({ field: name, label: text, showUnit: z.boolean().optional() })).min(1).max(8),

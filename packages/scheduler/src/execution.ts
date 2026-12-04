@@ -31,7 +31,7 @@ export function startExecution({ ports, run, job, limits, controller }: {
     signal.throwIfAborted();
   };
   const context: JobContext = {
-    runId: run.id, scheduleId: run.scheduleId, signal, limits, check,
+    runId: run.id, scheduleId: run.scheduleId, trigger: run.trigger, signal, limits, check,
     reserve: ({ tokens, costMicros }) => {
       check();
       if (!validCharge({ amount: tokens, remaining: limits.tokens - usage.tokens })) stop({ message: 'Token limit reached.' });

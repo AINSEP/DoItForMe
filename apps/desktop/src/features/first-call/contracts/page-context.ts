@@ -10,7 +10,7 @@ const calendarEvent = z.strictObject({ kind: z.literal('calendar-event'), id: z.
 });
 const revision = z.union([z.number().int().nonnegative(), z.iso.datetime()]).nullable();
 const workspaceEntity = z.strictObject({
-  kind: z.enum(['task', 'note', 'pdf', 'pdf-field', 'slide', 'library', 'doc', 'sheet', 'view', 'schedule']),
+  kind: z.enum(['task', 'note', 'pdf', 'pdf-field', 'slide', 'library', 'doc', 'sheet', 'view', 'schedule', 'watch']),
   id, revision, parentId: id.optional(), page: z.number().int().positive().optional(),
   node: z.string().max(64).optional(), title: z.string().max(240).optional(),
   reference: z.string().max(60).optional(),

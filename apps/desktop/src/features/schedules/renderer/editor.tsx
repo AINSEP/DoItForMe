@@ -23,7 +23,7 @@ function readTiming({ form, kind }: { form: FormData; kind: RepeatKind }): Timin
   return { kind, time: read('time') };
 }
 
-type Handler = DesktopScheduleInput['job']['handler'];
+type Handler = Exclude<DesktopScheduleInput['job']['handler'], 'watch-feed'>;
 type PromptInput = Extract<DesktopScheduleInput['job'], { handler: 'run-prompt' }>['input'];
 type WatchInput = Extract<DesktopScheduleInput['job'], { handler: 'watch-url' }>['input'];
 
@@ -274,12 +274,17 @@ function SeverityField({ severity }: Pick<DesktopScheduleInput, 'severity'>) {
   </select></label>;
 }
 
+function initialHandler(input?: DesktopScheduleInput): Handler {
+  const handler = input?.job.handler;
+  return handler === 'watch-feed' ? 'watch-url' : handler ?? 'chat-retention';
+}
+
 export function ScheduleEditor({ initial, context, busy, error, onSave, onClose }: {
   initial?: DesktopScheduleInput; context: ScheduleContext; busy: boolean; error: string;
   onSave: (input: DesktopScheduleInput) => void; onClose: () => void;
 }) {
   const [kind, setKind] = useState<Timing['kind']>(initial?.timing.kind ?? 'weekdays');
-  const [handler, setHandler] = useState<Handler>(initial?.job.handler ?? 'chat-retention');
+  const [handler, setHandler] = useState<Handler>(() => initialHandler(initial));
   const changeHandler = (next: Handler) => {
     setHandler(next);
     if (next === 'reminder') setKind('once');

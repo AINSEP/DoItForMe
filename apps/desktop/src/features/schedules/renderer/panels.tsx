@@ -80,8 +80,14 @@ function JobProposal({ job, context }: { job: DesktopScheduleInput['job']; conte
   const { t, number } = useFormats();
   if (job.handler === 'chat-retention') return <p>{t('Moves the oldest unpinned, inactive chats to Trash when active chat content exceeds {size}.', { size: number(job.input.thresholdBytes / 1_000_000_000, { style: 'unit', unit: 'gigabyte' }) })}</p>;
   if (job.handler === 'reminder') return <p className="difm-schedule-prompt">{job.input.text}</p>;
-  if (job.handler === 'watch-url') return <WatchProposal input={job.input} />;
-  const { input } = job;
+  if (job.handler === 'watch-url' || job.handler === 'watch-feed') return <WatchProposal input={job.input} />;
+  return <PromptProposal input={job.input} context={context} />;
+}
+
+function PromptProposal({ input, context }: {
+  input: Extract<DesktopScheduleInput['job'], { handler: 'run-prompt' }>['input']; context: ScheduleContext;
+}) {
+  const t = useT();
   const template = context.templates.find(({ id }) => id === input.templateId);
   const engine = context.engines.find(({ id }) => id === input.engine)?.name ?? input.engine;
   return <div>

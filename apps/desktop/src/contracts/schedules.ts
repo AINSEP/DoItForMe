@@ -1,6 +1,7 @@
 import type { DeliveryStatus } from '@difm/notifications';
 import type { Run, Schedule, ScheduleInput } from '@difm/scheduler';
 import { z } from 'zod';
+import { feedWatchJobInput } from './watches.ts';
 import { notificationSeverity } from './notifications.ts';
 import { backgroundInput, runCursor, schedulePageSize, type BackgroundPreferences } from '../features/schedules/contracts/index.ts';
 
@@ -46,6 +47,7 @@ const job = z.discriminatedUnion('handler', [
   z.strictObject({ kind: z.literal('model-free'), handler: z.literal('reminder'), input: reminderInput }),
   z.strictObject({ kind: z.literal('model-free'), handler: z.literal('chat-retention'), input: chatRetentionInput }),
   z.strictObject({ kind: z.literal('model-free'), handler: z.literal('watch-url'), input: watchInput }),
+  z.strictObject({ kind: z.literal('model-free'), handler: z.literal('watch-feed'), input: feedWatchJobInput }),
   z.strictObject({ kind: z.literal('agent'), handler: z.literal('run-prompt'), input: scheduledPromptInput }),
 ]);
 export const scheduleInput = z.strictObject({
@@ -77,6 +79,8 @@ export const scheduleAction = z.discriminatedUnion('action', [
 
 export type DesktopScheduleInput = z.output<typeof scheduleInput>;
 export type DesktopSchedule = Omit<Schedule, keyof ScheduleInput> & DesktopScheduleInput;
+export type FeedWatchSchedule = DesktopSchedule & { job: Extract<DesktopScheduleInput['job'], { handler: 'watch-feed' }> };
+export type WatchList = { watches: FeedWatchSchedule[]; total: number };
 export type ScheduleProposal = { id: string; input: DesktopScheduleInput };
 export type ScheduleDelivery = z.output<typeof delivery>;
 export type ScheduleHistory = Run & { cursor: number; scheduleName: string;

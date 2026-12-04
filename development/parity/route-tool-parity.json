@@ -546,6 +546,46 @@
         "notification.test"
       ]
     },
+    "ipc difm:commands:invoke/notification.permission": {
+      "tools": [
+        "notification.permission"
+      ]
+    },
+    "ipc difm:commands:invoke/notification.openSettings": {
+      "tools": [
+        "notification.openSettings"
+      ]
+    },
+    "ipc difm:commands:invoke/watch.list": {
+      "tools": [
+        "watch.list"
+      ]
+    },
+    "ipc difm:commands:invoke/watch.create": {
+      "tools": [
+        "watch.create"
+      ]
+    },
+    "ipc difm:commands:invoke/watch.update": {
+      "tools": [
+        "watch.update"
+      ]
+    },
+    "ipc difm:commands:invoke/watch.pause": {
+      "tools": [
+        "watch.pause"
+      ]
+    },
+    "ipc difm:commands:invoke/watch.delete": {
+      "tools": [
+        "watch.delete"
+      ]
+    },
+    "ipc difm:commands:invoke/watch.run_now": {
+      "tools": [
+        "watch.run_now"
+      ]
+    },
     "ipc difm:commands:invoke/office.export": {
       "tools": [
         "office.export"
@@ -2764,6 +2804,22 @@
         "schedule.pin"
       ]
     },
+    "route /schedules?tab=watches": {
+      "tools": [
+        "workspace_select_section",
+        "get_page_context",
+        "feed.read",
+        "watch.list",
+        "watch.create",
+        "watch.update",
+        "watch.pause",
+        "watch.delete",
+        "watch.run_now",
+        "schedule.history",
+        "schedule.openRun"
+      ],
+      "note": "Manage recurring watches and read run results using the IDs in the current page context."
+    },
     "route /schedules?run=:cursor": {
       "tools": [
         "schedule.openRun"
@@ -2858,10 +2914,12 @@
       ]
     },
     "route /settings?tab=notifications": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "note": "Granting desktop or browser notification permission is a human step. The assistant can report support and open the system pane.",
       "tools": [
         "workspace_select_section",
-        "notification.test"
+        "notification.test",
+        "notification.permission",
+        "notification.openSettings"
       ]
     },
     "route /settings?tab=privacy": {
