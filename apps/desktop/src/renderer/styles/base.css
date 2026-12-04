@@ -28,8 +28,8 @@ a { color: var(--link); text-decoration: none; }
   margin: 0;
   padding: var(--space-1) var(--space-2-5);
   color: var(--fg);
-  background-color: var(--surface-2);
-  border: var(--border-width) solid var(--border);
+  background-color: var(--jini-control-bg);
+  border: var(--border-width) solid var(--border-strong);
   border-radius: var(--r-sm);
   transition: border-color var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease);
 }
@@ -39,7 +39,7 @@ a { color: var(--link); text-decoration: none; }
 :where(
   input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']),
   select, textarea
-):where(:hover:not(:disabled, :focus)) { border-color: var(--border-strong); }
+):where(:hover:not(:disabled, :focus)) { border-color: color-mix(in srgb, var(--border-strong) 70%, var(--fg)); }
 /* Fields: accent border plus a soft halo. The transparent outline still shows in forced colors. */
 :where(input, select, textarea):focus-visible {
   outline: var(--focus-ring-width) solid transparent;

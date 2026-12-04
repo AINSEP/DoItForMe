@@ -1,12 +1,14 @@
 .difm-page { display: flex; flex-direction: column; gap: var(--space-5); }
 .difm-page-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); }
-.difm-page-heading h1 { margin: 0; font: var(--font-page-title); letter-spacing: var(--tracking-tight); }
-.difm-page-kicker { margin: 0 0 var(--space-1); color: var(--faint); font: var(--font-kicker); }
-.difm-page-description { margin: var(--space-1) 0 0; color: var(--muted); max-width: 60ch; font-size: var(--text-sm); }
+/* Page header, the Open Marketing way: eyebrow label, large semibold title, one-line description. */
+.difm-page-heading { margin-block-end: var(--space-2); }
+.difm-page-heading h1 { margin: var(--space-0-5) 0; font-family: var(--jini-font-heading); font-size: var(--jini-font-size-xl); font-weight: var(--jini-font-weight-heading); line-height: var(--leading-tight); letter-spacing: var(--jini-tracking-heading); }
+.difm-page-kicker { margin: 0; color: var(--muted); font-size: var(--text-2xs); font-weight: var(--weight-semibold); letter-spacing: var(--jini-tracking-eyebrow); text-transform: uppercase; }
+.difm-page-description { margin: var(--space-1) 0 0; color: var(--muted); max-width: 60ch; font-size: var(--jini-font-size-md); line-height: var(--leading-normal); }
 .difm-page-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
 .difm-card {
   min-width: 0; padding: var(--card-inset); background: var(--surface); border: var(--border-width) solid var(--border);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
 }
 .difm-card > :is(h2, h3), .difm-card-title { margin: 0; font: var(--card-title); overflow-wrap: anywhere; }
 .difm-card-list { display: grid; gap: var(--card-gap); padding: 0; margin: 0; list-style: none; }
