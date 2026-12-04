@@ -1,13 +1,16 @@
 import { RemixIcon } from '@jini-ai/ui';
 import type { ReactNode } from 'react';
+import { usePageSection } from '../components/page-section.ts';
 
 export function PageHeading({ kicker, title, description, actions }: {
   kicker?: string; title: string; description?: string; actions?: ReactNode;
 }) {
+  const section = usePageSection();
+  const eyebrow = kicker ?? section;
   return (
     <header className="difm-page-heading">
       <div>
-        {kicker && <p className="difm-page-kicker">{kicker}</p>}
+        {eyebrow && <p className="difm-page-kicker">{eyebrow}</p>}
         <h1>{title}</h1>
         {description && <p className="difm-page-description">{description}</p>}
       </div>

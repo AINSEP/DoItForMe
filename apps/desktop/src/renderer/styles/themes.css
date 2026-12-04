@@ -17,8 +17,8 @@
   --font-inter: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-geist: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: var(--font-inter);
-  --font-ui: var(--font-sans);
-  --font-display: var(--font-sans);
+  --font-ui: var(--jini-font-body);
+  --font-display: var(--jini-font-heading);
   --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-print: Arial, sans-serif;
 

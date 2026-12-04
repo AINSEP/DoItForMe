@@ -101,13 +101,30 @@ function computerUseBridge(plugin: InstalledPackage) {
   return readBridge({ win: window })?.computerUse;
 }
 
+function PackageActions({ onInspect, ...ports }: RowPorts & { onInspect: () => void }) {
+  const t = useT();
+  const { plugin, bridge, busy, run } = ports;
+  const pluginText = usePluginText(plugin.i18n);
+  const inline = inlineServer(plugin);
+  return <div className="jini-plugin-row-actions">
+    <span className="difm-status-pill" data-on={plugin.enabled}>{plugin.enabled ? t('Enabled') : t('Disabled')}</span>
+    {inline && <button type="button" className="difm-button" disabled={busy || !plugin.enabled}
+      title={plugin.enabled ? undefined : t('Enable this plugin to connect its servers.')}
+      onClick={() => connectServer({ ...ports, name: inline.name })}>
+      {inline.config?.transport === 'stdio' ? t('Run and connect') : t('Connect')}</button>}
+    <button type="button" className="jini-plugin-icon-btn" aria-label={t('Details for {v1}', { v1: pluginText(plugin.name) })} title={t('Plugin details')}
+      onClick={onInspect}><Glyph name="eye-line" /></button>
+    <ToggleSwitch label={t('Enable {v1}', { v1: pluginText(plugin.name) })} checked={plugin.enabled} disabled={busy}
+      onChange={(enabled) => run(() => bridge.toggle({ id: plugin.id, enabled }))} />
+  </div>;
+}
+
 function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void }) {
   const t = useT();
   const { plugin, bridge, busy, run } = ports;
   const help = plugin.contributions?.channel?.setupHelp;
   const computerUse = computerUseBridge(plugin);
   const pluginText = usePluginText(plugin.i18n);
-  const inline = inlineServer(plugin);
   return <li className="jini-plugin-row difm-installed-package" data-enabled={plugin.enabled}>
     <div className="jini-plugin-row-main">
       <div className="jini-plugin-row-summary">
@@ -119,17 +136,7 @@ function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void 
           {help && <ChannelSetupHelp {...help} label={pluginText(help.label)} />}
         </div>
       </div>
-      <div className="jini-plugin-row-actions">
-        <span className="difm-status-pill" data-on={plugin.enabled}>{plugin.enabled ? t('Enabled') : t('Disabled')}</span>
-        {inline && <button type="button" className="difm-button" disabled={busy || !plugin.enabled}
-          title={plugin.enabled ? undefined : t('Enable this plugin to connect its servers.')}
-          onClick={() => connectServer({ ...ports, name: inline.name })}>
-          {inline.config?.transport === 'stdio' ? t('Run and connect') : t('Connect')}</button>}
-        <button type="button" className="jini-plugin-icon-btn" aria-label={t('Details for {v1}', { v1: pluginText(plugin.name) })} title={t('Plugin details')}
-          onClick={onInspect}><Glyph name="eye-line" /></button>
-        <ToggleSwitch label={t('Enable {v1}', { v1: pluginText(plugin.name) })} checked={plugin.enabled} disabled={busy}
-          onChange={(enabled) => run(() => bridge.toggle({ id: plugin.id, enabled }))} />
-      </div>
+      <PackageActions {...ports} onInspect={onInspect} />
     </div>
     <div className="difm-package-extras">
       {computerUse && <ComputerUseSettings bridge={computerUse} />}
