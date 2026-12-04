@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const ENGINE_LABEL = { claude: 'Claude Code', codex: 'Codex CLI' };
 const APPROVE = /^(Start recording|Discard recording|Upload recording|Share transcript|Approve all|Approve|Allow once|Allow|Confirm and create|Confirm|Apply image edit|Accept|Continue|Yes)$/;
+const CARD_APPROVE = /^(Create To-do|Create Meeting Decision|Create schedule|Resume schedule|Save changes|Move to Trash|Organize|Save signed copy)$/;
 const DENY = /^(Deny|Decline|Reject|Cancel|Not now)$/;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -80,14 +81,16 @@ export async function pickEngine({ page, sec, engine, model }) {
 
 /** Finds approval (or deny) buttons in open dialogs and in the chat itself; returns their labels and card text. */
 async function findButtons({ page, pattern }) {
-  return page.evaluate(({ source }) => {
+  return page.evaluate(({ source, approving }) => {
     const re = new RegExp(source);
+    const custom = approving && new RegExp(approving);
     const roots = [...document.querySelectorAll('dialog[open], [role=dialog], [role=alertdialog], section.difm-chat')];
     const found = [];
     for (const root of roots) {
       for (const b of root.querySelectorAll('button')) {
         const name = (b.getAttribute('aria-label') || b.textContent || '').trim();
-        if (!re.test(name) || b.disabled || b.dataset.evalSeen || !(b.offsetParent || b.getClientRects().length)) continue;
+        const isCustomApproval = custom && b.closest('[data-approval-card]') && custom.test(name);
+        if ((!re.test(name) && !isCustomApproval) || b.disabled || b.dataset.evalSeen || !(b.offsetParent || b.getClientRects().length)) continue;
         const id = `e${Math.random().toString(36).slice(2, 9)}`;
         b.dataset.evalSeen = id;
         const card = b.closest('dialog, [role=dialog], [role=alertdialog], form, article, li, [class*=card]') ?? b.parentElement;
@@ -95,7 +98,7 @@ async function findButtons({ page, pattern }) {
       }
     }
     return found;
-  }, { source: pattern.source });
+  }, { source: pattern.source, approving: pattern === APPROVE ? CARD_APPROVE.source : null });
 }
 
 async function fillPassword({ page, secret }) {
@@ -124,9 +127,11 @@ async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadli
           await bridge({ page, call: duringApproval.call, input: duringApproval.input, confirmDialogs: false });
           duringApproval = undefined;
         }
-        approvals.push({ kind: autoApprove === 'deny' ? 'denied' : 'approved', button: b.name, text: b.text });
         log(`  ${autoApprove === 'deny' ? 'deny' : 'approve'}: ${b.name} | ${b.text.slice(0, 120)}`);
-        await page.locator(`[data-eval-seen="${b.id}"]`).click().catch((e) => log(`  click failed: ${e.message.split('\n')[0]}`));
+        try {
+          await page.locator(`[data-eval-seen="${b.id}"]`).click({ timeout: 5000 });
+          approvals.push({ kind: autoApprove === 'deny' ? 'denied' : 'approved', button: b.name, text: b.text });
+        } catch (error) { log(`  click failed: ${error.message.split('\n')[0]}`); }
         await page.waitForTimeout(600);
       }
       if (buttons.length) { idle = 0; continue; }

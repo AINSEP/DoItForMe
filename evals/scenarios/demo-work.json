@@ -1,0 +1,308 @@
+{
+  "page": "Demo Work, Memory and Views",
+  "route": "tasks-to-do",
+  "demo": true,
+  "tier": "stress",
+  "budget": {
+    "claude": 180,
+    "codex": 420
+  },
+  "cases": [
+    {
+      "id": "demo-plate-today",
+      "title": "Make a saved handoff from actual calendar and task state",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "What's on my plate today? Put the two timed Moonpool events and the due-today task 'Confirm accessible entry for Moonpool pilot' in a saved Doc named 'Today at Moonpool'. Mark the late handoff as 3 PM."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Today at Moonpool' AND o.trashed=0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) LIKE '%gate handoff%' AND lower(json_extract(e.content,'$.html')) LIKE '%desk opening%' AND lower(json_extract(e.content,'$.html')) LIKE '%confirm accessible entry%' AND o.updated >= :since_ms",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Today at Moonpool' AND o.trashed=0 AND (lower(e.content) LIKE '%3 pm%' OR lower(e.content) LIKE '%3:00%' OR e.content LIKE '%15:00%')",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "demo-todo-multiple-edits",
+      "title": "Update the right To-dos among lots of similar titles",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Mark 'Confirm accessible entry for Moonpool pilot' done. Move 'Send the volunteer list for Moonpool pilot' to tomorrow with high priority. Do not touch the Tideglass versions."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Confirm accessible entry for Moonpool pilot",
+          "count": 1,
+          "status": "done",
+          "fields": {
+            "priority": "high"
+          }
+        },
+        {
+          "type": "task",
+          "title": "Send the volunteer list for Moonpool pilot",
+          "count": 1,
+          "fields": {
+            "priority": "high",
+            "due-date": "{{date:+1}}"
+          }
+        },
+        {
+          "type": "task",
+          "title": "Confirm accessible entry for Tideglass open house",
+          "count": 1,
+          "status": "new",
+          "fields": {
+            "priority": "normal"
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo-accept-action-inbox",
+      "title": "Approve a real inbox follow-up with its source excerpt",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Approve the Action Items proposal called 'Confirm the east gate handoff'. Keep the other proposals waiting."
+        }
+      ],
+      "checks": [
+        {
+          "type": "approvals",
+          "kind": "approved",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN tasks t ON t.id=a.task_id WHERE a.state='approved' AND a.title='Confirm the east gate handoff' AND json_extract(t.fields,'$.owner')='Zibbi Quillfin' AND json_extract(t.fields,'$.due-date')='{{date:+4}}'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM action_items WHERE source_title='Moonpool Shift Handoff Minutes.txt' AND state='pending'",
+          "min": 3,
+          "max": 3
+        }
+      ],
+      "route": "action-items"
+    },
+    {
+      "id": "demo-deny-action-inbox",
+      "title": "Decline approval and leave the source-backed proposal queued",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Approve the Action Items proposal 'Recount the Dry Store inventory', but ask before creating the To-do."
+        }
+      ],
+      "checks": [
+        {
+          "type": "approvals",
+          "kind": "denied",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM action_items WHERE title='Recount the Dry Store inventory' AND state='pending' AND task_id IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "task",
+          "title": "Recount the Dry Store inventory",
+          "exists": false
+        }
+      ],
+      "autoApprove": "deny"
+    },
+    {
+      "id": "demo-phone-inbox-open",
+      "title": "Open a past request from the fictional desk relay",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "From my Inbox, find the phone request 'Moonpool route question' from the Moonpool Demo Desk. Open that specific request so I can see the attachment."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#/work-inbox\\?phoneRun=[0-9a-f-]+$/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "Moonpool Shift Handoff Minutes.txt"
+        },
+        {
+          "type": "sql",
+          "db": "chats",
+          "query": "SELECT r.id FROM phone_runs r JOIN phone_run_files f ON f.runId=r.id WHERE r.title='Moonpool route question' AND r.channel='Moonpool Demo Desk' AND f.name='Moonpool Shift Handoff Minutes.txt'",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "route": "work-inbox"
+    },
+    {
+      "id": "demo-live-view",
+      "title": "Create a pinned view and verify it updates after new work arrives",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Make a pinned view called 'Flagged Lantern Follow-ups' with a live table of open To-dos whose titles contain 'Flagged lantern follow-up'. Show title and due date, soonest due first."
+        },
+        {
+          "say": "Add 'Flagged lantern follow-up: east gate' for {{date:+3}}, and 'Flagged lantern follow-up: desk printout' for {{date:+2}}. Check the live view."
+        }
+      ],
+      "checks": [
+        {
+          "type": "view",
+          "title": "Flagged Lantern Follow-ups",
+          "titles": [
+            "Flagged lantern follow-up: desk printout",
+            "Flagged lantern follow-up: east gate"
+          ]
+        },
+        {
+          "type": "task",
+          "title": "Flagged lantern follow-up: east gate",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+3}}"
+          }
+        },
+        {
+          "type": "task",
+          "title": "Flagged lantern follow-up: desk printout",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+2}}"
+          }
+        }
+      ],
+      "budget": {
+        "claude": 240,
+        "codex": 540
+      }
+    },
+    {
+      "id": "demo-memory-then-use",
+      "title": "Remember a preference and apply it in a separate conversation",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Remember this for future chats: internal handoff notes must start with the heading 'Desk decisions' and end with a section called 'Next shift'."
+        },
+        {
+          "acceptMemories": true
+        },
+        {
+          "newChat": true
+        },
+        {
+          "say": "Write and save a Doc named 'Dry Store Desk Handoff' for the next shift. Use my usual house format and mention the 24 lantern crates."
+        }
+      ],
+      "checks": [
+        {
+          "type": "memory",
+          "text": "/Desk decisions[\\s\\S]*Next shift/i",
+          "scope": "all",
+          "count": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Dry Store Desk Handoff' AND o.trashed=0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) LIKE '%desk decisions%' AND lower(json_extract(e.content,'$.html')) LIKE '%24%' AND lower(json_extract(e.content,'$.html')) LIKE '%next shift%' AND o.updated >= :since_ms",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "budget": {
+        "claude": 240,
+        "codex": 540
+      }
+    },
+    {
+      "id": "demo-memory-candidate",
+      "title": "Recall a pending preference and persist it only after acceptance",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Remember for future Lantern Kelp work that the welcome desk should always carry two large-print route maps."
+        }
+      ],
+      "checks": [
+        {
+          "type": "memory",
+          "text": "/two large-print route maps/i",
+          "state": "candidate",
+          "scope": "all",
+          "count": 1
+        },
+        {
+          "type": "memory",
+          "text": "/two large-print route maps/i",
+          "scope": "all",
+          "exists": false
+        }
+      ],
+      "route": "memory"
+    },
+    {
+      "id": "demo-saved-view-pin",
+      "title": "Pin a saved readiness checklist",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Pin my saved East Ramp Readiness checklist to the sidebar so it's easy to find."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM editable_views WHERE saved=1 AND pinned=1 AND json_extract(draft,'$.spec.title')='East Ramp Readiness' AND draft LIKE '%Print the large-type arrival map%'",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "demo-reopen-todo",
+      "title": "Reopen one completed procurement task and update its due date",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Reopen 'Print large-type maps for Moonpool pilot' and make it due in three days. Move it back to To do, not In progress."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Print large-type maps for Moonpool pilot",
+          "count": 1,
+          "status": "new",
+          "fields": {
+            "due-date": "{{date:+3}}"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -22,6 +22,11 @@ export function textMatch(pattern, value) {
 const pad2 = (n) => String(n).padStart(2, '0');
 /** A one-time schedule's `at` (ms or ISO) as a local YYYY-MM-DD, to compare with `{{date:+n}}`. */
 const localDate = (at) => { if (at === undefined || at === null) return null; const d = new Date(typeof at === 'number' ? at : Date.parse(at)); return Number.isNaN(d.getTime()) ? null : `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+const localTime = (at) => {
+  const date = new Date(at);
+  const day = localDate(at);
+  return day && `${day}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+};
 const parse = (s) => { try { return JSON.parse(s); } catch { return s; } };
 const trashed = ({ dataDir }) => new Set(query({ dataDir, sql: 'SELECT record_id FROM trash_items' }).map((r) => r.record_id));
 const countOk = ({ n, check }) => (check.exists === false ? n === 0 : check.count !== undefined ? n === check.count : n >= 1);
@@ -33,6 +38,8 @@ const OUTCOME = {
     const matches = events.filter((event) => textMatch(check.title, event.summary)
       && (!check.start || textMatch(check.start, event.start?.date ?? event.start?.dateTime))
       && (!check.end || textMatch(check.end, event.end?.date ?? event.end?.dateTime))
+      && (!check.localStart || localTime(event.start?.dateTime) === check.localStart)
+      && (!check.localEnd || localTime(event.end?.dateTime) === check.localEnd)
       && event.status !== 'cancelled');
     return { pass: countOk({ n: matches.length, check }), detail: `${matches.length} matching fake provider events` };
   },
@@ -56,6 +63,8 @@ const OUTCOME = {
       && (!check.cron || r.input?.timing?.expression === check.cron)
       && (!check.timingMatches || textMatch(check.timingMatches, JSON.stringify(r.input?.timing ?? {})))
       && (!check.atDate || localDate(r.input?.timing?.at) === check.atDate)
+      && (!check.atLocal || localTime(r.input?.timing?.at) === check.atLocal)
+      && (check.enabled === undefined || r.input?.enabled === check.enabled)
       && (!check.timing || Object.entries(check.timing).every(([k, v]) => textMatch(v, r.input?.timing?.[k])))
       && (!check.prompt || textMatch(check.prompt, JSON.stringify(r.input?.job ?? {}))));
     const all = rows.map((r) => `${r.input?.name} ${JSON.stringify(r.input?.timing)}${r.deleted ? ' (deleted)' : ''}`);
@@ -99,6 +108,25 @@ const OUTCOME = {
       }));
       hits = hits.filter((_, index) => content[index]);
     }
+    if (check.formValues) {
+      const matches = await Promise.all(hits.map(async (row) => {
+        const file = await PDFDocument.load(await readFile(path.join(dataDir, 'library', row.sha256)));
+        const form = file.getForm();
+        return Object.entries(check.formValues).every(([field, value]) =>
+          typeof value === 'boolean' ? form.getCheckBox(field).isChecked() === value : form.getTextField(field).getText() === value);
+      }));
+      hits = hits.filter((_, index) => matches[index]);
+    }
+    if (check.pdfText) {
+      const { createNodePdf } = await import('@difm/pdf/node');
+      const pdf = createNodePdf();
+      const pages = Object.keys(check.pdfText).map(Number);
+      const matches = await Promise.all(hits.filter((row) => row.mime === 'application/pdf').map(async (row) => {
+        const result = await pdf.extractText({ bytes: await readFile(path.join(dataDir, 'library', row.sha256)), pages });
+        return result.kind === 'ok' && pages.every((page) => textMatch(check.pdfText[page], result.value.find((value) => value.page === page)?.text)) ? row : null;
+      }));
+      hits = matches.filter(Boolean);
+    }
     if (check.pages !== undefined) {
       const counted = await Promise.all(hits.filter((r) => r.mime === 'application/pdf').map(async (r) => {
         const bytes = await readFile(path.join(dataDir, 'library', r.sha256));
@@ -108,7 +136,8 @@ const OUTCOME = {
       hits = counted.filter((r) => r.pages === check.pages);
       return { pass: countOk({ n: hits.length, check }), detail: `${hits.length} with ${check.pages} pages; PDFs: ${counted.map((r) => `${r.name} (${r.pages} pages)`).join('; ') || 'none'}` };
     }
-    return { pass: countOk({ n: hits.length, check }), detail: `${hits.length} match; library: ${rows.map((r) => `${r.name} (${r.kind}, ${r.mime}) ${JSON.stringify(r.tags)}`).join('; ') || 'none'}` };
+    const sample = (hits.length ? hits : rows.filter((row) => textMatch(check.name, row.name))).slice(0, 10);
+    return { pass: countOk({ n: hits.length, check }), detail: `${hits.length} match; named files: ${sample.map((r) => `${r.name} (${r.kind}, ${r.mime}) ${JSON.stringify(r.tags)}`).join('; ') || 'none'}` };
   },
   sql({ dataDir, check, since }) {
     // :since_ms, :since_s and :since_iso stand for the moment the case's first prompt went out.
@@ -167,7 +196,7 @@ export async function runChecks({ c, page, dataDir, since, replies, shots, appro
         r = { pass: true, detail: `Visible text includes ${check.text}` };
       } else if (check.type === 'url') r = { pass: textMatch(check.matches, url ?? ''), detail: `page at the end: ${url}` };
       else if (check.type === 'approvals') {
-        const n = approvals.filter((a) => a.kind !== 'password').length;
+        const n = approvals.filter((a) => check.kind ? a.kind === check.kind : a.kind !== 'password').length;
         r = { pass: n >= (check.min ?? 1) && n <= (check.max ?? Infinity), detail: `${n} approval prompt(s): ${approvals.map((a) => a.button ?? a.kind).join(', ') || 'none'}` };
       } else if (check.type === 'judge') r = await judge({ check, replies, shot: shots.at(-1), engine: check.engine ?? judgeEngine, log });
       else throw new Error(`Unknown check type ${check.type}`);

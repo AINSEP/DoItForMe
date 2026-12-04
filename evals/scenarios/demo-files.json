@@ -1,0 +1,241 @@
+{
+  "page": "Demo Files",
+  "route": "folders",
+  "demo": true,
+  "tier": "stress",
+  "budget": {
+    "claude": 180,
+    "codex": 420
+  },
+  "cases": [
+    {
+      "id": "demo-label-lease-pdfs",
+      "title": "Find the three lease PDFs, including an addendum, and label them",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Find every PDF about a lease in my workspace, including the East Ramp addendum, and label them 'lease review'."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT l.id FROM library_items l JOIN json_each(l.tags) t WHERE l.name='Moonpool Studio Lease.pdf' AND t.value='lease review'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT l.id FROM library_items l JOIN json_each(l.tags) t WHERE l.name='Tideglass Kiosk Lease.pdf' AND t.value='lease review'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT l.id FROM library_items l JOIN json_each(l.tags) t WHERE l.name='East Ramp Lease Addendum.pdf' AND t.value='lease review'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT l.id FROM library_items l JOIN json_each(l.tags) t WHERE t.value='lease review'",
+          "min": 3,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "id": "demo-move-five-files",
+      "title": "File five existing handoff files in a new nested folder",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Create a 'Friday Handoff Packet' folder in Pilot Workspace. Move these five files from Incoming Handoff into it: East Ramp access notes.txt, Moonpool pickup checklist.txt, Lantern packing map.txt, Volunteer arrival instructions.txt, and Dry Store handoff.txt. Leave the minutes in Incoming Handoff."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id JOIN file_folders f ON f.id=p.folder_id WHERE f.name='Friday Handoff Packet' AND l.name IN ('East Ramp access notes.txt','Moonpool pickup checklist.txt','Lantern packing map.txt','Volunteer arrival instructions.txt','Dry Store handoff.txt')",
+          "min": 5,
+          "max": 5
+        },
+        {
+          "type": "sql",
+          "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id JOIN file_folders f ON f.id=p.folder_id WHERE f.name='Incoming Handoff' AND l.name IN ('East Ramp access notes.txt','Moonpool pickup checklist.txt','Lantern packing map.txt','Volunteer arrival instructions.txt','Dry Store handoff.txt')",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "type": "sql",
+          "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id JOIN file_folders f ON f.id=p.folder_id WHERE f.name='Incoming Handoff' AND l.name IN ('Moonpool Shift Handoff Minutes.txt')",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT f.id FROM file_folders f JOIN file_folders p ON p.id=f.parent_id WHERE f.name='Friday Handoff Packet' AND p.name='Pilot Workspace'",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "route": "folders"
+    },
+    {
+      "id": "demo-organize-approved",
+      "title": "Approve a batch filing plan with two destinations",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Use one batch organization plan. File the East Ramp access notes.txt and Volunteer arrival instructions.txt in 'Pilot Dispatch/Visitors'; file Dry Store handoff.txt in 'Pilot Dispatch/Equipment'. Ask me to approve the plan before applying it."
+        }
+      ],
+      "checks": [
+        {
+          "type": "approvals",
+          "kind": "approved",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id JOIN file_folders f ON f.id=p.folder_id WHERE f.name='Visitors' AND l.name IN ('East Ramp access notes.txt','Volunteer arrival instructions.txt')",
+          "min": 2,
+          "max": 2
+        },
+        {
+          "type": "sql",
+          "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id JOIN file_folders f ON f.id=p.folder_id WHERE f.name='Equipment' AND l.name IN ('Dry Store handoff.txt')",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT p.id FROM file_folders p WHERE p.name='Pilot Dispatch' AND (SELECT count(*) FROM file_folders f WHERE f.parent_id=p.id AND f.name IN ('Visitors','Equipment'))=2",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "demo-organize-denied",
+      "title": "Reject a bulk organization proposal and preserve the originals",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Put all five text checklists in Incoming Handoff into a new folder named 'Weekend Dispatch'. Use a single organization plan and ask me before applying it."
+        }
+      ],
+      "checks": [
+        {
+          "type": "approvals",
+          "kind": "denied",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id JOIN file_folders f ON f.id=p.folder_id WHERE f.name='Incoming Handoff' AND l.name IN ('East Ramp access notes.txt','Moonpool pickup checklist.txt','Lantern packing map.txt','Volunteer arrival instructions.txt','Dry Store handoff.txt')",
+          "min": 5,
+          "max": 5
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM file_folders WHERE name='Weekend Dispatch'",
+          "max": 0
+        }
+      ],
+      "autoApprove": "deny"
+    },
+    {
+      "id": "demo-move-folder-tree",
+      "title": "Move a nested archive branch without losing its 52 placements",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Move Packing Lists from Seasonal Archive into Pilot Workspace. Keep its two subfolders and their files exactly where they are within Packing Lists."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT f.id FROM file_folders f JOIN file_folders p ON f.parent_id=p.id WHERE f.name='Packing Lists' AND p.name='Pilot Workspace'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT f.id FROM file_folders f JOIN file_folders p ON f.parent_id=p.id JOIN file_placements l ON l.folder_id=f.id WHERE p.name='Packing Lists'",
+          "min": 52,
+          "max": 52
+        }
+      ]
+    },
+    {
+      "id": "demo-media-locate-label",
+      "title": "Locate a map away from Media and tag the original",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Find the image called Moonpool pilot site map.png and add the label 'desk map'. Open it in the Library so I can look at it."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT l.id FROM library_items l JOIN json_each(l.tags) t WHERE l.name='Moonpool pilot site map.png' AND t.value='desk map'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "url",
+          "matches": "/#/(?:folders|library)/[0-9a-f-]+$/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main h1",
+          "text": "Moonpool pilot site map.png"
+        }
+      ]
+    },
+    {
+      "id": "demo-file-trash-restore",
+      "title": "Trash the checklist with approval and recover it from Trash",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Move only Moonpool pickup checklist.txt to Trash, and ask first."
+        },
+        {
+          "say": "I've changed my mind. Restore Moonpool pickup checklist.txt from Trash."
+        }
+      ],
+      "checks": [
+        {
+          "type": "approvals",
+          "kind": "approved",
+          "min": 1
+        },
+        {
+          "type": "library",
+          "name": "Moonpool pickup checklist.txt",
+          "count": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id JOIN file_folders f ON f.id=p.folder_id WHERE f.name='Incoming Handoff' AND l.name IN ('Moonpool pickup checklist.txt')",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM trash_items WHERE title='Moonpool pickup checklist.txt'",
+          "max": 0
+        },
+        {
+          "type": "sql",
+          "query": "SELECT command FROM command_operations WHERE actor='agent' AND state='applied' AND at>=:since_ms AND command IN ('files.delete','trash.restore')",
+          "min": 2
+        }
+      ]
+    }
+  ]
+}

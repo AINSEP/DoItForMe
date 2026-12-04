@@ -1,0 +1,199 @@
+{
+  "page": "Demo Sheets",
+  "route": "office-sheets",
+  "demo": true,
+  "tier": "stress",
+  "budget": {
+    "claude": 180,
+    "codex": 420
+  },
+  "cases": [
+    {
+      "id": "demo-sheet-empty-totals",
+      "title": "Fill four empty order totals with formulas",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Please fill the blank Line Total cells in this crate order. Use quantity times unit price on each line, then sum the three amounts in the Total row. Keep the other columns intact."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets[0].cells') c WHERE o.title='Crate Order Totals' AND ((json_extract(c.value,'$.row')=1 AND json_extract(c.value,'$.column')=3 AND upper(json_extract(c.value,'$.formula'))='=B2*C2') OR (json_extract(c.value,'$.row')=2 AND json_extract(c.value,'$.column')=3 AND upper(json_extract(c.value,'$.formula'))='=B3*C3') OR (json_extract(c.value,'$.row')=3 AND json_extract(c.value,'$.column')=3 AND upper(json_extract(c.value,'$.formula'))='=B4*C4') OR (json_extract(c.value,'$.row')=4 AND json_extract(c.value,'$.column')=3 AND upper(json_extract(c.value,'$.formula'))='=SUM(D2:D4)'))",
+          "min": 4,
+          "max": 4
+        },
+        {
+          "type": "sql",
+          "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets[0].cells') c WHERE o.title='Crate Order Totals' AND ((json_extract(c.value,'$.row')=1 AND json_extract(c.value,'$.column')=2 AND json_extract(c.value,'$.value')=65) OR (json_extract(c.value,'$.row')=2 AND json_extract(c.value,'$.column')=1 AND json_extract(c.value,'$.value')=12) OR (json_extract(c.value,'$.row')=3 AND json_extract(c.value,'$.column')=2 AND json_extract(c.value,'$.value')=15))",
+          "min": 3,
+          "max": 3
+        }
+      ],
+      "openDemo": {
+        "type": "sheets",
+        "name": "Crate Order Totals"
+      }
+    },
+    {
+      "id": "demo-budget-increase",
+      "title": "Change a line item and refresh its dependent formulas",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "The room rental rose by $350. Update just that planned amount in this budget, recalculate the total and remaining balance, and leave the chart in place."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets[0].cells') c WHERE o.title='Lantern Kelp Pilot Budget' AND ((json_extract(c.value,'$.row')=1 AND json_extract(c.value,'$.column')=1 AND json_extract(c.value,'$.value')=4550) OR (json_extract(c.value,'$.row')=7 AND json_extract(c.value,'$.column')=1 AND json_extract(c.value,'$.value')=13150) OR (json_extract(c.value,'$.row')=9 AND json_extract(c.value,'$.column')=1 AND json_extract(c.value,'$.value')=1725))",
+          "min": 3,
+          "max": 3
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Lantern Kelp Pilot Budget' AND o.trashed=0 AND json_array_length(e.content,'$.charts')=1",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "openDemo": {
+        "type": "sheets",
+        "name": "Lantern Kelp Pilot Budget"
+      }
+    },
+    {
+      "id": "demo-budget-chart",
+      "title": "Save the budget breakout for the board and add a desk task",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Look at the six spending categories in the Lantern Kelp Pilot Budget. Save a donut chart in Playground named 'Pilot Spending Mix' with those six categories, excluding totals. Add 'Review field room rental' as a high-priority To-do for tomorrow."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM saved_visualizations WHERE trashed_at IS NULL AND json_extract(spec,'$.chart.title')='Pilot Spending Mix' AND json_extract(spec,'$.chart.style')='donut' AND json_array_length(spec,'$.chart.rows')=6 AND spec LIKE '%4200%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "task",
+          "title": "Review field room rental",
+          "count": 1,
+          "fields": {
+            "priority": "high",
+            "due-date": "{{date:+1}}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo-crm-tail",
+      "title": "Correct the final contact in a 2,000-row workbook",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "The last CRM entry LK-2000 already got our pilot brief. On that row set Stage to 'Contacted' and Next step to 'Confirm crate delivery'. Leave its email and the rest of the workbook alone."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Lantern Kelp Outreach CRM' AND o.trashed=0 AND json_extract(e.content,'$.workbook.worksheets[0].rows')=2001 AND (SELECT count(*) FROM json_each(e.content,'$.workbook.worksheets[0].cells') c WHERE json_extract(c.value,'$.row')=2000 AND ((json_extract(c.value,'$.column')=0 AND json_extract(c.value,'$.value')='LK-2000') OR (json_extract(c.value,'$.column')=3 AND json_extract(c.value,'$.value')='lantern-2000@example.invalid') OR (json_extract(c.value,'$.column')=5 AND json_extract(c.value,'$.value')='Contacted') OR (json_extract(c.value,'$.column')=7 AND json_extract(c.value,'$.value')='Confirm crate delivery')))=4",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "openDemo": {
+        "type": "sheets",
+        "name": "Lantern Kelp Outreach CRM"
+      },
+      "budget": {
+        "claude": 240,
+        "codex": 600
+      }
+    },
+    {
+      "id": "demo-inventory-reorder",
+      "title": "Create a purchase To-do from a below-threshold stock row",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Check the East Ramp Supply Inventory. When any item is below its reorder threshold, add a high-priority To-do named 'Reorder [item]' for tomorrow. In this check, only count strictly below-threshold stock."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Reorder Large-print signs",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+1}}",
+            "priority": "high"
+          }
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM tasks WHERE title LIKE 'Reorder %' AND title<>'Reorder Large-print signs' AND created_at >= :since_iso",
+          "max": 0
+        }
+      ]
+    },
+    {
+      "id": "demo-participation-chart",
+      "title": "Add a line chart using weekly counts only",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Chart weekly check-ins in this sheet as a line chart titled 'Pilot check-ins'. Use the Week and Check-ins columns and exclude the Total row."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Weekly Participation' AND o.trashed=0 AND EXISTS (SELECT 1 FROM json_each(e.content,'$.charts') c WHERE json_extract(c.value,'$.title')='Pilot check-ins' AND json_extract(c.value,'$.range')='A1:B4' AND json_extract(c.value,'$.style')='line')",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "openDemo": {
+        "type": "sheets",
+        "name": "Weekly Participation"
+      }
+    },
+    {
+      "id": "demo-compare-venues",
+      "title": "Record the lowest-priced accessible venue and create a reminder",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Use Tideglass Venue Comparison to find the lowest day rate among step-free venues that hold at least 18 people. In a doc named 'Pilot Venue Choice', record the venue, rate and capacity. Create a desktop reminder 'Check venue availability' tomorrow at 9 AM to call the selected venue."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Pilot Venue Choice' AND o.trashed=0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) LIKE '%puddlewick meeting room%' AND lower(json_extract(e.content,'$.html')) LIKE '%200%' AND lower(json_extract(e.content,'$.html')) LIKE '%18%' AND o.updated >= :since_ms",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "schedule",
+          "name": "Check venue availability",
+          "count": 1,
+          "atLocal": "{{date:+1}}T09:00",
+          "prompt": "~Puddlewick Meeting Room"
+        },
+        {
+          "type": "approvals",
+          "kind": "approved",
+          "min": 1
+        }
+      ]
+    }
+  ]
+}
