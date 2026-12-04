@@ -2,6 +2,7 @@ import { fastApiId } from '../../../contracts/fast-api.ts';
 import { useT } from '@jini-ai/ui';
 import { useState } from 'react';
 import { DialogForm, WorkspaceDialog } from '../../../renderer/components/WorkspaceDialog.tsx';
+import { Disclosure } from '../../../renderer/components/Disclosure.tsx';
 import type { Timing } from '@difm/scheduler';
 import type { DesktopScheduleInput, ScheduleContext, ScheduleDelivery } from '../../../contracts/schedules.ts';
 
@@ -195,6 +196,10 @@ function RetentionThreshold({ bytes = 2_000_000_000 }: { bytes?: number }) {
     <small>{t('Moves the oldest unpinned, inactive chats to Trash when active chat content exceeds this threshold.')}</small></label>;
 }
 
+function hasCustomOptions(initial?: DesktopScheduleInput) {
+  return Boolean(initial && (initial.catchUp || !initial.enabled || initial.limits.timeMs !== 120_000));
+}
+
 function LimitsAndOptions({ initial }: { initial?: DesktopScheduleInput }) {
   const t = useT();
   return <>
@@ -286,7 +291,9 @@ export function ScheduleEditor({ initial, context, busy, error, onSave, onClose 
         <JobFields initial={initial} context={context} handler={handler} setHandler={changeHandler} />
         <TimingFields initial={initial?.timing} kind={kind} setKind={setKind} allowsOnce={handler === 'reminder'} />
         <DeliveryField initial={initial} targets={context.deliveryTargets} handler={handler} />
-        <LimitsAndOptions initial={initial} />
+        <Disclosure defaultOpen={hasCustomOptions(initial)}>
+          <LimitsAndOptions initial={initial} />
+        </Disclosure>
       </fieldset>
       {error && <p role="alert">{error}</p>}
     </DialogForm>

@@ -1,4 +1,4 @@
-.difm-deck-list { max-width: 1180px; margin-inline: auto; }
+.difm-deck-list { display: grid; align-content: start; gap: var(--space-6); width: 100%; max-width: 1180px; margin-inline: auto; }
 .difm-deck-list > ul {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: var(--space-4); list-style: none; margin: var(--space-5) 0 0; padding: 0;
