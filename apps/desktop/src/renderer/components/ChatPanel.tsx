@@ -200,6 +200,7 @@ function useHistoryView(history: History): History & { overlay: boolean } {
     saved.current = history.open;
     setDrawer(history.open);
   }, [history.open]);
+  useEffect(() => { if (!narrow) setDrawer(false); }, [narrow]);
   return narrow ? { open: drawer, toggle: () => setDrawer((open) => !open), overlay: true } : { ...history, overlay: false };
 }
 
