@@ -11,8 +11,8 @@
   --jini-chat-panel: var(--surface);
   --jini-chat-text: var(--fg);
   --jini-chat-text-strong: var(--fg);
-  --jini-chat-muted: var(--muted);
-  --jini-chat-faint: var(--faint);
+  --jini-chat-muted: var(--fg-2);
+  --jini-chat-faint: var(--muted);
   --jini-chat-border: var(--difm-chat-border);
   --jini-chat-border-soft: var(--difm-chat-border);
   --jini-chat-border-strong: var(--difm-chat-border-strong);
@@ -23,7 +23,7 @@
   --jini-chat-radius: var(--radius);
   --jini-chat-radius-lg: var(--r-lg);
   --jini-chat-popover-shadow: var(--shadow-md);
-  --jini-chat-user-bubble: var(--surface-3);
+  --jini-chat-user-bubble: var(--accent-dim);
   --jini-chat-user-bubble-ink: var(--fg);
   --jini-chat-font-body: var(--font-ui);
   --jini-chat-font-mono: var(--font-mono);
