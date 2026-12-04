@@ -141,7 +141,7 @@
 .difm-page-frame { display: flex; flex: 1; min-width: 0; min-height: 0; flex-direction: column; }
 .difm-main[data-dock-side='left'] { flex-direction: row-reverse; }
 .difm-main[data-dock-side='left'] .difm-chat[data-view='dock'] { border-inline-start: 0; border-inline-end: 1px solid var(--border); }
-.difm-chat[data-view='dock'] { flex-basis: clamp(300px, 34vw, 430px); }
+.difm-chat[data-view='dock'] { flex-basis: clamp(300px, 30.6vw, 387px); }
 .difm-dock-backdrop { display: none; }
 /* Below 760px there is no room beside the page: the assistant dock becomes an overlay drawer (visible X in its header, a backdrop, Escape). */
 @media (max-width: 759px) {
