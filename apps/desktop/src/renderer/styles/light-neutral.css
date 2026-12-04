@@ -1,0 +1,23 @@
+/*
+ * Light mode has no lavender fills. Hover and pressed states are faint neutrals, chips and tiles are white
+ * with a hairline border. The one purple fill is the sidebar's active item (--accent-dim).
+ */
+:root[data-theme='light'] {
+  --surface-3: color-mix(in srgb, var(--jini-surface) 86%, var(--jini-text));
+  --hover-bg: color-mix(in srgb, var(--fg) 4%, transparent);
+  --selected-bg: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+
+/* Chips, pills, badges and tiles: white with a hairline border. */
+:root[data-theme='light'] :is(
+  .jini-plugin-row-glyph, .jini-agent-plugin-row-glyph, .jini-plugin-row-version, .jini-agent-plugin-row-version,
+  .difm-count, .jini-tab-bar-tag, .difm-tab-bar small, .cms-item .soon, .difm-task-status, .difm-sign-badge,
+  .difm-pdfs-badge, .difm-schedule-badge, .difm-notification-status, .difm-folders-label,
+  .difm-folders-status :is([role='status'], [role='alert'])
+) { background: var(--surface); border: var(--border-width) solid var(--border); }
+:root[data-theme='light'] .difm-pdfs-badge[data-tone='accent'] { background: var(--surface); border-color: var(--border-strong); }
+
+/* Cards and notes: white, with the hairline they already have. */
+:root[data-theme='light'] :is(.jini-agent-card, .difm-cli-card, .difm-settings-note, .difm-media-proposal, .difm-overlay-conflict, .difm-calendar-notice) {
+  background: var(--surface); border: var(--border-width) solid var(--border);
+}
