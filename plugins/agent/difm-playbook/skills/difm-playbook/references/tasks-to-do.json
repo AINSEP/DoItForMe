@@ -1,0 +1,6 @@
+{
+  "id": "tasks-to-do",
+  "title": "To-dos / Pendientes",
+  "en": "The built-in type ID is to-do. Use task.list with that type, then use task.get and task.update by exact ID. Title, due date, priority and status are independent. The live-view binding tasks.list serves saved page tables. Use task.list to search interactively.",
+  "es": "El ID del tipo integrado es to-do. Usa task.list con ese tipo y luego task.get y task.update por ID. Título, vencimiento, prioridad y estado son independientes. El enlace tasks.list alimenta tablas de páginas guardadas. Usa task.list para búsqueda interactiva."
+}

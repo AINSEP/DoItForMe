@@ -147,12 +147,35 @@ function safeText(run?: LiveRun) {
   return run.overflow ? 'The reply exceeded the display limit.' : redactSecrets({ input: run.text });
 }
 
+type TraceEvent = { runId: string; event: string; data: unknown };
+export type ObserveEvalEvent = (event: TraceEvent) => void;
+const evalAgentEvents = new Set(['tool_use', 'tool_result', 'thinking_start', 'thinking_delta', 'text_delta', 'status', 'agent_plugins']);
+
+function traceData(event: string, data: unknown) {
+  if (event === 'start' || event === 'end' || event === 'error') return redactData(data);
+  if (event !== 'agent') return;
+  const payload = data as RunAgentPayload;
+  if (!evalAgentEvents.has(payload.type)) return;
+  if (payload.type !== 'tool_result') return redactData(payload);
+  // Decode structured text before redacting credential-named fields. Media never enters the trace.
+  let content: unknown = payload.content;
+  try { content = JSON.parse(payload.content) as unknown; } catch { /* plain text */ }
+  return redactData({ ...payload, content, media: undefined });
+}
+
+function captureEvalEvent(observer: ObserveEvalEvent | undefined, input: TraceEvent) {
+  if (!observer) return;
+  const data = traceData(input.event, input.data);
+  if (data !== undefined) observer({ runId: input.runId, event: input.event, data });
+}
+
 /** The event log returns its persisted projection to both live subscribers and replay consumers. */
-export function bindRunActivity({ eventLog, activity, observeResult, observePhone, observeStartup, forgetStartup }: {
+export function bindRunActivity({ eventLog, activity, observeResult, observePhone, observeStartup, forgetStartup, observeEvalEvent }: {
   eventLog: EventLog; activity: ToolActivity; observeResult: CommandActivity['observeResult'];
   observePhone?: (runId: string, payload: RunAgentPayload) => void;
   observeStartup?: ObserveRunStartup;
   forgetStartup?: (runId: string) => void;
+  observeEvalEvent?: ObserveEvalEvent;
 }) {
   const runs = new Map<string, LiveRun>();
   const textForRun = (runId: string) => safeText(runs.get(runId));
@@ -180,6 +203,7 @@ export function bindRunActivity({ eventLog, activity, observeResult, observePhon
     ...eventLog,
     append: async (input, options) => {
       observeStartup?.(input);
+      captureEvalEvent(observeEvalEvent, input);
       try {
         const saved = await eventLog.append({ ...input, data: scrub(input) as typeof input.data }, options);
         if (input.event === 'end') runs.delete(input.runId);

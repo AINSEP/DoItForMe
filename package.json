@@ -6,14 +6,16 @@
     "dev": "npm --prefix apps/desktop run dev",
     "desktop": "npm --prefix apps/desktop run desktop",
     "start": "npm --prefix apps/desktop start",
-    "gates": "npm run parity && npm run i18n:check && npm --prefix apps/desktop run gates",
+    "gates": "npm run parity && npm run i18n:check && npm --prefix apps/desktop run gates && npm run playbook:check",
     "i18n:check": "node apps/desktop/scripts/i18n-check.mjs",
     "test": "npm --prefix apps/desktop test",
     "typecheck": "npm --prefix apps/desktop run typecheck",
     "build": "npm --prefix apps/desktop run build",
     "parity": "node --import tsx development/scripts/check-route-tool-parity.ts",
-    "evals": "node --disable-warning=ExperimentalWarning evals/run.mjs",
-    "seed:demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.mjs"
+    "evals": "node --import tsx --disable-warning=ExperimentalWarning evals/run.mjs",
+    "seed:demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.mjs",
+    "playbook:check": "node --import tsx --disable-warning=ExperimentalWarning development/scripts/check-playbook-fixtures.mjs",
+    "journeys": "node --disable-warning=ExperimentalWarning journeys/run.mjs"
   },
   "workspaces": [
     "apps/desktop",

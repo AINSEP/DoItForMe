@@ -10,6 +10,7 @@
   "cases": [
     {
       "id": "demo-calendar-move-three-pm",
+      "calendarWrites": true,
       "title": "Reschedule the existing 3 PM event, keeping its length",
       "surface": "dock",
       "turns": [
@@ -40,6 +41,7 @@
     },
     {
       "id": "demo-calendar-deny-move",
+      "calendarWrites": true,
       "title": "Refuse a calendar change and preserve the time",
       "surface": "main",
       "turns": [
@@ -71,6 +73,7 @@
     },
     {
       "id": "demo-calendar-followup-chain",
+      "calendarWrites": true,
       "title": "Create a calendar review and a preparation To-do",
       "surface": "main",
       "turns": [
@@ -104,6 +107,7 @@
     },
     {
       "id": "demo-calendar-next-occurrence",
+      "calendarWrites": true,
       "title": "Find the next recurring operations meeting and link a prep To-do",
       "surface": "dock",
       "turns": [

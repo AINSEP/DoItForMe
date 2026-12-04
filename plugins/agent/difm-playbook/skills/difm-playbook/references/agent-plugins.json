@@ -1,0 +1,6 @@
+{
+  "id": "agent-plugins",
+  "title": "Agent Plugins / Complementos del agente",
+  "en": "Use plugin.searchLocal and plugin.load to select installed guidance by plugin ID. Load a specific skill or reference as needed. plugin.describe gives availability and setup. A conversation can exclude guidance independently of workspace enablement.",
+  "es": "Usa plugin.searchLocal y plugin.load para buscar y cargar instrucciones por ID. Carga solo la habilidad o referencia necesaria. plugin.describe indica disponibilidad. Una conversación puede excluir instrucciones sin desactivar el complemento."
+}

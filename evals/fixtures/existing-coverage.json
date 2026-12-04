@@ -1,0 +1,85 @@
+{
+  "chat": [
+    "chat-overview"
+  ],
+  "work-inbox": [
+    "demo-phone-inbox-open"
+  ],
+  "action-items": [
+    "demo-accept-action-inbox",
+    "demo-deny-action-inbox"
+  ],
+  "calendar": [
+    "demo-calendar-move-three-pm",
+    "demo-calendar-deny-move"
+  ],
+  "schedules": [
+    "demo-schedule-start-pause",
+    "demo-reminder-tomorrow-nine"
+  ],
+  "memory": [
+    "demo-memory-candidate",
+    "demo-memory-then-use"
+  ],
+  "pdfs": [
+    "demo-pdf-fill-access-form",
+    "demo-pdf-split-assembly"
+  ],
+  "office-docs": [
+    "demo-doc-review-save",
+    "demo-compare-policy-docs"
+  ],
+  "office-sheets": [
+    "demo-sheet-empty-totals",
+    "demo-inventory-reorder"
+  ],
+  "slides": [
+    "demo-deck-image-replace",
+    "demo-deck-export-pptx"
+  ],
+  "tasks": [
+    "tasks-open-filtered-board"
+  ],
+  "tasks-to-do": [
+    "demo-todo-multiple-edits",
+    "registry-todo-first-try-main"
+  ],
+  "folders": [
+    "demo-move-five-files",
+    "demo-label-lease-pdfs"
+  ],
+  "library-media": [
+    "media-png-tag-rename",
+    "demo-media-locate-label"
+  ],
+  "library": [
+    "library-rename-tag"
+  ],
+  "design": [
+    "design-landing-screen"
+  ],
+  "views": [
+    "demo-saved-view-pin"
+  ],
+  "playground": [
+    "play-donut-save"
+  ],
+  "agent-plugins": [
+    "aplug-weather"
+  ],
+  "skills": [
+    "skills-create-list"
+  ],
+  "settings": [
+    "settings-spanish-notifications"
+  ],
+  "secrets": [
+    "secrets-save-login"
+  ],
+  "activity": [
+    "activity-recent-changes"
+  ],
+  "trash": [
+    "trash-restore"
+  ]
+}

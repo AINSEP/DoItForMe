@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
+import { CommandRegistry } from '@difm/commands';
 import { createNotes, createSqliteNotesStorage, notesSchemaV1 } from '@difm/notes';
 import { createMemory, createSqliteMemoryStorage, migrateMemory } from '@difm/memory';
 import { createNodePdf } from '@difm/pdf/node';
@@ -11,6 +12,10 @@ import { actionItemsSchemaV1, migrateActionItemKinds } from '../../src/main/acti
 import { createActionReview } from '../../src/main/action-items/review-store.ts';
 import { desktopTaskPluginId, desktopTaskState, todoDefinition } from '../../src/main/action-items/todo.ts';
 import { createAppValues } from '../../src/main/app-values.ts';
+import { createDesignStore } from '../../src/main/design/store.ts';
+import { registerSavedCharts } from '../../src/main/saved-charts.ts';
+import { createToolActivity } from '../../src/main/tool-activity.ts';
+import { userCall, type CommandCaller } from '../../src/main/commands/service.ts';
 import { openDesktopDatabase } from '../../src/main/desktop-database.ts';
 import { startDesktopLibrary } from '../../src/main/library-wiring.ts';
 import { createDocuments } from '../../src/main/notes/documents.ts';
@@ -83,6 +88,7 @@ async function services(userData: string, db: DatabaseSync, file: string) {
   const views = createViewStore({ db, trash, changed });
   return {
     tasks, folders, views, pdf, library,
+    design: createDesignStore({ db, changed, trash }),
     store: bindEmbeddedEditors({ db, store: views, library, files, notes, sheets, changed }),
     saveFile: (name: string, bytes: Uint8Array, tags: string[] = ['demo']) => library.save({
       name, source: 'import', tags, shared: true, stage: (input) => files.stageBytes({ ...input, bytes }),
@@ -220,7 +226,7 @@ function seedDecks({ decks }: Services, imageIds: string[]) {
   }));
 }
 
-async function seedWork({ saveFile, tasks, review, folders }: Services, phone: ReturnType<typeof createPhoneRunStore>, tree: FolderTree, date: DateFor, now: Date) {
+async function seedWork({ saveFile, tasks, review, folders }: Services, phone: ReturnType<typeof createPhoneRunStore>, tree: FolderTree, date: DateFor, now: Date, scanId: string) {
   const priorities = ['high', 'normal', 'low'] as const;
   const statuses: TaskStatus[] = ['new', 'in-progress', 'waiting-on-you', 'done', 'follow-up'];
   for (let index = 0; index < 110; index++) {
@@ -252,6 +258,7 @@ async function seedWork({ saveFile, tasks, review, folders }: Services, phone: R
       channel: 'Moonpool Demo Desk', prompt: `Check the notes for ${title.toLowerCase()} before the next shift.` });
     phone.activity(id, 'Demo relay', 'Sample request received from the fictional Moonpool desk.');
     phone.file(id, minutes.id, minutes.name);
+    if (index === 1) phone.file(id, scanId, 'Moonpool Receiving Scan.pdf');
     phone.finish(id, index === 3 ? 'failed' : 'completed', index === 3 ? 'The training relay was offline.' : 'The handoff notes are attached for the next shift lead.');
   }
 }
@@ -309,6 +316,26 @@ function seedViews({ memory, views }: Services) {
   return { 'Moonpool Desk Queue': live.id, 'East Ramp Readiness': checklist.id };
 }
 
+async function seedStudioAndActivity(db: DatabaseSync, { design, views }: Services) {
+  const title = 'Moonpool Check-in Board';
+  const { id } = design.create({ title });
+  design.screens.add({ boardId: id, title: 'Welcome kiosk', frame: 'tablet', x: 0, y: 0,
+    html: '<main><h1>Welcome to Moonpool</h1><p>Check in at the East Ramp before collecting equipment.</p></main>',
+    css: 'body{font:1.25rem system-ui;background:#f6f3ec;color:#1f2a24}main{max-width:45rem;margin:3rem auto;padding:2rem}' });
+  const removed = design.create({ title: 'Retired Moonpool Kiosk' });
+  design.remove(removed.id, { actor: 'system', turn: 'demo-seed' });
+  const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: changed, approve: async () => false });
+  registerSavedCharts({ db, views, changed, newId: randomUUID }, registry);
+  await registry.invoke('visualization.save', { chart: { title: 'Desk Check-ins by Shift', style: 'bar',
+    series: 'Visitors', rows: [{ name: 'Morning', value: 18 }, { name: 'Afternoon', value: 26 }] } }, userCall());
+
+  const activity = createToolActivity(db);
+  const attempt = activity.begin({ runId: 'demo-review', principal: 'desktop-operator', agent: 'codex',
+    tool: 'design.board.list', source: 'command', input: {}, descriptor: { id: 'design.board.list', readOnly: true } });
+  activity.finish(attempt, 'completed', 24);
+  return { [title]: id };
+}
+
 export async function populateDemoProfile(userData: string, now: Date) {
   const { db, file } = openDesktopDatabase({ userData, name: 'app.db' });
   try {
@@ -321,12 +348,13 @@ export async function populateDemoProfile(userData: string, now: Date) {
     const archiveFiles = await seedArchive(app, tree, date);
     const decks = seedDecks(app, images.map(({ item }) => item.id));
     const chats = openDesktopDatabase({ userData, name: 'chats.db' }).db;
-    try { await seedWork(app, createPhoneRunStore({ db: chats, changed }), tree, date, now); }
+    try { await seedWork(app, createPhoneRunStore({ db: chats, changed }), tree, date, now, pdfs['Moonpool Receiving Scan.pdf']!); }
     finally { chats.close(); }
     await seedSchedules(db, now);
     const views = seedViews(app);
+    const boards = await seedStudioAndActivity(db, app);
     createAppValues({ db }).set({ key: 'workspace-setup-complete', value: true });
     const media = Object.fromEntries(images.map(({ item }) => [item.name, item.id]));
-    return { docs, sheets, pdfs, decks, views, media, archiveFiles };
+    return { docs, sheets, pdfs, decks, views, boards, media, archiveFiles };
   } finally { db.close(); }
 }

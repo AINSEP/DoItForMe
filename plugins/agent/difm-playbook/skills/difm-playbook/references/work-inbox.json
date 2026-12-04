@@ -1,0 +1,6 @@
+{
+  "id": "work-inbox",
+  "title": "Inbox / Bandeja de entrada",
+  "en": "Inbox surfaces tasks awaiting the owner and historical phone requests. Resolve tasks with task.list and task.get. Use phone.list, phone.detail and phone.open for a specific request and its attachments. The phone run ID and its attachment Library IDs identify different records.",
+  "es": "La bandeja muestra tareas pendientes del usuario y solicitudes telefónicas anteriores. Usa task.list y task.get para las tareas, y phone.list, phone.detail y phone.open para las solicitudes y sus adjuntos. El ID de la solicitud y los ID de sus adjuntos identifican registros diferentes."
+}

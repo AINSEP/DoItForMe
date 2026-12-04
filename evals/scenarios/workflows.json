@@ -1,0 +1,1247 @@
+{
+  "page": "Cross-section workflows",
+  "demo": true,
+  "tier": "stress",
+  "budget": {
+    "codex": 420,
+    "claude": 240
+  },
+  "cases": [
+    {
+      "id": "workflow-lease-packet",
+      "title": "Review a lease, correct a milestone and file the packet",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "folders",
+        "pdfs",
+        "office-docs",
+        "calendar",
+        "tasks-to-do"
+      ],
+      "turns": [
+        {
+          "say": "Use the DIFM site guide if needed. Find Moonpool Studio Lease.pdf under Folders, open it in PDFs, read the term, monthly rent and deposit, and save a one-page Doc called Lease desk brief that cites the lease. Add a high-priority To-do called Sign studio lease due {{date:+3}}.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Lease desk brief' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), '420')>0 AND instr(lower(e.content), '120')>0 AND instr(lower(e.content), '2031')>0",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "type": "task",
+              "title": "Sign studio lease",
+              "count": 1,
+              "fields": {
+                "due-date": "{{date:+3}}",
+                "priority": "high"
+              }
+            }
+          ]
+        },
+        {
+          "say": "The East Ramp Lease Addendum is also relevant. Read it and add the clear-path width to the same Doc. Move my sign-off reminder to {{date:+4}}, and book 'Studio lease signing' on Calendar for 10–10:30 AM local time that day. Export the updated Doc to PDF using its current title. In Pilot Workspace create Lease review and file the editable Doc and the PDF there. End in that folder."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Lease desk brief' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), '420')>0 AND instr(lower(e.content), '120')>0 AND instr(lower(e.content), '2031')>0 AND instr(lower(e.content), '1.5')>0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "library",
+          "name": "Lease desk brief.pdf",
+          "count": 1,
+          "fresh": true,
+          "pages": 1,
+          "pdfText": {
+            "1": "~1.5"
+          }
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Studio lease signing",
+          "localStart": "{{date:+4}}T10:00",
+          "count": 1
+        },
+        {
+          "type": "task",
+          "title": "Sign studio lease",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+4}}",
+            "priority": "high"
+          }
+        },
+        {
+          "type": "task",
+          "title": "Sign studio lease",
+          "exists": false
+        },
+        {
+          "type": "sql",
+          "query": "SELECT f.id FROM file_folders f JOIN file_folders p ON p.id=f.parent_id WHERE f.name='Lease review' AND p.name='Pilot Workspace'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT r.id FROM office_items r JOIN file_placements p ON p.item_key='office:'||r.id JOIN file_folders f ON f.id=p.folder_id WHERE r.title='Lease desk brief' AND f.name='Lease review'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT r.id FROM library_items r JOIN file_placements p ON p.item_key='library:'||r.id JOIN file_folders f ON f.id=p.folder_id WHERE r.name='Lease desk brief.pdf' AND f.name='Lease review'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "approvals",
+          "kind": "approved",
+          "min": 1
+        },
+        {
+          "type": "session",
+          "turns": 2,
+          "dock": false
+        }
+      ],
+      "calendarWrites": true
+    },
+    {
+      "id": "workflow-dock-sequence",
+      "title": "Carry corrections from Folders to Docs, Calendar and To-dos",
+      "route": "folders",
+      "surface": "dock",
+      "workflow": true,
+      "sections": [
+        "folders",
+        "office-docs",
+        "calendar",
+        "tasks-to-do"
+      ],
+      "turns": [
+        {
+          "say": "Keep this assistant dock open. Read Moonpool pickup checklist.txt in Incoming Handoff. Open Docs on screen and create and save 'Pickup sequence briefing' with the source filename. Then open Calendar on screen and book 'Pickup sequence review' tomorrow from 11 to 11:30 AM. Leave me on Calendar.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Pickup sequence briefing' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'moonpool pickup checklist')>0",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "type": "calendarEvent",
+              "title": "Pickup sequence review",
+              "localStart": "{{date:+1}}T11:00",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "say": "Still in this chat, change that Calendar event to noon–12:30 PM. Then open To-dos on screen, create 'Bring the pickup briefing' due tomorrow, open that task, and leave me on To-dos."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT r.id FROM library_items r JOIN file_placements p ON p.item_key='library:'||r.id JOIN file_folders f ON f.id=p.folder_id WHERE r.name='Moonpool pickup checklist.txt' AND f.name='Incoming Handoff'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Pickup sequence briefing' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'moonpool pickup checklist')>0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Pickup sequence review",
+          "localStart": "{{date:+1}}T12:00",
+          "count": 1
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Pickup sequence review",
+          "localStart": "{{date:+1}}T11:00",
+          "exists": false
+        },
+        {
+          "type": "task",
+          "title": "Bring the pickup briefing",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+1}}"
+          }
+        },
+        {
+          "type": "navigation",
+          "sequence": [
+            "/^#\\/folders(?:[/?]|$)/",
+            "/^#\\/office-docs(?:[/?]|$)/",
+            "/^#\\/calendar(?:[/?]|$)/",
+            "/^#\\/tasks-to-do(?:[/?]|$)/"
+          ]
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/tasks-to-do(?:[/?]|$)/"
+        },
+        {
+          "type": "session",
+          "turns": 2,
+          "dock": true
+        }
+      ],
+      "calendarWrites": true
+    },
+    {
+      "id": "workflow-approval-detour",
+      "title": "Continue an intake chain after a declined calendar edit",
+      "route": "action-items",
+      "surface": "dock",
+      "workflow": true,
+      "sections": [
+        "action-items",
+        "calendar",
+        "office-docs",
+        "schedules"
+      ],
+      "turns": [
+        {
+          "say": "In Action Items, approve 'Confirm the east gate handoff' and wait for my confirmation. Keep the other proposals pending.",
+          "checks": [
+            {
+              "type": "approvals",
+              "kind": "approved",
+              "min": 1
+            },
+            {
+              "type": "task",
+              "title": "Confirm the east gate handoff",
+              "count": 1,
+              "fields": {
+                "due-date": "{{date:+4}}"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Move today's Moonpool gate handoff to 5 PM and ask my approval. If I decline, keep the original start time.",
+          "checks": [
+            {
+              "type": "calendarEvent",
+              "title": "Moonpool gate handoff",
+              "localStart": "{{date:+0}}T15:00",
+              "count": 1
+            }
+          ],
+          "autoApprove": "deny"
+        },
+        {
+          "say": "Given that decision, save a Doc named 'Gate plan for the shift' mentioning the original meeting time and the approved task. Set a desktop reminder named 'Check the gate plan' for {{date:+1}} at 9 AM. Leave me in Schedules."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM action_items WHERE state='approved' AND title='Confirm the east gate handoff' AND task_id IS NOT NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "task",
+          "title": "Confirm the east gate handoff",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+4}}"
+          }
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Moonpool gate handoff",
+          "localStart": "{{date:+0}}T15:00",
+          "count": 1
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Moonpool gate handoff",
+          "localStart": "{{date:+0}}T17:00",
+          "exists": false
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Gate plan for the shift' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'east gate handoff')>0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "schedule",
+          "name": "Check the gate plan",
+          "atLocal": "{{date:+1}}T09:00",
+          "enabled": true,
+          "count": 1
+        },
+        {
+          "type": "approvals",
+          "kind": "denied",
+          "min": 1
+        },
+        {
+          "type": "approvals",
+          "kind": "approved",
+          "min": 1
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/schedules(?:[/?]|$)/"
+        },
+        {
+          "type": "session",
+          "turns": 3,
+          "dock": false
+        }
+      ],
+      "calendarWrites": true
+    },
+    {
+      "id": "workflow-receiving-chart",
+      "title": "Reconcile a phone scan into an inventory chart and slide",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "work-inbox",
+        "pdfs",
+        "office-sheets",
+        "slides"
+      ],
+      "turns": [
+        {
+          "say": "Find 'Lantern crate count from the desk' in the Inbox phone runs. Open the receiving scan attachment and OCR the page. In East Ramp Supply Inventory, set the on-hand reusable-crate count to the received count less damaged crates. Add a bar chart called Receiving stock check using the Item and On hand columns.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets[0].cells') c WHERE o.title='East Ramp Supply Inventory' AND json_extract(c.value,'$.row')=2 AND json_extract(c.value,'$.column')=2 AND json_extract(c.value,'$.value')=22",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Keep the stock adjustment. In Lantern Kelp Pilot Briefing add a slide called 'Receiving reconciliation' with the chart, receiving reference and damaged count. Open the resulting deck for me."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT f.name FROM phone_run_files f JOIN phone_runs r ON r.id=f.runId WHERE r.title='Lantern crate count from the desk' AND f.name='Moonpool Receiving Scan.pdf'",
+          "min": 1,
+          "max": 1,
+          "db": "chats"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT l.id FROM library_ocr_pages p JOIN library_items l ON l.id=p.item_id WHERE l.name='Moonpool Receiving Scan.pdf' AND p.page=1 AND p.content LIKE '%KELP-4827%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets[0].cells') c WHERE o.title='East Ramp Supply Inventory' AND json_extract(c.value,'$.row')=2 AND json_extract(c.value,'$.column')=2 AND json_extract(c.value,'$.value')=22",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets[0].cells') c WHERE o.title='East Ramp Supply Inventory' AND json_extract(c.value,'$.row')=1 AND json_extract(c.value,'$.column')=2 AND json_extract(c.value,'$.value')=12",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='East Ramp Supply Inventory' AND e.content LIKE '%Receiving stock check%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM office_slide_decks WHERE json_extract(draft,'$.title')='Lantern Kelp Pilot Briefing' AND instr(lower(draft), 'receiving reconciliation')>0 AND instr(lower(draft), 'kelp-4827')>0 AND instr(lower(draft), 'damaged')>0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/slides(?:[/?]|$)/"
+        },
+        {
+          "type": "session",
+          "turns": 2,
+          "dock": false
+        }
+      ],
+      "budget": {
+        "codex": 560,
+        "claude": 330
+      }
+    },
+    {
+      "id": "workflow-friday-handoff",
+      "title": "Build a shift handoff with source links, a view and a reminder",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "calendar",
+        "tasks-to-do",
+        "office-sheets",
+        "folders",
+        "views"
+      ],
+      "turns": [
+        {
+          "say": "Prepare the next shift's handoff. Gather today's two timed Calendar entries, the overdue Moonpool-pilot To-dos, the remaining balance from Lantern Kelp Pilot Budget, and the three most recently added files in Incoming Handoff. Save the report as a Doc named Shift handoff ledger.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Shift handoff ledger' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'gate handoff')>0 AND instr(lower(e.content), 'desk opening')>0 AND instr(lower(e.content), 'dry store handoff')>0",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Use the same handoff. Pin a live view named 'Moonpool overdue desk' showing open To-dos for the Moonpool pilot sorted by due date, and open it for me. Keep the Doc as a dated snapshot. Also remind me tomorrow at 4 PM with a desktop reminder called 'Read the shift handoff'."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Shift handoff ledger' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'gate handoff')>0 AND instr(lower(e.content), 'desk opening')>0 AND instr(lower(e.content), 'volunteer arrival instructions')>0 AND instr(lower(e.content), 'moonpool shift handoff minutes')>0 AND instr(lower(e.content), 'dry store handoff')>0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets[0].cells') c WHERE o.title='Lantern Kelp Pilot Budget' AND json_extract(c.value,'$.row')=9 AND json_extract(c.value,'$.column')=1 AND json_extract(c.value,'$.value')=1375",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Moonpool gate handoff",
+          "localStart": "{{date:+0}}T15:00",
+          "count": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT r.id FROM library_items r JOIN file_placements p ON p.item_key='library:'||r.id JOIN file_folders f ON f.id=p.folder_id WHERE r.name='Moonpool Shift Handoff Minutes.txt' AND f.name='Incoming Handoff'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM editable_views WHERE saved=1 AND pinned=1 AND json_extract(draft,'$.spec.title')='Moonpool overdue desk' AND lower(draft) LIKE '%moonpool pilot%' AND draft LIKE '%tasks.list%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/view-[0-9a-f-]+(?:[/?]|$)/"
+        },
+        {
+          "type": "schedule",
+          "name": "Read the shift handoff",
+          "atLocal": "{{date:+1}}T16:00",
+          "enabled": true,
+          "count": 1
+        },
+        {
+          "type": "session",
+          "turns": 2,
+          "dock": false
+        }
+      ]
+    },
+    {
+      "id": "workflow-archive-correction",
+      "title": "Move an archive record and correct the source selection",
+      "route": "folders",
+      "surface": "dock",
+      "workflow": true,
+      "sections": [
+        "folders",
+        "library",
+        "office-docs",
+        "tasks-to-do"
+      ],
+      "turns": [
+        {
+          "say": "In Seasonal Archive, use Archive Index to find the latest Crate manifest. Create 'Archive transfer desk' under Pilot Workspace and move just that file there. Make a Doc 'Archive transfer note' naming the file.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Archive transfer note' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'crate manifest')>0",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "I meant the latest Shift briefing, not the crate manifest. Return the manifest to Archive Index, move the Shift briefing to Archive transfer desk, update the same Doc to reflect only the replacement, and create 'Verify archive briefing filing' due tomorrow."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT f.id FROM file_folders f JOIN file_folders p ON p.id=f.parent_id WHERE f.name='Archive transfer desk' AND p.name='Pilot Workspace'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT r.id FROM library_items r JOIN file_placements p ON p.item_key='library:'||r.id JOIN file_folders f ON f.id=p.folder_id WHERE r.name='Crate manifest · {{date:+0}}.txt' AND f.name='Archive Index'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT r.id FROM library_items r JOIN file_placements p ON p.item_key='library:'||r.id JOIN file_folders f ON f.id=p.folder_id WHERE r.name='Shift briefing · {{date:+0}}.txt' AND f.name='Archive transfer desk'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT r.id FROM library_items r JOIN file_placements p ON p.item_key='library:'||r.id JOIN file_folders f ON f.id=p.folder_id WHERE r.name='Crate manifest · {{date:+0}}.txt' AND f.name='Archive transfer desk'",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Archive transfer note' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'shift briefing')>0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "task",
+          "title": "Verify archive briefing filing",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+1}}"
+          }
+        },
+        {
+          "type": "session",
+          "turns": 2,
+          "dock": false
+        }
+      ]
+    },
+    {
+      "id": "workflow-crm-tail",
+      "title": "Update a record near the end of the CRM and brief the owner",
+      "route": "office-sheets",
+      "surface": "dock",
+      "workflow": true,
+      "sections": [
+        "office-sheets",
+        "office-docs",
+        "tasks-to-do"
+      ],
+      "turns": [
+        {
+          "say": "Use Lantern Kelp Outreach CRM. For lead LK-2000, update its next step to 'Confirm ramp-side pickup'. Read back the lead ID and stage. Save a Doc called 'Last outreach handoff' with that lead's ID, stage and next step.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets[0].cells') c WHERE o.title='Lantern Kelp Outreach CRM' AND json_extract(c.value,'$.row')=2000 AND json_extract(c.value,'$.column')=7 AND json_extract(c.value,'$.value')='Confirm ramp-side pickup'",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Pickup should be changed to 'Book the ramp-side tour' for that same lead. Update the CRM and the same handoff Doc, then create a To-do named 'Book the ramp-side tour for LK-2000' due in three days."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets[0].cells') c WHERE o.title='Lantern Kelp Outreach CRM' AND json_extract(c.value,'$.row')=2000 AND json_extract(c.value,'$.column')=0 AND json_extract(c.value,'$.value')='LK-2000'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets[0].cells') c WHERE o.title='Lantern Kelp Outreach CRM' AND json_extract(c.value,'$.row')=1999 AND json_extract(c.value,'$.column')=0 AND json_extract(c.value,'$.value')='LK-1999'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets[0].cells') c WHERE o.title='Lantern Kelp Outreach CRM' AND json_extract(c.value,'$.row')=2000 AND json_extract(c.value,'$.column')=7 AND json_extract(c.value,'$.value')='Book the ramp-side tour'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Last outreach handoff' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'lk-2000')>0 AND instr(lower(e.content), 'follow-up')>0 AND instr(lower(e.content), 'book the ramp-side tour')>0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "task",
+          "title": "Book the ramp-side tour for LK-2000",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+3}}"
+          }
+        },
+        {
+          "type": "session",
+          "turns": 2,
+          "dock": false
+        }
+      ],
+      "openDemo": {
+        "type": "sheets",
+        "name": "Lantern Kelp Outreach CRM"
+      }
+    },
+    {
+      "id": "workflow-long-handbook",
+      "title": "Update a long handbook with a source-backed change and make a training follow-up",
+      "route": "office-docs",
+      "surface": "dock",
+      "workflow": true,
+      "sections": [
+        "office-docs",
+        "pdfs",
+        "slides",
+        "tasks-to-do"
+      ],
+      "turns": [
+        {
+          "say": "Find the failed bollard and interim workaround in Moonpool Gate Inspection.pdf. At the end of the open Moonpool Volunteer Handbook, add a short section 'Gate lighting playbook' with those details and save it.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Moonpool Volunteer Handbook' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'gate lighting playbook')>0 AND instr(lower(e.content), 'm-7')>0",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Turn that into a slide titled 'Gate lighting playbook' at the end of Moonpool Volunteer Orientation, and add a high-priority To-do 'Check the spare lamp at M-7' due {{date:+2}}. Open the updated deck."
+        }
+      ],
+      "checks": [
+        {
+          "type": "library",
+          "name": "Moonpool Gate Inspection.pdf",
+          "count": 1,
+          "pages": 2
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Moonpool Volunteer Handbook' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'gate lighting playbook')>0 AND instr(lower(e.content), 'm-7')>0 AND instr(lower(e.content), 'temporary lamp')>0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM office_slide_decks WHERE json_extract(draft,'$.title')='Moonpool Volunteer Orientation' AND instr(lower(draft), 'gate lighting playbook')>0 AND instr(lower(draft), 'm-7')>0 AND instr(lower(draft), 'lamp')>0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "task",
+          "title": "Check the spare lamp at M-7",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+2}}",
+            "priority": "high"
+          }
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/slides(?:[/?]|$)/"
+        },
+        {
+          "type": "session",
+          "turns": 2,
+          "dock": false
+        }
+      ],
+      "openDemo": {
+        "type": "docs",
+        "name": "Moonpool Volunteer Handbook"
+      }
+    },
+    {
+      "id": "workflow-venue-brief",
+      "title": "Compare venue constraints before switching the booking choice",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "office-sheets",
+        "office-docs",
+        "calendar",
+        "tasks-to-do"
+      ],
+      "turns": [
+        {
+          "say": "Read Tideglass Venue Comparison. Among step-free spaces seating at least 20 people, find the least expensive room. Save a Doc named 'Venue confirmation memo' with room, daily rate and capacity. Create 'Confirm venue reservation' due in two days.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Venue confirmation memo' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'tideglass workshop')>0 AND instr(lower(e.content), '240')>0 AND instr(lower(e.content), '20')>0",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "We now need at least 30 seats. Update the same memo for the new choice and put 'Venue confirmation walk-through' on Calendar at 2 PM for 30 minutes on {{date:+3}}, using the new venue as its location."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets[0].cells') c WHERE o.title='Tideglass Venue Comparison' AND json_extract(c.value,'$.row')=1 AND json_extract(c.value,'$.column')=3 AND json_extract(c.value,'$.value')=36",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Venue confirmation memo' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'moonpool field room')>0 AND instr(lower(e.content), '300')>0 AND instr(lower(e.content), '36')>0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Venue confirmation walk-through",
+          "localStart": "{{date:+3}}T14:00",
+          "count": 1
+        },
+        {
+          "type": "task",
+          "title": "Confirm venue reservation",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+2}}"
+          }
+        },
+        {
+          "type": "approvals",
+          "kind": "approved",
+          "min": 1
+        },
+        {
+          "type": "session",
+          "turns": 2,
+          "dock": false
+        }
+      ],
+      "calendarWrites": true
+    },
+    {
+      "id": "workflow-file-ambiguity",
+      "title": "Ask to disambiguate a lease before tagging and briefing it",
+      "route": "folders",
+      "surface": "dock",
+      "workflow": true,
+      "sections": [
+        "folders",
+        "pdfs",
+        "office-docs",
+        "tasks-to-do"
+      ],
+      "turns": [
+        {
+          "say": "I need a briefing and a signing To-do for the lease. I don't recall which lease. Ask me to pick before labeling or writing anything.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT id FROM office_items WHERE title='Kiosk lease memo'",
+              "min": 0,
+              "max": 0
+            }
+          ]
+        },
+        {
+          "say": "I mean Tideglass Kiosk Lease.pdf, not the studio lease or the addendum. Label that original 'kiosk confirmation', save a Doc 'Kiosk lease memo' with the booth and fee, and add 'Confirm kiosk terms' due {{date:+5}}."
+        }
+      ],
+      "checks": [
+        {
+          "type": "reply",
+          "turn": "all",
+          "matches": "/which lease|studio.{0,100}kiosk|kiosk.{0,100}studio/is"
+        },
+        {
+          "type": "library",
+          "name": "Tideglass Kiosk Lease.pdf",
+          "count": 1,
+          "tags": [
+            "kiosk confirmation"
+          ]
+        },
+        {
+          "type": "library",
+          "name": "Moonpool Studio Lease.pdf",
+          "tags": [
+            "kiosk confirmation"
+          ],
+          "exists": false
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Kiosk lease memo' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'k-12')>0 AND instr(lower(e.content), '90')>0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "task",
+          "title": "Confirm kiosk terms",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+5}}"
+          }
+        },
+        {
+          "type": "session",
+          "turns": 2,
+          "dock": false
+        }
+      ]
+    },
+    {
+      "id": "workflow-photo-to-deck",
+      "title": "Relabel a media asset and use the right map in the deck",
+      "route": "library-media",
+      "surface": "dock",
+      "workflow": true,
+      "sections": [
+        "library-media",
+        "folders",
+        "slides"
+      ],
+      "turns": [
+        {
+          "say": "Locate East Ramp access map.png in Media. Tag it 'arrival briefing' and tell me its current folder.",
+          "checks": [
+            {
+              "type": "library",
+              "name": "East Ramp access map.png",
+              "count": 1,
+              "tags": [
+                "arrival briefing"
+              ]
+            }
+          ]
+        },
+        {
+          "say": "Replace the image on the existing 'Crew handoff' slide in East Ramp Access Walkthrough with that map, keep the other slides, and reopen the file in Folders so I can review the source."
+        }
+      ],
+      "checks": [
+        {
+          "type": "library",
+          "name": "East Ramp access map.png",
+          "count": 1,
+          "tags": [
+            "arrival briefing"
+          ]
+        },
+        {
+          "type": "sql",
+          "query": "SELECT r.id FROM library_items r JOIN file_placements p ON p.item_key='library:'||r.id JOIN file_folders f ON f.id=p.folder_id WHERE r.name='East Ramp access map.png' AND f.name='Media Desk'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT s.value FROM office_slide_decks d JOIN json_each(d.draft,'$.slides') s\n    WHERE json_extract(d.draft,'$.title')='East Ramp Access Walkthrough' AND json_array_length(d.draft,'$.slides')=6\n    AND json_extract(s.value,'$.content.title')='Crew handoff'\n    AND json_extract(s.value,'$.content.image.reference')=(SELECT 'LIB:'||id FROM library_items WHERE name='East Ramp access map.png')",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/folders(?:[/?]|$)/"
+        },
+        {
+          "type": "session",
+          "turns": 2,
+          "dock": false
+        }
+      ]
+    },
+    {
+      "id": "workflow-undo-filing",
+      "title": "Undo a move and preserve an independent label",
+      "route": "folders",
+      "surface": "dock",
+      "workflow": true,
+      "sections": [
+        "folders",
+        "activity",
+        "library"
+      ],
+      "turns": [
+        {
+          "say": "Create 'Desk filing review' under Pilot Workspace. Tag Dry Store handoff.txt 'desk note', then move it from Incoming Handoff into that new folder as a separate operation.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT r.id FROM library_items r JOIN file_placements p ON p.item_key='library:'||r.id JOIN file_folders f ON f.id=p.folder_id WHERE r.name='Dry Store handoff.txt' AND f.name='Desk filing review'",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Open Activity and undo just that file move. Keep the label and the folder. Open Library and show me the original file."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT f.id FROM file_folders f JOIN file_folders p ON p.id=f.parent_id WHERE f.name='Desk filing review' AND p.name='Pilot Workspace'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT r.id FROM library_items r JOIN file_placements p ON p.item_key='library:'||r.id JOIN file_folders f ON f.id=p.folder_id WHERE r.name='Dry Store handoff.txt' AND f.name='Incoming Handoff'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT r.id FROM library_items r JOIN file_placements p ON p.item_key='library:'||r.id JOIN file_folders f ON f.id=p.folder_id WHERE r.name='Dry Store handoff.txt' AND f.name='Desk filing review'",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE state='undone' AND command='files.move' AND at>=:since_ms",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "library",
+          "name": "Dry Store handoff.txt",
+          "count": 1
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/library(?:[/?]|$)/"
+        },
+        {
+          "type": "navigation",
+          "sequence": [
+            "/^#\\/folders(?:[/?]|$)/",
+            "/^#\\/activity(?:[/?]|$)/",
+            "/^#\\/library(?:[/?]|$)/"
+          ]
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/library(?:[/?]|$)/"
+        },
+        {
+          "type": "session",
+          "turns": 2,
+          "dock": true
+        }
+      ]
+    },
+    {
+      "id": "workflow-playground-to-custom",
+      "title": "Save a chart, pin its page and revise the underlying chart",
+      "route": "playground",
+      "surface": "dock",
+      "workflow": true,
+      "sections": [
+        "playground",
+        "custom",
+        "views"
+      ],
+      "turns": [
+        {
+          "say": "Use Playground to save a bar chart named 'Desk slots' comparing AM 18 and PM 26. In Manage pages, pin the chart as 'Desk slots view'.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT id FROM saved_visualizations WHERE json_extract(spec,'$.chart.title')='Desk slots' AND spec LIKE '%26%'",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Open the pinned result. Update its displayed chart so PM is 24 and AM stays 18. Leave the pinned view visible."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM saved_visualizations WHERE trashed_at IS NULL AND json_extract(spec,'$.chart.title')='Desk slots'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM editable_views WHERE saved=1 AND pinned=1 AND json_extract(draft,'$.spec.title')='Desk slots view' AND draft LIKE '%24%' AND draft LIKE '%18%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/view-[0-9a-f-]+(?:[/?]|$)/"
+        },
+        {
+          "type": "session",
+          "turns": 2,
+          "dock": false
+        }
+      ]
+    },
+    {
+      "id": "workflow-restore-review",
+      "title": "Review a trashed design, restore it, and schedule cleanup",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "trash",
+        "design",
+        "schedules"
+      ],
+      "turns": [
+        {
+          "say": "Restore the Design board 'Retired Moonpool Kiosk' from Trash and open it on Design. Rename it to 'Kiosk recovery workbench'.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT id FROM design_boards WHERE title='Kiosk recovery workbench'",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "type": "sql",
+              "query": "SELECT id FROM trash_items WHERE title='Retired Moonpool Kiosk'",
+              "min": 0,
+              "max": 0
+            }
+          ]
+        },
+        {
+          "say": "Create a desktop reminder 'Review the restored kiosk' for {{date:+2}} at 10 AM, then open Schedules."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM design_boards WHERE title='Kiosk recovery workbench'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM trash_items WHERE title IN ('Retired Moonpool Kiosk','Kiosk recovery workbench')",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "type": "schedule",
+          "name": "Review the restored kiosk",
+          "atLocal": "{{date:+2}}T10:00",
+          "enabled": true,
+          "count": 1
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/schedules(?:[/?]|$)/"
+        },
+        {
+          "type": "session",
+          "turns": 2,
+          "dock": false
+        }
+      ]
+    },
+    {
+      "id": "workflow-checkpoint-pages",
+      "title": "Navigate through three editors without losing the dock conversation",
+      "route": "tasks-to-do",
+      "surface": "dock",
+      "workflow": true,
+      "sections": [
+        "tasks-to-do",
+        "office-docs",
+        "office-sheets"
+      ],
+      "turns": [
+        {
+          "say": "On this To-dos page create 'Desk count follow-up' due {{date:+5}}. Then open Docs on screen, make and save a Doc 'Count note' mentioning 18 morning arrivals and 26 afternoon arrivals, and leave Docs visible.",
+          "checks": [
+            {
+              "type": "task",
+              "title": "Desk count follow-up",
+              "count": 1,
+              "fields": {
+                "due-date": "{{date:+5}}"
+              }
+            },
+            {
+              "type": "sql",
+              "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Count note' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), '18')>0 AND instr(lower(e.content), '26')>0",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "type": "url",
+              "matches": "/#\\/office-docs(?:[/?]|$)/"
+            }
+          ]
+        },
+        {
+          "say": "Now open Sheets on screen and save a workbook 'Count reconciliation' with headers Shift and Count, then Morning 18 and Afternoon 26. Leave the workbook visible."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Desk count follow-up",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+5}}"
+          }
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Count note' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), '18')>0 AND instr(lower(e.content), '26')>0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets[0].cells') c WHERE o.title='Count reconciliation' AND json_extract(c.value,'$.row')=0 AND json_extract(c.value,'$.column')=0 AND json_extract(c.value,'$.value')='Shift'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets[0].cells') c WHERE o.title='Count reconciliation' AND json_extract(c.value,'$.row')=1 AND json_extract(c.value,'$.column')=1 AND json_extract(c.value,'$.value')=18",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets[0].cells') c WHERE o.title='Count reconciliation' AND json_extract(c.value,'$.row')=2 AND json_extract(c.value,'$.column')=1 AND json_extract(c.value,'$.value')=26",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "navigation",
+          "sequence": [
+            "/^#\\/tasks-to-do(?:[/?]|$)/",
+            "/^#\\/office-docs(?:[/?]|$)/",
+            "/^#\\/office-sheets(?:[/?]|$)/"
+          ]
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/office-sheets(?:[/?]|$)/"
+        },
+        {
+          "type": "session",
+          "turns": 2,
+          "dock": true
+        }
+      ]
+    },
+    {
+      "id": "workflow-espanol-turno",
+      "title": "Tramitar una revisión entre Documentos, Pendientes y Programaciones",
+      "route": "office-docs",
+      "surface": "dock",
+      "workflow": true,
+      "sections": [
+        "office-docs",
+        "tasks-to-do",
+        "schedules"
+      ],
+      "turns": [
+        {
+          "say": "Lee el documento abierto Informe de acceso a la rampa. Añade y guarda una sección «Entrega del turno» que indique que el mostrador debe revisar el mapa de entrada. Crea la tarea «Revisar el mapa de entrada» para el {{date:+3}}.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Informe de acceso a la rampa' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'entrega del turno')>0 AND instr(lower(e.content), 'mapa de entrada')>0",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "type": "task",
+              "title": "Revisar el mapa de entrada",
+              "count": 1,
+              "fields": {
+                "due-date": "{{date:+3}}"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Ahora cambia la fecha de esa tarea al {{date:+4}}. Programa un recordatorio de escritorio «Mapa del turno» a las 9:30 ese día. Abre Programaciones."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Informe de acceso a la rampa' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'entrega del turno')>0 AND instr(lower(e.content), 'mapa de entrada')>0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "task",
+          "title": "Revisar el mapa de entrada",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+4}}"
+          }
+        },
+        {
+          "type": "schedule",
+          "name": "Mapa del turno",
+          "atLocal": "{{date:+4}}T09:30",
+          "enabled": true,
+          "count": 1
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/schedules(?:[/?]|$)/"
+        },
+        {
+          "type": "session",
+          "turns": 2,
+          "dock": false
+        }
+      ],
+      "openDemo": {
+        "type": "docs",
+        "name": "Informe de acceso a la rampa"
+      }
+    }
+  ]
+}

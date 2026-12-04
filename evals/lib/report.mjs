@@ -3,6 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { gapLines } from './trace.mjs';
 
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
 const esc = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
@@ -90,6 +91,13 @@ export async function writeReport({ repo, startedAt, options, tier, attempts, ru
     '',
     ...d.lines,
     '',
+    '## Gap analysis',
+    '',
+    ...attempts.filter(({ status }) => status !== 'skipped').flatMap(({ id, engine, attempt, trace, gaps }) => [
+      `### ${id} · ${engine} · Attempt ${attempt}`, '',
+      ...(trace ? [`Trace: \`${trace}\``, ''] : []),
+      ...gapLines(gaps ?? []), '',
+    ]),
     '## Flaky',
     '',
     ...(rows.some((r) => r.status === 'flaky') ? rows.filter((r) => r.status === 'flaky').map((r) => `- ${r.id} (${r.engine}): ${r.passed}/${r.runs}. ${esc(r.note).slice(0, 300)}`) : ['None.']),

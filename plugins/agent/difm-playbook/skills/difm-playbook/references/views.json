@@ -1,0 +1,6 @@
+{
+  "id": "views",
+  "title": "Views / Vistas",
+  "en": "Use page.list and view.get to resolve a saved view ID and revision. Read the live binding before changing it. Use view.inspect after edits to verify rendered components, rows and binding errors. page.pin manages sidebar placement.",
+  "es": "Usa page.list y view.get para el ID y la revisión. Lee la vinculación antes de editar. Usa view.inspect para comprobar componentes, filas y errores. page.pin controla la ubicación lateral."
+}

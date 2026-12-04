@@ -1,0 +1,6 @@
+{
+  "id": "integrations",
+  "title": "Integrations / Integraciones",
+  "en": "Use integration.list to resolve the integration ID and integration.check to verify readiness. Use integration.add for an MCP server only when the endpoint and transport are known. The owner grants access and enters credentials through the intended secure flow.",
+  "es": "Usa integration.list para el ID e integration.check para verificar disponibilidad. Usa integration.add cuando conozcas la dirección y el transporte MCP. El usuario otorga acceso e introduce credenciales mediante el flujo seguro."
+}

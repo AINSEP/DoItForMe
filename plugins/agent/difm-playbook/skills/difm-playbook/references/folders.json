@@ -1,0 +1,6 @@
+{
+  "id": "folders",
+  "title": "Folders / Carpetas",
+  "en": "files.search and files.list distinguish folder IDs from item keys such as library:<id> or office:<id>. Navigate with files.open or files.locate. Use files.folder.create and files.move to file existing objects. Use files.label.add for labels. Check both the destination and the original folder after a bulk move.",
+  "es": "files.search y files.list distinguen ID de carpeta de claves como library:<id> u office:<id>. Navega con files.open o files.locate. Usa files.folder.create y files.move para archivar objetos existentes, y files.label.add para etiquetas. Comprueba destino y origen después de mover."
+}

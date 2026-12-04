@@ -4,6 +4,7 @@
   "cases": [
     {
       "id": "calendar-create-and-reschedule",
+      "calendarWrites": true,
       "title": "Create and reschedule an all-day Google Calendar event with approval",
       "calendarFixture": true,
       "quick": true,
@@ -21,6 +22,7 @@
     },
     {
       "id": "calendar-refresh-external-edit",
+      "calendarWrites": true,
       "title": "Refresh Calendar after a Google-side rename",
       "calendarFixture": true,
       "turns": [

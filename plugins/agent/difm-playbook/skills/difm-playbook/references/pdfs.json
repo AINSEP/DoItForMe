@@ -1,0 +1,6 @@
+{
+  "id": "pdfs",
+  "title": "PDFs",
+  "en": "Use pdf.list or files.search to resolve the Library ID. Use pdf.open and pdf.view_state for the active page, and pdf.find_text or OCR discovery for scanned content. Read pdf.signing_state before updating positioned fields. Observe page number, normalized coordinates and revision. A human applies their signature. Review the signing state and confirm pdf.finish_signing before reporting a saved copy.",
+  "es": "Resuelve el ID de biblioteca con pdf.list o files.search. Usa pdf.open y pdf.view_state para la página activa, y pdf.find_text u OCR para escaneos. Lee pdf.signing_state antes de colocar campos. Comprueba página, coordenadas y revisión. La persona aplica su firma. Revisa y confirma pdf.finish_signing antes de dar por guardada una copia."
+}

@@ -1,0 +1,12 @@
+---
+name: difm-playbook
+description: Find the relevant workspace page, its commands and its approval rules.
+---
+
+Use `get_page_context` first in the dock. An already-open item normally has a typed ID and a selection or revision. In Chat, identify the item with an inventory or a search. When names collide, compare folders, types and source dates, or ask the owner which one to use.
+
+For product help or a workflow spanning multiple pages, use `plugin.load` with `{"pluginId":"difm-playbook","file":"references/<route>.json"}`. Use the route name from navigation without the record ID. Use `views` for a pinned view and `workflows` for cross-page patterns. The references also contain Spanish guidance. `navigation.list` gives live destinations. For registered actions, use `search_commands` and `describe_command`; use `search_tools` and `describe_tool` for direct tools. Keep each query short.
+
+Use typed commands and verify the resulting records before reporting success. A route change does not imply a write. Read the current revision again after a write or a correction. When a review or approval appears, the owner decides. Continue independent steps after a decline and say what remains pending. Use the requested visible page at the end and check its context.
+
+En el panel lateral, consulta primero `get_page_context`. Para ayuda en español, carga la referencia de la página con `plugin.load`. Comprueba los cambios y respeta las decisiones de aprobación del usuario.

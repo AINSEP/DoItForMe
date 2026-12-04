@@ -47,6 +47,7 @@ export const demoRoutes = {
   sheets: (id) => `office-sheets?id=${id}`,
   pdfs: (id) => `pdfs/${id}`,
   decks: (id) => `slides/${id}`,
+  views: (id) => `view-${id}`,
   media: (id) => `library/${id}`,
 };
 
@@ -78,7 +79,7 @@ export async function loadScenarios({ dir }) {
   for (const file of files) {
     const doc = JSON.parse(await readFile(path.join(dir, file), 'utf8'));
     for (const raw of doc.cases ?? []) {
-      const c = { ...DEFAULTS, page: doc.page, route: doc.route, demo: doc.demo, tier: doc.tier ?? DEFAULTS.tier, ...raw, budget: { ...DEFAULTS.budget, ...doc.budget, ...raw.budget }, file };
+      const c = { ...DEFAULTS, page: doc.page, route: doc.route, demo: doc.demo, holdout: doc.holdout, tier: doc.tier ?? DEFAULTS.tier, ...raw, budget: { ...DEFAULTS.budget, ...doc.budget, ...raw.budget }, file };
       validate({ file, c });
       if (ids.has(c.id)) throw new Error(`Duplicate case id ${c.id}.`);
       ids.add(c.id);
@@ -89,10 +90,11 @@ export async function loadScenarios({ dir }) {
 }
 
 /** Picks the cases for this run and expands them into (case, engine, attempt) runs. */
-export function selectRuns({ cases, page, engine, quick, stress, only, repeat }) {
+export function selectRuns({ cases, page, engine, quick, stress, only, repeat, allTiers = false, holdout = false }) {
   // Tiers: the default and --quick runs use "core" cases; --stress runs only "tier": "stress" cases.
   // --case picks by id from either tier.
-  let picked = only ? cases : cases.filter((c) => c.tier === (stress ? 'stress' : 'core'));
+  let picked = only || allTiers ? cases : cases.filter((c) =>
+    holdout ? c.holdout : !c.holdout && c.tier === (stress ? 'stress' : 'core'));
   if (page) picked = picked.filter((c) => c.page === page || c.file === `${page}.json`);
   // --case id or id:engine (for example todos-create:claude,trash-restore:codex)
   const wanted = only?.map((x) => x.split(':'));

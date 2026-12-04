@@ -1,0 +1,6 @@
+{
+  "id": "custom",
+  "title": "Manage pages / Administrar páginas",
+  "en": "Use page.list, template.search or widget.search to find saved pages and reusable components. Use page.create or page.update, preview with page.preview, then pin with page.pin. Inspect the rendered result with view.inspect. Pinned pages keep their view ID after renaming.",
+  "es": "Usa page.list, template.search o widget.search. Crea o edita con page.create o page.update, previsualiza con page.preview y fija con page.pin. Comprueba el resultado con view.inspect. Las páginas fijadas conservan su ID si cambia el nombre."
+}

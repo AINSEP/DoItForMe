@@ -187,7 +187,11 @@ function OpenViewer({ file, session, editors, back }: { file: OpenFile; session:
   } });
   return <section className="difm-file-viewer" {...(entry.type === 'library' && pageEntity({
     kind: 'library', id: entry.id, revision: null, reference: libraryReference(entry),
-  }, true))}>
+  }, true))} onKeyDown={(event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || inspector === 'hidden') return;
+    event.stopPropagation();
+    choose('hidden');
+  }}>
     <header className="difm-file-viewer-heading">
       <IconButton icon="arrow-left-line" label={t('Back to folder')} onClick={back} />
       <Glyph name={kindIcon(entry.kind)} size={20} />

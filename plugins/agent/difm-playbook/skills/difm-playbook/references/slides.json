@@ -1,0 +1,6 @@
+{
+  "id": "slides",
+  "title": "Slides / Diapositivas",
+  "en": "Deck IDs and slide IDs identify separate objects. Use deck.list, deck.get and deck.open for context. Use deck.add_slide, deck.update_slide or deck.move_slide to change content and order. Read back the deck, then use deck.export for the requested format. Confirm the exported page or slide count when it matters.",
+  "es": "La presentación y las diapositivas tienen ID distintos. Usa deck.list, deck.get y deck.open para el contexto. Usa deck.add_slide, deck.update_slide o deck.move_slide para editar contenido y orden. Verifica y usa deck.export con el formato solicitado. Comprueba el número de páginas o diapositivas si corresponde."
+}

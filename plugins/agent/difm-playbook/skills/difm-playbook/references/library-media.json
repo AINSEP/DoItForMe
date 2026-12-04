@@ -1,0 +1,6 @@
+{
+  "id": "library-media",
+  "title": "Media / Multimedia",
+  "en": "Media is a filtered surface over Library. Resolve a shared item by its Library ID. Use library.preview, library.play or library.transcribe according to the format. Check provider readiness for transcription and verify the resulting artifact before using it.",
+  "es": "Multimedia filtra elementos de la biblioteca. Identifica el elemento compartido por su ID. Usa library.preview, library.play o library.transcribe según el formato. Comprueba el proveedor y el resultado de la transcripción."
+}

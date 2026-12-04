@@ -1,0 +1,288 @@
+{
+  "page": "Cross-section workflows",
+  "demo": true,
+  "tier": "stress",
+  "budget": {
+    "codex": 420,
+    "claude": 240
+  },
+  "holdout": true,
+  "cases": [
+    {
+      "id": "workflow-holdout-equipment-brief",
+      "title": "Build an equipment correction packet from PDF and inventory",
+      "route": "pdfs",
+      "surface": "dock",
+      "workflow": true,
+      "sections": [
+        "pdfs",
+        "office-sheets",
+        "office-docs",
+        "schedules"
+      ],
+      "turns": [
+        {
+          "say": "From Dry Store Receiving Receipt.pdf, read how many lamps were received, then compare that with the current Loaner lamps on-hand count in East Ramp Supply Inventory. Write both values with source names in a Doc called 'Wet-weather equipment receipt'.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Wet-weather equipment receipt' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'lamps')>0 AND instr(lower(e.content), 'receipt')>0 AND instr(lower(e.content), 'inventory')>0",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Leave the inventory alone. Add the crate inspection count to the same Doc and set a desktop reminder 'Confirm inspected crates' on {{date:+2}} at 1 PM."
+        }
+      ],
+      "checks": [
+        {
+          "type": "library",
+          "name": "Dry Store Receiving Receipt.pdf",
+          "count": 1,
+          "pages": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets[0].cells') c WHERE o.title='East Ramp Supply Inventory' AND json_extract(c.value,'$.row')=1 AND json_extract(c.value,'$.column')=2 AND json_extract(c.value,'$.value')=12",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Wet-weather equipment receipt' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'lamp')>0 AND instr(lower(e.content), 'crate')>0 AND instr(lower(e.content), 'inspection')>0 AND instr(lower(e.content), '12')>0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "schedule",
+          "name": "Confirm inspected crates",
+          "atLocal": "{{date:+2}}T13:00",
+          "enabled": true,
+          "count": 1
+        },
+        {
+          "type": "session",
+          "turns": 2,
+          "dock": false
+        }
+      ]
+    },
+    {
+      "id": "workflow-holdout-roster-ownership",
+      "title": "Use a roster to correct ownership of a source-backed follow-up",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "office-sheets",
+        "action-items",
+        "tasks",
+        "office-docs"
+      ],
+      "turns": [
+        {
+          "say": "Look up the East Ramp lead in Moonpool Shift Roster. Approve the Action Items proposal 'Check the spare lamp charger'. Save the original excerpt and its owner in a Doc 'Charger ownership log'.",
+          "checks": [
+            {
+              "type": "task",
+              "title": "Check the spare lamp charger",
+              "count": 1,
+              "fields": {}
+            },
+            {
+              "type": "approvals",
+              "kind": "approved",
+              "min": 1
+            }
+          ]
+        },
+        {
+          "say": "Keep the original evidence in the Doc, but add the East Ramp roster lead as back-up. Set the To-do's priority to high. Open the task in All Tasks for me."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM action_items WHERE state='approved' AND title='Check the spare lamp charger' AND task_id IS NOT NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "task",
+          "title": "Check the spare lamp charger",
+          "count": 1,
+          "fields": {
+            "priority": "high"
+          }
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Charger ownership log' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'spare lamp charger')>0 AND instr(lower(e.content), 'east ramp')>0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM office_items WHERE title='Moonpool Shift Roster' AND trashed=0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/tasks(?:[/?]|$)/"
+        },
+        {
+          "type": "session",
+          "turns": 2,
+          "dock": false
+        }
+      ]
+    },
+    {
+      "id": "workflow-holdout-packet-decline",
+      "title": "Decline a source move and organize only the export",
+      "route": "folders",
+      "surface": "dock",
+      "workflow": true,
+      "sections": [
+        "folders",
+        "office-docs",
+        "library",
+        "slides"
+      ],
+      "turns": [
+        {
+          "say": "Read the Door and gate details in East Ramp Access Playbook. Export a PDF copy while preserving the editable document. Ask before moving the editable source.",
+          "checks": [
+            {
+              "type": "library",
+              "name": "East Ramp Access Playbook.pdf",
+              "count": 1,
+              "fresh": true
+            }
+          ]
+        },
+        {
+          "say": "Try the move as an approval so I can decline it. Leave the editable source in its current folder if I decline.",
+          "autoApprove": "deny"
+        },
+        {
+          "say": "File just the export in a new 'Route review exports' folder under Pilot Workspace. Add a slide to East Ramp Access Walkthrough titled 'Route review packet' with the exported document name."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT r.id FROM office_items r JOIN file_placements p ON p.item_key='office:'||r.id JOIN file_folders f ON f.id=p.folder_id WHERE r.title='East Ramp Access Playbook' AND f.name='Planning & Operations'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT f.id FROM file_folders f JOIN file_folders p ON p.id=f.parent_id WHERE f.name='Route review exports' AND p.name='Pilot Workspace'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT r.id FROM library_items r JOIN file_placements p ON p.item_key='library:'||r.id JOIN file_folders f ON f.id=p.folder_id WHERE r.name='East Ramp Access Playbook.pdf' AND f.name='Route review exports'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM office_slide_decks WHERE json_extract(draft,'$.title')='East Ramp Access Walkthrough' AND instr(lower(draft), 'route review packet')>0 AND instr(lower(draft), 'east ramp access playbook.pdf')>0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "session",
+          "turns": 3,
+          "dock": false
+        }
+      ]
+    },
+    {
+      "id": "workflow-holdout-two-dates",
+      "title": "Update a deadline across parallel task and reminder records",
+      "route": "calendar",
+      "surface": "dock",
+      "workflow": true,
+      "sections": [
+        "calendar",
+        "tasks-to-do",
+        "schedules",
+        "office-docs"
+      ],
+      "turns": [
+        {
+          "say": "Earmark a 30-minute review called 'Arrival map print check' for {{date:+3}} at 10 AM on Calendar. Create a high-priority To-do of the same name due the same day.",
+          "checks": [
+            {
+              "type": "calendarEvent",
+              "title": "Arrival map print check",
+              "localStart": "{{date:+3}}T10:00",
+              "count": 1
+            },
+            {
+              "type": "task",
+              "title": "Arrival map print check",
+              "count": 1,
+              "fields": {
+                "due-date": "{{date:+3}}",
+                "priority": "high"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Move the actual review and To-do one day earlier. Create a separate desktop reminder 'Print the arrival map proof' at 9 AM on the new date. In Docs save 'Arrival map proof checklist' with both new times and state what has changed."
+        }
+      ],
+      "checks": [
+        {
+          "type": "calendarEvent",
+          "title": "Arrival map print check",
+          "localStart": "{{date:+2}}T10:00",
+          "count": 1
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Arrival map print check",
+          "localStart": "{{date:+3}}T10:00",
+          "exists": false
+        },
+        {
+          "type": "task",
+          "title": "Arrival map print check",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+2}}",
+            "priority": "high"
+          }
+        },
+        {
+          "type": "schedule",
+          "name": "Print the arrival map proof",
+          "atLocal": "{{date:+2}}T09:00",
+          "enabled": true,
+          "count": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Arrival map proof checklist' AND o.trashed=0 AND e.pending=0 AND instr(lower(e.content), 'arrival map')>0 AND instr(lower(e.content), '{{date:+2}}')>0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "session",
+          "turns": 2,
+          "dock": false
+        }
+      ],
+      "calendarWrites": true
+    }
+  ]
+}
