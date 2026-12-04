@@ -1,5 +1,6 @@
 import { useT } from '@jini-ai/ui';
 import { useState } from 'react';
+import { IconButton } from '../../../components/IconButton.tsx';
 import type { FormEvent, ReactNode } from 'react';
 import {
   fieldsSchema, maxExtractColumns, maxScanPages, pageRange, tableSchema, type FieldsSchema, type ScanEngine, type ScanRange, type TableSchema,
@@ -13,14 +14,13 @@ export type Prepare = ({ range, ...mode }: { range?: ScanRange } & (
 
 function PageRange({ value, change, pageCount }: { value: RangeInput; change: (value: RangeInput) => void; pageCount: number | null }) {
   const t = useT();
-  return <fieldset className="difm-scan-range">
-    <legend>{t('Page range')} {pageCount !== null && t('({pageCount} total)', { pageCount })}</legend>
+  return <div className="difm-scan-range" role="group" aria-label={t('Page range')}>
     <label>{t('First page')} <input type="number" min="1" max={pageCount ?? 10_000} step="1" placeholder={t('All')}
       value={value.first} onChange={(event) => change({ ...value, first: event.target.value })} /></label>
     <label>{t('Last page')} <input type="number" min="1" max={pageCount ?? 10_000} step="1" placeholder={t('All')}
       value={value.last} onChange={(event) => change({ ...value, last: event.target.value })} /></label>
-    <small>{t('Leave both blank for all available pages. Up to')} {maxScanPages} {t('per run.')}</small>
-  </fieldset>;
+    <small>{pageCount !== null && <>{t('({pageCount} total)', { pageCount })} </>}{t('Leave both blank for all available pages. Up to')} {maxScanPages} {t('per run.')}</small>
+  </div>;
 }
 
 function usePageRange() {
@@ -46,8 +46,8 @@ function useForm() {
   return { error, handle };
 }
 
-export function OcrForm({ pageCount, isPdf, visionEngine, busy, run }: {
-  pageCount: number | null; isPdf: boolean; visionEngine: string | null; busy: boolean;
+export function OcrForm({ pageCount, isPdf, visionEngine, busy, run, children }: {
+  pageCount: number | null; isPdf: boolean; visionEngine: string | null; busy: boolean; children?: ReactNode;
   run: (options: { engine: ScanEngine; range?: ScanRange }) => Promise<void>;
 }) {
   const t = useT();
@@ -55,18 +55,20 @@ export function OcrForm({ pageCount, isPdf, visionEngine, busy, run }: {
   const range = usePageRange();
   const { handle, error } = useForm();
   const submit = handle(() => run({ engine, range: range.read() }));
-  return <form onSubmit={submit} className="difm-scan-form">
-    <fieldset disabled={busy} className="difm-scan-form">
-      <legend>{t('Recognize text')}</legend>
+  return <form onSubmit={submit} className="difm-scan-form" aria-label={t('Recognize text')}>
+    <fieldset disabled={busy} className="difm-scan-plain">
       <label>{t('OCR engine')} <select value={engine} onChange={(event) => setEngine(event.target.value as ScanEngine)}>
         <option value="local">{t('Local OCR (English)')}</option>
         <option value="vision" disabled={!visionEngine}>{visionEngine ? t('Selected engine ({visionEngine})', { visionEngine }) : t('Vision engine unavailable')}</option>
       </select></label>
       {engine === 'vision' && visionEngine && <small>{t('Run OCR sends the selected page images to')} {visionEngine} {t('for transcription.')}</small>}
       {isPdf && <PageRange {...range} pageCount={pageCount} />}
-      <div><button className="difm-button is-primary" disabled={engine === 'vision' && !visionEngine}>{t('Run OCR')}</button></div>
     </fieldset>
     {error && <p role="alert">{error}</p>}
+    <footer className="difm-scan-actions">
+      {children}
+      <button className="difm-button is-primary" disabled={busy || (engine === 'vision' && !visionEngine)}>{t('Run OCR')}</button>
+    </footer>
   </form>;
 }
 
@@ -79,8 +81,11 @@ function FieldDefinition({ field, index, mode, remove, change }: {
 }) {
   const t = useT();
   const isField = mode === 'fields';
-  return <fieldset className="difm-scan-column">
-    <legend>{isField ? t('Field') : t('Column')} {index + 1}</legend>
+  const label = (isField ? t('Field') : t('Column')) + ' ' + (index + 1);
+  return <div className="difm-scan-column" role="group" aria-label={label}>
+    <div className="difm-scan-column-head"><strong>{label}</strong>
+      {remove && <IconButton icon="delete-bin-line" label={t('Remove') + ' ' + (isField ? t('field') : t('column'))} onClick={remove} />}
+    </div>
     <label>{t('Name')} <input required maxLength={100} value={field.name} onChange={(event) => change({ ...field, name: event.target.value })} /></label>
     <label>{t('Type')} <select value={field.type} onChange={(event) => change({ ...field, type: event.target.value as FieldInput['type'] })}>
       {['text', 'number', 'boolean', 'date'].map((type) => <option key={type} value={type}>{type}</option>)}
@@ -88,11 +93,10 @@ function FieldDefinition({ field, index, mode, remove, change }: {
     {isField && <label>{t('Find value by')} <select value={field.locate} onChange={(event) => change({ ...field, locate: event.target.value as FieldInput['locate'] })}>
       <option value="label">{t('Printed label')}</option><option value="firstLine">{t('First line')}</option>
     </select></label>}
-    {(!isField || field.locate === 'label') && <label>{isField ? t('Alternate labels') : t('Alternate headers')}
+    {(!isField || field.locate === 'label') && <label className="difm-scan-wide">{isField ? t('Alternate labels') : t('Alternate headers')}
       <input maxLength={820} placeholder={t('Separate with commas')} value={field.labels} onChange={(event) => change({ ...field, labels: event.target.value })} />
     </label>}
-    {remove && <div><button type="button" className="difm-button" onClick={remove}>{t('Remove')} {isField ? t('field') : t('column')}</button></div>}
-  </fieldset>;
+  </div>;
 }
 
 function useDefinitions() {
@@ -126,9 +130,8 @@ export function ExtractForm({ pageCount, isPdf, busy, run, children }: {
   const { error, handle } = useForm();
   const submit = handle(() => run({ ...extractDefinition({ mode, fields, infer, stop }), range: range.read() }));
   const showFields = mode === 'fields' || !infer;
-  return <form onSubmit={submit} className="difm-scan-form">
-    <fieldset disabled={busy} className="difm-scan-form">
-      <legend>{t('Extract data')}</legend>
+  return <form onSubmit={submit} className="difm-scan-form" aria-label={t('Extract data')}>
+    <fieldset disabled={busy} className="difm-scan-plain">
       <label>{t('Extraction')} <select value={mode} onChange={(event) => setMode(event.target.value as typeof mode)}>
         <option value="fields">{t('Fields (one row)')}</option><option value="table">{t('Table (many rows)')}</option>
       </select></label>
@@ -139,14 +142,14 @@ export function ExtractForm({ pageCount, isPdf, busy, run, children }: {
       </>}
       {showFields && fields.map((field, index) => <FieldDefinition key={field.key} field={field} index={index} mode={mode}
         change={change} remove={fields.length > 1 ? () => remove(field.key) : undefined} />)}
-      <div className="difm-scan-buttons">
-        {showFields && <button type="button" className="difm-button" disabled={fields.length >= maxExtractColumns} onClick={add}>
-          {t('Add')} {mode === 'fields' ? t('field') : t('column')}
-        </button>}
-        <button className="difm-button is-primary">{t('Prepare review')}</button>
-        {children}
-      </div>
+      {showFields && <div><button type="button" className="difm-button" disabled={fields.length >= maxExtractColumns} onClick={add}>
+        {t('Add')} {mode === 'fields' ? t('field') : t('column')}
+      </button></div>}
     </fieldset>
     {error && <p role="alert">{error}</p>}
+    <footer className="difm-scan-actions">
+      {children}
+      <button className="difm-button is-primary" disabled={busy}>{t('Prepare review')}</button>
+    </footer>
   </form>;
 }

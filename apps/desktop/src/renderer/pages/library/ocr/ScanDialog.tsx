@@ -1,5 +1,7 @@
 import { useT } from '@jini-ai/ui';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { TabBar } from '@jini-ai/ui/tab-strip';
+import { useCallback, useState } from 'react';
+import { WorkspaceDialog } from '../../../components/WorkspaceDialog.tsx';
 import type { LibraryItem } from '@difm/library';
 import type { LibraryBridge } from '../../../../contracts/library.ts';
 import type { ExtractReview, ExtractState, ReviewSubmission, ScanEngine, ScanRange } from '../../../../contracts/ocr.ts';
@@ -38,16 +40,20 @@ function setupActions({ item, library, action, show }: ItemPorts & { action: Act
 
 function ScanSetup({ item, library, action, show, state }: ItemPorts & { action: Action; show: (view: View) => void; state: ExtractState }) {
   const t = useT();
+  const [tab, setTab] = useState<'ocr' | 'extract'>('ocr');
   const { run, prepare } = setupActions({ item, library, action, show });
   const isPdf = item.mime === supportedPdf;
   const { pageCount, pages, review, sheetId, visionEngine } = state;
-  return <div className="difm-scan-split">
-    <section className="difm-scan-form">
-      <OcrForm isPdf={isPdf} pageCount={pageCount} visionEngine={visionEngine} run={run} busy={action.busy} />
-      {pages.length > 0 && <button type="button" className="difm-button" disabled={action.busy}
+  const hasText = pages.length > 0;
+  const active = hasText ? tab : 'ocr';
+  return <div className="difm-scan-setup">
+    {hasText && <TabBar tabs={[{ id: 'ocr', label: t('Recognize text') }, { id: 'extract', label: t('Extract data') }]} activeId={active}
+      ariaLabel={t('Scan & extract')} onChange={(id) => setTab(id as typeof tab)} />}
+    {active === 'ocr' && <OcrForm isPdf={isPdf} pageCount={pageCount} visionEngine={visionEngine} run={run} busy={action.busy}>
+      {hasText && <button type="button" className="difm-button" disabled={action.busy}
         onClick={() => show({ mode: 'text' })}>{t('View recognized pages (')}{pages.length})</button>}
-    </section>
-    {pages.length > 0 && <ExtractForm isPdf={isPdf} pageCount={pageCount} run={prepare} busy={action.busy}>
+    </OcrForm>}
+    {active === 'extract' && <ExtractForm isPdf={isPdf} pageCount={pageCount} run={prepare} busy={action.busy}>
       {review && !sheetId && <button type="button" className="difm-button" onClick={() => show({ mode: 'review', review })}>{t('Open latest review')}</button>}
       {sheetId && <a href={`#/library/${sheetId}`}>{t('Open saved Sheet')}</a>}
     </ExtractForm>}
@@ -83,24 +89,20 @@ function ScanStatus({ action, view }: { action: Action; view: View }) {
 
 export function ScanDialog({ item, library, onClose }: ItemPorts & { onClose: () => void }) {
   const t = useT();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const title = useId();
   const action = useLibraryAction();
   const [view, show] = useState<View>({ mode: 'setup' });
   const read = useCallback(() => library.request({ type: 'ocr-state', id: item.id }), [library, item.id]);
   const result = useLibraryQuery({ bridge: library, read });
-  useEffect(() => { dialog.current?.showModal(); }, []);
-  return <dialog ref={dialog} className="difm-library-dialog difm-scan-dialog" aria-labelledby={title}
-    onClose={(event) => { event.stopPropagation(); onClose(); }}
-    onCancel={(event) => { if (action.busy) event.preventDefault(); }}>
-    <header>
-      <div><h2 id={title}>{t('Scan & extract')}</h2><p>{item.name}</p></div>
-      <button className="difm-button" disabled={action.busy} onClick={() => dialog.current?.close()}>{t('Close')}</button>
-    </header>
-    {view.mode !== 'setup' && <button className="difm-button" disabled={action.busy} onClick={() => show({ mode: 'setup' })}>{t('Back to scan setup')}</button>}
-    {result?.error && <p role="alert">{result.error}</p>}
-    {!result && <p role="status">{t('Loading scan settings…')}</p>}
-    {result?.data && <ScanContent item={item} library={library} state={result.data} action={action} view={view} show={show} />}
-    <ScanStatus action={action} view={view} />
-  </dialog>;
+  return <WorkspaceDialog title={t('Scan & extract')} size={view.mode === 'setup' ? 'medium' : 'large'} pending={action.busy} onClose={onClose}>
+    <div className="difm-dialog-layout difm-scan-layout">
+      <div className="difm-dialog-body difm-scan-body">
+        <p className="difm-scan-file">{item.name}</p>
+        {view.mode !== 'setup' && <button type="button" className="difm-button" disabled={action.busy} onClick={() => show({ mode: 'setup' })}>{t('Back to scan setup')}</button>}
+        {result?.error && <p role="alert">{result.error}</p>}
+        {!result && <p role="status">{t('Loading scan settings…')}</p>}
+        {result?.data && <ScanContent item={item} library={library} state={result.data} action={action} view={view} show={show} />}
+        <ScanStatus action={action} view={view} />
+      </div>
+    </div>
+  </WorkspaceDialog>;
 }

@@ -16,8 +16,8 @@ function ReviewCell({ cell, column, decision, onChange, focus, onFocus }: {
   const t = useT();
   const valid = !cell.truncated && readExtractValue({ raw: cell.raw, type: column.type }) !== null;
   const source = cell.source;
-  return <fieldset className="difm-scan-cell">
-    <legend>{column.name} <small>{column.type}</small></legend>
+  return <div className="difm-scan-cell" role="group" aria-label={column.name}>
+    <strong>{column.name} <small>{column.type}</small></strong>
     <p className="difm-scan-value">{cell.raw || t('No value found')}{cell.truncated && t('… (edit or reject this long value)')}</p>
     <div className="difm-scan-buttons">
       {source && <button type="button" className="difm-button" aria-pressed={focus} onClick={() => onFocus(source)}>
@@ -35,7 +35,7 @@ function ReviewCell({ cell, column, decision, onChange, focus, onFocus }: {
         aria-invalid={readExtractValue({ raw: decision.value, type: column.type }) === null}
         onChange={(event) => onChange({ action: 'edit', value: event.target.value })} />
     </label>}
-  </fieldset>;
+  </div>;
 }
 
 function useReview({ review }: { review: ExtractReview }) {
@@ -85,18 +85,18 @@ export function ScanReview({ library, id, review, defaultName, save, busy, sheet
   return <div className="difm-scan-split">
     <ScanPreview library={library} id={id} pages={review.pages} page={state.page} select={state.selectPage} region={state.region?.source} />
     <form className="difm-scan-form" onSubmit={(event) => { event.preventDefault(); submit(); }}>
-      <fieldset className="difm-scan-form" disabled={busy || Boolean(sheetId)}>
-        <legend>{t('Review extracted data')}</legend>
+      <fieldset className="difm-scan-plain" disabled={busy || Boolean(sheetId)}>
+        <h3 className="difm-scan-heading">{t('Review extracted data')}</h3>
         <RowChoice rows={review.rows.length} row={state.row} select={state.selectRow} />
         {review.rows[state.row]?.map((cell, index) => <ReviewCell key={review.columns[index]!.name} cell={cell} column={review.columns[index]!}
           decision={state.decisions[state.row]![index]} onChange={(decision) => state.setDecision(index, decision)}
           focus={state.region?.column === index} onFocus={(source) => state.focus(index, source)} />)}
         <label>{t('Sheet name')} <input required maxLength={210} value={name} onChange={(event) => setName(event.target.value)} /></label>
-        {!sheetId && <div className="difm-scan-buttons">
-          <button className="difm-button is-primary" disabled={!canSave}>{t('Save as Sheet')}</button>
-          <span role="status">{reviewed} {t('of')} {count} {t('fields reviewed')}</span>
-        </div>}
       </fieldset>
+      {!sheetId && <footer className="difm-scan-actions">
+        <span role="status" className="difm-scan-progress">{reviewed} {t('of')} {count} {t('fields reviewed')}</span>
+        <button className="difm-button is-primary" disabled={!canSave || busy}>{t('Save as Sheet')}</button>
+      </footer>}
       {sheetId && <a href={`#/library/${sheetId}`}>{t('Open saved Sheet')}</a>}
     </form>
   </div>;
