@@ -1,0 +1,6 @@
+{
+  "id": "skills",
+  "title": "Skills / Habilidades",
+  "en": "Use skill.catalog or skill.search to discover skill IDs and their sources. Read with skill.fileRead. Use skill.create or skill.import to add one and verify that it is enabled and discoverable.",
+  "es": "Usa skill.catalog o skill.search para encontrar ID y fuentes. Lee con skill.fileRead. Usa skill.create o skill.import y comprueba la activación y la búsqueda."
+}

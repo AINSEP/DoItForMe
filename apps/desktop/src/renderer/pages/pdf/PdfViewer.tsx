@@ -168,6 +168,7 @@ function PdfPages({ doc, view, searchable, overlay, bridge, id, revision, signin
   return <div className="difm-pdf-viewer" {...pageEntity({ kind: 'pdf', id, page, revision: revision ?? null, reference: 'PDF:' + id }, true)}
     {...pageTab(view.state.panel)} onKeyDown={(event) => {
     if (event.key === 'Escape' && findOpen) {
+      event.stopPropagation();
       view.change({ findOpen: false });
       findButton.current?.focus();
     }

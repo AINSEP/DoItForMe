@@ -1,0 +1,6 @@
+{
+  "id": "office-sheets",
+  "title": "Sheets / Hojas de cálculo",
+  "en": "Resolve the workbook and sheet tab before reading or writing A1 ranges. Use sheet.listLocal, sheet.openLocal and sheet.read_range. Search for range edits, formulas and charts. For a large workbook, bound the lookup by range or query and verify formulas and adjacent cells after changes.",
+  "es": "Identifica el libro y la pestaña antes de usar un rango A1. Usa sheet.listLocal, sheet.openLocal y sheet.read_range. Busca edición de rangos, fórmulas y gráficos. En un libro grande, acota la consulta y verifica fórmulas y celdas adyacentes después de editar."
+}

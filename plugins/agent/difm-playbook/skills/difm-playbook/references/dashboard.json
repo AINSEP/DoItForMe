@@ -1,0 +1,6 @@
+{
+  "id": "dashboard",
+  "title": "Dashboard / Panel principal",
+  "en": "Use dashboard.get to read the live overview and dashboard.open to show it. A row provides its kind, typed ID and destination link. It can point to a task, event, notification, approval, schedule run or signing draft. Follow the link or action for that resource and read its current state before changing it.",
+  "es": "Usa dashboard.get para consultar el resumen en vivo y dashboard.open para mostrarlo. Cada fila incluye el tipo, el ID y el enlace de destino. Puede apuntar a una tarea, evento, notificación, aprobación, ejecución programada o borrador de firma. Consulta el estado actual del recurso antes de modificarlo."
+}

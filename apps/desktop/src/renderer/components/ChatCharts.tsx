@@ -129,7 +129,9 @@ function CartesianPlot({ chart, width, compact }: { chart: Chart; width: number;
       axisLine={{ stroke: 'var(--border-strong)' }}
       tick={({ x, y, payload }) =>
         <CategoryTick x={Number(x)} y={Number(y)} lines={labelLines(String(payload.value), size.slot - 8)} />} />
-    <YAxis width={size.yAxis} unit={unit} domain={['auto', 'auto']} tick={axis} tickLine={false} axisLine={false}
+    <YAxis width={size.yAxis} unit={unit}
+      domain={style === 'bar' ? [(minimum) => Math.min(0, minimum), (maximum) => Math.max(0, maximum)] : ['auto', 'auto']}
+      tick={axis} tickLine={false} axisLine={false}
       tickFormatter={(value: number) => number(value, { notation: 'compact', maximumFractionDigits: 1 })} />
     <Tooltip formatter={(value) => typeof value === 'number' ? displayValue(value, locale, unit) : String(value ?? '')} cursor={cursor} contentStyle={tooltip} labelStyle={{ color: 'var(--fg)' }} itemStyle={{ color: 'var(--fg)' }} />
   </>;

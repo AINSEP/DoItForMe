@@ -1,0 +1,6 @@
+{
+  "id": "tasks",
+  "title": "All Tasks / Todas las tareas",
+  "en": "Use task.types, task.list and task.get for type IDs, task IDs and supported fields. task.context identifies the visible filter or selection. Use task.create, task.update and task.open. Reload the record to verify. A task in review may require taskRun.review before it can continue.",
+  "es": "Usa task.types, task.list y task.get para ID y campos compatibles. task.context identifica el filtro o la selección visible. Usa task.create, task.update y task.open. Vuelve a leer el registro. Una tarea en revisión puede requerir taskRun.review."
+}

@@ -40,6 +40,7 @@ const OUTCOME = {
       && (!check.end || textMatch(check.end, event.end?.date ?? event.end?.dateTime))
       && (!check.localStart || localTime(event.start?.dateTime) === check.localStart)
       && (!check.localEnd || localTime(event.end?.dateTime) === check.localEnd)
+      && (!check.location || textMatch(check.location, event.location))
       && event.status !== 'cancelled');
     return { pass: countOk({ n: matches.length, check }), detail: `${matches.length} matching fake provider events` };
   },
@@ -178,7 +179,7 @@ async function viewCheck({ page, check }) {
     detail: `Task tables: ${JSON.stringify(data.taskTables)}. Binding errors: ${JSON.stringify(data.bindingErrors)}.` };
 }
 
-export async function runChecks({ c, page, dataDir, since, replies, shots, approvals, url, judgeEngine, log }) {
+export async function runChecks({ c, page, dataDir, since, replies = [], shots = [], approvals = [], url, judgeEngine, log, routes = [] }) {
   const results = [];
   for (const check of c.checks) {
     const name = `${check.type}${check.name ? `:${check.name}` : ''}`;
@@ -194,6 +195,18 @@ export async function runChecks({ c, page, dataDir, since, replies, shots, appro
         const locator = page.locator(check.selector).filter({ hasText: check.text }).first();
         await locator.waitFor({ state: 'visible', timeout: 5000 });
         r = { pass: true, detail: `Visible text includes ${check.text}` };
+      } else if (check.type === 'navigation') {
+        let matched = 0;
+        for (const [index, { hash, actor }] of routes.entries()) {
+          if ((index === 0 || actor === 'assistant') && textMatch(check.sequence[matched], hash)) matched++;
+        }
+        r = { pass: matched === check.sequence.length, detail: `Matched ${matched}/${check.sequence.length}: ${routes.map(({ hash }) => hash).join(' → ')}` };
+      } else if (check.type === 'session') {
+        const rows = query({ dataDir, db: 'chats', sql: "SELECT conversation_id FROM ai_chat_messages WHERE role = 'user' AND created_at >= ?", params: [since] });
+        const unique = new Set(rows.map(({ conversation_id }) => conversation_id));
+        const dock = !check.dock || await page.locator('section.difm-chat[data-view=dock]').isVisible();
+        r = { pass: unique.size === 1 && rows.length === check.turns && dock,
+          detail: `${rows.length} prompt(s) in ${unique.size} conversation(s); dock visible when required: ${dock}` };
       } else if (check.type === 'url') r = { pass: textMatch(check.matches, url ?? ''), detail: `page at the end: ${url}` };
       else if (check.type === 'approvals') {
         const n = approvals.filter((a) => check.kind ? a.kind === check.kind : a.kind !== 'password').length;

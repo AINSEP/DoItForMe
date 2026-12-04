@@ -1,0 +1,6 @@
+{
+  "id": "workflows",
+  "title": "Cross-page workflows / Flujos entre páginas",
+  "en": "For document packets, locate the source, read it, write the editable artifact, handle review, export, then locate and file the export. For incoming requests, resolve source attachments before OCR, verify the extracted values in the destination workbook and then update dependent charts or slides. For handoffs, read the calendar range, open tasks and other sources separately, build the summary, verify any live view bindings and check reminder timezone. For a correction, compare the current saved state with the new instruction and amend only the affected records. A declined card leaves its action pending or cancelled. Continue independent work and recheck the records and final visible route.",
+  "es": "Para preparar un paquete, localiza y lee la fuente, crea el documento editable, gestiona la revisión, exporta y archiva. Para solicitudes, identifica adjuntos antes del OCR, verifica valores en el libro y luego actualiza gráficos o diapositivas. Para un traspaso, lee calendario, tareas y otras fuentes, redacta el resumen, verifica las vinculaciones y comprueba la zona horaria del recordatorio. Al corregir, compara el estado guardado y cambia solo lo afectado. Si se rechaza una tarjeta, continúa las acciones independientes y comprueba los registros y la ruta final."
+}

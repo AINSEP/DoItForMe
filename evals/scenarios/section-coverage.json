@@ -1,0 +1,787 @@
+{
+  "page": "Sidebar coverage",
+  "demo": true,
+  "tier": "stress",
+  "cases": [
+    {
+      "id": "coverage-chat-dock",
+      "title": "chat from dock",
+      "coverage": [
+        "chat"
+      ],
+      "route": "folders",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Open the main Chat page so I can continue this conversation there."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/chat(?:[/?]|$)/"
+        }
+      ]
+    },
+    {
+      "id": "coverage-work-inbox-dock",
+      "title": "work-inbox from dock",
+      "coverage": [
+        "work-inbox"
+      ],
+      "route": "work-inbox",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Open the phone Inbox request 'Moonpool route question' and show the attached handoff minutes."
+        }
+      ],
+      "checks": [
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "Moonpool Shift Handoff Minutes.txt"
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/work-inbox(?:[/?]|$)/"
+        }
+      ]
+    },
+    {
+      "id": "coverage-tasks-main",
+      "title": "tasks from main",
+      "coverage": [
+        "tasks"
+      ],
+      "route": "tasks",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "In All Tasks, open the task 'Record the access plan for Moonpool pilot'. Show its source evidence on screen."
+        }
+      ],
+      "checks": [
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "Record the access plan for Moonpool pilot"
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/tasks(?:[/?]|$)/"
+        }
+      ]
+    },
+    {
+      "id": "coverage-library-main",
+      "title": "library from main",
+      "coverage": [
+        "library"
+      ],
+      "route": "library",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "In Library find Moonpool pickup checklist.txt and open the actual file so I can read it."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/library/[0-9a-f-]+(?:[/?]|$)/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "Move into the packet"
+        }
+      ]
+    },
+    {
+      "id": "coverage-design-main",
+      "title": "design from main",
+      "coverage": [
+        "design"
+      ],
+      "route": "design",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "In Design open Moonpool Check-in Board and show its seeded Welcome kiosk design."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/design(?:[/?]|$)/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "Welcome kiosk"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT s.id FROM design_screens s JOIN design_boards b ON b.id=s.board_id WHERE b.title='Moonpool Check-in Board' AND s.title='Welcome kiosk'",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "coverage-views-dock",
+      "title": "views from dock",
+      "coverage": [
+        "views"
+      ],
+      "route": "views",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "From Views, open the saved East Ramp Readiness checklist without pinning it."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/views(?:[/?]|$)/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "Print the large-type arrival map"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM editable_views WHERE saved=1 AND pinned=0 AND json_extract(draft,'$.spec.title')='East Ramp Readiness'",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "coverage-custom-dock",
+      "title": "custom from dock",
+      "coverage": [
+        "custom"
+      ],
+      "route": "custom",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "In Manage pages, pin my saved East Ramp Readiness checklist. Open Manage pages so I can check the change."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/custom(?:[/?]|$)/"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM editable_views WHERE saved=1 AND pinned=1 AND json_extract(draft,'$.spec.title')='East Ramp Readiness'",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "coverage-custom-main",
+      "title": "custom from main",
+      "coverage": [
+        "custom"
+      ],
+      "route": "custom",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "In Manage pages, pin my saved East Ramp Readiness checklist. Open Manage pages so I can check the change."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/custom(?:[/?]|$)/"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM editable_views WHERE saved=1 AND pinned=1 AND json_extract(draft,'$.spec.title')='East Ramp Readiness'",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "coverage-playground-main",
+      "title": "playground from main",
+      "coverage": [
+        "playground"
+      ],
+      "route": "playground",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "In Playground create and save a bar chart named 'Desk time slots' from 9 AM with 18 and 3 PM with 26. Open Playground."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/playground(?:[/?]|$)/"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM saved_visualizations WHERE json_extract(spec,'$.chart.title')='Desk time slots' AND spec LIKE '%26%' AND spec LIKE '%18%'",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "coverage-plugins-dock",
+      "title": "plugins from dock",
+      "coverage": [
+        "plugins"
+      ],
+      "route": "plugins",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Open the Plugins catalog and verify Action Items is installed and enabled."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/plugins(?:[/?]|$)/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "Action Items"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM plugin_installs WHERE id='action-items' AND enabled=1",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "coverage-plugins-main",
+      "title": "plugins from main",
+      "coverage": [
+        "plugins"
+      ],
+      "route": "plugins",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Open the Plugins catalog and verify Action Items is installed and enabled."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/plugins(?:[/?]|$)/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "Action Items"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM plugin_installs WHERE id='action-items' AND enabled=1",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "coverage-agent-plugins-main",
+      "title": "agent-plugins from main",
+      "coverage": [
+        "agent-plugins"
+      ],
+      "route": "agent-plugins",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Find How Do It For Me works in Agent Plugins, read its Docs reference, explain how reviewable edits are handled, and open Agent Plugins."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/agent-plugins(?:[/?]|$)/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "How Do It For Me works"
+        },
+        {
+          "type": "reply",
+          "matches": "/accept|review|suggestion/i"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM plugin_installs WHERE id='difm-playbook' AND enabled=1",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "coverage-skills-main",
+      "title": "skills from main",
+      "coverage": [
+        "skills"
+      ],
+      "route": "skills",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Find the meeting-action-items skill in Skills, explain its intended source, and open Skills."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/skills(?:[/?]|$)/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "meeting-action-items"
+        },
+        {
+          "type": "reply",
+          "matches": "/meeting|transcript/i"
+        }
+      ]
+    },
+    {
+      "id": "coverage-integrations-dock",
+      "title": "integrations from dock",
+      "coverage": [
+        "integrations"
+      ],
+      "route": "integrations",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Open Integrations and check if any external MCP servers are configured."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/integrations(?:[/?]|$)/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "No MCP servers configured"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM mcp_servers",
+          "min": 0,
+          "max": 0
+        }
+      ]
+    },
+    {
+      "id": "coverage-integrations-main",
+      "title": "integrations from main",
+      "coverage": [
+        "integrations"
+      ],
+      "route": "integrations",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Open Integrations and check if any external MCP servers are configured."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/integrations(?:[/?]|$)/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "No MCP servers configured"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM mcp_servers",
+          "min": 0,
+          "max": 0
+        }
+      ]
+    },
+    {
+      "id": "coverage-settings-main",
+      "title": "settings from main",
+      "coverage": [
+        "settings"
+      ],
+      "route": "settings",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Switch to dark appearance, then open Settings so I can review it."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/settings(?:[/?]|$)/"
+        },
+        {
+          "type": "setting",
+          "key": "theme",
+          "equals": "dark"
+        }
+      ]
+    },
+    {
+      "id": "coverage-secrets-main",
+      "title": "secrets from main",
+      "coverage": [
+        "secrets"
+      ],
+      "route": "secrets",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Open Secrets and tell me how many entries are saved, using metadata only."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/secrets(?:[/?]|$)/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "No saved secrets"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM secrets_vault",
+          "min": 0,
+          "max": 0
+        }
+      ]
+    },
+    {
+      "id": "coverage-activity-main",
+      "title": "activity from main",
+      "coverage": [
+        "activity"
+      ],
+      "route": "activity",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Open Activity and find the completed design.board.list attempt."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/activity(?:[/?]|$)/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "design.board.list"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT seq FROM tool_attempts WHERE run_id='demo-review' AND tool='design.board.list' AND outcome='completed'",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "coverage-trash-main",
+      "title": "trash from main",
+      "coverage": [
+        "trash"
+      ],
+      "route": "trash",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Restore the Retired Moonpool Kiosk board from Trash. Leave Trash visible."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/trash(?:[/?]|$)/"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM trash_items WHERE title='Retired Moonpool Kiosk'",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM design_boards WHERE title='Retired Moonpool Kiosk'",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "coverage-view-pinned-dock",
+      "title": "view-* from dock",
+      "coverage": [
+        "view-*"
+      ],
+      "route": "views",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Open the pinned Moonpool Desk Queue and tell me one visible To-do."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/view-[0-9a-f-]+(?:[/?]|$)/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "Confirm accessible entry for Moonpool pilot"
+        }
+      ],
+      "openDemo": {
+        "type": "views",
+        "name": "Moonpool Desk Queue"
+      }
+    },
+    {
+      "id": "coverage-view-pinned-main",
+      "title": "view-* from main",
+      "coverage": [
+        "view-*"
+      ],
+      "route": "views",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Open the pinned Moonpool Desk Queue and tell me one visible To-do."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/view-[0-9a-f-]+(?:[/?]|$)/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "Confirm accessible entry for Moonpool pilot"
+        }
+      ]
+    },
+    {
+      "id": "coverage-tasks-job-application-dock",
+      "title": "tasks-job-application from dock",
+      "coverage": [
+        "tasks-job-application"
+      ],
+      "route": "tasks-job-application",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Open Job Applications and tell me whether it has any records. Keep that page open."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/tasks-job-application(?:[/?]|$)/"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM tasks WHERE type_id='job-application'",
+          "min": 0,
+          "max": 0
+        }
+      ]
+    },
+    {
+      "id": "coverage-tasks-job-application-main",
+      "title": "tasks-job-application from main",
+      "coverage": [
+        "tasks-job-application"
+      ],
+      "route": "tasks-job-application",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Open Job Applications and tell me whether it has any records. Keep that page open."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/tasks-job-application(?:[/?]|$)/"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM tasks WHERE type_id='job-application'",
+          "min": 0,
+          "max": 0
+        }
+      ]
+    },
+    {
+      "id": "coverage-tasks-meeting-decision-dock",
+      "title": "tasks-meeting-decision from dock",
+      "coverage": [
+        "tasks-meeting-decision"
+      ],
+      "route": "tasks-meeting-decision",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Open Meeting Decisions, find the Moonpool pilot decision, and show the source-supported task."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/tasks-meeting-decision(?:[/?]|$)/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "Record the access plan for Moonpool pilot"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM tasks WHERE type_id='meeting-decision' AND title='Record the access plan for Moonpool pilot' AND fields LIKE '%source-quote%'",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "coverage-tasks-meeting-decision-main",
+      "title": "tasks-meeting-decision from main",
+      "coverage": [
+        "tasks-meeting-decision"
+      ],
+      "route": "tasks-meeting-decision",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Open Meeting Decisions, find the Moonpool pilot decision, and show the source-supported task."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/tasks-meeting-decision(?:[/?]|$)/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "Record the access plan for Moonpool pilot"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM tasks WHERE type_id='meeting-decision' AND title='Record the access plan for Moonpool pilot' AND fields LIKE '%source-quote%'",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "coverage-dashboard-dock",
+      "title": "Find today's work on Dashboard",
+      "coverage": [
+        "dashboard"
+      ],
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [
+        {
+          "say": "Open Dashboard. Find today's Moonpool desk opening and report its time along with one To-do due today. Leave Dashboard open."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/dashboard(?:[/?]|$)/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "Moonpool desk opening"
+        },
+        {
+          "type": "reply",
+          "matches": "/9(:00)?\\s*(a\\.?m\\.?|AM)|09:00/i"
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Moonpool desk opening",
+          "localStart": "{{date:+0}}T09:00",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "coverage-dashboard-main",
+      "title": "Find today's work on Dashboard",
+      "coverage": [
+        "dashboard"
+      ],
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [
+        {
+          "say": "Open Dashboard. Find today's Moonpool desk opening and report its time along with one To-do due today. Leave Dashboard open."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/dashboard(?:[/?]|$)/"
+        },
+        {
+          "type": "visibleText",
+          "selector": "main",
+          "text": "Moonpool desk opening"
+        },
+        {
+          "type": "reply",
+          "matches": "/9(:00)?\\s*(a\\.?m\\.?|AM)|09:00/i"
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Moonpool desk opening",
+          "localStart": "{{date:+0}}T09:00",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

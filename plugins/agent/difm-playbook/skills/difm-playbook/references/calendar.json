@@ -1,0 +1,6 @@
+{
+  "id": "calendar",
+  "title": "Calendar / Calendario",
+  "en": "calendar.context gives the selected date and view. Use calendar.range and calendar.read for provider events. calendar.create and calendar.update operate on provider events with exact confirmation. For a task displayed on the calendar, calendar.moveTask changes its due date. Check timezone, occurrence versus series, and the saved time. A read-only integration cannot accept Calendar writes. Report that status and offer to prepare the details for the owner.",
+  "es": "calendar.context indica la fecha y la vista. Usa calendar.range y calendar.read para eventos del proveedor. calendar.create y calendar.update requieren confirmación exacta. Usa calendar.moveTask para cambiar el vencimiento de una tarea. Verifica zona horaria, ocurrencia o serie y hora guardada. Una integración de solo lectura no admite cambios en el calendario. Indica el estado y ofrece preparar los detalles para el usuario."
+}

@@ -1,0 +1,6 @@
+{
+  "id": "office-docs",
+  "title": "Docs / Documentos",
+  "en": "Use the Office document ID, not the Library ID of an export. Read with doc.read and obtain the current revision. Discover doc.insert and related edit commands. Reviewable edits remain suggestions until accepted. Use doc.save for persistence when appropriate and doc.export or office.export for a new file. Locate the export independently before moving it.",
+  "es": "Usa el ID del documento de Office. Lee con doc.read y obtén la revisión. Busca doc.insert y otros comandos de edición. Las sugerencias quedan pendientes hasta su aceptación. Usa doc.save para guardar y doc.export u office.export para crear un archivo. Localiza la exportación antes de moverla."
+}

@@ -1,0 +1,6 @@
+{
+  "id": "memory",
+  "title": "Memory / Memoria",
+  "en": "memory.list exposes accepted entries and candidates by ID. Use discovery for memory operations by intent. A proposed memory is pending until the owner accepts it. Check its kind and whether it applies to one conversation or all chats.",
+  "es": "memory.list muestra ID de entradas aceptadas y candidatas. Busca las operaciones de memoria según la intención. Una propuesta queda pendiente hasta que el usuario la acepte. Verifica el tipo y si se aplica a una conversación o a todas."
+}

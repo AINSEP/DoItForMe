@@ -1,0 +1,6 @@
+{
+  "id": "chat",
+  "title": "Chat",
+  "en": "A conversation ID identifies the history shared by the main composer and the dock. Use chat.list, chat.search and chat.history to locate prior work. Use get_page_context for the dock and navigation.open to go to the requested result. Check context again after navigating.",
+  "es": "Un ID de conversación identifica el historial compartido por el chat principal y el panel lateral. Usa chat.list, chat.search y chat.history para buscar trabajo anterior. Usa get_page_context en el panel y navigation.open para ir al resultado. Vuelve a comprobar el contexto."
+}

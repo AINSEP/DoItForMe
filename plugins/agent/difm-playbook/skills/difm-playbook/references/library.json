@@ -1,0 +1,6 @@
+{
+  "id": "library",
+  "title": "Library / Biblioteca",
+  "en": "Library holds imported and generated artifacts addressed by Library ID. Use library.listLocal, library.getLocal and library.preview for the visible inventory. Use files.rename and library.tags to edit metadata, and library.share to change assistant access. A file and its editable Office source are independent.",
+  "es": "La biblioteca guarda archivos importados y generados por ID. Usa library.listLocal, library.getLocal y library.preview. Usa files.rename y library.tags para los metadatos, y library.share para el acceso del asistente. Un archivo y su fuente editable son independientes."
+}

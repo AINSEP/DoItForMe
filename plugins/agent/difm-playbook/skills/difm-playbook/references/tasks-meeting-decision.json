@@ -1,0 +1,6 @@
+{
+  "id": "tasks-meeting-decision",
+  "title": "Meeting Decisions / Decisiones de reuniones",
+  "en": "Use task.list with typeId meeting-decision and task.get for the decision, meeting reference, source location and quote. A source-backed meeting proposal in Action Items has a separate ID from the saved decision. Review the cited source before changing the task.",
+  "es": "Usa task.list con typeId meeting-decision y task.get para ver la decisión, la referencia, la ubicación y la cita. La propuesta de Elementos de acción y la decisión guardada tienen ID distintos. Revisa la fuente antes de cambiar la tarea."
+}

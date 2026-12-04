@@ -1,0 +1,6 @@
+{
+  "id": "plugins",
+  "title": "Plugins / Complementos",
+  "en": "Use plugin.list and plugin.describe for plugin identity, type and readiness. Use plugin.previewUpload before installation, then check enabled state. Installation, enablement and connection status can differ. Keep provider credentials in the secure entry UI.",
+  "es": "Usa plugin.list y plugin.describe para consultar identidad, tipo y disponibilidad. Usa plugin.previewUpload antes de instalar y verifica la activación. Instalación, activación y conexión pueden diferir. Usa la interfaz segura para credenciales."
+}

@@ -1,0 +1,6 @@
+{
+  "id": "playground",
+  "title": "Playground / Zona de pruebas",
+  "en": "Use visualization.list to find saved charts and visualization.save to persist a new chart. Check the chart source and aggregation before saving. A spreadsheet chart in a workbook is a separate object from a saved Playground visualization.",
+  "es": "Usa visualization.list para buscar gráficos guardados y visualization.save para guardar uno nuevo. Verifica la fuente y la agregación. Un gráfico del libro y una visualización guardada son objetos distintos."
+}

@@ -172,6 +172,7 @@ import { startBrowserCompanion, type BrowserCompanion } from './browser-tab/wiri
 
 type ServicePorts = {
   calendarProvider?: CalendarProvider;
+  observeEvalEvent?: Parameters<typeof createDesktopChat>[0]['observeEvalEvent'];
   userData: string; appVersion: string; bundledDir: string; browserUrl?: string; unshareableOrigin?: string;
   env: NodeJS.ProcessEnv; runtimeEnv: NodeJS.ProcessEnv; platform: NodeJS.Platform;
   ipcMain: Pick<IpcMain, 'handle'>;
@@ -832,7 +833,7 @@ export async function startServices(input: ServicePorts) {
     changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
   const calendar = wireWorkspaceCommands({ ports, assertSender, commands, integrations, schedules, pluginTools, library });
   const { references, recording } = wireRecording({ ...ports, registry, commands, assertSender, library, notes, chats, trash });
-  const ready: Promise<DesktopChat> = createDesktopChat({ registry, legacyInput, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library,
+  const ready: Promise<DesktopChat> = createDesktopChat({ registry, legacyInput, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, observeEvalEvent: ports.observeEvalEvent,
     views: { ...views, openPage: (route: string) => commands.navigate({ page: route.slice(2) }), openOffice: (route: string) => commands.navigate({ page: route.slice(2) }) },
     activity, fastApi, skills, phoneArtifacts, browser, postWrite, featureGuidance: { prompt: filesGuidance, keywords: filesKeywords }, autoPlugins: bindAutoPlugins({ db, packages, values, publishChange }),
     credentialTools: { cards, secrets, request: credentialRequests.tool },

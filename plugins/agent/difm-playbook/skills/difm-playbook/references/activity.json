@@ -1,0 +1,6 @@
+{
+  "id": "activity",
+  "title": "Activity / Actividad",
+  "en": "Use activity.list for tool attempts and tool gaps. Filter by time, outcome or tool. Use undo.target to resolve a recent reversible operation. When the user says “undo that”, identify the exact operation and verify the affected resource after undoing it.",
+  "es": "Usa activity.list para intentos y carencias de herramientas. Filtra por hora, resultado o herramienta. Usa undo.target para identificar una operación reversible. Identifica la operación exacta y verifica el recurso tras deshacerla."
+}

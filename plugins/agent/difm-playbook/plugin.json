@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "difm-playbook",
+  "version": "1.0.0",
+  "description": "Product guidance for operating Do It For Me across workspace pages.",
+  "keywords": ["difm", "site guide", "workspace workflow", "guía DIFM", "flujo entre páginas"],
+  "extensions": {
+    "difm": {
+      "enabledByDefault": true,
+      "displayName": "How Do It For Me works",
+      "provides": ["difm-playbook", "site-guide"],
+      "i18n": {
+        "es": {
+          "How Do It For Me works": "Cómo funciona Do It For Me",
+          "Product guidance for operating Do It For Me across workspace pages.": "Guía para usar Do It For Me en las páginas del espacio de trabajo.",
+          "Find the relevant workspace page, its commands and its approval rules.": "Encuentra la página del espacio de trabajo, sus comandos y sus reglas de aprobación."
+        }
+      }
+    }
+  }
+}
