@@ -50,8 +50,14 @@ function startWorker(runtime, profile, banner) {
   return { stop, closed, async call(command, input, signal) {
     signal.throwIfAborted();
     if (stopping || waiter) throw new Error('Isolated browser is unavailable or busy.');
-    const lifetime = AbortSignal.any([signal, AbortSignal.timeout(starting ? 75_000 : 26_000)]);
-    lifetime.addEventListener('abort', stop, { once: true });
+    const lifetime = AbortSignal.any([signal, AbortSignal.timeout(starting ? 108_000 : 26_000)]);
+    const cancel = () => {
+      waiter?.reject(signal.aborted ? signal.reason : new Error(starting
+        ? 'The isolated browser took too long to start. Retry tab.navigate or check the optional runtime in Settings.'
+        : 'The isolated browser step timed out. Open a fresh visit and check the current page.'));
+      stop();
+    };
+    lifetime.addEventListener('abort', cancel, { once: true });
     try {
       return await new Promise((resolve, reject) => {
         const id = ++next;
@@ -60,7 +66,7 @@ function startWorker(runtime, profile, banner) {
       });
     } finally {
       waiter = undefined;
-      lifetime.removeEventListener('abort', stop);
+      lifetime.removeEventListener('abort', cancel);
     }
   } };
 }
@@ -124,7 +130,7 @@ export function createIsolatedBrowser({ runtime, userData, allowed, active, bann
     return { status: 'human_action_required', reason, proposed: { command },
       instruction: handoffs[reason]?.replace(/Chrome/gu, 'your browser'), resume: 'The isolated session stopped. Start a new visit after the manual step.' };
   };
-  async function run({ command, input, chatId, signal }) {
+  async function run({ command, input, chatId, signal, approveSubmission }) {
     const destination = command === 'tab.navigate' ? webUrl(input.url) : null;
     if (command === 'tab.navigate') {
       const reason = navigationDecision(input.url, destination?.origin);
@@ -135,6 +141,16 @@ export function createIsolatedBrowser({ runtime, userData, allowed, active, bann
     if (site && !allowed(site)) return handoff('navigation', command);
     if (command === 'tab.wait_for' && input.state === 'resumed') return { status: worker ? 'resumed' : 'stopped' };
     const session = await open(chatId, signal);
+    if (command === 'tab.submit') {
+      const plan = await session.call('form.plan', input, signal);
+      if (plan.reason) return handoff(plan.reason, command);
+      if (plan.status !== 'ready') return { ...plan, instruction: 'Take a fresh snapshot and check the submit button and required fields.' };
+      if (webUrl(plan.url)?.origin !== site || !approveSubmission) return handoff('submit', command);
+      if (!await approveSubmission({ url: plan.url, label: plan.label, fields: plan.fields })) return { status: 'declined' };
+      if (!site || !allowed(site)) return handoff('navigation', command);
+      const result = await session.call('form.submit', { ref: input.ref, approved: plan }, signal);
+      return result.reason ? handoff(result.reason, command) : result;
+    }
     const end = Date.now() + (input.timeoutMs ?? 5_000);
     do {
       const result = await session.call(command, destination ? { url: destination.href } : input, signal);

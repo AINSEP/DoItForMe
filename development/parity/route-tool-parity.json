@@ -34,16 +34,27 @@
       "note": "Chat approval cards are answered by the operator. The assistant can open the same card, proposal, run, task, event, or unsigned PDF draft as the Dashboard links."
     },
     "route /dashboard?notification=:id": {
-      "tools": ["notification.open", "notification.read"]
+      "tools": [
+        "notification.open",
+        "notification.read"
+      ]
     },
     "route /calendar?date=:date&event=:id": {
-      "tools": ["calendar.open", "calendar.select", "get_page_context"]
+      "tools": [
+        "calendar.open",
+        "calendar.select",
+        "get_page_context"
+      ]
     },
     "ipc difm:commands:invoke/dashboard.get": {
-      "tools": ["dashboard.get"]
+      "tools": [
+        "dashboard.get"
+      ]
     },
     "ipc difm:commands:invoke/notification.open": {
-      "tools": ["notification.open"]
+      "tools": [
+        "notification.open"
+      ]
     },
     "route /calendar": {
       "tools": [
@@ -104,53 +115,57 @@
       "note": "Action mode, permission, runtime and audit change notification."
     },
     "ipc difm:action-modes:request/audit": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-MODES-REQUEST-AUDIT",
-      "note": "Action Modes audit is currently available in Settings."
+      "tools": [
+        "action.settings"
+      ]
     },
     "ipc difm:action-modes:request/browser": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-MODES-REQUEST-BROWSER",
-      "note": "Action Modes browser is currently available in Settings."
+      "tools": [
+        "action.settings"
+      ]
     },
     "ipc difm:action-modes:request/install": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-MODES-REQUEST-INSTALL",
-      "note": "Action Modes install is currently available in Settings."
+      "tools": [
+        "action.settings"
+      ]
     },
     "ipc difm:action-modes:request/permission": {
       "reason": "human-decision",
-      "note": "The owner grants or revokes an AI action permission."
+      "note": "The owner decides whether to grant site access. The assistant can request an isolated site grant or revoke access.",
+      "assistedBy": [
+        "action.settings"
+      ]
     },
     "ipc difm:action-modes:request/preview": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-MODES-REQUEST-PREVIEW",
-      "note": "Action Modes preview is currently available in Settings."
+      "tools": [
+        "action.route",
+        "action.settings"
+      ]
     },
     "ipc difm:action-modes:request/remove": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-MODES-REQUEST-REMOVE",
-      "note": "Action Modes remove is currently available in Settings."
+      "tools": [
+        "action.settings"
+      ]
     },
     "ipc difm:action-modes:request/runtime": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-MODES-REQUEST-RUNTIME",
-      "note": "Action Modes runtime is currently available in Settings."
+      "tools": [
+        "action.settings"
+      ]
     },
     "ipc difm:action-modes:request/state": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-MODES-REQUEST-STATE",
-      "note": "Action Modes state is currently available in Settings."
+      "tools": [
+        "action.settings"
+      ]
     },
     "ipc difm:action-modes:request/stop": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-MODES-REQUEST-STOP",
-      "note": "Action Modes stop is currently available in Settings."
+      "tools": [
+        "action.settings"
+      ]
     },
     "ipc difm:action-modes:request/toggle": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-MODES-REQUEST-TOGGLE",
-      "note": "Action Modes toggle is currently available in Settings."
+      "tools": [
+        "action.settings"
+      ]
     },
     "ipc difm:activity:list": {
       "note": "Interactive chat receives a redacted page of attempts or tool gaps.",
@@ -2353,6 +2368,7 @@
         "tab.navigate",
         "tab.click",
         "tab.fill",
+        "tab.submit",
         "tab.select",
         "tab.scroll",
         "tab.wait_for",
@@ -2796,9 +2812,10 @@
     "route /settings?tab=action-modes": {
       "tools": [
         "workspace_select_section",
-        "action.route"
+        "action.route",
+        "action.settings"
       ],
-      "note": "The assistant can choose a mode. Settings and permissions belong to the owner."
+      "note": "Read and manage the browser provider, runtime and permissions. The owner approves provider enablement and new site access."
     },
     "route /settings?tab=execution": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",

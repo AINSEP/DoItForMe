@@ -97,7 +97,7 @@ try {
       }
     };
     try {
-      if (section !== 'cross-page') await go(section);
+      if (!['browser', 'cross-page'].includes(section)) await go(section);
       await list[section]({ page, read, calendar, step, go });
     } catch (error) { await failure(section, 'Open the page and run the journey', error); }
     await page.keyboard.press('Escape').catch(() => {});

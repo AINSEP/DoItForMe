@@ -57,6 +57,14 @@ export async function writeCoverage({ repo, cases }) {
     }
     return `| ${group} | ${name} | \`${id}\` | ${dock.join(', ') || 'Missing'} | ${main.join(', ') || 'Missing'} | ${journey ? `\`--section ${id}\`` : 'Missing'} |`;
   });
+  const browser = cases.filter((c) => c.browserFixture && !c.skip && c.engines.includes('codex'));
+  const browserDock = browser.filter((c) => c.surface === 'dock').map((c) => c.id);
+  const browserMain = browser.filter((c) => c.surface === 'main').map((c) => c.id);
+  const browserJourney = Object.hasOwn(journeys, 'browser');
+  if (browser.length < 8 || !browserDock.length || !browserMain.length || !browserJourney) {
+    errors.push('Browser coverage needs eight Codex cases across dock and main Chat plus the browser settings journey.');
+  }
+  rows.push(`| Settings | Browser providers | \`settings?tab=action-modes\` | ${browserDock.join(', ') || 'Missing'} | ${browserMain.join(', ') || 'Missing'} | ${browserJourney ? '\`--section browser\`' : 'Missing'} |`);
   const workflows = cases.filter((c) => c.workflow && !c.skip);
   const held = workflows.filter((c) => c.holdout);
   if (workflows.length < 20 || held.length * 5 !== workflows.length) errors.push('Require at least 20 workflows with exactly 20% held out.');

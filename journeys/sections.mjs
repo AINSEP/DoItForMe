@@ -545,6 +545,72 @@ export const journeys = {
       }
     });
   },
+  browser: async ({ page, read, step, go }) => {
+    const origin = 'https://catalog.example.invalid';
+    const isolated = main(page).getByRole('region', { name: 'Isolated browser', exact: true });
+    const shared = main(page).getByRole('region', { name: 'Browser tab', exact: true });
+    const preferred = main(page).getByRole('combobox', { name: 'Preferred browser provider' });
+    const preview = main(page).getByRole('heading', { name: 'Preview an action mode' }).locator('..');
+    const choose = (name) => settings(page, name);
+    const setting = (key) => read('SELECT value FROM action_mode_settings WHERE key=?', [key])[0]?.value;
+    const permissions = () => read("SELECT target FROM action_mode_permissions WHERE mode='isolated-browser'");
+    const install = () => button(isolated, 'Install optional runtime').click();
+    const previewSite = async (result) => {
+      await preview.getByLabel('Website origin').fill(origin);
+      await button(preview, 'Preview').click();
+      await show(preview.getByRole('status').filter({ hasText: result }));
+    };
+    await go('settings');
+    await choose('How the AI can act');
+    await step('Review and dismiss the browser runtime download', async () => {
+      await closeBoth(page, install);
+      await show(button(isolated, 'Install optional runtime'));
+      assert.equal(await button(isolated, 'Remove downloaded runtime').count(), 0);
+    });
+    await step('Enable isolated browsing and install the runtime', async () => {
+      await isolated.getByRole('switch', { name: 'Isolated browser' }).click();
+      await show(isolated.getByRole('switch', { name: 'Isolated browser', checked: true }));
+      await install();
+      await button(dialog(page), 'Download and install').click();
+      await button(isolated, 'Remove downloaded runtime').waitFor({ state: 'visible', timeout: 600_000 });
+      assert.equal(setting('isolated-browser'), 'true');
+    });
+    await step('Allow a website and confirm the app can route to it', async () => {
+      await preferred.selectOption('isolated-browser');
+      await isolated.getByLabel('Website origin').fill(origin + '/products');
+      await button(isolated, 'Allow site').click();
+      await show(button(isolated, 'Revoke access to ' + origin));
+      assert.deepEqual(permissions(), [{ target: origin }]);
+      await previewSite(/Isolated browser.*Permission saved/);
+    });
+    await step('Switch the preferred provider and keep it after reload', async () => {
+      await preferred.selectOption('browser-tab');
+      await page.waitForFunction(() => document.querySelector('select:has(option[value="isolated-browser"])')?.value === 'browser-tab');
+      assert.equal(setting('browser'), 'browser-tab');
+      await page.reload();
+      await show(preferred);
+      assert.equal(await preferred.inputValue(), 'browser-tab');
+      const toggle = shared.getByRole('switch', { name: 'Browser tab' });
+      await toggle.click();
+      await show(shared.getByRole('switch', { name: 'Browser tab', checked: false }));
+      assert.equal(setting('browser-tab'), 'false');
+      await toggle.click();
+      await show(shared.getByRole('switch', { name: 'Browser tab', checked: true }));
+      assert.equal(setting('browser-tab'), 'true');
+    });
+    await step('Revoke a site and remove the downloaded runtime', async () => {
+      await preferred.selectOption('isolated-browser');
+      await button(isolated, 'Revoke access to ' + origin).click();
+      await show(text(isolated, 'No permissions saved.'));
+      assert.deepEqual(permissions(), []);
+      await previewSite(/Isolated browser.*Permission needed/);
+      await button(isolated, 'Remove downloaded runtime').click();
+      await show(button(isolated, 'Install optional runtime'));
+      await isolated.getByRole('switch', { name: 'Isolated browser' }).click();
+      await show(isolated.getByRole('switch', { name: 'Isolated browser', checked: false }));
+      assert.equal(setting('isolated-browser'), 'false');
+    });
+  },
   secrets: async ({ page, read, step }) => {
     const open = () => button(main(page), 'Add secret').click();
     await step('Close the secure entry dialog by X and Escape', () => closeBoth(page, open));

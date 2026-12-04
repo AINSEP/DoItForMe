@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const ENGINE_LABEL = { claude: 'Claude Code', codex: 'Codex CLI' };
 const APPROVE = /^(Start recording|Discard recording|Upload recording|Share transcript|Approve all|Approve|Allow once|Allow|Confirm and create|Confirm|Apply image edit|Accept|Continue|Yes)$/;
-const CARD_APPROVE = /^(Create To-do|Create Meeting Decision|Create schedule|Resume schedule|Save changes|Move to Trash|Organize|Save signed copy)$/;
+const CARD_APPROVE = /^(Create To-do|Create Meeting Decision|Create schedule|Resume schedule|Save changes|Move to Trash|Organize|Save signed copy|Submit form|Enable browser)$/;
 const DENY = /^(Deny|Decline|Reject|Cancel|Not now)$/;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

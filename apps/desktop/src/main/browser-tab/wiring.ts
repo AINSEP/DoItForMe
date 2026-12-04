@@ -7,7 +7,7 @@ import { command, type CommandCaller, type DesktopRegistry } from '../commands/s
 import type { BrowserWindow, Dialog } from 'electron';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
-import type { BrowserProvider } from '../../contracts/browser-provider.ts';
+import type { BrowserProvider, BrowserStep } from '../../contracts/browser-provider.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
 import { bindBrowserSelection } from './selection.ts';
 
@@ -26,6 +26,28 @@ type Engine = { provider: BrowserProvider; close: () => Promise<void> };
 type BrowserModule = { commands: Record<string, Definition>; validateInput: (id: string, input: unknown) => boolean; startBrowserTab: (ports: BrowserPorts) => Promise<Engine> };
 type IsolatedModule = { createIsolatedBrowser: (ports: { runtime: string; userData: string; allowed: (origin: string) => boolean; active: (active: boolean) => void; banner: () => string }) => Engine };
 type BrowserScope = (input: { runId: string }) => DesktopRunScope | null;
+
+function submissionReview(caller: CommandCaller): BrowserStep['approveSubmission'] {
+  const { chatScope, tool } = caller;
+  const signal = caller.signal ?? tool?.context.signal;
+  const ask = chatScope?.approveInChat;
+  if (!signal || !ask) return;
+  return async (form) => {
+    // Display the exact payload the isolated provider will send. Keep secret-bearing forms human-only.
+    if (JSON.stringify(redactData(form)) !== JSON.stringify(form)) return false;
+    const report = tool?.options?.onApprovalStateChange;
+    let accepted = false;
+    report?.({ pending: true });
+    try {
+      accepted = await ask({ signal, descriptor: { id: 'tab.submit', metadata: {
+        title: 'Submit website form?', summary: 'Review the destination and fields before sending them to the website.', actionVerb: 'Submit form',
+      } }, details: [{ label: 'Destination', value: form.url }, { label: 'Form button', value: form.label }, ...form.fields] }) && !signal.aborted;
+      return accepted;
+    } finally {
+      report?.({ pending: false, decision: accepted ? 'approved' : 'declined' });
+    }
+  };
+}
 
 // The Chrome companion requests sharing from its own toolbar, outside a chat turn.
 function approveShare({ dialog, window, focus }: { dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined; focus: () => void }) {
@@ -55,7 +77,9 @@ function tools({ commands, validateInput, selection, scopeOf, enabled, registry 
     const inputSchema = z.record(z.string(), z.unknown()).parse(definition.inputSchema);
     registry.register(command({
       id, description: definition.description ?? id, inputSchema, risk: definition.readOnly ? 'read' : 'local-reversible',
-      input: z.json().refine((input) => validateInput(id, input), 'Invalid browser arguments.'), output: z.json(),
+      input: z.json().refine((input) => validateInput(id, input), id === 'tab.wait_for'
+        ? 'For visible or hidden, provide exactly one of text or ref and at most 30000 ms. For resumed, omit both.'
+        : 'Invalid browser arguments. Use the tool schema and a reference from a fresh snapshot.'), output: z.json(),
       apply: async (input, caller) => {
         const { tool, actor } = caller;
         const runId = tool?.context.run.id;
@@ -63,7 +87,8 @@ function tools({ commands, validateInput, selection, scopeOf, enabled, registry 
         if (actor !== 'agent' || !chatId || !tool) throw new ToolInputError({ message: 'Enable a browser action mode and use it from chat.' });
         if (JSON.stringify(redactData(input)) !== JSON.stringify(input)) throw new ToolInputError({ message: 'Enter credentials and other secrets directly in Chrome.' });
         const scoped: CommandCaller = { ...caller, chatScope: scopeOf({ runId }) ?? undefined };
-        const result = await selection.execute(operation, { input, chatId, signal: tool.context.signal, report: tool.options?.onApprovalStateChange }, scoped);
+        const result = await selection.execute(operation, { input, chatId, signal: tool.context.signal,
+          report: tool.options?.onApprovalStateChange, approveSubmission: id === 'tab.submit' ? submissionReview(scoped) : undefined }, scoped);
         return z.json().parse(redactData(result));
       },
     }));

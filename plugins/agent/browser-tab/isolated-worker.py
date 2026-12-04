@@ -11,8 +11,6 @@ from urllib.parse import urljoin, urlsplit
 WIRE = sys.stdout
 sys.stdout = sys.stderr
 
-from browser_use.tools.registry.service import Registry
-from pydantic import BaseModel
 from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).parent
@@ -37,11 +35,6 @@ def has_shadow(node):
     return False
 
 
-class Credentials(BaseModel):
-    username: str
-    password: str
-
-
 class IsolatedWindow:
     def __init__(self, context, page, upstream, banner):
         self.context = context
@@ -52,8 +45,8 @@ class IsolatedWindow:
         self.destination = None
         self.site = None
         self.login_post = None
+        self.form_post = None
         self.login_used = False
-        self.secrets = Registry()
 
     async def guard(self, route):
         request = route.request
@@ -61,6 +54,10 @@ class IsolatedWindow:
             return await route.abort()
         approved_post = (request.method == "POST" and request.is_navigation_request() and
                          request.frame == self.page.main_frame and request.url == self.login_post)
+        form_body = None
+        if (self.form_post is not None and request.method == "GET" and request.is_navigation_request() and
+                request.frame == self.page.main_frame and request.url == self.destination):
+            form_body, self.form_post = self.form_post, None
         if approved_post:
             self.login_post = None
         elif request.method not in ("GET", "HEAD") or (request.is_navigation_request() and request.url != self.destination):
@@ -70,10 +67,13 @@ class IsolatedWindow:
         try:
             headers = {key: value for key, value in request.headers.items()
                        if key in ("accept", "content-type", "origin", "referer", "user-agent")}
-            response = await self.upstream.fetch(request.url, method=request.method, headers=headers,
-                                                 data=request.post_data_buffer, max_redirects=0, timeout=10000)
+            if form_body is not None:
+                headers["content-type"] = "application/x-www-form-urlencoded"
+            response = await self.upstream.fetch(request.url, method="POST" if form_body is not None else request.method,
+                                                 headers=headers, data=request.post_data_buffer if form_body is None else form_body,
+                                                 max_redirects=0, timeout=10000)
             location = response.headers.get("location")
-            if approved_post and location:
+            if (approved_post or form_body is not None) and location:
                 destination = urljoin(request.url, location)
                 if response.status not in (302, 303) or origin(destination) != self.site:
                     return await route.abort()
@@ -103,13 +103,30 @@ class IsolatedWindow:
         self.site = origin(url)
         self.destination = url
         try:
-            await self.page.goto(url, wait_until="domcontentloaded", timeout=12000)
+            response = await self.page.goto(url, wait_until="domcontentloaded", timeout=16000)
         finally:
             self.destination = None
         if origin(self.page.url) != self.site:
             return {"reason": "navigation"}
         shown = await self.evaluate("banner", {"label": self.banner})
-        return {"status": "navigated"} if shown["status"] == "ok" else {"reason": "manual_control"}
+        return {"status": "navigated", "httpStatus": response.status if response else None} if shown["status"] == "ok" else {"reason": "manual_control"}
+
+    async def submit(self, args):
+        plan = await self.evaluate("form.plan", {"ref": args["ref"]})
+        if plan.get("status") != "ready" or plan != args["approved"] or origin(plan["url"]) != self.site:
+            return {"status": "unavailable", "instruction": "The form changed. Take a fresh snapshot and request a new review."}
+        self.form_post = plan["body"]
+        try:
+            response = await self.navigate(plan["url"])
+        except Exception:
+            return {"status": "submission_unconfirmed", "instruction": "Check the page before retrying. The site may have received the form."}
+        finally:
+            self.form_post = None
+        if response.get("httpStatus") is None:
+            return response
+        status = response["httpStatus"]
+        return {"status": "submitted" if status < 400 else "submission_error", "httpStatus": status,
+                "instruction": "Take a fresh snapshot to read the confirmation or validation errors."}
 
     async def capture(self, result):
         tree = await self.cdp.send("DOM.getDocument", {"depth": -1, "pierce": True})
@@ -126,8 +143,16 @@ class IsolatedWindow:
         target = await self.evaluate("login.inspect", args)
         if target.get("status") != "ready":
             return target
+        # Browser-use is only needed for vault-backed login. Keep it off the normal startup path.
+        from browser_use.tools.registry.service import Registry
+        from pydantic import BaseModel
+
+        class Credentials(BaseModel):
+            username: str
+            password: str
+
         placeholders = Credentials(username="<secret>difm_account</secret>", password="<secret>difm_password</secret>")
-        values = self.secrets._replace_sensitive_data(placeholders, {self.site: sensitive_data}, self.page.url)
+        values = Registry()._replace_sensitive_data(placeholders, {self.site: sensitive_data}, self.page.url)
         if values.username != sensitive_data["difm_account"] or values.password != sensitive_data["difm_password"]:
             return {"status": "unavailable"}
         self.login_used = True
@@ -159,6 +184,8 @@ class IsolatedWindow:
             return {"reason": "navigation"}
         if command == "login.fill":
             return await self.login(args)
+        if command == "form.submit":
+            return await self.submit(args)
         if command == "tab.navigate" and origin(args["url"]) != self.site:
             check = await self.evaluate("document_stop", {})
             if check.get("reason") in ("captcha", "two_factor"):

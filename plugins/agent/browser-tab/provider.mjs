@@ -1,4 +1,4 @@
-const operations = ['snapshot', 'navigate', 'click', 'fill', 'select', 'scroll', 'wait_for', 'extract_table', 'screenshot'];
+const operations = ['snapshot', 'navigate', 'click', 'fill', 'submit', 'select', 'scroll', 'wait_for', 'extract_table', 'screenshot'];
 
 export function browserProvider({ run, stop, origin, fillLogin }) {
   const commands = Object.fromEntries(operations.map((operation) =>

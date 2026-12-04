@@ -2,7 +2,7 @@ import type { BrowserWindow, Dialog, IpcMain, IpcMainInvokeEvent } from 'electro
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import { actionMode, actionModeChannels, actionModeRequest, actionRoute, type ActionChoice, type ActionMode, type RuntimeId } from '../../contracts/action-modes.ts';
-import { command, userCall, type DesktopRegistry } from '../commands/service.ts';
+import { command, userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import type { ChatRunStore } from '../chat-runs.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
 import { bindActionRuntimes } from './runtimes.ts';
@@ -97,9 +97,9 @@ export async function createActionModes({ db, packages, userData, publishChange,
 }
 export type ActionModes = Awaited<ReturnType<typeof createActionModes>>;
 
-async function enableModePlugin(registry: DesktopRegistry, modes: ActionModes, mode: ActionMode) {
+async function enableModePlugin(registry: DesktopRegistry, modes: ActionModes, mode: ActionMode, caller: CommandCaller) {
   const id = modes.runtimePlugin(mode);
-  if (id && !modes.pluginEnabled({ id })) await registry.invoke('plugin.enable', { id, enabled: true }, userCall());
+  if (id && !modes.pluginEnabled({ id })) await registry.invoke('plugin.enable', { id, enabled: true }, caller);
 }
 
 const choice = z.object({ mode: actionMode, target: z.string(), permission: z.enum(['allowed', 'ask']), active: z.boolean() }).nullable();
@@ -118,10 +118,21 @@ function registerActionSettings({ registry, modes, runLink }: { registry: Deskto
   registry.register(command({ id: 'action.route', description: 'Choose the safest capable action mode. Supply a discovered plugin and exact tool if it can serve this task. Say the returned announcement before using the selected mode. Owner permissions still apply.',
     input: actionRoute, output: preview, risk: 'read', apply: (input) => proposed(modes.router.route(input)),
   }));
-  registry.register(command({ id: 'action.settings', description: 'Manage how AI can act and install optional runtimes.', uiOnly: true,
+  registry.register(command({ id: 'action.settings', description: 'Read or change Settings → How the AI can act. Read browser state, site permissions, runtime status and audit, choose the preferred provider, toggle or stop a browser or request a runtime download. Owners approve site access.',
     input: actionModeRequest, output: z.unknown(), risk: 'local-reversible',
-    riskFor: ({ action }) => ['state', 'audit', 'preview', 'runtime'].includes(action) ? 'read' : 'local-reversible',
-    apply: async (input) => {
+    approvalCopy: { title: 'Enable browser access?', summary: 'Allow this browser provider to be used from chat.', actionVerb: 'Enable browser' },
+    riskFor: (input) => input.action === 'toggle' && input.enabled ? 'external'
+      : ['state', 'audit', 'preview', 'runtime'].includes(input.action) ? 'read' : 'local-reversible',
+    apply: async (input, caller) => {
+      if (caller.actor === 'agent') {
+        if (!caller.chatScope?.browserChat || ('mode' in input && input.mode !== 'browser-tab' && input.mode !== 'isolated-browser') ||
+          ('id' in input && input.id !== 'browser-tab')) throw new Error('Manage browser settings from an interactive chat.');
+        if (input.action === 'permission' && input.allowed) {
+          if (input.mode !== 'isolated-browser' || !caller.chatScope.approveInChat) throw new Error('The owner must grant access from the browser companion.');
+          await modes.router.consent({ mode: input.mode, target: actionTarget(input.mode, input.target), caller });
+          return modes.state();
+        }
+      }
       if ('id' in input) return runtimeRequest(modes, input);
       switch (input.action) {
         case 'state': return modes.state();
@@ -130,7 +141,10 @@ function registerActionSettings({ registry, modes, runLink }: { registry: Deskto
           return { ...audit, runs: audit.runs.map((run) => ({ ...run, ...runLink(run.id) })) };
         }
         case 'preview': return modes.router.route(input.input);
-        case 'toggle': modes.toggle(input.mode, input.enabled); break;
+        case 'toggle':
+          if (input.enabled) await enableModePlugin(registry, modes, input.mode, caller);
+          modes.toggle(input.mode, input.enabled);
+          break;
         case 'permission': modes.permit(input.mode, input.target, input.allowed); break;
         case 'browser': modes.store.prefer(input.mode); modes.changed(); break;
         case 'stop': modes.stop(input.mode); break;
@@ -146,8 +160,6 @@ export function wireActionModeIpc({ registry, modes, ipcMain, assertSender, runL
   registerActionSettings({ registry, modes, runLink });
   ipcMain.handle(actionModeChannels.request, async (event, input) => {
     assertSender({ event });
-    const request = actionModeRequest.parse(input);
-    if (request.action === 'toggle' && request.enabled) await enableModePlugin(registry, modes, request.mode);
-    return registry.invoke('action.settings', request, userCall());
+    return registry.invoke('action.settings', actionModeRequest.parse(input), userCall());
   });
 }

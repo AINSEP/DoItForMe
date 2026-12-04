@@ -67,6 +67,13 @@ export const actionModesEs = {
   'Download and install': 'Descargar e instalar',
   'Allow the AI to use this action mode for this target?': '¿Permitir que la IA use este modo de acción para este destino?',
   'Allow': 'Permitir',
+  'Enable browser access?': '¿Habilitar el acceso al navegador?',
+  'Allow this browser provider to be used from chat.': 'Permite usar este proveedor de navegador desde el chat.',
+  'Enable browser': 'Habilitar navegador',
+  'Submit website form?': '¿Enviar el formulario del sitio web?',
+  'Review the destination and fields before sending them to the website.': 'Revisa el destino y los campos antes de enviarlos al sitio web.',
+  'Submit form': 'Enviar formulario',
+  'Form button': 'Botón del formulario',
 };
 
 export const actionModesEn = Object.fromEntries(Object.keys(actionModesEs).map((key) => [key, key]));

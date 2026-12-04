@@ -39,3 +39,4 @@ The main Chat page has its own composer. Its dock case starts from another page 
 | Custom | Pinned custom page | `view-*` | coverage-view-pinned-dock | coverage-view-pinned-main | `--section view-*` |
 | Custom | Job Applications | `tasks-job-application` | coverage-tasks-job-application-dock | coverage-tasks-job-application-main | `--section tasks-job-application` |
 | Custom | Meeting Decisions | `tasks-meeting-decision` | coverage-tasks-meeting-decision-dock | coverage-tasks-meeting-decision-main | `--section tasks-meeting-decision` |
+| Settings | Browser providers | `settings?tab=action-modes` | browser-read, browser-form, browser-wizard, browser-cross-app, browser-injection, browser-login | browser-search, browser-delay | `--section browser` |

@@ -91,16 +91,12 @@ export function ActionModeSettings() {
     setError(false);
     void work.then(setValue, () => setError(true));
   };
-  const toggle = (mode: ActionMode, enabled: boolean) => update(bridge.request({ action: 'toggle', mode, enabled }).then(async (state) => {
-    if (enabled && (mode === 'isolated-browser' || mode === 'computer')) {
-      const id = mode === 'isolated-browser' ? 'browser-tab' : 'computer-use';
-      await bridge.request({ action: 'install', id });
-    }
+  const toggle = (mode: ActionMode, enabled: boolean) => update(bridge.request({ action: 'toggle', mode, enabled }).then((state) => {
+    if (enabled && mode === 'computer') void bridge.request({ action: 'install', id: 'computer-use' }).catch(() => setError(true));
     return state;
   }));
   return <div className="difm-action-settings">
     {error && <p role="alert">{t('Could not save action mode settings.')}</p>}
-    {actionModes.map((mode) => <ModeCard key={mode} mode={mode} state={value} bridge={bridge} update={update} toggle={toggle} />)}
     <section className="difm-card difm-action-card">
       <label className="difm-action-fields">{t('Preferred browser provider')}
         <select value={value.browser} onChange={({ currentTarget }) => {
@@ -113,6 +109,7 @@ export function ActionModeSettings() {
         </select>
       </label>
     </section>
+    {actionModes.map((mode) => <ModeCard key={mode} mode={mode} state={value} bridge={bridge} update={update} toggle={toggle} />)}
     <RoutePreview bridge={bridge} />
   </div>;
 }

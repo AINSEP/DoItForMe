@@ -97,8 +97,9 @@ function chooseOtherMode({ input, siteMode, computer }: {
 
 function resultOutcome(result: unknown): ActionAuditOutcome {
   if (!result || typeof result !== 'object' || !('status' in result)) return 'completed';
+  if (result.status === 'declined') return 'declined';
   if (result.status === 'human_action_required') return 'stopped';
-  return ['unavailable', 'navigate_first', 'failed'].includes(String(result.status)) ? 'failed' : 'completed';
+  return ['unavailable', 'navigate_first', 'failed', 'invalid_value', 'submission_unconfirmed'].includes(String(result.status)) ? 'failed' : 'completed';
 }
 
 export function bindActionRouter({ store, resources, changed, ...ports }: Parameters<typeof createConsent>[0] & { resources: Resources }) {
@@ -126,7 +127,7 @@ export function bindActionRouter({ store, resources, changed, ...ports }: Parame
     return chooseOtherMode({ input, siteMode, computer: computerMode });
   }
   return {
-    route, siteMode,
+    route, siteMode, consent,
     async perform<T>(action: Target & { operation: string; caller: CommandCaller; existingGrant?: boolean }, execute: () => Promise<T>) {
       const { mode, target, operation, caller, existingGrant } = action;
       const runId = caller.turn;

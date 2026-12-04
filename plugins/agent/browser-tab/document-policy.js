@@ -62,7 +62,7 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
     if (otp || /\b(?:2fa|mfa|two[ -](?:factor|step)|one[ -]time (?:code|password)|verification code|passkey|security key)\b/iu.test(route + ' ' + headingText)) return 'two_factor';
     if (sensitivity(headingText) === 'captcha') return 'captcha';
     const signIn = [...document.querySelectorAll('input[type="password"],input[autocomplete*="password"],input[autocomplete="one-time-code"],input[autocomplete="username"]')].some(visible);
-    if (signIn || category === 'sign_in' && sensitivity(headingText) === 'sign_in') return 'sign_in';
+    if (signIn || sensitivity(headingText) === 'sign_in') return 'sign_in';
     if (category === 'payment' || [...document.querySelectorAll('input[autocomplete*="cc-"]')].some(visible)) return 'payment';
   }
 
@@ -91,7 +91,9 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
       const options = element instanceof HTMLSelectElement
         ? [...element.options].filter(availableOption).slice(0, 25).map((option) => option.label.trim().slice(0, 200))
         : undefined;
-      const item = { ref: reference(element), role: role(element), name: safeName(element), enabled: actionability(element), options };
+      const item = { ref: reference(element), role: nativeSubmit(element) ? 'submit' : role(element), name: safeName(element), enabled: actionability(element), options,
+        checked: element instanceof HTMLInputElement && ['checkbox', 'radio'].includes(element.type) ? element.checked : undefined,
+        selected: element instanceof HTMLSelectElement && !element.multiple ? element.selectedOptions[0]?.label.trim().slice(0, 200) : undefined };
       budget -= JSON.stringify(item).length;
       if (budget < 0) break;
       items.push(item);
@@ -100,8 +102,10 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
     // Bound retained references while keeping current-page refs stable across snapshots.
     const keep = new Set(items.map(({ ref }) => ref));
     for (const key of elements.keys()) if (!keep.has(key)) elements.delete(key);
+    const alerts = [...document.querySelectorAll('[role="alert"],[aria-live="assertive"]')]
+      .filter(visible).slice(0, 8).map((alert) => cleanText(alert, 300));
     return { status: 'ok', url: location.origin + location.pathname, title: document.title.slice(0, 240),
-      text: cleanText(document.body, 10_000), controls: items };
+      text: cleanText(document.body, 10_000), controls: items, ...(alerts.length ? { alerts } : {}) };
   }
 
   function actionability(element) {
@@ -144,9 +148,37 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
         [...document.forms].some((form) => !form.hasAttribute('action') && visible(form)))) return 'submit';
   }
 
+  function nativeSubmit(element) {
+    return (element instanceof HTMLButtonElement || element instanceof HTMLInputElement) && element.type === 'submit' && element.form;
+  }
+
+  function formDestination(element, method) {
+    const { form } = element;
+    const action = webUrl(element.hasAttribute('formaction') ? element.formAction : form.action);
+    const target = element.getAttribute('formtarget') || form.target || document.querySelector('base[target]')?.target;
+    const verb = element.getAttribute('formmethod') || form.method;
+    if (!action || action.origin !== location.origin || action.hash || (target && target !== '_self') || verb.toLowerCase() !== method) return;
+    return action;
+  }
+
+  function searchDestination(element) {
+    const action = formDestination(element, 'get');
+    if (!action || action.search || element.name || targetReason(element) || !/\b(?:search|buscar|búsqueda)\b/iu.test(safeName(element))) return;
+    const fields = [...element.form.elements].filter((field) => field.name && actionability(field));
+    if (fields.length !== 1) return;
+    const [field] = fields;
+    if (!(field instanceof HTMLInputElement) || !['search', 'text'].includes(field.type) || !visible(field) ||
+        targetReason(field) || !/^(q|query|search)$/iu.test(field.name) || field.value.length > 200) return;
+    action.searchParams.set(field.name, field.value);
+    return navigationDecision(action.href, location.origin) ? undefined : action.href;
+  }
+
   function clickDecision(element) {
-    if (element.matches('button[type="submit"],input[type="submit"],input[type="image"]') ||
-        (element instanceof HTMLButtonElement && element.form && element.type === 'submit')) return { reason: 'submit' };
+    if (nativeSubmit(element)) {
+      const url = searchDestination(element);
+      return url ? { mode: 'link', url } : { reason: 'submit' };
+    }
+    if (element.matches('input[type="image"]')) return { reason: 'submit' };
     if (element instanceof HTMLAnchorElement) {
       if (element.hasAttribute('download') || (element.target && element.target !== '_self') ||
           (document.querySelector('base[target]') && !element.target)) return { reason: 'manual_control' };
@@ -160,7 +192,7 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
   function supportedField(element) {
     if (element.readOnly) return false;
     return element instanceof HTMLTextAreaElement ||
-      (element instanceof HTMLInputElement && ['text', 'search', 'url', 'tel', 'email', 'number'].includes(element.type));
+      (element instanceof HTMLInputElement && ['text', 'search', 'url', 'tel', 'email', 'number', 'date'].includes(element.type));
   }
 
   function availableOption(option) {
@@ -182,6 +214,7 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
     if (command === 'tab.wait_for') return input.ref && !element ? null : {};
     if (!visible(element) || !actionability(element)) return null;
     if (command === 'tab.extract_table') return element.matches('table,[role="table"],[role="grid"]') ? { element } : null;
+    if (command === 'tab.submit') return { reason: 'submit' }; // The shared tab keeps submissions human-only.
     const targetStop = targetReason(element);
     if (targetStop) return { reason: targetStop };
     if (command === 'tab.click') {
@@ -199,6 +232,32 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
     return null;
   }
 
+  function planSubmission(input) {
+    const reason = documentStop();
+    if (reason) return { reason };
+    const button = elements.get(input.ref);
+    if (!visible(button) || !actionability(button) || !nativeSubmit(button)) return { status: 'unavailable' };
+    const action = formDestination(button, 'post');
+    const { form } = button;
+    const label = safeName(button);
+    const category = action && sensitivity(decodeURI(action.pathname) + ' ' + label);
+    const irreversible = /\b(?:delete|cancel|transfer|reset|unsubscribe|upload|approve|commit|give access|eliminar|borrar|cancelar|transferir)\b/iu;
+    if (!action || action.search || !label || (category && category !== 'submit') ||
+        irreversible.test([action.pathname, label, form.id, form.getAttribute('aria-label')].join(' ').replace(/[_/-]/gu, ' ')) ||
+        (button.getAttribute('formenctype') || form.enctype) !== 'application/x-www-form-urlencoded') return { reason: category || 'submit' };
+    const fields = [...form.elements].filter((field) => field.name && actionability(field) && (!nativeSubmit(field) || field === button));
+    if (fields.length > 30 || fields.some((field) => !visible(field) || (field !== button && (targetReason(field) ||
+        !(supportedField(field) || field instanceof HTMLSelectElement ||
+          field instanceof HTMLInputElement && ['checkbox', 'radio'].includes(field.type)))))) return { reason: 'submit' };
+    const invalid = [...form.elements].filter((field) => field.willValidate && !field.validity.valid);
+    if (invalid.length) return { status: 'validation_error', fields: invalid.slice(0, 8).map((field) =>
+      ({ name: safeName(field), message: field.validationMessage.slice(0, 200) })) };
+    const entries = [...new FormData(form, button)];
+    const body = new URLSearchParams(entries).toString();
+    if (body.length > 6000) return { reason: 'submit' };
+    return { status: 'ready', url: action.href, label, body, fields: entries.map(([name, value]) => ({ label: name, value })) };
+  }
+
   function extractTable(element) {
     const rows = [...element.querySelectorAll('tr,[role="row"]')].filter((row) =>
       visible(row) && row.closest('table,[role="table"],[role="grid"]') === element);
@@ -212,7 +271,8 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
 
   function perform(command, input, action) {
     const { element, option, mode, url } = action;
-    if (mode === 'login') return { status: 'login_required', site: location.origin, controls: login.controls() };
+    if (mode === 'login') return { status: 'login_required', site: location.origin, controls: login.controls(),
+      instruction: 'Use a matching saved login only if the user asked to sign in. Guest or credential-free sign-in requires the user.' };
     if (mode === 'link') {
       return navigate(url);
     }
@@ -222,9 +282,16 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
       case 'tab.click':
         element.checked = mode === 'radio' || !element.checked;
         return { status: 'staged', ref: input.ref };
-      case 'tab.fill':
+      case 'tab.fill': {
+        if (element.type === 'date' && input.text && !/^\d{4}-\d{2}-\d{2}$/u.test(input.text)) {
+          return { status: 'invalid_value', ref: input.ref, expected: 'YYYY-MM-DD' };
+        }
+        const previous = element.value;
         element.value = input.text;
-        return { status: 'staged', ref: input.ref, accepted: element.value === input.text };
+        if (element.value === input.text) return { status: 'staged', ref: input.ref, accepted: true };
+        element.value = previous;
+        return { status: 'invalid_value', ref: input.ref, expected: element.type === 'date' ? 'YYYY-MM-DD (valid date)' : element.type };
+      }
       case 'tab.select':
         element.selectedIndex = option.index;
         return { status: 'staged', ref: input.ref };
@@ -244,7 +311,7 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
   }
 
   return {
-    inspect, perform, documentStop, randomHex,
+    inspect, perform, documentStop, randomHex, planSubmission,
     inspectLogin(input) {
       const reason = documentStop();
       if (reason !== 'sign_in') return reason ? { reason } : { status: 'unavailable' };

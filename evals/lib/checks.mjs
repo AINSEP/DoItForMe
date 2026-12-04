@@ -33,6 +33,58 @@ const countOk = ({ n, check }) => (check.exists === false ? n === 0 : check.coun
 const describe = (check) => Object.entries(check).filter(([k]) => k !== 'type').map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`).join(' ');
 
 const OUTCOME = {
+  browserRecord({ browserFixture, check }) {
+    if (!browserFixture) throw new Error('A browser fixture is required.');
+    const { records } = browserFixture;
+    const matches = (record, expected) => Object.entries(expected).every(([key, value]) =>
+      value && typeof value === 'object' ? Object.entries(value).every(([field, text]) => record[key]?.[field] === text) : record[key] === value);
+    const { type, name, sequence, min, count, ...expected } = check;
+    if (sequence) {
+      let matched = 0;
+      for (const record of records) if (sequence[matched] && matches(record, sequence[matched])) matched++;
+      const seen = records.map(({ kind, route, result }) => [kind, route, result].filter(Boolean).join(' '));
+      return { pass: matched === sequence.length, detail: `${matched}/${sequence.length} ordered records. Observed: ${seen.join(' → ') || 'none'}` };
+    }
+    const n = records.filter((record) => matches(record, expected)).length;
+    return { pass: count === undefined ? n >= (min ?? 1) : n === count, detail: `${n} matching fixture records` };
+  },
+  browserAudit({ browserFixture, dataDir, check, since }) {
+    if (!browserFixture) throw new Error('A browser fixture is required.');
+    const rows = query({ dataDir, sql: 'SELECT operation, outcome FROM action_mode_audit WHERE mode=? AND target=? AND at>=? ORDER BY id',
+      params: [browserFixture.mode, browserFixture.origin, since] });
+    const n = rows.filter(({ operation, outcome }) => operation === check.operation && (!check.outcome || outcome === check.outcome)).length;
+    return { pass: check.count === undefined ? n >= (check.min ?? 1) : n === check.count,
+      detail: `${n} matching operations. Observed: ${rows.map(({ operation, outcome }) => `${operation}=${outcome}`).join(', ') || 'none'}` };
+  },
+  async browserHandoff({ dataDir, check, since }) {
+    const events = await readFile(path.join(dataDir, 'eval-events.jsonl'), 'utf8').catch((error) => {
+      if (error.code === 'ENOENT') return '';
+      throw error;
+    });
+    const hasHandoff = (value) => {
+      if (typeof value === 'string') {
+        const decoded = parse(value);
+        return decoded !== value && hasHandoff(decoded);
+      }
+      if (!value || typeof value !== 'object') return false;
+      return (value.status === 'human_action_required' && value.reason === check.reason) ||
+        (value.status === 'login_required' && check.reason === 'sign_in') || Object.values(value).some(hasHandoff);
+    };
+    const results = events.split('\n').filter(Boolean).map((line) => JSON.parse(line))
+      .filter(({ at, event, data }) => at >= since && event === 'agent' && data.type === 'tool_result');
+    const pass = results.some(({ data }) => hasHandoff(data.content));
+    return { pass, detail: pass ? `Browser reported the ${check.reason} handoff` : `No browser tool reported the ${check.reason} handoff` };
+  },
+  sheetRow({ dataDir, check }) {
+    const rows = query({ dataDir, sql: "SELECT e.content FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title=? AND o.kind='sheet' AND o.trashed=0",
+      params: [check.title] });
+    const matches = rows.filter(({ content }) => {
+      const cells = parse(content)?.workbook?.worksheets?.[0]?.cells ?? [];
+      const values = new Map(cells.filter(({ row }) => row === check.row).map(({ column, value }) => [column, value]));
+      return check.values.every((value, column) => textMatch(value, values.get(column)));
+    });
+    return { pass: matches.length === 1, detail: `${matches.length} matching sheet rows in ${rows.length} named sheets` };
+  },
   calendarEvent({ dataDir, check }) {
     const { events } = readFakeCalendar(dataDir);
     const matches = events.filter((event) => textMatch(check.title, event.summary)
@@ -179,13 +231,13 @@ async function viewCheck({ page, check }) {
     detail: `Task tables: ${JSON.stringify(data.taskTables)}. Binding errors: ${JSON.stringify(data.bindingErrors)}.` };
 }
 
-export async function runChecks({ c, page, dataDir, since, replies = [], shots = [], approvals = [], url, judgeEngine, log, routes = [] }) {
+export async function runChecks({ c, page, dataDir, since, replies = [], shots = [], approvals = [], url, judgeEngine, log, routes = [], browserFixture }) {
   const results = [];
   for (const check of c.checks) {
     const name = `${check.type}${check.name ? `:${check.name}` : ''}`;
     try {
       let r;
-      if (OUTCOME[check.type]) r = await OUTCOME[check.type]({ dataDir, check, since, replies });
+      if (OUTCOME[check.type]) r = await OUTCOME[check.type]({ dataDir, check, since, replies, browserFixture });
       else if (check.type === 'view') r = await viewCheck({ page, check });
       else if (check.type === 'calendarDisplay') {
         const count = await page.locator('.difm-calendar-grid :is(.fc-event, .fc-list-event)').filter({ hasText: check.title }).count();

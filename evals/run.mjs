@@ -2,17 +2,19 @@
 // DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
 // Usage: npm run evals -- [--page todos] [--engine claude|codex] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
 //                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed] [--shared-data] [--list]
+// Browser cases accept --browser-provider isolated|shared. --browser-runtime DIR can reuse an installed disposable isolated runtime.
 // Every case gets a fresh data dir and a fresh app host by default; --shared-data keeps one data dir
 // for the whole run and resets it through the bridge between cases (faster, but leaks docs, Library
 // files, action items and plugin states from case to case).
 // Runs ONLY when the owner or the coordinator asks. Never in CI, in Codex Cloud, or automatically.
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { launchBrowser } from './lib/browser.mjs';
+import { openCompanion } from './lib/companion.mjs';
 import { runChecks, secretCheck } from './lib/checks.mjs';
 import { query, repliesSince } from './lib/db.mjs';
 import { bridge, confirmAppDialog, goto, runTurns } from './lib/drive.mjs';
@@ -20,6 +22,7 @@ import { writeReport } from './lib/report.mjs';
 import { demoRoutes, fill, loadScenarios, selectRuns } from './lib/scenarios.mjs';
 import { buildFile } from './lib/fixture-files.mjs';
 import { editFakeCalendar } from './fixtures/fake-calendar.mjs';
+import { startBrowserFixture } from './fixtures/browser-site.mjs';
 import { buildApp, FORBIDDEN_PORTS, startHost, stopHost, stopTree } from './lib/server.mjs';
 import { writeTrace } from './lib/trace.mjs';
 import { collectFailures } from './lib/tool-failures.mjs';
@@ -31,6 +34,7 @@ const { values: opt } = parseArgs({
     'shared-data': { type: 'boolean', default: false }, 'skip-build': { type: 'boolean', default: false },
     repeat: { type: 'string', default: '1' }, case: { type: 'string' }, port: { type: 'string', default: '5231' },
     'data-root': { type: 'string' }, judge: { type: 'string', default: 'claude' }, headed: { type: 'boolean', default: false },
+    'browser-runtime': { type: 'string' }, 'browser-provider': { type: 'string', default: 'isolated' },
     list: { type: 'boolean', default: false }, coverage: { type: 'boolean', default: false }, holdout: { type: 'boolean', default: false },
   },
 });
@@ -46,6 +50,7 @@ if (!opt.list && !opt.coverage && (process.env.CI || process.env.CODEX_CI || pro
 const port = Number(opt.port);
 if (FORBIDDEN_PORTS.has(port)) { console.error(`Port ${port} is the owner's. Use another port.`); process.exit(2); }
 if (opt.engine && !['claude', 'codex'].includes(opt.engine)) { console.error('--engine must be claude or codex.'); process.exit(2); }
+if (!['isolated', 'shared'].includes(opt['browser-provider'])) throw new Error('--browser-provider must be isolated or shared.');
 if ([opt.quick, opt.stress, opt.holdout].filter(Boolean).length > 1) { console.error('Choose one of --quick, --stress or --holdout.'); process.exit(2); }
 // --case runs are spot checks: tier "case", so they never become the baseline for a quick, stress or core diff.
 const tier = opt.case ? 'case' : opt.holdout ? 'holdout' : opt.stress ? 'stress' : opt.quick ? 'quick' : 'core';
@@ -65,8 +70,13 @@ if (opt.list || !runs.length) {
   process.exit(runs.length ? 0 : 1);
 }
 
-if (opt['shared-data'] && runs.some(({ c }) => c.demo || c.calendarFixture)) {
-  throw new Error('Demo and Calendar cases require per-case data directories.');
+if (opt['shared-data'] && runs.some(({ c }) => c.demo || c.calendarFixture || c.browserFixture)) {
+  throw new Error('Demo, Calendar and browser cases require per-case data directories.');
+}
+const browserRuntime = opt['browser-runtime'] && realpathSync(opt['browser-runtime']);
+const sharedBrowser = opt['browser-provider'] === 'shared';
+if (sharedBrowser && (browserRuntime || runs.some(({ c }) => !c.browserFixture))) {
+  throw new Error('The shared provider is only for browser fixture cases and uses no isolated runtime.');
 }
 
 const startedAt = new Date().toISOString();
@@ -186,12 +196,12 @@ async function resetState({ page }) {
   if (problems.length) log(`  reset: ${problems.join(' | ')}`);
 }
 
-async function runOne({ page, dataDir, c, engine, attempt, state = {} }) {
+async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFixture }) {
   const key = `${c.id}-${engine}-${attempt}`;
   const base = { id: c.id, page: c.page, engine, attempt };
   if (c.skip) return { ...base, status: 'skipped', skip: c.skip, checks: [], seconds: 0 };
   if (c.seed && !seeds[c.seed]) throw new Error(`Unknown seed "${c.seed}" (see evals/fixtures/seeds.json).`);
-  const cc = fill({ ...c, fixture: [...(c.seed ? seeds[c.seed] : []), ...(c.fixture ?? [])] });
+  const cc = fill({ ...c, fixture: [...(c.seed ? seeds[c.seed] : []), ...(c.fixture ?? [])] }, browserFixture?.now, browserFixture?.facts);
   const budget = cc.budget[engine];
   log(`\n[${key}] ${cc.title ?? ''}`);
   await settle({ page });
@@ -215,6 +225,17 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {} }) {
     // Turn it off in Calendar write scenarios against the isolated fake provider.
     await bridge({ page, call: 'plugins.toggle', input: { id: 'apply-to-jobs', enabled: false } });
   }
+  if (browserFixture) {
+    const mode = browserFixture.mode;
+    const call = (input) => bridge({ page, call: 'actionModes.request', input });
+    await call({ action: 'toggle', mode, enabled: true });
+    await call({ action: 'browser', mode });
+    if (mode === 'isolated-browser') {
+      await call({ action: 'permission', mode, target: browserFixture.origin, allowed: true });
+      if (!(await call({ action: 'runtime', id: 'browser-tab' })).installed) await call({ action: 'install', id: 'browser-tab' });
+      if (!(await call({ action: 'runtime', id: 'browser-tab' })).installed) throw new Error('The isolated browser runtime is not installed.');
+    }
+  }
   for (const f of cc.fixture) {
     const result = f.drop ? await dropFiles({ page, step: f }) : await bridge({ page, call: f.call, input: resolve(f.input) });
     if (f.as) vars[f.as] = result;
@@ -227,13 +248,13 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {} }) {
   const t0 = since;
   const hardDeadline = t0 + Math.max(budget * 2, 180) * 1000;
   const drive = await runTurns({ page, c: { ...cc, turns }, engine, shotsDir, key, hardDeadline, log, progress: state,
-    isBusy: (start) => query({ dataDir, db: 'chats', sql: "SELECT 1 FROM ai_chat_messages WHERE role='assistant' AND created_at >= ? AND run_status IN ('queued','running') LIMIT 1", params: [start] }).length > 0, checkpoint: (checks, routes, approvals) => runChecks({ c: { checks }, page, dataDir, since, url: page.url(), routes, approvals, log }), beforeTurn: cc.calendarFixture ? (step) => { if (step.calendarExternal) editFakeCalendar(dataDir, step.calendarExternal); } : undefined }).finally(async () => {
+    isBusy: (start) => query({ dataDir, db: 'chats', sql: "SELECT 1 FROM ai_chat_messages WHERE role='assistant' AND created_at >= ? AND run_status IN ('queued','running') LIMIT 1", params: [start] }).length > 0, checkpoint: (checks, routes, approvals) => runChecks({ c: { checks }, page, dataDir, browserFixture, since, url: page.url(), routes, approvals, log }), beforeTurn: cc.calendarFixture ? (step) => { if (step.calendarExternal) editFakeCalendar(dataDir, step.calendarExternal); } : undefined }).finally(async () => {
     if (cc.microphoneFixture) await page.evaluate(() => Reflect.deleteProperty(navigator.mediaDevices, 'getUserMedia')).catch(() => {});
   });
   const seconds = Math.round((Date.now() - t0) / 100) / 10;
   await sleep(1500);
   const replies = repliesSince({ dataDir, since }).map((r) => r.content);
-  const checks = [...drive.checkpoints, ...await runChecks({ c: cc, page, dataDir, since, replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), judgeEngine: opt.judge, log, routes: drive.routes })];
+  const checks = [...drive.checkpoints, ...await runChecks({ c: cc, page, dataDir, browserFixture, since, replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), judgeEngine: opt.judge, log, routes: drive.routes })];
   const failures = await collectFailures({ dataDir, since, engine });
   checks.push({ name: 'failed-tools', what: `<= ${cc.maxFailedTools}`, pass: failures.total <= cc.maxFailedTools, detail: `${failures.total} failed (app ${failures.app}, engine ${failures.engine})${failures.known404 ? `; ${failures.known404} known Jini 404 (check_messages/get_active_context) not counted` : ''}${failures.tools.length ? `: ${failures.tools.join(', ')}` : ''}` });
   checks.push({ name: 'time', what: `<= ${budget}s`, pass: !drive.timedOut && seconds <= budget, detail: `${seconds}s${drive.timedOut ? ' (timed out)' : ''}; turns ${drive.turnTimes.join(', ')}` });
@@ -245,6 +266,7 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {} }) {
   return {
     ...base, status, seconds, turnTimes: drive.turnTimes, model: drive.model, failedTools: failures.total, known404: failures.known404, failedDetail: failures,
     trace: home(trace.file), gaps: trace.gaps, approvals: drive.approvals, checks, reply: (replies.at(-1) ?? '').slice(0, 1500), shots: drive.shots.map(home),
+    browserRecords: browserFixture?.records, browserMode: browserFixture?.mode,
   };
 }
 
@@ -285,6 +307,8 @@ try {
       let context;
       let page;
       let dataDir;
+      let browserFixture;
+      let companion;
       const state = {};
       try {
         dataDir = await makeDataDir(path.join(caseDir, 'data'));
@@ -293,12 +317,35 @@ try {
           execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'scripts/seed-demo.mjs', '--user-data', dataDir],
             { cwd: repo, timeout: 300_000, stdio: 'inherit' });
         }
+        if (r.c.browserFixture) {
+          const now = new Date();
+          const site = await startBrowserFixture({ date: fill('{{date:+7}}', now) });
+          browserFixture = { ...site, now, mode: sharedBrowser ? 'browser-tab' : 'isolated-browser', facts: { ...site.facts, origin: site.origin } };
+          log(`  browser fixture at ${site.origin}`);
+          if (browserRuntime) {
+            const parent = path.join(dataDir, 'plugin-runtimes');
+            await mkdir(parent, { recursive: true });
+            await symlink(browserRuntime, path.join(parent, 'browser-tab'), 'junction');
+          }
+        }
         host = await startHost({ repo, port, dataDir, calendarFixture: r.c.demo || r.c.calendarFixture, trace: true, logFile: path.join(caseDir, 'host.log'), log });
         ({ context, page } = await openApp({ url: host.url }));
-        attempts.push(await runOne({ page, dataDir, state, ...r }));
+        if (sharedBrowser) {
+          await bridge({ page, call: 'actionModes.request', input: { action: 'state' }, confirmDialogs: false });
+          companion = await openCompanion({ repo, profile: path.join(caseDir, 'chromium'), dataDir, origin: browserFixture.origin });
+          await page.getByRole('button', { name: 'Allow this tab', exact: true }).click({ timeout: 15_000 });
+          await page.waitForFunction(async (origin) => (await window.difm.actionModes.request({ action: 'state' })).active['browser-tab'] === origin,
+            browserFixture.origin, { timeout: 15_000 });
+        }
+        attempts.push(await runOne({ page, dataDir, state, browserFixture, ...r }));
       } catch (e) {
         attempts.push(await failed({ page, r, e, dataDir, state }));
       } finally {
+        await companion?.close().catch(() => {});
+        if (browserFixture) {
+          await browserFixture.close();
+          await writeFile(path.join(caseDir, 'browser-records.json'), JSON.stringify(browserFixture.records, null, 2), { mode: 0o600 });
+        }
         await context?.close().catch(() => {});
         await stopHost({ host, port });
         host = undefined;
