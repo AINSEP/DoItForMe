@@ -23,7 +23,7 @@ const dependencies = z.record(pluginId, z.union([
 async function entries({ bundledDir }: { bundledDir: string }): Promise<Entry[]> {
   const reviewFile = await readFile(path.join(bundledDir, 'reviewed-pages.json'), 'utf8').catch(() => '{}');
   const approved = reviews.parse(JSON.parse(reviewFile));
-  const local = (await readdir(bundledDir, { withFileTypes: true })).filter((file) => file.isDirectory() && file.name !== 'skill-sources')
+  const local = (await readdir(bundledDir, { withFileTypes: true })).filter((file) => file.isDirectory() && !['skill-sources', 'engine-adapters'].includes(file.name))
     .map(({ name }) => ({ sourceDir: path.join(bundledDir, name), localDirectory: path.join(bundledDir, name), reviewedPages: approved[name] }));
   const index = await readFile(path.join(bundledDir, 'catalog.json'), 'utf8').catch(() => '{}');
   const upstream = Object.entries(dependencies.parse(JSON.parse(index))).map(([id, { name, enabledByDefault }]) => ({
