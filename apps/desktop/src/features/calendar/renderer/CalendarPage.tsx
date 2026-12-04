@@ -3,6 +3,7 @@ import type { EventChangeArg } from '@fullcalendar/core';
 import { useT } from '@jini-ai/ui';
 import { useRef, useState } from 'react';
 import { IconButton } from '../../../renderer/components/IconButton.tsx';
+import { usePageSection } from '../../../renderer/components/page-section.ts';
 import type { CalendarEntry } from '../contracts/index.ts';
 import { CalendarEditor, MoveTaskDialog, type EventDraft } from './editor.tsx';
 import { CalendarGrid } from './grid.tsx';
@@ -15,10 +16,14 @@ type CalendarState = ReturnType<typeof useCalendarState>;
 
 function CalendarHeader({ state, create }: { state: CalendarState; create: () => void }) {
   const t = useT();
+  const section = usePageSection();
   const { context, data, notice, refreshing, saving, refresh } = state;
   return <>
     <header className="difm-calendar-header">
-      <h1 id="calendar-title">{t('Calendar')}</h1>
+      <div>
+        {section && <p className="difm-page-kicker">{section}</p>}
+        <h1 id="calendar-title">{t('Calendar')}</h1>
+      </div>
       <div className="difm-calendar-actions">
         <IconButton label={t('Refresh calendar')} icon="refresh-line" disabled={refreshing || !context?.range}
           onClick={() => { void refresh(); }} />

@@ -23,6 +23,7 @@ import type { ActivityBridge } from '../contracts/activity.ts';
 import type { ChatBridge, DifmBridge } from '../contracts/bridge.ts';
 import { ApiKeysLauncher } from './components/api-keys/ApiKeysLauncher.tsx';
 import { AppSidebar } from './components/AppSidebar.tsx';
+import { PageSectionContext } from './components/page-section.ts';
 import { AdminPresentation } from './components/AdminPresentation.tsx';
 import { CommandPrompts } from './components/CommandPrompts.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
@@ -110,6 +111,13 @@ function showChat(bridge: DifmBridge['commands']) {
   else fallback();
 }
 
+/** The translated sidebar section label of the open page, used as its heading eyebrow. */
+function useSectionLabel({ groups, activeId }: { groups: readonly { label?: string; items: readonly { id: string }[] }[]; activeId: string }) {
+  const t = useT();
+  const label = groups.find(({ items }) => items.some(({ id }) => id === activeId))?.label;
+  return label ? t(label) : undefined;
+}
+
 export function App({ model: baseModel, bridge }: AppProps) {
   useWorkspaceModalFocus();
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
@@ -117,6 +125,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const { fileViewer, filePage } = useFileWorkspace(bridge, saved);
   const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute, aliases: workspaceRouteAliases });
   const panel = workspacePanel(model, activeId);
+  const pageSection = useSectionLabel({ groups: model.groups, activeId });
   const version = useAppVersion({ bridge });
   const { activity, phoneRuns, chat, appData, pdf, memory, notes, library, sheets, schedules, calendar, notifications, messaging, views, commands, audio, recording, plugins, secrets, backups, trash, logins } = bridge ?? {};
   const inventory = useAgentInventory({ bridge: chat });
@@ -142,9 +151,9 @@ export function App({ model: baseModel, bridge }: AppProps) {
           theme={presentation.preferences.theme} onThemeChange={presentation.onThemeChange} />
         <main className="difm-main" data-chat-page={chatPage} data-dock-side={placement.side} id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-frame" data-corner={placement.corner}>
-            <div className="difm-page-content" data-file-workspace={Boolean(filePage)} key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
+            <PageSectionContext.Provider value={pageSection}><div className="difm-page-content" data-file-workspace={Boolean(filePage)} key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
               {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} calendar={calendar} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash }} activity={activity} phoneRuns={phoneRuns} />}
-            </div>
+            </div></PageSectionContext.Provider>
           </div>}
           <ChatPanel bridge={chat} sample={sample} audio={audio} audioSettings={audioState.settings} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen} meetingReview={meeting.review} agentPluginsMode={presentation.preferences.agentPlugins}
             dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
