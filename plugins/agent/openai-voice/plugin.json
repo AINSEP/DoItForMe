@@ -16,6 +16,7 @@
   ],
   "extensions": {
     "difm": {
+      "enabledByDefault": true,
       "displayName": "OpenAI Voice",
       "audio": {
         "kind": "server",

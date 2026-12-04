@@ -81,7 +81,15 @@ function createCua({ env, command }) {
   return {
     capabilities: cuaCapabilities,
     ...bindWebsiteLogin({ call, scope, snapshot, input }),
-    listApps: applications,
+    async listApps(signal) {
+      if (mac) {
+        const { data } = await call('check_permissions', { prompt: false }, signal);
+        if (data.accessibility !== true || data.screen_recording !== true) {
+          throw new Error('Allow Cua Driver in Accessibility and Screen Recording in System Settings.');
+        }
+      }
+      return applications(signal);
+    },
     listWindows: async (app, signal) => (await windows(app, signal)).map((row) => ({ id: String(row.window_id), title: short(row.title) })),
     async screenshot(target, maxDimension, signal) {
       const { content } = await windowState(target, { include_accessibility_tree: false, include_screenshot: true,

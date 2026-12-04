@@ -20,6 +20,7 @@
   ],
   "extensions": {
     "difm": {
+      "enabledByDefault": true,
       "i18n": {
         "es": {
           "Apply to Jobs": "Solicitudes de empleo",

@@ -17,6 +17,8 @@ import { installedSkillKey } from './learned-skill-files.ts';
 import type { SkillLearningStore } from './skill-learning-store.ts';
 import type { PluginRecord, PluginRegistry } from './registry.ts';
 import type { bindPluginTaskData } from './task-contributions.ts';
+import { createAppValues } from '../app-values.ts';
+import { sqliteTransaction } from '../sqlite-client.ts';
 
 type Id = { id: string };
 type Ports = { db: DatabaseSync; trash: TrashService; changed: () => void; registry: PluginRegistry; userData: string; bundledDir: string;
@@ -74,6 +76,19 @@ function bindReviewedFiles({ skills, base, get }: { skills?: SkillLearningStore;
   };
 }
 
+function enableInstalledBundledPlugins({ db, registry }: Pick<Ports, 'db' | 'registry'>) {
+  const values = createAppValues({ db });
+  const key = 'bundled-plugins-default-on-v1';
+  if (values.read({ key }) === true) return;
+  sqliteTransaction({ db, work: () => {
+    if (values.read({ key }) === true) return;
+    for (const { id, bundled, enabled } of registry.list()) {
+      if (bundled && !enabled) registry.toggle({ id, enabled: true });
+    }
+    values.set({ key, value: true });
+  } });
+}
+
 export function createPluginPackages({ db, registry, userData, bundledDir, layers, taskData, skills, trash, changed }: Ports) {
   const agent = bindAgentPackages({ userData });
   const regular = bindRegularPackages({ userData });
@@ -91,7 +106,8 @@ export function createPluginPackages({ db, registry, userData, bundledDir, layer
     catalog: bindPluginSearch({ db, registry, bundledDir }),
     rankAgentPlugins: agent.rank,
     listRecords: () => registry.list().map(active),
-    ready: seedBundledAgentCatalog({ registry, agent, taskData, bundledDir, warn: ({ id }) => console.warn(`[difm] Could not seed bundled agent plugin ${id}.`) }),
+    ready: seedBundledAgentCatalog({ registry, agent, taskData, bundledDir, warn: ({ id }) => console.warn(`[difm] Could not seed bundled agent plugin ${id}.`) })
+      .then(() => enableInstalledBundledPlugins({ db, registry })),
     ...bindPackageInstall({ registry, agent, regular, taskData, bundledDir, exclusive }),
     ...base,
     ...reviewed,

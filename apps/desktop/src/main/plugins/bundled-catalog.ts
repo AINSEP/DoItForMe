@@ -14,7 +14,7 @@ import { taskDefinitions, type bindPluginTaskData } from './task-contributions.t
 type Ports = { registry: PluginRegistry; agent: ReturnType<typeof bindAgentPackages>; taskData: ReturnType<typeof bindPluginTaskData> };
 type Entry = { sourceDir: string; localDirectory?: string; id?: string; name?: string; namespace?: string; reviewedPages?: Record<string, string>; enabledByDefault?: boolean };
 const reviews = z.record(pluginId, z.record(z.string(), z.hash('sha256')));
-/** catalog.json: upstream Jini plugins by id, as a display name or { name, enabledByDefault } for serverless guidance plugins. */
+/** catalog.json: upstream Jini plugins by id, with their display name and first-install default. */
 const dependencies = z.record(pluginId, z.union([
   z.string().max(120).transform((name) => ({ name, enabledByDefault: false })),
   z.strictObject({ name: z.string().max(120), enabledByDefault: z.boolean().default(false) }),
@@ -55,19 +55,12 @@ async function seedOne({ registry, agent, taskData, entry }: Ports & { entry: En
   const mcpServers = readAgentPackageServers({ files, id }, { bundled: true, namespace: entry.namespace, localDirectory: entry.localDirectory });
   const i18n = readAgentPluginCatalogs(files);
   if (await refreshIfCurrent({ registry, installed, entry, digest: sha256, mcpServers, i18n })) return;
-  if (installed && !canReplace({ installed, version, digest: sha256, replaces: contributions?.replacesDigests })) return;
+  if (!canReplace({ installed, version, digest: sha256, replaces: contributions?.replacesDigests })) return;
   const result = await agent.load({ ...archive, previewOnly: false });
   const name = displayName({ entry, declared: contributions?.displayName, preview: preview.displayName, id });
   const record = bundledRecord({ result, id, name, version, sha256, contributions, uiFiles: hashUiFiles(files, contributions?.ui), mcpServers, reviewedPages: entry.reviewedPages, i18n });
-  taskData.publish({ record, definitions: taskDefinitions({ content: files.get('plugin.json')?.toString('utf8') }) });
-  if (shouldEnableOnFirstInstall({ installed, contributions, entry, mcpServers })) registry.toggle({ id, enabled: true });
-}
-
-/** A serverless bundled plugin marked enabledByDefault (in extensions.difm or catalog.json) is switched on when first installed, never afterwards. */
-function shouldEnableOnFirstInstall({ installed, contributions, entry, mcpServers }: {
-  installed?: PluginRecord; contributions?: PluginRecord['contributions']; entry: Entry; mcpServers: PluginRecord['mcpServers'];
-}) {
-  return !installed && Boolean(contributions?.enabledByDefault ?? entry.enabledByDefault) && !mcpServers.length;
+  taskData.publish({ record, definitions: taskDefinitions({ content: files.get('plugin.json')?.toString('utf8') }),
+    enabledOnInstall: contributions?.enabledByDefault ?? entry.enabledByDefault });
 }
 
 function bundledRecord({ result, id, name, version, sha256, contributions, uiFiles, mcpServers, reviewedPages, i18n }: {
@@ -115,6 +108,6 @@ function isDowngrade({ installed, version, digest }: { installed: PluginRecord; 
   }).action === 'downgrade-refused';
 }
 
-function canReplace({ installed, version, digest, replaces }: { installed: PluginRecord; version: string; digest: string; replaces?: string[] }) {
-  return Boolean((installed.bundled || (installed.digest && replaces?.includes(installed.digest))) && !isDowngrade({ installed, version, digest }));
+function canReplace({ installed, version, digest, replaces }: { installed?: PluginRecord; version: string; digest: string; replaces?: string[] }) {
+  return !installed || Boolean((installed.bundled || (installed.digest && replaces?.includes(installed.digest))) && !isDowngrade({ installed, version, digest }));
 }

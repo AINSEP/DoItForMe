@@ -42,7 +42,7 @@ import { bindTaskExternalReads, bindTaskRunStop, scopeDesktopTools, visibleDeskt
 import { buildTaskRunTools } from './task-runner-tools.ts';
 import { buildTaskTools } from './tasks/tools.ts';
 import type { TaskService } from './tasks/service.ts';
-import { buildPluginLayerTools, buildPluginTool, describePluginGuidance } from './plugins/tools.ts';
+import { buildPluginLayerTools, buildPluginTool, pluginDiscoveryGuidance } from './plugins/tools.ts';
 import type { CredentialRequests } from './plugins/credential-tool.ts';
 import type { CredentialTools } from './external-mcp-elicitation.ts';
 import type { PluginPackages } from './plugins/packages.ts';
@@ -293,7 +293,7 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity }) {
   let lookupScope: Parameters<typeof domainTools>[0]['scopeOf'] = () => null;
   const registrations = ports.audit.wrap(bindCommandSurface(ports, (input) => lookupScope(input)));
   const toolIds = [...registrations.map(({ descriptor }) => descriptor.id), gapListDescriptor.id];
-  const startupToolIds = ({ runId }: { runId: string }) => {
+  const toolsForRun = ({ runId }: { runId: string }) => {
     const scope = lookupScope({ runId });
     if (scope?.skillLearning) return [];
     const visible = visibleDesktopTools({ scope, toolIds });
@@ -301,13 +301,15 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity }) {
     if (scope?.task) return available;
     return desktopToolsForRun({ profile: exposedToolProfile(scope), toolIds: available });
   };
+  // Browser commands are discoverable through the command bridge when needed.
+  const startupToolIds = (input: { runId: string }) => toolsForRun(input).filter((id) => !id.startsWith('tab.'));
   const tools: AssistantHostRequired<DesktopRunScope, null, ChatMessage>['tools'] = {
     build: ({ scopeOf }) => {
       lookupScope = scopeOf;
       return registrations;
     },
     catalog: ({ registry }) => desktopCatalog({ list: () => registry.list({}), revision: () => toolRegistryRevision({ registry }) }),
-    executorOptions: { delegate: { onAuthorize: ({ tool, run }) => startupToolIds({ runId: run.id }).includes(tool.id) ? 'allow' : 'deny' },
+    executorOptions: { delegate: { onAuthorize: ({ tool, run }) => toolsForRun({ runId: run.id }).includes(tool.id) ? 'allow' : 'deny' },
       ...(ports.autoPlugins ? { prepareGuidance: bindCapabilityGuidance({ auto: ports.autoPlugins, scopeOf: (input) => lookupScope(input) }).forTool } : {}) },
     auditListDescription: 'List recent browser and native tool gaps in this desktop profile.',
   };
@@ -362,7 +364,7 @@ function startHost({ registry, legacyInput, runtime, userData, appVersion, conve
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
       ...(autoPlugins ? { agentPluginGuidance: bindTurnGuidance({ auto: autoPlugins, activity }) } : {}),
       skillInstructions: (prompt, scopedTools) => selectedSkillInstructions(packages, prompt, scopedTools),
-      isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => describePluginGuidance({ packages }) + describeLearnedSkills({ skills })
+      isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => pluginDiscoveryGuidance + describeLearnedSkills({ skills })
         + (scope.scheduled || scope.channelMessage || scope.phone ? '' : taskGuidance(scope) + embeddedGuidance + (library ? libraryGuidance + sheetGuidance + scanGuidance : '') + ' ' + deckGuidance + ' ' + designGuidance + (featureGuidance?.prompt ?? '')) }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.4' },

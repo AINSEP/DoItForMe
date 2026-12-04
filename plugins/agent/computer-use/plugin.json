@@ -37,6 +37,7 @@
       }
     },
     "difm": {
+      "enabledByDefault": true,
       "displayName": "Computer Use",
       "computerUse": {
         "adapter": "providers.mjs",

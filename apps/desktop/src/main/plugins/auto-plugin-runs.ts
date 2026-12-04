@@ -5,7 +5,7 @@ import { createScopedAutomaticPluginRuns, type AskAgentPluginChoice } from '@jin
 import type { AgentToolDefinition, Principal } from '@jini-ai/core';
 import type { ChatDeleteSurfaceDeps } from '@jini-ai/core/contracts/site/daemon-surface-exchanges';
 import type { AgentPluginGuidanceOffer } from '@jini-ai/core/contracts/site/daemon';
-import { bindAgentPluginResolver, formatPluginToolPointer, listAgentPluginCandidates } from './auto-candidates.ts';
+import { bindAgentPluginCandidates, bindAgentPluginResolver, formatPluginToolPointer } from './auto-candidates.ts';
 import { explainMatches, type AutoPluginLoaded } from './auto-plugin-report.ts';
 import type { PluginPackages } from './packages.ts';
 
@@ -76,21 +76,20 @@ type Ports = {
   readMode: () => unknown; writeMode: (mode: ChatAgentPlugins) => void;
 };
 
-/**
- * With no matching plugin, Jini's offer still carries the one-line-per-plugin catalog; that is sent as a catalog,
- * not as a full load. Otherwise prefer full text, then the catalog, then a discovery pointer that fits the CLI argument.
- */
+/** The installed catalog is available via command. Only matched guidance belongs in the turn. */
 function pickVariant(offer: AgentPluginGuidanceOffer) {
-  const bytes = (text: string) => Buffer.byteLength(text);
-  if (!offer.fullSections.length) return { variant: offer.fullPrefix ? 'catalog' as const : 'none' as const, text: offer.fullPrefix, delivered: [] };
-  if (bytes(offer.fullPrefix) <= maxFullGuidanceBytes) {
-    return { variant: 'full' as const, text: offer.fullPrefix, delivered: offer.fullSections.map(({ pluginId }) => pluginId) };
+  if (!offer.fullSections.length) return { variant: 'none' as const, text: '', delivered: [] };
+  const text = offer.fullSections.map((section) => section.text).join('\n\n');
+  if (Buffer.byteLength(text) <= maxFullGuidanceBytes) {
+    return { variant: 'full' as const, text, delivered: offer.fullSections.map(({ pluginId }) => pluginId) };
   }
-  if (offer.catalogPrefix && bytes(offer.catalogPrefix) <= maxFullGuidanceBytes) return { variant: 'catalog' as const, text: offer.catalogPrefix, delivered: [] };
   return { variant: 'pointer' as const, text: discoveryPointer, delivered: [] };
 }
 
 type RunDeps = Parameters<typeof createScopedAutomaticPluginRuns>[0]['deps'];
+
+// A single keyword scores four in Jini. Generic words like "reply" do not warrant a skill load.
+const singleKeywordScore = 4;
 
 const loadCopy: RunDeps['copy'] = {
     preferenceBeforeAnswer: 'Your Agent Plugins setting changed before this card opened. Nothing was loaded.',
@@ -142,9 +141,10 @@ function buildRuns({ packages, readMode, writeMode, list, rank, askAgentPluginCh
 export function createDesktopAutoPlugins({ db, packages, readMode, writeMode }: Ports) {
   const store = bindStateStore(db);
   const asks = new Map<string, NonNullable<AutoPluginTurn['ask']>>();
-  const list = () => Promise.resolve(listAgentPluginCandidates({ packages }));
+  const candidates = bindAgentPluginCandidates({ packages });
+  const list = () => Promise.resolve(candidates());
   const rank = (input: { query: string; candidates: readonly AgentPluginSearchCandidate[]; limit: number }, options?: { automatic?: boolean }) =>
-    packages.rankAgentPlugins(input, options);
+    packages.rankAgentPlugins(input, options).filter(({ score }) => !options?.automatic || score > singleKeywordScore);
   const askAgentPluginChoice: AskAgentPluginChoice = async ({ conversationId, matches, signal }) => {
     const ask = asks.get(conversationId);
     const allowed = ask ? await ask({ matches, signal }) : false;

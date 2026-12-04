@@ -12,6 +12,7 @@ import { assertBearerToken } from './external-mcp-elicitation.ts';
 import type { ExternalMcp } from './external-mcp.ts';
 import type { startDesktopMessaging } from './messaging-wiring.ts';
 import type { PluginPackages } from './plugins/packages.ts';
+import type { InstalledPackage } from '../contracts/plugins.ts';
 import type { PluginSecretRefs } from './secret-refs.ts';
 import { credentialWorksFor, type DesktopSecrets } from './secrets.ts';
 
@@ -242,6 +243,10 @@ export function bindApiKeys(ports: Ports) {
   };
   return Object.assign(request, {
     declarations: declarationsFor,
+    pluginRows: async (plugins: readonly InstalledPackage[]) => {
+      const [declarations, summaries] = await Promise.all([pluginKeyDeclarations(packages, plugins), secrets.list()]);
+      return { rows: declarations.map((row) => readRow(ports, row, summaries, checks)), savedKeyIds: new Set(summaries.map(({ id }) => id)) };
+    },
     capture: bindCardCapture(ports, declarationsFor),
     captureCustom: bindCustomCapture(ports),
   });

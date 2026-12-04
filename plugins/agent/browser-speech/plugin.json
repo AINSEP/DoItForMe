@@ -15,6 +15,7 @@
   ],
   "extensions": {
     "difm": {
+      "enabledByDefault": true,
       "displayName": "On-device browser speech",
       "audio": {
         "kind": "browser",

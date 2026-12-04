@@ -123,7 +123,7 @@ export function PluginControlSettings(props: Props) {
     {!enabled && <p>{t('Enable the plugin to connect and manage control grants.')}</p>}
     {error && <p role="alert">{error}</p>}
     {connection === undefined && !error && <p role="status">{t('Loading connection…')}</p>}
-    {connection !== undefined && <ConnectionForm key={connection?.connectionId ?? 'disconnected'} {...props} connection={connection} onChange={setConnection} />}
-    {connection && enabled && <GrantPage key={connection.connectionId} id={id} bridge={bridge} controls={controls} connectionId={connection.connectionId} />}
+    {connection !== undefined && <ConnectionForm key={`connection-${connection?.connectionId ?? 'disconnected'}`} {...props} connection={connection} onChange={setConnection} />}
+    {connection && enabled && <GrantPage key={`grants-${connection.connectionId}`} id={id} bridge={bridge} controls={controls} connectionId={connection.connectionId} />}
   </div>;
 }

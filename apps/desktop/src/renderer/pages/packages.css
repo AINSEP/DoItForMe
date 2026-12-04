@@ -26,6 +26,7 @@
 .difm-package-review p { margin: var(--space-1) 0 0; color: var(--muted); }
 .difm-installed-package .jini-plugin-row-summary { cursor: default; }
 .difm-installed-package .jini-plugin-row-summary:hover { background: transparent; }
+.difm-installed-package .difm-package-setup { white-space: normal; overflow-wrap: anywhere; }
 .difm-plugin-servers { display: grid; gap: var(--space-2); padding: 0 var(--space-4) var(--space-3-5); font-size: var(--text-sm); }
 .difm-plugin-server code { display: block; overflow-wrap: anywhere; color: var(--muted); }
 .difm-plugin-servers small, .difm-skill-row small { color: var(--muted); }

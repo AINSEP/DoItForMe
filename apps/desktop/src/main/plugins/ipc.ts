@@ -8,6 +8,7 @@ import type { ExternalMcp } from '../external-mcp.ts';
 import { pluginControlRequest } from '../../contracts/plugin-control.ts';
 import type { ScopedControls } from './scoped-controls.ts';
 import type { PluginPackages } from './packages.ts';
+import type { PluginSetup } from './setup-status.ts';
 
 type Ports = { registry: DesktopRegistry; packages: PluginPackages; mcp: ExternalMcp; changed: () => void; scoped?: ScopedControls };
 export function bindTogglePlugin({ packages, mcp, changed, scoped }: Omit<Ports, 'registry'>) {
@@ -24,9 +25,13 @@ export function bindTogglePlugin({ packages, mcp, changed, scoped }: Omit<Ports,
 
 const upload = z.strictObject({ family: pluginFamily, bytes: z.instanceof(Uint8Array).refine((bytes) => bytes.length > 0 && bytes.length <= maxPackageBytes) });
 
-function registerPackageReads({ registry, packages }: Ports) {
+function registerPackageReads({ registry, packages, setup }: Ports & { setup: PluginSetup }) {
   registerAction(registry, { id: 'plugin.listLocal', input: emptyInput, risk: 'read', uiOnly: true,
-    description: 'List local plugin installation records for the renderer.', apply: packages.list });
+    description: 'List local plugin installation records for the renderer.', apply: async () => {
+      const plugins = packages.list();
+      const issues = await setup(plugins);
+      return plugins.map((plugin) => ({ ...plugin, setup: issues.get(plugin.id) ?? [] }));
+    } });
   registerAction(registry, { id: 'plugin.file', input: packageFile, risk: 'read', uiOnly: true,
     description: 'Open an installed plugin file in the package inspector.', apply: packages.file });
   registerAction(registry, { id: 'plugin.layers', input: packageId, risk: 'read', uiOnly: true,
@@ -88,7 +93,7 @@ const ipcActions = {
 } as const;
 
 export function registerPluginIpc(ports: Ports & {
-  ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
+  ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void; setup: PluginSetup;
 }) {
   const { registry, packages, ipcMain, assertSender } = ports;
   registerPackageReads(ports);
@@ -101,7 +106,11 @@ export function registerPluginIpc(ports: Ports & {
       registerAction(registry, { id: 'plugin.controlSettings.' + type, input, uiOnly: true,
         description: 'Manage a scoped plugin connection or its grants.',
         risk: type === 'connect' || type === 'disconnect' ? 'secret' : type === 'grant' ? 'local-reversible' : 'read',
-        apply: scoped.settings });
+        apply: async (request) => {
+          const result = await scoped.settings(request);
+          if (type === 'connect' || type === 'disconnect') ports.changed();
+          return result;
+        } });
     }
     ipcMain.handle(PLUGIN_CHANNELS.controlSettings, async (event, raw: unknown) => {
       assertSender({ event });

@@ -16,6 +16,7 @@
   ],
   "extensions": {
     "difm": {
+      "enabledByDefault": true,
       "i18n": {
         "es": {
           "Generate images and video through Higgsfield, then check the asynchronous job for the resulting assets.": "Genera imágenes y vídeos con Higgsfield y consulta el trabajo para ver los archivos resultantes.",

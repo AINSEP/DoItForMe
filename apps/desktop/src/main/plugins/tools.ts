@@ -74,8 +74,4 @@ export function buildPluginLayerTools({ packages }: { packages: PluginPackages }
   }];
 }
 
-export function describePluginGuidance({ packages }: { packages: PluginPackages }) {
-  const lines = packages.list().filter(({ enabled }) => enabled).slice(0, 30).map(({ id, skills, contributions }) =>
-    `${id}${skills.length ? ` (skills: ${skills.slice(0, 15).map(({ name }) => name).join(', ')})` : ''}${contributions?.desktopGuidance ? ` — ${contributions.desktopGuidance}` : ''}`);
-  return lines.length ? ` Enabled plugins: ${lines.join('; ')}. Use ${toolId} to read their relevant skills.` : '';
-}
+export const pluginDiscoveryGuidance = ' Use plugin.list for availability and setup, plugin.describe to read one plugin, and plugin.searchLocal and plugin.load to discover and read task guidance.';

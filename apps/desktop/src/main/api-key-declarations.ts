@@ -108,8 +108,8 @@ async function installedServers(plugin: InstalledPackage, packages: PluginPackag
   });
 }
 
-export async function pluginKeyDeclarations(packages: PluginPackages): Promise<KeyDeclaration[]> {
-  const plugins = await Promise.all(packages.list().map(async (plugin) => {
+export async function pluginKeyDeclarations(packages: PluginPackages, installed: readonly InstalledPackage[] = packages.list()): Promise<KeyDeclaration[]> {
+  const plugins = await Promise.all(installed.map(async (plugin) => {
     const cards = await readPluginCredentialCards({ packages, pluginId: plugin.id }).catch(() => []);
     const installed = await installedServers(plugin, packages).catch(() => plugin.mcpServers);
     const servers = installed.flatMap((server) => serverKey(plugin, server, cards));

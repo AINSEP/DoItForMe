@@ -11,6 +11,7 @@
   ],
   "extensions": {
     "difm": {
+      "enabledByDefault": true,
       "i18n": {
         "es": {
           "Receive owner messages and send approved messages through WhatsApp Business Cloud API.": "Recibe mensajes del propietario y envía mensajes aprobados mediante la API de WhatsApp Business Cloud.",

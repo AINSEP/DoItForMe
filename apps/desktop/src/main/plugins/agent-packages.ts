@@ -11,6 +11,7 @@ import { mcpSourceInput } from '../../contracts/external-mcp.ts';
 import { archiveReader } from './archive.ts';
 import { readPluginContributions } from './contributions.ts';
 import { readBundledStdio, type PluginServerRecord } from './bundled-stdio.ts';
+import { pluginCredentialCards } from './credential-declarations.ts';
 
 const workspaceId = 'difm';
 const unbound = async (): Promise<never> => { throw new Error('This plugin operation is unavailable in Do It For Me.'); };
@@ -75,10 +76,28 @@ export function readAgentPackageServers({ files, id }: { files: ReadonlyMap<stri
     if (!config || name.length > 128) throw new Error(`Invalid MCP server declaration: ${name.slice(0, 128)}.`);
     const managed = readBundledStdio({ id, name, config, manifest: pluginManifest, files, directory: localDirectory });
     if (managed) return managed;
-    const oauth = contributions?.oauth && Object.hasOwn(contributions.oauth, name) ? contributions.oauth[name] : undefined;
+    const oauth = serverOAuth({ name, config, manifestFile, bundled, declared: contributions?.oauth });
     const server = describeServer({ id, name, config, oauth, localEntry: bundled ? bundledEntry({ config, files }) : undefined });
     return bundled ? addWriteDeclarations(server, config) : server;
   });
+}
+
+function serverOAuth({ name, config, manifestFile, bundled, declared }: {
+  name: string; config: McpServerConfig; manifestFile: Buffer; bundled: boolean; declared?: Record<string, PluginOAuth>;
+}) {
+  if (declared && Object.hasOwn(declared, name)) return declared[name];
+  if (bundled) return bundledOAuthCard({ config, name, raw: manifestFile.toString('utf8') });
+}
+
+function bundledOAuthCard({ config, name, raw }: { config: McpServerConfig; name: string; raw: string }): PluginOAuth | undefined {
+  if (config.type !== 'streamable-http' || config.tokenAuth) return;
+  const card = pluginCredentialCards(raw).find(({ saveKind, providerId, saveTarget }) => saveKind === 'oauth' && (saveTarget ?? providerId) === name);
+  if (!card?.baseUrl) return;
+  const origin = new URL(config.url).origin;
+  if (origin !== new URL(card.baseUrl).origin) return;
+  return { origins: [origin], title: card.title, description: card.intro ?? card.title, label: card.label, helpUrl: card.helpUrl,
+    // A portable sign-in card does not grant tool access or declare a desktop read allowlist.
+    readTools: [], confirmation: 'Review the exact arguments for this protected tool call.' };
 }
 
 function addWriteDeclarations(server: InstalledPackage['mcpServers'][number], config: McpServerConfig) {

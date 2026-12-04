@@ -23,6 +23,7 @@
   ],
   "extensions": {
     "difm": {
+      "enabledByDefault": true,
       "displayName": "Hermes Skills",
       "toolKeywords": {
         "plugin.readFile": [

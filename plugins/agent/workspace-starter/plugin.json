@@ -12,6 +12,7 @@
   ],
   "extensions": {
     "difm": {
+      "enabledByDefault": true,
       "displayName": "Workspace Starter",
       "ui": {
         "version": 1,

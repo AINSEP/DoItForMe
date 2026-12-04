@@ -31,8 +31,9 @@ export function useInstalledPackages({ bridge }: { bridge: PluginBridge | undefi
       });
     };
     read();
+    window.addEventListener('focus', read);
     const unsubscribe = bridge.onChanged?.({ listener: read });
-    return () => { current = false; unsubscribe?.(); };
+    return () => { current = false; unsubscribe?.(); window.removeEventListener('focus', read); };
   }, [bridge]);
   const run = (operation: () => Promise<void>) => {
     if (!bridge || pending.current) return;
@@ -79,6 +80,16 @@ function PluginServer({ server, plugin, busy, run, bridge }: RowPorts & { server
 
 type RowPorts = { plugin: InstalledPackage; bridge: PluginBridge; busy: boolean; run: ReturnType<typeof useInstalledPackages>['run'] };
 
+function PackageSetup({ plugin }: { plugin: InstalledPackage }) {
+  const t = useT();
+  const pluginText = usePluginText(plugin.i18n);
+  const [first, ...rest] = plugin.setup ?? [];
+  if (!plugin.enabled || !first) return null;
+  const labels = [first, ...rest].filter(({ instruction }) => instruction === first.instruction).flatMap(({ label }) => label ? [pluginText(label)] : []);
+  return <span className="jini-plugin-row-subline difm-package-setup"><strong>{t('Needs setup')}</strong>{' · '}{t(first.instruction)}
+    {labels.length > 0 && ` (${labels.join(', ')})`}</span>;
+}
+
 function computerUseBridge(plugin: InstalledPackage) {
   if (!plugin.bundled || !plugin.contributions?.computerUse) return undefined;
   return readBridge({ win: window })?.computerUse;
@@ -98,6 +109,7 @@ function PackageRow({ onInspect, ...ports }: RowPorts & { onInspect: () => void 
           <div className="jini-plugin-row-heading"><strong className="jini-plugin-row-name">{pluginText(plugin.name)}</strong>
             <span className="jini-plugin-row-version">{plugin.version}{plugin.bundled && t(' · Bundled')}</span></div>
           <span className="jini-plugin-row-subline">{plugin.description ? pluginText(plugin.description) : plugin.id}</span>
+          <PackageSetup plugin={plugin} />
           {help && <ChannelSetupHelp {...help} label={pluginText(help.label)} />}
         </div>
       </div>

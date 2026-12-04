@@ -1,18 +1,19 @@
 import { z } from 'zod';
 import { findPlugin, pluginTarget, resolvePluginId } from '../../features/first-call/contracts/index.ts';
-import { catalogInstall, catalogPlugin, packageId, pluginCatalogQuery, pluginListEntry, pluginListQuery } from '../../contracts/plugins.ts';
+import { catalogInstall, catalogPlugin, packageId, pluginCatalogQuery, pluginListEntry, pluginListQuery, pluginSetupItems } from '../../contracts/plugins.ts';
 import type { ExternalMcp } from '../external-mcp.ts';
 import { bindTogglePlugin } from '../plugins/ipc.ts';
 import type { ScopedControls } from '../plugins/scoped-controls.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
+import type { PluginSetup } from '../plugins/setup-status.ts';
 import { registerAction } from './actions.ts';
 import { command, type DesktopRegistry } from './service.ts';
 
 type CatalogPorts = {
-  registry: DesktopRegistry; packages: PluginPackages; mcp: ExternalMcp; changed: () => void; scoped?: ScopedControls;
+  registry: DesktopRegistry; packages: PluginPackages; mcp: ExternalMcp; changed: () => void; setup: PluginSetup; scoped?: ScopedControls;
 };
 
-function registerPluginReads(registry: DesktopRegistry, packages: PluginPackages) {
+function registerPluginReads({ registry, packages, setup }: Pick<CatalogPorts, 'registry' | 'packages' | 'setup'>) {
   const catalogEntries = () => packages.catalog.search({ query: '', limit: Number.MAX_SAFE_INTEGER });
   registry.register(command({ id: 'plugin.search', description: 'Search installed and available plugins by capability, name, skills, or a question. '
     + 'Returns full entries, at most 30. To see every plugin and whether it is installed or enabled, use plugin.list.',
@@ -23,24 +24,27 @@ function registerPluginReads(registry: DesktopRegistry, packages: PluginPackages
       const entry = findPlugin({ name }, catalogEntries());
       return entry ? [entry] : [];
     } }));
-  registry.register(command({ id: 'plugin.list', description: 'List every plugin in one short answer: id, name, status (available, installed or enabled) and skill names. '
-    + 'Pass status to keep only, for example, enabled plugins.',
+  registry.register(command({ id: 'plugin.list', description: 'List plugins with their enabled status and remaining setup instructions. '
+    + 'Pass {"status":"enabled","needsSetup":true} to see enabled plugins that need setup.',
     input: pluginListQuery, output: z.array(pluginListEntry), risk: 'read',
-    apply: async ({ status }) => {
+    apply: async ({ status, needsSetup }) => {
       await packages.ready;
-      return packages.catalog.search({ query: '', limit: Number.MAX_SAFE_INTEGER }).filter((row) => !status || row.status === status)
-        .map(({ id, name, status: state, family, skills }) => ({ id, name, status: state, family, skills: skills.map((skill) => skill.name) }));
+      const issues = await setup(packages.list());
+      return catalogEntries().filter((row) => !status || row.status === status)
+        .map(({ id, name, status: state, family, skills }) => ({ id, name, status: state, family, skills: skills.map((skill) => skill.name), setup: issues.get(id) ?? [] }))
+        .filter((row) => needsSetup === undefined || needsSetup === Boolean(row.setup.length));
     } }));
-  registry.register(command({ id: 'plugin.describe', description: 'Read a catalog plugin, its skills, and whether it is installed or enabled.',
+  registry.register(command({ id: 'plugin.describe', description: 'Read a plugin’s status, skills, and setup instructions. Use this to guide the user through credentials, sign-in, or OS grants.',
     input: pluginTarget, example: { name: 'Action Items' }, risk: 'read',
-    output: catalogPlugin.extend({ servers: z.array(z.string()), files: z.array(z.string()) }).nullable(),
+    output: catalogPlugin.extend({ servers: z.array(z.string()), files: z.array(z.string()), setup: pluginSetupItems }).nullable(),
     apply: async (target, { actor }) => {
       await packages.ready;
       const entry = findPlugin(target, catalogEntries());
       if (!entry) return null;
       const record = packages.listRecords().find(({ id }) => id === entry.id);
       const canRead = record && (actor === 'user' || record.enabled);
-      return { ...entry, servers: canRead ? record.mcpServers.map(({ name }) => name) : [],
+      const issues = record ? (await setup([record])).get(record.id) ?? [] : [];
+      return { ...entry, setup: issues, servers: canRead ? record.mcpServers.map(({ name }) => name) : [],
         files: canRead ? record.files.filter((file) => /\.(?:md|txt|json)$/iu.test(file)).slice(0, 150) : [] };
     } }));
   registerAction(registry, { id: 'plugin.prepareInstall', description: 'Stage an available plugin. Pass the returned package details to plugin.install for approval.',
@@ -51,8 +55,8 @@ function registerPluginReads(registry: DesktopRegistry, packages: PluginPackages
     } });
 }
 
-export function registerPluginCatalog({ registry, packages, mcp, changed, scoped }: CatalogPorts) {
-  registerPluginReads(registry, packages);
+export function registerPluginCatalog({ registry, packages, mcp, changed, setup, scoped }: CatalogPorts) {
+  registerPluginReads({ registry, packages, setup });
   const installed = (target: z.output<typeof pluginTarget>) => ({ id: resolvePluginId(target, packages.listRecords()) });
   const toggle = bindTogglePlugin({ packages, mcp, changed, scoped });
   const installRevision = (input: z.infer<typeof catalogInstall>) => {
