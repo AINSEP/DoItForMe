@@ -217,6 +217,7 @@
   --accent: var(--jini-accent);
   --accent-ink: var(--jini-accent-ink);
   --accent-dim: var(--jini-accent-soft);
+  --accent-text: var(--jini-accent-strong); /* the accent as a text or icon colour: black in light, yellow in dark */
   --accent-ring: var(--jini-accent-ring);
   --focus-ring: var(--jini-link);
   --link: var(--jini-link);
