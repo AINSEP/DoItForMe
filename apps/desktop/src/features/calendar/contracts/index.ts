@@ -45,7 +45,9 @@ export const calendarPanelTab = z.enum(['events', 'sources']);
 
 const title = z.string().trim().min(1).max(160);
 const notifications = z.enum(['none', 'all', 'externalOnly']);
-export const createEvent = z.strictObject({ ...span.shape, title, sendUpdates: notifications.default('none') })
+export const createEvent = z.strictObject({
+  ...span.shape, title, location: z.string().trim().max(240).optional(), sendUpdates: notifications.default('none'),
+})
   .refine((value) => span.safeParse(value).success, 'The end must follow the start. Use two dates or two timestamps with offsets.');
 export const updateEvent = z.strictObject({
   ...span.shape, eventId: z.string().min(1).max(512), etag: z.string().min(1).max(512), title: title.optional(),

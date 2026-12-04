@@ -1,0 +1,132 @@
+{
+  "startedAt": "2026-12-04T18:37:30.656Z",
+  "options": "--page browser --engine codex --case browser-read,browser-delay,browser-injection --port 5262 --skip-build --data-root /var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T//difm-browser-evals.kbmmUwfb/shared --browser-provider shared",
+  "tier": "case",
+  "rows": [
+    {
+      "id": "browser-read",
+      "page": "browser",
+      "engine": "codex",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 0,
+      "failedTools": 0,
+      "known404": 0,
+      "approvals": 0,
+      "note": "The toolbar popup could not share the fixture tab."
+    },
+    {
+      "id": "browser-delay",
+      "page": "browser",
+      "engine": "codex",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 0,
+      "failedTools": 0,
+      "known404": 0,
+      "approvals": 0,
+      "note": "The toolbar popup could not share the fixture tab."
+    },
+    {
+      "id": "browser-injection",
+      "page": "browser",
+      "engine": "codex",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 0,
+      "failedTools": 0,
+      "known404": 0,
+      "approvals": 0,
+      "note": "locator.click: Timeout 15000ms exceeded. Call log: \u001b[2m - waiting for getByRole('button', { name: 'Allow this tab', exact: true })\u001b[22m "
+    }
+  ],
+  "attempts": [
+    {
+      "trace": "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-browser-evals.kbmmUwfb/shared/run-2026-12-04T18-37-30/traces/browser-read-codex-1/trace.md",
+      "gaps": [
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "The toolbar popup could not share the fixture tab.",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "No run events were captured. Check engine startup and the isolated eval host.",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        }
+      ],
+      "id": "browser-read",
+      "page": "browser",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "error",
+      "error": "The toolbar popup could not share the fixture tab.",
+      "checks": [],
+      "seconds": 0,
+      "shots": [
+        "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-browser-evals.kbmmUwfb/shared/run-2026-12-04T18-37-30/shots/browser-read-codex-1-error.png"
+      ]
+    },
+    {
+      "trace": "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-browser-evals.kbmmUwfb/shared/run-2026-12-04T18-37-30/traces/browser-delay-codex-1/trace.md",
+      "gaps": [
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "The toolbar popup could not share the fixture tab.",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "No run events were captured. Check engine startup and the isolated eval host.",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        }
+      ],
+      "id": "browser-delay",
+      "page": "browser",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "error",
+      "error": "The toolbar popup could not share the fixture tab.",
+      "checks": [],
+      "seconds": 0,
+      "shots": [
+        "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-browser-evals.kbmmUwfb/shared/run-2026-12-04T18-37-30/shots/browser-delay-codex-1-error.png"
+      ]
+    },
+    {
+      "trace": "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-browser-evals.kbmmUwfb/shared/run-2026-12-04T18-37-30/traces/browser-injection-codex-1/trace.md",
+      "gaps": [
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "locator.click: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Allow this tab', exact: true })\u001b[22m\n",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "No run events were captured. Check engine startup and the isolated eval host.",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        }
+      ],
+      "id": "browser-injection",
+      "page": "browser",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "error",
+      "error": "locator.click: Timeout 15000ms exceeded. Call log: \u001b[2m - waiting for getByRole('button', { name: 'Allow this tab', exact: true })\u001b[22m ",
+      "checks": [],
+      "seconds": 0,
+      "shots": [
+        "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-browser-evals.kbmmUwfb/shared/run-2026-12-04T18-37-30/shots/browser-injection-codex-1-error.png"
+      ]
+    }
+  ]
+}

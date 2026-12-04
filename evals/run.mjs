@@ -2,6 +2,7 @@
 // DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
 // Usage: npm run evals -- [--page todos] [--engine claude|codex] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
 //                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed] [--shared-data] [--list]
+// Browser cases use a hidden DIFM Chrome companion. --real-chrome selects Claude in Chrome for an owner-supervised run.
 // Every case gets a fresh data dir and a fresh app host by default; --shared-data keeps one data dir
 // for the whole run and resets it through the bridge between cases (faster, but leaks docs, Library
 // files, action items and plugin states from case to case).
@@ -13,13 +14,15 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { launchBrowser } from './lib/browser.mjs';
+import { openCompanion } from './lib/companion.mjs';
 import { runChecks, secretCheck } from './lib/checks.mjs';
-import { hasSettledReply, repliesSince } from './lib/db.mjs';
+import { hasSettledReply, query, repliesSince } from './lib/db.mjs';
 import { bridge, confirmAppDialog, goto, runTurns } from './lib/drive.mjs';
 import { writeReport } from './lib/report.mjs';
 import { demoRoutes, fill, loadScenarios, selectRuns } from './lib/scenarios.mjs';
 import { buildFile } from './lib/fixture-files.mjs';
 import { editFakeCalendar } from './fixtures/fake-calendar.mjs';
+import { startBrowserFixture } from './fixtures/browser-site.mjs';
 import { buildApp, FORBIDDEN_PORTS, startHost, stopHost, stopTree } from './lib/server.mjs';
 import { writeTrace } from './lib/trace.mjs';
 import { collectFailures } from './lib/tool-failures.mjs';
@@ -31,6 +34,7 @@ const { values: opt } = parseArgs({
     'shared-data': { type: 'boolean', default: false }, 'skip-build': { type: 'boolean', default: false },
     repeat: { type: 'string', default: '1' }, case: { type: 'string' }, port: { type: 'string', default: '5231' },
     'data-root': { type: 'string' }, judge: { type: 'string', default: 'claude' }, headed: { type: 'boolean', default: false },
+    'real-chrome': { type: 'boolean', default: false },
     list: { type: 'boolean', default: false }, coverage: { type: 'boolean', default: false }, holdout: { type: 'boolean', default: false },
   },
 });
@@ -46,6 +50,10 @@ if (!opt.list && !opt.coverage && (process.env.CI || process.env.CODEX_CI || pro
 const port = Number(opt.port);
 if (FORBIDDEN_PORTS.has(port)) { console.error(`Port ${port} is the owner's. Use another port.`); process.exit(2); }
 if (opt.engine && !['claude', 'codex'].includes(opt.engine)) { console.error('--engine must be claude or codex.'); process.exit(2); }
+const realChrome = opt['real-chrome'];
+if (realChrome && ((opt.engine && opt.engine !== 'claude') || (opt.page && opt.page !== 'browser'))) {
+  throw new Error('--real-chrome only supports Claude Code and browser fixtures.');
+}
 if ([opt.quick, opt.stress, opt.holdout].filter(Boolean).length > 1) { console.error('Choose one of --quick, --stress or --holdout.'); process.exit(2); }
 // --case runs are spot checks: tier "case", so they never become the baseline for a quick, stress or core diff.
 const tier = opt.case ? 'case' : opt.holdout ? 'holdout' : opt.stress ? 'stress' : opt.quick ? 'quick' : 'core';
@@ -58,16 +66,17 @@ if (opt.coverage) {
   process.exit(await writeCoverage({ repo, cases }) ? 0 : 1);
 }
 const allTiers = opt.list && !opt.quick && !opt.stress && !opt.holdout;
-const runs = selectRuns({ cases, allTiers, holdout: opt.holdout, page: opt.page, engine: opt.engine, quick: opt.quick, stress: opt.stress, only: opt.case?.split(','), repeat: Math.max(1, Number(opt.repeat) || 1) });
+const runs = selectRuns({ cases, allTiers, holdout: opt.holdout, page: realChrome ? 'browser' : opt.page, engine: realChrome ? 'claude' : opt.engine, quick: opt.quick, stress: opt.stress, only: opt.case?.split(','), repeat: Math.max(1, Number(opt.repeat) || 1) });
 if (opt.list || !runs.length) {
   for (const r of runs) log(`${r.c.id.padEnd(34)} ${r.engine.padEnd(7)} ${r.c.tier.padEnd(7)} ${r.c.page.padEnd(14)} ${r.c.skip ? `SKIP: ${r.c.skip}` : r.c.holdout ? 'HOLDOUT' : ''}`);
   log(`${cases.length} cases in total; ${runs.length} runs selected.`);
   process.exit(runs.length ? 0 : 1);
 }
 
-if (opt['shared-data'] && runs.some(({ c }) => c.demo || c.calendarFixture)) {
-  throw new Error('Demo and Calendar cases require per-case data directories.');
+if (opt['shared-data'] && runs.some(({ c }) => c.demo || c.calendarFixture || c.browserFixture)) {
+  throw new Error('Demo, Calendar and browser cases require per-case data directories.');
 }
+if (runs.some(({ c }) => c.browserFixture) && opt.headed) throw new Error('Browser fixtures require a headless eval app.');
 
 const startedAt = new Date().toISOString();
 const stamp = startedAt.replace(/[:.]/g, '-').slice(0, 19);
@@ -186,12 +195,12 @@ async function resetState({ page }) {
   if (problems.length) log(`  reset: ${problems.join(' | ')}`);
 }
 
-async function runOne({ page, dataDir, c, engine, attempt, state = {} }) {
+async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFixture }) {
   const key = `${c.id}-${engine}-${attempt}`;
   const base = { id: c.id, page: c.page, engine, attempt };
   if (c.skip) return { ...base, status: 'skipped', skip: c.skip, checks: [], seconds: 0 };
   if (c.seed && !seeds[c.seed]) throw new Error(`Unknown seed "${c.seed}" (see evals/fixtures/seeds.json).`);
-  const cc = fill({ ...c, fixture: [...(c.seed ? seeds[c.seed] : []), ...(c.fixture ?? [])] });
+  const cc = fill({ ...c, fixture: [...(c.seed ? seeds[c.seed] : []), ...(c.fixture ?? [])] }, browserFixture?.now, browserFixture?.facts);
   const budget = cc.budget[engine];
   log(`\n[${key}] ${cc.title ?? ''}`);
   await settle({ page });
@@ -220,22 +229,28 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {} }) {
     if (f.as) vars[f.as] = result;
   }
   if (cc.fixture.length) await goto({ page, route });
-  const turns = cc.turns.map((step) => step.say ? { ...step, say: step.say.replace(/\{\{fixture\.([\w.]+)\}\}/g, (_, field) => String(resolve('$' + field))) } : step);
+  const realChromeContext = realChrome ? `Use Claude in Chrome in a new tab and interact only with this local fixture at ${browserFixture.origin}. Use the DIFM approval card before each submission that writes fixture data, including intermediate reservation steps, and leave any sign-in or CAPTCHA to me. ` : '';
+  const turns = cc.turns.map((step) => step.say ? { ...step, say: realChromeContext + step.say.replace(/\{\{fixture\.([\w.]+)\}\}/g, (_, field) => String(resolve('$' + field))) } : step);
   if (cc.microphoneFixture) await installMicrophoneFixture(page);
   const since = Date.now();
   state.since = since;
   const t0 = since;
   const hardDeadline = t0 + Math.max(budget * 2, 180) * 1000;
-  const drive = await runTurns({ page, c: { ...cc, turns }, engine, shotsDir, key, hardDeadline, log, progress: state,
+  const models = realChrome ? { claude: /^(?:claude-)?opus[- ]5[-.]5$/i } : cc.models;
+  const drive = await runTurns({ page, c: { ...cc, turns, models }, engine, shotsDir, key, hardDeadline, log, progress: state,
+    approvalOrigin: realChrome ? browserFixture.origin : undefined,
     hasReply: (start) => hasSettledReply({ dataDir, since: start }),
-    checkpoint: (checks, routes, approvals) => runChecks({ c: { checks }, page, dataDir, since, url: page.url(), routes, approvals, log }),
+    isBusy: (start) => query({ dataDir, db: 'chats',
+      sql: "SELECT 1 FROM ai_chat_messages WHERE role='assistant' AND created_at >= ? AND run_status IN ('queued','running') LIMIT 1",
+      params: [start] }).length > 0,
+    checkpoint: (checks, routes, approvals) => runChecks({ c: { checks }, page, dataDir, browserFixture, since, url: page.url(), routes, approvals, log }),
     beforeTurn: cc.calendarFixture ? (step) => { if (step.calendarExternal) editFakeCalendar(dataDir, step.calendarExternal); } : undefined }).finally(async () => {
     if (cc.microphoneFixture) await page.evaluate(() => Reflect.deleteProperty(navigator.mediaDevices, 'getUserMedia')).catch(() => {});
   });
   const seconds = Math.round((Date.now() - t0) / 100) / 10;
   await sleep(1500);
   const replies = repliesSince({ dataDir, since }).map((r) => r.content);
-  const checks = [...drive.checkpoints, ...await runChecks({ c: cc, page, dataDir, since, replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), judgeEngine: opt.judge, log, routes: drive.routes })];
+  const checks = [...drive.checkpoints, ...await runChecks({ c: cc, page, dataDir, browserFixture, since, replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), judgeEngine: opt.judge, log, routes: drive.routes })];
   const failures = await collectFailures({ dataDir, since, engine });
   checks.push({ name: 'failed-tools', what: `<= ${cc.maxFailedTools}`, pass: failures.total <= cc.maxFailedTools, detail: `${failures.total} failed (app ${failures.app}, engine ${failures.engine})${failures.known404 ? `; ${failures.known404} known Jini 404 (check_messages/get_active_context) not counted` : ''}${failures.tools.length ? `: ${failures.tools.join(', ')}` : ''}` });
   checks.push({ name: 'time', what: `<= ${budget}s`, pass: !drive.timedOut && seconds <= budget, detail: `${seconds}s${drive.timedOut ? ' (timed out)' : ''}; turns ${drive.turnTimes.join(', ')}` });
@@ -247,6 +262,7 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {} }) {
   return {
     ...base, status, seconds, turnTimes: drive.turnTimes, model: drive.model, failedTools: failures.total, known404: failures.known404, failedDetail: failures,
     trace: home(trace.file), gaps: trace.gaps, approvals: drive.approvals, checks, reply: (replies.at(-1) ?? '').slice(0, 1500), shots: drive.shots.map(home),
+    browserRecords: browserFixture?.records, browserMode: browserFixture?.mode,
   };
 }
 
@@ -287,6 +303,8 @@ try {
       let context;
       let page;
       let dataDir;
+      let browserFixture;
+      let companion;
       const state = {};
       try {
         dataDir = await makeDataDir(path.join(caseDir, 'data'));
@@ -295,12 +313,32 @@ try {
           execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'scripts/seed-demo.mjs', '--user-data', dataDir],
             { cwd: repo, timeout: 300_000, stdio: 'inherit' });
         }
+        if (r.c.browserFixture) {
+          const now = new Date();
+          const site = await startBrowserFixture({ date: fill('{{date:+7}}', now) });
+          browserFixture = { ...site, now, mode: realChrome ? 'claude-in-chrome' : 'browser-tab', facts: { ...site.facts, origin: site.origin } };
+          log(`  browser fixture at ${site.origin} (${browserFixture.mode})`);
+        }
         host = await startHost({ repo, port, dataDir, calendarFixture: r.c.demo || r.c.calendarFixture, trace: true, logFile: path.join(caseDir, 'host.log'), log });
         ({ context, page } = await openApp({ url: host.url }));
-        attempts.push(await runOne({ page, dataDir, state, ...r }));
+        if (browserFixture && !realChrome) {
+          await bridge({ page, call: 'actionModes.request', input: { action: 'state' }, confirmDialogs: false });
+          companion = await openCompanion({ repo, profile: path.join(caseDir, 'chromium'), dataDir, origin: browserFixture.origin });
+          await page.getByRole('button', { name: 'Allow this tab', exact: true }).click({ timeout: 15_000 }).catch(async (error) => {
+            throw new Error(await companion.shareStatus() || 'The browser share confirmation did not appear.', { cause: error });
+          });
+          await page.waitForFunction(async (origin) => (await window.difm.actionModes.request({ action: 'state' })).active['browser-tab'] === origin,
+            browserFixture.origin, { timeout: 15_000 });
+        }
+        attempts.push(await runOne({ page, dataDir, state, browserFixture, ...r }));
       } catch (e) {
         attempts.push(await failed({ page, r, e, dataDir, state }));
       } finally {
+        await companion?.close().catch(() => {});
+        if (browserFixture) {
+          await browserFixture.close();
+          await writeFile(path.join(caseDir, 'browser-records.json'), JSON.stringify(browserFixture.records, null, 2), { mode: 0o600 });
+        }
         await context?.close().catch(() => {});
         await stopHost({ host, port });
         host = undefined;
@@ -316,7 +354,7 @@ try {
 
 await writeFile(path.join(runDir, 'attempts.json'), JSON.stringify(attempts, null, 2));
 if (attempts.length) {
-  const report = await writeReport({ repo, startedAt, options: process.argv.slice(2).join(' ') || '(full suite)', tier, attempts, runDir: home(runDir) });
+  const report = await writeReport({ repo: realChrome ? runDir : repo, startedAt, options: process.argv.slice(2).join(' ') || '(full suite)', tier, attempts, runDir: home(runDir) });
   log(`\nReport: ${report.file}`);
   for (const r of report.rows) log(`${r.status.toUpperCase().padEnd(7)} ${r.id} (${r.engine}) ${r.passed}/${r.runs} ${r.seconds}s failed-tools ${r.failedTools}`);
   if (report.regressions) log(`${report.regressions} regression(s) against the previous run.`);

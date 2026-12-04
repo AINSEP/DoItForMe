@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useT } from '@jini-ai/ui';
 import { actionModes, type ActionChoice, type ActionMode, type ActionModesBridge, type ActionModeState } from '../../../contracts/action-modes.ts';
 import { ComputerUseSettings } from '../agent-plugins/ComputerUseSettings.tsx';
-import { readBridge } from '../../bridge.ts';
+import { invoke, readBridge } from '../../bridge.ts';
 import { modeCopy } from './copy.ts';
 import { RuntimeControls } from './RuntimeControls.tsx';
 import { actionBridge, readModeState, useActionData } from './use-action-modes.ts';
@@ -10,7 +10,7 @@ import './action-modes.css';
 
 function Permissions({ mode, values, change }: { mode: ActionMode; values: string[]; change: (target: string, allowed: boolean) => void }) {
   const t = useT();
-  const browser = mode === 'browser-tab' || mode === 'isolated-browser';
+  const browser = mode === 'browser-tab';
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const target = String(new FormData(event.currentTarget).get('target')).trim();
@@ -22,10 +22,10 @@ function Permissions({ mode, values, change }: { mode: ActionMode; values: strin
     {values.length ? <ul className="difm-action-permissions">{values.map((target) => <li key={target}>
       <span>{target}</span><button className="difm-button" type="button" aria-label={t('Revoke access to {target}', { target })} onClick={() => change(target, false)}>{t('Revoke')}</button>
     </li>)}</ul> : <p>{t('No permissions saved.')}</p>}
-    {(mode === 'plugin' || mode === 'isolated-browser') && <form className="difm-action-fields" onSubmit={submit}>
-      <label>{t(browser ? 'Website origin' : 'Plugin or integration ID')}
-        <input name="target" type={browser ? 'url' : 'text'} placeholder={browser ? t('https://example.com') : undefined} maxLength={250} required />
-      </label><button className="difm-button" type="submit">{t(browser ? 'Allow site' : 'Allow app')}</button>
+    {mode === 'plugin' && <form className="difm-action-fields" onSubmit={submit}>
+      <label>{t('Plugin or integration ID')}
+        <input name="target" type="text" maxLength={250} required />
+      </label><button className="difm-button" type="submit">{t('Allow app')}</button>
     </form>}
   </div>;
 }
@@ -74,8 +74,16 @@ function ModeCard({ mode, state, bridge, update, toggle }: { mode: ActionMode; s
     </label>
     <p>{t(example)}</p>
     <Permissions mode={mode} values={state.permissions[mode]} change={(target, allowed) => update(bridge.request({ action: 'permission', mode, target, allowed }))} />
-    {mode === 'browser-tab' && <p>{t('Share a tab from the Chrome companion to grant access.')}</p>}
-    {mode === 'isolated-browser' && <RuntimeControls id="browser-tab" />}
+    {mode === 'browser-tab' && <>
+      <p role="status">{state.active[mode] ? t('Chrome extension connected to {site}', { site: state.active[mode] })
+        : t('The Chrome extension is not sharing a tab.')}</p>
+      {!state.active[mode] && <p>{t('Open a website in Chrome, choose Share this tab in the DIFM extension, then approve in Do It For Me.')}</p>}
+      <label className="difm-action-heading"><span>{t('Claude in Chrome for Claude Code')}</span>
+        <input type="checkbox" role="switch" checked={state.chromeIntegration.claude} onChange={({ currentTarget }) =>
+          update(invoke('action.chromeIntegration', { engine: 'claude', enabled: currentTarget.checked }).then(() => readModeState(bridge)))} />
+      </label>
+      <p>{t('Changes apply to the next Claude Code run. Connect the Claude in Chrome extension from Claude Code with /chrome.')}</p>
+    </>}
     {computer && <><RuntimeControls id="computer-use" /><ComputerUseSettings bridge={computer} /></>}
   </section>;
 }
@@ -91,28 +99,13 @@ export function ActionModeSettings() {
     setError(false);
     void work.then(setValue, () => setError(true));
   };
-  const toggle = (mode: ActionMode, enabled: boolean) => update(bridge.request({ action: 'toggle', mode, enabled }).then(async (state) => {
-    if (enabled && (mode === 'isolated-browser' || mode === 'computer')) {
-      const id = mode === 'isolated-browser' ? 'browser-tab' : 'computer-use';
-      await bridge.request({ action: 'install', id });
-    }
+  const toggle = (mode: ActionMode, enabled: boolean) => update(bridge.request({ action: 'toggle', mode, enabled }).then((state) => {
+    if (enabled && mode === 'computer') void bridge.request({ action: 'install', id: 'computer-use' }).catch(() => setError(true));
     return state;
   }));
   return <div className="difm-action-settings">
     {error && <p role="alert">{t('Could not save action mode settings.')}</p>}
     {actionModes.map((mode) => <ModeCard key={mode} mode={mode} state={value} bridge={bridge} update={update} toggle={toggle} />)}
-    <section className="difm-card difm-action-card">
-      <label className="difm-action-fields">{t('Preferred browser provider')}
-        <select value={value.browser} onChange={({ currentTarget }) => {
-          if (currentTarget.value === 'browser-tab' || currentTarget.value === 'isolated-browser') {
-            update(bridge.request({ action: 'browser', mode: currentTarget.value }));
-          }
-        }}>
-          <option value="browser-tab">{t('Browser tab')}</option>
-          <option value="isolated-browser">{t('Isolated browser')}</option>
-        </select>
-      </label>
-    </section>
     <RoutePreview bridge={bridge} />
   </div>;
 }

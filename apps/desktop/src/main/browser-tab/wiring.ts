@@ -5,9 +5,10 @@ import { z } from 'zod';
 import { redactData, redactError } from '../../contracts/redaction.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import type { BrowserWindow, Dialog } from 'electron';
+import type { ApprovalProposal } from '../chat-approval-cards.ts';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
-import type { BrowserProvider } from '../../contracts/browser-provider.ts';
+import { browserOperations, type BrowserProvider, type BrowserStep } from '../../contracts/browser-provider.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
 import { bindBrowserSelection } from './selection.ts';
 
@@ -24,8 +25,53 @@ type BrowserPorts = {
 
 type Engine = { provider: BrowserProvider; close: () => Promise<void> };
 type BrowserModule = { commands: Record<string, Definition>; validateInput: (id: string, input: unknown) => boolean; startBrowserTab: (ports: BrowserPorts) => Promise<Engine> };
-type IsolatedModule = { createIsolatedBrowser: (ports: { runtime: string; userData: string; allowed: (origin: string) => boolean; active: (active: boolean) => void; banner: () => string }) => Engine };
 type BrowserScope = (input: { runId: string }) => DesktopRunScope | null;
+
+async function reviewBrowserAction(proposal: Omit<ApprovalProposal, 'signal'>, caller: CommandCaller) {
+  const { chatScope, signal, tool } = caller;
+  const ask = chatScope?.approveInChat;
+  if (!signal || !ask || JSON.stringify(redactData(proposal.details)) !== JSON.stringify(proposal.details)) return false;
+  const report = tool?.options?.onApprovalStateChange ?? (() => {});
+  report({ pending: true });
+  let approved = false;
+  try {
+    approved = await ask({ ...proposal, signal }) && !signal.aborted;
+    return approved;
+  } finally {
+    report({ pending: false, decision: approved ? 'approved' : 'declined' });
+  }
+}
+
+function submissionReview(caller: CommandCaller): BrowserStep['approveSubmission'] {
+  return (form) => reviewBrowserAction({
+    descriptor: { id: 'tab.submit', metadata: {
+      title: 'Submit website form?', summary: 'Review the destination and fields before sending them to the website.', actionVerb: 'Submit form',
+    } },
+    details: [{ label: 'Destination', value: form.url }, { label: 'Form button', value: form.label }, ...form.fields.map(({ label, value }) => ({ label, value }))],
+  }, caller);
+}
+
+function registerBrowserReview(registry: DesktopRegistry) {
+  registry.register(command({
+    id: 'action.reviewBrowser',
+    description: 'Ask the owner in chat to approve one specific browser post, send, purchase, deletion or account change before using Claude in Chrome. Supply the site and exact intended effect, including content, recipient, price or records when relevant. If declined, do not do the action. For an ordinary form in the DIFM extension, use tab.submit.',
+    input: z.strictObject({ url: z.url({ protocol: /^https?$/u }).refine((value) => {
+      const url = new URL(value);
+      return !url.username && !url.password;
+    }), action: z.string().trim().min(1).max(6000) }),
+    output: z.strictObject({ approved: z.boolean() }), risk: 'local-reversible',
+    apply: async (input, caller) => {
+      if (caller.actor !== 'agent' || !caller.chatScope?.browserChat) return { approved: false };
+      const approved = await reviewBrowserAction({
+        descriptor: { id: 'action.reviewBrowser', metadata: {
+          title: 'Approve this browser action?', summary: 'Review what will change on the website.', actionVerb: 'Approve',
+        } },
+        details: [{ label: 'Destination', value: input.url }, { label: 'Action', value: input.action }],
+      }, caller);
+      return { approved };
+    },
+  }));
+}
 
 // The Chrome companion requests sharing from its own toolbar, outside a chat turn.
 function approveShare({ dialog, window, focus }: { dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined; focus: () => void }) {
@@ -51,19 +97,22 @@ function tools({ commands, validateInput, selection, scopeOf, enabled, registry 
     return scope?.browserChat && enabled() ? scope.libraryChatId : undefined;
   };
   return Object.entries(commands).map(([id, definition]) => {
-    const operation = selection.supports(id)!;
+    const operation = browserOperations.find((value) => id === `tab.${value}`)!;
     const inputSchema = z.record(z.string(), z.unknown()).parse(definition.inputSchema);
     registry.register(command({
       id, description: definition.description ?? id, inputSchema, risk: definition.readOnly ? 'read' : 'local-reversible',
-      input: z.json().refine((input) => validateInput(id, input), 'Invalid browser arguments.'), output: z.json(),
+      input: z.json().refine((input) => validateInput(id, input), id === 'tab.wait_for'
+        ? 'For visible or hidden, provide exactly one of text or ref and at most 30000 ms. For resumed, omit both.'
+        : 'Invalid browser arguments. Use the tool schema and a reference from a fresh snapshot.'), output: z.json(),
       apply: async (input, caller) => {
         const { tool, actor } = caller;
         const runId = tool?.context.run.id;
         const chatId = runId && eligible({ runId });
-        if (actor !== 'agent' || !chatId || !tool) throw new ToolInputError({ message: 'Enable a browser action mode and use it from chat.' });
+        if (actor !== 'agent' || !chatId || !tool) throw new ToolInputError({ message: 'Enable a browser action mode and use the DIFM Chrome extension from chat.' });
         if (JSON.stringify(redactData(input)) !== JSON.stringify(input)) throw new ToolInputError({ message: 'Enter credentials and other secrets directly in Chrome.' });
         const scoped: CommandCaller = { ...caller, chatScope: scopeOf({ runId }) ?? undefined };
-        const result = await selection.execute(operation, { input, chatId, signal: tool.context.signal, report: tool.options?.onApprovalStateChange }, scoped);
+        const result = await selection.execute(operation, { input, chatId, signal: tool.context.signal,
+          report: tool.options?.onApprovalStateChange, approveSubmission: submissionReview(scoped) }, scoped);
         return z.json().parse(redactData(result));
       },
     }));
@@ -76,8 +125,8 @@ function tools({ commands, validateInput, selection, scopeOf, enabled, registry 
   });
 }
 
-export async function startBrowserCompanion({ userData, platform, packages, dialog, window, focus, logger, unshareableOrigin, modes, t }: {
-  userData: string; platform: NodeJS.Platform; packages: PluginPackages; unshareableOrigin?: string; modes: ActionModes; t?: (key: string) => string;
+export async function startBrowserCompanion({ userData, platform, packages, dialog, window, focus, logger, unshareableOrigin, modes }: {
+  userData: string; platform: NodeJS.Platform; packages: PluginPackages; unshareableOrigin?: string; modes: ActionModes;
   dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined; focus: () => void; logger: Pick<Console, 'error'>;
 }) {
   const bundled = () => {
@@ -86,15 +135,7 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
   };
   const root = path.join(packages.bundledDir, plugin.id);
   const { commands, validateInput, startBrowserTab } = await import(pathToFileURL(path.join(root, 'bridge.mjs')).href) as BrowserModule;
-  const { createIsolatedBrowser } = await import(pathToFileURL(path.join(root, 'isolated.mjs')).href) as IsolatedModule;
   const sharedEnabled = () => bundled() && modes.store.enabled('browser-tab');
-  const isolatedEnabled = () => bundled() && modes.store.enabled('isolated-browser') && modes.runtimes.browserSupported;
-  const isolated = createIsolatedBrowser({
-    runtime: modes.runtimes.browserRuntime.root, userData,
-    allowed: (origin) => isolatedEnabled() && origin !== unshareableOrigin && modes.store.permission('isolated-browser', origin),
-    active: (value) => modes.publishActive('isolated-browser', value ? 'active' : undefined),
-    banner: () => t?.('AI is browsing in a separate window') ?? 'AI is browsing in a separate window',
-  });
   const share = approveShare({ dialog, window, focus });
   let shared: Engine | undefined;
   if (platform === 'linux' || platform === 'darwin') {
@@ -110,13 +151,20 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
     } catch (error) { logger.error('[difm] Chrome companion could not start', redactError(error)); }
   }
   modes.setSharedAvailable(() => Boolean(shared && sharedEnabled()));
-  const selection = bindBrowserSelection({ modes, shared: shared?.provider, isolated: isolated.provider, unshareableOrigin });
-  const enabled = () => Boolean((shared && sharedEnabled()) || isolatedEnabled());
-  return { enabled, loginTarget: selection.loginTarget, stop: selection.stop, pluginChanged: () => {
-    if (!sharedEnabled()) selection.stop('browser-tab');
-    if (!isolatedEnabled()) selection.stop('isolated-browser');
-  }, close: async () => { await Promise.all([shared?.close(), isolated.close()]); },
-    tools: ({ scopeOf, registry }: { scopeOf: BrowserScope; registry: DesktopRegistry }) => tools({ commands, validateInput, selection, enabled, scopeOf, registry }) };
+  const selection = bindBrowserSelection({ modes, shared: shared?.provider, unshareableOrigin });
+  const enabled = () => Boolean(shared && sharedEnabled());
+  return { enabled, chromeIntegration: modes.store.chromeIntegration,
+    guidance: () => {
+      const installed = packages.find(plugin);
+      return installed?.bundled ? installed.contributions?.desktopGuidance ?? '' : '';
+    },
+    loginTarget: selection.loginTarget, stop: selection.stop, pluginChanged: () => {
+    if (!sharedEnabled()) selection.stop();
+  }, close: async () => { await shared?.close(); },
+    tools: ({ scopeOf, registry }: { scopeOf: BrowserScope; registry: DesktopRegistry }) => {
+      registerBrowserReview(registry);
+      return tools({ commands, validateInput, selection, enabled, scopeOf, registry });
+    } };
 }
 
 export type BrowserCompanion = Awaited<ReturnType<typeof startBrowserCompanion>>;

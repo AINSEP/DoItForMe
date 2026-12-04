@@ -545,6 +545,42 @@ export const journeys = {
       }
     });
   },
+  browser: async ({ page, read, step, go }) => {
+    const shared = main(page).getByRole('region', { name: 'Browser tab', exact: true });
+    const chrome = shared.getByRole('switch', { name: 'Claude in Chrome for Claude Code' });
+    const toggle = shared.getByRole('switch', { name: 'Browser tab', exact: true });
+    const preview = main(page).getByRole('heading', { name: 'Preview an action mode' }).locator('..');
+    const setting = (key) => read('SELECT value FROM action_mode_settings WHERE key=?', [key])[0]?.value;
+    await go('settings');
+    await settings(page, 'How the AI can act');
+    await step('Read Chrome extension connection status and how to share', async () => {
+      await show(shared.getByRole('status').filter({ hasText: 'The Chrome extension is not sharing a tab.' }));
+      await show(text(shared, 'Open a website in Chrome, choose Share this tab in the DIFM extension, then approve in Do It For Me.'));
+      await preview.getByLabel('Website origin').fill('https://catalog.example.invalid');
+      await button(preview, 'Preview').click();
+      await show(preview.getByRole('status').filter({ hasText: /Browser tab.*Permission needed/ }));
+    });
+    await step('Disable and re-enable the DIFM Chrome extension tools', async () => {
+      await toggle.click();
+      await show(shared.getByRole('switch', { name: 'Browser tab', exact: true, checked: false }));
+      assert.equal(setting('browser-tab'), 'false');
+      await toggle.click();
+      await show(shared.getByRole('switch', { name: 'Browser tab', exact: true, checked: true }));
+      assert.equal(setting('browser-tab'), 'true');
+    });
+    await step('Keep the Claude Code Chrome preference after reload', async () => {
+      assert.equal(await chrome.isChecked(), true);
+      await chrome.click();
+      await show(shared.getByRole('switch', { name: 'Claude in Chrome for Claude Code', checked: false }));
+      assert.equal(setting('chrome-integration:claude'), 'false');
+      await page.reload();
+      await show(chrome);
+      assert.equal(await chrome.isChecked(), false);
+      await chrome.click();
+      await show(shared.getByRole('switch', { name: 'Claude in Chrome for Claude Code', checked: true }));
+      assert.equal(setting('chrome-integration:claude'), 'true');
+    });
+  },
   secrets: async ({ page, read, step }) => {
     const open = () => button(main(page), 'Add secret').click();
     await step('Close the secure entry dialog by X and Escape', () => closeBoth(page, open));

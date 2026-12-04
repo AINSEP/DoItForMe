@@ -165,13 +165,20 @@ function snapshot(result) {
   return { content };
 }
 
-async function executeStep(peer, command, input, signal) {
+async function executeStep(peer, command, input, { signal, approveSubmission }) {
   const urlStop = command === 'tab.navigate' && navigationDecision(input.url, peer.origin);
   if (urlStop) return handoff(peer, urlStop, command, destinationTarget(input), signal);
   // Field values travel only in the apply message after the target passes policy.
   const inspected = { ...input };
   if (command === 'tab.fill') delete inspected.text;
-  const check = await peer.request('probe', { command, input: inspected }, signal);
+  const probe = () => peer.request('probe', { command, input: inspected }, signal);
+  let check = await probe();
+  const deadline = Date.now() + 7_000;
+  while (check?.status === 'loading' && Date.now() < deadline) {
+    await delay(150, undefined, { signal });
+    check = await probe();
+  }
+  if (check?.status === 'validation_error') return check;
   if (check?.reason && Object.hasOwn(handoffs, check.reason)) {
     return handoff(peer, check.reason, command, destinationTarget(input, check), signal);
   }
@@ -180,7 +187,13 @@ async function executeStep(peer, command, input, signal) {
     const reason = navigationDecision(check.url, peer.origin);
     if (reason) return handoff(peer, reason, command, destinationTarget(input, check), signal);
   }
-  const applied = await peer.request('apply', { ticket: check.ticket, ...(command === 'tab.fill' ? { text: input.text } : {}) }, signal);
+  if (check.form) {
+    if (!approveSubmission || webUrl(check.form.url)?.origin !== peer.origin) return handoff(peer, 'submit', command, {}, signal);
+    if (!await approveSubmission(check.form)) return { status: 'declined' };
+    if (peer.phase !== 'active' || peer.lifetime.aborted) return { status: 'unavailable' };
+  }
+  const applied = await peer.request('apply', { ticket: check.ticket, ...(check.form ? { approved: true } : {}),
+    ...(command === 'tab.fill' ? { text: input.text } : {}) }, signal);
   if (applied?.reason && Object.hasOwn(handoffs, applied.reason)) {
     return handoff(peer, applied.reason, command, destinationTarget(input, applied), signal);
   }
@@ -232,7 +245,7 @@ export async function startBrowserTab(ports) {
     stop: () => current?.close(),
     fillLogin: (step) => fillLogin(current, step, ports.enabled),
     origin: () => ['active', 'paused'].includes(current?.phase) ? current.origin : undefined,
-    async run({ command, input, chatId, signal, report }) {
+    async run({ command, input, chatId, signal, report, approveSubmission }) {
       if (!validateInput(command, input)) fail('Invalid Chrome tab arguments. Use the fields in the tool schema.');
       if (!ports.enabled()) fail('Enable the bundled Chrome Tab plugin in Agent Plugins.');
       const peer = current;
@@ -244,10 +257,10 @@ export async function startBrowserTab(ports) {
       try {
         if (command === 'tab.wait_for' && input.state === 'resumed') return await awaitResume(peer, input, signal, report);
         if (peer.phase === 'paused') return proposal(peer.reason, command);
-        if (command !== 'tab.wait_for') return await executeStep(peer, command, input, signal);
+        if (command !== 'tab.wait_for') return await executeStep(peer, command, input, { signal, approveSubmission });
         const end = Date.now() + (input.timeoutMs ?? 5_000);
         do {
-          const result = await executeStep(peer, command, input, signal);
+          const result = await executeStep(peer, command, input, { signal, approveSubmission });
           if (result.matched === true || result.status === 'human_action_required') return result;
           await delay(Math.min(250, Math.max(0, end - Date.now())), undefined, { signal });
         } while (Date.now() < end && peer.phase === 'active');

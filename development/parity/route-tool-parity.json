@@ -34,16 +34,27 @@
       "note": "Chat approval cards are answered by the operator. The assistant can open the same card, proposal, run, task, event, or unsigned PDF draft as the Dashboard links."
     },
     "route /dashboard?notification=:id": {
-      "tools": ["notification.open", "notification.read"]
+      "tools": [
+        "notification.open",
+        "notification.read"
+      ]
     },
     "route /calendar?date=:date&event=:id": {
-      "tools": ["calendar.open", "calendar.select", "get_page_context"]
+      "tools": [
+        "calendar.open",
+        "calendar.select",
+        "get_page_context"
+      ]
     },
     "ipc difm:commands:invoke/dashboard.get": {
-      "tools": ["dashboard.get"]
+      "tools": [
+        "dashboard.get"
+      ]
     },
     "ipc difm:commands:invoke/notification.open": {
-      "tools": ["notification.open"]
+      "tools": [
+        "notification.open"
+      ]
     },
     "route /calendar": {
       "tools": [
@@ -104,53 +115,52 @@
       "note": "Action mode, permission, runtime and audit change notification."
     },
     "ipc difm:action-modes:request/audit": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-MODES-REQUEST-AUDIT",
-      "note": "Action Modes audit is currently available in Settings."
-    },
-    "ipc difm:action-modes:request/browser": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-MODES-REQUEST-BROWSER",
-      "note": "Action Modes browser is currently available in Settings."
+      "tools": [
+        "action.settings"
+      ]
     },
     "ipc difm:action-modes:request/install": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-MODES-REQUEST-INSTALL",
-      "note": "Action Modes install is currently available in Settings."
+      "tools": [
+        "action.settings"
+      ]
     },
     "ipc difm:action-modes:request/permission": {
       "reason": "human-decision",
-      "note": "The owner grants or revokes an AI action permission."
+      "note": "The owner shares and approves a Chrome tab from the extension. The assistant can check and revoke the grant.",
+      "assistedBy": [
+        "action.settings"
+      ]
     },
     "ipc difm:action-modes:request/preview": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-MODES-REQUEST-PREVIEW",
-      "note": "Action Modes preview is currently available in Settings."
+      "tools": [
+        "action.route",
+        "action.settings"
+      ]
     },
     "ipc difm:action-modes:request/remove": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-MODES-REQUEST-REMOVE",
-      "note": "Action Modes remove is currently available in Settings."
+      "tools": [
+        "action.settings"
+      ]
     },
     "ipc difm:action-modes:request/runtime": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-MODES-REQUEST-RUNTIME",
-      "note": "Action Modes runtime is currently available in Settings."
+      "tools": [
+        "action.settings"
+      ]
     },
     "ipc difm:action-modes:request/state": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-MODES-REQUEST-STATE",
-      "note": "Action Modes state is currently available in Settings."
+      "tools": [
+        "action.settings"
+      ]
     },
     "ipc difm:action-modes:request/stop": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-MODES-REQUEST-STOP",
-      "note": "Action Modes stop is currently available in Settings."
+      "tools": [
+        "action.settings"
+      ]
     },
     "ipc difm:action-modes:request/toggle": {
-      "reason": "gap",
-      "issue": "DIFM-AI-ACTION-MODES-REQUEST-TOGGLE",
-      "note": "Action Modes toggle is currently available in Settings."
+      "tools": [
+        "action.settings"
+      ]
     },
     "ipc difm:activity:list": {
       "note": "Interactive chat receives a redacted page of attempts or tool gaps.",
@@ -498,6 +508,11 @@
     "ipc difm:commands:changed": {
       "reason": "transport",
       "note": "Notifies the renderer of command state changes."
+    },
+    "ipc difm:commands:invoke/action.chromeIntegration": {
+      "tools": [
+        "action.chromeIntegration"
+      ]
     },
     "ipc difm:commands:invoke/assistant.close": {
       "tools": [
@@ -2353,12 +2368,14 @@
         "tab.navigate",
         "tab.click",
         "tab.fill",
+        "tab.submit",
         "tab.select",
         "tab.scroll",
         "tab.wait_for",
         "tab.extract_table",
         "tab.screenshot",
-        "action.route"
+        "action.route",
+        "action.reviewBrowser"
       ],
       "note": "Browser commands use the same tool names and require an eligible local chat and target approval."
     },
@@ -2796,9 +2813,11 @@
     "route /settings?tab=action-modes": {
       "tools": [
         "workspace_select_section",
-        "action.route"
+        "action.route",
+        "action.settings",
+        "action.chromeIntegration"
       ],
-      "note": "The assistant can choose a mode. Settings and permissions belong to the owner."
+      "note": "Read the Chrome extension share state, change the Claude Code Chrome preference for future runs, and manage permissions."
     },
     "route /settings?tab=execution": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",

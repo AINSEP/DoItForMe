@@ -14,10 +14,10 @@ Everything from waves 1–3 is on main: command registry, AG-UI chat, key icon +
 
 ### Open
 - [ ] SELF-LEARNING loop like Hermes (owner, Dec 2): after-turn background review saves facts and creates/patches skills from successes and corrections, plus a curator (archive/merge, backups, report). Learned things apply AUTOMATICALLY (user does no work), but a sidebar "Learning" page shows the live feed with source chat, diff, edit and undo, so a wrong lesson can be fixed. Design of the review/correct UX still TBD: figure out later.
-- [ ] LIVE browser/computer use: decided Chrome tab (default) + browser-use 0.11.13 (isolated, optional) and Cua Driver 0.71.1 behind ComputerUseProvider (UI-TARS stub). Code and install prompts shipped, but nothing has been downloaded or run for real yet. Needs a live install + real task, and macOS Accessibility/Screen Recording grants from the owner.
+- [ ] Live browser and computer checks: owner-supervised Claude in Chrome on signed-in Chrome, packaged Chrome extension setup, and Cua Driver with macOS Accessibility and Screen Recording grants.
 - [ ] TODO LATER: finish translations for the other 20 languages (see line below in log; branch codex/translations-22, packets in DoItForMe-research/translations-work/, Sonnet 5.5 Medium one agent per language).
 - [ ] Antigravity schedules are text-only until Jini adds run-scoped MCP: send the request to the Tovu peer.
-- [ ] Live checks not done yet: browser-use install, Cua native computer control, packaged desktop app.
+- [ ] Live checks pending for Cua native computer control and the packaged desktop app.
 - [ ] Chat: history panel cut off at the right edge; past-chats list; engine picker limited to Claude Code / Codex / agy.
 - [ ] UI polish: one tabbed Library page, trim top-bar icons, FAB overlap, general visual pass to Tovu level.
 - [ ] Top-100 / Hermes coverage tracker; top-20 gaps from the use-case research (inbox triage first).
