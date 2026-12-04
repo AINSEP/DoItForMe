@@ -13,6 +13,7 @@ import type { FileEntry, FilesView } from '../contracts/index.ts';
 import { FilePreview, type ViewerEditors } from './FilePreview.tsx';
 import { ImageReview, ItemReferences, ScanControls } from './LibraryDetails.tsx';
 import { LabelsEditor } from './LabelsEditor.tsx';
+import { fileTypeLabel } from './file-type-label.ts';
 import { folderPath, kindIcon } from './files-model.ts';
 import { useFilesSnapshot, type FilesPorts } from './use-files.ts';
 import { useFilesView } from './use-files-page.ts';
@@ -28,8 +29,7 @@ type OpenFile = Pick<Props, 'ports' | 'tasks' | 'conversations'> & { entry: File
 function Metadata({ entry, folder }: { entry: FileEntry; folder: string }) {
   const { t, locale } = useFormats();
   return <dl className="difm-file-viewer-meta">
-    <dt>{t('Kind')}</dt><dd>{t(entry.kind)}</dd>
-    {entry.mime && <><dt>{t('File type')}</dt><dd>{entry.mime}</dd></>}
+    <dt>{t('Type')}</dt><dd>{t(fileTypeLabel(entry.mime) ?? entry.kind)}</dd>
     {entry.size !== undefined && <><dt>{t('Size')}</dt><dd>{formatSize({ size: entry.size }, locale)}</dd></>}
     {entry.modified !== undefined && <><dt>{t('Date modified')}</dt><dd>{new Date(entry.modified).toLocaleString(locale)}</dd></>}
     <dt>{t('Folder')}</dt><dd>{folder}</dd>

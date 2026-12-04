@@ -4,17 +4,25 @@ import { noteId } from '@difm/notes';
 import type { DocumentSourceRef, SourceRef } from '../../../contracts/notes.ts';
 import type { TaskArtifact } from '../../../contracts/tasks.ts';
 import { readBridge } from '../../bridge.ts';
+import { useFormats } from '../../i18n/index.ts';
 import { Backlinks } from './Backlinks.tsx';
 import { linkHref } from './shared.ts';
 
 const DraftEditor = lazy(() => import('./TaskArtifactDraft.tsx'));
 const kinds: ReadonlyMap<string, SourceRef['kind']> = new Map([['NOTE', 'note'], ['PDF', 'pdf'], ['DOC', 'document'], ['LIB', 'library']]);
 
+const priorityLabels: Readonly<Record<string, string>> = {
+  low: 'Low priority', normal: 'Normal priority', high: 'High priority',
+};
+const isoDay = /^\d{4}-\d{2}-\d{2}$/;
+
 export function TaskFieldValue({ field, value }: { field: string; value: string }) {
-  const t = useT();
+  const { t, date } = useFormats();
   const [prefix = '', id] = value.split(':');
   const kind = kinds.get(prefix);
   const sourceId = noteId.safeParse(id);
+  if (field === 'priority' && priorityLabels[value]) return t(priorityLabels[value]);
+  if (field === 'due-date' && isoDay.test(value)) return date(new Date(value + 'T00:00:00'), { dateStyle: 'medium' });
   if (field !== 'source-reference' || !kind || !sourceId.success) return value;
   return <a href={linkHref({ kind, id: sourceId.data })}>{t('Open source')}</a>;
 }
