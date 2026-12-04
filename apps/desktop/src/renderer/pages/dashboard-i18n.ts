@@ -1,6 +1,13 @@
 export const dashboardEs = {
   'Dashboard': 'Panel',
   'See urgent notifications and work waiting on you.': 'Consulta las notificaciones urgentes y el trabajo que requiere tu atención.',
+  'Mark read': 'Marcar como leída',
+  'Open': 'Abrir',
+  'Review': 'Revisar',
+  'Sign': 'Firmar',
+  'Showing {v1} of {v2}': 'Mostrando {v1} de {v2}',
+  '{v1} things need you now': '{v1} cosas requieren tu atención ahora',
+  'All caught up. Nothing needs you right now.': 'Todo al día. Nada requiere tu atención ahora.',
   'Loading dashboard…': 'Cargando panel…',
   'Could not load the Dashboard. It will retry automatically.': 'No se pudo cargar el panel. Se volverá a intentar automáticamente.',
   'Urgent notifications': 'Notificaciones urgentes',
