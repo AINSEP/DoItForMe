@@ -5,6 +5,7 @@ import { NotificationBell } from '../pages/notifications/NotificationBell.tsx';
 
 export { Glyph, IconButton } from './IconButton.tsx';
 export const assistantId = 'difm-assistant';
+export const chatApprovalNoticeId = 'difm-chat-approval-slot';
 
 export function Toolbar({ version, notifications, keys, themePicker, recording }: {
   version: string | null; notifications?: NotificationsBridge; keys?: ReactNode; recording?: ReactNode; themePicker: ReactNode;
@@ -17,6 +18,7 @@ export function Toolbar({ version, notifications, keys, themePicker, recording }
         <strong>{t('Do It For Me')}</strong>{version && <small>{version}</small>}
       </span>
       <div className="difm-toolbar-actions" role="group" aria-label={t('App controls')}>
+        <div id={chatApprovalNoticeId} />
         {recording}
         {themePicker}
         {keys}

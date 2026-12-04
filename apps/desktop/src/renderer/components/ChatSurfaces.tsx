@@ -2,12 +2,12 @@ import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode }
 import { McpUiHost } from '@jini-ai/ui/mcp-ui';
 import { mcpUiSandboxPath, mcpUiSandboxUrl } from '../../contracts/mcp-ui-sandbox.ts';
 import { hasBrowserBridge } from '../web/browser-bridge.ts';
-import { parseUIResource, type McpUiToolCallHandler } from '@jini-ai/protocol/mcp-ui';
+import { parseUIResource, readActionPlan, type McpUiToolCallHandler } from '@jini-ai/protocol/mcp-ui';
 import { approvalDecision, approvalTool, approvalUriPrefix } from '../../contracts/chat-approval.ts';
 import type { ChatBridge } from '../../contracts/bridge.ts';
 import { openCardLink } from '../external-link.ts';
 import { usePageHash } from '../pages/notes/shared.ts';
-import { useI18n } from '@jini-ai/ui';
+import { useI18n, useT } from '@jini-ai/ui';
 import type { ChatTransport } from '@jini-ai/chat';
 import { A2uiSurfaceCard, ChatSurfacesProvider, createExtEventRendererRegistry, JiniChatProvider, McpUiSurfaceCard, mcpUiSurfaceSlotKey, type ExtEventRenderProps, type ChatSurfaces } from '@jini-ai/chat/react';
 import { a2uiSurfaceIdOf } from '@jini-ai/protocol/a2ui';
@@ -55,22 +55,36 @@ function useSandboxProxyUrl() {
   return useMemo(() => new URL(hasBrowserBridge(window) ? `http://127.0.0.1:${location.port}${mcpUiSandboxPath}` : mcpUiSandboxUrl), []);
 }
 
-function McpCard(props: ExtEventRenderProps) {
-  const redeem = useContext(CardReply);
-  const sandboxProxyUrl = useSandboxProxyUrl();
+function useApprovalCardFocus(cardId: string | undefined) {
   const hash = usePageHash();
   const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!cardId || new URLSearchParams(hash.split('?')[1]).get('approval') !== cardId) return;
+    const frame = requestAnimationFrame(() => {
+      card.current?.scrollIntoView({ block: 'center' });
+      card.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [cardId, hash]);
+  return card;
+}
+
+function McpCard(props: ExtEventRenderProps) {
+  const t = useT();
+  const redeem = useContext(CardReply);
+  const sandboxProxyUrl = useSandboxProxyUrl();
   const resource = parseUIResource({ value: props.events.at(-1) });
   const uri = resource?.resource.uri;
   const cardId = uri?.startsWith(approvalUriPrefix) ? uri.slice(approvalUriPrefix.length) : undefined;
-  useEffect(() => {
-    if (!cardId || new URLSearchParams(hash.split('?')[1]).get('approval') !== cardId) return;
-    card.current?.scrollIntoView({ block: 'center' });
-    card.current?.focus({ preventScroll: true });
-  }, [cardId, hash]);
+  const card = useApprovalCardFocus(cardId);
   if (!resource) return <ChatSecretCard {...props} />;
+  // Stopping detaches the live stream before the saved outcome can reach this transcript.
+  const pending = cardId && !props.runStreaming && readActionPlan({ resource });
+  const approvalProps = cardId ? { onToolCall: redeem, maxHeight: Number.POSITIVE_INFINITY } : undefined;
   return <div ref={card} tabIndex={cardId ? -1 : undefined} data-approval-card={cardId}>
-    <McpUiSurfaceCard {...props} sandboxProxyUrl={sandboxProxyUrl} onOpenLink={openCardLink} onToolCall={cardId ? redeem : undefined} />
+    {pending ? <div className="mcpui-surface-card mcpui-surface-card-closed" role="status">
+      {pending.title} {' '}{t('This approval is no longer available.')}
+    </div> : <McpUiSurfaceCard {...props} {...approvalProps} sandboxProxyUrl={sandboxProxyUrl} onOpenLink={openCardLink} />}
   </div>;
 }
 

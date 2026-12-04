@@ -119,11 +119,7 @@
 .difm-chat .jini-composer-footer .difm-skill-mark:disabled { opacity: .7; cursor: default; }
 .difm-chat-input-limit[data-over] { color: var(--difm-danger); }
 
-.difm-chat-approval-notice {
-  position: fixed;
-  z-index: 30;
-  inset: auto var(--space-4) var(--space-4) auto;
-}
+#difm-chat-approval-slot:empty { display: none; }
 .difm-chat-approval-notice .difm-button {
   display: inline-flex;
   align-items: center;

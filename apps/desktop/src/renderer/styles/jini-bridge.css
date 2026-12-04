@@ -91,6 +91,18 @@
   --jini-chat-font-mono: var(--font-mono);
 }
 
+/* MCP-UI copies these values into an isolated document with a neutral color scheme. */
+:root[data-theme='dark'] .difm-chat [data-mcpui-host] {
+  --jini-bg: var(--jini-theme-dark-bg);
+  --jini-surface: var(--jini-theme-dark-surface);
+  --jini-text: var(--jini-theme-dark-text);
+  --jini-muted: var(--jini-theme-dark-muted);
+  --jini-border: var(--jini-theme-dark-border);
+  --jini-primary: var(--jini-theme-dark-primary);
+  --jini-primary-ink: var(--jini-theme-dark-primary-ink);
+  --jini-danger: var(--jini-theme-dark-danger);
+}
+
 /* Jini admin cards (install tab card) read their own --jini-admin-* names. */
 .jini-install-tab-card {
   --jini-admin-space-2: var(--space-2);
