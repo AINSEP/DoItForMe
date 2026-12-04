@@ -90,7 +90,7 @@ function BrowserRow({ row, location, reveal, open, manage, drop, date, folderOnl
     onDragOver={folder ? (event) => acceptFolderDrop(event, folder.id) : undefined}
     onDrop={folder ? (event) => drop(event, folder.id) : undefined}>
     <button type="button" className="difm-folders-name" data-virtual-focus onClick={() => open(row)} title={location ? `${row.name} · ${location}` : row.name}>
-      <Glyph name={kindIcon(kind)} size={17} /><span>{row.name}</span>
+      <Glyph name={kindIcon(kind)} size={16} /><span>{row.name}</span>
       {location && <small>{location}</small>}
     </button>
     <span className="difm-folders-kind">{kindText(folder, kind, folderOnly, t, number)}</span>

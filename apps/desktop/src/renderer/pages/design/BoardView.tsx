@@ -66,7 +66,7 @@ function BoardToolbar({ board, selected, open, action, commands, editing, setEdi
   const { exportAs, addImage } = commands;
   return <header className="difm-design-toolbar">
     <div className="difm-design-toolbar-title">
-      <a className="difm-icon-button" href={designHash()} title={t('All boards')} aria-label={t('All boards')}><Glyph name="arrow-left-line" size={17} /></a>
+      <a className="difm-icon-button" href={designHash()} title={t('All boards')} aria-label={t('All boards')}><Glyph name="arrow-left-line" size={16} /></a>
       <h1>{board.title}</h1>
       <IconButton label={t('Rename board')} icon="edit-line" onClick={() => open('rename')} />
     </div>

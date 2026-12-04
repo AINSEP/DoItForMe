@@ -16,16 +16,21 @@
 }
 .difm-folders-tree {
   display: flex; flex-direction: column; gap: var(--space-1); overflow: hidden;
-  border-inline-end: 1px solid var(--border); background: var(--surface-2); padding: var(--space-3) var(--space-2);
+  border-inline-end: 1px solid var(--border); background: transparent; padding: var(--space-3) var(--space-2);
 }
 .difm-folders-tree-link {
-  width: 100%; min-width: 0; min-height: 32px; display: flex; align-items: center; gap: var(--space-2);
-  padding: var(--space-1) var(--space-2); border: 0; background: transparent; color: var(--fg);
-  border-radius: var(--r-sm); text-align: start; font-size: var(--text-sm); cursor: pointer;
+  position: relative; width: 100%; min-width: 0; min-height: 32px; display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-1) var(--space-2); border: 0; background: transparent; color: var(--muted);
+  border-radius: var(--r-sm); text-align: start; font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer;
 }
-.difm-folders-tree-link svg { flex: none; color: var(--muted); }
-.difm-folders-tree-link:hover { background: var(--surface-3, var(--border)); }
-.difm-folders-tree-link[aria-current] { background: var(--selected-bg); color: var(--fg); font-weight: var(--weight-medium); }
+/* Indent guides: one hairline per nesting level, continuous because rows touch. */
+.difm-folders-tree-link::before {
+  content: ''; position: absolute; inset-block: 0; inset-inline-start: 15px; inline-size: calc(var(--depth, 0) * 12px); pointer-events: none;
+  background: repeating-linear-gradient(to right, var(--border-strong) 0 1px, transparent 1px 12px);
+}
+.difm-folders-tree-link svg { flex: none; color: var(--faint); }
+.difm-folders-tree-link:hover { background: var(--hover-bg); color: var(--fg); }
+.difm-folders-tree-link[aria-current] { background: var(--selected-bg); color: var(--fg); }
 .difm-folders-tree-link[aria-current] svg { color: currentColor; }
 .difm-folders-tree-link span, .difm-folders-crumbs span, .difm-folders-crumbs button,
 .difm-folders-title h1, .difm-folders-name span, .difm-folders-name small,
@@ -38,7 +43,7 @@
   display: flex; align-items: center; gap: var(--space-2); min-width: 0;
 }
 .difm-folders-title { justify-content: space-between; }
-.difm-folders-title h1 { margin: 0; font-size: var(--text-xl); line-height: 1.25; }
+.difm-folders-title h1 { margin: 0; font: var(--font-page-title); letter-spacing: var(--tracking-tight); }
 .difm-folders-toolbar .difm-icon-button {
   border: 1px solid var(--border); border-radius: var(--r-sm); width: 32px; height: 32px; padding: 0;
 }
@@ -67,27 +72,27 @@
   align-items: center; gap: var(--space-2); padding-inline: var(--space-4) var(--space-2); min-width: 0;
   border-block-end: 1px solid var(--border); font-size: var(--text-sm);
 }
-.difm-folders-columns { min-height: 34px; flex: none; background: var(--surface-2); border-block-start: 1px solid var(--border); }
+.difm-folders-columns { min-height: 32px; flex: none; background: transparent; border-block-start: 1px solid var(--border); font-size: var(--text-xs); }
 .difm-folders-columns button {
   min-width: 0; padding: var(--space-1) 0; text-align: start; width: fit-content; display: flex;
-  align-items: center; gap: var(--space-1); border: 0; background: transparent; color: var(--muted); cursor: pointer; font-weight: var(--weight-medium);
+  align-items: center; gap: var(--space-1); border: 0; background: transparent; color: var(--faint); cursor: pointer; font-weight: var(--weight-medium);
 }
 .difm-folders-columns button:hover, .difm-folders-columns button[aria-pressed='true'] { color: var(--fg); }
 .difm-folders-row { height: 100%; color: var(--muted); }
-.difm-folders-row:is(:hover, :focus-within) { background: var(--surface-2); }
+.difm-folders-row:is(:hover, :focus-within) { background: var(--hover-bg); }
 .difm-folders-row[data-revealed='true'] { background: var(--selected-bg); }
 .difm-folders-name {
   width: fit-content; max-width: 100%; min-width: 0; display: flex; align-items: center; gap: var(--space-2);
   padding: var(--space-1) 0; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fg);
   cursor: pointer; font: inherit; font-weight: var(--weight-medium); text-align: start;
 }
-.difm-folders-name:hover span { text-decoration: underline; }
+.difm-folders-name:hover span { text-decoration: underline; text-underline-offset: 3px; }
 .difm-folders-name svg { color: var(--muted); flex: none; }
 .difm-folders-name small { color: var(--muted); font-weight: 400; flex-shrink: 2; }
 .difm-folders-labels { display: flex; align-items: center; gap: var(--space-1); overflow: hidden; }
 .difm-folders-label {
-  display: inline-block; background: var(--surface-2); color: var(--fg); border: 1px solid var(--border);
-  border-radius: var(--r-sm); font-size: var(--text-xs); padding: 1px 6px;
+  display: inline-block; background: var(--surface-2); color: var(--fg); border: 0;
+  border-radius: var(--r-pill); font-size: var(--text-xs); padding: 1px 8px;
 }
 .difm-folders-row .difm-icon-button { width: 28px; height: 28px; padding: 0; border-radius: var(--r-sm); }
 .difm-folders-status {

@@ -278,7 +278,7 @@ export default function PdfsPage(ports: Ports) {
       <PageNotices notices={notices} />
       <DropZone busy={action.busy} importing={imports.importing} pick={imports.pick} drop={imports.drop} />
       <div className="difm-pdfs-filters">
-        <Glyph name="search-line" size={17} />
+        <Glyph name="search-line" size={16} />
         <input type="search" aria-label={t('Search PDFs')} placeholder={t('Search by name')} maxLength={240} value={query}
           onChange={(event) => setQuery(event.target.value)} />
       </div>

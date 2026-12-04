@@ -49,7 +49,7 @@ function DeckToolbar({ deck, disabled, bridge, write, present, action }: {
   return <header className="difm-slide-toolbar" data-fullscreen={fullscreen ? 'true' : undefined}>
     <div className="difm-slide-toolbar-title">
       {disabled ? <IconButton label={t('All decks')} icon="arrow-left-line" disabled />
-        : <a className="difm-icon-button" href={slidesHash()} title={t('All decks')} aria-label={t('All decks')}><Glyph name="arrow-left-line" size={17} /></a>}
+        : <a className="difm-icon-button" href={slidesHash()} title={t('All decks')} aria-label={t('All decks')}><Glyph name="arrow-left-line" size={16} /></a>}
       <h1>{deck.title}</h1>
       <IconButton label={t('Rename')} icon="edit-line" disabled={disabled} onClick={() => setRenaming(deck.revision)} />
     </div>

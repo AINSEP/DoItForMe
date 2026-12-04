@@ -21,8 +21,8 @@ export function FoldersWorkspace({ ports, session, editors, tasks, conversations
   return <div className="difm-folders-workspace">
     <div className="difm-folders-tabs">
       <TabBar ariaLabel={t('Folders workspace')} activeId={session.viewing ? 'viewer' : 'folders'} tabs={[
-        { id: 'folders', label: t('Folders'), icon: <Glyph name="folder-3-line" size={15} /> },
-        { id: 'viewer', label: t('Viewer'), icon: <Glyph name="file-text-line" size={15} /> },
+        { id: 'folders', label: t('Folders'), icon: <Glyph name="folder-3-line" size={16} /> },
+        { id: 'viewer', label: t('Viewer'), icon: <Glyph name="file-text-line" size={16} /> },
       ]} onChange={(id) => {
         if (id === 'folders' && session.viewing) back();
         if (id === 'viewer' && !session.viewing) void action.run(async () => {

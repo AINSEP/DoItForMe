@@ -83,7 +83,7 @@
 .difm-chat-history[hidden] { display: none; }
 .difm-past-chats { display: flex; flex: 1; flex-direction: column; gap: var(--space-2-5); min-width: 0; min-height: 0; padding: var(--space-3-5) var(--space-3-5) var(--space-2-5) var(--space-3); }
 .difm-past-chats-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 30px; }
-.difm-past-chats-head h2 { margin: 0; color: var(--muted); font-size: var(--text-2xs); font-weight: var(--weight-semibold); letter-spacing: .06em; text-transform: uppercase; }
+.difm-past-chats-head h2 { margin: 0; color: var(--muted); font-size: var(--text-2xs); font-weight: var(--weight-semibold);  }
 .difm-past-chats-head .difm-icon-button { width: 30px; height: 30px; padding: 0; border: 1px solid var(--border); border-radius: var(--r-sm); }
 .difm-past-chats-head .difm-icon-button:disabled { opacity: .45; cursor: default; }
 .difm-past-chats-search { width: 100%; min-width: 0; padding: var(--space-2) var(--space-2-5); color: var(--fg); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-sm); font: inherit; font-size: var(--text-sm); }
@@ -107,7 +107,7 @@
 .difm-past-chat-rename input { flex: 1; min-width: 0; padding: var(--space-1) var(--space-2); color: var(--fg); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-sm); font: inherit; font-size: var(--text-sm); }
 .difm-past-chats-empty { margin: var(--space-1) var(--space-0-5); color: var(--muted); font-size: var(--text-sm); }
 .difm-history-search { display: grid; gap: var(--space-1-5); min-width: 0; }
-.difm-history-search h3 { margin: 0 var(--space-0-5); color: var(--muted); font-size: var(--text-2xs); font-weight: var(--weight-semibold); letter-spacing: .06em; text-transform: uppercase; }
+.difm-history-search h3 { margin: 0 var(--space-0-5); color: var(--muted); font-size: var(--text-2xs); font-weight: var(--weight-semibold);  }
 .difm-history-search > p { margin: 0 var(--space-0-5); color: var(--muted); font-size: var(--text-sm); }
 .difm-history-search ul { display: grid; gap: var(--space-0-5); margin: 0; padding: 0; list-style: none; }
 .difm-history-search a { display: grid; gap: var(--space-0-5); min-width: 0; padding: var(--space-2) var(--space-2-5); color: inherit; border-radius: var(--r-sm); font-size: var(--text-sm); text-decoration: none; overflow-wrap: anywhere; }

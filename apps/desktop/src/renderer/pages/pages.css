@@ -30,17 +30,17 @@
 .difm-empty-state .difm-button { margin-block-start: var(--space-2); }
 
 /* Segmented control: one pill-shaped group instead of a row of buttons (Jini's .jini-seg-control and the task view toggle). */
-.jini-seg-control, .difm-task-view {
+.jini-seg-control, .difm-task-view, .difm-office-filters [role='group'] {
   display: inline-flex; gap: 2px; padding: 2px; background: var(--surface-2);
   border: var(--border-width) solid var(--border); border-radius: var(--r-sm);
 }
-:is(.jini-seg-control, .difm-task-view) :is(.jini-seg-btn, .difm-button) {
+:is(.jini-seg-control, .difm-task-view, .difm-office-filters [role='group']) :is(.jini-seg-btn, .difm-button) {
   display: inline-flex; align-items: center; gap: var(--space-1-5); min-height: 24px; padding: 0 var(--space-2-5);
   border: var(--border-width) solid transparent; border-radius: var(--r-xs); background: transparent; color: var(--muted);
   font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1; cursor: pointer;
 }
-:is(.jini-seg-control, .difm-task-view) :is(.jini-seg-btn, .difm-button):hover:not(:disabled) { background: transparent; color: var(--fg); }
-:is(.jini-seg-control, .difm-task-view) :is(.jini-seg-btn.active, [aria-pressed='true']) {
+:is(.jini-seg-control, .difm-task-view, .difm-office-filters [role='group']) :is(.jini-seg-btn, .difm-button):hover:not(:disabled) { background: transparent; color: var(--fg); }
+:is(.jini-seg-control, .difm-task-view, .difm-office-filters [role='group']) :is(.jini-seg-btn.active, [aria-pressed='true']) {
   background: var(--seg-active); border-color: var(--border); color: var(--fg);
 }
 

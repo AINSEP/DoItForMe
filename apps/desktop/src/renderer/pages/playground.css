@@ -1,5 +1,5 @@
 [data-jini-part='playground.page'] > p:first-child,
-[data-jini-part='playground.page'] h2 { margin: 0 0 var(--space-0-5); color: var(--muted); font-size: var(--text-2xs); font-weight: var(--weight-semibold); letter-spacing: .08em; text-transform: uppercase; }
+[data-jini-part='playground.page'] h2 { margin: 0 0 var(--space-0-5); color: var(--muted); font-size: var(--text-2xs); font-weight: var(--weight-semibold);  }
 [data-jini-part='playground.page'] h1 { margin: 0; font: var(--font-page-title); letter-spacing: -.01em; }
 [data-jini-part='playground.page'] > h1 + p { max-width: 60ch; min-height: 38px; margin: var(--space-0-5) 0 0; color: var(--muted); font-size: var(--text-base); }
 [data-jini-part='playground.page'] > section { margin-top: 42px; padding: var(--space-5) var(--space-6); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); }

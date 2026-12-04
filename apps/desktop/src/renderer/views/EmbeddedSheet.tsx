@@ -152,7 +152,7 @@ function SheetActions({ editor, grid, ready }: { editor: EditorControls; grid: R
   const disabled = !ready || editor.busy || editor.dirty || Boolean(editor.incoming);
   return <div className="difm-sheet-actions" aria-label={t('Workbook actions')}>
     <IconButton label={t('AI fill')} icon="sparkling-2-line" onClick={() => window.dispatchEvent(new Event('difm:office-assist'))} />
-    <ToolMenu label={t('Export workbook')} icon={<Glyph name="download-2-line" size={17} />}>
+    <ToolMenu label={t('Export workbook')} icon={<Glyph name="download-2-line" size={16} />}>
       {disabled ? <span>{t('Wait for the workbook to finish saving.')}</span> : <>
         <MenuAction name={t('Export XLSX')} run={() => void editor.exportFile('xlsx')} />
         <MenuAction name={t('Export active tab as CSV')} run={() => void editor.exportFile('csv', grid.current?.activeSheet())} />

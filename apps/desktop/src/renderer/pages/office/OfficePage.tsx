@@ -86,7 +86,7 @@ function OfficeRow({ item, choose, request }: { item: OfficeItem; choose: (dialo
   const { id, title, revision, kind, trashed } = item;
   const glyph = kind === 'Document' ? 'file-text-line' : 'table-line';
   return <li className="difm-office-row" {...officeRowContext(item)}>
-    <Glyph name={glyph} size={21} />
+    <Glyph name={glyph} size={20} />
     <div className="difm-office-row-name">
       {trashed ? <strong>{title}</strong> : <a href={officeHref(item)}>{title}</a>}
       <small>{item.quickNote ? t('Quick note') : kind === 'Document' ? t('Document') : t('Workbook')}</small>

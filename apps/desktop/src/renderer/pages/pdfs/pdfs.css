@@ -6,7 +6,7 @@
 
 .difm-pdfs-drop {
   display: grid; justify-items: center; gap: var(--space-2); width: 100%; min-height: 11rem; place-content: center;
-  padding: var(--space-6) var(--space-4); border: 2px dashed var(--border-strong); border-radius: var(--r-lg);
+  padding: var(--space-6) var(--space-4); border: 1px dashed var(--border-strong); border-radius: var(--r-md);
   background: var(--surface); color: var(--muted); font: inherit; text-align: center; cursor: pointer;
   transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
@@ -17,7 +17,7 @@
 
 .difm-pdfs-filters {
   display: flex; align-items: center; gap: var(--space-2); padding-inline-start: var(--space-3);
-  border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--muted);
+  border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); color: var(--muted);
 }
 .difm-pdfs-filters input { flex: 1; min-width: 0; border: 0; background: transparent; box-shadow: none; }
 

@@ -11,7 +11,7 @@ export default function ActionItemsPage({ bridge }: { bridge?: NotesBridge }) {
   if (!bridge) return <EmptyState title={t('Open Do It For Me in Electron to review action items')} />;
   return <div className="difm-page difm-action-page">
     <PageHeading title={t('Action Items')} actions={<a className="difm-icon-button" href="#/agent-plugins"
-      aria-label={t('Agent Plugins')} title={t('Agent Plugins')}><Glyph name="plug-line" size={17} /></a>} />
+      aria-label={t('Agent Plugins')} title={t('Agent Plugins')}><Glyph name="plug-line" size={16} /></a>} />
     <MeetingActionReview key={hash} bridge={bridge} />
   </div>;
 }
