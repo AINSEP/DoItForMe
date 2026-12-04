@@ -61,10 +61,7 @@
 .difm-toolbar-brand, .difm-toolbar-actions { display: flex; align-items: center; gap: var(--space-2); }
 .difm-toolbar-brand strong { font: var(--weight-semibold) var(--text-sm)/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-tight); }
 .difm-toolbar-brand small { color: var(--faint); font-size: var(--text-2xs); }
-.difm-toolbar-mark {
-  display: grid; place-items: center; inline-size: 20px; block-size: 20px; border-radius: var(--r-xs);
-  background: var(--fg); color: var(--bg); font: var(--weight-semibold) var(--text-xs)/var(--leading-none) var(--font-display);
-}
+.difm-toolbar-mark { display: block; inline-size: 28px; block-size: 28px; margin-inline: -2px; object-fit: contain; }
 
 .cms-nav {
   width: var(--sidebar-width); flex: none; height: 100%; display: flex; flex-direction: column;
