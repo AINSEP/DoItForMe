@@ -22,12 +22,12 @@
   font-size: var(--text-sm); line-height: 1.4;
 }
 .difm-notification-item + .difm-notification-item { border-block-start: 1px solid var(--border); }
-.difm-notification-item[data-unread="true"] { background: var(--accent-dim); }
+.difm-notification-item[data-unread="true"] { background: var(--surface-2); }
 .difm-notification-item[data-unread="true"]::before {
   content: ''; position: absolute; inset-inline-start: var(--space-1-5); inset-block-start: calc(var(--space-3) + 6px);
   inline-size: 6px; block-size: 6px; border-radius: var(--r-round); background: var(--accent);
 }
-.difm-notification-item:hover { background: var(--surface-2); }
+.difm-notification-item:hover { background: var(--surface-3); }
 /* The title is the item's link; its ::after stretches over the row so the whole row opens it. */
 .difm-notification-open { color: var(--fg); font-weight: 650; text-decoration: none; }
 .difm-notification-open::after { content: ''; position: absolute; inset: 0; }
