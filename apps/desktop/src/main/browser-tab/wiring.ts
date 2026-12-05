@@ -125,8 +125,8 @@ function tools({ commands, validateInput, selection, scopeOf, enabled, registry 
   });
 }
 
-export async function startBrowserCompanion({ userData, platform, packages, dialog, window, focus, logger, unshareableOrigin, modes }: {
-  userData: string; platform: NodeJS.Platform; packages: PluginPackages; unshareableOrigin?: string; modes: ActionModes;
+export async function startBrowserCompanion({ userData, platform, packages, dialog, window, focus, logger, unshareableOrigin, modes, evalBrowser }: {
+  userData: string; platform: NodeJS.Platform; packages: PluginPackages; unshareableOrigin?: string; modes: ActionModes; evalBrowser?: { origin?: string };
   dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined; focus: () => void; logger: Pick<Console, 'error'>;
 }) {
   const bundled = () => {
@@ -138,11 +138,12 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
   const sharedEnabled = () => bundled() && modes.store.enabled('browser-tab');
   const share = approveShare({ dialog, window, focus });
   let shared: Engine | undefined;
-  if (platform === 'linux' || platform === 'darwin') {
+  if ((!evalBrowser || evalBrowser.origin) && (platform === 'linux' || platform === 'darwin')) {
     try {
       shared = await startBrowserTab({ userData, enabled: sharedEnabled, unshareableOrigin,
         active: (origin) => modes.publishActive('browser-tab', origin),
         approve: async (input) => {
+          if (evalBrowser && input.origin !== evalBrowser.origin) return false;
           if (!await share(input) || !sharedEnabled()) return false;
           modes.permit('browser-tab', input.origin, true);
           return true;
@@ -156,6 +157,7 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
   return { enabled, chromeIntegration: modes.store.chromeIntegration,
     guidance: () => {
       const installed = packages.find(plugin);
+      if (evalBrowser) return evalBrowser.origin ? 'Use only the shared fixture tab via tab.*. No other browser or account is available.' : '';
       return installed?.bundled ? installed.contributions?.desktopGuidance ?? '' : '';
     },
     loginTarget: selection.loginTarget, stop: selection.stop, pluginChanged: () => {

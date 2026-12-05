@@ -124,6 +124,11 @@ export async function startBrowserFixture({ date = workshop.date } = {}) {
       if (product) return send(page(product.name, `<p>Price $${product.price} · ${product.family}.</p>`));
       const routes = {
         '/': () => catalog(url.searchParams.get('q') ?? ''),
+        '/lighting': () => page('Lighting price list', '<table><thead><tr><th>Product</th><th>USD</th><th>Link</th></tr></thead><tbody>' +
+          products.filter(({ family }) => family === 'outdoor lighting').map(({ id, name, price }) => {
+            const href = 'http://localhost:' + server.address().port + '/products/' + id;
+            return `<tr><td>${name}</td><td>${price}</td><td>${link(href, href)}</td></tr>`;
+          }).join('') + '</tbody></table>'),
         '/exhibit': () => page('Night Signal', `<p>This lamp runs for ${exhibit.hours} hours and is visible from ${exhibit.distance} meters.</p>`),
         '/request': () => requestForm(),
         '/reservation': () => reservation(1, {}),

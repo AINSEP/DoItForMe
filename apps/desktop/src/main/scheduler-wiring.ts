@@ -34,6 +34,7 @@ type Ports = {
   engines: () => ScheduleEngine[];
   protectedChat: () => string | undefined; changed: () => void;
   notifications: ReturnType<typeof createDesktopNotifications>; deliveryTargets: () => ScheduleContext['deliveryTargets'];
+  feedReader?: Parameters<typeof bindFeedWatch>[2];
   background?: { read: () => BackgroundPreferences; save: (input: Pick<BackgroundPreferences, 'keepRunning' | 'startAtLogin'>) => void };
 };
 
@@ -175,7 +176,7 @@ export function createDesktopSchedules(ports: Ports) {
   initializeWatchStorage({ db });
   upgradeDesktopSchedules({ db, packages: ports.packages });
   const watch = bindScheduleWatch(ports);
-  const feedWatch = bindFeedWatch(db, ports.packages);
+  const feedWatch = bindFeedWatch(db, ports.packages, ports.feedReader);
   const delivery = bindScheduleDelivery({ db, notifications: ports.notifications });
   const scheduler = createScheduler({ ports: {
     store: createSqliteSchedulerStore({ db }), now, newId: randomUUID, run: bindJobs({ ...ports, watch, feedWatch }), changed,

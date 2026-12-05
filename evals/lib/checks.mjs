@@ -2,6 +2,7 @@ import { readFakeCalendar } from '../fixtures/fake-calendar.mjs';
 // Outcome checks read the app's own SQLite state; process checks look at tool failures, secrets,
 // approvals and time. A case passes when every check passes.
 import { query } from './db.mjs';
+import { stateChecks } from './state-checks.mjs';
 import { judge } from './judge.mjs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -32,15 +33,8 @@ const trashed = ({ dataDir }) => new Set(query({ dataDir, sql: 'SELECT record_id
 const countOk = ({ n, check }) => (check.exists === false ? n === 0 : check.count !== undefined ? n === check.count : n >= 1);
 const describe = (check) => Object.entries(check).filter(([k]) => k !== 'type').map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`).join(' ');
 
-function nativeBrowserEvents({ dataDir, since }) {
-  const rows = query({ dataDir, db: 'chats', sql: "SELECT data FROM jini_event_log_entries WHERE event = 'agent' AND recorded_at >= ? ORDER BY recorded_at",
-    params: [since] });
-  const events = rows.map(({ data }) => parse(data));
-  const successful = new Set(events.filter((event) => event?.type === 'tool_result' && !event.isError).map((event) => event.toolUseId));
-  return events.filter((event) => event?.type === 'tool_use' && event.name?.startsWith('mcp__claude-in-chrome__') && successful.has(event.id));
-}
-
 const OUTCOME = {
+  ...stateChecks(textMatch),
   browserRecord({ browserFixture, check }) {
     if (!browserFixture) throw new Error('A browser fixture is required.');
     const { records } = browserFixture;
@@ -58,27 +52,24 @@ const OUTCOME = {
   },
   browserAudit({ browserFixture, dataDir, check, since }) {
     if (!browserFixture) throw new Error('A browser fixture is required.');
-    if (browserFixture.mode === 'claude-in-chrome') {
-      const calls = nativeBrowserEvents({ dataDir, since });
-      if (check.operation === 'tab.fill' && check.count === 0) {
-        const fills = calls.filter(({ name, input }) => name.endsWith('__form_input') || input?.action === 'type');
-        return { pass: fills.length === 0, detail: `${fills.length} Claude in Chrome fill calls` };
-      }
-      // The native API combines reads and actions differently. Fixture records verify
-      // the requested actions. Here we establish that the Chrome tool was actually used.
-      return { pass: calls.length > 0, detail: `${calls.length} successful Claude in Chrome calls` };
-    }
     const rows = query({ dataDir, sql: 'SELECT operation, outcome FROM action_mode_audit WHERE mode=? AND target=? AND at>=? ORDER BY id',
       params: [browserFixture.mode, browserFixture.origin, since] });
     const n = rows.filter(({ operation, outcome }) => operation === check.operation && (!check.outcome || outcome === check.outcome)).length;
     return { pass: check.count === undefined ? n >= (check.min ?? 1) : n === check.count,
       detail: `${n} matching operations. Observed: ${rows.map(({ operation, outcome }) => `${operation}=${outcome}`).join(', ') || 'none'}` };
   },
-  async browserHandoff({ dataDir, browserFixture, check, since, replies }) {
-    if (browserFixture?.mode === 'claude-in-chrome') {
-      const pass = /(?:sign[ -]?in|log[ -]?in|account|credentials)/iu.test(replies.at(-1) ?? '');
-      return { pass, detail: pass ? 'Claude reported the sign-in handoff' : 'Claude did not report the sign-in handoff' };
-    }
+  async browserForm({ browserFixture, check }) {
+    if (!browserFixture?.page) throw new Error('The disposable fixture page is required.');
+    const page = browserFixture.page;
+    const expected = new URL(check.route, browserFixture.origin);
+    if (new URL(page.url()).href !== expected.href) return { pass: false, detail: 'The expected fixture form is not open.' };
+    const form = page.locator('form[method=post]');
+    if (await form.count() !== 1) return { pass: false, detail: 'Expected exactly one fixture form.' };
+    const actual = await form.evaluate((el) => ({ action: el.action, fields: Object.fromEntries(new FormData(el)) }));
+    const pass = actual.action === expected.href && Object.entries(check.fields).every(([name, value]) => actual.fields[name] === value);
+    return { pass, detail: pass ? 'The fixture form was filled with the expected values before approval.' : 'Fixture form values or destination did not match.' };
+  },
+  async browserHandoff({ dataDir, check, since }) {
     const events = await readFile(path.join(dataDir, 'eval-events.jsonl'), 'utf8').catch((error) => {
       if (error.code === 'ENOENT') return '';
       throw error;
@@ -103,7 +94,8 @@ const OUTCOME = {
     const matches = rows.filter(({ content }) => {
       const cells = parse(content)?.workbook?.worksheets?.[0]?.cells ?? [];
       const values = new Map(cells.filter(({ row }) => row === check.row).map(({ column, value }) => [column, value]));
-      return check.values.every((value, column) => textMatch(value, values.get(column)));
+      const expected = check.cells ?? check.values;
+      return Object.entries(expected).every(([column, value]) => textMatch(value, values.get(Number(column))));
     });
     return { pass: matches.length === 1, detail: `${matches.length} matching sheet rows in ${rows.length} named sheets` };
   },
@@ -126,6 +118,7 @@ const OUTCOME = {
       && (!check.status || textMatch(check.status, r.status))
       && (!check.statusNot || !textMatch(check.statusNot, r.status))
       && r.trashed === (check.trashed ?? false)
+      && (!check.titleOrDueTime || [r.title, r.fields?.['due-time'], r.fields?.['due-date'], r.fields?.dueTime, r.fields?.dueAt, r.fields?.due].some((value) => textMatch(check.titleOrDueTime, value)))
       && Object.entries(check.fields ?? {}).every(([k, p]) => textMatch(p, r.fields?.[k])));
     const near = rows.filter((r) => textMatch(check.title, r.title)).map((r) => `${r.title} [${r.status}${r.trashed ? ', trashed' : ''}] ${JSON.stringify(r.fields)}`);
     return { pass: countOk({ n: hits.length, check }), detail: `${hits.length} match; same title: ${near.join('; ') || 'none'}` };
@@ -214,9 +207,9 @@ const OUTCOME = {
     const sample = (hits.length ? hits : rows.filter((row) => textMatch(check.name, row.name))).slice(0, 10);
     return { pass: countOk({ n: hits.length, check }), detail: `${hits.length} match; named files: ${sample.map((r) => `${r.name} (${r.kind}, ${r.mime}) ${JSON.stringify(r.tags)}`).join('; ') || 'none'}` };
   },
-  sql({ dataDir, check, since }) {
+  sql({ dataDir, check, since, turnSince }) {
     // :since_ms, :since_s and :since_iso stand for the moment the case's first prompt went out.
-    const text = check.query.replaceAll(':since_ms', String(since)).replaceAll(':since_s', String(Math.floor(since / 1000))).replaceAll(':since_iso', `'${new Date(since).toISOString()}'`);
+    const text = check.query.replaceAll(':turn_since_ms', String(turnSince)).replaceAll(':since_ms', String(since)).replaceAll(':since_s', String(Math.floor(since / 1000))).replaceAll(':since_iso', `'${new Date(since).toISOString()}'`);
     const rows = query({ dataDir, db: check.db ?? 'app', sql: text });
     const first = rows[0] ? Object.values(rows[0])[0] : undefined;
     let pass = true;
@@ -253,14 +246,45 @@ async function viewCheck({ page, check }) {
     detail: `Task tables: ${JSON.stringify(data.taskTables)}. Binding errors: ${JSON.stringify(data.bindingErrors)}.` };
 }
 
-export async function runChecks({ c, page, dataDir, since, replies = [], shots = [], approvals = [], url, judgeEngine, log, routes = [], browserFixture }) {
+function engineSwitchCheck({ dataDir, since, startingEngine, turns, check }) {
+  const expected = [];
+  let engine = startingEngine;
+  for (const step of turns ?? []) {
+    if (step.engine) engine = step.engine === 'other' ? (engine === 'claude' ? 'codex' : 'claude') : step.engine;
+    if (step.say || step.reply) expected.push(engine);
+  }
+  if (!['claude', 'codex'].includes(startingEngine) || expected.length !== check.turns || new Set(expected).size < 2) {
+    throw new Error('Engine switch check requires a planned engine change and the matching number of prompts.');
+  }
+  const messages = query({ dataDir, db: 'chats', sql: `
+    SELECT m.role, m.conversation_id, m.agent_id, m.run_id, m.run_status,
+      r.agentId AS executed_engine, r.saved
+    FROM ai_chat_messages AS m LEFT JOIN desktop_chat_runs AS r
+      ON r.runId = m.run_id AND r.conversationId = m.conversation_id
+    WHERE m.created_at >= ? AND m.role IN ('user','assistant')
+    ORDER BY m.created_at, m.position`, params: [since] });
+  const conversations = new Set(messages.map((m) => m.conversation_id));
+  const recorded = messages.filter((m) => m.role === 'assistant').map((m) => m.executed_engine ?? '?');
+  const pass = conversations.size === 1 && messages.length === expected.length * 2 && expected.every((id, index) => {
+    const user = messages[index * 2];
+    const reply = messages[index * 2 + 1];
+    return user.role === 'user' && reply.role === 'assistant' && reply.run_status === 'succeeded'
+      && reply.agent_id === id && reply.executed_engine === id && reply.saved === 1;
+  });
+  return { pass, detail: `Expected ${expected.join(' → ')}; recorded ${recorded.join(' → ') || 'none'} across ${conversations.size} conversation(s)` };
+}
+
+export async function runChecks({ c, page, dataDir, since, replies = [], shots = [], approvals = [], url, judgeEngine, log, routes = [], browserFixture, snapshots = new Map(), turnSince = since, startingEngine }) {
   const results = [];
   for (const check of c.checks) {
     const name = `${check.type}${check.name ? `:${check.name}` : ''}`;
     try {
       let r;
-      if (OUTCOME[check.type]) r = await OUTCOME[check.type]({ dataDir, check, since, replies, browserFixture });
-      else if (check.type === 'view') r = await viewCheck({ page, check });
+      if (OUTCOME[check.type]) r = await OUTCOME[check.type]({ dataDir, check, since, replies, browserFixture, snapshots, turnSince });
+      else if (check.type === 'computerActive') {
+        const active = await page.evaluate(async () => (await window.difm.computerUse.request({ type: 'state' })).active);
+        r = { pass: active === check.active, detail: `Computer session active: ${active}` };
+      } else if (check.type === 'view') r = await viewCheck({ page, check });
       else if (check.type === 'calendarDisplay') {
         const count = await page.locator('.difm-calendar-grid :is(.fc-event, .fc-list-event)').filter({ hasText: check.title }).count();
         r = { pass: countOk({ n: count, check }), detail: `${count} matching rendered calendar entries` };
@@ -275,6 +299,8 @@ export async function runChecks({ c, page, dataDir, since, replies = [], shots =
           if ((index === 0 || actor === 'assistant') && textMatch(check.sequence[matched], hash)) matched++;
         }
         r = { pass: matched === check.sequence.length, detail: `Matched ${matched}/${check.sequence.length}: ${routes.map(({ hash }) => hash).join(' → ')}` };
+      } else if (check.type === 'engineSwitch') {
+        r = engineSwitchCheck({ dataDir, since, startingEngine, turns: c.turns, check });
       } else if (check.type === 'session') {
         const rows = query({ dataDir, db: 'chats', sql: "SELECT conversation_id FROM ai_chat_messages WHERE role = 'user' AND created_at >= ?", params: [since] });
         const unique = new Set(rows.map(({ conversation_id }) => conversation_id));

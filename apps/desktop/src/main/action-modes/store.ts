@@ -18,7 +18,32 @@ export function actionTarget(mode: ActionMode, raw: string) {
   return target;
 }
 
-export function bindActionModeStore(db: DatabaseSync) {
+function bindModePreferences(db: DatabaseSync, evalBrowser?: { origin?: string }) {
+  const setting = db.prepare('SELECT value FROM action_mode_settings WHERE key = ?');
+  const save = db.prepare('INSERT OR REPLACE INTO action_mode_settings VALUES (?, ?)');
+  if (evalBrowser) {
+    save.run('chrome-integration:claude', 'false');
+    save.run('browser-tab', String(Boolean(evalBrowser.origin)));
+    db.prepare("DELETE FROM action_mode_permissions WHERE mode = 'browser-tab'").run();
+  }
+  const chromeIntegration = (engine: 'claude') => !evalBrowser && setting.get('chrome-integration:' + engine)?.value !== 'false';
+  const enabled = (mode: ActionMode) => (mode !== 'browser-tab' || !evalBrowser || Boolean(evalBrowser.origin))
+    && (setting.get(mode)?.value ?? String(defaults[mode])) === 'true';
+  return {
+    enabled,
+    toggle: (mode: ActionMode, value: boolean) => {
+      if (value && mode === 'browser-tab' && evalBrowser && !evalBrowser.origin) throw new Error('No isolated browser tab fixture is available.');
+      save.run(mode, String(value));
+    },
+    chromeIntegration,
+    setChromeIntegration: (engine: 'claude', value: boolean) => {
+      if (value && evalBrowser) throw new Error('Claude in Chrome is disabled by the host.');
+      save.run('chrome-integration:' + engine, String(value));
+    },
+  };
+}
+
+export function bindActionModeStore(db: DatabaseSync, evalBrowser?: { origin?: string }) {
   db.exec(`CREATE TABLE IF NOT EXISTS action_mode_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS action_mode_permissions (mode TEXT NOT NULL, target TEXT NOT NULL, PRIMARY KEY(mode, target)) STRICT;
     CREATE TABLE IF NOT EXISTS action_mode_audit (
@@ -26,13 +51,11 @@ export function bindActionModeStore(db: DatabaseSync) {
       target TEXT NOT NULL, operation TEXT NOT NULL, outcome TEXT NOT NULL
     ) STRICT;
     CREATE INDEX IF NOT EXISTS action_mode_audit_run ON action_mode_audit(runId, id);`);
-  const setting = db.prepare('SELECT value FROM action_mode_settings WHERE key = ?');
-  const save = db.prepare('INSERT OR REPLACE INTO action_mode_settings VALUES (?, ?)');
   db.exec(`INSERT OR REPLACE INTO action_mode_settings
     SELECT 'browser-tab', 'true' FROM action_mode_settings WHERE key = 'browser' AND value = 'isolated-browser';
     DELETE FROM action_mode_settings WHERE key IN ('browser', 'isolated-browser');
     DELETE FROM action_mode_permissions WHERE mode = 'isolated-browser';`);
-  const chromeIntegration = (engine: 'claude') => setting.get('chrome-integration:' + engine)?.value !== 'false';
+  const prefs = bindModePreferences(db, evalBrowser);
   const list = db.prepare('SELECT target FROM action_mode_permissions WHERE mode = ? ORDER BY target');
   const one = db.prepare('SELECT 1 FROM action_mode_permissions WHERE mode = ? AND target = ?');
   const add = db.prepare('INSERT OR IGNORE INTO action_mode_permissions VALUES (?, ?)');
@@ -43,17 +66,13 @@ export function bindActionModeStore(db: DatabaseSync) {
   const runRows = db.prepare(`SELECT runId, mode, MAX(at) AS at FROM action_mode_audit
     WHERE mode IN ('plugin', 'browser-tab', 'computer') AND outcome <> 'declined' AND runId IN (SELECT runId FROM action_mode_audit GROUP BY runId ORDER BY MAX(id) DESC LIMIT 30)
     GROUP BY runId, mode ORDER BY at DESC`);
-  const enabled = (mode: ActionMode) => (setting.get(mode)?.value ?? String(defaults[mode])) === 'true';
   return {
-    enabled,
-    toggle: (mode: ActionMode, value: boolean) => save.run(mode, String(value)),
-    chromeIntegration,
-    setChromeIntegration: (engine: 'claude', value: boolean) => save.run('chrome-integration:' + engine, String(value)),
+    ...prefs,
     permission: (mode: ActionMode, target: string) => Boolean(one.get(mode, target)),
     permit: (mode: ActionMode, target: string, allow: boolean) => (allow ? add : remove).run(mode, target),
     settings: () => ({
-      chromeIntegration: { claude: chromeIntegration('claude') },
-      enabled: Object.fromEntries(actionModes.map((mode) => [mode, enabled(mode)])) as ActionModeState['enabled'],
+      chromeIntegration: { claude: prefs.chromeIntegration('claude') },
+      enabled: Object.fromEntries(actionModes.map((mode) => [mode, prefs.enabled(mode)])) as ActionModeState['enabled'],
       permissions: Object.fromEntries(actionModes.map((mode) => [mode, list.all(mode).map(({ target }) => String(target))])) as ActionModeState['permissions'],
     }),
     record: ({ runId, mode, target, operation, outcome }: Omit<ActionAudit, 'at'>) => record.run(Date.now(), runId, mode, target, operation, outcome),

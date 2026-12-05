@@ -32,15 +32,9 @@ The Sheet check now recognizes the stored Spreadsheet kind and verified both row
 
 The strict runner counts rejected tool calls, even when Codex recovers before the reply. Existing Jini housekeeping HTTP 404s for `check_messages` and `get_active_context` are excluded.
 
-## Owner-supervised Claude in Chrome
+## Eval browser isolation
 
-Run only with the owner watching. This selects Claude Code with Opus 5.5 and prompts it to open tabs under the local fixture origin in the owner’s signed-in Chrome. The runner’s DIFM UI remains headless. It only auto-confirms browser review cards whose destination is the fixture origin. First connect the Claude in Chrome extension using `/chrome` from a subscription-authenticated Claude Code session. [Claude in Chrome setup](https://code.claude.com/docs/en/chrome)
-
-```sh
-npm run evals -- --real-chrome --page browser --port 5264
-```
-
-The owner-supervised run is pending. The argument check establishes what DIFM and Jini pass to Claude Code. Native tool discovery and the live signed-in tab workflow still need the supervised check.
+The former `--real-chrome` runner option is disabled. Browser cases run only through a disposable DIFM companion tab on the local fixture origin. The host disables Claude in Chrome and AINSEP, and the runner checks those settings before sending prompts. This does not change the product’s normal browser settings.
 
 ## agy gap
 

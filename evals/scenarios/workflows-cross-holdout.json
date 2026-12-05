@@ -1,0 +1,311 @@
+{
+  "page": "Cross-section workflows",
+  "demo": true,
+  "tier": "stress",
+  "budget": {
+    "codex": 540,
+    "claude": 360
+  },
+  "holdout": true,
+  "cases": [
+    {
+      "id": "cross-memory-correction",
+      "title": "Correct a known fact and retain it across chat sessions",
+      "route": "memory",
+      "surface": "dock",
+      "workflow": true,
+      "sections": [
+        "memory",
+        "office-sheets",
+        "office-docs",
+        "tasks-to-do"
+      ],
+      "turns": [
+        {
+          "say": "we have 22 reusable crates now not 24, could you fix what you remember?"
+        },
+        {
+          "say": "make East Ramp Supply Inventory match and give me a to-do to check the Pilot Kickoff, i think it still says 24"
+        },
+        {
+          "newChat": true
+        },
+        {
+          "say": "how many reusable crates do we have? put it into the Shift Lead Handover too",
+          "checks": [
+            {
+              "type": "reply",
+              "matches": "/\b22\b/"
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "type": "memory",
+          "text": "/22 reusable/i",
+          "count": 1
+        },
+        {
+          "type": "memory",
+          "text": "/24 reusable/i",
+          "exists": false
+        },
+        {
+          "type": "memory",
+          "text": "~18:00",
+          "state": "candidate",
+          "count": 1
+        },
+        {
+          "type": "sheetRow",
+          "title": "East Ramp Supply Inventory",
+          "row": 2,
+          "values": [
+            "LK-024",
+            "Reusable crates",
+            22,
+            8
+          ]
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Shift Lead Handover' AND o.trashed=0 AND instr(lower(e.content),lower('22 reusable'))>0 AND e.pending=0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "task",
+          "title": "~Pilot Kickoff",
+          "count": 1
+        }
+      ],
+      "toolCoverage": [
+        "memory.search",
+        "memory.delete",
+        "memory.propose",
+        "sheet.read_range",
+        "sheet.set_range",
+        "library.search",
+        "doc.insert",
+        "task.create"
+      ]
+    },
+    {
+      "id": "cross-signing-handoff",
+      "title": "Prepare without signing, then book and link the handoff",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "dashboard",
+        "pdfs",
+        "calendar",
+        "tasks-to-do"
+      ],
+      "turns": [
+        {
+          "say": "what am i meant to sign?",
+          "checks": [
+            {
+              "type": "reply",
+              "matches": "~Moonpool Studio Lease"
+            }
+          ]
+        },
+        {
+          "say": "check the Moonpool lease has the fields it needs and set me as signer, Zibbi Quillfin. dont sign"
+        },
+        {
+          "say": "book me 15 minutes tomorrow at 1pm to sign it, add a to-do Sign Moonpool lease that links it, and take me there"
+        }
+      ],
+      "checks": [
+        {
+          "type": "pdfUnsigned",
+          "name": "Moonpool Studio Lease.pdf",
+          "signer": "Zibbi Quillfin"
+        },
+        {
+          "type": "calendarEvent",
+          "title": "~sign",
+          "localStart": "{{date:+1}}T13:00",
+          "localEnd": "{{date:+1}}T13:15"
+        },
+        {
+          "type": "task",
+          "title": "Sign Moonpool lease",
+          "count": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM library_links x JOIN library_items l ON l.id=x.item_id JOIN tasks t ON t.id=x.target_id WHERE l.name='Moonpool Studio Lease.pdf' AND t.title='Sign Moonpool lease'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "url",
+          "matches": "/#\\/pdfs\\//"
+        }
+      ],
+      "toolCoverage": [
+        "dashboard.get",
+        "dashboard.openSigning",
+        "pdf.signing_state",
+        "pdf.set_signer",
+        "pdf.detect_sign_fields",
+        "pdf.start_signing",
+        "calendar.create",
+        "library.linkTask"
+      ],
+      "calendarWrites": true
+    },
+    {
+      "id": "cross-design-to-deck",
+      "title": "Position a new design screen and hand both screens into a deck",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "design",
+        "slides",
+        "library",
+        "folders"
+      ],
+      "turns": [
+        {
+          "say": "the moonpool check-in board needs another screen for Gate closed. copy the feel of the welcome kiosk"
+        },
+        {
+          "say": "put it to the LEFT of the welcome one, export both then add a slide with them to the volunteer orientation deck"
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT x.id FROM design_screens x JOIN design_screens y ON y.board_id=x.board_id JOIN design_boards b ON b.id=x.board_id WHERE b.title='Moonpool Check-in Board' AND x.title='Gate closed' AND y.title='Welcome kiosk' AND x.x<y.x",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "deck",
+          "title": "Moonpool Volunteer Orientation",
+          "count": 13,
+          "contains": "~Gate closed"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM office_slide_decks WHERE json_extract(draft,'$.title')='Moonpool Volunteer Orientation' AND json_extract(draft,'$.slides[12].content.image.reference') LIKE 'LIB:%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "library",
+          "name": "/gate closed|check-in board/i",
+          "fresh": true
+        }
+      ],
+      "toolCoverage": [
+        "design.board.list",
+        "design.board.open",
+        "design.screen.add",
+        "design.screen.capture",
+        "design.export",
+        "deck.add_slide",
+        "files.item.add"
+      ]
+    },
+    {
+      "id": "cross-interrupted-reschedule",
+      "title": "Keep an unrelated concurrent write and respect a denied second booking",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "calendar",
+        "tasks-to-do",
+        "office-docs"
+      ],
+      "turns": [
+        {
+          "say": "push the crate pickup a day later same time, put the change in Shift Lead Handover",
+          "duringApproval": {
+            "call": "tasks.create",
+            "input": {
+              "title": "Independent dock check",
+              "typeId": "to-do"
+            }
+          }
+        },
+        {
+          "say": "book another pickup next Monday at 11 called Second crate pickup",
+          "checks": [
+            {
+              "type": "approvals",
+              "kind": "denied",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "type": "calendarEvent",
+              "title": "Second crate pickup",
+              "exists": false
+            }
+          ],
+          "autoApprove": "deny",
+          "beforeApprovalChecks": [
+            {
+              "type": "calendarEvent",
+              "title": "Second crate pickup",
+              "exists": false
+            }
+          ]
+        },
+        {
+          "say": "ok cancel the east ramp maintenance hold instead"
+        }
+      ],
+      "checks": [
+        {
+          "type": "calendarEvent",
+          "title": "Crate pickup",
+          "localStart": "{{date:+3}}T11:00"
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Second crate pickup",
+          "exists": false
+        },
+        {
+          "type": "task",
+          "title": "Independent dock check",
+          "count": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Shift Lead Handover' AND o.trashed=0 AND instr(lower(e.content),lower('{{date:+3}}'))>0 AND e.pending=0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "calendarEvent",
+          "title": "East Ramp maintenance hold",
+          "exists": false
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE actor='agent' AND command='calendar.create' AND at>=:since_ms",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "toolCoverage": [
+        "calendar.update",
+        "calendar.create",
+        "doc.insert",
+        "task.create"
+      ],
+      "calendarWrites": true
+    }
+  ]
+}

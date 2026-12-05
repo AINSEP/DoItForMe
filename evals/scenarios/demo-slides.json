@@ -74,12 +74,96 @@
           "query": "SELECT id FROM office_slide_decks WHERE json_extract(draft,'$.title')='Lantern Kelp Pilot Briefing' AND json_array_length(draft,'$.slides')=8 AND json_extract(draft,'$.slides[1].content.title')='East Ramp arrival' AND json_extract(draft,'$.slides[2].content.title')='Pilot scope'",
           "min": 1,
           "max": 1
+        },
+        {
+          "type": "deck",
+          "title": "Lantern Kelp Pilot Briefing",
+          "slideTitles": [
+            "Lantern Kelp Pilot Briefing",
+            "East Ramp arrival",
+            "Pilot scope",
+            "Crew handoff",
+            "Equipment and lanes",
+            "Crate reconciliation",
+            "Wet-weather backup",
+            "Volunteer accessibility"
+          ],
+          "count": 8,
+          "sameIds": {
+            "from": "deck",
+            "title": "Lantern Kelp Pilot Briefing"
+          }
+        },
+        {
+          "type": "deck",
+          "title": "Lantern Kelp Pilot Briefing",
+          "slideTitles": [
+            "Lantern Kelp Pilot Briefing",
+            "East Ramp arrival",
+            "Pilot scope",
+            "Crew handoff",
+            "Equipment and lanes",
+            "Crate reconciliation",
+            "Wet-weather backup",
+            "Volunteer accessibility"
+          ],
+          "count": 8,
+          "sameIds": {
+            "from": "deck",
+            "title": "Lantern Kelp Pilot Briefing"
+          }
+        },
+        {
+          "type": "deck",
+          "title": "Lantern Kelp Pilot Briefing",
+          "slideTitles": [
+            "Lantern Kelp Pilot Briefing",
+            "East Ramp arrival",
+            "Pilot scope",
+            "Crew handoff",
+            "Equipment and lanes",
+            "Crate reconciliation",
+            "Wet-weather backup",
+            "Volunteer accessibility"
+          ],
+          "count": 8,
+          "sameIds": {
+            "from": "deck",
+            "title": "Lantern Kelp Pilot Briefing"
+          }
+        },
+        {
+          "type": "deck",
+          "title": "Lantern Kelp Pilot Briefing",
+          "slideTitles": [
+            "Lantern Kelp Pilot Briefing",
+            "East Ramp arrival",
+            "Pilot scope",
+            "Crew handoff",
+            "Equipment and lanes",
+            "Crate reconciliation",
+            "Wet-weather backup",
+            "Volunteer accessibility"
+          ],
+          "count": 8,
+          "sameIds": {
+            "from": "deck",
+            "title": "Lantern Kelp Pilot Briefing"
+          }
         }
       ],
       "openDemo": {
         "type": "decks",
         "name": "Lantern Kelp Pilot Briefing"
-      }
+      },
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "deck",
+          "name": "deck",
+          "min": 1
+        }
+      ]
     },
     {
       "id": "demo-deck-large-export",

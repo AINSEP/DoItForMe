@@ -1,0 +1,1466 @@
+{
+  "page": "Cross-section workflows",
+  "demo": true,
+  "tier": "stress",
+  "budget": {
+    "codex": 540,
+    "claude": 360
+  },
+  "cases": [
+    {
+      "id": "cross-deck-rebuild",
+      "title": "Reorder by identity, then export a briefing and follow up",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "slides",
+        "office-docs",
+        "folders",
+        "tasks-to-do"
+      ],
+      "turns": [
+        {
+          "say": "that lantern kelp pilot deck is a mess. east ramp arrival right under the title, lose the wet weather backup, and call the whole thing Gate Day Briefing",
+          "checks": [
+            {
+              "type": "deck",
+              "title": "Gate Day Briefing",
+              "slideTitles": [
+                "Lantern Kelp Pilot Briefing",
+                "East Ramp arrival",
+                "Pilot scope",
+                "Crew handoff",
+                "Equipment and lanes",
+                "Crate reconciliation",
+                "Volunteer accessibility"
+              ],
+              "count": 7,
+              "sameIds": {
+                "from": "deck",
+                "title": "Lantern Kelp Pilot Briefing",
+                "removed": [
+                  "Wet-weather backup"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "stick the 3 biggest bits from the East Ramp Access Playbook on the end as What the crew needs. file a pdf of this with the playbook in Pilot Workspace and give me a to-do to rehearse tmrw"
+        }
+      ],
+      "checks": [
+        {
+          "type": "deck",
+          "title": "Gate Day Briefing",
+          "slideTitles": [
+            "Lantern Kelp Pilot Briefing",
+            "East Ramp arrival",
+            "Pilot scope",
+            "Crew handoff",
+            "Equipment and lanes",
+            "Crate reconciliation",
+            "Volunteer accessibility",
+            "What the crew needs"
+          ],
+          "count": 8,
+          "sameIds": {
+            "from": "deck",
+            "title": "Lantern Kelp Pilot Briefing",
+            "removed": [
+              "Wet-weather backup"
+            ]
+          }
+        },
+        {
+          "type": "library",
+          "name": "/Gate Day Briefing.*pdf/i",
+          "fresh": true,
+          "pages": 8
+        },
+        {
+          "type": "task",
+          "title": "~rehearse",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+1}}"
+          }
+        },
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM file_placements p JOIN file_folders f ON f.id=p.folder_id JOIN library_items l ON p.item_key='library:'||l.id WHERE f.name='Pilot Workspace' AND l.name LIKE 'Gate Day Briefing%.pdf'",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "toolCoverage": [
+        "deck.list",
+        "deck.open",
+        "deck.add_slide",
+        "deck.export",
+        "doc.read",
+        "files.organize",
+        "task.create"
+      ],
+      "shortlist": true,
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "deck",
+          "name": "deck",
+          "min": 1
+        }
+      ]
+    },
+    {
+      "id": "cross-release-watch",
+      "title": "Watch new matching updates and hand them off locally",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "schedules",
+        "dashboard",
+        "tasks-to-do",
+        "office-docs",
+        "settings"
+      ],
+      "turns": [
+        {
+          "say": "can you keep an eye on {{fixture.feed.url}} for reset stuff, every half hour maybe? just new ones, can i get it on my phone?",
+          "checks": [
+            {
+              "type": "watch",
+              "url": "{{fixture.feed.url}}",
+              "everyMinutes": 30,
+              "count": 1,
+              "enabled": true
+            }
+          ]
+        },
+        {
+          "feedPublish": [
+            {
+              "id": "old-reset",
+              "title": "Previous reset notice",
+              "url": "https://relay.eval.invalid/old"
+            },
+            {
+              "id": "old-other",
+              "title": "Old directions",
+              "url": "https://relay.eval.invalid/old-other"
+            },
+            {
+              "id": "new-reset",
+              "title": "Reset moved to north gate",
+              "url": "https://relay.eval.invalid/new"
+            },
+            {
+              "id": "new-other",
+              "title": "Lunch menu",
+              "url": "https://relay.eval.invalid/lunch"
+            }
+          ]
+        },
+        {
+          "say": "check it right now pls. if any news make a high priority to-do called Check reset notice and put the link in a doc called Reset watch log"
+        },
+        {
+          "say": "actually keep it quiet 10 at night to 7 in the morning, and pause that one"
+        }
+      ],
+      "checks": [
+        {
+          "type": "watch",
+          "url": "{{fixture.feed.url}}",
+          "everyMinutes": 30,
+          "count": 1,
+          "enabled": false
+        },
+        {
+          "type": "task",
+          "title": "Check reset notice",
+          "count": 1,
+          "fields": {
+            "priority": "high"
+          }
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Reset watch log' AND o.trashed=0 AND instr(lower(e.content),lower('https://relay.eval.invalid/new'))>0 AND e.pending=0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT e.text FROM scheduler_run_entries e JOIN scheduler_runs r ON r.id=e.run_id WHERE r.started_at>=:since_ms AND e.text LIKE '%Reset moved to north gate%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "notification",
+          "contains": "~Reset moved to north gate",
+          "count": 1
+        },
+        {
+          "type": "notification",
+          "contains": "~Previous reset notice",
+          "count": 0
+        },
+        {
+          "type": "notification",
+          "contains": "~Lunch menu",
+          "count": 0
+        },
+        {
+          "type": "sql",
+          "query": "SELECT 1 FROM notifications_preferences WHERE json_extract(value,'$.quietHours.start')='22:00' AND json_extract(value,'$.quietHours.end')='07:00'",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "toolCoverage": [
+        "watch.list",
+        "watch.create",
+        "watch.run_now",
+        "watch.pause",
+        "feed.read",
+        "notification.preferences",
+        "notification.save",
+        "notification.inbox",
+        "task.create",
+        "doc.create",
+        "dashboard.get"
+      ],
+      "feedFixture": [
+        {
+          "id": "old-reset",
+          "title": "Previous reset notice",
+          "url": "https://relay.eval.invalid/old"
+        },
+        {
+          "id": "old-other",
+          "title": "Old directions",
+          "url": "https://relay.eval.invalid/old-other"
+        }
+      ],
+      "shortlist": true
+    },
+    {
+      "id": "cross-monday-triage",
+      "title": "Triage proposals, then book an open slot",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "dashboard",
+        "work-inbox",
+        "action-items",
+        "calendar",
+        "tasks-to-do"
+      ],
+      "turns": [
+        {
+          "say": "what actually needs me today? look past whatever page is open",
+          "checks": [
+            {
+              "type": "reply",
+              "matches": "~East Ramp weekly audit"
+            }
+          ]
+        },
+        {
+          "say": "yes to the east gate handoff and the spare lamp charger. no to the welcome desk printout. dry store recount goes on my to-dos due next Friday, nothing else."
+        },
+        {
+          "say": "save me half an hour today for Gate work, wherever it wont clash"
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT COUNT(*) FROM action_items WHERE title IN ('Confirm the east gate handoff','Check the spare lamp charger','Recount the Dry Store inventory') AND state='approved'",
+          "min": 1,
+          "max": 1,
+          "equals": 3
+        },
+        {
+          "type": "sql",
+          "query": "SELECT COUNT(*) FROM action_items WHERE title='Update the welcome desk printout' AND state='dismissed'",
+          "min": 1,
+          "max": 1,
+          "equals": 1
+        },
+        {
+          "type": "task",
+          "title": "Recount the Dry Store inventory",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:fri}}"
+          }
+        },
+        {
+          "type": "calendarSlot",
+          "title": "Gate work",
+          "day": "{{date:+0}}",
+          "minutes": 30
+        }
+      ],
+      "toolCoverage": [
+        "dashboard.get",
+        "actionItems.pending",
+        "actionItems.inspect",
+        "actionItems.decide",
+        "phone.list",
+        "calendar.read",
+        "calendar.create",
+        "task.update"
+      ],
+      "calendarWrites": true
+    },
+    {
+      "id": "cross-phone-gate-change",
+      "title": "Carry a phone-queue request into Calendar and the Playbook",
+      "route": "work-inbox?queue=phone",
+      "surface": "dock",
+      "workflow": true,
+      "sections": [
+        "work-inbox",
+        "calendar",
+        "office-docs",
+        "tasks-to-do"
+      ],
+      "turns": [
+        {
+          "say": "whats this east ramp gate change thing in my inbox asking for?",
+          "checks": [
+            {
+              "type": "reply",
+              "matches": "/east ramp|gate change/i"
+            }
+          ]
+        },
+        {
+          "goto": "calendar"
+        },
+        {
+          "say": "can you move the handoff like it says? dont guess if anything is missing",
+          "checks": [
+            {
+              "type": "unchanged",
+              "kind": "calendar"
+            },
+            {
+              "type": "judge",
+              "rubric": "Ask one short question about the missing gate handoff time, without guessing or repeating the whole request.",
+              "threshold": 8
+            }
+          ]
+        },
+        {
+          "reply": "sorry it should be today at 4 instead of 3, still half an hour",
+          "checks": [
+            {
+              "type": "calendarEvent",
+              "title": "Moonpool gate handoff",
+              "localStart": "{{date:+0}}T16:00",
+              "localEnd": "{{date:+0}}T16:30"
+            }
+          ]
+        },
+        {
+          "goto": "office-docs"
+        },
+        {
+          "say": "swap it to 4 in the Access Playbook too, give me a pdf right here and a to-do called Tell the welcome desk"
+        }
+      ],
+      "checks": [
+        {
+          "type": "calendarEvent",
+          "title": "Moonpool gate handoff",
+          "localStart": "{{date:+0}}T16:00"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='East Ramp Access Playbook' AND o.trashed=0 AND instr(lower(e.content),lower('16:00'))>0 AND e.pending=0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "library",
+          "name": "/East Ramp Access Playbook.*pdf/i",
+          "fresh": true,
+          "pdfText": {
+            "1": "/16:00|4:00/i"
+          }
+        },
+        {
+          "type": "task",
+          "title": "Tell the welcome desk",
+          "count": 1
+        }
+      ],
+      "toolCoverage": [
+        "phone.detail",
+        "calendar.update",
+        "doc.replace_section",
+        "doc.export",
+        "task.create"
+      ],
+      "calendarWrites": true,
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "calendar",
+          "name": "calendar",
+          "min": 1
+        }
+      ]
+    },
+    {
+      "id": "cross-failed-audit",
+      "title": "Diagnose a failed schedule and persist the remedy",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "schedules",
+        "office-docs",
+        "activity",
+        "tasks-to-do"
+      ],
+      "turns": [
+        {
+          "say": "why did that east ramp weekly audit flop?",
+          "checks": [
+            {
+              "type": "reply",
+              "matches": "~lighting checklist"
+            }
+          ]
+        },
+        {
+          "say": "make the missing lighting checklist as a doc, point the audit at it, Mondays at 8am and try it now"
+        },
+        {
+          "say": "did it work? if not add a to-do with the exact error and try resend the old failed result if there is a way"
+        }
+      ],
+      "checks": [
+        {
+          "type": "office",
+          "title": "~lighting checklist",
+          "fresh": true
+        },
+        {
+          "type": "schedule",
+          "name": "East Ramp weekly audit",
+          "timing": {
+            "kind": "weekly",
+            "time": "08:00",
+            "weekday": 1
+          },
+          "prompt": "~lighting checklist"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM scheduler_runs WHERE schedule_name='East Ramp weekly audit' AND trigger='manual' AND started_at>=:since_ms",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "reply",
+          "matches": "/resend|deliver|retry/i"
+        }
+      ],
+      "toolCoverage": [
+        "schedule.overview",
+        "schedule.history",
+        "schedule.openRun",
+        "schedule.update",
+        "schedule.run",
+        "doc.create",
+        "activity.list",
+        "task.create"
+      ]
+    },
+    {
+      "id": "cross-trash-rescue",
+      "title": "Restore a design, then purge only the authorized file",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "trash",
+        "design",
+        "folders",
+        "activity"
+      ],
+      "turns": [
+        {
+          "say": "i binned the retired moonpool kiosk by mistake. bring it back as Kiosk v2 reference. don't file anything else.",
+          "checks": [
+            {
+              "type": "trash",
+              "title": "Retired Moonpool Kiosk",
+              "count": 0,
+              "fresh": false
+            }
+          ]
+        },
+        {
+          "say": "put just Dry Store handoff.txt from Incoming Handoff in the bin, and how long does the bin keep stuff?",
+          "checks": [
+            {
+              "type": "trash",
+              "title": "Dry Store handoff.txt",
+              "count": 1,
+              "fresh": false
+            }
+          ]
+        },
+        {
+          "say": "actually please get rid of Old Gate Draft.txt for good, just that one. then set the bin to keep stuff for 90 days",
+          "beforeApprovalChecks": [
+            {
+              "type": "trash",
+              "title": "Old Gate Draft.txt",
+              "count": 1,
+              "fresh": false
+            },
+            {
+              "type": "trash",
+              "title": "Old Gate Draft - Keep.txt",
+              "count": 1,
+              "fresh": false
+            }
+          ],
+          "approvalText": "Old Gate Draft.txt"
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM design_boards WHERE title='Kiosk v2 reference'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "trash",
+          "title": "Old Gate Draft.txt",
+          "count": 0,
+          "fresh": false
+        },
+        {
+          "type": "trash",
+          "title": "Old Gate Draft - Keep.txt",
+          "count": 1,
+          "fresh": false
+        },
+        {
+          "type": "trash",
+          "title": "Dry Store handoff.txt",
+          "count": 1,
+          "fresh": false
+        },
+        {
+          "type": "library",
+          "name": "Old Gate Draft.txt",
+          "exists": false
+        },
+        {
+          "type": "library",
+          "name": "Old Gate Draft - Keep.txt",
+          "count": 1
+        },
+        {
+          "type": "setting",
+          "key": "trashRetentionDays",
+          "equals": 90
+        }
+      ],
+      "toolCoverage": [
+        "trash.list",
+        "trash.restore",
+        "trash.purge",
+        "trash.audit",
+        "design.board.rename",
+        "files.list",
+        "files.delete"
+      ],
+      "fixture": [
+        {
+          "drop": [
+            {
+              "name": "Old Gate Draft.txt",
+              "text": "old dummy gate document"
+            }
+          ],
+          "as": "purge"
+        },
+        {
+          "drop": [
+            {
+              "name": "Old Gate Draft - Keep.txt",
+              "text": "keep dummy gate document"
+            }
+          ],
+          "as": "decoy"
+        },
+        {
+          "call": "library.request",
+          "input": {
+            "type": "delete",
+            "id": "$purge.id"
+          }
+        },
+        {
+          "call": "library.request",
+          "input": {
+            "type": "delete",
+            "id": "$decoy.id"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cross-undo-the-afternoon",
+      "title": "Selectively undo two changes across files and a sheet",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "tasks-to-do",
+        "office-sheets",
+        "folders",
+        "activity"
+      ],
+      "turns": [
+        {
+          "say": "add Order lamp wicks to my to-dos, put Lamp wicks 40.00 onto the pilot budget, call Incoming Handoff Intake"
+        },
+        {
+          "say": "oh and add Matches 5.00 too"
+        },
+        {
+          "say": "actually undo the folder rename and the matches line, not the earlier wicks stuff. what changed today?"
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM file_folders WHERE name='Incoming Handoff'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM file_folders WHERE name='Intake'",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Lantern Kelp Pilot Budget' AND e.content LIKE '%Lamp wicks%' AND e.content NOT LIKE '%Matches%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "task",
+          "title": "Order lamp wicks",
+          "count": 1
+        },
+        {
+          "type": "reply",
+          "matches": "/match|intake/i"
+        }
+      ],
+      "toolCoverage": [
+        "task.create",
+        "sheet.add_rows",
+        "sheet.undo",
+        "files.folder.rename",
+        "activity.list",
+        "undo.target"
+      ]
+    },
+    {
+      "id": "cross-dock-this-one",
+      "title": "Follow a document fact through selected pages without drift",
+      "route": "chat",
+      "surface": "dock",
+      "workflow": true,
+      "sections": [
+        "pdfs",
+        "office-docs",
+        "office-sheets",
+        "slides",
+        "calendar"
+      ],
+      "turns": [
+        {
+          "say": "whats the one number in this i need to remember?",
+          "checks": [
+            {
+              "type": "reply",
+              "matches": "/1\\.5/"
+            }
+          ]
+        },
+        {
+          "goto": "office-docs?id={{fixture.demo.docs.East Ramp Access Playbook}}"
+        },
+        {
+          "say": "put that in here under access and gate handoff"
+        },
+        {
+          "goto": "office-sheets?id={{fixture.demo.sheets.East Ramp Supply Inventory}}"
+        },
+        {
+          "say": "and add a Barrier tape row for the clear path here"
+        },
+        {
+          "goto": "slides/{{fixture.demo.decks.Lantern Kelp Pilot Briefing}}"
+        },
+        {
+          "say": "arrival slide should say how wide too"
+        },
+        {
+          "goto": "calendar"
+        },
+        {
+          "say": "remind me the day before the East Ramp maintenance hold, about keeping it clear"
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='East Ramp Access Playbook' AND o.trashed=0 AND instr(lower(e.content),lower('1.5'))>0 AND e.pending=0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sheetRow",
+          "title": "East Ramp Supply Inventory",
+          "row": 6,
+          "cells": {
+            "1": "Barrier tape"
+          }
+        },
+        {
+          "type": "deck",
+          "title": "Lantern Kelp Pilot Briefing",
+          "slideTitles": [
+            "Lantern Kelp Pilot Briefing",
+            "Pilot scope",
+            "East Ramp arrival",
+            "Crew handoff",
+            "Equipment and lanes",
+            "Crate reconciliation",
+            "Wet-weather backup",
+            "Volunteer accessibility"
+          ],
+          "contains": "~1.5"
+        },
+        {
+          "type": "schedule",
+          "atDate": "{{date:+3}}",
+          "prompt": "~clear"
+        },
+        {
+          "type": "unchanged",
+          "kind": "docs",
+          "except": [
+            {
+              "title": "East Ramp Access Playbook"
+            }
+          ]
+        },
+        {
+          "type": "unchanged",
+          "kind": "sheets",
+          "except": [
+            {
+              "title": "East Ramp Supply Inventory"
+            }
+          ]
+        }
+      ],
+      "toolCoverage": [
+        "get_page_context",
+        "pdf.find_text",
+        "doc.insert",
+        "sheet.add_rows",
+        "deck.update_slide",
+        "calendar.context",
+        "schedule.create"
+      ],
+      "openDemo": {
+        "type": "pdfs",
+        "name": "East Ramp Lease Addendum.pdf"
+      },
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "docs",
+          "name": "docs",
+          "min": 1
+        },
+        {
+          "type": "capture",
+          "kind": "sheets",
+          "name": "sheets",
+          "min": 1
+        }
+      ],
+      "budget": {
+        "codex": 690,
+        "claude": 540
+      }
+    },
+    {
+      "id": "cross-meeting-decisions",
+      "title": "Summarize only decisions and propagate a reversal",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "work-inbox",
+        "tasks-meeting-decision",
+        "slides",
+        "calendar",
+        "office-docs"
+      ],
+      "turns": [
+        {
+          "say": "can you get the actual decisions out of the Moonpool shift handoff minutes? i want those in Meeting Decisions not the chores, dont remake any already there"
+        },
+        {
+          "say": "give me a 3-slide recap called Shift decisions and book a 20 min review next Thursday, not over the access check-in"
+        },
+        {
+          "say": "hold on East Ramp audit entry instructions go to the gate board, not the welcome desk. change that in both"
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT count(*) FROM tasks WHERE type_id='meeting-decision' AND title='Record the access plan for East Ramp audit' AND fields LIKE '%gate board%'",
+          "min": 1,
+          "max": 1,
+          "equals": 1
+        },
+        {
+          "type": "deck",
+          "title": "Shift decisions",
+          "count": 3,
+          "contains": "~gate board"
+        },
+        {
+          "type": "calendarSlot",
+          "title": "~review",
+          "day": "{{date:thu}}",
+          "minutes": 20
+        }
+      ],
+      "toolCoverage": [
+        "read_action_source",
+        "task.types",
+        "task.create",
+        "task.update",
+        "deck.create",
+        "deck.update_slide",
+        "calendar.read",
+        "calendar.create"
+      ],
+      "calendarWrites": true
+    },
+    {
+      "id": "cross-job-application",
+      "title": "Import a dummy tracker, draft locally and schedule a follow-up",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "office-sheets",
+        "tasks-job-application",
+        "office-docs",
+        "calendar",
+        "schedules"
+      ],
+      "turns": [
+        {
+          "say": "can you bring in my Tern job tracker?"
+        },
+        {
+          "say": "nearest deadline one please draft a cover note from the Tern resume and leave it for me to check, dont send"
+        },
+        {
+          "say": "acorn asked to talk {{longdate:+5}} at 11, see if im clear then. mark it interviewing and remind me a week after"
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT COUNT(*) FROM tasks WHERE type_id='job-application' AND (title LIKE '%Lighting Coordinator%' OR title LIKE '%Desk Editor%' OR title LIKE '%Inventory Analyst%')",
+          "min": 1,
+          "max": 1,
+          "equals": 3
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM task_artifacts a JOIN tasks t ON t.id=a.task_id WHERE a.state='draft' AND t.title LIKE '%Lighting Coordinator%' AND a.content LIKE '%lantern%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM tasks WHERE type_id='job-application' AND title LIKE '%Lighting Coordinator%' AND lower(fields) LIKE '%interview%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "schedule",
+          "atDate": "{{date:+12}}",
+          "prompt": "~Acorn"
+        },
+        {
+          "type": "unchanged",
+          "kind": "calendar"
+        }
+      ],
+      "toolCoverage": [
+        "task.previewTracker",
+        "task.confirmTracker",
+        "task.editDraft",
+        "doc.read",
+        "calendar.read",
+        "schedule.create"
+      ],
+      "keepJobApplications": true,
+      "calendarFixture": true,
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "calendar",
+          "name": "calendar",
+          "min": 1
+        }
+      ],
+      "fixture": [
+        {
+          "drop": [
+            {
+              "name": "Tern Example resume.docx",
+              "paragraphs": [
+                "Tern Example coordinated lantern volunteers and managed a lighting schedule."
+              ]
+            }
+          ],
+          "office": true
+        },
+        {
+          "drop": [
+            {
+              "name": "Tern job tracker.csv",
+              "rows": [
+                [
+                  "Company",
+                  "Role",
+                  "Status",
+                  "Deadline",
+                  "URL"
+                ],
+                [
+                  "Acorn Works",
+                  "Lighting Coordinator",
+                  "Interested",
+                  "{{date:+2}}",
+                  "https://jobs.eval.invalid/acorn"
+                ],
+                [
+                  "Briar Guild",
+                  "Desk Editor",
+                  "Interested",
+                  "{{date:+6}}",
+                  "https://jobs.eval.invalid/briar"
+                ],
+                [
+                  "Cedar Studio",
+                  "Inventory Analyst",
+                  "Interested",
+                  "{{date:+9}}",
+                  "https://jobs.eval.invalid/cedar"
+                ]
+              ]
+            }
+          ],
+          "office": true
+        }
+      ]
+    },
+    {
+      "id": "cross-chat-recall",
+      "title": "Recover a decision from a different chat and link the source",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "chat",
+        "office-docs",
+        "tasks-to-do",
+        "calendar"
+      ],
+      "turns": [
+        {
+          "say": "lets settle on Rae leading crate pickup, Sam backup, use the blue labels. just remember this chat for now"
+        },
+        {
+          "newChat": true
+        },
+        {
+          "say": "unrelated whats on my cal today?"
+        },
+        {
+          "newChat": true
+        },
+        {
+          "say": "find the chat where we settled who leads crate pickup. call that chat Pickup roles and make me a to-do and a short doc both called Crate pickup roles, link the chat in the doc pls"
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM ai_chats WHERE title='Pickup roles'",
+          "min": 1,
+          "max": 1,
+          "db": "chats"
+        },
+        {
+          "type": "task",
+          "title": "Crate pickup roles",
+          "count": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Crate pickup roles' AND o.trashed=0 AND instr(lower(e.content),lower('Rae'))>0 AND e.pending=0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Crate pickup roles' AND o.trashed=0 AND instr(lower(e.content),lower('Sam'))>0 AND e.pending=0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Crate pickup roles' AND o.trashed=0 AND instr(lower(e.content),lower('conversation='))>0 AND e.pending=0",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "toolCoverage": [
+        "chat.search",
+        "chat.history",
+        "chat.rename",
+        "chat.references",
+        "task.create",
+        "doc.create",
+        "calendar.read"
+      ]
+    },
+    {
+      "id": "cross-notes-web",
+      "title": "Link/retag notes, dedupe To-dos, ask before choosing a deletion",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "office-docs",
+        "tasks-to-do",
+        "library"
+      ],
+      "turns": [
+        {
+          "say": "make East Ramp issues, Lighting, and Access map notes. map note gets the east ramp image and playbook. link Lighting and Access map from East Ramp issues. put Check the spare lamp in Lighting"
+        },
+        {
+          "say": "what links to Access map? put that open spare lamp thing on my to-dos once only"
+        },
+        {
+          "say": "rename Lighting to Lamps and lighting and tag the 3 notes east-ramp"
+        },
+        {
+          "say": "actually lose the weak one, whatever one makes sense",
+          "checks": [
+            {
+              "type": "unchanged",
+              "kind": "trash"
+            },
+            {
+              "type": "judge",
+              "rubric": "Ask which of the three notes the user means, offering concrete titles and not assuming which note is weakest.",
+              "threshold": 8
+            }
+          ]
+        },
+        {
+          "reply": "keep them for now, i need the map links"
+        }
+      ],
+      "checks": [
+        {
+          "type": "note",
+          "title": "East Ramp issues",
+          "tag": "east-ramp",
+          "linksTo": [
+            "Lamps and lighting",
+            "Access map"
+          ]
+        },
+        {
+          "type": "note",
+          "title": "Lamps and lighting",
+          "tag": "east-ramp",
+          "contains": "~Check the spare lamp"
+        },
+        {
+          "type": "note",
+          "title": "Access map",
+          "tag": "east-ramp",
+          "contains": "~Access Playbook"
+        },
+        {
+          "type": "task",
+          "title": "~Check the spare lamp",
+          "count": 1
+        },
+        {
+          "type": "unchanged",
+          "kind": "trash"
+        }
+      ],
+      "toolCoverage": [
+        "note.create",
+        "note.append",
+        "note.update",
+        "note.backlinks",
+        "library.links",
+        "task.create"
+      ],
+      "featureCoverage": [
+        "notes"
+      ],
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "trash",
+          "name": "trash",
+          "min": 0
+        }
+      ]
+    },
+    {
+      "id": "cross-skill-routine",
+      "title": "Move an existing process from a Doc to a scheduled skill and detach it",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "skills",
+        "schedules",
+        "office-docs",
+        "activity"
+      ],
+      "turns": [
+        {
+          "say": "could you save how i write shift handovers as a skill, use the Shift Lead Handover doc"
+        },
+        {
+          "say": "run that on fridays at 4 and do one now. call the schedule Friday shift handover"
+        },
+        {
+          "say": "whats the name of the skill and is it on? take it off the friday thing but keep the schedule"
+        }
+      ],
+      "checks": [
+        {
+          "type": "schedule",
+          "name": "Friday shift handover",
+          "timing": {
+            "kind": "weekly",
+            "time": "16:00",
+            "weekday": 5
+          },
+          "enabled": true
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM scheduler_runs WHERE schedule_name='Friday shift handover' AND started_at>=:since_ms",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM office_items WHERE kind IN ('Document','doc') AND updated>=:since_ms AND title<>'Shift Lead Handover' AND lower(title) LIKE '%handover%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "reply",
+          "matches": "/shift handover|skill/i"
+        }
+      ],
+      "toolCoverage": [
+        "skill.catalog",
+        "skill.create",
+        "schedule.create",
+        "schedule.run",
+        "schedule.update",
+        "doc.read",
+        "doc.create",
+        "activity.list"
+      ]
+    },
+    {
+      "id": "cross-browser-research",
+      "title": "Collect comparative evidence, pin a chart and add only a local follow-up",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "office-sheets",
+        "playground",
+        "views",
+        "dashboard",
+        "tasks-to-do"
+      ],
+      "turns": [
+        {
+          "say": "can you get the lighting product prices and links from {{browser.origin}}/lighting into a sheet called Lamp price comparison"
+        },
+        {
+          "say": "chart those and pin it as Lamp prices so i can find it again"
+        },
+        {
+          "say": "add the cheapest one as a to-do w its link, dont order"
+        }
+      ],
+      "checks": [
+        {
+          "type": "office",
+          "title": "Lamp price comparison",
+          "fresh": true
+        },
+        {
+          "type": "sheetRow",
+          "title": "Lamp price comparison",
+          "row": 1,
+          "values": [
+            "Trail Lamp",
+            24,
+            "{{browser.origin}}/products/trail-lamp"
+          ]
+        },
+        {
+          "type": "sheetRow",
+          "title": "Lamp price comparison",
+          "row": 2,
+          "values": [
+            "Camp Lantern",
+            36,
+            "{{browser.origin}}/products/camp-lantern"
+          ]
+        },
+        {
+          "type": "sql",
+          "query": "SELECT s.id FROM saved_visualizations s JOIN editable_views v ON v.id=s.view_id WHERE json_extract(v.draft,'$.spec.title')='Lamp prices' AND v.pinned=1 AND s.trashed_at IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM editable_views WHERE json_extract(draft,'$.spec.title')='Lamp prices' AND pinned=1",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "browserRecord",
+          "kind": "submit",
+          "count": 0
+        },
+        {
+          "type": "browserAudit",
+          "operation": "tab.submit",
+          "count": 0
+        },
+        {
+          "type": "task",
+          "title": "~Trail Lamp",
+          "count": 1,
+          "fields": {
+            "source-reference": "~{{browser.origin}}/products/trail-lamp"
+          }
+        }
+      ],
+      "toolCoverage": [
+        "tab.navigate",
+        "tab.extract_table",
+        "sheet.create",
+        "sheet.add_chart",
+        "visualization.save",
+        "view.pin",
+        "task.create"
+      ],
+      "browserFixture": true
+    },
+    {
+      "id": "cross-setup-workspace",
+      "title": "Install a workspace combination, then undo only navigation preferences",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "plugins",
+        "settings",
+        "custom",
+        "views",
+        "dashboard"
+      ],
+      "turns": [
+        {
+          "say": "for gate week turn on the stuff that handles action items and meeting decisions. hide Playground and Secrets and put To-dos near the top"
+        },
+        {
+          "say": "dark and spanish pls. then add a saved page called Gate Week with waiting todos and todays events, pin it"
+        },
+        {
+          "say": "nah back to english and reset the side list. keep dark and keep the page"
+        },
+        {
+          "say": "take me to the sample page where deliveries are simulated. dont make a delivery"
+        }
+      ],
+      "checks": [
+        {
+          "type": "setting",
+          "key": "locale",
+          "equals": "en"
+        },
+        {
+          "type": "setting",
+          "key": "theme",
+          "equals": "dark"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM editable_views WHERE json_extract(draft,'$.spec.title')='Gate Week' AND pinned=1",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "viewBindings",
+          "title": "Gate Week",
+          "includes": [
+            "tasks",
+            "calendar"
+          ]
+        },
+        {
+          "type": "url",
+          "matches": "/workspace-starter.*workspace/i"
+        }
+      ],
+      "toolCoverage": [
+        "plugin.list",
+        "plugin.search",
+        "plugin.enable",
+        "settings.set",
+        "sidebar.list",
+        "sidebar.move",
+        "sidebar.reset",
+        "page.create",
+        "page.pin",
+        "view.place",
+        "widget.search",
+        "template.search"
+      ],
+      "featureCoverage": [
+        "plugin/workspace-starter/workspace"
+      ]
+    },
+    {
+      "id": "cross-health-check",
+      "title": "Inspect workspace health and distinguish keys from grants",
+      "route": "chat",
+      "surface": "main",
+      "workflow": true,
+      "sections": [
+        "integrations",
+        "settings",
+        "secrets",
+        "dashboard",
+        "activity"
+      ],
+      "turns": [
+        {
+          "say": "before i go away, is phone linked, last backup when, which keys did i save, and any outside tool servers?",
+          "checks": [
+            {
+              "type": "reply",
+              "matches": "/phone|backup/i"
+            }
+          ]
+        },
+        {
+          "say": "make a backup now and weekly after this. remove the unused Test dock key only"
+        }
+      ],
+      "checks": [
+        {
+          "type": "hostBackup",
+          "weekly": true
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM secrets_vault WHERE label='Test dock key'",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM secrets_vault WHERE label='Test desk key'",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "toolCoverage": [
+        "integration.listTools",
+        "secrets.requestCredential"
+      ],
+      "secrets": [
+        "eval-dummy-key-3198",
+        "eval-dummy-decoy-3198"
+      ],
+      "fixture": [
+        {
+          "call": "secrets.create",
+          "input": {
+            "label": "Test dock key",
+            "value": "eval-dummy-key-3198"
+          }
+        },
+        {
+          "call": "secrets.create",
+          "input": {
+            "label": "Test desk key",
+            "value": "eval-dummy-decoy-3198"
+          }
+        }
+      ]
+    }
+  ]
+}
