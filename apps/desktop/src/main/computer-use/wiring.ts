@@ -266,16 +266,19 @@ function registerComputerTools({ registry, ipcMain, assertSender, host, config }
   });
 }
 
-export async function wireComputerUse({ db, packages, userData, registry, ipcMain, assertSender, publishChange, env, readPath, controls, modes }: {
+export async function wireComputerUse({ db, packages, userData, registry, ipcMain, assertSender, publishChange, env, readPath, controls, modes, providerOverride }: {
   db: DatabaseSync; packages: PluginPackages; userData: string; registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void; publishChange: (input: { channel: string }) => void;
   env: NodeJS.ProcessEnv; readPath: () => Promise<string | undefined>; controls?: ComputerControls; modes: ActionModes;
+  providerOverride?: ComputerUseProvider;
 }) {
   const plugin = packages.listBundled().find(({ contributions }) => contributions?.computerUse);
   const declaration = plugin?.contributions?.computerUse;
   if (!plugin || !declaration) return { loginTarget: undefined, refresh: () => {}, stop: () => {}, granted: () => undefined, setupIssue: () => undefined, close: async () => {} };
   const root = path.join(packages.bundledDir, plugin.id);
-  const { providers } = await import(pathToFileURL(path.join(root, declaration.adapter)).href) as { providers: ProviderEntry[] };
+  const providers: ProviderEntry[] = providerOverride
+    ? [{ id: 'eval-computer', label: 'Eval computer', implemented: true, capabilities: providerOverride.capabilities, create: () => providerOverride }]
+    : (await import(pathToFileURL(path.join(root, declaration.adapter)).href) as { providers: ProviderEntry[] }).providers;
   const enabled = () => {
     const current = packages.find({ id: plugin.id });
     return modes.store.enabled('computer') && current?.enabled === true && current.bundled === true && current.digest === plugin.digest;

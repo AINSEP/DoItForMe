@@ -4,13 +4,15 @@ import type { JobContext, JobResult } from '@difm/scheduler';
 import type { FeedWatchInput } from '../../contracts/watches.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
 import { bindFeedFallbacks } from './feed-fallbacks.ts';
+import type { PublicWeb } from '../adapters/public-web.ts';
 import { bindFeedSource } from './feed-source.ts';
 
 const state = 'new-feed-items';
 const keyOf = (value: string) => createHash('sha256').update(value).digest('hex');
 const searchText = (text: string) => text.normalize('NFKC').toLowerCase();
 
-export function bindFeedWatch(db: DatabaseSync, packages: PluginPackages, read = bindFeedSource(bindFeedFallbacks(packages))) {
+export function bindFeedWatch(db: DatabaseSync, packages: PluginPackages, readWeb?: PublicWeb) {
+  const read = bindFeedSource(bindFeedFallbacks(packages), readWeb);
   const baseline = db.prepare('SELECT 1 FROM scheduler_watch_snapshot WHERE schedule_id = ? AND url = ? AND format = ?');
   const markBaseline = db.prepare("INSERT OR IGNORE INTO scheduler_watch_snapshot VALUES (?, ?, ?, '[]')");
   const seen = db.prepare('SELECT 1 FROM scheduler_watch_seen WHERE schedule_id = ? AND url = ? AND reader = ? AND key = ?');

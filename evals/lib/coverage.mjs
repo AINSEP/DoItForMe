@@ -69,7 +69,7 @@ export async function writeCoverage({ repo, cases }) {
   const held = workflows.filter((c) => c.holdout);
   if (workflows.length < 20 || held.length * 5 !== workflows.length) errors.push('Require at least 20 workflows with exactly 20% held out.');
   for (const c of workflows) {
-    if (new Set(c.sections).size < 3 || new Set(c.sections).size > 5 || c.turns.filter(({ say }) => say).length < 2) {
+    if (new Set(c.sections).size < 3 || new Set(c.sections).size > 5 || c.turns.filter(({ say, reply }) => say || reply).length < 2) {
       errors.push(`${c.id} needs 3–5 distinct pages and at least two prompts.`);
     }
     for (const id of c.sections ?? []) if (!ids.has(id)) errors.push(`${c.id} names an unknown page ${id}.`);

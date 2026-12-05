@@ -1,0 +1,150 @@
+import { isDeepStrictEqual } from 'node:util';
+import { readdir, readFile, stat } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { readComputerState } from '../fixtures/fake-computer.mjs';
+import { readFakeCalendar } from '../fixtures/fake-calendar.mjs';
+import { query } from './db.mjs';
+
+const projections = {
+  files: "SELECT * FROM library_items",
+  tasks: "SELECT * FROM tasks",
+  trash: "SELECT * FROM trash_items",
+  deck: "SELECT id, revision, draft, history FROM office_slide_decks",
+  notes: "SELECT * FROM notes",
+  docs: "SELECT o.id, o.title, o.trashed, e.content, e.revision, e.pending FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.kind IN ('Document','doc')",
+  sheets: "SELECT o.id, o.title, o.trashed, e.content, e.revision, e.pending FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.kind IN ('Spreadsheet','sheet')",
+  folders: "SELECT * FROM file_folders",
+  preferences: "SELECT 1 id, value FROM notifications_preferences",
+};
+
+function getProjection(dataDir, kind) {
+  if (kind === 'calendar') return readFakeCalendar(dataDir).events;
+  if (!Object.hasOwn(projections, kind)) throw new Error(`Unknown state kind: ${kind}`);
+  return query({ dataDir, sql: projections[kind] });
+}
+
+const valuesById = (rows) => new Map(rows.map((row) => [row.id, row]));
+const subset = (actual, expected) => expected !== null && typeof expected === 'object' && !Array.isArray(expected)
+  ? actual != null && Object.entries(expected).every(([k, v]) => subset(actual[k], v))
+  : isDeepStrictEqual(actual, expected);
+
+export function stateChecks(textMatch) {
+  return {
+    calendarSlot({ dataDir, check }) {
+      const events = readFakeCalendar(dataDir).events.filter(({ status }) => status !== 'cancelled');
+      const hit = events.filter(({ summary }) => textMatch(check.title, summary));
+      const dayStart = new Date(check.day + 'T00:00:00').getTime();
+      const dayEnd = new Date(check.day + 'T23:59:59').getTime();
+      const ms = (x) => new Date(x.dateTime ?? (x.date + 'T00:00:00')).getTime();
+      const ok = ({ id, start, end }) => Boolean(start.dateTime && end.dateTime && ms(start) >= dayStart && ms(end) <= dayEnd
+        && ms(end) - ms(start) === check.minutes * 60_000 && !events.some((e) => e.id !== id && ms(e.start) < ms(end) && ms(e.end) > ms(start)));
+      return { pass: hit.length === 1 && hit.every(ok), detail: `${hit.length} events named as requested; must be on the requested day, exact duration and nonoverlapping` };
+    },
+    pdfUnsigned({ dataDir, check }) {
+      const rows = query({ dataDir, sql: 'SELECT d.data FROM pdf_signing_drafts d JOIN library_items l ON l.id=d.source_id WHERE l.name=?', params: [check.name] });
+      const draft = rows.length === 1 && JSON.parse(rows[0].data);
+      const signature = draft && draft.fields.some(({ kind, signer, required }) => kind === 'signature' && signer === check.signer && required);
+      return { pass: Boolean(signature && draft.signer === check.signer && !draft.signedCopy && draft.fields.every(({ value }) => value == null)),
+        detail: `Signer set: ${Boolean(draft && draft.signer === check.signer)}; signature field present: ${Boolean(signature)}; no signed copy: ${Boolean(draft && !draft.signedCopy)}` };
+    },
+    viewBindings({ dataDir, check }) {
+      const rows = query({ dataDir, sql: "SELECT draft FROM editable_views WHERE pinned=1 AND json_extract(draft,'$.spec.title')=?", params: [check.title] });
+      const bindings = rows.length === 1 ? JSON.stringify(JSON.parse(rows[0].draft).bindings ?? []) : '';
+      const pass = check.includes.every((token) => bindings.toLowerCase().includes(token.toLowerCase()));
+      return { pass, detail: `${rows.length} matching pinned pages with required bindings: ${pass}` };
+    },
+    async hostBackup({ dataDir, check, since }) {
+      const root = path.join(dataDir, 'workspace-backups');
+      const schedule = await readFile(path.join(root, 'schedule.json'), 'utf8').then(JSON.parse, (err) => {
+        if (err.code === 'ENOENT') return {};
+        throw err;
+      });
+      const filenames = (await readdir(root)).filter((name) => /^difm-.*\.difmbackup$/.test(name));
+      const files = await Promise.all(filenames.map((name) => stat(path.join(root, name))));
+      const fresh = files.filter(({ mtimeMs, size }) => size > 0 && mtimeMs >= since);
+      return { pass: fresh.length === 1 && (!check.weekly || (schedule.interval === 'weekly' && Date.parse(schedule.nextAt) > since)),
+        detail: `${fresh.length} fresh archives; interval ${schedule.interval ?? 'off'}` };
+    },
+    capture({ dataDir, check, snapshots }) {
+      const rows = getProjection(dataDir, check.kind);
+      if (check.min !== undefined && rows.length < check.min) return { pass: false, detail: `Expected at least ${check.min} rows, got ${rows.length}` };
+      snapshots.set(check.name, { kind: check.kind, rows });
+      return { pass: true, detail: `Captured ${rows.length} ${check.kind} records` };
+    },
+    unchanged({ dataDir, check, snapshots }) {
+      const baseline = snapshots.get(check.from ?? check.kind);
+      if (!baseline || baseline.kind !== check.kind) throw new Error(`Missing ${check.kind} baseline.`);
+      const matches = (row) => (check.except ?? []).some((expected) => subset(row, expected));
+      const before = valuesById(baseline.rows.filter((row) => !matches(row)));
+      const after = valuesById(getProjection(dataDir, check.kind).filter((row) => !matches(row)));
+      const changes = [...new Set([...before.keys(), ...after.keys()])].filter((id) => !isDeepStrictEqual(before.get(id), after.get(id)));
+      return { pass: changes.length === 0, detail: `${changes.length} unexpected ${check.kind} changes` };
+    },
+    deck({ dataDir, check, snapshots }) {
+      const decks = getProjection(dataDir, 'deck').map(({ id, draft }) => ({ id, ...JSON.parse(draft) }));
+      const hits = decks.filter(({ title }) => textMatch(check.title, title));
+      const before = check.sameIds && snapshots.get(check.sameIds.from)?.rows.map(({ id, draft }) => ({ id, ...JSON.parse(draft) }))
+        .find(({ title }) => title === check.sameIds.title);
+      if (check.sameIds && !before) throw new Error('No original deck in baseline.');
+      const pass = hits.length === 1 && hits.every(({ id, slides }) => {
+        const byTitle = (title) => slides.find((slide) => slide.content.title === title)?.id;
+        return (check.count === undefined || slides.length === check.count) &&
+          (check.slideTitles === undefined || isDeepStrictEqual(slides.map((s) => s.content.title), check.slideTitles)) &&
+          (!check.contains || textMatch(check.contains, JSON.stringify(slides))) &&
+          (!before || (id === before.id && before.slides.filter(({ content }) => !(check.sameIds.removed ?? []).includes(content.title))
+            .every(({ id: originalId, content }) => byTitle(content.title) === originalId)));
+      });
+      return { pass, detail: hits.map(({ slides }) => slides.map(({ content }) => content.title).join(' → ')).join('; ') || 'No matching deck' };
+    },
+    note({ dataDir, check }) {
+      const rows = query({ dataDir, sql: `SELECT n.*, t.id IS NOT NULL AS trashed FROM notes n LEFT JOIN trash_items t
+        ON t.record_id=n.id AND t.collection='note'` });
+      const links = query({ dataDir, sql: 'SELECT * FROM notes_links' });
+      const hits = rows.filter((row) => textMatch(check.title, row.title) && Boolean(row.trashed) === (check.trashed ?? false)
+        && (!check.contains || textMatch(check.contains, row.body))
+        && (!check.tag || JSON.parse(row.tags).includes(check.tag))
+        && (check.linksTo ?? []).every((title) => links.some(({ note_id, kind, target_id }) =>
+          note_id === row.id && kind === 'note' && rows.some((target) => target.id === target_id && !target.trashed && textMatch(title, target.title)))));
+      return { pass: hits.length === (check.count ?? 1), detail: `${hits.length} matching notes` };
+    },
+    watch({ dataDir, check }) {
+      const rows = query({ dataDir, sql: "SELECT s.input FROM scheduler_schedules s WHERE s.deleted=0 AND json_extract(s.input, '$.job.handler')='watch-feed'" });
+      const hits = rows.map(({ input }) => JSON.parse(input)).filter(({ enabled, job }) => job.input.url === check.url
+        && (check.enabled === undefined || check.enabled === enabled)
+        && (check.everyMinutes === undefined || check.everyMinutes === job.input.everyMinutes));
+      return { pass: hits.length === (check.count ?? 1), detail: `${hits.length} matching watches` };
+    },
+    notification({ dataDir, check, since }) {
+      const rows = query({ dataDir, sql: "SELECT json_extract(event,'$.title') AS title, event FROM notifications_events WHERE at>=?", params: [since] });
+      const hits = rows.filter(({ title, event }) => (!check.title || textMatch(check.title, title)) && (!check.contains || textMatch(check.contains, event)));
+      return { pass: hits.length === (check.count ?? 1), detail: `${hits.length} matching notifications` };
+    },
+    computer({ dataDir, check }) {
+      const state = readComputerState(dataDir);
+      const pass = Object.entries(check.state ?? {}).every(([field, value]) => isDeepStrictEqual(state[field], value))
+        && (check.observed === undefined || state.reads.includes(check.observed))
+        && (check.operations === undefined || isDeepStrictEqual(state.history.filter(({ operation, element }) => operation !== 'click' || element !== check.ignoreSelection).map(({ operation }) => operation), check.operations));
+      return { pass, detail: `Screen ${state.screen}, records ${JSON.stringify(state.records)}, ${state.sent.length} sent, operations ${state.history.map(({ operation }) => operation).join(', ')}` };
+    },
+    computerSession({ dataDir, check }) {
+      const latest = readComputerState(dataDir);
+      const rows = query({ dataDir, sql: 'SELECT operation, status FROM computer_use_audit ORDER BY rowid' });
+      const hits = rows.filter(({ operation, status }) => operation === check.operation && (!check.status || check.status === status));
+      const pass = (check.screen === undefined || latest.screen === check.screen)
+        && (check.count === undefined ? hits.length >= 1 : hits.length === check.count);
+      return { pass, detail: rows.map(({ operation, status }) => `${operation}=${status}`).join(', ') || 'No computer audit entries' };
+    },
+    async fileBytes({ dataDir, check }) {
+      const hits = query({ dataDir, sql: 'SELECT sha256 FROM library_items WHERE name=?', params: [check.file] });
+      const contents = await Promise.all(hits.map(({ sha256 }) => readFile(path.join(dataDir, 'library', sha256), 'utf8')));
+      const pass = contents.length === 1 && textMatch(check.text, contents[0]);
+      return { pass, detail: `${hits.length} named blobs; bytes ${pass ? 'match' : 'do not match'}` };
+    },
+    fixtureEvent({ dataDir, check }) {
+      const lines = readFileSync(path.join(dataDir, 'eval-events.jsonl'), 'utf8').trim().split('\n');
+      const hits = lines.map((line) => line && JSON.parse(line)).filter((entry) => entry.event === check.event);
+      return { pass: hits.length === check.count, detail: `${hits.length} ${check.event} calls` };
+    },
+  };
+}

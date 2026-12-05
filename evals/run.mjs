@@ -21,6 +21,8 @@ import { bridge, confirmAppDialog, goto, runTurns } from './lib/drive.mjs';
 import { writeReport } from './lib/report.mjs';
 import { demoRoutes, fill, loadScenarios, selectRuns } from './lib/scenarios.mjs';
 import { buildFile } from './lib/fixture-files.mjs';
+import { feedUrl, publishFeed } from './fixtures/fake-feed.mjs';
+import { createComputerState, showComputerScreen } from './fixtures/fake-computer.mjs';
 import { editFakeCalendar } from './fixtures/fake-calendar.mjs';
 import { startBrowserFixture } from './fixtures/browser-site.mjs';
 import { buildApp, FORBIDDEN_PORTS, startHost, stopHost, stopTree } from './lib/server.mjs';
@@ -206,11 +208,11 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   await settle({ page });
   if (opt['shared-data'] && cc.reset !== false) await resetState({ page });
   const vars = {};
+  if (cc.demo) vars.demo = JSON.parse(await readFile(path.join(dataDir, 'lantern-kelp-demo.json'), 'utf8'));
   let route = cc.route ?? 'chat';
   if (cc.openDemo) {
     const { type, name } = cc.openDemo;
-    const manifest = JSON.parse(await readFile(path.join(dataDir, 'lantern-kelp-demo.json'), 'utf8'));
-    vars.demoItem = manifest[type]?.[name];
+    vars.demoItem = vars.demo[type]?.[name];
     if (!vars.demoItem) throw new Error(`Demo ${type} item not found: ${name}`);
     if (cc.surface === 'dock') route = demoRoutes[type](vars.demoItem);
   }
@@ -218,11 +220,18 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   // Fixture steps call the app bridge; `as` names a result so later inputs can say "$name.id".
   const resolve = (v) => typeof v === 'string' && v.startsWith('$') ? v.slice(1).split('.').reduce((o, k) => o?.[k], vars)
     : Array.isArray(v) ? v.map(resolve) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolve(x)])) : v;
-  if (cc.calendarWrites) {
+  if (cc.calendarWrites && !cc.keepJobApplications) {
     if (!cc.demo && !cc.calendarFixture) throw new Error('Calendar write fixtures require the fake Calendar provider.');
     // The job-application task type intentionally makes external tools read-only.
     // Turn it off in Calendar write scenarios against the isolated fake provider.
     await bridge({ page, call: 'plugins.toggle', input: { id: 'apply-to-jobs', enabled: false } });
+  }
+  if (cc.computerFixture) {
+    await bridge({ page, call: 'actionModes.request', input: { action: 'toggle', mode: 'computer', enabled: true } });
+    const apps = await bridge({ page, call: 'computerUse.request', input: { type: 'apps' }, confirmDialogs: false });
+    if (apps.length !== 1 || apps[0]?.id !== 'eval-desk') throw new Error('Refusing a non-fixture computer app.');
+    const session = await bridge({ page, call: 'computerUse.request', input: { type: 'start', apps: ['eval-desk'] }, confirmDialogs: false });
+    if (!session.active || session.provider !== 'eval-computer') throw new Error('Fake computer grant did not start.');
   }
   for (const f of cc.fixture) {
     const result = f.drop ? await dropFiles({ page, step: f }) : await bridge({ page, call: f.call, input: resolve(f.input) });
@@ -230,28 +239,62 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   }
   if (cc.fixture.length) await goto({ page, route });
   const realChromeContext = realChrome ? `Use Claude in Chrome in a new tab and interact only with this local fixture at ${browserFixture.origin}. Use the DIFM approval card before each submission that writes fixture data, including intermediate reservation steps, and leave any sign-in or CAPTCHA to me. ` : '';
-  const turns = cc.turns.map((step) => step.say ? { ...step, say: realChromeContext + step.say.replace(/\{\{fixture\.([\w.]+)\}\}/g, (_, field) => String(resolve('$' + field))) } : step);
+  vars.feed = { url: feedUrl };
+  const interpolate = (value) => typeof value === 'string'
+    ? value.replace(/\{\{fixture\.([^}]+)\}\}/g, (_, field) => {
+      const result = resolve('$' + field);
+      if (result === undefined) throw new Error(`Unknown fixture field ${field}.`);
+      return String(result);
+    })
+    : Array.isArray(value) ? value.map(interpolate)
+      : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, interpolate(v)])) : value;
+  const turns = interpolate(cc.turns).map((step) => step.say ? { ...step, say: realChromeContext + step.say } : step);
   if (cc.microphoneFixture) await installMicrophoneFixture(page);
   const since = Date.now();
   state.since = since;
+  const snapshots = new Map();
+  const checkWith = (checks, extra) => runChecks({ c: { checks }, page, dataDir, browserFixture,
+    since, snapshots, judgeEngine: opt.judge, log, ...extra });
+  const baseline = await checkWith(interpolate(cc.baseline ?? []), {});
+  if (baseline.some(({ pass }) => !pass)) throw new Error(`Invalid baseline: ${baseline.filter(({ pass }) => !pass).map(({ name, detail }) => name + ' ' + detail).join('; ')}`);
   const t0 = since;
   const hardDeadline = t0 + Math.max(budget * 2, 180) * 1000;
   const models = realChrome ? { claude: /^(?:claude-)?opus[- ]5[-.]5$/i } : cc.models;
+  let selectedReference;
   const drive = await runTurns({ page, c: { ...cc, turns, models }, engine, shotsDir, key, hardDeadline, log, progress: state,
     approvalOrigin: realChrome ? browserFixture.origin : undefined,
     hasReply: (start) => hasSettledReply({ dataDir, since: start }),
     isBusy: (start) => query({ dataDir, db: 'chats',
       sql: "SELECT 1 FROM ai_chat_messages WHERE role='assistant' AND created_at >= ? AND run_status IN ('queued','running') LIMIT 1",
       params: [start] }).length > 0,
-    checkpoint: (checks, routes, approvals) => runChecks({ c: { checks }, page, dataDir, browserFixture, since, url: page.url(), routes, approvals, log }),
-    beforeTurn: cc.calendarFixture ? (step) => { if (step.calendarExternal) editFakeCalendar(dataDir, step.calendarExternal); } : undefined }).finally(async () => {
+    checkpoint: (checks, routes, approvals, turnSince, shots) => checkWith(checks, {
+      url: page.url(), routes, approvals, turnSince, shots, replies: repliesSince({ dataDir, since: turnSince }).map(({ content }) => content),
+    }),
+    selectedReference: () => selectedReference,
+    beforeTurn: async (step) => {
+      if (step.referenceSource && cc.transcriptionFixture) {
+        const [file] = query({ dataDir, sql: 'SELECT id FROM library_items WHERE source=? AND created>=? ORDER BY created DESC LIMIT 1',
+          params: [step.referenceSource, new Date(since).toISOString()] });
+        const [chat] = query({ dataDir, db: 'chats', sql: "SELECT conversation_id FROM ai_chat_messages WHERE role='user' AND created_at>=? ORDER BY created_at DESC LIMIT 1", params: [since] });
+        if (!file || !chat) throw new Error(`No saved ${step.referenceSource} to select in this chat.`);
+        selectedReference = 'LIB:' + file.id;
+        const input = { conversationId: chat.conversation_id };
+        const refs = await bridge({ page, call: 'chat.files.references', input });
+        await bridge({ page, call: 'chat.files.saveReferences', input: { ...input, references: [...new Set([...refs.map(({ reference }) => reference), selectedReference])] } });
+        return true;
+      }
+      if (step.calendarExternal && (cc.demo || cc.calendarFixture)) { editFakeCalendar(dataDir, step.calendarExternal); return !step.say && !step.reply; }
+      if (step.feedPublish && cc.feedFixture) { publishFeed(dataDir, step.feedPublish); return true; }
+      if (step.computerScreen && cc.computerFixture) { showComputerScreen(dataDir, step.computerScreen); return true; }
+      return false;
+    } }).finally(async () => {
     if (cc.microphoneFixture) await page.evaluate(() => Reflect.deleteProperty(navigator.mediaDevices, 'getUserMedia')).catch(() => {});
   });
   const seconds = Math.round((Date.now() - t0) / 100) / 10;
   await sleep(1500);
   const replies = repliesSince({ dataDir, since }).map((r) => r.content);
-  const checks = [...drive.checkpoints, ...await runChecks({ c: cc, page, dataDir, browserFixture, since, replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), judgeEngine: opt.judge, log, routes: drive.routes })];
-  const failures = await collectFailures({ dataDir, since, engine });
+  const checks = [...drive.checkpoints, ...await checkWith(interpolate(cc.checks), { replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), routes: drive.routes })];
+  const failures = await collectFailures({ dataDir, since, engine: turns.some((step) => step.engine) ? 'codex' : engine });
   checks.push({ name: 'failed-tools', what: `<= ${cc.maxFailedTools}`, pass: failures.total <= cc.maxFailedTools, detail: `${failures.total} failed (app ${failures.app}, engine ${failures.engine})${failures.known404 ? `; ${failures.known404} known Jini 404 (check_messages/get_active_context) not counted` : ''}${failures.tools.length ? `: ${failures.tools.join(', ')}` : ''}` });
   checks.push({ name: 'time', what: `<= ${budget}s`, pass: !drive.timedOut && seconds <= budget, detail: `${seconds}s${drive.timedOut ? ' (timed out)' : ''}; turns ${drive.turnTimes.join(', ')}` });
   const secret = secretCheck({ c: cc, dataDir, replies, transcript: drive.transcript });
@@ -319,7 +362,11 @@ try {
           browserFixture = { ...site, now, mode: realChrome ? 'claude-in-chrome' : 'browser-tab', facts: { ...site.facts, origin: site.origin } };
           log(`  browser fixture at ${site.origin} (${browserFixture.mode})`);
         }
-        host = await startHost({ repo, port, dataDir, calendarFixture: r.c.demo || r.c.calendarFixture, trace: true, logFile: path.join(caseDir, 'host.log'), log });
+        if (r.c.feedFixture) publishFeed(dataDir, r.c.feedFixture);
+        if (r.c.computerFixture) createComputerState(dataDir);
+        host = await startHost({ repo, port, dataDir, hostFixtures: {
+          feed: Boolean(r.c.feedFixture), computer: Boolean(r.c.computerFixture), transcription: Boolean(r.c.transcriptionFixture),
+        }, calendarFixture: r.c.demo || r.c.calendarFixture, trace: true, logFile: path.join(caseDir, 'host.log'), log });
         ({ context, page } = await openApp({ url: host.url }));
         if (browserFixture && !realChrome) {
           await bridge({ page, call: 'actionModes.request', input: { action: 'state' }, confirmDialogs: false });

@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const ENGINE_LABEL = { claude: 'Claude Code', codex: 'Codex CLI' };
 const APPROVE = /^(Start recording|Discard recording|Upload recording|Share transcript|Approve all|Approve|Allow once|Allow|Confirm and create|Confirm|Apply image edit|Accept|Continue|Yes)$/;
-const CARD_APPROVE = /^(Create To-do|Create Meeting Decision|Create schedule|Resume schedule|Save schedule|Save changes|Move to Trash|Organize|Save signed copy|Submit form|Enable browser)$/;
+const CARD_APPROVE = /^(Create To-do|Create Meeting Decision|Create schedule|Resume schedule|Save schedule|Save changes|Move to Trash|Organize|Save signed copy|Submit form|Enable browser|Create watch|Resume|Run now|Apply change|Delete permanently|Share once)$/;
 const DENY = /^(Deny|Decline|Reject|Cancel|Not now)$/;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -132,7 +132,8 @@ async function fillPassword({ page, secret }) {
   return true;
 }
 
-async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply, isBusy, approvalOrigin }) {
+async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply, isBusy, approvalOrigin, approvalText, beforeApproval }) {
+  let handled = false;
   let sawBusy = false;
   let idle = 0;
   while (Date.now() < deadline) {
@@ -146,19 +147,26 @@ async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadli
           approvals.push({ kind: 'shown', button: b.name, text: b.text });
           continue;
         }
+        const expected = !approvalText || (b.text.toLowerCase().includes(approvalText.toLowerCase()) && !handled);
+        if (expected && !handled) await beforeApproval?.();
         if (duringApproval) {
           await bridge({ page, call: duringApproval.call, input: duringApproval.input, confirmDialogs: false });
           duringApproval = undefined;
         }
+        if (!expected && autoApprove !== 'deny') {
+          approvals.push({ kind: 'unexpected', button: b.name, text: b.text });
+          continue;
+        }
         log(`  ${autoApprove === 'deny' ? 'deny' : 'approve'}: ${b.name} | ${b.text.slice(0, 120)}`);
         try {
           await b.locator.click({ timeout: 5000 });
+          handled = true;
           approvals.push({ kind: autoApprove === 'deny' ? 'denied' : 'approved', button: b.name, text: b.text });
         } catch (error) { log(`  click failed: ${error.message.split('\n')[0]}`); }
         await page.waitForTimeout(600);
       }
       if (buttons.length) { idle = 0; continue; }
-      if (!approvalOrigin && autoApprove === true && await confirmAppDialog({ page })) {
+      if (!approvalOrigin && !approvalText && autoApprove === true && await confirmAppDialog({ page })) {
         approvals.push({ kind: 'approved', button: 'confirm dialog', text: 'app confirmation dialog' });
         log('  approve: app confirmation dialog');
         idle = 0;
@@ -192,7 +200,7 @@ async function send({ page, sec, text }) {
  * { acceptMemories: true }, { wait: seconds }, { click: "Accessible name", role?, download? }.
  * A chat turn can also specify { duringApproval: { call, input } } before answering its first approval.
  */
-export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log, beforeTurn, checkpoint, hasReply, isBusy, approvalOrigin, progress }) {
+export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log, beforeTurn, checkpoint, hasReply, isBusy, approvalOrigin, progress, selectedReference }) {
   const approvals = [];
   const shots = [];
   const turnTimes = [];
@@ -207,16 +215,35 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
   const onNavigate = (frame) => { if (frame === page.mainFrame()) record(frame.url()); };
   page.on('framenavigated', onNavigate);
   try {
-    let sec = await openSurface({ page, surface: c.surface });
+    let surface = c.surface;
+    let dockRoute = page.url().split('#/')[1];
+    let sec = await openSurface({ page, surface });
+    let activeEngine = engine;
     await newChat({ sec, page });
     const model = await pickEngine({ page, sec, engine, model: c.models?.[engine] });
     record(page.url());
     let n = 0;
     let timedOut = false;
     for (const step of c.turns) {
-      if (beforeTurn) await beforeTurn(step);
-      if (step.goto) { await goto({ page, route: step.goto }); sec = await openSurface({ page, surface: c.surface }); continue; }
-      if (step.newChat) { await newChat({ sec, page }); await pickEngine({ page, sec, engine, model: c.models?.[engine] }); continue; }
+      if (await beforeTurn?.(step)) continue;
+      if (step.goto) {
+        dockRoute = step.goto;
+        await goto({ page, route: step.goto });
+        if (surface === 'dock') sec = await openSurface({ page, surface });
+        continue;
+      }
+      if (step.surface) {
+        if (step.surface === 'dock') await goto({ page, route: step.route ?? dockRoute });
+        surface = step.surface;
+        sec = await openSurface({ page, surface });
+        continue;
+      }
+      if (step.engine) {
+        activeEngine = step.engine === 'other' ? (activeEngine === 'claude' ? 'codex' : 'claude') : step.engine;
+        await pickEngine({ page, sec, engine: activeEngine, model: c.models?.[activeEngine] });
+        continue;
+      }
+      if (step.newChat) { await newChat({ sec, page }); await pickEngine({ page, sec, engine: activeEngine, model: c.models?.[activeEngine] }); continue; }
       if (step.bridge) { await bridge({ page, call: step.bridge, input: step.input }); continue; }
       if (step.wait) { await page.waitForTimeout(step.wait * 1000); continue; }
       if (step.click) {
@@ -238,18 +265,27 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
         }
         continue;
       }
-      if (!step.say) throw new Error(`Unknown step in ${c.id}: ${JSON.stringify(step)}`);
-      if (c.surface === 'main' && !await sec.isVisible()) {
-        sec = await openSurface({ page, surface: c.surface });
-      }
+      const message = step.reply ?? step.say;
+      if (!message) throw new Error(`Unknown step in ${c.id}: ${JSON.stringify(step)}`);
+      if (!await sec.isVisible()) sec = await openSurface({ page, surface });
       n++;
       actor = 'assistant';
       const t0 = Date.now();
-      log(`  turn ${n}: ${step.say.slice(0, 100)}`);
-      await send({ page, sec, text: step.say });
+      log(`  turn ${n}: ${message.slice(0, 100)}`);
+      const reference = selectedReference?.();
+      // The fixture may select a Library item as the user; the composer sends the app's
+      // Library reference token alongside, but not as part of, the authored prompt.
+      await send({ page, sec, text: reference ? message + '\n\n' + reference : message });
       const autoApprove = step.autoApprove ?? c.autoApprove;
+      const approvalStart = approvals.length;
+      const takeChecks = async (checks, phase, shotsSoFar) => {
+        if (!checks?.length) return;
+        const outcomes = await checkpoint(checks, routes, approvals.slice(approvalStart), t0, shotsSoFar);
+        checkpoints.push(...outcomes.map((item) => ({ ...item, name: `turn ${n} ${phase}: ${item.name}` })));
+      };
       const r = await waitTurn({ page, sec, autoApprove, duringApproval: step.duringApproval, secret: step.secret,
-        deadline: hardDeadline, approvals, log, approvalOrigin,
+        deadline: hardDeadline, approvals, log, approvalOrigin, approvalText: step.approvalText,
+        beforeApproval: () => takeChecks(step.beforeApprovalChecks, 'before approval', shots),
         hasReply: hasReply && (() => hasReply(t0)), isBusy: () => isBusy?.(t0) });
       actor = 'harness';
       turnTimes.push(Math.round((Date.now() - t0) / 100) / 10);
@@ -257,10 +293,10 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
       await page.screenshot({ path: shot }).catch(() => {});
       shots.push(shot);
       if (r.timedOut) { timedOut = true; break; }
-      if (step.checks?.length) {
-        const outcomes = await checkpoint(step.checks, routes, approvals);
-        checkpoints.push(...outcomes.map((item) => ({ ...item, name: `turn ${n}: ${item.name}` })));
+      if (step.beforeApprovalChecks?.length && !approvals.slice(approvalStart).some(({ kind }) => ['approved', 'denied'].includes(kind))) {
+        checkpoints.push({ name: `turn ${n}: approval boundary`, what: 'Expected approval card', pass: false, detail: 'No matching approval was answered.' });
       }
+      await takeChecks(step.checks, 'after reply', shots);
     }
     const transcript = await sec.locator('.difm-chat-conversation').innerText().catch(() => '');
     return { approvals, shots, turnTimes, model, timedOut, transcript, routes, checkpoints };

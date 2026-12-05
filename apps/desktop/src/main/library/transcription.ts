@@ -19,7 +19,11 @@ const segment = z.strictObject({ startMs: z.number().int().nonnegative().max(172
 const transcript = z.strictObject({ segments: z.array(segment).max(10_000) });
 type Input = z.infer<typeof transcriptionInput>;
 type Ports = Pick<DesktopLibrary, 'library' | 'files'> & { packages: PluginPackages; call: LocalPluginMcp;
-  credentials: PluginToolCredentials };
+  credentials: PluginToolCredentials;
+  fixture?: (signal: AbortSignal) => Promise<unknown>;
+};
+const fixtureInfo = { id: 'eval-speech', name: 'Eval Speech', maxBytes: 8 * 1024 * 1024,
+  origin: 'https://speech.eval.invalid', credentialTarget: 'eval-only', connected: true };
 
 function timestamp(ms: number) {
   const hours = String(Math.floor(ms / 3_600_000)).padStart(2, '0');
@@ -64,8 +68,14 @@ function selectedRecording(library: Ports['library'], reference: string, caller:
   return { item, chatId };
 }
 
-function currentRequest({ packages, library, credentials }: Ports, { reference, provider: id }: Input, caller: CommandCaller) {
+function currentRequest({ packages, library, credentials, fixture }: Ports, { reference, provider: id }: Input, caller: CommandCaller) {
   const { item, chatId } = selectedRecording(library, reference, caller);
+  if (fixture) {
+    if (id !== fixtureInfo.id) throw new Error('Only the fake transcription provider is available in this profile.');
+    assertMedia(item, fixtureInfo.maxBytes);
+    return { item, chatId, plugin: fixtureInfo, provider: fixtureInfo, target: undefined,
+      revision: JSON.stringify([chatId, item.id, item.sha256, item.name, item.mime, item.size, id]) };
+  }
   const plugin = packages.get({ id });
   const provider = availableProvider(plugin);
   if (!provider) throw new Error('Enable a bundled speech-to-text provider in Agent Plugins.');
@@ -89,7 +99,7 @@ const transcriptionReply = z.discriminatedUnion('status', [
 export function registerTranscriptionCommands({ registry, ...ports }: Ports & { registry: DesktopRegistry }) {
   const { packages, credentials } = ports;
   registry.register(command({ id: 'library.transcriptionProviders', description: 'List enabled speech-to-text plugins, their upload limits and connection status.',
-    input: emptyInput, output: z.array(providerInfo), risk: 'read', apply: () => packages.list().flatMap((plugin) => {
+    input: emptyInput, output: z.array(providerInfo), risk: 'read', apply: () => ports.fixture ? [fixtureInfo] : packages.list().flatMap((plugin) => {
       const provider = availableProvider(plugin);
       if (!provider) return [];
       const { id, name } = plugin;
@@ -119,7 +129,7 @@ function bindTranscription(ports: Ports) {
   const inFlight = new Set<string>();
   return async (data: Input, caller: CommandCaller) => {
     const signal = caller.signal ?? new AbortController().signal;
-    const { item, chatId, plugin, provider, target, revision } = currentRequest(ports, data, caller);
+    const { item, chatId, revision } = currentRequest(ports, data, caller);
     const key = JSON.stringify([chatId, data.reference]);
     if (inFlight.has(key)) throw new Error('A request for this recording is already in progress in this chat.');
     const validate = () => {
@@ -130,11 +140,16 @@ function bindTranscription(ports: Ports) {
     };
     inFlight.add(key);
     try {
-      const credential = await requirePluginCredential({ ...credentials, ...target });
-      validate();
-      const result = await call({ id: plugin.id, server: provider.server, tool: provider.tool, credential, expectedRoot: plugin.root,
+      const result = ports.fixture ? await ports.fixture(signal) : await callProvider();
+      async function callProvider() {
+        const { plugin, provider, target } = currentRequest(ports, data, caller);
+        if (!target || !('root' in plugin) || !('server' in provider)) throw new Error('Invalid transcription provider.');
+        const credential = await requirePluginCredential({ ...credentials, ...target });
+        validate();
+        return call({ id: plugin.id, server: provider.server, tool: provider.tool, credential, expectedRoot: plugin.root,
         args: { file: files.blobPath(item), name: item.name, mime: item.mime, size: item.size }, signal,
         callTimeoutMs: 180_000, maxResultBytes: 4 * 1024 * 1024, maxResultChars: 900_000 });
+      }
       validate();
       const vtt = toVtt(result);
       if (!vtt) return { status: 'no-speech' } as const;

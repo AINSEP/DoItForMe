@@ -169,6 +169,9 @@ import { startBrowserCompanion, type BrowserCompanion } from './browser-tab/wiri
 
 type ServicePorts = {
   calendarProvider?: CalendarProvider;
+  feedReader?: Parameters<typeof createDesktopSchedules>[0]['feedReader'];
+  computerProvider?: Parameters<typeof wireComputerUse>[0]['providerOverride'];
+  transcriptionFixture?: Parameters<typeof registerTranscriptionCommands>[0]['fixture'];
   observeEvalEvent?: Parameters<typeof createDesktopChat>[0]['observeEvalEvent'];
   userData: string; appVersion: string; bundledDir: string; browserUrl?: string; unshareableOrigin?: string;
   env: NodeJS.ProcessEnv; runtimeEnv: NodeJS.ProcessEnv; platform: NodeJS.Platform;
@@ -652,7 +655,7 @@ async function wireComputerControl({ ports, integrations, registry, assertSender
 }) {
   const { db, packages, observePluginChange, modes } = integrations;
   const computer = await wireComputerUse({ db, packages, registry, assertSender, userData: ports.userData, ipcMain: ports.ipcMain,
-    publishChange: ports.publishChange, env: ports.runtimeEnv, modes, readPath: async () => (await readyRuntime).readPath(), controls: ports.computerControls });
+    publishChange: ports.publishChange, env: ports.runtimeEnv, modes, readPath: async () => (await readyRuntime).readPath(), controls: ports.computerControls, providerOverride: ports.computerProvider });
   observePluginChange(computer.refresh);
   return computer;
 }
@@ -702,7 +705,7 @@ function wireWorkspaceCommands({ ports, assertSender, commands, integrations, sc
   library: Awaited<ReturnType<typeof startDesktopLibrary>>;
 }) {
   const { mcp, tasks } = integrations;
-  registerTranscriptionCommands({ registry: commands.registry, ...library, ...pluginTools });
+  registerTranscriptionCommands({ registry: commands.registry, ...library, ...pluginTools, fixture: ports.transcriptionFixture });
   const propose = bindPluginToolRead(pluginTools);
   return registerCalendar({ registry: commands.registry, ipcMain: ports.ipcMain, assertSender, user: userCall,
     show: (href = '#/calendar') => { commands.navigate({ page: href.slice(2) }); },
@@ -821,7 +824,7 @@ export async function startServices(input: ServicePorts) {
   migrateScheduler({ db });
   const notifications = wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t });
   const schedules = startSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
-    trash, packages, call: mcp.callPlugin, notifications, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
+    trash, packages, call: mcp.callPlugin, notifications, feedReader: ports.feedReader, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
   const calendar = wireWorkspaceCommands({ ports, assertSender, commands, integrations, schedules, pluginTools, library });
   const { references, recording } = wireRecording({ ...ports, registry, commands, assertSender, library, notes, chats, trash });

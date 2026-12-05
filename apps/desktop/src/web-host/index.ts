@@ -32,11 +32,11 @@ async function closeServer({ server }: { server: Server }) {
   });
 }
 
-type CalendarProvider = Parameters<typeof startServices>[0]['calendarProvider'];
-type ObserveEvalEvent = Parameters<typeof startServices>[0]['observeEvalEvent'];
+type HostOverrides = Pick<Parameters<typeof startServices>[0],
+  'calendarProvider' | 'observeEvalEvent' | 'feedReader' | 'computerProvider' | 'computerControls' | 'transcriptionFixture'>;
 
-async function startWebHost({ appRoot, origin, port, userData, version, env, calendarProvider, observeEvalEvent }: {
-  appRoot: string; origin: URL; port: number; userData: string; version: string; env: NodeJS.ProcessEnv; calendarProvider?: CalendarProvider; observeEvalEvent?: ObserveEvalEvent;
+async function startWebHost({ appRoot, origin, port, userData, version, env, ...overrides }: HostOverrides & {
+  appRoot: string; origin: URL; port: number; userData: string; version: string; env: NodeJS.ProcessEnv;
 }) {
   const access = createLocalAccess({ origin, externalToken: env['DIFM_AG_UI_EXTERNAL_TOKEN'] });
   const url = origin.href;
@@ -60,7 +60,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, cal
     services = await startServices({
       ...browser, ipcMain: ipc.ipcMain, sender: ipc.sender, commandNavigationTarget: ipc.sender.ownContents, word: createWordProcess({}),
       userData, browserUrl: url, appVersion: version, bundledDir: path.join(appRoot, 'dist', 'agent-plugins'), browserWidgets: true,
-      unshareableOrigin: origin.origin, calendarProvider, observeEvalEvent,
+      unshareableOrigin: origin.origin, ...overrides,
       env: runtimeEnvironment({ env }), runtimeEnv: runtimeEnvironment({ env: process.env }), platform: process.platform, fetch, logger: console, focus: () => {},
       publishChange: clients.broadcast,
       publishInventory: ({ agents }) => clients.broadcast({ channel: CHAT_CHANNELS.inventoryChanged, args: [agents] }),
@@ -98,7 +98,7 @@ function openBrowser({ url, env }: { url: string; env: NodeJS.ProcessEnv }, { la
   if (env['DIFM_DEV_OPEN'] !== '0') void launch(url).catch(() => console.warn('[difm] Open the printed URL in your browser.'));
 }
 
-export async function runBrowserHost({ env, appRoot, calendarProvider, observeEvalEvent }: { env: NodeJS.ProcessEnv; appRoot: string; calendarProvider?: CalendarProvider; observeEvalEvent?: ObserveEvalEvent }) {
+export async function runBrowserHost({ env, appRoot, ...overrides }: HostOverrides & { env: NodeJS.ProcessEnv; appRoot: string }) {
   const port = Number(env['DIFM_DEV_PORT'] ?? 5176);
   const origin = new URL(`http://localhost:${port}/`);
   const { productName, version } = JSON.parse(readFileSync(path.join(appRoot, 'package.json'), 'utf8')) as { productName: string; version: string };
@@ -108,7 +108,7 @@ export async function runBrowserHost({ env, appRoot, calendarProvider, observeEv
   try {
     const lease = claimProfile({ mode: 'Browser', userData });
     await recoverWorkspaceRestore(userData);
-    const host = await startWebHost({ appRoot, origin, port, userData: realpathSync(userData), version, env, calendarProvider, observeEvalEvent });
+    const host = await startWebHost({ appRoot, origin, port, userData: realpathSync(userData), version, env, ...overrides });
     lease.ready({ port });
     handleShutdown(host);
     console.info(`DIFM browser listening at ${origin.href} (PID ${process.pid})`);

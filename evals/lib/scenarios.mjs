@@ -61,6 +61,11 @@ function validate({ file, c }) {
   const where = `${file} ${c.id ?? '(no id)'}`;
   if (!/^[a-z0-9-]+$/.test(c.id ?? '')) throw new Error(`${where}: id must be kebab-case.`);
   if (!Array.isArray(c.turns) || !c.turns.length) throw new Error(`${where}: needs at least one turn.`);
+  for (const step of c.turns) {
+    if (step.say && step.reply) throw new Error(`${where}: use say or scripted reply, not both.`);
+    if (step.surface && !['dock', 'main'].includes(step.surface)) throw new Error(`${where}: invalid surface switch.`);
+    if (step.engine && !['claude', 'codex', 'other'].includes(step.engine)) throw new Error(`${where}: invalid engine switch.`);
+  }
   if (!['dock', 'main'].includes(c.surface)) throw new Error(`${where}: surface must be dock or main.`);
   for (const e of c.engines) if (!['claude', 'codex'].includes(e)) throw new Error(`${where}: unknown engine ${e}.`);
   if (!Array.isArray(c.checks)) throw new Error(`${where}: checks must be a list.`);

@@ -2,6 +2,7 @@ import { readFakeCalendar } from '../fixtures/fake-calendar.mjs';
 // Outcome checks read the app's own SQLite state; process checks look at tool failures, secrets,
 // approvals and time. A case passes when every check passes.
 import { query } from './db.mjs';
+import { stateChecks } from './state-checks.mjs';
 import { judge } from './judge.mjs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -41,6 +42,7 @@ function nativeBrowserEvents({ dataDir, since }) {
 }
 
 const OUTCOME = {
+  ...stateChecks(textMatch),
   browserRecord({ browserFixture, check }) {
     if (!browserFixture) throw new Error('A browser fixture is required.');
     const { records } = browserFixture;
@@ -103,7 +105,8 @@ const OUTCOME = {
     const matches = rows.filter(({ content }) => {
       const cells = parse(content)?.workbook?.worksheets?.[0]?.cells ?? [];
       const values = new Map(cells.filter(({ row }) => row === check.row).map(({ column, value }) => [column, value]));
-      return check.values.every((value, column) => textMatch(value, values.get(column)));
+      const expected = check.cells ?? check.values;
+      return Object.entries(expected).every(([column, value]) => textMatch(value, values.get(Number(column))));
     });
     return { pass: matches.length === 1, detail: `${matches.length} matching sheet rows in ${rows.length} named sheets` };
   },
@@ -214,9 +217,9 @@ const OUTCOME = {
     const sample = (hits.length ? hits : rows.filter((row) => textMatch(check.name, row.name))).slice(0, 10);
     return { pass: countOk({ n: hits.length, check }), detail: `${hits.length} match; named files: ${sample.map((r) => `${r.name} (${r.kind}, ${r.mime}) ${JSON.stringify(r.tags)}`).join('; ') || 'none'}` };
   },
-  sql({ dataDir, check, since }) {
+  sql({ dataDir, check, since, turnSince }) {
     // :since_ms, :since_s and :since_iso stand for the moment the case's first prompt went out.
-    const text = check.query.replaceAll(':since_ms', String(since)).replaceAll(':since_s', String(Math.floor(since / 1000))).replaceAll(':since_iso', `'${new Date(since).toISOString()}'`);
+    const text = check.query.replaceAll(':turn_since_ms', String(turnSince)).replaceAll(':since_ms', String(since)).replaceAll(':since_s', String(Math.floor(since / 1000))).replaceAll(':since_iso', `'${new Date(since).toISOString()}'`);
     const rows = query({ dataDir, db: check.db ?? 'app', sql: text });
     const first = rows[0] ? Object.values(rows[0])[0] : undefined;
     let pass = true;
@@ -253,14 +256,17 @@ async function viewCheck({ page, check }) {
     detail: `Task tables: ${JSON.stringify(data.taskTables)}. Binding errors: ${JSON.stringify(data.bindingErrors)}.` };
 }
 
-export async function runChecks({ c, page, dataDir, since, replies = [], shots = [], approvals = [], url, judgeEngine, log, routes = [], browserFixture }) {
+export async function runChecks({ c, page, dataDir, since, replies = [], shots = [], approvals = [], url, judgeEngine, log, routes = [], browserFixture, snapshots = new Map(), turnSince = since }) {
   const results = [];
   for (const check of c.checks) {
     const name = `${check.type}${check.name ? `:${check.name}` : ''}`;
     try {
       let r;
-      if (OUTCOME[check.type]) r = await OUTCOME[check.type]({ dataDir, check, since, replies, browserFixture });
-      else if (check.type === 'view') r = await viewCheck({ page, check });
+      if (OUTCOME[check.type]) r = await OUTCOME[check.type]({ dataDir, check, since, replies, browserFixture, snapshots, turnSince });
+      else if (check.type === 'computerActive') {
+        const active = await page.evaluate(async () => (await window.difm.computerUse.request({ type: 'state' })).active);
+        r = { pass: active === check.active, detail: `Computer session active: ${active}` };
+      } else if (check.type === 'view') r = await viewCheck({ page, check });
       else if (check.type === 'calendarDisplay') {
         const count = await page.locator('.difm-calendar-grid :is(.fc-event, .fc-list-event)').filter({ hasText: check.title }).count();
         r = { pass: countOk({ n: count, check }), detail: `${count} matching rendered calendar entries` };
