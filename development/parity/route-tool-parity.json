@@ -529,6 +529,12 @@
         "assistant.open"
       ]
     },
+    "ipc difm:commands:invoke/browser.ainsep_status": {
+      "tools": [
+        "browser.ainsep_status"
+      ],
+      "note": "Check companion readiness and get the official Chrome and Firefox installation link."
+    },
     "ipc difm:commands:invoke/chat.saveReferences": {
       "reason": "human-decision",
       "note": "Grant access only after the owner selects the references.",
@@ -2815,9 +2821,11 @@
         "workspace_select_section",
         "action.route",
         "action.settings",
-        "action.chromeIntegration"
+        "action.chromeIntegration",
+        "browser.ainsep_status",
+        "plugin.load"
       ],
-      "note": "Read the Chrome extension share state, change the Claude Code Chrome preference for future runs, and manage permissions."
+      "note": "Check AINSEP and read its installation guide, check the DIFM Chrome extension share, change the Claude Code Chrome preference, and manage permissions."
     },
     "route /settings?tab=execution": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",

@@ -14,19 +14,24 @@ import { taskDefinitions, type bindPluginTaskData } from './task-contributions.t
 type Ports = { registry: PluginRegistry; agent: ReturnType<typeof bindAgentPackages>; taskData: ReturnType<typeof bindPluginTaskData> };
 type Entry = { sourceDir: string; localDirectory?: string; id?: string; name?: string; namespace?: string; reviewedPages?: Record<string, string>; enabledByDefault?: boolean };
 const reviews = z.record(pluginId, z.record(z.string(), z.hash('sha256')));
-/** catalog.json: upstream Jini plugins by id, with their display name and first-install default. */
+/** catalog.json: explicit entries for bundled local or upstream plugins. */
 const dependencies = z.record(pluginId, z.union([
-  z.string().max(120).transform((name) => ({ name, enabledByDefault: false })),
-  z.strictObject({ name: z.string().max(120), enabledByDefault: z.boolean().default(false) }),
+  z.string().max(120).transform((name) => ({ name, enabledByDefault: false, source: 'upstream' as const })),
+  z.strictObject({ name: z.string().max(120), enabledByDefault: z.boolean().default(false), source: z.enum(['local', 'upstream']).default('upstream') }),
 ]));
 
 async function entries({ bundledDir }: { bundledDir: string }): Promise<Entry[]> {
   const reviewFile = await readFile(path.join(bundledDir, 'reviewed-pages.json'), 'utf8').catch(() => '{}');
   const approved = reviews.parse(JSON.parse(reviewFile));
-  const local = (await readdir(bundledDir, { withFileTypes: true })).filter((file) => file.isDirectory() && !['skill-sources', 'engine-adapters'].includes(file.name))
-    .map(({ name }) => ({ sourceDir: path.join(bundledDir, name), localDirectory: path.join(bundledDir, name), reviewedPages: approved[name] }));
   const index = await readFile(path.join(bundledDir, 'catalog.json'), 'utf8').catch(() => '{}');
-  const upstream = Object.entries(dependencies.parse(JSON.parse(index))).map(([id, { name, enabledByDefault }]) => ({
+  const catalog = dependencies.parse(JSON.parse(index));
+  const local = (await readdir(bundledDir, { withFileTypes: true })).filter((file) => file.isDirectory() && !['skill-sources', 'engine-adapters'].includes(file.name))
+    .map(({ name: id }) => {
+      const entry = catalog[id];
+      return { sourceDir: path.join(bundledDir, id), localDirectory: path.join(bundledDir, id), reviewedPages: approved[id],
+        ...(entry?.source === 'local' && { id, name: entry.name, enabledByDefault: entry.enabledByDefault }) };
+    });
+  const upstream = Object.entries(catalog).filter(([, entry]) => entry.source === 'upstream').map(([id, { name, enabledByDefault }]) => ({
     id, name, namespace: 'jini', enabledByDefault,
     sourceDir: path.dirname(fileURLToPath(import.meta.resolve(`@jini-ai/agent-plugins/${id}`))),
   }));

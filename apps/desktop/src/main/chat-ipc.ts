@@ -28,7 +28,7 @@ import { pdfIdsInMessage } from '../contracts/pdf.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import { sessionFromEvent, type ChatRunStore, type RunLink } from './chat-runs.ts';
 import type { DesktopChat } from './desktop-chat-main.ts';
-import { desktopToolProfile, usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
+import { desktopToolProfile, usesDesktopBrowser, usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
 import { readAgentSelection, type createAgentSelectionStore } from './desktop-agent-selection.ts';
 import type { startDesktopInventory } from './desktop-inventory-cache.ts';
 import { projectCredentialCard, type Reply } from './chat-run-projection.ts';
@@ -194,7 +194,7 @@ function recentAttachmentRefs({ history }: { history: Awaited<ReturnType<ChatIpc
 type PreparedTurn = Awaited<ReturnType<typeof prepareConversationTurn>>;
 
 function chatCanShareTab(turn: ChatAgUiTurn, agentId: string): true | undefined {
-  if (turn.owner === 'app' && usesScopedChatMcp({ id: agentId })) return true;
+  if (turn.owner === 'app' && usesDesktopBrowser({ id: agentId })) return true;
 }
 
 function describePageAtSend(context: PageContextSnapshot | undefined) {

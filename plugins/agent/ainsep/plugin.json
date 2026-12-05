@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ainsep",
+  "version": "1.0.0",
+  "description": "Use the AINSEP companion with your own Chrome or Firefox.",
+  "keywords": ["ainsep", "browser", "chrome", "firefox", "navegador"],
+  "extensions": {
+    "difm": {
+      "enabledByDefault": true,
+      "displayName": "AINSEP in Browsers",
+      "provides": ["ainsep-browser"],
+      "i18n": {
+        "es": {
+          "AINSEP in Browsers": "AINSEP en navegadores",
+          "Use the AINSEP companion with your own Chrome or Firefox.": "Usa el conector de AINSEP con tu propio Chrome o Firefox."
+        }
+      }
+    }
+  }
+}

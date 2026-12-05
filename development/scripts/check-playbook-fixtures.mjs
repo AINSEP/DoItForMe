@@ -8,7 +8,8 @@ import { query } from '../../evals/lib/db.mjs';
 import { removeTempProfile } from '../../evals/lib/temp-profile.mjs';
 
 const repo = path.join(import.meta.dirname, '../..');
-const guide = path.join(repo, 'plugins/agent/difm-playbook');
+const guideRoots = ['difm-playbook', 'computer-and-browser'].map((id) => path.join(repo, 'plugins/agent', id));
+const computerPages = ['choosing', 'browser', 'computer-use', 'handoffs', 'safety', 'verify-and-recover'];
 const scratch = await mkdtemp(path.join(os.tmpdir(), 'difm-playbook-gate-'));
 const dataDir = path.join(scratch, 'demo');
 
@@ -34,16 +35,32 @@ async function fixtureNames() {
     .filter(Boolean).map(normalize).filter((name) => name.length > 3));
 }
 
-try {
-  const names = await fixtureNames();
+async function guideViolations(guide, names) {
   const files = await readdir(guide, { recursive: true, withFileTypes: true });
   const violations = [];
   for (const file of files.filter((item) => item.isFile())) {
     const source = path.join(file.parentPath, file.name);
     const relative = path.relative(guide, source);
     const candidate = ' ' + normalize(relative + ' ' + await readFile(source, 'utf8')) + ' ';
-    for (const name of names) if (candidate.includes(' ' + name + ' ')) violations.push(`${relative}: ${name}`);
+    for (const name of names) if (candidate.includes(' ' + name + ' ')) violations.push(`${path.basename(guide)}/${relative}: ${name}`);
   }
+  return violations;
+}
+
+async function checkTeachingPages() {
+  const refs = path.join(guideRoots[1], 'skills/computer-and-browser/references');
+  for (const page of computerPages) {
+    const { id, title, en, es } = JSON.parse(await readFile(path.join(refs, page + '.json'), 'utf8'));
+    if (id !== page || ![title, en, es].every((text) => typeof text === 'string' && text.trim()) || en === es) {
+      throw new Error(`Missing bilingual guidance for computer-and-browser/${page}.`);
+    }
+  }
+}
+
+try {
+  await checkTeachingPages();
+  const names = await fixtureNames();
+  const violations = (await Promise.all(guideRoots.map((guide) => guideViolations(guide, names)))).flat();
   if (violations.length) throw new Error('Demo fixtures found in the playbook / Datos de demostración en la guía:\n' + violations.join('\n'));
   console.log(`Playbook fixture check passed (${names.size} fixture names). / La guía no contiene nombres de demostración.`);
 } finally {

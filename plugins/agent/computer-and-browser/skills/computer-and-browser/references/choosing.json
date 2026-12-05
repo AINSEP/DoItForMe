@@ -1,0 +1,6 @@
+{
+  "id": "choosing",
+  "title": "Choosing an agent / Elegir un agente",
+  "en": "Start with a capable API or integration plugin. Use plugin.searchLocal to find bundles, integration.listTools to check granted tools, and action.route when you know the exact integration and tool. Do website work with AINSEP first, Claude in Chrome second only when using Claude Code and it is connected, and the DIFM extension via tab.* last. Use computer-use for approved desktop apps, not to get around a browser permission or handoff. Ask before falling back when AINSEP is unavailable.",
+  "es": "Empieza con una API o un complemento de integración capaz de realizar la tarea. Usa plugin.searchLocal para encontrar complementos, integration.listTools para comprobar las herramientas autorizadas y action.route cuando conozcas la integración y la herramienta exactas. Para sitios web, usa primero AINSEP, después Claude en Chrome solo con Claude Code y si está conectado, y por último la extensión de DIFM con tab.*. Usa computer-use para aplicaciones de escritorio autorizadas, no para eludir un permiso del navegador ni un paso que deba hacer el usuario. Pide permiso antes de usar una alternativa si AINSEP no está disponible."
+}
