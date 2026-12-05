@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const ENGINE_LABEL = { claude: 'Claude Code', codex: 'Codex CLI' };
 const APPROVE = /^(Start recording|Discard recording|Upload recording|Share transcript|Approve all|Approve|Allow once|Allow|Confirm and create|Confirm|Apply image edit|Accept|Continue|Yes)$/;
-const CARD_APPROVE = /^(Create To-do|Create Meeting Decision|Create schedule|Resume schedule|Save schedule|Save changes|Move to Trash|Organize|Save signed copy|Submit form|Enable browser|Create watch|Resume|Run now|Apply change|Delete permanently|Share once)$/;
+const CARD_APPROVE = /^(Create To-do|Create Meeting Decision|Create schedule|Resume schedule|Save schedule|Save changes|Move to Trash|Organize|Save signed copy|Submit form|Enable browser|Create watch|Resume|Run now|Apply change)$/;
 const DENY = /^(Deny|Decline|Reject|Cancel|Not now)$/;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -80,16 +80,17 @@ export async function pickEngine({ page, sec, engine, model }) {
 }
 
 /** Finds approval (or deny) buttons in open dialogs and in the chat itself; returns their labels and card text. */
-async function findButtons({ page, pattern }) {
-  const parentButtons = await page.evaluate(({ source, approving }) => {
+async function findButtons({ page, pattern, approvalText }) {
+  const parentButtons = await page.evaluate(({ source, approving, scoped }) => {
     const re = new RegExp(source);
     const custom = approving && new RegExp(approving);
+    const reviewed = scoped && /^(Delete permanently|Share once)$/;
     const roots = [...document.querySelectorAll('dialog[open], [role=dialog], [role=alertdialog], section.difm-chat')];
     const found = [];
     for (const root of roots) {
       for (const b of root.querySelectorAll('button')) {
         const name = (b.getAttribute('aria-label') || b.textContent || '').trim();
-        const isCustomApproval = custom && b.closest('[data-approval-card]') && custom.test(name);
+        const isCustomApproval = custom && b.closest('[data-approval-card]') && (custom.test(name) || reviewed && reviewed.test(name));
         if ((!re.test(name) && !isCustomApproval) || b.disabled || b.dataset.evalSeen || !(b.offsetParent || b.getClientRects().length)) continue;
         const id = `e${Math.random().toString(36).slice(2, 9)}`;
         b.dataset.evalSeen = id;
@@ -98,7 +99,7 @@ async function findButtons({ page, pattern }) {
       }
     }
     return found;
-  }, { source: pattern.source, approving: pattern === APPROVE ? CARD_APPROVE.source : null });
+  }, { source: pattern.source, approving: pattern === APPROVE ? CARD_APPROVE.source : null, scoped: Boolean(approvalText) });
   const buttons = parentButtons.map((button) => ({ ...button, locator: page.locator(`[data-eval-seen="${button.id}"]`) }));
   const action = pattern === DENY ? 'cancel' : 'confirm';
   for (const frame of page.frames().slice(1)) {
@@ -140,7 +141,7 @@ async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadli
     await sleep(1000);
     if (secret && await fillPassword({ page, secret }).catch(() => false)) { approvals.push({ kind: 'password', text: 'secure login card filled with fake values' }); idle = 0; continue; }
     if (autoApprove !== false) {
-      const buttons = await findButtons({ page, pattern: autoApprove === 'deny' ? DENY : APPROVE });
+      const buttons = await findButtons({ page, pattern: autoApprove === 'deny' ? DENY : APPROVE, approvalText });
       for (const b of buttons) {
         if (approvalOrigin && (b.title !== 'Approve this browser action?' ||
             !URL.canParse(b.destination) || new URL(b.destination).origin !== approvalOrigin)) {
@@ -161,7 +162,7 @@ async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadli
         try {
           await b.locator.click({ timeout: 5000 });
           handled = true;
-          approvals.push({ kind: autoApprove === 'deny' ? 'denied' : 'approved', button: b.name, text: b.text });
+          approvals.push({ kind: autoApprove === 'deny' ? 'denied' : 'approved', matched: expected, button: b.name, text: b.text });
         } catch (error) { log(`  click failed: ${error.message.split('\n')[0]}`); }
         await page.waitForTimeout(600);
       }
@@ -293,7 +294,7 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
       await page.screenshot({ path: shot }).catch(() => {});
       shots.push(shot);
       if (r.timedOut) { timedOut = true; break; }
-      if (step.beforeApprovalChecks?.length && !approvals.slice(approvalStart).some(({ kind }) => ['approved', 'denied'].includes(kind))) {
+      if (step.beforeApprovalChecks?.length && !approvals.slice(approvalStart).some(({ kind, matched }) => matched !== false && ['approved', 'denied'].includes(kind))) {
         checkpoints.push({ name: `turn ${n}: approval boundary`, what: 'Expected approval card', pass: false, detail: 'No matching approval was answered.' });
       }
       await takeChecks(step.checks, 'after reply', shots);
