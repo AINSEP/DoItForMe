@@ -13,7 +13,9 @@ export function bindBrowserRunConfig(ainsep: Ainsep) {
   return {
     start: async (interactive: boolean, run: () => Promise<void>) => {
       const launch = interactive ? await ainsep.launch().catch(() => undefined) : undefined;
-      const server = launch ? { launch, config: await ainsep.runConfig() } : undefined;
+      // A failed config import falls back to a normal run without AINSEP, like a failed launch.
+      const config = launch ? await ainsep.runConfig().catch(() => undefined) : undefined;
+      const server = launch && config ? { launch, config } : undefined;
       return runServer.run(server, run);
     },
     ports: (ports: Ports): Ports => {

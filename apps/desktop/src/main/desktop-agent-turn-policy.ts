@@ -39,7 +39,8 @@ function scopedToolsAvailable({ id }: { id: string }) {
 }
 
 function memoryGuidanceFor(agent: { id: string }) {
-  return desktopToolProfile(agent) === 'none' ? '' : memoryToolGuidance;
+  // Memory tools are wired only on engines with scoped tools; agy's browser-only profile must not get this guidance.
+  return scopedToolsAvailable(agent) ? memoryToolGuidance : '';
 }
 
 const piePrompt = `When asked for a pie chart, call ${renderUiToolId} with ` +

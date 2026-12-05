@@ -1,6 +1,6 @@
 {
   "id": "browser",
   "title": "Browser / Navegador",
-  "en": "For browser selection, setup, web forms and handoffs, load the Computer & browser agents plugin with plugin.load: pluginId computer-and-browser, file skills/computer-and-browser/references/browser.json.",
-  "es": "Para elegir o configurar el navegador, usar formularios y ceder el control, carga Agentes de equipo y navegador con plugin.load: pluginId computer-and-browser y file skills/computer-and-browser/references/browser.json."
+  "en": "For browser selection, setup, web forms and handoffs, load the Computer & browser agents plugin with plugin.load: pluginId computer-and-browser, file references/browser.json.",
+  "es": "Para elegir o configurar el navegador, usar formularios y ceder el control, carga Agentes de equipo y navegador con plugin.load: pluginId computer-and-browser y file references/browser.json."
 }

@@ -5,7 +5,7 @@ description: Choose a browser or computer agent and learn sharing, handoffs, app
 
 # Computer & browser agents / Agentes de equipo y navegador
 
-This skill teaches workflows. It adds no tools or permissions. Use the browser and computer-use tools already exposed to this run. Read the matching page via `plugin.load` with `{"pluginId":"computer-and-browser","file":"skills/computer-and-browser/references/<page>.json"}`. Each page contains English and Spanish.
+This skill teaches workflows. It adds no tools or permissions. Use the browser and computer-use tools already exposed to this run. Read the matching page via `plugin.load` with `{"pluginId":"computer-and-browser","file":"references/<page>.json"}`. Each page contains English and Spanish.
 
 - `choosing` — pick an integration, browser, or computer control.
 - `browser` — use AINSEP first and choose an available fallback.
