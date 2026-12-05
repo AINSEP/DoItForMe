@@ -8,6 +8,7 @@ import { editorExportInput } from '../../../contracts/embedded-editors.ts';
 import { assistantCorner } from '../../../contracts/assistant-context.ts';
 import type { PhoneRunsBridge } from '../../../contracts/phone-runs.ts';
 import type { chromeIntegrationPreference } from '../../../contracts/action-modes.ts';
+import type { ainsepStatusInput, AinsepStatus } from '../../../contracts/ainsep-browser.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
 import type { notificationId, testNotificationInput } from '../../../contracts/notifications.ts';
 import type { dashboardInput, DashboardSummary } from '../../../contracts/dashboard.ts';
@@ -19,6 +20,7 @@ type Operation<F extends (input: never) => Promise<unknown>> = [Parameters<F>[0]
 
 type RendererCommands = {
   'action.chromeIntegration': [z.input<typeof chromeIntegrationPreference>, boolean];
+  'browser.ainsep_status': [z.input<typeof ainsepStatusInput>, AinsepStatus];
   'assistant.open': [Record<string, never>, unknown];
   'assistant.close': [Record<string, never>, unknown];
   'assistant.move': [z.input<typeof assistantMove>, unknown];
@@ -42,6 +44,7 @@ type RendererCommands = {
 export const rendererCommandId = z.enum({
   'action.chromeIntegration': 'action.chromeIntegration',
   'assistant.open': 'assistant.open',
+  'browser.ainsep_status': 'browser.ainsep_status',
   'assistant.close': 'assistant.close',
   'assistant.move': 'assistant.move',
   'chat.saveReferences': 'chat.saveReferences',

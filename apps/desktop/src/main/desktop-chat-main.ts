@@ -75,6 +75,8 @@ import type { bindMessageTools } from './messaging-tools.ts';
 import type { BrowserCompanion } from './browser-tab/wiring.ts';
 import { bindCodexStartup } from '../features/codex-startup/main/index.ts';
 import { withRunHttpMcp } from './chat-mcp-transport.ts';
+import { bindAinsep } from './ainsep/service.ts';
+import { bindBrowserRunConfig } from './ainsep/run.ts';
 
 type CodexStartup = ReturnType<typeof bindCodexStartup>;
 
@@ -93,11 +95,13 @@ function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   });
 }
 
-function bindDesktopExecutor({ startupToolIds, onLifecycle, catalog, fastApi, postWrite, hasReplyText, startup }: {
+function bindDesktopExecutor({ startupToolIds, onLifecycle, catalog, fastApi, postWrite, hasReplyText, startup, browserRuns, scopeOf }: {
   startupToolIds: (input: { runId: string }) => readonly string[]; onLifecycle: (lifecycle: RunLifecycle) => void;
   catalog: Parameters<typeof bindFastApiExecutor>[0]['catalog']; fastApi?: FastApiKeys; postWrite?: PostWrite;
   hasReplyText: (id: string) => boolean;
   startup: CodexStartup;
+  browserRuns: ReturnType<typeof bindBrowserRunConfig>;
+  scopeOf: (input: { runId: string }) => DesktopRunScope | null;
 }): typeof createAgentExecutor {
   return (required, options = {}) => {
     onLifecycle(required.lifecycle);
@@ -107,9 +111,9 @@ function bindDesktopExecutor({ startupToolIds, onLifecycle, catalog, fastApi, po
     const { mcpJsonInjection, ...unbridgedOptions } = options;
     if (!mcpJsonInjection) throw new Error('The assistant requires staged CLI configuration.');
     const unbridged = createAgentExecutor(startup.ports(driver), unbridgedOptions);
-    const isolated = createAgentExecutor(startup.ports(driver), {
-      ...unbridgedOptions,
-      mcpJsonInjection: startup.bridge(withRunHttpMcp({ ...mcpJsonInjection, startupToolIds })),
+    const bridge = startup.bridge(withRunHttpMcp({ ...mcpJsonInjection, startupToolIds }));
+    const isolated = createAgentExecutor(browserRuns.ports(startup.ports(driver)), {
+      ...unbridgedOptions, mcpJsonInjection: browserRuns.injection(bridge),
     });
     const fast = fastApi && bindFastApiExecutor({ keys: fastApi, lifecycle: required.lifecycle, bridge: mcpJsonInjection, catalog });
     return {
@@ -119,7 +123,11 @@ function bindDesktopExecutor({ startupToolIds, onLifecycle, catalog, fastApi, po
         const agent = { id: input.agentId };
         if (postWrite) runs.set(input.runId, { cwd: input.cwd, calls: new Map(), pending: new Set() });
         const executor = usesScopedChatMcp(agent) ? isolated : unbridged;
-        return startup.execute(input.runId, () => executor.run({ ...input, prompt: redactSecrets({ input: input.prompt }) }, optional), optional?.resumeSessionId)
+        const run = { ...input, prompt: redactSecrets({ input: input.prompt }) };
+        const interactive = scopeOf(input)?.browserChat === true;
+        return startup.execute(input.runId, () => browserRuns.start(interactive, () =>
+          interactive && agent.id === 'antigravity' ? browserRuns.runAgy(executor, run, optional, bridge, driver.lifecycle)
+            : executor.run(run, optional)), optional?.resumeSessionId)
           .catch((error: unknown) => { runs.delete(input.runId); throw error; });
       },
     };
@@ -329,10 +337,10 @@ function hostRunPorts({ runtime, workDir, eventLog }: { runtime: DesktopRuntime;
   };
 }
 
-function startHost({ registry, legacyInput, runtime, workDir, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite, autoPlugins, featureGuidance, startup, observeEvalEvent }: {
+function startHost({ registry, legacyInput, runtime, workDir, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite, autoPlugins, featureGuidance, startup, browserRuns, observeEvalEvent }: {
   registry: DesktopRegistry; legacyInput: LegacyInput; tasks: TaskService; credentialTools: DesktopCredentialTools; mcp: ExternalMcp; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary; views?: PageServices; extraTools: ToolRegistration[]; packages: PluginPackages; runtime: DesktopRuntime; workDir: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
   messageTools?: MessageTools; phoneArtifacts?: ReturnType<typeof bindPhoneArtifacts>; browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore; activity: ToolActivity; postWrite?: PostWrite;
-  pluginTools?: PluginTools; autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; observeEvalEvent?: ObserveEvalEvent; startup: CodexStartup;
+  pluginTools?: PluginTools; autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; observeEvalEvent?: ObserveEvalEvent; startup: CodexStartup; browserRuns: ReturnType<typeof bindBrowserRunConfig>;
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ tasks });
   const registrations = desktopRegistrations({ mcp, packages, tasks, memory, credentialTools, extraTools, messageTools });
@@ -371,7 +379,7 @@ function startHost({ registry, legacyInput, runtime, workDir, appVersion, conver
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
     },
     shutdown: { deadline: () => ({ signal: AbortSignal.timeout(10_000), dispose: () => {} }) },
-  }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds, fastApi, postWrite, catalog: fastTools, startup,
+  }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds, fastApi, postWrite, catalog: fastTools, startup, browserRuns, scopeOf,
     hasReplyText: activityLog.hasReplyText, onLifecycle: (value) => { lifecycle = value; } }) })
     .then((host) => {
       if (!lifecycle) throw new Error('The assistant run lifecycle is unavailable.');
@@ -391,7 +399,8 @@ export async function createDesktopChat({ registry, legacyInput, userData, appVe
     write: runtime.hostEnv['DIFM_CODEX_STARTUP_TIMING'] === '1' ? (line) => console.info(line) : undefined });
   try {
     await packages.ready;
-    const { host, scopeOf, finishRun, bufferedText, rawReplyText } = await startHost({ registry, legacyInput, runtime, workDir, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite, autoPlugins, featureGuidance, startup, observeEvalEvent });
+    const browserRuns = bindBrowserRunConfig(bindAinsep({ packages, registry, appVersion }));
+    const { host, scopeOf, finishRun, bufferedText, rawReplyText } = await startHost({ registry, legacyInput, runtime, workDir, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite, autoPlugins, featureGuidance, startup, browserRuns, observeEvalEvent });
     return {
       host, workDir, scopeOf, finishRun, bufferedText, rawReplyText, autoPlugins, measureStartup: startup.turn,
       supportsFastModel: fastApi?.supports,

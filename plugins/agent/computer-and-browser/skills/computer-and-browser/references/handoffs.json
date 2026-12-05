@@ -1,0 +1,6 @@
+{
+  "id": "handoffs",
+  "title": "Handoffs / Ceder el control",
+  "en": "The user handles sign-in, passwords, verification codes, CAPTCHA, payment details, and sensitive permission prompts. Explain the exact step and destination. With AINSEP, use browser_handoff and wait for the user to resume in the extension. With the DIFM extension, wait for Resume AI in Chrome. Use the computer-use handoff for a native app. Never ask for credentials, codes, or payment details in chat or put them in a tool call. Once the user resumes, confirm the same tab or app and take a new snapshot.",
+  "es": "El usuario se ocupa del inicio de sesión, las contraseñas, los códigos de verificación, los CAPTCHA, los datos de pago y las solicitudes de permisos sensibles. Explica el paso exacto y el destino. Con AINSEP, usa browser_handoff y espera a que el usuario reanude la sesión en la extensión. Con la extensión de DIFM, espera a que elija Reanudar IA en Chrome. Para una aplicación nativa, usa la cesión de control de computer-use. No pidas credenciales, códigos ni datos de pago en el chat ni los incluyas en llamadas a herramientas. Cuando el usuario reanude la sesión, confirma la pestaña o aplicación y vuelve a capturar su estado."
+}

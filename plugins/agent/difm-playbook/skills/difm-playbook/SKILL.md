@@ -7,7 +7,7 @@ Use `get_page_context` first in the dock. An already-open item normally has a ty
 
 For product help or a workflow spanning multiple pages, use `plugin.load` with `{"pluginId":"difm-playbook","file":"references/<route>.json"}`. Use the route name from navigation without the record ID. Use `views` for a pinned view and `workflows` for cross-page patterns. The references also contain Spanish guidance. `navigation.list` gives live destinations. For registered actions, use `search_commands` and `describe_command`; use `search_tools` and `describe_tool` for direct tools. Keep each query short.
 
-Use `references/browser.json` for browser settings, website navigation, forms and human handoffs. Para la navegación web y su configuración, carga `references/browser.json`.
+For browser settings and workflows, follow the pointer in `references/browser.json` to Computer & browser agents. Para configurar y usar el navegador, sigue el enlace a Agentes de equipo y navegador de `references/browser.json`.
 
 Use typed commands and verify the resulting records before reporting success. A route change does not imply a write. Read the current revision again after a write or a correction. When a review or approval appears, the owner decides. Continue independent steps after a decline and say what remains pending. Use the requested visible page at the end and check its context.
 

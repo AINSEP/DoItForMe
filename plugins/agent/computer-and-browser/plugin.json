@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "computer-and-browser",
+  "version": "1.0.0",
+  "description": "Choose and use browser or computer agents, handle approvals, and verify the result.",
+  "keywords": ["browser", "computer use", "CUA", "AINSEP", "handoff", "navegador", "control del equipo"],
+  "extensions": {
+    "difm": {
+      "enabledByDefault": true,
+      "displayName": "Computer & browser agents",
+      "provides": ["browser-agent-guidance", "computer-use-guidance"],
+      "i18n": {
+        "es": {
+          "Computer & browser agents": "Agentes de equipo y navegador",
+          "Choose and use browser or computer agents, handle approvals, and verify the result.": "Elige y usa agentes de navegador o de equipo, gestiona las aprobaciones y verifica el resultado.",
+          "Choose a browser or computer agent and learn sharing, handoffs, approvals, and verification.": "Elige un agente de navegador o de equipo y aprende a compartir, ceder el control, aprobar y verificar."
+        }
+      }
+    }
+  }
+}

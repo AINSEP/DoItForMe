@@ -1,4 +1,9 @@
 {
+  "ainsep": {
+    "name": "AINSEP in Browsers",
+    "enabledByDefault": true,
+    "source": "local"
+  },
   "calendly": {
     "name": "Calendly",
     "enabledByDefault": true
@@ -14,6 +19,11 @@
   "composio": {
     "name": "Composio",
     "enabledByDefault": true
+  },
+  "computer-and-browser": {
+    "name": "Computer & browser agents",
+    "enabledByDefault": true,
+    "source": "local"
   },
   "ffmpeg-transcode": {
     "name": "FFmpeg Transcode",

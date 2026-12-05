@@ -25,13 +25,13 @@ export function usesScopedChatMcp({ id }: { id: string }) {
 }
 
 export function desktopToolProfile(agent: { id: string }): DesktopToolProfile {
-  if (scopedToolsAvailable(agent)) return 'full';
+  if (scopedToolsAvailable(agent) || usesDesktopBrowser(agent)) return 'full';
   return 'none';
 }
 
 /** Schedules and paired messages use the command surface on engines that support scoped tools. */
 export function backgroundToolProfile(agent: { id: string }): DesktopToolProfile {
-  return desktopToolProfile(agent);
+  return scopedToolsAvailable(agent) ? 'full' : 'none';
 }
 
 function scopedToolsAvailable({ id }: { id: string }) {
@@ -186,31 +186,50 @@ function chatOverlay({ agentId, scope, scopedMcp, guidance, currentContext, memo
 }
 
 const chromeTools = 'mcp__claude-in-chrome__*';
+const ainsepTools = 'mcp__ainsep-browser__*';
+
+export function usesDesktopBrowser({ id }: { id: string }) {
+  return id === 'antigravity' || usesScopedChatMcp({ id });
+}
 
 function launchChrome(scope: DesktopRunScope | null) {
   return scope?.browserChat === true && scope.chromeIntegration !== false;
 }
 
 function browserRunGuidance({ agentId, scope, chrome }: { agentId: string; scope: DesktopRunScope | null; chrome: boolean }) {
-  if (agentId === 'antigravity') return 'Website interactions require the DIFM Chrome extension via tab.*. If those tools are unavailable in this run, say so and tell the user to switch to Codex and share the site from the DIFM Chrome extension.';
-  if (agentId !== 'claude' || !scope?.browserChat) return '';
-  return chrome
-    ? 'Claude in Chrome is enabled for this run. Use it for the user’s Chrome sites. Call action.reviewBrowser before a post, send, purchase, deletion or account change.'
-    : 'Claude in Chrome is turned off for this run. Use the DIFM extension in the user’s Chrome.';
+  if (!scope?.browserChat) return '';
+  const fallback = agentId === 'claude' && chrome
+    ? 'Next use Claude in Chrome if connected, then the DIFM extension via tab.*.'
+    : 'Next use the DIFM extension via tab.*. Claude in Chrome is only for Claude Code when enabled and connected.';
+  const oldAgy = agentId === 'antigravity'
+    ? ' If this agy version does not expose the workspace MCP tools, offer to update agy or switch to Codex to continue. Do not bypass a missing approval tool.'
+    : '';
+  return 'For website interactions after checking suitable integrations, first look for the ainsep-browser MCP tools. '
+    + 'Call list_connected_browsers and select_browser for the requested browser or profile, then take a fresh snapshot. '
+    + 'If AINSEP is missing, out of date, or disconnected, say so in one sentence in the user’s language. Offer steps for Chrome or Firefox '
+    + '(browser.ainsep_status provides the installation link). Fall back only if the user wants to continue. ' + fallback
+    + ' Before a post, send, purchase, deletion or account change in AINSEP or Claude in Chrome, use action.reviewBrowser and wait for approval. '
+    + 'If it cannot be requested, hand the action to the user. Keep passwords, codes and payment details out of chat and use browser_handoff. '
+    + 'For detailed guidance load the computer-and-browser skill.' + oldAgy;
 }
 
-function claudeChromeOptions({ chrome, approvedTools }: { chrome: boolean; approvedTools: string[] }) {
+function claudeChromeOptions({ chrome, approvedTools, interactive }: { chrome: boolean; approvedTools: string[]; interactive: boolean }) {
   return {
-    chromeIntegration: chrome, allowedTools: chrome ? [...approvedTools, chromeTools] : approvedTools,
+    chromeIntegration: chrome,
+    allowedTools: [...approvedTools, ...(interactive ? [ainsepTools] : []), ...(chrome ? [chromeTools] : [])],
     disallowedTools: chrome ? ['WebFetch'] : ['WebFetch', chromeTools],
   };
+}
+
+function hasChatCommands(agentId: string, scope: DesktopRunScope | null) {
+  return scopedToolsAvailable({ id: agentId }) || (agentId === 'antigravity' && scope?.browserChat === true);
 }
 
 function bindChatPlan({ toolIds, pluginGuidance }: ChatPlanPorts) {
   const toolNames = createToolNameMap({ toolIds });
   const approvedTools = ['WebSearch', ...toolIds.map((toolId) => `mcp__jini__${toolNames.wireNameFor({ toolId }) ?? toolId}`), 'mcp__jini__execute_delegated_tool', 'mcp__jini__read_tool_result'];
   return ({ input, workDir, scope, path }: ChatPlan): TurnPlan => {
-    const scopedMcp = scopedToolsAvailable({ id: input.agentId });
+    const scopedMcp = hasChatCommands(input.agentId, scope);
     const memoryGuidance = memoryGuidanceFor({ id: input.agentId });
     const chrome = launchChrome(scope);
     const currentContext = [workspaceGuidance(scope, scopedMcp), scopedMcp && activeEditorGuidance(scope),
@@ -223,8 +242,8 @@ function bindChatPlan({ toolIds, pluginGuidance }: ChatPlanPorts) {
       runOptions: {
         permissionMode: 'restricted' as const, credentialEnv: path ? { PATH: path } : {},
         resumeSessionId: scope?.resumeSessionId,
-        ...(scopedMcp ? { nativeToolAccess: false, nativeCapabilities: { userMcp: false, userSettings: false, web: true, workflows: false } } : {}),
-        ...(input.agentId === 'claude' ? claudeChromeOptions({ chrome, approvedTools }) : {}),
+        ...(scopedToolsAvailable({ id: input.agentId }) ? { nativeToolAccess: false, nativeCapabilities: { userMcp: false, userSettings: false, web: true, workflows: false } } : {}),
+        ...(input.agentId === 'claude' ? claudeChromeOptions({ chrome, approvedTools, interactive: scope?.browserChat === true }) : {}),
         systemPromptOverlay: chatOverlay({ agentId: input.agentId, scope, scopedMcp, guidance, currentContext, memoryGuidance, pluginGuidance }),
       },
     };

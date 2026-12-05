@@ -4,6 +4,7 @@ import { actionModes, type ActionChoice, type ActionMode, type ActionModesBridge
 import { ComputerUseSettings } from '../agent-plugins/ComputerUseSettings.tsx';
 import { invoke, readBridge } from '../../bridge.ts';
 import { modeCopy } from './copy.ts';
+import { AinsepSettings } from './AinsepSettings.tsx';
 import { RuntimeControls } from './RuntimeControls.tsx';
 import { actionBridge, readModeState, useActionData } from './use-action-modes.ts';
 import './action-modes.css';
@@ -105,7 +106,10 @@ export function ActionModeSettings() {
   }));
   return <div className="difm-action-settings">
     {error && <p role="alert">{t('Could not save action mode settings.')}</p>}
-    {actionModes.map((mode) => <ModeCard key={mode} mode={mode} state={value} bridge={bridge} update={update} toggle={toggle} />)}
+    {actionModes.map((mode) => <div key={mode}>
+      {mode === 'browser-tab' && <AinsepSettings />}
+      <ModeCard mode={mode} state={value} bridge={bridge} update={update} toggle={toggle} />
+    </div>)}
     <RoutePreview bridge={bridge} />
   </div>;
 }
