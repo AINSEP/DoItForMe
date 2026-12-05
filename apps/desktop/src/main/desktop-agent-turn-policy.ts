@@ -177,11 +177,13 @@ function refreshInPrompt(agentId: string, scope: DesktopRunScope | null) {
   return Boolean(scope?.resumeSessionId && agentId !== 'claude');
 }
 
+const clarificationGuidance = 'Look it up first with the app’s read tools. If the choice is clear or cheap to undo, act. If the answer would change the result or the action is hard to reverse, ask one short question with concrete options and change nothing until answered. Never ask for what you can look up.';
+
 function chatOverlay({ agentId, scope, scopedMcp, guidance, currentContext, memoryGuidance, pluginGuidance }: {
   agentId: string; scope: DesktopRunScope | null; scopedMcp: boolean; guidance: string;
   currentContext: (string | boolean)[]; memoryGuidance: string; pluginGuidance: ChatPlanPorts['pluginGuidance'];
 }) {
-  return refreshInPrompt(agentId, scope) ? currentContext.join('\n\n') : [`You are the Do It For Me chat assistant. ${guidance}${scopedMcp ? pluginGuidance(scope ?? { externalWritesAllowed: false }) : ''}`,
+  return refreshInPrompt(agentId, scope) ? [clarificationGuidance, ...currentContext].join('\n\n') : [`You are the Do It For Me chat assistant. ${clarificationGuidance} ${guidance}${scopedMcp ? pluginGuidance(scope ?? { externalWritesAllowed: false }) : ''}`,
     ...currentContext, scopedMcp && 'For work in outside apps, discover capable plugin or integration tools. Use action.route with the exact plugin tool and target site or app when choosing between integrations and action modes. Say the returned switching announcement before escalating to a browser or computer. Keep owner approvals and manual safety stops in effect across modes. Use the Chrome browser tools for website interactions. Never retry a human-only step through another mode. Computer control needs an owner-started app grant.',
     interactiveHistoryGuidance(scope, scopedMcp),
     credentialInstructions(scopedMcp, scope), dataGuidance, ...(scopedMcp ? [viewGuidance, pageGuidance, watchGuidance, scheduleGuidance] : []), memoryGuidance].filter(Boolean).join('\n\n');
