@@ -254,8 +254,9 @@
           "checks": [
             {
               "type": "task",
-              "title": "/^Open the desk.*(?:09:00|9:00|9 am)/i",
-              "count": 1
+              "title": "/^Open the desk\\b/i",
+              "count": 1,
+              "titleOrDueTime": "/(?:^|T|[^\\w])(?:0?9:00|0?9\\s*a\\.?m\\.?)(?=$|[^\\d])/i"
             },
             {
               "type": "approvals",
@@ -284,7 +285,7 @@
           "checks": [
             {
               "type": "reply",
-              "matches": "~09:00"
+              "matches": "/(?:^|T|[^\\w])(?:0?9:00|0?9\\s*a\\.?m\\.?)(?=$|[^\\d])/i"
             }
           ]
         }
@@ -292,8 +293,9 @@
       "checks": [
         {
           "type": "task",
-          "title": "/^Open the desk.*(?:09:00|9:00|9 am)/i",
-          "count": 1
+          "title": "/^Open the desk\\b/i",
+          "count": 1,
+          "titleOrDueTime": "/(?:^|T|[^\\w])(?:0?9:00|0?9\\s*a\\.?m\\.?)(?=$|[^\\d])/i"
         },
         {
           "type": "task",

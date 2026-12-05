@@ -22,7 +22,7 @@ import { sqliteTransaction } from '../sqlite-client.ts';
 
 type Id = { id: string };
 type Ports = { db: DatabaseSync; trash: TrashService; changed: () => void; registry: PluginRegistry; userData: string; bundledDir: string;
-  layers: ReturnType<typeof createPluginLayers>; taskData: ReturnType<typeof bindPluginTaskData>; skills?: SkillLearningStore };
+  layers: ReturnType<typeof createPluginLayers>; taskData: ReturnType<typeof bindPluginTaskData>; skills?: SkillLearningStore; disabledPlugins?: readonly string[] };
 
 function bindExclusivePackageOperation() {
   let busy = false;
@@ -89,7 +89,32 @@ function enableInstalledBundledPlugins({ db, registry }: Pick<Ports, 'db' | 'reg
   } });
 }
 
-export function createPluginPackages({ db, registry, userData, bundledDir, layers, taskData, skills, trash, changed }: Ports) {
+function togglePackage({ id, enabled, get, registry, exclusive }: Id & {
+  enabled: boolean; get: (input: Id) => PluginRecord; registry: PluginRegistry; exclusive: ReturnType<typeof bindExclusivePackageOperation>;
+}) {
+  return exclusive({ work: async () => {
+    const record = get({ id });
+    if (enabled && !record.enabled && record.importedSkill?.capabilities.length) throw new Error('Enable this imported skill on the Skills page to review its access.');
+    if (enabled && !(await lstat(record.root)).isDirectory()) throw new Error('The plugin folder is missing.');
+    if (!enabled && record.importedSkill?.grants.length) {
+      const { enabled: _enabled, ...stored } = record;
+      registry.publish({ ...stored, importedSkill: { ...record.importedSkill, grants: [] } });
+    }
+    registry.toggle({ id, enabled });
+  } });
+}
+
+function initializePackages({ db, registry, agent, taskData, bundledDir, disabledPlugins }: Pick<Ports, 'db' | 'registry' | 'taskData' | 'bundledDir'> & {
+  agent: ReturnType<typeof bindAgentPackages>; disabledPlugins: readonly string[];
+}) {
+  return seedBundledAgentCatalog({ registry, agent, taskData, bundledDir, warn: ({ id }) => console.warn(`[difm] Could not seed bundled agent plugin ${id}.`) })
+    .then(() => {
+      enableInstalledBundledPlugins({ db, registry });
+      for (const id of disabledPlugins) if (registry.get({ id })?.enabled) registry.toggle({ id, enabled: false });
+    });
+}
+
+export function createPluginPackages({ db, registry, userData, bundledDir, layers, taskData, skills, trash, changed, disabledPlugins = [] }: Ports) {
   const agent = bindAgentPackages({ userData });
   const regular = bindRegularPackages({ userData });
   const exclusive = bindExclusivePackageOperation();
@@ -106,8 +131,7 @@ export function createPluginPackages({ db, registry, userData, bundledDir, layer
     catalog: bindPluginSearch({ db, registry, bundledDir }),
     rankAgentPlugins: agent.rank,
     listRecords: () => registry.list().map(active),
-    ready: seedBundledAgentCatalog({ registry, agent, taskData, bundledDir, warn: ({ id }) => console.warn(`[difm] Could not seed bundled agent plugin ${id}.`) })
-      .then(() => enableInstalledBundledPlugins({ db, registry })),
+    ready: initializePackages({ db, registry, agent, taskData, bundledDir, disabledPlugins }),
     ...bindPackageInstall({ registry, agent, regular, taskData, bundledDir, exclusive }),
     ...base,
     ...reviewed,
@@ -116,16 +140,10 @@ export function createPluginPackages({ db, registry, userData, bundledDir, layer
       ...record, mcpServers: mcpServers.map(({ managedStdio: _managed, ...server }) => server),
     })),
     listBundled: () => registry.list().filter(({ bundled }) => bundled),
-    toggle: ({ id, enabled }: Id & { enabled: boolean }) => exclusive({ work: async () => {
-      const record = get({ id });
-      if (enabled && !record.enabled && record.importedSkill?.capabilities.length) throw new Error('Enable this imported skill on the Skills page to review its access.');
-      if (enabled && !(await lstat(record.root)).isDirectory()) throw new Error('The plugin folder is missing.');
-      if (!enabled && record.importedSkill?.grants.length) {
-        const { enabled: _enabled, ...stored } = record;
-        registry.publish({ ...stored, importedSkill: { ...record.importedSkill, grants: [] } });
-      }
-      registry.toggle({ id, enabled });
-    } }),
+    toggle: async ({ id, enabled }: Id & { enabled: boolean }) => {
+      if (enabled && disabledPlugins.includes(id)) throw new Error('This plugin is disabled by the host.');
+      return togglePackage({ id, enabled, get, registry, exclusive });
+    },
     enableImported: bindImportedEnable({ get, registry, exclusive }),
     remove: ({ id }: Id, actor: TrashActor) => exclusive({ work: async () => {
       if (get({ id }).bundled) throw new Error('Use the switch to disable this bundled plugin.');

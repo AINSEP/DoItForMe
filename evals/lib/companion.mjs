@@ -33,6 +33,7 @@ export async function openCompanion({ repo, profile, dataDir, origin }) {
       '--password-store=basic', '--use-mock-keychain', '--enable-logging', `--log-file=${path.join(profile, 'chromium.log')}`],
   });
   try {
+    await context.route(/^https?:/iu, (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker', { timeout: 15_000 });
     const extensionId = new URL(worker.url()).hostname;
     const extensionOrigin = await registerHost({ bundle, profile, dataDir, extensionId });

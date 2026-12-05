@@ -33,7 +33,7 @@ async function closeServer({ server }: { server: Server }) {
 }
 
 type HostOverrides = Pick<Parameters<typeof startServices>[0],
-  'calendarProvider' | 'observeEvalEvent' | 'feedReader' | 'computerProvider' | 'computerControls' | 'transcriptionFixture'>;
+  'calendarProvider' | 'observeEvalEvent' | 'feedReader' | 'computerProvider' | 'computerControls' | 'transcriptionFixture' | 'evalBrowser'>;
 
 async function startWebHost({ appRoot, origin, port, userData, version, env, ...overrides }: HostOverrides & {
   appRoot: string; origin: URL; port: number; userData: string; version: string; env: NodeJS.ProcessEnv;
@@ -42,7 +42,9 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, ...
   const url = origin.href;
   const ipc = createIpcAdapter({ url });
   const clients = createBrowserClients({ url, protocol: access.protocol });
-  const browser = createBrowserPorts({ ipc, clients });
+  const browser = createBrowserPorts({ ipc, clients }, overrides.evalBrowser ? { openUrl: async () => {
+    throw new Error('Opening an external browser is disabled in this eval host.');
+  } } : undefined);
   const renderer = await createWebRenderer({ appRoot, userData, token: access.token, port: String(port) });
   let services: Awaited<ReturnType<typeof startServices>> | undefined;
   let resolveReady!: (ready: boolean) => void;
@@ -65,6 +67,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, ...
       publishChange: clients.broadcast,
       publishInventory: ({ agents }) => clients.broadcast({ channel: CHAT_CHANNELS.inventoryChanged, args: [agents] }),
     });
+    if (overrides.evalBrowser) console.info('[difm] Eval browser isolation active');
     resolveReady(true);
     return { close };
   } catch (error) {
@@ -112,7 +115,7 @@ export async function runBrowserHost({ env, appRoot, ...overrides }: HostOverrid
     lease.ready({ port });
     handleShutdown(host);
     console.info(`DIFM browser listening at ${origin.href} (PID ${process.pid})`);
-    openBrowser({ url: origin.href, env });
+    if (!overrides.evalBrowser) openBrowser({ url: origin.href, env });
   } catch (error) {
     if (error instanceof ProfileInUse && error.record.app === 'Browser' && error.record.port > 0) {
       const url = `http://localhost:${error.record.port}/`;

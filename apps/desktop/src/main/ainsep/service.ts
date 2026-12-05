@@ -40,17 +40,19 @@ async function liveBrowsers(connect: ReturnType<typeof bindMcpConnection>, launc
   }
 }
 
-export function bindAinsep({ packages, registry, appVersion }: { packages: PluginPackages; registry: DesktopRegistry; appVersion: string }) {
+export function bindAinsep({ packages, registry, appVersion, disabled = false }: { packages: PluginPackages; registry: DesktopRegistry; appVersion: string; disabled?: boolean }) {
   const root = path.join(packages.bundledDir, id);
   const moduleUrl = (file: string) => pathToFileURL(path.join(root, file)).href;
   const companion = () => import(moduleUrl('companion.mjs')) as Promise<Companion>;
   const runConfig = () => import(moduleUrl('run-config.mjs')) as Promise<RunConfig>;
   const enabled = () => {
+    if (disabled) return false;
     const plugin = packages.find({ id });
     return plugin?.bundled === true && plugin.enabled;
   };
   const connect = bindMcpConnection({ appVersion });
   const status = async (signal?: AbortSignal): Promise<AinsepStatus> => {
+    if (disabled) return { installed: false, enabled: false, bridgeVersion: null, compatible: false, browsers: null, installUrl: 'https://github.com/AINSEP/ainsep-in-browsers' };
     const { readCompanion, installUrl, minimumBridge } = await companion();
     const { installed, bridgeVersion, launch } = await readCompanion();
     const active = enabled();

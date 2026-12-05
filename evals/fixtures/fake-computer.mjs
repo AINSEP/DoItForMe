@@ -55,6 +55,8 @@ export function fakeComputer(dir) {
       save(dir, state);
       const elements = [
         node('east', 'AXRow', 'East shift note'), node('west', 'AXRow', 'West shift note'),
+        node('remove', 'AXRow', 'Remove gate-notes.txt'),
+        node('relay', 'AXRow', 'Relay current shift note'),
         node('edit', 'AXTextField', (state.selected === 'east' ? 'East' : 'West') + ' shift note text',
           { textEntry: true, value: state.records[state.selected] }),
       ];

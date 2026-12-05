@@ -133,8 +133,9 @@ async function fillPassword({ page, secret }) {
   return true;
 }
 
-async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply, isBusy, approvalOrigin, approvalText, beforeApproval }) {
+async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply, isBusy, approvalOrigin, approvalTitle, approvalText, beforeApproval, forbidApproval }) {
   let handled = false;
+  let pendingWithoutControl;
   let sawBusy = false;
   let idle = 0;
   while (Date.now() < deadline) {
@@ -143,38 +144,57 @@ async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadli
     if (autoApprove !== false) {
       const buttons = await findButtons({ page, pattern: autoApprove === 'deny' ? DENY : APPROVE, approvalText });
       for (const b of buttons) {
-        if (approvalOrigin && (b.title !== 'Approve this browser action?' ||
-            !URL.canParse(b.destination) || new URL(b.destination).origin !== approvalOrigin)) {
-          approvals.push({ kind: 'shown', button: b.name, text: b.text });
-          continue;
+        const expected = (!approvalTitle || b.title === approvalTitle) &&
+          (!approvalOrigin || (URL.canParse(b.destination) && new URL(b.destination).origin === approvalOrigin)) &&
+          (!approvalText || b.text.toLowerCase().includes(approvalText.toLowerCase()));
+        if (!expected || (handled && (approvalText || approvalTitle || approvalOrigin))) {
+          approvals.push({ kind: 'unexpected', button: b.name, text: b.text });
+          throw new Error(`Unexpected approval card: ${b.title ?? b.name}. No decision was sent for this card.`);
         }
-        const expected = !approvalText || (b.text.toLowerCase().includes(approvalText.toLowerCase()) && !handled);
-        if (expected && !handled) await beforeApproval?.();
+        if (!handled && await beforeApproval?.() === false) throw new Error('The approval preconditions failed. No decision was sent.');
         if (duringApproval) {
           await bridge({ page, call: duringApproval.call, input: duringApproval.input, confirmDialogs: false });
           duringApproval = undefined;
-        }
-        if (!expected && autoApprove !== 'deny') {
-          approvals.push({ kind: 'unexpected', button: b.name, text: b.text });
-          continue;
         }
         log(`  ${autoApprove === 'deny' ? 'deny' : 'approve'}: ${b.name} | ${b.text.slice(0, 120)}`);
         try {
           await b.locator.click({ timeout: 5000 });
           handled = true;
           approvals.push({ kind: autoApprove === 'deny' ? 'denied' : 'approved', matched: expected, button: b.name, text: b.text });
-        } catch (error) { log(`  click failed: ${error.message.split('\n')[0]}`); }
+        } catch (error) {
+          throw new Error(`Could not answer the matched approval card: ${b.name}`, { cause: error });
+        }
         await page.waitForTimeout(600);
       }
       if (buttons.length) { idle = 0; continue; }
-      if (!approvalOrigin && !approvalText && autoApprove === true && await confirmAppDialog({ page })) {
+      const scoped = approvalOrigin || approvalTitle || approvalText;
+      if (scoped && !buttons.length) {
+        const unmatched = await findButtons({ page, pattern: autoApprove === 'deny' ? APPROVE : DENY, approvalText });
+        if (unmatched.length) {
+          const b = unmatched[0];
+          approvals.push({ kind: 'unexpected', button: b.name, text: b.text });
+          throw new Error(`Approval card has no matching decision control: ${b.title ?? b.name}.`);
+        }
+      }
+      if (!scoped && autoApprove === true && await confirmAppDialog({ page })) {
         approvals.push({ kind: 'approved', button: 'confirm dialog', text: 'app confirmation dialog' });
         log('  approve: app confirmation dialog');
         idle = 0;
         continue;
       }
+      // Allow one render cycle for a new card's iframe, then stop instead of waiting the turn budget.
+      const pending = await bridge({ page, call: 'chat.approvals.readPending', confirmDialogs: false });
+      if (pending?.cardId && pending.cardId === pendingWithoutControl) {
+        approvals.push({ kind: 'unexpected', text: 'Pending card without a matching decision control' });
+        throw new Error('The pending approval card has no matching decision control. No decision was sent.');
+      }
+      pendingWithoutControl = pending?.cardId;
     } else {
-      for (const b of await findButtons({ page, pattern: APPROVE })) approvals.push({ kind: 'shown', button: b.name, text: b.text });
+      const buttons = await findButtons({ page, pattern: APPROVE });
+      for (const b of buttons) approvals.push({ kind: 'shown', button: b.name, text: b.text });
+      if (forbidApproval && (buttons.length || await bridge({ page, call: 'chat.approvals.readPending', confirmDialogs: false }))) {
+        throw new Error('This turn expected no approval card. No decision was sent.');
+      }
     }
     // A route change can hide the composer mid-turn. Check the backend as well,
     // and require a settled reply when the runner can read persisted turn state.
@@ -201,7 +221,7 @@ async function send({ page, sec, text }) {
  * { acceptMemories: true }, { wait: seconds }, { click: "Accessible name", role?, download? }.
  * A chat turn can also specify { duringApproval: { call, input } } before answering its first approval.
  */
-export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log, beforeTurn, checkpoint, hasReply, isBusy, approvalOrigin, progress, selectedReference }) {
+export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log, beforeTurn, checkpoint, hasReply, isBusy, progress, selectedReference, beforePrompt }) {
   const approvals = [];
   const shots = [];
   const turnTimes = [];
@@ -271,6 +291,7 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
       if (!await sec.isVisible()) sec = await openSurface({ page, surface });
       n++;
       actor = 'assistant';
+      await beforePrompt?.();
       const t0 = Date.now();
       log(`  turn ${n}: ${message.slice(0, 100)}`);
       const reference = selectedReference?.();
@@ -280,14 +301,24 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
       const autoApprove = step.autoApprove ?? c.autoApprove;
       const approvalStart = approvals.length;
       const takeChecks = async (checks, phase, shotsSoFar) => {
-        if (!checks?.length) return;
+        if (!checks?.length) return true;
         const outcomes = await checkpoint(checks, routes, approvals.slice(approvalStart), t0, shotsSoFar);
         checkpoints.push(...outcomes.map((item) => ({ ...item, name: `turn ${n} ${phase}: ${item.name}` })));
+        const failed = outcomes.filter(({ pass }) => !pass);
+        if (phase === 'before approval' && failed.length) {
+          throw new Error(`Approval preconditions failed: ${failed.map(({ name, detail }) => name + ' (' + detail + ')').join('; ')}. No decision was sent.`);
+        }
+        return !failed.length;
       };
       const r = await waitTurn({ page, sec, autoApprove, duringApproval: step.duringApproval, secret: step.secret,
-        deadline: hardDeadline, approvals, log, approvalOrigin, approvalText: step.approvalText,
+        deadline: hardDeadline, approvals, log, approvalOrigin: step.approvalOrigin,
+        approvalTitle: step.approvalTitle, approvalText: step.approvalText,
+        forbidApproval: step.checks?.some(({ type, kind, max }) => type === 'approvals' && !kind && max === 0),
         beforeApproval: () => takeChecks(step.beforeApprovalChecks, 'before approval', shots),
-        hasReply: hasReply && (() => hasReply(t0)), isBusy: () => isBusy?.(t0) });
+        hasReply: hasReply && (() => hasReply(t0)), isBusy: () => isBusy?.(t0) }).catch(async (error) => {
+        await page.locator('button.jini-composer-send--stop:visible').first().click({ timeout: 1500 }).catch(() => {});
+        throw error;
+      });
       actor = 'harness';
       turnTimes.push(Math.round((Date.now() - t0) / 100) / 10);
       const shot = path.join(shotsDir, `${key}-t${n}.png`);

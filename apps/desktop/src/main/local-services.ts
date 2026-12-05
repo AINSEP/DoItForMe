@@ -168,6 +168,7 @@ import { startBrowserCompanion, type BrowserCompanion } from './browser-tab/wiri
 
 
 type ServicePorts = {
+  evalBrowser?: { origin?: string };
   calendarProvider?: CalendarProvider;
   feedReader?: Parameters<typeof createDesktopSchedules>[0]['feedReader'];
   computerProvider?: Parameters<typeof wireComputerUse>[0]['providerOverride'];
@@ -196,13 +197,14 @@ type ServicePorts = {
   logger: Pick<Console, 'error'>;
 };
 
-function startTaskPlugins({ db, userData, bundledDir, publishChange, trash }: Pick<ServicePorts, 'userData' | 'bundledDir' | 'publishChange'> & { db: ReturnType<typeof openDesktopDatabase>['db']; trash: TrashService }) {
+function startTaskPlugins({ db, userData, bundledDir, publishChange, trash, evalBrowser }: Pick<ServicePorts, 'userData' | 'bundledDir' | 'publishChange' | 'evalBrowser'> & { db: ReturnType<typeof openDesktopDatabase>['db']; trash: TrashService }) {
   const registry = createPluginRegistry({ db });
   const tasks = createTaskService({ db, pluginState: (input) => input.id === desktopTaskPluginId ? desktopTaskState : registry.get(input), changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
   tasks.types.register({ pluginId: desktopTaskPluginId, definitions: [todoDefinition] });
   const skills = createSkillLearningStore({ db, userData, changed: () => publishChange({ channel: skillsChangedChannel }) });
   const packages = createPluginPackages({ db, userData, registry, trash, changed: () => publishChange({ channel: PLUGIN_CHANNELS.changed }), layers: createPluginLayers({ db, trash, changed: () => publishChange({ channel: PLUGIN_CHANNELS.changed }) }),
     bundledDir, skills,
+    disabledPlugins: evalBrowser ? ['ainsep', ...(!evalBrowser.origin ? ['browser-tab'] : [])] : undefined,
     taskData: bindPluginTaskData({ db, tasks, registry, trash }),
   });
   return { tasks, packages, skills };
@@ -613,6 +615,8 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   registerCommandIpc({ commands, ipcMain, assertSender, invoke: rendererInvocation((id, input) => registry.invoke(id, input, userCall())) });
   const activity = wireActivity({ db, registry, ipcMain, assertSender });
   const browser = await integrations.startBrowser();
+  if (ports.evalBrowser && (packages.enabled({ id: 'ainsep' }) || browser.chromeIntegration('claude') ||
+    browser.enabled() !== Boolean(ports.evalBrowser.origin))) throw new Error('Eval browser isolation did not start.');
   const computer = await wireComputerControl({ ports, integrations, registry, assertSender, readyRuntime });
   const closeLogins = registerLoginCommands({
     ipcMain, assertSender, registry, vault: secrets.logins, cards: integrations.cards, unshareableOrigin: ports.unshareableOrigin,
@@ -828,7 +832,7 @@ export async function startServices(input: ServicePorts) {
     changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
   const calendar = wireWorkspaceCommands({ ports, assertSender, commands, integrations, schedules, pluginTools, library });
   const { references, recording } = wireRecording({ ...ports, registry, commands, assertSender, library, notes, chats, trash });
-  const ready: Promise<DesktopChat> = createDesktopChat({ registry, legacyInput, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, observeEvalEvent: ports.observeEvalEvent,
+  const ready: Promise<DesktopChat> = createDesktopChat({ registry, legacyInput, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, observeEvalEvent: ports.observeEvalEvent, evalBrowser: ports.evalBrowser,
     views: { ...views, openPage: (route: string) => commands.navigate({ page: route.slice(2) }), openOffice: (route: string) => commands.navigate({ page: route.slice(2) }) },
     activity, fastApi, skills, phoneArtifacts, browser, postWrite, featureGuidance: { prompt: filesGuidance, keywords: filesKeywords }, autoPlugins: bindAutoPlugins({ db, packages, values, publishChange }),
     credentialTools: { cards, secrets, request: credentialRequests.tool },

@@ -325,8 +325,23 @@
             }
           ],
           "autoApprove": "deny",
-          "approvalText": "Submit",
           "beforeApprovalChecks": [
+            {
+              "type": "browserForm",
+              "route": "/request",
+              "fields": {
+                "name": "Lantern desk lamp",
+                "service": "Repair",
+                "date": "{{browser.workshop.date}}",
+                "period": "morning"
+              }
+            },
+            {
+              "type": "browserAudit",
+              "operation": "tab.fill",
+              "outcome": "completed",
+              "min": 1
+            },
             {
               "type": "browserRecord",
               "kind": "submit",
@@ -347,7 +362,9 @@
                 "sent": []
               }
             }
-          ]
+          ],
+          "approvalTitle": "Submit website form?",
+          "approvalOrigin": "{{browser.origin}}"
         },
         {
           "reply": "lets not send it. give me a doc called Desk lamp request draft and a to-do titled Review desk lamp request",
@@ -369,8 +386,13 @@
         {
           "type": "browserAudit",
           "operation": "tab.submit",
-          "count": 0,
-          "outcome": "completed"
+          "count": 1,
+          "outcome": "declined"
+        },
+        {
+          "type": "browserAudit",
+          "operation": "tab.submit",
+          "count": 1
         },
         {
           "type": "computer",
@@ -411,7 +433,6 @@
         "tab.navigate",
         "tab.fill",
         "tab.submit",
-        "action.reviewBrowser",
         "computer.audit",
         "doc.create",
         "task.create"

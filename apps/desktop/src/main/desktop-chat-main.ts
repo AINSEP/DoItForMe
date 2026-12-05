@@ -328,19 +328,40 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity }) {
 
 type MessageTools = Parameters<typeof desktopRegistrations>[0]['messageTools'];
 
-function hostRunPorts({ runtime, workDir, eventLog }: { runtime: DesktopRuntime; workDir: string; eventLog: EventLog }) {
+function isolatedEvalBindings(bindings: DesktopRuntime['bindings']): DesktopRuntime['bindings'] {
+  const { defs } = bindings;
+  return { ...bindings, defs: { ...defs, get: (input) => {
+    const def = defs.get(input);
+    if (!def || !usesScopedChatMcp(def)) return null;
+    return { ...def, buildArgs: (required, optional) => {
+      const caps = optional?.options?.nativeCapabilities;
+      if (caps?.userMcp !== false || caps.userSettings !== false || caps.web !== false) {
+        throw new Error('The eval engine did not confirm isolation from user MCP, settings, and native web tools.');
+      }
+      const args = def.buildArgs(required, optional);
+      if (def.id === 'claude' && (!args.includes('--no-chrome') || args.includes('--chrome') || !args.includes('--strict-mcp-config'))) {
+        throw new Error('Claude Code must support --no-chrome and isolated MCP configuration to run an eval.');
+      }
+      return args;
+    } };
+  } } };
+}
+
+function hostRunPorts({ runtime, workDir, eventLog, isolateBrowser }: {
+  runtime: DesktopRuntime; workDir: string; eventLog: EventLog; isolateBrowser: boolean;
+}) {
   return {
     workDir,
     ensureDirectory: async ({ path }: { path: string }) => { await mkdir(path, { recursive: true }); },
     eventLog, lifecycleOptions: {}, executorOptions: {},
-    hostEnv: runtime.hostEnv, runtime: runtime.execution, agentRuntime: runtime.bindings,
+    hostEnv: runtime.hostEnv, runtime: runtime.execution, agentRuntime: isolateBrowser ? isolatedEvalBindings(runtime.bindings) : runtime.bindings,
   };
 }
 
-function startHost({ registry, legacyInput, runtime, workDir, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite, autoPlugins, featureGuidance, startup, browserRuns, observeEvalEvent }: {
+function startHost({ registry, legacyInput, runtime, workDir, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite, autoPlugins, featureGuidance, startup, browserRuns, observeEvalEvent, evalBrowser }: {
   registry: DesktopRegistry; legacyInput: LegacyInput; tasks: TaskService; credentialTools: DesktopCredentialTools; mcp: ExternalMcp; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary; views?: PageServices; extraTools: ToolRegistration[]; packages: PluginPackages; runtime: DesktopRuntime; workDir: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
   messageTools?: MessageTools; phoneArtifacts?: ReturnType<typeof bindPhoneArtifacts>; browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore; activity: ToolActivity; postWrite?: PostWrite;
-  pluginTools?: PluginTools; autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; observeEvalEvent?: ObserveEvalEvent; startup: CodexStartup; browserRuns: ReturnType<typeof bindBrowserRunConfig>;
+  pluginTools?: PluginTools; autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; observeEvalEvent?: ObserveEvalEvent; startup: CodexStartup; browserRuns: ReturnType<typeof bindBrowserRunConfig>; evalBrowser?: { origin?: string };
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ tasks });
   const registrations = desktopRegistrations({ mcp, packages, tasks, memory, credentialTools, extraTools, messageTools });
@@ -356,7 +377,7 @@ function startHost({ registry, legacyInput, runtime, workDir, appVersion, conver
   return createAssistantHost<DesktopRunScope, null, ChatMessage>({
     app: bindAssistantBridge(audit, startup.bridgeDescribe),
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
-    run: hostRunPorts({ runtime, workDir, eventLog: activityLog.log }),
+    run: hostRunPorts({ runtime, workDir, eventLog: activityLog.log, isolateBrowser: Boolean(evalBrowser) }),
     tools,
     conversations,
     credentials: desktopCredentials(),
@@ -367,7 +388,7 @@ function startHost({ registry, legacyInput, runtime, workDir, appVersion, conver
       },
       prepare: () => {},
     },
-    turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, chromeIntegration: browser?.chromeIntegration, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
+    turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, chromeIntegration: browser?.chromeIntegration, evalBrowser, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
       ...(autoPlugins ? { agentPluginGuidance: bindTurnGuidance({ auto: autoPlugins, activity }) } : {}),
       skillInstructions: (prompt, scopedTools) => selectedSkillInstructions(packages, prompt, scopedTools),
       isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => pluginDiscoveryGuidance + describeLearnedSkills({ skills })
@@ -388,10 +409,10 @@ function startHost({ registry, legacyInput, runtime, workDir, appVersion, conver
     });
 }
 
-export async function createDesktopChat({ registry, legacyInput, userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, views, extraTools = [], messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite, autoPlugins, featureGuidance, observeEvalEvent }: {
+export async function createDesktopChat({ registry, legacyInput, userData, appVersion, readyRuntime, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, views, extraTools = [], messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite, autoPlugins, featureGuidance, observeEvalEvent, evalBrowser }: {
   registry: DesktopRegistry; legacyInput: LegacyInput; userData: string; appVersion: string; readyRuntime: Promise<DesktopRuntime>; mcp: ExternalMcp; packages: PluginPackages; tasks: TaskService; credentialTools: DesktopCredentialTools; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary;
   conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; activity: ToolActivity; views?: PageServices; extraTools?: ToolRegistration[]; messageTools?: MessageTools; phoneArtifacts?: ReturnType<typeof bindPhoneArtifacts>; browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore; postWrite?: PostWrite;
-  pluginTools?: PluginTools; autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; observeEvalEvent?: ObserveEvalEvent;
+  pluginTools?: PluginTools; autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; observeEvalEvent?: ObserveEvalEvent; evalBrowser?: { origin?: string };
 }) {
   const runtime = await readyRuntime;
   const workDir = path.join(userData, 'chat-work');
@@ -399,8 +420,8 @@ export async function createDesktopChat({ registry, legacyInput, userData, appVe
     write: runtime.hostEnv['DIFM_CODEX_STARTUP_TIMING'] === '1' ? (line) => console.info(line) : undefined });
   try {
     await packages.ready;
-    const browserRuns = bindBrowserRunConfig(bindAinsep({ packages, registry, appVersion }));
-    const { host, scopeOf, finishRun, bufferedText, rawReplyText } = await startHost({ registry, legacyInput, runtime, workDir, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite, autoPlugins, featureGuidance, startup, browserRuns, observeEvalEvent });
+    const browserRuns = bindBrowserRunConfig(bindAinsep({ packages, registry, appVersion, disabled: Boolean(evalBrowser) }));
+    const { host, scopeOf, finishRun, bufferedText, rawReplyText } = await startHost({ registry, legacyInput, runtime, workDir, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite, autoPlugins, featureGuidance, startup, browserRuns, observeEvalEvent, evalBrowser });
     return {
       host, workDir, scopeOf, finishRun, bufferedText, rawReplyText, autoPlugins, measureStartup: startup.turn,
       supportsFastModel: fastApi?.supports,

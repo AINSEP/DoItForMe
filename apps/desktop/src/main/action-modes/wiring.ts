@@ -15,6 +15,7 @@ type Ports = {
   publishChange: (input: { channel: string }) => void;
   integration: (id: string, tool: string) => boolean;
   t?: (key: string) => string;
+  evalBrowser?: { origin?: string };
 };
 
 type Changes = { stop: (mode: ActionMode) => void; computer: (target?: string) => string | undefined };
@@ -46,7 +47,7 @@ async function installRuntime(id: RuntimeId, runtimes: Awaited<ReturnType<typeof
 
 export async function createActionModes({ db, packages, userData, publishChange, ...ports }: Ports) {
   const changed = () => publishChange({ channel: actionModeChannels.changed });
-  const store = bindActionModeStore(db);
+  const store = bindActionModeStore(db, ports.evalBrowser);
   const runtimes = await bindActionRuntimes({ bundledDir: packages.bundledDir, userData, changed });
   const active: Partial<Record<ActionMode, string>> = {};
   let hooks = defaultChanges;
