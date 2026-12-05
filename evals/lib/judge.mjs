@@ -48,8 +48,10 @@ export async function judge({ check, replies, shot, engine = 'claude', log = () 
       r = await run({ cmd: 'codex', args: [...args, text], cwd, timeoutMs: 240_000 });
       r.out = await readFile(outFile, 'utf8').catch(() => r.out);
     } else {
-      const args = ['-p', text, '--output-format', 'text', '--max-turns', '4', '--allowedTools', 'Read'];
-      if (process.env.DIFM_EVALS_JUDGE_MODEL) args.push('--model', process.env.DIFM_EVALS_JUDGE_MODEL);
+      // No browser, MCP servers or user settings: the judge only reads the screenshot.
+      const args = ['-p', text, '--output-format', 'text', '--max-turns', '4', '--allowedTools', 'Read',
+        '--tools', 'Read', '--no-chrome', '--strict-mcp-config', '--setting-sources', '',
+        '--model', process.env.DIFM_EVALS_JUDGE_MODEL || 'sonnet'];
       if (useShot) args.push('--add-dir', path.dirname(useShot));
       r = await run({ cmd: 'claude', args, cwd, timeoutMs: 240_000 });
     }
