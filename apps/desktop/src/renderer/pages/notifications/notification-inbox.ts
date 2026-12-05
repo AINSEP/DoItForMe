@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { NotificationInbox, NotificationsBridge } from '../../../contracts/notifications.ts';
 import { taskError } from '../tasks/task-query.ts';
+import { externalLink } from '../../../contracts/external-link.ts';
 import { notificationHash } from './notification-location.ts';
 
 function subscribeInbox({ bridge, update, report, setOpen }: {
@@ -19,7 +20,9 @@ function subscribeInbox({ bridge, update, report, setOpen }: {
         else if (action.target.kind === 'inbox') setOpen(true);
         else {
           setOpen(false);
-          window.location.hash = notificationHash({ target: action.target });
+          const post = action.postUrl && externalLink(action.postUrl);
+          if (post) window.open(post.href, '_blank', 'noopener,noreferrer');
+          else window.location.hash = notificationHash({ target: action.target });
         }
         void bridge.request({ action: 'acknowledge', token: action.token }).catch((error: unknown) => report(taskError({ error })));
       }

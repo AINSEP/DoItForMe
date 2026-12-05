@@ -10,13 +10,15 @@ import { createNodeOutboxScheduler } from '@jini-ai/infra/events/outbox';
 import { createSystemClock } from '@jini-ai/platform/system';
 import { z } from 'zod';
 import { notificationChannel, notificationRequest, testNotificationInput, type DesktopNotification, type DesktopNotificationPreferences,
-  type NotificationOpen } from '../contracts/notifications.ts';
+  type NotificationPermission, type NotificationOpen } from '../contracts/notifications.ts';
+import { externalLink } from '../contracts/external-link.ts';
 import { bindDesktopNotificationChannel, type NativeNotificationPorts } from './desktop-notification-adapter.ts';
 import { bindNotificationSources } from './notification-sources.ts';
 import { drainNotificationChannels, routeNotification, type SupplementalNotificationChannel } from './notification-channel-registration.ts';
 import { migrateDesktopNotificationSources } from './notifications-migration.ts';
 
 const channel = 'desktop';
+// Turn banners on for fresh profiles without overriding saved opt-outs or OS permission.
 const defaults: DesktopNotificationPreferences = {
   triggers: { 'task-waiting': true, 'task-done': true, 'task-failed': true, 'schedule-finished': true, 'approval-expiring': true },
   quietHours: null,
@@ -59,19 +61,37 @@ function bindNotificationPump({ service, sources, now, changed, extra }: {
   };
 }
 
-function bindNativeOpen({ service, changed, focus, isClosed, now }: {
-  service: Service; changed: () => void; focus: () => void; isClosed: () => boolean; now: () => number;
+function watchPostLink(event: DesktopNotification, postIndex?: number) {
+  const posts = event.watchPosts ?? [];
+  const url = postIndex === undefined ? posts.find((post) => post.url)?.url : posts[postIndex]?.url;
+  const link = url ? externalLink(url) : undefined;
+  if (postIndex !== undefined && !link) throw new Error('This notification has no link for that post.');
+  return link;
+}
+
+function bindNativeOpen({ service, changed, focus, isClosed, now, openPost }: {
+  service: Service; changed: () => void; focus: () => void; isClosed: () => boolean; now: () => number; openPost?: (url: string) => Promise<void>;
 }) {
   let current: NotificationOpen | null = null;
   let last: { deliveryId: string; at: number } | undefined;
-  const request = (action: { target: DesktopNotification['target'] } | { dismiss: true }) => {
+  const request = (action: { target: DesktopNotification['target']; postUrl?: string } | { dismiss: true }) => {
     current = { token: randomUUID(), ...action };
     changed();
+  };
+  const show = (event: DesktopNotification, postIndex?: number) => {
+    const post = watchPostLink(event, postIndex);
+    if (post && openPost) {
+      changed();
+      void openPost(post.href).catch(() => { focus(); request({ target: event.target }); });
+      return;
+    }
+    focus();
+    request({ target: event.target, ...(post ? { postUrl: post.href } : {}) });
   };
   return {
     current: () => current,
     setOpen: (open: boolean) => request(open ? { target: { kind: 'inbox' } } : { dismiss: true }),
-    openTarget: (target: DesktopNotification['target']) => request({ target }),
+    openTarget: show,
     acknowledge: ({ token }: { token: string }) => { if (current?.token === token) current = null; },
     open: ({ deliveryId }: { deliveryId: string }) => {
       const at = now();
@@ -80,8 +100,7 @@ function bindNativeOpen({ service, changed, focus, isClosed, now }: {
       if (!event) return;
       last = { deliveryId, at };
       if (event.target.kind !== 'inbox') service.markRead({ id: event.id, channel });
-      focus();
-      request({ target: event.target });
+      show(event);
     },
   };
 }
@@ -120,7 +139,16 @@ export function createDesktopNotifications({ db, changed, focus, extra = [], ...
     clock, scheduler: createNodeOutboxScheduler({}), random: Math.random, logger: console,
   });
   const pump = bindNotificationPump({ service, sources, now: clock.nowMs, changed, extra });
-  const navigation = bindNativeOpen({ service, changed, focus, isClosed: pump.isClosed, now: clock.nowMs });
+  const native = 'native' in host ? host.native : undefined;
+  const navigation = bindNativeOpen({ service, changed, focus, isClosed: pump.isClosed, now: clock.nowMs, openPost: native?.openPost });
+  const permission = (): NotificationPermission => ({
+    host: native ? 'electron' : 'browser', supported: native ? native.Notification.isSupported() : true,
+    permission: 'unknown', settingsAvailable: Boolean(native?.openSettings),
+  });
+  const openSettings = async () => {
+    await native?.openSettings?.();
+    return { opened: Boolean(native?.openSettings) };
+  };
   const test = ({ title, body }: z.output<typeof testNotificationInput>) => {
     const id = 'test:' + randomUUID();
     service.enqueue({ channels: [channel], event: {
@@ -133,7 +161,14 @@ export function createDesktopNotifications({ db, changed, focus, extra = [], ...
     return { id };
   };
   adapter.activate();
-  return { service, navigation, ...pump, changed, test, hasChannel: (id: string) => channels.has(id) };
+  return { service, navigation, ...pump, changed, test, permission, openSettings, hasChannel: (id: string) => channels.has(id) };
+}
+
+function registerNotificationPermission(registry: DesktopRegistry, notifications: ReturnType<typeof createDesktopNotifications>) {
+  registerAction(registry, { id: 'notification.permission', description: 'Read desktop notification support and permission when available. Electron can report support. Unknown permission means the operating system settings must be checked.',
+    input: emptyInput, risk: 'read', apply: notifications.permission });
+  registerAction(registry, { id: 'notification.openSettings', description: 'Open system notification settings on macOS or Windows. Ask the user to enable Allow Notifications for Do It For Me; only they can grant OS permission. In browser mode use Settings → Notifications to enable browser alerts.',
+    input: emptyInput, risk: 'local-reversible', apply: notifications.openSettings });
 }
 
 export function registerNotificationIpc({ ipcMain, notifications, assertSender, registry }: {
@@ -148,13 +183,13 @@ export function registerNotificationIpc({ ipcMain, notifications, assertSender, 
   });
   registerAction(registry, { id: 'notification.setOpen', description: 'Open or close the notification bell popover.',
     input: z.strictObject({ open: z.boolean() }), risk: 'local-reversible', apply: ({ open }) => navigation.setOpen(open) });
-  registerAction(registry, { id: 'notification.open', description: 'Open the task or schedule run linked to a notification by ID from dashboard.get or notification.inbox.',
-    input: retry.omit({ action: true }), risk: 'local-reversible', apply: ({ id }) => {
+  registerAction(registry, { id: 'notification.open', description: 'Open the post, task, or schedule run linked to a notification by ID from dashboard.get or notification.inbox. For a particular watch post, supply its zero-based postIndex in watchPosts.',
+    input: retry.omit({ action: true }).extend({ postIndex: z.number().int().min(0).max(1999).optional() }), risk: 'local-reversible', apply: ({ id, postIndex }) => {
       const entry = service.find({ channel, id });
       if (!entry) throw new Error('Notification not found.');
+      navigation.openTarget(entry, postIndex);
       const { target } = entry;
-      if (target.kind !== 'inbox') service.markRead({ channel, id });
-      navigation.openTarget(target);
+      if (target.kind !== 'inbox' && service.markRead({ channel, id })) changed();
     } });
   registerAction(registry, { id: 'notification.preferences', description: 'Read notification preferences and quiet hours.',
     input: preferences.omit({ action: true }), risk: 'read', background: true, apply: service.preferences });
@@ -175,6 +210,7 @@ export function registerNotificationIpc({ ipcMain, notifications, assertSender, 
     risk: 'external', apply: ({ id }) => { if (service.retry({ channel, id })) { changed(); wake(); } } });
   registerAction(registry, { id: 'notification.acknowledge', description: 'Acknowledge a desktop notification navigation request.',
     input: acknowledge, risk: 'local-reversible', uiOnly: true, apply: navigation.acknowledge });
+  registerNotificationPermission(registry, notifications);
   registerAction(registry, { id: 'notification.test', description: 'Send a test notification to the DIFM bell immediately. Optionally supply a title and message body. Use this to demo notifications without creating a schedule.',
     input: testNotificationInput, risk: 'local-reversible', apply: notifications.test });
   ipcMain.handle(notificationChannel, async (event, input: unknown) => {

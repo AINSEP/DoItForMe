@@ -22,13 +22,13 @@ export type Run = {
 };
 
 export type JobContext = {
-  runId: string; scheduleId: string; signal: AbortSignal; limits: Limits;
+  runId: string; scheduleId: string; trigger?: Trigger; signal: AbortSignal; limits: Limits;
   reserve: (usage: Omit<Limits, 'timeMs'>) => void;
   check: () => void;
   record: (entry: { text: string }) => void;
 };
 
-export type JobResult = { summary: string; deliveryText?: string; commit?: () => void };
+export type JobResult = { summary: string; deliveryText?: string; deliveryPosts?: { title: string; url?: string }[]; commit?: () => void };
 
 export type RuntimePorts = {
   store: SchedulerStore; now: () => number; newId: () => string;

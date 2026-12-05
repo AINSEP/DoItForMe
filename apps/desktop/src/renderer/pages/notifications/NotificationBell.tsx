@@ -34,6 +34,28 @@ function NotificationBody({ body }: { body: string }) {
   })}</p>;
 }
 
+function InboxBody({ event, markRead }: { event: DesktopNotification; markRead: () => void }) {
+  const t = useT();
+  if (!event.watchPosts?.length) return <NotificationBody body={t(event.body)} />;
+  return <ul className="difm-notification-posts">
+    {event.watchPosts.map(({ title, url }, index) => {
+      const link = url && externalLink(url);
+      return <li key={index}>{link ? <a className="difm-inline-link" href={link.href} target="_blank" rel="noopener noreferrer"
+        onClick={markRead}>{title}</a> : title}</li>;
+    })}
+  </ul>;
+}
+
+function InboxTitle({ event, open }: { event: DesktopNotification; open: () => void }) {
+  const t = useT();
+  if (event.target.kind === 'inbox') return <span className="difm-notification-title">{t(event.title)}</span>;
+  const post = event.watchPosts?.find(({ url }) => url)?.url;
+  const link = post && externalLink(post);
+  return <a className="difm-notification-open difm-notification-title"
+    href={link ? link.href : notificationHash({ target: event.target })}
+    target={link ? '_blank' : undefined} rel={link ? 'noopener noreferrer' : undefined} onClick={open}>{t(event.title)}</a>;
+}
+
 function InboxItem({ entry, act, dismiss }: {
   entry: NotificationEntry<DesktopNotification>; act: (request: Action) => void; dismiss: () => void;
 }) {
@@ -42,11 +64,10 @@ function InboxItem({ entry, act, dismiss }: {
   const { event, status, attempts, readAt } = entry;
   const date = new Date(event.at);
   const failed = ['failed', 'denied', 'uncertain'].includes(status);
+  const open = () => { act({ action: 'read', id: event.id }); dismiss(); };
   return <li className="difm-notification-item" data-unread={readAt === null}>
-    {event.target.kind === 'inbox' ? <span className="difm-notification-title">{t(event.title)}</span>
-      : <a className="difm-notification-open difm-notification-title" href={notificationHash({ target: event.target })}
-        onClick={() => { act({ action: 'read', id: event.id }); dismiss(); }}>{t(event.title)}</a>}
-    <NotificationBody body={t(event.body)} />
+    <InboxTitle event={event} open={open} />
+    <InboxBody event={event} markRead={open} />
     {event.approval && <small>{t('Expires {date}', { date: new Date(event.approval.expiresAt).toLocaleString(locale) })}</small>}
     <div className="difm-notification-meta">
       <time dateTime={date.toISOString()}>{date.toLocaleString(locale)}</time>

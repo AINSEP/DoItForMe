@@ -1,4 +1,13 @@
 export const notificationsEs = {
+  'This notification has no link for that post.': 'Esta notificación no incluye un enlace para esa publicación.',
+  "Desktop banners": "Avisos de escritorio",
+  "Browser notifications are allowed.": "Las notificaciones del navegador están permitidas.",
+  "Allow notifications in your browser to see banners.": "Permite las notificaciones en el navegador para ver los avisos.",
+  "Allow notifications for Do It For Me in system settings.": "Permite las notificaciones de Do It For Me en la configuración del sistema.",
+  "Desktop banners are unavailable on this system.": "Los avisos de escritorio no están disponibles en este sistema.",
+  "Open system notification settings": "Abrir configuración de notificaciones del sistema",
+  "Enable browser notifications": "Activar notificaciones del navegador",
+  "Turn on Allow Notifications for Do It For Me in the pane that opened.": "Activa Permitir notificaciones para Do It For Me en el panel que se abrió.",
   'Notification severity': 'Gravedad de la notificación',
   'Critical': 'Crítica',
   'High': 'Alta',

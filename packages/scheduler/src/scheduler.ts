@@ -166,5 +166,6 @@ export function createScheduler({ ports }: { ports: RuntimePorts }) {
   }
   store.recover({ now: resumedAt });
   arm({ ms: 0 });
-  return { ...records, runNow, suspend, resume, close };
+  const waitForRun = async ({ id }: { id: string }) => { await active.get(id)?.settled; };
+  return { ...records, runNow, waitForRun, suspend, resume, close };
 }

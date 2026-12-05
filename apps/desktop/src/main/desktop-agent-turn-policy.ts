@@ -59,6 +59,7 @@ export function updateRunWorkspace(scope: DesktopRunScope, workspace?: Workspace
   scope.activeViewId = viewPages.has(page) ? recordId : undefined;
 }
 
+const watchGuidance = 'For recurring new-post alerts, use watch.list and watch.create or watch.update, not a scheduled agent prompt. Load plugin.load with pluginId difm-playbook, skill difm-playbook and file references/watches.json for site-specific source guidance. Save the watch even when its public source fails, or ask one question if access is missing. Pass runNow true if the owner asks to check now and report the actual outcome. Do not send a test notification for a watch. For missing banners use notification.permission and notification.openSettings so the owner can grant OS permission.';
 const scheduleGuidance = 'Use schedule.overview before saving any schedule. Review the existing names, jobs and delivery routes, then update the existing schedule with schedule.update if it serves the same request. If several schedules match, ask which one to update. Use schedule.context for engines and templates. Use schedule.create, schedule.setPaused and schedule.delete as needed. Creation, edits and resuming require owner approval. To demo the notification bell, call notification.test for an immediate test notification.';
 const backgroundGuidance = ' Use search_commands and describe_command to discover available commands and invoke to run them. Use plugin.callRead for declared plugin reads and integration.listTools and integration.call for granted integrations. Paid actions and external writes require owner approval. Respect declined or expired requests. ';
 
@@ -183,7 +184,7 @@ function chatOverlay({ agentId, scope, scopedMcp, guidance, currentContext, memo
   return refreshInPrompt(agentId, scope) ? currentContext.join('\n\n') : [`You are the Do It For Me chat assistant. ${guidance}${scopedMcp ? pluginGuidance(scope ?? { externalWritesAllowed: false }) : ''}`,
     ...currentContext, scopedMcp && 'For work in outside apps, discover capable plugin or integration tools. Use action.route with the exact plugin tool and target site or app when choosing between integrations and action modes. Say the returned switching announcement before escalating to a browser or computer. Keep owner approvals and manual safety stops in effect across modes. Use the Chrome browser tools for website interactions. Never retry a human-only step through another mode. Computer control needs an owner-started app grant.',
     interactiveHistoryGuidance(scope, scopedMcp),
-    credentialInstructions(scopedMcp, scope), dataGuidance, ...(scopedMcp ? [viewGuidance, pageGuidance, scheduleGuidance] : []), memoryGuidance].filter(Boolean).join('\n\n');
+    credentialInstructions(scopedMcp, scope), dataGuidance, ...(scopedMcp ? [viewGuidance, pageGuidance, watchGuidance, scheduleGuidance] : []), memoryGuidance].filter(Boolean).join('\n\n');
 }
 
 const chromeTools = 'mcp__claude-in-chrome__*';

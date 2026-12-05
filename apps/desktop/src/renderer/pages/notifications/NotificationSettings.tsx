@@ -1,7 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
 import type { z } from 'zod';
-import { triggerLabels, type DesktopNotificationPreferences, type NotificationsBridge, type NotificationTrigger } from '../../../contracts/notifications.ts';
+import { triggerLabels, type DesktopNotificationPreferences, type NotificationPermission, type NotificationsBridge, type NotificationTrigger } from '../../../contracts/notifications.ts';
 import type { notificationPreferenceUpdate } from '../../../contracts/notifications.ts';
 import { taskError } from '../tasks/task-query.ts';
 import { invoke } from '../../bridge.ts';
@@ -70,6 +70,52 @@ function PreferencesForm({ initial, bridge }: { initial: Preferences; bridge: No
   </form>;
 }
 
+function BrowserPermission() {
+  const t = useT();
+  const [permission, setPermission] = useState(() => 'Notification' in window ? Notification.permission : 'denied');
+  return <>
+    <p>{t(permission === 'granted' ? 'Browser notifications are allowed.' : 'Allow notifications in your browser to see banners.')}</p>
+    {permission === 'default' && <button type="button" className="difm-button" onClick={() => {
+      void Notification.requestPermission().then(setPermission).catch(() => {});
+    }}>{t('Enable browser notifications')}</button>}
+  </>;
+}
+
+function SystemPermission({ supported, settingsAvailable }: NotificationPermission) {
+  const t = useT();
+  const [error, setError] = useState('');
+  const [opened, setOpened] = useState(false);
+  return <>
+    <p>{t(supported ? 'Allow notifications for Do It For Me in system settings.' : 'Desktop banners are unavailable on this system.')}</p>
+    {settingsAvailable && <button type="button" className="difm-button" onClick={() => {
+      setError('');
+      void invoke('notification.openSettings', {}).then((result) => setOpened(result.opened))
+        .catch((error: unknown) => setError(taskError({ error })));
+    }}>{t('Open system notification settings')}</button>}
+    {opened && <p role="status">{t('Turn on Allow Notifications for Do It For Me in the pane that opened.')}</p>}
+    {error && <p role="alert">{t(error)}</p>}
+  </>;
+}
+
+function DesktopPermission() {
+  const t = useT();
+  const [state, setState] = useState<NotificationPermission>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    void invoke('notification.permission', {}).then((status) => { if (active) setState(status); })
+      .catch((error: unknown) => { if (active) setError(taskError({ error })); });
+    return () => { active = false; };
+  }, []);
+  if (!state && !error) return null;
+  return <section className="difm-notification-permission" aria-label={t('Desktop banners')}>
+    <h2>{t('Desktop banners')}</h2>
+    {state?.host === 'browser' && <BrowserPermission />}
+    {state?.host === 'electron' && <SystemPermission {...state} />}
+    {error && <p role="alert">{t(error)}</p>}
+  </section>;
+}
+
 export function NotificationSettings({ bridge }: { bridge: NotificationsBridge | undefined }) {
   const t = useT();
   const [initial, setInitial] = useState<Preferences>();
@@ -92,5 +138,5 @@ export function NotificationSettings({ bridge }: { bridge: NotificationsBridge |
   if (!bridge) return <p>{t('Open Do It For Me in Electron to manage notification preferences.')}</p>;
   if (error) return <p role="alert">{t(error)}</p>;
   if (!initial) return <p role="status">{t('Loading notification preferences…')}</p>;
-  return <PreferencesForm initial={initial} bridge={bridge} />;
+  return <><DesktopPermission /><PreferencesForm initial={initial} bridge={bridge} /></>;
 }

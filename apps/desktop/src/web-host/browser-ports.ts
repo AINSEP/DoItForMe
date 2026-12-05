@@ -49,7 +49,7 @@ function bindNotifications({ clients }: { clients: Clients }): NotificationHost 
         send: async ({ deliveryId, event }) => {
           const client = clients.latest();
           if (!client) return { kind: 'inbox-only' };
-          const accepted = await client.action({ action: { type: 'notify', id: deliveryId, title: event.title, ...(event.scheduleDelivery || event.target.kind === 'inbox' ? { body: event.body.slice(0, 240) } : {}) },
+          const accepted = await client.action({ action: { type: 'notify', id: deliveryId, title: event.title, ...(event.scheduleDelivery || event.target.kind === 'inbox' ? { body: (event.bannerBody ?? event.body).slice(0, 240) } : {}) },
             signal: AbortSignal.timeout(6000) });
           if (accepted === undefined) return { kind: 'uncertain' };
           return { kind: accepted ? 'delivered' : 'inbox-only' };

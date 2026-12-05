@@ -54,7 +54,7 @@ function bindSeen({ db }: { db: DatabaseSync }) {
       return { items, baseline: last === undefined, commit: () => { if (last !== current) save.run(scheduleId, url, 'page', current); } };
     },
     feed: ({ scheduleId, url, text }: { scheduleId: string; url: string; text: string }) => {
-      const current = parseFeed(text).map((item) => ({ ...item, text: redactSecrets({ input: item.text }) }));
+      const current = parseFeed(text).map(({ key, text: entry }) => ({ key, text: redactSecrets({ input: entry }) }));
       const last = saved.get(scheduleId, url, 'feed')?.['snapshot'];
       const snapshot = JSON.stringify(current);
       const items = typeof last === 'string' && last !== snapshot ? feedDiff(JSON.parse(last) as typeof current, current) : [];

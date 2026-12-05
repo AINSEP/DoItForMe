@@ -1,13 +1,30 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "difm-playbook",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Product guidance for operating Do It For Me across workspace pages.",
   "keywords": ["difm", "site guide", "workspace workflow", "guía DIFM", "flujo entre páginas"],
   "extensions": {
     "difm": {
       "enabledByDefault": true,
       "displayName": "How Do It For Me works",
+      "feedFallbacks": [
+        {
+          "source": "https://www.reddit.com/r/{value}/new/.rss",
+          "fallbacks": [
+            "https://old.reddit.com/r/{value}/new/.rss",
+            "https://www.reddit.com/r/{value}/new.json"
+          ],
+          "json": {
+            "url": "https://www.reddit.com/r/{value}/new.json",
+            "rows": ["data", "children"],
+            "id": ["data", "name"],
+            "title": ["data", "title"],
+            "link": ["data", "permalink"],
+            "summary": ["data", "selftext"]
+          }
+        }
+      ],
       "provides": ["difm-playbook", "site-guide"],
       "i18n": {
         "es": {

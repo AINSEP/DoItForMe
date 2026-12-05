@@ -1,3 +1,5 @@
+import type { createWatch, listWatches, pauseWatch, updateWatch, watchId } from '../../../contracts/watches.ts';
+import type { WatchList } from '../../../contracts/schedules.ts';
 import { z } from 'zod';
 import type { PdfBridge } from '../../../contracts/pdf.ts';
 import type { PdfSigningBridge } from '../../../contracts/pdf-signing.ts';
@@ -10,7 +12,7 @@ import type { PhoneRunsBridge } from '../../../contracts/phone-runs.ts';
 import type { chromeIntegrationPreference } from '../../../contracts/action-modes.ts';
 import type { ainsepStatusInput, AinsepStatus } from '../../../contracts/ainsep-browser.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
-import type { notificationId, testNotificationInput } from '../../../contracts/notifications.ts';
+import type { NotificationPermission, notificationId, testNotificationInput } from '../../../contracts/notifications.ts';
 import type { dashboardInput, DashboardSummary } from '../../../contracts/dashboard.ts';
 
 export { editorExportInput };
@@ -28,6 +30,14 @@ type RendererCommands = {
   'doc.import_files': [{ mode: 'create'; sources: string[] } | { mode: 'append'; sources: string[]; target: { id: string; node?: string; revision: number } }, unknown];
   'deck.open': [z.input<typeof deckGet>, SlideDeck];
   'dashboard.get': [z.input<typeof dashboardInput>, DashboardSummary];
+  'watch.create': [z.input<typeof createWatch>, { runError?: string }];
+  'watch.list': [z.input<typeof listWatches>, WatchList];
+  'watch.update': [z.input<typeof updateWatch>, unknown];
+  'watch.pause': [z.input<typeof pauseWatch>, unknown];
+  'watch.delete': [z.input<typeof watchId>, unknown];
+  'watch.run_now': [z.input<typeof watchId>, unknown];
+  'notification.permission': [Record<string, never>, NotificationPermission];
+  'notification.openSettings': [Record<string, never>, { opened: boolean }];
   'notification.test': [z.input<typeof testNotificationInput>, { id: string }];
   'notification.open': [{ id: z.input<typeof notificationId> }, unknown];
   'pdf.signingEdit': Operation<PdfSigningBridge['update']>;
@@ -51,6 +61,14 @@ export const rendererCommandId = z.enum({
   'deck.open': 'deck.open',
   'dashboard.get': 'dashboard.get',
   'doc.import_files': 'doc.import_files',
+  'watch.create': 'watch.create',
+  'watch.list': 'watch.list',
+  'watch.update': 'watch.update',
+  'watch.pause': 'watch.pause',
+  'watch.delete': 'watch.delete',
+  'watch.run_now': 'watch.run_now',
+  'notification.permission': 'notification.permission',
+  'notification.openSettings': 'notification.openSettings',
   'notification.test': 'notification.test',
   'notification.open': 'notification.open',
   'pdf.signingEdit': 'pdf.signingEdit',

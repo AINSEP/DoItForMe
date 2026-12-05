@@ -6,6 +6,8 @@ export type NativeNotificationPorts = {
   Notification: typeof Notification;
   platform: NodeJS.Platform;
   development?: boolean;
+  openSettings?: () => Promise<void>;
+  openPost?: (url: string) => Promise<void>;
   t?: (message: string) => string;
   setWindowsAppId: (input: { id: string }) => void;
 };
@@ -65,7 +67,7 @@ export function bindDesktopNotificationChannel({ Notification, platform, develop
     send: async ({ deliveryId, event }) => {
       if (!Notification.isSupported()) return { kind: 'inbox-only' };
       const title = t(event.title);
-      const body = t(event.scheduleDelivery || event.target.kind === 'inbox' ? event.body.slice(0, 240) : nativeBody);
+      const body = event.bannerBody ?? t(event.scheduleDelivery || event.target.kind === 'inbox' ? event.body.slice(0, 240) : nativeBody);
       const toast = new Notification({ id: deliveryId, title, body,
         ...(windows ? { toastXml: windowsToast({ id: deliveryId, title, body }) } : {}) });
       const release = keepClickable({ toast, live, open: () => open({ deliveryId }) });

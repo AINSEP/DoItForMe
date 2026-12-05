@@ -67,8 +67,8 @@ function openResponse({ url, addresses, signal, request, headers }: {
 }
 
 async function readText({ response, maxBytes }: { response: IncomingMessage; maxBytes: number }) {
-  const contentType = response.headers['content-type']?.split(';', 1)[0] ?? '';
-  if (!/^(text\/|application\/(?:json|[\w.+-]+\+json|xml|xhtml\+xml))/iu.test(contentType)) {
+  const contentType = response.headers['content-type']?.split(';', 1)[0]?.trim() ?? '';
+  if (!/^(?:text\/[\w.+-]+|application\/(?:json|xml|[\w.+-]+\+(?:json|xml)))$/iu.test(contentType)) {
     response.destroy();
     throw new Error('This URL did not return a text document.');
   }
@@ -83,8 +83,8 @@ async function readText({ response, maxBytes }: { response: IncomingMessage; max
 }
 
 export function bindPublicWeb({ resolve = lookup, http = httpRequest, https = httpsRequest } = {}) {
-  return async ({ url: input, signal: caller, maxBytes = 512 * 1024, log }: {
-    url: string; signal: AbortSignal; maxBytes?: number; log: (entry: { origin: string; status?: number }) => void;
+  return async ({ url: input, signal: caller, maxBytes = 512 * 1024, log, headers }: {
+    url: string; signal: AbortSignal; maxBytes?: number; headers?: Record<string, string>; log: (entry: { origin: string; status?: number }) => void;
   }) => {
     const signal = AbortSignal.any([caller, AbortSignal.timeout(12_000)]);
     let url = publicUrl({ value: input });
@@ -92,7 +92,7 @@ export function bindPublicWeb({ resolve = lookup, http = httpRequest, https = ht
       log({ origin: url.origin });
       signal.throwIfAborted();
       const addresses = await publicAddresses({ url, resolve, signal });
-      const response = await openResponse({ url, addresses, signal, request: url.protocol === 'https:' ? https : http });
+      const response = await openResponse({ url, addresses, signal, request: url.protocol === 'https:' ? https : http, headers });
       const status = response.statusCode ?? 0;
       log({ origin: url.origin, status });
       const location = response.headers.location;

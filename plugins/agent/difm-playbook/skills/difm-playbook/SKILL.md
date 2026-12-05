@@ -9,6 +9,8 @@ For product help or a workflow spanning multiple pages, use `plugin.load` with `
 
 For browser settings and workflows, follow the pointer in `references/browser.json` to Computer & browser agents. Para configurar y usar el navegador, sigue el enlace a Agentes de equipo y navegador de `references/browser.json`.
 
+For watches, new-post alerts and desktop banner permissions, load `references/watches.json`. Para seguimientos, avisos de publicaciones nuevas y permisos de notificación, carga `references/watches.json`.
+
 Use typed commands and verify the resulting records before reporting success. A route change does not imply a write. Read the current revision again after a write or a correction. When a review or approval appears, the owner decides. Continue independent steps after a decline and say what remains pending. Use the requested visible page at the end and check its context.
 
 En el panel lateral, consulta primero `get_page_context`. Para ayuda en español, carga la referencia de la página con `plugin.load`. Comprueba los cambios y respeta las decisiones de aprobación del usuario.
