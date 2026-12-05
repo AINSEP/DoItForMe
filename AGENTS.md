@@ -1,5 +1,8 @@
 # Do It For Me: agent notes
 
+## Shared gotchas (TEMPORARY cross-product link, owner 2026-12-05; remove later)
+Before debugging a CI, Codex, Jini-package, packaging or database problem, search the shared gotchas file for the symptom (don't read it whole): `rg -n "<error text>" /Users/la/Programming/Tovu/docs/gotchas.md`. When you hit something other apps' agents will likely hit, add an entry there in its format. This local path links products together on purpose for now; it is scheduled to be replaced, so don't build on it.
+
 Desktop task manager driven by chat (Electron + React), built on the published `@jini-ai/*` packages.
 npm workspaces: `apps/desktop` and `packages/*`. Node >= 22.18.
 
