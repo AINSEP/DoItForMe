@@ -10,8 +10,7 @@ const state = 'new-feed-items';
 const keyOf = (value: string) => createHash('sha256').update(value).digest('hex');
 const searchText = (text: string) => text.normalize('NFKC').toLowerCase();
 
-export function bindFeedWatch(db: DatabaseSync, packages: PluginPackages) {
-  const read = bindFeedSource(bindFeedFallbacks(packages));
+export function bindFeedWatch(db: DatabaseSync, packages: PluginPackages, read = bindFeedSource(bindFeedFallbacks(packages))) {
   const baseline = db.prepare('SELECT 1 FROM scheduler_watch_snapshot WHERE schedule_id = ? AND url = ? AND format = ?');
   const markBaseline = db.prepare("INSERT OR IGNORE INTO scheduler_watch_snapshot VALUES (?, ?, ?, '[]')");
   const seen = db.prepare('SELECT 1 FROM scheduler_watch_seen WHERE schedule_id = ? AND url = ? AND reader = ? AND key = ?');

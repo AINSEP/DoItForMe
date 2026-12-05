@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { redactSecrets } from '../../contracts/redaction.ts';
 import { externalLink } from '../../contracts/external-link.ts';
 import type { feedSource } from '../../contracts/watches.ts';
-import { bindPublicWeb } from '../adapters/public-web.ts';
+import { bindPublicWeb, type PublicWeb } from '../adapters/public-web.ts';
 import type { bindFeedFallbacks } from './feed-fallbacks.ts';
 import { parseFeed } from './rss.ts';
 
@@ -78,8 +78,7 @@ function parseItems(text: string, url: string, fallbacks: Fallbacks) {
   return fallbacks.json(url, json) ?? entriesFromJson(json);
 }
 
-export function bindFeedSource(fallbacks: Fallbacks) {
-  const read = bindPublicWeb({});
+export function bindFeedSource(fallbacks: Fallbacks, read: PublicWeb = bindPublicWeb({})) {
   return async ({ url, fallbackUrls = [], signal }: z.output<typeof feedSource> & { signal: AbortSignal }) => {
     const request = (address: string) => read({ url: address, signal, headers: desktopHeaders, maxBytes: 2_000_000, log: () => {} });
     let cause: unknown;

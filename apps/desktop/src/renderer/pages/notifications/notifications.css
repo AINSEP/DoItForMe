@@ -66,4 +66,4 @@
 .difm-notification-permission h2 { font-size: var(--text-sm); }
 .difm-notification-permission p { font-size: var(--text-sm); color: var(--fg-2); }
 .difm-notification-inbox .difm-notification-posts { display: grid; gap: var(--space-1); list-style: disc; margin: 0; padding-inline-start: var(--space-4); }
-.difm-notification-posts a { overflow-wrap: anywhere; }
+.difm-notification-posts a { overflow-wrap: anywhere; white-space: normal; }

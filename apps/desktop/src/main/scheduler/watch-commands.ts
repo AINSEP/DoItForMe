@@ -25,13 +25,15 @@ function normalizeUrl(value: string) {
 function watchSchedule(request: z.output<typeof createWatch>, timezone: string, previous?: FeedWatchSchedule): DesktopScheduleInput {
   const { name, severity, runNow: _runNow, ...source } = request;
   const url = normalizeUrl(source.url);
-  const fallbackUrls = source.fallbackUrls?.map(normalizeUrl);
+  const fallbackUrls = [...new Set(source.fallbackUrls?.map(normalizeUrl))].filter((fallback) => fallback !== url);
   return {
     name: name ?? new URL(url).hostname, timing: intervalTiming(source.everyMinutes), timezone,
     enabled: previous?.enabled ?? true, catchUp: true, delivery: { kind: 'desktop' },
     severity: severity === 'urgent' ? 'high' : 'normal',
     limits: { timeMs: 75_000, tokens: 0, costMicros: 0 },
-    job: { kind: 'model-free', handler: 'watch-feed', input: { ...source, url, fallbackUrls } },
+    job: { kind: 'model-free', handler: 'watch-feed', input: {
+      url, everyMinutes: source.everyMinutes, fallbackUrls, keywords: source.keywords ?? [], top: source.top ?? 5,
+    } },
   };
 }
 
@@ -86,7 +88,7 @@ export function registerWatchCommands(registry: DesktopRegistry, schedules: Sche
   const equivalent = (request: z.output<typeof createWatch>, timeZone?: string) => {
     const input = watchSchedule(request, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
     return all().find((watch) => watch.name === input.name && watch.timezone === input.timezone && watch.severity === input.severity
-      && JSON.stringify(watch.job.input) === JSON.stringify(input.job.input));
+      && JSON.stringify(watchSchedule(watch.job.input, watch.timezone).job.input) === JSON.stringify(input.job.input));
   };
 
   registerWatchReads(registry, schedules, all);

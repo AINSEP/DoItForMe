@@ -15,7 +15,7 @@ const scheduleOutcomes: Readonly<Partial<Record<string, string>>> = {
 type Source = {
   sequence: number; name: DesktopNotification['name']; taskId: string | null; runCursor: number | null;
   label: string | null; runStatus: string | null; at: number;
-  scheduleSeverity: string | null;
+  scheduleSeverity: string | null; scheduleHandler: string | null;
 };
 type Approval = { id: string; taskId: string; expiresAt: number; title: string };
 
@@ -40,6 +40,7 @@ function fromSource({ sequence, name, taskId, runCursor, label, runStatus, at, s
 function bindOutcomes({ db }: Ports) {
   const pending = db.prepare(`SELECT n.sequence, n.name, n.task_id AS taskId, n.run_sequence AS runCursor,
     coalesce(t.title, r.schedule_name) AS label, r.status AS runStatus, n.at,
+    json_extract(s.input, '$.job.handler') AS scheduleHandler,
     coalesce(n.severity, json_extract(s.input, '$.severity')) AS scheduleSeverity FROM notifications_desktop_events n
     LEFT JOIN tasks t ON t.id = n.task_id LEFT JOIN scheduler_runs r ON r.sequence = n.run_sequence
     LEFT JOIN scheduler_schedules s ON s.id = r.schedule_id
@@ -51,7 +52,8 @@ function bindOutcomes({ db }: Ports) {
     if (!rows.length) return inserted;
     sqliteTransaction({ db, work: () => {
       for (const row of rows) {
-        inserted += Number(enqueue({ event: fromSource(row) }));
+        // A recovered or failed watch has no posts to deliver. Never substitute a run summary.
+        if (row.scheduleHandler !== 'watch-feed') inserted += Number(enqueue({ event: fromSource(row) }));
         remove.run(row.sequence);
       }
     } });

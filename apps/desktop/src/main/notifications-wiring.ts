@@ -18,6 +18,7 @@ import { drainNotificationChannels, routeNotification, type SupplementalNotifica
 import { migrateDesktopNotificationSources } from './notifications-migration.ts';
 
 const channel = 'desktop';
+// Turn banners on for fresh profiles without overriding saved opt-outs or OS permission.
 const defaults: DesktopNotificationPreferences = {
   triggers: { 'task-waiting': true, 'task-done': true, 'task-failed': true, 'schedule-finished': true, 'approval-expiring': true },
   quietHours: null,
@@ -60,6 +61,14 @@ function bindNotificationPump({ service, sources, now, changed, extra }: {
   };
 }
 
+function watchPostLink(event: DesktopNotification, postIndex?: number) {
+  const posts = event.watchPosts ?? [];
+  const url = postIndex === undefined ? posts.find((post) => post.url)?.url : posts[postIndex]?.url;
+  const link = url ? externalLink(url) : undefined;
+  if (postIndex !== undefined && !link) throw new Error('This notification has no link for that post.');
+  return link;
+}
+
 function bindNativeOpen({ service, changed, focus, isClosed, now, openPost }: {
   service: Service; changed: () => void; focus: () => void; isClosed: () => boolean; now: () => number; openPost?: (url: string) => Promise<void>;
 }) {
@@ -69,9 +78,8 @@ function bindNativeOpen({ service, changed, focus, isClosed, now, openPost }: {
     current = { token: randomUUID(), ...action };
     changed();
   };
-  const show = (event: DesktopNotification) => {
-    const url = event.watchPosts?.find(({ url }) => url)?.url;
-    const post = url && externalLink(url);
+  const show = (event: DesktopNotification, postIndex?: number) => {
+    const post = watchPostLink(event, postIndex);
     if (post && openPost) {
       changed();
       void openPost(post.href).catch(() => { focus(); request({ target: event.target }); });
@@ -175,13 +183,13 @@ export function registerNotificationIpc({ ipcMain, notifications, assertSender, 
   });
   registerAction(registry, { id: 'notification.setOpen', description: 'Open or close the notification bell popover.',
     input: z.strictObject({ open: z.boolean() }), risk: 'local-reversible', apply: ({ open }) => navigation.setOpen(open) });
-  registerAction(registry, { id: 'notification.open', description: 'Open the post, task, or schedule run linked to a notification by ID from dashboard.get or notification.inbox.',
-    input: retry.omit({ action: true }), risk: 'local-reversible', apply: ({ id }) => {
+  registerAction(registry, { id: 'notification.open', description: 'Open the post, task, or schedule run linked to a notification by ID from dashboard.get or notification.inbox. For a particular watch post, supply its zero-based postIndex in watchPosts.',
+    input: retry.omit({ action: true }).extend({ postIndex: z.number().int().min(0).max(1999).optional() }), risk: 'local-reversible', apply: ({ id, postIndex }) => {
       const entry = service.find({ channel, id });
       if (!entry) throw new Error('Notification not found.');
+      navigation.openTarget(entry, postIndex);
       const { target } = entry;
-      if (target.kind !== 'inbox') service.markRead({ channel, id });
-      navigation.openTarget(entry);
+      if (target.kind !== 'inbox' && service.markRead({ channel, id })) changed();
     } });
   registerAction(registry, { id: 'notification.preferences', description: 'Read notification preferences and quiet hours.',
     input: preferences.omit({ action: true }), risk: 'read', background: true, apply: service.preferences });

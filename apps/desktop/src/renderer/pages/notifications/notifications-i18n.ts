@@ -1,4 +1,5 @@
 export const notificationsEs = {
+  'This notification has no link for that post.': 'Esta notificación no incluye un enlace para esa publicación.',
   "Desktop banners": "Avisos de escritorio",
   "Browser notifications are allowed.": "Las notificaciones del navegador están permitidas.",
   "Allow notifications in your browser to see banners.": "Permite las notificaciones en el navegador para ver los avisos.",
