@@ -64,7 +64,6 @@ function normalizeItem({ identity, title = '', link, description = '' }: {
 }, base: string) {
   const href = link && URL.parse(link, base);
   const url = href ? externalLink(href.href) : undefined;
-  if (url) url.hash = '';
   const summary = cleanText(description.slice(0, 2048));
   const headline = cleanText(title.slice(0, 1024)) || summary.slice(0, 160);
   return { id: identity, title: headline, url: url ? redactSecrets({ input: url.href }) : undefined, summary };

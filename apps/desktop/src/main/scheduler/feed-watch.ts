@@ -24,9 +24,10 @@ export function bindFeedWatch(db: DatabaseSync, packages: PluginPackages, read =
     const current = new Set<string>();
     const terms = keywords.map(searchText);
     const unseen = items.filter((item) => {
-      const keys = [keyOf('id:' + item.id), ...(item.url ? [keyOf('url:' + item.url)] : [])];
-      const alreadySeen = keys.some((key) => current.has(key) || seen.get(scheduleId, url, state, key));
-      for (const key of keys) current.add(key);
+      // Id only: some feeds give every entry the same link, which would hide later entries.
+      const key = keyOf('id:' + item.id);
+      const alreadySeen = current.has(key) || seen.get(scheduleId, url, state, key);
+      current.add(key);
       return !alreadySeen && (!terms.length || terms.some((term) => searchText(item.title + ' ' + item.summary).includes(term)));
     });
     const alerts = first ? (trigger === 'manual' ? unseen.slice(0, top) : []) : unseen;
