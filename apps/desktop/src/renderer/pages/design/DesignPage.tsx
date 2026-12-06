@@ -1,6 +1,6 @@
 import { useFormats } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { BoardSummary, DesignBridge } from '../../../contracts/design.ts';
 import { IconButton } from '../../components/IconButton.tsx';
 import { EmptyState, PageHeading } from '../PageLayout.tsx';
@@ -27,10 +27,29 @@ function BoardTile({ board, rename, remove }: { board: BoardSummary; rename: () 
   </li>;
 }
 
-function BoardTiles({ boards, rename, remove }: { boards: BoardSummary[]; rename: (board: BoardSummary) => void; remove: (id: string) => void }) {
+function BoardListContent({ boards, error, sampleButton, rename, remove }: {
+  boards: BoardSummary[] | undefined; error: string; sampleButton: ReactNode; rename: (board: BoardSummary) => void; remove: (id: string) => void;
+}) {
   const t = useT();
-  if (!boards.length) return <EmptyState title={t('No boards yet')} hint={t('Create a board, or ask the assistant to design an app or a website.')} />;
+  if (!boards) return error ? null : <p role="status">{t('Loading boards…')}</p>;
+  if (!boards.length) return <EmptyState title={t('No boards yet')} hint={t('Not sure where to start?')} action={sampleButton} />;
   return <ul>{boards.map((board) => <BoardTile key={board.id} board={board} rename={() => rename(board)} remove={() => remove(board.id)} />)}</ul>;
+}
+
+function useAddSampleBoard(bridge: DesignBridge, setProblem: (message: string) => void) {
+  const [adding, setAdding] = useState(false);
+  const add = async () => {
+    if (adding) return;
+    setAdding(true);
+    setProblem('');
+    try {
+      const { route } = await bridge.request({ type: 'board-add-samples' });
+      location.hash = route;
+    } catch {
+      setProblem('Could not add sample designs.');
+    } finally { setAdding(false); }
+  };
+  return { adding, add };
 }
 
 function BoardList({ bridge }: { bridge: DesignBridge }) {
@@ -38,15 +57,22 @@ function BoardList({ bridge }: { bridge: DesignBridge }) {
   const { value: boards, error } = useBoardList(bridge);
   const [edit, setEdit] = useState<Edit>();
   const [problem, setProblem] = useState('');
+  const { adding, add } = useAddSampleBoard(bridge, setProblem);
+  const sampleLabel = t('Add sample designs');
+  const sampleButton = <IconButton className="difm-button is-tonal" icon="palette-line" label={sampleLabel} disabled={adding} onClick={() => { void add(); }}>
+    {sampleLabel}
+  </IconButton>;
   const remove = (id: string) => {
     setProblem('');
     bridge.request({ type: 'board-delete', id }).catch((reason: unknown) => setProblem(designError(reason, 'Could not move the board to Trash.')));
   };
   return <section className="difm-design-list">
-    <PageHeading title={t('Design')} actions={<IconButton className="difm-button is-primary" icon="add-line" label={t('New board')} onClick={() => setEdit({ kind: 'create' })} />} />
+    <PageHeading title={t('Design')} actions={<>
+      {boards?.length !== 0 && sampleButton}
+      <IconButton className="difm-button is-primary" icon="add-line" label={t('New board')} onClick={() => setEdit({ kind: 'create' })} />
+    </>} />
     {(error || problem) && <p role="alert">{t(problem || error)}</p>}
-    {boards ? <BoardTiles boards={boards} rename={(board) => setEdit({ kind: 'rename', board })} remove={remove} />
-      : !error && <p role="status">{t('Loading boards…')}</p>}
+    <BoardListContent boards={boards} error={error} sampleButton={sampleButton} rename={(board) => setEdit({ kind: 'rename', board })} remove={remove} />
     {edit?.kind === 'create' && <TitleDialog onClose={() => setEdit(undefined)} onSave={async (title) => {
       const { id } = await bridge.request({ type: 'board-create', title });
       location.hash = designHash(id);
