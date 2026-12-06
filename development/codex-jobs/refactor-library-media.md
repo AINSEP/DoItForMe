@@ -10,3 +10,4 @@
 - Move command/context coverage into `./tools` and use hooks as props, never a hooks Provider. Export memory doubles and `run<Port>ContractTests(factory)` from `./testing` for the memory and SQLite adapters.
 - Done when both hosts and staged resolution preserve Library/Files UI and AI actions, pilot conformance is ready, and baseline moves do not increase debt. Coordinator owns shared registrations and lockfile.
 - Mac: only `node --check` on applicable touched files. Report Cloud and owner staged-asset, OCR, attach and trash scenarios in `development/`. Do not push.
+- **One registry (Tovu review, playbook §3b):** a feature's "procedures" ARE its `./tools` command catalog, zod-checked. Do not build a second procedure registry. The app's one dispatcher mounts that catalog on IPC, browser HTTP and MCP, so the UI and the AI share the same actions. Only non-command channels (streams, events) are mounted as narrow transport ports.

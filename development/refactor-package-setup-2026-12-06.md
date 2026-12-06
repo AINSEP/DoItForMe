@@ -1,5 +1,11 @@
 # DIFM feature package setup — 2026-12-06
 
+> **Override (Tovu review, now in playbook §3b):**
+> - Wherever this doc says "procedures", read "the feature's `./tools` command catalog". There's one registry, not two.
+> - The app's single dispatcher mounts it on IPC, HTTP and MCP.
+> - The `@difm/source` condition is for private packages only, and CI still runs `tsc -b`.
+> - The composition manifest *is* the bind-completeness list.
+
 R1a owns the pure contracts workspace. Library–Media owns the first feature and shared setup. Later lanes copy the pilot's working configuration, not a second template. This is the implementation spec, not evidence that the package has been built or staged.
 
 ## What the precedent does today

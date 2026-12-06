@@ -9,3 +9,4 @@
 - Move owned commands, context and hooks as props, never a hooks Provider. Export delivery/read doubles and `run<Port>ContractTests(factory)` in `./testing` for memory and SQLite where persisted. No network work at import time or frozen-path changes.
 - Done when local/scheduled/remote variants retain their existing behavior and owner and AI use the same command/context paths. Record non-growing baseline transfers.
 - Mac: only `node --check` on applicable touched files. Report Cloud/owner disposable-channel approval, alerts, navigation and account-only cases in `development/`. Do not push.
+- **One registry (Tovu review, playbook §3b):** a feature's "procedures" ARE its `./tools` command catalog, zod-checked. Do not build a second procedure registry. The app's one dispatcher mounts that catalog on IPC, browser HTTP and MCP, so the UI and the AI share the same actions. Only non-command channels (streams, events) are mounted as narrow transport ports.

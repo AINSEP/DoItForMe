@@ -10,3 +10,4 @@
 - Move commands/context and inject hooks as props, never a hooks Provider. Export document port doubles and `run<Port>ContractTests(factory)` in `./testing` for memory and SQLite where persisted.
 - Done when both hosts preserve document capabilities/assets or documented owner-approved availability. Record adapter ownership and non-growing baseline transfers.
 - Mac: only `node --check` on applicable touched files. Report Cloud and owner staged PDF/assets/slide and AI/UI scenarios in `development/`. Do not push.
+- **One registry (Tovu review, playbook §3b):** a feature's "procedures" ARE its `./tools` command catalog, zod-checked. Do not build a second procedure registry. The app's one dispatcher mounts that catalog on IPC, browser HTTP and MCP, so the UI and the AI share the same actions. Only non-command channels (streams, events) are mounted as narrow transport ports.

@@ -9,3 +9,4 @@
 - Stage Tasks–Chat, Library–Documents, Office–Documents, Views–Documents, Vault–Extensions and Admin Trash/Settings bridges. Define neutral contribution interfaces in contracts and inject Settings, health, extension and command contributions through composition.
 - Done when both hosts consume public inputs and Wave 2 has owned binder paths, transport mappings, contribution slots and integration handoffs. Maintain the freeze, parity and UI behavior.
 - Mac: only `node --check` on applicable touched files. Report the remaining IPC worklist and Cloud/owner scenarios in `development/`. Do not push.
+- **One registry (Tovu review, playbook §3b):** a feature's "procedures" ARE its `./tools` command catalog, zod-checked. Do not build a second procedure registry. The app's one dispatcher mounts that catalog on IPC, browser HTTP and MCP, so the UI and the AI share the same actions. Only non-command channels (streams, events) are mounted as narrow transport ports.

@@ -9,3 +9,4 @@
 - Keep frozen canvas files byte-identical and their legacy entry paths working. Keep literal wire values, request types, labels and translated keys stable, including the sandboxed preload literals.
 - Done when main no longer reaches renderer code, affected boundary/SCC debt shrinks and parity/i18n surfaces are unchanged. No feature package extraction in R1a.
 - Mac: only `node --check` on applicable touched files. Report pending Cloud gates and owner UI/chat scenarios in `development/`. Do not push.
+- **One registry (Tovu review, playbook §3b):** a feature's "procedures" ARE its `./tools` command catalog, zod-checked. Do not build a second procedure registry. The app's one dispatcher mounts that catalog on IPC, browser HTTP and MCP, so the UI and the AI share the same actions. Only non-command channels (streams, events) are mounted as narrow transport ports.

@@ -9,3 +9,4 @@
 - Move owned command/context coverage and hooks as props, never a hooks Provider. Export fixture-only caller/status doubles and `run<Port>ContractTests(factory)` from `./testing` for memory and SQLite where persisted. Keep frozen paths unchanged.
 - Done when credentials, status UI/chat and restore format are unchanged on both hosts. Document backup handoffs and non-growing baseline transfers.
 - Mac: only `node --check` on applicable touched files. Report Cloud/owner scenarios for empty and legacy-shaped disposable profiles in `development/`. Do not push.
+- **One registry (Tovu review, playbook §3b):** a feature's "procedures" ARE its `./tools` command catalog, zod-checked. Do not build a second procedure registry. The app's one dispatcher mounts that catalog on IPC, browser HTTP and MCP, so the UI and the AI share the same actions. Only non-command channels (streams, events) are mounted as narrow transport ports.

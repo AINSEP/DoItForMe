@@ -10,3 +10,4 @@
 - Own parity JSON and `development/scripts/{check-route-tool-parity.ts,parity-inventory.ts,check-turn-one-tools.mts}`. Teach detectors the final declaration forms and new package roots without losing route/channel variants or human-only exemptions.
 - Done when first-party registration is single-source, surviving bridges are explicit and command/undo/AI parity is unchanged. Keep frozen paths unchanged.
 - Mac: only `node --check` on applicable touched files. Report counts, exceptions and pending Cloud/owner scenarios in `development/`. Do not push.
+- **One registry (Tovu review, playbook §3b):** a feature's "procedures" ARE its `./tools` command catalog, zod-checked. Do not build a second procedure registry. The app's one dispatcher mounts that catalog on IPC, browser HTTP and MCP, so the UI and the AI share the same actions. Only non-command channels (streams, events) are mounted as narrow transport ports.

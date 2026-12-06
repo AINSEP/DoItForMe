@@ -9,3 +9,4 @@
 - Move eligible commands/context, views and catalogs. Inject hooks as props, never a hooks Provider. Export eligible port doubles and `run<Port>ContractTests(factory)` in `./testing` for memory and SQLite where persisted.
 - Done when Views, Design and Playground preserve UI/AI behavior and every frozen path is unchanged. Record compatibility edges and baseline transfers.
 - Mac: only `node --check` on applicable touched files. Report Cloud and owner open-canvas and UI/chat page-effects scenarios in `development/`. Do not push.
+- **One registry (Tovu review, playbook §3b):** a feature's "procedures" ARE its `./tools` command catalog, zod-checked. Do not build a second procedure registry. The app's one dispatcher mounts that catalog on IPC, browser HTTP and MCP, so the UI and the AI share the same actions. Only non-command channels (streams, events) are mounted as narrow transport ports.
