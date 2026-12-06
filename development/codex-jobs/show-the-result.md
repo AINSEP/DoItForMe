@@ -31,3 +31,9 @@ Owner, 2026-12-06: when the AI finishes work from the side panel, it should take
 - Do NOT run evals, journeys, test suites or browser hand-checks, and don't download browsers.
 - Run `npm run gates`.
 - Commit with explicit `git add`. Write a short report in `development/show-the-result-2026-12-06.md`.
+
+## 3. Also: turn-1 tool count
+Jenzi found that its AINSEP browser MCP is attached as its own server, which may load about 50 tool schemas on turn 1. DIFM allows `mcp__ainsep-browser__*` directly (`desktop-agent-turn-policy.ts` ~193; `main/ainsep/service.ts`).
+- Count the tools each engine (Claude Code, Codex, agy) sees on turn 1, from engine config only.
+- If AINSEP or anything else loads full schemas, route it through the search_tools/describe_tool catalog. Keep AINSEP the only browser path.
+- Add a gate test that fails if the turn-1 tool count goes over a set limit.
