@@ -1,13 +1,12 @@
 # R2 — Notes and Office session
 
-- Depends on Waves 0–1. Cut over after agreeing the Notes/Office–Documents contract and keeping Library/Chat consumers stable.
-- Own `main/{notes,notes-wiring.ts}`, the existing `features/office-session` and `renderer/pages/{notes,office}`, excluding R1a shared code.
-- Keep `packages/notes` and the editor package as existing boundaries. Do not replace Tiptap or pull in Docs/Sheets implementation.
-- Keep Notes and Office in one UI ownership group. The Office sheet surface consumes a Documents port/slot, not a sibling renderer import.
-- Preserve note graph/backlinks, file associations, Office open/file routes, tabs, active editor/selection and doc import/export tool verbs.
-- Coordinate duplicate .doc worker cleanup with `web-host/{word-process.ts,word-worker.cts}` through the integrator.
-- If consolidating the worker, confirm both compiled .cjs paths and launch semantics. Otherwise keep both and hand off to the published reader migration.
-- Move own catalog/styles and preserve native copy owned by R1a. Add injected view hooks and an honest in-memory note/editor port.
-- Done when Notes and Office read/write/navigation and library/chat references work through bound ports with no storage or schema migration.
-- Mac verification is path and contract review, only `node --check` where applicable. Cloud verifies both emissions, and the owner verifies Notes, .doc and Office via UI/chat.
-- Write the job report with worker follow-up, pending checks and baseline changes. Do not push.
+- Depends on R1c and the Library–Media package pilot. Agree the Office–Documents port/slot before either cutover.
+- Create `features/notes-office` (`@difm/notes-office`) using the [five-export `@difm/source` template](../refactor-package-setup-2026-12-06.md). No app or sibling imports.
+- Own `main/{notes,notes-wiring.ts}`, existing Office Session and `renderer/pages/{notes,office}` excluding R1a shared code. Absorb `packages/notes` domain and storage into the feature and repoint its callers. Keep reusable editor/Tiptap engine and styles in `packages/editor`, moving only Notes/Office-specific integration.
+- Bind typed Zod procedures in app `main/composition/slices/notes-office.ts` for IPC and HTTP. Use app `bridges/` for Office sheet opening/rendering and Library/Chat references. Use composition slots and contributions instead of sibling renderer imports.
+- Preserve graphs/backlinks, file associations, tabs, editor/selection context, Office open/file routes and import/export commands. Carry own CSS/catalog and keep native copy ordering from R1a.
+- Coordinate the duplicate Word worker follow-up with the integrator. Keep both compiled `.cjs` paths and launch semantics in the move unless dedup is separately reviewed for both hosts. No schema change or frozen-path edits.
+- Move commands/context into `./tools` and inject hooks as props, never a hooks Provider. Export note/editor doubles and `run<Port>ContractTests(factory)` in `./testing` for memory and SQLite where persisted.
+- Done when Notes/Office navigation and edits plus Library/Chat references work unchanged. Record worker follow-up and non-growing baseline transfers.
+- Mac: only `node --check` on applicable touched files. Report Cloud emission and owner UI/chat and Word scenarios in `development/`. Do not push.
+- **One registry (Tovu review, playbook §3b):** a feature's "procedures" ARE its `./tools` command catalog, zod-checked. Do not build a second procedure registry. The app's one dispatcher mounts that catalog on IPC, browser HTTP and MCP, so the UI and the AI share the same actions. Only non-command channels (streams, events) are mounted as narrow transport ports.
