@@ -14,3 +14,11 @@
 - Done when Cloud confirms the actual existing debt baseline and negative fixtures catch a new edge, missing bind and moved/worsened finding.
 - Mac verification is source review and only `node --check` on applicable files. Baseline generation and guard execution belong in approved Cloud.
 - Record exact scanner scopes, ref, counts and pending Cloud verification in the job report. Do not push.
+
+## Addendum (owner, 15:45 PT): feature packages
+Features become workspace packages under `features/<f>/`. See the last two sections of the master plan.
+- Make the boundary table and the conformance check package-aware now, even though no `features/*` package exists yet.
+- Every `features/*` package uses the allowed export shape (`.`, `./adapters`, `./tools`, `./react`, `./testing`).
+- No feature package depends on electron, another feature or the app.
+- Within a package, `core` does no I/O, `react` doesn't import `adapters`, and production never imports `testing`.
+- Add an undeclared-dependency check, because npm hoists packages: every `@difm/*` import must be declared in that package's `package.json`.

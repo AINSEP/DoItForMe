@@ -166,3 +166,52 @@ Merge order: each slice job merges as soon as its report is clean, and the next 
 1. Should Wave 2 slices live in `apps/desktop/src/features/<f>` (the current convention) or become workspace packages (`features/<f>` with `package.json`, as in OM)? The coordinator's view is to stay in-app now and promote later.
 2. Should R1c (command codemod) run before Wave 2, as planned, or happen per slice inside Wave 2?
 3. Is a `max-params`/object-arg rule worth the churn now, or should it be ratcheted only on new code?
+
+## Owner decision (2026-12-06, 15:45 PT): each feature is its own workspace package
+
+This overrides review answer 1. The owner wants the most robust long-term shape, regardless of how big the change is. That is the template's settled default for new apps, §3b.
+
+**Packages and folders**
+- Each feature is `features/<f>/` at the repo root, as the workspace package `@difm/<f>`, with `"kind": "feature"`. Add it to the root `workspaces`.
+- The domain parts of today's `packages/{tasks,notes,library,notifications,scheduler,sheets,pdf,editor,messaging}` fold into their feature package.
+- Cross-cutting kernels stay in `packages/` (commands, sortable-nav, memory) and in `contracts/`.
+
+**At most 5 subpaths per package**
+- `.`: types, rules, service and ports. Pure; no I/O at import time.
+- `./adapters`: the only I/O, with static imports of Node libraries and node:sqlite.
+- `./tools`: command definitions and handlers, plus risk.
+- `./react`: Orc-BASH hooks and views, with hooks injected as props. No Node or Electron imports.
+- `./testing`: memory doubles and port suites. Production never imports it.
+
+**Dependency rules**
+- The package manifest is the boundary. A feature lists only `@difm/contracts`, kernels and Jini in `dependencies`. It never lists another feature.
+- The app (`apps/desktop`) keeps only:
+  - the shell and routes;
+  - `main/composition` (`bind<F>`, `bridges/<a>-<b>.ts`, `handleIpc`, preload);
+  - Electron adapters;
+  - the two host entry points.
+- Cross-feature glue lives only in the app's bridges.
+- Contracts become `packages/contracts` (`@difm/contracts`, pure: no node, React or app imports).
+
+**Effect on the waves**
+- Waves 0 and 1 are unchanged, except that R1a also creates `@difm/contracts`.
+- Each Wave 2 job creates one feature package. The library-media pilot also sets up the shared package template: tsconfig, exports, build and the Vite/Electron resolution.
+- The Wave 2 briefs are revised by Codex before dispatch.
+
+### Second opinion: Gemini 4 Neon agrees (asked neutrally; `gemini-feature-packages-2026-12-06.md`)
+
+**Adopt these refinements:**
+1. **Two tiers.**
+   - `packages/*` holds horizontal engines (kernel, pdf, sheets, editor, scheduler and similar). These never import features.
+   - `features/*` holds vertical slices. These never import another feature or the app.
+   - Absorb the overlapping `packages/tasks` and `packages/library` into their features.
+2. **Live-source export condition.** Each export has a `"@difm/source": "./src/....ts"` condition, used by Vite, tsx and the IDE, so there's no stale `dist/`. CI and packaging use `tsc -b` with project references.
+3. **Transport-agnostic slices.** No `ipcMain` or HTTP inside a feature. Slices expose typed, zod-validated procedures, and the app mounts them on Electron IPC and on the browser-mode server.
+4. **Contract test suites.** Each feature's `./testing` exports `run<Port>ContractTests(factory)`, run against both the memory double and the SQLite adapter.
+5. **Inversion for admin and extensions.** Features export contributions (SettingsSection, HealthCheck and similar), and composition hands them to admin and extensions. This avoids god slices.
+6. **A conformance check.** Every `features/*` package has the required exports shape, no electron dependency and no feature-to-feature dependency. Plus the uniform internal-layer rules (core does no I/O; react doesn't import adapters; production never imports testing).
+7. **One composition file per slice,** `composition/slices/<f>.ts`, plus `bridges/` and a one-line-per-slice manifest.
+
+**Not adopted without the owner:**
+- **Switch npm to pnpm.** Strict non-hoisting would catch undeclared imports, but every sister app and Jini use npm. Use an undeclared-dependency check instead.
+- **A slice-local hooks Provider/context.** This conflicts with the owner rule that every custom hook is injected as a prop. Keep props.
