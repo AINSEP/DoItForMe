@@ -19,7 +19,7 @@ export function DesignModal({ title, onClose, children, className = '' }: {
 }
 
 /** Runs one save at a time and keeps its error message for the dialog. */
-function useSave(onClose: () => void) {
+export function useSave(onClose: () => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const run = async (work: () => Promise<unknown>, fallback: string) => {
@@ -31,7 +31,7 @@ function useSave(onClose: () => void) {
   return { busy, error, setError, run };
 }
 
-function DialogActions({ busy, label, onClose, disabled }: { busy: boolean; label: string; onClose: () => void; disabled?: boolean }) {
+export function DialogActions({ busy, label, onClose, disabled }: { busy: boolean; label: string; onClose: () => void; disabled?: boolean }) {
   const t = useT();
   return <div className="difm-design-actions">
     <button type="submit" className="difm-button is-primary" disabled={busy || disabled}>{label}</button>
@@ -64,7 +64,7 @@ const colorLabels: Record<keyof StyleGuide['colors'], string> = {
   primary: 'Primary', accent: 'Accent', background: 'Background', surface: 'Surface', ink: 'Text', muted: 'Muted text', border: 'Borders',
 };
 
-function ColorFields({ value, onChange }: { value: StyleGuide['colors']; onChange: (colors: StyleGuide['colors']) => void }) {
+export function ColorFields({ value, onChange }: { value: StyleGuide['colors']; onChange: (colors: StyleGuide['colors']) => void }) {
   const t = useT();
   return <fieldset className="difm-design-colors"><legend>{t('Colors')}</legend>
     {(Object.keys(colorLabels) as (keyof StyleGuide['colors'])[]).map((key) =>
@@ -78,7 +78,7 @@ function FontField({ label, value, onChange }: { label: string; value: StyleGuid
   </select></label>;
 }
 
-function ShapeFields({ draft, update }: { draft: StyleGuide; update: (patch: Partial<StyleGuide>) => void }) {
+export function ShapeFields({ draft, update }: { draft: StyleGuide; update: (patch: Partial<StyleGuide>) => void }) {
   const t = useT();
   return <div className="difm-design-style-row">
     <FontField label={t('Heading font')} value={draft.fonts.display} onChange={(display) => update({ fonts: { ...draft.fonts, display } })} />

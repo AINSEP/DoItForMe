@@ -7,19 +7,21 @@ import { command, type CommandCaller, type DesktopRegistry } from '../commands/s
 import { emptyInput, registerNativeAction } from '../commands/actions.ts';
 import {
   chartSource, chatDeckComponentId, deckAddSlide, deckApplyTheme, deckCreate, deckExport, deckGet, deckRename, deckMoveSlide,
-  deckRemoveSlide, deckUndo, deckUpdateSlide, deckTheme, libraryAsset, slideContent, slideLayout,
+  deckRemoveSlide, deckStyle, deckUndo, deckUpdateSlide, deckTheme, libraryAsset, slideContent, slideLayout,
   type SlideContent, type SlideDeck,
 } from '../../contracts/slides.ts';
 import type { SlideAssets } from './assets.ts';
+import { slidesCraft, slidesPointer } from './guidance.ts';
+import { hasHtml } from './html.ts';
 import type { DeckStore } from './store.ts';
 
 export const deckGuidance = 'For presentations use deck.create (supply an array of slides to create an outline in one call). ' +
   'For existing decks use deck.list by title, or use the open record ID on the Slides page. Read slide IDs and revision with deck.get, ' +
   'then use deck.add_slide, deck.update_slide, deck.apply_theme or deck.undo. Read a specific slide with deck.get and its slideId. ' +
   'To use a chart or image, use a Library reference shared with this chat. For charts, the range has a label column followed by numeric values. ' +
-  'Use invoke with these command IDs.';
+  'Use invoke with these command IDs. ' + slidesPointer;
 
-type Ports = { store: DeckStore; assets: SlideAssets };
+type Ports = { store: DeckStore; assets: SlideAssets; navigate?: (page: string) => void };
 const catalogId = createLabCatalog({}).catalogId;
 
 function linkedAsset(slide: SlideContent) {
@@ -38,10 +40,10 @@ function authorizeSlide(assets: SlideAssets, caller: CommandCaller, content: Sli
   assets.authorize(chatId, asset.reference, asset.kind, caller.chatScope?.approvedFileIds);
 }
 
-function outline({ id, title, theme, revision, canUndo, slides }: SlideDeck) {
-  return { id, title, theme, revision, canUndo, slides: slides.map(({ id, content }) => ({
-    id, title: content.title, layout: content.layout,
-  })) };
+function outline(deck: SlideDeck) {
+  const { id, title, theme, revision, canUndo, slides, style } = deck;
+  return { id, title, theme, revision, canUndo, ...(style ? { style } : {}), ...(hasHtml(deck) ? { guidance: slidesCraft } : {}),
+    slides: slides.map(({ id, content }) => ({ id, title: content.title, layout: content.layout })) };
 }
 
 async function emitDeck(emit: SurfaceEmitter, deck: SlideDeck) {
@@ -60,7 +62,7 @@ async function emitDeck(emit: SurfaceEmitter, deck: SlideDeck) {
 const summarySchema = deckUndo.extend({ title: z.string(), theme: deckTheme, slideCount: z.number().int() });
 const slideSchema = z.strictObject({ id: z.uuid(), content: slideContent });
 const outlineSchema = deckUndo.extend({
-  title: z.string(), theme: deckTheme, canUndo: z.boolean(),
+  title: z.string(), theme: deckTheme, canUndo: z.boolean(), style: deckStyle.optional(), guidance: z.string().optional(),
   slides: z.array(z.strictObject({ id: z.uuid(), title: z.string(), layout: slideLayout })),
 });
 const fullDeck = outlineSchema.extend({ slides: z.array(slideSchema) });
@@ -102,7 +104,7 @@ function registerDeckReads({ registry, store, assets }: Ports & { registry: Desk
     input: emptyInput.extend({ reference: libraryAsset }), risk: 'read', apply: ({ reference }) => assets.image(reference) });
 }
 
-export function registerDeckCommands({ registry, store, assets }: Ports & { registry: DesktopRegistry }) {
+export function registerDeckCommands({ registry, store, assets, navigate }: Ports & { registry: DesktopRegistry }) {
   registerDeckReads({ registry, store, assets });
   registry.register(command({ id: 'deck.create', description: 'Create a saved deck and place a live preview in the current chat.',
     input: deckCreate, output: z.union([fullDeck, outlineSchema.extend({ surfaceId: z.uuid().optional(), notice: z.string().optional() })]),
@@ -110,6 +112,7 @@ export function registerDeckCommands({ registry, store, assets }: Ports & { regi
       for (const content of data.slides ?? []) authorizeSlide(assets, caller, content);
       const deck = store.create(data);
       if (caller.actor === 'user') return deck;
+      if (hasHtml(deck)) navigate?.(`slides/${deck.id}`);
       const emit = caller.tool?.options?.emitSurface;
       if (!emit) return outline(deck);
       try { return { ...outline(deck), surfaceId: await emitDeck(emit, deck) }; }

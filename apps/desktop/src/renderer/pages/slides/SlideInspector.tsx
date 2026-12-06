@@ -64,6 +64,19 @@ function AssetFields({ bridge, content, update }: {
   </>;
 }
 
+function HtmlFields({ content, update }: { content: Extract<SlideContent, { layout: 'html' }>; update: Update }) {
+  const t = useT();
+  return <>
+    <label>{t('Section')}<input value={content.section} maxLength={40} onChange={(event) => update({ ...content, section: event.currentTarget.value })} /></label>
+    <label>{t('Source line')}<input value={content.footnote} maxLength={300} onChange={(event) => update({ ...content, footnote: event.currentTarget.value })} /></label>
+    <label className="difm-slide-check"><input type="checkbox" checked={content.chrome} onChange={(event) => update({ ...content, chrome: event.currentTarget.checked })} />{t('Show the deck header and footer')}</label>
+    <label>{t('Slide HTML')}<textarea className="difm-slide-code" value={content.html} rows={10} maxLength={200_000} spellCheck={false}
+      onChange={(event) => update({ ...content, html: event.currentTarget.value })} />
+      <span className="difm-slide-hint">{t('Static HTML with Tailwind classes for a 960×540 page. Ask the assistant to design or change it.')}</span>
+    </label>
+  </>;
+}
+
 function LayoutFields({ content, bridge, update }: { content: SlideContent; bridge: PickerBridge; update: Update }) {
   const t = useT();
   switch (content.layout) {
@@ -79,6 +92,7 @@ function LayoutFields({ content, bridge, update }: { content: SlideContent; brid
     </>;
     case 'image':
     case 'chart': return <AssetFields key={content.layout} bridge={bridge} content={content} update={update} />;
+    case 'html': return <HtmlFields content={content} update={update} />;
   }
 }
 

@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
+import { sanitizeScreenHtml } from '../design/html.ts';
 import {
-  blankSlide, maxDeckSlides, slideContent, type deckCreate, type DeckDraft, type DeckEditRequest, type DeckSlide,
+  blankSlide, defaultDeckStyle, deckStyle, maxDeckSlides, slideContent, type deckCreate, type DeckStyle, type deckStylePatch, type DeckDraft, type DeckEditRequest, type DeckSlide,
   type DeckSummary, type DeckTarget, type SlideDeck, type SlidePatch,
 } from '../../contracts/slides.ts';
 
@@ -10,8 +11,22 @@ type Row = DeckTarget & { draft: string; history: string };
 type Record = { draft: DeckDraft; history: DeckDraft[]; revision: number };
 type DeckEdit = DeckEditRequest;
 
+/** HTML slides are stored sanitized: static markup only, whatever path wrote them. */
+export function cleanSlide(content: DeckSlide['content']): DeckSlide['content'] {
+  return content.layout === 'html' ? { ...content, html: sanitizeScreenHtml(content.html).html } : content;
+}
+
 function newSlide(content: DeckSlide['content']): DeckSlide {
-  return { id: randomUUID(), content };
+  return { id: randomUUID(), content: cleanSlide(content) };
+}
+
+export function mergeDeckStyle(current: DeckStyle | undefined, patch: z.infer<typeof deckStylePatch>): DeckStyle {
+  const base = current ?? defaultDeckStyle;
+  const chrome = (value: string | undefined) => value === undefined ? undefined : sanitizeScreenHtml(value).html;
+  return deckStyle.parse({
+    ...base, ...patch, colors: { ...base.colors, ...patch.colors }, fonts: { ...base.fonts, ...patch.fonts },
+    header: chrome(patch.header) ?? base.header, footer: chrome(patch.footer) ?? base.footer,
+  });
 }
 
 function indexOf(slides: DeckSlide[], id: string) {
@@ -25,7 +40,18 @@ export function patchSlide(previous: DeckSlide['content'], patch: SlidePatch) {
     ? blankSlide(patch.layout, previous.title, previous.notes) : previous;
   const parsed = slideContent.safeParse({ ...base, ...patch });
   if (!parsed.success) throw new Error('Use fields supported by the selected slide layout.');
-  return parsed.data;
+  return cleanSlide(parsed.data);
+}
+
+function placeSlide(slides: DeckSlide[], edit: Extract<DeckEdit, { type: 'duplicate_slide' | 'move_to' }>, index: number) {
+  const slide = slides[index]!;
+  if (edit.type === 'duplicate_slide') {
+    if (slides.length >= maxDeckSlides) throw new Error(`A deck can have up to ${maxDeckSlides} slides.`);
+    slides.splice(index + 1, 0, newSlide(slide.content));
+    return;
+  }
+  slides.splice(index, 1);
+  slides.splice(Math.min(edit.index, slides.length), 0, slide);
 }
 
 function editSlides(slides: DeckSlide[], edit: Extract<DeckEdit, { slideId: string }>) {
@@ -36,6 +62,7 @@ function editSlides(slides: DeckSlide[], edit: Extract<DeckEdit, { slideId: stri
     if (slides.length === 1) throw new Error('A deck needs at least one slide.');
     slides.splice(index, 1);
   }
+  if (edit.type === 'duplicate_slide' || edit.type === 'move_to') placeSlide(slides, edit, index);
   if (edit.type === 'move_slide') {
     const next = index + (edit.direction === 'up' ? -1 : 1);
     if (next >= 0 && next < slides.length) {
@@ -45,13 +72,19 @@ function editSlides(slides: DeckSlide[], edit: Extract<DeckEdit, { slideId: stri
   }
 }
 
+function insertAt(slides: DeckSlide[], edit: Extract<DeckEdit, { type: 'add_slide' }>) {
+  if (edit.index !== undefined) return Math.min(edit.index, slides.length);
+  return edit.afterSlideId ? indexOf(slides, edit.afterSlideId) + 1 : slides.length;
+}
+
 function nextDraft(draft: DeckDraft, edit: Exclude<DeckEdit, { type: 'undo' }>): DeckDraft {
   if (edit.type === 'rename') return { ...draft, title: edit.title };
   if (edit.type === 'apply_theme') return { ...draft, theme: edit.theme };
+  if (edit.type === 'set_style') return { ...draft, style: mergeDeckStyle(draft.style, edit.style) };
   const slides = [...draft.slides];
   if (edit.type === 'add_slide') {
     if (slides.length >= maxDeckSlides) throw new Error(`A deck can have up to ${maxDeckSlides} slides.`);
-    slides.splice(edit.afterSlideId ? indexOf(slides, edit.afterSlideId) + 1 : slides.length, 0, newSlide(edit.slide));
+    slides.splice(insertAt(slides, edit), 0, newSlide(edit.slide));
   } else editSlides(slides, edit);
   return { ...draft, slides };
 }
@@ -79,9 +112,9 @@ function openDecks({ db, changed }: { db: DatabaseSync; changed: () => void }) {
     if (!row) throw new Error('This deck is unavailable.');
     return decode(row);
   };
-  const create = ({ title, theme = 'paper', slides = [blankSlide('title', title)] }: z.infer<typeof deckCreate>) => {
+  const create = ({ title, theme = 'paper', style, slides = style ? [] : [blankSlide('title', title)] }: z.infer<typeof deckCreate>) => {
     const id = randomUUID();
-    const draft = { title, theme, slides: slides.map(newSlide) };
+    const draft: DeckDraft = { title, theme, slides: slides.map(newSlide), ...(style || slides.some(({ layout }) => layout === 'html') ? { style: mergeDeckStyle(undefined, style ?? {}) } : {}) };
     insert.run(id, JSON.stringify(draft), '[]');
     changed();
     return reply(id, { draft, revision: 1, history: [] });

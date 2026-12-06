@@ -217,13 +217,19 @@
       "chatless": "Slides change notification."
     },
     "ipc difm:decks:request": {
-      "note": "Chat edits decks with typed deck commands.",
+      "note": "Chat edits decks with typed deck commands; designed HTML slides use slides.* commands. Markup saves and markup snapshots are owner-only.",
       "tools": [
         "deck.list",
         "deck.get",
         "deck.create",
         "deck.update_slide",
-        "deck.export"
+        "deck.export",
+        "slides.html.add",
+        "slides.html.update",
+        "slides.style.set",
+        "slides.capture",
+        "slides.slide.arrange",
+        "slides.export"
       ]
     },
     "ipc difm:design:changed": {

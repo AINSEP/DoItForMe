@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
@@ -14,6 +16,12 @@ function disableViteClientSocket(): Plugin {
       return code.replace('transport.connect(createHMRHandler(handleMessage));', '');
     },
   };
+}
+
+/** The Slides presentation frame inherits this policy; it runs exactly reveal.js and its start-up script inline. */
+function presentationHashes(appRoot: string) {
+  return [path.resolve(appRoot, '../../node_modules/reveal.js/dist/reveal.js'), path.join(appRoot, 'src/renderer/pages/slides/reveal-frame.js')]
+    .map((file) => `'sha256-${createHash('sha256').update(readFileSync(file, 'utf8')).digest('base64')}'`).join(' ');
 }
 
 export async function createWebRenderer({ appRoot, userData, token, port }: { appRoot: string; userData: string; token: string; port: string }) {
@@ -38,11 +46,12 @@ export async function createWebRenderer({ appRoot, userData, token, port }: { ap
       },
     }],
   });
+  const scriptHashes = presentationHashes(appRoot);
   const document = async ({ req, res }: { req: IncomingMessage; res: ServerResponse }) => {
     const html = await readFile(path.join(renderer, 'index.html'), 'utf8');
     const page = await server.transformIndexHtml('/', html, req.url);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Content-Security-Policy', "script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'none'; form-action 'self'");
+    res.setHeader('Content-Security-Policy', `script-src 'self' 'wasm-unsafe-eval' ${scriptHashes}; frame-ancestors 'none'; form-action 'self'`);
     res.end(page);
   };
   return { document, assets: server.middlewares, close: () => server.close() };

@@ -98,3 +98,10 @@ export async function downloadDeck(bridge: DecksBridge, deck: SlideDeck, format:
   const blob = await (format === 'pdf' ? exportPdf(bridge, saved) : exportPptx(bridge, saved));
   download(blob, saved.title, format);
 }
+
+/** HTML decks render in main (Chromium printToPDF and slide images); the file is also saved to Library. */
+export async function downloadRendered(bridge: DecksBridge, deck: SlideDeck, format: ExportFormat) {
+  const { base64 } = await bridge.request({ type: 'render_export', id: deck.id, format });
+  const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+  download(new Blob([bytes], { type: format === 'pdf' ? pdfMime : pptxMime }), deck.title, format);
+}

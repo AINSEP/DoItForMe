@@ -1,6 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
-import type { DecksBridge, DeckTheme, SlideContent } from '../../../contracts/slides.ts';
+import type { DecksBridge, DeckTheme, SlideContent, SlideDeck } from '../../../contracts/slides.ts';
+import { HtmlSlideFrame } from './HtmlSlide.tsx';
 import { assetKey, readAsset } from './slide-assets.ts';
 import { drawScene, layoutLabels, makeScene, slideHeight, slideWidth, type SlideAsset } from './slide-design.ts';
 import { slideError } from './live-decks.ts';
@@ -34,12 +35,22 @@ function slideDescription(content: SlideContent, chart?: SlideAsset['chart']) {
     case 'image': return [name, content.image?.alt].filter(Boolean).join('. ');
     case 'two-column': return [name, content.left.heading, content.left.text, content.right.heading, content.right.text].filter(Boolean).join('. ');
     case 'chart': return chartDescription(name, chart);
+    case 'html': return [name, content.footnote].filter(Boolean).join('. ');
   }
 }
 
-export function SlidePreview({ bridge, content, theme, previewOnly }: {
-  bridge: DecksBridge; content: SlideContent; theme: DeckTheme; previewOnly?: boolean;
-}) {
+type PreviewProps = { bridge: DecksBridge; content: SlideContent; theme: DeckTheme; previewOnly?: boolean; deck?: SlideDeck; index?: number };
+
+/** HTML slides render in a sandboxed frame; the original layouts draw on a canvas. */
+export function SlidePreview(props: PreviewProps) {
+  const { deck, content, index = 0 } = props;
+  if (content.layout === 'html' && deck) {
+    return <div className="difm-slide-preview"><HtmlSlideFrame deck={deck} content={content} index={index} label={slideDescription(content)} /></div>;
+  }
+  return <CanvasPreview {...props} />;
+}
+
+function CanvasPreview({ bridge, content, theme, previewOnly }: PreviewProps) {
   const t = useT();
   const canvas = useRef<HTMLCanvasElement>(null);
   const key = assetKey(content);

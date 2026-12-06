@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,10 +14,21 @@ export const DEV_SERVER = { host: '127.0.0.1', port: Number(process.env['DIFM_DE
  * Content-Security-Policy for the renderer, injected per mode. The production page loads only its
  * own bundle and the bundled PDF worker. Dev also allows React refresh and Vite's HMR socket.
  */
+const revealUmd = path.resolve(here, '../../node_modules/reveal.js/dist/reveal.js');
+
+/**
+ * The Slides presentation frame (a sandboxed srcdoc that inherits this policy) runs exactly two inline scripts:
+ * reveal.js and its start-up script. Production allows them by hash only.
+ */
+function presentationScriptHashes() {
+  return [revealUmd, path.resolve(here, 'src/renderer/pages/slides/reveal-frame.js')]
+    .map((file) => `'sha256-${createHash('sha256').update(readFileSync(file, 'utf8')).digest('base64')}'`).join(' ');
+}
+
 function contentSecurityPolicy(): Plugin {
   const base = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' difm-media: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-src 'self' https: difm-widget:";
   const policies = {
-    build: `${base}; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:`,
+    build: `${base}; script-src 'self' 'wasm-unsafe-eval' ${presentationScriptHashes()}; worker-src 'self' blob:`,
     // `worker-src blob:`: Vite's dev client pings the server from a blob SharedWorker.
     serve: `${base}; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' ws://${DEV_SERVER.host}:${DEV_SERVER.port} ws://localhost:${DEV_SERVER.port}`,
   };
@@ -63,9 +75,13 @@ export default defineConfig({
   // Loaded over file:// when packaged, so every asset reference must be relative.
   base: './',
   // The Admin preview shell imports the parser from the hoisted UI package.
-  resolve: { dedupe: ['react', 'react-dom', 'parse5'] },
+  resolve: {
+    dedupe: ['react', 'react-dom', 'parse5'],
+    // reveal.js's UMD build loads as a classic script in the sandboxed presentation frame; its package exports only the ES build.
+    alias: [{ find: /^difm-reveal-umd(\?.*)?$/u, replacement: `${revealUmd}$1` }],
+  },
   // Prebundle the chart studio parser before the first route loads.
-  optimizeDeps: { include: ['csv-parse/browser/esm/sync'] },
+  optimizeDeps: { include: ['csv-parse/browser/esm/sync'], exclude: ['difm-reveal-umd'] },
   plugins: [react(), contentSecurityPolicy(), excalidrawFonts()],
   worker: { format: 'es' },
   build: {

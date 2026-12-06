@@ -88,6 +88,7 @@ import { bindSlideAssets } from './slides/assets.ts';
 import { registerDecksIpc } from './slides/ipc.ts';
 import { wireDesign } from './design/ipc.ts';
 import { createDeckStore } from './slides/store.ts';
+import { hostPages } from './slides/render-hosts.ts';
 import { viewChannels } from '../contracts/views.ts';
 import { bindPluginToolRead, requirePluginReadTool } from './plugins/invoke-tool.ts';
 import { registerTranscriptionCommands } from './library/transcription.ts';
@@ -334,13 +335,13 @@ async function wireWorkspaceManagement(ports: ServicePorts, assertSender: (input
   return backups.close;
 }
 
-function wireDecks({ db, publishChange, ipcMain, assertSender, library, registry }: Pick<ServicePorts, 'publishChange' | 'ipcMain'> & {
+function wireDecks({ db, publishChange, ipcMain, assertSender, library, registry, navigate }: Pick<ServicePorts, 'publishChange' | 'ipcMain'> & {
   db: ReturnType<typeof openDesktopDatabase>['db']; registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
-  library: Awaited<ReturnType<typeof startDesktopLibrary>>;
+  library: Awaited<ReturnType<typeof startDesktopLibrary>>; navigate: (page: string) => void;
 }) {
   const store = createDeckStore({ db, changed: () => publishChange({ channel: deckChannels.changed }) });
   const assets = bindSlideAssets(library);
-  registerDecksIpc({ ipcMain, assertSender, store, assets, registry });
+  registerDecksIpc({ ipcMain, assertSender, store, assets, registry, db, library, openPage: hostPages(), navigate });
 }
 
 function registerWorkspaceIpc({ registry, ipcMain, assertSender, mcp, secrets, cards, mcpRefs, pluginRefs,
@@ -374,7 +375,8 @@ function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorkspaceIpc
   }) {
   const { registry, ipcMain, assertSender, library, tasks, dialog, protocol, window, runtimeEnv, schedules, pdf, packages, mcp, pluginsChanged, scoped } = ports;
   registerWorkspaceIpc(ports);
-  wireDecks({ db: ports.db, publishChange: ports.publishChange, ipcMain, assertSender, library, registry });
+  wireDecks({ db: ports.db, publishChange: ports.publishChange, ipcMain, assertSender, library, registry,
+    navigate: (page) => { ports.commands.navigate({ page }); } });
   wireDesign({ ipcMain, assertSender, db: ports.db, trash: ports.trash, publishChange: ports.publishChange, registry, library,
     assets: bindSlideAssets(library), navigate: (page) => { ports.commands.navigate({ page }); } });
   const libraryIpc = registerDesktopLibrary({ registry, trash: ports.trash, ...library, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, env: runtimeEnv, platform: ports.platform });

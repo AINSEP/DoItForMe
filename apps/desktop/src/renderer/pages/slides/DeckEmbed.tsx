@@ -33,9 +33,10 @@ function EmbeddedSlides({ deck, bridge, allowUndo, onWrite }: {
     finally { setPending(false); }
   };
   return <>
-    <SlidePreview bridge={bridge} content={deck.slides[index]!.content} theme={deck.theme} />
+    {deck.slides[index] ? <SlidePreview bridge={bridge} content={deck.slides[index].content} theme={deck.theme} deck={deck} index={index} />
+      : <p role="status">{t('The assistant is building this deck. Slides appear here as they are added.')}</p>}
     <div className="difm-slide-embed-controls">
-      <SlideNav index={index} count={deck.slides.length} select={setSelected} />
+      <SlideNav index={Math.max(0, index)} count={Math.max(1, deck.slides.length)} select={setSelected} />
       <a className="difm-button" href={slidesHash(deck.id)}>{t('Open in Slides')}</a>
       {allowUndo && <button type="button" className="difm-button" onClick={() => void undo()} disabled={pending || !deck.canUndo}>{t('Undo deck change')}</button>}
     </div>
