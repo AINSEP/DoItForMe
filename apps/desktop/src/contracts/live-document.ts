@@ -27,6 +27,6 @@ export type LiveDocumentOperation = LiveEditorRead | ({ address: z.infer<typeof 
   { type: 'update'; revision: number; html: string }
   | { type: 'save'; revision?: number; storedRevision: number }
 ));
-export type DeckRenderOperation = { type: 'exportDeck'; deck: SlideDeck; format: DeckExportFormat };
+export type DeckRenderOperation = { type: 'exportDeck'; deck: SlideDeck; format: DeckExportFormat; slideId?: string };
 export type LiveWorkspaceOperation = LiveDocumentOperation | DeckRenderOperation | { type: 'context' };
 export type TimedLiveDocumentOperation = LiveWorkspaceOperation & { expiresAt: number };

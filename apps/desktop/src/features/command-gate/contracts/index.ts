@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { PdfBridge } from '../../../contracts/pdf.ts';
 import type { PdfSigningBridge } from '../../../contracts/pdf-signing.ts';
 import type { ChatFilesBridge } from '../../../contracts/chat-files.ts';
-import type { deckGet, SlideDeck } from '../../../contracts/slides.ts';
+import type { deckCapture, deckGet, deckMarkupSave, deckPresent, SlideDeck, SlideScreenshot } from '../../../contracts/slides.ts';
 import type { EditorDownload } from '../../../contracts/embedded-editors.ts';
 import { editorExportInput } from '../../../contracts/embedded-editors.ts';
 import { assistantCorner } from '../../../contracts/assistant-context.ts';
@@ -29,6 +29,9 @@ type RendererCommands = {
   'chat.saveReferences': Operation<ChatFilesBridge['saveReferences']>;
   'doc.import_files': [{ mode: 'create'; sources: string[] } | { mode: 'append'; sources: string[]; target: { id: string; node?: string; revision: number } }, unknown];
   'deck.open': [z.input<typeof deckGet>, SlideDeck];
+  'deck.present': [z.input<typeof deckPresent>, { route: string }];
+  'deck.capture': [z.input<typeof deckCapture>, SlideScreenshot];
+  'deck.save_markup': [z.input<typeof deckMarkupSave>, { saved: true }];
   'dashboard.get': [z.input<typeof dashboardInput>, DashboardSummary];
   'watch.create': [z.input<typeof createWatch>, { runError?: string }];
   'watch.list': [z.input<typeof listWatches>, WatchList];
@@ -59,6 +62,9 @@ export const rendererCommandId = z.enum({
   'assistant.move': 'assistant.move',
   'chat.saveReferences': 'chat.saveReferences',
   'deck.open': 'deck.open',
+  'deck.present': 'deck.present',
+  'deck.capture': 'deck.capture',
+  'deck.save_markup': 'deck.save_markup',
   'dashboard.get': 'dashboard.get',
   'doc.import_files': 'doc.import_files',
   'watch.create': 'watch.create',
