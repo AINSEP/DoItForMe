@@ -58,12 +58,16 @@ Status: DRAFT. Codex reviews it first (`development/refactor-plan-review-2026-12
 
 ## Heavy libraries (Tovu's answers)
 
-1. **File writing: a DIFM-local port now, shaped so it can move to Jini with only an import change.**
-   - `FileExporter`: `{ types: readonly string[]; write(required: { document; limits }, optional?: { signal }): Promise<{ mime; bytes }> }`. Adapters for pdfmake/html-to-pdfmake, pptxgenjs and html-to-docx.
-   - `PdfMerger`: `{ merge(required: { inputs: readonly Uint8Array[] }, optional?) }`. Adapter: pdf-lib.
-   - `ImageProcessor`: same style, adapter for sharp. It matches Jini's planned image-processing port.
-   - The owner still has to approve a Jini `@jini-ai/file-writer` (`/pdf`, `/pptx`, `/docx`). Until then, the port lives in DIFM, in `packages/export` or the library package.
-2. **File reading:** PDF, docx and xlsx text reading moves to `@jini-ai/file-reader` after 0.7.8. The two word-extractor workers merge into one until then.
+1. **Files: `@jini-ai/file-processor` (owner-approved, ships in 0.7.8; replaces the planned file-reader).**
+   - The main entry holds the `FileExtractor` and `FileExporter<TDocument>` interfaces, with no heavy libraries.
+   - Reading add-ons: `/read/pdf` (unpdf), `/read/docx` (mammoth), `/read/xlsx` (exceljs).
+   - Writing add-ons: `/write/pdf` (pdf-lib, including `mergePdfs`), `/write/pptx` (pptxgenjs), `/write/docx` (the npm `docx` package).
+   - Libraries are optional peers, so DIFM lists the ones it uses in `apps/desktop/package.json`.
+   - **Until 0.7.8:** local `FileExporter` and `PdfMerger` ports shaped exactly like those interfaces, so the swap is just an import change. One adapter file per library, each with a static import.
+   - **Gap: Word export.** DIFM uses `html-to-docx` and Jini uses `docx`. Keep a local html-to-docx adapter behind `FileExporter` and decide after 0.7.8.
+   - **Gap: pdfmake.** Jini doesn't cover it. Keep a local adapter behind `FileExporter`.
+   - **sharp** is out of Jini's scope. DIFM keeps an `ImageProcessor` port plus a sharp adapter.
+2. **Reading:** after 0.7.8, PDF, docx and xlsx text reading uses `file-processor/read/*`. Until then, merge the two word-extractor workers into one.
 3. **playwright-core stays (owner, 2026-12-06), but not for page capture.**
    - We keep it for the user's real browser path: AINSEP plus the Chrome plugin, so the user logs in once and it keeps working.
    - Move it from the root `package.json` into `apps/desktop` `dependencies`, so it ships in packaged builds.
