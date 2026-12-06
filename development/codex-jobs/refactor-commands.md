@@ -1,15 +1,12 @@
 # R1c — Normalize first-party command registration
 
-- Depends on R1b. Convert domain by domain before broad file moves.
-- Own `packages/commands`, `main/commands/{actions,aliases,legacy,service}.ts`, `features/command-gate/main`, composition and first-party contributors.
-- Keep the Jini ToolRegistry as a projection/adapter, not a second source of first-party definitions.
-- Normalize first-party definitions to `command()`. Preserve `registerAction` JSON normalization and conditional UI-only checks, and `registerNativeAction` binary/opaque output.
-- Preserve IDs/aliases, tool visibility, caller, output shapes, defaults, timeouts, validation, failure paths, guidance and startup visibility.
-- Preserve approval and risk resolution (including dynamic grants and messaging/phone/scheduled paths), revision receipts and real undo inverses.
-- Use domain Zod schemas where owned. Keep the legacy validator/bridge for any schema that cannot yet be migrated faithfully.
-- Remove direct AJV and ajv-formats only after the last verified consumer. Using JSON Schema at a transport boundary is not itself a reason to delete validation.
-- Own `development/scripts/{check-route-tool-parity.ts,parity-inventory.ts,check-turn-one-tools.mts}` and parity JSON edits.
-- Validate analyzer recognition for the approved declaration/wrapper forms. Keep every existing channel/route/input variant and recognized exemption accounted for.
-- Done when first-party registration is single-source, all surviving adapters are explicit, and command parity/undo visibility is unchanged.
-- Mac verification is before/after code and manifest review plus only `node --check` when applicable. Cloud gates plus owner parity/approval scenarios remain pending.
-- Record per-domain counts, validation exceptions and any request for Jini in the job report. Do not push.
+- Depends on R1b. Convert domain by domain before extraction. Keep `packages/commands` as the horizontal kernel and the Jini ToolRegistry as its projection, never a second first-party registry.
+- Own `main/commands/{actions,aliases,legacy,service}.ts`, `features/command-gate/main`, first-party contributors and their app bindings. Do not create feature workspaces in this pass.
+- Normalize first-party definitions to `command()`. Stage per-domain contributors for each future `@difm/<f>/tools` export and `main/composition/slices/<f>.ts`. Hand off command contributions to Extensions through composition.
+- Handlers depend on typed domain ports, not transports or concrete adapters. Preserve JSON normalization, conditional UI-only behavior and native binary/opaque output.
+- Preserve IDs/aliases, visibility, caller, defaults, output envelopes, timeouts, startup guidance, failures and existing read/list and active-context coverage.
+- Preserve risk, approval revisions and true undo inverses, including dynamic grants and phone, messaging and scheduled callers. Keep external plugin/MCP validation separate.
+- Use domain Zod schemas. Keep legacy validation for unconverted inputs. Remove direct AJV and ajv-formats only after verifying the last consumer is gone or equivalent.
+- Own parity JSON and `development/scripts/{check-route-tool-parity.ts,parity-inventory.ts,check-turn-one-tools.mts}`. Teach detectors the final declaration forms and new package roots without losing route/channel variants or human-only exemptions.
+- Done when first-party registration is single-source, surviving bridges are explicit and command/undo/AI parity is unchanged. Keep frozen paths unchanged.
+- Mac: only `node --check` on applicable touched files. Report counts, exceptions and pending Cloud/owner scenarios in `development/`. Do not push.

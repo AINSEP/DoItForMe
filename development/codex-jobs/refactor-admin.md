@@ -1,13 +1,11 @@
 # R2 — Administration, workspace and records
 
-- Depends on Waves 0–1. Own the Admin feature. The coordinator owns the final Settings and shell slot wiring.
-- Own `main/{trash,records,backups}`, `{command-activity,run-activity,tool-activity,tool-row-summary,dashboard,dashboard-day,saved-charts,workspace-setup}.ts` under main and mapped renderer pages.
-- Integrate the existing activity-undo port. Keep app-data IPC and shared settings data in composition/shared as mapped, not in a feature reaching across all peers.
-- Inject Notification/Messaging/Action Modes/Voice/Calendar views/data into Settings/Dashboard. Do not move their implementations into Admin.
-- Keep trash/provider bindings for Chat, Library, Files and Views in composition. Preserve restore/purge rules and day/calendar/notification routes.
-- Keep backup/restore formats, encryption and legacy key filenames stable. Vault migrations are a separate serialized follow-up.
-- Add injected admin hooks and honest record/backup doubles. Do not migrate SQL helpers or storage while moving packages.
-- Preserve activity actor/undo metadata, retention, setup workflow, saved chart IDs and AI context/read entries.
-- Done when Settings, Dashboard, Activity, Workspace setup and Trash controls have unchanged commands and visible state.
-- Mac verification is contract/backup/slot diff review plus only `node --check` where applicable. Cloud/owner verify disposable backup/restore, undo and Trash flows.
-- Record shared wiring requests and follow-up storage risks in the job report. Do not push.
+- Depends on R1c and the Library–Media package pilot. Prepare independently, then integrate after Settings, activity and Trash/backup seams. The coordinator owns the final shell slots.
+- Create `features/admin` (`@difm/admin`) using the [five-export `@difm/source` template](../refactor-package-setup-2026-12-06.md). No app or sibling imports.
+- Own `main/{trash,records,backups,command-activity.ts,run-activity.ts,tool-activity.ts,tool-row-summary.ts,dashboard.ts,dashboard-day.ts,saved-charts.ts,workspace-setup.ts}` and mapped Admin UI. Keep app-data transport and shared settings assembly in the app.
+- Bind typed Zod procedures in app `main/composition/slices/admin.ts` for IPC and HTTP. Receive typed Settings, health and dashboard contributions from composition, including Notification, Messaging, Action Modes, Voice and Calendar. Do not implement sibling features in Admin.
+- Use app `bridges/` for Trash providers (Chat, Library, Files, Views), undo and records queries. Preserve restore/purge behavior, retention, activity actor/undo, charts, setup and routes.
+- Keep backup/restore formats, encryption and legacy key filenames stable. Serialize any Vault migration with Admin later and do not migrate SQL/storage here.
+- Move owned command/read/context coverage. Inject hooks as props, never a hooks Provider. Export honest record/backup doubles and `run<Port>ContractTests(factory)` in `./testing` for memory and SQLite where persisted. Keep frozen paths unchanged.
+- Done when both hosts preserve Settings, Dashboard, Activity, Setup and Trash controls and their AI equivalents. Record shared wiring requests and non-growing baseline transfers.
+- Mac: only `node --check` on applicable touched files. Report Cloud/owner disposable restore, undo and Trash scenarios and storage risks in `development/`. Do not push.

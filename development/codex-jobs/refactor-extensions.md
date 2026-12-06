@@ -1,13 +1,11 @@
 # R2 — Extensions, plugins, skills and external MCP
 
-- Depends on Waves 0–1 and the Vault capability boundary. Coordinate with Views, Chat and Admin before switching the shared composition bindings.
-- Own `main/{plugins,skills,browser-tab,computer-use,ainsep,action-modes}`, `external-mcp*.ts`, `desktop-mcp-wiring.ts`, `mcp-ui-sandbox.ts`, `fast-api-executor.ts` and `web-tools.ts`.
-- Own mapped plugin/package/skill/integration/action-mode renderer files. Preserve right-rail and Settings adapters through composition.
-- Keep vendor implementation/manifests in `plugins/agent/<id>` and existing plugin catalog/resources. Avoid hard-coding new vendor IDs in core.
-- Keep MCP/OAuth grants, caller and redaction, skill access policy, process isolation, WSS/stdio framing and approval semantics unchanged.
-- Do not migrate `packages/mcp-oauth` now. Keep native host, browser companion, shared transports and runtime-loaded paths compatible.
-- Use ports for Chat availability, secret references and Views contributions, including optional missing capability behavior.
-- Move owned command contributors and injectable views. Document any allowed loader edge and why it cannot be static.
-- Done when extension/chat surfaces see the same enabled tool IDs, compatibility/setup state, consent and context on both hosts.
-- Mac verification is read-only resource/manifest/source review plus only `node --check` where applicable. Cloud and owner validate staged plugin/companion discovery and allowed workflows.
-- Write the job report and list owner-only checks without trying real accounts. Do not push.
+- Depends on R1c, the Library–Media package pilot and Vault capability seams. Agree Chat, Views and Admin bindings before integration.
+- Create `features/extensions` (`@difm/extensions`) using the [five-export `@difm/source` template](../refactor-package-setup-2026-12-06.md). No app or sibling imports.
+- Own `main/{plugins,skills,browser-tab,computer-use,ainsep,action-modes,external-mcp*.ts,desktop-mcp-wiring.ts,mcp-ui-sandbox.ts,fast-api-executor.ts,web-tools.ts}` and the mapped plugin/package/skills/integrations/action-mode views. Keep vendor code and manifests in `plugins/agent/<id>`.
+- Bind typed Zod procedures in app `main/composition/slices/extensions.ts` for IPC and HTTP. Use app `bridges/` for Chat tool availability, scoped Vault references and Views. Accept typed extension-point/command contributions from composition and hand Settings/health contributions to Admin the same way.
+- Preserve MCP/OAuth grants, redaction, skill access policy, process isolation, WSS/stdio, approvals, optional missing-capability behavior and runtime-discovered paths. Retain `packages/mcp-oauth` and keep native host and companion packaging stable.
+- Place the real-browser driver behind one static playwright-core adapter. Declare playwright-core where the adapter imports it and ship it in app production dependencies as planned. Keep root dev/eval resolution until those callers are repointed. Coordinate with Documents and the integrator. No browser download or real-account checks.
+- Move owned command/context contributions and hooks as props, never a hooks Provider. Export port doubles and `run<Port>ContractTests(factory)` in `./testing` for memory and SQLite where persisted. Document intentional loader edges. Keep frozen paths unchanged.
+- Done when both hosts preserve tool IDs, startup/compatibility state, consent and context. Record non-growing baseline transfers and packaging handoffs.
+- Mac: only `node --check` on applicable touched files. Report Cloud and owner staged plugin/companion scenarios in `development/`. Do not push.

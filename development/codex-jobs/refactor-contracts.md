@@ -1,14 +1,11 @@
 # R1a — Shared contracts and cycle cleanup
 
-- Depends on the R0b baseline and scanner ownership being available.
-- Own route DTOs under `contracts/nav/` and pure shared dictionaries under `contracts/i18n/`.
-- Split data from renderer navigation wiring. Include the transitive panel/route modules behind `renderer/nav/{panels,workspace-panels,nav-model,sidebar-layout}.ts`.
-- Repoint `main/{local-services,localized-dialog}.ts`, `main/commands/{navigation,sidebar}.ts` and parity route imports.
-- Move the File viewer and page-context pieces needed across `features/{files,first-call}` and `contracts/{bridge,workspace-context,agent-page-route}.ts` to pure contracts.
-- Put page publication helpers and genuinely reusable UI under `renderer/shared/` without dragging in page-specific commands.
-- Own shared extraction from `pages/notes/shared.ts` and `{components/ShellChrome,components/IconButton,components/WorkspaceDialog,pages/PageLayout}.tsx`.
-- Split shared query/error/hash helpers to eliminate Tasks↔Task Runner and Tasks↔Notifications cycles. Keep an acyclic same-domain implementation when appropriate.
-- Keep frozen canvas import paths working with narrow legacy entry shims. Do not edit or move any frozen file.
-- Use existing contract channel constants and keep literal wire values, request types, nav ordering, aliases, and ES keys identical.
-- Done when no main import reaches renderer code, affected type/runtime SCCs are reduced, and parity/i18n still cover the same surfaces.
-- Mac verification is import and diff review plus only `node --check` where applicable. List follow-up Cloud gate and owner UI/chat scenarios in the job report. Do not push.
+- Depends on R0b. Create the private npm workspace `packages/contracts` (`@difm/contracts`), using the pure root export and `@difm/source`/declaration/JS layout in the [package setup](../refactor-package-setup-2026-12-06.md). Coordinate its manifest/lockfile and build entry with the integrator.
+- Contracts have no Node, React, app or feature imports. Own the pure nav DTOs, native i18n data, channel/schema types and narrow procedure/contribution types needed by R1b and Wave 2.
+- Extract pure data down the transitive chain behind `renderer/nav/{panels,workspace-panels,nav-model,sidebar-layout}.ts`. Repoint local services, native dialogs, navigation/sidebar commands and parity. Preserve hash routes, order, aliases and dictionary precedence.
+- Move File viewer/page context from app Files, First Call, `bridge`, `workspace-context` and `agent-page-route` to pure contracts. Separate type-only edges from runtime cycles.
+- Move shared Notes helpers and ShellChrome, IconButton, PageLayout and WorkspaceDialog into `renderer/shared/` as appropriate. Keep JSX, publication effects and page-specific commands out of contracts.
+- Split shared query/error/hash helpers to break Tasks↔Task Runner and Tasks↔Notifications directory cycles. Keep same-domain consolidation acyclic.
+- Keep frozen canvas files byte-identical and their legacy entry paths working. Keep literal wire values, request types, labels and translated keys stable, including the sandboxed preload literals.
+- Done when main no longer reaches renderer code, affected boundary/SCC debt shrinks and parity/i18n surfaces are unchanged. No feature package extraction in R1a.
+- Mac: only `node --check` on applicable touched files. Report pending Cloud gates and owner UI/chat scenarios in `development/`. Do not push.
