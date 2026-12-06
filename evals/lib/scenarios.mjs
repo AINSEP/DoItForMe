@@ -120,7 +120,9 @@ export function selectRuns({ cases, page, engine, quick, stress, only, repeat, a
   const runs = [];
   for (const c of picked) {
     const pinned = wanted?.filter(([id, e]) => id === c.id && e).map(([, e]) => e) ?? [];
-    let engines = quick && !engine ? c.engines.filter((e) => e === 'claude') : c.engines.filter((e) => !engine || e === engine);
+    // agy (Antigravity) runs the Codex variant of each case with the Codex time budget.
+    if (engine === 'agy' && c.engines.includes('codex')) c.budget.agy ??= c.budget.codex;
+    let engines = engine === 'agy' ? (c.engines.includes('codex') ? ['agy'] : []) : quick && !engine ? c.engines.filter((e) => e === 'claude') : c.engines.filter((e) => !engine || e === engine);
     if (pinned.length) engines = engines.filter((e) => pinned.includes(e));
     for (const e of engines) for (let attempt = 1; attempt <= repeat; attempt++) runs.push({ c, engine: e, attempt });
   }

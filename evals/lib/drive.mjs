@@ -3,7 +3,7 @@
 import path from 'node:path';
 import { cardAnswer, readPendingCard } from './approval-card.mjs';
 
-const ENGINE_LABEL = { claude: 'Claude Code', codex: 'Codex CLI' };
+const ENGINE_LABEL = { claude: 'Claude Code', codex: 'Codex CLI', agy: 'Antigravity' };
 const APPROVE = /^(Start recording|Discard recording|Upload recording|Share transcript|Approve all|Approve|Allow once|Allow|Confirm and create|Confirm|Apply image edit|Accept|Continue|Yes)$/;
 const DENY = /^(Deny|Decline|Reject|Cancel|Not now)$/;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -92,7 +92,7 @@ export async function pickEngine({ page, sec, engine, model }) {
   if (model) {
     await sec.getByRole('button', { name: /^Model:/ }).click();
     await page.waitForTimeout(300);
-    await page.getByRole('menuitemradio', { name: model }).click();
+    await page.getByRole('menuitemradio', { name: typeof model === 'string' ? new RegExp(model, 'i') : model }).first().click();
     await page.waitForTimeout(300);
   }
   return (await sec.locator('button.jini-runtime-dropup-trigger').first().getAttribute('aria-label').catch(() => null)) ?? '?';
@@ -288,7 +288,7 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
     let sec = await openSurface({ page, surface });
     let activeEngine = engine;
     await newChat({ sec, page });
-    const model = await pickEngine({ page, sec, engine, model: c.models?.[engine] });
+    const model = await pickEngine({ page, sec, engine, model: process.env.DIFM_EVAL_MODEL || c.models?.[engine] });
     record(page.url());
     const refreshSurface = async () => { ({ sec, surface } = await visibleSurface({ page, surface })); };
     let n = 0;
