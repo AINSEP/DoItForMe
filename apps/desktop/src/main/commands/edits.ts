@@ -3,6 +3,7 @@ import { noteDraft, noteUpdate } from '@difm/notes';
 import { z } from 'zod';
 import { taskRecord, taskUpdateInput } from '../../contracts/tasks.ts';
 import type { TaskService } from '../tasks/service.ts';
+import { moveToTrashReview } from '../trash/ipc.ts';
 import type { DesktopNotes } from '../notes/service.ts';
 import { command, type DesktopRegistry } from './service.ts';
 
@@ -73,9 +74,16 @@ export function registerNoteEdits({ registry, service }: { registry: DesktopRegi
 }
 
 function registerNoteRemoval({ registry, service }: { registry: DesktopRegistry; service: DesktopNotes }) {
+  const currentNote = (input: z.output<typeof noteVersion>) => {
+    const note = service.notes.get(input);
+    if (note.revision !== input.revision) throw new Error('This note changed. Read it again before requesting approval.');
+    return note;
+  };
   registry.register(command({
-    id: 'note.remove', description: 'Move a note at its current revision to Trash.',
-    input: noteVersion, output: z.null(), risk: 'local-reversible',
+    id: 'note.remove', description: 'Move a note at its current revision to Trash after approval in chat.',
+    input: noteVersion, output: z.null(), risk: 'destructive',
+    revision: (input) => String(currentNote(input).revision),
+    approval: (input) => moveToTrashReview('note', currentNote(input).title),
     apply: (input, caller) => { service.mutate({ ...input, operation: 'remove' }, caller); return null; },
   }));
 }

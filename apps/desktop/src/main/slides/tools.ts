@@ -19,7 +19,7 @@ import { officeExportFile, saveOfficeExports } from '../library/office-exports.t
 
 export const deckGuidance = 'For presentations use deck.create (supply an array of slides to create an outline in one call). ' +
   'For existing decks use deck.list by title, or use the open record ID on the Slides page. Read slide IDs and revision with deck.get, ' +
-  'then use deck.add_slide, deck.update_slide, deck.apply_theme or deck.undo. Read a specific slide with deck.get and its slideId. ' +
+  'then use deck.rename to rename the deck itself, deck.move_slide to reorder existing slides one position at a time, or deck.remove_slide to remove a slide by ID. Keep the existing deck and slides when revising its order. Use the revision returned by each edit for the next one. Use deck.add_slide, deck.update_slide, deck.apply_theme or deck.undo for other edits. Read a specific slide with deck.get and its slideId. ' +
   'To use a chart or image, use a Library reference shared with this chat. For charts, the range has a label column followed by numeric values. ' +
   'Add slides in order so the preview fills in progressively, apply one theme with deck.apply_theme, and finish with a two-line summary of the storyline. ' +
   'Use deck.open with a deck ID to open it in Slides. deck.get, deck.save and deck.export default to that deck after it opens. When asked to save a deck, use deck.save to confirm its persisted revision. ' +
@@ -184,13 +184,13 @@ export function registerDeckCommands({ registry, store, assets, ...ports }: Port
   registry.register(command({ id: 'deck.undo', description: 'Undo the last saved edit to a deck by current revision.',
     input: deckUndo, output: editReply, risk: 'local-reversible',
     apply: (data, caller) => editResult(store.edit({ type: 'undo', ...data }), caller) }));
-  registry.register(command({ id: 'deck.rename', description: 'Rename the deck.',
-    input: deckRename, output: fullDeck, uiOnly: true, risk: 'local-reversible',
-    apply: (data) => store.edit({ type: 'rename', ...data }) }));
-  registry.register(command({ id: 'deck.move_slide', description: 'Move a slide up or down.',
-    input: deckMoveSlide, output: fullDeck, uiOnly: true, risk: 'local-reversible',
-    apply: (data) => store.edit({ type: 'move_slide', ...data }) }));
-  registry.register(command({ id: 'deck.remove_slide', description: 'Remove a slide from the deck.',
-    input: deckRemoveSlide, output: fullDeck, uiOnly: true, risk: 'local-reversible',
-    apply: (data) => store.edit({ type: 'remove_slide', ...data }) }));
+  registry.register(command({ id: 'deck.rename', description: 'Rename the deck by ID and current revision without changing its slides.',
+    input: deckRename, output: editReply, risk: 'local-reversible',
+    apply: (data, caller) => editResult(store.edit({ type: 'rename', ...data }), caller) }));
+  registry.register(command({ id: 'deck.move_slide', description: 'Reorder a slide by moving its stable slideId up or down one position. Use the deck ID and current revision.',
+    input: deckMoveSlide, output: editReply, risk: 'local-reversible',
+    apply: (data, caller) => editResult(store.edit({ type: 'move_slide', ...data }), caller) }));
+  registry.register(command({ id: 'deck.remove_slide', description: 'Remove a slide using its stable slideId, the deck ID and current revision. Other slides keep their IDs.',
+    input: deckRemoveSlide, output: editReply, risk: 'local-reversible',
+    apply: (data, caller) => editResult(store.edit({ type: 'remove_slide', ...data }), caller) }));
 }

@@ -1,4 +1,4 @@
-import type { CommandInfo } from '@difm/commands';
+import { CommandApprovalError, type CommandInfo } from '@difm/commands';
 import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions, type ToolRegistration } from '@jini-ai/core';
 import { mergeKeywordMaps } from '@jini-ai/registry/tool-catalog-builder';
 import { z } from 'zod';
@@ -36,7 +36,11 @@ function surfaceTool<S extends z.ZodType>(id: ToolId, description: string, input
       const parsed = input.safeParse(context.input ?? {});
       if (!parsed.success) throw new ToolInputError({ message: argumentError(id, parsed.error) });
       try { return await run(parsed.data, context, options); }
-      catch (error) { throw new ToolInputError({ message: commandError(error, (parsed.data as { command?: unknown }).command) }); }
+      catch (error) {
+        if (error instanceof CommandApprovalError) return { status: error.status, message: error.message, started: false };
+        if (error instanceof ToolInputError) throw error;
+        throw new ToolInputError({ message: commandError(error, (parsed.data as { command?: unknown }).command) });
+      }
     },
   };
 }
@@ -104,6 +108,14 @@ async function withGuidance(result: unknown, guidance: () => Promise<string>) {
 
 type Suggest = (query: string, permitted: (id: string) => boolean) => string[];
 
+async function withInputErrors(info: CommandInfo, run: () => unknown) {
+  try { return await run(); }
+  catch (error) {
+    if (error instanceof z.ZodError) throw new ToolInputError({ message: commandError(error, info.id, info.inputSchema) });
+    throw error;
+  }
+}
+
 function session({ scopeOf, registry, suggest, context, options, guidance }: {
   scopeOf: Scope; registry: DesktopRegistry; suggest: Suggest;
   context: ToolExecutionContext; options?: ToolExecutionOptions; guidance?: CommandGuidance;
@@ -132,7 +144,7 @@ function session({ scopeOf, registry, suggest, context, options, guidance }: {
       if (readOnly && info.risk !== 'read') throw new Error(writeThroughRead(id));
       scope?.phone?.check();
       scope?.reportCommand?.(id);
-      return guided(registry.invoke(id, normalizeCommandInput(id, input), caller), id, info.guidanceCapabilities);
+      return withInputErrors(info, () => guided(registry.invoke(id, normalizeCommandInput(id, input), caller), id, info.guidanceCapabilities));
     },
     undo: () => {
       if (!caller.historyAccess) throw new Error('Undo is available in an interactive chat.');
@@ -214,8 +226,8 @@ export function buildCommandTools({ registry, scopeOf, installedKeywords, guidan
   return [
     surfaceTool('find', 'Run a read command (risk "read") that lists or searches records, such as task.list, note.search or skill.search. '
       + 'Send {"command": "<id>", "input": {...}}. Use invoke for commands that change data.', operation, read),
-    surfaceTool('get', 'Run a read command that returns one record by ID, such as task.get or library.get. '
-      + 'Send {"command": "<id>", "input": {"id": "..."}}.', operation, read),
+    surfaceTool('get', 'Run a read command for one record. Use the input field in its schema: task.get takes id, files.read takes key, and library.get takes reference. '
+      + 'Send {"command": "<id>", "input": {...}}. Call describe_command if unsure.', operation, read),
     surfaceTool('search_commands', 'Find command IDs by a few words about the action or domain, such as "create task" or "skills". '
       + 'Send {"query": "..."}; send {} to list commands. Then call describe_command for a command\'s input schema.', search, ({ query, limit }, context) => {
       const { permitted } = access(context);

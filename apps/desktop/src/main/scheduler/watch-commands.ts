@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { createWatch, feedSource, feedWatchJobInput, listWatches, pauseWatch, updateWatch, watchId } from '../../contracts/watches.ts';
 import type { DesktopSchedule, DesktopScheduleInput, FeedWatchSchedule } from '../../contracts/schedules.ts';
 import { registerAction } from '../commands/actions.ts';
+import { moveToTrashReview } from '../trash/ipc.ts';
 import type { DesktopRegistry } from '../commands/service.ts';
 import type { createDesktopSchedules } from '../scheduler-wiring.ts';
 
@@ -110,8 +111,9 @@ export function registerWatchCommands(registry: DesktopRegistry, schedules: Sche
     description: 'Pause or resume a watch by ID. Set paused to false to resume.',
     approvalCopy: { title: 'Resume watch', summary: 'Resume checking this source for new posts.', actionVerb: 'Resume' },
     apply: ({ id, paused }) => schedules.pause({ id: get(id).id, paused }) });
-  registerAction(registry, { id: 'watch.delete', input: watchId, risk: 'local-reversible', revision,
-    description: 'Move a watch and its run history to Trash by ID.',
+  registerAction(registry, { id: 'watch.delete', input: watchId, risk: 'destructive', revision,
+    description: 'Move a watch and its run history to Trash by ID after approval in chat.',
+    approval: ({ id }) => moveToTrashReview('watch', get(id).name),
     apply: ({ id }, caller) => { schedules.trash.move('schedule', [get(id).id], caller); } });
   registerAction(registry, { id: 'watch.run_now', input: watchId, risk: 'external', revision,
     description: 'Run this watch immediately and return the completed check. The first manual check can notify with current posts. Later checks only notify for unseen matching posts.',

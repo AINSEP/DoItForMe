@@ -68,7 +68,7 @@ async function trackApproval(approval: Promise<boolean>, caller: CommandCaller) 
   report?.({ pending: true });
   let approved = false;
   try { return approved = await approval; }
-  finally { report?.({ pending: false, decision: approved ? 'approved' : 'declined' }); }
+  finally { report?.({ pending: false, decision: approved ? 'approved' : caller.signal?.aborted ? 'abandoned' : 'declined' }); }
 }
 
 function approvalQueue(changed: () => void) {
@@ -79,7 +79,7 @@ function approvalQueue(changed: () => void) {
     const timer = setTimeout(expire, 90_000);
     timer.unref();
     const report = caller.tool?.options?.onApprovalStateChange;
-    const finish = (approved: boolean, decision: 'approved' | 'declined' | 'expired' = approved ? 'approved' as const : 'declined' as const) => {
+    const finish = (approved: boolean, decision: 'approved' | 'declined' | 'expired' | 'abandoned' = approved ? 'approved' as const : 'declined' as const) => {
       pending.delete(proposal.id);
       clearTimeout(timer);
       caller.signal?.removeEventListener('abort', expire);

@@ -175,6 +175,15 @@ function bindAttemptObservers({ current, activity, tool }: { current: CurrentCom
   };
 }
 
+// A stopped approval can reach the boundary as Jini's generic cancellation fault.
+function approvalStoppedResponse(response: Response, body: Record<string, unknown>, approval: ActivityRow['approval'] | undefined) {
+  if (response.status !== 500 || object(body.error).code !== 'INTERNAL_ERROR') return;
+  if (approval !== 'declined' && approval !== 'expired' && approval !== 'abandoned') return;
+  const message = approval === 'declined' ? 'Approval was declined.' : approval === 'expired' ? 'Approval expired.' : 'Approval was cancelled.';
+  return { outcome: approval === 'declined' ? 'denied' as const : 'cancelled' as const,
+    response: Response.json({ error: { code: 'CONFLICT', message: message + ' The action was not started.' } }, { status: 409 }) };
+}
+
 /** Observe the authenticated Jini request before its validation and policy gates run. */
 export function bindCommandActivity({ activity, registry, agentForRun }: { activity: ToolActivity; registry: DesktopRegistry; agentForRun: (runId: string) => string }) {
   const descriptors = new Map<string, ToolDescriptor>([[gapListDescriptor.id, gapListDescriptor]]);
@@ -208,6 +217,8 @@ export function bindCommandActivity({ activity, registry, agentForRun }: { activ
       if (object(body.error).message === 'this operation was denied during confirmation') {
         reportApproval({ activity, current, approval: 'declined' });
       }
+      const stopped = approvalStoppedResponse(response, body, current.approval);
+      if (stopped) { outcome = stopped.outcome; return stopped.response; }
       return safeResponse(response, body);
     } finally {
       if (id) safeObservation(() => activity.finish(id, outcome, performance.now() - started));

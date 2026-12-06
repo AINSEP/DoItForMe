@@ -19,6 +19,10 @@ const filter = z.strictObject({
 export const trashRetentionKey = 'trashRetentionDays';
 export const readTrashRetention = (values: AppValues) => days.safeParse(values.read({ key: trashRetentionKey })).data ?? 30;
 
+export const moveToTrashReview = (kind: string, name: string) => ({
+  title: `Move ${kind} to Trash?`, confirmLabel: 'Move to Trash', detail: name,
+});
+
 function purgePreview(items: TrashItem[]) {
   const title = 'Delete permanently?';
   const rows = items.map(({ title: itemTitle, kind, slug, recordId }) => `${itemTitle} · ${kind} · ${slug ?? recordId}`);

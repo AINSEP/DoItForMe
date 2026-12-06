@@ -738,14 +738,14 @@
       ]
     },
     "ipc difm:decks:request/move_slide": {
-      "reason": "gap",
-      "issue": "DIFM-AI-DECKS-REQUEST-MOVE-SLIDE",
-      "note": "Edit the deck in the Slides workspace."
+      "tools": [
+        "deck.move_slide"
+      ]
     },
     "ipc difm:decks:request/remove_slide": {
-      "reason": "gap",
-      "issue": "DIFM-AI-DECKS-REQUEST-REMOVE-SLIDE",
-      "note": "Edit the deck in the Slides workspace."
+      "tools": [
+        "deck.remove_slide"
+      ]
     },
     "ipc difm:decks:request/open": {
       "tools": [
@@ -753,9 +753,9 @@
       ]
     },
     "ipc difm:decks:request/rename": {
-      "reason": "gap",
-      "issue": "DIFM-AI-DECKS-REQUEST-RENAME",
-      "note": "Edit the deck in the Slides workspace."
+      "tools": [
+        "deck.rename"
+      ]
     },
     "ipc difm:decks:request/undo": {
       "tools": [
@@ -2997,7 +2997,10 @@
         "deck.save",
         "deck.export",
         "files.import",
-        "deck.add_slide"
+        "deck.add_slide",
+        "deck.rename",
+        "deck.move_slide",
+        "deck.remove_slide"
       ]
     },
     "route /tasks?offset=:offset": {

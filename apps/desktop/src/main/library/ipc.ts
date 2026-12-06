@@ -1,5 +1,6 @@
 import { workspaceFileGrants } from '../workspace-files.ts';
 import type { MediaEdits } from './media-edits.ts';
+import { moveToTrashReview } from '../trash/ipc.ts';
 import type { TrashService } from '../trash/service.ts';
 import { registerAction, registerNativeAction } from '../commands/actions.ts';
 import { userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
@@ -91,8 +92,11 @@ function registerLibraryLinks({ registry, library, tasks }: LibraryIpc) {
 }
 
 function registerLibraryEdits({ registry, library, trash }: LibraryIpc) {
-  registerAction(registry, { id: 'library.delete', description: 'Move a Library file, document, spreadsheet, slide deck or media item to Trash.',
-    risk: 'local-reversible', input: fileId, apply: (input, caller) => {
+  registerAction(registry, { id: 'library.delete', description: 'Move a Library file, document, spreadsheet, slide deck or media item to Trash after approval in chat.',
+    risk: 'destructive', input: fileId,
+    revision: (input, caller) => JSON.stringify(allowed({ library, ...input, caller })),
+    approval: (input, caller) => moveToTrashReview('Library item', allowed({ library, ...input, caller }).name),
+    apply: (input, caller) => {
       allowed({ library, ...input, caller });
       trash.move('library', [input.id], caller);
       return true;
