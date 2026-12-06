@@ -9,27 +9,27 @@ export function errorText(error: unknown) {
 }
 
 /** The whole snapshot, reloaded whenever Files or any item source reports a change. */
-export function useFilesSnapshot(ports: FilesPorts) {
+export function useFilesSnapshot({ files, library, views, decks, design }: FilesPorts) {
   const [snapshot, setSnapshot] = useState<FilesSnapshot>();
   const [error, setError] = useState('');
   const pending = useRef(0);
   const refresh = useCallback(async () => {
     const ticket = ++pending.current;
     try {
-      const value = await ports.files.request({ type: 'snapshot' });
+      const value = await files.request({ type: 'snapshot' });
       if (ticket === pending.current) { setSnapshot(value); setError(''); }
     } catch (failure) {
       if (ticket === pending.current) setError(errorText(failure));
     }
-  }, [ports.files]);
+  }, [files]);
   useEffect(() => {
     void refresh();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const listener = () => { clearTimeout(timer); timer = setTimeout(() => void refresh(), 120); };
-    const stops = [ports.files.onChanged({ listener }), ports.library.onChanged({ listener }),
-      ports.views?.onChanged({ listener }), ports.decks?.onChanged({ listener }), ports.design?.onChanged({ listener })];
+    const stops = [files.onChanged({ listener }), library.onChanged({ listener }),
+      views?.onChanged({ listener }), decks?.onChanged({ listener }), design?.onChanged({ listener })];
     return () => { clearTimeout(timer); for (const stop of stops) stop?.(); };
-  }, [ports, refresh]);
+  }, [files, library, views, decks, design, refresh]);
   return { snapshot, error, refresh };
 }
 

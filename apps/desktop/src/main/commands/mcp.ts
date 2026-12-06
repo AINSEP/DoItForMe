@@ -160,10 +160,10 @@ function humanStepFor(info: CommandInfo | null, scope: DesktopRunScope | null, p
   return { id: info.id, uiOnly: true, humanStep: { ...hint, ...(assistedBy && permitted(assistedBy) ? { assistedBy } : {}) } };
 }
 
-const desktopKeywords = { get_page_context: 'current workspace route tab visible selection selected slide PDF page task note Library filters', 'task.update': 'update task set status', 'note.update': 'edit save replace note',
+const desktopKeywords = { get_page_context: 'current workspace route tab visible selection selected slide PDF page task note Library filters sidebar navigation folder tree width', 'task.update': 'update task set status', 'note.update': 'edit save replace note',
   'activity.list': 'activity audit history what did you change recent changes today last hour tool attempts',
   'undo.target': 'undo that last change can revert roll back previous turn inverse preview',
-  'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand tab wrapping chat history',
+  'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand pin unpin icon rail navigation folder tree resize width wider narrower tab wrapping chat history',
   'sidebar.list': 'read sidebar navigation section page order identifiers',
   'sidebar.move': 'reorder rearrange sidebar navigation move Files above Tasks Work Office Custom drag sort before after',
   'sidebar.reset': 'restore reset default sidebar section page ordering',

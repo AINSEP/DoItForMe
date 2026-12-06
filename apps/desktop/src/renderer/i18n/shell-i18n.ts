@@ -7,6 +7,8 @@ export const shellEs = {
   'Coming soon': 'Próximamente',
   'Expand sidebar': 'Expandir barra lateral',
   'Collapse sidebar': 'Contraer barra lateral',
+  'Pin navigation open on file pages': 'Fijar la navegación abierta en las páginas de archivos',
+  'Unpin navigation on file pages': 'Desfijar la navegación en las páginas de archivos',
   'Reset sidebar order': 'Restablecer el orden de la barra lateral',
   'Sidebar order reset.': 'Se restableció el orden de la barra lateral.',
   'Could not save sidebar order.': 'No se pudo guardar el orden de la barra lateral.',
