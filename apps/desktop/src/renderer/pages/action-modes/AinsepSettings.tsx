@@ -30,7 +30,7 @@ export function AinsepSettings() {
   const browsers = status?.browsers?.map((name) => browserLabels[name]).join(', ') ?? '';
   return <section className="difm-card difm-action-card" aria-labelledby="ainsep-settings-heading">
     <h3 id="ainsep-settings-heading">{t('AINSEP in Browsers')}</h3>
-    <p>{t('First choice for websites in your Chrome or Firefox.')}</p>
+    <p>{t('Use AINSEP to share websites in Chrome or Firefox.')}</p>
     <p role="status">{t(copy, { browsers })}</p>
     <div className="difm-action-runtime">
       {status?.installUrl && <a className="difm-inline-link" href={status.installUrl} target="_blank" rel="noopener noreferrer">{t('How to install')}</a>}

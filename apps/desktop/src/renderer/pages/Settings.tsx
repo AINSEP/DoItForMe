@@ -1,3 +1,4 @@
+import { agentControl } from '../page-publication.ts';
 import { ActionModeSettings } from './action-modes/ActionModeSettings.tsx';
 import { fastApiId, fastApiLabel } from '../../contracts/fast-api.ts';
 import { invoke, readBridge } from '../bridge.ts';
@@ -209,7 +210,7 @@ function InterfaceSettings({ preferences, changePreference, onThemeChange, onFon
       <label className="difm-card difm-interface-row">
         <span><strong>{t('Wrap tabs instead of scrolling')}</strong>
           <span className="difm-interface-hint">{t('On narrow screens, tabs wrap to stay visible.')}</span></span>
-        <input type="checkbox" role="switch" checked={preferences.wrapTabs}
+        <input type="checkbox" role="switch" {...agentControl('settings-wrap-tabs', t('Wrap tabs instead of scrolling'))} checked={preferences.wrapTabs}
           onChange={(event) => changePreference({ name: 'wrapTabs', value: event.currentTarget.checked })} />
       </label>
       <SidebarOrderSettings change={sidebar.changeOrder} />

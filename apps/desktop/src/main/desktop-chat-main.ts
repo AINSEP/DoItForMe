@@ -1,3 +1,4 @@
+import { desktopStartupToolIds } from './chat-startup-tools.ts';
 import { workspaceFileGrants } from './workspace-files.ts';
 import { updateRunWorkspace } from './desktop-agent-turn-policy.ts';
 import { readWorkspaceContext } from '../contracts/workspace-context.ts';
@@ -75,8 +76,7 @@ import type { bindMessageTools } from './messaging-tools.ts';
 import type { BrowserCompanion } from './browser-tab/wiring.ts';
 import { bindCodexStartup } from '../features/codex-startup/main/index.ts';
 import { withRunHttpMcp } from './chat-mcp-transport.ts';
-import { bindAinsep } from './ainsep/service.ts';
-import { bindBrowserRunConfig } from './ainsep/run.ts';
+import { bindAinsep, type Ainsep } from './ainsep/service.ts';
 import { requireGeminiTools } from './commands/gemini-tools.ts';
 import type { NativeCapabilities } from '@jini-ai/core/contracts/agents';
 
@@ -97,13 +97,11 @@ function desktopReporter({ versions }: Pick<ErrorReporterPorts, 'versions'>) {
   });
 }
 
-function bindDesktopExecutor({ startupToolIds, onLifecycle, catalog, fastApi, postWrite, hasReplyText, startup, browserRuns, scopeOf }: {
+function bindDesktopExecutor({ startupToolIds, onLifecycle, catalog, fastApi, postWrite, hasReplyText, startup }: {
   startupToolIds: (input: { runId: string }) => readonly string[]; onLifecycle: (lifecycle: RunLifecycle) => void;
   catalog: Parameters<typeof bindFastApiExecutor>[0]['catalog']; fastApi?: FastApiKeys; postWrite?: PostWrite;
   hasReplyText: (id: string) => boolean;
   startup: CodexStartup;
-  browserRuns: ReturnType<typeof bindBrowserRunConfig>;
-  scopeOf: (input: { runId: string }) => DesktopRunScope | null;
 }): typeof createAgentExecutor {
   return (required, options = {}) => {
     onLifecycle(required.lifecycle);
@@ -114,11 +112,8 @@ function bindDesktopExecutor({ startupToolIds, onLifecycle, catalog, fastApi, po
     if (!mcpJsonInjection) throw new Error('The assistant requires staged CLI configuration.');
     const unbridged = createAgentExecutor(startup.ports(driver), unbridgedOptions);
     const bridge = startup.bridge(withRunHttpMcp({ ...mcpJsonInjection, startupToolIds }));
-    const isolated = createAgentExecutor(browserRuns.ports(startup.ports(driver)), {
-      ...unbridgedOptions, mcpJsonInjection: browserRuns.injection(bridge),
-    });
-    // The inherited bridge is only delivered by Jini to the agy run. AINSEP and
-    // the other engines keep their own startup paths and never receive its key.
+    const isolated = createAgentExecutor(startup.ports(driver), { ...unbridgedOptions, mcpJsonInjection: bridge });
+    // agy receives only its run key through the existing, verified Jini bridge.
     const inherited = createAgentExecutor(driver, { ...unbridgedOptions, mcpJsonInjection: { ...mcpJsonInjection, env: {}, startupToolIds } });
     const runGemini: typeof inherited.run = (input, options) =>
       (options?.nativeCapabilities?.userMcp === true ? inherited : unbridged).run(input, options);
@@ -131,9 +126,8 @@ function bindDesktopExecutor({ startupToolIds, onLifecycle, catalog, fastApi, po
         if (postWrite) runs.set(input.runId, { cwd: input.cwd, calls: new Map(), pending: new Set() });
         const run = { ...input, prompt: redactSecrets({ input: input.prompt }) };
         const executor = usesScopedChatMcp(agent) ? isolated : unbridged;
-        const interactive = scopeOf(input)?.browserChat === true;
         const dispatched = agent.id === 'antigravity' ? runGemini(run, optional)
-          : startup.execute(input.runId, () => browserRuns.start(interactive, () => executor.run(run, optional)), optional?.resumeSessionId);
+          : startup.execute(input.runId, () => executor.run(run, optional), optional?.resumeSessionId);
         return dispatched.catch((error: unknown) => { runs.delete(input.runId); throw error; });
       },
     };
@@ -301,26 +295,31 @@ function bindCommandSurface(ports: ToolPorts, scopeOf: Parameters<typeof domainT
   return [...(render ? scopeDesktopTools({ scopeOf, tools: [render] }) : []), ...tools, ...(ports.browser?.tools({ scopeOf, registry: ports.registry }) ?? [])];
 }
 
-function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity }) {
+function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity; ainsep: Ainsep }) {
   let lookupScope: Parameters<typeof domainTools>[0]['scopeOf'] = () => null;
   const registrations = ports.audit.wrap(bindCommandSurface(ports, (input) => lookupScope(input)));
   const toolIds = [...registrations.map(({ descriptor }) => descriptor.id), gapListDescriptor.id];
-  const toolsForRun = ({ runId }: { runId: string }) => {
-    const scope = lookupScope({ runId });
+  const toolsInScope = (scope: DesktopRunScope | null) => {
     if (scope?.skillLearning) return [];
     const visible = visibleDesktopTools({ scope, toolIds });
-    const available = scope?.browserChat && ports.browser?.enabled() ? visible : visible.filter((id) => !id.startsWith('tab.'));
+    const available = scope?.browserFixture && ports.browser?.enabled() ? visible : visible.filter((id) => !id.startsWith('tab.'));
     if (scope?.task) return available;
     return desktopToolsForRun({ profile: exposedToolProfile(scope), toolIds: available });
   };
+  const toolsForRun = ({ runId }: { runId: string }) => toolsInScope(lookupScope({ runId }));
   // Browser commands are discoverable through the command bridge when needed.
-  const startupToolIds = (input: { runId: string }) => toolsForRun(input).filter((id) => !id.startsWith('tab.'));
+  const startupToolIds = (input: { runId: string }) => desktopStartupToolIds(toolsForRun(input));
   const tools: AssistantHostRequired<DesktopRunScope, null, ChatMessage>['tools'] = {
     build: ({ scopeOf }) => {
       lookupScope = scopeOf;
       return registrations;
     },
     catalog: ({ registry }) => desktopCatalog({ list: () => registry.list({}), revision: () => toolRegistryRevision({ registry }) }),
+    catalogFor: ({ registry, scope }) => {
+      const available = new Set(toolsInScope(scope));
+      return desktopCatalog({ list: () => registry.list({}).filter(({ id, metadata }) => available.has(id) || metadata?.mcpSource?.pluginId === 'ainsep') });
+    },
+    prepareRun: ports.ainsep.prepareRun,
     executorOptions: { delegate: { onAuthorize: ({ tool, run }) => toolsForRun({ runId: run.id }).includes(tool.id) ? 'allow' : 'deny' },
       ...(ports.autoPlugins ? { prepareGuidance: bindCapabilityGuidance({ auto: ports.autoPlugins, scopeOf: (input) => lookupScope(input) }).forTool } : {}) },
     auditListDescription: 'List recent browser and native tool gaps in this desktop profile.',
@@ -397,10 +396,10 @@ function hostRunPorts({ runtime, workDir, eventLog, isolateBrowser }: {
   };
 }
 
-function startHost({ registry, legacyInput, runtime, workDir, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite, autoPlugins, featureGuidance, startup, browserRuns, observeEvalEvent, evalBrowser }: {
+function startHost({ registry, legacyInput, runtime, workDir, appVersion, conversations, eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite, autoPlugins, featureGuidance, startup, ainsep, observeEvalEvent, evalBrowser }: {
   registry: DesktopRegistry; legacyInput: LegacyInput; tasks: TaskService; credentialTools: DesktopCredentialTools; mcp: ExternalMcp; pdf?: DesktopPdf; memory: DesktopMemory; notes?: DesktopNotesWiring; library?: DesktopLibrary; views?: PageServices; extraTools: ToolRegistration[]; packages: PluginPackages; runtime: DesktopRuntime; workDir: string; appVersion: string; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
   messageTools?: MessageTools; phoneArtifacts?: ReturnType<typeof bindPhoneArtifacts>; browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore; activity: ToolActivity; postWrite?: PostWrite;
-  pluginTools?: PluginTools; autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; observeEvalEvent?: ObserveEvalEvent; startup: CodexStartup; browserRuns: ReturnType<typeof bindBrowserRunConfig>; evalBrowser?: { origin?: string };
+  pluginTools?: PluginTools; autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; observeEvalEvent?: ObserveEvalEvent; startup: CodexStartup; ainsep: Ainsep; evalBrowser?: { origin?: string };
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ tasks });
   const registrations = desktopRegistrations({ mcp, packages, tasks, memory, credentialTools, extraTools, messageTools });
@@ -412,7 +411,7 @@ function startHost({ registry, legacyInput, runtime, workDir, appVersion, conver
   const activityLog = bindRunActivity({ eventLog, activity, observeResult: audit.observeResult,
     observeStartup: startup.observe, forgetStartup: startup.forget, observeEvalEvent,
     observePhone: (runId, payload) => scopeOf({ runId })?.phone?.recordActivity(payload) });
-  const { tools, toolIds, startupToolIds, fastTools, scopeOf } = bindDesktopTools({ audit, registry, legacyInput, mcp, registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views, phoneArtifacts, browser, pluginTools, autoPlugins, featureGuidance });
+  const { tools, toolIds, startupToolIds, fastTools, scopeOf } = bindDesktopTools({ audit, ainsep, registry, legacyInput, mcp, registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views, phoneArtifacts, browser, pluginTools, autoPlugins, featureGuidance });
   return createAssistantHost<DesktopRunScope, null, ChatMessage>({
     app: bindAssistantBridge(audit, startup.bridgeDescribe),
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
@@ -421,11 +420,11 @@ function startHost({ registry, legacyInput, runtime, workDir, appVersion, conver
     conversations,
     credentials: desktopCredentials(),
     mcp: hostMcpPorts(runtime, workDir, Boolean(evalBrowser)),
-    turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, chromeIntegration: browser?.chromeIntegration, evalBrowser, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
+    turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, evalBrowser, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
       ...(autoPlugins ? { agentPluginGuidance: bindTurnGuidance({ auto: autoPlugins, activity }) } : {}),
       skillInstructions: (prompt, scopedTools) => selectedSkillInstructions(packages, prompt, scopedTools),
       isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => pluginDiscoveryGuidance + describeLearnedSkills({ skills })
-        + (scope.scheduled || scope.channelMessage || scope.phone ? '' : taskGuidance(scope) + (scope.browserChat && browser ? ' ' + browser.guidance() + ' ' : '') + embeddedGuidance + (library ? libraryGuidance + sheetGuidance + scanGuidance : '') + ' ' + deckGuidance + ' ' + designGuidance + (featureGuidance?.prompt ?? '')) }),
+        + (scope.scheduled || scope.channelMessage || scope.phone ? '' : taskGuidance(scope) + (scope.browserFixture && browser ? ' ' + browser.guidance() + ' ' : '') + embeddedGuidance + (library ? libraryGuidance + sheetGuidance + scanGuidance : '') + ' ' + deckGuidance + ' ' + designGuidance + (featureGuidance?.prompt ?? '')) }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.6' },
       createReporter: desktopReporter,
@@ -433,7 +432,7 @@ function startHost({ registry, legacyInput, runtime, workDir, appVersion, conver
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
     },
     shutdown: { deadline: () => ({ signal: AbortSignal.timeout(10_000), dispose: () => {} }) },
-  }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds, fastApi, postWrite, catalog: fastTools, startup, browserRuns, scopeOf,
+  }, { makeAgentExecutor: bindDesktopExecutor({ startupToolIds, fastApi, postWrite, catalog: fastTools, startup,
     hasReplyText: activityLog.hasReplyText, onLifecycle: (value) => { lifecycle = value; } }) })
     .then((host) => {
       if (!lifecycle) throw new Error('The assistant run lifecycle is unavailable.');
@@ -454,8 +453,8 @@ export async function createDesktopChat({ registry, legacyInput, userData, appVe
     write: runtime.hostEnv['DIFM_CODEX_STARTUP_TIMING'] === '1' ? (line) => console.info(line) : undefined });
   try {
     await packages.ready;
-    const browserRuns = bindBrowserRunConfig(bindAinsep({ packages, registry, appVersion, disabled: Boolean(evalBrowser) }));
-    const { host, scopeOf, finishRun, bufferedText, rawReplyText } = await startHost({ registry, legacyInput, runtime, workDir, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite, autoPlugins, featureGuidance, startup, browserRuns, observeEvalEvent, evalBrowser });
+    const ainsep = bindAinsep({ packages, registry, appVersion, disabled: Boolean(evalBrowser) });
+    const { host, scopeOf, finishRun, bufferedText, rawReplyText } = await startHost({ registry, legacyInput, runtime, workDir, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite, autoPlugins, featureGuidance, startup, ainsep, observeEvalEvent, evalBrowser });
     return {
       host, workDir, scopeOf, finishRun, bufferedText, rawReplyText, autoPlugins, measureStartup: startup.turn,
       geminiToolsStatus: geminiTools && (() => geminiTools.status(workDir)), evaluation: Boolean(evalBrowser),

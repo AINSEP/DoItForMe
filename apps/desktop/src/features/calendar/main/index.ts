@@ -22,7 +22,7 @@ const writeRequired = 'Grant Google Calendar write access in Integrations before
 type Ports = {
   registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void; user: () => CommandCaller;
-  changed: () => void; show: (href?: string) => void; provider: CalendarProvider; local: LocalSources;
+  changed: () => void; show: (href: string | undefined, caller: CommandCaller) => void; provider: CalendarProvider; local: LocalSources;
   mayWrite: (caller: CommandCaller) => boolean;
 };
 
@@ -141,18 +141,18 @@ export function registerCalendar(ports: Ports) {
   const { registry, show, changed } = ports;
   const context: CalendarContext = { range: null, navigation: null, selected: null, tab: 'events' };
   const data = calendarData(ports);
-  const navigation = (input: z.infer<typeof navigateCalendar>) => {
+  const navigation = (input: z.infer<typeof navigateCalendar>, caller: CommandCaller) => {
     context.navigation = { ...input, token: randomUUID() };
-    show();
+    show(undefined, caller);
     changed();
     return null;
   };
   registry.register(command({
     id: 'calendar.open', risk: 'local-reversible', input: openCalendar, output: z.null(),
     description: 'Open the Calendar page. Optionally choose month, week, day or list view and a YYYY-MM-DD date. Pass the calendar.read entry ID and date to open that item in Day view.',
-    apply: ({ id, date, view }) => {
-      if (id && date) { show(calendarHash(date, id)); return null; }
-      return date || view ? navigation({ date, view }) : (show(), null);
+    apply: ({ id, date, view }, caller) => {
+      if (id && date) { show(calendarHash(date, id), caller); return null; }
+      return date || view ? navigation({ date, view }, caller) : (show(undefined, caller), null);
     },
   }));
   registry.register(command({

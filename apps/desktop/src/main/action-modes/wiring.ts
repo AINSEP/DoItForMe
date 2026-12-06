@@ -1,7 +1,7 @@
 import type { BrowserWindow, Dialog, IpcMain, IpcMainInvokeEvent } from 'electron';
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
-import { actionMode, actionModeChannels, actionModeRequest, actionRoute, chromeIntegrationPreference, type ActionChoice, type ActionMode, type RuntimeId } from '../../contracts/action-modes.ts';
+import { actionMode, actionModeChannels, actionModeRequest, actionRoute, type ActionChoice, type ActionMode, type RuntimeId } from '../../contracts/action-modes.ts';
 import { command, userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import type { ChatRunStore } from '../chat-runs.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
@@ -112,12 +112,19 @@ async function runtimeRequest(modes: ActionModes, { action, id }: { action: 'run
   return modes.runtimes.computerRuntime.status();
 }
 
+function canAccessMode(mode: ActionMode | undefined, fixture?: true) {
+  return mode === undefined || (mode === 'browser-tab' && fixture === true);
+}
+
 function authorizeSettings(input: z.infer<typeof actionModeRequest>, caller: CommandCaller) {
+  const mode = 'mode' in input ? input.mode : undefined;
   if (input.action === 'permission' && input.mode === 'browser-tab' && input.allowed) {
     throw new Error('Share and approve the tab from the Chrome extension.');
   }
-  if (caller.actor === 'agent' && (!caller.chatScope?.browserChat || 'id' in input || ('mode' in input && input.mode !== 'browser-tab'))) {
-    throw new Error('Manage browser settings from an interactive chat.');
+  if (caller.actor !== 'agent') return;
+  const { browserChat, browserFixture } = caller.chatScope ?? {};
+  if (!browserChat || 'id' in input || !canAccessMode(mode, browserFixture)) {
+    throw new Error('Manage action mode settings in the app. Use browser.ainsep_status to check browser access.');
   }
 }
 
@@ -125,7 +132,7 @@ function registerActionSettings({ registry, modes, runLink }: { registry: Deskto
   registry.register(command({ id: 'action.route', description: 'Choose the safest capable action mode. Supply a discovered plugin and exact tool if it can serve this task. Say the returned announcement before using the selected mode. Owner permissions still apply.',
     input: actionRoute, output: preview, risk: 'read', apply: (input) => proposed(modes.router.route(input)),
   }));
-  registry.register(command({ id: 'action.settings', description: 'Read or change Settings → How the AI can act. Read Chrome extension connection state (active browser-tab is the shared origin), site permissions and audit, or toggle Chrome Tab, stop sharing, and read the Claude in Chrome preference for Claude Code. Owners share tabs from Chrome.',
+  registry.register(command({ id: 'action.settings', description: 'Read or change Settings → How the AI can act. Read settings, permissions and audit. Use browser.ainsep_status for browser availability. The browser-tab mode is reserved for isolated fixtures.',
     input: actionModeRequest, output: z.unknown(), risk: 'local-reversible',
     approvalCopy: { title: 'Enable browser access?', summary: 'Allow the DIFM Chrome extension to be used from chat.', actionVerb: 'Enable browser' },
     riskFor: (input) => input.action === 'toggle' && input.enabled ? 'external'
@@ -147,17 +154,7 @@ function registerActionSettings({ registry, modes, runLink }: { registry: Deskto
       return modes.state();
     },
   }));
-  registry.register(command({
-    id: 'action.chromeIntegration',
-    description: 'Turn Claude in Chrome on or off for future Claude Code runs. Set engine to claude. Read the saved preference with action.settings state.',
-    input: chromeIntegrationPreference, output: z.boolean(), risk: 'local-reversible',
-    apply: ({ engine, enabled }, caller) => {
-      if (caller.actor === 'agent' && !caller.chatScope?.browserChat) throw new Error('Manage browser settings from an interactive chat.');
-      modes.store.setChromeIntegration(engine, enabled);
-      modes.changed();
-      return enabled;
-    },
-  }));
+
 }
 
 export function wireActionModeIpc({ registry, modes, ipcMain, assertSender, runLink }: {

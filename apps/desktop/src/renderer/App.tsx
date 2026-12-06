@@ -1,3 +1,4 @@
+import { workspacePagePublication } from './page-publication.ts';
 import { rememberWorkspaceBeforeChat } from '../features/first-call/renderer/index.ts';
 import { assistantContextAt } from './assistant-context.ts';
 import { loadCalendarPage } from '../features/calendar/renderer/index.ts';
@@ -162,7 +163,7 @@ export function App({ model: baseModel, bridge }: AppProps) {
         <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} calendar={calendar} />
         <main className="difm-main" data-chat-page={chatPage} data-dock-side={placement.side} id="main-content" tabIndex={-1}>
           {!chatPage && <div className="difm-page-frame" data-corner={placement.corner}>
-            <PageSectionContext.Provider value={pageSection}><div className="difm-page-content" data-file-workspace={Boolean(filePage)} key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
+            <PageSectionContext.Provider value={pageSection}><div className="difm-page-content" data-agent-page={activeId} data-agent-publication={workspacePagePublication.revision} data-file-workspace={Boolean(filePage)} key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
               {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} calendar={calendar} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash }} activity={activity} phoneRuns={phoneRuns} />}
             </div></PageSectionContext.Provider>
           </div>}

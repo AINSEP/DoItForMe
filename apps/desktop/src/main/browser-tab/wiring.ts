@@ -54,7 +54,7 @@ function submissionReview(caller: CommandCaller): BrowserStep['approveSubmission
 function registerBrowserReview(registry: DesktopRegistry) {
   registry.register(command({
     id: 'action.reviewBrowser',
-    description: 'Ask the owner in chat to approve one specific browser post, send, purchase, deletion or account change before using AINSEP or Claude in Chrome. Supply the site and exact intended effect, including content, recipient, price or records when relevant. If declined, do not do the action. For an ordinary form in the DIFM extension, use tab.submit.',
+    description: 'Ask the owner in chat to approve one specific browser post, send, purchase, deletion or account change in the isolated browser fixture. AINSEP supplies its own inline review. Supply the site and exact intended effect, including content, recipient, price or records when relevant. If declined, do not do the action. For an ordinary form in the DIFM extension, use tab.submit.',
     input: z.strictObject({ url: z.url({ protocol: /^https?$/u }).refine((value) => {
       const url = new URL(value);
       return !url.username && !url.password;
@@ -138,7 +138,7 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
   const sharedEnabled = () => bundled() && modes.store.enabled('browser-tab');
   const share = approveShare({ dialog, window, focus });
   let shared: Engine | undefined;
-  if ((!evalBrowser || evalBrowser.origin) && (platform === 'linux' || platform === 'darwin')) {
+  if (evalBrowser?.origin && (platform === 'linux' || platform === 'darwin')) {
     try {
       shared = await startBrowserTab({ userData, enabled: sharedEnabled, unshareableOrigin,
         active: (origin) => modes.publishActive('browser-tab', origin),

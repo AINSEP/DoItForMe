@@ -382,6 +382,7 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
           await page.locator('button.jini-composer-send--stop:visible').first().click({ timeout: 1500 }).catch(() => {});
           throw error;
         });
+        record(page.url());
         actor = 'harness';
         turnTimes.push(Math.round((Date.now() - started) / 100) / 10);
         const shot = path.join(shotsDir, `${key}-t${n}.png`);

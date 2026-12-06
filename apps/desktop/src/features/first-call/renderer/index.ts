@@ -63,7 +63,7 @@ function routeForHash(hash: string) {
   const [path, raw] = hash.replace(/^#\/?/u, '').split('?', 2);
   const query = new URLSearchParams(raw);
   const params = new URLSearchParams();
-  for (const key of ['id', 'task', 'phoneRun', 'view', 'chart', 'run', 'tab', 'type', 'status', 'layout', 'panel', 'offset', 'queue', 'folder', 'item']) {
+  for (const key of ['id', 'task', 'phoneRun', 'view', 'chart', 'run', 'date', 'event', 'tab', 'type', 'status', 'layout', 'panel', 'offset', 'queue', 'folder', 'item']) {
     const value = query.get(key);
     if (value && /^[\w:-]{1,80}$/u.test(value)) params.set(key, value);
   }

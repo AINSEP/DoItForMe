@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useT } from '@jini-ai/ui';
 import { actionModes, type ActionChoice, type ActionMode, type ActionModesBridge, type ActionModeState } from '../../../contracts/action-modes.ts';
 import { ComputerUseSettings } from '../agent-plugins/ComputerUseSettings.tsx';
-import { invoke, readBridge } from '../../bridge.ts';
+import { readBridge } from '../../bridge.ts';
 import { modeCopy } from './copy.ts';
 import { AinsepSettings } from './AinsepSettings.tsx';
 import { RuntimeControls } from './RuntimeControls.tsx';
@@ -75,16 +75,6 @@ function ModeCard({ mode, state, bridge, update, toggle }: { mode: ActionMode; s
     </label>
     <p>{t(example)}</p>
     <Permissions mode={mode} values={state.permissions[mode]} change={(target, allowed) => update(bridge.request({ action: 'permission', mode, target, allowed }))} />
-    {mode === 'browser-tab' && <>
-      <p role="status">{state.active[mode] ? t('Chrome extension connected to {site}', { site: state.active[mode] })
-        : t('The Chrome extension is not sharing a tab.')}</p>
-      {!state.active[mode] && <p>{t('Open a website in Chrome, choose Share this tab in the DIFM extension, then approve in Do It For Me.')}</p>}
-      <label className="difm-action-heading"><span>{t('Claude in Chrome for Claude Code')}</span>
-        <input type="checkbox" role="switch" checked={state.chromeIntegration.claude} onChange={({ currentTarget }) =>
-          update(invoke('action.chromeIntegration', { engine: 'claude', enabled: currentTarget.checked }).then(() => readModeState(bridge)))} />
-      </label>
-      <p>{t('Changes apply to the next Claude Code run. Connect the Claude in Chrome extension from Claude Code with /chrome.')}</p>
-    </>}
     {computer && <><RuntimeControls id="computer-use" /><ComputerUseSettings bridge={computer} /></>}
   </section>;
 }
@@ -106,10 +96,9 @@ export function ActionModeSettings() {
   }));
   return <div className="difm-action-settings">
     {error && <p role="alert">{t('Could not save action mode settings.')}</p>}
-    {actionModes.map((mode) => <div key={mode}>
-      {mode === 'browser-tab' && <AinsepSettings />}
-      <ModeCard mode={mode} state={value} bridge={bridge} update={update} toggle={toggle} />
-    </div>)}
+    <AinsepSettings />
+    {actionModes.filter((mode) => mode !== 'browser-tab').map((mode) =>
+      <ModeCard key={mode} mode={mode} state={value} bridge={bridge} update={update} toggle={toggle} />)}
     <RoutePreview bridge={bridge} />
   </div>;
 }

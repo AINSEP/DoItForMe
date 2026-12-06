@@ -80,16 +80,25 @@ function restrictedRun(scope: DesktopRunScope, id: string, info: CommandInfo) {
 
 const restrictedToOtherRuns = (id: string) => id === 'phone.saveAttachment' || (id.startsWith('taskRun.') && taskTurnCommands.has(id));
 
+const pageControls = new Set(['get_page_context', 'page.find_elements', 'page.click', 'page.fill', 'page.select_option', 'page.scroll_to', 'page.highlight']);
+
 function desktopContextAvailable(scope: DesktopRunScope, id: string) {
-  if (notificationInboxCommands.has(id)) return Boolean(scope.pageContext && isInteractiveChat(scope));
-  return id !== 'get_page_context' || Boolean(scope.pageContext);
+  if (notificationInboxCommands.has(id)) return Boolean(scope.pageControl && isInteractiveChat(scope));
+  return !pageControls.has(id) || Boolean(scope.pageControl);
+}
+
+function browserCommand(scope: DesktopRunScope, id: string) {
+  if (id.startsWith('tab.')) return scope.browserFixture === true;
+  if (id.startsWith('logins.')) return scope.browserChat === true;
+  return undefined;
 }
 
 function allowed(scope: DesktopRunScope | null, id: string, info: CommandInfo) {
   if (!scope || info.uiOnly) return false;
   const restricted = restrictedRun(scope, id, info);
   if (restricted !== undefined) return restricted;
-  if (/^(tab|logins)\./u.test(id)) return scope.browserChat === true;
+  const browser = browserCommand(scope, id);
+  if (browser !== undefined) return browser;
   if (restrictedToOtherRuns(id)) return false;
   if (scope.toolProfile === 'skills') return id === 'skill.read' || id === 'plugin.readFile';
   if (scope.toolProfile === 'memory') return /^(memory|library|pdf|sheet|web|weather)\./u.test(id);

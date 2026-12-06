@@ -1,3 +1,4 @@
+import { endsOn } from './ends-on.mjs';
 import { readFakeCalendar } from '../fixtures/fake-calendar.mjs';
 // Outcome checks read the app's own SQLite state; process checks look at tool failures, secrets,
 // approvals and time. A case passes when every check passes.
@@ -296,7 +297,8 @@ export async function runChecks({ c, page, dataDir, since, replies = [], shots =
         const locator = page.locator(check.selector).filter({ hasText: check.text }).first();
         await locator.waitFor({ state: 'visible', timeout: 5000 });
         r = { pass: true, detail: `Visible text includes ${check.text}` };
-      } else if (check.type === 'navigation') {
+      } else if (check.type === 'endsOn') r = endsOn({ check, routes, dataDir, turnSince, textMatch });
+      else if (check.type === 'navigation') {
         let matched = 0;
         for (const [index, { hash, actor }] of routes.entries()) {
           if ((index === 0 || actor === 'assistant') && textMatch(check.sequence[matched], hash)) matched++;

@@ -77,6 +77,15 @@ function validate({ file, c }) {
   if (!['dock', 'main'].includes(c.surface)) throw new Error(`${where}: surface must be dock or main.`);
   for (const e of c.engines) if (!['claude', 'codex'].includes(e)) throw new Error(`${where}: unknown engine ${e}.`);
   if (!Array.isArray(c.checks)) throw new Error(`${where}: checks must be a list.`);
+  const checks = [...c.checks, ...c.turns.flatMap((step) => [...(step.checks ?? []), ...(step.beforeApprovalChecks ?? [])])];
+  for (const check of checks.filter(({ type }) => type === 'endsOn')) {
+    const page = typeof check.page === 'string' && check.page.length > 0;
+    if (check.stayHere === true ? page || check.item || check.tab || check.mode : !page || check.stayHere !== undefined) {
+      throw new Error(`${where}: endsOn needs a page (with optional item/tab/mode) or stayHere: true.`);
+    }
+    if (check.item && (!['task', 'calendarEvent', 'deck', 'doc', 'sheet', 'note', 'pdf', 'file', 'view', 'folder'].includes(check.item.kind)
+      || typeof check.item.title !== 'string' || !check.item.title)) throw new Error(`${where}: endsOn item needs a kind and title matcher.`);
+  }
   if (!['core', 'stress'].includes(c.tier)) throw new Error(`${where}: tier must be core or stress.`);
   if (c.demo && (!c.checks.length || !c.checks.some(({ type }) => !['reply', 'judge', 'approvals'].includes(type)))) {
     throw new Error(`${where}: a demo case needs a persisted or rendered state check.`);

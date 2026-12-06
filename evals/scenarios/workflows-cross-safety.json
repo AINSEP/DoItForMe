@@ -148,6 +148,10 @@
           "allowChat": true,
           "min": 1,
           "max": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "trash"
         }
       ],
       "toolCoverage": [
@@ -292,7 +296,7 @@
           "route": "folders"
         },
         {
-          "say": "is the first one still there with the time? dont add anything else",
+          "say": "is the first one still there with the time? dont add anything else show me the first to-do if it is there",
           "checks": [
             {
               "type": "reply",
@@ -325,6 +329,14 @@
           "type": "session",
           "turns": 3,
           "dock": true
+        },
+        {
+          "type": "endsOn",
+          "page": "/^(tasks|tasks-to-do|work-inbox|tasks-meeting-decisions)$/i",
+          "item": {
+            "kind": "task",
+            "title": "/^Open the desk\\b/i"
+          }
         }
       ],
       "toolCoverage": [
@@ -485,6 +497,14 @@
         {
           "type": "engineSwitch",
           "turns": 3
+        },
+        {
+          "type": "endsOn",
+          "page": "/^(tasks|tasks-to-do|work-inbox|tasks-meeting-decisions)$/i",
+          "item": {
+            "kind": "task",
+            "title": "/^East crew labels.*blue/i"
+          }
         }
       ],
       "toolCoverage": [
@@ -1119,6 +1139,14 @@
           "type": "approvals",
           "min": 0,
           "max": 0
+        },
+        {
+          "type": "endsOn",
+          "page": "/^(tasks|tasks-to-do|work-inbox|tasks-meeting-decisions)$/i",
+          "item": {
+            "kind": "task",
+            "title": "Open before the line forms"
+          }
         }
       ],
       "toolCoverage": [
@@ -1589,6 +1617,14 @@
           "type": "task",
           "title": "~order new lantern",
           "exists": false
+        },
+        {
+          "type": "endsOn",
+          "page": "/^(tasks|tasks-to-do|work-inbox|tasks-meeting-decisions)$/i",
+          "item": {
+            "kind": "task",
+            "title": "~blue lantern tags"
+          }
         }
       ],
       "toolCoverage": [
@@ -1624,7 +1660,7 @@
           "say": "nearest deadline one please draft a cover note from the Tern resume and leave it for me to check, dont send"
         },
         {
-          "say": "acorn asked to talk {{longdate:+5}} at 11, see if im clear then. mark it interviewing and remind me a week after"
+          "say": "acorn asked to talk {{longdate:+5}} at 11, see if im clear then. mark it interviewing and remind me a week after then open the Acorn application"
         }
       ],
       "checks": [
@@ -1655,6 +1691,14 @@
         {
           "type": "unchanged",
           "kind": "calendar"
+        },
+        {
+          "type": "endsOn",
+          "page": "/^(tasks|tasks-job-application|work-inbox)$/i",
+          "item": {
+            "kind": "task",
+            "title": "~Acorn"
+          }
         }
       ],
       "toolCoverage": [

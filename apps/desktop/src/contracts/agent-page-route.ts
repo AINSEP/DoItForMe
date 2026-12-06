@@ -1,0 +1,34 @@
+import { z } from 'zod';
+import { FILES_PANEL_ID, fileItemKey } from '../features/files/contracts/index.ts';
+import { readWorkspaceContext, sectionsFor } from './workspace-context.ts';
+
+const isFileRoute = (route: string) => route === FILES_PANEL_ID || route === 'files';
+const isUuid = (value: string) => z.uuid().safeParse(value).success;
+
+function fileQuery([key, value]: [string, string]) {
+  switch (key) {
+    case 'folder': return isUuid(value);
+    case 'item': return fileItemKey.safeParse(value).success;
+    case 'tab': return value === 'viewer';
+    case 'all': return value === '1';
+    default: return false;
+  }
+}
+
+function calendarQuery([key, value]: [string, string]) {
+  return key === 'date' ? z.iso.date().safeParse(value).success
+    : key === 'event' && value.length > 0 && value.length <= 519;
+}
+
+/** The run event carries a route, never an arbitrary URL. Record authorization stays in main. */
+export function isAgentPageDestination(page: string) {
+  const [route, query] = page.split('?', 2);
+  if (!route || !/^[a-z][\w-]*(?:\/[\w-]+)*$/u.test(route)) return false;
+  if (query === undefined) return true;
+  const params = [...new URLSearchParams(query)];
+  if (!params.length) return false;
+  if (route === 'calendar') return params.every(calendarQuery);
+  if (isFileRoute(route)) return params.every(fileQuery);
+  const allowed = sectionsFor(readWorkspaceContext('#/' + route)?.page ?? 'chat');
+  return params.every(([key, value]) => key === 'tab' ? allowed.includes(value) : ['id', 'view', 'task'].includes(key) && isUuid(value));
+}

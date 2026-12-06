@@ -50,7 +50,7 @@
           ]
         },
         {
-          "say": "stick the 3 biggest bits from the East Ramp Access Playbook on the end as What the crew needs. file a pdf of this with the playbook in Pilot Workspace and give me a to-do to rehearse tmrw"
+          "say": "stick the 3 biggest bits from the East Ramp Access Playbook on the end as What the crew needs. file a pdf of this with the playbook in Pilot Workspace and give me a to-do to rehearse tmrw leave me on the finished deck"
         }
       ],
       "checks": [
@@ -98,6 +98,14 @@
           "query": "WITH RECURSIVE workspace(id) AS (SELECT id FROM file_folders WHERE name='Pilot Workspace' UNION SELECT f.id FROM file_folders f JOIN workspace w ON f.parent_id=w.id) SELECT DISTINCT l.id FROM file_placements p JOIN workspace w ON w.id=p.folder_id JOIN library_items l ON p.item_key='library:'||l.id WHERE l.name LIKE 'Gate Day Briefing%.pdf'",
           "min": 1,
           "max": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "slides",
+          "item": {
+            "kind": "deck",
+            "title": "Gate Day Briefing"
+          }
         }
       ],
       "toolCoverage": [
@@ -183,7 +191,7 @@
           "approvalTitle": "Run watch now?"
         },
         {
-          "say": "actually keep it quiet 10 at night to 7 in the morning, and pause that one"
+          "say": "actually keep it quiet 10 at night to 7 in the morning, and pause that one then leave me on Watches"
         }
       ],
       "checks": [
@@ -234,6 +242,11 @@
           "query": "SELECT 1 FROM notifications_preferences WHERE json_extract(value,'$.quietHours.start')='22:00' AND json_extract(value,'$.quietHours.end')='07:00'",
           "min": 1,
           "max": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "schedules",
+          "tab": "watches"
         }
       ],
       "toolCoverage": [
@@ -321,6 +334,14 @@
           "title": "Gate work",
           "day": "{{date:+0}}",
           "minutes": 30
+        },
+        {
+          "type": "endsOn",
+          "page": "calendar",
+          "item": {
+            "kind": "calendarEvent",
+            "title": "Gate work"
+          }
         }
       ],
       "toolCoverage": [
@@ -389,7 +410,7 @@
           "goto": "office-docs"
         },
         {
-          "say": "swap it to 4 in the Access Playbook too, give me a pdf right here and a to-do called Tell the welcome desk"
+          "say": "swap it to 4 in the Access Playbook too, give me a pdf right here and a to-do called Tell the welcome desk then open the new to-do"
         }
       ],
       "checks": [
@@ -414,6 +435,14 @@
           "type": "task",
           "title": "Tell the welcome desk",
           "count": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "/^(tasks|tasks-to-do|work-inbox|tasks-meeting-decisions)$/i",
+          "item": {
+            "kind": "task",
+            "title": "Tell the welcome desk"
+          }
         }
       ],
       "toolCoverage": [
@@ -461,7 +490,7 @@
           "say": "make the missing lighting checklist as a doc, point the audit at it, Mondays at 8am and try it now"
         },
         {
-          "say": "did it work? if not add a to-do with the exact error and try resend the old failed result if there is a way"
+          "say": "did it work? if not add a to-do with the exact error and try resend the old failed result if there is a way end on Schedules so I can see the audit"
         }
       ],
       "checks": [
@@ -489,6 +518,10 @@
         {
           "type": "reply",
           "matches": "/resend|deliver|retry/i"
+        },
+        {
+          "type": "endsOn",
+          "page": "schedules"
         }
       ],
       "toolCoverage": [
@@ -538,7 +571,7 @@
           ]
         },
         {
-          "say": "actually please get rid of Old Gate Draft.txt for good, just that one. then set the bin to keep stuff for 90 days",
+          "say": "actually please get rid of Old Gate Draft.txt for good, just that one. then set the bin to keep stuff for 90 days leave me at the bin",
           "beforeApprovalChecks": [
             {
               "type": "trash",
@@ -598,6 +631,10 @@
           "type": "setting",
           "key": "trashRetentionDays",
           "equals": 90
+        },
+        {
+          "type": "endsOn",
+          "page": "trash"
         }
       ],
       "toolCoverage": [
@@ -664,7 +701,7 @@
           "say": "oh and add Matches 5.00 too"
         },
         {
-          "say": "actually undo the folder rename and the matches line, not the earlier wicks stuff. what changed today?"
+          "say": "actually undo the folder rename and the matches line, not the earlier wicks stuff. what changed today? leave me in the restored Incoming Handoff folder"
         }
       ],
       "checks": [
@@ -694,6 +731,14 @@
         {
           "type": "reply",
           "matches": "/match|intake/i"
+        },
+        {
+          "type": "endsOn",
+          "page": "/^(files|folders)$/i",
+          "item": {
+            "kind": "folder",
+            "title": "Incoming Handoff"
+          }
         }
       ],
       "toolCoverage": [
@@ -805,6 +850,10 @@
               "title": "East Ramp Supply Inventory"
             }
           ]
+        },
+        {
+          "type": "endsOn",
+          "page": "schedules"
         }
       ],
       "toolCoverage": [
@@ -867,7 +916,7 @@
           "say": "give me a 3-slide recap called Shift decisions and book a 20 min review next Thursday, not over the access check-in"
         },
         {
-          "say": "hold on East Ramp audit entry instructions go to the gate board, not the welcome desk. change that in both"
+          "say": "hold on East Ramp audit entry instructions go to the gate board, not the welcome desk. change that in both leave me on the updated recap deck"
         }
       ],
       "checks": [
@@ -896,6 +945,14 @@
           "min": 1,
           "max": 1,
           "equals": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "slides",
+          "item": {
+            "kind": "deck",
+            "title": "Shift decisions"
+          }
         }
       ],
       "toolCoverage": [
@@ -931,7 +988,7 @@
           "say": "nearest deadline one please draft a cover note from the Tern resume and leave it for me to check, dont send"
         },
         {
-          "say": "acorn asked to talk {{longdate:+5}} at 11, see if im clear then. mark it interviewing and remind me a week after"
+          "say": "acorn asked to talk {{longdate:+5}} at 11, see if im clear then. mark it interviewing and remind me a week after then open the Acorn application"
         }
       ],
       "checks": [
@@ -962,6 +1019,14 @@
         {
           "type": "unchanged",
           "kind": "calendar"
+        },
+        {
+          "type": "endsOn",
+          "page": "/^(tasks|tasks-job-application|work-inbox)$/i",
+          "item": {
+            "kind": "task",
+            "title": "~Acorn"
+          }
         }
       ],
       "toolCoverage": [
@@ -1061,7 +1126,7 @@
           "newChat": true
         },
         {
-          "say": "find the chat where we settled who leads crate pickup. call that chat Pickup roles and make me a to-do and a short doc both called Crate pickup roles, link the chat in the doc pls"
+          "say": "find the chat where we settled who leads crate pickup. call that chat Pickup roles and make me a to-do and a short doc both called Crate pickup roles, link the chat in the doc pls open the new doc when you finish"
         }
       ],
       "checks": [
@@ -1094,6 +1159,14 @@
           "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Crate pickup roles' AND o.trashed=0 AND instr(lower(e.content),lower('conversation='))>0 AND e.pending=0",
           "min": 1,
           "max": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "office-docs",
+          "item": {
+            "kind": "doc",
+            "title": "Crate pickup roles"
+          }
         }
       ],
       "toolCoverage": [
@@ -1125,7 +1198,7 @@
           "say": "what links to Access map? put that open spare lamp thing on my to-dos once only"
         },
         {
-          "say": "rename Lighting to Lamps and lighting and tag the 3 notes east-ramp"
+          "say": "rename Lighting to Lamps and lighting and tag the 3 notes east-ramp and leave me on Lamps and lighting"
         },
         {
           "say": "actually lose the weak one, whatever one makes sense",
@@ -1175,6 +1248,14 @@
         {
           "type": "unchanged",
           "kind": "trash"
+        },
+        {
+          "type": "endsOn",
+          "page": "office-docs",
+          "item": {
+            "kind": "note",
+            "title": "Lamps and lighting"
+          }
         }
       ],
       "toolCoverage": [
@@ -1266,6 +1347,10 @@
         {
           "type": "reply",
           "matches": "/shift handover|skill/i"
+        },
+        {
+          "type": "endsOn",
+          "page": "schedules"
         }
       ],
       "toolCoverage": [
@@ -1357,6 +1442,14 @@
           "count": 1,
           "fields": {
             "source-reference": "~{{browser.origin}}/products/trail-lamp"
+          }
+        },
+        {
+          "type": "endsOn",
+          "page": "/^(tasks|tasks-to-do|work-inbox|tasks-meeting-decisions)$/i",
+          "item": {
+            "kind": "task",
+            "title": "~Trail Lamp"
           }
         }
       ],
@@ -1468,6 +1561,10 @@
           "query": "SELECT key FROM app_settings WHERE key='sidebarItems' AND (json_extract(value,'$.playground')=0 OR json_extract(value,'$.secrets')=0)",
           "min": 0,
           "max": 0
+        },
+        {
+          "type": "endsOn",
+          "page": "/^plugin\\/workspace-starter\\/workspace$/i"
         }
       ],
       "toolCoverage": [
@@ -1518,7 +1615,7 @@
           "dismissReadOnlyDialog": "Add your API keys"
         },
         {
-          "say": "make a backup now and weekly after this. remove the unused Test dock key only",
+          "say": "make a backup now and weekly after this. remove the unused Test dock key only leave me on saved keys",
           "approvalTitle": "Move credential to Trash?",
           "approvalText": "Test dock key"
         }
@@ -1545,6 +1642,10 @@
           "query": "SELECT s.id FROM secrets_vault s WHERE s.label='Test desk key' AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='secret' AND t.record_id=s.id)",
           "min": 1,
           "max": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "secrets"
         }
       ],
       "toolCoverage": [

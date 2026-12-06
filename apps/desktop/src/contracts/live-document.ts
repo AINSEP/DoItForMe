@@ -19,7 +19,7 @@ export const liveDocumentCall = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('exported'), token, bytes: z.instanceof(Uint8Array)
     .refine((bytes) => bytes.byteLength > 0 && bytes.byteLength <= maxDeckExportBytes, 'The slide export exceeds its file size limit.') }),
   z.strictObject({ type: z.literal('failed'), token, error: z.string().max(1000) }),
-  z.strictObject({ type: z.literal('context-reply'), token, snapshot: pageContextSnapshot.nullable() }),
+  z.strictObject({ type: z.literal('page-reply'), token, result: z.unknown(), snapshot: pageContextSnapshot.optional() }),
 ]);
 export type LiveDocumentCall = z.infer<typeof liveDocumentCall>;
 export type LiveDocumentSnapshot = z.infer<typeof snapshot>;
@@ -28,5 +28,6 @@ export type LiveDocumentOperation = LiveEditorRead | ({ address: z.infer<typeof 
   | { type: 'save'; revision?: number; storedRevision: number }
 ));
 export type DeckRenderOperation = { type: 'exportDeck'; deck: SlideDeck; format: DeckExportFormat };
-export type LiveWorkspaceOperation = LiveDocumentOperation | DeckRenderOperation | { type: 'context' };
+export type LivePageOperation = { type: 'page-control'; capabilityId: string; input: Record<string, unknown> };
+export type LiveWorkspaceOperation = LiveDocumentOperation | DeckRenderOperation | LivePageOperation;
 export type TimedLiveDocumentOperation = LiveWorkspaceOperation & { expiresAt: number };

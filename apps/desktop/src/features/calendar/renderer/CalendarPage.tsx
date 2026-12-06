@@ -1,3 +1,4 @@
+import { agentControl } from '../../../renderer/page-publication.ts';
 import type FullCalendar from '@fullcalendar/react';
 import type { EventChangeArg } from '@fullcalendar/core';
 import { useT } from '@jini-ai/ui';
@@ -27,7 +28,7 @@ function CalendarHeader({ state, create }: { state: CalendarState; create: () =>
       <div className="difm-calendar-actions">
         <IconButton label={t('Refresh calendar')} icon="refresh-line" disabled={refreshing || !context?.range}
           onClick={() => { void refresh(); }} />
-        <IconButton label={t('New event')} icon="add-line" disabled={!data.canCreate || saving}
+        <IconButton label={t('New event')} {...agentControl('calendar-new-event', t('New event'))} icon="add-line" disabled={!data.canCreate || saving}
           onClick={create} />
       </div>
     </header>

@@ -1,5 +1,5 @@
 import { waitForLiveEditor } from '../features/office-session/renderer/index.ts';
-import { currentAssistantContext } from './assistant-context.ts';
+import { operateWorkspacePage } from './page-controls.ts';
 import type { EditorAddress } from '../contracts/embedded-editors.ts';
 import type { ChatBridge } from '../contracts/bridge.ts';
 import { maxDeckExportBytes, type DeckRenderOperation, type LiveDocumentCall, type LiveDocumentOperation, type LiveDocumentSnapshot, type TimedLiveDocumentOperation } from '../contracts/live-document.ts';
@@ -27,9 +27,8 @@ async function exportDeck(token: string, operation: DeckRenderOperation): Promis
 }
 
 async function runOperation(token: string, operation: TimedLiveDocumentOperation, editorHash: string, signal: AbortSignal): Promise<LiveDocumentCall> {
-  if (operation.type === 'context') {
-    const snapshot = currentAssistantContext().pageContext;
-    return { type: 'context-reply', token, snapshot };
+  if (operation.type === 'page-control') {
+    return { type: 'page-reply', token, ...(await operateWorkspacePage(operation, signal)) };
   }
   if (operation.type === 'exportDeck') return exportDeck(token, operation);
   const { id, node } = operation.address;

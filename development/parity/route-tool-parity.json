@@ -43,7 +43,8 @@
       "tools": [
         "calendar.open",
         "calendar.select",
-        "get_page_context"
+        "get_page_context",
+        "navigation.open"
       ]
     },
     "ipc difm:commands:invoke/dashboard.get": {
@@ -70,7 +71,15 @@
         "calendar.create",
         "calendar.update",
         "calendar.moveTask",
-        "calendar.today"
+        "calendar.today",
+        "navigation.open",
+        "navigation.list",
+        "page.find_elements",
+        "page.click",
+        "page.fill",
+        "page.select_option",
+        "page.scroll_to",
+        "page.highlight"
       ]
     },
     "ipc difm:calendar:request": {
@@ -415,7 +424,7 @@
         "get_page_context"
       ]
     },
-    "ipc difm:chat:live-document/context-reply": {
+    "ipc difm:chat:live-document/page-reply": {
       "reason": "transport",
       "note": "Return the live workspace snapshot to the requesting local chat turn.",
       "assistedBy": [
@@ -510,11 +519,6 @@
     "ipc difm:commands:changed": {
       "reason": "transport",
       "note": "Notifies the renderer of command state changes."
-    },
-    "ipc difm:commands:invoke/action.chromeIntegration": {
-      "tools": [
-        "action.chromeIntegration"
-      ]
     },
     "ipc difm:commands:invoke/agent.geminiToolsStatus": {
       "tools": [
@@ -2670,7 +2674,10 @@
         "get_page_context",
         "doc.read",
         "doc.import_files",
-        "files.import"
+        "files.import",
+        "page.find_elements",
+        "page.click",
+        "page.fill"
       ]
     },
     "route /office-docs?id=:id": {
@@ -2685,7 +2692,8 @@
         "files.open",
         "files.get",
         "doc.import_files",
-        "files.import"
+        "files.import",
+        "navigation.open"
       ]
     },
     "route /office-sheets": {
@@ -2693,7 +2701,10 @@
       "tools": [
         "get_page_context",
         "sheet.read_range",
-        "files.import"
+        "files.import",
+        "page.find_elements",
+        "page.click",
+        "page.fill"
       ]
     },
     "route /office-sheets?id=:id": {
@@ -2701,7 +2712,8 @@
         "sheet.read_range",
         "files.open",
         "files.get",
-        "files.import"
+        "files.import",
+        "navigation.open"
       ]
     },
     "route /pdfs": {
@@ -2903,7 +2915,6 @@
         "workspace_select_section",
         "action.route",
         "action.settings",
-        "action.chromeIntegration",
         "browser.ainsep_status",
         "plugin.load"
       ],
@@ -2928,7 +2939,10 @@
       "tools": [
         "workspace_select_section",
         "settings.get",
-        "settings.set"
+        "settings.set",
+        "navigation.open",
+        "page.find_elements",
+        "page.click"
       ]
     },
     "route /settings?tab=language": {
@@ -3034,7 +3048,8 @@
         "deck.add_slide",
         "deck.rename",
         "deck.move_slide",
-        "deck.remove_slide"
+        "deck.remove_slide",
+        "navigation.open"
       ]
     },
     "route /tasks?offset=:offset": {
@@ -3085,7 +3100,11 @@
         "task.context",
         "task.run",
         "get_page_context",
-        "read_task"
+        "read_task",
+        "navigation.open",
+        "page.find_elements",
+        "page.fill",
+        "page.click"
       ]
     },
     "route /tasks/:id": {
@@ -3105,7 +3124,11 @@
         "task.context",
         "task.run",
         "get_page_context",
-        "read_task"
+        "read_task",
+        "navigation.open",
+        "page.find_elements",
+        "page.fill",
+        "page.click"
       ]
     },
     "route /trash": {
@@ -3141,7 +3164,8 @@
         "get_page_context",
         "view.get",
         "view.inspect",
-        "view.update"
+        "view.update",
+        "navigation.open"
       ]
     },
     "route /work-inbox?offset=:offset": {
@@ -3178,7 +3202,8 @@
         "task.context",
         "task.run",
         "get_page_context",
-        "read_task"
+        "read_task",
+        "navigation.open"
       ]
     },
     "route /work-inbox?queue=phone": {
@@ -3454,7 +3479,8 @@
         "files.label.add",
         "files.label.remove",
         "files.item.remove",
-        "files.view"
+        "files.view",
+        "navigation.open"
       ]
     },
     "route /folders?tab=viewer": {
@@ -3479,7 +3505,8 @@
         "files.label.add",
         "files.label.remove",
         "files.item.remove",
-        "files.view"
+        "files.view",
+        "navigation.open"
       ]
     },
     "route /folders?folder=:id&tab=viewer": {
