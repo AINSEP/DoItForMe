@@ -15,6 +15,7 @@ Owner, 2026-12-06: when the AI finishes work from the side panel, it should take
 ## 2. Tests (eval cases; do not run them)
 - Add a check type `endsOn`: the last route the assistant navigated to matches the expected page and item. The runner already records routes with an `actor` (`evals/lib/checks.mjs`).
 - Add `endsOn` to the existing cross cases where the result lives on a page.
+- One case where the user says "stay here": the check fails if the assistant navigates at all.
 - New cases where the AI must drive the app the way a user would:
   - Navigate between at least 3 pages in one request.
   - Fill and save form fields:
