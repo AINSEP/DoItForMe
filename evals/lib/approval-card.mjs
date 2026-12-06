@@ -7,6 +7,9 @@ export function readCardDom(surface) {
     title: clean(surface.querySelector('h1')?.textContent),
     text: clean(surface.innerText ?? surface.textContent),
     destination: clean(destination?.nextElementSibling?.textContent),
+    // The review payload can be in collapsed disclosures and absent from innerText.
+    reviewText: clean(surface.textContent),
+    reviewLines: [...surface.querySelectorAll('.mcpui-detail-code pre')].flatMap((node) => node.textContent.split(/\n/u).map(clean).filter(Boolean)),
     labels: [...surface.querySelectorAll('button, [role=button]')].map((node) => clean(node.getAttribute('aria-label') ?? node.textContent)),
     hasChoices: Boolean(surface.querySelector('[data-mcpui-choice]')),
     plan: [...document.scripts].map((script) => /^  var PLAN = (.+);$/m.exec(script.textContent)?.[1]).find(Boolean),

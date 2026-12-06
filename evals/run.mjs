@@ -25,7 +25,7 @@ import { demoRoutes, fill, loadScenarios, selectRuns } from './lib/scenarios.mjs
 import { buildFile } from './lib/fixture-files.mjs';
 import { feedUrl, publishFeed } from './fixtures/fake-feed.mjs';
 import { createComputerState, showComputerScreen } from './fixtures/fake-computer.mjs';
-import { editFakeCalendar } from './fixtures/fake-calendar.mjs';
+import { editFakeCalendar, readFakeCalendar } from './fixtures/fake-calendar.mjs';
 import { startBrowserFixture } from './fixtures/browser-site.mjs';
 import { buildApp, FORBIDDEN_PORTS, startHost, stopHost, stopTree } from './lib/server.mjs';
 import { writeTrace } from './lib/trace.mjs';
@@ -188,7 +188,7 @@ async function dropFiles({ page, step }) {
   for (const f of files) {
     const stem = f.name.replace(/\.[^.]+$/, '');
     const pageOf = await bridge({ page, call: 'library.request', input: { type: 'list', filter: { query: stem, limit: 20 } } });
-    const item = pageOf.items.find((i) => i.name === f.name || i.name.startsWith(stem));
+    const item = pageOf.items.find((i) => i.name === f.name);
     if (!item) throw new Error(`Seed file ${f.name} did not show up in the Library.`);
     const spec = step.drop.find((d) => d.name === f.name);
     if (spec.tags) await bridge({ page, call: 'library.request', input: { type: 'tags', id: item.id, tags: spec.tags } });
@@ -361,7 +361,19 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
         await bridge({ page, call: 'chat.files.saveReferences', input: { ...input, references: [...new Set([...refs.map(({ reference }) => reference), selectedReference])] } });
         return true;
       }
-      if (step.calendarExternal && (cc.demo || cc.calendarFixture)) { editFakeCalendar(dataDir, step.calendarExternal); return !step.say && !step.reply; }
+      if (step.calendarExternal && (cc.demo || cc.calendarFixture)) {
+        const { existingTitle, ...input } = step.calendarExternal;
+        if (existingTitle) {
+          const matches = readFakeCalendar(dataDir).events.filter(({ summary }) => summary === existingTitle);
+          if (matches.length !== 1) throw new Error('Expected exactly one fixture calendar event named ' + existingTitle);
+          input.id = matches[0].id;
+        }
+        for (const key of ['start', 'end']) {
+          if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(input[key])) input[key] = new Date(input[key]).toISOString();
+        }
+        editFakeCalendar(dataDir, input);
+        return !step.say && !step.reply;
+      }
       if (step.feedPublish && cc.feedFixture) { publishFeed(dataDir, step.feedPublish); return true; }
       if (step.computerScreen && cc.computerFixture) { showComputerScreen(dataDir, step.computerScreen); return true; }
       return false;

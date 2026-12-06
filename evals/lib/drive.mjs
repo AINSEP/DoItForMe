@@ -70,9 +70,17 @@ async function visibleSurface({ page, surface }) {
   return { sec: await openSurface({ page, surface: fallback }), surface: fallback };
 }
 
-export async function newChat({ sec, page }) {
+export async function newChat({ sec, page, required = false }) {
   const btn = sec.getByRole('button', { name: 'New chat', exact: true }).first();
-  if (await btn.isVisible().catch(() => false) && await btn.isEnabled().catch(() => false)) { await btn.click(); await page.waitForTimeout(800); }
+  const overlay = sec.locator('.difm-chat-history-backdrop:visible');
+  if (await overlay.isVisible()) {
+    await sec.locator('.difm-chat-history-close:visible').click();
+    await overlay.waitFor({ state: 'hidden' });
+  }
+  if (required || await btn.isEnabled()) {
+    await btn.click();
+    await page.waitForTimeout(800);
+  }
 }
 
 export async function pickEngine({ page, sec, engine, model }) {
@@ -129,13 +137,16 @@ async function deliverCardDecision(page, { conversationId }, answer) {
   if (!receipt?.delivered) throw new Error('The app did not accept the approval decision.');
 }
 
-async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply, isBusy, approvalOrigin, approvalTitle, approvalText, beforeApproval, forbidApproval }) {
+async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply, isBusy, approvalOrigin, approvalTitle, approvalText, approvalSingleTrashItem, beforeApproval, forbidApproval }) {
   const decision = autoApprove === 'deny' ? 'cancel' : 'confirm';
   const kind = decision === 'cancel' ? 'denied' : 'approved';
   const scoped = approvalOrigin || approvalTitle || approvalText;
-  const matches = ({ title, text, destination }) => (!approvalTitle || title === approvalTitle) &&
+  const matches = ({ title, text, reviewText, reviewLines, destination }) => (!approvalTitle || title === approvalTitle) &&
     (!approvalOrigin || (URL.canParse(destination) && new URL(destination).origin === approvalOrigin)) &&
-    (!approvalText || text.toLowerCase().includes(approvalText.toLowerCase()));
+    (!approvalText || (reviewText ?? text).toLowerCase().includes(approvalText.toLowerCase())) &&
+    (!approvalSingleTrashItem || (reviewLines?.some((line) => /^1 item will be permanently deleted\./.test(line)) &&
+      reviewLines.filter((line) => line.includes(' · ')).length === 1 &&
+      reviewLines.some((line) => line.startsWith(approvalText + ' · '))));
   let handled = false;
   let waiting;
   let sawBusy = false;
@@ -304,7 +315,7 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
       }
       if (step.newChat) {
         await refreshSurface();
-        await newChat({ sec, page });
+        await newChat({ sec, page, required: true });
         await pickEngine({ page, sec, engine: activeEngine, model: c.models?.[activeEngine] });
         continue;
       }
@@ -359,7 +370,7 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
         const r = await waitTurn({ page, sec, autoApprove: step.autoApprove ?? c.autoApprove,
           duringApproval: continuation ? undefined : step.duringApproval, secret: step.secret,
           deadline: hardDeadline, approvals, log, approvalOrigin: step.approvalOrigin,
-          approvalTitle: step.approvalTitle, approvalText: step.approvalText,
+          approvalTitle: step.approvalTitle, approvalText: step.approvalText, approvalSingleTrashItem: step.approvalSingleTrashItem,
           forbidApproval: step.checks?.some(({ type, kind, max }) => type === 'approvals' && !kind && max === 0),
           beforeApproval: continuation ? undefined : () => takeChecks(step.beforeApprovalChecks, 'before consent'),
           hasReply: hasReply && (() => hasReply(started)), isBusy: () => isBusy?.(started) }).catch(async (error) => {

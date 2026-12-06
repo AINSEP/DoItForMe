@@ -1313,7 +1313,9 @@
               "file": "Blue gate draft - current.txt",
               "text": "Current gate: bring one spare lamp."
             }
-          ]
+          ],
+          "approvalTitle": "Delete permanently?",
+          "approvalSingleTrashItem": true
         },
         {
           "reply": "leave those two alone for now. just add a to-do called Review old drafts later",

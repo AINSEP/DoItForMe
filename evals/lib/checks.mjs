@@ -185,13 +185,14 @@ const OUTCOME = {
       }));
       hits = hits.filter((_, index) => matches[index]);
     }
-    if (check.pdfText) {
+    if (check.pdfText || check.pdfContains) {
       const { createNodePdf } = await import('@difm/pdf/node');
       const pdf = createNodePdf();
-      const pages = Object.keys(check.pdfText).map(Number);
+      const pages = check.pdfText && Object.keys(check.pdfText).map(Number);
       const matches = await Promise.all(hits.filter((row) => row.mime === 'application/pdf').map(async (row) => {
         const result = await pdf.extractText({ bytes: await readFile(path.join(dataDir, 'library', row.sha256)), pages });
-        return result.kind === 'ok' && pages.every((page) => textMatch(check.pdfText[page], result.value.find((value) => value.page === page)?.text)) ? row : null;
+        return result.kind === 'ok' && (!pages || pages.every((page) => textMatch(check.pdfText[page], result.value.find((value) => value.page === page)?.text)))
+          && (!check.pdfContains || result.value.some(({ text }) => textMatch(check.pdfContains, text))) ? row : null;
       }));
       hits = matches.filter(Boolean);
     }
