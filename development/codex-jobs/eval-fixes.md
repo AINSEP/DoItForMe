@@ -21,3 +21,6 @@ Report `development/eval-fixes-2026-12-05.md` (what changed, gates result, hand-
 
 ## Extra (owner request): watchable runs
 Add `--keep-open` (with `--headed`) to `evals/run.mjs`: after each case, leave that case's window up and wait for Enter in the terminal (or a 60 s timeout) before closing it and starting the next. Also add a visible on-page banner naming the case and the current turn. Document it in the usage line.
+
+## Confirmed harness fault (Codex engine, 3/3 cases, 2026-12-06)
+Every Codex case that reached an approval card failed with "The pending approval card has no matching decision control" (monday-triage, phone-gate-change) or "Approval card has no matching decision control: Delete permanently?" (trash-rescue; its earlier "Move to Trash" card worked). Reproduce by reading `evals/lib/drive.mjs` against the real card markup (Delete permanently?, Run watch now, and other cards), match the decision buttons by role/label robustly, wait for them to render, and add a unit-free dry check against the card DOM. Report: `/Users/la/Programming/DoItForMe-evals/development/evals/2026-12-05-case-2.md` (local only; the finding is quoted here).
