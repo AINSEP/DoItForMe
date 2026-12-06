@@ -16,7 +16,7 @@ import { parseArgs } from 'node:util';
 import { launchBrowser } from './lib/browser.mjs';
 import { openCompanion } from './lib/companion.mjs';
 import { runChecks, secretCheck } from './lib/checks.mjs';
-import { hasSettledReply, query, repliesSince } from './lib/db.mjs';
+import { hasApprovalReceipt, hasSettledReply, query, repliesSince } from './lib/db.mjs';
 import { bridge, confirmAppDialog, goto, runTurns } from './lib/drive.mjs';
 import { writeReport } from './lib/report.mjs';
 import { demoRoutes, fill, loadScenarios, selectRuns } from './lib/scenarios.mjs';
@@ -324,7 +324,12 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   const seconds = Math.round((Date.now() - t0) / 100) / 10;
   await sleep(1500);
   const replies = repliesSince({ dataDir, since }).map((r) => r.content);
-  const checks = [...drive.checkpoints, ...await checkWith(interpolate(cc.checks), { replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), routes: drive.routes })];
+  const cardReceipts = drive.approvals.filter(({ cardId, kind }) => cardId && ['approved', 'denied'].includes(kind)).map((decision) => {
+    const pass = hasApprovalReceipt({ dataDir, ...decision });
+    return { name: 'approval decision receipt', what: decision.kind, pass,
+      detail: `${decision.cardId} ${pass ? 'recorded' : 'not recorded'} as ${decision.kind} in chat history (${decision.via})` };
+  });
+  const checks = [...drive.checkpoints, ...cardReceipts, ...await checkWith(interpolate(cc.checks), { replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), routes: drive.routes })];
   const failures = await collectFailures({ dataDir, since, engine: turns.some((step) => step.engine) ? 'codex' : engine });
   checks.push({ name: 'failed-tools', what: `<= ${cc.maxFailedTools}`, pass: failures.total <= cc.maxFailedTools, detail: `${failures.total} failed (app ${failures.app}, engine ${failures.engine})${failures.known404 ? `; ${failures.known404} known Jini 404 (check_messages/get_active_context) not counted` : ''}${failures.tools.length ? `: ${failures.tools.join(', ')}` : ''}` });
   checks.push({ name: 'time', what: `<= ${budget}s`, pass: !drive.timedOut && seconds <= budget, detail: `${seconds}s${drive.timedOut ? ' (timed out)' : ''}; turns ${drive.turnTimes.join(', ')}` });

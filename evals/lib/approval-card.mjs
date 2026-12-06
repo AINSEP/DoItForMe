@@ -1,0 +1,56 @@
+// Read the rendered Jini confirmation, not the hidden parent-DOM mirror or a stale outcome.
+export function readCardDom(surface) {
+  const clean = (text) => text?.replace(/\s+/g, ' ').trim();
+  const destination = [...surface.querySelectorAll('dl.mcpui-details dt')].find((node) => clean(node.textContent) === 'Destination');
+  const document = surface.ownerDocument;
+  return {
+    title: clean(surface.querySelector('h1')?.textContent),
+    text: clean(surface.innerText ?? surface.textContent),
+    destination: clean(destination?.nextElementSibling?.textContent),
+    labels: [...surface.querySelectorAll('button, [role=button]')].map((node) => clean(node.getAttribute('aria-label') ?? node.textContent)),
+    hasChoices: Boolean(surface.querySelector('[data-mcpui-choice]')),
+    plan: [...document.scripts].map((script) => /^  var PLAN = (.+);$/m.exec(script.textContent)?.[1]).find(Boolean),
+  };
+}
+
+export const decisionLabel = {
+  confirm: /^(Approve(?: all)?|Allow(?: once)?|Confirm(?: and create)?|Accept|Continue|Yes|Create To-do|Create Meeting Decision|Create schedule|Resume schedule|Save schedule|Save changes|Move to Trash|Delete permanently|Organize|Save signed copy|Submit form|Enable browser|Create watch|Resume|Run now|Apply change|Share once|Start recording|Discard recording|Upload recording|Share transcript|Apply image edit)$/i,
+  cancel: /^(Deny|Decline|Reject|Cancel|Not now)$/i,
+};
+
+// Only take the existing operator IPC input out of the card. Never execute the frame script,
+// infer the exchange ID from the card ID, or pick any options on behalf of the scenario.
+export function cardAnswer(card, decision) {
+  if (!card?.title || card.hasChoices || !card.plan) return;
+  let step;
+  try { step = JSON.parse(card.plan)?.[decision]; } catch { return; }
+  if (step?.toolName === 'chat.answerApproval' && step.params?.decision === decision &&
+    /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(step.params.__exchangeId)) {
+    return { __exchangeId: step.params.__exchangeId, decision };
+  }
+}
+
+export async function readPendingCard(page, cardId, decision) {
+  const host = page.locator(`[data-approval-card="${cardId}"]:visible`);
+  const frames = [];
+  for (const iframe of await host.locator('iframe:visible').all()) {
+    const frame = iframe.contentFrame();
+    const surface = frame.locator('.mcpui-surface').first();
+    const url = await iframe.getAttribute('src', { timeout: 500 }).catch(() => null);
+    const diagnostic = { url: url?.startsWith('data:') ? 'data:<sandbox>' : url, labels: [] };
+    frames.push(diagnostic);
+    if (!await surface.isVisible().catch(() => false)) continue;
+    const card = await surface.evaluate(readCardDom, undefined, { timeout: 500 }).catch(() => null);
+    if (!card) continue;
+    diagnostic.labels = card.labels;
+    // Prefer the role + semantic action, independent of copy and localization.
+    const role = surface.getByRole('button');
+    const tagged = role.and(surface.locator(`[data-mcpui-action="${decision}"]`));
+    const named = surface.getByRole('button', { name: decisionLabel[decision] })
+      .and(surface.locator(':not([data-mcpui-action])'));
+    const taggedCount = await tagged.count();
+    const control = taggedCount === 1 ? tagged : !taggedCount && await named.count() === 1 ? named : undefined;
+    if (card.title && card.plan) return { card, control, frames };
+  }
+  return { frames };
+}

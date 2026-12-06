@@ -1,10 +1,10 @@
 // Drives the real DIFM renderer like a user: opens a page, opens the dock or main chat, picks the
 // engine, types prompts, confirms approval cards when the scenario allows it, and waits for idle.
 import path from 'node:path';
+import { cardAnswer, readPendingCard } from './approval-card.mjs';
 
 const ENGINE_LABEL = { claude: 'Claude Code', codex: 'Codex CLI' };
 const APPROVE = /^(Start recording|Discard recording|Upload recording|Share transcript|Approve all|Approve|Allow once|Allow|Confirm and create|Confirm|Apply image edit|Accept|Continue|Yes)$/;
-const CARD_APPROVE = /^(Create To-do|Create Meeting Decision|Create schedule|Resume schedule|Save schedule|Save changes|Move to Trash|Organize|Save signed copy|Submit form|Enable browser|Create watch|Resume|Run now|Apply change)$/;
 const DENY = /^(Deny|Decline|Reject|Cancel|Not now)$/;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -79,19 +79,16 @@ export async function pickEngine({ page, sec, engine, model }) {
   return (await sec.locator('button.jini-runtime-dropup-trigger').first().getAttribute('aria-label').catch(() => null)) ?? '?';
 }
 
-/** Finds approval (or deny) buttons in open dialogs and in the chat itself; returns their labels and card text. */
-async function findButtons({ page, pattern, approvalText }) {
-  const parentButtons = await page.evaluate(({ source, approving, scoped }) => {
+/** Finds legacy non-MCP approval controls. Chat cards are matched by pending card ID. */
+async function findButtons({ page, pattern }) {
+  const parentButtons = await page.evaluate((source) => {
     const re = new RegExp(source);
-    const custom = approving && new RegExp(approving);
-    const reviewed = scoped && /^(Delete permanently|Share once)$/;
     const roots = [...document.querySelectorAll('dialog[open], [role=dialog], [role=alertdialog], section.difm-chat')];
     const found = [];
     for (const root of roots) {
       for (const b of root.querySelectorAll('button')) {
         const name = (b.getAttribute('aria-label') || b.textContent || '').trim();
-        const isCustomApproval = custom && b.closest('[data-approval-card]') && (custom.test(name) || reviewed && reviewed.test(name));
-        if ((!re.test(name) && !isCustomApproval) || b.disabled || b.dataset.evalSeen || !(b.offsetParent || b.getClientRects().length)) continue;
+        if (b.closest('[data-approval-card]') || !re.test(name) || b.disabled || b.dataset.evalSeen || !(b.offsetParent || b.getClientRects().length)) continue;
         const id = `e${Math.random().toString(36).slice(2, 9)}`;
         b.dataset.evalSeen = id;
         const card = b.closest('dialog, [role=dialog], [role=alertdialog], form, article, li, [class*=card]') ?? b.parentElement;
@@ -99,25 +96,8 @@ async function findButtons({ page, pattern, approvalText }) {
       }
     }
     return found;
-  }, { source: pattern.source, approving: pattern === APPROVE ? CARD_APPROVE.source : null, scoped: Boolean(approvalText) });
-  const buttons = parentButtons.map((button) => ({ ...button, locator: page.locator(`[data-eval-seen="${button.id}"]`) }));
-  const action = pattern === DENY ? 'cancel' : 'confirm';
-  for (const frame of page.frames().slice(1)) {
-    const element = await frame.frameElement().catch(() => null);
-    const isApproval = await element?.evaluate((node) => Boolean(node.closest('[data-approval-card]'))).catch(() => false);
-    if (!isApproval) continue;
-    const locator = frame.locator(`button[data-mcpui-action="${action}"]:not([data-eval-seen])`).first();
-    if (!await locator.isVisible().catch(() => false) || !await locator.isEnabled().catch(() => false)) continue;
-    const id = `e${Math.random().toString(36).slice(2, 9)}`;
-    const details = await locator.evaluate((node, marker) => {
-      node.dataset.evalSeen = marker;
-      const destination = [...document.querySelectorAll('dl.mcpui-details dt')].find((label) => label.textContent.trim() === 'Destination');
-      return { name: node.textContent.trim(), text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300),
-        title: document.querySelector('h1')?.textContent.trim(), destination: destination?.nextElementSibling?.textContent.trim() };
-    }, id).catch(() => null);
-    if (details) buttons.push({ ...details, locator: frame.locator(`[data-eval-seen="${id}"]`) });
-  }
-  return buttons;
+  }, pattern.source);
+  return parentButtons.map((button) => ({ ...button, locator: page.locator(`[data-eval-seen="${button.id}"]`) }));
 }
 
 async function fillPassword({ page, secret }) {
@@ -133,67 +113,111 @@ async function fillPassword({ page, secret }) {
   return true;
 }
 
+async function deliverCardDecision(page, { conversationId }, answer) {
+  const receipt = await bridge({ page, call: 'chat.approvals.recordDecision', input: { conversationId, answer }, confirmDialogs: false });
+  if (!receipt?.delivered) throw new Error('The app did not accept the approval decision.');
+}
+
 async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply, isBusy, approvalOrigin, approvalTitle, approvalText, beforeApproval, forbidApproval }) {
+  const decision = autoApprove === 'deny' ? 'cancel' : 'confirm';
+  const kind = decision === 'cancel' ? 'denied' : 'approved';
+  const scoped = approvalOrigin || approvalTitle || approvalText;
+  const matches = ({ title, text, destination }) => (!approvalTitle || title === approvalTitle) &&
+    (!approvalOrigin || (URL.canParse(destination) && new URL(destination).origin === approvalOrigin)) &&
+    (!approvalText || text.toLowerCase().includes(approvalText.toLowerCase()));
   let handled = false;
-  let pendingWithoutControl;
+  let waiting;
   let sawBusy = false;
   let idle = 0;
+  const readPending = () => bridge({ page, call: 'chat.approvals.readPending', confirmDialogs: false });
+  const beforeDecision = async () => {
+    if (!handled && await beforeApproval?.() === false) throw new Error('The approval preconditions failed. No decision was sent.');
+    if (duringApproval) {
+      await bridge({ page, call: duringApproval.call, input: duringApproval.input, confirmDialogs: false });
+      duringApproval = undefined;
+    }
+  };
+  const unexpected = (card) => {
+    approvals.push({ kind: 'unexpected', text: card.text.slice(0, 300) });
+    throw new Error(`Unexpected approval card: ${card.title ?? card.name}. No decision was sent for this card.`);
+  };
   while (Date.now() < deadline) {
     await sleep(1000);
     if (secret && await fillPassword({ page, secret }).catch(() => false)) { approvals.push({ kind: 'password', text: 'secure login card filled with fake values' }); idle = 0; continue; }
-    if (autoApprove !== false) {
-      const buttons = await findButtons({ page, pattern: autoApprove === 'deny' ? DENY : APPROVE, approvalText });
-      for (const b of buttons) {
-        const expected = (!approvalTitle || b.title === approvalTitle) &&
-          (!approvalOrigin || (URL.canParse(b.destination) && new URL(b.destination).origin === approvalOrigin)) &&
-          (!approvalText || b.text.toLowerCase().includes(approvalText.toLowerCase()));
-        if (!expected || (handled && (approvalText || approvalTitle || approvalOrigin))) {
-          approvals.push({ kind: 'unexpected', button: b.name, text: b.text });
-          throw new Error(`Unexpected approval card: ${b.title ?? b.name}. No decision was sent for this card.`);
+    const pending = await readPending();
+    if (pending?.cardId) {
+      if (forbidApproval) throw new Error('This turn expected no approval card. No decision was sent.');
+      if (pending.cardId !== waiting?.id) waiting = { id: pending.cardId, since: Date.now(), polls: 0 };
+      waiting.polls++;
+      const graceElapsed = waiting.polls >= 3 && Date.now() - waiting.since >= 5000;
+      const { card, control, frames } = await readPendingCard(page, pending.cardId, decision);
+      if (!frames.length && !waiting.opened && autoApprove !== false) {
+        const link = page.getByRole('link').and(page.locator(`a[href$="&approval=${pending.cardId}"]`)).first();
+        if (await link.isVisible()) {
+          await link.click({ timeout: 1500 });
+          waiting = { ...waiting, opened: true, since: Date.now(), polls: 0 };
+          continue;
         }
-        if (!handled && await beforeApproval?.() === false) throw new Error('The approval preconditions failed. No decision was sent.');
-        if (duringApproval) {
-          await bridge({ page, call: duringApproval.call, input: duringApproval.input, confirmDialogs: false });
-          duringApproval = undefined;
+      }
+      if (autoApprove === false) {
+        if (card && !waiting.shown) {
+          waiting.shown = true;
+          approvals.push({ kind: 'shown', text: card.text.slice(0, 300), cardId: pending.cardId });
         }
-        log(`  ${autoApprove === 'deny' ? 'deny' : 'approve'}: ${b.name} | ${b.text.slice(0, 120)}`);
-        try {
-          await b.locator.click({ timeout: 5000 });
+      } else if (!waiting.answered) {
+        if (card && (!matches(card) || (handled && scoped))) unexpected(card);
+        const clickable = control && await control.isEnabled({ timeout: 500 }).catch(() => false);
+        // A disabled button can be in its built-in review dwell. Never route around it.
+        const answer = !control && graceElapsed ? cardAnswer(card, decision) : undefined;
+        if (clickable || answer) {
+          await beforeDecision();
+          const button = clickable ? (await control.getAttribute('aria-label', { timeout: 500 }) ?? await control.innerText({ timeout: 500 })).trim() : decision;
+          let via = 'button';
+          if (clickable) {
+            try { await control.click({ timeout: 5000 }); }
+            catch (error) {
+              // If the click already reached the app, let its persisted receipt prove the decision.
+              if ((await readPending())?.cardId === pending.cardId) {
+                const fallback = cardAnswer(card, decision);
+                if (!fallback || !await control.isEnabled({ timeout: 500 }).catch(() => false)) throw error;
+                await deliverCardDecision(page, pending, fallback);
+                via = 'bridge';
+              }
+            }
+          } else {
+            await deliverCardDecision(page, pending, answer);
+            via = 'bridge';
+          }
+          log(`  ${kind} via ${via}: ${button} | ${card.text.slice(0, 120)}`);
+          approvals.push({ kind, matched: true, button, text: card.text.slice(0, 300), ...pending, via });
+          waiting.answered = true;
           handled = true;
-          approvals.push({ kind: autoApprove === 'deny' ? 'denied' : 'approved', matched: expected, button: b.name, text: b.text });
-        } catch (error) {
-          throw new Error(`Could not answer the matched approval card: ${b.name}`, { cause: error });
+        } else if (graceElapsed) {
+          throw new Error(`No usable decision control on ${card?.title ?? 'the pending approval card'}. Frame URLs and button labels: ${JSON.stringify(frames)}`);
         }
-        await page.waitForTimeout(600);
+      }
+      idle = 0;
+      continue;
+    }
+    waiting = undefined;
+    const buttons = await findButtons({ page, pattern: autoApprove === 'deny' ? DENY : APPROVE });
+    if (forbidApproval && buttons.length) throw new Error('This turn expected no approval card. No decision was sent.');
+    if (autoApprove === false) {
+      for (const b of buttons) approvals.push({ kind: 'shown', button: b.name, text: b.text });
+    } else {
+      for (const b of buttons) {
+        if (!matches(b) || (handled && scoped)) unexpected(b);
+        await beforeDecision();
+        await b.locator.click({ timeout: 5000 });
+        handled = true;
+        approvals.push({ kind, matched: true, button: b.name, text: b.text });
       }
       if (buttons.length) { idle = 0; continue; }
-      const scoped = approvalOrigin || approvalTitle || approvalText;
-      if (scoped && !buttons.length) {
-        const unmatched = await findButtons({ page, pattern: autoApprove === 'deny' ? APPROVE : DENY, approvalText });
-        if (unmatched.length) {
-          const b = unmatched[0];
-          approvals.push({ kind: 'unexpected', button: b.name, text: b.text });
-          throw new Error(`Approval card has no matching decision control: ${b.title ?? b.name}.`);
-        }
-      }
       if (!scoped && autoApprove === true && await confirmAppDialog({ page })) {
         approvals.push({ kind: 'approved', button: 'confirm dialog', text: 'app confirmation dialog' });
         log('  approve: app confirmation dialog');
         idle = 0;
         continue;
-      }
-      // Allow one render cycle for a new card's iframe, then stop instead of waiting the turn budget.
-      const pending = await bridge({ page, call: 'chat.approvals.readPending', confirmDialogs: false });
-      if (pending?.cardId && pending.cardId === pendingWithoutControl) {
-        approvals.push({ kind: 'unexpected', text: 'Pending card without a matching decision control' });
-        throw new Error('The pending approval card has no matching decision control. No decision was sent.');
-      }
-      pendingWithoutControl = pending?.cardId;
-    } else {
-      const buttons = await findButtons({ page, pattern: APPROVE });
-      for (const b of buttons) approvals.push({ kind: 'shown', button: b.name, text: b.text });
-      if (forbidApproval && (buttons.length || await bridge({ page, call: 'chat.approvals.readPending', confirmDialogs: false }))) {
-        throw new Error('This turn expected no approval card. No decision was sent.');
       }
     }
     // A route change can hide the composer mid-turn. Check the backend as well,
