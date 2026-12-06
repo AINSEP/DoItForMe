@@ -64,9 +64,11 @@ Status: DRAFT. Codex reviews it first (`development/refactor-plan-review-2026-12
    - `ImageProcessor`: same style, adapter for sharp. It matches Jini's planned image-processing port.
    - The owner still has to approve a Jini `@jini-ai/file-writer` (`/pdf`, `/pptx`, `/docx`). Until then, the port lives in DIFM, in `packages/export` or the library package.
 2. **File reading:** PDF, docx and xlsx text reading moves to `@jini-ai/file-reader` after 0.7.8. The two word-extractor workers merge into one until then.
-3. **playwright-core is removed, not extracted.**
-   - Slides use Electron `webContents.capturePage` on an offscreen BrowserWindow, as DIFM's adapter for Jini's `captureScreenshot({ handle?, fullPage? })` port (0.7.8 page verbs).
-   - Slide capture and the AI's `page.screenshot` share that one adapter.
+3. **playwright-core stays (owner, 2026-12-06), but not for page capture.**
+   - We keep it for the user's real browser path: AINSEP plus the Chrome plugin, so the user logs in once and it keeps working.
+   - Move it from the root `package.json` into `apps/desktop` `dependencies`, so it ships in packaged builds.
+   - Put it behind one `browser-driver` adapter file in the extensions slice, with a static import.
+   - Slide capture moves off it, to Electron `webContents.capturePage` on an offscreen BrowserWindow. That adapter implements Jini's `captureScreenshot({ handle?, fullPage? })` port (0.7.8 page verbs).
    - Don't use `@jini-ai/canvas/adapters/browser-capture` on desktop; it is for web builds only.
 4. **Leave these alone:** tiptap gets an EditorEngine port only if it's cheap. Don't touch excalidraw or html2canvas (frozen). sheets, csv, tesseract and croner already use adapters.
 
@@ -118,7 +120,7 @@ Move the ~120 flat files in `main/` and the matching `renderer/pages/*` into sli
 | tasks | tasks/, task-runner-*.ts (merge into the existing `tasks-run`) | pages/tasks, task-runner |
 | notes-office | notes/, notes-wiring | pages/notes, office (merge into `office-session`) |
 | library-media | library/, library-wiring, ocr/ | pages/library |
-| documents | pdf/, sheets/, sheets-wiring, slides/ (adds the FileExporter, PdfMerger and capture adapters) | pages/pdf, pdfs, sheets, slides |
+| documents | pdf/, sheets/, sheets-wiring, slides/ (adds the FileExporter, PdfMerger and capturePage adapters; slides stop importing playwright-core) | pages/pdf, pdfs, sheets, slides |
 | messaging-notify | messaging-*.ts, notification-*.ts, notifications-* | pages/messaging, notifications |
 | secrets-vault | secrets*, desktop-vault*, secret-*, api-keys*, fast-api-keys (one keyring with key-file migration, audit 1.11) | Secrets, passwords |
 | extensions | plugins/, skills/, external-mcp-*, browser-tab, computer-use, ainsep | Plugins, AgentPlugins, Skills, ExternalMcpPanel, Integrations, Package* |
