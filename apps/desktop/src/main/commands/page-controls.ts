@@ -17,7 +17,7 @@ export function registerPageControls(registry: DesktopRegistry) {
       id, input, inputSchema: { ...capability.inputSchema }, risk,
       output: z.unknown(), outputSchema: { type: 'object' },
       description: id === 'get_page_context' ? capability.description +
-        ' Also returns the selected record, visible IDs and revisions, workspace route and tab. On Chat, previousWorkspace refers to the last workspace page in this window. Re-read after navigating.'
+        ' Also returns the selected record, visible IDs and revisions, workspace route and tab. Live context includes pageHistory (canGoBack and canGoForward), the assistant dock state, and the effective navigation layout and folder tree width where applicable. On Chat, previousWorkspace refers to the last workspace page in this window. Re-read after navigating.'
         : capability.description,
       apply: async (args, { chatScope, signal }) => {
         if (!chatScope?.pageControl) throw new Error('Keep the app chat open to operate its current page.');

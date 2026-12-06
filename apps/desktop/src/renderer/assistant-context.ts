@@ -4,6 +4,7 @@ import { readViewerContext } from '../features/files/renderer/index.ts';
 import { capturePageContext } from '../features/first-call/renderer/index.ts';
 import { currentOfficeId } from './pages/office/routes.ts';
 import { currentViewId } from './views/routes.ts';
+import { readPageHistory } from './page-history.ts';
 
 let active: { hash: string; object: AssistantObject } | undefined;
 const listeners = new Set<() => void>();
@@ -45,7 +46,8 @@ export function assistantContextAt(hash: string): AssistantContext {
 
 export function currentAssistantContext() {
   const context = assistantContextAt(location.hash);
-  const pageContext = capturePageContext(context, readViewerContext(location.hash));
+  const pageContext = { ...capturePageContext(context, readViewerContext(location.hash)), pageHistory: readPageHistory(),
+    assistantDockOpen: Boolean(document.querySelector('.difm-chat[data-view="dock"]:not([hidden])')) };
   const workspace = pageContext.workspace && { ...pageContext.workspace, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
   return { activeViewId: currentViewId(), activeOfficeId: currentOfficeId() ?? workspace?.viewer?.active?.officeId,
     assistantContext: context, workspace, pageContext };

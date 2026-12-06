@@ -3,10 +3,12 @@ import { assistantContext, type AssistantContext } from '../../../contracts/assi
 import type { ViewerContext } from '../../files/contracts/index.ts';
 import { readWorkspaceContext } from '../../../contracts/workspace-context.ts';
 import { dashboardPage, dashboardSummary, type DashboardSummary } from '../../../contracts/dashboard.ts';
+import { folderTreeLayout, navigationLayout, type NavigationLayout } from '../../../contracts/file-layout.ts';
 
 const attributes = {
   entity: 'data-difm-context-entity', selected: 'data-difm-context-selected',
   tab: 'data-difm-context-tab', filters: 'data-difm-context-filters', dashboard: 'data-difm-context-dashboard',
+  navigation: 'data-difm-context-navigation', folderTree: 'data-difm-context-folder-tree',
 } as const;
 
 export function pageEntity(entity: ContextEntity, selected = false) {
@@ -16,6 +18,8 @@ export function pageEntity(entity: ContextEntity, selected = false) {
 export const pageTab = (tab: string) => ({ [attributes.tab]: tab });
 export const pageLibraryFilters = (filters: LibraryFilters) => ({ [attributes.filters]: JSON.stringify(filters) });
 export const pageDashboard = (summary: DashboardSummary) => ({ [attributes.dashboard]: JSON.stringify(summary) });
+export const pageNavigation = (layout: NavigationLayout) => ({ [attributes.navigation]: JSON.stringify(layout) });
+export const pageFolderTree = (preferredWidth: number) => ({ [attributes.folderTree]: preferredWidth });
 
 function inViewport(element: Element) {
   if (!element.checkVisibility({ visibilityProperty: true })) return false;
@@ -76,6 +80,21 @@ function readDashboard(root: ParentNode) {
   return dashboardSummary.safeParse(JSON.parse(summary ?? 'null')).data;
 }
 
+function readFileLayout(root: ParentNode) {
+  const nav = document.querySelector(`[${attributes.navigation}]`)?.getAttribute(attributes.navigation);
+  const navigation = navigationLayout.safeParse(JSON.parse(nav ?? 'null')).data;
+  const workspace = root.querySelector(`[${attributes.folderTree}]`);
+  if (!workspace) return { navigation };
+  const tree = workspace.querySelector('[data-folder-tree]');
+  const divider = workspace.querySelector('[data-folder-tree-resize]');
+  const visibleWidth = Math.round(tree?.getBoundingClientRect().width ?? 0) || null;
+  const folderTree = folderTreeLayout.safeParse({
+    preferredWidth: Number(workspace.getAttribute(attributes.folderTree)), visibleWidth,
+    resizable: divider?.checkVisibility() ?? false,
+  }).data;
+  return { navigation, folderTree };
+}
+
 function captureWorkspace(assistant: AssistantContext, hash: string, root: ParentNode, viewer?: ViewerContext) {
   const route = routeForHash(hash);
   const workspace = readWorkspaceContext(hash, viewer);
@@ -83,7 +102,7 @@ function captureWorkspace(assistant: AssistantContext, hash: string, root: Paren
   const filters = [...root.querySelectorAll(`[${attributes.filters}]`)].find(inViewport)?.getAttribute(attributes.filters);
   return pageContextSnapshot.parse({
     route, tab: tab ?? workspace?.section ?? null, workspace, assistant: assistantContext.safeParse(assistant).data,
-    ...readEntities(root), libraryFilters: libraryFilters.safeParse(JSON.parse(filters ?? 'null')).data,
+    ...readEntities(root), ...readFileLayout(root), libraryFilters: libraryFilters.safeParse(JSON.parse(filters ?? 'null')).data,
     dashboard: workspace?.page === dashboardPage ? readDashboard(root) : undefined,
   });
 }

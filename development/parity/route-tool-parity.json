@@ -295,7 +295,7 @@
       "tools": [
         "settings.set"
       ],
-      "note": "Includes locale, theme, interface font, tab wrapping, chat-history visibility, and sidebar rail and section visibility. Individual sidebar links can be shown or hidden through sidebarItems."
+      "note": "Includes locale, theme, interface font, tab wrapping, chat history, and sidebar sections and links. Set sidebarCollapsed for the normal rail, sidebarFilesPinned to pin or collapse navigation on file pages, and folderTreeWidth for the saved splitter width."
     },
     "ipc difm:audio:changed": {
       "reason": "transport",
@@ -543,6 +543,21 @@
     "ipc difm:commands:invoke/assistant.open": {
       "tools": [
         "assistant.open"
+      ]
+    },
+    "ipc difm:commands:invoke/assistant.toggle": {
+      "tools": [
+        "assistant.toggle"
+      ]
+    },
+    "ipc difm:commands:invoke/navigation.back": {
+      "tools": [
+        "navigation.back"
+      ]
+    },
+    "ipc difm:commands:invoke/navigation.forward": {
+      "tools": [
+        "navigation.forward"
       ]
     },
     "ipc difm:commands:invoke/browser.ainsep_status": {
@@ -2524,6 +2539,8 @@
     },
     "route /folders/:id": {
       "tools": [
+        "get_page_context",
+        "settings.set",
         "files.open",
         "files.get",
         "files.back"
@@ -2603,6 +2620,7 @@
       "note": "Limited to items shared with or available to the current chat.",
       "tools": [
         "get_page_context",
+        "settings.set",
         "library_search",
         "files.import"
       ]
@@ -2617,6 +2635,8 @@
     },
     "route /library-media": {
       "tools": [
+        "get_page_context",
+        "settings.set",
         "files.import",
         "library_search"
       ],
@@ -3480,6 +3500,8 @@
     },
     "route /folders": {
       "tools": [
+        "get_page_context",
+        "settings.set",
         "files.list",
         "files.locate",
         "files.open",
@@ -3503,10 +3525,12 @@
         "files.label.remove",
         "files.search"
       ],
-      "note": "Folders root lists folders. Filed items are references to Library, Media, Office and other source apps."
+      "note": "The root list is the top-level folder index. Filed items are references to Library, Media, Office and other source apps. Use settings.set with sidebarFilesPinned for file page navigation."
     },
     "route /folders?folder=:id": {
       "tools": [
+        "get_page_context",
+        "settings.set",
         "files.open",
         "files.list",
         "files.move",
@@ -3516,10 +3540,13 @@
         "files.item.remove",
         "files.label.add",
         "files.label.remove"
-      ]
+      ],
+      "note": "Set folderTreeWidth in pixels and sidebarFilesPinned through settings.set. get_page_context reports the current folder and effective layout."
     },
     "route /folders?folder=:id&item=:key&tab=viewer": {
       "tools": [
+        "get_page_context",
+        "settings.set",
         "files.open",
         "files.get",
         "files.read",
@@ -3540,12 +3567,16 @@
     },
     "route /folders?tab=viewer": {
       "tools": [
+        "get_page_context",
+        "settings.set",
         "files.open",
         "files.back"
       ]
     },
     "route /folders?item=:key&tab=viewer": {
       "tools": [
+        "get_page_context",
+        "settings.set",
         "files.open",
         "files.get",
         "files.read",
@@ -3566,6 +3597,8 @@
     },
     "route /folders?folder=:id&tab=viewer": {
       "tools": [
+        "get_page_context",
+        "settings.set",
         "files.open",
         "files.back"
       ]

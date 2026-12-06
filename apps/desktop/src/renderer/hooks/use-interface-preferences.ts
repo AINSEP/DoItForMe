@@ -8,6 +8,7 @@ import type { SidebarRequest, SidebarSection } from '../../contracts/sidebar.ts'
 import { applyFont, readLegacyFont } from '../appearance.ts';
 import { sidebarRequestFor } from '../nav/sidebar-layout.ts';
 import { readLegacySidebar } from '../nav/sidebar-preferences.ts';
+import { folderTreeWidth } from '../../contracts/file-layout.ts';
 
 export type InterfacePreference = 'wrapTabs';
 
@@ -102,6 +103,8 @@ export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | un
     onAgentPluginsChange: (agentPlugins: NonNullable<DisplaySettings['agentPlugins']>) => save({ agentPlugins }),
     sidebar: {
       collapsed: display.sidebarCollapsed ?? false,
+      filesPinned: display.sidebarFilesPinned ?? false,
+      setFilesPinned: (sidebarFilesPinned: boolean) => save({ sidebarFilesPinned }),
       sections: display.sidebarSections ?? {},
       items: display.sidebarItems ?? {},
       setItem: (id: string, visible: boolean) => save({ sidebarItems: { [id]: visible } }),
@@ -109,6 +112,10 @@ export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | un
       changeOrder: bridge ? changeSidebar : undefined,
       setCollapsed: (sidebarCollapsed: boolean) => save({ sidebarCollapsed }),
       setSection: (section: SidebarSection, open: boolean) => save({ sidebarSections: { [section]: open } }),
+    },
+    folderTree: {
+      width: display.folderTreeWidth ?? folderTreeWidth.initial,
+      setWidth: (folderTreeWidth: number) => save({ folderTreeWidth }),
     },
     history: { open: display.chatHistoryOpen, toggle: () => save({ chatHistoryOpen: !display.chatHistoryOpen }) },
   };

@@ -1,6 +1,7 @@
 import type { ChatBridge } from '../../../contracts/bridge.ts';
 import { useTaskRoute } from '../../../features/tasks-run/renderer/index.ts';
 import { invoke } from '../../bridge.ts';
+import { replacePageHash } from '../../page-history.ts';
 import { TaskListPage, taskPageSize } from '../../../features/first-call/renderer/index.ts';
 import { ActionRunModes } from '../action-modes/ActionModeViews.tsx';
 import { usePluginText } from '../../i18n/plugin-text.ts';
@@ -42,7 +43,7 @@ function useTasksView({ bridge, inbox, typeId }: Props) {
   }), [bridge, inbox, selectedType, status, board, offset]);
   const list = useTaskQuery({ bridge, read });
   useEffect(() => {
-    if (list.data?.length === 0 && offset > 0) window.location.replace(taskHash({ ...location, offset: undefined }));
+    if (list.data?.length === 0 && offset > 0) replacePageHash(taskHash({ ...location, offset: undefined }));
   }, [list.data, offset, location]);
   return { navigation, change, creating, setCreating, selected, selectedType, status, layout, panel, list, offset, location };
 }

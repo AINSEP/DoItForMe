@@ -34,11 +34,11 @@ function registerSettings({ registry, values, changed }: { registry: DesktopRegi
   const read = (names: string[]) => Object.fromEntries(names.map((key) => [key, values.read({ key })]));
   const saved = () => reportedSettings.parse(storedSettings.parse(read(keys)));
   registerAction(registry, {
-    id: 'settings.get', description: 'Read the saved app language, theme, interface font, layout, chat history and sidebar preferences.', risk: 'read',
+    id: 'settings.get', description: 'Read saved app display preferences, including sidebar and folder tree width overrides. Use get_page_context for the effective layout of the current page.', risk: 'read',
     input: emptyInput, apply: saved, background: true,
   });
   registry.register(command({
-    id: 'settings.set', description: 'Change app language (locale), theme, interface font (font: inter or geist), tab wrapping, chat history, sidebar visibility or automatic Agent Plugin guidance (agentPlugins: auto, ask or off). In sidebarSections, true expands a section and false collapses it. In sidebarItems, use exact page IDs from sidebar.list and set false to hide or true to show individual links. Unspecified preferences are preserved.',
+    id: 'settings.set', description: 'Change app language (locale), theme, interface font (inter or geist), tab wrapping, chat history, or Agent Plugin guidance (agentPlugins: auto, ask or off). Set sidebarCollapsed to true for an icon rail or false to expand normal navigation. On Folders, Media, Library and Viewer, set sidebarFilesPinned to true to keep navigation open or false for the automatic rail. Set folderTreeWidth to a preferred width of 224–520 pixels. Use sidebarSections to expand or collapse sections and sidebarItems to show or hide page IDs from sidebar.list. Unspecified preferences are preserved.',
     risk: 'local-reversible', input: displayUpdates, output: reportedSettings, background: true,
     apply: (input) => { applyDisplayUpdates(values, input); changed(); return saved(); },
     inverse: (input) => {

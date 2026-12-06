@@ -10,9 +10,12 @@ export const COMMAND_CHANNELS = {
   navigate: 'difm:commands:navigate',
 } as const;
 
+export type PageHistoryDirection = 'back' | 'forward';
+export type PageNavigation = { id: string } & ({ page: string } | { direction: PageHistoryDirection });
+
 export type CommandUiState = {
   approvals: Approval[];
-  navigation: { id: string; page: string } | null;
+  navigation: PageNavigation | null;
   assistant?: { id: string; action: AssistantAction };
 };
 
