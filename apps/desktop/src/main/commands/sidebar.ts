@@ -17,6 +17,32 @@ function describeSidebar(groups: readonly AdminNavGroup[], order: SidebarOrder, 
   }));
 }
 
+function registerSidebarReset({ registry, values, changed, read }: {
+  registry: DesktopRegistry; values: AppValues; changed: () => void; read: () => SidebarOrder | undefined;
+}) {
+  registry.register(command({
+    id: 'sidebar.reset', input: emptyInput, output: versionedSidebarOrder, risk: 'local-reversible',
+    description: 'Reset sidebar section and item order and show all individual links, preserving collapsed or expanded sections.',
+    inverse: () => {
+      const visibility = values.read({ key: visibilityKey });
+      const order = read();
+      return (expected) => () => {
+        if (values.read({ key: visibilityKey }) !== undefined || JSON.stringify(read()) !== JSON.stringify(expected)) {
+          throw new Error('The sidebar changed.');
+        }
+        values.restore({ entries: [[key, order], [visibilityKey, visibility]] });
+        changed();
+      };
+    },
+    apply: () => {
+      const order = versionedSidebarOrder.parse(defaultSidebarOrder);
+      values.restore({ entries: [[key, order], [visibilityKey, undefined]] });
+      changed();
+      return order;
+    },
+  }));
+}
+
 export function registerSidebarCommands({ registry, values, groups, changed }: {
   registry: DesktopRegistry; values: AppValues; groups: () => readonly AdminNavGroup[]; changed: () => void;
 }) {
@@ -46,27 +72,7 @@ export function registerSidebarCommands({ registry, values, groups, changed }: {
     description: 'Move a sidebar section above or below another section, or move an item within or into a section. Example: to move Files above Tasks, pass kind section, section files, anchor tasks, position before. For items, omit anchor to place the item at the end of the target section.',
     apply: (move) => save(moveSidebar(groups(), read() ?? defaultSidebarOrder, move)),
   }));
-  registry.register(command({
-    id: 'sidebar.reset', input: emptyInput, output: versionedSidebarOrder, risk: 'local-reversible',
-    description: 'Reset sidebar section and item order and show all individual links, preserving collapsed or expanded sections.',
-    inverse: () => {
-      const visibility = values.read({ key: visibilityKey });
-      const order = read();
-      return (expected) => () => {
-        if (values.read({ key: visibilityKey }) !== undefined || JSON.stringify(read()) !== JSON.stringify(expected)) {
-          throw new Error('The sidebar changed.');
-        }
-        values.restore({ entries: [[key, order], [visibilityKey, visibility]] });
-        changed();
-      };
-    },
-    apply: () => {
-      const order = versionedSidebarOrder.parse(defaultSidebarOrder);
-      values.restore({ entries: [[key, order], [visibilityKey, undefined]] });
-      changed();
-      return order;
-    },
-  }));
+  registerSidebarReset({ registry, values, changed, read });
   return async (raw: unknown) => {
     const request = sidebarRequest.parse(raw);
     if (request.action === 'move') await registry.invoke('sidebar.move', request.move, userCall());
