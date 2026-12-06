@@ -31,3 +31,9 @@ Jini already solved it (Tovu's read of Jini main; shipped by 0.7.6):
   - `mcp.prepare({agentId:'antigravity', allowed})` runs `installOwnedJsonAgent`: server "jini", command `process.execPath` plus `bridge.js`, env `ELECTRON_RUN_AS_NODE=1`, with no run secret in the file.
 - It refuses the setup unless the per-provider `userMcp` capability is approved: `allowPersonalMcpSetup = nativeCapabilities.userMcp` in Tovu `apps/desktop/src/desktop-agent-turn-policy.ts`; test at `desktop-agent-turn-policy.test.ts:140-147`.
 - Copy that pattern. The approval card above is how `userMcp` gets approved.
+
+## Review checklist: Jenzi hit these (commit caeb197 on jenzi/visible-shell)
+- Nothing is written to `~/.gemini/config/mcp_config.json` before the owner approves the card. That includes the AINSEP entry.
+- The registered server name matches the permission grant. Jenzi registered "jenzi" while the grant covered `jini/*`.
+- HOME is never changed.
+- Jenzi's test, `apps/shell/e2e/agy-approval.test.mjs`, shows the pattern: a scripted first agy turn calls a tool through the real bridge.
