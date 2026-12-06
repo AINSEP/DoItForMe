@@ -213,5 +213,11 @@ This overrides review answer 1. The owner wants the most robust long-term shape,
 7. **One composition file per slice,** `composition/slices/<f>.ts`, plus `bridges/` and a one-line-per-slice manifest.
 
 **Not adopted without the owner:**
-- **Switch npm to pnpm.** Strict non-hoisting would catch undeclared imports, but every sister app and Jini use npm. Use an undeclared-dependency check instead.
-- **A slice-local hooks Provider/context.** This conflicts with the owner rule that every custom hook is injected as a prop. Keep props.
+- **Switch npm to pnpm.** *Corrected 2026-12-06:* Jini, Open Marketing and Jenzi already use pnpm; only Tovu and DIFM use npm. The switch is recommended and needs the owner's OK. Until then, an undeclared-dependency check covers the gap.
+- **A slice-local hooks Provider/context.** Not adopted; the owner confirmed hooks are passed as props. This conflicts with the owner rule that every custom hook is injected as a prop. Keep props.
+
+### Tovu's review of the refinements (2026-12-06)
+- **Procedures are the tool catalog.** A slice's zod-checked `./tools` catalog is its procedure set. Don't build a second procedure registry. The app's one dispatcher mounts that catalog on IPC, the browser-mode HTTP server and MCP, which gives UI and AI the same actions (the iron rule).
+- **The live-source condition is for private workspace packages only.** Never put it in a published package. CI still builds with `tsc -b`.
+- **The composition manifest is the bind-completeness list.** Keep one list, not two.
+- **Contribution hosts.** Admin, settings and extensions receive contributions from `bind()`.

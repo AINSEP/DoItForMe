@@ -1,14 +1,12 @@
 # R2 — Views and Design, outside the freeze
 
-- Depends on Waves 0–1 and the Documents, Library, Tasks, Admin and Extensions bridge contracts.
-- Own `main/{views,design}`, `renderer/pages/{design,playground}`, `Playground.tsx`, `playground.css`, plus the eligible files of `renderer/views`.
-- Protect the exact 13 frozen files listed in the review. Keep their imports, their reachable non-frozen legacy entries and CSS behaving identically.
-- If a moved dependency would break frozen imports, leave an acyclic compatibility entry or defer that dependency's move. Record each pinned edge.
-- Keep `ScreenFrame.tsx` and canvas engine/import changes until the verified Jini host migration. Do not move or swap frozen canvas code.
-- Own `main/views/embedded-exports.ts`. Consume an agreed Documents export port later rather than landing duplicate vendor adapters.
-- Wire record/task queries, plugin contributions, grants, slides/widgets and Library image processing through named composition bridges.
-- Preserve URLs, layouts, page grants, effect approvals, generated preview isolation, selection publication, and embedded editor behavior.
-- Move eligible Tools/UI/catalog and inject hooks where allowed. Add memory doubles for eligible page and design ports.
-- Done when Views/Design/Playground capabilities retain the same visible contract and every frozen path remains byte-identical.
-- Mac verification is frozen-path/import/diff inspection and only `node --check` where applicable. Cloud/owner verify opening existing canvases and UI/chat page effects with disposable data.
-- Report deferred compatibility edges and any Jini migration need. Do not push.
+- Depends on R1c and the Library–Media package pilot. Agree the Documents, Library, Tasks, Admin and Extensions bridge contracts before integration.
+- Create `features/views-design` (`@difm/views-design`) using the [five-export `@difm/source` template](../refactor-package-setup-2026-12-06.md). No app or sibling imports.
+- Own eligible `main/{views,design}`, `renderer/pages/{design,playground,Playground.tsx,playground.css}` and `renderer/views` neighbors. Preserve all [13 frozen files](../refactor-plan-review-2026-12-06.md#corrected-slice-map) byte-for-byte and their relative entry points and CSS.
+- If a move would break a frozen import, leave an acyclic app shim or defer the move. Record each pinned edge. Defer ScreenFrame and canvas engine/import changes to the verified Jini host migration.
+- Bind typed Zod procedures in app `main/composition/slices/views-design.ts` for IPC and HTTP. Use app `bridges/` for record/task queries, Library image work, grants, embedded editors/slides/widgets and contributions consumed by Extensions and Admin.
+- Keep ownership of `embedded-exports.ts`. Adopt an agreed Documents export port later, without duplicate vendor adapters. Preserve routes, layouts, grants, effect approvals, preview isolation and selection publication.
+- Move eligible commands/context, views and catalogs. Inject hooks as props, never a hooks Provider. Export eligible port doubles and `run<Port>ContractTests(factory)` in `./testing` for memory and SQLite where persisted.
+- Done when Views, Design and Playground preserve UI/AI behavior and every frozen path is unchanged. Record compatibility edges and baseline transfers.
+- Mac: only `node --check` on applicable touched files. Report Cloud and owner open-canvas and UI/chat page-effects scenarios in `development/`. Do not push.
+- **One registry (Tovu review, playbook §3b):** a feature's "procedures" ARE its `./tools` command catalog, zod-checked. Do not build a second procedure registry. The app's one dispatcher mounts that catalog on IPC, browser HTTP and MCP, so the UI and the AI share the same actions. Only non-command channels (streams, events) are mounted as narrow transport ports.
