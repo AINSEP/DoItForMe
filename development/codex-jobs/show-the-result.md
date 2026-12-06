@@ -2,8 +2,21 @@
 
 Owner, 2026-12-06: when the AI finishes work from the side panel, it should take the user to the page that shows the result.
 
+## 0. Use Jini's page tools; delete DIFM's own copies (owner, 2026-12-06)
+- Jini already ships the general tools for moving around, navigating and filling in pages. DIFM's installed `@jini-ai/agentic` 0.7.4 has:
+  - `./core`: `page-navigation`, `page-driver`, `page-executor`, `page-capabilities`, `page-navigate-error`
+  - `./dom`, `./dom/admin-page-tools`
+- Move DIFM's AI navigation and page context onto them. Tovu's wiring is the reference:
+  - `Tovu/apps/admin/src/lib/agent-pages.ts`
+  - `Tovu/apps/site-chat/src/visitor-page-control.ts`
+  - `Tovu/apps/website/src/assistant/frontend-control-capabilities.ts`
+- Delete DIFM code that duplicates Jini: the app-only parts of `commands/navigation.ts` and `get_page_context`. Keep only DIFM's page list and ports.
+- Keep the AI's tool IDs working, or update guidance, parity and evals in the same change.
+- If Jini lacks something DIFM needs, write it in `development/jini-gaps-show-the-result.md`. Don't build an app-only copy, and don't edit Jini.
+  - Examples: selecting an item, or a desktop (Electron) driver.
+
 ## 1. App behaviour
-- `navigation.open` already exists (`apps/desktop/src/main/commands/navigation.ts`). This is a guidance gap, not a missing tool.
+- `navigation.open` already exists (`apps/desktop/src/main/commands/navigation.ts`). This is a guidance gap, not a missing tool. After step 0 it comes from Jini.
 - Add turn guidance (`desktop-agent-turn-policy.ts`): when a request creates or changes something the user can see on a page, the last step is to open that page and select or scroll to the item.
   - Examples: a to-do, an event, a deck, a doc, a playbook, a file.
   - Skip this when the user said to stay where they are, or when the answer is chat only.
