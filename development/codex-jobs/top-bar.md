@@ -26,5 +26,5 @@ Today `Toolbar` (`apps/desktop/src/renderer/components/ShellChrome.tsx`, used in
 
 ## Rules
 - Read AGENTS.md. Never touch port 5176 or the owner's userData.
-- Do NOT run evals, journeys or test suites. Run `npm run gates`.
+- Do NOT run evals, journeys, test suites, or gates/typecheck/lint/build on the Mac (owner rule: no local checks). Codex Cloud checks after push.
 - Commit with explicit `git add`. Report in `development/top-bar-2026-12-06.md`.
