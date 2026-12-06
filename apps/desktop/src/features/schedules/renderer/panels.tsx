@@ -94,6 +94,8 @@ function PromptProposal({ input, context }: {
     <p>{t('Run with {engine}.', { engine: [engine, input.model].filter(Boolean).join(' · ') })}</p>
     {template && <p>{t(input.artifactKind ? 'Copy {title} ({type}) and save a draft of kind {kind}.' : 'Copy {title} ({type}) and save a draft.',
       { title: template.title, type: t(template.type), kind: input.artifactKind ?? '' })}</p>}
+    {input.skill && <p>{t('Use saved skill {name}', { name: input.skill })}</p>}
+    {input.documentTitle && <p>{t('Save output as {title} in Office Docs', { title: input.documentTitle })}</p>}
     {input.watch && <WatchProposal input={input.watch} conditional />}
     <p className="difm-schedule-prompt">{input.prompt}</p>
   </div>;

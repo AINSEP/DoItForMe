@@ -18,7 +18,7 @@ export function registerPhoneRunIpc({ registry, ipcMain, assertSender, store, in
       if (caller.actor === 'user') return page;
       return { ...page, runs: page.runs.map((run) => ({ ...redactData(run), href: phoneRunHash(run.id) })) };
     } });
-  registerAction(registry, { id: 'phone.detail', description: 'Read the transcript, attachments and current reviews for a phone run in the owner’s Inbox.',
+  registerAction(registry, { id: 'phone.detail', description: 'Read the transcript, attachments and reviews for a paired phone run. Pass the exact run id from phone.list (not an attachment, channel, or calendar ID). Available across pages.',
     input: detail.omit({ action: true }), risk: 'read', apply: ({ id }, caller) => {
       const run = store.detail(id);
       return caller.actor === 'agent' ? { ...redactData(run), href: phoneRunHash(id) } : run;

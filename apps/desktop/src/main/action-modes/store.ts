@@ -22,24 +22,19 @@ function bindModePreferences(db: DatabaseSync, evalBrowser?: { origin?: string }
   const setting = db.prepare('SELECT value FROM action_mode_settings WHERE key = ?');
   const save = db.prepare('INSERT OR REPLACE INTO action_mode_settings VALUES (?, ?)');
   if (evalBrowser) {
-    save.run('chrome-integration:claude', 'false');
     save.run('browser-tab', String(Boolean(evalBrowser.origin)));
     db.prepare("DELETE FROM action_mode_permissions WHERE mode = 'browser-tab'").run();
   }
-  const chromeIntegration = (engine: 'claude') => !evalBrowser && setting.get('chrome-integration:' + engine)?.value !== 'false';
-  const enabled = (mode: ActionMode) => (mode !== 'browser-tab' || !evalBrowser || Boolean(evalBrowser.origin))
+  const chromeIntegration = (_engine: 'claude') => false;
+  const enabled = (mode: ActionMode) => (mode !== 'browser-tab' || Boolean(evalBrowser?.origin))
     && (setting.get(mode)?.value ?? String(defaults[mode])) === 'true';
   return {
     enabled,
     toggle: (mode: ActionMode, value: boolean) => {
-      if (value && mode === 'browser-tab' && evalBrowser && !evalBrowser.origin) throw new Error('No isolated browser tab fixture is available.');
+      if (value && mode === 'browser-tab' && !evalBrowser?.origin) throw new Error('No isolated browser tab fixture is available.');
       save.run(mode, String(value));
     },
     chromeIntegration,
-    setChromeIntegration: (engine: 'claude', value: boolean) => {
-      if (value && evalBrowser) throw new Error('Claude in Chrome is disabled by the host.');
-      save.run('chrome-integration:' + engine, String(value));
-    },
   };
 }
 

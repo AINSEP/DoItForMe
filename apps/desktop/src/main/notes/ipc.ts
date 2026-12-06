@@ -70,7 +70,7 @@ function registerReviewActions({ registry, review, enabled, navigate }: Ports) {
     return item;
   };
   registerAction(registry, { id: 'actionItems.inspect',
-    description: 'Open the evidence or details panel for a pending Action Item UUID. List the pending queue to find IDs.',
+    description: 'Invoke to open the evidence or details panel for a pending Action Item UUID. For read-only evidence without navigation, use actionItems.pending with the proposal ID.',
     input: actionReviewView, risk: 'local-reversible',
     apply: ({ id, view }, caller) => {
       if (caller.actor === 'agent' && !enabled()) throw new Error('Enable Action Items before reviewing proposals.');
@@ -79,11 +79,10 @@ function registerReviewActions({ registry, review, enabled, navigate }: Ports) {
       return caller.actor === 'agent' ? redactData(item) : item;
     },
   });
-  registerAction(registry, { id: 'actionItems.list', description: 'Read the pending Action Items in pages of 20. Pass offset for the requested page or focus with a proposal ID.',
+  registerAction(registry, { id: 'actionItems.list', description: 'Read the pending Action Items from any workspace page in pages of 20. Pass offset for the requested page or focus with a proposal ID. Use actionItems.pending for a link or one proposal by ID. To open the evidence panel, invoke actionItems.inspect.',
     input: reviewQuery, risk: 'read', apply: (input, caller) => {
       if (caller.actor === 'agent') {
         if (!enabled()) throw new Error('Enable Action Items before reviewing proposals.');
-        if (caller.chatScope?.workspace?.page !== 'action-items') throw new Error('Open Action Items to review the pending queue.');
       }
       const page = review.listPage(input);
       return caller.actor === 'agent' ? { ...page, items: page.items.map((item) => redactData(item)) } : page;

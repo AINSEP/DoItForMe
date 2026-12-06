@@ -10,7 +10,7 @@ export const themes = {
   terracotta: { label: 'Terracotta', background: '#FAEEE6', ink: '#40251E', secondary: '#6A4840', accent: '#A6402D', line: '#DAB2A6' },
 } satisfies Record<DeckTheme, { label: string; background: string; ink: string; secondary: string; accent: string; line: string }>;
 
-export const layoutLabels = { title: 'Title', bullets: 'Bullets', image: 'Image', 'two-column': 'Two columns', chart: 'Sheet chart' } as const;
+export const layoutLabels = { title: 'Title', bullets: 'Bullets', image: 'Image', 'two-column': 'Two columns', chart: 'Sheet chart', html: 'Designed HTML' } as const;
 export const slideFont = 'Arial';
 export type SlideAsset = { chart?: ChartData; image?: HTMLImageElement };
 type Theme = (typeof themes)[DeckTheme];

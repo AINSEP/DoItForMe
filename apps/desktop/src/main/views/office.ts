@@ -1,6 +1,6 @@
 import { StaleInverseError } from '@difm/commands';
 import type { Note } from '@difm/notes';
-import { toMarkdown } from './embedded-documents.ts';
+import { fromMarkdown, toMarkdown } from './embedded-documents.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Library } from '@difm/library';
@@ -159,7 +159,10 @@ export function bindOfficeCatalog(ports: Ports) {
     }
   };
   const touch = (key: string) => ports.db.prepare('UPDATE office_items SET updated=? WHERE resource=?').run(Date.now(), key);
-  return { block, ensure, request, touch, get: (id: string) => summary(record.get(id)),
+  return { block, ensure, request, touch,
+    createDocument: (title: string, markdown: string, quickNote?: boolean) => life.create({ type: 'create', kind: 'Document', title, quickNote },
+      { kind: 'Document', html: fromMarkdown(markdown) }),
+    get: (id: string) => summary(record.get(id)),
     find: (id: string) => { const row = record.find(id); return row && summary(row); },
   };
 }

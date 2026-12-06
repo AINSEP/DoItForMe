@@ -8,24 +8,29 @@ import { command, type CommandCaller, type DesktopRegistry } from '../commands/s
 import { emptyInput, registerNativeAction } from '../commands/actions.ts';
 import {
   chartSource, chatDeckComponentId, deckAddSlide, deckApplyTheme, deckCreate, deckExport, deckExportMime, deckExportName, deckGet, deckSaved, deckRename, deckMoveSlide,
-  deckRemoveSlide, deckUndo, deckUpdateSlide, deckTheme, libraryAsset, slideContent, slideLayout,
-  type SlideContent, type SlideDeck,
+  deckRemoveSlide, deckUndo, deckUpdateSlide, deckTheme, deckStyle, deckSetStyle, deckMoveTo, deckDuplicateSlide, deckPresent,
+  isHtmlDeck, libraryAsset, slideContent, slideLayout, type DeckStyle, type SlideContent, type SlideDeck,
 } from '../../contracts/slides.ts';
+import { libraryRefs } from '../../contracts/slide-html.ts';
 import type { SlideAssets } from './assets.ts';
 import type { DeckStore } from './store.ts';
 import { updateRunWorkspace } from '../desktop-agent-turn-policy.ts';
 import type { DesktopLibrary } from '../library-wiring.ts';
 import { officeExportFile, saveOfficeExports } from '../library/office-exports.ts';
+import { designedDeckGuidance } from './guidance.ts';
+import type { SlideDocuments } from './html.ts';
+import { renderHtmlDeck } from './render.ts';
 
-export const deckGuidance = 'For presentations use deck.create (supply an array of slides to create an outline in one call). ' +
+export const deckGuidance = designedDeckGuidance + ' For structured outline decks, use deck.create with title, bullets, two-column, chart or image slides. ' +
   'For existing decks use deck.list by title, or use the open record ID on the Slides page. Read slide IDs and revision with deck.get, ' +
-  'then use deck.add_slide, deck.update_slide, deck.apply_theme or deck.undo. Read a specific slide with deck.get and its slideId. ' +
+  'then use deck.rename to rename the deck itself, deck.move_slide to reorder existing slides one position at a time, or deck.remove_slide to remove a slide by ID. Keep the existing deck and slides when revising its order. Use the revision returned by each edit for the next one. Use deck.add_slide, deck.update_slide, deck.apply_theme or deck.undo for other edits. Read a specific slide with deck.get and its slideId. ' +
   'To use a chart or image, use a Library reference shared with this chat. For charts, the range has a label column followed by numeric values. ' +
-  'Add slides in order so the preview fills in progressively, apply one theme with deck.apply_theme, and finish with a two-line summary of the storyline. ' +
-  'Use deck.open with a deck ID to open it in Slides. deck.get, deck.save and deck.export default to that deck after it opens. When asked to save a deck, use deck.save to confirm its persisted revision. ' +
-  'Use deck.export for PDF or PPTX, and include its returned path as a Markdown link. Use invoke with these command IDs.';
+  'Add slides in order so the preview fills in progressively. Use deck.apply_theme for structured decks and finish with a short summary of the storyline. ' +
+  'Use deck.open to open the editor and deck.present to open presenter or audience view at a slide ID. deck.get, deck.save and deck.export default to the open deck. When asked to save a deck, use deck.save to confirm its persisted revision. ' +
+  'Use deck.export for a full-deck PDF or PPTX, or for a single-slide PNG with slideId, and include its returned path as a Markdown link. Use invoke with these command IDs.';
 
-type Ports = { store: DeckStore; assets: SlideAssets; library: Pick<DesktopLibrary, 'library' | 'files'>; navigate: (page: string) => void };
+type Ports = { store: DeckStore; assets: SlideAssets; documents: SlideDocuments;
+  library: Pick<DesktopLibrary, 'library' | 'files'>; navigate: (page: string) => void };
 const catalogId = createLabCatalog({}).catalogId;
 
 function linkedAsset(slide: SlideContent) {
@@ -33,19 +38,35 @@ function linkedAsset(slide: SlideContent) {
   if (slide.layout === 'chart' && slide.source) return { reference: slide.source.reference, kind: 'chart' as const };
 }
 
-function authorizeSlide(assets: SlideAssets, caller: CommandCaller, content: SlideContent, previous?: SlideContent) {
+function authorizeRefs(assets: SlideAssets, caller: CommandCaller, refs: Iterable<string>, kind: 'image' | 'chart', before?: Set<string>) {
   if (caller.actor === 'user') return;
   const chatId = caller.chatScope?.libraryChatId;
   if (!chatId) throw new Error('Deck commands require an active chat.');
+  for (const reference of refs) {
+    if (!before?.has(reference)) assets.authorize(chatId, reference, kind, workspaceFileGrants(caller.chatScope));
+  }
+}
+
+function authorizeStyle(assets: SlideAssets, caller: CommandCaller, style?: DeckStyle, previous?: DeckStyle) {
+  if (style) authorizeRefs(assets, caller, libraryRefs(style.header + ' ' + style.footer), 'image',
+    previous && libraryRefs(previous.header + ' ' + previous.footer));
+}
+
+function authorizeSlide(assets: SlideAssets, caller: CommandCaller, content: SlideContent, previous?: SlideContent) {
+  if (content.layout === 'html') {
+    authorizeRefs(assets, caller, libraryRefs(content.html), 'image', previous?.layout === 'html' ? libraryRefs(previous.html) : undefined);
+    return;
+  }
   const asset = linkedAsset(content);
   if (!asset) return;
   const before = previous && linkedAsset(previous);
   if (before?.reference === asset.reference && before.kind === asset.kind) return;
-  assets.authorize(chatId, asset.reference, asset.kind, workspaceFileGrants(caller.chatScope));
+  authorizeRefs(assets, caller, [asset.reference], asset.kind);
 }
 
-function outline({ id, title, theme, revision, canUndo, slides }: SlideDeck) {
-  return { id, title, theme, revision, canUndo, slides: slides.map(({ id, content }) => ({
+function outline(deck: SlideDeck) {
+  const { id, title, theme, revision, canUndo, slides } = deck;
+  return { id, title, theme, revision, canUndo, designed: isHtmlDeck(deck), slides: slides.map(({ id, content }) => ({
     id, title: content.title, layout: content.layout,
   })) };
 }
@@ -66,10 +87,10 @@ async function emitDeck(emit: SurfaceEmitter, deck: SlideDeck) {
 const summarySchema = deckUndo.extend({ title: z.string(), theme: deckTheme, slideCount: z.number().int() });
 const slideSchema = z.strictObject({ id: z.uuid(), content: slideContent });
 const outlineSchema = deckUndo.extend({
-  title: z.string(), theme: deckTheme, canUndo: z.boolean(),
+  title: z.string(), theme: deckTheme, canUndo: z.boolean(), designed: z.boolean(),
   slides: z.array(z.strictObject({ id: z.uuid(), title: z.string(), layout: slideLayout })),
 });
-const fullDeck = outlineSchema.extend({ slides: z.array(slideSchema) });
+const fullDeck = outlineSchema.omit({ designed: true }).extend({ slides: z.array(slideSchema), style: deckStyle.optional() });
 const editReply = z.union([fullDeck, outlineSchema]);
 const editResult = (deck: SlideDeck, caller: CommandCaller) => caller.actor === 'user' ? deck : outline(deck);
 
@@ -84,7 +105,13 @@ function savedDeck(store: DeckStore, input: z.infer<typeof deckSaved>, caller: C
   return deck;
 }
 
-function registerDeckFiles({ registry, store, library, navigate }: Ports & { registry: DesktopRegistry }) {
+function registerDeckNavigation({ registry, store, navigate }: Ports & { registry: DesktopRegistry }) {
+  const open = (page: string, id: string, caller: CommandCaller) => {
+    if (caller.chatScope?.openPage) {
+      caller.chatScope.openPage(page);
+      updateRunWorkspace(caller.chatScope, { page: 'slides', recordId: id });
+    } else navigate(page);
+  };
   registry.register(command({ id: 'deck.open', description: 'Open a specific slide deck by ID in Office → Slides. Find its ID with deck.list.',
     input: z.union([deckGet, z.strictObject({ deckId: z.uuid() })]), inputSchema: z.toJSONSchema(deckGet),
     output: z.union([fullDeck, outlineSchema.extend({ route: z.string() })]), risk: 'read',
@@ -94,11 +121,17 @@ function registerDeckFiles({ registry, store, library, navigate }: Ports & { reg
       const deck = store.get({ id });
       if (caller.actor === 'user') return deck;
       const page = `slides/${id}`;
-      if (caller.chatScope) {
-        caller.chatScope.openPage?.(page);
-        updateRunWorkspace(caller.chatScope, { page: 'slides', recordId: id });
-      } else navigate(page);
+      open(page, id, caller);
       return { ...outline(deck), route: `#/${page}` };
+    } }));
+  registry.register(command({ id: 'deck.present', description: 'Open the deck at an optional slideId in presenter view (notes, timer and next slide) or audience view (slide only). Defaults to the active deck.',
+    input: deckPresent, output: z.strictObject({ route: z.string() }), risk: 'read', apply: (input, caller) => {
+      const deck = savedDeck(store, input, caller);
+      const slide = input.slideId ? deck.slides.find(({ id }) => id === input.slideId) : deck.slides[0];
+      if (!slide) throw new Error('This slide is unavailable.');
+      const page = `slides/${deck.id}/present/${input.mode ?? 'presenter'}/${slide.id}`;
+      if (caller.actor !== 'user') open(page, deck.id, caller);
+      return { route: `#/${page}` };
     } }));
   registry.register(command({ id: 'deck.save', description: 'Confirm the saved revision of a slide deck. Deck commands persist edits immediately. Defaults to the active deck.',
     input: deckSaved, output: deckUndo.extend({ title: z.string(), saved: z.literal(true) }), risk: 'read',
@@ -106,20 +139,41 @@ function registerDeckFiles({ registry, store, library, navigate }: Ports & { reg
       const { id, title, revision } = savedDeck(store, input, caller);
       return { id, title, revision, saved: true as const };
     } }));
-  registry.register(command({ id: 'deck.export', description: 'Export a saved slide deck to Library as PDF or PPTX. Defaults to the active deck. Include the returned path as a Markdown link.',
-    input: deckExport, output: z.union([fullDeck, officeExportFile.extend({ revision: z.number().int().positive() })]),
+}
+
+function registerDeckExport({ registry, store, library, documents }: Ports & { registry: DesktopRegistry }) {
+  const exportedFile = officeExportFile.extend({ revision: z.number().int().positive() });
+  registry.register(command({ id: 'deck.export', description: 'Export PDF or PPTX for the whole deck, or PNG for one slide (give slideId, otherwise uses the first). Saves to Library for chat and returns a link. Defaults to the active deck.',
+    input: deckExport, output: z.union([fullDeck, z.strictObject({ name: z.string(), bytes: z.custom<Uint8Array>((value) => value instanceof Uint8Array) }),
+      exportedFile]), outputSchema: z.toJSONSchema(exportedFile),
     risk: 'local-reversible', apply: async (input, caller) => {
       const deck = savedDeck(store, input, caller);
-      // The download button renders the validated snapshot locally.
-      if (caller.actor === 'user') return deck;
-      const { renderDeck, libraryChatId } = caller.chatScope ?? {};
-      if (!renderDeck || !caller.signal) throw new Error('Slide export requires an open Do It For Me chat.');
-      const { format } = input;
-      const bytes = await renderDeck({ type: 'exportDeck', deck, format }, caller.signal);
-      const [file] = await saveOfficeExports(library, [{ name: deckExportName(deck.title, format), mime: deckExportMime[format], bytes }],
-        { chatId: libraryChatId, signal: caller.signal });
+      const { format, slideId } = input;
+      const index = exportIndex(deck, input);
+      const name = deckExportName(deck.title, format, index + 1);
+      const designed = isHtmlDeck(deck);
+      // Preserve the renderer's editable PowerPoint export for decks without authored HTML.
+      if (!designed && caller.actor === 'user') return deck;
+      const bytes = designed ? await renderHtmlDeck(deck, documents, format, index, caller.signal)
+        : await renderStructuredDeck(deck, format, slideId, caller);
+      if (caller.actor === 'user') return { name, bytes };
+      const [file] = await saveOfficeExports(library, [{ name, mime: deckExportMime[format], bytes }],
+        { chatId: caller.chatScope?.libraryChatId, signal: caller.signal });
       return { ...file!, revision: deck.revision };
     } }));
+}
+
+function exportIndex(deck: SlideDeck, { format, slideId }: z.infer<typeof deckExport>) {
+  if (slideId && format !== 'png') throw new Error('Use slideId only when exporting a PNG.');
+  const index = slideId ? deck.slides.findIndex((slide) => slide.id === slideId) : 0;
+  if (index < 0 || !deck.slides[index]) throw new Error('This slide is unavailable.');
+  return index;
+}
+
+function renderStructuredDeck(deck: SlideDeck, format: z.infer<typeof deckExport>['format'], slideId: string | undefined, caller: CommandCaller) {
+  const render = caller.chatScope?.renderDeck;
+  if (!render || !caller.signal) throw new Error('Structured slide export requires an open Do It For Me chat.');
+  return render({ type: 'exportDeck', deck, format, slideId }, caller.signal);
 }
 
 function registerDeckReads({ registry, store, assets }: Ports & { registry: DesktopRegistry }) {
@@ -134,13 +188,13 @@ function registerDeckReads({ registry, store, assets }: Ports & { registry: Desk
       const matches = decks.filter(({ title }) => title.toLowerCase().includes(query.trim().toLowerCase()));
       return { decks: matches.slice(offset, offset + 25), nextOffset: matches.length > offset + 25 ? offset + 25 : null };
     } }));
-  registry.register(command({ id: 'deck.get', description: 'Read an outline or one slide by slideId. Defaults to the active deck.',
+  registry.register(command({ id: 'deck.get', description: 'Read the deck outline and shared HTML style, or one full slide including HTML by slideId. Defaults to the active deck.',
     input: deckGet.partial().extend({ slideId: z.uuid().optional() }),
-    output: z.union([fullDeck, outlineSchema, deckUndo.extend({ slide: slideSchema })]),
+    output: z.union([fullDeck, outlineSchema.extend({ style: deckStyle.optional() }), deckUndo.extend({ slide: slideSchema })]),
     risk: 'read', apply: ({ id, slideId }, caller) => {
       const deck = savedDeck(store, { id }, caller);
       if (caller.actor === 'user') return deck;
-      if (!slideId) return outline(deck);
+      if (!slideId) return { ...outline(deck), style: deck.style };
       const slide = deck.slides.find((item) => item.id === slideId);
       if (!slide) throw new Error('This slide is unavailable.');
       return { id: deck.id, revision: deck.revision, slide };
@@ -153,44 +207,65 @@ function registerDeckReads({ registry, store, assets }: Ports & { registry: Desk
     input: emptyInput.extend({ reference: libraryAsset }), risk: 'read', apply: ({ reference }) => assets.image(reference) });
 }
 
-export function registerDeckCommands({ registry, store, assets, ...ports }: Ports & { registry: DesktopRegistry }) {
-  registerDeckReads({ ...ports, registry, store, assets });
-  registerDeckFiles({ ...ports, registry, store, assets });
-  registry.register(command({ id: 'deck.create', description: 'Create a saved deck and place a live preview in the current chat.',
+function registerDeckWrites({ registry, store, assets }: Ports & { registry: DesktopRegistry }) {
+  registry.register(command({ id: 'deck.create', description: 'Create a saved slide deck with a live chat preview. For designed presentations, pass HTML slides and an optional shared style with colors, fonts, header and footer.',
     input: deckCreate, output: z.union([fullDeck, outlineSchema.extend({ surfaceId: z.uuid().optional(), notice: z.string().optional() })]),
     risk: 'local-reversible', guidanceCapabilities: ['slide-design'], apply: async (data, caller) => {
-      for (const content of data.slides ?? []) authorizeSlide(assets, caller, content);
-      const deck = store.create(data);
+      const deck = store.create(data, (draft) => {
+        for (const { content } of draft.slides) authorizeSlide(assets, caller, content);
+        authorizeStyle(assets, caller, draft.style);
+      });
       if (caller.actor === 'user') return deck;
       const emit = caller.tool?.options?.emitSurface;
       if (!emit) return outline(deck);
       try { return { ...outline(deck), surfaceId: await emitDeck(emit, deck) }; }
       catch { return { ...outline(deck), notice: 'The deck was saved in Office → Slides. The chat preview could not be displayed.' }; }
     } }));
-  registry.register(command({ id: 'deck.add_slide', description: 'Add a typed slide at the end or after afterSlideId.',
+  registry.register(command({ id: 'deck.add_slide', description: 'Add an HTML or structured slide at the end, at a 1-based position, or after afterSlideId.',
     input: deckAddSlide, output: editReply, risk: 'local-reversible', guidanceCapabilities: ['slide-design'], apply: (data, caller) => {
       authorizeSlide(assets, caller, data.slide);
       return editResult(store.edit({ type: 'add_slide', ...data }), caller);
     } }));
-  registry.register(command({ id: 'deck.update_slide', description: 'Patch a slide by stable ID and current deck revision.',
-    input: deckUpdateSlide, output: editReply, risk: 'local-reversible', apply: (data, caller) =>
+  registry.register(command({ id: 'deck.update_slide', description: 'Patch a slide by stable ID and current deck revision. For HTML slides, patch html, title, notes, section, footnote or chrome.',
+    input: deckUpdateSlide, output: editReply, risk: 'local-reversible', guidanceCapabilities: ['slide-design'], apply: (data, caller) =>
       editResult(store.edit({ type: 'update_slide', ...data }, (next, previous) => {
         const slide = next.slides.find(({ id }) => id === data.slideId)!;
         authorizeSlide(assets, caller, slide.content, previous.slides.find(({ id }) => id === slide.id)?.content);
       }), caller) }));
-  registry.register(command({ id: 'deck.apply_theme', description: 'Apply a theme across a deck.',
+  registry.register(command({ id: 'deck.apply_theme', description: 'Apply a theme to a structured deck. For HTML decks use deck.set_style.',
     input: deckApplyTheme, output: editReply, risk: 'local-reversible',
     apply: (data, caller) => editResult(store.edit({ type: 'apply_theme', ...data }), caller) }));
   registry.register(command({ id: 'deck.undo', description: 'Undo the last saved edit to a deck by current revision.',
     input: deckUndo, output: editReply, risk: 'local-reversible',
     apply: (data, caller) => editResult(store.edit({ type: 'undo', ...data }), caller) }));
-  registry.register(command({ id: 'deck.rename', description: 'Rename the deck.',
-    input: deckRename, output: fullDeck, uiOnly: true, risk: 'local-reversible',
-    apply: (data) => store.edit({ type: 'rename', ...data }) }));
-  registry.register(command({ id: 'deck.move_slide', description: 'Move a slide up or down.',
-    input: deckMoveSlide, output: fullDeck, uiOnly: true, risk: 'local-reversible',
-    apply: (data) => store.edit({ type: 'move_slide', ...data }) }));
-  registry.register(command({ id: 'deck.remove_slide', description: 'Remove a slide from the deck.',
-    input: deckRemoveSlide, output: fullDeck, uiOnly: true, risk: 'local-reversible',
-    apply: (data) => store.edit({ type: 'remove_slide', ...data }) }));
+  registry.register(command({ id: 'deck.rename', description: 'Rename the deck by ID and current revision without changing its slides.',
+    input: deckRename, output: editReply, risk: 'local-reversible',
+    apply: (data, caller) => editResult(store.edit({ type: 'rename', ...data }), caller) }));
+  registry.register(command({ id: 'deck.move_slide', description: 'Reorder a slide by moving its stable slideId up or down one position. Use the deck ID and current revision.',
+    input: deckMoveSlide, output: editReply, risk: 'local-reversible',
+    apply: (data, caller) => editResult(store.edit({ type: 'move_slide', ...data }), caller) }));
+  registry.register(command({ id: 'deck.remove_slide', description: 'Remove a slide using its stable slideId, the deck ID and current revision. Other slides keep their IDs.',
+    input: deckRemoveSlide, output: editReply, risk: 'local-reversible',
+    apply: (data, caller) => editResult(store.edit({ type: 'remove_slide', ...data }), caller) }));
+}
+
+function registerDesignedDeckWrites({ registry, store, assets }: Ports & { registry: DesktopRegistry }) {
+  registry.register(command({ id: 'deck.duplicate_slide', description: 'Duplicate a slide immediately after it. Read the new ID from the updated deck outline.',
+    input: deckDuplicateSlide, output: editReply, risk: 'local-reversible',
+    apply: (data, caller) => editResult(store.edit({ type: 'duplicate_slide', ...data }), caller) }));
+  registry.register(command({ id: 'deck.move_to', description: 'Move an existing slide to a 1-based position in the deck without changing its ID.',
+    input: deckMoveTo, output: editReply, risk: 'local-reversible',
+    apply: (data, caller) => editResult(store.edit({ type: 'move_to', ...data }), caller) }));
+  registry.register(command({ id: 'deck.set_style', description: 'Patch the shared HTML deck style, including colors, fonts, spacing and optional header and footer HTML. Use deck.get to read the current style.',
+    input: deckSetStyle, output: editReply, risk: 'local-reversible', guidanceCapabilities: ['slide-design'],
+    apply: (data, caller) => editResult(store.edit({ type: 'set_style', ...data },
+      (next, previous) => authorizeStyle(assets, caller, next.style, previous.style)), caller) }));
+}
+
+export function registerDeckCommands(ports: Ports & { registry: DesktopRegistry }) {
+  registerDeckReads(ports);
+  registerDeckNavigation(ports);
+  registerDeckExport(ports);
+  registerDeckWrites(ports);
+  registerDesignedDeckWrites(ports);
 }

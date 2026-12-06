@@ -1,7 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import { useState } from 'react';
 import type { DifmBridge } from '../../../contracts/bridge.ts';
-import { blankSlide, slideLayout, type ChartSource, type SlideContent } from '../../../contracts/slides.ts';
+import { blankSlide, maxSlideHtml, slideLayout, type ChartSource, type SlideContent } from '../../../contracts/slides.ts';
 import { AssetPicker } from './AssetPicker.tsx';
 import { layoutLabels } from './slide-design.ts';
 
@@ -79,6 +79,16 @@ function LayoutFields({ content, bridge, update }: { content: SlideContent; brid
     </>;
     case 'image':
     case 'chart': return <AssetFields key={content.layout} bridge={bridge} content={content} update={update} />;
+    case 'html': return <>
+      <label>{t('Slide HTML')}<textarea className="difm-slide-code" value={content.html} maxLength={maxSlideHtml} rows={12} spellCheck={false}
+        onChange={(event) => update({ ...content, html: event.currentTarget.value })} /></label>
+      <label>{t('Section')}<input value={content.section} maxLength={120}
+        onChange={(event) => update({ ...content, section: event.currentTarget.value })} /></label>
+      <label>{t('Source line')}<input value={content.footnote} maxLength={360}
+        onChange={(event) => update({ ...content, footnote: event.currentTarget.value })} /></label>
+      <label className="difm-slide-check"><input type="checkbox" checked={content.chrome}
+        onChange={(event) => update({ ...content, chrome: event.currentTarget.checked })} />{t('Show deck header and footer')}</label>
+    </>;
   }
 }
 

@@ -1,5 +1,6 @@
 import { redactData } from '../../contracts/redaction.ts';
 import { z } from 'zod';
+import { moveToTrashReview } from '../trash/ipc.ts';
 import type { TrashService } from '../trash/service.ts';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { TASK_CHANNELS, stepInput, taskCreateInput,
@@ -27,10 +28,16 @@ function registerTaskRecords({ registry, tasks, tracker, trash, queryTasks }: {
       : redactData(queryTasks({ ...input, limit: input.limit ?? 100 }, caller)) }));
   registerAction(registry, { id: 'task.get', description: 'Read a task with its steps, drafts and activity.', input: taskIdInput, risk: 'read',
     apply: (input, { actor }) => { tasks.typeFor({ ...input, actor }); return tasks.detail(input); } });
-  registry.register(command({ id: 'task.create', description: 'Create a To-do with a title, optional ISO due date and low, normal or high priority. For a different type, use its ID and fields from task.types.',
+  registry.register(command({ id: 'task.create', description: 'Create a To-do with a title, optional ISO date in due and low, normal or high priority. If the request gives a time but no date, record the time in the title or reason without guessing a date. For a date and time use an ISO timestamp with offset in fields.due-date. A single To-do explicitly requested by the user can use looked-up facts without attaching source evidence. Omit sourceUrl, evidence and source-* fields for that plain To-do. Use Action Items review to extract tasks from a document. For a different type use task.types.',
     example: { title: 'Buy stamps' },
     input: taskCreateInput, output: taskRecord, risk: 'local-reversible', apply: (input, { actor }) => tasks.create({ input, actor }) }));
-  registerAction(registry, { id: 'task.delete', description: 'Move a task or To-do to Trash.', input: taskIdInput, risk: 'local-reversible',
+  const trashTask = ({ id }: { id: string }, { actor }: CommandCaller) => {
+    tasks.assertDeletable({ id, actor });
+    return tasks.detail({ id }).task;
+  };
+  registerAction(registry, { id: 'task.delete', description: 'Move a task or To-do to Trash after approval in chat.', input: taskIdInput, risk: 'destructive',
+    revision: (input, caller) => JSON.stringify(trashTask(input, caller)),
+    approval: (input, caller) => moveToTrashReview('task', trashTask(input, caller).title),
     apply: ({ id }, caller) => {
       tasks.assertDeletable({ id, actor: caller.actor });
       trash.move('task', [id], caller);

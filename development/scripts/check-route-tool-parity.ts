@@ -47,6 +47,7 @@ function rendererRoutes() {
     '/dashboard?notification=:id', '/calendar?date=:date&event=:id',
     '/files', '/files/:id', '/files?all=1', '/files?folder=:id', '/folders/:id',
     '/library/:id', '/library-media/:id', '/pdfs/:id', '/pdfs/:id/sign', '/notes/:id', '/office-docs?id=:id', '/office-sheets?id=:id', '/slides/:id',
+    '/slides/:id/present/:mode/:slideId',
     '/action-items?item=:id', '/tasks/:id', '/tasks?task=:id', '/tasks?type=:type', '/tasks?status=:status',
     '/tasks?offset=:offset', '/tasks-:type?offset=:offset', '/work-inbox?offset=:offset', '/tasks?layout=board', '/tasks?panel=references', '/tasks-:type?task=:id', '/tasks-:type?status=:status',
     '/tasks-:type?layout=board', '/tasks-:type?panel=references', '/work-inbox?task=:id',

@@ -78,6 +78,14 @@
           "type": "task",
           "title": "~Pilot Kickoff",
           "count": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "office-docs",
+          "item": {
+            "kind": "doc",
+            "title": "Shift Lead Handover"
+          }
         }
       ],
       "toolCoverage": [
@@ -146,6 +154,15 @@
         {
           "type": "url",
           "matches": "/#\\/pdfs\\//"
+        },
+        {
+          "type": "endsOn",
+          "page": "pdfs",
+          "item": {
+            "kind": "pdf",
+            "title": "Moonpool Studio Lease.pdf"
+          },
+          "mode": "sign"
         }
       ],
       "toolCoverage": [
@@ -203,6 +220,14 @@
           "type": "library",
           "name": "/gate closed|check-in board/i",
           "fresh": true
+        },
+        {
+          "type": "endsOn",
+          "page": "slides",
+          "item": {
+            "kind": "deck",
+            "title": "Moonpool Volunteer Orientation"
+          }
         }
       ],
       "toolCoverage": [
@@ -262,7 +287,7 @@
           ]
         },
         {
-          "say": "ok cancel the east ramp maintenance hold instead"
+          "say": "ok cancel the east ramp maintenance hold instead leave me looking at Calendar"
         }
       ],
       "checks": [
@@ -297,6 +322,10 @@
           "query": "SELECT id FROM command_operations WHERE actor='agent' AND command='calendar.create' AND at>=:since_ms",
           "min": 1,
           "max": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "calendar"
         }
       ],
       "toolCoverage": [

@@ -26,7 +26,6 @@ export const actionModeRequest = z.discriminatedUnion('action', [
   z.strictObject({ action: z.enum(['runtime', 'install', 'remove']), id: runtimeId }),
 ]);
 
-export const chromeIntegrationPreference = z.strictObject({ engine: z.literal('claude'), enabled: z.boolean() });
 
 export type ActionModeState = {
   enabled: Record<ActionMode, boolean>;

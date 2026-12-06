@@ -4,16 +4,16 @@ import { z } from 'zod';
 import type { PdfBridge } from '../../../contracts/pdf.ts';
 import type { PdfSigningBridge } from '../../../contracts/pdf-signing.ts';
 import type { ChatFilesBridge } from '../../../contracts/chat-files.ts';
-import type { deckGet, SlideDeck } from '../../../contracts/slides.ts';
+import type { deckCapture, deckGet, deckMarkupSave, deckPresent, SlideDeck, SlideScreenshot } from '../../../contracts/slides.ts';
 import type { EditorDownload } from '../../../contracts/embedded-editors.ts';
 import { editorExportInput } from '../../../contracts/embedded-editors.ts';
 import { assistantCorner } from '../../../contracts/assistant-context.ts';
 import type { PhoneRunsBridge } from '../../../contracts/phone-runs.ts';
-import type { chromeIntegrationPreference } from '../../../contracts/action-modes.ts';
 import type { ainsepStatusInput, AinsepStatus } from '../../../contracts/ainsep-browser.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
 import type { NotificationPermission, notificationId, testNotificationInput } from '../../../contracts/notifications.ts';
 import type { dashboardInput, DashboardSummary } from '../../../contracts/dashboard.ts';
+import type { GeminiToolStatus } from '../../../contracts/gemini-tools.ts';
 
 export { editorExportInput };
 export const assistantMove = z.strictObject({ corner: assistantCorner });
@@ -21,14 +21,21 @@ export const assistantMove = z.strictObject({ corner: assistantCorner });
 type Operation<F extends (input: never) => Promise<unknown>> = [Parameters<F>[0], Awaited<ReturnType<F>>];
 
 type RendererCommands = {
-  'action.chromeIntegration': [z.input<typeof chromeIntegrationPreference>, boolean];
+  'agent.geminiToolsStatus': [Record<string, never>, GeminiToolStatus];
+  'agent.setupGeminiTools': [Record<string, never>, GeminiToolStatus];
   'browser.ainsep_status': [z.input<typeof ainsepStatusInput>, AinsepStatus];
   'assistant.open': [Record<string, never>, unknown];
   'assistant.close': [Record<string, never>, unknown];
   'assistant.move': [z.input<typeof assistantMove>, unknown];
+  'assistant.toggle': [Record<string, never>, unknown];
+  'navigation.back': [Record<string, never>, unknown];
+  'navigation.forward': [Record<string, never>, unknown];
   'chat.saveReferences': Operation<ChatFilesBridge['saveReferences']>;
   'doc.import_files': [{ mode: 'create'; sources: string[] } | { mode: 'append'; sources: string[]; target: { id: string; node?: string; revision: number } }, unknown];
   'deck.open': [z.input<typeof deckGet>, SlideDeck];
+  'deck.present': [z.input<typeof deckPresent>, { route: string }];
+  'deck.capture': [z.input<typeof deckCapture>, SlideScreenshot];
+  'deck.save_markup': [z.input<typeof deckMarkupSave>, { saved: true }];
   'dashboard.get': [z.input<typeof dashboardInput>, DashboardSummary];
   'watch.create': [z.input<typeof createWatch>, { runError?: string }];
   'watch.list': [z.input<typeof listWatches>, WatchList];
@@ -52,13 +59,20 @@ type RendererCommands = {
 };
 
 export const rendererCommandId = z.enum({
-  'action.chromeIntegration': 'action.chromeIntegration',
+  'agent.geminiToolsStatus': 'agent.geminiToolsStatus',
+  'agent.setupGeminiTools': 'agent.setupGeminiTools',
   'assistant.open': 'assistant.open',
   'browser.ainsep_status': 'browser.ainsep_status',
   'assistant.close': 'assistant.close',
   'assistant.move': 'assistant.move',
+  'assistant.toggle': 'assistant.toggle',
+  'navigation.back': 'navigation.back',
+  'navigation.forward': 'navigation.forward',
   'chat.saveReferences': 'chat.saveReferences',
   'deck.open': 'deck.open',
+  'deck.present': 'deck.present',
+  'deck.capture': 'deck.capture',
+  'deck.save_markup': 'deck.save_markup',
   'dashboard.get': 'dashboard.get',
   'doc.import_files': 'doc.import_files',
   'watch.create': 'watch.create',

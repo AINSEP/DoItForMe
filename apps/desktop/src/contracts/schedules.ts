@@ -35,6 +35,8 @@ export const scheduledPromptInput = z.strictObject({
   model: z.string().trim().max(128).regex(/^[a-zA-Z0-9][a-zA-Z0-9_.:/-]*$/u).optional(),
   prompt: z.string().trim().min(1).max(3000), templateId: id.optional(),
   artifactKind: z.string().trim().min(1).max(80).optional(), watch: watchInput.optional(),
+  skill: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u).max(80).optional(),
+  documentTitle: z.string().trim().min(1).max(120).optional(),
 }).refine(({ artifactKind, templateId }) => !artifactKind || templateId, 'Choose a task template for this draft kind.');
 
 export const reminderInput = z.strictObject({ text: z.string().trim().min(1).max(1000) });
@@ -89,7 +91,7 @@ export type ScheduleOverview = { schedules: DesktopSchedule[]; proposals: Schedu
 export type ScheduleEngine = { id: string; name: string; models?: readonly { id: string; label: string }[] };
 export type ScheduleContext = { templates: { id: string; title: string; type: string; artifacts: string[] }[];
   deliveryTargets: { id: string; pairingId: string; label: string }[]; background?: BackgroundPreferences;
-  engines: ScheduleEngine[]; readers: { id: string; label: string }[]; chats: { id: string; title: string | null; pinned?: boolean }[] };
+  skills?: { name: string }[]; engines: ScheduleEngine[]; readers: { id: string; label: string }[]; chats: { id: string; title: string | null; pinned?: boolean }[] };
 
 export interface SchedulesBridge {
   request: <T>(input: z.input<typeof scheduleAction>) => Promise<T>;

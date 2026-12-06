@@ -21,7 +21,7 @@ import type { ChatDatabasePorts } from './chat-database.ts';
 import type { TaskService } from './tasks/service.ts';
 import { bindChatRetention } from './scheduler/chat-retention.ts';
 import { bindScheduleProposals } from './scheduler/proposals.ts';
-import { bindScheduledPrompt, templateFor, type ScheduledEngine } from './scheduler/run-prompt.ts';
+import { bindScheduledPrompt, scheduledSkill, templateFor, type ScheduledEngine } from './scheduler/run-prompt.ts';
 import { bindScheduleWatch, initializeWatchStorage } from './scheduler/watch.ts';
 import { upgradeDesktopSchedules } from './scheduler/upgrades.ts';
 import { equivalentSchedule } from './scheduler/equivalent.ts';
@@ -31,6 +31,8 @@ import type { LocalPluginMcp } from './plugins/local-mcp.ts';
 type Ports = {
   db: DatabaseSync; trash: TrashService; chats: ChatDatabasePorts; historyReady: Promise<unknown>; tasks: TaskService;
   packages: PluginPackages; call: LocalPluginMcp; runEngine: ScheduledEngine;
+  skills?: Parameters<typeof bindScheduledPrompt>[0]['skills'];
+  createDocument?: Parameters<typeof bindScheduledPrompt>[0]['createDocument'];
   engines: () => ScheduleEngine[];
   protectedChat: () => string | undefined; changed: () => void;
   notifications: ReturnType<typeof createDesktopNotifications>; deliveryTargets: () => ScheduleContext['deliveryTargets'];
@@ -63,8 +65,8 @@ async function runWatch({ watch, input, context }: {
     } };
 }
 
-function bindJobs({ chats, historyReady, tasks, protectedChat, runEngine, watch, feedWatch, trash }: Ports & { watch: ReturnType<typeof bindScheduleWatch>; feedWatch: ReturnType<typeof bindFeedWatch> }) {
-  const agent = bindScheduledPrompt({ tasks, runEngine, watch });
+function bindJobs({ chats, historyReady, tasks, protectedChat, runEngine, watch, feedWatch, trash, skills, createDocument }: Ports & { watch: ReturnType<typeof bindScheduleWatch>; feedWatch: ReturnType<typeof bindFeedWatch> }) {
+  const agent = bindScheduledPrompt({ tasks, runEngine, watch, skills, createDocument });
   return async ({ job, context: original }: { job: Job; context: JobContext }): Promise<JobResult> => {
     const context = { ...original, record: ({ text }: { text: string }) => original.record({ text: redactSecrets({ input: text }) }) };
     if (job.handler === 'reminder') {
@@ -96,12 +98,14 @@ function validateScheduledEngine({ engine, model, enabled, engines }: {
   if (engine === fastApiId && !selected?.models?.some(({ id }) => id === model)) throw new Error('Choose a preset with a saved API key.');
 }
 
-function validateScheduleJob({ input, tasks, watch, engines }: Pick<Ports, 'tasks' | 'engines'> & {
+function validateScheduleJob({ input, tasks, watch, engines, skills, createDocument }: Pick<Ports, 'tasks' | 'engines' | 'skills' | 'createDocument'> & {
   input: DesktopScheduleInput; watch: ReturnType<typeof bindScheduleWatch>;
 }) {
   if (input.job.handler === 'watch-url') watch.validate(input.job.input);
   if (input.job.handler !== 'run-prompt') return;
-  const { templateId, artifactKind, engine, model, watch: source } = input.job.input;
+  const { templateId, artifactKind, engine, model, watch: source, skill, documentTitle } = input.job.input;
+  if (skill && input.enabled) scheduledSkill(skills, skill);
+  if (documentTitle && !createDocument) throw new Error('Office document output is unavailable.');
   validateScheduledEngine({ engine, model, enabled: input.enabled, engines });
   if (source) watch.validate(source);
   templateFor({ tasks, templateId, artifactKind });
@@ -132,7 +136,7 @@ function bindScheduleTrash({ db, trash, changed, remove }: Pick<Ports, 'db' | 't
   trash.move('schedule', (legacy.all() as { id: string }[]).map(({ id }) => id), { actor: 'system', turn: 'Legacy Trash migration' });
 }
 
-function bindScheduleWorkspace({ tasks, chats, historyReady, deliveryTargets, background, engines, changed, readers }: Ports & {
+function bindScheduleWorkspace({ tasks, chats, historyReady, deliveryTargets, background, engines, changed, readers, skills }: Ports & {
   readers: () => ScheduleContext['readers'];
 }) {
   const context = async (): Promise<ScheduleContext> => {
@@ -143,6 +147,7 @@ function bindScheduleWorkspace({ tasks, chats, historyReady, deliveryTargets, ba
       return type ? [{ id, title, type: type.name, artifacts: type.artifacts }] : [];
     });
     return { templates, deliveryTargets: deliveryTargets(), background: background?.read(),
+      skills: skills?.list().filter(({ key, archived }) => key.startsWith('learned:') && !archived).map(({ name }) => ({ name })),
       engines: engines(), readers: readers(), chats: [...await chats.pinning.list({})] };
   };
   const pin = async ({ id, pinned }: { id: string; pinned: boolean }) => {
@@ -194,7 +199,7 @@ export function createDesktopSchedules(ports: Ports) {
   bindScheduleTrash({ db, trash, changed, remove: scheduler.remove });
   const validate = ({ input }: { input: DesktopScheduleInput }) => {
     nextOccurrence({ ...input, after: now() });
-    validateScheduleJob({ input, tasks, watch, engines: ports.engines });
+    validateScheduleJob({ input, tasks, watch, engines: ports.engines, skills: ports.skills, createDocument: ports.createDocument });
     const route = input.delivery;
     if (input.enabled && route?.kind === 'channel' && !ports.deliveryTargets().some(({ id, pairingId }) => id === route.id && pairingId === route.pairingId)) {
       throw new Error('Choose a paired delivery channel.');
@@ -216,7 +221,7 @@ export function createDesktopSchedules(ports: Ports) {
   };
   const history = (input: Parameters<typeof scheduler.history>[0]) => scheduler.history(input).map((run) => ({ ...run, delivery: delivery.status(run) }));
   return { ...scheduler, ...workspace, ...creation, trash: ports.trash, save, proposals, pause, history, deliveryTargets: ports.deliveryTargets,
-    retryDelivery: delivery.retry, readFeed: feedWatch.read };
+    retryDelivery: delivery.retry, readFeed: feedWatch.read, primeFeed: feedWatch.prime };
 }
 
 type Schedules = ReturnType<typeof createDesktopSchedules>;
@@ -275,7 +280,7 @@ function scheduleToSave(request: z.output<typeof scheduleCreate>, timeZone?: str
 function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules) {
   const [, , pin, save, confirm, dismiss, pause, run, remove, retry] = scheduleAction.options;
   const revision = ({ id }: { id?: string }) => JSON.stringify(schedules.list().find((item) => item.id === id) ?? null);
-  registerAction(registry, { id: 'schedule.create', description: 'Save a new schedule or update a matching one with owner approval. First find existing schedules with schedule.overview and use schedule.update when you have the ID. For a desktop reminder pass text and at (ISO date-time with offset or epoch milliseconds). For recurring prompts use input with timing, job and limits from schedule.context. Time zone defaults to the workspace. Optionally set notification severity to critical, high, normal or low.',
+  registerAction(registry, { id: 'schedule.create', description: 'Save a new schedule or update a matching one with owner approval. First find existing schedules with schedule.overview and use schedule.update when you have the ID. For a desktop reminder pass text and at (ISO date-time with offset or epoch milliseconds). For recurring prompts use input with timing, job and limits from schedule.context. Use job.input.skill for a user-approved skill from skill.learned and job.input.documentTitle to save the output as an Office Doc. Prompt jobs need a total token budget, including input context and engine overhead. If the user gives no budget, allow 80000 tokens for Codex prompt runs. Time zone defaults to the workspace. Optionally set notification severity to critical, high, normal or low.',
     approvalCopy: { title: 'Save a schedule', summary: 'Save this schedule with the timing, job and delivery shown below.', actionVerb: 'Save schedule' },
     input: scheduleCreate, example: { text: 'Water the herbs', at: '2030-05-12T09:00:00-07:00' },
     risk: 'external', riskFor: (request) => !('input' in request) || request.input.job.kind === 'model-free' ? 'destructive' : 'external',
@@ -286,16 +291,21 @@ function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules
       return existing ? { id: existing.id, input } : { input };
     },
     background: true, apply: (request, { timeZone }) => schedules.create({ input: scheduleToSave(request, timeZone) }) });
-  registerAction(registry, { id: 'schedule.update', description: 'Change an existing schedule. Pass severity in input to set its notification severity, or omit it to keep the current setting.',
+  registerAction(registry, { id: 'schedule.update', description: 'Change an existing schedule. To detach a skill, remove only job.input.skill and preserve the prompt, timing, output and other settings. Pass severity in input to set its notification severity, or omit it to keep the current setting.',
     approvalCopy: { title: 'Change the schedule', summary: 'Save these changes to the existing schedule.', actionVerb: 'Save changes' }, risk: 'external', revision,
     input: save.omit({ action: true }).required({ id: true }), background: true, apply: schedules.save });
   registerAction(registry, { id: 'schedule.setPaused', description: 'Pause or resume a schedule.',
     approvalCopy: { title: 'Resume the schedule', summary: 'Allow this schedule to run again.', actionVerb: 'Resume schedule' },
     input: pause.omit({ action: true }), risk: 'external', riskFor: ({ paused }) => paused ? 'local-reversible' : 'external',
     revision, background: true, apply: schedules.pause });
-  registerAction(registry, { id: 'schedule.run', description: 'Run an existing schedule now.',
-    approvalCopy: { title: 'Run the schedule now', summary: 'Start one run of this schedule immediately.', actionVerb: 'Run now' }, input: run.omit({ action: true }),
-    risk: 'external', revision, apply: schedules.runNow });
+  registerAction(registry, { id: 'schedule.run', description: 'Run an existing schedule now. Pass wait true to wait for its settled output, for example when the user asks to generate and save a document now. Do not start another run while this one is running.',
+    approvalCopy: { title: 'Run the schedule now', summary: 'Start one run of this schedule immediately.', actionVerb: 'Run now' }, input: run.omit({ action: true }).extend({ wait: z.boolean().optional() }),
+    risk: 'external', revision, apply: async ({ id, wait }) => {
+      const started = schedules.runNow({ id });
+      if (!started || !wait) return started;
+      await schedules.waitForRun({ id });
+      return schedules.history({ id, limit: 1 }).find((entry) => entry.id === started.id) ?? started;
+    } });
   registerAction(registry, { id: 'schedule.delete', description: 'Move a schedule and its run history to Trash.', input: remove.omit({ action: true }),
     risk: 'local-reversible', background: true, apply: ({ id }, caller) => {
       if (!schedules.list().some((item) => item.id === id)) throw new Error('This schedule is unavailable.');

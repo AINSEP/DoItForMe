@@ -8,6 +8,7 @@ import type { SidebarRequest, SidebarSection } from '../../contracts/sidebar.ts'
 import { applyFont, readLegacyFont } from '../appearance.ts';
 import { sidebarRequestFor } from '../nav/sidebar-layout.ts';
 import { readLegacySidebar } from '../nav/sidebar-preferences.ts';
+import { folderTreeWidth } from '../../contracts/file-layout.ts';
 
 export type InterfacePreference = 'wrapTabs';
 
@@ -60,6 +61,7 @@ function useSavedDisplay({ bridge }: { bridge: AppDataBridge | undefined }) {
     setDisplay((old) => ({
       ...old, ...updates,
       sidebarSections: { ...old.sidebarSections, ...updates.sidebarSections },
+      sidebarItems: { ...old.sidebarItems, ...updates.sidebarItems },
     }));
     void bridge?.saveDisplay(updates).catch(() => setSaveError('Could not save interface preferences.'));
   };
@@ -101,11 +103,19 @@ export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | un
     onAgentPluginsChange: (agentPlugins: NonNullable<DisplaySettings['agentPlugins']>) => save({ agentPlugins }),
     sidebar: {
       collapsed: display.sidebarCollapsed ?? false,
+      filesPinned: display.sidebarFilesPinned ?? false,
+      setFilesPinned: (sidebarFilesPinned: boolean) => save({ sidebarFilesPinned }),
       sections: display.sidebarSections ?? {},
+      items: display.sidebarItems ?? {},
+      setItem: (id: string, visible: boolean) => save({ sidebarItems: { [id]: visible } }),
       orderPort,
       changeOrder: bridge ? changeSidebar : undefined,
       setCollapsed: (sidebarCollapsed: boolean) => save({ sidebarCollapsed }),
       setSection: (section: SidebarSection, open: boolean) => save({ sidebarSections: { [section]: open } }),
+    },
+    folderTree: {
+      width: display.folderTreeWidth ?? folderTreeWidth.initial,
+      setWidth: (folderTreeWidth: number) => save({ folderTreeWidth }),
     },
     history: { open: display.chatHistoryOpen, toggle: () => save({ chatHistoryOpen: !display.chatHistoryOpen }) },
   };

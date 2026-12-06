@@ -1,6 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
-import type { DecksBridge, DeckTheme, SlideContent } from '../../../contracts/slides.ts';
+import { isHtmlDeck, type DecksBridge, type DeckTheme, type SlideContent, type SlideDeck } from '../../../contracts/slides.ts';
+import { HtmlSlideFrame } from './HtmlSlide.tsx';
 import { assetKey, readAsset } from './slide-assets.ts';
 import { drawScene, layoutLabels, makeScene, slideHeight, slideWidth, type SlideAsset } from './slide-design.ts';
 import { slideError } from './live-decks.ts';
@@ -34,10 +35,11 @@ function slideDescription(content: SlideContent, chart?: SlideAsset['chart']) {
     case 'image': return [name, content.image?.alt].filter(Boolean).join('. ');
     case 'two-column': return [name, content.left.heading, content.left.text, content.right.heading, content.right.text].filter(Boolean).join('. ');
     case 'chart': return chartDescription(name, chart);
+    case 'html': return name;
   }
 }
 
-export function SlidePreview({ bridge, content, theme, previewOnly }: {
+function StructuredSlidePreview({ bridge, content, theme, previewOnly }: {
   bridge: DecksBridge; content: SlideContent; theme: DeckTheme; previewOnly?: boolean;
 }) {
   const t = useT();
@@ -54,4 +56,15 @@ export function SlidePreview({ bridge, content, theme, previewOnly }: {
     {!previewOnly && state?.error && <p className="difm-slide-asset-message" role="alert">{state.error}</p>}
     {!previewOnly && key && !state && <p className="difm-slide-asset-message" role="status">{t('Loading linked asset…')}</p>}
   </div>;
+}
+
+export function SlidePreview({ bridge, content, theme, deck, index = 0, previewOnly }: {
+  bridge: DecksBridge; content: SlideContent; theme: DeckTheme; deck?: SlideDeck; index?: number; previewOnly?: boolean;
+}) {
+  const slide = deck?.slides[index];
+  if (deck && slide && (content.layout === 'html' || isHtmlDeck(deck))) {
+    return <div className="difm-slide-preview"><HtmlSlideFrame key={slide.id} bridge={bridge} deck={deck} index={index}
+      draft={content === slide.content ? undefined : content} /></div>;
+  }
+  return <StructuredSlidePreview bridge={bridge} content={content} theme={theme} previewOnly={previewOnly} />;
 }

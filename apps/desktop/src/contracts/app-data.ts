@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { pieChartComponentId } from './chat-chart.ts';
 import { circularChart, validSlices, viewChart, viewLabel, type CatalogProps } from './view-catalog.ts';
 import { sidebarOrder, sidebarSection, type SidebarRequest } from './sidebar.ts';
+import { savedFolderTreeWidth } from './file-layout.ts';
 
 export const sidebarSections = z.partialRecord(sidebarSection, z.boolean());
 
@@ -16,7 +17,10 @@ export const displaySettings = z.object({
   hideAssistantButton: z.boolean(),
   chatHistoryOpen: z.boolean(),
   sidebarCollapsed: z.boolean().optional(),
+  sidebarFilesPinned: z.boolean().optional(),
+  folderTreeWidth: savedFolderTreeWidth.optional(),
   sidebarSections: sidebarSections.optional(),
+  sidebarItems: z.record(z.string().min(1).max(200), z.boolean()).optional(),
   sidebarOrder: sidebarOrder.optional(),
   /** Automatic Agent Plugin guidance in chat: load, ask first, or never. */
   agentPlugins: z.enum(['auto', 'ask', 'off']).optional(),

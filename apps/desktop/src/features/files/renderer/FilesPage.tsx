@@ -4,9 +4,11 @@ import { useMemo, useRef, useState, type DragEvent } from 'react';
 import { Glyph, IconButton } from '../../../renderer/components/ShellChrome.tsx';
 import { useFormats } from '../../../renderer/i18n/index.ts';
 import { EmptyState } from '../../../renderer/pages/PageLayout.tsx';
+import type { FolderTreePreferences } from '../../../contracts/file-layout.ts';
 import type { FileFolder, FilesSnapshot, FilesView } from '../contracts/index.ts';
 import { FilesBrowser } from './FilesBrowser.tsx';
 import { FolderTree } from './FolderTree.tsx';
+import { useFolderTreeResize } from './FolderTreeResize.tsx';
 import { ItemPicker, ManageRow, NewFolder } from './FolderPanels.tsx';
 import { acceptFolderDrop, dropIntoFolder, uploadToFolder } from './folder-drag.ts';
 import { directRows, folderPath, folderRow, itemRow, sortRows, type Row } from './files-model.ts';
@@ -37,7 +39,8 @@ function useFolderRows(ports: FilesPorts, snapshot: FilesSnapshot | undefined, f
   const filtered = useMemo(() => searching ? matches : snapshot && directRows(snapshot, folderId), [searching, matches, snapshot, folderId]);
   const rows = useMemo(() => filtered ? sortRows(filtered, preferences, locale) : [], [filtered, preferences, locale]);
   const tags = useMemo(() => availableLabels(snapshot, locale), [snapshot, locale]);
-  return { rows, query, setQuery, label, setLabel, all, setAll, everywhere, searching, loading: !filtered, error, tags };
+  const globalSearch = everywhere && searching;
+  return { rows, query, setQuery, label, setLabel, all, setAll, everywhere, globalSearch, searching, loading: !filtered, error, tags };
 }
 
 function availableLabels(snapshot: FilesSnapshot | undefined, locale: string) {
@@ -77,9 +80,10 @@ function getManagedRow(editing: 'new' | Row | undefined, snapshot: FilesSnapshot
   return entry && itemRow(entry);
 }
 
-function useFolderWorkspace(ports: FilesPorts, folderId: string | null) {
+type FolderSnapshot = ReturnType<typeof useFilesSnapshot>;
+
+function useFolderWorkspace(ports: FilesPorts, folderId: string | null, { snapshot, error }: FolderSnapshot) {
   const { files } = ports;
-  const { snapshot, error } = useFilesSnapshot(ports);
   const action = useFileAction();
   const view = useFilesView(files);
   const filtering = useFolderRows(ports, snapshot, folderId, view.preferences);
@@ -137,12 +141,12 @@ function EmptyFolder({ searching, inside }: { searching: boolean; inside: boolea
 
 function FolderResults({ state, title, inside, reveal }: { state: Workspace; title: string; inside: boolean; reveal?: string }) {
   const t = useT();
-  const { filtering: { rows, everywhere, searching, loading }, view: { preferences, update }, run, files, open, drop, edit } = state;
+  const { filtering: { rows, globalSearch, searching, loading }, view: { preferences, update }, run, files, open, drop, edit } = state;
   const error = state.error || state.filtering.error;
   if (error) return <p role="alert" className="difm-folders-message">{t(error)}</p>;
   if (loading) return <p className="difm-folders-message" role="status">{t(searching ? 'Searching…' : 'Loading folders…')}</p>;
   if (!rows.length) return <EmptyFolder searching={searching} inside={inside} />;
-  const where = everywhere && searching ? (row: Row) => folderPath(state.snapshot?.folders ?? [], row.type === 'folder' ? row.folder.parentId : row.entry.folderId)
+  const where = globalSearch ? (row: Row) => folderPath(state.snapshot?.folders ?? [], row.type === 'folder' ? row.folder.parentId : row.entry.folderId)
     .map(({ name }) => name).join(' / ') : undefined;
   return <FilesBrowser rows={rows} label={title} preferences={preferences} folderOnly={!inside && !searching}
     sort={(sort) => run(() => update({ sort, direction: preferences.sort === sort && preferences.direction === 'asc' ? 'desc' : 'asc' }))}
@@ -174,17 +178,29 @@ function WorkspacePanel({ state, folderId }: { state: Workspace; folderId: strin
   return null;
 }
 
-export default function FilesPage({ ports, folderId, reveal }: { ports: FilesPorts; folderId: string | null; reveal?: string }) {
+type FilesPageProps = {
+  ports: FilesPorts; folderId: string | null; reveal?: string; tree: FolderTreePreferences;
+};
+
+export default function FilesPage(props: FilesPageProps) {
+  const data = useFilesSnapshot(props.ports);
+  return <FolderPage key={props.folderId ?? 'root'} {...props} data={data} />;
+}
+
+function FolderPage({ ports, folderId, reveal, tree, data }: FilesPageProps & { data: FolderSnapshot }) {
   const t = useT();
-  const state = useFolderWorkspace(ports, folderId);
+  const state = useFolderWorkspace(ports, folderId, data);
   const upload = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const folders = state.snapshot?.folders ?? [];
   const trail = folderPath(folders, folderId);
   const current = trail.at(-1);
   const title = current?.name ?? t('Folders');
-  return <div className="difm-folders-layout" data-panel={Boolean(state.picker || state.editing)}>
-    <FolderTree folders={folders} current={folderId} open={state.open} drop={state.drop} />
+  const { handle, style } = useFolderTreeResize(tree);
+  // At the root and in all-folder search, the list is the single folder index.
+  const showTree = Boolean(current) && !state.filtering.globalSearch;
+  return <div className="difm-folders-layout" data-tree={showTree} data-panel={Boolean(state.picker || state.editing)} style={style}>
+    {showTree && <><FolderTree folders={folders} current={folderId} open={state.open} drop={state.drop} />{handle}</>}
     <section className="difm-folders-main" aria-label={title} onDragOver={(event) => {
       if (acceptFolderDrop(event) && event.dataTransfer.types.includes('Files')) setOver(true);
     }} onDragLeave={(event) => {

@@ -50,8 +50,9 @@ export function stateChecks(textMatch) {
     },
     viewBindings({ dataDir, check }) {
       const rows = query({ dataDir, sql: "SELECT draft FROM editable_views WHERE pinned=1 AND json_extract(draft,'$.spec.title')=?", params: [check.title] });
-      const bindings = rows.length === 1 ? JSON.stringify(JSON.parse(rows[0].draft).bindings ?? []) : '';
-      const pass = check.includes.every((token) => bindings.toLowerCase().includes(token.toLowerCase()));
+      const bindings = rows.length === 1 ? (JSON.parse(rows[0].draft).bindings ?? []) : [];
+      const pass = rows.length === 1 && (check.includes ?? []).every((token) => JSON.stringify(bindings).toLowerCase().includes(token.toLowerCase()))
+        && (check.sources ?? []).every((expected) => bindings.some(({ source }) => subset(source, expected)));
       return { pass, detail: `${rows.length} matching pinned pages with required bindings: ${pass}` };
     },
     async hostBackup({ dataDir, check, since }) {
@@ -88,12 +89,19 @@ export function stateChecks(textMatch) {
         .find(({ title }) => title === check.sameIds.title);
       if (check.sameIds && !before) throw new Error('No original deck in baseline.');
       const pass = hits.length === 1 && hits.every(({ id, slides }) => {
-        const byTitle = (title) => slides.find((slide) => slide.content.title === title)?.id;
+        const byOriginalTitle = (title) => {
+          // A proposed alternative title at a known position doesn't relax the original slide ID.
+          const renamed = check.slideTitles?.findIndex((expected) => Array.isArray(expected) && expected.includes(title)) ?? -1;
+          return renamed < 0 ? slides.find((slide) => slide.content.title === title)?.id : slides[renamed]?.id;
+        };
+        const titles = check.slideTitles;
+        const removed = (title) => (check.sameIds?.removed ?? []).includes(title);
+        const titleAt = (expected, index) => (Array.isArray(expected) ? expected : [expected]).includes(slides[index]?.content.title);
         return (check.count === undefined || slides.length === check.count) &&
-          (check.slideTitles === undefined || isDeepStrictEqual(slides.map((s) => s.content.title), check.slideTitles)) &&
+          (!titles || (titles.length === slides.length && titles.every(titleAt))) &&
           (!check.contains || textMatch(check.contains, JSON.stringify(slides))) &&
-          (!before || (id === before.id && before.slides.filter(({ content }) => !(check.sameIds.removed ?? []).includes(content.title))
-            .every(({ id: originalId, content }) => byTitle(content.title) === originalId)));
+          (!before || (id === before.id && before.slides.every(({ id: originalId, content }) =>
+            removed(content.title) ? !slides.some((slide) => slide.id === originalId) : byOriginalTitle(content.title) === originalId)));
       });
       return { pass, detail: hits.map(({ slides }) => slides.map(({ content }) => content.title).join(' → ')).join('; ') || 'No matching deck' };
     },

@@ -33,7 +33,7 @@ function EmbeddedSlides({ deck, bridge, allowUndo, onWrite }: {
     finally { setPending(false); }
   };
   return <>
-    <SlidePreview bridge={bridge} content={deck.slides[index]!.content} theme={deck.theme} />
+    <SlidePreview bridge={bridge} content={deck.slides[index]!.content} theme={deck.theme} deck={deck} index={index} />
     <div className="difm-slide-embed-controls">
       <SlideNav index={index} count={deck.slides.length} select={setSelected} />
       <a className="difm-button" href={slidesHash(deck.id)}>{t('Open in Slides')}</a>

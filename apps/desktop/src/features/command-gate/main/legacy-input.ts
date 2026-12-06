@@ -19,8 +19,10 @@ export function legacyInput(schema: Record<string, unknown>) {
     if (validate(input)) return;
     for (const issue of validate.errors ?? []) {
       const path = issue.instancePath.split('/').slice(1).map((part) => part.replaceAll('~1', '/').replaceAll('~0', '~'));
-      const field = issue.params.missingProperty ?? issue.params.additionalProperty;
-      if (typeof field === 'string') path.push(field);
+      if (issue.keyword === 'additionalProperties') {
+        ctx.addIssue({ code: 'unrecognized_keys', keys: [issue.params.additionalProperty], path });
+        continue;
+      }
       ctx.addIssue({ code: 'custom', path, message: issue.message ?? 'Invalid value' });
     }
   });

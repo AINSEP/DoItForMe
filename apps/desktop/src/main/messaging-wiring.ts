@@ -1,5 +1,5 @@
 import { redactSecrets } from '../contracts/redaction.ts';
-import { registerAction } from './commands/actions.ts';
+import { emptyInput, registerAction } from './commands/actions.ts';
 import { userCall, type DesktopRegistry } from './commands/service.ts';
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -113,6 +113,12 @@ function registerMessagingIpc({ ipcMain, assertSender, channels, signal, registr
     return { ...channel.messaging.status(), pollingProblem: request.action === 'status' ? channel.receiver.problem() : null,
       voiceProblem: channel.voice.problem() };
   };
+  registerAction(registry, { id: 'messaging.connections', input: emptyInput,
+    description: 'Check whether messaging channels are connected and how many phone recipients are paired. This checks settings, not recent run history.',
+    risk: 'read', apply: () => channels.filter(({ enabled }) => enabled()).map(({ view, messaging, receiver }) => {
+      const status = messaging.status();
+      return { id: view.id, name: view.name, connected: Boolean(status.account), paired: status.paired, pollingProblem: receiver.problem() };
+    }) });
   for (const input of messagingRequest.options) {
     const action = input.shape.action.value;
     registerAction(registry, { id: 'messaging.' + action, input, uiOnly: true, description: 'Manage the local messaging channel.',

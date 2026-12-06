@@ -19,13 +19,19 @@ function decode({ row }: { row: Row }): Task {
   return { ...row, fields: JSON.parse(row.fields) as Task['fields'] };
 }
 
-function validate({ task, type, actor, previous }: { task: Task; type: TaskType; actor: Actor; previous?: Task }) {
+function validate({ task, type, actor, previous, reviewedStatus }: { task: Task; type: TaskType; actor: Actor; previous?: Task; reviewedStatus?: boolean }) {
   validateFields({ type, fields: task.fields });
   if (task.status === 'skipped' && !task.reason) throw new Error('Give a reason for skipping this task.');
   if (task.status === 'submitted' && !task.evidence) throw new Error('Provide confirmation evidence for submission.');
+  if (actor === 'agent') validateAgentStatus({ task, type, previous, reviewedStatus });
+}
+
+function validateAgentStatus({ task, type, previous, reviewedStatus }: { task: Task; type: TaskType; previous?: Task; reviewedStatus?: boolean }) {
   const protectedStatus = (status: Task['status']) => status === 'submitted' || type.humanStatuses.includes(status);
-  if (actor === 'agent' && protectedStatus(task.status)) throw new Error('Only you can record this status.');
-  if (actor === 'agent' && previous && protectedStatus(previous.status)) throw new Error('Only you can change this confirmed task.');
+  if (protectedStatus(task.status) && (!reviewedStatus || task.status === 'submitted')) {
+    throw new Error('This status requires the owner. For a status-only change use task.confirmStatus, except submitted, which must be recorded in the app by the owner.');
+  }
+  if (previous && protectedStatus(previous.status)) throw new Error('Only you can change this confirmed task.');
 }
 
 type Filter = { status?: Task['status'] | 'open'; query?: string; due?: z.infer<typeof taskDue>; sort?: z.infer<typeof taskSort>; limit?: number; offset?: number };
@@ -153,7 +159,7 @@ export function bindTaskWrites({ types, records, now, newId, readSteps, initiali
   return {
     create: ({ input, actor }: { input: Create; actor: Actor }) => {
       // The user can ask for a plain To-do in chat; only To-dos taken from a document go through Action Items review.
-      if (actor === 'agent' && input.typeId === todoTypeId && documentDerived({ input })) throw new Error('Queue document-derived To-dos in Action Items for user approval.');
+      if (actor === 'agent' && input.typeId === todoTypeId && documentDerived({ input })) throw new Error('To attach sourceUrl, evidence or source-* fields, propose a document-derived To-do via Action Items review. For one To-do the user explicitly named, omit those provenance fields and put any requested fact in the title, due field or reason.');
       const type = types.requireEnabled({ id: input.typeId });
       const at = now();
       const { typeId, title, fields = {}, due, priority, status = 'new', sourceUrl = null, reason = null, evidence = null } = input;
@@ -174,12 +180,12 @@ export function bindTaskWrites({ types, records, now, newId, readSteps, initiali
       records.update({ task: previous });
       log({ id: expected.id, actor, message: 'Task change undone.' });
     },
-    update: ({ input, actor }: { input: Update; actor: Actor }) => {
+    update: ({ input, actor, reviewedStatus = false }: { input: Update; actor: Actor; reviewedStatus?: boolean }) => {
       const previous = records.get(input);
       const type = actor === 'agent' ? types.requireEnabled({ id: previous.typeId }) : types.get({ id: previous.typeId });
       const at = new Date(Math.max(Date.parse(now()), Date.parse(previous.updatedAt) + 1)).toISOString();
       const task: Task = { ...previous, ...input, fields: { ...previous.fields, ...input.fields }, updatedAt: at };
-      validate({ task, type, actor, previous });
+      validate({ task, type, actor, previous, reviewedStatus });
       ensureReadiness({ task, type, actor, readSteps });
       records.update({ task });
       const message = previous.status === task.status ? 'Task updated.' : `Status changed from ${previous.status} to ${task.status}.`;

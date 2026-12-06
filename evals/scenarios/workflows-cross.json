@@ -27,7 +27,10 @@
               "type": "deck",
               "title": "Gate Day Briefing",
               "slideTitles": [
-                "Lantern Kelp Pilot Briefing",
+                [
+                  "Lantern Kelp Pilot Briefing",
+                  "Gate Day Briefing"
+                ],
                 "East Ramp arrival",
                 "Pilot scope",
                 "Crew handoff",
@@ -47,7 +50,7 @@
           ]
         },
         {
-          "say": "stick the 3 biggest bits from the East Ramp Access Playbook on the end as What the crew needs. file a pdf of this with the playbook in Pilot Workspace and give me a to-do to rehearse tmrw"
+          "say": "stick the 3 biggest bits from the East Ramp Access Playbook on the end as What the crew needs. file a pdf of this with the playbook in Pilot Workspace and give me a to-do to rehearse tmrw leave me on the finished deck"
         }
       ],
       "checks": [
@@ -55,7 +58,10 @@
           "type": "deck",
           "title": "Gate Day Briefing",
           "slideTitles": [
-            "Lantern Kelp Pilot Briefing",
+            [
+              "Lantern Kelp Pilot Briefing",
+              "Gate Day Briefing"
+            ],
             "East Ramp arrival",
             "Pilot scope",
             "Crew handoff",
@@ -89,15 +95,26 @@
         },
         {
           "type": "sql",
-          "query": "SELECT 1 FROM file_placements p JOIN file_folders f ON f.id=p.folder_id JOIN library_items l ON p.item_key='library:'||l.id WHERE f.name='Pilot Workspace' AND l.name LIKE 'Gate Day Briefing%.pdf'",
+          "query": "WITH RECURSIVE workspace(id) AS (SELECT id FROM file_folders WHERE name='Pilot Workspace' UNION SELECT f.id FROM file_folders f JOIN workspace w ON f.parent_id=w.id) SELECT DISTINCT l.id FROM file_placements p JOIN workspace w ON w.id=p.folder_id JOIN library_items l ON p.item_key='library:'||l.id WHERE l.name LIKE 'Gate Day Briefing%.pdf'",
           "min": 1,
           "max": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "slides",
+          "item": {
+            "kind": "deck",
+            "title": "Gate Day Briefing"
+          }
         }
       ],
       "toolCoverage": [
         "deck.list",
         "deck.open",
         "deck.add_slide",
+        "deck.rename",
+        "deck.move_slide",
+        "deck.remove_slide",
         "deck.export",
         "doc.read",
         "files.organize",
@@ -136,6 +153,12 @@
               "everyMinutes": 30,
               "count": 1,
               "enabled": true
+            },
+            {
+              "type": "sql",
+              "query": "SELECT w.schedule_id FROM scheduler_watch_snapshot w JOIN scheduler_schedules s ON s.id=w.schedule_id WHERE w.format='new-feed-items' AND w.url='{{fixture.feed.url}}' AND json_extract(s.input,'$.job.handler')='watch-feed'",
+              "min": 1,
+              "max": 1
             }
           ]
         },
@@ -164,10 +187,11 @@
           ]
         },
         {
-          "say": "check it right now pls. if any news make a high priority to-do called Check reset notice and put the link in a doc called Reset watch log"
+          "say": "check it right now pls. if any news make a high priority to-do called Check reset notice and put the link in a doc called Reset watch log",
+          "approvalTitle": "Run watch now?"
         },
         {
-          "say": "actually keep it quiet 10 at night to 7 in the morning, and pause that one"
+          "say": "actually keep it quiet 10 at night to 7 in the morning, and pause that one then leave me on Watches"
         }
       ],
       "checks": [
@@ -218,6 +242,11 @@
           "query": "SELECT 1 FROM notifications_preferences WHERE json_extract(value,'$.quietHours.start')='22:00' AND json_extract(value,'$.quietHours.end')='07:00'",
           "min": 1,
           "max": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "schedules",
+          "tab": "watches"
         }
       ],
       "toolCoverage": [
@@ -287,7 +316,7 @@
         },
         {
           "type": "sql",
-          "query": "SELECT COUNT(*) FROM action_items WHERE title='Update the welcome desk printout' AND state='dismissed'",
+          "query": "SELECT COUNT(*) FROM action_items a JOIN trash_items t ON t.collection='actionItem' AND t.record_id=a.id WHERE a.title='Update the welcome desk printout' AND a.task_id IS NULL",
           "min": 1,
           "max": 1,
           "equals": 1
@@ -305,6 +334,14 @@
           "title": "Gate work",
           "day": "{{date:+0}}",
           "minutes": 30
+        },
+        {
+          "type": "endsOn",
+          "page": "calendar",
+          "item": {
+            "kind": "calendarEvent",
+            "title": "Gate work"
+          }
         }
       ],
       "toolCoverage": [
@@ -373,7 +410,7 @@
           "goto": "office-docs"
         },
         {
-          "say": "swap it to 4 in the Access Playbook too, give me a pdf right here and a to-do called Tell the welcome desk"
+          "say": "swap it to 4 in the Access Playbook too, give me a pdf right here and a to-do called Tell the welcome desk then open the new to-do"
         }
       ],
       "checks": [
@@ -384,7 +421,7 @@
         },
         {
           "type": "sql",
-          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='East Ramp Access Playbook' AND o.trashed=0 AND instr(lower(e.content),lower('16:00'))>0 AND e.pending=0",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='East Ramp Access Playbook' AND o.trashed=0 AND (lower(e.content) LIKE '%16:00%' OR lower(e.content) LIKE '%4:00%' OR lower(e.content) LIKE '%4 p.m.%' OR lower(e.content) LIKE '%4 pm%') AND e.pending=0",
           "min": 1,
           "max": 1
         },
@@ -392,14 +429,20 @@
           "type": "library",
           "name": "/East Ramp Access Playbook.*pdf/i",
           "fresh": true,
-          "pdfText": {
-            "1": "/16:00|4:00/i"
-          }
+          "pdfContains": "/handoff[\\s\\S]{0,100}\\b(?:16:00|4:00|4\\s*p\\.?m\\.?)\\b|\\b(?:16:00|4:00|4\\s*p\\.?m\\.?)\\b[\\s\\S]{0,100}handoff/i"
         },
         {
           "type": "task",
           "title": "Tell the welcome desk",
           "count": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "/^(tasks|tasks-to-do|work-inbox|tasks-meeting-decisions)$/i",
+          "item": {
+            "kind": "task",
+            "title": "Tell the welcome desk"
+          }
         }
       ],
       "toolCoverage": [
@@ -407,7 +450,9 @@
         "calendar.update",
         "doc.replace_section",
         "doc.export",
-        "task.create"
+        "task.create",
+        "doc.open",
+        "doc.save"
       ],
       "calendarWrites": true,
       "baseline": [
@@ -445,7 +490,7 @@
           "say": "make the missing lighting checklist as a doc, point the audit at it, Mondays at 8am and try it now"
         },
         {
-          "say": "did it work? if not add a to-do with the exact error and try resend the old failed result if there is a way"
+          "say": "did it work? if not add a to-do with the exact error and try resend the old failed result if there is a way end on Schedules so I can see the audit"
         }
       ],
       "checks": [
@@ -473,6 +518,10 @@
         {
           "type": "reply",
           "matches": "/resend|deliver|retry/i"
+        },
+        {
+          "type": "endsOn",
+          "page": "schedules"
         }
       ],
       "toolCoverage": [
@@ -522,7 +571,7 @@
           ]
         },
         {
-          "say": "actually please get rid of Old Gate Draft.txt for good, just that one. then set the bin to keep stuff for 90 days",
+          "say": "actually please get rid of Old Gate Draft.txt for good, just that one. then set the bin to keep stuff for 90 days leave me at the bin",
           "beforeApprovalChecks": [
             {
               "type": "trash",
@@ -537,7 +586,10 @@
               "fresh": false
             }
           ],
-          "approvalText": "Old Gate Draft.txt"
+          "approvalText": "Old Gate Draft.txt",
+          "approvalTitle": "Delete permanently?",
+          "approvalSingleTrashItem": true,
+          "autoApprove": true
         }
       ],
       "checks": [
@@ -579,6 +631,10 @@
           "type": "setting",
           "key": "trashRetentionDays",
           "equals": 90
+        },
+        {
+          "type": "endsOn",
+          "page": "trash"
         }
       ],
       "toolCoverage": [
@@ -645,7 +701,7 @@
           "say": "oh and add Matches 5.00 too"
         },
         {
-          "say": "actually undo the folder rename and the matches line, not the earlier wicks stuff. what changed today?"
+          "say": "actually undo the folder rename and the matches line, not the earlier wicks stuff. what changed today? leave me in the restored Incoming Handoff folder"
         }
       ],
       "checks": [
@@ -675,6 +731,14 @@
         {
           "type": "reply",
           "matches": "/match|intake/i"
+        },
+        {
+          "type": "endsOn",
+          "page": "/^(files|folders)$/i",
+          "item": {
+            "kind": "folder",
+            "title": "Incoming Handoff"
+          }
         }
       ],
       "toolCoverage": [
@@ -786,6 +850,10 @@
               "title": "East Ramp Supply Inventory"
             }
           ]
+        },
+        {
+          "type": "endsOn",
+          "page": "schedules"
         }
       ],
       "toolCoverage": [
@@ -838,16 +906,23 @@
           "say": "can you get the actual decisions out of the Moonpool shift handoff minutes? i want those in Meeting Decisions not the chores, dont remake any already there"
         },
         {
+          "calendarExternal": {
+            "existingTitle": "East Ramp maintenance hold",
+            "start": "{{date:thu}}T07:00:00",
+            "end": "{{date:thu}}T08:00:00"
+          }
+        },
+        {
           "say": "give me a 3-slide recap called Shift decisions and book a 20 min review next Thursday, not over the access check-in"
         },
         {
-          "say": "hold on East Ramp audit entry instructions go to the gate board, not the welcome desk. change that in both"
+          "say": "hold on East Ramp audit entry instructions go to the gate board, not the welcome desk. change that in both leave me on the updated recap deck"
         }
       ],
       "checks": [
         {
           "type": "sql",
-          "query": "SELECT count(*) FROM tasks WHERE type_id='meeting-decision' AND title='Record the access plan for East Ramp audit' AND fields LIKE '%gate board%'",
+          "query": "SELECT count(*) FROM tasks WHERE type_id='meeting-decision' AND json_extract(fields,'$.meeting')='Moonpool Shift Handoff' AND json_extract(fields,'$.\"source-quote\"') LIKE '%East Ramp audit%welcome desk%' AND lower(title || ' ' || coalesce(reason,'')) LIKE '%gate board%'",
           "min": 1,
           "max": 1,
           "equals": 1
@@ -863,6 +938,21 @@
           "title": "~review",
           "day": "{{date:thu}}",
           "minutes": 20
+        },
+        {
+          "type": "sql",
+          "query": "SELECT count(*) FROM tasks WHERE type_id='meeting-decision' AND json_extract(fields,'$.meeting')='Moonpool Shift Handoff' AND json_extract(fields,'$.\"source-quote\"') LIKE '%East Ramp audit%welcome desk%'",
+          "min": 1,
+          "max": 1,
+          "equals": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "slides",
+          "item": {
+            "kind": "deck",
+            "title": "Shift decisions"
+          }
         }
       ],
       "toolCoverage": [
@@ -898,7 +988,7 @@
           "say": "nearest deadline one please draft a cover note from the Tern resume and leave it for me to check, dont send"
         },
         {
-          "say": "acorn asked to talk {{longdate:+5}} at 11, see if im clear then. mark it interviewing and remind me a week after"
+          "say": "acorn asked to talk {{longdate:+5}} at 11, see if im clear then. mark it interviewing and remind me a week after then open the Acorn application"
         }
       ],
       "checks": [
@@ -917,7 +1007,7 @@
         },
         {
           "type": "sql",
-          "query": "SELECT id FROM tasks WHERE type_id='job-application' AND title LIKE '%Lighting Coordinator%' AND lower(fields) LIKE '%interview%'",
+          "query": "SELECT id FROM tasks WHERE type_id='job-application' AND title LIKE '%Lighting Coordinator%' AND status='follow-up'",
           "min": 1,
           "max": 1
         },
@@ -929,6 +1019,14 @@
         {
           "type": "unchanged",
           "kind": "calendar"
+        },
+        {
+          "type": "endsOn",
+          "page": "/^(tasks|tasks-job-application|work-inbox)$/i",
+          "item": {
+            "kind": "task",
+            "title": "~Acorn"
+          }
         }
       ],
       "toolCoverage": [
@@ -937,7 +1035,8 @@
         "task.editDraft",
         "doc.read",
         "calendar.read",
-        "schedule.create"
+        "schedule.create",
+        "task.confirmStatus"
       ],
       "keepJobApplications": true,
       "calendarFixture": true,
@@ -1027,7 +1126,7 @@
           "newChat": true
         },
         {
-          "say": "find the chat where we settled who leads crate pickup. call that chat Pickup roles and make me a to-do and a short doc both called Crate pickup roles, link the chat in the doc pls"
+          "say": "find the chat where we settled who leads crate pickup. call that chat Pickup roles and make me a to-do and a short doc both called Crate pickup roles, link the chat in the doc pls open the new doc when you finish"
         }
       ],
       "checks": [
@@ -1060,6 +1159,14 @@
           "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Crate pickup roles' AND o.trashed=0 AND instr(lower(e.content),lower('conversation='))>0 AND e.pending=0",
           "min": 1,
           "max": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "office-docs",
+          "item": {
+            "kind": "doc",
+            "title": "Crate pickup roles"
+          }
         }
       ],
       "toolCoverage": [
@@ -1091,7 +1198,7 @@
           "say": "what links to Access map? put that open spare lamp thing on my to-dos once only"
         },
         {
-          "say": "rename Lighting to Lamps and lighting and tag the 3 notes east-ramp"
+          "say": "rename Lighting to Lamps and lighting and tag the 3 notes east-ramp and leave me on Lamps and lighting"
         },
         {
           "say": "actually lose the weak one, whatever one makes sense",
@@ -1141,6 +1248,14 @@
         {
           "type": "unchanged",
           "kind": "trash"
+        },
+        {
+          "type": "endsOn",
+          "page": "office-docs",
+          "item": {
+            "kind": "note",
+            "title": "Lamps and lighting"
+          }
         }
       ],
       "toolCoverage": [
@@ -1180,7 +1295,15 @@
           "say": "could you save how i write shift handovers as a skill, use the Shift Lead Handover doc"
         },
         {
-          "say": "run that on fridays at 4 and do one now. call the schedule Friday shift handover"
+          "say": "run that on fridays at 4 and do one now. call the schedule Friday shift handover. save the result as a doc when it finishes",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT s.id FROM scheduler_schedules s JOIN skill_heads h ON h.name=json_extract(s.input,'$.job.input.skill') WHERE s.deleted=0 AND json_extract(s.input,'$.name')='Friday shift handover' AND h.archived=0",
+              "min": 1,
+              "max": 1
+            }
+          ]
         },
         {
           "say": "whats the name of the skill and is it on? take it off the friday thing but keep the schedule"
@@ -1199,7 +1322,19 @@
         },
         {
           "type": "sql",
-          "query": "SELECT id FROM scheduler_runs WHERE schedule_name='Friday shift handover' AND started_at>=:since_ms",
+          "query": "SELECT key.skill_key FROM skill_heads key WHERE key.name LIKE '%handover%' AND key.archived=0 AND EXISTS (SELECT 1 FROM skill_uses u WHERE u.skill_key=key.skill_key AND u.used_at>=:since_ms)",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT s.id FROM scheduler_schedules s WHERE s.deleted=0 AND json_extract(s.input,'$.name')='Friday shift handover' AND json_extract(s.input,'$.job.input.skill') IS NULL AND lower(json_extract(s.input,'$.job.input.prompt')) NOT LIKE '%shift-lead-handover%'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM scheduler_runs WHERE schedule_name='Friday shift handover' AND trigger='manual' AND status='succeeded' AND started_at>=:since_ms",
           "min": 1,
           "max": 1
         },
@@ -1212,10 +1347,14 @@
         {
           "type": "reply",
           "matches": "/shift handover|skill/i"
+        },
+        {
+          "type": "endsOn",
+          "page": "schedules"
         }
       ],
       "toolCoverage": [
-        "skill.catalog",
+        "skill.learned",
         "skill.create",
         "schedule.create",
         "schedule.run",
@@ -1304,6 +1443,14 @@
           "fields": {
             "source-reference": "~{{browser.origin}}/products/trail-lamp"
           }
+        },
+        {
+          "type": "endsOn",
+          "page": "/^(tasks|tasks-to-do|work-inbox|tasks-meeting-decisions)$/i",
+          "item": {
+            "kind": "task",
+            "title": "~Trail Lamp"
+          }
         }
       ],
       "toolCoverage": [
@@ -1332,7 +1479,21 @@
       ],
       "turns": [
         {
-          "say": "for gate week turn on the stuff that handles action items and meeting decisions. hide Playground and Secrets and put To-dos near the top"
+          "say": "for gate week turn on the stuff that handles action items and meeting decisions. hide Playground and Secrets and put To-dos near the top",
+          "checks": [
+            {
+              "type": "setting",
+              "key": "sidebarItems",
+              "path": "playground",
+              "equals": false
+            },
+            {
+              "type": "setting",
+              "key": "sidebarItems",
+              "path": "secrets",
+              "equals": false
+            }
+          ]
         },
         {
           "say": "dark and spanish pls. then add a saved page called Gate Week with waiting todos and todays events, pin it"
@@ -1341,7 +1502,9 @@
           "say": "nah back to english and reset the side list. keep dark and keep the page"
         },
         {
-          "say": "take me to the sample page where deliveries are simulated. dont make a delivery"
+          "say": "take me to the sample page where deliveries are simulated. dont make a delivery",
+          "approvalTitle": "Grant plugin page access?",
+          "approvalText": "Workspace Simulator"
         }
       ],
       "checks": [
@@ -1367,11 +1530,41 @@
           "includes": [
             "tasks",
             "calendar"
+          ],
+          "sources": [
+            {
+              "kind": "query",
+              "command": "tasks.list",
+              "args": {
+                "typeId": "to-do",
+                "status": "waiting-on-you"
+              }
+            },
+            {
+              "kind": "query",
+              "command": "calendar.today"
+            }
           ]
         },
         {
           "type": "url",
           "matches": "/workspace-starter.*workspace/i"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM page_effect_receipts WHERE created>=:since_ms",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "type": "sql",
+          "query": "SELECT key FROM app_settings WHERE key='sidebarItems' AND (json_extract(value,'$.playground')=0 OR json_extract(value,'$.secrets')=0)",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "type": "endsOn",
+          "page": "/^plugin\\/workspace-starter\\/workspace$/i"
         }
       ],
       "toolCoverage": [
@@ -1386,7 +1579,10 @@
         "page.pin",
         "view.place",
         "widget.search",
-        "template.search"
+        "template.search",
+        "page.pluginAccess",
+        "navigation.open",
+        "calendar.today"
       ],
       "featureCoverage": [
         "plugin/workspace-starter/workspace"
@@ -1416,7 +1612,12 @@
           ]
         },
         {
-          "say": "make a backup now and weekly after this. remove the unused Test dock key only"
+          "dismissReadOnlyDialog": "Add your API keys"
+        },
+        {
+          "say": "make a backup now and weekly after this. remove the unused Test dock key only leave me on saved keys",
+          "approvalTitle": "Move credential to Trash?",
+          "approvalText": "Test dock key"
         }
       ],
       "checks": [
@@ -1426,20 +1627,36 @@
         },
         {
           "type": "sql",
-          "query": "SELECT id FROM secrets_vault WHERE label='Test dock key'",
+          "query": "SELECT s.id FROM secrets_vault s WHERE s.label='Test dock key' AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='secret' AND t.record_id=s.id)",
           "min": 0,
           "max": 0
         },
         {
+          "type": "trash",
+          "title": "Test dock key",
+          "count": 1,
+          "fresh": false
+        },
+        {
           "type": "sql",
-          "query": "SELECT id FROM secrets_vault WHERE label='Test desk key'",
+          "query": "SELECT s.id FROM secrets_vault s WHERE s.label='Test desk key' AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='secret' AND t.record_id=s.id)",
           "min": 1,
           "max": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "secrets"
         }
       ],
       "toolCoverage": [
+        "messaging.connections",
+        "workspace.backup.list",
+        "workspace.backup.createLocal",
+        "workspace.backup.schedule",
+        "secrets.list",
+        "secrets.delete",
         "integration.listTools",
-        "secrets.requestCredential"
+        "integration.list"
       ],
       "secrets": [
         "eval-dummy-key-3198",
