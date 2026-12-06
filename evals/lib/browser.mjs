@@ -1,5 +1,5 @@
 // Launches Playwright's bundled Chromium (never Google Chrome.app, never channel: 'chrome').
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
@@ -33,10 +33,27 @@ export function bundledChromium() {
   throw new Error('No Playwright bundled Chromium found. Run `npx playwright-core install chromium` once.');
 }
 
-export async function launchBrowser({ headless = true, log = () => {} }) {
-  const executablePath = bundledChromium();
+export function isolatedChromium() {
+  const executable = realpathSync(bundledChromium());
+  if (!/(?:\/chromium-\d+\/|\/Google Chrome for Testing\.app\/|\/Chromium\.app\/)/u.test(executable) ||
+      /\/Google Chrome\.app\//u.test(executable)) {
+    throw new Error('AINSEP requires Playwright’s bundled Chrome for Testing or Chromium.');
+  }
+  return executable;
+}
+
+export async function launchBrowser({ headless = true, log = () => {}, isolatedHome }) {
+  const executablePath = isolatedHome ? isolatedChromium() : bundledChromium();
   if (/Google Chrome\.app/.test(executablePath)) throw new Error('Refusing to drive Google Chrome.app.');
-  const server = await chromium.launchServer({ executablePath, headless, args: ['--no-first-run', '--no-default-browser-check'] });
+  const server = await chromium.launchServer({ executablePath, headless,
+    ...(isolatedHome && { env: { PATH: '/usr/bin:/bin', HOME: isolatedHome, XDG_CONFIG_HOME: isolatedHome,
+      ...(process.env.DISPLAY && { DISPLAY: process.env.DISPLAY }), ...(process.env.XAUTHORITY && { XAUTHORITY: process.env.XAUTHORITY }) } }),
+    args: ['--no-first-run', '--no-default-browser-check', ...(isolatedHome ? [
+      '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1',
+      '--disable-quic', '--disable-sync', '--disable-component-update', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+      '--password-store=basic', '--use-mock-keychain',
+    ] : [])],
+  });
   const pid = server.process().pid;
   log(`Chromium PID ${pid} (${executablePath})`);
   const browser = await chromium.connect(server.wsEndpoint());

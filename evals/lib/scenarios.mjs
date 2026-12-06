@@ -57,6 +57,29 @@ export const demoRoutes = {
 
 const DEFAULTS = { surface: 'dock', engines: ['claude', 'codex'], autoApprove: true, maxFailedTools: 0, budget: { claude: 90, codex: 270 }, tier: 'core' };
 
+const fixturePath = (value) => /^\/[a-z0-9/.-]*$/u.test(value ?? '') && !value.startsWith('//');
+
+function validateAinsep(c, where) {
+  if (!fixturePath(c.ainsepStart) || c.browserFixture || c.computerFixture || c.feedFixture || c.demo ||
+      c.microphoneFixture || c.transcriptionFixture || c.autoApprove !== false) {
+    throw new Error(`${where}: AINSEP requires its own isolated browser fixture with no implicit approvals.`);
+  }
+  const checks = [...c.checks, ...c.turns.flatMap((step) => step.checks ?? [])];
+  if (!checks.some(({ type }) => type.startsWith('ainsep') || type === 'browserRecord')) {
+    throw new Error(`${where}: AINSEP cases need objective fixture evidence.`);
+  }
+  for (const step of c.turns) {
+    const { share, shareNext, advanceAinsep, handoffContinue, ainsepApproval, secret, autoApprove, duringApproval } = step;
+    if ([share, shareNext, advanceAinsep, handoffContinue].some((route) => route !== undefined && !fixturePath(route)) ||
+        [share, shareNext, handoffContinue].includes('/private') || secret || autoApprove !== undefined || duringApproval ||
+        (ainsepApproval && (!['confirm', 'cancel'].includes(ainsepApproval.decision) || !ainsepApproval.includes?.length ||
+          (!ainsepApproval.calendar && (!ainsepApproval.url?.startsWith('{{browser.origin}}') || !fixturePath(ainsepApproval.url.slice('{{browser.origin}}'.length)))) ||
+          (ainsepApproval.calendar && !c.calendarFixture)))) {
+      throw new Error(`${where}: unsafe or malformed AINSEP turn.`);
+    }
+  }
+}
+
 function validate({ file, c }) {
   const where = `${file} ${c.id ?? '(no id)'}`;
   if (!/^[a-z0-9-]+$/.test(c.id ?? '')) throw new Error(`${where}: id must be kebab-case.`);
@@ -76,6 +99,10 @@ function validate({ file, c }) {
   if (c.openDemo && (!c.demo || !Object.hasOwn(demoRoutes, c.openDemo.type) || !c.openDemo.name?.trim())) {
     throw new Error(`${where}: openDemo needs a demo profile, a supported item type and a title.`);
   }
+  if (c.suite === 'ainsep') validateAinsep(c, where);
+  else if (c.suite !== undefined || c.ainsepStart || c.turns.some((step) => step.ainsepApproval)) {
+    throw new Error(`${where}: AINSEP configuration needs the explicit AINSEP suite.`);
+  }
   for (const engine of c.engines) {
     if (!Number.isFinite(c.budget[engine]) || c.budget[engine] <= 0) throw new Error(`${where}: invalid ${engine} budget.`);
   }
@@ -88,7 +115,7 @@ export async function loadScenarios({ dir }) {
   for (const file of files) {
     const doc = JSON.parse(await readFile(path.join(dir, file), 'utf8'));
     for (const raw of doc.cases ?? []) {
-      const c = { ...DEFAULTS, page: doc.page, route: doc.route, demo: doc.demo, holdout: doc.holdout, tier: doc.tier ?? DEFAULTS.tier, ...raw, budget: { ...DEFAULTS.budget, ...doc.budget, ...raw.budget }, file };
+      const c = { ...DEFAULTS, page: doc.page, route: doc.route, demo: doc.demo, holdout: doc.holdout, suite: doc.suite, autoApprove: doc.suite === 'ainsep' ? false : DEFAULTS.autoApprove, tier: doc.tier ?? DEFAULTS.tier, ...raw, budget: { ...DEFAULTS.budget, ...doc.budget, ...raw.budget }, file };
       validate({ file, c });
       if (ids.has(c.id)) throw new Error(`Duplicate case id ${c.id}.`);
       ids.add(c.id);

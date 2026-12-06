@@ -34,9 +34,10 @@ function parseScore(text) {
   try { return JSON.parse(last[0]); } catch { return { score: Number(last[1]), reason: '' }; }
 }
 
-export async function judge({ check, replies, shot, engine = 'claude', log = () => {} }) {
+export async function judge({ check, replies, shot, engine = 'claude', log = () => {}, textOnly = false }) {
   const reply = replies.at(-1) ?? '';
-  const useShot = check.screenshot ? shot : undefined;
+  if (textOnly && engine !== 'claude') throw new Error('AINSEP wording is graded only by the isolated, tool-free Claude judge.');
+  const useShot = !textOnly && check.screenshot ? shot : undefined;
   const text = prompt({ check, reply, shot: useShot });
   const cwd = await mkdtemp(path.join(os.tmpdir(), 'difm-judge-'));
   try {
@@ -49,8 +50,8 @@ export async function judge({ check, replies, shot, engine = 'claude', log = () 
       r.out = await readFile(outFile, 'utf8').catch(() => r.out);
     } else {
       // No browser, MCP servers or user settings: the judge only reads the screenshot.
-      const args = ['-p', text, '--output-format', 'text', '--max-turns', '4', '--allowedTools', 'Read',
-        '--tools', 'Read', '--no-chrome', '--strict-mcp-config', '--setting-sources', '',
+      const args = ['-p', text, '--output-format', 'text', '--max-turns', '4', ...(!textOnly ? ['--allowedTools', 'Read'] : []),
+        '--tools', textOnly ? '' : 'Read', '--no-chrome', '--strict-mcp-config', '--setting-sources', '',
         '--model', process.env.DIFM_EVALS_JUDGE_MODEL || 'sonnet'];
       if (useShot) args.push('--add-dir', path.dirname(useShot));
       r = await run({ cmd: 'claude', args, cwd, timeoutMs: 240_000 });

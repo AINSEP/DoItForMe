@@ -40,3 +40,14 @@ The main Chat page has its own composer. Its dock case starts from another page 
 | Custom | Job Applications | `tasks-job-application` | coverage-tasks-job-application-dock | coverage-tasks-job-application-main | `--section tasks-job-application` |
 | Custom | Meeting Decisions | `tasks-meeting-decision` | coverage-tasks-meeting-decision-dock | coverage-tasks-meeting-decision-main | `--section tasks-meeting-decision` |
 | Settings | Chrome extension connection | `settings?tab=action-modes` | browser-read, browser-form, browser-wizard, browser-cross-app, browser-injection, browser-login | browser-search, browser-delay, cross-denied-send, cross-browser-research | `--section browser` |
+
+## Opt-in AINSEP in Chrome
+
+49 cases on the real AINSEP extension and companion, separate from the existing DIFM Chrome Tab coverage above. Quick is a subset of core. Holdouts do not run in core or stress. See [run instructions and limits](../ainsep-evals-2026-12-06.md).
+
+| Tier | Cases | Scenario file |
+| --- | ---: | --- |
+| Quick | 7 | [ainsep.json](../../evals/scenarios/ainsep.json) |
+| Core | 25 | [ainsep.json](../../evals/scenarios/ainsep.json) |
+| Stress | 16 | [ainsep-stress.json](../../evals/scenarios/ainsep-stress.json) |
+| Holdout | 8 | [ainsep-holdout.json](../../evals/scenarios/ainsep-holdout.json) |

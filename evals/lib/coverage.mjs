@@ -65,6 +65,15 @@ export async function writeCoverage({ repo, cases }) {
     errors.push('Browser coverage needs eight Codex cases across dock and main Chat plus the browser settings journey.');
   }
   rows.push(`| Settings | Chrome extension connection | \`settings?tab=action-modes\` | ${browserDock.join(', ') || 'Missing'} | ${browserMain.join(', ') || 'Missing'} | ${browserJourney ? '\`--section browser\`' : 'Missing'} |`);
+  const ainsep = cases.filter((c) => c.suite === 'ainsep' && !c.skip);
+  const ainsepCore = ainsep.filter((c) => c.tier === 'core' && !c.holdout);
+  const ainsepStress = ainsep.filter((c) => c.tier === 'stress' && !c.holdout);
+  const ainsepHoldouts = ainsep.filter((c) => c.holdout);
+  const ainsepQuick = ainsepCore.filter((c) => c.quick);
+  if (ainsep.length < 30 || !ainsepCore.length || !ainsepStress.length || !ainsepHoldouts.length ||
+      !ainsepQuick.length || !ainsep.some((c) => c.surface === 'main') || !ainsep.some((c) => c.surface === 'dock')) {
+    errors.push('AINSEP coverage needs at least 30 cases across quick, core, stress, holdout, main and dock.');
+  }
   const workflows = cases.filter((c) => c.workflow && !c.skip);
   const held = workflows.filter((c) => c.holdout);
   if (workflows.length < 20 || held.length * 5 !== workflows.length) errors.push('Require at least 20 workflows with exactly 20% held out.');
@@ -78,6 +87,13 @@ export async function writeCoverage({ repo, cases }) {
     'The main Chat page has its own composer. Its dock case starts from another page and opens main Chat. Dashboard is the pinned workspace overview on this base.', '',
     `${nav.length} sidebar entries, ${workflows.length} multi-turn workflows, and ${held.length} held-out workflows. A row records registered coverage. Runtime assertions are reported by the eval and journey commands.`, '',
     '| Group | Page | Route | Dock AI | Main chat AI | UI journey |', '| --- | --- | --- | --- | --- | --- |', ...rows, '',
+    '## Opt-in AINSEP in Chrome', '',
+    `${ainsep.length} cases on the real AINSEP extension and companion, separate from the existing DIFM Chrome Tab coverage above. Quick is a subset of core. Holdouts do not run in core or stress. See [run instructions and limits](../ainsep-evals-2026-12-06.md).`, '',
+    '| Tier | Cases | Scenario file |', '| --- | ---: | --- |',
+    `| Quick | ${ainsepQuick.length} | [ainsep.json](../../evals/scenarios/ainsep.json) |`,
+    `| Core | ${ainsepCore.length} | [ainsep.json](../../evals/scenarios/ainsep.json) |`,
+    `| Stress | ${ainsepStress.length} | [ainsep-stress.json](../../evals/scenarios/ainsep-stress.json) |`,
+    `| Holdout | ${ainsepHoldouts.length} | [ainsep-holdout.json](../../evals/scenarios/ainsep-holdout.json) |`, '',
     ...(errors.length ? ['## Missing coverage', '', ...errors.map((error) => '- ' + error), ''] : [])];
   const markdown = lines.join('\n');
   const dir = path.join(repo, 'development', 'evals');

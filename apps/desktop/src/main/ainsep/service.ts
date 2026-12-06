@@ -7,6 +7,23 @@ import { bindMcpConnection } from '../external-mcp-connection.ts';
 import { ainsepStatusInput, ainsepStatusOutput, type AinsepStatus } from '../../contracts/ainsep-browser.ts';
 
 export type AinsepLaunch = { command: string; args: [string, 'mcp'] };
+type EvalAinsep = AinsepLaunch & { bridgeVersion: number; origin: string; calendar: boolean };
+export type EvalBrowser = { origin?: string; ainsep?: EvalAinsep };
+// The isolated browser eval can operate on synthetic app records, not on
+// general integrations, credentials, native apps, or alternate web tools.
+const fixtureCommands = new Set([
+  'action.reviewBrowser', 'browser.ainsep_status', 'chat.pendingApproval', 'get_page_context',
+  'library.search', 'library.get', 'library.text', 'files.search', 'files.open', 'files.read',
+  'note.list', 'note.get', 'note.create', 'note.update', 'note.append',
+  'doc.list', 'doc.create', 'doc.open', 'doc.read', 'doc.insert', 'doc.save',
+  'sheet.list', 'sheet.create', 'sheet.open', 'sheet.read_range', 'sheet.set_range', 'sheet.add_rows',
+  'task.list', 'task.types', 'task.get', 'task.create',
+]);
+const fixtureCalendarCommands = new Set(['calendar.context', 'calendar.range', 'calendar.read', 'calendar.create']);
+export function allowFixtureCommand(fixture: EvalAinsep, id: string) {
+  return fixtureCommands.has(id) || (fixture.calendar && fixtureCalendarCommands.has(id));
+}
+
 type Companion = {
   readCompanion: () => Promise<{ installed: boolean; bridgeVersion: number | null; launch?: AinsepLaunch }>;
   installUrl: string;
@@ -40,7 +57,7 @@ async function liveBrowsers(connect: ReturnType<typeof bindMcpConnection>, launc
   }
 }
 
-export function bindAinsep({ packages, registry, appVersion, disabled = false }: { packages: PluginPackages; registry: DesktopRegistry; appVersion: string; disabled?: boolean }) {
+export function bindAinsep({ packages, registry, appVersion, disabled = false, fixture }: { packages: PluginPackages; registry: DesktopRegistry; appVersion: string; disabled?: boolean; fixture?: EvalAinsep }) {
   const root = path.join(packages.bundledDir, id);
   const moduleUrl = (file: string) => pathToFileURL(path.join(root, file)).href;
   const companion = () => import(moduleUrl('companion.mjs')) as Promise<Companion>;
@@ -51,10 +68,13 @@ export function bindAinsep({ packages, registry, appVersion, disabled = false }:
     return plugin?.bundled === true && plugin.enabled;
   };
   const connect = bindMcpConnection({ appVersion });
+  // A fixture never resolves the normal companion discovery file, even on failure.
+  const discovery = async () => fixture ? { installed: true, bridgeVersion: fixture.bridgeVersion,
+    launch: { command: fixture.command, args: fixture.args } } : (await companion()).readCompanion();
   const status = async (signal?: AbortSignal): Promise<AinsepStatus> => {
     if (disabled) return { installed: false, enabled: false, bridgeVersion: null, compatible: false, browsers: null, installUrl: 'https://github.com/AINSEP/ainsep-in-browsers' };
-    const { readCompanion, installUrl, minimumBridge } = await companion();
-    const { installed, bridgeVersion, launch } = await readCompanion();
+    const { installUrl, minimumBridge } = await companion();
+    const { installed, bridgeVersion, launch } = await discovery();
     const active = enabled();
     return { installed, enabled: active, bridgeVersion, compatible: bridgeVersion !== null && bridgeVersion >= minimumBridge,
       browsers: active && launch ? await liveBrowsers(connect, launch, signal).catch(() => null) : null, installUrl };
@@ -64,7 +84,7 @@ export function bindAinsep({ packages, registry, appVersion, disabled = false }:
     description: 'Check AINSEP installation, bridge compatibility and live connected browsers in Settings. Returns the Chrome and Firefox installation guide URL. An empty browser list means none are connected. A null list means live connections could not be checked.',
     apply: (_input, caller) => status(caller.signal),
   }));
-  return { status, runConfig, launch: async () => enabled() ? (await (await companion()).readCompanion()).launch : undefined };
+  return { status, runConfig, launch: async () => enabled() ? (await discovery()).launch : undefined };
 }
 
 export type Ainsep = ReturnType<typeof bindAinsep>;

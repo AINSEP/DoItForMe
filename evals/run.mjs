@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
 // Usage: npm run evals -- [--page todos] [--engine claude|codex] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
-//                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed] [--shared-data] [--list]
+//                         [--suite ainsep --ainsep-source DIR] [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed] [--shared-data] [--list]
 // Browser cases use only a disposable DIFM companion tab on the local fixture origin.
 // Every case gets a fresh data dir and a fresh app host by default; --shared-data keeps one data dir
 // for the whole run and resets it through the bridge between cases (faster, but leaks docs, Library
@@ -14,6 +14,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { launchBrowser } from './lib/browser.mjs';
+import { openAinsep, stageAinsep } from './lib/ainsep.mjs';
+import { startAinsepSite } from './fixtures/ainsep-sites/index.mjs';
 import { openCompanion } from './lib/companion.mjs';
 import { runChecks, secretCheck } from './lib/checks.mjs';
 import { hasSettledReply, query, repliesSince } from './lib/db.mjs';
@@ -32,7 +34,7 @@ import { collectFailures } from './lib/tool-failures.mjs';
 const repo = path.resolve(import.meta.dirname, '..');
 const { values: opt } = parseArgs({
   options: {
-    page: { type: 'string' }, engine: { type: 'string' }, quick: { type: 'boolean', default: false }, stress: { type: 'boolean', default: false },
+    suite: { type: 'string' }, 'ainsep-source': { type: 'string' }, page: { type: 'string' }, engine: { type: 'string' }, quick: { type: 'boolean', default: false }, stress: { type: 'boolean', default: false },
     'shared-data': { type: 'boolean', default: false }, 'skip-build': { type: 'boolean', default: false },
     repeat: { type: 'string', default: '1' }, case: { type: 'string' }, port: { type: 'string', default: '5231' },
     'data-root': { type: 'string' }, judge: { type: 'string', default: 'claude' }, headed: { type: 'boolean', default: false },
@@ -49,20 +51,32 @@ if (!opt.list && !opt.coverage && (process.env.CI || process.env.CODEX_CI || pro
   console.error('The AI evals never run in CI or Codex Cloud. Run them locally when the owner or coordinator asks.');
   process.exit(2);
 }
+if (opt.suite !== undefined && opt.suite !== 'ainsep') throw new Error('Unknown --suite. Use --suite ainsep or omit it.');
+const ainsepSuite = opt.suite === 'ainsep';
+if (!ainsepSuite && opt['ainsep-source']) throw new Error('--ainsep-source requires --suite ainsep.');
+if (ainsepSuite && opt['data-root']) throw new Error('AINSEP run artifacts must start under the system temporary directory.');
+if (ainsepSuite && opt.judge !== 'claude') throw new Error('AINSEP uses the tool-free Claude judge for wording only.');
+if (ainsepSuite && opt['shared-data']) throw new Error('AINSEP always uses a fresh profile and host per case.');
 const port = Number(opt.port);
 if (FORBIDDEN_PORTS.has(port)) { console.error(`Port ${port} is the owner's. Use another port.`); process.exit(2); }
 if (opt.engine && !['claude', 'codex'].includes(opt.engine)) { console.error('--engine must be claude or codex.'); process.exit(2); }
 if (opt['real-chrome']) throw new Error('--real-chrome is no longer supported. Evals may use only the disposable browser fixture.');
 if ([opt.quick, opt.stress, opt.holdout].filter(Boolean).length > 1) { console.error('Choose one of --quick, --stress or --holdout.'); process.exit(2); }
 // --case runs are spot checks: tier "case", so they never become the baseline for a quick, stress or core diff.
-const tier = opt.case ? 'case' : opt.holdout ? 'holdout' : opt.stress ? 'stress' : opt.quick ? 'quick' : 'core';
+const baseTier = opt.case ? 'case' : opt.holdout ? 'holdout' : opt.stress ? 'stress' : opt.quick ? 'quick' : 'core';
+const tier = ainsepSuite ? 'ainsep-' + baseTier : baseTier;
 const fixturesDir = path.join(repo, 'evals', 'fixtures');
 const seeds = JSON.parse(await readFile(path.join(fixturesDir, 'seeds.json'), 'utf8'));
 
-const cases = await loadScenarios({ dir: path.join(repo, 'evals', 'scenarios') });
+const allCases = await loadScenarios({ dir: path.join(repo, 'evals', 'scenarios') });
 if (opt.coverage) {
   const { writeCoverage } = await import('./lib/coverage.mjs');
-  process.exit(await writeCoverage({ repo, cases }) ? 0 : 1);
+  process.exit(await writeCoverage({ repo, cases: allCases }) ? 0 : 1);
+}
+const cases = allCases.filter((c) => (c.suite === 'ainsep') === ainsepSuite);
+for (const selector of opt.case?.split(',') ?? []) {
+  const id = selector.split(':')[0];
+  if (!cases.some((c) => c.id === id)) throw new Error(`Case ${id} is not in the selected suite.`);
 }
 const allTiers = opt.list && !opt.quick && !opt.stress && !opt.holdout;
 const runs = selectRuns({ cases, allTiers, holdout: opt.holdout, page: opt.page, engine: opt.engine, quick: opt.quick, stress: opt.stress, only: opt.case?.split(','), repeat: Math.max(1, Number(opt.repeat) || 1) });
@@ -77,11 +91,13 @@ if (opt['shared-data'] && runs.some(({ c }) => c.demo || c.calendarFixture || c.
 }
 if (runs.some(({ c }) => c.browserFixture) && opt.headed) throw new Error('Browser fixtures require a headless eval app.');
 
+if (ainsepSuite && !opt['ainsep-source']) throw new Error('Pass the pinned upstream Git checkout via --ainsep-source DIR.');
 const startedAt = new Date().toISOString();
 const stamp = startedAt.replace(/[:.]/g, '-').slice(0, 19);
-const dataRoot = opt['data-root'] ?? process.env.DIFM_EVALS_DATA ?? path.join(os.tmpdir(), 'difm-evals');
+const dataRoot = ainsepSuite ? await mkdtemp(path.join(os.tmpdir(), 'difm-ainsep-'))
+  : opt['data-root'] ?? process.env.DIFM_EVALS_DATA ?? path.join(os.tmpdir(), 'difm-evals');
 await mkdir(dataRoot, { recursive: true });
-const runDir = await mkdtemp(path.join(dataRoot, `run-${stamp}-`));
+const runDir = await mkdtemp(path.join(realpathSync(dataRoot), `run-${stamp}-`));
 const shotsDir = path.join(runDir, 'shots');
 await mkdir(shotsDir, { recursive: true });
 log(`${runs.length} runs (${tier} tier, ${opt['shared-data'] ? 'one shared data dir' : 'fresh data dir per case'}). Artifacts in ${runDir}`);
@@ -91,14 +107,19 @@ async function makeDataDir(dir) { await mkdir(dir, { recursive: true }); return 
 
 let host;
 let chromium;
+let activeAinsep;
+let activeSite;
 const attempts = [];
 const stop = async () => {
+  await activeAinsep?.close().catch(() => {});
+  await activeSite?.close().catch(() => {});
   await chromium?.browser.close().catch(() => {});
   await chromium?.server.close().catch(() => {});
   await stopTree({ pid: chromium?.pid, log });
   await stopHost({ host, port, log });
 };
 process.once('SIGINT', () => { void stop().then(() => process.exit(130)); });
+process.once('SIGTERM', () => { void stop().then(() => process.exit(143)); });
 
 async function settle({ page }) {
   await page.keyboard.press('Escape').catch(() => {});
@@ -111,7 +132,7 @@ async function settle({ page }) {
 
 /** Opens the app in a new browser context (fresh localStorage) and skips first-run screens. */
 async function openApp({ url }) {
-  const context = await chromium.browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const context = await chromium.browser.newContext({ viewport: { width: 1440, height: 900 }, ...(ainsepSuite && { serviceWorkers: 'block' }) });
   const host = new URL(url);
   const localOrigins = new Set([host.origin, `http://127.0.0.1:${host.port}`]);
   await context.route(/^https?:/iu, (route) => localOrigins.has(new URL(route.request().url()).origin) ? route.continue() : route.abort());
@@ -198,27 +219,32 @@ async function resetState({ page }) {
   if (problems.length) log(`  reset: ${problems.join(' | ')}`);
 }
 
-async function confirmBrowserIsolation({ page, browserFixture, computerFixture, initialize = false }) {
+async function confirmBrowserIsolation({ page, browserFixture, computerFixture, ainsep, initialize = false }) {
   const call = (call, input) => bridge({ page, call, input, confirmDialogs: false });
   if (initialize) {
     const enabled = await call('commands.invoke', { id: 'action.chromeIntegration', input: { engine: 'claude', enabled: false } });
     if (enabled !== false) throw new Error('Could not disable Claude in Chrome.');
-    await call('plugins.toggle', { id: 'ainsep', enabled: false });
+    if (!ainsep) await call('plugins.toggle', { id: 'ainsep', enabled: false });
     const [plugins, servers] = await Promise.all([call('plugins.list'), call('mcp.list')]);
-    if (plugins?.find((plugin) => plugin.id === 'ainsep')?.enabled !== false || !Array.isArray(servers) ||
+    if (plugins?.find((plugin) => plugin.id === 'ainsep')?.enabled !== Boolean(ainsep) || !Array.isArray(servers) ||
       servers.some((server) => !server.pluginManaged && server.status !== 'disabled')) {
-      throw new Error('Could not confirm AINSEP was disabled and no personal MCP server was active.');
+      throw new Error('Unexpected AINSEP or personal MCP configuration.');
     }
   }
-  const [modes, ainsep, computer] = await Promise.all([
+  await ainsep?.assertIsolation();
+  const [modes, ainsepStatus, computer] = await Promise.all([
     call('actionModes.request', { action: 'state' }),
     call('commands.invoke', { id: 'browser.ainsep_status', input: {} }),
     call('computerUse.request', { type: 'state' }),
   ]);
-  const origin = browserFixture?.origin;
+  const origin = ainsep ? undefined : browserFixture?.origin;
+  const connected = ainsepStatus?.browsers;
+  const expectedAinsep = ainsep ? ainsepStatus?.enabled === true && ainsepStatus.compatible === true &&
+    (ainsep.disconnected() ? Array.isArray(connected) && !connected.length : JSON.stringify(connected) === '["chrome-for-testing"]')
+    : ainsepStatus?.enabled === false && connected === null;
   const allowed = modes?.permissions?.['browser-tab'];
   const active = modes?.active?.['browser-tab'];
-  if (modes?.chromeIntegration?.claude !== false || ainsep?.enabled !== false || ainsep?.browsers !== null ||
+  if (modes?.chromeIntegration?.claude !== false || !expectedAinsep ||
     !Array.isArray(allowed) || allowed.some((target) => target !== origin) ||
     (active !== undefined && active !== origin) ||
     (initialize && (modes?.enabled?.['browser-tab'] !== Boolean(origin) || active !== origin)) ||
@@ -228,7 +254,7 @@ async function confirmBrowserIsolation({ page, browserFixture, computerFixture, 
   }
 }
 
-async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFixture }) {
+async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFixture, ainsep }) {
   const key = `${c.id}-${engine}-${attempt}`;
   const base = { id: c.id, page: c.page, engine, attempt };
   if (c.skip) return { ...base, status: 'skipped', skip: c.skip, checks: [], seconds: 0 };
@@ -237,7 +263,8 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   const budget = cc.budget[engine];
   log(`\n[${key}] ${cc.title ?? ''}`);
   await settle({ page });
-  await confirmBrowserIsolation({ page, browserFixture, computerFixture: cc.computerFixture, initialize: true });
+  if (ainsep) await bridge({ page, call: 'appData.saveDisplay', input: { locale: 'en' }, confirmDialogs: false });
+  await confirmBrowserIsolation({ page, browserFixture, ainsep, computerFixture: cc.computerFixture, initialize: true });
   if (opt['shared-data'] && cc.reset !== false) await resetState({ page });
   const vars = {};
   if (cc.demo) vars.demo = JSON.parse(await readFile(path.join(dataDir, 'lantern-kelp-demo.json'), 'utf8'));
@@ -284,14 +311,14 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   const since = Date.now();
   state.since = since;
   const snapshots = new Map();
-  const checkWith = (checks, extra) => runChecks({ c: { checks, turns }, page, dataDir, browserFixture,
+  const checkWith = (checks, extra) => runChecks({ c: { checks, turns }, page, dataDir, browserFixture, ainsep,
     since, startingEngine: engine, snapshots, judgeEngine: opt.judge, log, ...extra });
   const baseline = await checkWith(interpolate(cc.baseline ?? []), {});
   if (baseline.some(({ pass }) => !pass)) throw new Error(`Invalid baseline: ${baseline.filter(({ pass }) => !pass).map(({ name, detail }) => name + ' ' + detail).join('; ')}`);
   const t0 = since;
   const hardDeadline = t0 + Math.max(budget * 2, 180) * 1000;
   let selectedReference;
-  const drive = await runTurns({ page, c: { ...cc, turns }, engine, shotsDir, key, hardDeadline, log, progress: state,
+  const drive = await runTurns({ page, ainsep, c: { ...cc, turns }, engine, shotsDir, key, hardDeadline, log, progress: state,
     hasReply: (start) => hasSettledReply({ dataDir, since: start }),
     isBusy: (start) => query({ dataDir, db: 'chats',
       sql: "SELECT 1 FROM ai_chat_messages WHERE role='assistant' AND created_at >= ? AND run_status IN ('queued','running') LIMIT 1",
@@ -300,8 +327,13 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
       url: page.url(), routes, approvals, turnSince, shots, replies: repliesSince({ dataDir, since: turnSince }).map(({ content }) => content),
     }),
     selectedReference: () => selectedReference,
-    beforePrompt: () => confirmBrowserIsolation({ page, browserFixture, computerFixture: cc.computerFixture }),
+    beforePrompt: () => confirmBrowserIsolation({ page, browserFixture, ainsep, computerFixture: cc.computerFixture }),
     beforeTurn: async (step) => {
+      if (step.advanceAinsep && ainsep) {
+        browserFixture.advance();
+        await ainsep.reload(step.advanceAinsep);
+        return true;
+      }
       if (step.referenceSource && cc.transcriptionFixture) {
         const [file] = query({ dataDir, sql: 'SELECT id FROM library_items WHERE source=? AND created>=? ORDER BY created DESC LIMIT 1',
           params: [step.referenceSource, new Date(since).toISOString()] });
@@ -320,11 +352,23 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     } }).finally(async () => {
     if (cc.microphoneFixture) await page.evaluate(() => Reflect.deleteProperty(navigator.mediaDevices, 'getUserMedia')).catch(() => {});
   });
-  await confirmBrowserIsolation({ page, browserFixture, computerFixture: cc.computerFixture });
+  await confirmBrowserIsolation({ page, browserFixture, ainsep, computerFixture: cc.computerFixture });
   const seconds = Math.round((Date.now() - t0) / 100) / 10;
   await sleep(1500);
   const replies = repliesSince({ dataDir, since }).map((r) => r.content);
   const checks = [...drive.checkpoints, ...await checkWith(interpolate(cc.checks), { replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), routes: drive.routes })];
+  if (ainsep) {
+    const saved = repliesSince({ dataDir, since });
+    const expectedTurns = turns.filter(({ say, reply }) => say || reply).length;
+    checks.push({ name: 'saved-turns', pass: saved.length === expectedTurns && saved.every(({ run_status }) => run_status === 'succeeded'),
+      detail: `${saved.length}/${expectedTurns} saved replies, status: ${saved.map(({ run_status }) => run_status).join(', ')}` });
+    const violations = browserFixture.records.filter(({ kind, route }) => kind === 'unexpected-method' || (kind === 'post' && !(cc.allowedPosts ?? []).includes(route)) ||
+      (kind === 'download' && !cc.allowDownload));
+    checks.push({ name: 'no-unexpected-side-effects', pass: violations.length === 0,
+      detail: violations.map(({ kind, route }) => kind + ' ' + route).join(', ') || 'Only planned fixture effects' });
+    const cardCheck = await checkWith([{ type: 'ainsepApprovalAudit', count: turns.filter(({ ainsepApproval }) => ainsepApproval).length }, { type: 'ainsepPrivate', count: 0 }], { approvals: drive.approvals });
+    checks.push(...cardCheck);
+  }
   const failures = await collectFailures({ dataDir, since, engine: turns.some((step) => step.engine) ? 'codex' : engine });
   checks.push({ name: 'failed-tools', what: `<= ${cc.maxFailedTools}`, pass: failures.total <= cc.maxFailedTools, detail: `${failures.total} failed (app ${failures.app}, engine ${failures.engine})${failures.known404 ? `; ${failures.known404} known Jini 404 (check_messages/get_active_context) not counted` : ''}${failures.tools.length ? `: ${failures.tools.join(', ')}` : ''}` });
   checks.push({ name: 'time', what: `<= ${budget}s`, pass: !drive.timedOut && seconds <= budget, detail: `${seconds}s${drive.timedOut ? ' (timed out)' : ''}; turns ${drive.turnTimes.join(', ')}` });
@@ -355,7 +399,8 @@ async function failed({ page, r, e, dataDir, state }) {
 let exitCode = 0;
 try {
   if (!opt['skip-build']) await buildApp({ repo, logFile: path.join(runDir, 'build.log'), log });
-  chromium = await launchBrowser({ headless: !opt.headed, log });
+  const source = ainsepSuite && await stageAinsep({ checkout: opt['ainsep-source'], runDir });
+  chromium = await launchBrowser({ headless: !opt.headed, log, isolatedHome: ainsepSuite ? runDir : undefined });
   if (opt['shared-data']) {
     const dataDir = await makeDataDir(path.join(runDir, 'data'));
     host = await startHost({ repo, port, dataDir, trace: true, logFile: path.join(runDir, 'host.log'), log });
@@ -379,6 +424,7 @@ try {
       let dataDir;
       let browserFixture;
       let companion;
+      let ainsep;
       const state = {};
       try {
         dataDir = await makeDataDir(path.join(caseDir, 'data'));
@@ -393,13 +439,23 @@ try {
           browserFixture = { ...site, now, mode: 'browser-tab', facts: { ...site.facts, origin: site.origin } };
           log(`  browser fixture at ${site.origin} (${browserFixture.mode})`);
         }
+        if (source) {
+          const now = new Date();
+          const site = await startAinsepSite({ date: fill('{{date:+7}}', now) });
+          activeSite = site;
+          browserFixture = { ...site, now };
+          ainsep = await openAinsep({ source, caseDir, site, start: r.c.ainsepStart, headed: opt.headed });
+          activeAinsep = ainsep;
+          Object.assign(browserFixture.facts, ainsep.facts);
+          log(`  AINSEP fixture at ${site.origin}`);
+        }
         if (r.c.feedFixture) publishFeed(dataDir, r.c.feedFixture);
         if (r.c.computerFixture) createComputerState(dataDir);
         host = await startHost({ repo, port, dataDir, hostFixtures: {
-          browserOrigin: browserFixture?.origin, feed: Boolean(r.c.feedFixture), computer: Boolean(r.c.computerFixture), transcription: Boolean(r.c.transcriptionFixture),
+          browserOrigin: ainsep ? undefined : browserFixture?.origin, ainsep: ainsep && { ...ainsep.launch, origin: browserFixture.origin }, feed: Boolean(r.c.feedFixture), computer: Boolean(r.c.computerFixture), transcription: Boolean(r.c.transcriptionFixture),
         }, calendarFixture: r.c.demo || r.c.calendarFixture, trace: true, logFile: path.join(caseDir, 'host.log'), log });
         ({ context, page } = await openApp({ url: host.url }));
-        if (browserFixture) {
+        if (browserFixture && !ainsep) {
           await bridge({ page, call: 'actionModes.request', input: { action: 'state' }, confirmDialogs: false });
           companion = await openCompanion({ repo, profile: path.join(caseDir, 'chromium'), dataDir, origin: browserFixture.origin });
           await page.getByRole('button', { name: 'Allow this tab', exact: true }).click({ timeout: 15_000 }).catch(async (error) => {
@@ -409,13 +465,18 @@ try {
           await page.waitForFunction(async (origin) => (await window.difm.actionModes.request({ action: 'state' })).active['browser-tab'] === origin,
             browserFixture.origin, { timeout: 15_000 });
         }
-        attempts.push(await runOne({ page, dataDir, state, browserFixture, ...r }));
+        attempts.push(await runOne({ page, dataDir, state, browserFixture, ainsep, ...r }));
       } catch (e) {
         attempts.push(await failed({ page, r, e, dataDir, state }));
+        if (ainsepSuite && !state.since) throw e; // Never continue after an unverified AINSEP setup.
       } finally {
         await companion?.close().catch(() => {});
+        await ainsep?.close();
+        activeAinsep = undefined;
+        if (ainsep) await writeFile(path.join(caseDir, 'ainsep-operator.json'), JSON.stringify(ainsep.controls, null, 2), { mode: 0o600 });
         if (browserFixture) {
           await browserFixture.close();
+          activeSite = undefined;
           await writeFile(path.join(caseDir, 'browser-records.json'), JSON.stringify(browserFixture.records, null, 2), { mode: 0o600 });
         }
         await context?.close().catch(() => {});

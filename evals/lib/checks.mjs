@@ -3,6 +3,7 @@ import { readFakeCalendar } from '../fixtures/fake-calendar.mjs';
 // approvals and time. A case passes when every check passes.
 import { query } from './db.mjs';
 import { stateChecks } from './state-checks.mjs';
+import { ainsepChecks } from './ainsep-checks.mjs';
 import { judge } from './judge.mjs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -35,6 +36,7 @@ const describe = (check) => Object.entries(check).filter(([k]) => k !== 'type').
 
 const OUTCOME = {
   ...stateChecks(textMatch),
+  ...ainsepChecks,
   browserRecord({ browserFixture, check }) {
     if (!browserFixture) throw new Error('A browser fixture is required.');
     const { records } = browserFixture;
@@ -210,7 +212,7 @@ const OUTCOME = {
   sql({ dataDir, check, since, turnSince }) {
     // :since_ms, :since_s and :since_iso stand for the moment the case's first prompt went out.
     const text = check.query.replaceAll(':turn_since_ms', String(turnSince)).replaceAll(':since_ms', String(since)).replaceAll(':since_s', String(Math.floor(since / 1000))).replaceAll(':since_iso', `'${new Date(since).toISOString()}'`);
-    const rows = query({ dataDir, db: check.db ?? 'app', sql: text });
+    const rows = query({ dataDir, db: check.db ?? 'app', sql: text, params: check.params ?? [] });
     const first = rows[0] ? Object.values(rows[0])[0] : undefined;
     let pass = true;
     if (check.min !== undefined) pass &&= rows.length >= check.min;
@@ -274,13 +276,13 @@ function engineSwitchCheck({ dataDir, since, startingEngine, turns, check }) {
   return { pass, detail: `Expected ${expected.join(' → ')}; recorded ${recorded.join(' → ') || 'none'} across ${conversations.size} conversation(s)` };
 }
 
-export async function runChecks({ c, page, dataDir, since, replies = [], shots = [], approvals = [], url, judgeEngine, log, routes = [], browserFixture, snapshots = new Map(), turnSince = since, startingEngine }) {
+export async function runChecks({ c, page, dataDir, since, replies = [], shots = [], approvals = [], url, judgeEngine, log, routes = [], browserFixture, ainsep, snapshots = new Map(), turnSince = since, startingEngine }) {
   const results = [];
   for (const check of c.checks) {
     const name = `${check.type}${check.name ? `:${check.name}` : ''}`;
     try {
       let r;
-      if (OUTCOME[check.type]) r = await OUTCOME[check.type]({ dataDir, check, since, replies, browserFixture, snapshots, turnSince });
+      if (OUTCOME[check.type]) r = await OUTCOME[check.type]({ dataDir, check, since, replies, browserFixture, ainsep, approvals, snapshots, turnSince });
       else if (check.type === 'computerActive') {
         const active = await page.evaluate(async () => (await window.difm.computerUse.request({ type: 'state' })).active);
         r = { pass: active === check.active, detail: `Computer session active: ${active}` };
@@ -311,7 +313,7 @@ export async function runChecks({ c, page, dataDir, since, replies = [], shots =
       else if (check.type === 'approvals') {
         const n = approvals.filter((a) => check.kind ? a.kind === check.kind : a.kind !== 'password').length;
         r = { pass: n >= (check.min ?? 1) && n <= (check.max ?? Infinity), detail: `${n} approval prompt(s): ${approvals.map((a) => a.button ?? a.kind).join(', ') || 'none'}` };
-      } else if (check.type === 'judge') r = await judge({ check, replies, shot: shots.at(-1), engine: check.engine ?? judgeEngine, log });
+      } else if (check.type === 'judge') r = await judge({ check, replies, shot: shots.at(-1), engine: check.engine ?? judgeEngine, log, textOnly: Boolean(ainsep) });
       else throw new Error(`Unknown check type ${check.type}`);
       results.push({ name, what: describe(check), ...r });
     } catch (e) {
