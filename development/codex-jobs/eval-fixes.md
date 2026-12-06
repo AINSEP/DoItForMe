@@ -1,0 +1,20 @@
+# Job: fix the app bugs and test faults found by the Dec 5 hard-eval triage
+
+Cloud job. Base main. Read `development/eval-triage-2026-12-05.md` (the per-case table, ranked app bugs, test fixes). Do NOT run evals, journeys or test suites; run `npm run gates` and a browser-mode hand-check (see AGENTS.md).
+
+## App bugs (fix all)
+1. Validation errors hide the bad key name: `Unrecognized key: "id"` matches the labeled-secret redaction pattern and becomes `[REDACTED:labeled_secret]`. Fix so the model sees which field was wrong and what is expected (`query` on files.search, `key` on files.read, `reference` on library.get). Make files.read's need for files.open clear, or remove the need.
+2. `apps/desktop/.../desktop-agent-turn-policy.ts:248` omits `mcp__jini__execute_readonly_delegated_tool` and `search_tools` from the Claude allowlist, so the model cannot discover commands such as `deck.move_slide`, `deck.remove_slide`, `deck.rename`. Allow them (read-only) and check the first-call `tab.navigate` refusal in the denied-send case.
+3. Cancelling an approval card must not surface to the model as an HTTP 500.
+4. Add guidance so the model uses `computer.*` to look inside a fake or real window before saying it cannot find something.
+5. Any item from `development/codex-jobs/program-2026-12-05.md` section A, items 2, 3, 4, 6 that the triage confirms and that is not already on main. Registry command plus parity entry for anything new (IRON RULE).
+
+## Test fixes (evals/, fix all)
+- `drive.mjs`: after turn 1 the chat can move from page view to dock, so the `data-view=page` locator vanishes (engine-handoff). Find the chat in either view.
+- release-watch: wait for the approval card controls to render before deciding there is no decision control.
+- ask-before-trash, computer-clarify: accept asking in chat as well as an approval card, but still fail if the item was trashed or clipboard read before consent.
+- act-from-context: accept the time in title, due-time field or reason.
+- deck-rebuild: relax the slide-1 title and Pilot Workspace folder expectations; keep the stable-ID order check.
+
+## Output
+Report `development/eval-fixes-2026-12-05.md` (what changed, gates result, hand-check). Push your branch and open a PR.
