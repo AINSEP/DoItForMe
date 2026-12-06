@@ -1,5 +1,6 @@
 import { approvalChannels } from '../../contracts/chat-approval.ts';
 import { openBrowserLink } from '../external-link.ts';
+import { openExternalSafe } from '../../contracts/external-link.ts';
 import { calendarChanged, calendarChannel } from '../../features/calendar/contracts/index.ts';
 import { agentSelectionChanged, taskOpenChannel } from '../../features/tasks-run/contracts/index.ts';
 import { LIBRARY_CHANNELS } from '../../contracts/library.ts';
@@ -85,7 +86,7 @@ function buildChatBridge({ call, subscribe, token }: BrowserTransport & { token:
       references: (input) => call({ channel: chatFileChannels.references, input }),
       saveReferences: (input) => call({ channel: chatFileChannels.saveReferences, input }),
     },
-    openPublicLink: async ({ url }) => openBrowserLink(url),
+    openPublicLink: (input) => openExternalSafe(input?.url, openBrowserLink),
   };
 }
 

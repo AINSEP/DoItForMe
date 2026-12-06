@@ -2,17 +2,14 @@ import { z } from 'zod';
 import { documentReference, embeddedTitle, spreadsheetReference } from './embedded-editors.ts';
 import { collectionReference, collectionSnapshot } from './records.ts';
 import { contributionId, uiVersion, widgetAction } from './plugin-ui.ts';
+import { externalLink } from './external-link.ts';
 
 export const viewLabel = z.string().trim().min(1).max(120);
 export const viewKey = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/u);
 export const jsonRecord = z.record(z.string(), z.json());
 export const publicViewLink = z.url({ protocol: /^https?$/u }).max(2048)
-  .refine((value) => {
-    if (!URL.canParse(value)) return false;
-    const url = new URL(value);
-    return !url.username && !url.password;
-  });
-const httpsLink = publicViewLink.refine((value) => URL.canParse(value) && new URL(value).protocol === 'https:');
+  .refine((value) => Boolean(externalLink(value)), 'Choose a valid HTTP or HTTPS link without credentials.');
+const httpsLink = publicViewLink.refine((value) => externalLink(value)?.protocol === 'https:');
 const body = z.string().max(12_000);
 const shortText = z.string().max(500);
 const calendarDay = z.iso.date();

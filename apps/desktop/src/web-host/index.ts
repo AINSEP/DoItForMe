@@ -5,6 +5,8 @@ import type { Server } from 'node:http';
 import path from 'node:path';
 import open from 'open';
 import { CHAT_CHANNELS } from '../contracts/bridge.ts';
+import { browserDevAddress } from '../contracts/browser-dev-port.ts';
+import { openExternalSafe } from '../contracts/external-link.ts';
 import { startServices } from '../main/local-services.ts';
 import { claimProfile, ProfileInUse } from '../main/profile-lease.ts';
 import { masterKeyEnv } from '../main/secrets.ts';
@@ -98,12 +100,12 @@ function handleShutdown({ close }: Awaited<ReturnType<typeof startWebHost>>) {
 }
 
 function openBrowser({ url, env }: { url: string; env: NodeJS.ProcessEnv }, { launch = open } = {}) {
-  if (env['DIFM_DEV_OPEN'] !== '0') void launch(url).catch(() => console.warn('[difm] Open the printed URL in your browser.'));
+  if (env['DIFM_DEV_OPEN'] !== '0') void openExternalSafe(url, launch).catch(() => console.warn('[difm] Open the printed URL in your browser.'));
 }
 
 export async function runBrowserHost({ env, appRoot, ...overrides }: HostOverrides & { env: NodeJS.ProcessEnv; appRoot: string }) {
-  const port = Number(env['DIFM_DEV_PORT'] ?? 5176);
-  const origin = new URL(`http://localhost:${port}/`);
+  const { port, url } = browserDevAddress(env['DIFM_DEV_PORT']);
+  const origin = new URL(url);
   const { productName, version } = JSON.parse(readFileSync(path.join(appRoot, 'package.json'), 'utf8')) as { productName: string; version: string };
   const userData = resolveWebUserData({ appName: productName, env, platform: process.platform });
   delete process.env[masterKeyEnv];
@@ -117,10 +119,12 @@ export async function runBrowserHost({ env, appRoot, ...overrides }: HostOverrid
     console.info(`DIFM browser listening at ${origin.href} (PID ${process.pid})`);
     if (!overrides.evalBrowser) openBrowser({ url: origin.href, env });
   } catch (error) {
-    if (error instanceof ProfileInUse && error.record.app === 'Browser' && error.record.port > 0) {
-      const url = `http://localhost:${error.record.port}/`;
-      console.info(`DIFM browser already running at ${url} (PID ${error.record.pid}) with ${userData}`);
-      openBrowser({ url, env });
+    if (error instanceof ProfileInUse) {
+      if (error.record.app !== 'Browser' || error.record.port !== port) {
+        throw new Error('This data folder is already in use. Close the other DIFM instance or set a different DIFM_USER_DATA_DIR.');
+      }
+      console.info(`DIFM browser already running at ${url} (PID ${error.record.pid})`);
+      if (!overrides.evalBrowser) openBrowser({ url, env });
     } else if ((error as NodeJS.ErrnoException).code === 'EADDRINUSE') {
       console.info(`DIFM already running at ${origin.href}`);
     } else throw error;

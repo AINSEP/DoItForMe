@@ -1,4 +1,5 @@
 import { approvalChannels, chatApprovalHref } from '../contracts/chat-approval.ts';
+import { openExternalSafe } from '../contracts/external-link.ts';
 import { createChatApprovalCards, type ChatApprovalCards } from './chat-approval-cards.ts';
 import { registerPageControls } from './commands/page-controls.ts';
 import { bindPageEntities } from './commands/page-entities.ts';
@@ -288,12 +289,9 @@ function wireDesktopNotifications({ db, messaging, assertSender, registry, t, ..
 function registerChatLink({ ipcMain, shell, assertSender }: Pick<ServicePorts, 'ipcMain' | 'shell'> & {
   assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
-  ipcMain.handle(chatFileChannels.openPublicLink, async (event, input: { url?: unknown } | null) => {
+  ipcMain.handle(chatFileChannels.openPublicLink, (event, input: { url?: unknown } | null) => {
     assertSender({ event });
-    if (typeof input?.url !== 'string' || input.url.length > 2048 || !URL.canParse(input.url)) throw new Error('Invalid link.');
-    const url = new URL(input.url);
-    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('Invalid link.');
-    await shell.openExternal(url.href);
+    return openExternalSafe(input?.url, (href) => shell.openExternal(href));
   });
 }
 
@@ -591,7 +589,7 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   const { db, file, tasks, packages, mcp, secrets, fastApi, pluginRefs, scoped, trash } = integrations;
   const { userData, word, window, ipcMain, sender, publishChange } = ports;
   const { dialog } = integrations;
-  registerSkillAccess({ registry, packages, workDir: path.join(userData, 'chat-work') });
+  registerSkillAccess({ registry, packages, userData, workDir: path.join(userData, 'chat-work') });
   const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets, pluginRefs }, scoped, router: integrations.modes.router };
   const postWrite = wirePostWrite({ db, registry, packages, call: mcp.callPlugin });
   const { readyRuntime, inventory } = wireAgentRuntime({ ...ports, values, fastApi });

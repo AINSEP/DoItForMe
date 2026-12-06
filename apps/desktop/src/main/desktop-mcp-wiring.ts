@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { BrowserWindow, Dialog, Shell } from 'electron';
+import { openExternalSafe } from '../contracts/external-link.ts';
 import { bindDesktopMcpVault } from './desktop-vault-wiring.ts';
 import type { ConnectionSecrets } from './external-mcp-credentials.ts';
 import { bindMcpConnection } from './external-mcp-connection.ts';
@@ -40,7 +41,7 @@ export function bindDesktopMcp({ db, userData, appVersion, packages, dialog, win
     plugin.bundled ? plugin.mcpServers.flatMap(({ config, oauth }) => config?.transport === 'http' && oauth
       ? [{ ...oauth, endpoint: config.url, pluginId: plugin.id }] : []) : []);
   const vault = bindDesktopMcpVault({ db, userData, env });
-  const openBrowser = ({ url }: { url: string }) => shell.openExternal(url);
+  const openBrowser = ({ url }: { url: string }) => openExternalSafe(url, (href) => shell.openExternal(href));
   const confirm = bindMcpConfirmation({ dialog, window, approve, t });
   const resolveClientField: Parameters<typeof bindMcpOAuth>[0]['resolveClientField'] = async (input) => {
     const id = pluginRefs.get(input);

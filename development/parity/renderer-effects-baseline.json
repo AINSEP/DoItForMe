@@ -277,9 +277,6 @@
   "pages/schedules/SchedulesPage.tsx": {
     "bridge.request/*": 1
   },
-  "pages/sheets/SheetEditor.tsx": {
-    "bridge.request/save": 1
-  },
   "pages/skills/SkillDialogs.tsx": {
     "bridge.request/*": 2
   },

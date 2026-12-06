@@ -4,6 +4,7 @@ import type { embeddedCommand } from '../../contracts/embedded-editors.ts';
 import type { IpcMain, IpcMainInvokeEvent, Shell } from 'electron';
 import { z } from 'zod';
 import { recordValues } from '../../contracts/records.ts';
+import { openExternalSafe } from '../../contracts/external-link.ts';
 import type { bindPageBundles } from './page-bundles.ts';
 import type { RecordsService } from '../records/store.ts';
 import { publicViewLink, viewAction } from '../../contracts/view-catalog.ts';
@@ -56,7 +57,7 @@ async function runViewAction({ store, shell, records, effects }: Ports, input: A
   }
   if (action.command === 'link.open') {
     const { url } = z.strictObject({ url: publicViewLink }).parse(args);
-    await shell.openExternal(new URL(url).href);
+    await openExternalSafe(url, (href) => shell.openExternal(href));
   } else if (action.command === 'record.create') {
     const { collection, ...values } = args;
     records.write(z.uuid().parse(collection), { operation: 'create', values: recordValues.parse(Object.fromEntries(Object.entries(values).filter(([, value]) => value !== ''))) });

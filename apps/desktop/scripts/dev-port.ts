@@ -2,15 +2,16 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { browserDevAddress } from '../src/contracts/browser-dev-port.ts';
 
 export type DevMode = 'web' | 'desktop';
 export const desktopViteMarker = '/__difm_desktop_renderer';
 
 export function devAddress({ mode, env }: { mode: DevMode; env: NodeJS.ProcessEnv }) {
-  const port = Number(env[mode === 'desktop' ? 'DIFM_DESKTOP_DEV_PORT' : 'DIFM_DEV_PORT'] ?? (mode === 'desktop' ? 5178 : 5176));
+  if (mode === 'web') return browserDevAddress(env['DIFM_DEV_PORT']);
+  const port = Number(env['DIFM_DESKTOP_DEV_PORT'] ?? 5178);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Choose a DIFM development port from 1 to 65535.');
-  const host = mode === 'desktop' ? '127.0.0.1' : 'localhost';
-  return { port, url: `http://${host}:${port}/` };
+  return { port, url: `http://127.0.0.1:${port}/` };
 }
 
 export async function portInUse({ port, url }: { port: number; url: string }) {

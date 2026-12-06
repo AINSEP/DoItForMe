@@ -7,6 +7,7 @@ import path from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, Notification, powerMonitor, protocol, shell, utilityProcess, type Event } from 'electron';
 import { applyDockIcon } from '@jini-ai/desktop-host/electron/windows';
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
+import { openExternalSafe } from '../contracts/external-link.ts';
 import { phoneRunFromLink, phoneRunHash } from '../contracts/phone-runs.ts';
 import { pathToFileURL } from 'node:url';
 import { startServices } from './local-services.ts';
@@ -29,6 +30,8 @@ const isTrustedFrame = ({ frameUrl }: { frameUrl: string }): boolean => isTruste
 let mainWindow: BrowserWindow | undefined;
 let desktopServicesReady = false;
 let pendingPhoneRun: string | undefined;
+
+const openWithShell = (url: string) => shell.openExternal(url);
 
 function showPhoneRun() {
   const window = mainWindow;
@@ -55,7 +58,7 @@ function openMainWindow(): void {
   if (mainWindow) return;
   mainWindow = createMainWindow({
     BrowserWindow, preloadPath: path.join(distDir, 'preload', 'preload.cjs'), target,
-    icon: process.platform === 'darwin' ? undefined : devIcon, openExternal: (url) => shell.openExternal(url),
+    icon: process.platform === 'darwin' ? undefined : devIcon, openExternal: openWithShell,
   });
   mainWindow.webContents.on('did-finish-load', showPhoneRun);
   mainWindow.once('closed', () => { mainWindow = undefined; });
@@ -115,6 +118,13 @@ function configureDesktopProfile(): boolean {
   return true;
 }
 
+function notificationSettingsAction() {
+  if (process.platform === 'win32') return () => shell.openExternal('ms-settings:notifications');
+  if (process.platform !== 'darwin') return;
+  const bundleId = process.execPath.includes(path.sep + '.dev-app' + path.sep) ? 'ai.doitforme.dev' : app.isPackaged ? 'ai.difm.desktop' : 'com.github.Electron';
+  return () => shell.openExternal('x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=' + encodeURIComponent(bundleId));
+}
+
 registerLibraryScheme({ protocol });
 // Resolve the existing profile before changing the development display name.
 const standardProfile = configureDesktopProfile();
@@ -153,10 +163,7 @@ if (!app.requestSingleInstanceLock()) {
       env, runtimeEnv: process.env, platform: process.platform, ipcMain, protocol, dialog, systemLocale: () => app.getLocale(), shell, word: utilityProcess,
       window: () => mainWindow, computerControls: nativeComputerControls(() => mainWindow), sender: { ownContents: () => mainWindow?.webContents, isTrustedFrame },
       notification: { native: { Notification, platform: process.platform, development: !app.isPackaged,
-        openPost: (url) => shell.openExternal(url),
-        openSettings: process.platform === 'darwin' ? () => shell.openExternal('x-apple.systempreferences:com.apple.Notifications-Settings.extension?id='
-          + encodeURIComponent(process.execPath.includes(path.sep + '.dev-app' + path.sep) ? 'ai.doitforme.dev' : app.isPackaged ? 'ai.difm.desktop' : 'com.github.Electron'))
-          : process.platform === 'win32' ? () => shell.openExternal('ms-settings:notifications') : undefined,
+        openPost: (url) => openExternalSafe(url, openWithShell), openSettings: notificationSettingsAction(),
         setWindowsAppId: ({ id }) => app.setAppUserModelId(id) } },
       focus: focusExistingWindow, background: background.attach, publishChange, publishInventory, fetch, logger: console,
       schedulePower: ({ suspend, resume }) => {

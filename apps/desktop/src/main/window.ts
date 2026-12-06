@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { installAppWindowNavigationPolicy, installGuestWindowOpenPolicy, installRendererNavigationPolicy } from '@jini-ai/desktop-host/electron/navigation-policy';
-import { externalLink } from '../contracts/external-link.ts';
+import { externalLink, openExternalSafe } from '../contracts/external-link.ts';
 /** @file Creates the single DIFM window with a locked-down renderer. */
 import type { BrowserWindow as BrowserWindowInstance, BrowserWindowConstructorOptions } from 'electron';
 import type { RendererTarget } from './renderer-target.ts';
@@ -27,7 +27,7 @@ function guardContents({ window, target, openExternal, log }: Pick<MainWindowPor
     const url = externalLink(raw);
     if (!url) return;
     console.info('[difm] Opening browser link', url.origin);
-    void openExternal(url.href).catch(() => log.error('[difm] Could not open browser link', url.origin));
+    void openExternalSafe(raw, openExternal).catch(() => log.error('[difm] Could not open browser link', url.origin));
   };
   if (target.kind === 'url') installAppWindowNavigationPolicy({ contents, appOrigin: target.url, openExternal: handOff });
   else installRendererNavigationPolicy({ contents, rendererFileUrl: pathToFileURL(target.file).href, openExternal: handOff });

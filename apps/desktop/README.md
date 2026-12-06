@@ -8,7 +8,7 @@ Needs Node 22.18 or newer (tests and scripts use Node's built-in TypeScript supp
 
 ```
 npm install
-npm run dev        # Node host + Vite at http://localhost:5176/
+DIFM_DEV_PORT=5247 npm run dev # Node host + Vite at http://localhost:5247/
 npm run desktop    # Electron + Vite hot reload on port 5178
 cd apps/desktop    # for the remaining app-specific commands
 npm start          # build, then run the built app
@@ -19,7 +19,7 @@ npm run build      # dist/main, dist/preload, dist/renderer
 npm run package    # installer via electron-builder (dmg on macOS, NSIS on Windows)
 ```
 
-Browser mode listens on IPv4 loopback and opens the default browser once. Set `DIFM_DEV_PORT` to choose another port or `DIFM_DEV_OPEN=0` to print the URL without opening it. Set `DIFM_DESKTOP_DEV_PORT` to override the Electron renderer port. Reload the browser tab after changing renderer code.
+Browser mode requires `DIFM_DEV_PORT` in both `npm run dev` and direct web-host launches. Choose a free decimal port from 1 to 65535. There is no default. The host listens on IPv4 loopback and is reached at `http://localhost:<port>/`. Set `DIFM_DEV_OPEN=0` to print the URL without opening it. In PowerShell, set `$env:DIFM_DEV_PORT = '5247'` before running `npm run dev`. Electron uses port 5178 by default and can be configured separately with `DIFM_DESKTOP_DEV_PORT`. Reload the browser tab after changing renderer code.
 
 Both modes default to the Electron user-data folder for **Do It For Me**. The profile lease allows one database owner per directory. Give one mode a different `DIFM_USER_DATA_DIR` to run both together. Browser file imports use the browser picker, exports use browser downloads, and system notifications use browser permission. To request that permission, save the notification preferences in Settings.
 
