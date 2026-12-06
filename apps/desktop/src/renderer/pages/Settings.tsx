@@ -1,21 +1,16 @@
 import { agentControl } from '../page-publication.ts';
 import { ActionModeSettings } from './action-modes/ActionModeSettings.tsx';
-import { fastApiId, fastApiLabel } from '../../contracts/fast-api.ts';
-import { invoke, readBridge } from '../bridge.ts';
 import type { TrashBridge } from '../../contracts/trash.ts';
 import { TrashSettings } from './Trash.tsx';
-import { useEffect, useState } from 'react';
-import type { GeminiToolState, GeminiToolStatus } from '../../contracts/gemini-tools.ts';
+import { useState } from 'react';
 import { useT } from '@jini-ai/ui';
-import { useFormats } from '../i18n/index.ts';
 import { locales } from '../i18n/locales.ts';
-import type { DesktopAgentSummary } from '../../contracts/bridge.ts';
 import type { MessagingBridge } from '../../contracts/messaging.ts';
 import { MessagingSettings } from './messaging/MessagingSettings.tsx';
 import type { NotificationsBridge } from '../../contracts/notifications.ts';
 import { NotificationSettings } from './notifications/NotificationSettings.tsx';
 import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
-import { Glyph, IconButton } from '../components/ShellChrome.tsx';
+import { Glyph } from '../components/ShellChrome.tsx';
 import { themeChoices, themeModes } from '../components/ThemePicker.tsx';
 import { interfaceFont, type InterfaceFont } from '../../contracts/app-data.ts';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
@@ -27,6 +22,7 @@ import type { AudioState } from '../audio/use-audio-settings.ts';
 import { EmptyState } from './PageLayout.tsx';
 import type { BackupBridge } from '../../contracts/workspace-backup.ts';
 import { WorkspaceSettings } from './workspace/WorkspaceSettings.tsx';
+import { AgentSettings } from './AgentSettings.tsx';
 import './settings.css';
 
 export interface SettingsProps extends ReturnType<typeof useInterfacePreferences> {
@@ -44,115 +40,6 @@ export interface SettingsProps extends ReturnType<typeof useInterfacePreferences
 }
 
 type AgentInventory = ReturnType<typeof useAgentInventory>;
-type AgentSettingsProps = Pick<SettingsProps, 'inventory' | 'canScan'>;
-
-function AgentCard({ agent }: { agent: DesktopAgentSummary }) {
-  const t = useT();
-  return (
-    <article className="jini-agent-card difm-cli-card">
-      <span className="jini-agent-card-icon" aria-hidden="true">{agent.name[0]}</span>
-      <div className="jini-agent-card-body">
-        <span className="jini-agent-card-name">
-          <strong className="jini-agent-card-title">{agent.name}</strong>
-        </span>
-        {agent.version && <span className="jini-agent-card-meta">{agent.version}</span>}
-        {!agent.supportsTools && <span className="jini-agent-card-meta">{t('No tools')}</span>}
-      </div>
-    </article>
-  );
-}
-
-function geminiToolsDescription(t: ReturnType<typeof useT>, failed: boolean, state?: GeminiToolState) {
-  if (failed) return t('Gemini tools were not connected.');
-  switch (state) {
-    case 'ready': return t('Gemini tools are connected');
-    case 'conflict': return t('Disable other Antigravity MCP servers and hooks to connect Gemini tools.');
-    case 'permissions': return t('Set Antigravity to Request Review and remove automatic command grants.');
-    case 'unreadable': return t('Could not read Antigravity tool settings.');
-    case 'setup-required': return t('One-time setup for the Antigravity CLI.');
-    default: return t('Checking Gemini tool setup…');
-  }
-}
-
-function GeminiToolsSettings() {
-  const t = useT();
-  const [status, setStatus] = useState<GeminiToolStatus>();
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let active = true;
-    const refresh = () => void invoke('agent.geminiToolsStatus', {}).then((next) => {
-      if (active) setStatus(next);
-    }).catch(() => { if (active) setFailed(true); });
-    refresh();
-    window.addEventListener('focus', refresh);
-    return () => { active = false; window.removeEventListener('focus', refresh); };
-  }, []);
-  const setup = async () => {
-    setBusy(true);
-    setFailed(false);
-    try { setStatus(await invoke('agent.setupGeminiTools', {})); }
-    catch { setFailed(true); }
-    finally { setBusy(false); }
-  };
-  const ready = status?.state === 'ready';
-  const label = ready ? t('Gemini tools are connected') : t('Let Gemini use Do It For Me tools');
-  const description = geminiToolsDescription(t, failed, status?.state);
-  return <div className="jini-section-head difm-gemini-tools">
-    <div><h3>{t('Gemini app tools')}</h3><p role="status">{description}</p></div>
-    <IconButton icon={ready ? 'check-line' : 'link'} label={label}
-      disabled={busy || !status?.canSetup || status.state !== 'setup-required'} onClick={() => void setup()} />
-  </div>;
-}
-
-function CliInventory({ inventory: { agents: engines, loading, error, rescan }, canScan }: AgentSettingsProps) {
-  const { t, number } = useFormats();
-  const agents = engines.filter(({ id }) => id !== fastApiId);
-  const notice = error ?? (!loading && agents.length === 0 ? t('No local agent CLIs detected.') : null);
-  return (
-    <div className="jini-settings-section difm-cli-inventory">
-      <div className="jini-section-head">
-        <div><h3>{t('Your CLIs ({count})', { count: number(agents.length) })}</h3><p>{t('Local agents available for your prompts.')}</p></div>
-        <button className="difm-button" type="button" onClick={rescan} disabled={loading || !canScan}>
-          <Glyph name="refresh-line" /> {t('Rescan PATH')}
-        </button>
-      </div>
-      <p className="difm-cli-scope">{t('Detected on this computer.')}</p>
-      {loading && <p role="status">{t('Scanning for local CLIs…')}</p>}
-      {notice && <p role="status" className="difm-settings-note">{t(notice)}</p>}
-      <div className="jini-agent-grid">{agents.map((agent) => <AgentCard key={agent.id} agent={agent} />)}</div>
-      {agents.some(({ id }) => id === 'antigravity') && <GeminiToolsSettings />}
-    </div>
-  );
-}
-
-function ApiEngineSettings({ inventory }: Pick<AgentSettingsProps, 'inventory'>) {
-  const t = useT();
-  const api = readBridge({ win: window })?.apiKeys;
-  const models = inventory.agents.find(({ id }) => id === fastApiId)?.models ?? [];
-  return <div className="jini-settings-section difm-cli-inventory">
-    <div className="jini-section-head">
-      <div><h3>{fastApiLabel}</h3><p>{models.length ? t('Available in the assistant and schedule engine pickers.') : t('Save a provider key to enable the fast engine.')}</p></div>
-      {api && <button className="difm-button" type="button" onClick={() => void api.open().catch(() => {})}>{t('API keys')}</button>}
-    </div>
-    {models.length > 0 && <ul>{models.map(({ id, label }) => <li key={id}>{label}</li>)}</ul>}
-    {api && <a href="#/secrets">{t('Manage saved keys in Secrets')}</a>}
-  </div>;
-}
-
-function AgentSettings(props: AgentSettingsProps) {
-  const t = useT();
-  const [local, setLocal] = useState(true);
-  return (
-    <div>
-      <div className="jini-seg-control" role="group" aria-label={t('Execution mode')}>
-        <button type="button" className={`jini-seg-btn${local ? ' active' : ''}`} aria-pressed={local} onClick={() => setLocal(true)}>{t('Local CLI')}</button>
-        <button type="button" className={`jini-seg-btn${local ? '' : ' active'}`} aria-pressed={!local} onClick={() => setLocal(false)}>{t('BYOK')}</button>
-      </div>
-      {local ? <CliInventory {...props} /> : <ApiEngineSettings inventory={props.inventory} />}
-    </div>
-  );
-}
 
 function SettingsEmpty({ title, hint }: { title: string; hint?: string }) {
   return <div className="difm-card difm-settings-empty"><EmptyState title={title} {...(hint ? { hint } : {})} /></div>;

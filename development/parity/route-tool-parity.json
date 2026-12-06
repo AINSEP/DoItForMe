@@ -530,6 +530,18 @@
         "agent.setupGeminiTools"
       ]
     },
+    "ipc difm:commands:invoke/ui.open_keys": {
+      "tools": [
+        "ui.open_keys"
+      ],
+      "note": "Open the private API keys dialog. Only the owner can enter the value."
+    },
+    "ipc difm:commands:invoke/workspace.setup.engines": {
+      "tools": [
+        "workspace.setup.engines"
+      ],
+      "note": "Read installation and sign-in state for each local CLI. The command omits absolute paths from assistant results."
+    },
     "ipc difm:commands:invoke/assistant.close": {
       "tools": [
         "assistant.close"
@@ -1788,9 +1800,10 @@
       "note": "First-run setup wizard state."
     },
     "ipc difm:setup:engines": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SETUP-ENGINES",
-      "note": "First-run setup checks local engines."
+      "tools": [
+        "workspace.setup.engines"
+      ],
+      "note": "Settings and first-run setup share the same local engine status check."
     },
     "ipc difm:setup:read": {
       "reason": "gap",
@@ -2483,7 +2496,15 @@
     "route /chat": {
       "tools": [
         "get_page_context",
+        "assistant.open",
+        "assistant.close",
+        "navigation.open",
+        "chat.create",
+        "chat.list",
+        "chat.rename",
         "chat.search",
+        "settings.get",
+        "settings.set",
         "tab.snapshot",
         "tab.navigate",
         "tab.click",
@@ -2497,7 +2518,7 @@
         "action.route",
         "action.reviewBrowser"
       ],
-      "note": "Browser commands use the same tool names and require an eligible local chat and target approval."
+      "note": "Create and rename chats, find conversations, open or close the assistant dock, and expand to Chat through navigation. Browser commands still require an eligible local chat and target approval."
     },
     "route /chat?conversation=:id": {
       "tools": [
@@ -2979,11 +3000,21 @@
       "note": "Check AINSEP and read its installation guide, check the DIFM Chrome extension share, change the Claude Code Chrome preference, and manage permissions."
     },
     "route /settings?tab=execution": {
-      "note": "Check Gemini bridge status and request the same one-time setup approval as the first Gemini chat.",
+      "note": "Inspect local CLI installation and sign-in, rescan PATH, select a chat engine, and request the same one-time approval as the first Gemini chat. Use published page controls for mode selection or CLI help and ui.open_keys to open private key entry.",
       "tools": [
         "workspace_select_section",
+        "get_page_context",
+        "page.find_elements",
+        "page.click",
+        "workspace.setup.engines",
+        "chat.agents",
+        "chat.rescanAgents",
+        "chat.getSelection",
+        "chat.setSelection",
         "agent.geminiToolsStatus",
-        "agent.setupGeminiTools"
+        "agent.setupGeminiTools",
+        "ui.open_keys",
+        "navigation.open"
       ]
     },
     "route /settings?tab=instructions": {

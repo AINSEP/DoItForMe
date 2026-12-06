@@ -8,6 +8,7 @@ export type SetupEngine = {
   id: string;
   name: string;
   command: string;
+  launchPath?: string;
   status: 'missing-cli' | 'ok' | 'missing' | 'unknown';
 };
 

@@ -1,0 +1,15 @@
+# Settings and chat UI pass · 2026-12-06
+
+| Area | Before | After |
+| --- | --- | --- |
+| Settings navigation | Narrow panes turned the grouped tabs into uneven rows of text. | Wide panes use a grouped left rail with one active style. Narrow panes use a full-width native section picker with the same groups and route IDs. |
+| Settings panels | The panel focus outline could sit flush against the content. Spacing varied between sections. | All 12 sections share a centered, bounded layout and common heading and panel spacing. Keyboard focus still shows, with room between the ring and the content. |
+| Local CLI and BYOK | A small segmented control sat above loosely spaced content. | A full-height mode switch aligns to the content. BYOK puts the model list and API key actions in one padded panel. |
+| CLI inventory and Rescan PATH | Only detected CLIs appeared, with initial letters and little status information. | Claude Code, Codex CLI, and Antigravity use Jini brand marks and equal-height cards in a wide grid that stacks on narrow panes. Each shows the observed installation and sign-in state, a version or executable path when available, and one action. Rescan PATH sits next to the inventory heading and refreshes both discovery and sign-in. |
+| Gemini app tools | The status and link icon sat below the inventory. | The Antigravity card includes a Gemini tools badge and a Set up action when eligible. It still uses the existing one-time approval. A CLI without an auth probe shows unverified rather than Ready. |
+| Chat header | A tall header, four boxed actions, and a 20-character title cap competed for space. | The shorter header uses borderless actions with translated labels and tooltips, visible keyboard focus, and larger targets for touch. The title fills the remaining width and keeps its full tooltip. |
+| Floating launcher | The FAB stayed visible while the dock was open. | The FAB is only mounted when the dock is closed. The page-bar launcher remains, and closing the dock restores focus to the launcher that opened it. |
+
+Settings section selection still uses `workspace_select_section`. The mode switch and CLI help have published page controls. The engine status read, inventory rescan, picker selection, private API key dialog, and Gemini approval use registry commands and have parity entries. The CLI status command returns absolute binary paths only to the user-facing caller. No Jini package was changed.
+
+`node --check` passed on all six changed `.ts` files. Dependencies were present, so `npm ci` was not needed. Design intent was reviewed against Jini and the Open Marketing reference. No browser or runtime verification ran on this Mac. TSX, CSS, parity, lint, typecheck, and build are left for Cloud after push. In a permitted renderer session, verify the wide rail and narrow picker, CLI and Gemini states, title tooltip, and FAB focus restoration. Ask the in-app AI to switch sections and modes, check and rescan engines, open CLI help, select an engine, open API key entry, request Gemini setup, and operate the chat dock.

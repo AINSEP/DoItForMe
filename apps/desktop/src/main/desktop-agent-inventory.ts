@@ -113,6 +113,6 @@ export async function scanSetupEngines({ resolveLaunch, env }: Pick<InventoryPor
     const { launchPath } = resolveLaunch({ def });
     if (!launchPath) return { id, name, command, status: 'missing-cli' };
     const auth = await probeAgentAuthStatus({ def, resolvedBin: launchPath, env }, { hostName: 'Do It For Me' });
-    return { id, name, command, status: auth?.status ?? 'unknown' };
+    return { id, name, command, launchPath, status: auth?.status ?? 'unknown' };
   }));
 }

@@ -14,6 +14,8 @@ import type { TasksBridge } from '../../../contracts/tasks.ts';
 import type { NotificationPermission, notificationId, testNotificationInput } from '../../../contracts/notifications.ts';
 import type { dashboardInput, DashboardSummary } from '../../../contracts/dashboard.ts';
 import type { GeminiToolStatus } from '../../../contracts/gemini-tools.ts';
+import type { SetupEngine } from '../../../contracts/workspace-setup.ts';
+import { openKeysToolId } from '../../../contracts/api-keys.ts';
 
 export { editorExportInput };
 export const assistantMove = z.strictObject({ corner: assistantCorner });
@@ -23,6 +25,8 @@ type Operation<F extends (input: never) => Promise<unknown>> = [Parameters<F>[0]
 type RendererCommands = {
   'agent.geminiToolsStatus': [Record<string, never>, GeminiToolStatus];
   'agent.setupGeminiTools': [Record<string, never>, GeminiToolStatus];
+  'workspace.setup.engines': [Record<string, never>, SetupEngine[]];
+  [openKeysToolId]: [Record<string, never>, { opened: boolean }];
   'browser.ainsep_status': [z.input<typeof ainsepStatusInput>, AinsepStatus];
   'assistant.open': [Record<string, never>, unknown];
   'assistant.close': [Record<string, never>, unknown];
@@ -61,6 +65,8 @@ type RendererCommands = {
 export const rendererCommandId = z.enum({
   'agent.geminiToolsStatus': 'agent.geminiToolsStatus',
   'agent.setupGeminiTools': 'agent.setupGeminiTools',
+  'workspace.setup.engines': 'workspace.setup.engines',
+  [openKeysToolId]: openKeysToolId,
   'assistant.open': 'assistant.open',
   'browser.ainsep_status': 'browser.ainsep_status',
   'assistant.close': 'assistant.close',

@@ -106,9 +106,6 @@
     "bridge.openPublicLink": 1,
     "bridge.rotate": 1
   },
-  "pages/Settings.tsx": {
-    "bridge.open": 1
-  },
   "pages/SkillImport.tsx": {
     "bridge.enableSkill": 1,
     "bridge.importSkill": 1,
