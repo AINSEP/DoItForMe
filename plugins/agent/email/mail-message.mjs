@@ -105,6 +105,12 @@ export async function incoming({ source, internalDate }, config) {
   };
 }
 
+export async function htmlExcerpt(bytes) {
+  const header = Buffer.from('Content-Type: text/html; charset=utf-8\r\n\r\n');
+  const mail = await simpleParser(Buffer.concat([header, bytes]), { skipTextToHtml: true, skipImageLinks: true });
+  return mail.text || '';
+}
+
 export function replyHeaders(context) {
   const value = JSON.parse(context);
   if (!messageId(value?.id) || !Array.isArray(value.references) || value.references.length > 2 ||

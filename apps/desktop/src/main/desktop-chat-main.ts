@@ -328,6 +328,12 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity }) {
 
 type MessageTools = Parameters<typeof desktopRegistrations>[0]['messageTools'];
 
+function assertIsolatedClaudeArgs(args: readonly string[]) {
+  if (!args.includes('--no-chrome') || args.includes('--chrome') || !args.includes('--strict-mcp-config')) {
+    throw new Error('Claude Code must support --no-chrome and isolated MCP configuration to run an eval.');
+  }
+}
+
 function isolatedEvalBindings(bindings: DesktopRuntime['bindings']): DesktopRuntime['bindings'] {
   const { defs } = bindings;
   return { ...bindings, defs: { ...defs, get: (input) => {
@@ -339,9 +345,7 @@ function isolatedEvalBindings(bindings: DesktopRuntime['bindings']): DesktopRunt
         throw new Error('The eval engine did not confirm isolation from user MCP, settings, and native web tools.');
       }
       const args = def.buildArgs(required, optional);
-      if (def.id === 'claude' && (!args.includes('--no-chrome') || args.includes('--chrome') || !args.includes('--strict-mcp-config'))) {
-        throw new Error('Claude Code must support --no-chrome and isolated MCP configuration to run an eval.');
-      }
+      if (def.id === 'claude') assertIsolatedClaudeArgs(args);
       return args;
     } };
   } } };

@@ -1,3 +1,5 @@
+import { InboxTriageDetails, InboxTriageQueue, openEmail } from '../../../../../../plugins/agent/inbox-triage/ui/InboxTriage.tsx';
+import { emailReviewType, triageLocation, type TriageLocation } from '../../../contracts/inbox-triage.ts';
 import type { ChatBridge } from '../../../contracts/bridge.ts';
 import { useTaskRoute } from '../../../features/tasks-run/renderer/index.ts';
 import { invoke } from '../../bridge.ts';
@@ -23,9 +25,9 @@ import { TrackerImport } from './TrackerImport.tsx';
 import { useTaskAction, useTaskQuery } from './task-query.ts';
 import './tasks.css';
 
-type Props = { chat?: ChatBridge; phoneRuns?: PhoneRunsBridge; bridge: TasksBridge; library?: LibrarySurface; types: readonly ListedTaskType[]; inbox: boolean; typeId: string | undefined; };
+type Props = { chat?: ChatBridge; phoneRuns?: PhoneRunsBridge; bridge: TasksBridge; library?: LibrarySurface; types: readonly ListedTaskType[]; inbox: boolean; typeId: string | undefined; email?: TriageLocation; };
 
-function useTasksView({ bridge, inbox, typeId }: Props) {
+function useTasksView({ bridge, inbox, typeId, email }: Props) {
   const { location, open } = useTaskRoute((input) => invoke('task.open', input));
   const navigation = useTaskAction();
   const change = (patch: Parameters<typeof open>[0]) => navigation.run({ work: async () => {
@@ -36,7 +38,7 @@ function useTasksView({ bridge, inbox, typeId }: Props) {
   const selectedType = typeId ?? location.typeId;
   const { id: selected, status, layout, panel } = location;
   const board = layout === 'board';
-  const offset = location.offset ?? 0;
+  const offset = email ? 0 : location.offset ?? 0;
   const read = useCallback(() => bridge.list({ inbox, typeId: selectedType, status,
     ...(board ? {} : { limit: taskPageSize + 1, offset }),
   }), [bridge, inbox, selectedType, status, board, offset]);
@@ -67,18 +69,18 @@ function TaskTypeNotice({ types, type, inbox }: { types: readonly ListedTaskType
     {' '}<a href="#/agent-plugins">{t('Agent Plugins')}</a></p>;
 }
 
-function TaskView({ bridge, types, inbox, typeId, library, phoneRuns, chat }: Props) {
-  const view = useTasksView({ bridge, types, inbox, typeId });
+function TaskView({ bridge, types, inbox, typeId, library, phoneRuns, chat, email }: Props) {
+  const view = useTasksView({ bridge, types, inbox, typeId, email });
   const type = types.find(({ id }) => id === typeId);
   const filterType = types.find(({ id }) => id === view.selectedType);
-  const available = types.filter(({ id, enabled }) => enabled && (!typeId || id === typeId));
-  const createTypes = filterType?.enabled ? [filterType] : available;
+  const available = types.filter(({ id, enabled }) => enabled && id !== emailReviewType && (!typeId || id === typeId));
+  const createTypes = filterType?.enabled && filterType.id !== emailReviewType ? [filterType] : available;
   const close = () => view.change({ id: undefined, panel: undefined });
   if (view.selected) return <TaskDetails library={library} key={view.selected} id={view.selected} types={types}
     bridge={bridge} chat={chat} onClose={close} />;
   if (view.panel === 'references') return <TaskReferences bridge={bridge} typeId={filterType?.id} onClose={close} />;
   return <>
-    <TaskWorkspace phoneRuns={phoneRuns} bridge={bridge} types={types} inbox={inbox} type={type} filterType={filterType} view={view}
+    <TaskWorkspace phoneRuns={phoneRuns} email={email} bridge={bridge} types={types} inbox={inbox} type={type} filterType={filterType} view={view}
       canCreate={Boolean(createTypes.length)} />
     {view.creating && <TaskEditor bridge={bridge} types={createTypes} onClose={() => view.setCreating(false)} onSave={(id) => {
       view.setCreating(false);
@@ -98,29 +100,45 @@ type WorkspaceProps = Omit<Props, 'typeId'> & {
   view: ReturnType<typeof useTasksView>; canCreate: boolean;
 };
 
-function InboxQueues({ phones, view, children }: { phones: PhoneRunsBridge; view: WorkspaceProps['view']; children: React.ReactNode }) {
+type InboxPorts = {
+  phones?: PhoneRunsBridge; email?: TriageLocation; tasks: TasksBridge; view: WorkspaceProps['view']; children: React.ReactNode;
+};
+
+function InboxContent({ email, phones, tasks, phone, children }: Omit<InboxPorts, 'view'> & { phone: boolean }) {
+  if (email && !('id' in email)) return <InboxTriageQueue tasks={tasks} location={email} />;
+  if (phone && phones) return <PhoneRunList bridge={phones} openRun={(input) => invoke('phone.open', input)} />;
+  return children;
+}
+
+function InboxQueues({ view, ...ports }: InboxPorts) {
+  const { email, phones } = ports;
   const t = useT();
   const hash = usePageHash();
   const phone = new URLSearchParams(hash.split('?', 2)[1]).get('queue') === 'phone';
-  const tasksHref = taskHash(view.location);
+  const action = useTaskAction();
+  const tasksHref = taskHash(email ? { inbox: true } : view.location);
   const phoneHref = tasksHref.includes('?') ? tasksHref + '&queue=phone' : phoneQueueHash;
+  const current = email ? 'email' : phone ? 'phone' : 'tasks';
   return <>
     <nav className="difm-inbox-queues" aria-label={t('Inbox queues')}>
-      <a href={tasksHref} aria-current={!phone ? 'page' : undefined}>{t('Tasks')}</a>
-      <a href={phoneHref} aria-current={phone ? 'page' : undefined}>{t('Phone runs')}</a>
+      <a href={tasksHref} aria-current={current === 'tasks' ? 'page' : undefined}>{t('Tasks')}</a>
+      {phones && <a href={phoneHref} aria-current={current === 'phone' ? 'page' : undefined}>{t('Phone runs')}</a>}
+      <button type="button" aria-current={current === 'email' ? 'page' : undefined}
+        onClick={() => action.run({ work: () => openEmail({}) })}>{t('Email')}</button>
     </nav>
-    {phone ? <PhoneRunList bridge={phones} openRun={(input) => invoke('phone.open', input)} /> : children}
+    {action.error && <p role="alert">{t(action.error)}</p>}
+    <InboxContent {...ports} phone={phone} />
   </>;
 }
 
-function TaskWorkspace({ phoneRuns, bridge, types, inbox, type, filterType, view, canCreate }: WorkspaceProps) {
+function TaskWorkspace({ phoneRuns, bridge, types, inbox, type, filterType, view, canCreate, email }: WorkspaceProps) {
   const results = <TaskListContent {...{ types, inbox, type, filterType, view }} />;
   return <div className="difm-page difm-task-page">
     <TaskPageHeader inbox={inbox} type={type} canCreate={canCreate} onNew={() => view.setCreating(true)} onReferences={() => view.change({ panel: 'references' })} />
     <TaskTypeNotice types={types} type={type} inbox={inbox} />
     {type?.trackerImport && type.enabled && <TrackerImport bridge={bridge} type={type} />}
     {inbox && <ActionRunModes />}
-    {inbox && phoneRuns ? <InboxQueues phones={phoneRuns} view={view}>{results}</InboxQueues> : results}
+    {inbox ? <InboxQueues phones={phoneRuns} tasks={bridge} email={email} view={view}>{results}</InboxQueues> : results}
   </div>;
 }
 
@@ -149,10 +167,13 @@ function TaskPageResults({ view, rows, ...props }: Pick<Parameters<typeof TaskRe
   </TaskListPage>;
 }
 
-export function TasksPage({ bridge, ...props }: Omit<Props, 'bridge'> & { bridge: TasksBridge | undefined }) {
+export function TasksPage({ bridge, ...props }: Omit<Props, 'bridge' | 'email'> & { bridge: TasksBridge | undefined }) {
   const t = useT();
+  const hash = usePageHash();
+  const email = props.inbox ? triageLocation(new URLSearchParams(hash.split('?', 2)[1])) : undefined;
   const phoneRun = useNotificationParameter({ key: 'phoneRun' });
+  if (bridge && email && 'id' in email) return <InboxTriageDetails tasks={bridge} location={email} />;
   if (props.inbox && props.phoneRuns && phoneRun) return <PhoneRunPage key={phoneRun} bridge={props.phoneRuns} id={phoneRun} />;
   if (!bridge) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in Electron to manage tasks')} /></div>;
-  return <TaskView bridge={bridge} {...props} />;
+  return <TaskView bridge={bridge} email={email} {...props} />;
 }

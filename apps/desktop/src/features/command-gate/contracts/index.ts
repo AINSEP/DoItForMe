@@ -1,3 +1,4 @@
+import type { cardInput, triageCard, triageContext, triageList, triageOpen, triageOpenResult, triageOpenSourceResult, triageQueue, triageRefresh, triageReview, triageReviewResult, triageSource, triageUpdate } from '../../../contracts/inbox-triage.ts';
 import type { createWatch, listWatches, pauseWatch, updateWatch, watchId } from '../../../contracts/watches.ts';
 import type { WatchList } from '../../../contracts/schedules.ts';
 import { z } from 'zod';
@@ -49,6 +50,15 @@ type RendererCommands = {
   'office.export': [z.input<typeof editorExportInput>, EditorDownload];
   'phone.open': Operation<NonNullable<PhoneRunsBridge['open']>>;
   'task.open': Operation<NonNullable<TasksBridge['open']>>;
+  'triage.context': [Record<string, never>, z.output<typeof triageContext>];
+  'triage.get': [z.input<typeof cardInput>, z.output<typeof triageCard>];
+  'triage.list': [z.input<typeof triageList>, z.output<typeof triageQueue>];
+  'triage.open': [z.input<typeof triageOpen>, z.output<typeof triageOpenResult>];
+  'triage.openSource': [z.input<typeof cardInput>, z.output<typeof triageOpenSourceResult>];
+  'triage.refresh': [Record<string, never>, z.output<typeof triageRefresh>];
+  'triage.review': [z.input<typeof triageReview>, z.output<typeof triageReviewResult>];
+  'triage.source': [z.input<typeof cardInput>, z.output<typeof triageSource>];
+  'triage.update': [z.input<typeof triageUpdate>, z.output<typeof triageCard>];
 };
 
 export const rendererCommandId = z.enum({
@@ -80,6 +90,15 @@ export const rendererCommandId = z.enum({
   'office.export': 'office.export',
   'phone.open': 'phone.open',
   'task.open': 'task.open',
+  'triage.context': 'triage.context',
+  'triage.get': 'triage.get',
+  'triage.list': 'triage.list',
+  'triage.open': 'triage.open',
+  'triage.openSource': 'triage.openSource',
+  'triage.refresh': 'triage.refresh',
+  'triage.review': 'triage.review',
+  'triage.source': 'triage.source',
+  'triage.update': 'triage.update',
 } satisfies { [Id in keyof RendererCommands]: Id });
 
 export const rendererCommandCall = z.strictObject({ id: rendererCommandId, input: z.unknown() });

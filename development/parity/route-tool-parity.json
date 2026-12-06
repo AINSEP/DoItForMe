@@ -3048,7 +3048,9 @@
         "task.context",
         "task.run",
         "get_page_context",
-        "read_task"
+        "read_task",
+        "triage.open",
+        "triage.get"
       ]
     },
     "route /tasks/:id": {
@@ -3068,7 +3070,9 @@
         "task.context",
         "task.run",
         "get_page_context",
-        "read_task"
+        "read_task",
+        "triage.open",
+        "triage.get"
       ]
     },
     "route /trash": {
@@ -3120,7 +3124,114 @@
         "task.context",
         "phone.list",
         "get_page_context",
-        "list_tasks"
+        "list_tasks",
+        "triage.open"
+      ]
+    },
+    "route /work-inbox?queue=email": {
+      "tools": [
+        "triage.context",
+        "triage.list",
+        "triage.open",
+        "triage.refresh",
+        "mailbox.accounts",
+        "mailbox.list",
+        "mailbox.read",
+        "triage.upsert",
+        "ui.open_keys",
+        "navigation.open",
+        "plugin.enable",
+        "secrets.requestCredential",
+        "task.open",
+        "schedule.create"
+      ],
+      "note": "Open the Email queue, refresh it, read or stage source mail, and use the existing connection and schedule flows."
+    },
+    "route /work-inbox?queue=email&state=reviewed": {
+      "tools": [
+        "triage.open",
+        "triage.list",
+        "triage.get"
+      ]
+    },
+    "route /work-inbox?queue=email&offset=:offset": {
+      "tools": [
+        "triage.open",
+        "triage.list"
+      ]
+    },
+    "route /work-inbox?queue=email&state=reviewed&offset=:offset": {
+      "tools": [
+        "triage.open",
+        "triage.list"
+      ]
+    },
+    "route /work-inbox?queue=email&task=:id": {
+      "tools": [
+        "triage.context",
+        "triage.get",
+        "triage.update",
+        "triage.review",
+        "triage.open",
+        "triage.source",
+        "triage.openSource"
+      ]
+    },
+    "route /work-inbox?queue=email&task=:id&tab=:tab": {
+      "tools": [
+        "triage.context",
+        "triage.get",
+        "triage.update",
+        "triage.review",
+        "triage.open",
+        "triage.source",
+        "triage.openSource"
+      ],
+      "note": "Select a review pane, edit the local draft and priority, and include selected proposal indexes in approval."
+    },
+    "ipc difm:commands:invoke/triage.context": {
+      "tools": [
+        "triage.context"
+      ]
+    },
+    "ipc difm:commands:invoke/triage.get": {
+      "tools": [
+        "triage.get"
+      ]
+    },
+    "ipc difm:commands:invoke/triage.list": {
+      "tools": [
+        "triage.list"
+      ]
+    },
+    "ipc difm:commands:invoke/triage.open": {
+      "tools": [
+        "triage.open"
+      ]
+    },
+    "ipc difm:commands:invoke/triage.openSource": {
+      "tools": [
+        "triage.openSource"
+      ]
+    },
+    "ipc difm:commands:invoke/triage.refresh": {
+      "tools": [
+        "triage.refresh"
+      ]
+    },
+    "ipc difm:commands:invoke/triage.review": {
+      "tools": [
+        "triage.review"
+      ]
+    },
+    "ipc difm:commands:invoke/triage.source": {
+      "tools": [
+        "triage.source"
+      ]
+    },
+    "ipc difm:commands:invoke/triage.update": {
+      "tools": [
+        "triage.update"
       ]
     },
     "route /work-inbox?phoneRun=:id": {
@@ -3138,7 +3249,9 @@
         "task.context",
         "task.run",
         "get_page_context",
-        "read_task"
+        "read_task",
+        "triage.open",
+        "triage.get"
       ]
     },
     "route /work-inbox?queue=phone": {

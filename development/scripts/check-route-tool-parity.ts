@@ -51,7 +51,9 @@ function rendererRoutes() {
     '/tasks?offset=:offset', '/tasks-:type?offset=:offset', '/work-inbox?offset=:offset', '/tasks?layout=board', '/tasks?panel=references', '/tasks-:type?task=:id', '/tasks-:type?status=:status',
     '/tasks-:type?layout=board', '/tasks-:type?panel=references', '/work-inbox?task=:id',
     '/work-inbox?type=:type', '/work-inbox?status=:status', '/work-inbox?queue=phone',
-    '/work-inbox?phoneRun=:id', '/views?view=:id',
+    '/work-inbox?queue=email', '/work-inbox?queue=email&state=reviewed', '/work-inbox?queue=email&offset=:offset',
+    '/work-inbox?queue=email&state=reviewed&offset=:offset', '/work-inbox?queue=email&task=:id',
+    '/work-inbox?queue=email&task=:id&tab=:tab', '/work-inbox?phoneRun=:id', '/views?view=:id',
   ]) {
     routes.add(`route ${route}`);
   }

@@ -1,4 +1,4 @@
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { runBrowserHost } from '../../apps/desktop/dist/web/web-host/index.js';
 import { fakeComputer, fakeComputerControls } from './fake-computer.mjs';
@@ -19,6 +19,7 @@ if (fixtureOrigin !== undefined) {
 }
 await runBrowserHost({
   evalBrowser: fixtureOrigin ? { origin: fixtureOrigin } : {},
+  mailFixture: fixtures.mail ? JSON.parse(readFileSync(new URL('./morning-inbox.json', import.meta.url), 'utf8')) : undefined,
   feedReader: fixtures.feed ? fakeFeedReader(dataDir) : undefined,
   computerProvider: fixtures.computer ? fakeComputer(dataDir) : undefined,
   computerControls: fixtures.computer ? fakeComputerControls : undefined,

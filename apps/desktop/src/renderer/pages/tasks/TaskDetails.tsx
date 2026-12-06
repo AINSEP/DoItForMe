@@ -1,3 +1,5 @@
+import { InboxTriageDetails } from '../../../../../../plugins/agent/inbox-triage/ui/InboxTriage.tsx';
+import { emailReviewType } from '../../../contracts/inbox-triage.ts';
 import type { ChatBridge } from '../../../contracts/bridge.ts';
 import { pageEntity } from '../../../features/first-call/renderer/index.ts';
 import { useFormats } from '../../i18n/index.ts';
@@ -117,6 +119,7 @@ export function TaskDetails({ id, bridge, types, onClose, library, chat }: { cha
   const back = <IconButton className="difm-button" label={t('Back to tasks')} icon="arrow-left-line" onClick={onClose} />;
   if (error) return <div>{back}<p role="alert">{t(error)}</p></div>;
   if (!detail || !type) return <div>{back}<p role="status">{t('Loading task…')}</p></div>;
+  if (detail.task.typeId === emailReviewType) return <InboxTriageDetails tasks={bridge} location={{ id }} />;
   return <section className="difm-card difm-task-section" {...pageEntity({
     kind: 'task', id, title: detail.task.title, revision: detail.task.updatedAt,
   }, true)}>

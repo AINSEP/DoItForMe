@@ -72,7 +72,7 @@ if (opt.list || !runs.length) {
   process.exit(runs.length ? 0 : 1);
 }
 
-if (opt['shared-data'] && runs.some(({ c }) => c.demo || c.calendarFixture || c.browserFixture || c.computerFixture || c.feedFixture || c.transcriptionFixture)) {
+if (opt['shared-data'] && runs.some(({ c }) => c.demo || c.calendarFixture || c.browserFixture || c.computerFixture || c.feedFixture || c.transcriptionFixture || c.mailFixture)) {
   throw new Error('Demo and host-fixture cases require per-case data directories.');
 }
 if (runs.some(({ c }) => c.browserFixture) && opt.headed) throw new Error('Browser fixtures require a headless eval app.');
@@ -396,7 +396,7 @@ try {
         if (r.c.feedFixture) publishFeed(dataDir, r.c.feedFixture);
         if (r.c.computerFixture) createComputerState(dataDir);
         host = await startHost({ repo, port, dataDir, hostFixtures: {
-          browserOrigin: browserFixture?.origin, feed: Boolean(r.c.feedFixture), computer: Boolean(r.c.computerFixture), transcription: Boolean(r.c.transcriptionFixture),
+          mail: Boolean(r.c.mailFixture), browserOrigin: browserFixture?.origin, feed: Boolean(r.c.feedFixture), computer: Boolean(r.c.computerFixture), transcription: Boolean(r.c.transcriptionFixture),
         }, calendarFixture: r.c.demo || r.c.calendarFixture, trace: true, logFile: path.join(caseDir, 'host.log'), log });
         ({ context, page } = await openApp({ url: host.url }));
         if (browserFixture) {

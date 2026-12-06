@@ -33,7 +33,7 @@ async function closeServer({ server }: { server: Server }) {
 }
 
 type HostOverrides = Pick<Parameters<typeof startServices>[0],
-  'calendarProvider' | 'observeEvalEvent' | 'feedReader' | 'computerProvider' | 'computerControls' | 'transcriptionFixture' | 'evalBrowser'>;
+  'calendarProvider' | 'mailFixture' | 'observeEvalEvent' | 'feedReader' | 'computerProvider' | 'computerControls' | 'transcriptionFixture' | 'evalBrowser'>;
 
 async function startWebHost({ appRoot, origin, port, userData, version, env, ...overrides }: HostOverrides & {
   appRoot: string; origin: URL; port: number; userData: string; version: string; env: NodeJS.ProcessEnv;

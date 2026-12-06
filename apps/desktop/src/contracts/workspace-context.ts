@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { filesRoute, viewerContext, viewerRoute, type ViewerContext } from '../features/files/contracts/index.ts';
 import { readTaskLocation } from '../features/tasks-run/contracts/index.ts';
 import { taskStatus } from './tasks.ts';
+import { triageLocation, triageOpen } from './inbox-triage.ts';
 import { pluginId } from './plugins.ts';
 
 const pageNames = {
@@ -31,7 +32,7 @@ const uuid = z.uuid();
 export const workspaceContext = z.strictObject({
   page: pageId, section: z.string().max(24).optional(), recordId: uuid.optional(), timeZone: z.string().max(80).optional(), taskTypeId: pluginId.optional(), viewer: viewerContext.optional(),
   taskStatus: taskStatus.optional(), taskOffset: z.number().int().nonnegative().optional(), taskLayout: z.enum(['list', 'board']).optional(), taskPanel: z.literal('references').optional(),
-  phoneRunId: uuid.optional(), inboxQueue: z.literal('phone').optional(),
+  phoneRunId: uuid.optional(), inboxQueue: z.enum(['phone', 'email']).optional(), emailTriage: triageOpen.optional(),
 }).refine(({ page, section }) => section === undefined || sectionsFor(page).includes(section));
 
 export type WorkspaceContext = z.infer<typeof workspaceContext>;
@@ -43,8 +44,9 @@ export function sectionsFor(page: keyof typeof pageNames): readonly string[] {
 function taskContext(task: ReturnType<typeof readTaskLocation>, params: URLSearchParams): Partial<WorkspaceContext> {
   if (!task) return {};
   const phoneRunId = task.inbox ? uuid.safeParse(params.get('phoneRun')).data : undefined;
-  const inboxQueue = task.inbox && params.get('queue') === 'phone' ? 'phone' : undefined;
-  return { recordId: task.id, taskTypeId: task.typeId, taskStatus: task.status, taskOffset: task.offset, taskLayout: task.layout, taskPanel: task.panel, phoneRunId, inboxQueue };
+  const emailTriage = task.inbox ? triageLocation(params) : undefined;
+  const inboxQueue = emailTriage ? 'email' : task.inbox && params.get('queue') === 'phone' ? 'phone' : undefined;
+  return { recordId: task.id, taskTypeId: task.typeId, taskStatus: task.status, taskOffset: task.offset, taskLayout: task.layout, taskPanel: task.panel, phoneRunId, inboxQueue, emailTriage };
 }
 
 export function readWorkspaceContext(hash: string, viewer?: ViewerContext): WorkspaceContext | undefined {
@@ -100,8 +102,9 @@ export function describeWorkspace({ page, section, recordId, taskTypeId, viewer,
   return `Workspace page at the time this turn started: ${location}.${taskTypeId ? ` Task type ID: ${taskTypeId}.` : ''}${record}${files}${describeViewer(viewer)}${describeTaskDetails(task)}`;
 }
 
-function describeTaskDetails({ phoneRunId, taskStatus, taskLayout }: Pick<WorkspaceContext, 'phoneRunId' | 'taskStatus' | 'taskLayout'>) {
-  return (phoneRunId ? ` Open phone run ID: ${phoneRunId}.` : '') +
+function describeTaskDetails({ phoneRunId, taskStatus, taskLayout, emailTriage }: Pick<WorkspaceContext, 'phoneRunId' | 'taskStatus' | 'taskLayout' | 'emailTriage'>) {
+  return (emailTriage ? ' Email queue: ' + JSON.stringify(emailTriage) + '. Use triage.context and triage.get.' : '') +
+    (phoneRunId ? ` Open phone run ID: ${phoneRunId}.` : '') +
     (taskStatus ? ` Task status filter: ${taskStatus}.` : '') + (taskLayout ? ` Task layout: ${taskLayout}.` : '');
 }
 

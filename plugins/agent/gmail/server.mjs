@@ -1,7 +1,9 @@
 import { createInterface } from 'node:readline';
 import { createDraft, sendDraft, updateDraft } from './drafts.mjs';
-import { MailError } from './gmail.mjs';
+import { configureStdioAccess, MailError } from './gmail.mjs';
 import { listMessages, readThread } from './mailbox.mjs';
+
+configureStdioAccess();
 
 const id = { type: 'string', minLength: 1, maxLength: 256, pattern: '^[A-Za-z0-9_-]+$' };
 const text = (maxLength, minLength = 0) => ({ type: 'string', minLength, maxLength });

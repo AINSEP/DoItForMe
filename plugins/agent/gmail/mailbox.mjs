@@ -55,3 +55,33 @@ export async function readThread({ threadId, beforeMessageId, limit = 4 }) {
   return { threadId: thread.id, totalMessages: messages.length, messages: messages.slice(start, end).map(threadMessage),
     nextBeforeMessageId: start > 0 ? messages[start].id : null };
 }
+
+// The Work Inbox uses only these read-only operations with the existing managed OAuth token.
+export async function gmailAccount({ token, signal }) {
+  const { emailAddress } = await gmail({ path: 'profile', token, signal });
+  if (typeof emailAddress !== 'string' || !emailAddress.includes('@')) throw new MailError('Gmail did not identify the signed-in account.');
+  return emailAddress.toLowerCase();
+}
+
+function triageSummary(message) {
+  const { subject, from, messageId, unread } = summary(message);
+  const receivedAt = new Date(Number(message.internalDate)).toISOString();
+  const newsletter = ['List-Id', 'List-Unsubscribe'].some((name) => header({ payload: message.payload, name }));
+  return { messageId, subject, from, receivedAt, unread, newsletter };
+}
+
+export async function listInbox({ token, signal, limit }) {
+  const page = await gmail({ path: 'messages', token, signal, query: { q: 'newer_than:3d', labelIds: ['INBOX'], maxResults: limit } });
+  const messages = await Promise.all((page.messages ?? []).slice(0, limit).map(({ id }) => gmail({
+    path: `messages/${encodeURIComponent(id)}`, token, signal, query: { format: 'metadata',
+      metadataHeaders: ['Subject', 'From', 'Date', 'List-Id', 'List-Unsubscribe'] },
+  }).then(triageSummary)));
+  return messages;
+}
+
+export async function readInboxMessage({ token, signal, messageId }) {
+  if (!/^[A-Za-z0-9_-]{1,256}$/u.test(messageId)) throw new MailError('Invalid Gmail message identifier.');
+  const message = await gmail({ path: `messages/${encodeURIComponent(messageId)}`, token, signal, query: { format: 'full' } });
+  const { text: body, truncated: bodyTruncated } = messageBody(message);
+  return { ...triageSummary(message), body, bodyTruncated };
+}

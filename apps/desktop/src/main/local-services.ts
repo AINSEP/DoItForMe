@@ -1,3 +1,4 @@
+import { registerInboxTriage } from './plugins/inbox-triage.ts';
 import { approvalChannels, chatApprovalHref } from '../contracts/chat-approval.ts';
 import { createChatApprovalCards, type ChatApprovalCards } from './chat-approval-cards.ts';
 import { pageContextCommand } from '../features/first-call/main/index.ts';
@@ -170,6 +171,7 @@ import { startBrowserCompanion, type BrowserCompanion } from './browser-tab/wiri
 type ServicePorts = {
   evalBrowser?: { origin?: string };
   calendarProvider?: CalendarProvider;
+  mailFixture?: Parameters<typeof registerInboxTriage>[0]['fixture'];
   feedReader?: Parameters<typeof createDesktopSchedules>[0]['feedReader'];
   computerProvider?: Parameters<typeof wireComputerUse>[0]['providerOverride'];
   transcriptionFixture?: Parameters<typeof registerTranscriptionCommands>[0]['fixture'];
@@ -613,6 +615,8 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   await packages.ready;
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   registerCommandIpc({ commands, ipcMain, assertSender, invoke: rendererInvocation((id, input) => registry.invoke(id, input, userCall())) });
+  await registerInboxTriage({ db, tasks, packages, secrets, pluginRefs, commands,
+    shell: ports.shell, fixture: ports.mailFixture, gmailToken: () => mcp.managedBearer({ pluginId: 'gmail', server: 'gmail' }) });
   const activity = wireActivity({ db, registry, ipcMain, assertSender });
   const browser = await integrations.startBrowser();
   if (ports.evalBrowser && (packages.enabled({ id: 'ainsep' }) || browser.chromeIntegration('claude') ||
