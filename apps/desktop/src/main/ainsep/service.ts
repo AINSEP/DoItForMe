@@ -8,7 +8,7 @@ import { ainsepStatusInput, ainsepStatusOutput, type AinsepStatus } from '../../
 
 export type AinsepLaunch = { command: string; args: [string, 'mcp'] };
 type Companion = {
-  readCompanion: () => Promise<{ installed: boolean; bridgeVersion: number | null; launch?: AinsepLaunch }>;
+  readCompanion: (evalRoot?: string) => Promise<{ installed: boolean; bridgeVersion: number | null; launch?: AinsepLaunch }>;
   installUrl: string;
   minimumBridge: number;
 };
@@ -40,7 +40,9 @@ async function liveBrowsers(connect: ReturnType<typeof bindMcpConnection>, launc
   }
 }
 
-export function bindAinsep({ packages, registry, appVersion, disabled = false }: { packages: PluginPackages; registry: DesktopRegistry; appVersion: string; disabled?: boolean }) {
+export function bindAinsep({ packages, registry, appVersion, disabled = false, evalRoot }: {
+  packages: PluginPackages; registry: DesktopRegistry; appVersion: string; disabled?: boolean; evalRoot?: string;
+}) {
   const root = path.join(packages.bundledDir, id);
   const moduleUrl = (file: string) => pathToFileURL(path.join(root, file)).href;
   const companion = () => import(moduleUrl('companion.mjs')) as Promise<Companion>;
@@ -54,7 +56,7 @@ export function bindAinsep({ packages, registry, appVersion, disabled = false }:
   const status = async (signal?: AbortSignal): Promise<AinsepStatus> => {
     if (disabled) return { installed: false, enabled: false, bridgeVersion: null, compatible: false, browsers: null, installUrl: 'https://github.com/AINSEP/ainsep-in-browsers' };
     const { readCompanion, installUrl, minimumBridge } = await companion();
-    const { installed, bridgeVersion, launch } = await readCompanion();
+    const { installed, bridgeVersion, launch } = await readCompanion(evalRoot);
     const active = enabled();
     return { installed, enabled: active, bridgeVersion, compatible: bridgeVersion !== null && bridgeVersion >= minimumBridge,
       browsers: active && launch ? await liveBrowsers(connect, launch, signal).catch(() => null) : null, installUrl };
@@ -64,7 +66,7 @@ export function bindAinsep({ packages, registry, appVersion, disabled = false }:
     description: 'Check AINSEP installation, bridge compatibility and live connected browsers in Settings. Returns the Chrome and Firefox installation guide URL. An empty browser list means none are connected. A null list means live connections could not be checked.',
     apply: (_input, caller) => status(caller.signal),
   }));
-  return { status, runConfig, launch: async () => enabled() ? (await (await companion()).readCompanion()).launch : undefined };
+  return { status, runConfig, launch: async () => enabled() ? (await (await companion()).readCompanion(evalRoot)).launch : undefined };
 }
 
 export type Ainsep = ReturnType<typeof bindAinsep>;

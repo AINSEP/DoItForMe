@@ -1,3 +1,4 @@
+import type { EvalBrowser } from '../../contracts/ainsep-browser.ts';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
@@ -51,10 +52,10 @@ function submissionReview(caller: CommandCaller): BrowserStep['approveSubmission
   }, caller);
 }
 
-function registerBrowserReview(registry: DesktopRegistry) {
+function registerBrowserReview(registry: DesktopRegistry, evalBrowser?: EvalBrowser) {
   registry.register(command({
     id: 'action.reviewBrowser',
-    description: 'Ask the owner in chat to approve one specific browser post, send, purchase, deletion or account change before using AINSEP or Claude in Chrome. Supply the site and exact intended effect, including content, recipient, price or records when relevant. If declined, do not do the action. For an ordinary form in the DIFM extension, use tab.submit.',
+    description: 'Ask the owner in chat to approve one specific website form submission, post, send, purchase, deletion, account change or download before using AINSEP or Claude in Chrome. Supply the exact page URL and intended effect, including content, recipient, price or records when relevant. If declined, do not do the action. For forms in the DIFM extension, use tab.submit.',
     input: z.strictObject({ url: z.url({ protocol: /^https?$/u }).refine((value) => {
       const url = new URL(value);
       return !url.username && !url.password;
@@ -62,6 +63,7 @@ function registerBrowserReview(registry: DesktopRegistry) {
     output: z.strictObject({ approved: z.boolean() }), risk: 'local-reversible',
     apply: async (input, caller) => {
       if (caller.actor !== 'agent' || !caller.chatScope?.browserChat) return { approved: false };
+      if (evalBrowser && new URL(input.url).origin !== evalBrowser.ainsep?.origin) return { approved: false };
       const approved = await reviewBrowserAction({
         descriptor: { id: 'action.reviewBrowser', metadata: {
           title: 'Approve this browser action?', summary: 'Review what will change on the website.', actionVerb: 'Approve',
@@ -126,7 +128,7 @@ function tools({ commands, validateInput, selection, scopeOf, enabled, registry 
 }
 
 export async function startBrowserCompanion({ userData, platform, packages, dialog, window, focus, logger, unshareableOrigin, modes, evalBrowser }: {
-  userData: string; platform: NodeJS.Platform; packages: PluginPackages; unshareableOrigin?: string; modes: ActionModes; evalBrowser?: { origin?: string };
+  userData: string; platform: NodeJS.Platform; packages: PluginPackages; unshareableOrigin?: string; modes: ActionModes; evalBrowser?: EvalBrowser;
   dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined; focus: () => void; logger: Pick<Console, 'error'>;
 }) {
   const bundled = () => {
@@ -138,12 +140,11 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
   const sharedEnabled = () => bundled() && modes.store.enabled('browser-tab');
   const share = approveShare({ dialog, window, focus });
   let shared: Engine | undefined;
-  if ((!evalBrowser || evalBrowser.origin) && (platform === 'linux' || platform === 'darwin')) {
+  if (!evalBrowser && (platform === 'linux' || platform === 'darwin')) {
     try {
       shared = await startBrowserTab({ userData, enabled: sharedEnabled, unshareableOrigin,
         active: (origin) => modes.publishActive('browser-tab', origin),
         approve: async (input) => {
-          if (evalBrowser && input.origin !== evalBrowser.origin) return false;
           if (!await share(input) || !sharedEnabled()) return false;
           modes.permit('browser-tab', input.origin, true);
           return true;
@@ -157,15 +158,15 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
   return { enabled, chromeIntegration: modes.store.chromeIntegration,
     guidance: () => {
       const installed = packages.find(plugin);
-      if (evalBrowser) return evalBrowser.origin ? 'Use only the shared fixture tab via tab.*. No other browser or account is available.' : '';
+      if (evalBrowser) return '';
       return installed?.bundled ? installed.contributions?.desktopGuidance ?? '' : '';
     },
     loginTarget: selection.loginTarget, stop: selection.stop, pluginChanged: () => {
     if (!sharedEnabled()) selection.stop();
   }, close: async () => { await shared?.close(); },
     tools: ({ scopeOf, registry }: { scopeOf: BrowserScope; registry: DesktopRegistry }) => {
-      registerBrowserReview(registry);
-      return tools({ commands, validateInput, selection, enabled, scopeOf, registry });
+      registerBrowserReview(registry, evalBrowser);
+      return evalBrowser ? [] : tools({ commands, validateInput, selection, enabled, scopeOf, registry });
     } };
 }
 

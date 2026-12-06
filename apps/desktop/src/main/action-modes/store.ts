@@ -1,3 +1,4 @@
+import type { EvalBrowser } from '../../contracts/ainsep-browser.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { actionModes, type ActionAudit, type ActionMode, type ActionModeState, type ActionRun } from '../../contracts/action-modes.ts';
 
@@ -18,21 +19,21 @@ export function actionTarget(mode: ActionMode, raw: string) {
   return target;
 }
 
-function bindModePreferences(db: DatabaseSync, evalBrowser?: { origin?: string }) {
+function bindModePreferences(db: DatabaseSync, evalBrowser?: EvalBrowser) {
   const setting = db.prepare('SELECT value FROM action_mode_settings WHERE key = ?');
   const save = db.prepare('INSERT OR REPLACE INTO action_mode_settings VALUES (?, ?)');
   if (evalBrowser) {
     save.run('chrome-integration:claude', 'false');
-    save.run('browser-tab', String(Boolean(evalBrowser.origin)));
+    save.run('browser-tab', 'false');
     db.prepare("DELETE FROM action_mode_permissions WHERE mode = 'browser-tab'").run();
   }
   const chromeIntegration = (engine: 'claude') => !evalBrowser && setting.get('chrome-integration:' + engine)?.value !== 'false';
-  const enabled = (mode: ActionMode) => (mode !== 'browser-tab' || !evalBrowser || Boolean(evalBrowser.origin))
+  const enabled = (mode: ActionMode) => (mode !== 'browser-tab' || !evalBrowser)
     && (setting.get(mode)?.value ?? String(defaults[mode])) === 'true';
   return {
     enabled,
     toggle: (mode: ActionMode, value: boolean) => {
-      if (value && mode === 'browser-tab' && evalBrowser && !evalBrowser.origin) throw new Error('No isolated browser tab fixture is available.');
+      if (value && mode === 'browser-tab' && evalBrowser) throw new Error('DIFM Chrome Tab is disabled by the eval host.');
       save.run(mode, String(value));
     },
     chromeIntegration,
@@ -43,7 +44,7 @@ function bindModePreferences(db: DatabaseSync, evalBrowser?: { origin?: string }
   };
 }
 
-export function bindActionModeStore(db: DatabaseSync, evalBrowser?: { origin?: string }) {
+export function bindActionModeStore(db: DatabaseSync, evalBrowser?: EvalBrowser) {
   db.exec(`CREATE TABLE IF NOT EXISTS action_mode_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS action_mode_permissions (mode TEXT NOT NULL, target TEXT NOT NULL, PRIMARY KEY(mode, target)) STRICT;
     CREATE TABLE IF NOT EXISTS action_mode_audit (

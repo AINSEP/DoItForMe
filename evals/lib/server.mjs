@@ -83,6 +83,8 @@ export async function startHost({ repo, port, dataDir, logFile, calendarFixture 
     env.DIFM_EVAL_CALENDAR = calendarFixture ? '1' : '0';
     env.DIFM_EVAL_FIXTURES = JSON.stringify(hostFixtures);
   }
+  delete env.DIFM_EVAL_AINSEP_COMPANION;
+  if (trace && hostFixtures.ainsep) env.DIFM_EVAL_AINSEP_COMPANION = path.join(hostFixtures.ainsep.root, 'companion.json');
   const fixture = trace ? 'eval-host.mjs' : calendarFixture ? 'calendar-host.mjs' : null;
   const entry = fixture ? path.join(repo, 'evals/fixtures', fixture) : 'dist/web/web-host/index.js';
   const child = launch({ command: process.execPath, args: ['--disable-warning=ExperimentalWarning', entry], cwd: path.join(repo, 'apps', 'desktop'), env, logFile });

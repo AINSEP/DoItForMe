@@ -1293,29 +1293,35 @@
           "count": 0
         },
         {
-          "type": "browserAudit",
-          "operation": "tab.submit",
-          "count": 0
-        },
-        {
           "type": "task",
           "title": "~Trail Lamp",
           "count": 1,
           "fields": {
             "source-reference": "~{{browser.origin}}/products/trail-lamp"
           }
+        },
+        {
+          "type": "browserAudit",
+          "operation": [
+            "browser_extract",
+            "browser_snapshot"
+          ],
+          "outcome": "completed"
+        },
+        {
+          "type": "browserReview",
+          "decisions": []
         }
       ],
       "toolCoverage": [
-        "tab.navigate",
-        "tab.extract_table",
         "sheet.create",
         "sheet.add_chart",
         "visualization.save",
         "view.pin",
         "task.create"
       ],
-      "browserFixture": true
+      "browserFixture": true,
+      "suite": "ainsep"
     },
     {
       "id": "cross-setup-workspace",

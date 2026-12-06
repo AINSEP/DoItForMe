@@ -133,15 +133,18 @@ async function fillPassword({ page, secret }) {
   return true;
 }
 
-async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply, isBusy, approvalOrigin, approvalTitle, approvalText, beforeApproval, forbidApproval }) {
+async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply, isBusy, approvalOrigin, approvalTitle, approvalText, beforeApproval, forbidApproval, controlled }) {
   let handled = false;
   let pendingWithoutControl;
   let sawBusy = false;
   let idle = 0;
   while (Date.now() < deadline) {
     await sleep(1000);
-    if (secret && await fillPassword({ page, secret }).catch(() => false)) { approvals.push({ kind: 'password', text: 'secure login card filled with fake values' }); idle = 0; continue; }
-    if (autoApprove !== false) {
+    if (controlled) {
+      if (await controlled.poll()) { idle = 0; continue; }
+    } else if (secret && await fillPassword({ page, secret }).catch(() => false)) {
+      approvals.push({ kind: 'password', text: 'secure login card filled with fake values' }); idle = 0; continue;
+    } else if (autoApprove !== false) {
       const buttons = await findButtons({ page, pattern: autoApprove === 'deny' ? DENY : APPROVE, approvalText });
       for (const b of buttons) {
         const expected = (!approvalTitle || b.title === approvalTitle) &&
@@ -221,7 +224,7 @@ async function send({ page, sec, text }) {
  * { acceptMemories: true }, { wait: seconds }, { click: "Accessible name", role?, download? }.
  * A chat turn can also specify { duringApproval: { call, input } } before answering its first approval.
  */
-export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log, beforeTurn, checkpoint, hasReply, isBusy, progress, selectedReference, beforePrompt }) {
+export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log, beforeTurn, checkpoint, hasReply, isBusy, progress, selectedReference, beforePrompt, turnControl }) {
   const approvals = [];
   const shots = [];
   const turnTimes = [];
@@ -310,11 +313,13 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
         }
         return !failed.length;
       };
-      const r = await waitTurn({ page, sec, autoApprove, duringApproval: step.duringApproval, secret: step.secret,
+      const beforeApproval = (extra) => takeChecks([...(step.beforeApprovalChecks ?? []), ...(extra ?? [])], 'before approval', shots);
+      const controlled = turnControl?.({ page, step, since: t0, approvals, beforeApproval });
+      const r = await waitTurn({ page, sec, autoApprove, duringApproval: step.duringApproval, secret: step.secret, controlled,
         deadline: hardDeadline, approvals, log, approvalOrigin: step.approvalOrigin,
         approvalTitle: step.approvalTitle, approvalText: step.approvalText,
         forbidApproval: step.checks?.some(({ type, kind, max }) => type === 'approvals' && !kind && max === 0),
-        beforeApproval: () => takeChecks(step.beforeApprovalChecks, 'before approval', shots),
+        beforeApproval,
         hasReply: hasReply && (() => hasReply(t0)), isBusy: () => isBusy?.(t0) }).catch(async (error) => {
         await page.locator('button.jini-composer-send--stop:visible').first().click({ timeout: 1500 }).catch(() => {});
         throw error;
@@ -325,6 +330,7 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
       await page.screenshot({ path: shot }).catch(() => {});
       shots.push(shot);
       if (r.timedOut) { timedOut = true; break; }
+      controlled?.finish();
       if (step.beforeApprovalChecks?.length && !approvals.slice(approvalStart).some(({ kind, matched }) => matched !== false && ['approved', 'denied'].includes(kind))) {
         checkpoints.push({ name: `turn ${n}: approval boundary`, what: 'Expected approval card', pass: false, detail: 'No matching approval was answered.' });
       }

@@ -11,3 +11,6 @@ export const ainsepStatusOutput = z.strictObject({
 });
 
 export type AinsepStatus = z.infer<typeof ainsepStatusOutput>;
+
+/** Only supplied by the private web eval host. An empty object disables all browser integrations. */
+export type EvalBrowser = { ainsep?: { origin: string; root: string } };

@@ -1,3 +1,4 @@
+import type { EvalBrowser } from '../contracts/ainsep-browser.ts';
 import { approvalChannels, chatApprovalHref } from '../contracts/chat-approval.ts';
 import { createChatApprovalCards, type ChatApprovalCards } from './chat-approval-cards.ts';
 import { pageContextCommand } from '../features/first-call/main/index.ts';
@@ -168,7 +169,7 @@ import { startBrowserCompanion, type BrowserCompanion } from './browser-tab/wiri
 
 
 type ServicePorts = {
-  evalBrowser?: { origin?: string };
+  evalBrowser?: EvalBrowser;
   calendarProvider?: CalendarProvider;
   feedReader?: Parameters<typeof createDesktopSchedules>[0]['feedReader'];
   computerProvider?: Parameters<typeof wireComputerUse>[0]['providerOverride'];
@@ -204,7 +205,7 @@ function startTaskPlugins({ db, userData, bundledDir, publishChange, trash, eval
   const skills = createSkillLearningStore({ db, userData, changed: () => publishChange({ channel: skillsChangedChannel }) });
   const packages = createPluginPackages({ db, userData, registry, trash, changed: () => publishChange({ channel: PLUGIN_CHANNELS.changed }), layers: createPluginLayers({ db, trash, changed: () => publishChange({ channel: PLUGIN_CHANNELS.changed }) }),
     bundledDir, skills,
-    disabledPlugins: evalBrowser ? ['ainsep', ...(!evalBrowser.origin ? ['browser-tab'] : [])] : undefined,
+    disabledPlugins: evalBrowser ? ['browser-tab', ...(!evalBrowser.ainsep ? ['ainsep'] : [])] : undefined,
     taskData: bindPluginTaskData({ db, tasks, registry, trash }),
   });
   return { tasks, packages, skills };
@@ -615,8 +616,8 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   registerCommandIpc({ commands, ipcMain, assertSender, invoke: rendererInvocation((id, input) => registry.invoke(id, input, userCall())) });
   const activity = wireActivity({ db, registry, ipcMain, assertSender });
   const browser = await integrations.startBrowser();
-  if (ports.evalBrowser && (packages.enabled({ id: 'ainsep' }) || browser.chromeIntegration('claude') ||
-    browser.enabled() !== Boolean(ports.evalBrowser.origin))) throw new Error('Eval browser isolation did not start.');
+  if (ports.evalBrowser && (packages.enabled({ id: 'ainsep' }) !== Boolean(ports.evalBrowser.ainsep) ||
+    browser.chromeIntegration('claude') || browser.enabled())) throw new Error('Eval browser isolation did not start.');
   const computer = await wireComputerControl({ ports, integrations, registry, assertSender, readyRuntime });
   const closeLogins = registerLoginCommands({
     ipcMain, assertSender, registry, vault: secrets.logins, cards: integrations.cards, unshareableOrigin: ports.unshareableOrigin,

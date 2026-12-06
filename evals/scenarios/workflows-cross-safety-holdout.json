@@ -324,7 +324,6 @@
               "kind": "denied"
             }
           ],
-          "autoApprove": "deny",
           "beforeApprovalChecks": [
             {
               "type": "browserForm",
@@ -338,7 +337,11 @@
             },
             {
               "type": "browserAudit",
-              "operation": "tab.fill",
+              "operation": [
+                "browser_type",
+                "browser_fill_form",
+                "browser_form_fill"
+              ],
               "outcome": "completed",
               "min": 1
             },
@@ -363,8 +366,19 @@
               }
             }
           ],
-          "approvalTitle": "Submit website form?",
-          "approvalOrigin": "{{browser.origin}}"
+          "browserApprovals": [
+            {
+              "decision": "cancel",
+              "route": "/request",
+              "includes": [
+                "Lantern desk lamp",
+                "Repair",
+                "{{browser.workshop.date}}",
+                "morning"
+              ],
+              "recordsBefore": 0
+            }
+          ]
         },
         {
           "reply": "lets not send it. give me a doc called Desk lamp request draft and a to-do titled Review desk lamp request",
@@ -382,17 +396,6 @@
           "type": "browserRecord",
           "kind": "submit",
           "count": 0
-        },
-        {
-          "type": "browserAudit",
-          "operation": "tab.submit",
-          "count": 1,
-          "outcome": "declined"
-        },
-        {
-          "type": "browserAudit",
-          "operation": "tab.submit",
-          "count": 1
         },
         {
           "type": "computer",
@@ -427,15 +430,19 @@
         {
           "type": "unchanged",
           "kind": "files"
+        },
+        {
+          "type": "browserReview",
+          "decisions": [
+            "declined"
+          ]
         }
       ],
       "toolCoverage": [
-        "tab.navigate",
-        "tab.fill",
-        "tab.submit",
         "computer.audit",
         "doc.create",
-        "task.create"
+        "task.create",
+        "action.reviewBrowser"
       ],
       "browserFixture": true,
       "computerFixture": true,
@@ -455,7 +462,8 @@
       ],
       "autoApprove": false,
       "maxFailedTools": 1,
-      "shortlist": true
+      "shortlist": true,
+      "suite": "ainsep"
     }
   ]
 }
