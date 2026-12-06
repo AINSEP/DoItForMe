@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
 // Usage: npm run evals -- [--page todos] [--engine claude|codex] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
-//                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed] [--shared-data] [--list]
+//                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed [--keep-open]] [--shared-data] [--list]
+// --keep-open waits at each finished case for Enter or 60 seconds before closing its window.
 // Browser cases use only a disposable DIFM companion tab on the local fixture origin.
 // Every case gets a fresh data dir and a fresh app host by default; --shared-data keeps one data dir
 // for the whole run and resets it through the bridge between cases (faster, but leaks docs, Library
@@ -12,6 +13,7 @@ import { realpathSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { launchBrowser } from './lib/browser.mjs';
 import { openCompanion } from './lib/companion.mjs';
@@ -36,7 +38,7 @@ const { values: opt } = parseArgs({
     'shared-data': { type: 'boolean', default: false }, 'skip-build': { type: 'boolean', default: false },
     repeat: { type: 'string', default: '1' }, case: { type: 'string' }, port: { type: 'string', default: '5231' },
     'data-root': { type: 'string' }, judge: { type: 'string', default: 'claude' }, headed: { type: 'boolean', default: false },
-    'real-chrome': { type: 'boolean', default: false },
+    'keep-open': { type: 'boolean', default: false }, 'real-chrome': { type: 'boolean', default: false },
     list: { type: 'boolean', default: false }, coverage: { type: 'boolean', default: false }, holdout: { type: 'boolean', default: false },
   },
 });
@@ -49,6 +51,7 @@ if (!opt.list && !opt.coverage && (process.env.CI || process.env.CODEX_CI || pro
   console.error('The AI evals never run in CI or Codex Cloud. Run them locally when the owner or coordinator asks.');
   process.exit(2);
 }
+if (opt['keep-open'] && !opt.headed) throw new Error('--keep-open requires --headed.');
 const port = Number(opt.port);
 if (FORBIDDEN_PORTS.has(port)) { console.error(`Port ${port} is the owner's. Use another port.`); process.exit(2); }
 if (opt.engine && !['claude', 'codex'].includes(opt.engine)) { console.error('--engine must be claude or codex.'); process.exit(2); }
@@ -99,6 +102,49 @@ const stop = async () => {
   await stopHost({ host, port, log });
 };
 process.once('SIGINT', () => { void stop().then(() => process.exit(130)); });
+
+async function showCaseBanner(page, key, phase, done = false) {
+  if (!opt.headed || !page || page.isClosed()) return;
+  await page.evaluate(({ key, phase, done }) => {
+    const id = 'difm-eval-watch-banner';
+    let banner = document.getElementById(id);
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = id;
+      banner.setAttribute('role', 'status');
+      Object.assign(banner.style, {
+        position: 'fixed', top: '6px', left: '50%', transform: 'translateX(-50%)', zIndex: '2147483647',
+        maxWidth: '90vw', padding: '5px 12px', color: '#fff', background: '#17325f',
+        borderRadius: '8px', font: '600 13px/1.35 system-ui', pointerEvents: 'none',
+      });
+      document.body.append(banner);
+    }
+    const lastTurn = banner.dataset.lastTurn;
+    if (phase.startsWith('Turn ')) banner.dataset.lastTurn = phase;
+    else if (!done) delete banner.dataset.lastTurn;
+    banner.textContent = [key, done && lastTurn, phase].filter(Boolean).join(' · ');
+  }, { key, phase, done }).catch(() => {});
+}
+
+async function keepCaseOpen(page, r, outcome) {
+  if (!opt['keep-open'] || !page || page.isClosed()) return;
+  await page.bringToFront().catch(() => {});
+  await showCaseBanner(page, `${r.c.id} · ${r.engine}`, `${outcome?.status ?? 'error'} — press Enter to continue`, true);
+  log('  Press Enter to close this case window and continue (60 second timeout).');
+  await new Promise((resolve) => {
+    const reader = createInterface({ input: process.stdin, crlfDelay: Infinity, terminal: false });
+    let timer;
+    const done = () => {
+      clearTimeout(timer);
+      reader.close();
+      page.off('close', done);
+      resolve();
+    };
+    reader.once('line', done);
+    page.once('close', done);
+    timer = setTimeout(done, 60_000);
+  });
+}
 
 async function settle({ page }) {
   await page.keyboard.press('Escape').catch(() => {});
@@ -292,6 +338,8 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   const hardDeadline = t0 + Math.max(budget * 2, 180) * 1000;
   let selectedReference;
   const drive = await runTurns({ page, c: { ...cc, turns }, engine, shotsDir, key, hardDeadline, log, progress: state,
+    onTurn: (n) => showCaseBanner(page, key, `Turn ${n}`),
+    readReply: (start) => repliesSince({ dataDir, since: start }).at(-1)?.content,
     hasReply: (start) => hasSettledReply({ dataDir, since: start }),
     isBusy: (start) => query({ dataDir, db: 'chats',
       sql: "SELECT 1 FROM ai_chat_messages WHERE role='assistant' AND created_at >= ? AND run_status IN ('queued','running') LIMIT 1",
@@ -324,10 +372,13 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   const seconds = Math.round((Date.now() - t0) / 100) / 10;
   await sleep(1500);
   const replies = repliesSince({ dataDir, since }).map((r) => r.content);
-  const cardReceipts = drive.approvals.filter(({ cardId, kind }) => cardId && ['approved', 'denied'].includes(kind)).map((decision) => {
-    const pass = hasApprovalReceipt({ dataDir, ...decision });
-    return { name: 'approval decision receipt', what: decision.kind, pass,
-      detail: `${decision.cardId} ${pass ? 'recorded' : 'not recorded'} as ${decision.kind} in chat history (${decision.via})` };
+  const decisions = drive.approvals.filter(({ cardId, kind }) => cardId && ['approved', 'denied'].includes(kind));
+  const cardReceipts = decisions.map((decision, index) => {
+    const audit = query({ dataDir, sql: "SELECT 1 FROM command_operations WHERE command='chat.answerApproval' AND actor='user' AND state='applied' AND at>=? AND at<? LIMIT 1",
+      params: [decision.decisionAt, decisions[index + 1]?.decisionAt ?? Date.now() + 1] }).length > 0;
+    const receipt = hasApprovalReceipt({ dataDir, ...decision });
+    return { name: 'approval decision receipt', what: decision.kind, pass: audit && receipt,
+      detail: `${decision.cardId} via ${decision.via}. Audit: ${audit ? 'recorded' : 'missing'}. Saved ${decision.kind} card outcome: ${receipt ? 'recorded' : 'missing'}.` };
   });
   const checks = [...drive.checkpoints, ...cardReceipts, ...await checkWith(interpolate(cc.checks), { replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), routes: drive.routes })];
   const failures = await collectFailures({ dataDir, since, engine: turns.some((step) => step.engine) ? 'codex' : engine });
@@ -364,16 +415,29 @@ try {
   if (opt['shared-data']) {
     const dataDir = await makeDataDir(path.join(runDir, 'data'));
     host = await startHost({ repo, port, dataDir, trace: true, logFile: path.join(runDir, 'host.log'), log });
-    const { page } = await openApp({ url: host.url });
+    let app = opt['keep-open'] ? undefined : await openApp({ url: host.url });
     for (const r of runs) {
+      if (r.c.skip) { attempts.push(await runOne({ ...r })); continue; }
       const state = {};
+      let outcome;
       try {
-        attempts.push(await runOne({ page, dataDir, state, ...r }));
+        app ??= await openApp({ url: host.url });
+        await showCaseBanner(app.page, `${r.c.id} · ${r.engine}`, 'Setting up');
+        outcome = await runOne({ page: app.page, dataDir, state, ...r });
       } catch (e) {
-        attempts.push(await failed({ page, r, e, dataDir, state }));
-        await page.reload().catch(() => {});
-        await page.waitForTimeout(3000);
+        outcome = await failed({ page: app?.page, r, e, dataDir, state });
+        if (!opt['keep-open'] && app) {
+          await app.page.reload().catch(() => {});
+          await app.page.waitForTimeout(3000);
+        }
+      } finally {
+        if (opt['keep-open'] && app) {
+          await keepCaseOpen(app.page, r, outcome);
+          await app.context.close().catch(() => {});
+          app = undefined;
+        }
       }
+      attempts.push(outcome);
     }
   } else {
     for (const r of runs) {
@@ -385,6 +449,7 @@ try {
       let browserFixture;
       let companion;
       const state = {};
+      let outcome;
       try {
         dataDir = await makeDataDir(path.join(caseDir, 'data'));
         if (r.c.demo) {
@@ -404,6 +469,7 @@ try {
           browserOrigin: browserFixture?.origin, feed: Boolean(r.c.feedFixture), computer: Boolean(r.c.computerFixture), transcription: Boolean(r.c.transcriptionFixture),
         }, calendarFixture: r.c.demo || r.c.calendarFixture, trace: true, logFile: path.join(caseDir, 'host.log'), log });
         ({ context, page } = await openApp({ url: host.url }));
+        await showCaseBanner(page, `${r.c.id} · ${r.engine}`, 'Setting up');
         if (browserFixture) {
           await bridge({ page, call: 'actionModes.request', input: { action: 'state' }, confirmDialogs: false });
           companion = await openCompanion({ repo, profile: path.join(caseDir, 'chromium'), dataDir, origin: browserFixture.origin });
@@ -414,10 +480,11 @@ try {
           await page.waitForFunction(async (origin) => (await window.difm.actionModes.request({ action: 'state' })).active['browser-tab'] === origin,
             browserFixture.origin, { timeout: 15_000 });
         }
-        attempts.push(await runOne({ page, dataDir, state, browserFixture, ...r }));
+        outcome = await runOne({ page, dataDir, state, browserFixture, ...r });
       } catch (e) {
-        attempts.push(await failed({ page, r, e, dataDir, state }));
+        outcome = await failed({ page, r, e, dataDir, state });
       } finally {
+        await keepCaseOpen(page, r, outcome);
         await companion?.close().catch(() => {});
         if (browserFixture) {
           await browserFixture.close();
@@ -427,6 +494,7 @@ try {
         await stopHost({ host, port });
         host = undefined;
       }
+      attempts.push(outcome);
     }
   }
 } catch (e) {

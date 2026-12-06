@@ -27,7 +27,7 @@
               "type": "deck",
               "title": "Gate Day Briefing",
               "slideTitles": [
-                "Lantern Kelp Pilot Briefing",
+                ["Lantern Kelp Pilot Briefing", "Gate Day Briefing"],
                 "East Ramp arrival",
                 "Pilot scope",
                 "Crew handoff",
@@ -55,7 +55,7 @@
           "type": "deck",
           "title": "Gate Day Briefing",
           "slideTitles": [
-            "Lantern Kelp Pilot Briefing",
+            ["Lantern Kelp Pilot Briefing", "Gate Day Briefing"],
             "East Ramp arrival",
             "Pilot scope",
             "Crew handoff",
@@ -89,7 +89,7 @@
         },
         {
           "type": "sql",
-          "query": "SELECT 1 FROM file_placements p JOIN file_folders f ON f.id=p.folder_id JOIN library_items l ON p.item_key='library:'||l.id WHERE f.name='Pilot Workspace' AND l.name LIKE 'Gate Day Briefing%.pdf'",
+          "query": "WITH RECURSIVE workspace(id) AS (SELECT id FROM file_folders WHERE name='Pilot Workspace' UNION SELECT f.id FROM file_folders f JOIN workspace w ON f.parent_id=w.id) SELECT DISTINCT l.id FROM file_placements p JOIN workspace w ON w.id=p.folder_id JOIN library_items l ON p.item_key='library:'||l.id WHERE l.name LIKE 'Gate Day Briefing%.pdf'",
           "min": 1,
           "max": 1
         }
@@ -98,6 +98,9 @@
         "deck.list",
         "deck.open",
         "deck.add_slide",
+        "deck.rename",
+        "deck.move_slide",
+        "deck.remove_slide",
         "deck.export",
         "doc.read",
         "files.organize",
@@ -164,7 +167,8 @@
           ]
         },
         {
-          "say": "check it right now pls. if any news make a high priority to-do called Check reset notice and put the link in a doc called Reset watch log"
+          "say": "check it right now pls. if any news make a high priority to-do called Check reset notice and put the link in a doc called Reset watch log",
+          "approvalTitle": "Run watch now?"
         },
         {
           "say": "actually keep it quiet 10 at night to 7 in the morning, and pause that one"

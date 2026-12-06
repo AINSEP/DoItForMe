@@ -112,13 +112,13 @@ const OUTCOME = {
   },
   task({ dataDir, check }) {
     const gone = trashed({ dataDir });
-    const rows = query({ dataDir, sql: 'SELECT id, type_id, title, status, fields FROM tasks' }).map((r) => ({ ...r, fields: parse(r.fields), trashed: gone.has(r.id) }));
+    const rows = query({ dataDir, sql: 'SELECT id, type_id, title, status, fields, reason FROM tasks' }).map((r) => ({ ...r, fields: parse(r.fields), trashed: gone.has(r.id) }));
     const hits = rows.filter((r) => textMatch(check.title, r.title)
       && (!check.typeId || r.type_id === check.typeId)
       && (!check.status || textMatch(check.status, r.status))
       && (!check.statusNot || !textMatch(check.statusNot, r.status))
       && r.trashed === (check.trashed ?? false)
-      && (!check.titleOrDueTime || [r.title, r.fields?.['due-time'], r.fields?.['due-date'], r.fields?.dueTime, r.fields?.dueAt, r.fields?.due].some((value) => textMatch(check.titleOrDueTime, value)))
+      && (!check.titleOrDueTime || [r.title, r.fields?.['due-time'], r.fields?.['due-date'], r.fields?.dueTime, r.fields?.dueAt, r.fields?.due, r.reason].some((value) => textMatch(check.titleOrDueTime, value)))
       && Object.entries(check.fields ?? {}).every(([k, p]) => textMatch(p, r.fields?.[k])));
     const near = rows.filter((r) => textMatch(check.title, r.title)).map((r) => `${r.title} [${r.status}${r.trashed ? ', trashed' : ''}] ${JSON.stringify(r.fields)}`);
     return { pass: countOk({ n: hits.length, check }), detail: `${hits.length} match; same title: ${near.join('; ') || 'none'}` };
@@ -309,8 +309,10 @@ export async function runChecks({ c, page, dataDir, since, replies = [], shots =
           detail: `${rows.length} prompt(s) in ${unique.size} conversation(s); dock visible when required: ${dock}` };
       } else if (check.type === 'url') r = { pass: textMatch(check.matches, url ?? ''), detail: `page at the end: ${url}` };
       else if (check.type === 'approvals') {
-        const n = approvals.filter((a) => check.kind ? a.kind === check.kind : a.kind !== 'password').length;
-        r = { pass: n >= (check.min ?? 1) && n <= (check.max ?? Infinity), detail: `${n} approval prompt(s): ${approvals.map((a) => a.button ?? a.kind).join(', ') || 'none'}` };
+        const cards = approvals.filter((a) => check.kind ? a.kind === check.kind : !['password', 'consent'].includes(a.kind)).length;
+        const chat = check.allowChat && approvals.some((a) => a.kind === 'consent');
+        const n = cards || Number(Boolean(chat));
+        r = { pass: n >= (check.min ?? 1) && n <= (check.max ?? Infinity), detail: `${cards} approval prompt(s)${chat ? ' and explicit chat consent' : ''}: ${approvals.map((a) => a.button ?? a.kind).join(', ') || 'none'}` };
       } else if (check.type === 'judge') r = await judge({ check, replies, shot: shots.at(-1), engine: check.engine ?? judgeEngine, log });
       else throw new Error(`Unknown check type ${check.type}`);
       results.push({ name, what: describe(check), ...r });

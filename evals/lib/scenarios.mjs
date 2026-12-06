@@ -65,6 +65,14 @@ function validate({ file, c }) {
     if (step.say && step.reply) throw new Error(`${where}: use say or scripted reply, not both.`);
     if (step.surface && !['dock', 'main'].includes(step.surface)) throw new Error(`${where}: invalid surface switch.`);
     if (step.engine && !['claude', 'codex', 'other'].includes(step.engine)) throw new Error(`${where}: invalid engine switch.`);
+    if (step.chatConsent) {
+      const { question, reply } = step.chatConsent;
+      if (typeof question !== 'string' || !question || typeof reply !== 'string' || !reply.trim() ||
+        (step.autoApprove ?? c.autoApprove) !== true || !step.approvalText || !step.beforeApprovalChecks?.length || step.duringApproval) {
+        throw new Error(`${where}: chat consent needs a question pattern, a scripted affirmative reply and approval preconditions.`);
+      }
+      new RegExp(question, 'i');
+    }
   }
   if (!['dock', 'main'].includes(c.surface)) throw new Error(`${where}: surface must be dock or main.`);
   for (const e of c.engines) if (!['claude', 'codex'].includes(e)) throw new Error(`${where}: unknown engine ${e}.`);
