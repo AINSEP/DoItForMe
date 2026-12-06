@@ -197,3 +197,21 @@ This overrides review answer 1. The owner wants the most robust long-term shape,
 - Waves 0 and 1 are unchanged, except that R1a also creates `@difm/contracts`.
 - Each Wave 2 job creates one feature package. The library-media pilot also sets up the shared package template: tsconfig, exports, build and the Vite/Electron resolution.
 - The Wave 2 briefs are revised by Codex before dispatch.
+
+### Second opinion: Gemini 4 Neon agrees (asked neutrally; `gemini-feature-packages-2026-12-06.md`)
+
+**Adopt these refinements:**
+1. **Two tiers.**
+   - `packages/*` holds horizontal engines (kernel, pdf, sheets, editor, scheduler and similar). These never import features.
+   - `features/*` holds vertical slices. These never import another feature or the app.
+   - Absorb the overlapping `packages/tasks` and `packages/library` into their features.
+2. **Live-source export condition.** Each export has a `"@difm/source": "./src/....ts"` condition, used by Vite, tsx and the IDE, so there's no stale `dist/`. CI and packaging use `tsc -b` with project references.
+3. **Transport-agnostic slices.** No `ipcMain` or HTTP inside a feature. Slices expose typed, zod-validated procedures, and the app mounts them on Electron IPC and on the browser-mode server.
+4. **Contract test suites.** Each feature's `./testing` exports `run<Port>ContractTests(factory)`, run against both the memory double and the SQLite adapter.
+5. **Inversion for admin and extensions.** Features export contributions (SettingsSection, HealthCheck and similar), and composition hands them to admin and extensions. This avoids god slices.
+6. **A conformance check.** Every `features/*` package has the required exports shape, no electron dependency and no feature-to-feature dependency. Plus the uniform internal-layer rules (core does no I/O; react doesn't import adapters; production never imports testing).
+7. **One composition file per slice,** `composition/slices/<f>.ts`, plus `bridges/` and a one-line-per-slice manifest.
+
+**Not adopted without the owner:**
+- **Switch npm to pnpm.** Strict non-hoisting would catch undeclared imports, but every sister app and Jini use npm. Use an undeclared-dependency check instead.
+- **A slice-local hooks Provider/context.** This conflicts with the owner rule that every custom hook is injected as a prop. Keep props.
