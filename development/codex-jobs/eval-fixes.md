@@ -18,3 +18,6 @@ Cloud job. Base main. Read `development/eval-triage-2026-12-05.md` (the per-case
 
 ## Output
 Report `development/eval-fixes-2026-12-05.md` (what changed, gates result, hand-check). Push your branch and open a PR.
+
+## Extra (owner request): watchable runs
+Add `--keep-open` (with `--headed`) to `evals/run.mjs`: after each case, leave that case's window up and wait for Enter in the terminal (or a 60 s timeout) before closing it and starting the next. Also add a visible on-page banner naming the case and the current turn. Document it in the usage line.
