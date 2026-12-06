@@ -14,6 +14,7 @@ import type { ainsepStatusInput, AinsepStatus } from '../../../contracts/ainsep-
 import type { TasksBridge } from '../../../contracts/tasks.ts';
 import type { NotificationPermission, notificationId, testNotificationInput } from '../../../contracts/notifications.ts';
 import type { dashboardInput, DashboardSummary } from '../../../contracts/dashboard.ts';
+import type { GeminiToolStatus } from '../../../contracts/gemini-tools.ts';
 
 export { editorExportInput };
 export const assistantMove = z.strictObject({ corner: assistantCorner });
@@ -21,6 +22,8 @@ export const assistantMove = z.strictObject({ corner: assistantCorner });
 type Operation<F extends (input: never) => Promise<unknown>> = [Parameters<F>[0], Awaited<ReturnType<F>>];
 
 type RendererCommands = {
+  'agent.geminiToolsStatus': [Record<string, never>, GeminiToolStatus];
+  'agent.setupGeminiTools': [Record<string, never>, GeminiToolStatus];
   'action.chromeIntegration': [z.input<typeof chromeIntegrationPreference>, boolean];
   'browser.ainsep_status': [z.input<typeof ainsepStatusInput>, AinsepStatus];
   'assistant.open': [Record<string, never>, unknown];
@@ -52,6 +55,8 @@ type RendererCommands = {
 };
 
 export const rendererCommandId = z.enum({
+  'agent.geminiToolsStatus': 'agent.geminiToolsStatus',
+  'agent.setupGeminiTools': 'agent.setupGeminiTools',
   'action.chromeIntegration': 'action.chromeIntegration',
   'assistant.open': 'assistant.open',
   'browser.ainsep_status': 'browser.ainsep_status',

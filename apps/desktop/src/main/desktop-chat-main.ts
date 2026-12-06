@@ -77,6 +77,8 @@ import { bindCodexStartup } from '../features/codex-startup/main/index.ts';
 import { withRunHttpMcp } from './chat-mcp-transport.ts';
 import { bindAinsep } from './ainsep/service.ts';
 import { bindBrowserRunConfig } from './ainsep/run.ts';
+import { requireGeminiTools } from './commands/gemini-tools.ts';
+import type { NativeCapabilities } from '@jini-ai/core/contracts/agents';
 
 type CodexStartup = ReturnType<typeof bindCodexStartup>;
 
@@ -115,6 +117,11 @@ function bindDesktopExecutor({ startupToolIds, onLifecycle, catalog, fastApi, po
     const isolated = createAgentExecutor(browserRuns.ports(startup.ports(driver)), {
       ...unbridgedOptions, mcpJsonInjection: browserRuns.injection(bridge),
     });
+    // The inherited bridge is only delivered by Jini to the agy run. AINSEP and
+    // the other engines keep their own startup paths and never receive its key.
+    const inherited = createAgentExecutor(driver, { ...unbridgedOptions, mcpJsonInjection: { ...mcpJsonInjection, env: {}, startupToolIds } });
+    const runGemini: typeof inherited.run = (input, options) =>
+      (options?.nativeCapabilities?.userMcp === true ? inherited : unbridged).run(input, options);
     const fast = fastApi && bindFastApiExecutor({ keys: fastApi, lifecycle: required.lifecycle, bridge: mcpJsonInjection, catalog });
     return {
       ...isolated,
@@ -122,13 +129,12 @@ function bindDesktopExecutor({ startupToolIds, onLifecycle, catalog, fastApi, po
         if (input.agentId === fastApiId && fast) return fast({ ...input, prompt: redactSecrets({ input: input.prompt }) }, optional);
         const agent = { id: input.agentId };
         if (postWrite) runs.set(input.runId, { cwd: input.cwd, calls: new Map(), pending: new Set() });
-        const executor = usesScopedChatMcp(agent) ? isolated : unbridged;
         const run = { ...input, prompt: redactSecrets({ input: input.prompt }) };
+        const executor = usesScopedChatMcp(agent) ? isolated : unbridged;
         const interactive = scopeOf(input)?.browserChat === true;
-        return startup.execute(input.runId, () => browserRuns.start(interactive, () =>
-          interactive && agent.id === 'antigravity' ? browserRuns.runAgy(executor, run, optional, bridge, driver.lifecycle)
-            : executor.run(run, optional)), optional?.resumeSessionId)
-          .catch((error: unknown) => { runs.delete(input.runId); throw error; });
+        const dispatched = agent.id === 'antigravity' ? runGemini(run, optional)
+          : startup.execute(input.runId, () => browserRuns.start(interactive, () => executor.run(run, optional)), optional?.resumeSessionId);
+        return dispatched.catch((error: unknown) => { runs.delete(input.runId); throw error; });
       },
     };
   };
@@ -334,16 +340,22 @@ function assertIsolatedClaudeArgs(args: readonly string[]) {
   }
 }
 
+function assertEvalCapabilities(inherited: boolean, caps?: Partial<NativeCapabilities>) {
+  // agy uses the owner's real HOME and the pre-approved, verified bridge.
+  if (inherited) {
+    if (caps?.userMcp !== true) throw new Error('Gemini evals require the approved Do It For Me tool bridge.');
+  } else if (caps?.userMcp !== false || caps.userSettings !== false || caps.web !== false) {
+    throw new Error('The eval engine did not confirm isolation from user MCP, settings, and native web tools.');
+  }
+}
+
 function isolatedEvalBindings(bindings: DesktopRuntime['bindings']): DesktopRuntime['bindings'] {
   const { defs } = bindings;
   return { ...bindings, defs: { ...defs, get: (input) => {
     const def = defs.get(input);
     if (!def || !usesScopedChatMcp(def)) return null;
     return { ...def, buildArgs: (required, optional) => {
-      const caps = optional?.options?.nativeCapabilities;
-      if (caps?.userMcp !== false || caps.userSettings !== false || caps.web !== false) {
-        throw new Error('The eval engine did not confirm isolation from user MCP, settings, and native web tools.');
-      }
+      assertEvalCapabilities(def.externalMcpInjection === 'env-passthrough', optional?.options?.nativeCapabilities);
       const args = def.buildArgs(required, optional);
       if (def.id === 'claude') assertIsolatedClaudeArgs(args);
       return args;
@@ -351,14 +363,37 @@ function isolatedEvalBindings(bindings: DesktopRuntime['bindings']): DesktopRunt
   } } };
 }
 
+function hostMcpPorts(runtime: DesktopRuntime, workDir: string, evaluation: boolean): AssistantHostRequired<DesktopRunScope, null, ChatMessage>['mcp'] {
+  return {
+    launch: {
+      command: process.execPath, args: [fileURLToPath(import.meta.resolve('@jini-ai/mcp/bin'))],
+      env: { ELECTRON_RUN_AS_NODE: '1' },
+    },
+    prepare: async ({ agentId, allowed }) => {
+      if (runtime.bindings.defs.get({ id: agentId })?.externalMcpInjection !== 'env-passthrough' || !allowed) return;
+      requireGeminiTools(await runtime.geminiTools?.status(workDir) ?? 'unreadable', evaluation);
+    },
+  };
+}
+
 function hostRunPorts({ runtime, workDir, eventLog, isolateBrowser }: {
   runtime: DesktopRuntime; workDir: string; eventLog: EventLog; isolateBrowser: boolean;
 }) {
+  const bindings = isolateBrowser ? isolatedEvalBindings(runtime.bindings) : runtime.bindings;
+  const agentRuntime = { ...bindings, strategies: { for: (input: Parameters<typeof bindings.strategies.for>[0]) => {
+    const strategies = bindings.strategies.for(input);
+    if (input.def.externalMcpInjection !== 'env-passthrough') return strategies;
+    return { ...strategies, mcpBridge: { prepare: async ({ delivery }: { delivery: { kind: string } | null }) => {
+      // Read-only recheck before spawn. The upstream preparation that can write
+      // personal permissions runs only in the approved setup command.
+      if (delivery?.kind === 'env-passthrough') requireGeminiTools(await runtime.geminiTools?.status(workDir) ?? 'unreadable', isolateBrowser);
+    } } };
+  } } };
   return {
     workDir,
     ensureDirectory: async ({ path }: { path: string }) => { await mkdir(path, { recursive: true }); },
     eventLog, lifecycleOptions: {}, executorOptions: {},
-    hostEnv: runtime.hostEnv, runtime: runtime.execution, agentRuntime: isolateBrowser ? isolatedEvalBindings(runtime.bindings) : runtime.bindings,
+    hostEnv: runtime.hostEnv, runtime: runtime.execution, agentRuntime,
   };
 }
 
@@ -385,20 +420,14 @@ function startHost({ registry, legacyInput, runtime, workDir, appVersion, conver
     tools,
     conversations,
     credentials: desktopCredentials(),
-    mcp: {
-      launch: {
-        command: process.execPath, args: [fileURLToPath(import.meta.resolve('@jini-ai/mcp/bin'))],
-        env: { ELECTRON_RUN_AS_NODE: '1' },
-      },
-      prepare: () => {},
-    },
+    mcp: hostMcpPorts(runtime, workDir, Boolean(evalBrowser)),
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, chromeIntegration: browser?.chromeIntegration, evalBrowser, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
       ...(autoPlugins ? { agentPluginGuidance: bindTurnGuidance({ auto: autoPlugins, activity }) } : {}),
       skillInstructions: (prompt, scopedTools) => selectedSkillInstructions(packages, prompt, scopedTools),
       isPdfShared: pdf?.library.isShared, pluginGuidance: (scope) => pluginDiscoveryGuidance + describeLearnedSkills({ skills })
         + (scope.scheduled || scope.channelMessage || scope.phone ? '' : taskGuidance(scope) + (scope.browserChat && browser ? ' ' + browser.guidance() + ' ' : '') + embeddedGuidance + (library ? libraryGuidance + sheetGuidance + scanGuidance : '') + ' ' + deckGuidance + ' ' + designGuidance + (featureGuidance?.prompt ?? '')) }),
     diagnostics: {
-      versions: { app: appVersion, jini: '0.7.4' },
+      versions: { app: appVersion, jini: '0.7.6' },
       createReporter: desktopReporter,
       redact: ({ text }) => redactSecrets({ input: text }),
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
@@ -420,6 +449,7 @@ export async function createDesktopChat({ registry, legacyInput, userData, appVe
 }) {
   const runtime = await readyRuntime;
   const workDir = path.join(userData, 'chat-work');
+  const { geminiTools } = runtime;
   const startup = bindCodexStartup({ now: () => performance.now(),
     write: runtime.hostEnv['DIFM_CODEX_STARTUP_TIMING'] === '1' ? (line) => console.info(line) : undefined });
   try {
@@ -428,6 +458,7 @@ export async function createDesktopChat({ registry, legacyInput, userData, appVe
     const { host, scopeOf, finishRun, bufferedText, rawReplyText } = await startHost({ registry, legacyInput, runtime, workDir, appVersion, conversations, eventLog: await eventLog, mcp, packages, tasks, pdf, memory, notes, credentialTools, library, extraTools, views, messageTools, activity, fastApi, skills, phoneArtifacts, browser, pluginTools, postWrite, autoPlugins, featureGuidance, startup, browserRuns, observeEvalEvent, evalBrowser });
     return {
       host, workDir, scopeOf, finishRun, bufferedText, rawReplyText, autoPlugins, measureStartup: startup.turn,
+      geminiToolsStatus: geminiTools && (() => geminiTools.status(workDir)), evaluation: Boolean(evalBrowser),
       supportsFastModel: fastApi?.supports,
       canResumeSession: (id: string) => runtime.bindings.defs.get({ id })?.resumesSessionViaCli === true,
       isAgentInstalled: ({ id }: { id: string }) => id === fastApiId ? fastApi?.supports() === true : runtime.isAgentInstalled({ id }),

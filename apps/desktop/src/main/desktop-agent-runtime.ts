@@ -8,7 +8,10 @@ import { bindAgentScan, desktopAgentDef, scanSetupEngines, type ScanAgents } fro
 import { bindDesktopCliCapabilities } from './adapters/cli-capabilities.ts';
 import { usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { homedir } from 'node:os';
+import type { McpLaunchSpec } from '@jini-ai/mcp';
+import type { GeminiTools } from './commands/gemini-tools.ts';
 
 type NativeRuntime = ReturnType<typeof createNativeAgentRuntime>;
 type RuntimeBindings = ReturnType<typeof createAgentRuntimeBindings>;
@@ -50,7 +53,7 @@ function bindDesktopRuntime({ runtime, readEnv, bindings }: { runtime: NativeRun
         const original = bindings.defs.get({ id });
         const def = original && bindDesktopCliCapabilities({ def: original });
         // The pinned Jini definitions omit the per-run MCP isolation declaration.
-        return def && usesScopedChatMcp({ id })
+        return def && usesScopedChatMcp({ id }) && def.externalMcpInjection !== 'env-passthrough'
           ? { ...def, mcpIsolation: { perRun: 'DIFM run-scoped MCP configuration' } }
           : def;
       },
@@ -97,14 +100,30 @@ function bindInventory({ runtime, readEnv }: { runtime: NativeRuntime; readEnv: 
   };
 }
 
-async function withEngineAdapters(bindings: RuntimeBindings, bundledDir?: string, userData?: string) {
-  if (!bundledDir || !userData) return bindings;
+function bridgeLaunch(env: NodeJS.ProcessEnv): McpLaunchSpec {
+  const electron = Boolean(process.versions.electron);
+  const devNode = electron ? env['npm_node_execpath'] : undefined;
+  return {
+    // Electron dev and the Node eval host resolve the same connector from the same checkout.
+    command: devNode || process.execPath, args: [fileURLToPath(import.meta.resolve('@jini-ai/mcp/bin'))],
+    env: electron && !devNode ? { ELECTRON_RUN_AS_NODE: '1' } : {},
+  };
+}
+
+async function withEngineAdapters({ bindings, bundledDir, userData, files, env }: {
+  bindings: RuntimeBindings; bundledDir?: string; userData?: string; files: ReturnType<typeof bindDesktopExecution>; env: NodeJS.ProcessEnv;
+}): Promise<{ bindings: RuntimeBindings; geminiTools?: GeminiTools }> {
+  if (!bundledDir || !userData) return { bindings };
   const adapters = join(bundledDir, 'engine-adapters');
-  const [agy, codex] = await Promise.all([
+  const [agy, codex, tools] = await Promise.all([
     import(pathToFileURL(join(adapters, 'native-session.mjs')).href) as Promise<{ bindAntigravityResume: (input: RuntimeBindings) => RuntimeBindings }>,
     import(pathToFileURL(join(adapters, 'session-store.mjs')).href) as Promise<{ bindCodexSessionStore: (input: RuntimeBindings, userData: string) => RuntimeBindings }>,
+    import(pathToFileURL(join(adapters, 'workspace-tools.mjs')).href) as Promise<{ bindAntigravityTools: (input: {
+      home: string; launch: McpLaunchSpec; files: typeof files; bindings: RuntimeBindings;
+    }) => GeminiTools }>,
   ]);
-  return codex.bindCodexSessionStore(agy.bindAntigravityResume(bindings), userData);
+  return { bindings: codex.bindCodexSessionStore(agy.bindAntigravityResume(bindings), userData),
+    geminiTools: tools.bindAntigravityTools({ home: homedir(), launch: bridgeLaunch(env), files, bindings }) };
 }
 
 export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData }: { baseEnv: NodeJS.ProcessEnv; bundledDir?: string; userData?: string }, {
@@ -115,10 +134,12 @@ export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData 
   const hostEnv = await loginEnv();
   const runtime = createNativeAgentRuntime({ env: hostEnv }, { codex: { disablePlugins: true } });
   const { readEnv, scanAgents, setupEngines } = bindInventory({ runtime, readEnv: loginEnv });
-  const bindings = bindDesktopRuntime({ runtime, readEnv, bindings: await withEngineAdapters(createAgentRuntimeBindings({ runtime }), bundledDir, userData) });
+  const execution = bindDesktopExecution({ env: hostEnv });
+  const adapters = await withEngineAdapters({ bindings: createAgentRuntimeBindings({ runtime }), bundledDir, userData, files: execution, env: hostEnv });
+  const bindings = bindDesktopRuntime({ runtime, readEnv, bindings: adapters.bindings });
   return {
     hostEnv, bindings, scanAgents, setupEngines, dispose: () => runtime.dispose({}),
-    execution: bindDesktopExecution({ env: hostEnv }),
+    execution, geminiTools: adapters.geminiTools,
     readPath: () => readEnv().PATH,
     isAgentInstalled: ({ id }: { id: string }) => {
       const def = bindings.defs.get({ id });

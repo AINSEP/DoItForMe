@@ -9,6 +9,8 @@ import { fastApiId } from '../contracts/fast-api.ts';
 import { z } from 'zod';
 import { emptyInput, registerAction } from './commands/actions.ts';
 import { userCall, type DesktopRegistry } from './commands/service.ts';
+import { CommandApprovalError } from '@difm/commands';
+import { requireGeminiTools } from './commands/gemini-tools.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import type { AGUIEvent, RunAgentInput } from '@ag-ui/core';
 import { RunAgentInputSchema } from '@ag-ui/core/schemas';
@@ -260,6 +262,25 @@ type ChatAttempt = {
   agentPlugins?: ReturnType<typeof chatAgentPluginTurn>; ask?: AskChatApproval; prepared: PreparedTurn; key?: string; resumeSessionId?: string;
 };
 
+async function prepareGeminiTurn({ chat, input, ports, turn, ask, signal }: ChatAttempt) {
+  if (input.agentId !== 'antigravity' || !chat.geminiToolsStatus) return;
+  const state = await chat.geminiToolsStatus();
+  if (state === 'setup-required' && !chat.evaluation && ask && ports.registry) {
+    try {
+      await ports.registry.invoke('agent.setupGeminiTools', {}, {
+        actor: 'agent', origin: 'ai-run', scope: 'desktop', turn: turn.runId, signal,
+        chatScope: { externalWritesAllowed: false, approveInChat: ask },
+      });
+    } catch (error) {
+      if (!(error instanceof CommandApprovalError)) throw error;
+      signal.throwIfAborted();
+      throw new Error('Gemini tools were not approved. Retry the message or open Settings → AI agent to set up the bridge.');
+    }
+    return;
+  }
+  requireGeminiTools(state, chat.evaluation);
+}
+
 async function launchChatTurn(attempt: ChatAttempt, reportCommand: (id: string) => void) {
   const { chat, input, ports, turn, signal, prepared, key, resumeSessionId } = attempt;
   const { agentId } = input;
@@ -268,13 +289,17 @@ async function launchChatTurn(attempt: ChatAttempt, reportCommand: (id: string) 
   try {
     ports.runs?.start(draft);
     signal.throwIfAborted();
+    await prepareGeminiTurn(attempt);
+    signal.throwIfAborted();
     const { runId } = await chat.host.startTurn({ prompt: turnPrompt(input, prepared, resumeSessionId), agentId },
       chatTurnOptions({ ...attempt, ...prepared, reportCommand }));
     try { ports.runs?.bind({ pendingId, runId }); }
     catch (error) { logChatWriteError(error); }
     return { ...draft, runId, pendingId };
   } catch (error) {
-    await saveReply({ ...ports, link: draft, reply: interruptedReply('The assistant could not start. You can retry your message.') });
+    const message = agentId === 'antigravity' && error instanceof Error ? redactSecrets({ input: error.message })
+      : 'The assistant could not start. You can retry your message.';
+    await saveReply({ ...ports, link: draft, reply: interruptedReply(message) });
     throw error;
   }
 }

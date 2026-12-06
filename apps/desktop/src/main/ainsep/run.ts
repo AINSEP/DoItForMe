@@ -1,9 +1,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { writeFile } from 'node:fs/promises';
-import type { createAgentExecutor, McpJsonInjectionOptions, RunLifecycle } from '@jini-ai/daemon';
+import type { createAgentExecutor, McpJsonInjectionOptions } from '@jini-ai/daemon';
 import type { Ainsep, AinsepLaunch } from './service.ts';
 
-type Executor = ReturnType<typeof createAgentExecutor>;
 type Ports = Parameters<typeof createAgentExecutor>[0];
 type Config = Awaited<ReturnType<Ainsep['runConfig']>>;
 type Server = { launch: AinsepLaunch; config: Config };
@@ -35,18 +34,6 @@ export function bindBrowserRunConfig(ainsep: Ainsep) {
         else await writeFile(path, staged, { mode: 0o600 });
       },
     }),
-    runAgy: async (executor: Executor, input: Parameters<Executor['run']>[0],
-      options: Parameters<Executor['run']>[1], injection: McpJsonInjectionOptions, lifecycle: RunLifecycle) => {
-      const staged = await prepareAgy({ input, injection, launch: runServer.getStore()?.launch, config: ainsep.runConfig }).catch(() => undefined);
-      if (!staged) return executor.run(input, options);
-      try {
-        await executor.run({ ...input, cwd: staged.directory }, options);
-        void lifecycle.waitForTerminal({ runId: input.runId }).finally(staged.cleanup).catch(() => {});
-      } catch (error) {
-        await staged.cleanup();
-        throw error;
-      }
-    },
   };
 }
 
@@ -66,22 +53,4 @@ function browserStrategies(base: Strategies, server?: Server): Strategies {
     try { await config.addCodexServer(staged.home.path, launch); return staged; }
     catch (error) { await staged.home.cleanup(); throw error; }
   } } }) };
-}
-
-async function prepareAgy({ input, injection, launch, config }: {
-  input: Parameters<Executor['run']>[0]; injection: McpJsonInjectionOptions; launch?: AinsepLaunch; config: Ainsep['runConfig'];
-}) {
-  const { runId, cwd } = input;
-  // The scoped HTTP listener keeps the daemon callback token out of agy's inherited environment.
-  const bridge = await injection.prepareHttp?.({ runId }, { startupToolIds: injection.startupToolIds?.({ runId }) });
-  if (!bridge) return;
-  try {
-    const staged = await (await config()).stageAgyWorkspace({ cwd, launch, bridge });
-    return { directory: staged.directory, cleanup: async () => {
-      await Promise.all([bridge.close({}), staged.cleanup()]);
-    } };
-  } catch (error) {
-    await bridge.close({});
-    throw error;
-  }
 }

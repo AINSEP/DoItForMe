@@ -16,8 +16,6 @@ type RunConfig = {
   claudeConfig: (content: string, launch: AinsepLaunch) => string;
   addClaudeServer: (file: string, launch: AinsepLaunch) => Promise<void>;
   addCodexServer: (directory: string, launch: AinsepLaunch) => Promise<void>;
-  stageAgyWorkspace: (input: { cwd: string; launch?: AinsepLaunch; bridge: { url: string; token: string } }) =>
-    Promise<{ directory: string; cleanup: () => Promise<void> }>;
 };
 const id = 'ainsep';
 

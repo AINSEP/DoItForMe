@@ -1,5 +1,5 @@
 import { AGENT_DEFS, probeAgentAuthStatus, runtimeSupportsExternalTools, type ProbedAgentModels } from '@jini-ai/agent-runtime';
-import { summarizeAgent, type AgentRuntimePorts } from '@jini-ai/agent-runtime/inventory';
+import { summarizeAgent } from '@jini-ai/agent-runtime/inventory';
 import { concreteModelOptions } from '@jini-ai/agent-runtime/model-selection';
 import type { RuntimeAgentDef } from '@jini-ai/core/contracts/agents';
 import type { AgentInventorySummary } from '@jini-ai/core/contracts/agents/inventory';
@@ -12,6 +12,7 @@ import { chatEngineIds } from '../contracts/chat-engines.ts';
 const mainAgents = chatEngineIds;
 
 type ModelProbe = Pick<ProbedAgentModels, 'models' | 'catalog' | 'defaultModelResolution'>;
+type AgentRuntimePorts = Parameters<typeof summarizeAgent>[0]['ports'];
 type InventoryPorts = Pick<AgentRuntimePorts, 'resolveLaunch'> & {
   probeModels: (input: { def: RuntimeAgentDef }, options?: { force: boolean }) => Promise<ModelProbe>;
 };

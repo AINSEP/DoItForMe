@@ -148,6 +148,7 @@ import { bindPluginSetup, type PluginSetup } from './plugins/setup-status.ts';
 import { assertChatSender, ChatAgUi, registerChatIpc } from './chat-ipc.ts';
 import { allowExternalWrites, createDesktopChat, type DesktopChat } from './desktop-chat-main.ts';
 import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
+import { registerGeminiToolCommands } from './commands/gemini-tools.ts';
 import { createAgentSelectionStore, readAgentSelection } from './desktop-agent-selection.ts';
 import { startDesktopInventory } from './desktop-inventory-cache.ts';
 import { transcriptSource, libraryReference, LIBRARY_CHANNELS } from '../contracts/library.ts';
@@ -606,6 +607,7 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets, pluginRefs }, scoped, router: integrations.modes.router };
   const postWrite = wirePostWrite({ db, registry, packages, call: mcp.callPlugin });
   const { readyRuntime, inventory } = wireAgentRuntime({ ...ports, values, fastApi });
+  registerGeminiToolCommands({ registry, tools: async () => (await readyRuntime).geminiTools, evaluation: Boolean(ports.evalBrowser) });
   const { chats, conversations, runs, historyReady } = openChatHistory({ userData, packages });
   const pdf = wirePdf({ db, library: library.pdf, publishChange });
   const memory = wireDesktopMemory({ db, trash, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });

@@ -516,6 +516,16 @@
         "action.chromeIntegration"
       ]
     },
+    "ipc difm:commands:invoke/agent.geminiToolsStatus": {
+      "tools": [
+        "agent.geminiToolsStatus"
+      ]
+    },
+    "ipc difm:commands:invoke/agent.setupGeminiTools": {
+      "tools": [
+        "agent.setupGeminiTools"
+      ]
+    },
     "ipc difm:commands:invoke/assistant.close": {
       "tools": [
         "assistant.close"
@@ -2900,9 +2910,11 @@
       "note": "Check AINSEP and read its installation guide, check the DIFM Chrome extension share, change the Claude Code Chrome preference, and manage permissions."
     },
     "route /settings?tab=execution": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "note": "Check Gemini bridge status and request the same one-time setup approval as the first Gemini chat.",
       "tools": [
-        "workspace_select_section"
+        "workspace_select_section",
+        "agent.geminiToolsStatus",
+        "agent.setupGeminiTools"
       ]
     },
     "route /settings?tab=instructions": {

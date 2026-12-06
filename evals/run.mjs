@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
-// Usage: npm run evals -- [--page todos] [--engine claude|codex] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
+// Usage: npm run evals -- [--page todos] [--engine claude|codex|agy] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
 //                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed [--keep-open]] [--shared-data] [--list]
 // --keep-open waits at each finished case for Enter or 60 seconds before closing its window.
 // Browser cases use only a disposable DIFM companion tab on the local fixture origin.
@@ -30,6 +30,7 @@ import { startBrowserFixture } from './fixtures/browser-site.mjs';
 import { buildApp, FORBIDDEN_PORTS, startHost, stopHost, stopTree } from './lib/server.mjs';
 import { writeTrace } from './lib/trace.mjs';
 import { collectFailures } from './lib/tool-failures.mjs';
+import { geminiToolsEvalSetupHint } from '../apps/desktop/src/contracts/gemini-tools.ts';
 
 const repo = path.resolve(import.meta.dirname, '..');
 const { values: opt } = parseArgs({
@@ -284,6 +285,11 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   state.startedAt = Date.now();
   log(`\n[${key}] ${cc.title ?? ''}`);
   await settle({ page });
+  if (engine === 'agy') {
+    const status = await bridge({ page, call: 'commands.invoke', input: { id: 'agent.geminiToolsStatus', input: {} }, confirmDialogs: false });
+    if (status?.state !== 'ready') throw new Error(status?.state === 'setup-required'
+      ? geminiToolsEvalSetupHint : 'Gemini tools are unavailable. Check the bridge status in Do It For Me Settings → AI agent before running agy evals.');
+  }
   await confirmBrowserIsolation({ page, browserFixture, computerFixture: cc.computerFixture, initialize: true });
   if (opt['shared-data'] && cc.reset !== false) await resetState({ page });
   const vars = {};

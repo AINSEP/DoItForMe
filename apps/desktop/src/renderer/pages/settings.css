@@ -1,6 +1,7 @@
 .difm-inline-settings { container-type: inline-size; }
 .difm-inline-settings .jini-seg-control { flex-wrap: wrap; width: fit-content; max-width: 100%; }
 .difm-cli-inventory { margin-top: var(--space-5); }
+.difm-gemini-tools { margin-top: var(--space-4); }
 .difm-cli-inventory .jini-section-head h3 { margin: 0; font-size: var(--text-md); }
 .difm-cli-inventory .jini-section-head p, .difm-cli-scope { margin: 0; color: var(--fg-2); font-size: var(--text-sm); }
 .difm-cli-inventory .jini-agent-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
