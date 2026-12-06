@@ -1,3 +1,8 @@
+
+.difm-sidebar-items { margin-inline: var(--space-2); font-size: var(--text-sm, 0.875rem); }
+.difm-sidebar-items summary { cursor: pointer; }
+.difm-sidebar-item-options { display: grid; gap: var(--space-1); max-height: 28vh; overflow: auto; padding: var(--space-2); }
+.difm-sidebar-item-options label { display: flex; align-items: center; gap: var(--space-2); }
 .difm-sidebar-footer {
   display: flex;
   align-items: center;

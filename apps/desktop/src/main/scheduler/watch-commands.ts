@@ -23,7 +23,7 @@ function normalizeUrl(value: string) {
   return url.href;
 }
 
-function watchSchedule(request: z.output<typeof createWatch>, timezone: string, previous?: FeedWatchSchedule): DesktopScheduleInput {
+function watchSchedule(request: z.output<typeof createWatch>, timezone: string, previous?: FeedWatchSchedule): DesktopScheduleInput & { job: FeedWatchSchedule['job'] } {
   const { name, severity, runNow: _runNow, ...source } = request;
   const url = normalizeUrl(source.url);
   const fallbackUrls = [...new Set(source.fallbackUrls?.map(normalizeUrl))].filter((fallback) => fallback !== url);
@@ -70,6 +70,34 @@ function registerWatchUpdate(registry: DesktopRegistry, schedules: Schedules,
     } });
 }
 
+function registerWatchCreate(registry: DesktopRegistry, schedules: Schedules, all: () => FeedWatchSchedule[],
+  runNow: (input: { id: string; wait: boolean }) => Promise<unknown>) {
+  // The same create request can be retried without discarding its seen items.
+  const equivalent = (request: z.output<typeof createWatch>, timeZone?: string) => {
+    const input = watchSchedule(request, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+    return all().find((watch) => watch.name === input.name && watch.timezone === input.timezone && watch.severity === input.severity
+      && JSON.stringify(watchSchedule(watch.job.input, watch.timezone).job.input) === JSON.stringify(input.job.input));
+  };
+
+  registerAction(registry, { id: 'watch.create', input: createWatch, risk: 'external',
+    description: 'Save a recurring watch for new posts and deliver desktop alerts with their titles and links. First use watch.list. Pass the public feed or page URL, everyMinutes, and optional name, fallbackUrls, keywords (any match) and severity (normal or urgent). Set runNow true when the user asks to run it now. On save without runNow, silently mark the current posts as seen so the first later check can alert only on new posts. The watch is saved before reading, so failed reads are retried at the next check. If the source is site-specific, load difm-playbook references/watches.json before choosing its URL.',
+    approvalCopy: { title: 'Create watch', summary: 'Check this source on schedule and notify you about new matching posts.', actionVerb: 'Create watch' },
+    example: { url: 'https://example.com/feed.xml', everyMinutes: 30, runNow: true },
+    revision: (request, { timeZone }) => JSON.stringify(equivalent(request, timeZone) ?? null),
+    apply: async (request, { timeZone, actor, signal }) => {
+      const input = watchSchedule(request, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+      const watch = equivalent(request, timeZone) ?? schedules.save({ input });
+      if (!request.runNow) {
+        try {
+          const baseline = await schedules.primeFeed(watch.id, input.job.input, signal ?? AbortSignal.timeout(30_000));
+          return { watch, baseline };
+        } catch { return { watch, baseline: false, message: 'The source could not be read now. The next successful check will set the baseline.' }; }
+      }
+      try { return { watch, run: await runNow({ id: watch.id, wait: actor === 'agent' }) }; }
+      catch { return { watch, runError: 'The watch could not start. Try again from Watches.' }; }
+    } });
+}
+
 export function registerWatchCommands(registry: DesktopRegistry, schedules: Schedules) {
   const all = () => (schedules.list() as DesktopSchedule[]).filter(isFeedWatch);
   const get = (id: string) => {
@@ -85,26 +113,8 @@ export function registerWatchCommands(registry: DesktopRegistry, schedules: Sche
     await schedules.waitForRun({ id });
     return schedules.history({ id, limit: 1 }).find((run) => run.id === started.id) ?? started;
   };
-  // The same create request can be retried without discarding its seen items.
-  const equivalent = (request: z.output<typeof createWatch>, timeZone?: string) => {
-    const input = watchSchedule(request, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
-    return all().find((watch) => watch.name === input.name && watch.timezone === input.timezone && watch.severity === input.severity
-      && JSON.stringify(watchSchedule(watch.job.input, watch.timezone).job.input) === JSON.stringify(input.job.input));
-  };
-
   registerWatchReads(registry, schedules, all);
-  registerAction(registry, { id: 'watch.create', input: createWatch, risk: 'external',
-    description: 'Save a recurring watch for new posts and deliver desktop alerts with their titles and links. First use watch.list. Pass the public feed or page URL, everyMinutes, and optional name, fallbackUrls, keywords (any match) and severity (normal or urgent). Set runNow true when the user asks to run it now. The watch is saved before reading the source, so failed reads are retried at the next check. If the source is site-specific, load difm-playbook references/watches.json before choosing its URL.',
-    approvalCopy: { title: 'Create watch', summary: 'Check this source on schedule and notify you about new matching posts.', actionVerb: 'Create watch' },
-    example: { url: 'https://example.com/feed.xml', everyMinutes: 30, runNow: true },
-    revision: (request, { timeZone }) => JSON.stringify(equivalent(request, timeZone) ?? null),
-    apply: async (request, { timeZone, actor }) => {
-      const input = watchSchedule(request, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
-      const watch = equivalent(request, timeZone) ?? schedules.save({ input });
-      if (!request.runNow) return { watch };
-      try { return { watch, run: await runNow({ id: watch.id, wait: actor === 'agent' }) }; }
-      catch { return { watch, runError: 'The watch could not start. Try again from Watches.' }; }
-    } });
+  registerWatchCreate(registry, schedules, all, runNow);
   registerWatchUpdate(registry, schedules, get, revision);
   registerAction(registry, { id: 'watch.pause', input: pauseWatch, risk: 'external', revision,
     riskFor: ({ paused }) => paused ? 'local-reversible' : 'external',

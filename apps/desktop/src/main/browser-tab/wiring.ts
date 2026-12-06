@@ -157,7 +157,7 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
   return { enabled, chromeIntegration: modes.store.chromeIntegration,
     guidance: () => {
       const installed = packages.find(plugin);
-      if (evalBrowser) return evalBrowser.origin ? 'Use only the shared fixture tab via tab.*. No other browser or account is available.' : '';
+      if (evalBrowser) return evalBrowser.origin ? 'Use only the shared fixture tab via tab.*. No other browser or account is available. For a requested form submission or review before sending, fill the fields, then call tab.submit on its submit control to show the approval card. tab.click cannot submit it.' : '';
       return installed?.bundled ? installed.contributions?.desktopGuidance ?? '' : '';
     },
     loginTarget: selection.loginTarget, stop: selection.stop, pluginChanged: () => {

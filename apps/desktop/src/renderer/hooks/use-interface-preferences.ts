@@ -60,6 +60,7 @@ function useSavedDisplay({ bridge }: { bridge: AppDataBridge | undefined }) {
     setDisplay((old) => ({
       ...old, ...updates,
       sidebarSections: { ...old.sidebarSections, ...updates.sidebarSections },
+      sidebarItems: { ...old.sidebarItems, ...updates.sidebarItems },
     }));
     void bridge?.saveDisplay(updates).catch(() => setSaveError('Could not save interface preferences.'));
   };
@@ -102,6 +103,8 @@ export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | un
     sidebar: {
       collapsed: display.sidebarCollapsed ?? false,
       sections: display.sidebarSections ?? {},
+      items: display.sidebarItems ?? {},
+      setItem: (id: string, visible: boolean) => save({ sidebarItems: { [id]: visible } }),
       orderPort,
       changeOrder: bridge ? changeSidebar : undefined,
       setCollapsed: (sidebarCollapsed: boolean) => save({ sidebarCollapsed }),

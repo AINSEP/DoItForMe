@@ -34,7 +34,7 @@ const suggestionStatus = (pending: number) => ({
 });
 const versioned = target.extend({ revision: editorRevision });
 
-export const embeddedGuidance = ' For Office documents and spreadsheets, use doc.read or sheet.read_range for the current revision before writing. Commands default to the open editor, including after doc.open or sheet.open in the same turn. Wait for open to finish before reading. Use doc.list or sheet.list to find a different item by name. For a page, view.get can find embedded node IDs. Use doc.create or sheet.create when creating a separate item. When asked to save a document, invoke doc.save. After creating or saving an Office doc, link its title to the returned route in Markdown, for example [Title](#/office-docs?id=...). For PDF or Word export, invoke doc.export and include each returned path as a Markdown link. If it reports pending suggestions, tell the user how many are pending and offer to accept them before exporting. Spreadsheet writes and live document edits are undoable.';
+export const embeddedGuidance = ' For Office documents and spreadsheets, use doc.read or sheet.read_range for the current revision before writing. Commands default to the open editor, including after doc.open or sheet.open in the same turn. Wait for open to finish before reading. Use doc.list or sheet.list to find a different item by name. For a page, view.get can find embedded node IDs. Use doc.create with markdown when asked to create a new document with content, or sheet.create for a separate spreadsheet. When asked to save a document, invoke doc.save. After creating or saving an Office doc, link its title to the returned route in Markdown, for example [Title](#/office-docs?id=...). For PDF or Word export, invoke doc.export and include each returned path as a Markdown link. If the user explicitly requested an edit and the updated export, open the exact document first, read its revision, and apply the change. If the edit was staged and there were no earlier suggestions, save that requested change with doc.save, then export the saved revision. Do not accept unrelated suggestions without asking. Spreadsheet writes and live document edits are undoable.';
 
 type Target = z.output<typeof target>;
 type EditorPorts = Pick<Ports, 'editors' | 'store'>;
@@ -326,7 +326,7 @@ export function registerDocumentCommands(registry: DesktopRegistry, ports: Docum
     },
   });
   registry.register(command({
-    id: 'doc.save', description: 'Save edits to the active document. Use {} for the open document, or give its target and optional revision from doc.read. A successful save returns saved true, pending 0 and the saved revision. Link the Office document using the returned title and route.',
+    id: 'doc.save', description: 'Save edits to the active document and accept pending suggestions. Only accept suggestions covered by the owner’s request. Use {} for the open document, or give its target and optional revision from doc.read. A successful save returns saved true, pending 0 and the saved revision. Link the Office document using the returned title and route.',
     input: z.union([saveInput, z.strictObject({ local: localSave })]), inputSchema: z.toJSONSchema(saveInput),
     output: z.union([saveReply, z.custom<EditorSnapshot>((value) => (value as EditorSnapshot | undefined)?.kind === 'Document')]),
     outputSchema: z.toJSONSchema(saveReply),
@@ -366,10 +366,21 @@ function officeTools(ports: Ports, kind: Kind) {
         const items = await ports.editors.officeRequest({ type: 'list', kind, search: data.search ?? data.query, trash: data.trash }) as OfficeItem[];
         return items.slice(0, 150).map(reply);
       } }),
-    desktopNoteTool({ id: `${prefix}.create`, readOnly: false, schema: z.strictObject({ title: officeTitle, quickNote: z.boolean().optional() }),
-      description: `Create a blank workspace Office ${kind}. Returns the officeId and route. Pass officeId to read and edit commands, or use the OFFICE reference in a page.`,
-      run: async ({ data, runId }) => { check(runId); const item = await ports.editors.officeRequest({ type: 'create', kind, ...data }) as OfficeItem;
-        return withCommandUndo(reply(item), async () => { await ports.editors.officeRequest({ type: 'trash', id: item.id, revision: item.revision, trashed: true }); }); } }),
+    desktopNoteTool({ id: `${prefix}.create`, readOnly: false, schema: z.strictObject({
+      title: officeTitle, quickNote: z.boolean().optional(),
+      ...(kind === 'Document' && { markdown: z.string().trim().min(1).max(16_000).optional() }),
+    }),
+      description: kind === 'Document'
+        ? 'Create a workspace Office Document. Pass markdown to save the initial content immediately with no pending suggestions, or omit it for a blank document. Returns the officeId and route.'
+        : 'Create a blank workspace Office Spreadsheet. Returns the officeId and route.',
+      run: async ({ data, runId }) => {
+        check(runId);
+        const { markdown, ...input } = data;
+        const item = typeof markdown === 'string' && kind === 'Document'
+          ? ports.editors.createDocument(input.title, markdown, input.quickNote)
+          : await ports.editors.officeRequest({ type: 'create', kind, ...input }) as OfficeItem;
+        return withCommandUndo(reply(item), async () => { await ports.editors.officeRequest({ type: 'trash', id: item.id, revision: item.revision, trashed: true }); });
+      } }),
     desktopNoteTool({ id: `${prefix}.open`, readOnly: false, schema: officeOnly, example: { id: '00000000-0000-4000-8000-000000000000' },
       description: `Open a workspace Office ${kind} by ID, add it to recent files, and return its full-screen editor route.`,
       run: async ({ data, runId, signal }) => { check(runId);

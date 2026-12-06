@@ -17,6 +17,7 @@ export const shellEs = {
   'Move to section': 'Mover a la sección',
   '{name} options': 'Opciones de {name}',
   'More options for {name}': 'Más opciones para {name}',
+  'Sidebar links': 'Enlaces de la barra lateral',
   'Sidebar sections': 'Secciones de la barra lateral',
   'Picked up {name}.': 'Se tomó {name}.',
   '{name} is over {target}.': '{name} está sobre {target}.',

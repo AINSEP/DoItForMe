@@ -133,6 +133,7 @@ function viewTools(ports: Ports) {
             slots: Object.keys(schema.shape), ...(component ? { props: z.toJSONSchema(schema) } : {}) })),
         taskListBinding: { node: 'tasks', slot: 'rows', source: { kind: 'query', command: 'tasks.list',
           args: { typeId: 'to-do', status: 'open', due: 'this-week', sort: 'due-asc', format: 'table', fields: ['title', 'due-date'] } }, refresh: { mode: 'onOpen' }, select: ['rows'] },
+        calendarTodayBinding: { node: 'events', slot: 'rows', source: { kind: 'query', command: 'calendar.today', args: {} }, refresh: { mode: 'onOpen' }, select: ['rows'], columns: ['Event', 'Start', 'End', 'Location'] },
         bindings: 'Each binding supplies node, slot, source, and refresh. Node props are literal defaults. A select array walks the response by property or index. A top-level command argument {"$param":"name"} reads a view parameter. An action argument {"$value":"name"} reads a form field or edited rows. For a DataTable use matching column headers and tasks.list with format table and fields, as shown in taskListBinding. For record.query, pass a collection UUID and optional filter, sort, limit, offset, format or fields. For record.create, pass collection and mapped field arguments.',
         ...(!component || component === 'DataTable' ? { taskQuery: { command: 'tasks.list', arguments: z.toJSONSchema(viewTaskQuery),
           table: 'Use format "table" with fields in column order, select ["rows"], and refresh mode "onOpen" for live task rows.' } } : {}),
@@ -270,10 +271,13 @@ function discoveryTools(ports: Ports) {
       run: async (input, runId) => {
         conversationFor(ports, runId);
         await ports.catalog.ready;
-        return ports.catalog.search(input).map(({ qualifiedId, kind, title, description, enabled, compatible, trust, version, requires }) =>
-          ({ qualifiedId, kind, title, description, enabled, compatible, trust, version, requires }));
+        return ports.catalog.search(input).map((entry) => {
+          const { qualifiedId, kind, title, description, enabled, compatible, trust, version, requires } = entry;
+          return { qualifiedId, kind, title, description, enabled, compatible, trust, version, requires,
+            ...(entry.kind === 'page' && { page: `plugin/${entry.pluginId}/${entry.routeKey}`, granted: entry.granted, digest: entry.digest, permissions: entry.requiresPermissions }) };
+        });
       } }),
-    tool({ id: 'template.install', description: 'Prepare a template install review. Give the user the in-app review route where Add to Custom applies the reviewed install.',
+    tool({ id: 'template.install', description: 'Prepare an install review only for kind template from template.search. For kind page, use navigation.open with its page ID, or page.pluginAccess for a reviewed page needing an owner grant.',
       keywords: ports.catalog.keywords('template.install'), schema: templateSelection,
       run: async ({ contribution }, runId) => {
         conversationFor(ports, runId);

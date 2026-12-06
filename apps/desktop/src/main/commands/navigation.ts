@@ -11,10 +11,10 @@ export function registerNavigation({ commands, panels }: { commands: DesktopComm
     apply: () => panels().map(({ id, nav, description }) => ({ id, label: nav?.label, section: nav?.group, description })),
   });
   registerAction(registry, {
-    id: 'navigation.open', description: 'Open a Do It For Me page by its ID, such as office-sheets, office-docs, custom, or settings.', risk: 'local-reversible',
+    id: 'navigation.open', description: 'Open a Do It For Me page by its exact ID from navigation.list. For full plugin pages find the page ID and grant status via template.search.', risk: 'local-reversible',
     input: z.strictObject({ page: z.string().min(1).max(200) }),
     apply: ({ page }) => {
-      if (!panels().some(({ id }) => id === page)) throw new Error('This page is unavailable.');
+      if (!panels().some(({ id }) => id === page)) throw new Error('That page ID is not currently available. Use navigation.list for exact IDs, or template.search to check a plugin page’s grant.');
       return commands.navigate({ page });
     },
   });

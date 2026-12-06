@@ -14,7 +14,7 @@ type Intent = { contribution: string; digest: string; version: string; until: nu
 async function readTemplate(catalog: ContributionCatalog, store: ViewStore, id: string) {
   await catalog.ready;
   const entry = catalog.template(id);
-  if (!entry) throw new Error('This template is unavailable.');
+  if (!entry) throw new Error(catalog.page(id) ? 'This is a plugin page, not an installable template. Use the page ID or access grant from template.search.' : 'Template not found. Pass the qualifiedId of a kind template result from template.search.');
   const record = catalog.packageOf(entry.pluginId);
   const { content } = await catalog.resource(record, entry.viewSpec);
   const draft = store.validate(JSON.parse(content));

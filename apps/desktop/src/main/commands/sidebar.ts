@@ -2,11 +2,20 @@ import type { AdminNavGroup } from '@jini-ai/core/contracts/site/nav';
 import { sortableHandle } from '@difm/sortable-nav';
 import { defaultSidebarOrder, sidebarOrder, sidebarMove, sidebarRequest, versionedSidebarOrder, type SidebarOrder } from '../../contracts/sidebar.ts';
 import { moveSidebar, sidebarLayout } from '../../renderer/nav/sidebar-layout.ts';
+import { displaySettings } from '../../contracts/app-data.ts';
 import type { AppValues } from '../app-values.ts';
 import { emptyInput, registerAction } from './actions.ts';
 import { command, userCall, type DesktopRegistry } from './service.ts';
 
 const key = 'sidebarOrder';
+const visibilityKey = 'sidebarItems';
+
+function describeSidebar(groups: readonly AdminNavGroup[], order: SidebarOrder, visibility: Record<string, boolean>) {
+  return sidebarLayout(groups, order).visible.map(({ section, label, items }) => ({
+    section, label, handle: sortableHandle({ kind: 'group', id: section }),
+    items: items.map(({ id, label }) => ({ id, label, hidden: visibility[id] === false, handle: sortableHandle({ kind: 'item', id }) })),
+  }));
+}
 
 export function registerSidebarCommands({ registry, values, groups, changed }: {
   registry: DesktopRegistry; values: AppValues; groups: () => readonly AdminNavGroup[]; changed: () => void;
@@ -26,13 +35,11 @@ export function registerSidebarCommands({ registry, values, groups, changed }: {
       changed();
     };
   };
+  const hidden = () => displaySettings.shape.sidebarItems.parse(values.read({ key: visibilityKey })) ?? {};
   registerAction(registry, {
     id: 'sidebar.list', input: emptyInput, risk: 'read',
-    description: 'List sidebar sections and their visible items in the current order, with IDs for sidebar.move and stable handles (group:<section>, item:<id>).',
-    apply: () => sidebarLayout(groups(), read() ?? defaultSidebarOrder).visible.map(({ section, label, items }) => ({
-      section, label, handle: sortableHandle({ kind: 'group', id: section }),
-      items: items.map(({ id, label }) => ({ id, label, handle: sortableHandle({ kind: 'item', id }) })),
-    })),
+    description: 'List sidebar sections and their items in the current order, including hidden links, with IDs for sidebar.move and stable handles (group:<section>, item:<id>).',
+    apply: () => describeSidebar(groups(), read() ?? defaultSidebarOrder, hidden()),
   });
   registry.register(command({
     id: 'sidebar.move', input: sidebarMove, output: versionedSidebarOrder, risk: 'local-reversible', inverse,
@@ -40,9 +47,25 @@ export function registerSidebarCommands({ registry, values, groups, changed }: {
     apply: (move) => save(moveSidebar(groups(), read() ?? defaultSidebarOrder, move)),
   }));
   registry.register(command({
-    id: 'sidebar.reset', input: emptyInput, output: versionedSidebarOrder, risk: 'local-reversible', inverse,
-    description: 'Reset sidebar section and item order to defaults, preserving collapsed and expanded preferences.',
-    apply: () => save(defaultSidebarOrder),
+    id: 'sidebar.reset', input: emptyInput, output: versionedSidebarOrder, risk: 'local-reversible',
+    description: 'Reset sidebar section and item order and show all individual links, preserving collapsed or expanded sections.',
+    inverse: () => {
+      const visibility = values.read({ key: visibilityKey });
+      const order = read();
+      return (expected) => () => {
+        if (values.read({ key: visibilityKey }) !== undefined || JSON.stringify(read()) !== JSON.stringify(expected)) {
+          throw new Error('The sidebar changed.');
+        }
+        values.restore({ entries: [[key, order], [visibilityKey, visibility]] });
+        changed();
+      };
+    },
+    apply: () => {
+      const order = versionedSidebarOrder.parse(defaultSidebarOrder);
+      values.restore({ entries: [[key, order], [visibilityKey, undefined]] });
+      changed();
+      return order;
+    },
   }));
   return async (raw: unknown) => {
     const request = sidebarRequest.parse(raw);

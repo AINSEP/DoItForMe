@@ -69,7 +69,8 @@
         "calendar.tab",
         "calendar.create",
         "calendar.update",
-        "calendar.moveTask"
+        "calendar.moveTask",
+        "calendar.today"
       ]
     },
     "ipc difm:calendar:request": {
@@ -285,7 +286,7 @@
       "tools": [
         "settings.set"
       ],
-      "note": "Includes locale, theme, interface font, tab wrapping, chat-history visibility, and sidebar rail and section visibility."
+      "note": "Includes locale, theme, interface font, tab wrapping, chat-history visibility, and sidebar rail and section visibility. Individual sidebar links can be shown or hidden through sidebarItems."
     },
     "ipc difm:audio:changed": {
       "reason": "transport",
@@ -326,27 +327,28 @@
       "note": "Backup change notification."
     },
     "ipc difm:backup:create": {
-      "reason": "gap",
-      "issue": "DIFM-AI-BACKUP-CREATE",
-      "note": "Owner creates an encrypted workspace backup."
+      "tools": [
+        "workspace.backup.createLocal"
+      ],
+      "note": "Plain local backup excludes credentials. The owner enters a passphrase directly for an encrypted backup."
     },
     "ipc difm:backup:download": {
       "reason": "human-decision",
       "note": "Owner chooses where to save a backup archive."
     },
     "ipc difm:backup:list": {
-      "reason": "gap",
-      "issue": "DIFM-AI-BACKUP-LIST",
-      "note": "Owner reviews backup archives and schedule."
+      "tools": [
+        "workspace.backup.list"
+      ]
     },
     "ipc difm:backup:restore": {
       "reason": "human-decision",
       "note": "Owner stages a destructive workspace restore."
     },
     "ipc difm:backup:schedule": {
-      "reason": "gap",
-      "issue": "DIFM-AI-BACKUP-SCHEDULE",
-      "note": "Owner sets the automatic backup schedule."
+      "tools": [
+        "workspace.backup.schedule"
+      ]
     },
     "ipc difm:chat:agent-plugin-exclusions": {
       "tools": [
@@ -1109,7 +1111,8 @@
     "ipc difm:mcp:list": {
       "note": "Lists granted tool capabilities only.",
       "tools": [
-        "list_external_mcp_tools"
+        "list_external_mcp_tools",
+        "integration.list"
       ]
     },
     "ipc difm:mcp:remove": {
@@ -1162,9 +1165,9 @@
       "note": "Owner disconnects the account."
     },
     "ipc difm:messaging:request/list": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MESSAGING-REQUEST-LIST",
-      "note": "Owner lists configured messaging connections."
+      "tools": [
+        "messaging.connections"
+      ]
     },
     "ipc difm:messaging:request/pair": {
       "reason": "gap",
@@ -1172,9 +1175,10 @@
       "note": "Owner pairs a recipient."
     },
     "ipc difm:messaging:request/status": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MESSAGING-REQUEST-STATUS",
-      "note": "Owner checks connection and pairing status. Chat can check receipts for individual sends."
+      "tools": [
+        "messaging.connections"
+      ],
+      "note": "Reports connection and pairing status without pairing codes."
     },
     "ipc difm:messaging:request/unpair": {
       "reason": "gap",
@@ -1696,14 +1700,16 @@
       ]
     },
     "ipc difm:secrets:delete": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SECRETS-DELETE",
-      "note": "Owner deletes a saved value."
+      "tools": [
+        "secrets.delete"
+      ],
+      "note": "The owner approves a chat request to remove the exact saved credential."
     },
     "ipc difm:secrets:list": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SECRETS-LIST",
-      "note": "Owner sees masked metadata."
+      "tools": [
+        "secrets.list"
+      ],
+      "note": "The assistant sees labels and revision metadata, never credential values."
     },
     "ipc difm:secrets:rotate": {
       "reason": "human-secret",
@@ -1778,9 +1784,10 @@
       "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
     },
     "ipc difm:skills:request/list": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-LIST",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.learned"
+      ],
+      "note": "Lists saved skill names and their enabled state."
     },
     "ipc difm:skills:request/mark": {
       "reason": "gap",
@@ -1914,7 +1921,8 @@
     },
     "ipc difm:tasks:update": {
       "tools": [
-        "update_task"
+        "update_task",
+        "task.confirmStatus"
       ]
     },
     "ipc difm:trash:changed": {
@@ -1947,14 +1955,14 @@
       ]
     },
     "ipc difm:trash:request/retention": {
-      "reason": "gap",
-      "issue": "DIFM-AI-TRASH-REQUEST-RETENTION",
-      "note": "The Trash retention setting is available in the workspace UI."
+      "tools": [
+        "trash.retention"
+      ]
     },
     "ipc difm:trash:request/setRetention": {
-      "reason": "gap",
-      "issue": "DIFM-AI-TRASH-REQUEST-SETRETENTION",
-      "note": "The Trash retention setting is available in the workspace UI."
+      "tools": [
+        "trash.setRetention"
+      ]
     },
     "ipc difm:views:changed": {
       "reason": "transport",
@@ -2213,11 +2221,10 @@
       ]
     },
     "ipc difm:views:request/pluginPageAccess": {
-      "reason": "human-decision",
-      "note": "The owner grants access to the plugin page.",
-      "assistedBy": [
-        "plugin.describe"
-      ]
+      "tools": [
+        "page.pluginAccess"
+      ],
+      "note": "The owner must approve chat requests to change the exact page grant."
     },
     "ipc difm:views:request/pluginPageCommand": {
       "reason": "transport",
@@ -2440,7 +2447,10 @@
     "route /custom": {
       "tools": [
         "navigation.list",
-        "navigation.open"
+        "navigation.open",
+        "template.search",
+        "page.pluginAccess",
+        "calendar.today"
       ],
       "note": "Custom includes saved pages and enabled plugin task pages. Task pages keep their existing tasks-:type routes."
     },
@@ -2792,7 +2802,9 @@
         "schedule.setPaused",
         "schedule.delete",
         "files.locate",
-        "files.open"
+        "files.open",
+        "schedule.run",
+        "skill.learned"
       ]
     },
     "route /schedules?tab=history": {
@@ -2834,7 +2846,9 @@
     "route /secrets": {
       "note": "Starts a human-only credential card. Chat cannot retrieve the value.",
       "tools": [
-        "credential_save"
+        "credential_save",
+        "secrets.list",
+        "secrets.delete"
       ]
     },
     "route /secrets?tab=passwords": {
@@ -2847,7 +2861,9 @@
     "route /secrets?tab=saved": {
       "note": "Starts a human-only credential card. Chat cannot retrieve the value.",
       "tools": [
-        "credential_save"
+        "credential_save",
+        "secrets.list",
+        "secrets.delete"
       ]
     },
     "route /settings": {
@@ -2918,7 +2934,8 @@
     "route /settings?tab=messaging": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
       "tools": [
-        "workspace_select_section"
+        "workspace_select_section",
+        "messaging.connections"
       ]
     },
     "route /settings?tab=notifications": {
@@ -2945,7 +2962,10 @@
     "route /settings?tab=workspace": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
       "tools": [
-        "workspace_select_section"
+        "workspace_select_section",
+        "workspace.backup.list",
+        "workspace.backup.createLocal",
+        "workspace.backup.schedule"
       ]
     },
     "route /sheets": {
@@ -2959,7 +2979,9 @@
     "route /skills": {
       "note": "Reads skills for enabled plugins.",
       "tools": [
-        "read_installed_plugin"
+        "read_installed_plugin",
+        "skill.learned",
+        "skill.read"
       ]
     },
     "route /skills?tab=add": {
@@ -3077,7 +3099,10 @@
     "route /trash": {
       "tools": [
         "trash.list",
-        "trash.restore"
+        "trash.restore",
+        "trash.retention",
+        "trash.setRetention",
+        "trash.purge"
       ]
     },
     "route /view-:id": {

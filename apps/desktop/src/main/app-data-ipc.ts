@@ -13,8 +13,12 @@ import type { AppValues } from './app-values.ts';
 import { registerSidebarCommands } from './commands/sidebar.ts';
 import { versionedSidebarOrder } from '../contracts/sidebar.ts';
 
-function applyDisplayUpdates(values: AppValues, { sidebarSections, ...updates }: DisplayUpdates) {
+function applyDisplayUpdates(values: AppValues, { sidebarSections, sidebarItems, ...updates }: DisplayUpdates) {
   const entries: [string, unknown][] = Object.entries(updates).filter(([, value]) => value !== undefined);
+  if (sidebarItems) {
+    const previous = displaySettings.shape.sidebarItems.parse(values.read({ key: 'sidebarItems' }));
+    entries.push(['sidebarItems', { ...previous, ...sidebarItems }]);
+  }
   if (sidebarSections) {
     const previous = displaySettings.shape.sidebarSections.parse(values.read({ key: 'sidebarSections' }));
     entries.push(['sidebarSections', { ...previous, ...sidebarSections }]);
@@ -34,7 +38,7 @@ function registerSettings({ registry, values, changed }: { registry: DesktopRegi
     input: emptyInput, apply: saved, background: true,
   });
   registry.register(command({
-    id: 'settings.set', description: 'Change app language (locale), theme, interface font (font: inter or geist), tab wrapping, chat history, sidebar visibility or automatic Agent Plugin guidance (agentPlugins: auto, ask or off). In sidebarSections, true expands a section and false collapses it. Unspecified preferences are preserved.',
+    id: 'settings.set', description: 'Change app language (locale), theme, interface font (font: inter or geist), tab wrapping, chat history, sidebar visibility or automatic Agent Plugin guidance (agentPlugins: auto, ask or off). In sidebarSections, true expands a section and false collapses it. In sidebarItems, use exact page IDs from sidebar.list and set false to hide or true to show individual links. Unspecified preferences are preserved.',
     risk: 'local-reversible', input: displayUpdates, output: reportedSettings, background: true,
     apply: (input) => { applyDisplayUpdates(values, input); changed(); return saved(); },
     inverse: (input) => {

@@ -98,7 +98,32 @@ function registerSelection({ registry, changed }: Ports, context: CalendarContex
   }));
 }
 
+function localBoundary(day: Date) {
+  const stamp = new Date(day.getTime() - day.getTimezoneOffset() * 60_000).toISOString().slice(0, 19);
+  const offset = Math.abs(day.getTimezoneOffset());
+  const digits = (n: number) => String(n).padStart(2, '0');
+  return stamp + (day.getTimezoneOffset() <= 0 ? '+' : '-') + digits(Math.floor(offset / 60)) + ':' + digits(offset % 60);
+}
+
 function registerReads({ registry }: Ports, data: ReturnType<typeof calendarData>, context: CalendarContext) {
+  registry.register(command({
+    id: 'calendar.today', risk: 'read', input: empty, output: z.json(),
+    description: 'Read today’s synced calendar events as table rows in workspace time. Bind a Custom page DataTable rows slot to calendar.today with empty args and select [rows]. Columns: Event, Start, End, Location.',
+    apply: async (_, { signal }) => {
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 1);
+      const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const result = await data.refresh({ start: localBoundary(start), end: localBoundary(end), timeZone }, signal);
+      if (result.sync === 'error') throw new Error('Calendar could not refresh today’s events. Check the Calendar connection.');
+      const format = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone });
+      return { rows: result.entries.flatMap((entry) => entry.source === 'google'
+        ? [[entry.title, entry.allDay ? entry.start : format.format(new Date(entry.start)),
+          entry.allDay ? entry.end ?? '' : entry.end ? format.format(new Date(entry.end)) : '', entry.location ?? '']] : []),
+        date: localBoundary(start).slice(0, 10), google: result.google };
+    },
+  }));
   const target = (input: z.infer<typeof readCalendar>) => 'start' in input ? input : input.bounds ?? context.range?.bounds ?? null;
   registry.register(command({
     id: 'calendar.read', risk: 'read', input: readCalendar, output: z.json(),

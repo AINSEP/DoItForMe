@@ -1,6 +1,6 @@
 {
   "id": "tasks-job-application",
   "title": "Job Applications / Solicitudes de empleo",
-  "en": "Use task.list with typeId job-application. task.get shows draft and review state. Use task.previewTracker and task.confirmTracker for a reviewed tracker import. When the job application type is enabled, integrations are read-only for the assistant. The owner submits applications.",
-  "es": "Usa task.list con typeId job-application. task.get muestra borrador y revisión. Usa task.previewTracker y task.confirmTracker para importar un registro revisado. Con este tipo activo, las integraciones del asistente son de solo lectura. El usuario envía las solicitudes."
+  "en": "Use task.list with typeId job-application. task.get shows draft and review state. Use task.previewTracker and task.confirmTracker for a reviewed tracker import. When the job application type is enabled, integrations are read-only for the assistant. Use already saved tracker and resume details for local drafting. Fetch an external posting only if the task needs missing information from it. To record an interview, use task.confirmStatus with status follow-up and wait for owner approval. The owner submits applications.",
+  "es": "Usa task.list con typeId job-application. task.get muestra borrador y revisión. Usa task.previewTracker y task.confirmTracker para importar un registro revisado. Con este tipo activo, las integraciones del asistente son de solo lectura. Usa los datos guardados del registro y del currículum para preparar borradores locales. Consulta la oferta externa solo si faltan datos necesarios. Para registrar una entrevista, usa task.confirmStatus con el estado follow-up y espera la aprobación del usuario. El usuario envía las solicitudes."
 }

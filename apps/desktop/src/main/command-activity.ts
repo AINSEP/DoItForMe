@@ -64,20 +64,22 @@ const toolStatuses = [
   ['closed', 'denied'], ['declined', 'denied'], ['denied', 'denied'], ['not_sent', 'denied'], ['rate_limited', 'failed'], ['failed', 'failed'], ['error', 'failed'],
 ] as const;
 
-function resultOutcome(result: Record<string, unknown>): ActivityRow['outcome'] | undefined {
+function resultOutcome(result: Record<string, unknown>, read = false): ActivityRow['outcome'] | undefined {
   const output = object(result.output);
+  // A successful read can describe a failed run or a declined review. Those are data, not tool outcomes.
   const nested = object(output.data);
-  const statuses = [result.status, result.outcome, output.status, output.outcome, nested.status, nested.outcome];
-  return toolStatuses.find(([status]) => statuses.includes(status))?.[1] ?? (result.isError || output.isError ? 'failed' : undefined);
+  const statuses = [result.status, result.outcome];
+  if (!read) statuses.push(output.status, output.outcome, nested.status, nested.outcome);
+  return toolStatuses.find(([status]) => statuses.includes(status))?.[1] ?? (result.isError || (!read && output.isError) ? 'failed' : undefined);
 }
 
-function responseOutcome(response: Response, body: Record<string, unknown>, approval?: ActivityRow['approval']): ActivityRow['outcome'] {
+function responseOutcome(response: Response, body: Record<string, unknown>, approval?: ActivityRow['approval'], read?: boolean): ActivityRow['outcome'] {
   const error = object(body.error);
   if (error.code === 'UNKNOWN_TOOL') return 'unknown-tool';
   if ([401, 403].includes(response.status) || approval === 'declined') return 'denied';
   if ([400, 413, 422].includes(response.status)) return 'invalid';
   if (['expired', 'abandoned'].includes(approval ?? '') || response.status >= 500) return 'unknown';
-  return resultOutcome(object(body.result)) ?? (response.ok ? 'completed' : 'failed');
+  return resultOutcome(object(body.result), read) ?? (response.ok ? 'completed' : 'failed');
 }
 
 function safeObservation(work: () => void) {
@@ -100,7 +102,7 @@ function safeResponse(response: Response, body: Record<string, unknown>) {
 type LoginAttempt = { site: string; username: string; needsApproval: boolean };
 
 type CurrentCommand = {
-  id?: string; login?: (target: LoginAttempt) => void; updateRisk?: (risk: ActivityRow['risk']) => void; tool: string; approval?: ActivityRow['approval']; outcome?: ActivityRow['outcome'];
+  id?: string; login?: (target: LoginAttempt) => void; updateRisk?: (risk: ActivityRow['risk']) => void; tool: string; read?: boolean; approval?: ActivityRow['approval']; outcome?: ActivityRow['outcome'];
 };
 const active = new AsyncLocalStorage<CurrentCommand>();
 export function auditLoginTarget(target: LoginAttempt) {
@@ -160,7 +162,7 @@ async function readResponse(response: Response) {
 function settledOutcome({ response, body, current, aborted }: {
   response: Response; body: Record<string, unknown>; current: CurrentCommand; aborted: boolean;
 }) {
-  const outcome = responseOutcome(response, body, current.approval);
+  const outcome = responseOutcome(response, body, current.approval, current.read);
   if (current.outcome && (outcome === 'completed' || outcome === 'unknown')) return current.outcome;
   return aborted && !current.outcome ? 'unknown' : outcome;
 }
@@ -195,8 +197,8 @@ export function bindCommandActivity({ activity, registry, agentForRun }: { activ
     const call = await commandInput(request);
     const { runId, principalId } = caller;
     const started = performance.now();
-    const current: CurrentCommand = { tool: call.id };
     const command = call.command === undefined ? undefined : registry.describe(call.command);
+    const current: CurrentCommand = { tool: call.id, read: command?.risk === 'read' };
     const risk = command && ({
       read: 'read', 'local-reversible': 'write', bulk: 'write', external: 'write', destructive: 'destructive', secret: 'credential',
     }[command.risk] as ActivityRow['risk']);

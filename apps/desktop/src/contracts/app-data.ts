@@ -17,6 +17,7 @@ export const displaySettings = z.object({
   chatHistoryOpen: z.boolean(),
   sidebarCollapsed: z.boolean().optional(),
   sidebarSections: sidebarSections.optional(),
+  sidebarItems: z.record(z.string().min(1).max(200), z.boolean()).optional(),
   sidebarOrder: sidebarOrder.optional(),
   /** Automatic Agent Plugin guidance in chat: load, ask first, or never. */
   agentPlugins: z.enum(['auto', 'ask', 'off']).optional(),

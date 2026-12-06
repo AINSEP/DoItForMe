@@ -35,7 +35,7 @@ import { registerTaskEdit } from './commands/edits.ts';
 import { fastApiId } from '../contracts/fast-api.ts';
 import { skillsChangedChannel } from '../contracts/skills.ts';
 import { loadFastApiKeys, type FastApiKeys } from './fast-api-keys.ts';
-import { buildLearnedSkillTool } from './plugins/learned-skill-tool.ts';
+import { buildLearnedSkillTool, registerLearnedSkillList } from './plugins/learned-skill-tool.ts';
 import { registerSkillCreate } from './plugins/skill-create-command.ts';
 import { createSkillLearningStore } from './plugins/skill-learning-store.ts';
 import { bindSkillLearning } from './plugins/skill-learning.ts';
@@ -89,7 +89,7 @@ import type { bindLocalPluginMcp } from './plugins/local-mcp.ts';
 import { bindPageEffects } from './views/effects.ts';
 import { bindSimulatedProvider } from './views/fake-provider.ts';
 import { bindPageGrants } from './views/page-grants.ts';
-import { bindPluginPageRuntime, supportedPageCommands } from './views/plugin-page-runtime.ts';
+import { bindPluginPageRuntime, registerPluginPageAccess, supportedPageCommands } from './views/plugin-page-runtime.ts';
 import { bindContributionCatalog } from './views/contribution-catalog.ts';
 import { bindTemplates } from './views/templates.ts';
 import { bindDesktopWidgetFrames } from './views/widget-frame.ts';
@@ -340,10 +340,11 @@ function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, pack
   const widgets = bindWidgets(catalog, store);
   const effects = bindPageEffects(db, bindSimulatedProvider(db));
   const pages = bindPluginPageRuntime({ catalog, grants, effects, store, changed });
+  registerPluginPageAccess(registry, pages);
   const widgetFrame = (token: string) => pages.has(token) ? pages.frame(token) : widgets.frame(token);
   if (!browserWidgets) bindDesktopWidgetFrames(protocol, widgetFrame);
   const resolve = bindViewResolution({ store, records, widgets, mcp, pluginRead: bindPluginToolRead(pluginTools),
-    queryTasks: bindViewTaskQuery(bindTaskQuery(tasks)) });
+    queryTasks: bindViewTaskQuery(bindTaskQuery(tasks)), calendarToday: () => registry.invoke('calendar.today', {}, userCall()) });
   registerViewInspection({ registry, ready: catalog.ready, get: store.get, current: store.current, resolve,
     redactText: (input) => redactSecrets({ input }) });
   const bundles = bindPageBundles({ store, records, catalog, image, connector: (source) => {
@@ -537,6 +538,7 @@ function wireSkillLearning({ ipcMain, assertSender, registry, publishChange, plu
   registerSkillLearningIpc({ registry, ipcMain, assertSender, skills: ports.skills, learning,
     changed: () => { changed(); pluginsChanged(); } });
   registerSkillCreate({ registry, skills: ports.skills, changed });
+  registerLearnedSkillList(registry, ports.skills);
   return learning;
 }
 
@@ -827,7 +829,7 @@ export async function startServices(input: ServicePorts) {
   const { apiKeys, credentialRequests, pluginSetup } = bindWorkspaceCredentials({ ...integrations, registry, messaging, computer: computer.setupIssue });
   migrateScheduler({ db });
   const notifications = wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t });
-  const schedules = startSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
+  const schedules = startSchedules({ db, chats, historyReady, tasks, skills, createDocument: views.editors.createDocument, protectedChat: runs.protectedChat,
     trash, packages, call: mcp.callPlugin, notifications, feedReader: ports.feedReader, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
   const calendar = wireWorkspaceCommands({ ports, assertSender, commands, integrations, schedules, pluginTools, library });

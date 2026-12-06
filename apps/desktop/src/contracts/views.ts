@@ -14,7 +14,7 @@ export const editableViewComponentId = 'difm.editable-view';
 const args = jsonRecord.optional();
 export const viewSource = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('literal'), value: z.json() }),
-  z.strictObject({ kind: z.literal('query'), command: z.enum(['view.params', 'tasks.list', 'record.query']), args }),
+  z.strictObject({ kind: z.literal('query'), command: z.enum(['view.params', 'tasks.list', 'calendar.today', 'record.query']), args }),
   z.strictObject({ kind: z.literal('connector'), target: z.enum(['plugin', 'external']),
     id: z.string().min(1).max(128), tool: z.string().min(1).max(128), args }),
 ]);

@@ -65,7 +65,7 @@ function sectionGroup({ group, rail, preferences, t }: { group: NamedGroup; rail
   return <SortableGroup key={group.section} id={group.section} label={label} collapsed={!open} className="cms-section"
     itemsProps={{ id: controls, className: 'cms-section-items' }}
     header={<SectionHeader label={label} open={open} rail={rail} controls={controls} onToggle={() => preferences.setSection(group.section, !open)} />}>
-    {group.items.map((item) => {
+    {group.items.filter(({ id }) => preferences.items[id] !== false).map((item) => {
       const name = itemLabel(item, t);
       return <SortableItem key={item.id} id={item.id} label={name}>
         <Sidebar.Nav groups={[{ items: [{ ...item, label: name }] }]} soonLabel={t('Soon')} useNavSectionsHook={useAlwaysOpen} />
@@ -117,6 +117,22 @@ function openCalendar(event: MouseEvent<HTMLDivElement>, calendar?: CalendarBrid
   void calendar.request({ action: 'open', input: {} }).catch(() => { location.hash = '/calendar'; });
 }
 
+function SidebarItems({ groups, preferences }: { groups: readonly AdminNavGroup[]; preferences: SidebarPreferences }) {
+  const t = useT();
+  const { collapsed } = useSidebar();
+  if (collapsed || !preferences.orderPort) return null;
+  const { named } = sidebarGroups(groups);
+  return <details className="difm-sidebar-items">
+    <summary>{t('Sidebar links')}</summary>
+    <div className="difm-sidebar-item-options">
+      {named.flatMap(({ items }) => items).map((item) => <label key={item.id}>
+        <input type="checkbox" checked={preferences.items[item.id] !== false}
+          onChange={(event) => preferences.setItem(item.id, event.currentTarget.checked)} />{itemLabel(item, t)}
+      </label>)}
+    </div>
+  </details>;
+}
+
 export function AppSidebar({ groups, activeId, preferences, calendar }: {
   groups: readonly AdminNavGroup[]; activeId: string; preferences: SidebarPreferences; calendar?: CalendarBridge;
 }) {
@@ -133,6 +149,7 @@ export function AppSidebar({ groups, activeId, preferences, calendar }: {
         <SortableSections groups={groups} preferences={preferences} root={scroll} />
       </div>
       <Sidebar.Footer className="difm-sidebar-footer">
+        <SidebarItems groups={groups} preferences={preferences} />
         <Sidebar.RailToggle expandLabel={t('Expand sidebar')} collapseLabel={t('Collapse sidebar')} />
       </Sidebar.Footer>
     </Sidebar>

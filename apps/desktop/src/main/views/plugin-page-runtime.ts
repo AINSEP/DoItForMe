@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { registerAction } from '../commands/actions.ts';
+import type { DesktopRegistry } from '../commands/service.ts';
 import { type PluginPageEntry } from '../../contracts/plugin-ui.ts';
 import type { FrameCommandResult, PluginRuntimeRequest } from '../../contracts/plugin-pages.ts';
 import { simulation, type bindPageEffects, type EffectOrigin } from './effects.ts';
@@ -28,13 +30,36 @@ function requirePage(catalog: ContributionCatalog, route: string) {
   return { entry, packageDigest: entry.digest, asset: entry.artifact, artifactDigest: entry.artifactDigest };
 }
 
-function setAccess(ports: Ports, input: Extract<PluginRuntimeRequest, { type: 'pluginPageAccess' }>) {
+type Access = Omit<Extract<PluginRuntimeRequest, { type: 'pluginPageAccess' }>, 'type'>;
+
+function accessTarget(ports: Ports, input: Access) {
   const page = ports.catalog.page(input.contribution);
   if (!page?.compatible || page.trust !== 'reviewed-sandbox' || page.digest !== input.digest) {
     throw new Error('The reviewed plugin page changed. Reopen access review.');
   }
   if (input.grant && !page.enabled) throw new Error('Enable the plugin in Add-ons before granting access.');
-  ports.grants.set(page, input.grant);
+  return page;
+}
+
+function setAccess(ports: Ports, input: Access) {
+  ports.grants.set(accessTarget(ports, input), input.grant);
+}
+
+export function registerPluginPageAccess(registry: DesktopRegistry, pages: ReturnType<typeof bindPluginPageRuntime>) {
+  registerAction(registry, { id: 'page.pluginAccess', description: 'Ask the owner to grant or revoke access to one reviewed plugin page found by template.search. Pass its contribution ID, digest and grant boolean. After approval, open the returned page with navigation.open. Does not run page actions.',
+    input: z.strictObject({ contribution: z.string().min(1).max(200), digest: z.string().regex(/^[a-f0-9]{64}$/u), grant: z.boolean() }),
+    risk: 'external', riskFor: (_, caller) => caller.actor === 'user' ? 'local-reversible' : 'external',
+    revision: (input) => JSON.stringify(pages.accessTarget(input)),
+    approval: (input) => {
+      const { title, requiresPermissions } = pages.accessTarget(input);
+      return { title: input.grant ? 'Grant plugin page access?' : 'Revoke plugin page access?',
+        detail: [title, ...requiresPermissions].join('\n'), confirmLabel: 'Confirm' };
+    },
+    apply: (input) => {
+      const { pluginId, routeKey } = pages.accessTarget(input);
+      pages.request({ ...input, type: 'pluginPageAccess' });
+      return { page: `plugin/${pluginId}/${routeKey}`, granted: input.grant };
+    } });
 }
 
 function requireEffectView(store: ViewStore, origin: Extract<EffectOrigin, { kind: 'view' }>) {
@@ -98,6 +123,7 @@ export function bindPluginPageRuntime(ports: Ports) {
     if (entry.qualifiedId !== origin.contribution) throw new Error('The approval belongs to a different plugin page.');
   };
   return {
+    accessTarget: (input: Access) => accessTarget(ports, input),
     ...mounts,
     request: (input: PluginRuntimeRequest) => {
       switch (input.type) {

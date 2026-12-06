@@ -56,9 +56,9 @@ export function registerTrashIpc({ ipcMain, assertSender, registry, trash, value
   registerAction(registry, { id: 'trash.audit', description: 'View the deletion audit entry for a Trash item.', input: z.strictObject({ id }),
     risk: 'read', apply: ({ id }) => trash.audit(id) });
   registerAction(registry, { id: 'trash.retention', description: 'Read the current Trash retention policy.',
-    input: emptyInput, risk: 'read', uiOnly: true, apply: trash.retention });
+    input: emptyInput, risk: 'read', apply: trash.retention });
   registerAction(registry, { id: 'trash.setRetention', description: 'Set the automatic deletion policy for items moved to Trash in the future.',
-    input: z.strictObject({ days }), risk: 'local-reversible', uiOnly: true, apply: (input) => {
+    input: z.strictObject({ days }), risk: 'local-reversible', apply: (input) => {
       values.set({ key: trashRetentionKey, value: input.days });
       changed();
       return input.days;
