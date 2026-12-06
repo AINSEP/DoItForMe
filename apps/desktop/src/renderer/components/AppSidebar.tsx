@@ -17,6 +17,7 @@ import { customPanelId, viewsPanelId } from '../views/routes.ts';
 import { DIFM_PANELS } from '../nav/panels.ts';
 import type { CalendarBridge } from '../../features/calendar/contracts/index.ts';
 import { IconButton } from './IconButton.tsx';
+import { SidebarBrand } from './ShellChrome.tsx';
 
 const builtInIds = new Set([...DIFM_PANELS.map(({ id }) => id), viewsPanelId, customPanelId]);
 const filePageIds = new Set([FILES_PANEL_ID, MEDIA_PANEL_ID, LIBRARY_PANEL_ID]);
@@ -138,9 +139,9 @@ function SidebarItems({ groups, preferences }: { groups: readonly AdminNavGroup[
   </details>;
 }
 
-export function AppSidebar({ groups, activeId, preferences, calendar, viewingFile }: {
+export function AppSidebar({ groups, activeId, preferences, calendar, viewingFile, version }: {
   groups: readonly AdminNavGroup[]; activeId: string; preferences: SidebarPreferences; calendar?: CalendarBridge;
-  viewingFile: boolean;
+  viewingFile: boolean; version: string | null;
 }) {
   const t = useT();
   const narrow = useNarrowWindow({ below: RAIL_BELOW });
@@ -152,6 +153,7 @@ export function AppSidebar({ groups, activeId, preferences, calendar, viewingFil
     <Sidebar activeId={activeId} base="#" label={t('Main navigation')} id="difm-sidebar" railStorageKey="difm.sidebar.rail"
       railOverride={collapsed} onRailCollapsedChange={(value) => { if (!narrow && !filesPage) preferences.setCollapsed(value); }}>
       {!filesPage && <ExpandRailOnEmptyClick />}
+      <SidebarBrand version={version} />
       <div ref={scroll} className="difm-sidebar-scroll" {...pageNavigation({
         collapsed, narrow, filesPage, normalCollapsed: preferences.collapsed, filesPinned: preferences.filesPinned,
       })} onClick={(event) => openCalendar(event, calendar)}>

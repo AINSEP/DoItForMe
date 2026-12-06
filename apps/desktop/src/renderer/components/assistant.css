@@ -1,4 +1,4 @@
-.difm-chat { display: flex; min-width: 0; background: var(--surface); }
+.difm-chat { display: flex; min-width: 0; min-height: 0; background: var(--surface); }
 .difm-chat[data-view='dock'] { flex: 0 0 342px; border-inline-start: 1px solid var(--border); }
 .difm-chat[data-view='page'] { flex: 1; }
 .difm-chat[hidden] { display: none; }
@@ -126,6 +126,8 @@
 .difm-chat-input-limit[data-over] { color: var(--difm-danger); }
 
 #difm-chat-approval-slot:empty { display: none; }
+.difm-dock-notices { flex: none; }
+.difm-dock-notices #difm-chat-approval-slot { padding: var(--space-1) var(--space-3); }
 .difm-chat-approval-notice .difm-button {
   display: inline-flex;
   align-items: center;

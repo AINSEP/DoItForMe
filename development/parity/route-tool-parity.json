@@ -531,6 +531,21 @@
         "assistant.open"
       ]
     },
+    "ipc difm:commands:invoke/assistant.toggle": {
+      "tools": [
+        "assistant.toggle"
+      ]
+    },
+    "ipc difm:commands:invoke/navigation.back": {
+      "tools": [
+        "navigation.back"
+      ]
+    },
+    "ipc difm:commands:invoke/navigation.forward": {
+      "tools": [
+        "navigation.forward"
+      ]
+    },
     "ipc difm:commands:invoke/browser.ainsep_status": {
       "tools": [
         "browser.ainsep_status"

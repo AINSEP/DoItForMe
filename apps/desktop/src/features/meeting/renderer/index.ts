@@ -1,4 +1,4 @@
-export { useMeetingControls } from './RecordingToolbar.tsx';
+export { useMeetingControls, type MeetingComposer } from './recording-controls.tsx';
 export { MeetingActionReview } from './MeetingActionReview.tsx';
 export { meetingEs } from './i18n.ts';
 export { MeetingApproval, isMeetingApproval } from './MeetingApproval.tsx';

@@ -18,10 +18,14 @@ export function registerNavigation({ commands, panels }: { commands: DesktopComm
       return commands.navigate({ page });
     },
   });
-  for (const type of ['open', 'close'] as const) {
+  for (const direction of ['back', 'forward'] as const) {
+    registerAction(registry, { id: 'navigation.' + direction, description: `Go ${direction} in the app page history. Use get_page_context to check whether that direction is available.`,
+      input: emptyInput, risk: 'local-reversible', apply: () => commands.stepHistory(direction) });
+  }
+  for (const type of ['open', 'close', 'toggle'] as const) {
     registerAction(registry, { id: 'assistant.' + type, description: type + ' the docked assistant on the workspace page.',
-      input: emptyInput, risk: 'local-reversible', apply: () => commands.setAssistant({ type }) });
+      input: emptyInput, risk: 'local-reversible', apply: () => commands.setAssistant({ type }, { inCurrentTab: true }) });
   }
   registerAction(registry, { id: 'assistant.move', description: 'Move the assistant launcher to a remembered corner.',
-    input: assistantMove, risk: 'local-reversible', apply: ({ corner }) => commands.setAssistant({ type: 'move', corner }) });
+    input: assistantMove, risk: 'local-reversible', apply: ({ corner }) => commands.setAssistant({ type: 'move', corner }, { inCurrentTab: true }) });
 }

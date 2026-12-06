@@ -2,9 +2,10 @@ import { rememberWorkspaceBeforeChat } from '../features/first-call/renderer/ind
 import { assistantContextAt } from './assistant-context.ts';
 import { loadCalendarPage } from '../features/calendar/renderer/index.ts';
 import { invoke } from './bridge.ts';
+import { replacePageHash } from './page-history.ts';
 import { useMeetingControls } from '../features/meeting/renderer/index.ts';
 import { ActionModeBanners } from './pages/action-modes/ActionModeViews.tsx';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { useI18n, useT } from '@jini-ai/ui';
 import { dashboardPage } from '../contracts/dashboard.ts';
 import Dashboard from './pages/Dashboard.tsx';
@@ -32,7 +33,7 @@ import { CommandPrompts } from './components/CommandPrompts.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
 import { AssistantLauncher, useAssistantCorner } from './components/AssistantLauncher.tsx';
 import { hasWorkspaceModal, useWorkspaceModalFocus } from './components/workspace-overlay-focus.ts';
-import { assistantId, Toolbar } from './components/ShellChrome.tsx';
+import { assistantId, chatApprovalNoticeId, PageBar } from './components/ShellChrome.tsx';
 import { SettingsMenu } from './components/SettingsMenu.tsx';
 import { PagePlaceholder } from './components/PagePlaceholder.tsx';
 import { AgentPlugins } from './pages/AgentPlugins.tsx';
@@ -63,6 +64,7 @@ import { useAppVersion } from './hooks/use-app-version.ts';
 import { useAgentInventory } from './hooks/use-agent-inventory.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
 import { useInterfacePreferences } from './hooks/use-interface-preferences.ts';
+import { DRAWER_BELOW, useNarrowWindow } from './hooks/use-narrow-window.ts';
 import { workspacePanels } from './nav/workspace-panels.ts';
 import { createNavModel, findPanel, type NavModel } from './nav/nav-model.ts';
 import { HOME_PANEL_ID, SCHEDULES_PANEL_ID, type DifmPanel, type PageContent } from './nav/panels.ts';
@@ -143,48 +145,68 @@ export function App({ model: baseModel, bridge }: AppProps) {
   const audioState = useAudioSettings({ audio, plugins });
   const { setupModal, openSetup, sample } = useWorkspaceSetup({ bridge, presentation });
   const chatPage = activeId === HOME_PANEL_ID;
-  const { assistantButton, dockOpen, toggle, closeChat, expandChat, setDockOpen } = useChatDock(chatPage, fileViewer, commands);
+  const dock = useChatDock(chatPage, fileViewer, commands);
   const placement = useAssistantCorner();
-  const showAssistant = useAssistantAction(chatPage, placement.apply, closeChat, setDockOpen);
+  const showAssistant = useAssistantAction(chatPage, placement.apply, dock.setDockOpen);
+  const drawerOpen = useNarrowWindow({ below: DRAWER_BELOW }) && dock.dockOpen;
+  const [approvalSlot, setApprovalSlot] = useState<HTMLDivElement | null>(null);
   const viewPage = renderActivePage({ activeId, panel, bridge, views, saved, filePage });
   const [secretsVersion, refreshSecrets] = useState(0);
-  const meeting = useMeetingControls(recording, chatPage, setDockOpen);
+  const meeting = useMeetingControls(recording, chatPage, dock.setDockOpen);
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
       <CommandPrompts bridge={commands} logins={logins} showAssistant={showAssistant} />
       <SkipLink />
-      <div><Toolbar keys={<ToolbarKeys bridge={bridge} managed={() => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); }} />} version={version} notifications={notifications} recording={meeting.toolbar}
-        settings={<SettingsMenu theme={presentation.preferences.theme} font={presentation.preferences.font} locale={presentation.preferences.locale}
-          onLocaleChange={presentation.onLocaleChange}
-          onThemeChange={presentation.onThemeChange} onFontChange={presentation.onFontChange} />}
-        assistant={<AssistantLauncher hidden={chatPage} button={assistantButton} open={dockOpen} toggle={() => toggle(dockOpen)} placement={placement} />} />
-        <ActionModeBanners bridge={bridge} /></div>
       <div className="difm-workspace">
-        <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} calendar={calendar} viewingFile={fileViewer} />
+        <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} calendar={calendar} viewingFile={fileViewer} version={version} />
         <main className="difm-main" data-chat-page={chatPage} data-dock-side={placement.side} id="main-content" tabIndex={-1}>
-          {!chatPage && <div className="difm-page-frame" data-corner={placement.corner}>
+          <WorkspacePageColumn {...{ bridge, presentation, chatPage, drawerOpen, dock, placement }} approvalSlot={setApprovalSlot}
+            managed={() => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); }}>
             <PageSectionContext.Provider value={pageSection}><div className="difm-page-content" data-file-workspace={Boolean(filePage)} key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
               {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} calendar={calendar} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash }} activity={activity} phoneRuns={phoneRuns} />}
             </div></PageSectionContext.Provider>
-          </div>}
-          <DockBackdrop show={!chatPage && dockOpen} close={closeChat} />
-          <ChatPanel bridge={chat} sample={sample} audio={audio} audioSettings={audioState.settings} inventory={inventory} history={presentation.history} hidden={!chatPage && !dockOpen} meetingReview={meeting.review} agentPluginsMode={presentation.preferences.agentPlugins}
-            dock={chatPage ? undefined : { onClose: closeChat, onExpand: expandChat }} />
+          </WorkspacePageColumn>
+          <DockBackdrop show={dock.dockOpen} close={dock.closeChat} />
+          <ChatPanel bridge={chat} sample={sample} audio={audio} audioSettings={audioState.settings} inventory={inventory} history={presentation.history} hidden={!chatPage && !dock.dockOpen}
+            meeting={meeting.composer} meetingReview={meeting.review} agentPluginsMode={presentation.preferences.agentPlugins} approvalSlot={approvalSlot}
+            drawerHeader={drawerOpen && <div className="difm-dock-notices"><ActionModeBanners bridge={bridge} /><div id={chatApprovalNoticeId} ref={setApprovalSlot} /></div>}
+            dock={chatPage ? undefined : { onClose: dock.closeChat, onExpand: dock.expandChat }} />
         </main>
         {presentation.saveError && <p role="status" className="difm-preference-status">{presentation.saveError}</p>}
       </div>
+      {meeting.dialogs}
       {setupModal}
     </div>
   );
 }
 
-function useAssistantAction(chatPage: boolean, move: ReturnType<typeof useAssistantCorner>['apply'], close: () => void, setOpen: (open: boolean) => void) {
+function WorkspacePageColumn({ bridge, presentation, chatPage, drawerOpen, dock, placement, approvalSlot, managed, children }: {
+  bridge?: DifmBridge; presentation: ReturnType<typeof useInterfacePreferences>; chatPage: boolean; drawerOpen: boolean;
+  dock: ReturnType<typeof useChatDock>; placement: ReturnType<typeof useAssistantCorner>;
+  approvalSlot: Ref<HTMLDivElement>; managed: () => void; children: ReactNode;
+}) {
+  const { theme, font, locale } = presentation.preferences;
+  return <div className="difm-page-frame" inert={drawerOpen}>
+    <PageBar commandBridge={Boolean(bridge?.commands)} approvalSlot={drawerOpen ? undefined : approvalSlot} notifications={bridge?.notifications}
+      keys={<PageBarKeys bridge={bridge} managed={managed} />}
+      settings={<SettingsMenu theme={theme} font={font} locale={locale} onLocaleChange={presentation.onLocaleChange}
+        onThemeChange={presentation.onThemeChange} onFontChange={presentation.onFontChange} />}
+      assistant={!chatPage && <AssistantLauncher button={dock.assistantButton} open={dock.dockOpen} toggle={dock.toggle} placement={placement} />} />
+    {!drawerOpen && <ActionModeBanners bridge={bridge} />}
+    {!chatPage && <div className="difm-page-body">
+      {children}
+      <AssistantLauncher floating button={dock.fabButton} open={dock.dockOpen} toggle={dock.toggle} placement={placement} />
+    </div>}
+  </div>;
+}
+
+function useAssistantAction(chatPage: boolean, move: ReturnType<typeof useAssistantCorner>['apply'], setOpen: ReturnType<typeof useChatDock>['setDockOpen']) {
   return useCallback((action: AssistantAction) => {
     if (chatPage) return;
     if (action.type === 'move') move(action.corner);
-    else if (action.type === 'close') close();
-    else setOpen(true);
-  }, [chatPage, close, move, setOpen]);
+    else if (action.type === 'toggle') setOpen((open) => !open);
+    else setOpen(action.type === 'open');
+  }, [chatPage, move, setOpen]);
 }
 
 const workspaceRouteAliases = new Map([...libraryRouteAliases, ['files', FILES_PANEL_ID]]);
@@ -207,40 +229,48 @@ const assistantDockSessionKey = 'difm.assistant.dock';
 
 function useChatDock(chatPage: boolean, fileViewer: boolean, commands: DifmBridge['commands']) {
   const assistantButton = useRef<HTMLButtonElement>(null);
+  const fabButton = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef<HTMLButtonElement | null>(null);
+  const wasOpen = useRef(false);
   const [dockOpen, setDockOpen] = useState(() => sessionStorage.getItem(assistantDockSessionKey) === 'open');
   useOfficeAssistant(setDockOpen);
   useEffect(() => { if (fileViewer) setDockOpen(true); }, [fileViewer]);
-  const closeChat = useCallback(() => {
-    setDockOpen(false);
-    assistantButton.current?.focus();
-  }, []);
+  const closeChat = useCallback(() => setDockOpen(false), []);
   useEffect(() => {
+    const open = !chatPage && dockOpen;
     if (chatPage) setDockOpen(false);
-    sessionStorage.setItem(assistantDockSessionKey, dockOpen && !chatPage ? 'open' : 'closed');
+    sessionStorage.setItem(assistantDockSessionKey, open ? 'open' : 'closed');
+    if (open) document.getElementById(assistantId)?.focus();
+    else if (!chatPage && wasOpen.current) (returnFocus.current?.isConnected ? returnFocus.current : assistantButton.current)?.focus();
+    wasOpen.current = open;
+  }, [chatPage, dockOpen]);
+  useEffect(() => {
     if (chatPage || !dockOpen) return;
-    document.getElementById(assistantId)?.focus();
     const onEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented && !hasWorkspaceModal() && !document.querySelector('[data-menu-panel], .jini-runtime-popover')) closeChat();
     };
     document.addEventListener('keydown', onEscape);
     return () => document.removeEventListener('keydown', onEscape);
   }, [chatPage, dockOpen, closeChat]);
-  const toggle = useCallback((open: boolean) => {
-    if (!chatPage) void invoke(open ? 'assistant.close' : 'assistant.open', {});
-  }, [chatPage]);
+  const toggle = useCallback((event?: MouseEvent<HTMLButtonElement>) => {
+    if (chatPage) return;
+    if (event || !dockOpen) returnFocus.current = event?.currentTarget ?? null;
+    if (commands) void invoke('assistant.toggle', {}).catch(() => {});
+    else setDockOpen((open) => !open);
+  }, [chatPage, commands, dockOpen]);
   useEffect(() => {
     if (chatPage) return;
     const shortcut = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'k') return;
+      if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.repeat || event.key.toLowerCase() !== 'k') return;
       if (hasWorkspaceModal()) return;
       event.preventDefault();
-      toggle(dockOpen);
+      toggle();
     };
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
-  }, [chatPage, dockOpen, toggle]);
+  }, [chatPage, toggle]);
   const expandChat = () => { setDockOpen(false); showChat(commands); };
-  return { assistantButton, dockOpen: dockOpen && !chatPage, toggle, closeChat, expandChat, setDockOpen };
+  return { assistantButton, fabButton, dockOpen: dockOpen && !chatPage, toggle, closeChat, expandChat, setDockOpen };
 }
 
 function useOfficeAssistant(setOpen: (open: boolean) => void) {
@@ -255,7 +285,7 @@ function useLegacyOfficeRoute() {
   useEffect(() => {
     const redirect = () => {
       const route = legacyOfficeRoute();
-      if (route) location.replace(route);
+      if (route) replacePageHash(route);
     };
     redirect();
     window.addEventListener('hashchange', redirect);
@@ -340,7 +370,7 @@ function renderActivePage({ activeId, panel, bridge, views, saved, filePage }: O
     ?? renderViewsPage({ panel, bridge: views, saved });
 }
 
-function ToolbarKeys({ bridge, managed }: { bridge?: DifmBridge; managed: () => void }) {
+function PageBarKeys({ bridge, managed }: { bridge?: DifmBridge; managed: () => void }) {
   return bridge?.apiKeys
     ? <ApiKeysLauncher bridge={bridge.apiKeys} openLink={bridge.chat.openPublicLink} managed={managed} /> : null;
 }

@@ -26,6 +26,9 @@ type RendererCommands = {
   'assistant.open': [Record<string, never>, unknown];
   'assistant.close': [Record<string, never>, unknown];
   'assistant.move': [z.input<typeof assistantMove>, unknown];
+  'assistant.toggle': [Record<string, never>, unknown];
+  'navigation.back': [Record<string, never>, unknown];
+  'navigation.forward': [Record<string, never>, unknown];
   'chat.saveReferences': Operation<ChatFilesBridge['saveReferences']>;
   'doc.import_files': [{ mode: 'create'; sources: string[] } | { mode: 'append'; sources: string[]; target: { id: string; node?: string; revision: number } }, unknown];
   'deck.open': [z.input<typeof deckGet>, SlideDeck];
@@ -57,6 +60,9 @@ export const rendererCommandId = z.enum({
   'browser.ainsep_status': 'browser.ainsep_status',
   'assistant.close': 'assistant.close',
   'assistant.move': 'assistant.move',
+  'assistant.toggle': 'assistant.toggle',
+  'navigation.back': 'navigation.back',
+  'navigation.forward': 'navigation.forward',
   'chat.saveReferences': 'chat.saveReferences',
   'deck.open': 'deck.open',
   'dashboard.get': 'dashboard.get',

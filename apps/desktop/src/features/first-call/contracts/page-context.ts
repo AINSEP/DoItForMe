@@ -36,5 +36,9 @@ const workspaceSnapshot = z.strictObject({
   navigation: navigationLayout.optional(),
   folderTree: folderTreeLayout.optional(),
 });
-export const pageContextSnapshot = workspaceSnapshot.extend({ previousWorkspace: workspaceSnapshot.optional() });
+export const pageContextSnapshot = workspaceSnapshot.extend({
+  previousWorkspace: workspaceSnapshot.optional(),
+  pageHistory: z.strictObject({ canGoBack: z.boolean(), canGoForward: z.boolean() }).optional(),
+  assistantDockOpen: z.boolean().optional(),
+});
 export type PageContextSnapshot = z.infer<typeof pageContextSnapshot>;
