@@ -403,7 +403,7 @@
     },
     "ipc difm:chat:live-document/exported": {
       "reason": "transport",
-      "note": "Return the rendered PDF or PPTX to the requesting local chat turn.",
+      "note": "Return the rendered PDF, PPTX or PNG to the requesting local chat turn.",
       "assistedBy": [
         "deck.export"
       ]
@@ -556,6 +556,21 @@
       "note": "Grant access only after the owner selects the references.",
       "assistedBy": [
         "chat.references"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.present": {
+      "tools": [
+        "deck.present"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.capture": {
+      "tools": [
+        "deck.capture"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.save_markup": {
+      "tools": [
+        "deck.save_markup"
       ]
     },
     "ipc difm:commands:invoke/deck.open": {
@@ -781,6 +796,29 @@
     "ipc difm:decks:request/update_slide": {
       "tools": [
         "deck.update_slide"
+      ]
+    },
+    "ipc difm:decks:request/duplicate_slide": {
+      "tools": [
+        "deck.duplicate_slide"
+      ]
+    },
+    "ipc difm:decks:request/move_to": {
+      "tools": [
+        "deck.move_to"
+      ]
+    },
+    "ipc difm:decks:request/set_style": {
+      "tools": [
+        "deck.set_style"
+      ]
+    },
+    "ipc difm:decks:request/preview": {
+      "reason": "transport",
+      "note": "Builds an offline rendering of the saved or unsaved slide for the editor.",
+      "assistedBy": [
+        "deck.capture",
+        "deck.get"
       ]
     },
     "ipc difm:design:changed": {
@@ -3049,7 +3087,24 @@
         "deck.rename",
         "deck.move_slide",
         "deck.remove_slide",
-        "navigation.open"
+        "navigation.open",
+        "deck.update_slide",
+        "deck.apply_theme",
+        "deck.undo",
+        "deck.duplicate_slide",
+        "deck.move_to",
+        "deck.set_style",
+        "deck.capture",
+        "deck.save_markup",
+        "deck.present"
+      ]
+    },
+    "route /slides/:id/present/:mode/:slideId": {
+      "note": "Open a presenter or audience view at a stable slide ID. deck.open returns to the editor.",
+      "tools": [
+        "deck.present",
+        "deck.open",
+        "get_page_context"
       ]
     },
     "route /tasks?offset=:offset": {

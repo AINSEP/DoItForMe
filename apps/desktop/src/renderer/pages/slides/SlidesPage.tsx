@@ -12,7 +12,7 @@ import { EmptyState, PageHeading } from '../PageLayout.tsx';
 import { DeckEditor, type OfficeBridge } from './DeckEditor.tsx';
 import { DeckTitleDialog } from './DeckTitleDialog.tsx';
 import { useDeckList } from './live-decks.ts';
-import { deckIdFromHash, slidesHash } from './routes.ts';
+import { deckIdFromHash, presentationFromHash, slidesHash } from './routes.ts';
 import { themes } from './slide-design.ts';
 import './slides.css';
 
@@ -81,13 +81,15 @@ function DeckList({ bridge }: { bridge: OfficeBridge }) {
 
 export default function SlidesPage({ bridge, itemId }: { bridge?: OfficeBridge; itemId?: string }) {
   const t = useT();
-  const [id, setId] = useState(() => deckIdFromHash(location.hash));
+  const [hash, setHash] = useState(() => location.hash);
   useEffect(() => {
-    const read = () => setId(deckIdFromHash(location.hash));
+    const read = () => setHash(location.hash);
     window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
   }, []);
   if (!bridge) return <p role="status">{t('Slides are unavailable.')}</p>;
-  const item = itemId ?? id;
-  return item ? <DeckEditor key={item} bridge={bridge} id={item} /> : <DeckList bridge={bridge} />;
+  const routedId = deckIdFromHash(hash);
+  const item = itemId ?? routedId;
+  return item ? <DeckEditor key={item} bridge={bridge} id={item} presentation={item === routedId ? presentationFromHash(hash) : undefined} />
+    : <DeckList bridge={bridge} />;
 }

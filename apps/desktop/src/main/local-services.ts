@@ -398,7 +398,7 @@ function wireDecks({ db, publishChange, ipcMain, assertSender, library, registry
 }) {
   const store = createDeckStore({ db, changed: () => publishChange({ channel: deckChannels.changed }) });
   const assets = bindSlideAssets(library);
-  registerDecksIpc({ ipcMain, assertSender, store, assets, registry, library, navigate: (page) => { commands.navigate({ page }); } });
+  registerDecksIpc({ db, ipcMain, assertSender, store, assets, registry, library, navigate: (page) => { commands.navigate({ page }); } });
 }
 
 function registerWorkspaceIpc({ registry, commands, ipcMain, assertSender, mcp, secrets, cards, mcpRefs, pluginRefs,
