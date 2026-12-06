@@ -25,3 +25,9 @@ Jini already solved it (Tovu's read of Jini main; shipped by 0.7.6):
 - Read AGENTS.md. IRON RULE. Never touch the owner's userData or port 5176.
 - Do NOT run evals, journeys or test suites. Run `npm run gates`.
 - Commit with explicit `git add`. Report in `development/agy-tools-2026-12-06.md`.
+
+## Reference: Tovu already does this
+- `Tovu/apps/desktop/src/desktop-agent-runtime.test.ts:123` and `:163`: Tovu installs a static Electron connector for agy before dispatch.
+  - `mcp.prepare({agentId:'antigravity', allowed})` runs `installOwnedJsonAgent`: server "jini", command `process.execPath` plus `bridge.js`, env `ELECTRON_RUN_AS_NODE=1`, with no run secret in the file.
+- It refuses the setup unless the per-provider `userMcp` capability is approved: `allowPersonalMcpSetup = nativeCapabilities.userMcp` in Tovu `apps/desktop/src/desktop-agent-turn-policy.ts`; test at `desktop-agent-turn-policy.test.ts:140-147`.
+- Copy that pattern. The approval card above is how `userMcp` gets approved.
