@@ -72,7 +72,8 @@ import { chatFileChannels } from '../contracts/chat-files.ts';
 import { PDF_CHANNELS } from '../contracts/pdf.ts';
 import { TASK_CHANNELS } from '../contracts/tasks.ts';
 import { NOTES_CHANNELS } from '../contracts/notes.ts';
-import { wireDesktopNotes } from './notes-wiring.ts';
+import { registerStickyCommands } from './stickies/commands.ts';
+import { wireDesktopNotes, type DesktopNotesWiring } from './notes-wiring.ts';
 import { desktopTaskPluginId, desktopTaskState, todoDefinition } from './action-items/todo.ts';
 import { MEMORY_CHANNELS } from '../contracts/memory.ts';
 import { wireDesktopMemory } from './memory-wiring.ts';
@@ -182,6 +183,7 @@ type ServicePorts = {
   dialog: Parameters<typeof registerDesktopLibrary>[0]['dialog'];
   systemLocale?: () => string;
   window: () => BrowserWindow | undefined;
+  stickyDesktop?: boolean;
   shell: Pick<Shell, 'openExternal'>;
   word: Parameters<typeof wireDesktopNotes>[0]['word'];
   browserWidgets?: boolean;
@@ -607,7 +609,8 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   const { chats, conversations, runs, historyReady } = openChatHistory({ userData, packages });
   const pdf = wirePdf({ db, library: library.pdf, publishChange });
   const memory = wireDesktopMemory({ db, trash, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
-  const notes = wireDesktopNotes({ db, file, trash, library, pdf, packages, tasks, dialog, word, window, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
+  const notes = wireDesktopNotes({ db, file, trash, library, pdf, packages, tasks, dialog, word, window, now: Date.now, newId: randomUUID, stickyDesktop: ports.stickyDesktop,
+    changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
   const views = wireViews({ ...ports, db, tasks, packages, mcp, registry, pluginTools, trash, image: sharedImages(library.library), sources: { ...library, notes: notes.service } });
   const cleanup = wireTrashCollections({ db, trash, library, chats, runs, publishChange, packages, mcp, logger: ports.logger });
   await packages.ready;
@@ -857,7 +860,12 @@ export async function startServices(input: ServicePorts) {
   registerDashboard({ commands, db, chatDb: chats.db, tasks, notifications, calendar, actionItems: notes.actionItems, pendingChat: () => chat.pendingApprovalSummary() });
   const close = bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, phone, learning, browser, audio, stopTracker: tracker.stop, logger, closeBackups });
   const stopTrash = wireTrashMaintenance({ registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady });
-  return { chat, widgetFrame: views.widgetFrame, close: async () => { recording.close(); commands.close(); closeLogins(); await computer.close(); await integrations.modes.close(); await stopTrash(); await cleanup(); await close(); } };
+  return { chat, stickyDesktop: wireStickyDesktop(registry, notes.stickies, integrations.locale), widgetFrame: views.widgetFrame, close: async () => { recording.close(); commands.close(); closeLogins(); await computer.close(); await integrations.modes.close(); await stopTrash(); await cleanup(); await close(); } };
+}
+
+function wireStickyDesktop(registry: DesktopRegistry, store: DesktopNotesWiring['stickies'], locale: () => string) {
+  return { store, locale, unpin: registerStickyCommands({ registry, stickies: store }),
+    edit: (input: unknown) => registry.invoke('stickies.update', input, userCall()) };
 }
 
 function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, phone, learning, browser, audio, stopTracker, logger, closeBackups }: {

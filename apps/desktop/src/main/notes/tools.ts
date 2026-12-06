@@ -27,11 +27,11 @@ export function buildNotesTools({ service }: { service: DesktopNotes }) {
   const { notes, changed } = service;
   return [
     desktopNoteTool({ id: 'note_search', schema: searchInput, readOnly: true,
-      description: 'Search local notes by text. Pass an exact note UUID to read its revision, links and up to 12,000 characters.',
+      description: 'Search local notes and stickies by text. Pass an exact note UUID to read its revision, links and up to 12,000 characters.',
       run: ({ data }) => {
         if (!data.id) return service.notes.find({ query: data.query ?? '' });
         const { body, ...note } = service.notes.get({ id: data.id });
-        return { ...note, body: body.slice(0, 12_000), truncated: body.length > 12_000 };
+        return { ...note, body: body.slice(0, 12_000), truncated: body.length > 12_000, ...(service.stickies?.find(data.id) && { sticky: true }) };
       } }),
     desktopNoteTool({ id: 'note_rename', schema: renameInput, readOnly: false,
       description: 'Rename a local note at the user’s request. Use the open record ID if supplied and read its current revision with note_search first.',

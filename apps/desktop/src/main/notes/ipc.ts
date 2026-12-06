@@ -24,11 +24,11 @@ const mutation = z.discriminatedUnion('operation', [
 
 function registerNoteReads({ registry, service }: Ports) {
   const { notes, documents } = service;
-  registerAction(registry, { id: 'note.list', description: 'Search local notes by words.', input: noteQuery, risk: 'read', apply: notes.find });
+  registerAction(registry, { id: 'note.list', description: 'Search local notes and stickies by words.', input: noteQuery, risk: 'read', apply: notes.find });
   registerAction(registry, { id: 'note.get', description: 'Read a note and its revision by UUID.', input: id, risk: 'read',
     apply: (input, { actor }) => {
       const note = notes.get(input);
-      return actor === 'user' ? note : { ...note, body: note.body.slice(0, 12_000), truncated: note.body.length > 12_000 };
+      return actor === 'user' ? note : { ...note, ...(service.stickies?.find(input.id) && { sticky: true }), body: note.body.slice(0, 12_000), truncated: note.body.length > 12_000 };
     } });
   registerAction(registry, { id: 'note.links', description: 'Search possible note links.', input: noteQuery, risk: 'read',
     background: true, apply: (input, caller) => service.links(input).filter((link) => service.canReadLink(link, caller)) });

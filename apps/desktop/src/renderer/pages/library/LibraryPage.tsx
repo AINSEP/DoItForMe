@@ -1,4 +1,5 @@
 import { pageEntity, pageLibraryFilters } from '../../../features/first-call/renderer/index.ts';
+import { StickySearch } from '../stickies/StickySearch.tsx';
 import { FileDropHint, useFileDrop } from '../../components/FileDrop.tsx';
 import { useFormats } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
@@ -145,6 +146,8 @@ export default function LibraryPage({ library }: { library: LibraryBridge }) {
       group={id} label={t('File types')} />
     <LibraryFilters state={state} />
     <TabPanel group={id} active={route.tab.id}>
+      {state.query.trim() && !state.tag.trim() && (route.tab.id === 'all' || route.tab.id === 'documents') &&
+        <StickySearch query={state.query} />}
       <LibraryResults state={state} documents={route.tab.id === 'documents'} library={library} onOpen={openLibraryFile} />
     </TabPanel>
   </div>;

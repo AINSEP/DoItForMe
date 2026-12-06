@@ -9,6 +9,7 @@ import type { PdfLibrary } from '../pdf/library.ts';
 import type { TaskService } from '../tasks/service.ts';
 import { documentPreview, listLibrary, type Documents } from './documents.ts';
 import { visibleItem } from '../library/tools.ts';
+import type { Stickies } from '../stickies/service.ts';
 import type { CommandCaller } from '../commands/service.ts';
 
 type Ports = { trash: TrashService; notes: Notes; documents: Documents; pdfs: PdfLibrary; tasks: TaskService; changed: () => void };
@@ -40,7 +41,7 @@ function linkVisibility({ tasks, pdfs, files }: Pick<Ports, 'tasks' | 'pdfs'> & 
   };
 }
 
-export function createDesktopNotes({ notes, documents, pdfs, tasks, changed, trash, library: files }: Ports & { library?: Library }) {
+export function createDesktopNotes({ notes, documents, pdfs, tasks, changed, trash, stickies, library: files }: Ports & { library?: Library; stickies?: Stickies }) {
   const library = ({ query }: { query: string }) => listLibrary({ notes, documents, pdfs, query });
   const assertLinks = ({ links }: Pick<NoteDraft, 'links'>) => {
     for (const link of links) assertLink({ link, notes, documents, pdfs, tasks });
@@ -80,7 +81,7 @@ export function createDesktopNotes({ notes, documents, pdfs, tasks, changed, tra
     if (files?.get({ id })?.source === legacyDocumentSource) trash.move('library', [id], actor);
     else trash.move('document', [id], actor);
   };
-  return { notes, documents, deleteDocument, library, mutate, create, preview, changed, canReadLink: linkVisibility({ tasks, pdfs, files }),
+  return { notes, stickies, documents, deleteDocument, library, mutate, create, preview, changed, canReadLink: linkVisibility({ tasks, pdfs, files }),
     links: ({ query }: { query: string }) => [...linkedTasks({ tasks, query }), ...library({ query })] };
 }
 

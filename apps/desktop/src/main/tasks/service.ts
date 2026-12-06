@@ -48,11 +48,17 @@ function bindActivityWrites({ activity, typeFor, write, guard }: {
   };
 }
 
+type TaskRecordHook = (input: { task: ReturnType<ReturnType<typeof bindTaskWrites>['create']> }) => void;
+
 function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<typeof bindActivityWrites>[0], 'write' | 'activity' | 'guard'> & {
   writes: ReturnType<typeof bindTaskWrites>;
 }) {
   return {
-    create: (input: Parameters<typeof writes.create>[0]) => write({ work: () => writes.create(input) }),
+    create: ({ record, ...input }: Parameters<typeof writes.create>[0] & { record?: TaskRecordHook }) => write({ work: () => {
+      const task = writes.create(input);
+      record?.({ task });
+      return task;
+    } }),
     update: (input: Parameters<typeof writes.update>[0]) => write({ work: () => {
       guard.write({ id: input.input.id, actor: input.actor, status: input.input.status });
       return writes.update(input);
@@ -61,7 +67,7 @@ function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<
       guard.write({ id: input.previous.id, actor: input.actor, status: input.previous.status });
       writes.restore(input);
     } }),
-    createReviewed: ({ input, record }: { input: Parameters<typeof writes.create>[0]['input']; record: (input: { task: ReturnType<typeof writes.create> }) => void }) =>
+    createReviewed: ({ input, record }: { input: Parameters<typeof writes.create>[0]['input']; record: TaskRecordHook }) =>
       write({ work: () => { const task = writes.create({ input, actor: 'user' }); record({ task }); return task; } }),
     editDraft: (input: Parameters<typeof activity.artifacts.edit>[0]) => write({ work: () => {
       guard.draft({ id: input.id });

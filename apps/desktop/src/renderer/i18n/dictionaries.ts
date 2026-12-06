@@ -33,6 +33,7 @@ import { pdfsEs } from '../pages/pdfs/pdfs-i18n.ts';
 import { schedulesEs } from '../pages/schedules/schedules-i18n.ts';
 import { sheetsEs } from '../pages/sheets/sheets-i18n.ts';
 import { taskRunnerEs } from '../pages/task-runner/task-runner-i18n.ts';
+import { stickiesEs } from '../pages/stickies/stickies-i18n.ts';
 import { tasksEs } from '../pages/tasks/tasks-i18n.ts';
 import { browserEs } from '../web/browser-i18n.ts';
 import { dashboardEs } from '../pages/dashboard-i18n.ts';
@@ -68,6 +69,7 @@ export const dictionaries = {
     calendarEs,
     taskRunnerEs,
     tasksEs,
+    stickiesEs,
     viewsEs,
     audioEs,
     activityEs,

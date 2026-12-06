@@ -56,7 +56,7 @@ function isBackground(scope: DesktopRunScope) {
   return Boolean(scope.scheduled || scope.channelMessage);
 }
 
-function isInteractiveChat(scope: DesktopRunScope | null) {
+export function isInteractiveChat(scope: DesktopRunScope | null) {
   return Boolean(scope?.libraryChatId && scope.toolProfile === 'full' && !scope.task && !scope.phone
     && !scope.skillLearning && !scope.ocrVision && !isBackground(scope));
 }
