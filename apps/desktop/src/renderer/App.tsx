@@ -196,7 +196,7 @@ function WorkspacePageColumn({ bridge, presentation, chatPage, drawerOpen, dock,
     {!drawerOpen && <ActionModeBanners bridge={bridge} />}
     {!chatPage && <div className="difm-page-body">
       {children}
-      <AssistantLauncher floating button={dock.fabButton} open={dock.dockOpen} toggle={dock.toggle} placement={placement} />
+      {!dock.dockOpen && <AssistantLauncher floating button={dock.fabButton} open={false} toggle={dock.toggle} placement={placement} />}
     </div>}
   </div>;
 }
@@ -231,7 +231,7 @@ const assistantDockSessionKey = 'difm.assistant.dock';
 function useChatDock(chatPage: boolean, fileViewer: boolean, commands: DifmBridge['commands']) {
   const assistantButton = useRef<HTMLButtonElement>(null);
   const fabButton = useRef<HTMLButtonElement>(null);
-  const returnFocus = useRef<HTMLButtonElement | null>(null);
+  const returnToFab = useRef(false);
   const wasOpen = useRef(false);
   const [dockOpen, setDockOpen] = useState(() => sessionStorage.getItem(assistantDockSessionKey) === 'open');
   useOfficeAssistant(setDockOpen);
@@ -242,7 +242,10 @@ function useChatDock(chatPage: boolean, fileViewer: boolean, commands: DifmBridg
     if (chatPage) setDockOpen(false);
     sessionStorage.setItem(assistantDockSessionKey, open ? 'open' : 'closed');
     if (open) document.getElementById(assistantId)?.focus();
-    else if (!chatPage && wasOpen.current) (returnFocus.current?.isConnected ? returnFocus.current : assistantButton.current)?.focus();
+    else if (!chatPage && wasOpen.current) {
+      (returnToFab.current ? fabButton.current ?? assistantButton.current : assistantButton.current)?.focus();
+      returnToFab.current = false;
+    }
     wasOpen.current = open;
   }, [chatPage, dockOpen]);
   useEffect(() => {
@@ -255,7 +258,7 @@ function useChatDock(chatPage: boolean, fileViewer: boolean, commands: DifmBridg
   }, [chatPage, dockOpen, closeChat]);
   const toggle = useCallback((event?: MouseEvent<HTMLButtonElement>) => {
     if (chatPage) return;
-    if (event || !dockOpen) returnFocus.current = event?.currentTarget ?? null;
+    if (event || !dockOpen) returnToFab.current = Boolean(event && event.currentTarget === fabButton.current);
     if (commands) void invoke('assistant.toggle', {}).catch(() => {});
     else setDockOpen((open) => !open);
   }, [chatPage, commands, dockOpen]);

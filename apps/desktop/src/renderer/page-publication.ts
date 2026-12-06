@@ -3,6 +3,11 @@ import type { PublishedPageAction } from '@jini-ai/core/contracts/site/agentic-c
 
 const controls = {
   'settings-wrap-tabs': ['menu', 'checkbox'],
+  'settings-execution-local': ['menu', 'button'],
+  'settings-execution-byok': ['menu', 'button'],
+  'settings-cli-help-claude': ['menu', 'button'],
+  'settings-cli-help-codex': ['menu', 'button'],
+  'settings-cli-help-antigravity': ['menu', 'button'],
   'calendar-new-event': ['menu', 'button'],
   'calendar-event-all-day': ['menu', 'checkbox'],
   'calendar-event-title': ['fill', 'field'],
