@@ -1,0 +1,32 @@
+# Codex job: the AI ends on the result page, and tests check it does
+
+Owner, 2026-12-06: when the AI finishes work from the side panel, it should take the user to the page that shows the result.
+
+## 1. App behaviour
+- `navigation.open` already exists (`apps/desktop/src/main/commands/navigation.ts`). This is a guidance gap, not a missing tool.
+- Add turn guidance (`desktop-agent-turn-policy.ts`): when a request creates or changes something the user can see on a page, the last step is to open that page and select or scroll to the item.
+  - Examples: a to-do, an event, a deck, a doc, a playbook, a file.
+  - Skip this when the user said to stay where they are, or when the answer is chat only.
+- One navigation at the end, not a page hop for every step.
+- If `navigation.open` can't select an item, add a typed way to do it (open the page with an item ID).
+  - Registry command plus a parity entry in `development/parity/route-tool-parity.json`.
+- The reply says where the user now is ("Opened Calendar on the 4 pm handoff").
+
+## 2. Tests (eval cases; do not run them)
+- Add a check type `endsOn`: the last route the assistant navigated to matches the expected page and item. The runner already records routes with an `actor` (`evals/lib/checks.mjs`).
+- Add `endsOn` to the existing cross cases where the result lives on a page.
+- New cases where the AI must drive the app the way a user would:
+  - Navigate between at least 3 pages in one request.
+  - Fill and save form fields:
+    - a settings field
+    - an event's time and title
+    - a to-do's due date
+    - a contact or playbook field
+  - Each case checks the saved data, not only the reply.
+  - Use the AI's command and form tools. Never use test-only shortcuts or approval bypasses.
+
+## Rules
+- Read AGENTS.md. IRON RULE.
+- Do NOT run evals, journeys, test suites or browser hand-checks, and don't download browsers.
+- Run `npm run gates`.
+- Commit with explicit `git add`. Write a short report in `development/show-the-result-2026-12-06.md`.
