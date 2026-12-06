@@ -14,7 +14,8 @@
   "files": ["dist", "README.md"],
   "scripts": {
     "build": "tsc -p tsconfig.json && node -e \"require('node:fs').copyFileSync('src/style.css', 'dist/style.css')\"",
-    "typecheck": "eslint src && tsc -p tsconfig.core.json --noEmit && tsc -p tsconfig.json --noEmit"
+    "typecheck": "eslint src && npm run typecheck:types",
+    "typecheck:types": "tsc -p tsconfig.core.json --noEmit && tsc -p tsconfig.json --noEmit"
   },
   "peerDependencies": {
     "@dnd-kit/core": "6.3.1",

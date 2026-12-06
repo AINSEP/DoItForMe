@@ -27,7 +27,8 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "eslint src && tsc -p tsconfig.json --noEmit",
+    "typecheck": "eslint src && npm run typecheck:types",
+    "typecheck:types": "tsc -p tsconfig.json --noEmit",
     "prepack": "npm run build"
   },
   "dependencies": {

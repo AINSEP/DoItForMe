@@ -1,0 +1,98 @@
+// An explicit Cloud guard smoke command. No desktop, network calls or test runner.
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { cycleFindings, scanBoundaries } from './lib/guard-boundaries.mjs';
+import { scanLint } from './lib/guard-lint.mjs';
+import { compareDebt, exactRenames } from './lib/guard-ratchet.mjs';
+import { git } from './lib/guard-source.mjs';
+
+const root = mkdtempSync(path.join(os.tmpdir(), 'difm-guard-fixtures-'));
+const put = (file, text) => {
+  const absolute = path.join(root, file);
+  mkdirSync(path.dirname(absolute), { recursive: true });
+  writeFileSync(absolute, typeof text === 'string' ? text : JSON.stringify(text));
+};
+
+async function boundaries() {
+  put('package.json', { name: 'fixture', workspaces: ['apps/desktop', 'features/*'] });
+  put('apps/desktop/package.json', { name: 'difm-desktop' });
+  put('features/alpha/package.json', { name: '@difm/alpha', kind: 'feature', private: true,
+    exports: { '.': { '@difm/source': './src/index.ts', types: './dist/index.d.ts', default: './dist/index.js' } } });
+  put('features/alpha/tsconfig.json', { compilerOptions: { baseUrl: '.', paths: { '@shell/*': ['../../apps/desktop/src/main/*'] } } });
+  const host = 'apps/desktop/src/main/private.ts';
+  const binder = 'apps/desktop/src/main/composition/slices/alpha.ts';
+  const composition = 'apps/desktop/src/main/composition/index.ts';
+  const manifest = 'apps/desktop/src/main/composition/manifest.ts';
+  const feature = 'features/alpha/src/index.ts';
+  put(host, 'export type Host = string;\n');
+  put(binder, 'export function bindAlpha() {}\n');
+  put(manifest, "import { bindAlpha } from './slices/alpha.ts';\nexport const slices = [{ bind: bindAlpha }];\n");
+  put(composition, "import { slices } from './manifest.ts';\nfor (const slice of slices) slice.bind();\n");
+  put(feature, 'export type Alpha = string;\n');
+  put('features/alpha/dist/index.d.ts', 'export type Alpha = string;\n');
+  put('features/alpha/dist/index.js', 'export {};\n');
+  const files = [host, binder, composition, manifest, feature];
+  const clean = await scanBoundaries(root, files);
+  assert.deepEqual(clean.findings, []);
+  put(feature, "import type { Host } from '@shell/private';\nexport type Alpha = Host;\n");
+  put(manifest, "import { bindAlpha } from './slices/alpha.ts';\nexport const slices = [];\n");
+  const changed = await scanBoundaries(root, files);
+  const result = compareDebt({ actual: changed.findings, proposed: [], trusted: clean.findings });
+  assert.ok(result.regressions.some(({ rule, related }) => rule === 'boundary/feature-to-app' && related[0] === host));
+  assert.ok(result.regressions.some(({ rule }) => rule === 'boundary/bind-completeness'));
+}
+
+function branching(count) {
+  return `export function branch(value: number) {\n${Array.from({ length: count }, (_, i) => `  if (value === ${i}) return ${i};\n`).join('')}  return -1;\n}\n`;
+}
+
+async function ratchet() {
+  git(root, ['init', '--quiet']);
+  const from = 'packages/kernel/src/old.ts';
+  const to = 'packages/kernel/src/renamed.ts';
+  put(from, branching(12));
+  git(root, ['add', '--', from]);
+  git(root, ['-c', 'user.name=Guard fixture', '-c', 'user.email=guard@example.invalid', 'commit', '--quiet', '--no-gpg-sign', '-m', 'fixture base']);
+  const base = git(root, ['rev-parse', 'HEAD']).trim();
+  const trusted = (await scanLint(root, [from])).findings;
+  assert.ok(trusted.some(({ rule }) => rule === 'lint/sonarjs/cognitive-complexity'));
+  renameSync(path.join(root, from), path.join(root, to));
+  git(root, ['add', '-A', '--', from, to]);
+  const renames = exactRenames(root, base);
+  assert.equal(renames.get(from), to);
+  const actual = (await scanLint(root, [to])).findings;
+  assert.deepEqual(compareDebt({ actual, proposed: actual, trusted, renames }).regressions, []);
+  assert.ok(compareDebt({ actual, proposed: actual, trusted }).regressions.length > 0);
+  put(to, branching(14));
+  const worsened = (await scanLint(root, [to])).findings;
+  const result = compareDebt({ actual: worsened, proposed: worsened, trusted, renames: exactRenames(root, base) });
+  assert.ok(result.regressions.length > 0 && result.raised.length > 0);
+  const unchangedPath = worsened.map((row) => ({ ...row, file: from }));
+  assert.ok(compareDebt({ actual: unchangedPath, proposed: unchangedPath, trusted }).regressions.length > 0);
+}
+
+async function lintScopes() {
+  const css = 'packages/kernel/src/theme-test.css';
+  const tsx = 'apps/desktop/src/features/alpha/renderer/View.tsx';
+  put(css, 'a { color: #abcdef; font-family: Arial; }\n');
+  put(tsx, "export function View() { fetch('/effect'); return <div />; }\n");
+  put('apps/desktop/tsconfig.renderer.json', { compilerOptions: { jsx: 'preserve' }, include: ['src/**/*.tsx'] });
+  const { findings, hard } = await scanLint(root, [css, tsx]);
+  assert.deepEqual(hard, []);
+  assert.equal(findings.filter(({ file, rule }) => file === css && rule === 'lint/difm/theme-values').length, 2);
+  assert.ok(findings.some(({ file, rule }) => file === tsx && rule === 'lint/difm/renderer-effects'));
+}
+
+try {
+  await boundaries();
+  const typeCycle = cycleFindings([{ from: 'a.ts', to: 'b.ts', kind: 'module' }, { from: 'b.ts', to: 'a.ts', kind: 'type' }]);
+  assert.equal(typeCycle.filter(({ rule }) => rule === 'boundary/type-cycle').length, 2);
+  assert.ok(typeCycle.every(({ rule }) => rule !== 'boundary/runtime-cycle'));
+  await ratchet();
+  await lintScopes();
+  console.log('Guard fixture diagnostics confirmed. Edge, bind, exact rename, moved and increased debt, CSS and feature TSX.');
+} finally {
+  rmSync(root, { recursive: true, force: true });
+}

@@ -1,14 +1,14 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-
-const baseline = JSON.parse(readFileSync(new URL('../../development/parity/renderer-effects-baseline.json', import.meta.url)));
-const bridgeContracts = /\/src\/contracts\//u;
+const bridgeContracts = /(?:\/src\/contracts\/|\/packages\/contracts\/(?:src|dist)\/)/u;
 const read = /^(?:on[A-Z]|get|list|read|load|search|find|inspect|preview|detect|state|status|references|inventory|history|backlinks|links|resolve|catalog|preferences|report|is[A-Z])/u;
 const queryActions = new Set(['list', 'get', 'read', 'open', 'status', 'history', 'review', 'preview', 'preferences',
   'inbox', 'context', 'detail', 'audit', 'retention', 'apps', 'ocr-state', 'ocr-preview', 'mediaState',
   'templateSearch', 'widgetSearch', 'pluginPages', 'editorOpen', 'editorSelection', 'resolve', 'links', 'tags', 'references']);
 const rawPorts = new Set(['ipcRenderer', 'fetch', 'sendBeacon', 'localStorage.setItem', 'localStorage.removeItem', 'localStorage.clear']);
-const adapters = new Set(['bridge.ts', 'web/browser-bridge.ts', '../features/command-gate/renderer/index.ts']);
+const adapters = [
+  '/apps/desktop/src/renderer/bridge.ts',
+  '/apps/desktop/src/renderer/web/browser-bridge.ts',
+  '/apps/desktop/src/features/command-gate/renderer/index.ts',
+];
 
 function name(node) {
   if (node?.type === 'Identifier') return node.name;
@@ -66,16 +66,13 @@ export default {
     messages: { bypass: 'Use the typed command port for this effect ({{effect}}).' },
   },
   create(context) {
-    const file = path.relative(path.resolve(import.meta.dirname, 'src/renderer'), context.filename).split(path.sep).join('/');
-    if (adapters.has(file)) return {};
+    const filename = context.filename.replaceAll('\\', '/');
+    if (adapters.some((adapter) => filename.endsWith(adapter))) return {};
     const { program, esTreeNodeToTSNodeMap } = context.sourceCode.parserServices;
     const checker = program.getTypeChecker();
-    const counts = new Map();
     const check = (node, effect) => {
       if (!effect) return;
-      const count = (counts.get(effect) ?? 0) + 1;
-      counts.set(effect, count);
-      if (count > (baseline[file]?.[effect] ?? 0)) context.report({ node, messageId: 'bypass', data: { effect } });
+      context.report({ node, messageId: 'bypass', data: { effect } });
     };
     return {
       CallExpression: (node) => check(node, rawEffect(node)),

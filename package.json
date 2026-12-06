@@ -6,9 +6,9 @@
     "dev": "npm --prefix apps/desktop run dev",
     "desktop": "npm --prefix apps/desktop run desktop",
     "start": "npm --prefix apps/desktop start",
-    "gates": "npm run parity && npm run tools:check && npm run i18n:check && npm --prefix apps/desktop run gates && npm run playbook:check",
+    "gates": "npm run parity && npm run tools:check && npm --prefix apps/desktop run gates && npm run guards && npm run playbook:check",
     "tools:check": "node --import tsx development/scripts/check-turn-one-tools.mts",
-    "i18n:check": "node apps/desktop/scripts/i18n-check.mjs",
+    "i18n:check": "node development/scripts/check-guards.mjs --i18n",
     "test": "npm --prefix apps/desktop test",
     "typecheck": "npm --prefix apps/desktop run typecheck",
     "build": "npm --prefix apps/desktop run build",
@@ -16,14 +16,24 @@
     "evals": "node --import tsx --disable-warning=ExperimentalWarning evals/run.mjs",
     "seed:demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.mjs",
     "playbook:check": "node --import tsx --disable-warning=ExperimentalWarning development/scripts/check-playbook-fixtures.mjs",
-    "journeys": "node --disable-warning=ExperimentalWarning journeys/run.mjs"
+    "journeys": "node --disable-warning=ExperimentalWarning journeys/run.mjs",
+    "guards": "node development/scripts/check-guards.mjs",
+    "guards:prepare": "node development/scripts/check-guards.mjs --prepare",
+    "guards:capture": "node development/scripts/check-guards.mjs --capture",
+    "guards:fixtures": "node development/scripts/guard-negative-fixtures.mjs"
   },
   "workspaces": [
     "apps/desktop",
     "packages/*",
+    "features/*",
     "plugins/agent/*"
   ],
   "devDependencies": {
-    "playwright-core": "1.65.2"
+    "@typescript-eslint/parser": "8.65.0",
+    "dependency-cruiser": "17.3.2",
+    "eslint": "10.8.0",
+    "playwright-core": "1.65.2",
+    "postcss": "8.5.34",
+    "typescript": "5.9.3"
   }
 }

@@ -14,12 +14,12 @@
     "build": "npm run build:main && npm run build:renderer && tsc -p tsconfig.main.json",
     "build:main": "node --disable-warning=ExperimentalWarning scripts/clean.ts dist/main dist/contracts dist/features dist/agent-plugins && node scripts/bundle-agent-plugins.ts && node scripts/bundle-browser-companion.ts && tsc -p tsconfig.main.json && node scripts/build-preload.ts",
     "build:renderer": "vite build",
-    "typecheck": "eslint src scripts vite.config.mts && tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.preload.json --noEmit && tsc -p tsconfig.renderer.json && tsc -p tsconfig.scripts.json",
+    "typecheck": "tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.preload.json --noEmit && tsc -p tsconfig.renderer.json && tsc -p tsconfig.scripts.json",
     "test": "node --import tsx --disable-warning=ExperimentalWarning --test \"src/**/*.test.ts\"",
     "package": "npm run build && electron-builder",
     "gates": "npm run typecheck && npm run build",
     "prebuild:main": "npm run build --workspace @difm/commands && npm run build --workspace @difm/pdf && npm run build --workspace @difm/mcp-oauth && npm run build --workspace @difm/memory && npm run build --workspace @difm/editor && npm run build --workspace @difm/notes && npm run build --workspace @difm/library && npm run build --workspace @difm/sheets && npm run build --workspace @difm/tasks && npm run build --workspace @difm/scheduler && npm run build --workspace @difm/notifications && npm run build --workspace @difm/messaging && npm run build --workspace @difm/sortable-nav",
-    "pretypecheck": "npm run build --workspace @difm/commands && npm run lint --workspace @difm/pdf && npm run build --workspace @difm/pdf && npm run build --workspace @difm/mcp-oauth && npm run build --workspace @difm/memory && npm run build --workspace @difm/editor && npm run build --workspace @difm/notes && npm run typecheck --workspace @difm/library && npm run build --workspace @difm/library && npm run typecheck --workspace @difm/sheets && npm run build --workspace @difm/sheets && npm run build --workspace @difm/tasks && npm run build --workspace @difm/scheduler && npm run build --workspace @difm/notifications && npm run build --workspace @difm/messaging && npm run typecheck --workspace @difm/sortable-nav && npm run build --workspace @difm/sortable-nav"
+    "pretypecheck": "npm run build --workspace @difm/commands && npm run build --workspace @difm/pdf && npm run build --workspace @difm/mcp-oauth && npm run build --workspace @difm/memory && npm run build --workspace @difm/editor && npm run build --workspace @difm/notes && npm run typecheck:types --workspace @difm/library && npm run build --workspace @difm/library && npm run typecheck:types --workspace @difm/sheets && npm run build --workspace @difm/sheets && npm run build --workspace @difm/tasks && npm run build --workspace @difm/scheduler && npm run build --workspace @difm/notifications && npm run build --workspace @difm/messaging && npm run typecheck:types --workspace @difm/sortable-nav && npm run build --workspace @difm/sortable-nav"
   },
   "engines": {
     "node": ">=22.18"
@@ -49,7 +49,9 @@
     "electron-builder": "^26.15.3",
     "esbuild": "^0.28.2",
     "eslint": "10.8.0",
+    "eslint-plugin-sonarjs": "4.2.3",
     "open": "^11.0.4",
+    "postcss": "8.5.34",
     "rxjs": "7.8.2",
     "tsx": "4.23.0",
     "typescript": "^5.9.0",
