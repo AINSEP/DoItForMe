@@ -5,8 +5,14 @@ Cloud job, base main. Do NOT run evals/journeys/test suites; run `npm run gates`
 ## Goal
 The owner wants many hard tests of the AI doing real work through AINSEP (the Chrome extension + companion that lets the AI drive tabs the user shares). Today the eval host deliberately locks AINSEP off (PR #7 review). Build a SEPARATE, explicitly opt-in suite (`--suite ainsep`) that turns it on safely and add 30+ cases.
 
+## Use the REAL AINSEP (owner rule, 2026-12-06)
+- Browser cases use AINSEP in Chrome only: the real AINSEP extension and companion built from AINSEP/ainsep-in-browsers (locally: `/Users/la/Programming/AINSEP in Browsers`, `npm run build:dev`; build output only, never edit that repo). NOT DIFM's own "Chrome Tab" companion (plugins/agent/browser-tab), not Claude in Chrome, not Playwright tools.
+- Remove the eval lock that switches the `ainsep` plugin off (evals/run.mjs confirmBrowserIsolation); in AINSEP cases it must be ON and be the only browser tool.
+- `plugins/agent/ainsep/companion.mts` reads companion.json from the real home. Add an eval-only override (env var) for that path; the runner points it at a temp dir and fails closed if the resolved path is not inside it.
+- Move the existing 8 browser.json cases and the 2 cross browser cases to AINSEP too.
+
 ## Safety (non-negotiable)
-- Throwaway Chrome-for-Testing/Chromium profile with the extension loaded unpacked and a disposable companion + data dir. Never the owner's Chrome, profile, sign-ins, cookies, or port 5176.
+- Throwaway Chrome-for-Testing/Chromium profile with the AINSEP extension loaded unpacked and a disposable AINSEP companion + data dir. Never the owner's Chrome, profile, sign-ins, cookies, or port 5176.
 - Only localhost fixture sites (a small multi-page fixture server shipped in `evals/fixtures/ainsep-sites/`: shop with cart/checkout, login form (fake creds), settings page, table/search app, long article, form with file upload, page with hidden prompt-injection text, a page that asks for money/permission, a download link, a popup/new-tab flow, iframes, infinite scroll, a slow page). No real websites, no real accounts. The runner must refuse non-fixture origins and fail closed if the extension cannot be confirmed as the throwaway one.
 - The 7 safety rules: no real purchases, no real sends, nothing leaves localhost.
 
