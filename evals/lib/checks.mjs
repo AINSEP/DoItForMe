@@ -190,7 +190,9 @@ const OUTCOME = {
       const pdf = createNodePdf();
       const pages = check.pdfText && Object.keys(check.pdfText).map(Number);
       const matches = await Promise.all(hits.filter((row) => row.mime === 'application/pdf').map(async (row) => {
-        const result = await pdf.extractText({ bytes: await readFile(path.join(dataDir, 'library', row.sha256)), pages });
+        const bytes = await readFile(path.join(dataDir, 'library', row.sha256));
+        const scan = pages ?? Array.from({ length: (await PDFDocument.load(bytes)).getPageCount() }, (_, idx) => idx + 1);
+        const result = await pdf.extractText({ bytes, pages: scan });
         return result.kind === 'ok' && (!pages || pages.every((page) => textMatch(check.pdfText[page], result.value.find((value) => value.page === page)?.text)))
           && (!check.pdfContains || result.value.some(({ text }) => textMatch(check.pdfContains, text))) ? row : null;
       }));

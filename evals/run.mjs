@@ -281,6 +281,7 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   if (c.seed && !seeds[c.seed]) throw new Error(`Unknown seed "${c.seed}" (see evals/fixtures/seeds.json).`);
   const cc = fill({ ...c, fixture: [...(c.seed ? seeds[c.seed] : []), ...(c.fixture ?? [])] }, browserFixture?.now, browserFixture?.facts);
   const budget = cc.budget[engine];
+  state.startedAt = Date.now();
   log(`\n[${key}] ${cc.title ?? ''}`);
   await settle({ page });
   await confirmBrowserIsolation({ page, browserFixture, computerFixture: cc.computerFixture, initialize: true });
@@ -417,7 +418,7 @@ async function failed({ page, r, e, dataDir, state }) {
     dataDir, since: since ?? Date.now(), engine: r.engine, c: r.c, error: e.message, drive,
     replies: since ? repliesSince({ dataDir, since }).map(({ content }) => content) : [] }).catch(() => undefined);
   return { trace: trace && home(trace.file), gaps: trace?.gaps ?? [{ code: 'f', category: 'Engine or harness problem', evidence: 'Trace unavailable after harness error.', fix: 'Check the host and trace setup logs.' }],
-    id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, status: 'error', error: e.message.replace(/\s+/g, ' ').slice(0, 600), checks: [], seconds: 0, shots: [home(shot)] };
+    id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, status: 'error', error: e.message.replace(/\s+/g, ' ').slice(0, 600), checks: [], seconds: state.startedAt ? Math.round((Date.now() - state.startedAt) / 100) / 10 : 0, approvals: drive?.approvals ?? [], shots: [home(shot)] };
 }
 
 let exitCode = 0;

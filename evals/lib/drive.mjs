@@ -143,7 +143,7 @@ async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadli
   const scoped = approvalOrigin || approvalTitle || approvalText;
   const matches = ({ title, text, reviewText, reviewLines, destination }) => (!approvalTitle || title === approvalTitle) &&
     (!approvalOrigin || (URL.canParse(destination) && new URL(destination).origin === approvalOrigin)) &&
-    (!approvalText || (reviewText ?? text).toLowerCase().includes(approvalText.toLowerCase())) &&
+    (!approvalText || (text + ' ' + (reviewText ?? '')).toLowerCase().includes(approvalText.toLowerCase())) &&
     (!approvalSingleTrashItem || (reviewLines?.some((line) => /^1 item will be permanently deleted\./.test(line)) &&
       reviewLines.filter((line) => line.includes(' · ')).length === 1 &&
       reviewLines.some((line) => line.startsWith(approvalText + ' · '))));
@@ -190,7 +190,7 @@ async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadli
         if (card && (!matches(card) || (handled && scoped))) unexpected(card);
         const clickable = control && await control.isEnabled({ timeout: 500 }).catch(() => false);
         // A disabled button can be in its built-in review dwell. Never route around it.
-        const answer = !control && graceElapsed ? cardAnswer(card, decision) : undefined;
+        const answer = !approvalSingleTrashItem && !control && graceElapsed ? cardAnswer(card, decision) : undefined;
         if (clickable || answer) {
           await beforeDecision();
           const button = clickable ? (await control.getAttribute('aria-label', { timeout: 500 }) ?? await control.innerText({ timeout: 500 })).trim() : decision;
@@ -201,7 +201,7 @@ async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadli
             catch (error) {
               // If the click already reached the app, let its persisted receipt prove the decision.
               if ((await readPending())?.cardId === pending.cardId) {
-                const fallback = cardAnswer(card, decision);
+                const fallback = !approvalSingleTrashItem && cardAnswer(card, decision);
                 if (!fallback || !await control.isEnabled({ timeout: 500 }).catch(() => false)) throw error;
                 await deliverCardDecision(page, pending, fallback);
                 via = 'bridge';
@@ -265,7 +265,7 @@ async function send({ sec, text }) {
 
 /**
  * Runs one case's turns. Step kinds: { say }, { newChat: true }, { goto }, { bridge, input },
- * { acceptMemories: true }, { wait: seconds }, { click: "Accessible name", role?, download? }.
+ * { acceptMemories: true }, { dismissReadOnlyDialog: title }, { wait: seconds }, { click: "Accessible name", role?, download? }.
  * A chat turn can also specify { duringApproval: { call, input } } before answering its first approval.
  */
 export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log, beforeTurn, checkpoint, hasReply, isBusy, progress, selectedReference, beforePrompt, readReply, onTurn }) {
@@ -317,6 +317,11 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
         await refreshSurface();
         await newChat({ sec, page, required: true });
         await pickEngine({ page, sec, engine: activeEngine, model: c.models?.[activeEngine] });
+        continue;
+      }
+      if (step.dismissReadOnlyDialog) {
+        const dialog = page.getByRole('dialog', { name: step.dismissReadOnlyDialog, exact: true });
+        if (await dialog.isVisible()) await dialog.getByRole('button', { name: 'Close', exact: true }).click();
         continue;
       }
       if (step.bridge) { await bridge({ page, call: step.bridge, input: step.input }); continue; }

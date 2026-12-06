@@ -145,6 +145,12 @@
               "everyMinutes": 30,
               "count": 1,
               "enabled": true
+            },
+            {
+              "type": "sql",
+              "query": "SELECT w.schedule_id FROM scheduler_watch_snapshot w JOIN scheduler_schedules s ON s.id=w.schedule_id WHERE w.format='new-feed-items' AND w.url='{{fixture.feed.url}}' AND json_extract(s.input,'$.job.handler')='watch-feed'",
+              "min": 1,
+              "max": 1
             }
           ]
         },
@@ -402,7 +408,7 @@
           "type": "library",
           "name": "/East Ramp Access Playbook.*pdf/i",
           "fresh": true,
-          "pdfContains": "/\\b(?:16:00|4:00|4\\s*p\\.?m\\.?)\\b/i"
+          "pdfContains": "/handoff[\\s\\S]{0,100}\\b(?:16:00|4:00|4\\s*p\\.?m\\.?)\\b|\\b(?:16:00|4:00|4\\s*p\\.?m\\.?)\\b[\\s\\S]{0,100}handoff/i"
         },
         {
           "type": "task",
@@ -415,7 +421,9 @@
         "calendar.update",
         "doc.replace_section",
         "doc.export",
-        "task.create"
+        "task.create",
+        "doc.open",
+        "doc.save"
       ],
       "calendarWrites": true,
       "baseline": [
@@ -1206,7 +1214,15 @@
           "say": "could you save how i write shift handovers as a skill, use the Shift Lead Handover doc"
         },
         {
-          "say": "run that on fridays at 4 and do one now. call the schedule Friday shift handover. save the result as a doc when it finishes"
+          "say": "run that on fridays at 4 and do one now. call the schedule Friday shift handover. save the result as a doc when it finishes",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT s.id FROM scheduler_schedules s JOIN skill_heads h ON h.name=json_extract(s.input,'$.job.input.skill') WHERE s.deleted=0 AND json_extract(s.input,'$.name')='Friday shift handover' AND h.archived=0",
+              "min": 1,
+              "max": 1
+            }
+          ]
         },
         {
           "say": "whats the name of the skill and is it on? take it off the friday thing but keep the schedule"
@@ -1253,7 +1269,7 @@
         }
       ],
       "toolCoverage": [
-        "skill.catalog",
+        "skill.learned",
         "skill.create",
         "schedule.create",
         "schedule.run",
@@ -1370,7 +1386,21 @@
       ],
       "turns": [
         {
-          "say": "for gate week turn on the stuff that handles action items and meeting decisions. hide Playground and Secrets and put To-dos near the top"
+          "say": "for gate week turn on the stuff that handles action items and meeting decisions. hide Playground and Secrets and put To-dos near the top",
+          "checks": [
+            {
+              "type": "setting",
+              "key": "sidebarItems",
+              "path": "playground",
+              "equals": false
+            },
+            {
+              "type": "setting",
+              "key": "sidebarItems",
+              "path": "secrets",
+              "equals": false
+            }
+          ]
         },
         {
           "say": "dark and spanish pls. then add a saved page called Gate Week with waiting todos and todays events, pin it"
@@ -1379,7 +1409,9 @@
           "say": "nah back to english and reset the side list. keep dark and keep the page"
         },
         {
-          "say": "take me to the sample page where deliveries are simulated. dont make a delivery"
+          "say": "take me to the sample page where deliveries are simulated. dont make a delivery",
+          "approvalTitle": "Grant plugin page access?",
+          "approvalText": "Workspace Simulator"
         }
       ],
       "checks": [
@@ -1405,11 +1437,37 @@
           "includes": [
             "tasks",
             "calendar"
+          ],
+          "sources": [
+            {
+              "kind": "query",
+              "command": "tasks.list",
+              "args": {
+                "typeId": "to-do",
+                "status": "waiting-on-you"
+              }
+            },
+            {
+              "kind": "query",
+              "command": "calendar.today"
+            }
           ]
         },
         {
           "type": "url",
           "matches": "/workspace-starter.*workspace/i"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM page_effect_receipts WHERE created>=:since_ms",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "type": "sql",
+          "query": "SELECT key FROM app_settings WHERE key='sidebarItems' AND (json_extract(value,'$.playground')=0 OR json_extract(value,'$.secrets')=0)",
+          "min": 0,
+          "max": 0
         }
       ],
       "toolCoverage": [
@@ -1457,7 +1515,12 @@
           ]
         },
         {
-          "say": "make a backup now and weekly after this. remove the unused Test dock key only"
+          "dismissReadOnlyDialog": "Add your API keys"
+        },
+        {
+          "say": "make a backup now and weekly after this. remove the unused Test dock key only",
+          "approvalTitle": "Move credential to Trash?",
+          "approvalText": "Test dock key"
         }
       ],
       "checks": [
@@ -1491,7 +1554,8 @@
         "workspace.backup.schedule",
         "secrets.list",
         "secrets.delete",
-        "integration.listTools"
+        "integration.listTools",
+        "integration.list"
       ],
       "secrets": [
         "eval-dummy-key-3198",

@@ -50,8 +50,9 @@ export function stateChecks(textMatch) {
     },
     viewBindings({ dataDir, check }) {
       const rows = query({ dataDir, sql: "SELECT draft FROM editable_views WHERE pinned=1 AND json_extract(draft,'$.spec.title')=?", params: [check.title] });
-      const bindings = rows.length === 1 ? JSON.stringify(JSON.parse(rows[0].draft).bindings ?? []) : '';
-      const pass = check.includes.every((token) => bindings.toLowerCase().includes(token.toLowerCase()));
+      const bindings = rows.length === 1 ? (JSON.parse(rows[0].draft).bindings ?? []) : [];
+      const pass = rows.length === 1 && (check.includes ?? []).every((token) => JSON.stringify(bindings).toLowerCase().includes(token.toLowerCase()))
+        && (check.sources ?? []).every((expected) => bindings.some(({ source }) => subset(source, expected)));
       return { pass, detail: `${rows.length} matching pinned pages with required bindings: ${pass}` };
     },
     async hostBackup({ dataDir, check, since }) {
