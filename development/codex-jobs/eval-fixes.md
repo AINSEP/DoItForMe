@@ -24,3 +24,6 @@ Add `--keep-open` (with `--headed`) to `evals/run.mjs`: after each case, leave t
 
 ## Confirmed harness fault (Codex engine, 3/3 cases, 2026-12-06)
 Every Codex case that reached an approval card failed with "The pending approval card has no matching decision control" (monday-triage, phone-gate-change) or "Approval card has no matching decision control: Delete permanently?" (trash-rescue; its earlier "Move to Trash" card worked). Reproduce by reading `evals/lib/drive.mjs` against the real card markup (Delete permanently?, Run watch now, and other cards), match the decision buttons by role/label robustly, wait for them to render, and add a unit-free dry check against the card DOM. Report: `/Users/la/Programming/DoItForMe-evals/development/evals/2026-12-05-case-2.md` (local only; the finding is quoted here).
+
+## Decide cards without clicking
+Do NOT add an approval bypass to the app: the cards are what the cases test. Instead make the harness answer scripted approve/decline decisions through the app's own approval decision path (the same IPC or registry call the card buttons use) when the DOM buttons cannot be matched, and keep the DOM click as the primary path. Every case that expects a card must still see the card appear and the decision recorded in the audit log.
