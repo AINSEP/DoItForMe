@@ -1,3 +1,4 @@
+import { ToolInputError } from '@jini-ai/core';
 import { CommandApprovalError, CommandRefusal } from '@difm/commands';
 import { createErrorCatalog } from '@jini-ai/core/errors/catalog';
 import { defineErrorScope } from '@jini-ai/core/errors/bindings';
@@ -49,6 +50,7 @@ export const catalog = createErrorCatalog({
       'DIFM_NO_TAB', 'DIFM_NO_ROUTE', 'DIFM_STARTING'],
       codeOf: ({ error }) => 'DIFM_' + (error as RequestRefusal).code, text },
     { error: z.ZodError, code: 'DIFM_INPUT', text },
+    { error: ToolInputError, code: 'DIFM_INPUT', text },
   ] })],
 });
 

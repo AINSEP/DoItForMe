@@ -1,3 +1,4 @@
+import type { OperationDispatcher } from './composition/diagnostics/dispatcher.ts';
 import { desktopStartupToolIds } from './chat-startup-tools.ts';
 import { embeddedGuidance } from './views/embedded-tools.ts';
 import { describeLearnedSkills } from './plugins/learned-skill-tool.ts';
@@ -47,6 +48,8 @@ import { withRunHttpMcp } from './chat-mcp-transport.ts';
 import { bindAinsep, type Ainsep } from './ainsep/service.ts';
 import { requireGeminiTools } from './commands/gemini-tools.ts';
 import type { NativeCapabilities } from '@jini-ai/core/contracts/agents';
+
+type ChatDiagnostics = { reporter: ErrorReporter; dispatch: OperationDispatcher };
 
 type CodexStartup = ReturnType<typeof bindCodexStartup>;
 
@@ -140,7 +143,7 @@ function bindCommandSurface(ports: ToolPorts, scopeOf: ScopeOf) {
   return [...scopeDesktopTools({ scopeOf, tools: [render] }), ...tools, ...(ports.browser?.tools({ scopeOf, registry: ports.registry }) ?? [])];
 }
 
-function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity; ainsep: Ainsep }) {
+function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity; ainsep: Ainsep; reporter: ErrorReporter }) {
   let lookupScope: ScopeOf = () => null;
   const registrations = ports.audit.wrap(bindCommandSurface(ports, (input) => lookupScope(input)));
   const toolIds = [...registrations.map(({ descriptor }) => descriptor.id), gapListDescriptor.id];
@@ -165,7 +168,7 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity; ainsep: A
       return desktopCatalog({ list: () => registry.list({}).filter(({ id, metadata }) => available.has(id) || metadata?.mcpSource?.pluginId === 'ainsep') });
     },
     prepareRun: ports.ainsep.prepareRun,
-    executorOptions: { delegate: { onAuthorize: ({ tool, run }) => toolsForRun({ runId: run.id }).includes(tool.id) ? 'allow' : 'deny' },
+    executorOptions: { failureReporting: { reporter: ports.reporter }, delegate: { onAuthorize: ({ tool, run }) => toolsForRun({ runId: run.id }).includes(tool.id) ? 'allow' : 'deny' },
       ...(ports.autoPlugins ? { prepareGuidance: bindCapabilityGuidance({ auto: ports.autoPlugins, scopeOf: (input) => lookupScope(input) }).forTool } : {}) },
     auditListDescription: 'List recent browser and native tool gaps in this desktop profile.',
   };
@@ -239,8 +242,8 @@ function hostRunPorts({ runtime, workDir, eventLog, isolateBrowser }: {
   };
 }
 
-function startHost({ registry, bindCommands, runtime, workDir, appVersion, reporter, conversations, eventLog, packages, tasks, isPdfShared, memory, activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance, startup, ainsep, observeEvalEvent, evalBrowser }: {
-  registry: DesktopRegistry; bindCommands: CommandRunBinding; tasks: TaskService; isPdfShared?: (input: { id: string }) => boolean; memory: DesktopMemory; packages: PluginPackages; runtime: DesktopRuntime; workDir: string; appVersion: string; reporter: ErrorReporter; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
+function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog, packages, tasks, isPdfShared, memory, activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance, startup, ainsep, observeEvalEvent, evalBrowser }: {
+  registry: DesktopRegistry; bindCommands: CommandRunBinding; tasks: TaskService; isPdfShared?: (input: { id: string }) => boolean; memory: DesktopMemory; packages: PluginPackages; runtime: DesktopRuntime; workDir: string; appVersion: string; diagnostics: ChatDiagnostics; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
   browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore; activity: ToolActivity; postWrite?: PostWrite;
   autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; observeEvalEvent?: ObserveEvalEvent; startup: CodexStartup; ainsep: Ainsep; evalBrowser?: { origin?: string };
 }) {
@@ -251,9 +254,9 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, repor
   const activityLog = bindRunActivity({ eventLog, activity, observeResult: audit.observeResult,
     observeStartup: startup.observe, forgetStartup: startup.forget, observeEvalEvent,
     observePhone: (runId, payload) => scopeOf({ runId })?.phone?.recordActivity(payload) });
-  const { tools, toolIds, startupToolIds, fastTools, scopeOf } = bindDesktopTools({ audit, ainsep, registry, bindCommands, externalWritesAllowed, packages, stop, browser, autoPlugins, featureGuidance });
+  const { tools, toolIds, startupToolIds, fastTools, scopeOf } = bindDesktopTools({ audit, ainsep, reporter: diagnostics.reporter, registry, bindCommands, externalWritesAllowed, packages, stop, browser, autoPlugins, featureGuidance });
   return createAssistantHost<DesktopRunScope, null, ChatMessage>({
-    app: bindAssistantBridge(audit, startup.bridgeDescribe),
+    app: bindAssistantBridge(audit, { describe: startup.bridgeDescribe, run: diagnostics.dispatch }),
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
     run: hostRunPorts({ runtime, workDir, eventLog: activityLog.log, isolateBrowser: Boolean(evalBrowser) }),
     tools,
@@ -267,7 +270,7 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, repor
         + (scope.scheduled || scope.channelMessage || scope.phone ? '' : taskGuidance(scope) + (scope.browserFixture && browser ? ' ' + browser.guidance() + ' ' : '') + embeddedGuidance + (libraryGuidance + sheetGuidance + scanGuidance) + ' ' + deckGuidance + ' ' + designGuidance + (featureGuidance?.prompt ?? '')) }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.6' },
-      createReporter: () => reporter,
+      createReporter: () => diagnostics.reporter,
       redact: ({ text }) => redactSecrets({ input: text }),
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
     },
@@ -281,8 +284,8 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, repor
     });
 }
 
-export async function createDesktopChat({ registry, bindCommands, userData, appVersion, reporter, readyRuntime, conversations, eventLog, packages, tasks, isPdfShared, memory, activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance, observeEvalEvent, evalBrowser }: {
-  registry: DesktopRegistry; bindCommands: CommandRunBinding; userData: string; appVersion: string; reporter: ErrorReporter; readyRuntime: Promise<DesktopRuntime>; packages: PluginPackages; tasks: TaskService; isPdfShared?: (input: { id: string }) => boolean; memory: DesktopMemory;
+export async function createDesktopChat({ registry, bindCommands, userData, appVersion, diagnostics, readyRuntime, conversations, eventLog, packages, tasks, isPdfShared, memory, activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance, observeEvalEvent, evalBrowser }: {
+  registry: DesktopRegistry; bindCommands: CommandRunBinding; userData: string; appVersion: string; diagnostics: ChatDiagnostics; readyRuntime: Promise<DesktopRuntime>; packages: PluginPackages; tasks: TaskService; isPdfShared?: (input: { id: string }) => boolean; memory: DesktopMemory;
   conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; activity: ToolActivity; browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore; postWrite?: PostWrite;
   autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; observeEvalEvent?: ObserveEvalEvent; evalBrowser?: { origin?: string };
 }) {
@@ -294,7 +297,7 @@ export async function createDesktopChat({ registry, bindCommands, userData, appV
   try {
     await packages.ready;
     const ainsep = bindAinsep({ packages, registry, appVersion, disabled: Boolean(evalBrowser) });
-    const { host, scopeOf, finishRun, bufferedText, rawReplyText } = await startHost({ registry, bindCommands, runtime, workDir, appVersion, reporter, conversations, eventLog: await eventLog, packages, tasks, isPdfShared, memory, activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance, startup, ainsep, observeEvalEvent, evalBrowser });
+    const { host, scopeOf, finishRun, bufferedText, rawReplyText } = await startHost({ registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog: await eventLog, packages, tasks, isPdfShared, memory, activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance, startup, ainsep, observeEvalEvent, evalBrowser });
     return {
       host, workDir, scopeOf, finishRun, bufferedText, rawReplyText, autoPlugins, measureStartup: startup.turn,
       geminiToolsStatus: geminiTools && (() => geminiTools.status(workDir)), evaluation: Boolean(evalBrowser),

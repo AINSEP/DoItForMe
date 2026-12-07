@@ -1,3 +1,4 @@
+import { priorFailure } from '../composition/diagnostics/dispatcher.ts';
 import { CommandApprovalError, type CommandInfo } from '@difm/commands';
 import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions, type ToolRegistration } from '@jini-ai/core';
 import { mergeKeywordMaps } from '@jini-ai/registry/tool-catalog-builder';
@@ -38,7 +39,7 @@ function surfaceTool<S extends z.ZodType>(id: ToolId, description: string, input
       try { return await run(parsed.data, context, options); }
       catch (error) {
         if (error instanceof CommandApprovalError) return { status: error.status, message: error.message, started: false };
-        if (error instanceof ToolInputError) throw error;
+        if (error instanceof ToolInputError || priorFailure(error)) throw error;
         throw new ToolInputError({ message: commandError(error, (parsed.data as { command?: unknown }).command) });
       }
     },
