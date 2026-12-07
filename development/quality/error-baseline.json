@@ -237,7 +237,6 @@
     {"rule":"errors/catch-uses-error","file":"journeys/run.mjs","key":"step/page.keyboard.press('Escape').catch:b1f7303dc5ce75f2b496:5fa8c711247d70f5c653","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"packages/editor/src/simple-controls.tsx","key":"readPublicImage/reader.cancel().catch:b1f7303dc5ce75f2b496:5fa8c711247d70f5c653","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"packages/editor/src/toolbar.tsx","key":"safeLink:b81f367d235d2aaaf5bc","related":[],"value":1},
-    {"rule":"errors/catch-uses-error","file":"packages/mcp-oauth/src/authorization.ts","key":"authorizeMcp/callback.catch:b1f7303dc5ce75f2b496:1193b7f146e455598bb4","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"packages/pdf/src/adapters/browser.ts","key":"open/close:8d8ea2088e9bdcd832af","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"packages/pdf/src/adapters/browser.ts","key":"open:4c0316a3ec6b9078ffa9","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"packages/pdf/src/adapters/browser.ts","key":"render:b79aff93ed20ecc884a1","related":[],"value":1},
