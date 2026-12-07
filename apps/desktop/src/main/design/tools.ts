@@ -69,13 +69,20 @@ function registerBoardReads({ registry, store, navigate }: DesignPorts) {
     apply: ({ id }) => store.get(id) });
 }
 
+function sampleCopyTitle(title: string, store: DesignStore) {
+  const titles = new Set(store.list().map((board) => board.title.toLowerCase()));
+  let candidate = title;
+  for (let copy = 2; titles.has(candidate.toLowerCase()); copy++) candidate = `${title} ${copy}`;
+  return candidate;
+}
+
 function registerBoardWrites({ registry, store, navigate }: DesignPorts) {
   register(registry, { id: designBoardAddSamples,
-    description: 'Create a new Samples board with twelve editable mobile screens across three design directions. Returns the board ID and route without opening or replacing any board.',
+    description: 'Create a new Samples board with twelve editable mobile screens across three design directions. Names additional copies Samples 2, Samples 3, and so on. Returns the board ID and route without opening or replacing any board.',
     input: designInputs.boardAddSamples, risk: 'local-reversible', apply: async (_input, { signal }) => {
       const seed = await loadSampleBoard(signal);
       signal?.throwIfAborted();
-      const board = store.create(seed);
+      const board = store.create({ ...seed, title: sampleCopyTitle(seed.title, store) });
       return { ...board, route: designBoardHash(board.id) };
     } });
   register(registry, { id: 'design.board.create', description: 'Create a Studio › Design board with an optional style guide and open it in the app.', input: designInputs.boardCreate, risk: 'local-reversible',
