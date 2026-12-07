@@ -26,26 +26,32 @@ function suppressScheduleSummary(delivery: ScheduleDelivery, severity: NonNullab
   return (delivery.kind === 'desktop' && Boolean(text)) || !['critical', 'high'].includes(severity);
 }
 
-export function bindScheduleDelivery({ db, notifications }: { db: DatabaseSync; notifications: Notifications }) {
+function recoverScheduleDeliveries(db: DatabaseSync) {
   // The profile lease guarantees the previous process cannot still be sending.
   db.exec(`
-    UPDATE notifications_outbox SET status = CASE status WHEN 'dispatching' THEN 'uncertain' ELSE 'pending' END,
-      claim_token = NULL, lease_expires_at = NULL
-    WHERE status IN ('leased','dispatching') AND event_id LIKE 'schedule-delivery:%';
+    UPDATE notifications_fenced_outbox SET status = CASE status WHEN 'dispatching' THEN 'uncertain' ELSE 'pending' END,
+      claim_token = '', lease_expires_at = '1970-01-01T00:00:00.000Z',
+      unresolved_attempt = CASE WHEN status = 'dispatching' THEN coalesce(unresolved_attempt, attempts) ELSE unresolved_attempt END
+    WHERE status IN ('leased','dispatching') AND idempotency_key LIKE 'schedule-delivery:%';
   `);
+}
+
+export function bindScheduleDelivery({ db, notifications }: { db: DatabaseSync; notifications: Notifications }) {
+  recoverScheduleDeliveries(db);
   const cursor = db.prepare('SELECT sequence AS cursor FROM scheduler_runs WHERE id = ?');
   const suppressSummary = db.prepare('DELETE FROM notifications_desktop_events WHERE run_sequence = ?');
   const setSeverity = db.prepare('UPDATE notifications_desktop_events SET severity = ? WHERE run_sequence = ?');
   const status = db.prepare(`
     SELECT CASE WHEN json_extract(e.event, '$.inboxOnly') = 1 THEN 'Available in the notification inbox'
-      ELSE json_extract(e.event, '$.scheduleDelivery.label') END AS label, d.status, d.attempts
-    FROM notifications_outbox d JOIN notifications_events e ON e.id = d.event_id WHERE e.id = ?
+      ELSE json_extract(e.event, '$.scheduleDelivery.label') END AS label, d.status, d.attempts + d.attempts_before_retry AS attempts
+    FROM notifications_fenced_outbox d JOIN notifications_events e ON e.id = d.idempotency_key WHERE e.id = ?
   `);
-  const deny = db.prepare("UPDATE notifications_outbox SET status = 'denied' WHERE event_id = ? AND status = 'pending'");
-  const route = db.prepare('SELECT channel FROM notifications_outbox WHERE event_id = ?');
+  const deny = db.prepare("UPDATE notifications_fenced_outbox SET status = 'denied' WHERE idempotency_key = ? AND status = 'pending'");
+  const route = db.prepare('SELECT scope AS channel FROM notifications_fenced_outbox WHERE idempotency_key = ?');
   const retry = db.prepare(`
-    UPDATE notifications_outbox SET status = 'pending', next_at = ?, attempts_at_retry = attempts
-    WHERE event_id = ? AND status IN ('failed','denied')
+    UPDATE notifications_fenced_outbox SET status = 'pending', next_attempt_at = ?,
+      attempts_before_retry = attempts_before_retry + attempts, attempts = 0
+    WHERE idempotency_key = ? AND status IN ('failed','denied')
   `);
   return {
     record: ({ run, schedule, text, label, posts }: { run: Run; schedule: DesktopSchedule; text?: string; label: string; posts?: WatchPost[] }) => {
@@ -69,7 +75,7 @@ export function bindScheduleDelivery({ db, notifications }: { db: DatabaseSync; 
       const event = eventId({ id });
       const channel = route.get(event)?.['channel'];
       if (typeof channel !== 'string' || !notifications.hasChannel(channel)) throw new Error('The original delivery channel is unavailable.');
-      if (!retry.run(Date.now(), event).changes) throw new Error('This delivery cannot be retried.');
+      if (!retry.run(new Date().toISOString(), event).changes) throw new Error('This delivery cannot be retried.');
       notifications.changed();
       notifications.wake();
     },

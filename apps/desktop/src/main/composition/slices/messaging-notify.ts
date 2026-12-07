@@ -7,6 +7,7 @@ import { messagingChannel, messagingRequest, notificationChannel, notificationRe
 import { bindPluginChannel } from '../bridges/plugin-messaging.ts';
 import { bindMessagingApprovals } from '../bridges/tasks-messaging.ts';
 import { bindMessagingVault } from '../bridges/vault-messaging.ts';
+import { startNotificationOutbox } from '../bridges/notification-outbox.ts';
 import { notificationSink } from '../bridges/notification-native.ts';
 import { bindIncomingChat } from '../bridges/messaging-chat.ts';
 import { bindDesktopConfirmation } from '../../external-mcp-confirmation.ts';
@@ -33,7 +34,10 @@ export function wireDesktopNotifications({ db, messaging, assertSender, registry
 }) {
   const { ipcMain, publishChange, focus, notification } = ports;
   const report = ports.diagnostics?.record;
-  const notifications = createDesktopNotifications({ db, extra: messaging.notifications, focus, report, sink: notificationSink(notification, t, report),
+  const file = db.location();
+  if (!file) throw new Error('Notifications need a file-backed profile.');
+  const { outbox, stop } = startNotificationOutbox(file);
+  const notifications = createDesktopNotifications({ db, outbox, extra: messaging.notifications, focus, report, sink: notificationSink(notification, t, report),
     transaction: (work) => sqliteTransaction({ db, work }),
     changed: () => { publishChange({ channel: notificationsChangedChannel }); publishChange({ channel: scheduleChangedChannel }); } });
   for (const command of bindNotificationCommands(notifications)) registry.register(command);
@@ -44,7 +48,7 @@ export function wireDesktopNotifications({ db, messaging, assertSender, registry
     const result = await registry.invoke('notification.' + action, action === 'acknowledge' ? request : fields, userCall());
     return result ?? undefined;
   });
-  return notifications;
+  return { ...notifications, close: async () => { try { await notifications.close(); } finally { await stop(); } } };
 }
 
 export function bindMessagingNotify({ ports, integrations, values, conversations, ...phonePorts }: Parameters<typeof wirePhoneRuns>[0] & {

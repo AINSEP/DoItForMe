@@ -2,8 +2,8 @@ import { notificationHash, redactSecrets, type ChatFailureReporter, type Dashboa
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { createNotifications, type NotificationChannel } from '@difm/notifications';
-import { createSqliteNotificationStore, migrateNotifications } from '@difm/notifications/sqlite';
-import { createNodeOutboxScheduler } from '@jini-ai/infra/events/outbox';
+import { createSqliteNotificationStore } from '@difm/notifications/sqlite';
+import { createNodeOutboxScheduler, type FencedOutboxPort } from '@jini-ai/infra/events/outbox';
 import { createSystemClock } from '@jini-ai/platform/system';
 import { z } from 'zod';
 import { testNotificationInput, type DesktopNotification, type DesktopNotificationPreferences,
@@ -40,7 +40,7 @@ function bindNotificationPump({ service, sources, now, changed, extra, report }:
     if (outcomes + reminders > 0) changed();
     for (const adapter of extra) adapter.collect({ enqueue: service.enqueue });
   };
-  const drain = () => closed ? 0 : drainNotificationChannels({ drain: service.drain, primary: channel, extra });
+  const drain = () => closed ? 0 : drainNotificationChannels({ drain: service.drain, primary: channel, extra, report });
   const wake = () => {
     if (closed || pending) return;
     pending = Promise.resolve().then(collect).then(drain).then((changedCount) => {
@@ -120,6 +120,7 @@ export type NotificationSink = {
 
 type DesktopPorts = {
   db: DatabaseSync; changed: () => void; focus: () => void; extra?: readonly SupplementalNotificationChannel[];
+  outbox: FencedOutboxPort<DesktopNotification>;
   sink: NotificationSink; transaction: (work: () => void) => void; report?: ChatFailureReporter;
 };
 
@@ -174,11 +175,10 @@ function bindTest({ service, now, changed, wake }: { service: Service; now: () =
   };
 }
 
-export function createDesktopNotifications({ db, changed, focus, extra = [], sink, transaction, report }: DesktopPorts) {
-  migrateNotifications({ db });
+export function createDesktopNotifications({ db, changed, focus, extra = [], sink, transaction, report, outbox }: DesktopPorts) {
   migrateDesktopNotificationSources({ db });
   const sources = bindNotificationSources({ db, transaction });
-  const store = createSqliteNotificationStore<DesktopNotification>({ db, newId: () => randomUUID().replaceAll('-', '') });
+  const store = createSqliteNotificationStore<DesktopNotification>({ db, outbox, newId: () => randomUUID().replaceAll('-', '') });
   const clock = createSystemClock();
   const open = (input: { deliveryId: string }) => navigation.open(input);
   const adapter = sink.bind({ open });

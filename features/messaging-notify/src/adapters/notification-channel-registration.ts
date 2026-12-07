@@ -1,5 +1,5 @@
 import type { NotificationChannel } from '@difm/notifications';
-import type { DesktopNotification } from '@difm/contracts';
+import type { ChatFailureReporter, DesktopNotification } from '@difm/contracts';
 
 export type EnqueueNotification = (input: { event: DesktopNotification; channels?: readonly string[] }) => boolean;
 
@@ -25,13 +25,13 @@ export function routeNotification({ enqueue, primary, extra }: {
   };
 }
 
-export async function drainNotificationChannels({ drain, primary, extra }: {
-  drain: (input: { channel: string }) => Promise<number>; primary: string; extra: readonly SupplementalNotificationChannel[];
+export async function drainNotificationChannels({ drain, primary, extra, report }: {
+  drain: (input: { channel: string }) => Promise<number>; primary: string; extra: readonly SupplementalNotificationChannel[]; report?: ChatFailureReporter;
 }) {
   const results = await Promise.allSettled([drain({ channel: primary }), ...extra.map(({ id }) => drain({ channel: id }))]);
   return results.reduce((count, result) => {
     if (result.status === 'fulfilled') return count + (result.value ?? 0);
-    console.error('[difm] Notification delivery processing failed');
+    report?.({ operation: 'notification.drain', error: result.reason });
     return count;
   }, 0);
 }

@@ -1170,6 +1170,9 @@ importers:
       '@difm/storage':
         specifier: workspace:*
         version: link:../storage
+      '@jini-ai/db':
+        specifier: 0.7.8
+        version: 0.7.8(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@jini-ai/infra':
         specifier: 0.7.8
         version: 0.7.8

@@ -9,7 +9,6 @@ import { createMemory, createSqliteMemoryStorage, migrateMemory } from '@difm/me
 import { createNodePdf } from '@difm/pdf/node';
 import { createScheduler } from '@difm/scheduler';
 import { createSqliteSchedulerStore, migrateScheduler } from '@difm/scheduler/sqlite';
-import { migrateNotifications } from '@difm/notifications/sqlite';
 import type { DatabaseSync } from 'node:sqlite';
 import { actionItemsSchemaV1, migrateActionItemKinds } from '../../src/main/action-items/migration.ts';
 import { createActionReview } from '../../src/main/action-items/review-store.ts';
@@ -268,7 +267,6 @@ async function seedWork({ saveFile, tasks, review, folders }: Services, phone: R
 
 async function seedSchedules(db: DatabaseSync, now: Date) {
   migrateScheduler({ db });
-  migrateNotifications({ db });
   migrateDesktopNotificationSources({ db });
   const store = createSqliteSchedulerStore({ db });
   const scheduler = createScheduler({ ports: { store, now: () => now.getTime(), newId: randomUUID, changed,

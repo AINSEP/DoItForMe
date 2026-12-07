@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import type { DesktopNotification } from '@difm/contracts';
 import type { NotificationChannel, NotificationEntry, NotificationStore } from '@difm/notifications';
-import { createSqliteNotificationStore, migrateNotifications } from '@difm/notifications/sqlite';
+import { createNotificationOutbox, createSqliteNotificationStore, migrateNotifications } from '@difm/notifications/sqlite';
 
 type Store = Pick<NotificationStore<DesktopNotification>, 'record' | 'list' | 'find' | 'unreadCount' | 'markRead' | 'eventForDelivery'>;
 
@@ -33,11 +33,19 @@ export function createMemoryNotificationReads(): Store {
   };
 }
 
-export function createSqliteNotificationReadFixture() {
+export async function createSqliteNotificationReadFixture(kernelFor: (db: DatabaseSync) => Parameters<typeof migrateNotifications>[0]['kernel']) {
   const db = new DatabaseSync(':memory:', { enableForeignKeyConstraints: true });
-  migrateNotifications({ db });
-  let id = 0;
-  return { store: createSqliteNotificationStore<DesktopNotification>({ db, newId: () => String(++id) }), close: () => db.close() };
+  try {
+    const kernel = kernelFor(db);
+    await migrateNotifications({ db, kernel });
+    let id = 0;
+    const newId = () => String(++id);
+    const outbox = createNotificationOutbox<DesktopNotification>({ kernel, newId });
+    return { store: createSqliteNotificationStore<DesktopNotification>({ db, newId, outbox }), close: () => db.close() };
+  } catch (error) {
+    db.close();
+    throw error;
+  }
 }
 
 type Sink = NotificationChannel<DesktopNotification>;
