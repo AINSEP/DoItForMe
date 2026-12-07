@@ -881,6 +881,11 @@
         "design.annotate"
       ]
     },
+    "ipc difm:design:request/board-add-samples": {
+      "tools": [
+        "design.board.addSamples"
+      ]
+    },
     "ipc difm:design:request/board-create": {
       "tools": [
         "design.board.create"
@@ -2585,6 +2590,7 @@
       "tools": [
         "design.board.list",
         "design.board.create",
+        "design.board.addSamples",
         "design.board.open"
       ]
     },

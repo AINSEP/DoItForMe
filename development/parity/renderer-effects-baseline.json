@@ -151,6 +151,7 @@
     "bridge.request/style-set": 1
   },
   "pages/design/DesignPage.tsx": {
+    "bridge.request/board-add-samples": 1,
     "bridge.request/board-create": 1,
     "bridge.request/board-delete": 1,
     "bridge.request/board-rename": 1
