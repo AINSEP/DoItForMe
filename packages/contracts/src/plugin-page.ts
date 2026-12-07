@@ -15,7 +15,7 @@ export const contribution = z.strictObject({
 });
 
 // The portable data schema supports bounded JSON values and has no external references.
-type DataSchema = {
+export type DataSchema = {
   type: 'string' | 'number' | 'boolean' | 'array' | 'object' | 'null';
   properties?: Record<string, DataSchema>; required?: string[]; items?: DataSchema; maxItems?: number; maxLength?: number;
 };

@@ -3,7 +3,7 @@ import ts from 'typescript';
 
 const app = 'apps/desktop/src';
 const multiplexers = {
-  'action-modes:request': ['contracts/action-modes.ts', 'actionModeRequest', 'action'],
+  'action-modes:request': ['packages/contracts/src/action-modes.ts', 'actionModeRequest', 'action'],
   'api-keys:request': ['packages/contracts/src/api-keys.ts', 'apiKeyRequest', 'action'],
   'app:change-chart': ['contracts/app-data.ts', 'chartChanges', 'action'],
   'app:change-sidebar': ['packages/contracts/src/sidebar.ts', 'sidebarRequest', 'action'],
@@ -17,18 +17,18 @@ const multiplexers = {
   'files:request': ['packages/contracts/src/files.ts', 'filesRequest', 'type'],
   'library:request': ['features/library-media/src/tools/renderer.ts', 'requestInput', 'type'],
   'logins:request': ['packages/contracts/src/logins.ts', 'loginManage', 'action'],
-  'mcp:add': ['contracts/external-mcp.ts', 'mcpSourceInput', 'transport'],
+  'mcp:add': ['packages/contracts/src/external-mcp.ts', 'mcpSourceInput', 'transport'],
   'memory:mutate': ['features/chat/src/tools/memory-schemas.ts', 'memoryMutationInput', 'action'],
   'messaging:request': ['contracts/messaging.ts', 'messagingRequest', 'action'],
   'notes:mutate': ['packages/contracts/src/notes.ts', 'notesMutation', 'operation'],
   'notifications:request': ['contracts/notifications.ts', 'notificationRequest', 'action'],
   'pdf:sign-update': ['main/pdf/signing-schemas.ts', 'updateSigning', 'change.action'],
   'phone-runs:request': ['packages/contracts/src/phone-runs.ts', 'phoneRunRequest', 'action'],
-  'plugins:control-settings': ['contracts/plugin-control.ts', 'pluginControlRequest', 'type'],
+  'plugins:control-settings': ['packages/contracts/src/plugin-control.ts', 'pluginControlRequest', 'type'],
   'recording:request': ['features/meeting/contracts/index.ts', 'recordingRequest', 'action'],
   'schedules:request': ['contracts/schedules.ts', 'scheduleAction', 'action'],
   'sheets:request': ['main/sheets/ipc.ts', 'requestInput', 'type'],
-  'skills:request': ['contracts/skills.ts', 'skillRequest', 'action'],
+  'skills:request': ['packages/contracts/src/skills.ts', 'skillRequest', 'action'],
   'tasks:execute': ['contracts/task-execution.ts', 'taskExecutionInput', 'action'],
   'tasks:save-reference': ['contracts/tasks.ts', 'referenceWriteInput', 'kind'],
   'trash:request': ['main/trash/ipc.ts', 'request', 'action'],
@@ -36,7 +36,7 @@ const multiplexers = {
   'views:request/office': ['packages/contracts/src/office.ts', 'officeCommand', 'type'],
   'views:request/patch': ['contracts/views.ts', 'viewPatch', 'op'],
   'views:request/editorPatch': ['contracts/embedded-editors.ts', 'embeddedPatch', 'op'],
-  'views:request/recordWrite': ['contracts/records.ts', 'recordMutation', 'operation'],
+  'views:request/recordWrite': ['packages/contracts/src/records.ts', 'recordMutation', 'operation'],
 } as const;
 
 export function walk(node: ts.Node, visit: (node: ts.Node) => void) {
