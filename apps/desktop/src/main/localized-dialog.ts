@@ -1,14 +1,6 @@
-import { actionModesEs } from '../renderer/pages/action-modes/action-modes-i18n.ts';
+import { actionModesEs, browserEs, chatEs, confirmationTitle, libraryEs, notificationsEs, schedulesEs, shellEs, workspaceEs } from '@difm/contracts';
 import type { BrowserWindow, Dialog, MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from 'electron';
 import { displaySettings } from '../contracts/app-data.ts';
-import { confirmationTitle } from '../renderer/i18n/confirmation-text.ts';
-import { shellEs } from '../renderer/i18n/shell-i18n.ts';
-import { chatEs } from '../renderer/components/chat-i18n.ts';
-import { libraryEs } from '../renderer/pages/library/library-i18n.ts';
-import { notificationsEs } from '../renderer/pages/notifications/notifications-i18n.ts';
-import { browserEs } from '../renderer/web/browser-i18n.ts';
-import { workspaceEs } from '../renderer/pages/workspace/workspace-i18n.ts';
-import { schedulesEs } from '../renderer/pages/schedules/schedules-i18n.ts';
 import type { AppValues } from './app-values.ts';
 
 const spanish: Readonly<Record<string, string>> = { ...shellEs, ...chatEs, ...libraryEs, ...notificationsEs, ...browserEs, ...workspaceEs, ...actionModesEs, ...schedulesEs };

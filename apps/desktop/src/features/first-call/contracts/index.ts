@@ -41,12 +41,12 @@ export function resolvePluginId(input: z.output<typeof pluginTarget>, plugins: r
   return plugin.id;
 }
 
-export { contextEntity, libraryFilters, pageContextSnapshot, type ContextEntity, type LibraryFilters, type PageContextSnapshot } from './page-context.ts';
-
-export const chatTableRowLimit = 50;
+export { contextEntity, libraryFilters, pageContextSnapshot, type ContextEntity, type LibraryFilters, type PageContextSnapshot } from '@difm/contracts';
 
 export function omitRedundantLiteralTypes({ jsonSchema }: { jsonSchema: Record<string, unknown> }) {
   if (jsonSchema.const !== undefined || jsonSchema.enum !== undefined) {
     delete jsonSchema.type;
   }
 }
+
+export { chatTableRowLimit } from '@difm/contracts';

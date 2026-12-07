@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { chatTableRowLimit } from '../features/first-call/contracts/index.ts';
+import { chatTableRowLimit } from '@difm/contracts';
 import { chartStyle } from './view-catalog.ts';
 
 export const dataViewComponentId = 'difm.data-view';

@@ -6,15 +6,15 @@ const multiplexers = {
   'action-modes:request': ['contracts/action-modes.ts', 'actionModeRequest', 'action'],
   'api-keys:request': ['contracts/api-keys.ts', 'apiKeyRequest', 'action'],
   'app:change-chart': ['contracts/app-data.ts', 'chartChanges', 'action'],
-  'app:change-sidebar': ['contracts/sidebar.ts', 'sidebarRequest', 'action'],
-  'app:change-sidebar/move': ['contracts/sidebar.ts', 'sidebarMove', 'kind'],
+  'app:change-sidebar': ['packages/contracts/src/sidebar.ts', 'sidebarRequest', 'action'],
+  'app:change-sidebar/move': ['packages/contracts/src/sidebar.ts', 'sidebarMove', 'kind'],
   'audio:request': ['contracts/audio.ts', 'audioRequest', 'action'],
   'chat:live-document': ['contracts/live-document.ts', 'liveDocumentCall', 'type'],
   'commands:invoke': ['features/command-gate/contracts/index.ts', 'rendererCommandCall', 'id'],
   'computer-use:request': ['main/computer-use/wiring.ts', 'request', 'type'],
   'decks:request': ['contracts/slides.ts', 'deckRequest', 'type'],
   'design:request': ['contracts/design.ts', 'designRequest', 'type'],
-  'files:request': ['features/files/contracts/index.ts', 'filesRequest', 'type'],
+  'files:request': ['packages/contracts/src/files.ts', 'filesRequest', 'type'],
   'library:request': ['main/library/ipc.ts', 'command', 'type'],
   'logins:request': ['contracts/logins.ts', 'loginManage', 'action'],
   'mcp:add': ['contracts/external-mcp.ts', 'mcpSourceInput', 'transport'],
@@ -72,7 +72,7 @@ export function analyzeContracts(root: string, files: string[]) {
 
   const schemaActions = ([file, symbol, field]: readonly [string, string, string]) => {
     let actions: string[] = [];
-    walk(source(`${app}/${file}`), (node) => {
+    walk(source(file.startsWith('packages/') ? file : `${app}/${file}`), (node) => {
       if (!ts.isVariableDeclaration(node) || node.name.getText() !== symbol) return;
       const type = property(checker.getTypeAtLocation(node.name), '_output', node);
       if (!type) return;

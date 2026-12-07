@@ -14,3 +14,4 @@ node_modules/
 /packages/tasks/dist/
 /packages/messaging/dist/
 /packages/sortable-nav/dist/
+/packages/contracts/dist/

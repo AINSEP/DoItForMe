@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { assistantContext } from '../../../contracts/assistant-context.ts';
-import { workspaceContext } from '../../../contracts/workspace-context.ts';
-import { dashboardSummary } from '../../../contracts/dashboard.ts';
-import { folderTreeLayout, navigationLayout } from '../../../contracts/file-layout.ts';
+import { assistantContext } from './assistant-context.ts';
+import { workspaceContext } from './workspace-context.ts';
+import { dashboardSummary } from './dashboard.ts';
+import { folderTreeLayout, navigationLayout } from './file-layout.ts';
 
 const id = z.uuid();
 const calendarEvent = z.strictObject({ kind: z.literal('calendar-event'), id: z.string().min(1).max(512),

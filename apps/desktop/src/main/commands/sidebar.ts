@@ -1,7 +1,7 @@
 import type { AdminNavGroup } from '@jini-ai/core/contracts/site/nav';
 import { sortableHandle } from '@difm/sortable-nav';
 import { defaultSidebarOrder, sidebarOrder, sidebarMove, sidebarRequest, versionedSidebarOrder, type SidebarOrder } from '../../contracts/sidebar.ts';
-import { moveSidebar, sidebarLayout } from '../../renderer/nav/sidebar-layout.ts';
+import { moveSidebar, sidebarLayout } from '@difm/contracts';
 import { displaySettings } from '../../contracts/app-data.ts';
 import type { AppValues } from '../app-values.ts';
 import { emptyInput, registerAction } from './actions.ts';

@@ -1,59 +1,17 @@
-import type { TaskLocation } from '../features/tasks-run/contracts/index.ts';
 import { z } from 'zod';
-import type { PluginCatalogs } from './plugin-i18n.ts';
 import type { TrackerPreview, TrackerResult, TrackerSource } from './tracker.ts';
 import type { TaskExecution, TaskExecutionInput } from './task-execution.ts';
-import { pluginId } from './plugins.ts';
+import { pluginId, taskStatus, todoTypeId, type ListedTaskType, type TaskLocation } from '@difm/contracts';
 import type { TaskQuery } from '../features/page-check/contracts/index.ts';
 
-export const todoTypeId = 'to-do';
-export const taskStatuses = ['new', 'screening', 'skipped', 'drafting', 'waiting-on-you', 'in-progress',
-  'ready-to-submit', 'submitted', 'follow-up', 'done'] as const;
-export const taskStatus = z.enum(taskStatuses);
-export type TaskStatus = z.infer<typeof taskStatus>;
-export const statusLabels: Record<TaskStatus, string> = {
-  new: 'New', screening: 'Screening', skipped: 'Skipped', drafting: 'Drafting', 'waiting-on-you': 'Waiting on you',
-  'in-progress': 'In progress', 'ready-to-submit': 'Ready for you to submit', submitted: 'Submitted (confirmed)',
-  'follow-up': 'Follow-up', done: 'Done',
-};
-export const inboxStatuses: readonly TaskStatus[] = ['waiting-on-you', 'ready-to-submit'];
 export const stepState = z.enum(['todo', 'doing', 'waiting-on-you', 'done', 'failed']);
 export const taskFields = z.record(pluginId, z.string().trim().max(4_000));
 const label = z.string().trim().min(1).max(120);
 const text = z.string().trim().min(1).max(16_000);
 const url = z.url({ protocol: /^https?$/ }).max(4_000);
 
-export const taskTypeDefinition = z.strictObject({
-  id: pluginId, name: label, plural: label,
-  fields: z.array(z.strictObject({ key: pluginId, label, required: z.boolean().optional(), multiline: z.boolean().optional() })).max(30),
-  statuses: z.partialRecord(taskStatus, label).default({}),
-  steps: z.array(z.strictObject({
-    key: pluginId, label, humanOnly: z.boolean().optional(), requiredBeforeReady: z.boolean().optional(),
-    draftKinds: z.array(label).min(1).max(30).optional(),
-  })).max(30).default([]),
-  humanStatuses: z.array(taskStatus).max(taskStatuses.length).default([]),
-  artifacts: z.array(label).max(30).default([]),
-  readOnlyExternalTools: z.boolean().default(false),
-  rules: z.array(z.string().trim().min(1).max(400)).max(30).default([]),
-}).refine(({ fields, steps }) => [fields, steps].every((entries) => new Set(entries.map(({ key }) => key)).size === entries.length),
-  'Field and step keys must be unique.');
-export type TaskTypeDefinition = z.infer<typeof taskTypeDefinition>;
-export type TaskType = TaskTypeDefinition & { pluginId: string };
-export type ListedTaskType = TaskType & { installed: boolean; enabled: boolean; trackerImport?: true; i18n?: PluginCatalogs };
-
 export const taskIdInput = z.strictObject({ id: z.uuid() });
 export const taskPriority = z.enum(['low', 'normal', 'high']);
-const date = z.iso.date();
-export const taskDue = z.union([
-  date,
-  z.enum(['today', 'tomorrow', 'this-week', 'next-week', 'next-7-days', 'overdue', 'none']),
-  z.strictObject({ from: date, to: date }).refine(({ from, to }) => from <= to, 'Use a due date range in chronological order.'),
-]);
-export const taskSort = z.enum(['due', 'due-asc', 'due-desc', 'updated', 'title']);
-
-export const taskListInput = z.strictObject({ typeId: pluginId.optional(), status: taskStatus.optional(), inbox: z.boolean().optional(),
-  query: z.string().trim().max(120).optional(), due: taskDue.optional(), sort: taskSort.optional(), limit: z.number().int().min(1).max(500).optional(), offset: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
-});
 const taskValues = z.strictObject({
   title: label, status: taskStatus, fields: taskFields, sourceUrl: url.nullable(),
   reason: text.nullable(), evidence: text.nullable(),
@@ -82,15 +40,6 @@ export type ReferenceData = { answers: { key: string; answer: string; typeId: st
   facts: { key: string; value: string; source: string }[];
   sites: { domain: string; notes: string; updatedAt: string }[] };
 
-export const TASK_CHANNELS = {
-  delete: 'difm:tasks:delete',
-  list: 'difm:tasks:list', types: 'difm:tasks:types', detail: 'difm:tasks:detail',
-  create: 'difm:tasks:create', update: 'difm:tasks:update', step: 'difm:tasks:step',
-  approve: 'difm:tasks:approve', references: 'difm:tasks:references', saveReference: 'difm:tasks:save-reference',
-  changed: 'difm:tasks:changed',
-  previewTracker: 'difm:tasks:preview-tracker', confirmTracker: 'difm:tasks:confirm-tracker',
-} as const;
-
 export interface TasksBridge {
   open?: (input: TaskLocation) => Promise<{ href: string }>;
   remove?: (input: { id: string }) => Promise<void>;
@@ -108,3 +57,7 @@ export interface TasksBridge {
   execute: (input: TaskExecutionInput) => Promise<void>;
   onChanged: (input: { listener: () => void }) => () => void;
 }
+
+export { inboxStatuses, statusLabels, taskDue, taskListInput, taskSort, taskStatus, taskStatuses, taskTypeDefinition, todoTypeId, type ListedTaskType, type TaskStatus, type TaskType, type TaskTypeDefinition } from '@difm/contracts';
+
+export { TASK_CHANNELS } from '@difm/contracts';

@@ -1,3 +1,5 @@
+import { pluginId } from '@difm/contracts';
+export { pluginId } from '@difm/contracts';
 import { z } from 'zod';
 import { pluginCatalogs, type PluginCatalogs } from './plugin-i18n.ts';
 import type { PluginContributions, PluginOAuth } from './plugin-contributions.ts';
@@ -6,7 +8,7 @@ import type { McpSourceInput } from './external-mcp.ts';
 import type { PluginControlReply, PluginControlRequest } from './plugin-control.ts';
 
 export const pluginFamily = z.enum(['regular', 'agent']);
-export const pluginId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/);
+
 export const packageId = z.strictObject({ id: pluginId });
 export const packageToggle = packageId.extend({ enabled: z.boolean() });
 export const pluginNotes = packageId.extend({ content: z.string().max(16_000) });

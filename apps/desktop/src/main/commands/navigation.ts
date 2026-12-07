@@ -2,7 +2,7 @@ import { PAGE_CAPABILITIES, resolvePageNavigation } from '@jini-ai/agentic/core'
 import type { AgentNavigationScreen, PageEntityLookup } from '@jini-ai/core/contracts/site/agentic';
 import { z } from 'zod';
 import { assistantMove } from '../../features/command-gate/contracts/index.ts';
-import type { DifmPanel } from '../../renderer/nav/panels.ts';
+import type { DifmPanel } from '@difm/contracts';
 import { readWorkspaceContext, sectionsFor } from '../../contracts/workspace-context.ts';
 import { updateRunWorkspace } from '../desktop-agent-turn-policy.ts';
 import { emptyInput, registerAction } from './actions.ts';

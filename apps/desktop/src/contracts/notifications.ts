@@ -1,10 +1,8 @@
+import { notificationSeverity, type NotificationTarget } from '@difm/contracts';
+export { notificationChannel, notificationHash, notificationSeverity, notificationsChangedChannel, type NotificationTarget } from '@difm/contracts';
 import type { NotificationEntry, NotificationEvent } from '@difm/notifications';
-import { notificationSeverities } from '@difm/notifications';
 import { z } from 'zod';
 import type { WatchPost } from './watches.ts';
-
-export const notificationChannel = 'difm:notifications:request';
-export const notificationsChangedChannel = 'difm:notifications:changed';
 
 export const triggerLabels = {
   'task-waiting': 'Task waiting on you',
@@ -14,7 +12,7 @@ export const triggerLabels = {
   'approval-expiring': 'Approval expires soon',
 } as const;
 export type NotificationTrigger = keyof typeof triggerLabels;
-export const notificationSeverity = z.enum(notificationSeverities);
+
 export const notificationSeverityLabels = { critical: 'Critical', high: 'High', normal: 'Normal', low: 'Low' } as const;
 
 const time = z.string().regex(/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/u);
@@ -32,7 +30,6 @@ export const notificationPreferenceUpdate = z.strictObject({
 });
 export type DesktopNotificationPreferences = z.infer<typeof preferences>;
 
-export type NotificationTarget = { kind: 'task'; id: string } | { kind: 'schedule-run'; cursor: number } | { kind: 'inbox' };
 export type DesktopNotification = NotificationEvent & {
   name: NotificationTrigger;
   target: NotificationTarget;
@@ -59,11 +56,6 @@ export const notificationRequest = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('retry'), id: eventId }),
   z.strictObject({ action: z.literal('acknowledge'), token: z.uuid() }),
 ]);
-
-export function notificationHash({ target }: { target: Exclude<NotificationTarget, { kind: 'inbox' }> }) {
-  if (target.kind === 'task') return `#/tasks?task=${encodeURIComponent(target.id)}`;
-  return `#/schedules?run=${target.cursor}`;
-}
 
 export type NotificationOpen = { token: string } & (
   { target: NotificationTarget; postUrl?: string } | { dismiss: true }

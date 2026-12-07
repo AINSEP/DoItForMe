@@ -46,34 +46,7 @@ import type { ChatAgUiFrame, ChatAgUiRequest } from './chat-ag-ui.ts';
 import type { ChatSearchHit } from './chat-search.ts';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { ConversationSummary } from '@jini-ai/daemon/host';
-import type { WorkspaceContext } from './workspace-context.ts';
-
-/** IPC channel answering with the app's version string. */
-export const APP_VERSION_CHANNEL = 'difm:app:get-version';
-
-/** Global the preload installs on `window` (via `contextBridge.exposeInMainWorld`). */
-export const BRIDGE_GLOBAL = 'difm';
-
-export const CHAT_CHANNELS = {
-  start: 'difm:chat:start',
-  redact: 'difm:chat:redact',
-  stop: 'difm:chat:stop',
-  liveDocument: 'difm:chat:live-document',
-  detach: 'difm:chat:detach',
-  event: 'difm:chat:event',
-  inventory: 'difm:chat:inventory',
-  inventoryChanged: 'difm:chat:inventory-changed',
-  rescan: 'difm:chat:rescan-agents',
-  readSelection: 'difm:chat:read-selection',
-  saveSelection: 'difm:chat:save-selection',
-  listConversations: 'difm:chat:list-conversations',
-  createConversation: 'difm:chat:create-conversation',
-  loadConversation: 'difm:chat:load-conversation',
-  renameConversation: 'difm:chat:rename-conversation',
-  deleteConversation: 'difm:chat:delete-conversation',
-  historyChanged: 'difm:chat:history-changed',
-  agentPluginExclusions: 'difm:chat:agent-plugin-exclusions',
-} as const;
+import type { WorkspaceContext } from '@difm/contracts';
 
 export interface AgentSelection {
   readonly agentId: string;
@@ -92,8 +65,6 @@ export interface DesktopAgentSummary extends AgentInventorySummary {
   readonly defaultModelResolution?: Extract<DefaultModelResolution, { status: 'resolved' }>;
   readonly fullCliAccessNote?: string;
 }
-
-export const MAX_CHAT_PROMPT_LENGTH = 32_000;
 
 export type ChatSurfaceEvent = { readonly kind: 'ext'; readonly name: 'a2ui' | 'mcp-ui'; readonly data: unknown };
 
@@ -179,3 +150,5 @@ export interface DifmBridge {
   readonly phoneRuns?: PhoneRunsBridge;
   readonly audio?: AudioBridge;
 }
+
+export { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS, MAX_CHAT_PROMPT_LENGTH } from '@difm/contracts';

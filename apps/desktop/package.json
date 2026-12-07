@@ -13,13 +13,13 @@
     "start": "pnpm run build && electron .",
     "build": "pnpm run build:main && pnpm run build:renderer && tsc -p tsconfig.main.json",
     "build:main": "pnpm run prebuild:main && node --disable-warning=ExperimentalWarning scripts/clean.ts dist/main dist/contracts dist/features dist/agent-plugins && node scripts/bundle-agent-plugins.ts && node scripts/bundle-browser-companion.ts && tsc -p tsconfig.main.json && node scripts/build-preload.ts",
-    "build:renderer": "vite build",
+    "build:renderer": "pnpm --workspace-root run build:workspaces && vite build",
     "typecheck": "pnpm run pretypecheck && tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.preload.json --noEmit && tsc -p tsconfig.renderer.json && tsc -p tsconfig.scripts.json",
     "test": "node --import tsx --disable-warning=ExperimentalWarning --test \"src/**/*.test.ts\"",
     "package": "pnpm run build && electron-builder",
     "gates": "pnpm run typecheck && pnpm run build",
-    "prebuild:main": "pnpm --filter @difm/commands run build && pnpm --filter @difm/pdf run build && pnpm --filter @difm/mcp-oauth run build && pnpm --filter @difm/memory run build && pnpm --filter @difm/editor run build && pnpm --filter @difm/notes run build && pnpm --filter @difm/library run build && pnpm --filter @difm/sheets run build && pnpm --filter @difm/tasks run build && pnpm --filter @difm/scheduler run build && pnpm --filter @difm/notifications run build && pnpm --filter @difm/messaging run build && pnpm --filter @difm/sortable-nav run build",
-    "pretypecheck": "pnpm --filter @difm/commands run build && pnpm --filter @difm/pdf run build && pnpm --filter @difm/mcp-oauth run build && pnpm --filter @difm/memory run build && pnpm --filter @difm/editor run build && pnpm --filter @difm/notes run build && pnpm --filter @difm/library run typecheck:types && pnpm --filter @difm/library run build && pnpm --filter @difm/sheets run typecheck:types && pnpm --filter @difm/sheets run build && pnpm --filter @difm/tasks run build && pnpm --filter @difm/scheduler run build && pnpm --filter @difm/notifications run build && pnpm --filter @difm/messaging run build && pnpm --filter @difm/sortable-nav run typecheck:types && pnpm --filter @difm/sortable-nav run build"
+    "prebuild:main": "pnpm --workspace-root run build:workspaces && pnpm --filter @difm/pdf run build && pnpm --filter @difm/mcp-oauth run build && pnpm --filter @difm/memory run build && pnpm --filter @difm/editor run build && pnpm --filter @difm/notes run build && pnpm --filter @difm/library run build && pnpm --filter @difm/sheets run build && pnpm --filter @difm/tasks run build && pnpm --filter @difm/scheduler run build && pnpm --filter @difm/messaging run build",
+    "pretypecheck": "pnpm --workspace-root run build:workspaces && pnpm --filter @difm/pdf run build && pnpm --filter @difm/mcp-oauth run build && pnpm --filter @difm/memory run build && pnpm --filter @difm/editor run build && pnpm --filter @difm/notes run build && pnpm --filter @difm/library run typecheck:types && pnpm --filter @difm/library run build && pnpm --filter @difm/sheets run typecheck:types && pnpm --filter @difm/sheets run build && pnpm --filter @difm/tasks run build && pnpm --filter @difm/scheduler run build && pnpm --filter @difm/messaging run build && pnpm --filter @difm/sortable-nav run typecheck:types"
   },
   "engines": {
     "node": ">=24"
@@ -63,6 +63,7 @@
     "@ag-ui/core": "1.0.4",
     "@ag-ui/encoder": "1.0.4",
     "@difm/commands": "workspace:*",
+    "@difm/contracts": "workspace:*",
     "@difm/editor": "workspace:*",
     "@difm/library": "workspace:*",
     "@difm/mcp-oauth": "workspace:*",

@@ -1,7 +1,8 @@
+import { pluginPageRoute } from '@difm/contracts';
+export { pluginPageRoute } from '@difm/contracts';
 import { z } from 'zod';
 import { contributionId, type PluginPageEntry } from './plugin-ui.ts';
 
-export const pluginPageRoute = z.string().regex(/^plugin\/[a-z0-9][a-z0-9-]{0,79}\/[a-z][a-z0-9-]{0,63}$/u);
 export const pluginPageCommand = z.string().regex(/^[a-z][a-z0-9]*(?:\.[a-z][a-zA-Z0-9]*)+$/u).max(100);
 export const simulationInput = z.strictObject({
   destination: z.string().trim().min(1).max(100),

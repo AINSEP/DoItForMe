@@ -1,0 +1,27 @@
+{
+  "name": "@difm/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "@difm/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@difm/commands": "workspace:*",
+    "@difm/notifications": "workspace:*",
+    "@difm/sortable-nav": "workspace:*",
+    "@jini-ai/admin": "0.7.6",
+    "@jini-ai/core": "0.7.6",
+    "zod": "4.6.7"
+  }
+}

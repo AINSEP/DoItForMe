@@ -1,4 +1,3 @@
-import { confirmationTitle } from '../i18n/confirmation-text.ts';
 import { browserText } from '../i18n/index.ts';
 import { decode, encode } from '@msgpack/msgpack';
 import { webBridge, type BrowserAction, type BrowserEvent, type BrowserReply } from '../../contracts/web-transport.ts';

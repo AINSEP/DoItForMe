@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
+import { defaultClientConditions, defineConfig, type Plugin } from 'vite';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -61,12 +61,16 @@ function excalidrawFonts(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   root: path.join(here, 'src/renderer'),
   // Loaded over file:// when packaged, so every asset reference must be relative.
   base: './',
   // Keep a single React and parser instance across the app and its linked workspaces.
-  resolve: { dedupe: ['react', 'react-dom', 'parse5'] },
+  resolve: {
+    conditions: command === 'serve' ? ['@difm/source', ...defaultClientConditions] : [...defaultClientConditions],
+    dedupe: ['react', 'react-dom', 'parse5'],
+    preserveSymlinks: false,
+  },
   // Prebundle dependencies behind lazy routes before the renderer mounts.
   optimizeDeps: { include: [
     'csv-parse/browser/esm/sync', '@jini-ai/ui/tab-strip', '@jini-ai/infra/events/outbox', 'pdfjs-dist/build/pdf.worker.min.mjs',
@@ -83,4 +87,4 @@ export default defineConfig({
     strictPort: true,
     fs: { allow: [path.resolve(here, '../..')] },
   },
-});
+}));

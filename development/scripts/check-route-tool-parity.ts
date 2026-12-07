@@ -1,12 +1,9 @@
+import { customPanel, DIFM_PANELS, libraryRouteAliases, readWorkspaceContext, sectionsFor, taskTypePanels, viewPanels, viewsPanel } from '@difm/contracts';
 /** Desktop adaptation of Tovu's route/tool parity gate. Reads app contracts without starting a profile. */
 import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { z } from 'zod';
-import { DIFM_PANELS, taskTypePanels } from '../../apps/desktop/src/renderer/nav/panels.ts';
-import { libraryRouteAliases } from '../../apps/desktop/src/renderer/pages/library/panels.ts';
-import { customPanel, viewPanels, viewsPanel } from '../../apps/desktop/src/renderer/views/routes.ts';
-import { readWorkspaceContext, sectionsFor } from '../../apps/desktop/src/contracts/workspace-context.ts';
 
 import { analyzeContracts, walk } from './parity-inventory.ts';
 import { legacyAliases, names } from '../../apps/desktop/src/main/commands/aliases.ts';
@@ -71,11 +68,13 @@ function rendererRoutes() {
 
 const desktopFiles = files(`${app}**/*.{ts,tsx,cts}`);
 const candidates = [...files(`${app}main/**/*.ts`), ...files(`${app}features/*/main/**/*.ts`)];
-const inventory = analyzeContracts(root, desktopFiles);
+const contractFiles = files('packages/contracts/src/**/*.ts');
+const wireSources = [...desktopFiles, ...contractFiles];
+const inventory = analyzeContracts(root, wireSources);
 
 function ipcRoutes() {
   const entries = new Set<string>();
-  for (const file of desktopFiles) {
+  for (const file of wireSources) {
     for (const channel of literals(source(file), /^difm:[a-z0-9-]+:[a-z0-9-]+$/)) entries.add(`ipc ${channel}`);
   }
   const actions = inventory.ipcActions();
