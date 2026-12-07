@@ -38,6 +38,7 @@ export const calendarEs = {
   'Move task due date': 'Cambiar la fecha límite de la tarea',
   'Calendar saved.': 'Se guardaron los cambios en el calendario.',
   'Manage Google Calendar access in Integrations.': 'Gestiona el acceso a Google Calendar en Integraciones.',
+  'Google Calendar refresh failed. Showing the last available events.': 'No se pudo actualizar Google Calendar. Se muestran los últimos eventos disponibles.',
   'Calendar refresh failed. Showing the last available events.': 'No se pudo actualizar el calendario. Se muestran los últimos eventos disponibles.',
   'Grant Google Calendar write access in Integrations before changing events.': 'Otorga acceso de escritura en Integraciones para cambiar eventos.',
   'The event has changed. List it again and review the latest details before updating.': 'El evento ha cambiado. Actualiza el calendario y revisa los detalles antes de editarlo.',

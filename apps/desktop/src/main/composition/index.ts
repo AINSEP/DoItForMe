@@ -28,6 +28,7 @@ export type CompositionServices = {
   close: () => Promise<void>;
 };
 
+/** Composition root shared by Electron and the loopback web host. */
 export async function startServices(input: ServicePorts): Promise<CompositionServices> {
   const ports = { ...input, ipcMain: redactedIpc(input.ipcMain) };
   const { userData, publishChange, word, ipcMain, logger } = ports;

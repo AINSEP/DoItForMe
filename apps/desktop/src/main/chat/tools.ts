@@ -94,6 +94,7 @@ export function registerChatFileCommands(registry: Ports['registry'], files: Fil
 
 export function registerChatCommands(ports: Ports) {
   const { registry, ready } = ports;
+  // The chat's "Using:" strip saves removed plugins here, so the chat's server-side plugin state stays the one source of truth.
   registry.register(defineAction({ id: 'chat.excludeAgentPlugins', input: exclusions, risk: 'local-reversible',
     description: 'Stop using the given Agent Plugins in one chat, e.g. {"conversationId":"<current chat id>","excluded":["slide-design"]}. Pass the full excluded list; an empty list re-enables all.',
     apply: async (input) => { const chat = await ready; chat.autoPlugins?.exclude(input); } }));
