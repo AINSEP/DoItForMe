@@ -61,7 +61,7 @@ function MessagingSettings({ bridge }: { bridge?: MessagingBridge }) {
   return <PageErrorBoundary port={rendererRecovery} screen="messaging"><Messaging bridge={commands} ui={messagingUi} /></PageErrorBoundary>;
 }
 
-function NotificationSettings({ bridge }: { bridge?: NotificationsBridge, SettingsContribution }) {
+function NotificationSettings({ bridge }: { bridge?: NotificationsBridge }) {
   const reads = useMemo(() => bridge && ({
     preferences: () => bridge.request({ action: 'preferences' }),
     onChanged: bridge.onChanged,
@@ -69,7 +69,7 @@ function NotificationSettings({ bridge }: { bridge?: NotificationsBridge, Settin
   return <PageErrorBoundary port={rendererRecovery} screen="notifications"><Settings reads={reads} ui={settingsUi} /></PageErrorBoundary>;
 }
 
-export function NotificationBell({ bridge }: { bridge: NotificationsBridge, SettingsContribution }) {
+export function NotificationBell({ bridge }: { bridge: NotificationsBridge }) {
   const reads = useMemo(() => ({
     inbox: () => bridge.request({ action: 'inbox' }),
     onChanged: bridge.onChanged,
