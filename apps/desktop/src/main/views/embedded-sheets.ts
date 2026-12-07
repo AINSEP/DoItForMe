@@ -2,7 +2,8 @@ import { checkSheetSize, sheetLimits, type SheetCell, type SheetEdit, type Works
 import { applyNumberFormat, calculateWorkbook, captureWorkbook, exportCsv, exportXlsx, numberFormats } from '@difm/sheets/node';
 import type { EmbeddedPatch, WorkbookContent } from '../../contracts/embedded-editors.ts';
 
-export const emptyWorksheet = (name = 'Sheet1'): Worksheet => ({ name, rows: 0, columns: 0, cells: [] });
+import { emptyWorksheet } from '@difm/documents';
+export { emptyWorksheet };
 type SheetPatch = Extract<EmbeddedPatch, { op: `sheet.${string}` }>;
 type Matrix = Extract<SheetPatch, { op: 'sheet.set_range' }>['values'];
 

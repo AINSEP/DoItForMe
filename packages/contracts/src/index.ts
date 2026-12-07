@@ -99,3 +99,9 @@ export * from './task-run-types.ts';
 export * from './task-schedules.ts';
 export * from './task-schedule-values.ts';
 export type { TasksBridge } from './task-bridge.ts';
+
+export * from './document-style.ts';
+export * from './slides.ts';
+export * from './slide-html.ts';
+export * from './documents-pdf.ts';
+export * from './documents-sheets.ts';

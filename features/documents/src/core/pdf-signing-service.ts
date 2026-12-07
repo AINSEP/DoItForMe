@@ -1,0 +1,17 @@
+import type { PdfPageLayout, PdfSigningSuggestion } from '@difm/pdf';
+import type { PdfSigningBridge, PdfSigningDraft } from '@difm/contracts';
+
+export type PdfSigningService = Pick<PdfSigningBridge, 'update'> & {
+  state(input: { id: string }): Awaited<ReturnType<PdfSigningBridge['state']>>;
+  adopt(input: Parameters<PdfSigningBridge['adopt']>[0]): void;
+  pageCount(id: string): Promise<number | null>;
+  summary(input: { id: string }): { fields: number; pending: number; signedCopyId?: string };
+  detect(input: { id: string }): Promise<PdfSigningSuggestion[]>;
+  layout(input: { id: string; pages?: number[]; includeRules?: boolean }): Promise<PdfPageLayout[]>;
+  finish(input: Parameters<PdfSigningBridge['finish']>[0], actor: 'user' | 'agent', signal?: AbortSignal): Promise<PdfSigningDraft>;
+};
+
+export function requireReadyToFinish(draft: PdfSigningDraft) {
+  if (draft.fields.some(({ required, value }) => required && !value)) throw new Error('Complete the required fields before finishing.');
+  if (!draft.fields.some(({ value }) => value?.kind === 'mark')) throw new Error('Apply a signature or initials before finishing.');
+}

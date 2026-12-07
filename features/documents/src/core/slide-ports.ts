@@ -1,0 +1,19 @@
+import type { ChartData, ChartSource, DeckExportFormat, SlideContent, SlideDeck } from '@difm/contracts';
+export type SlideAssets = {
+  chart(source: ChartSource): Promise<ChartData>;
+  image(reference: string): Promise<Uint8Array>;
+  authorize(chatId: string, reference: string, kind: 'image' | 'chart', approved?: readonly string[]): void;
+};
+export type SlideDocuments = (deck: SlideDeck, index: number, draft?: SlideContent) => Promise<string>;
+export type SlideCapture = {
+  load(html: string): Promise<void>;
+  screenshot(): Promise<Uint8Array>;
+  print(): Promise<Uint8Array>;
+  close(): Promise<void>;
+};
+export type OpenSlideCapture = (input: { scale: number; signal?: AbortSignal }) => Promise<SlideCapture>;
+export type PdfMerger = (input: { title: string; pages: AsyncIterable<Uint8Array> }) => Promise<Uint8Array>;
+export type SlideRenderer = {
+  capture(html: string, signal?: AbortSignal): Promise<string>;
+  render(deck: SlideDeck, documents: SlideDocuments, format: DeckExportFormat, index: number, signal?: AbortSignal): Promise<Uint8Array>;
+};

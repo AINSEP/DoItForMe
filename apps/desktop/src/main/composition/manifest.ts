@@ -3,6 +3,7 @@ import * as calendar from './slices/calendar.ts';
 import * as chat from './slices/chat.ts';
 import { bindChat } from './slices/chat.ts';
 import * as documents from './slices/documents.ts';
+import { bindDocuments } from './slices/documents.ts';
 import * as extensions from './slices/extensions.ts';
 import { bindExtensions } from './slices/extensions.ts';
 import * as libraryMedia from './slices/library-media.ts';
@@ -43,4 +44,5 @@ export const slices = {
   bindMessagingNotify,
   bindExtensions,
   bindTasks,
+  bindDocuments,
 } as const;

@@ -29,7 +29,7 @@ import { createPluginPackages } from '../../src/main/plugins/packages.ts';
 import { createPluginRegistry } from '../../src/main/plugins/registry.ts';
 import { bindPluginTaskData } from '../../src/main/plugins/task-contributions.ts';
 import { sqliteClient, sqliteTransaction } from '../../src/main/sqlite-client.ts';
-import { createDeckStore } from '../../src/main/slides/store.ts';
+import { openSlideDecks as createDeckStore } from '../../src/main/composition/slices/documents.ts';
 import { createTaskService } from '../../src/main/tasks/service.ts';
 import { createTrashService, liveRecord } from '../../src/main/trash/service.ts';
 import { registerTrashTable } from '../../src/main/trash/sql.ts';

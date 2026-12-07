@@ -17,6 +17,8 @@
     "dist"
   ],
   "dependencies": {
+    "@difm/pdf": "workspace:*",
+    "@difm/sheets": "workspace:*",
     "@ag-ui/core": "1.0.4",
     "@difm/commands": "workspace:*",
     "@difm/memory": "workspace:*",

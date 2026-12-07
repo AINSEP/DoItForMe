@@ -10,7 +10,6 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { bindTaskQuery } from '../../features/page-check/main/index.ts';
 import { startDesktopMessaging } from '../messaging-wiring.ts';
-import { PDF_CHANNELS } from '../../contracts/pdf.ts';
 import { wireDesktopNotes } from './bridges/notes-office.ts';
 import { MEMORY_CHANNELS } from '../../contracts/memory.ts';
 import { wireDesktopMemory } from '../memory-wiring.ts';
@@ -116,14 +115,12 @@ export function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorks
     pluginsChanged: () => void;
     pluginSetup: PluginSetup;
   }) {
-  const { registry, commands, ipcMain, assertSender, library, tasks, dialog, protocol, window, runtimeEnv, schedules, pdf, packages, mcp, pluginsChanged, scoped } = ports;
+  const { registry, commands, ipcMain, assertSender, library, tasks, dialog, protocol, window, runtimeEnv, schedules, packages, mcp, pluginsChanged, scoped } = ports;
   registerWorkspaceIpc(ports);
-  slices.documents.mountDocumentSurfaces(ports);
+  slices.bindDocuments(ports);
   slices.viewsDesign.mountDesign({ ...ports, library });
   const libraryIpc = slices.bindLibraryMedia({ ...library, registry, trash: ports.trash, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, env: runtimeEnv, platform: ports.platform });
-  slices.documents.mountSheets({ registry, ipcMain, assertSender, sheets: library.sheets, library: library.library });
   registerScheduleIpc({ commands: ports.commands, ipcMain, schedules, assertSender });
-  slices.documents.mountPdf({ registry, ipcMain, assertSender, ...pdf, dialog, window, items: library.library, changed: () => ports.publishChange({ channel: PDF_CHANNELS.viewChanged }), navigate: (page) => { commands.navigate({ page }); } });
   slices.bindExtensions({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged, scoped, setup: ports.pluginSetup });
   return libraryIpc;
 }

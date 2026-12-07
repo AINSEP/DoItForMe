@@ -119,3 +119,19 @@ export function bindSkillReviewActions(port: NonNullable<DifmBridge['skills']>) 
 export function requestSchedule<T>(bridge: import('@difm/contracts').SchedulesBridge, input: import('zod').input<typeof import('@difm/contracts').scheduleAction>) {
   return bridge.request<T>(input);
 }
+
+/** The legacy picker uses a browser file input or the native dialog before dispatching pdf.pick. */
+export function pickPdfFiles(pdf: DifmBridge['pdf']) {
+  return pdf.import({});
+}
+
+export function deliverDownload(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}

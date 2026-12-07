@@ -6,7 +6,8 @@ import { bindMediaEdits, createLibraryFiles, createSqliteLibraryRepository, migr
   createScanService, imageProcessor, repairSvgItems } from '@difm/library-media/adapters';
 import { openPdfRaster } from '@difm/pdf/node';
 import { writeSheetRows } from '@difm/sheets/node';
-import { createPdfLibrary, maxPdfFileBytes, pdfDraftSource, pdfMime } from '../../pdf/library.ts';
+import { bindDocumentLibrary } from './sheet-library.ts';
+import { createPdfLibrary, maxPdfFileBytes, pdfDraftSource, pdfMime } from '@difm/documents';
 import { createDesktopSheets } from '../../sheets-wiring.ts';
 import { sqliteClient, sqliteTransaction } from '../../sqlite-client.ts';
 import { liveRecord } from '../../trash/service.ts';
@@ -31,7 +32,7 @@ export async function startDesktopLibrary({ db, file, userData, changed, readWor
   const scan = createScanService({ db, library, files, changed, vision, openPdfRaster, images: imageProcessor, transaction: (work) => sqliteTransaction({ db, work }),
     saveSheet: async ({ columns, rows, ...input }) => sheets.saveFile({ ...input, bytes: await writeSheetRows({ columns, rows }) }) });
   const read: ReadWord | undefined = readWord && ((input) => readWord({ ...input, bytes: Buffer.from(input.bytes) }));
-  return { library, files, images: imageProcessor, readWord: read, mediaEdits: bindMediaEdits({ db, library, files, changed, images: imageProcessor }), pdf: createPdfLibrary({ library, files }), sheets, scan };
+  return { library, files, images: imageProcessor, readWord: read, mediaEdits: bindMediaEdits({ db, library, files, changed, images: imageProcessor }), pdf: createPdfLibrary({ library: bindDocumentLibrary({ library, files }) }), sheets, scan };
 }
 
 export type DesktopLibrary = Awaited<ReturnType<typeof startDesktopLibrary>>;

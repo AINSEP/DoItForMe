@@ -3817,6 +3817,103 @@
       "tools": [
         "taskRun.review"
       ]
+    },
+    "ipc difm:commands:invoke/pdf.view_state": {
+      "tools": [
+        "pdf.view_state"
+      ]
+    },
+    "ipc difm:commands:invoke/pdf.rename": {
+      "tools": [
+        "pdf.rename"
+      ]
+    },
+    "ipc difm:commands:invoke/pdf.share": {
+      "reason": "human-decision",
+      "note": "User decides what the assistant can access."
+    },
+    "ipc difm:commands:invoke/library.delete": {
+      "tools": [
+        "library.delete"
+      ]
+    },
+    "ipc difm:commands:invoke/library.export": {
+      "reason": "human-decision",
+      "note": "The owner chooses the local export path and the download runs directly."
+    },
+    "ipc difm:commands:invoke/deck.chart": {
+      "reason": "transport",
+      "note": "Resolve a chart asset for slide rendering.",
+      "assistedBy": [
+        "deck.get"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.image": {
+      "reason": "transport",
+      "note": "Resolve a Library image for slide rendering.",
+      "assistedBy": [
+        "deck.get"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.create": {
+      "tools": [
+        "deck.create"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.export": {
+      "tools": [
+        "deck.export"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.add_slide": {
+      "tools": [
+        "deck.add_slide"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.update_slide": {
+      "tools": [
+        "deck.update_slide"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.apply_theme": {
+      "tools": [
+        "deck.apply_theme"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.rename": {
+      "tools": [
+        "deck.rename"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.move_slide": {
+      "tools": [
+        "deck.move_slide"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.move_to": {
+      "tools": [
+        "deck.move_to"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.remove_slide": {
+      "tools": [
+        "deck.remove_slide"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.duplicate_slide": {
+      "tools": [
+        "deck.duplicate_slide"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.set_style": {
+      "tools": [
+        "deck.set_style"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.undo": {
+      "tools": [
+        "deck.undo"
+      ]
     }
   }
 }

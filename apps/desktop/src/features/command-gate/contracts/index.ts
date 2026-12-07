@@ -1,5 +1,6 @@
 import type { taskRunInput, taskRunRefreshInput, taskRunReviewInput } from '@difm/contracts';
 import type { MessagingSettings } from '@difm/contracts';
+import type { ChartData, ChartSource, DeckDownload, DeckEditRequest, DeckExportFormat, deckCreate } from '@difm/contracts';
 import type { Note, NoteDraft, OfficeCommand, OfficeItem, editTaskDraftInput, noteUpdate } from '@difm/contracts';
 import type { RenderCrash } from '../../../contracts/diagnostics.ts';
 import type { createWatch, listWatches, pauseWatch, updateWatch, watchId } from '../../../contracts/watches.ts';
@@ -25,6 +26,10 @@ export { editorExportInput };
 export const assistantMove = z.strictObject({ corner: assistantCorner });
 
 type Operation<F extends (input: never) => Promise<unknown>> = [Parameters<F>[0], Awaited<ReturnType<F>>];
+
+type DeckEditOperations = {
+  [Action in DeckEditRequest as `deck.${Action['type']}`]: [Omit<Action, 'type'>, SlideDeck];
+};
 
 type RendererCommands = {
   'diagnostics.page.reload': [Record<string, never>, { requested: true }];
@@ -95,7 +100,16 @@ type RendererCommands = {
   'task.run': [z.input<typeof taskRunInput>, unknown];
   'taskRun.refresh': [z.input<typeof taskRunRefreshInput>, unknown];
   'taskRun.review': [z.input<typeof taskRunReviewInput>, unknown];
-};
+  'pdf.view_state': Operation<PdfBridge['viewState']>;
+  'pdf.rename': Operation<PdfBridge['rename']>;
+  'pdf.share': Operation<PdfBridge['share']>;
+  'library.delete': [{ id: string }, boolean];
+  'library.export': [{ id: string }, boolean];
+  'deck.chart': [{ source: ChartSource }, ChartData];
+  'deck.image': [{ reference: string }, Uint8Array];
+  'deck.create': [z.input<typeof deckCreate>, SlideDeck];
+  'deck.export': [{ id: string; revision: number; format: DeckExportFormat; slideId?: string }, SlideDeck | DeckDownload];
+} & DeckEditOperations;
 
 export const rendererCommandId = z.enum({
   'diagnostics.page.reload': 'diagnostics.page.reload',
@@ -166,6 +180,25 @@ export const rendererCommandId = z.enum({
   'task.run': 'task.run',
   'taskRun.refresh': 'taskRun.refresh',
   'taskRun.review': 'taskRun.review',
+  'pdf.view_state': 'pdf.view_state',
+  'pdf.rename': 'pdf.rename',
+  'pdf.share': 'pdf.share',
+  'library.delete': 'library.delete',
+  'library.export': 'library.export',
+  'deck.chart': 'deck.chart',
+  'deck.image': 'deck.image',
+  'deck.create': 'deck.create',
+  'deck.export': 'deck.export',
+  'deck.add_slide': 'deck.add_slide',
+  'deck.update_slide': 'deck.update_slide',
+  'deck.apply_theme': 'deck.apply_theme',
+  'deck.rename': 'deck.rename',
+  'deck.move_slide': 'deck.move_slide',
+  'deck.move_to': 'deck.move_to',
+  'deck.remove_slide': 'deck.remove_slide',
+  'deck.duplicate_slide': 'deck.duplicate_slide',
+  'deck.set_style': 'deck.set_style',
+  'deck.undo': 'deck.undo',
 } satisfies { [Id in keyof RendererCommands]: Id });
 
 export const rendererCommandCall = z.strictObject({ id: rendererCommandId, input: z.unknown() });
