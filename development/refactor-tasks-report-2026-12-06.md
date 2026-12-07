@@ -23,7 +23,7 @@ Started at `000bb188` on `codex/refactor`, after Chat, Notes/Office and Secrets 
 
 ## Guard ratchets
 
-Trusted base `bc7baabc`. Both allowances are deletion-only relative to `000bb188`. No guard, exemption, scheduler-engine source, schema name or frozen path was changed.
+Trusted base `bc7baabc`. This table isolates Tasks against `000bb188`. After rebasing onto Messaging and Notifications at `e2af40c2`, the same deletion-only drops brought the combined guard count from 1,253 to 1,078 and error count from 492 to 477. On the subsequent Extensions base `9e766e3f`, two of the guard drops already overlapped, so the combined allowance falls from 1,087 to 914 and errors from 439 to 424. No guard, exemption, scheduler-engine source, schema name or frozen path was changed.
 
 | Measure | At `000bb188` | After Tasks |
 | --- | ---: | ---: |
@@ -45,9 +45,9 @@ Trusted base `bc7baabc`. Both allowances are deletion-only relative to `000bb188
 
 ## Cloud verification
 
-- Node 24.22.3 and pnpm 10.33.2. `DIFM_GUARD_BASE=bc7baabc pnpm run gates` and `DIFM_GUARD_BASE=bc7baabc pnpm run guards:fixtures` passed. Parity enumerated 622 routes and IPC actions with zero classification errors. Typechecks, renderer/main/preload builds, transport, turn-one tools, five-workspace feature conformance, both ratchets and the playbook gate passed.
+- Node 24.22.3 and pnpm 10.33.2. `DIFM_GUARD_BASE=bc7baabc pnpm run gates` and `DIFM_GUARD_BASE=bc7baabc pnpm run guards:fixtures` passed. Parity enumerated 622 routes and IPC actions before the Messaging and Notifications rebase and 632 on the combined branch, both with zero classification errors. Typechecks, renderer/main/preload builds, transport, turn-one tools, five-workspace feature conformance, both ratchets and the playbook gate passed.
 - A separate frozen pnpm install built the feature and the desktop. Electron Builder 26.18.0 staged the Linux x64 directory for Electron 43.8.13. The staged executable in Node mode resolved all five Tasks exports from the ASAR with no Tasks source or workspace symlink and invoked the packaged task catalog against the SQLite adapter. Task and schedule CSS and the bundled Action Items and tracker plugin resources were present.
-- A hand-check used the emitted browser host under plain Node on loopback port 53721 with a disposable profile and fixture feed. It verified auth and input rejection, task creation/read/edit, Board route, legacy list and references, draft approval, Action Item approval to a To-do, Trash visibility, phone queue read, timezone-preserving schedule save/pause/delete, watch baselining followed by a new-post run and history link, change broadcasts, and feature TSX/CSS delivery. It did not launch a real engine, pair a phone or access an account.
+- A hand-check used the emitted browser host under plain Node on loopback port 53721 with a disposable profile and fixture feed. It verified auth and input rejection, task creation/read/edit, Board route, legacy list and references, draft approval, Action Item approval to a To-do, Trash visibility, phone queue read, timezone-preserving schedule save/pause/delete, watch baselining followed by a new-post run and history link, change broadcasts, and feature TSX/CSS delivery. The hand-check also passed after the Messaging and Notifications rebase and found the exact fixture watch post and run cursor in the notification inbox. It did not launch a real engine, pair a phone or access an account.
 - No suites, evals or journeys ran. The pinned Playwright Chromium download was unavailable in Cloud, so the loopback check was at the browser protocol and asset level. The interactive renderer, real engine and Mac staging checks below remain with the owner.
 
 ## Owner Mac UI and chat checks

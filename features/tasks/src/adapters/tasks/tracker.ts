@@ -46,6 +46,7 @@ function readTrackerRows(value: unknown, typeId: string) {
 export function bindTrackerImport({ tasks, packages, call }: { tasks: TaskService; packages: TaskPlugins; call: TaskPluginCall }) {
   const controller = new AbortController();
   const available = ({ typeId, pluginId }: { typeId: string; pluginId: string }) => {
+    // Built-in task types can have no installed plugin.
     const plugin = packages.list().find(({ id }) => id === pluginId);
     const config = plugin?.contributions?.tracker;
     if (plugin?.bundled && plugin.enabled && config?.typeId === typeId) return config;
