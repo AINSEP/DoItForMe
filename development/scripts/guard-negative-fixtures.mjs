@@ -1,3 +1,4 @@
+import { scanStorageSource } from './lib/guard-storage.mjs';
 import { scanErrorSource } from './lib/guard-errors.mjs';
 // An explicit Cloud guard smoke command. No desktop, network calls or test runner.
 import assert from 'node:assert/strict';
@@ -137,7 +138,32 @@ try {
   await lintScopes();
   rationale();
   errorCopy();
+  storage();
   console.log('Guard fixture diagnostics confirmed. Edge, bind, exact rename, moved and increased debt, CSS, feature TSX, rationale, and error handling.');
 } finally {
   rmSync(root, { recursive: true, force: true });
+}
+
+function storage() {
+  const file = 'packages/example/src/sqlite.ts';
+  const trusted = scanStorageSource(file, `db.exec('CREATE TABLE legacy (id INTEGER)');`);
+  const actual = scanStorageSource(file, `
+    db.exec('CREATE TABLE legacy (id INTEGER)');
+    db.exec('ALTER TABLE added ADD COLUMN name TEXT');
+    db.exec('begin deferred; UPDATE legacy SET id = 1; commit');
+    db.exec('SAVEPOINT inner');
+    db.exec('ROLLBACK TO inner; RELEASE inner');
+  `);
+  const result = compareDebt({ actual, proposed: actual, trusted });
+  assert.deepEqual(result.regressions.map(({ key }) => key).sort(), ['BEGIN', 'COMMIT', 'RELEASE', 'ROLLBACK', 'SAVEPOINT', 'added']);
+  assert.equal(compareDebt({ actual: [], proposed: trusted, trusted }).stale.length, 1);
+  assert.equal(compareDebt({ actual: trusted, proposed: trusted, trusted: [] }).raised.length, 1);
+  const managed = scanStorageSource(file, `
+    import { migrate } from '@jini-ai/db/migrate';
+    await migrate({ kernel, ledgerTable, steps: [{ up: () => db.exec('CREATE TABLE ledgered (id INTEGER)') }] });
+    db.exec('CREATE TABLE legacy (id INTEGER)');
+    db.exec('CREATE TRIGGER update_legacy AFTER INSERT ON legacy BEGIN UPDATE legacy SET id = 1; END');
+  `);
+  assert.deepEqual(managed.map(({ key }) => key), ['legacy']);
+  console.log('Storage negative fixtures confirmed unledgered DDL, raw transactions, stale debt, and raised debt.');
 }

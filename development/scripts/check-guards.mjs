@@ -1,3 +1,4 @@
+import { checkStorageRatchet } from './lib/guard-storage.mjs';
 import { checkErrorRatchet } from './lib/guard-error-ratchet.mjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -134,6 +135,9 @@ async function main(args) {
   const errors = checkErrorRatchet({ root, files, base, prepare: preparing });
   show('Error lint ratchet', errors);
   if (errors.length) return false;
+  const storage = checkStorageRatchet({ root, files, base, prepare: preparing });
+  show('Storage ratchet', storage);
+  if (storage.length) return false;
   if (preparing) writeSnapshot(proposed);
   return true;
 }
