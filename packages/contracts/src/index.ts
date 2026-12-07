@@ -38,3 +38,4 @@ export { MEMORY_PANEL_ID, memoryPanel } from './nav/memory.ts';
 export * from './nav/office.ts';
 export * from './nav/views.ts';
 export * from './nav/workspace-panels.ts';
+export type { CalendarAccess, CalendarOperation, CalendarProvider } from './calendar-provider.ts';
