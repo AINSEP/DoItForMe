@@ -1,15 +1,15 @@
-import { useT } from '@jini-ai/ui';
+import type { MemoryChats, MemoryUi } from './memory-ui.js';
 import { useState } from 'react';
 import { memoryKinds, memoryTextLimit, type MemoryDraft, type MemoryEntry } from '@difm/memory/model';
 
 export const kindLabels = { fact: 'Fact', preference: 'Preference', instruction: 'Instruction' };
 
-export type MemoryChats = ReadonlyArray<{ id: string; title: string | null }>;
+export type { MemoryChats } from './memory-ui.js';
 
-function ScopeSelector({ chats, conversationId, busy, setConversationId }: {
-  chats: MemoryChats; conversationId: string; busy: boolean; setConversationId: (id: string) => void;
+function ScopeSelector({ ui, chats, conversationId, busy, setConversationId }: {
+  ui: MemoryUi; chats: MemoryChats; conversationId: string; busy: boolean; setConversationId: (id: string) => void;
 }) {
-  const t = useT();
+  const t = ui.useT();
   return <label>{t('Scope')}
       <select value={conversationId} disabled={busy} onChange={(event) => setConversationId(event.target.value)}>
         <option value="">{t('All runs')}</option>
@@ -19,10 +19,10 @@ function ScopeSelector({ chats, conversationId, busy, setConversationId }: {
     </label>;
 }
 
-export function MemoryEditor({ entry, chats, busy, onSave, onCancel }: {
-  entry?: MemoryEntry; chats: MemoryChats; busy: boolean; onSave: (input: MemoryDraft) => void; onCancel: () => void;
+export function MemoryEditor({ ui, entry, chats, busy, onSave, onCancel }: {
+  ui: MemoryUi; entry?: MemoryEntry; chats: MemoryChats; busy: boolean; onSave: (input: MemoryDraft) => void; onCancel: () => void;
 }) {
-  const t = useT();
+  const t = ui.useT();
   const [text, setText] = useState(entry?.text ?? '');
   const [kind, setKind] = useState(entry?.kind ?? 'fact');
   const [conversationId, setConversationId] = useState(entry?.conversationId ?? '');
@@ -36,7 +36,7 @@ export function MemoryEditor({ entry, chats, busy, onSave, onCancel }: {
         {memoryKinds.map((item) => <option key={item} value={item}>{t(kindLabels[item])}</option>)}
       </select>
     </label>
-    <ScopeSelector chats={chats} conversationId={conversationId} busy={busy} setConversationId={setConversationId} />
+    <ScopeSelector ui={ui} chats={chats} conversationId={conversationId} busy={busy} setConversationId={setConversationId} />
     <label>{t('Memory text')}
       <textarea value={text} rows={4} maxLength={memoryTextLimit} required disabled={busy}
         onChange={(event) => setText(event.target.value)} />

@@ -2,7 +2,8 @@ import { geminiToolsEvalSetupHint, geminiToolStatus, type GeminiToolState } from
 import { emptyInput } from './actions.ts';
 import { command, type DesktopRegistry } from './service.ts';
 
-export type GeminiTools = { status: (workspace?: string) => Promise<GeminiToolState>; setup: () => Promise<GeminiToolState> };
+import type { GeminiTools } from '@difm/contracts';
+export type { GeminiTools };
 
 export function requireGeminiTools(state: GeminiToolState, evaluation = false) {
   if (state === 'ready') return;

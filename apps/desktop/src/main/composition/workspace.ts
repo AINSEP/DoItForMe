@@ -47,7 +47,7 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
   const postWrite = slices.extensions.wirePostWrite({ db, registry, packages, call: mcp.callPlugin });
   const { readyRuntime, inventory } = slices.chat.wireAgentRuntime({ ...ports, values, fastApi });
   registerGeminiToolCommands({ registry, tools: async () => (await readyRuntime).geminiTools, evaluation: Boolean(ports.evalBrowser) });
-  const { chats, conversations, runs, historyReady } = slices.chat.openChatHistory({ userData, packages });
+  const { chats, conversations, runs, historyReady } = slices.chat.openChatHistory({ userData, packages, report: ports.diagnostics?.record });
   const pdf = slices.documents.wirePdf({ db, library: library.pdf, publishChange });
   const memory = wireDesktopMemory({ db, trash, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
   const notes = slices.bindNotesOffice({ db, file, trash, library, pdf, packages, tasks, dialog, word, window, publishChange, report: ports.diagnostics?.record });

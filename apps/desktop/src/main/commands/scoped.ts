@@ -13,14 +13,8 @@ export type ToolCaller = Caller & {
 // Run-bound domain commands need the calling run, not the desktop transport or services.
 export const command = defineCommand<ToolCaller>();
 
-export function chatRun(caller: ToolCaller) {
-  const tool = caller.tool;
-  if (!tool) throw new Error('This command requires a chat run.');
-  const { context } = tool;
-  if (context.principal.id !== 'desktop-operator') throw new Error('Command access denied.');
-  context.signal.throwIfAborted();
-  return { ...tool, runId: context.run.id, signal: context.signal };
-}
+export { chatRun } from '@difm/contracts';
+import { chatRun } from '@difm/contracts';
 
 export function scopedRecordCommand<S extends z.ZodType>({ id, description, input, risk, example, inverse, run }: {
   id: string; description: string; input: S; risk: 'read' | 'local-reversible' | 'bulk'; example?: z.input<S>;

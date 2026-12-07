@@ -80,6 +80,9 @@ importers:
       '@ag-ui/encoder':
         specifier: 1.0.4
         version: 1.0.4(zod@4.6.7)
+      '@difm/chat':
+        specifier: workspace:*
+        version: link:../../features/chat
       '@difm/commands':
         specifier: workspace:*
         version: link:../../packages/commands
@@ -406,6 +409,70 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
 
+  features/chat:
+    dependencies:
+      '@ag-ui/core':
+        specifier: 1.0.4
+        version: 1.0.4(zod@4.6.7)
+      '@difm/commands':
+        specifier: workspace:*
+        version: link:../../packages/commands
+      '@difm/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@difm/memory':
+        specifier: workspace:*
+        version: link:../../packages/memory
+      '@jini-ai/agent-runtime':
+        specifier: 0.7.6
+        version: 0.7.6(kysely@0.29.9)(parse5@8.0.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
+      '@jini-ai/chat':
+        specifier: 0.7.6
+        version: 0.7.6(@jini-ai/agent-runtime@0.7.6(kysely@0.29.9)(parse5@8.0.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(@jini-ai/ui@0.7.6(@excalidraw/excalidraw@0.18.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mcp-ui/client@7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@radix-ui/react-slot@1.5.2(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(class-variance-authority@0.7.1)(clsx@2.1.1)(parse5@8.0.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7))(@mcp-ui/client@7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@radix-ui/react-slot@1.5.2(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(parse5@8.0.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@jini-ai/core':
+        specifier: 0.7.6
+        version: 0.7.6
+      '@jini-ai/daemon':
+        specifier: 0.7.6
+        version: 0.7.6(parse5@8.0.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
+      '@jini-ai/db':
+        specifier: 0.7.6
+        version: 0.7.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@jini-ai/mcp':
+        specifier: 0.7.6
+        version: 0.7.6(kysely@0.29.9)(react@19.3.1)(zod@4.6.7)
+      '@jini-ai/node-adapters':
+        specifier: 0.7.6
+        version: 0.7.6(kysely@0.29.9)(parse5@8.0.1)
+      '@jini-ai/platform':
+        specifier: 0.7.6
+        version: 0.7.6(kysely@0.29.9)(parse5@8.0.1)
+      '@jini-ai/protocol':
+        specifier: 0.7.6
+        version: 0.7.6
+      '@jini-ai/ui':
+        specifier: 0.7.6
+        version: 0.7.6(@excalidraw/excalidraw@0.18.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mcp-ui/client@7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@radix-ui/react-slot@1.5.2(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(class-variance-authority@0.7.1)(clsx@2.1.1)(parse5@8.0.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: ^24.13.3
+        version: 24.13.3
+      '@types/react':
+        specifier: ^19.2.18
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.2.4
+        version: 19.3.0(@types/react@19.3.3)
+
   features/library-media:
     dependencies:
       '@difm/commands':
@@ -551,9 +618,15 @@ importers:
 
   packages/contracts:
     dependencies:
+      '@ag-ui/core':
+        specifier: 1.0.4
+        version: 1.0.4(zod@4.6.7)
       '@difm/commands':
         specifier: workspace:*
         version: link:../commands
+      '@difm/memory':
+        specifier: workspace:*
+        version: link:../memory
       '@difm/notifications':
         specifier: workspace:*
         version: link:../notifications
@@ -563,7 +636,16 @@ importers:
       '@jini-ai/admin':
         specifier: 0.7.6
         version: 0.7.6(@jini-ai/core@0.7.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@jini-ai/chat':
+        specifier: 0.7.6
+        version: 0.7.6(@jini-ai/agent-runtime@0.7.6(kysely@0.29.9)(parse5@8.0.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(@jini-ai/ui@0.7.6(@excalidraw/excalidraw@0.18.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mcp-ui/client@7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@radix-ui/react-slot@1.5.2(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(class-variance-authority@0.7.1)(clsx@2.1.1)(parse5@8.0.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7))(@mcp-ui/client@7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@radix-ui/react-slot@1.5.2(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(parse5@8.0.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@jini-ai/core':
+        specifier: 0.7.6
+        version: 0.7.6
+      '@jini-ai/diagnostics':
+        specifier: 0.7.6
+        version: 0.7.6(kysely@0.29.9)(parse5@8.0.1)
+      '@jini-ai/protocol':
         specifier: 0.7.6
         version: 0.7.6
       zod:

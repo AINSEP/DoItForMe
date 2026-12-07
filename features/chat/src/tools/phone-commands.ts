@@ -1,14 +1,14 @@
-import type { IpcMain, IpcMainInvokeEvent } from 'electron';
-import { phoneQueueHash, phoneRunHash, phoneRunRequest, phoneRunsChannel } from '../../../contracts/phone-runs.ts';
-import { redactData, redactSecrets } from '../../../contracts/redaction.ts';
-import { jsonOutput, command } from '../../../main/commands/actions.ts';
-import { userCall, type DesktopRegistry } from '../../../main/commands/service.ts';
-import type { bindPhoneChat } from '../../../main/phone-chat.ts';
-import type { PhoneRunStore } from '../../../main/phone-run-store.ts';
+import { phoneQueueHash, phoneRunHash, phoneRunRequest, redactData, redactSecrets,
+  type PhoneReview, type PhoneDecision, type PhoneRunQueryPort } from '@difm/contracts';
+import { command, jsonOutput, type ChatCommandRegistrar } from './command.js';
 
-export function registerPhoneRunIpc({ registry, ipcMain, assertSender, store, incoming, navigate }: {
-  ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
-  registry: DesktopRegistry; store: PhoneRunStore; incoming: ReturnType<typeof bindPhoneChat>;
+export function registerPhoneRunCommands({ registry, store, incoming, navigate }: {
+  registry: ChatCommandRegistrar;
+  store: PhoneRunQueryPort;
+  incoming: { stopRun(id: string): boolean; reviews: {
+    isPending(review: PhoneReview): boolean;
+    decide(input: { id: string; runId: string; decision: PhoneDecision }): boolean;
+  } };
   navigate: (href: string) => void;
 }) {
   const [list, detail, stop, decide, open] = phoneRunRequest.options;
@@ -49,9 +49,4 @@ export function registerPhoneRunIpc({ registry, ipcMain, assertSender, store, in
       return { title, detail: redactSecrets({ input: [run.title, review.server + ' · ' + review.tool, review.args].join('\n\n') }), confirmLabel: title };
     },
     apply: (request) => incoming.reviews.decide({ id: request.approvalId, runId: request.id, decision: request.decision }) }));
-  ipcMain.handle(phoneRunsChannel, (event, raw: unknown) => {
-    assertSender({ event });
-    const { action, ...request } = phoneRunRequest.parse(raw);
-    return registry.invoke('phone.' + action, request, userCall());
-  });
 }

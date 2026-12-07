@@ -4,13 +4,8 @@ export const setupChannels = {
   complete: 'difm:setup:complete',
 } as const;
 
-export type SetupEngine = {
-  id: string;
-  name: string;
-  command: string;
-  launchPath?: string;
-  status: 'missing-cli' | 'ok' | 'missing' | 'unknown';
-};
+import type { SetupEngine } from '@difm/contracts';
+export type { SetupEngine };
 
 export interface SetupBridge {
   read: () => Promise<{ complete: boolean }>;

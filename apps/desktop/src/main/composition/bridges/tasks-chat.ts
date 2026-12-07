@@ -4,7 +4,7 @@ import { type ChatVaultKeys as FastApiKeys } from './vault-chat.ts';
 import type { IpcMainInvokeEvent } from 'electron';
 import { wireDesktopNotes } from './notes-office.ts';
 import { type TaskService } from '../../tasks/service.ts';
-import { registerAgentPickerCommands, registerTaskReferences, registerTaskRunnerIpc } from '../../../features/tasks-run/main/index.ts';
+import { registerTaskReferences, registerTaskRunnerIpc, supportsTaskRuns } from '../../../features/tasks-run/main/index.ts';
 import { bindTrackerImport, readTrackerFile } from '../../tasks/tracker.ts';
 import { createPluginPackages } from '../../plugins/packages.ts';
 import { bindDesktopMcp } from '../../desktop-mcp-wiring.ts';
@@ -13,6 +13,7 @@ import { createAgentSelectionStore, readAgentSelection } from '../../desktop-age
 import { startDesktopInventory } from '../../desktop-inventory-cache.ts';
 import { startDesktopLibrary } from './library-resources.ts';
 import { mountTasks } from '../slices/tasks.ts';
+import { registerAgentPickerCommands } from '@difm/chat/tools';
 import type { ServicePorts } from '../ports.ts';
 
 export function bindTasksChat({ registry, ipcMain, publishChange, assertSender, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi }:
@@ -26,7 +27,7 @@ export function bindTasksChat({ registry, ipcMain, publishChange, assertSender, 
   const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, available: inventory.available, selected: selection.readCli, validateSelection: (input) => readAgentSelection({ input }), assertSender });
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
   registerTaskReferences({ registry, tasks, tracker, readTracker: (reference, caller) => readTrackerFile(library, reference, caller) });
-  registerAgentPickerCommands({ registry, listAgents: inventory.listAgents, ...selection, validate: (input) => readAgentSelection({ input }),
+  registerAgentPickerCommands({ registry, supportsTaskRuns, listAgents: inventory.listAgents, ...selection, validate: (input) => readAgentSelection({ input }),
     fastModelAvailable: fastApi.supports, changed: () => publishChange({ channel: agentSelectionChanged }) });
   return { tracker, drainTasks };
 }

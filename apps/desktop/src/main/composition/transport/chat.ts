@@ -61,7 +61,7 @@ export function mountChatStreams({ handleIpc, handlePort }: CheckedIpc, chat: Pi
       }
       if (isAgUiTerminal(frame)) close();
     } });
-    if (ended) detach();
+    if (ended) detach?.();
     else {
       readers.set(deliveryId, { sender, detach: close });
       sender.once('destroyed', close);

@@ -12,7 +12,7 @@ import type { createAgentSelectionStore } from './desktop-agent-selection.ts';
 
 type Ports = {
   conversations: ChatDatabasePorts['conversations'];
-  selection: ReturnType<typeof createAgentSelectionStore>;
+  selection: Pick<ReturnType<typeof createAgentSelectionStore>, 'read'>;
   chat: () => Promise<DesktopChat>;
 };
 

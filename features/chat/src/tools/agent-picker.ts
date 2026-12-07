@@ -1,12 +1,9 @@
-import { fastApiId } from '../../../contracts/fast-api.ts';
-import { defaultAgentSelection, type AgentSelection, type DesktopAgentSummary } from '../../../contracts/bridge.ts';
-import { emptyInput, jsonOutput, command } from '../../../main/commands/actions.ts';
-import type { DesktopRegistry } from '../../../main/commands/service.ts';
-import { agentSelectionInput } from '../contracts/index.ts';
-import { supportsTaskRuns } from './runner.ts';
+import { fastApiId, defaultAgentSelection, agentSelectionInput, type AgentSelection, type DesktopAgentSummary } from '@difm/contracts';
+import { emptyInput, jsonOutput, command, type ChatCommandRegistrar } from './command.js';
 
-export function registerAgentPickerCommands({ registry, listAgents, read, readCli, save, validate, fastModelAvailable, changed }: {
-  registry: DesktopRegistry;
+export function registerAgentPickerCommands({ registry, listAgents, read, readCli, save, validate, fastModelAvailable, changed, supportsTaskRuns }: {
+  registry: ChatCommandRegistrar;
+  supportsTaskRuns: (id: string) => boolean;
   listAgents: (input: { rescan: boolean }) => Promise<DesktopAgentSummary[]>;
   read: () => AgentSelection | null;
   readCli: () => AgentSelection | null;

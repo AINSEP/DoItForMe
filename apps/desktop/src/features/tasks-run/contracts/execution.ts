@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-const pickerOption = z.string().min(1).max(256).regex(/^(?!-)[^\u0000-\u001f\u007f]+$/u).refine((value) => value === value.trim());
-export const agentSelectionInput = z.strictObject({ agentId: z.string().min(1).max(120), model: pickerOption.optional(), reasoning: pickerOption.optional() });
+import { agentSelectionInput, pickerOption } from '@difm/contracts';
+export { agentSelectionInput };
 const runSelection = z.strictObject({
   agentId: agentSelectionInput.shape.agentId.optional().describe('Installed task engine ID from chat.agents.'),
   model: pickerOption.optional().describe('Model ID from chat.agents. Use default to use the engine default.'),

@@ -23,7 +23,8 @@ export const chartInput = z.strictObject({
   style: z.enum(['bar', 'line', 'area', 'pie']),
 });
 export const rangeInput = z.strictObject({ sheet: sheetName.optional(), range: a1Range });
-export const docSelection = z.strictObject({ from: z.number().int().nonnegative(), to: z.number().int().nonnegative(), text: z.string().max(40_000) });
+import { docSelection } from '@difm/contracts';
+export { docSelection } from '@difm/contracts';
 export const docFont = z.enum(['Arial', 'Georgia', 'Verdana', 'Courier New', 'Times New Roman']);
 const html = z.string().max(4_000_000);
 const markdown = z.string().trim().min(1).max(40_000);

@@ -1,6 +1,7 @@
 import * as admin from './slices/admin.ts';
 import * as calendar from './slices/calendar.ts';
 import * as chat from './slices/chat.ts';
+import { bindChat } from './slices/chat.ts';
 import * as documents from './slices/documents.ts';
 import * as extensions from './slices/extensions.ts';
 import * as libraryMedia from './slices/library-media.ts';
@@ -20,6 +21,7 @@ export const slices = {
   admin,
   calendar,
   chat,
+  bindChat,
   documents,
   extensions,
   libraryMedia,

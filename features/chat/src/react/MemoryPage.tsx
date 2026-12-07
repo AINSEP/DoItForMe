@@ -1,17 +1,15 @@
-import { useT } from '@jini-ai/ui';
-import { useEffect, useState } from 'react';
+import type { MemoryUi } from './memory-ui.js';
+import { useState } from 'react';
 import { memoryQueryLimit, type MemoryDraft, type MemoryEntry, type MemoryState } from '@difm/memory/model';
-import type { ConversationBridge } from '../../../contracts/bridge.ts';
-import type { MemoryBridge } from '../../../contracts/memory.ts';
-import { IconButton } from '../../shared/IconButton.tsx';
-import { EmptyState, PageHeading } from '../../shared/PageLayout.tsx';
-import { MemoryEditor } from './MemoryEditor.tsx';
-import { MemoryEntries } from './MemoryEntries.tsx';
-import { useMemoryView, type MemoryView } from './memory-view.ts';
+import type { ConversationBridge } from '@difm/contracts';
+import type { MemoryBridge } from '@difm/contracts';
+import { MemoryEditor } from './MemoryEditor.js';
+import { MemoryEntries } from './MemoryEntries.js';
+import type { MemoryView } from './memory-view.js';
 import './memory.css';
 
-function MemoryFilters({ view }: { view: MemoryView }) {
-  const t = useT();
+function MemoryFilters({ view, ui }: { view: MemoryView; ui: MemoryUi }) {
+  const t = ui.useT();
   const { filter, setFilter } = view;
   const select = ({ state }: { state: MemoryState }) => setFilter({ ...filter, state, offset: 0 });
   return <div className="difm-memory-filters">
@@ -28,16 +26,12 @@ function MemoryFilters({ view }: { view: MemoryView }) {
 
 type EditMode = { entry?: MemoryEntry };
 
-function MemoryWorkspace({ bridge, history }: { bridge: MemoryBridge; history?: ConversationBridge }) {
-  const t = useT();
-  const view = useMemoryView({ bridge });
+function MemoryWorkspace({ bridge, history, ui }: { bridge: MemoryBridge; history?: ConversationBridge; ui: MemoryUi }) {
+  const t = ui.useT();
+  const { PageHeading, IconButton } = ui;
+  const view = ui.useMemoryView({ bridge });
   const [editor, setEditor] = useState<EditMode>();
-  const [chats, setChats] = useState<Awaited<ReturnType<ConversationBridge['list']>>>([]);
-  useEffect(() => {
-    let current = true;
-    void history?.list().then((value) => { if (current) setChats(value); }).catch(() => {});
-    return () => { current = false; };
-  }, [history]);
+  const chats = ui.useChatTitles(history);
   const openEditor = (value: EditMode) => { view.clearError(); setEditor(value); };
   const closeEditor = () => { view.clearError(); setEditor(undefined); };
   const save = async (draft: MemoryDraft) => {
@@ -53,15 +47,16 @@ function MemoryWorkspace({ bridge, history }: { bridge: MemoryBridge; history?: 
       actions={!editor && <IconButton className="difm-button is-primary" icon="add-line" label={t('Add memory')} disabled={view.busy}
         onClick={() => openEditor({})} />} />
     {view.error && <p role="alert">{t(view.error)}</p>}
-    {editor ? <MemoryEditor chats={chats} entry={editor.entry} busy={view.busy} onSave={(draft) => { void save(draft); }} onCancel={closeEditor} />
-      : <><MemoryFilters view={view} />
+    {editor ? <MemoryEditor ui={ui} chats={chats} entry={editor.entry} busy={view.busy} onSave={(draft) => { void save(draft); }} onCancel={closeEditor} />
+      : <><MemoryFilters ui={ui} view={view} />
         {view.filter.state === 'candidate' && <p className="difm-memory-meta">{t('Accept a suggestion to make it available to assistants.')}</p>}
-        <MemoryEntries chats={chats} view={view} onEdit={openEditor} /></>}
+        <MemoryEntries ui={ui} chats={chats} view={view} onEdit={openEditor} /></>}
   </div>;
 }
 
-export default function MemoryPage({ bridge, history }: { bridge?: MemoryBridge; history?: ConversationBridge }) {
-  const t = useT();
+export default function MemoryPage({ bridge, history, ui }: { bridge?: MemoryBridge; history?: ConversationBridge; ui: MemoryUi }) {
+  const t = ui.useT();
+  const { EmptyState } = ui;
   if (!bridge) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in Electron to manage memory')} /></div>;
-  return <MemoryWorkspace bridge={bridge} history={history} />;
+  return <MemoryWorkspace ui={ui} bridge={bridge} history={history} />;
 }

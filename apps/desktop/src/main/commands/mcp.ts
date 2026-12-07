@@ -10,7 +10,8 @@ import { legacyAliases, legacyKeywords, normalizeCommandInput } from './aliases.
 import type { CommandCaller, DesktopRegistry } from './service.ts';
 import { argumentError, commandError, unavailableCommand, unknownCommand, writeThroughRead } from './tool-errors.ts';
 
-export const commandToolIds = ['find', 'get', 'search_commands', 'describe_command', 'invoke', 'undo'] as const;
+import { commandToolIds } from '@difm/contracts';
+export { commandToolIds };
 type ToolId = typeof commandToolIds[number];
 type Scope = (input: { runId: string }) => DesktopRunScope | null;
 const identifier = z.string().trim().min(1).max(100)

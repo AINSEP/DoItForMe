@@ -22,7 +22,7 @@ import { integrationsEs } from '../pages/integrations-i18n.ts';
 import { viewsEs } from '../views/views-i18n.ts';
 import { secretsEs } from '@difm/secrets-vault';
 import { agentPluginsEs } from '../pages/agent-plugins/agent-plugins-i18n.ts';
-import { memoryEs } from '../pages/memory/memory-i18n.ts';
+import { memoryEs } from '@difm/chat';
 import { messagingEs } from '../pages/messaging/messaging-i18n.ts';
 import { pdfEs } from '../pages/pdf/pdf-i18n.ts';
 import { pdfsEs } from '../pages/pdfs/pdfs-i18n.ts';

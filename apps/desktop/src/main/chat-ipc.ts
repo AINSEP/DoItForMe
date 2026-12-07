@@ -1,24 +1,21 @@
-import { createChatApprovalCards, type ApprovalProposal, type AskChatApproval, type ChatApprovalCards } from './chat-approval-cards.ts';
-import { liveDocumentCall } from '../contracts/live-document.ts';
-import { assistantContext } from '../contracts/assistant-context.ts';
-import { redactError, redactSecrets } from '../contracts/redaction.ts';
+import { ChatSession, type ChatStart } from './composition/bridges/chat-adapters.ts';
+import type { DeckExportFormat, SlideDeck } from '../contracts/slides.ts';
+import type { ChatAgUiApprovals } from './chat-ag-ui-approvals.ts';
+import { type AskChatApproval, type ChatApprovalCards } from './chat-approval-cards.ts';
+import { redactSecrets } from '../contracts/redaction.ts';
 import { fastApiId } from '../contracts/fast-api.ts';
-import { z } from 'zod';
 import { CommandApprovalError } from '@difm/commands';
 import type { DesktopRegistry } from './commands/service.ts';
 import { requireGeminiTools } from './commands/gemini-tools.ts';
-import { createHash, randomUUID } from 'node:crypto';
-import type { AGUIEvent, RunAgentInput } from '@ag-ui/core';
-import { RunAgentInputSchema } from '@ag-ui/core/schemas';
-import { resolveAgUiRunInput } from '@jini-ai/chat/server/ag-ui/run-input';
+import { randomUUID } from 'node:crypto';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import { translateRunAgentPayload } from '@jini-ai/chat/core/run-events';
 import { buildTranscript, redactUserHistory, type ChatMessage } from '@jini-ai/chat';
-import { MAX_CHAT_PROMPT_LENGTH, pageContextSnapshot, workspaceContext, type PageContextSnapshot } from '@difm/contracts';
+import { MAX_CHAT_PROMPT_LENGTH, type PageContextSnapshot, type ChatFailureReporter } from '@difm/contracts';
 import type { AgentSelection } from '../contracts/bridge.ts';
 import { documentReferences } from '../contracts/notes.ts';
 import { libraryReferences } from '../contracts/library.ts';
-import { chatFileReference, maxChatFiles } from '../contracts/chat-files.ts';
+import { chatFileReference } from '../contracts/chat-files.ts';
 import { referenceContext, type ChatReferences } from './chat-references.ts';
 import type { ChatFiles } from './chat-files.ts';
 import { surfaceSnapshots } from '../contracts/chat-ui-events.ts';
@@ -27,23 +24,19 @@ import type { ChatDatabasePorts } from './chat-database.ts';
 import { sessionFromEvent, type ChatRunStore, type RunLink } from './chat-runs.ts';
 import type { DesktopChat } from './desktop-chat-main.ts';
 import { desktopToolProfile, usesDesktopBrowser, usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
-import { readAgentSelection, type createAgentSelectionStore } from './desktop-agent-selection.ts';
+import { type createAgentSelectionStore } from './desktop-agent-selection.ts';
 import { projectCredentialCard, type Reply } from './chat-run-projection.ts';
 import { streamChatRun } from './chat-run-stream.ts';
 import { activeWorkspaceFiles } from './workspace-files.ts';
-import { ChatAgUiTurn } from './chat-ag-ui-turn.ts';
-import { type ChatAgUiApprovals, type ChatApproval } from './chat-ag-ui-approvals.ts';
+import type { ChatAgUiTurn } from './chat-ag-ui-turn.ts';
 import { chatAgentPluginTurn } from './chat-agent-plugins.ts';
 import type { AutoPluginTurn } from './plugins/auto-plugin-runs.ts';
 import { redactChatCredentials } from '../contracts/chat-credentials.ts';
 import type { CredentialRequests } from './composition/bridges/vault-chat.ts';
 import { credentialPrincipalId } from './composition/bridges/vault-chat.ts';
 
-type ChatStart = AgentSelection & { requestId: string; conversationId: string; messageId: string; prompt: string;
-  secretRedaction?: ChatMessage['secretRedaction']; attachmentRefs?: string[]; assistantContext?: z.infer<typeof assistantContext>;
-  activeOfficeId?: string; activeViewId?: string; workspace?: z.infer<typeof workspaceContext>; pageContext?: PageContextSnapshot };
-
 export interface ChatPorts {
+  report?: ChatFailureReporter;
   registry?: Pick<DesktopRegistry, 'invoke'>;
   ready: Promise<DesktopChat>;
   files?: ChatFiles;
@@ -55,49 +48,6 @@ export interface ChatPorts {
   historyReady?: Promise<unknown>;
   selection: ReturnType<typeof createAgentSelectionStore>;
   fastModelAvailable?: (model?: string) => boolean;
-}
-
-function readId({ value }: { value: unknown }): string {
-  if (typeof value !== 'string' || !/^[\w-]{1,80}$/u.test(value)) throw new Error('Invalid chat or message ID.');
-  return value;
-}
-
-function readPrompt({ value }: { value: unknown }): string {
-  const prompt = typeof value === 'string' ? value.trim() : '';
-  if (!prompt || prompt.length > MAX_CHAT_PROMPT_LENGTH) throw new Error('A chat message must contain 1 to 32,000 characters.');
-  return prompt;
-}
-
-function validatedAttachmentRefs({ values }: { values: unknown }) {
-  if (values === undefined) return undefined;
-  if (!Array.isArray(values) || values.length > maxChatFiles ||
-    values.some((value) => typeof value !== 'string' || !chatFileReference.test(value))) {
-    throw new Error('Invalid chat attachment references.');
-  }
-  return [...new Set<string>(values)];
-}
-
-function readStart({ input, selection }: { input: RunAgentInput; selection: ChatPorts['selection'] }): ChatStart {
-  const run = resolveAgUiRunInput({ body: input, maxHistoryMessages: 1, ids: { newId: randomUUID } });
-  const user = input.messages.at(-1);
-  if (!run || user?.role !== 'user') throw new Error('Send a user message.');
-  const props = (input.forwardedProps ?? {}) as Record<string, unknown>;
-  const selected = run.agentId === undefined ? selection.read() : readAgentSelection({ input: props });
-  if (!selected) throw new Error('Choose a supported agent and model.');
-  const activeViewId = z.uuid().optional().parse(props.activeViewId);
-  const redacted = redactChatCredentials({ text: readPrompt({ value: user.content }) });
-  const reported = z.object({ secretRedacted: z.literal(true), count: z.int().positive() }).safeParse(props.secretRedaction);
-  return {
-    activeOfficeId: z.uuid().optional().parse(props.activeOfficeId),
-    assistantContext: assistantContext.safeParse(props.assistantContext).data,
-    workspace: workspaceContext.safeParse(props.workspace).data,
-    pageContext: pageContextSnapshot.safeParse(props.pageContext).data,
-    ...(activeViewId === undefined ? {} : { activeViewId }),
-    requestId: readId({ value: input.runId }), conversationId: readId({ value: input.threadId }),
-    messageId: readId({ value: user.id }), prompt: redactSecrets({ input: redacted.text }),
-    secretRedaction: redacted.secretRedacted ? { secretRedacted: true, count: redacted.count } : reported.data,
-    ...selected, attachmentRefs: validatedAttachmentRefs({ values: props.attachmentRefs }),
-  };
 }
 
 function promptWithHistory({ prompt, history }: { prompt: string; history: Awaited<ReturnType<ChatPorts['conversations']['loadMessages']>> }) {
@@ -273,7 +223,7 @@ async function launchChatTurn(attempt: ChatAttempt, reportCommand: (id: string) 
     const { runId } = await chat.host.startTurn({ prompt: turnPrompt(input, prepared, resumeSessionId), agentId },
       chatTurnOptions({ ...attempt, ...prepared, reportCommand }));
     try { ports.runs?.bind({ pendingId, runId }); }
-    catch (error) { logChatWriteError(error); }
+    catch (error) { logChatWriteError(ports)(error); }
     return { ...draft, runId, pendingId };
   } catch (error) {
     const message = agentId === 'antigravity' && error instanceof Error ? redactSecrets({ input: error.message })
@@ -292,18 +242,18 @@ function canRetryResume({ resumeSessionId, sessionId, reply, forced, signal, act
     && !forced && !signal.aborted && !activity && !reply.content);
 }
 
-function settleForcedRun({ chat, runId, reply }: { chat: DesktopChat; runId: string; reply: Reply }) {
+function settleForcedRun({ chat, runId, reply, ports }: { chat: DesktopChat; runId: string; reply: Reply; ports: ChatPorts }) {
   const status = reply.status === 'canceled' ? 'cancelled' : reply.status;
   void chat.host.lifecycle.cancel({ runId, reason: 'DIFM settled the reply.' })
-    .then(() => chat.finishRun({ runId, status, code: null, signal: null, resumable: false })).catch(logChatWriteError);
+    .then(() => chat.finishRun({ runId, status, code: null, signal: null, resumable: false })).catch(logChatWriteError(ports));
 }
 
-async function showRequestedCredential({ requests, reply, turn, signal }: {
-  requests?: CredentialRequests; reply: Reply; turn: ChatAgUiTurn; signal: AbortSignal;
+async function showRequestedCredential({ requests, reply, turn, signal, report }: {
+  requests?: CredentialRequests; reply: Reply; turn: ChatAgUiTurn; signal: AbortSignal; report?: ChatFailureReporter;
 }) {
   const input = reply.credentialRequest;
   if (!requests || input === undefined) return;
-  await appendCredentialCards({ requests, reply, turn, signal, destinations: async () => [await requests.resolveInput(JSON.parse(input))] });
+  await appendCredentialCards({ requests, reply, turn, signal, report, destinations: async () => [await requests.resolveInput(JSON.parse(input))] });
 }
 
 async function streamChat({ chat, turn, ports, signal, agentPlugins, resumeSessionId }: ChatAttempt, link: RunLink, commandStarted: () => boolean) {
@@ -313,7 +263,7 @@ async function streamChat({ chat, turn, ports, signal, agentPlugins, resumeSessi
   let resolve!: (outcome: AttemptOutcome) => void;
   let reject!: (error: unknown) => void;
   const outcome = new Promise<AttemptOutcome>((done, fail) => { resolve = done; reject = fail; });
-  void outcome.catch(() => {});
+  void outcome.catch(logChatWriteError(ports, 'chat.stream'));
   const requests = turn.owner === 'app' ? ports.credentialRequests : undefined;
   await streamChatRun({ lifecycle: chat.host.lifecycle, runId, agentId, stopSignal: signal,
     allowCredentialDirective: Boolean(requests && !usesScopedChatMcp({ id: agentId })),
@@ -331,22 +281,22 @@ async function streamChat({ chat, turn, ports, signal, agentPlugins, resumeSessi
           resolve({ retry: true });
           return;
         }
-        await showRequestedCredential({ requests, reply, turn, signal });
+        await showRequestedCredential({ requests, reply, turn, signal, report: ports.report });
         await saveReply({ ...ports, link, sessionId: forced ? undefined : sessionId,
           reply: { ...reply, events: [...agentPlugins?.usageEvents() ?? [], ...reply.events] } });
         const notice = reply.events.find((entry) => entry.kind === 'status');
         resolve({ status: reply.status, ...(notice ? { message: notice.label } : {}) });
       } catch (error) { reject(error); }
       finally {
-        if (forced) settleForcedRun({ chat, runId, reply });
+        if (forced) settleForcedRun({ chat, runId, reply, ports });
       }
     },
   });
   return outcome;
 }
 
-function logChatWriteError(error: unknown) {
-  console.error('[difm] Could not save the assistant reply', redactError(error));
+function logChatWriteError(ports: ChatPorts, operation = 'chat.persist') {
+  return (error: unknown) => { ports.report?.({ operation, error }); };
 }
 
 function assertChatEngine(chat: DesktopChat, { agentId, model }: AgentSelection) {
@@ -370,14 +320,14 @@ async function runChatAttempt(attempt: ChatAttempt, receivedAt?: number): Promis
   const { runId } = link;
   turn.daemonRunId = runId;
   const cancel = () => chat.host.lifecycle.cancel({ runId, reason: 'Stopped by the user.' });
-  const abort = () => { void cancel().catch(logChatWriteError); };
+  const abort = () => { void cancel().catch(logChatWriteError(ports)); };
   signal.addEventListener('abort', abort, { once: true });
   if (signal.aborted) abort();
   try {
     return await streamChat(attempt, link, () => commandStarted);
   } catch (error) {
-    void cancel().catch(logChatWriteError);
-    await saveReply({ ...ports, link, reply: interruptedReply('Could not complete the assistant reply. You can retry your message.') }).catch(logChatWriteError);
+    void cancel().catch(logChatWriteError(ports));
+    await saveReply({ ...ports, link, reply: interruptedReply('Could not complete the assistant reply. You can retry your message.') }).catch(logChatWriteError(ports));
     throw error;
   } finally {
     signal.removeEventListener('abort', abort);
@@ -417,7 +367,7 @@ async function executeChat({ ports, input, turn, signal, ask }: { ports: ChatPor
     return fresh;
   } finally {
     forgetPlugins();
-    await prepared?.prepared?.dispose().catch(logChatWriteError);
+    await prepared?.prepared?.dispose().catch(logChatWriteError(ports));
   }
 }
 
@@ -435,15 +385,15 @@ async function executeCredentialTurn({ ports, input, turn, signal }: {
   const reply: Reply = { content: input.secretRedaction
     ? 'I removed a credential from your message. Enter the value in the secure card to save it.' : '', events: [], status: 'succeeded' };
   if (reply.content) turn.project({ kind: 'text', text: reply.content });
-  try { await appendCredentialCards({ requests, reply, turn, signal, destinations: async () => destinations }); }
-  finally { await prepared?.dispose().catch(logChatWriteError); }
+  try { await appendCredentialCards({ requests, reply, turn, signal, report: ports.report, destinations: async () => destinations }); }
+  finally { await prepared?.dispose().catch(logChatWriteError(ports)); }
   await saveReply({ conversations: ports.conversations, link: { runId: turn.runId, conversationId, messageId: turn.messageId!, agentId }, reply });
   return { status: reply.status };
 }
 
-async function appendCredentialCards({ requests, reply, turn, signal, destinations }: {
+async function appendCredentialCards({ requests, reply, turn, signal, destinations, report }: {
   requests: CredentialRequests; reply: Reply; turn: ChatAgUiTurn; signal: AbortSignal;
-  destinations: () => ReturnType<CredentialRequests['resolve']>;
+  destinations: () => ReturnType<CredentialRequests['resolve']>; report?: ChatFailureReporter;
 }) {
   const say = (message: string) => {
     const text = reply.content ? '\n\n' + message : message;
@@ -463,119 +413,20 @@ async function appendCredentialCards({ requests, reply, turn, signal, destinatio
       });
       if (result.status === 'closed' || result.status === 'failed') break;
     }
-  } catch {
+  } catch (error) {
+    report?.({ operation: 'chat.credentialCard', error });
     reply.status = 'failed';
     say('Could not open the credential card. Check the credential target and try again.');
   }
   if (signal.aborted) reply.status = 'canceled';
 }
 
-type ActiveRun = { turn: ChatAgUiTurn; cancel: AbortController };
-type Address = { runId: string; owner: string };
-
-export class ChatAgUi {
-  readonly #ports: ChatPorts;
-  readonly #approvals: ChatAgUiApprovals;
-  readonly #cards: ChatApprovalCards;
-  readonly #stopped = new Set<string>();
-  #active?: ActiveRun;
-  #last?: ChatAgUiTurn;
-
-  constructor({ ports, approvals, cards = createChatApprovalCards() }: { ports: ChatPorts; approvals: ChatAgUiApprovals; cards?: ChatApprovalCards }) {
-    this.#ports = ports;
-    this.#approvals = approvals;
-    this.#cards = cards;
-  }
-
-  #find({ runId, owner }: Address) {
-    return [this.#active?.turn, this.#last].find((turn) => turn?.runId === runId && turn.owner === owner);
-  }
-
-  #start({ input, owner }: { input: RunAgentInput; owner: string }) {
-    if (this.#active) throw new Error('The assistant is still finishing the previous reply.');
-    if (this.#stopped.delete(owner + ':' + input.runId)) throw new Error('Stopped by the user.');
-    const ports = this.#ports;
-    const launch = readStart({ input, selection: ports.selection });
-    const turn = new ChatAgUiTurn({ runId: launch.requestId, threadId: launch.conversationId, owner });
-    const scopedLaunch = owner === 'external'
-      ? { ...launch, conversationId: 'ag-ui-' + createHash('sha256').update(launch.conversationId).digest('hex'), activeViewId: undefined, activeOfficeId: undefined, assistantContext: undefined, workspace: undefined, pageContext: undefined }
-      : launch;
-    turn.messageId = `reply-${launch.messageId}`;
-    const cancel = new AbortController();
-    this.#active = { turn, cancel };
-    ports.runs?.protect?.({ requestId: launch.requestId, id: scopedLaunch.conversationId });
-    turn.settled = executeChat({ ports, input: scopedLaunch, turn, signal: cancel.signal, ask: owner === 'app' ? (proposal) => this.#ask({ turn, proposal }) : undefined }).catch((error: unknown) => ({
-      status: cancel.signal.aborted ? 'canceled' as const : 'failed' as const,
-      ...(error instanceof Error ? { message: redactSecrets({ input: error.message }) } : {}),
-    })).then((result) => {
-      ports.runs?.unprotect?.({ requestId: launch.requestId });
-      this.#last = turn;
-      this.#active = undefined;
-      turn.finish(result);
-    });
-    return turn;
-  }
-
-  open({ raw, owner, sink }: { raw: unknown; owner: string; sink: (event: AGUIEvent) => void }) {
-    const parsed = RunAgentInputSchema.parse(raw) as RunAgentInput;
-    if (parsed.resume?.length) return this.#approvals.resume({ input: parsed, owner }).follow({ sink, replay: false });
-    if (parsed.parentRunId) {
-      const found = this.#find({ runId: parsed.parentRunId, owner });
-      if (!found || found.threadId !== parsed.threadId) throw new Error('This reply is no longer available.');
-      return found.follow({ sink, replay: true });
-    }
-    const turn = this.#find({ runId: parsed.runId, owner }) ?? this.#start({ input: parsed, owner });
-    if (turn.threadId !== parsed.threadId) throw new Error('The run belongs to another conversation.');
-    return turn.follow({ sink, replay: true });
-  }
-
-  liveDocument(raw: unknown) {
-    const input = liveDocumentCall.parse(raw);
-    const turn = this.#active?.turn;
-    if (turn?.owner === 'app') return turn.liveDocument.handle(input);
-  }
-
-  async stop({ runId, owner }: Address) {
-    const turn = this.#find({ runId, owner });
-    const active = this.#active;
-    if (active && active.turn === turn) {
-      active.cancel.abort();
-      return active.turn.settled;
-    }
-    if (!turn) {
-      if (this.#stopped.size >= 32) this.#stopped.delete(this.#stopped.values().next().value!);
-      this.#stopped.add(owner + ':' + runId);
-    }
-  }
-
-  async load({ conversationId }: { conversationId: string }): Promise<ChatMessage[]> {
-    const turn = this.#active?.turn;
-    const messages = redactUserHistory({ history: await this.#ports.conversations.loadMessages({ conversationId }) }, { redactUserText: redactChatCredentials });
-    if (turn?.owner === 'app' && turn.threadId === conversationId && turn.messageId &&
-      !messages.some(({ id }) => id === turn.messageId)) {
-      messages.push({ id: turn.messageId, role: 'assistant', content: '', runId: turn.runId, runStatus: 'running' });
-    }
-    return messages;
-  }
-
-  #ask({ turn, proposal }: { turn: ChatAgUiTurn; proposal: ApprovalProposal }) {
-    const active = this.#active;
-    if (active?.turn !== turn || active.cancel.signal.aborted) return Promise.resolve(false);
-    const signal = AbortSignal.any([proposal.signal, active.cancel.signal]);
-    return this.#cards.ask({ turn, proposal: { ...proposal, signal }, record: (cardId, resource) => {
-      this.#ports.runs?.recordApproval({ conversationId: turn.threadId, messageId: turn.messageId!, cardId, resource });
+export class ChatAgUi extends ChatSession<SlideDeck, DeckExportFormat> {
+  constructor({ ports, approvals, cards }: { ports: ChatPorts; approvals: ChatAgUiApprovals; cards?: ChatApprovalCards }) {
+    super({ approvals, cards, ports: {
+      history: ports.conversations, selection: ports.selection, runs: ports.runs, report: ports.report,
+      execute: (request) => executeChat({ ...request, ports }),
     } });
-  }
-
-  pendingApproval() { return this.#cards.pending(); }
-  pendingApprovalSummary() { return this.#cards.pendingSummary(); }
-  answerApproval(input: Parameters<ChatApprovalCards['answer']>[0]) { return this.#cards.answer(input); }
-
-  approve({ daemonRunId, proposal, ...request }: ChatApproval & { daemonRunId?: string; proposal?: ApprovalProposal }) {
-    const turn = this.#active?.turn;
-    if (!daemonRunId || turn?.daemonRunId !== daemonRunId) return;
-    if (turn.owner === 'app') return proposal ? this.#ask({ turn, proposal }) : Promise.resolve(false);
-    return this.#approvals.request({ ...request, turn });
   }
 }
 

@@ -10,13 +10,13 @@ import { startDesktopLibrary } from '../bridges/library-resources.ts';
 import type { ServicePorts } from '../ports.ts';
 import type { openChatHistory } from './chat.ts';
 
-export function wireRecording({ ipcMain, publishChange, registry, commands, assertSender, library, notes, chats, trash }:
-  Pick<ServicePorts, 'ipcMain' | 'publishChange'> & {
+export function wireRecording({ ipcMain, publishChange, diagnostics, registry, commands, assertSender, library, notes, chats, trash }:
+  Pick<ServicePorts, 'ipcMain' | 'publishChange' | 'diagnostics'> & {
     registry: DesktopRegistry; commands: DesktopCommands; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
     library: Awaited<ReturnType<typeof startDesktopLibrary>>; notes: ReturnType<typeof wireDesktopNotes>;
     chats: ReturnType<typeof openChatHistory>['chats']; trash: TrashService;
   }) {
-  const references = createChatReferences({ registry, db: chats.db, library: library.library, notes: notes.notes });
+  const references = createChatReferences({ registry, db: chats.db, library: library.library, notes: notes.notes, report: diagnostics?.record });
   const recording = wireMeetingRecording({ ipcMain, registry, assertSender,
     userCall: (libraryChatId) => libraryChatId ? { ...userCall(), chatScope: { externalWritesAllowed: false, libraryChatId } } : userCall(),
     changed: () => publishChange({ channel: recordingChannels.changed }),

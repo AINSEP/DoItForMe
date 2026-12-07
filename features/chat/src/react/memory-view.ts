@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { MemoryPage, MemoryPageInput } from '@difm/memory/model';
-import type { MemoryBridge, MemoryMutation } from '../../../contracts/memory.ts';
+import type { MemoryBridge, MemoryMutation } from '@difm/contracts';
 
 function failureMessage({ error }: { error: unknown }) {
   if (!(error instanceof Error)) return 'The memory operation could not finish.';
@@ -26,7 +26,7 @@ function useMemoryList({ bridge }: { bridge: MemoryBridge }) {
   return { filter, setFilter, data: current?.data, readError: current?.error };
 }
 
-export function useMemoryView({ bridge }: { bridge: MemoryBridge }) {
+export function useMemoryView({ bridge, runMutation }: { bridge: MemoryBridge; runMutation: (input: MemoryMutation) => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const list = useMemoryList({ bridge });
@@ -34,7 +34,7 @@ export function useMemoryView({ bridge }: { bridge: MemoryBridge }) {
     setBusy(true);
     setError('');
     try {
-      await bridge.mutate(input);
+      await runMutation(input);
       return true;
     } catch (error) {
       setError(failureMessage({ error }));

@@ -19,7 +19,8 @@ const title = viewLabel.optional();
 export const viewAction = z.strictObject({ command: z.enum(['view.setParams', 'link.open', 'record.create', 'effect.simulate']), args: jsonRecord });
 export const viewCell = z.union([shortText, z.number(), z.boolean(), z.null()]);
 export const maxViewTableRows = 500;
-export const chartStyle = z.enum(['line', 'bar', 'area', 'pie', 'donut']);
+import { chartStyle } from '@difm/contracts';
+export { chartStyle };
 export const viewChart = z.strictObject({
   style: chartStyle, title, series: title, comparisonSeries: title,
   unit: z.string().max(12).optional(),

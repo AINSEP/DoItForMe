@@ -21,6 +21,7 @@ import type { PdfBridge } from '../contracts/pdf.ts';
 import type { NotesBridge } from '../contracts/notes.ts';
 import { renderNoteWorkspace } from './pages/notes/workspace-routes.tsx';
 import type { MemoryBridge } from '../contracts/memory.ts';
+import { MemoryPage } from './composition/chat.tsx';
 import { MEMORY_PANEL_ID } from './pages/memory/panel.ts';
 import type { SheetsBridge } from '../contracts/sheets.ts';
 import { legacyOfficeRoute } from '@difm/contracts';
@@ -403,7 +404,6 @@ const pages = { activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlug
 
 const CalendarPage = lazy(loadCalendarPage);
 const SchedulesPage = lazy(() => import('../features/schedules/renderer/index.ts'));
-const MemoryPage = lazy(() => import('./pages/memory/MemoryPage.tsx'));
 
 const LibraryPage = lazy(() => import('./pages/library/LibraryPage.tsx'));
 const PdfsPage = lazy(() => import('./pages/pdfs/PdfsPage.tsx'));

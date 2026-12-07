@@ -10,7 +10,7 @@ import { inspectViewInput, workspaceTimeZone, type ViewInspection } from '../fea
 import { catalogSearch, contributionId, templateSelection, uiVersion, type CatalogMatch,
   type PluginPageEntry, type TemplateReview, type WidgetEntry, type WidgetMount } from './plugin-ui.ts';
 
-export const editableViewComponentId = 'difm.editable-view';
+export { editableViewComponentId } from '@difm/contracts';
 const args = jsonRecord.optional();
 export const viewSource = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('literal'), value: z.json() }),

@@ -1,3 +1,5 @@
+import { wirePhoneRuns } from '../bridges/phone-chat.ts';
+import { phoneArtifactCommand } from '@difm/chat/tools';
 import { vaultStatusUse } from '../bridges/vault-ports.ts';
 import { bindMessageTools } from '../../messaging-tools.ts';
 import type { DesktopRunScope } from '../../desktop-agent-turn-policy.ts';
@@ -8,21 +10,12 @@ import { notificationsChangedChannel } from '../../../contracts/notifications.ts
 import { audioChannels } from '../../../contracts/audio.ts';
 import { wireAudio } from '../../audio.ts';
 import { startDesktopMessaging } from '../../messaging-wiring.ts';
-import { phoneRunsChanged } from '../../../contracts/phone-runs.ts';
-import { bindPhoneArtifacts } from '../../phone-artifacts.ts';
-import { createPhoneRunStore } from '../../phone-run-store.ts';
 import { bindIncomingChat } from '../../messaging-chat.ts';
-import { bindPhoneChat, phoneResultLink } from '../../phone-chat.ts';
 import { createDesktopNotifications, registerNotificationIpc } from '../../notifications-wiring.ts';
-import { registerPhoneRunIpc } from '../../../features/tasks-run/main/index.ts';
 import { PLUGIN_CHANNELS } from '../../../contracts/plugins.ts';
 import { nativeText } from '../../localized-dialog.ts';
 import { createAppValues } from '../../app-values.ts';
 import { openDesktopDatabase } from '../../desktop-database.ts';
-import { createChatDatabase } from '../../chat-database.ts';
-import { type DesktopChat } from '../../desktop-chat-main.ts';
-import { createAgentSelectionStore } from '../../desktop-agent-selection.ts';
-import { startDesktopLibrary } from '../bridges/library-resources.ts';
 import { scheduleChangedChannel } from '../../../contracts/schedules.ts';
 import type { ServicePorts } from '../ports.ts';
 import type { openChatHistory } from './chat.ts';
@@ -41,22 +34,10 @@ export function wireDesktopNotifications({ db, messaging, assertSender, registry
   return notifications;
 }
 
-function wirePhoneRuns({ ports, db, library, history, selection, chat, assertSender, registry, navigate }: {
-  ports: ServicePorts; db: ReturnType<typeof createChatDatabase>['db']; library: Awaited<ReturnType<typeof startDesktopLibrary>>;
-  history: ReturnType<typeof openChatHistory>['historyReady']; selection: ReturnType<typeof createAgentSelectionStore>;
-  chat: () => Promise<DesktopChat>; assertSender: (input: { event: IpcMainInvokeEvent }) => void; registry: DesktopRegistry; navigate: (href: string) => void;
-}) {
-  const store = createPhoneRunStore({ db, changed: () => ports.publishChange({ channel: phoneRunsChanged }) });
-  const phoneArtifacts = bindPhoneArtifacts({ ...library, store });
-  const link = phoneResultLink({ configured: ports.env['DIFM_PHONE_RESULT_URL'], browser: ports.browserUrl });
-  const phone = bindPhoneChat({ store, selection, chat, history, artifacts: phoneArtifacts, link });
-  registerPhoneRunIpc({ registry, ipcMain: ports.ipcMain, assertSender, store, incoming: phone, navigate });
-  return { phone, phoneArtifacts };
-}
-
 export function wireChannelRuns({ ports, integrations, values, conversations, ...phonePorts }: Parameters<typeof wirePhoneRuns>[0] & {
   integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>; values: ReturnType<typeof createAppValues>;
   conversations: ReturnType<typeof openChatHistory>['conversations'];
+  chat: Parameters<typeof bindIncomingChat>[0]['chat'];
 }) {
   const { userData, ipcMain, publishChange } = ports;
   const { db, tasks, packages, mcp, secrets, pluginRefs } = integrations;
@@ -72,7 +53,7 @@ export function wireChannelRuns({ ports, integrations, values, conversations, ..
 }
 
 export function messagingCommands(ports: Parameters<typeof bindMessageTools>[0] & {
-  phoneArtifacts: ReturnType<typeof bindPhoneArtifacts>; scopeOf: (input: { runId: string }) => DesktopRunScope | null;
+  phoneArtifacts: ReturnType<typeof wirePhoneRuns>['phoneArtifacts']; scopeOf: (input: { runId: string }) => DesktopRunScope | null;
 }) {
-  return [ports.phoneArtifacts.commandForRun((runId) => ports.scopeOf({ runId })?.phone), ...bindMessageTools(ports)];
+  return [phoneArtifactCommand({ save: ports.phoneArtifacts.save, runFor: (runId) => ports.scopeOf({ runId })?.phone }), ...bindMessageTools(ports)];
 }

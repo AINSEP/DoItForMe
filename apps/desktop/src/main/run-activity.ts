@@ -1,3 +1,4 @@
+import { isStepPayload } from '@difm/chat';
 import { createHash } from 'node:crypto';
 import type { EventLog, RunAgentPayload, RunStartPayload } from '@jini-ai/protocol';
 import { redactData, redactSecrets } from '../contracts/redaction.ts';
@@ -55,7 +56,6 @@ type LiveRun = {
   agent: string; text: string; sawText: boolean; overflow: boolean; step: boolean; pending: Map<string, number>; tools: Map<string, string>;
 };
 const maxReplyChars = 1_000_000;
-const stepPayloads = new Set<RunAgentPayload['type']>(['tool_use', 'a2ui', 'mcp-ui']);
 // Codex exec reports every agent_message whole, so each text_delta is its own message.
 const wholeMessageAgents = new Set(['codex']);
 
@@ -85,10 +85,6 @@ function bufferText(run: LiveRun | undefined, delta: string) {
   run.text = run.overflow ? '' : run.text + text;
 }
 
-/** A tool call or card ends the text before it: that text is a whole message, never a sentence fragment. */
-export function isStepPayload(data: RunAgentPayload) {
-  return stepPayloads.has(data.type);
-}
 
 function markStep(run: LiveRun | undefined, data: RunAgentPayload) {
   if (run && isStepPayload(data)) run.step = true;
@@ -128,10 +124,6 @@ function scrubAgent(data: RunAgentPayload, run: LiveRun | undefined): RunAgentPa
   return redactData(data);
 }
 
-export function terminalReplyText(payload: unknown): string {
-  const text = (payload as { difmReply?: unknown } | undefined)?.difmReply;
-  return typeof text === 'string' ? text : '';
-}
 
 function observeAgent({ payload, run, runId, activity, observeResult }: {
   payload: RunAgentPayload; run?: LiveRun; runId: string; activity: ToolActivity; observeResult: CommandActivity['observeResult'];

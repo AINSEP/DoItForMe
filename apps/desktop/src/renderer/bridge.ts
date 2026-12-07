@@ -1,6 +1,7 @@
 /** @file Typed access to the preload bridge. Missing (e.g. opened in a plain browser) is not an error. */
 import { BRIDGE_GLOBAL, type DifmBridge } from '../contracts/bridge.ts';
 
+import { viewRevisionChanged } from '@difm/contracts';
 import type { LibraryBridge } from '../contracts/library.ts';
 import type { NotesBridge } from '../contracts/notes.ts';
 import { createCommandPort } from '../features/command-gate/renderer/index.ts';
@@ -57,3 +58,20 @@ export function vaultLoginActions(bridge: NonNullable<DifmBridge['logins']>) {
     },
   };
 }
+
+/** Renderer adapter for Chat's non-command event and stream channels. */
+export function bindChatDelivery(bridge: DifmBridge['chat']) {
+  return {
+    ipc: bridge.agUiIpc && {
+      open: bridge.agUiIpc.start,
+      close: bridge.agUiIpc.detach,
+      listen: bridge.agUiIpc.onEvent,
+    },
+    readHttp: bridge.agUiHttp,
+    cancel: bridge.stop,
+    viewChanged: (revision: unknown) => window.dispatchEvent(new CustomEvent(viewRevisionChanged, { detail: revision })),
+  };
+}
+
+/** Memory's checked mutation channel projects onto the Memory command catalog in both hosts. */
+export const bindMemoryMutation = (bridge: NonNullable<DifmBridge['memory']>) => (input: import('@difm/contracts').MemoryMutation) => bridge.mutate(input);

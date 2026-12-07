@@ -15,6 +15,9 @@
     },
     {
       "path": "./features/notes-office/tsconfig.build.json"
+    },
+    {
+      "path": "./features/chat/tsconfig.build.json"
     }
   ]
 }

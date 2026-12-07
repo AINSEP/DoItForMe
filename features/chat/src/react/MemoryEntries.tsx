@@ -1,18 +1,16 @@
-import { useFormats } from '../../i18n/index.ts';
-import { useT } from '@jini-ai/ui';
+import type { MemoryUi } from './memory-ui.js';
 import { useState } from 'react';
 import { memoryPageSize, type MemoryEntry } from '@difm/memory/model';
-import type { MemoryMutation } from '../../../contracts/memory.ts';
-import { EmptyState } from '../../shared/PageLayout.tsx';
-import { kindLabels, type MemoryChats } from './MemoryEditor.tsx';
-import type { MemoryView } from './memory-view.ts';
+import type { MemoryMutation } from '@difm/contracts';
+import { kindLabels, type MemoryChats } from './MemoryEditor.js';
+import type { MemoryView } from './memory-view.js';
 
 const timestamp = { dateStyle: 'medium', timeStyle: 'short' } as const;
 
-type EntryActions = { entry: MemoryEntry; busy: boolean; onEdit: (input: { entry: MemoryEntry }) => void; onMutate: (input: MemoryMutation) => void };
+type EntryActions = { ui: MemoryUi; entry: MemoryEntry; busy: boolean; onEdit: (input: { entry: MemoryEntry }) => void; onMutate: (input: MemoryMutation) => void };
 
-function MemoryActions({ entry, busy, onEdit, onMutate }: EntryActions) {
-  const t = useT();
+function MemoryActions({ ui, entry, busy, onEdit, onMutate }: EntryActions) {
+  const t = ui.useT();
   const { id } = entry;
   const [confirming, setConfirming] = useState(false);
   if (entry.state === 'candidate') return <div className="difm-memory-actions">
@@ -36,8 +34,8 @@ function MemoryActions({ entry, busy, onEdit, onMutate }: EntryActions) {
   </div>;
 }
 
-function MemoryItem({ entry, chats, ...actions }: EntryActions & { chats: MemoryChats }) {
-  const { t, date } = useFormats();
+function MemoryItem({ entry, chats, ui, ...actions }: EntryActions & { chats: MemoryChats }) {
+  const { t, date } = ui.useFormats();
   const created = date(entry.createdAt, timestamp);
   const chat = chats.find(({ id }) => id === entry.conversationId);
   const scope = entry.conversationId ? chat ? chat.title ?? t('Untitled chat') : t('Unavailable chat') : t('All runs');
@@ -46,12 +44,13 @@ function MemoryItem({ entry, chats, ...actions }: EntryActions & { chats: Memory
     <p className="difm-memory-meta">{t('Scope ·')} {scope}</p>
     <p className="difm-memory-text">{entry.text}</p>
     <p className="difm-memory-meta">{t('Created {date}', { date: created })}{entry.usedAt !== null && <> · {t('Last used {date}', { date: date(entry.usedAt, timestamp) })}</>}</p>
-    <MemoryActions entry={entry} {...actions} />
+    <MemoryActions ui={ui} entry={entry} {...actions} />
   </li>;
 }
 
-export function MemoryEntries({ view, onEdit, chats }: { view: MemoryView; onEdit: EntryActions['onEdit']; chats: MemoryChats }) {
-  const t = useT();
+export function MemoryEntries({ view, onEdit, chats, ui }: { ui: MemoryUi; view: MemoryView; onEdit: EntryActions['onEdit']; chats: MemoryChats }) {
+  const t = ui.useT();
+  const { EmptyState } = ui;
   if (view.readError) return <p role="alert">{t(view.readError)}</p>;
   if (!view.data) return <p role="status">{t('Loading memory…')}</p>;
   const { entries, nextOffset } = view.data;
@@ -60,7 +59,7 @@ export function MemoryEntries({ view, onEdit, chats }: { view: MemoryView; onEdi
   const page = ({ offset }: { offset: number }) => setFilter({ ...filter, offset });
   return <>
     {entries.length ? <ul className="difm-card-list">
-      {entries.map((entry) => <MemoryItem key={entry.id} entry={entry} chats={chats} busy={view.busy}
+      {entries.map((entry) => <MemoryItem ui={ui} key={entry.id} entry={entry} chats={chats} busy={view.busy}
         onEdit={onEdit} onMutate={(input) => { void view.mutate({ input }); }} />)}
     </ul> : <div className="difm-card"><EmptyState title={filter.query ? t('No matching entries') :
       filter.state === 'candidate' ? t('No candidates to review') : t('No saved memory here')} /></div>}

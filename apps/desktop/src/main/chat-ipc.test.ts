@@ -12,7 +12,8 @@ import { CHAT_CHANNELS } from '../contracts/bridge.ts';
 import { CommandRegistry } from '@difm/commands';
 import { randomUUID } from 'node:crypto';
 import type { IpcMain, WebContents } from 'electron';
-import { registerAgentPickerCommands } from '../features/tasks-run/main/index.ts';
+import { registerAgentPickerCommands } from '@difm/chat/tools';
+import { supportsTaskRuns } from '../features/tasks-run/main/index.ts';
 import { ChatAgUi } from './chat-ipc.ts';
 import { registerChatCommands, registerChatFileCommands } from './chat/tools.ts';
 import { readAgentSelection } from './desktop-agent-selection.ts';
@@ -84,7 +85,7 @@ function mountFixture({ ports, agUi, handlers, sender, url, listAgents }: {
   registerChatFileCommands(registry, { upload: async () => [], resolve: async () => [], references: () => [], openPublicLink: async () => {} });
   registry.register({ info: { id: 'chat.saveReferences', description: 'fixture', risk: 'local-reversible', inputSchema: {}, outputSchema: {}, undoable: false },
     prepare: () => ({ risk: 'local-reversible', revision: () => '', apply: async () => ({ output: [] }) }) });
-  registerAgentPickerCommands({ registry, ...ports.selection, listAgents, validate: (input) => readAgentSelection({ input }),
+  registerAgentPickerCommands({ registry, supportsTaskRuns, ...ports.selection, listAgents, validate: (input) => readAgentSelection({ input }),
     fastModelAvailable: () => false, changed: () => {} });
   const ipcMain = dispatchIpc({ ipcMain: { handle: (channel, handler) => { handlers.set(channel, handler as unknown as Handler); } } satisfies Pick<IpcMain, 'handle'>,
     dispatch: async (_operation, work) => work() });
