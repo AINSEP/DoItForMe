@@ -67,7 +67,8 @@ function validate({ file, c }) {
     if (step.engine && !['claude', 'codex', 'other'].includes(step.engine)) throw new Error(`${where}: invalid engine switch.`);
     if ((step.ainsepActions || step.browserApprovals || step.ainsepConnect) && c.suite !== 'ainsep') throw new Error(`${where}: AINSEP controls require the ainsep suite.`);
     for (const approval of step.browserApprovals ?? []) {
-      if (!['confirm', 'cancel'].includes(approval.decision) || !approval.route?.startsWith('/') ||
+      const target = approval.kind === 'fakeCalendar' ? c.calendarFixture || c.demo : !approval.kind && approval.route?.startsWith('/');
+      if (!['confirm', 'cancel'].includes(approval.decision) || !target ||
         !approval.includes?.length || !approval.includes.every((text) => typeof text === 'string' && text.trim())) {
         throw new Error(`${where}: every browser approval needs a decision, exact route and matching action details.`);
       }

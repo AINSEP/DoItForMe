@@ -104,14 +104,14 @@ async function withGuidance(result: unknown, guidance: () => Promise<string>) {
 
 type Suggest = (query: string, permitted: (id: string) => boolean) => string[];
 
-function session({ scopeOf, registry, suggest, context, options, guidance }: {
+function session({ scopeOf, registry, suggest, context, options, guidance, allowCommand }: {
   scopeOf: Scope; registry: DesktopRegistry; suggest: Suggest;
-  context: ToolExecutionContext; options?: ToolExecutionOptions; guidance?: CommandGuidance;
+  context: ToolExecutionContext; options?: ToolExecutionOptions; guidance?: CommandGuidance; allowCommand?: (id: string) => boolean;
 }) {
   const scope = scopeOf({ runId: context.run.id });
   const permitted = (id: string) => {
     const info = registry.describe(id);
-    return Boolean(info && allowed(scopeOf({ runId: context.run.id }), id, info));
+    return Boolean(info && allowCommand?.(id) !== false && allowed(scopeOf({ runId: context.run.id }), id, info));
   };
   const caller: CommandCaller = {
     actor: 'agent', origin: 'ai-run', scope: scope?.libraryChatId ?? context.run.id, turn: context.run.id,
@@ -202,13 +202,14 @@ function commandCatalog({ registry, installedKeywords, keywords }: { registry: D
     ] }) });
 }
 
-export function buildCommandTools({ registry, scopeOf, installedKeywords, guidance, keywords }: {
-  registry: DesktopRegistry; scopeOf: Scope; installedKeywords: () => Record<string, string>[]; guidance?: CommandGuidance; keywords?: Record<string, string>;
+export function buildCommandTools({ registry, scopeOf, installedKeywords, guidance, keywords, allowCommand }: {
+  registry: DesktopRegistry; scopeOf: Scope; installedKeywords: () => Record<string, string>[]; guidance?: CommandGuidance;
+  keywords?: Record<string, string>; allowCommand?: (id: string) => boolean;
 }) {
   const catalog = commandCatalog({ registry, installedKeywords, keywords });
   const suggest: Suggest = (query, permitted) => catalog.search({ query: query.replace(/[._-]+/gu, ' ') }, { limit: 40 })
     .map(({ id }) => id).filter(permitted).slice(0, 3);
-  const access = (context: ToolExecutionContext, options?: ToolExecutionOptions) => session({ registry, scopeOf, suggest, context, options, guidance });
+  const access = (context: ToolExecutionContext, options?: ToolExecutionOptions) => session({ registry, scopeOf, suggest, context, options, guidance, allowCommand });
   const read = (data: z.infer<typeof operation>, context: ToolExecutionContext, options?: ToolExecutionOptions) => access(context, options).invoke(data, true);
   const summary = ({ id, description, risk, undoable }: CommandInfo) => ({ id, description, risk, undoable });
   return [

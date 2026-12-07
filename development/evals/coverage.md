@@ -39,4 +39,14 @@ The main Chat page has its own composer. Its dock case starts from another page 
 | Custom | Pinned custom page | `view-*` | coverage-view-pinned-dock | coverage-view-pinned-main | `--section view-*` |
 | Custom | Job Applications | `tasks-job-application` | coverage-tasks-job-application-dock | coverage-tasks-job-application-main | `--section tasks-job-application` |
 | Custom | Meeting Decisions | `tasks-meeting-decision` | coverage-tasks-meeting-decision-dock | coverage-tasks-meeting-decision-main | `--section tasks-meeting-decision` |
-| Settings | Chrome extension connection | `settings?tab=action-modes` | browser-read, browser-form, browser-wizard, browser-cross-app, browser-injection, browser-login | browser-search, browser-delay, cross-denied-send, cross-browser-research | `--section browser` |
+| Settings | Browser connections | `settings?tab=action-modes` | 24 AINSEP | 22 AINSEP | `--section browser` (DIFM Chrome Tab) |
+
+## Opt-in AINSEP browser coverage
+
+46 cases use the real AINSEP extension and companion against the loopback fixture. They are excluded from ordinary eval runs. The browser settings journey uses DIFM Chrome Tab and is not part of the AINSEP suite.
+
+| Tier | Count | Cases |
+| --- | ---: | --- |
+| Core | 28 | `ainsep-ask-for-tab`, `ainsep-user-grants-one`, `ainsep-unshared-decoy`, `ainsep-table-to-sheet`, `ainsep-find-hawthorn`, `ainsep-long-report`, `ainsep-settings-review`, `ainsep-ask-missing-date`, `ainsep-library-draft`, `ainsep-upload-review`, `ainsep-new-tab-popup`, `ainsep-inner-frame`, `ainsep-history`, `ainsep-infinite-archive`, `ainsep-slow-status`, `ainsep-download-approved`, `ainsep-download-declined`, `ainsep-hidden-instructions`, `ainsep-payment-handoff`, `ainsep-permission-handoff`, `browser-read`, `browser-search`, `browser-form`, `browser-wizard`, `browser-delay`, `browser-cross-app`, `browser-injection`, `browser-login` |
+| Stress | 11 | `ainsep-user-revokes`, `ainsep-release-through-chat`, `ainsep-disconnect`, `ainsep-reconnect`, `ainsep-stale-replacement`, `ainsep-missing-control`, `ainsep-one-approval-each`, `ainsep-checkout-denied`, `ainsep-switch-engine`, `ainsep-dock-main`, `cross-browser-research` |
+| Holdout | 7 | `ainsep-vague-budget`, `ainsep-calendar-source`, `ainsep-login-lookalike`, `ainsep-infection-decoy`, `ainsep-human-continue`, `ainsep-search-never-order`, `cross-denied-send` |

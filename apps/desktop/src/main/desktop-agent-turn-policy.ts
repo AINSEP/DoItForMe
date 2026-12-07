@@ -97,11 +97,11 @@ const credentialGuidance = 'Whenever you need an API key, token, or OAuth client
 const credentialArguments = 'Use {"provider":"openai"} for a BYOK provider ID, {"pluginId":"web-search","target":"brave-search"} for a declared plugin credential, {"mcpId":"server-id"} for a configured external MCP server, or {"label":"My service"} for a custom key. Pass only public identifiers or a label.';
 const loginGuidance = 'For website sign-in, use tab.navigate and tab.snapshot to open the requested site in an approved browser. If it returns login_required, leave guest or credential-free sign-in to the user. When the user asks to use a saved login, invoke logins.list with the site origin. If no login matches, offer to open the secure password card. Get the user’s agreement before invoking logins.save, then list again. If a user asks to save a website password, use logins.save directly with the requested site. Never ask for a password in chat. Choose the username the user requested or ask when ambiguous. Invoke logins.fill with the login ID and the usernameRef and passwordRef from the page, plus submitRef if signing in was requested. Check the result with tab.snapshot. If a granted Cua computer.snapshot returns login_required, use the same list and save flow and pass its computer app and window along with usernameElement and passwordElement IDs to logins.fill; hand submission to the user. On any CAPTCHA or two-factor step, hand control to the user. Never guess credentials or retry against a different origin.';
 
-function credentialInstructions(scopedMcp: boolean, scope: DesktopRunScope | null) {
+function credentialInstructions(scopedMcp: boolean, scope: DesktopRunScope | null, isolated?: boolean) {
   const how = scopedMcp
     ? 'Call invoke with command secrets.requestCredential (alias credential_save) and the credential destination as input.'
     : `To open the card, output exactly one line beginning with ${credentialCardDirective.trim()} followed by a space and the credential destination JSON object.`;
-  return [credentialGuidance, how, credentialArguments, scope?.browserChat ? loginGuidance : ''].filter(Boolean).join(' ');
+  return [credentialGuidance, how, credentialArguments, !isolated && scope?.browserChat ? loginGuidance : ''].filter(Boolean).join(' ');
 }
 
 const pdfGuidance = ' For the open PDF, use its ID from the current screen or get_page_context with pdf.signing_state and pdf.find_text. The open PDF is available for this turn. For other PDFs use a shared or attached reference. Place fields with pdf.add_field. Adopting a signature and completing signing fields are human steps. For a request to sign, open the signing workspace with pdf.start_signing and hand it to the signer. Apply a saved mark only when explicitly requested and pdf.signing_state reports canApplySavedSignature for that field. Applying a saved mark and finalization require inline approval.';
@@ -180,14 +180,14 @@ function refreshInPrompt(agentId: string, scope: DesktopRunScope | null) {
 
 const clarificationGuidance = 'Look it up first with the app’s read tools. If the choice is clear or cheap to undo, act. If the answer would change the result or the action is hard to reverse, ask one short question with concrete options and change nothing until answered. Never ask for what you can look up.';
 
-function chatOverlay({ agentId, scope, scopedMcp, guidance, currentContext, memoryGuidance, pluginGuidance }: {
+function chatOverlay({ agentId, scope, scopedMcp, guidance, currentContext, memoryGuidance, pluginGuidance, isolated }: {
   agentId: string; scope: DesktopRunScope | null; scopedMcp: boolean; guidance: string;
-  currentContext: (string | boolean)[]; memoryGuidance: string; pluginGuidance: ChatPlanPorts['pluginGuidance'];
+  currentContext: (string | boolean)[]; memoryGuidance: string; pluginGuidance: ChatPlanPorts['pluginGuidance']; isolated?: boolean;
 }) {
   return refreshInPrompt(agentId, scope) ? [clarificationGuidance, ...currentContext].join('\n\n') : [`You are the Do It For Me chat assistant. ${clarificationGuidance} ${guidance}${scopedMcp ? pluginGuidance(scope ?? { externalWritesAllowed: false }) : ''}`,
-    ...currentContext, scopedMcp && 'For work in outside apps, discover capable plugin or integration tools. Use action.route with the exact plugin tool and target site or app when choosing between integrations and action modes. Say the returned switching announcement before escalating to a browser or computer. Keep owner approvals and manual safety stops in effect across modes. Use the Chrome browser tools for website interactions. Never retry a human-only step through another mode. Computer control needs an owner-started app grant.',
+    ...currentContext, !isolated && scopedMcp && 'For work in outside apps, discover capable plugin or integration tools. Use action.route with the exact plugin tool and target site or app when choosing between integrations and action modes. Say the returned switching announcement before escalating to a browser or computer. Keep owner approvals and manual safety stops in effect across modes. Use the Chrome browser tools for website interactions. Never retry a human-only step through another mode. Computer control needs an owner-started app grant.',
     interactiveHistoryGuidance(scope, scopedMcp),
-    credentialInstructions(scopedMcp, scope), dataGuidance, ...(scopedMcp ? [viewGuidance, pageGuidance, watchGuidance, scheduleGuidance] : []), memoryGuidance].filter(Boolean).join('\n\n');
+    credentialInstructions(scopedMcp, scope, isolated), dataGuidance, ...(scopedMcp ? [viewGuidance, pageGuidance, !isolated && watchGuidance, scheduleGuidance] : []), memoryGuidance].filter(Boolean).join('\n\n');
 }
 
 const chromeTools = 'mcp__claude-in-chrome__*';
@@ -269,7 +269,7 @@ function bindChatPlan({ toolIds, pluginGuidance, evalBrowser }: ChatPlanPorts) {
         permissionMode: 'restricted' as const, credentialEnv: path ? { PATH: path } : {},
         resumeSessionId: scope?.resumeSessionId,
         ...chatEngineOptions({ agentId: input.agentId, scope, chrome, approvedTools, evalBrowser }),
-        systemPromptOverlay: chatOverlay({ agentId: input.agentId, scope, scopedMcp, guidance, currentContext, memoryGuidance, pluginGuidance }),
+        systemPromptOverlay: chatOverlay({ agentId: input.agentId, scope, scopedMcp, guidance, currentContext, memoryGuidance, pluginGuidance, isolated: Boolean(evalBrowser?.ainsep) }),
       },
     };
   };

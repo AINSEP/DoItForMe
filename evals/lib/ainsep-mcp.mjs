@@ -37,7 +37,7 @@ function metadata(name, args, value, origin) {
   if (Number.isInteger(value.tabId ?? args.tabId)) out.tabId = value.tabId ?? args.tabId;
   if (args.action) out.action = args.action;
   if (args.direction) out.direction = args.direction;
-  if (args.reason) out.reason = args.reason;
+  if (args.reason || name === 'browser_handoff' && args.action === 'request') out.reason = args.reason ?? 'manual';
   if (typeof value.status === 'string') out.status = value.status;
   if (typeof value.shared === 'boolean') out.shared = value.shared;
   if (name === 'browser_list_tabs' && Array.isArray(value.tabs)) {
@@ -85,7 +85,8 @@ export async function serveFixtureMcp({ upstream, origin, browser, sockets, uplo
     if (call) {
       calls.delete(response.id);
       const value = response.result?.structuredContent ?? {};
-      if ([value.url, ...(value.tabs ?? []).map(({ url }) => url)].some((url) => url && !fixtureURL(url, origin))) {
+      const urls = [value.url, ...(Array.isArray(value.tabs) ? value.tabs.map(({ url }) => url) : [])];
+      if (urls.some((url) => url && !fixtureURL(url, origin))) {
         record('fixture.policy', 'blocked');
         return deny(response.id, 'The tab is not on the disposable fixture origin.');
       }
@@ -95,7 +96,7 @@ export async function serveFixtureMcp({ upstream, origin, browser, sockets, uplo
       if (call.name === 'browser_batch') {
         for (const [index, entry] of (value.entries ?? []).entries()) {
           const step = call.args.steps[index];
-          if (step) record(step.name, entry.ok === false || entry.error ? 'failed' : 'completed',
+          if (step) record(step.name, entry.error ? 'failed' : 'completed',
             metadata(step.name, step.arguments ?? {}, entry.result ?? {}, origin));
         }
       }

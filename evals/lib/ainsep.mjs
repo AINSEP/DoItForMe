@@ -102,8 +102,7 @@ export async function openAinsep({ build, site, c, caseDir, headed, log }) {
     await register({ build, root, profile, home, sockets, upload, origin: site.origin, audit });
     context = await chromium.launchPersistentContext(profile, {
       executablePath: build.executable, headless: false, downloadsPath: downloads, ignoreDefaultArgs: ['--disable-extensions'],
-      env: { PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`, HOME: home, XDG_CONFIG_HOME: home, XDG_DATA_HOME: home, TMPDIR: root,
-        AINSEP_SOCKET_DIR: sockets },
+      env: { PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`, HOME: home, XDG_CONFIG_HOME: home, XDG_DATA_HOME: home, TMPDIR: root },
       args: [...(headed ? [] : ['--headless=new']), '--enable-unsafe-extension-debugging', '--disable-background-networking',
         '--disable-component-update', '--disable-sync', '--disable-default-apps', '--no-first-run', '--no-default-browser-check',
         '--disable-quic', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp', '--password-store=basic', '--use-mock-keychain',
@@ -157,6 +156,7 @@ export async function openAinsep({ build, site, c, caseDir, headed, log }) {
       if (site.blocked.some(({ probe }) => !probe)) throw new Error('Chrome attempted a non-fixture origin. The proxy denied the request.');
     };
     const activate = async (route) => {
+      if (!fixtureURL(new URL(route, site.origin).href, site.origin)) throw new Error('Refusing to activate a non-fixture tab.');
       const page = localPage(route);
       if (!page) throw new Error('No exact fixture page for the scripted user action: ' + route);
       const title = await page.title();
@@ -189,10 +189,12 @@ export async function openAinsep({ build, site, c, caseDir, headed, log }) {
     };
     const duringTurn = async ({ step, since, done }) => {
       const action = (step.ainsepActions ?? [])[done];
+      if (await panel.locator('#reviews article').count()) throw new Error('Unexpected AINSEP native approval. No decision was sent.');
       if (!action) return false;
       const rows = (await auditRows()).filter((row) => row.at >= since);
-      const previous = done ? rows.findLast(({ operation }) => operation.startsWith('user.'))?.at ?? since : since;
-      if (!rows.some((row) => row.at >= previous && row.operation === action.after && row.outcome === 'completed')) return false;
+      const previous = done ? rows.findLastIndex(({ operation }) => operation.startsWith('user.')) : -1;
+      if (!rows.slice(previous + 1).some((row) => row.operation === action.after && row.outcome === 'completed' &&
+        (!action.receiptRoute || row.route === action.receiptRoute))) return false;
       if (action.do === 'disconnect') { await setConnected(false); return true; }
       const { page, tabId } = await activate(action.route);
       if (action.do === 'share') {
@@ -221,7 +223,7 @@ export async function openAinsep({ build, site, c, caseDir, headed, log }) {
     };
     await assertIsolated();
     log(`  verified AINSEP ${manifest.version} in ${build.browser} on ${site.origin}`);
-    return { close, root, browser: build.browser, isConnected: () => connected, assertIsolated, duringTurn, setConnected, auditRows,
+    return { close, root, downloads, browser: build.browser, isConnected: () => connected, assertIsolated, duringTurn, setConnected, auditRows,
       pages: () => context.pages().filter((page) => page !== panel), upload };
   } catch (error) {
     await close().catch(() => {});

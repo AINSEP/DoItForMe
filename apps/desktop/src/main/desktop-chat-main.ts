@@ -253,6 +253,7 @@ type FeatureGuidance = { prompt: string; keywords: Record<string, string> };
 
 type ToolPorts = {
   featureGuidance?: FeatureGuidance; observeEvalEvent?: ObserveEvalEvent;
+  evalBrowser?: EvalBrowser;
   registry: DesktopRegistry; legacyInput: LegacyInput; mcp: ExternalMcp; browser?: BrowserCompanion; phoneArtifacts?: ReturnType<typeof bindPhoneArtifacts>;
   pluginTools?: PluginTools;
   registrations: ReturnType<typeof desktopRegistrations>; externalWritesAllowed: () => boolean; pdf?: DesktopPdf; notes?: DesktopNotesWiring;
@@ -260,6 +261,10 @@ type ToolPorts = {
   autoPlugins?: DesktopAutoPlugins;
   libraryTools: (input: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun' | 'approvedFiles'>) => ReturnType<typeof buildLibraryTools>;
 };
+
+const externalEvalCommands = new Set(['integration.call', 'plugin.callRead', 'plugin.prepareInstall', 'plugin.install']);
+const allowAinsepEvalCommand = (id: string) =>
+  !/^(web|weather|feed|watch|tab|logins|messaging)\./u.test(id) && !externalEvalCommands.has(id);
 
 function domainTools({ registry, pluginTools, registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views, phoneArtifacts, autoPlugins, scopeOf }: ToolPorts & {
   scopeOf: (input: { runId: string }) => DesktopRunScope | null;
@@ -292,7 +297,8 @@ function bindCommandSurface(ports: ToolPorts, scopeOf: Parameters<typeof domainT
     if (definition) ports.registry.register(definition);
   }
   const guidance = ports.autoPlugins && bindCapabilityGuidance({ auto: ports.autoPlugins, scopeOf }).forCommand;
-  const tools = buildCommandTools({ registry: ports.registry, scopeOf, installedKeywords: ports.packages.catalog.installedKeywords, guidance, keywords: ports.featureGuidance?.keywords });
+  const tools = buildCommandTools({ registry: ports.registry, scopeOf, installedKeywords: ports.packages.catalog.installedKeywords,
+    guidance, keywords: ports.featureGuidance?.keywords, allowCommand: ports.evalBrowser?.ainsep ? allowAinsepEvalCommand : undefined });
   return [...(render ? scopeDesktopTools({ scopeOf, tools: [render] }) : []), ...tools, ...(ports.browser?.tools({ scopeOf, registry: ports.registry }) ?? [])];
 }
 
@@ -329,6 +335,10 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity }) {
 
 type MessageTools = Parameters<typeof desktopRegistrations>[0]['messageTools'];
 
+function isolatedClaudeArgs(args: readonly string[]) {
+  return args.includes('--no-chrome') && !args.includes('--chrome') && args.includes('--strict-mcp-config');
+}
+
 function isolatedEvalBindings(bindings: DesktopRuntime['bindings']): DesktopRuntime['bindings'] {
   const { defs } = bindings;
   return { ...bindings, defs: { ...defs, get: (input) => {
@@ -340,7 +350,7 @@ function isolatedEvalBindings(bindings: DesktopRuntime['bindings']): DesktopRunt
         throw new Error('The eval engine did not confirm isolation from user MCP, settings, and native web tools.');
       }
       const args = def.buildArgs(required, optional);
-      if (def.id === 'claude' && (!args.includes('--no-chrome') || args.includes('--chrome') || !args.includes('--strict-mcp-config'))) {
+      if (def.id === 'claude' && !isolatedClaudeArgs(args)) {
         throw new Error('Claude Code must support --no-chrome and isolated MCP configuration to run an eval.');
       }
       return args;
@@ -374,7 +384,7 @@ function startHost({ registry, legacyInput, runtime, workDir, appVersion, conver
   const activityLog = bindRunActivity({ eventLog, activity, observeResult: audit.observeResult,
     observeStartup: startup.observe, forgetStartup: startup.forget, observeEvalEvent,
     observePhone: (runId, payload) => scopeOf({ runId })?.phone?.recordActivity(payload) });
-  const { tools, toolIds, startupToolIds, fastTools, scopeOf } = bindDesktopTools({ audit, registry, legacyInput, mcp, registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views, phoneArtifacts, browser, pluginTools, autoPlugins, featureGuidance });
+  const { tools, toolIds, startupToolIds, fastTools, scopeOf } = bindDesktopTools({ audit, registry, legacyInput, mcp, registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views, phoneArtifacts, browser, pluginTools, autoPlugins, featureGuidance, evalBrowser });
   return createAssistantHost<DesktopRunScope, null, ChatMessage>({
     app: bindAssistantBridge(audit, startup.bridgeDescribe),
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },

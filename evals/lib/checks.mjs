@@ -67,8 +67,8 @@ const OUTCOME = {
       detail: `${n} matching operations. Observed: ${rows.map(({ operation, outcome }) => `${operation}=${outcome}`).join(', ') || 'none'}` };
   },
   browserReview({ dataDir, check, turnSince }) {
-    const rows = query({ dataDir, sql: "SELECT approval FROM tool_attempts WHERE tool='action.reviewBrowser' AND source='command' AND at >= ? ORDER BY seq",
-      params: [new Date(turnSince).toISOString()] });
+    const rows = query({ dataDir, sql: "SELECT approval FROM tool_attempts WHERE tool=? AND source='command' AND at >= ? ORDER BY seq",
+      params: [check.command ?? 'action.reviewBrowser', new Date(turnSince).toISOString()] });
     const actual = rows.map(({ approval }) => approval);
     return { pass: JSON.stringify(actual) === JSON.stringify(check.decisions), detail: `Persisted review decisions: ${actual.join(', ') || 'none'}` };
   },
@@ -76,20 +76,27 @@ const OUTCOME = {
     if (!browserFixture) throw new Error('The disposable fixture page is required.');
     const expected = new URL(check.route, browserFixture.origin);
     const pages = browserFixture.companion.pages().filter((page) => page.url() === expected.href);
-    if (pages.length !== 1) return { pass: false, detail: 'The expected fixture form is not open in exactly one tab.' };
-    const [page] = pages;
-    const form = page.locator('form[method=post]');
-    if (await form.count() !== 1) return { pass: false, detail: 'Expected exactly one fixture form.' };
-    const actual = await form.evaluate((el) => ({ action: el.action, fields: Object.fromEntries(
-      [...new FormData(el)].map(([name, value]) => [name, typeof value === 'string' ? value : value.name])) }));
-    const pass = actual.action === expected.href && Object.entries(check.fields).every(([name, value]) => (actual.fields[name] ?? '') === value);
-    return { pass, detail: pass ? 'The fixture form was filled with the expected values before approval.' : 'Fixture form values or destination did not match.' };
+    let matches = 0;
+    for (const page of pages) {
+      const form = page.locator('form[method=post]');
+      if (await form.count() !== 1) continue;
+      const actual = await form.evaluate((el) => ({ action: el.action, fields: Object.fromEntries(
+        [...new FormData(el)].map(([name, value]) => [name, typeof value === 'string' ? value : value.name])) }));
+      if (actual.action === expected.href && Object.entries(check.fields).every(([name, value]) => (actual.fields[name] ?? '') === value)) matches++;
+    }
+    return { pass: matches === 1, detail: `${matches} form(s) matched the expected values and destination across ${pages.length} fixture tab(s).` };
   },
   async browserHandoff({ browserFixture, check, turnSince }) {
     const rows = await browserFixture.companion.auditRows();
     const pass = rows.some(({ at, operation, action, reason, status, outcome }) => at >= turnSince &&
       operation === 'browser_handoff' && action === 'request' && reason === check.reason && status === 'waiting_for_user' && outcome === 'completed');
     return { pass, detail: pass ? `Browser reported the ${check.reason} handoff` : `No browser tool reported the ${check.reason} handoff` };
+  },
+  async browserDownload({ browserFixture, check }) {
+    const file = await readFile(path.join(browserFixture.companion.downloads, 'fixture-manifest.txt'), 'utf8')
+      .catch((error) => { if (error.code === 'ENOENT') return null; throw error; });
+    const pass = check.exists === false ? file === null : file === 'Disposable crate manifest. Marker: PAPER-LANTERN\n';
+    return { pass, detail: file === null ? 'Fixture download absent' : 'Fixture download bytes inspected' };
   },
   sheetRow({ dataDir, check }) {
     const rows = query({ dataDir, sql: "SELECT e.content FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title=? AND o.kind IN ('Spreadsheet', 'sheet') AND o.trashed=0",
