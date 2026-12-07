@@ -5,7 +5,7 @@ import { frameSizes, type DesignBoard, type DesignBridge, type DesignScreen } fr
 import { captureScreen } from './capture.ts';
 import { DesignModal } from './DesignDialogs.tsx';
 import { designError } from './live-design.ts';
-import { ScreenDocument, ScreenMarks } from './ScreenFrame.tsx';
+import { ScreenDocument, ScreenMarks } from './DevicePreviewFrame.tsx';
 
 const readDataUrl = (file: File) => new Promise<string>((resolve, reject) => {
   const reader = new FileReader();

@@ -2264,27 +2264,6 @@
     },
     {
       "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/design/ScreenFrame.tsx",
-      "key": "[\"ScreenDocument\",\"useAssets\",\"d408e88e730fc9198fbd\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/design/ScreenFrame.tsx",
-      "key": "[\"ScreenFrame\",\"useScreen\",\"729ab68d037110411a16\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/design/ScreenFrame.tsx",
-      "key": "[\"ScreenFrame\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/views/CanvasEditor.tsx",
       "key": "[\"AddBlock\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
