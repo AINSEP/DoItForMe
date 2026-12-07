@@ -1,0 +1,40 @@
+.difm-memory-entry strong {
+  margin-inline-start: var(--space-2, 0.5rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.difm-memory-usage {
+  overflow: auto;
+}
+
+.difm-memory-usage .jini-resources-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.difm-memory-usage .jini-resources-table :is(th, td) {
+  padding: 0.4rem;
+  text-align: start;
+}
+
+.difm-memory-usage .jini-resources-table__num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.difm-memory-usage .jini-resources-table__role {
+  display: block;
+}
+
+.difm-memory-warning,
+.difm-memory-usage .jini-resources-table__warning {
+  font-weight: 600;
+}
+
+.difm-memory-usage .jini-resources-table__hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

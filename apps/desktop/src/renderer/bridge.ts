@@ -135,3 +135,42 @@ export function deliverDownload(blob: Blob, name: string) {
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
+
+const trashActions = new WeakMap<NonNullable<DifmBridge['trash']>, import('@difm/admin/react').TrashControls>();
+
+/** Legacy checked Trash aliases already reach the same registry as the assistant. */
+export function trashControls(bridge: DifmBridge['trash']) {
+  if (!bridge) return;
+  const existing = trashActions.get(bridge);
+  if (existing) return existing;
+  const bound = { readItems: bridge.list, readRetention: bridge.retention, readAudit: bridge.audit,
+    runRestore: bridge.restore, runPurge: bridge.purge, runEmpty: bridge.empty, runRetention: bridge.setRetention, onChanged: bridge.onChanged };
+  trashActions.set(bridge, bound);
+  return bound;
+}
+
+type BackupBridge = import('@difm/contracts').BackupBridge;
+const backupsByBridge = new WeakMap<BackupBridge, import('@difm/admin/react').BackupControls>();
+
+/** Keep picker/download aliases at the shared desktop and browser transport boundary. */
+export function backupControls(bridge?: BackupBridge) {
+  if (!bridge) return;
+  const existing = backupsByBridge.get(bridge);
+  if (existing) return existing;
+  const bound = { readIndex: bridge.list, onChanged: bridge.onChanged, runCreate: bridge.create,
+    runRestore: bridge.restore, runCancelRestore: bridge.cancelRestore, runDownload: bridge.download, runSchedule: bridge.schedule };
+  backupsByBridge.set(bridge, bound);
+  return bound;
+}
+
+const scans = new WeakMap<NonNullable<DifmBridge['setup']>, import('@difm/admin/react').SetupControls['setup']>();
+const setupPlugins = new WeakMap<DifmBridge['plugins'], import('@difm/admin/react').SetupControls['plugins']>();
+
+export function setupControls({ setup, plugins, openLink, apiKeys }: Pick<DifmBridge, 'plugins' | 'apiKeys'> &
+  { setup: NonNullable<DifmBridge['setup']>; openLink: DifmBridge['chat']['openPublicLink'] }): import('@difm/admin/react').SetupControls {
+  const engineActions = scans.get(setup) ?? { scanEngines: setup.engines, finishSetup: setup.complete };
+  const packageActions = setupPlugins.get(plugins) ?? { list: plugins.list, runToggle: plugins.toggle };
+  scans.set(setup, engineActions);
+  setupPlugins.set(plugins, packageActions);
+  return { plugins: packageActions, setup: engineActions, openLink, apiKeys };
+}

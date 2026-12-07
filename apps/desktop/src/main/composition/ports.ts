@@ -16,6 +16,7 @@ import { createDesktopSchedules } from '../scheduler-wiring.ts';
 import { type SchedulePower } from '../../features/schedules/main/index.ts';
 
 export type ServicePorts = {
+  memoryMetrics?: import('./diagnostics/memory.ts').MemoryHostMetrics;
   diagnostics?: Diagnostics;
   evalBrowser?: { origin?: string };
   calendarProvider?: CalendarProvider<AbortSignal>;

@@ -5,7 +5,7 @@ const app = 'apps/desktop/src';
 const multiplexers = {
   'action-modes:request': ['packages/contracts/src/action-modes.ts', 'actionModeRequest', 'action'],
   'api-keys:request': ['packages/contracts/src/api-keys.ts', 'apiKeyRequest', 'action'],
-  'app:change-chart': ['contracts/app-data.ts', 'chartChanges', 'action'],
+  'app:change-chart': ['packages/contracts/src/saved-charts.ts', 'chartChanges', 'action'],
   'app:change-sidebar': ['packages/contracts/src/sidebar.ts', 'sidebarRequest', 'action'],
   'app:change-sidebar/move': ['packages/contracts/src/sidebar.ts', 'sidebarMove', 'kind'],
   'audio:request': ['contracts/audio.ts', 'audioRequest', 'action'],

@@ -22,6 +22,8 @@ import { bindMessagingNotify } from './slices/messaging-notify.ts';
 
 import { bindTasks } from './slices/tasks.ts';
 
+import { bindAdmin } from './slices/admin.ts';
+
 /** Binder completeness lives here. Start order and cross-slice handoffs live in composition. */
 export const slices = {
   admin,
@@ -45,4 +47,5 @@ export const slices = {
   bindExtensions,
   bindTasks,
   bindDocuments,
+  bindAdmin,
 } as const;

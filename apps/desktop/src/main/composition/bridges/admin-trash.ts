@@ -2,8 +2,8 @@ import { CHAT_CHANNELS } from '../../../contracts/bridge.ts';
 import { type TrashService } from '../../trash/service.ts';
 import { bindLibraryTrash } from '@difm/library-media/adapters';
 import { registerTrashTable } from '../../trash/sql.ts';
-import { bindWorkspaceTrash } from '../../trash/bindings.ts';
-import { bindChatTrash } from '../../trash/chat.ts';
+import { bindWorkspaceTrash } from './admin-trash-workspace.ts';
+import { bindChatTrash } from './admin-trash-chat.ts';
 import { TASK_CHANNELS } from '../../../contracts/tasks.ts';
 import { NOTES_CHANNELS } from '../../../contracts/notes.ts';
 import { createPluginPackages } from '../../plugins/packages.ts';
@@ -19,10 +19,10 @@ import { libraryDocumentChanged } from './library-documents.ts';
 
 export type PluginPackagesForCleanup = Pick<ReturnType<typeof createPluginPackages>, 'cleanup'>;
 
-export function wireTrashCollections({ db, trash, library, chats, runs, publishChange, packages, mcp, logger }: {
+export function wireTrashCollections({ db, trash, library, chats, runs, publishChange, packages, mcp, report }: {
   db: ReturnType<typeof openDesktopDatabase>['db']; trash: TrashService; library: Awaited<ReturnType<typeof startDesktopLibrary>>;
   chats: ReturnType<typeof createChatDatabase>; runs: ReturnType<typeof createChatRunStore>; publishChange: ServicePorts['publishChange'];
-  packages: PluginPackagesForCleanup; mcp: ReturnType<typeof bindDesktopMcp>; logger: ServicePorts['logger'];
+  packages: PluginPackagesForCleanup; mcp: ReturnType<typeof bindDesktopMcp>; report?: import('@difm/admin').AdminFailure;
 }) {
   bindWorkspaceTrash({ db, trash, refresh: {
     notes: () => publishChange({ channel: NOTES_CHANNELS.changed }),
@@ -38,7 +38,7 @@ export function wireTrashCollections({ db, trash, library, chats, runs, publishC
   return () => {
     pending = pending.then(async () => {
       const results = await Promise.allSettled([cleanupLibrary(), packages.cleanup((input) => mcp.reconcilePlugin({ ...input, servers: [] }))]);
-      for (const result of results) if (result.status === 'rejected') logger.error('[difm] Trash file cleanup will retry', result.reason);
+      for (const result of results) if (result.status === 'rejected') report?.({ operation: 'admin.trash.cleanup', error: result.reason });
     });
     return pending;
   };

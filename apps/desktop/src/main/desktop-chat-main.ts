@@ -11,7 +11,8 @@ import { selectedSkillInstructions } from './skills/service.ts';
 import type { DesktopAutoPlugins } from './plugins/auto-plugin-runs.ts';
 import { bindCapabilityGuidance, bindTurnGuidance } from './plugins/auto-plugin-tools.ts';
 import { desktopCatalog } from './commands/catalog.ts';
-import { buildCommandTools } from './commands/mcp.ts';
+import { isStepPayload } from '@difm/chat';
+import { buildCommandTools, resolveCommandId } from './commands/mcp.ts';
 import type { DesktopRegistry } from './commands/service.ts';
 import path from 'node:path';
 import { toolRegistryRevision, type ToolRegistration } from '@jini-ai/core';
@@ -135,8 +136,9 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
   const externalWritesAllowed = () => allowExternalWrites({ tasks });
   let lifecycle: RunLifecycle | undefined;
   const stop = bindTaskRunStop({ lifecycle: () => lifecycle });
-  const audit = bindCommandActivity({ activity, registry, agentForRun: (id) => activityLog.agentForRun(id) });
-  const activityLog = bindRunActivity({ eventLog, activity, observeResult: audit.observeResult,
+  const report = ({ operation, error }: { operation: string; error: unknown }) => diagnostics.reporter.record({ operation, step: operation, error });
+  const audit = bindCommandActivity({ activity, registry, report, resolveCommandId, agentForRun: (id) => activityLog.agentForRun(id) });
+  const activityLog = bindRunActivity({ eventLog, activity, report, isStepPayload, observeResult: audit.observeResult,
     observeStartup: startup.observe, forgetStartup: startup.forget, observeEvalEvent,
     observePhone: (runId, payload) => scopeOf({ runId })?.phone?.recordActivity(payload) });
   const { tools, toolIds, startupToolIds, fastTools, scopeOf } = bindDesktopTools({ audit, ainsep, reporter: diagnostics.reporter, registry, bindCommands, externalWritesAllowed, packages, stop, browser, autoPlugins, featureGuidance });

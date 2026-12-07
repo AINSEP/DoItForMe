@@ -1,3 +1,4 @@
+import type { MemorySnapshot } from '@difm/contracts';
 import type { taskRunInput, taskRunRefreshInput, taskRunReviewInput } from '@difm/contracts';
 import type { MessagingSettings } from '@difm/contracts';
 import type { ChartData, ChartSource, DeckDownload, DeckEditRequest, DeckExportFormat, deckCreate } from '@difm/contracts';
@@ -33,6 +34,7 @@ type DeckEditOperations = {
 
 type RendererCommands = {
   'diagnostics.page.reload': [Record<string, never>, { requested: true }];
+  'diagnostics.memory.get': [{ panelOpen?: boolean }, MemorySnapshot];
   'diagnostics.render.record': [RenderCrash, { id: string }];
   'agent.geminiToolsStatus': [Record<string, never>, GeminiToolStatus];
   'agent.setupGeminiTools': [Record<string, never>, GeminiToolStatus];
@@ -113,6 +115,7 @@ type RendererCommands = {
 
 export const rendererCommandId = z.enum({
   'diagnostics.page.reload': 'diagnostics.page.reload',
+  'diagnostics.memory.get': 'diagnostics.memory.get',
   'diagnostics.render.record': 'diagnostics.render.record',
   'agent.geminiToolsStatus': 'agent.geminiToolsStatus',
   'agent.setupGeminiTools': 'agent.setupGeminiTools',

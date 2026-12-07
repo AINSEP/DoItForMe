@@ -1,3 +1,4 @@
+import { memorySnapshot } from '../../../contracts/diagnostics-memory.ts';
 import { z } from 'zod';
 import { issueId, incidentRecord, renderCrash } from '../../../contracts/diagnostics.ts';
 import { command, type DesktopRegistry } from '../../commands/service.ts';
@@ -43,5 +44,13 @@ export function bindDiagnosticsCommands({ registry, diagnostics }: { registry: D
     humanStep: { reason: 'transport', hint: 'Internal crash notification carrying the reference shown by the renderer.' },
     description: 'Record a redacted renderer fault reference.', input: renderCrash, output: reference,
     apply: (input) => ({ id: diagnostics.renderCrash(input).errorId }),
+  }));
+}
+
+export function bindMemoryDiagnosticsCommand(registry: DesktopRegistry, read: (input: { panelOpen: boolean }) => Promise<import('../../../contracts/diagnostics-memory.ts').MemorySnapshot>) {
+  registry.register(command({
+    id: 'diagnostics.memory.get', risk: 'read',
+    description: 'Read DIFM host memory and CPU by process, including its biggest process and resource warnings. Only this app and its child processes are included. Null is unavailable and RSS is approximate. Browser mode cannot include an independently launched browser.',
+    input: z.strictObject({ panelOpen: z.boolean().default(false) }), output: memorySnapshot, apply: read,
   }));
 }

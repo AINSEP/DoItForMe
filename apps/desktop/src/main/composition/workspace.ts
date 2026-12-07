@@ -52,7 +52,7 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
   const notes = slices.bindNotesOffice({ db, file, trash, library, pdf, packages, tasks, dialog, word, window, publishChange, report: ports.diagnostics?.record });
   const views = slices.viewsDesign.wireViews({ ...ports, db, tasks, packages, mcp, registry, pluginTools, trash,
     ...viewDocumentSources(library, notes.service) });
-  const cleanup = wireTrashCollections({ db, trash, library, chats, runs, publishChange, packages, mcp, logger: ports.logger });
+  const cleanup = wireTrashCollections({ db, trash, library, chats, runs, publishChange, packages, mcp, report: ports.diagnostics?.record });
   await packages.ready;
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   registerCommandIpc({ commands, ipcMain, assertSender, invoke: rendererInvocation((id, input) => registry.invoke(id, input, userCall())) });

@@ -1,3 +1,4 @@
+import { memoryDiagnosticsEs } from '@difm/admin';
 import { recoveryEn, recoveryEs } from './recovery-i18n.ts';
 import { actionModesEn, actionModesEs, browserEs, chatEs, notificationsEs, schedulesEs, shellEs, workspaceEs } from '@difm/contracts';
 import { libraryEs } from '@difm/library-media';
@@ -78,5 +79,6 @@ export const dictionaries = {
     actionModesEs,
     meetingEs,
     dashboardEs,
+    memoryDiagnosticsEs,
   ),
 };

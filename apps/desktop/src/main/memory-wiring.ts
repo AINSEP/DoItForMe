@@ -1,4 +1,4 @@
-import { bindMemoryTrash } from './trash/bindings.ts';
+import { bindMemoryTrash } from './composition/bridges/admin-trash-workspace.ts';
 import type { TrashService } from './trash/service.ts';
 import type { DesktopRegistry } from './commands/service.ts';
 import type { DatabaseSync } from 'node:sqlite';

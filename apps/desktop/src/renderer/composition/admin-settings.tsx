@@ -1,0 +1,34 @@
+import { useT } from '@jini-ai/ui';
+import type { ComponentProps } from 'react';
+import type { BackupBridge, SettingsContribution } from '@difm/contracts';
+import { Settings as AdminSettings, type SettingsProps as ViewProps, type SettingsSection } from '@difm/admin/react';
+import { ActionModeSettings } from '../pages/action-modes/ActionModeSettings.tsx';
+import { AgentSettings } from '../pages/AgentSettings.tsx';
+import { VoiceSettings } from '../audio/VoiceSettings.tsx';
+import { Glyph } from '../shared/IconButton.tsx';
+import { messagingNotifySettings } from './messaging-notify.tsx';
+import { backupControls } from '../bridge.ts';
+import { adminUi } from './admin-ui.ts';
+
+export interface SettingsProps extends Omit<ViewProps, 'sections' | 'execution' | 'backups'>, Pick<ComponentProps<typeof AgentSettings>, 'inventory' | 'canScan'> {
+  backups?: BackupBridge;
+  notifications?: Parameters<typeof messagingNotifySettings>[0]['notifications'];
+  messaging?: Parameters<typeof messagingNotifySettings>[0]['messaging'];
+  audio?: ComponentProps<typeof VoiceSettings>['bridge'];
+  audioState?: ComponentProps<typeof VoiceSettings>['state'];
+  secrets?: ComponentProps<typeof VoiceSettings>['secrets'];
+}
+
+export function Settings({ inventory, canScan, notifications, messaging, audio, audioState, secrets, backups, ...props }: SettingsProps) {
+  const t = useT();
+  const { notification, channel } = messagingNotifySettings({ messaging, notifications, t });
+  const execution: SettingsSection = { id: 'execution', label: t('AI agent'), subtitle: t('Choose Local CLI or BYOK.'),
+    icon: <Glyph name="robot-2-line" />, panel: <AgentSettings inventory={inventory} canScan={canScan} /> };
+  const sections: SettingsContribution<SettingsSection>[] = [notification, channel, {
+    id: 'voice', section: { id: 'voice', label: t('Voice'), icon: <Glyph name="mic-line" />,
+      panel: <VoiceSettings bridge={audio} state={audioState} secrets={secrets} /> },
+  }, {
+    id: 'action-modes', section: { id: 'action-modes', label: t('How the AI can act'), panel: <ActionModeSettings /> },
+  }];
+  return <AdminSettings {...props} ui={adminUi} execution={execution} backups={backupControls(backups)} sections={sections} />;
+}

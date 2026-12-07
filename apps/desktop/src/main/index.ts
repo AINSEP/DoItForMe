@@ -165,10 +165,11 @@ if (!app.requestSingleInstanceLock()) {
     diagnostics = createDiagnostics({ userData, version: app.getVersion() });
     installHostFatalHandlers({ reporter: diagnostics.reporter, exit: ({ code }) => app.exit(code) });
     bindProcessIncidents(diagnostics);
-    await recoverWorkspaceRestore(userData);
+    await recoverWorkspaceRestore(userData, diagnostics.record);
     const env = { ...process.env };
     delete process.env[masterKeyEnv];
     const services = await startServices({
+      memoryMetrics: () => app.getAppMetrics(),
       diagnostics, userData, appVersion: app.getVersion(), bundledDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'agent-plugins'),
       unshareableOrigin: target.kind === 'url' ? new URL(target.url).origin : undefined,
       env, runtimeEnv: process.env, platform: process.platform, ipcMain, protocol, dialog, systemLocale: () => app.getLocale(), shell, word: utilityProcess,

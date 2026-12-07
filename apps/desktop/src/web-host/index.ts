@@ -117,7 +117,7 @@ export async function runBrowserHost({ env, appRoot, ...overrides }: HostOverrid
     const lease = claimProfile({ mode: 'Browser', userData });
     diagnostics = createDiagnostics({ userData, version, ports: overrides.diagnosticPorts });
     uninstallFatal = installHostFatalHandlers({ reporter: diagnostics.reporter });
-    await recoverWorkspaceRestore(userData);
+    await recoverWorkspaceRestore(userData, diagnostics.record);
     const host = await startWebHost({ appRoot, origin, port, userData: realpathSync(userData), version, env, diagnostics, ...overrides });
     lease.ready({ port });
     handleShutdown({ ...host, diagnostics });
