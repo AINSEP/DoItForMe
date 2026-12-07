@@ -5,7 +5,7 @@ import { chatSearchLimit } from '../../contracts/chat-search.ts';
 import type { ConversationBridge } from '../../contracts/bridge.ts';
 import type { useSessionChats } from '../hooks/use-session-chats.ts';
 import { SearchResults, useSearch } from './ChatHistorySearch.tsx';
-import { IconButton } from './ShellChrome.tsx';
+import { IconButton } from '../shared/IconButton.tsx';
 
 type Session = ReturnType<typeof useSessionChats>;
 type Chat = Session['chats'][number];

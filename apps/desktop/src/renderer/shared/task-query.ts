@@ -1,10 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { TasksBridge } from '../../../contracts/tasks.ts';
-
-export function taskError({ error }: { error: unknown }) {
-  if (!(error instanceof Error)) return 'The task operation could not finish.';
-  return error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '');
-}
+import { taskError } from './operation-error.ts';
+import type { TasksBridge } from '../../contracts/tasks.ts';
 
 export function useTaskQuery<T>({ bridge, read }: { bridge: Pick<TasksBridge, 'onChanged'> | undefined; read: () => Promise<T> | undefined }) {
   const [result, setResult] = useState<{ read: typeof read; data: T }>();

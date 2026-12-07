@@ -4,7 +4,7 @@ import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { VaultSecretInput } from '../../components/VaultSecretInput.tsx';
 import type { MessagingAction, MessagingBridge, MessagingChannelView, MessagingSettings as Status } from '../../../contracts/messaging.ts';
-import { WorkspaceDialog } from '../../components/WorkspaceDialog.tsx';
+import { WorkspaceDialog } from '../../shared/WorkspaceDialog.tsx';
 import { ChannelSetupHelp } from './ChannelSetupHelp.tsx';
 import './messaging.css';
 

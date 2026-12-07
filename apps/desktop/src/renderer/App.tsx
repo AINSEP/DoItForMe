@@ -1,3 +1,4 @@
+import { NotificationBell } from './pages/notifications/NotificationBell.tsx';
 import { workspacePagePublication } from './page-publication.ts';
 import { rememberWorkspaceBeforeChat } from '../features/first-call/renderer/index.ts';
 import { assistantContextAt } from './assistant-context.ts';
@@ -34,7 +35,7 @@ import { CommandPrompts } from './components/CommandPrompts.tsx';
 import { ChatPanel } from './components/ChatPanel.tsx';
 import { AssistantLauncher, useAssistantCorner } from './components/AssistantLauncher.tsx';
 import { hasWorkspaceModal, useWorkspaceModalFocus } from './components/workspace-overlay-focus.ts';
-import { assistantId, chatApprovalNoticeId, PageBar } from './components/ShellChrome.tsx';
+import { assistantId, chatApprovalNoticeId, PageBar } from './shared/ShellChrome.tsx';
 import { SettingsMenu } from './components/SettingsMenu.tsx';
 import { PagePlaceholder } from './components/PagePlaceholder.tsx';
 import { AgentPlugins } from './pages/AgentPlugins.tsx';
@@ -47,7 +48,7 @@ import { Settings, type SettingsProps } from './pages/Settings.tsx';
 import { Activity } from './pages/Activity.tsx';
 import { Secrets } from './pages/Secrets.tsx';
 import { TasksPage } from './pages/tasks/TasksPage.tsx';
-import { useTaskQuery } from './pages/tasks/task-query.ts';
+import { useTaskQuery } from './shared/task-query.ts';
 import { Playground } from './pages/Playground.tsx';
 import { pluginPageRoute } from '../contracts/plugin-pages.ts';
 import { PluginFullPage } from './views/PluginFullPage.tsx';
@@ -58,7 +59,7 @@ import { slidesPanelId } from './pages/slides/routes.ts';
 import { PDFS_PANEL_ID } from './pages/pdfs/routes.ts';
 import { designPanelId } from './pages/design/routes.ts';
 import { FoldersWorkspace, useViewerSession } from '../features/files/renderer/index.ts';
-import { usePageHash } from './pages/notes/shared.ts';
+import { usePageHash } from './shared/page-hash.ts';
 import { FILES_PANEL_ID } from '../features/files/contracts/index.ts';
 import { useAudioSettings } from './audio/use-audio-settings.ts';
 import { useAppVersion } from './hooks/use-app-version.ts';
@@ -181,6 +182,10 @@ export function App({ model: baseModel, bridge }: AppProps) {
   );
 }
 
+function PageNotifications({ bridge }: { bridge: NonNullable<DifmBridge['notifications']> | undefined }) {
+  return bridge ? <NotificationBell bridge={bridge} /> : null;
+}
+
 function WorkspacePageColumn({ bridge, presentation, chatPage, drawerOpen, dock, placement, approvalSlot, managed, children }: {
   bridge?: DifmBridge; presentation: ReturnType<typeof useInterfacePreferences>; chatPage: boolean; drawerOpen: boolean;
   dock: ReturnType<typeof useChatDock>; placement: ReturnType<typeof useAssistantCorner>;
@@ -188,7 +193,7 @@ function WorkspacePageColumn({ bridge, presentation, chatPage, drawerOpen, dock,
 }) {
   const { theme, font, locale } = presentation.preferences;
   return <div className="difm-page-frame" inert={drawerOpen}>
-    <PageBar commandBridge={Boolean(bridge?.commands)} approvalSlot={drawerOpen ? undefined : approvalSlot} notifications={bridge?.notifications}
+    <PageBar commandBridge={Boolean(bridge?.commands)} approvalSlot={drawerOpen ? undefined : approvalSlot} notifications={<PageNotifications bridge={bridge?.notifications} />}
       keys={<PageBarKeys bridge={bridge} managed={managed} />}
       settings={<SettingsMenu theme={theme} font={font} locale={locale} onLocaleChange={presentation.onLocaleChange}
         onThemeChange={presentation.onThemeChange} onFontChange={presentation.onFontChange} />}

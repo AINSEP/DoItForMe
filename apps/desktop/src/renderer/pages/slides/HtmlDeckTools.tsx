@@ -6,7 +6,7 @@ import { ColorFields, DesignModal, DialogActions, ShapeFields, useSave } from '.
 import { composeForAssistant } from '../design/MarkupDialog.tsx';
 import '../design/design.css';
 import { invoke } from '../../bridge.ts';
-import { IconButton } from '../../components/IconButton.tsx';
+import { IconButton } from '../../shared/IconButton.tsx';
 import { HtmlSlideFrame } from './HtmlSlide.tsx';
 import { slideError } from './live-decks.ts';
 

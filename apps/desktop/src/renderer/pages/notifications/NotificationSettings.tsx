@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { z } from 'zod';
 import { triggerLabels, type DesktopNotificationPreferences, type NotificationPermission, type NotificationsBridge, type NotificationTrigger } from '../../../contracts/notifications.ts';
 import type { notificationPreferenceUpdate } from '../../../contracts/notifications.ts';
-import { taskError } from '../tasks/task-query.ts';
+import { taskError } from '../../shared/operation-error.ts';
 import { invoke } from '../../bridge.ts';
 import './notifications.css';
 

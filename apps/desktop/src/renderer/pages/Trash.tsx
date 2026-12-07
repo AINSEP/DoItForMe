@@ -1,10 +1,10 @@
 import { Disclosure } from '../components/Disclosure.tsx';
-import { DialogX } from '../components/WorkspaceDialog.tsx';
+import { DialogX } from '../shared/WorkspaceDialog.tsx';
 import { useFormats, type Translate } from '../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { trashRetentionOptions, type TrashActor, type TrashAudit, type TrashBridge, type TrashItem, type TrashResult, type TrashRetention } from '../../contracts/trash.ts';
-import { EmptyState, PageHeading } from './PageLayout.tsx';
+import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import { describeError } from '../views/live-data.ts';
 import './trash.css';
 

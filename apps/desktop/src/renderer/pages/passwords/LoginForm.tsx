@@ -2,7 +2,7 @@ import { useT } from '@jini-ai/ui';
 import { useId, useState, type FormEvent } from 'react';
 import { VaultSecretInput } from '../../components/VaultSecretInput.tsx';
 import { loginWrite, type LoginSummary, type LoginWrite } from '../../../contracts/logins.ts';
-import { DialogForm, WorkspaceDialog } from '../../components/WorkspaceDialog.tsx';
+import { DialogForm, WorkspaceDialog } from '../../shared/WorkspaceDialog.tsx';
 
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 function generatePassword() {

@@ -1,5 +1,5 @@
 import { useT } from '@jini-ai/ui';
-import { Glyph } from '../../../renderer/components/ShellChrome.tsx';
+import { Glyph } from '../../../renderer/shared/IconButton.tsx';
 
 export function QueuePagination({ label, previous, next, onPrevious, onNext }: {
   label: string; previous: boolean; next: boolean; onPrevious: () => void; onNext: () => void;

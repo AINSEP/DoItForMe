@@ -3,7 +3,7 @@ import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { LibraryItem } from '@difm/library';
 import type { LibraryBridge, LibraryPreview } from '../../../contracts/library.ts';
-import { Glyph } from '../../components/ShellChrome.tsx';
+import { Glyph } from '../../shared/IconButton.tsx';
 import { formatDuration, libraryError } from './library-state.ts';
 
 export function useBlobUrl({ bytes }: { bytes?: Uint8Array }) {

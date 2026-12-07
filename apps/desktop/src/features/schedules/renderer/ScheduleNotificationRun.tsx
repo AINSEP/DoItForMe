@@ -1,10 +1,10 @@
 import { useT } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
 import type { ScheduleHistory, SchedulesBridge } from '../../../contracts/schedules.ts';
-import { taskError } from '../../../renderer/pages/tasks/task-query.ts';
+import { taskError } from '../../../renderer/shared/operation-error.ts';
 import { History } from './panels.tsx';
-import { Glyph } from '../../../renderer/components/IconButton.tsx';
-import { PageHeading } from '../../../renderer/pages/PageLayout.tsx';
+import { Glyph } from '../../../renderer/shared/IconButton.tsx';
+import { PageHeading } from '../../../renderer/shared/PageLayout.tsx';
 
 export function ScheduleNotificationRun({ bridge, cursor }: { bridge: SchedulesBridge; cursor: number }) {
   const t = useT();

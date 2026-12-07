@@ -3,8 +3,8 @@ import { useT } from '@jini-ai/ui';
 import { maxChatFiles, type ChatFilesBridge, type ChatReference } from '../../contracts/chat-files.ts';
 import { libraryReference } from '../../contracts/library.ts';
 import { invoke, readBridge } from '../bridge.ts';
-import { notesError } from '../pages/notes/shared.ts';
-import { DialogForm, WorkspaceDialog } from './WorkspaceDialog.tsx';
+import { notesError } from '../shared/notes.ts';
+import { DialogForm, WorkspaceDialog } from '../shared/WorkspaceDialog.tsx';
 
 async function findReferences(query: string): Promise<ChatReference[]> {
   const bridge = readBridge({ win: window });

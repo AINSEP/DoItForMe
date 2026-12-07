@@ -3,7 +3,7 @@ import { usePluginText } from '../../i18n/plugin-text.ts';
 import { useId, useState, type FormEvent } from 'react';
 import { apiKeyFormatWarning, useT } from '@jini-ai/ui';
 import { VaultSecretInput } from '../VaultSecretInput.tsx';
-import { WorkspaceConfirmation } from '../WorkspaceDialog.tsx';
+import { WorkspaceConfirmation } from '../../shared/WorkspaceDialog.tsx';
 import type { ApiKeyRow, ApiKeysBridge } from '../../../contracts/api-keys.ts';
 import { apiKeyProviders } from '../../../contracts/api-key-providers.ts';
 import { keyText, type KeyText } from './api-keys-i18n.ts';

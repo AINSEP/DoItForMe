@@ -1,6 +1,6 @@
 import { useT } from '@jini-ai/ui';
 import type { PageContent } from '../nav/panels.ts';
-import { EmptyState, PageHeading } from '../pages/PageLayout.tsx';
+import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 
 export function PagePlaceholder({ content, description }: { content: PageContent; description: string }) {
   const t = useT();

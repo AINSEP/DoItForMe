@@ -4,9 +4,9 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { activityApprovals, activityOutcomes, activityRisks, activitySources, type ActivityBridge, type ActivityQuery } from '../../contracts/activity.ts';
 import { ActivityTable } from '../../features/activity-undo/renderer/index.ts';
 import { Disclosure } from '../components/Disclosure.tsx';
-import { Glyph, IconButton } from '../components/IconButton.tsx';
+import { Glyph, IconButton } from '../shared/IconButton.tsx';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
-import { EmptyState, PageHeading } from './PageLayout.tsx';
+import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import './activity.css';
 
 const labels: Record<string, string> = {

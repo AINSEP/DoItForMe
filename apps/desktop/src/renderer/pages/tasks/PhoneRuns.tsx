@@ -3,7 +3,7 @@ import { useFormats } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useCallback, useState } from 'react';
 import { phoneQueueHash, phoneRunHash, type PhoneReview, type PhoneRunDetail, type PhoneRunsBridge, type PhoneRunSummary } from '../../../contracts/phone-runs.ts';
-import { useTaskAction, useTaskQuery } from './task-query.ts';
+import { useTaskAction, useTaskQuery } from '../../shared/task-query.ts';
 
 const labels = { running: 'Running', completed: 'Completed', failed: 'Failed', stopped: 'Stopped', interrupted: 'Interrupted' };
 

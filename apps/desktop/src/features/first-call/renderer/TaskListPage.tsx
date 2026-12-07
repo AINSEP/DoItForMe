@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { IconButton } from '../../../renderer/components/IconButton.tsx';
+import { IconButton } from '../../../renderer/shared/IconButton.tsx';
 import './task-list-page.css';
 import { useFormats } from '../../../renderer/i18n/index.ts';
 

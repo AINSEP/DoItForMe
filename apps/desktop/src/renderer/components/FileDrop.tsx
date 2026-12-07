@@ -1,6 +1,6 @@
 import { useT } from '@jini-ai/ui';
 import { useState, type DragEvent } from 'react';
-import { Glyph } from './IconButton.tsx';
+import { Glyph } from '../shared/IconButton.tsx';
 import './file-drop.css';
 
 /** Capture native file drops before an editor consumes them. Internal drags can still reach the editor. */

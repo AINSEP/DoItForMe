@@ -1,7 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
 import type { LoginApproval, LoginDecision, LoginsBridge } from '../../../contracts/logins.ts';
-import { WorkspaceDialog } from '../../components/WorkspaceDialog.tsx';
+import { WorkspaceDialog } from '../../shared/WorkspaceDialog.tsx';
 
 function Approval({ bridge, request }: { bridge: LoginsBridge; request: LoginApproval }) {
   const t = useT();

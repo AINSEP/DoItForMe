@@ -1,7 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import { useEffect, useMemo, useState } from 'react';
 import type { SkillHistory, SkillReview, SkillsBridge } from '../../../contracts/skills.ts';
-import { WorkspaceDialog } from '../../components/WorkspaceDialog.tsx';
+import { WorkspaceDialog } from '../../shared/WorkspaceDialog.tsx';
 import { skillDiff } from './skill-diff.ts';
 
 type Request = Parameters<SkillsBridge['request']>[0];

@@ -1,11 +1,11 @@
 import { useT } from '@jini-ai/ui';
-import { IconButton } from '../../components/IconButton.tsx';
+import { IconButton } from '../../shared/IconButton.tsx';
 import { useCallback, useState } from 'react';
 import type { NoteDraft } from '@difm/notes';
 import type { LibraryEntry, LibraryPreview, NotesBridge } from '../../../contracts/notes.ts';
 import { Backlinks } from '../notes/Backlinks.tsx';
 import { NoteEditor, openSavedNote } from '../notes/NoteEditor.tsx';
-import { copySource, type CopySourceOutcome, useNotesRead } from '../notes/shared.ts';
+import { copySource, type CopySourceOutcome, useNotesRead } from '../../shared/notes.ts';
 import '../notes/notes.css';
 import './linked-documents.css';
 

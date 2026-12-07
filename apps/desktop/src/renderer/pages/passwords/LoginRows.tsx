@@ -1,8 +1,8 @@
 import { useT } from '@jini-ai/ui';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { LoginSummary, LoginsBridge } from '../../../contracts/logins.ts';
-import { IconButton } from '../../components/IconButton.tsx';
-import { Glyph } from '../../components/ShellChrome.tsx';
+import { IconButton } from '../../shared/IconButton.tsx';
+import { Glyph } from '../../shared/IconButton.tsx';
 
 export const loginVersion = ({ id, revision }: LoginSummary) => ({ id, expectedRevision: revision });
 type RowAction = 'edit' | 'delete';

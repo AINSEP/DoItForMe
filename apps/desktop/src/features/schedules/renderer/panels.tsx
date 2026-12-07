@@ -3,8 +3,8 @@ import { useT } from '@jini-ai/ui';
 import { useState } from 'react';
 import type { Timing } from '@difm/scheduler';
 import type { DesktopScheduleInput, ScheduleContext, ScheduleDelivery, ScheduleHistory, ScheduleProposal } from '../../../contracts/schedules.ts';
-import { IconButton } from '../../../renderer/components/IconButton.tsx';
-import { DialogForm, WorkspaceDialog } from '../../../renderer/components/WorkspaceDialog.tsx';
+import { IconButton } from '../../../renderer/shared/IconButton.tsx';
+import { DialogForm, WorkspaceDialog } from '../../../renderer/shared/WorkspaceDialog.tsx';
 
 const dailyCadence = {
   daily: { compact: 'Daily · {time}', full: 'Daily at {time}' },

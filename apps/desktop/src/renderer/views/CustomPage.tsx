@@ -2,7 +2,7 @@ import { useT } from '@jini-ai/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { CatalogMatch, TemplateReview } from '../../contracts/plugin-ui.ts';
 import type { PersistedView, ViewRequest, ViewSummary, ViewsBridge } from '../../contracts/views.ts';
-import { EmptyState, PageHeading } from '../pages/PageLayout.tsx';
+import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import { PluginPageAccess } from './PluginPageAccess.tsx';
 import { ImportPage } from './PageTransfer.tsx';
 import { PageDialog } from './PageDialog.tsx';

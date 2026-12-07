@@ -1,7 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import { TabBar } from '@jini-ai/ui/tab-strip';
 import { useCallback, useState } from 'react';
-import { WorkspaceDialog } from '../../../components/WorkspaceDialog.tsx';
+import { WorkspaceDialog } from '../../../shared/WorkspaceDialog.tsx';
 import type { LibraryItem } from '@difm/library';
 import type { LibraryBridge } from '../../../../contracts/library.ts';
 import type { ExtractReview, ExtractState, ReviewSubmission, ScanEngine, ScanRange } from '../../../../contracts/ocr.ts';

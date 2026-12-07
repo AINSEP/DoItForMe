@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import type { ListedTaskType, TasksBridge } from '../../../contracts/tasks.ts';
 import { maxTrackerBytes, trackerSource, type TrackerPreview } from '../../../contracts/tracker.ts';
 import { displayStatus } from './TaskBoard.tsx';
-import { useTaskAction } from './task-query.ts';
+import { useTaskAction } from '../../shared/task-query.ts';
 
 function TrackerPreviewRows({ preview, type }: { preview: TrackerPreview; type: ListedTaskType }) {
   const { t, number } = useFormats();

@@ -1,7 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import { useState } from 'react';
 import type { ChatBridge, DesktopAgentSummary } from '../../../contracts/bridge.ts';
-import { IconButton } from '../../../renderer/components/IconButton.tsx';
+import { IconButton } from '../../../renderer/shared/IconButton.tsx';
 import { useAgentInventory } from '../../../renderer/hooks/use-agent-inventory.ts';
 import type { TaskExecutionInput } from '../../../contracts/task-execution.ts';
 

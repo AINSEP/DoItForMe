@@ -5,7 +5,7 @@ import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { PdfResult, PdfViewDocument, PdfViewerPort } from '@difm/pdf';
 import type { PdfBridge, PdfFindMatch } from '../../../contracts/pdf.ts';
-import { IconButton } from '../../components/IconButton.tsx';
+import { IconButton } from '../../shared/IconButton.tsx';
 import { signingError } from './signing-state.ts';
 import type { PdfView } from './view-state.ts';
 

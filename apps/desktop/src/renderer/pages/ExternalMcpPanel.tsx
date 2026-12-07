@@ -6,7 +6,7 @@ import '@jini-ai/admin/shell/components/InstallTabCard/install-tab-card.css';
 import { mcpSourceInput, type ExternalMcpBridge, type McpSourceInput, type McpSourceView } from '../../contracts/external-mcp.ts';
 import { readBridge } from '../bridge.ts';
 import type { SecretSummary } from '../../contracts/secrets.ts';
-import { EmptyState } from './PageLayout.tsx';
+import { EmptyState } from '../shared/PageLayout.tsx';
 
 type Operation = () => Promise<void>;
 type Run = (operation: Operation) => void;

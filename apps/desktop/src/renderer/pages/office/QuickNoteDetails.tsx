@@ -3,11 +3,11 @@ import { useCallback, useState } from 'react';
 import type { Note, NoteLink } from '@difm/notes';
 import type { NotesBridge } from '../../../contracts/notes.ts';
 import { readBridge } from '../../bridge.ts';
-import { IconButton } from '../../components/IconButton.tsx';
+import { IconButton } from '../../shared/IconButton.tsx';
 import { PageDialog } from '../../views/PageDialog.tsx';
 import { Backlinks } from '../notes/Backlinks.tsx';
 import { NoteLinks } from '../notes/NoteLinks.tsx';
-import { notesError, useNotesRead } from '../notes/shared.ts';
+import { notesError, useNotesRead } from '../../shared/notes.ts';
 import '../notes/notes.css';
 
 export function QuickNoteDetails({ id }: { id: string }) {

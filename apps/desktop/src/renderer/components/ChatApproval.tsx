@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useT } from '@jini-ai/ui';
 import { chatApprovalHref, type ApprovalNotice } from '../../contracts/chat-approval.ts';
 import type { ChatBridge } from '../../contracts/bridge.ts';
-import { Glyph } from './IconButton.tsx';
+import { Glyph } from '../shared/IconButton.tsx';
 
 export function ChatApprovalNotice({ approvals, visibleConversation, slot }: {
   approvals: ChatBridge['approvals']; visibleConversation?: string; slot: HTMLElement | null;

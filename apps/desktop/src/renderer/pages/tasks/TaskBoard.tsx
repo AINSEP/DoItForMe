@@ -5,8 +5,8 @@ import { useFormats } from '../../i18n/index.ts';
 import { useI18n, useT } from '@jini-ai/ui';
 import { pluginTranslator, usePluginText } from '../../i18n/plugin-text.ts';
 import { inboxStatuses, statusLabels, taskStatus, taskStatuses, todoTypeId, type ListedTaskType, type Task, type TaskStatus } from '../../../contracts/tasks.ts';
-import { Glyph } from '../../components/ShellChrome.tsx';
-import { EmptyState } from '../PageLayout.tsx';
+import { Glyph } from '../../shared/IconButton.tsx';
+import { EmptyState } from '../../shared/PageLayout.tsx';
 
 export function displayStatus({ status, type }: { status: TaskStatus; type?: ListedTaskType | undefined }) {
   return type?.statuses[status] ?? statusLabels[status];

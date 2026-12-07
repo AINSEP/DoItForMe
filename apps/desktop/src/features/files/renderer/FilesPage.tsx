@@ -1,9 +1,9 @@
 import { FileDropHint } from '../../../renderer/components/FileDrop.tsx';
 import { useT } from '@jini-ai/ui';
 import { useMemo, useRef, useState, type DragEvent } from 'react';
-import { Glyph, IconButton } from '../../../renderer/components/ShellChrome.tsx';
+import { Glyph, IconButton } from '../../../renderer/shared/IconButton.tsx';
 import { useFormats } from '../../../renderer/i18n/index.ts';
-import { EmptyState } from '../../../renderer/pages/PageLayout.tsx';
+import { EmptyState } from '../../../renderer/shared/PageLayout.tsx';
 import type { FolderTreePreferences } from '../../../contracts/file-layout.ts';
 import type { FileFolder, FilesSnapshot, FilesView } from '../contracts/index.ts';
 import { FilesBrowser } from './FilesBrowser.tsx';

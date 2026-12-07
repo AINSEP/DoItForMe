@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { useT } from '@jini-ai/ui';
 import type { DisplaySettings } from '../../contracts/app-data.ts';
-import { Glyph, IconButton } from './IconButton.tsx';
+import { Glyph, IconButton } from '../shared/IconButton.tsx';
 import { locales } from '../i18n/locales.ts';
 import { themeChoices, themeModes } from './ThemePicker.tsx';
 

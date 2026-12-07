@@ -2,11 +2,11 @@ import { useT } from '@jini-ai/ui';
 import { TabBar } from '@jini-ai/ui/tab-strip';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { ApiKeyInventory, ApiKeyRow, ApiKeysBridge } from '../../../contracts/api-keys.ts';
-import { WorkspaceDialog } from '../WorkspaceDialog.tsx';
+import { WorkspaceDialog } from '../../shared/WorkspaceDialog.tsx';
 import { keyText, type KeyText } from './api-keys-i18n.ts';
 import { Passwords } from '../../pages/passwords/Passwords.tsx';
 import { readBridge } from '../../bridge.ts';
-import { Glyph } from '../ShellChrome.tsx';
+import { Glyph } from '../../shared/IconButton.tsx';
 import { KeyInput, KeyRow, type KeyRun } from './KeyRow.tsx';
 import './api-keys.css';
 

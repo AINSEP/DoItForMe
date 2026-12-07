@@ -2,12 +2,12 @@ import { useT } from '@jini-ai/ui';
 import { lazy, Suspense, useEffect, useRef, useState, type DragEvent } from 'react';
 import type { LibraryBridge } from '../../../contracts/library.ts';
 import type { PdfBridge, PdfListEntry } from '../../../contracts/pdf.ts';
-import { Glyph, IconButton } from '../../components/IconButton.tsx';
+import { Glyph, IconButton } from '../../shared/IconButton.tsx';
 import { useFormats } from '../../i18n/index.ts';
 import { PageDialog } from '../../views/PageDialog.tsx';
 import { formatSize, importMessage, libraryError, useLibraryAction } from '../library/library-state.ts';
-import { usePageHash } from '../notes/shared.ts';
-import { EmptyState, PageHeading } from '../PageLayout.tsx';
+import { usePageHash } from '../../shared/page-hash.ts';
+import { EmptyState, PageHeading } from '../../shared/PageLayout.tsx';
 import { pdfIdFromHash, pdfsHash } from './routes.ts';
 import './pdfs.css';
 

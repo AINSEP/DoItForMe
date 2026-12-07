@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
 import { useT } from '@jini-ai/ui';
 import type { ComposerDiscoveryGroup, ComposerDiscoveryItem } from '@jini-ai/chat/react';
-import { DialogForm } from '../../../renderer/components/WorkspaceDialog.tsx';
-import { notesError } from '../../../renderer/pages/notes/shared.ts';
+import { DialogForm } from '../../../renderer/shared/WorkspaceDialog.tsx';
+import { notesError } from '../../../renderer/shared/notes.ts';
 import type { RecordingBridge, RecordingFile, RecordingStatus, TranscriptionProvider } from '../contracts/index.ts';
 import { useRecording } from './capture.ts';
 import { RecordingDialog } from './RecordingDialog.tsx';

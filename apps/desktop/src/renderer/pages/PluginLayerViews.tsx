@@ -1,7 +1,7 @@
 import { useFormats } from '../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
-import { WorkspaceConfirmation } from '../components/WorkspaceDialog.tsx';
+import { WorkspaceConfirmation } from '../shared/WorkspaceDialog.tsx';
 import type { InstalledPackage, PluginBridge, PluginLayers, PluginOverlay } from '../../contracts/plugins.ts';
 import { packageError } from './PackageInstall.tsx';
 

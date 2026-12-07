@@ -3,17 +3,19 @@ import type { ConfirmDialogProps } from '@jini-ai/ui-kit/react';
 import { useNativeDialog } from '@jini-ai/ui-kit/react/native';
 import { useId, useRef, useState, type FormEventHandler, type ReactNode } from 'react';
 import { IconButton } from './IconButton.tsx';
-import './workspace-dialog.css';
+import '../components/workspace-dialog.css';
+
+type TranslationHook = { useTranslate?: typeof useT };
 
 type WorkspaceDialogProps = {
   title: string; size?: 'small' | 'medium' | 'large' | 'wide'; pending?: boolean;
   onClose: () => void; children: ReactNode; iconClose?: boolean; closeLabel?: string; alert?: boolean; descriptionId?: string;
 };
 
-function IconCloseDialog({ title, className, closeLabel, pending, onClose, children, alert, descriptionId }: WorkspaceDialogProps & {
-  className: string; closeLabel: string;
+function IconCloseDialog({ title, className, closeLabel, pending, onClose, children, alert, descriptionId, useDialog = useNativeDialog }: WorkspaceDialogProps & {
+  className: string; closeLabel: string; useDialog?: typeof useNativeDialog;
 }) {
-  const dialog = useNativeDialog({ open: true, title, className, pending, closeLabel, onClose, agentHandle: false });
+  const dialog = useDialog({ open: true, title, className, pending, closeLabel, onClose, agentHandle: false });
   return <dialog {...dialog.props} role={alert ? 'alertdialog' : undefined} aria-describedby={descriptionId}>
     <h2 className="jini-dialog-title" id={dialog.titleId}>{title}</h2>
     {children}
@@ -23,8 +25,8 @@ function IconCloseDialog({ title, className, closeLabel, pending, onClose, child
 }
 
 /** Every workspace dialog has a titled header with an X, a scrolling body and a footer for the primary action. */
-export function WorkspaceDialog({ size = 'medium', iconClose: _iconClose, closeLabel, onClose, ...props }: WorkspaceDialogProps) {
-  const t = useT();
+export function WorkspaceDialog({ size = 'medium', iconClose: _iconClose, closeLabel, onClose, useTranslate = useT, ...props }: WorkspaceDialogProps & TranslationHook) {
+  const t = useTranslate();
   const label = closeLabel ?? t('Close');
   return <IconCloseDialog {...props} onClose={onClose} closeLabel={label} className={`difm-dialog difm-dialog--${size} difm-dialog--icon-close`} />;
 }
@@ -38,9 +40,9 @@ export function DialogForm({ children, actions, onSubmit }: {
   </form>;
 }
 
-export function WorkspaceConfirmation({ title, body, cancelLabel, confirmLabel, tone, pending, onCancel, onConfirm }: Pick<ConfirmDialogProps,
-  'title' | 'body' | 'cancelLabel' | 'confirmLabel' | 'tone' | 'pending' | 'onCancel' | 'onConfirm'>) {
-  const t = useT();
+export function WorkspaceConfirmation({ title, body, cancelLabel, confirmLabel, tone, pending, onCancel, onConfirm, useTranslate = useT }: Pick<ConfirmDialogProps,
+  'title' | 'body' | 'cancelLabel' | 'confirmLabel' | 'tone' | 'pending' | 'onCancel' | 'onConfirm'> & TranslationHook) {
+  const t = useTranslate();
   const description = useId();
   const running = useRef(false);
   const [executing, setExecuting] = useState(false);
@@ -71,7 +73,7 @@ export function WorkspaceConfirmation({ title, body, cancelLabel, confirmLabel, 
 }
 
 /** The X every one-off modal shows at the top right; the dialog must be positioned (native dialogs are). */
-export function DialogX({ onClose, disabled, label }: { onClose: () => void; disabled?: boolean; label?: string }) {
-  const t = useT();
+export function DialogX({ onClose, disabled, label, useTranslate = useT }: { onClose: () => void; disabled?: boolean; label?: string } & TranslationHook) {
+  const t = useTranslate();
   return <IconButton className="difm-icon-button difm-dialog-x" icon="close-line" label={label ?? t('Close')} disabled={disabled} onClick={onClose} />;
 }

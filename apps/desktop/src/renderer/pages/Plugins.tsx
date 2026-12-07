@@ -2,7 +2,7 @@ import { useT } from '@jini-ai/ui';
 import { useId } from 'react';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { usePageTab } from '../hooks/use-page-tab.ts';
-import { PageHeading } from './PageLayout.tsx';
+import { PageHeading } from '../shared/PageLayout.tsx';
 import { PackagePanel, packageTabIds, packageTabs } from './PackageLayout.tsx';
 
 export function Plugins() {

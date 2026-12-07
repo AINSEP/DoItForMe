@@ -2,6 +2,7 @@
 import { BRIDGE_GLOBAL, type DifmBridge } from '../contracts/bridge.ts';
 
 import type { LibraryBridge } from '../contracts/library.ts';
+import type { NotesBridge } from '../contracts/notes.ts';
 import { createCommandPort } from '../features/command-gate/renderer/index.ts';
 
 export function readBridge({ win }: { win: Window }): DifmBridge | undefined {
@@ -17,4 +18,9 @@ export const invoke = createCommandPort(async (call) => {
 /** Browser File objects use the upload transport before the native import command runs. */
 export function dropLibraryFiles(library: LibraryBridge, files: File[]) {
   return library.drop({ files });
+}
+
+/** Read legacy notes images that have no Library thumbnail. */
+export function readLegacyNoteImage({ bridge, id }: { bridge: Pick<NotesBridge, 'image'>; id: string }) {
+  return bridge.image({ id });
 }

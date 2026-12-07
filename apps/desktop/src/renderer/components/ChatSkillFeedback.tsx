@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { SkillLearningStatus, SkillsBridge } from '../../contracts/skills.ts';
 import { useSkillsQuery } from '../pages/skills/SkillDialogs.tsx';
-import { IconButton } from './ShellChrome.tsx';
+import { IconButton } from '../shared/IconButton.tsx';
 
 const statusText: Record<SkillLearningStatus, string> = {
   reviewing: 'Marked successful. Looking for a reusable skill…',

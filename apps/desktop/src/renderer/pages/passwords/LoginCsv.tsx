@@ -1,7 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import { useState, type FormEvent } from 'react';
 import type { LoginPreview, LoginsBridge } from '../../../contracts/logins.ts';
-import { DialogForm, WorkspaceConfirmation, WorkspaceDialog } from '../../components/WorkspaceDialog.tsx';
+import { DialogForm, WorkspaceConfirmation, WorkspaceDialog } from '../../shared/WorkspaceDialog.tsx';
 
 const labels = { new: 'New login', duplicate: 'Duplicate', invalid: 'Invalid row' };
 

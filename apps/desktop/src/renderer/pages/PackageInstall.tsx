@@ -6,7 +6,7 @@ import { useZipDrop } from '@jini-ai/admin/shell/components/InstallTabCard/use-z
 import '@jini-ai/admin/shell/components/InstallTabCard/install-tab-card.css';
 import { maxPackageBytes, type PackagePreview, type PluginBridge, type PluginFamily } from '../../contracts/plugins.ts';
 import { PluginCatalog } from './PluginCatalog.tsx';
-import { Glyph } from '../components/ShellChrome.tsx';
+import { Glyph } from '../shared/IconButton.tsx';
 
 type InstallState = { phase: 'idle' | 'busy' | 'error'; message?: string } | { phase: 'review'; preview: PackagePreview } | { phase: 'complete'; preview: PackagePreview };
 

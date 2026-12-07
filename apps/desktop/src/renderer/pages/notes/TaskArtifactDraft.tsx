@@ -1,10 +1,10 @@
 import { useT } from '@jini-ai/ui';
-import { Glyph } from '../../components/IconButton.tsx';
+import { Glyph } from '../../shared/IconButton.tsx';
 import { useState } from 'react';
 import { RichTextEditor } from '@difm/editor';
 import type { NotesBridge } from '../../../contracts/notes.ts';
 import type { TaskArtifact } from '../../../contracts/tasks.ts';
-import { notesError, useImageSource } from './shared.ts';
+import { notesError, useImageSource } from '../../shared/notes.ts';
 import '@difm/editor/style.css';
 import './notes.css';
 

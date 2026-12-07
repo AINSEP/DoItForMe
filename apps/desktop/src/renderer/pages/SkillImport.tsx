@@ -4,7 +4,7 @@ import { useI18n } from '@jini-ai/ui';
 import type { PluginBridge } from '../../contracts/plugins.ts';
 import type { SkillCatalogEntry } from '../../contracts/skill-import.ts';
 import { readBridge } from '../bridge.ts';
-import { WorkspaceConfirmation } from '../components/WorkspaceDialog.tsx';
+import { WorkspaceConfirmation } from '../shared/WorkspaceDialog.tsx';
 import './packages.css';
 
 const source = 'hermes';

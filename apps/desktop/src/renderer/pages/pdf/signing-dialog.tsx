@@ -1,5 +1,5 @@
 import { useT } from '@jini-ai/ui';
-import { IconButton } from '../../components/IconButton.tsx';
+import { IconButton } from '../../shared/IconButton.tsx';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 export function SigningDialog({ title, close, children, busy = false }: {

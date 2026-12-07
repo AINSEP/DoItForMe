@@ -5,7 +5,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningKind, type PdfSigningRect, type PdfSigningSuggestion, type PdfValue } from '@difm/pdf';
 import { pdfSigningPanels, type PdfBridge, type PdfSigningPanel } from '../../../contracts/pdf.ts';
 import { pdfsHash } from '../pdfs/routes.ts';
-import { Glyph, IconButton } from '../../components/IconButton.tsx';
+import { Glyph, IconButton } from '../../shared/IconButton.tsx';
 import { TabBar, TabPanel } from '../../components/SectionTabs.tsx';
 import type { PdfView } from './view-state.ts';
 import { selectedPdfSigner, type PdfSigningChange } from '../../../contracts/pdf-signing.ts';

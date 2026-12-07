@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningFieldInput } from '@difm/pdf';
 import type { PdfSigningChange } from '../../../contracts/pdf-signing.ts';
 import { SignaturePreview } from './SignatureDialog.tsx';
-import { Glyph, IconButton } from '../../components/IconButton.tsx';
+import { Glyph, IconButton } from '../../shared/IconButton.tsx';
 import { SigningDialog } from './signing-dialog.tsx';
 
 type BaseProps = { field: PdfSigningField; busy: boolean; error: string; close: () => void };

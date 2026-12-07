@@ -4,7 +4,7 @@ import type { useSessionChats } from '../hooks/use-session-chats.ts';
 import type { ConversationBridge } from '../../contracts/bridge.ts';
 import { DockPastChats } from './DockPastChats.tsx';
 import { PastChats } from './PastChats.tsx';
-import { IconButton } from './ShellChrome.tsx';
+import { IconButton } from '../shared/IconButton.tsx';
 
 export interface DockControls {
   onExpand: () => void;

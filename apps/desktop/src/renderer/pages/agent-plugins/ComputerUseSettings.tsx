@@ -1,4 +1,4 @@
-import { DialogX } from '../../components/WorkspaceDialog.tsx';
+import { DialogX } from '../../shared/WorkspaceDialog.tsx';
 import { useFormats } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';

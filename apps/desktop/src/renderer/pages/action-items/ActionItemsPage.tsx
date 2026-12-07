@@ -1,9 +1,9 @@
-import { Glyph } from '../../components/IconButton.tsx';
+import { Glyph } from '../../shared/IconButton.tsx';
 import { useT } from '@jini-ai/ui';
 import type { NotesBridge } from '../../../contracts/notes.ts';
 import { MeetingActionReview } from '../../../features/meeting/renderer/index.ts';
-import { usePageHash } from '../notes/shared.ts';
-import { EmptyState, PageHeading } from '../PageLayout.tsx';
+import { usePageHash } from '../../shared/page-hash.ts';
+import { EmptyState, PageHeading } from '../../shared/PageLayout.tsx';
 
 export default function ActionItemsPage({ bridge }: { bridge?: NotesBridge }) {
   const t = useT();

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { NotificationInbox, NotificationsBridge } from '../../../contracts/notifications.ts';
-import { taskError } from '../tasks/task-query.ts';
+import { taskError } from '../../shared/operation-error.ts';
 import { externalLink } from '../../../contracts/external-link.ts';
-import { notificationHash } from './notification-location.ts';
+import { notificationHash } from '@difm/contracts';
 
 function subscribeInbox({ bridge, update, report, setOpen }: {
   bridge: NotificationsBridge; update: (value: NotificationInbox) => void; report: (message: string) => void; setOpen: (open: boolean) => void;

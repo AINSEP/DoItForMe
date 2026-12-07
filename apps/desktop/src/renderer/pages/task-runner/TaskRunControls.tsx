@@ -8,7 +8,7 @@ import type { AttemptState, Receipt, Review } from '@difm/tasks';
 import { reviewReference } from '../../../contracts/messaging.ts';
 import type { TaskExecutionInput } from '../../../contracts/task-execution.ts';
 import type { ListedTaskType, TaskArtifact, TaskDetail, TasksBridge } from '../../../contracts/tasks.ts';
-import { useTaskAction } from '../tasks/task-query.ts';
+import { useTaskAction } from '../../shared/task-query.ts';
 
 type Dispatch = (input: TaskExecutionInput) => void;
 const attemptLabels: Record<AttemptState, string> = {

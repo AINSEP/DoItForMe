@@ -1,10 +1,10 @@
 import { QueuePagination } from '../../../features/tasks-run/renderer/index.ts';
 import { useFormats } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
-import { IconButton } from '../../components/ShellChrome.tsx';
+import { IconButton } from '../../shared/IconButton.tsx';
 import { useCallback, useState, type FormEvent } from 'react';
 import type { ReferenceData, TasksBridge } from '../../../contracts/tasks.ts';
-import { useTaskAction, useTaskQuery } from './task-query.ts';
+import { useTaskAction, useTaskQuery } from '../../shared/task-query.ts';
 
 type Kind = 'answer' | 'fact' | 'site';
 type ReferenceWrite = Parameters<TasksBridge['saveReference']>[0];

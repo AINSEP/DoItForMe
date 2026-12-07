@@ -3,7 +3,7 @@ import type FullCalendar from '@fullcalendar/react';
 import type { EventChangeArg } from '@fullcalendar/core';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { IconButton } from '../../../renderer/components/IconButton.tsx';
+import { IconButton } from '../../../renderer/shared/IconButton.tsx';
 import { usePageSection } from '../../../renderer/components/page-section.ts';
 import { readCalendarHash, type CalendarEntry } from '../contracts/index.ts';
 import { CalendarEditor, MoveTaskDialog, type EventDraft } from './editor.tsx';

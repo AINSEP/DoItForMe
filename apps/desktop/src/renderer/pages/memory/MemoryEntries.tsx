@@ -3,7 +3,7 @@ import { useT } from '@jini-ai/ui';
 import { useState } from 'react';
 import { memoryPageSize, type MemoryEntry } from '@difm/memory/model';
 import type { MemoryMutation } from '../../../contracts/memory.ts';
-import { EmptyState } from '../PageLayout.tsx';
+import { EmptyState } from '../../shared/PageLayout.tsx';
 import { kindLabels, type MemoryChats } from './MemoryEditor.tsx';
 import type { MemoryView } from './memory-view.ts';
 

@@ -1,9 +1,9 @@
 import { useT } from '@jini-ai/ui';
-import { IconButton } from '../../components/IconButton.tsx';
+import { IconButton } from '../../shared/IconButton.tsx';
 import { useCallback, useState } from 'react';
 import type { NoteLink } from '@difm/notes';
 import type { NotesBridge } from '../../../contracts/notes.ts';
-import { linkHref, useNotesRead } from './shared.ts';
+import { linkHref, useNotesRead } from '../../shared/notes.ts';
 
 const kindLabels = { note: 'Note', task: 'Task', pdf: 'PDF', document: 'Document' } as const;
 

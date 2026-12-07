@@ -2,9 +2,9 @@ import { useT } from '@jini-ai/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { chartData, type AppDataBridge, type ChartChange, type SavedChart } from '../../../contracts/app-data.ts';
 import { NumericChart } from '../../components/ChatCharts.tsx';
-import { Glyph } from '../../components/ShellChrome.tsx';
+import { Glyph } from '../../shared/IconButton.tsx';
 import { viewHash } from '../../views/routes.ts';
-import { EmptyState } from '../PageLayout.tsx';
+import { EmptyState } from '../../shared/PageLayout.tsx';
 import { chartStyleName } from './NewChart.tsx';
 
 import { chartHash } from './routes.ts';

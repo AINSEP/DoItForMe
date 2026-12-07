@@ -1,8 +1,9 @@
 import { useI18n, useT } from '@jini-ai/ui';
 import { useCallback, useEffect, useState } from 'react';
-import { IconButton, Glyph } from '../../../renderer/components/IconButton.tsx';
-import { EmptyState } from '../../../renderer/pages/PageLayout.tsx';
-import { linkHref, notesError, useNotesRead, usePageHash } from '../../../renderer/pages/notes/shared.ts';
+import { IconButton, Glyph } from '../../../renderer/shared/IconButton.tsx';
+import { EmptyState } from '../../../renderer/shared/PageLayout.tsx';
+import { linkHref, notesError, useNotesRead } from '../../../renderer/shared/notes.ts';
+import { usePageHash } from '../../../renderer/shared/page-hash.ts';
 import type { ActionCandidate, ActionReviewPage, ActionReviewView, NotesBridge } from '../../../contracts/notes.ts';
 
 type Decide = (input: { id: string; approve: boolean }) => void;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ScheduleHistory, SchedulesBridge } from '../../../contracts/schedules.ts';
-import { taskError } from '../../../renderer/pages/tasks/task-query.ts';
+import { taskError } from '../../../renderer/shared/operation-error.ts';
 
 const pageSize = 15;
 

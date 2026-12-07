@@ -1,7 +1,7 @@
 import { useFormats } from '../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { DialogForm, WorkspaceConfirmation, WorkspaceDialog } from '../components/WorkspaceDialog.tsx';
+import { DialogForm, WorkspaceConfirmation, WorkspaceDialog } from '../shared/WorkspaceDialog.tsx';
 import { VaultSecretInput } from '../components/VaultSecretInput.tsx';
 import { secretCardSavedEvent, type SecretSummary, type SecretsBridge } from '../../contracts/secrets.ts';
 import type { DifmBridge } from '../../contracts/bridge.ts';
@@ -10,7 +10,7 @@ import { readBridge } from '../bridge.ts';
 import { Passwords } from './passwords/Passwords.tsx';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { usePageTab } from '../hooks/use-page-tab.ts';
-import { EmptyState, PageHeading } from './PageLayout.tsx';
+import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 
 type Run = (operation: () => Promise<void>) => void;
 

@@ -1,14 +1,14 @@
 import { pageEntity } from '../../../features/first-call/renderer/index.ts';
 import { useT } from '@jini-ai/ui';
-import { Glyph, IconButton } from '../../components/IconButton.tsx';
-import { WorkspaceConfirmation } from '../../components/WorkspaceDialog.tsx';
+import { Glyph, IconButton } from '../../shared/IconButton.tsx';
+import { WorkspaceConfirmation } from '../../shared/WorkspaceDialog.tsx';
 import { useRef, useState } from 'react';
 import { RichTextEditor } from '@difm/editor';
 import type { Note, NoteDraft, NoteLink } from '@difm/notes';
 import type { NotesBridge, NotesMutation } from '../../../contracts/notes.ts';
 import { Backlinks } from './Backlinks.tsx';
 import { NoteLinks } from './NoteLinks.tsx';
-import { copySource, type CopySourceOutcome, linkHref, notesError, useImageSource } from './shared.ts';
+import { copySource, type CopySourceOutcome, linkHref, notesError, useImageSource } from '../../shared/notes.ts';
 import '@difm/editor/style.css';
 
 type EditorProps = { bridge: NotesBridge; note?: Note; initial?: NoteDraft; onSaved(input: Note, state: { dirty: boolean }): void; onRemoved(): void; onEdit?(): void };

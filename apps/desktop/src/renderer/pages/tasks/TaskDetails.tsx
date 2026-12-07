@@ -6,14 +6,14 @@ import { usePluginText } from '../../i18n/plugin-text.ts';
 import { useT } from '@jini-ai/ui';
 import { useCallback, useState } from 'react';
 import { stepState, type ListedTaskType, type Task, type TaskDetail, type TaskStep, type TasksBridge } from '../../../contracts/tasks.ts';
-import { IconButton } from '../../components/ShellChrome.tsx';
+import { IconButton } from '../../shared/IconButton.tsx';
 import { TaskRunControls } from '../task-runner/TaskRunControls.tsx';
 import { displayStatus } from './TaskBoard.tsx';
 import { RecordBacklinks, TaskArtifactContent, TaskFieldValue } from '../notes/task-links.tsx';
 import { TaskEditor } from './TaskEditor.tsx';
 import { TaskFiles } from '../library/TaskFiles.tsx';
 import type { LibrarySurface } from '../library/library-state.ts';
-import { useTaskAction, useTaskQuery } from './task-query.ts';
+import { useTaskAction, useTaskQuery } from '../../shared/task-query.ts';
 
 type DetailPorts = { detail: TaskDetail; type: ListedTaskType; bridge: TasksBridge };
 type UpdateStep = (input: { step: TaskStep; state: TaskStep['state'] }) => void;

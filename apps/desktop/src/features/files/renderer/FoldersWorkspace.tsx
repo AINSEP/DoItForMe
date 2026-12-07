@@ -1,7 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import { TabBar } from '@jini-ai/ui/tab-strip';
 import { pageFolderTree, pageTab } from '../../first-call/renderer/index.ts';
-import { Glyph } from '../../../renderer/components/ShellChrome.tsx';
+import { Glyph } from '../../../renderer/shared/IconButton.tsx';
 import type { ConversationBridge } from '../../../contracts/bridge.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
 import type { FolderTreePreferences } from '../../../contracts/file-layout.ts';

@@ -2,7 +2,7 @@ import { useT } from '@jini-ai/ui';
 import { useCallback } from 'react';
 import type { NoteLink } from '@difm/notes';
 import type { NotesBridge } from '../../../contracts/notes.ts';
-import { linkHref, useNotesRead } from './shared.ts';
+import { linkHref, useNotesRead } from '../../shared/notes.ts';
 
 export function Backlinks({ bridge, link: { kind, id } }: { bridge: NotesBridge; link: NoteLink }) {
   const t = useT();

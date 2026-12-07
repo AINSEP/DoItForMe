@@ -1,6 +1,6 @@
 import { useT } from '@jini-ai/ui';
 import type { CommandUiState } from '../../../contracts/commands.ts';
-import { DialogForm } from '../../../renderer/components/WorkspaceDialog.tsx';
+import { DialogForm } from '../../../renderer/shared/WorkspaceDialog.tsx';
 import { RecordingDialog } from './RecordingDialog.tsx';
 
 export function isMeetingApproval(command: string) {

@@ -1,6 +1,6 @@
 import { useT } from '@jini-ai/ui';
 import { useSyncExternalStore } from 'react';
-import { WorkspaceConfirmation } from '../components/WorkspaceDialog.tsx';
+import { WorkspaceConfirmation } from '../shared/WorkspaceDialog.tsx';
 import { browserConfirmations } from './browser-confirmations.ts';
 
 export function BrowserConfirmations() {

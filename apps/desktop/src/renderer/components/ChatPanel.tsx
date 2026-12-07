@@ -29,8 +29,9 @@ import { followExternalAnchor } from '../external-link.ts';
 import { ChatProgressLine } from './ChatProgress.tsx';
 import { DesktopChatSurfaces } from './ChatSurfaces.tsx';
 import { LIBRARY_PANEL_ID } from '../pages/library/panels.ts';
-import { usePageHash } from '../pages/notes/shared.ts';
-import { assistantId, IconButton } from './ShellChrome.tsx';
+import { usePageHash } from '../shared/page-hash.ts';
+import { assistantId } from '../shared/ShellChrome.tsx';
+import { IconButton } from '../shared/IconButton.tsx';
 import { useAgentPluginExclusions } from './use-agent-plugin-exclusions.ts';
 import './chat-agent-picker.css';
 

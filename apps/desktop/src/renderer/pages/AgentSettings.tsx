@@ -6,7 +6,7 @@ import { fastApiId, fastApiLabel } from '../../contracts/fast-api.ts';
 import type { GeminiToolStatus } from '../../contracts/gemini-tools.ts';
 import type { SetupEngine } from '../../contracts/workspace-setup.ts';
 import { invoke, readBridge } from '../bridge.ts';
-import { Glyph } from '../components/ShellChrome.tsx';
+import { Glyph } from '../shared/IconButton.tsx';
 import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
 import { useAgentPicker } from '../hooks/use-agent-picker.ts';
 import { agentControl } from '../page-publication.ts';

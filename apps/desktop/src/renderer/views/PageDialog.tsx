@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { DialogX } from '../components/WorkspaceDialog.tsx';
+import { DialogX } from '../shared/WorkspaceDialog.tsx';
 
 export function PageDialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);

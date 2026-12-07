@@ -1,7 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import { useRef } from 'react';
 import type { AudioBridge, AudioSettings } from '../../contracts/audio.ts';
-import { IconButton } from '../components/IconButton.tsx';
+import { IconButton } from '../shared/IconButton.tsx';
 import { pushToTalkShortcut, usePushToTalk } from './use-push-to-talk.ts';
 import { useSpokenReply, type ReplyListener } from './use-spoken-reply.ts';
 import './audio.css';

@@ -1,7 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import { TabBar } from '@jini-ai/ui/tab-strip';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Glyph, IconButton } from '../../../renderer/components/ShellChrome.tsx';
+import { Glyph, IconButton } from '../../../renderer/shared/IconButton.tsx';
 import type { FileFolder, FilesBridge, FilesSnapshot } from '../contracts/index.ts';
 import { VirtualRows } from './FilesBrowser.tsx';
 import { folderPath, itemRow, kindIcon, type Row } from './files-model.ts';

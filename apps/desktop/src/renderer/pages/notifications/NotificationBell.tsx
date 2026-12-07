@@ -1,14 +1,14 @@
 import { useI18n, useT } from '@jini-ai/ui';
-import { IconButton } from '../../components/IconButton.tsx';
+import { IconButton } from '../../shared/IconButton.tsx';
 import { useId, useRef, useState } from 'react';
 import { marked } from 'marked';
 import type { DeliveryStatus, NotificationEntry } from '@difm/notifications';
 import type { DesktopNotification, NotificationInbox, NotificationsBridge } from '../../../contracts/notifications.ts';
 import { externalLink } from '../../../contracts/external-link.ts';
 import { shortUrl } from '../../components/LinkedText.tsx';
-import { taskError } from '../tasks/task-query.ts';
+import { taskError } from '../../shared/operation-error.ts';
 import { useNotificationInbox } from './notification-inbox.ts';
-import { notificationHash } from './notification-location.ts';
+import { notificationHash } from '@difm/contracts';
 import './notifications.css';
 
 type Action = { action: 'read'; id?: string } | { action: 'retry'; id: string };

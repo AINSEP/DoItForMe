@@ -1,19 +1,12 @@
-import { officeHref } from '../../../contracts/office.ts';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { officeHref } from '../../contracts/office.ts';
+import { useEffect, useMemo, useState } from 'react';
 import { noteId, type NoteLink } from '@difm/notes';
 import type { EditorImageSource } from '@difm/editor';
-import { sourceReference, type NotesBridge, type SourceRef } from '../../../contracts/notes.ts';
-import type { LibraryBridge } from '../../../contracts/library.ts';
-import { readBridge } from '../../bridge.ts';
-
-function subscribeHash(listener: () => void) {
-  window.addEventListener('hashchange', listener);
-  return () => window.removeEventListener('hashchange', listener);
-}
-
-export function usePageHash() {
-  return useSyncExternalStore(subscribeHash, () => location.hash);
-}
+import { sourceReference, type NotesBridge, type SourceRef } from '../../contracts/notes.ts';
+import type { LibraryBridge } from '../../contracts/library.ts';
+import { readBridge, readLegacyNoteImage } from '../bridge.ts';
+import { usePageHash } from './page-hash.ts';
+import { operationError } from './operation-error.ts';
 
 export function useRecordId({ route }: { route: string }) {
   const hash = usePageHash();
@@ -32,7 +25,7 @@ export function linkHref({ kind, id }: NoteLink | SourceRef) {
 }
 
 export function notesError({ error }: { error: unknown }) {
-  return error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '') : 'The operation could not finish.';
+  return operationError({ error, fallback: 'The operation could not finish.' });
 }
 
 export function useNotesRead<T>({ bridge, read, live = true }: { bridge: NotesBridge; read: () => Promise<T>; live?: boolean }) {
@@ -82,7 +75,7 @@ function editorImageResolver(bridge: NotesBridge, library?: LibraryBridge): Edit
   return async ({ id }) => {
     const preview = await library?.request({ type: 'preview', id }).catch(() => undefined);
     const image = preview?.thumbnail && await readThumbnailUrl(preview.thumbnail);
-    return image ?? bridge.image({ id });
+    return image ?? readLegacyNoteImage({ bridge, id });
   };
 }
 

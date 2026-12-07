@@ -1,6 +1,6 @@
 import { useT } from '@jini-ai/ui';
 import { useState } from 'react';
-import { IconButton } from '../../../components/IconButton.tsx';
+import { IconButton } from '../../../shared/IconButton.tsx';
 import type { FormEvent, ReactNode } from 'react';
 import {
   fieldsSchema, maxExtractColumns, maxScanPages, pageRange, tableSchema, type FieldsSchema, type ScanEngine, type ScanRange, type TableSchema,

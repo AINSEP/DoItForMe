@@ -1,7 +1,7 @@
 import { useFormats } from '../../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { pdfSigningKinds, pdfSigningLabels, type PdfSigningField, type PdfSigningKind, type PdfSigningSuggestion } from '@difm/pdf';
-import { Glyph, IconButton } from '../../components/IconButton.tsx';
+import { Glyph, IconButton } from '../../shared/IconButton.tsx';
 import { signingDragType } from './PdfSigningPage.tsx';
 
 const fieldIcons: Record<PdfSigningKind, string> = {

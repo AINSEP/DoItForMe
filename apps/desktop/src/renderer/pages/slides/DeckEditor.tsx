@@ -5,7 +5,7 @@ import { useT } from '@jini-ai/ui';
 import { useRef, useState } from 'react';
 import type { DifmBridge } from '../../../contracts/bridge.ts';
 import { blankSlide, deckTheme, isHtmlDeck, maxDeckSlides, slideContent, type DecksBridge, type DeckEditRequest, type SlideContent, type SlideDeck } from '../../../contracts/slides.ts';
-import { Glyph, IconButton } from '../../components/IconButton.tsx';
+import { Glyph, IconButton } from '../../shared/IconButton.tsx';
 import { DeckTitleDialog } from './DeckTitleDialog.tsx';
 import type { ExportFormat } from './export.ts';
 import { useEditorFullscreen } from './fullscreen.ts';

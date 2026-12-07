@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { LibraryItem } from '@difm/library';
 import type { DifmBridge } from '../../../contracts/bridge.ts';
 import { NumericChart } from '../../components/ChatCharts.tsx';
-import { Glyph } from '../../components/ShellChrome.tsx';
+import { Glyph } from '../../shared/IconButton.tsx';
 import { chartFromForm, findSpreadsheets, type Chart, type DataSource } from './data.ts';
 
 const formats = [

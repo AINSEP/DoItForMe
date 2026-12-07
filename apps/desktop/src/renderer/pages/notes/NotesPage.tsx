@@ -1,12 +1,12 @@
 import { pageEntity } from '../../../features/first-call/renderer/index.ts';
 import { useI18n, useT } from '@jini-ai/ui';
-import { Glyph, IconButton } from '../../components/IconButton.tsx';
+import { Glyph, IconButton } from '../../shared/IconButton.tsx';
 import { useCallback, useState } from 'react';
 import type { Note, NoteSummary } from '@difm/notes';
 import type { NotesBridge } from '../../../contracts/notes.ts';
-import { EmptyState, PageHeading } from '../PageLayout.tsx';
+import { EmptyState, PageHeading } from '../../shared/PageLayout.tsx';
 import { NoteEditor, openSavedNote } from './NoteEditor.tsx';
-import { linkHref, useNotesRead, useRecordId } from './shared.ts';
+import { linkHref, useNotesRead, useRecordId } from '../../shared/notes.ts';
 import './notes.css';
 
 function NoteLibrary({ bridge }: { bridge: NotesBridge }) {

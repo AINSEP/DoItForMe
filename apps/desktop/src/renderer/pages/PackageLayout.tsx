@@ -5,7 +5,7 @@ import type { PluginFamily } from '../../contracts/plugins.ts';
 import { readBridge } from '../bridge.ts';
 import { PackageInstall } from './PackageInstall.tsx';
 import { PackageList } from './PackageList.tsx';
-import { EmptyState } from './PageLayout.tsx';
+import { EmptyState } from '../shared/PageLayout.tsx';
 import './packages.css';
 
 export const packageTabs = [

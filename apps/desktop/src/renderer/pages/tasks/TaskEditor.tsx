@@ -5,10 +5,10 @@ import { useI18n, useT } from '@jini-ai/ui';
 import { pluginTranslator, usePluginText } from '../../i18n/plugin-text.ts';
 import { useState, type FormEvent } from 'react';
 import { Disclosure } from '../../components/Disclosure.tsx';
-import { DialogForm, WorkspaceDialog } from '../../components/WorkspaceDialog.tsx';
+import { DialogForm, WorkspaceDialog } from '../../shared/WorkspaceDialog.tsx';
 import { taskStatuses, todoTypeId, type ListedTaskType, type Task, type TaskStatus, type TasksBridge } from '../../../contracts/tasks.ts';
 import { displayStatus } from './TaskBoard.tsx';
-import { useTaskAction } from './task-query.ts';
+import { useTaskAction } from '../../shared/task-query.ts';
 
 type EditorProps = { bridge: TasksBridge; types: readonly ListedTaskType[]; task?: Task | undefined; onClose: () => void; onSave: (id: string) => void };
 

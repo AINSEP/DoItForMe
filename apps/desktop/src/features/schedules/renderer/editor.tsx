@@ -1,7 +1,7 @@
 import { fastApiId } from '../../../contracts/fast-api.ts';
 import { useT } from '@jini-ai/ui';
 import { useState } from 'react';
-import { DialogForm, WorkspaceDialog } from '../../../renderer/components/WorkspaceDialog.tsx';
+import { DialogForm, WorkspaceDialog } from '../../../renderer/shared/WorkspaceDialog.tsx';
 import { Disclosure } from '../../../renderer/components/Disclosure.tsx';
 import type { Timing } from '@difm/scheduler';
 import type { DesktopScheduleInput, ScheduleContext, ScheduleDelivery } from '../../../contracts/schedules.ts';

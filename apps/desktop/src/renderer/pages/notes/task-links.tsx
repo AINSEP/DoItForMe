@@ -6,7 +6,7 @@ import type { TaskArtifact } from '../../../contracts/tasks.ts';
 import { readBridge } from '../../bridge.ts';
 import { useFormats } from '../../i18n/index.ts';
 import { Backlinks } from './Backlinks.tsx';
-import { linkHref } from './shared.ts';
+import { linkHref } from '../../shared/notes.ts';
 
 const DraftEditor = lazy(() => import('./TaskArtifactDraft.tsx'));
 const kinds: ReadonlyMap<string, SourceRef['kind']> = new Map([['NOTE', 'note'], ['PDF', 'pdf'], ['DOC', 'document'], ['LIB', 'library']]);

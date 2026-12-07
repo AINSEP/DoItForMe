@@ -6,10 +6,10 @@ import type { LibraryBridge } from '../../../contracts/library.ts';
 import type { MediaEditState, MediaPreviewChange } from '../../../contracts/media-edits.ts';
 import { canScan } from '../../../contracts/ocr.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
-import { IconButton } from '../../../renderer/components/ShellChrome.tsx';
+import { IconButton } from '../../../renderer/shared/IconButton.tsx';
 import { useBlobUrl } from '../../../renderer/pages/library/MediaPreview.tsx';
 import { useLibraryAction, useLibraryQuery } from '../../../renderer/pages/library/library-state.ts';
-import { useTaskQuery } from '../../../renderer/pages/tasks/task-query.ts';
+import { useTaskQuery } from '../../../renderer/shared/task-query.ts';
 
 const ScanDialog = lazy(() => import('../../../renderer/pages/library/ocr/ScanDialog.tsx').then(({ ScanDialog }) => ({ default: ScanDialog })));
 type ItemPorts = { item: LibraryItem; library: LibraryBridge };

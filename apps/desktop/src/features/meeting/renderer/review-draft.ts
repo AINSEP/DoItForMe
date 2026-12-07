@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '@jini-ai/ui';
-import { notesError } from '../../../renderer/pages/notes/shared.ts';
+import { notesError } from '../../../renderer/shared/notes.ts';
 import type { MeetingReviewDraft } from '../contracts/index.ts';
 
 export function useMeetingReviewDraft({

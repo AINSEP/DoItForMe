@@ -1,10 +1,10 @@
 import { useCallback, useState, type MouseEventHandler, type RefObject } from 'react';
 import { useT } from '@jini-ai/ui';
-import { Glyph } from './IconButton.tsx';
+import { Glyph } from '../shared/IconButton.tsx';
 import { assistantCorner } from '../../contracts/assistant-context.ts';
 import { invoke } from '../bridge.ts';
 import { assistantPositionKey, rememberAssistantPosition } from '../../features/command-gate/renderer/index.ts';
-import { assistantId } from './ShellChrome.tsx';
+import { assistantId } from '../shared/ShellChrome.tsx';
 
 const corners = assistantCorner.options;
 type Corner = typeof corners[number];

@@ -1,7 +1,7 @@
 import { interpolate, type Translate } from '../i18n/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useState, type FormEvent } from 'react';
-import { DialogForm, WorkspaceDialog } from '../components/WorkspaceDialog.tsx';
+import { DialogForm, WorkspaceDialog } from '../shared/WorkspaceDialog.tsx';
 import { z } from 'zod';
 import { componentName, viewCatalog, type ViewComponent } from '../../contracts/view-catalog.ts';
 import { checkViewDraft, draftOf, type PersistedView, type ViewDraft } from '../../contracts/views.ts';

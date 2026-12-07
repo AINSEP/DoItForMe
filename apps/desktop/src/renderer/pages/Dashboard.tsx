@@ -5,9 +5,9 @@ import { notificationSeverityLabels } from '../../contracts/notifications.ts';
 import { statusLabels } from '../../contracts/tasks.ts';
 import { pageDashboard } from '../../features/first-call/renderer/index.ts';
 import { invoke, readBridge } from '../bridge.ts';
-import { useNotificationParameter } from './notifications/notification-location.ts';
-import { Glyph } from '../components/IconButton.tsx';
-import { PageHeading } from './PageLayout.tsx';
+import { useNotificationParameter } from '../shared/page-hash.ts';
+import { Glyph } from '../shared/IconButton.tsx';
+import { PageHeading } from '../shared/PageLayout.tsx';
 import './dashboard.css';
 
 function useDashboard() {

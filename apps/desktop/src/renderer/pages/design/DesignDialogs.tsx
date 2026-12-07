@@ -1,7 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { boardTitle, designFonts, styleGuide, type StyleGuide } from '../../../contracts/design.ts';
-import { DialogX } from '../../components/WorkspaceDialog.tsx';
+import { DialogX } from '../../shared/WorkspaceDialog.tsx';
 import { designError } from './live-design.ts';
 
 export function DesignModal({ title, onClose, children, className = '' }: {
