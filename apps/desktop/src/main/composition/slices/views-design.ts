@@ -56,8 +56,8 @@ export function bindViewsDesign({ db, publishChange, ipcMain, sender, shell, mcp
   mountOfficeEditor(registry, { ...sources, ready: catalog.ready, editors, officeSession, store });
   registerViewCommands({ registry, editors, pages, effects, bundles, store, records, catalog, templates, widgets, resolve,
     user: userCall, openExternal: (href) => shell.openExternal(href) });
-  createCheckedIpc({ ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) })
-    .handlePort(viewChannels.request, viewRequest, (request) => invokeViewRequest(request, (id, input) => registry.invoke(id, input, userCall())));
+  const ipc = createCheckedIpc({ ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
+  ipc.handlePort(viewChannels.request, viewRequest, (request) => invokeViewRequest(request, (id, input) => registry.invoke(id, input, userCall())));
   return { store, records, catalog, templates, editors, officeSession, widgetFrame, report: diagnostics?.record, refreshPageAccess: pages.revokeUnavailable };
 }
 
@@ -68,7 +68,8 @@ export function mountDesign({ commands, library, diagnostics, db, trash, publish
   }) {
   const store = createDesignStore({ db, trash, changed: () => publishChange({ channel: designChannels.changed }) });
   registerDesignCommands({ registry, store, waits: createCaptureWaits(), ...bindDesignAssets({ library, commands, diagnostics }) });
-  createCheckedIpc({ ipcMain, assertSender }).handlePort(designChannels.request, designRequest, ({ type, ...input }) =>
+  const ipc = createCheckedIpc({ ipcMain, assertSender });
+  ipc.handlePort(designChannels.request, designRequest, ({ type, ...input }) =>
     registry.invoke(designCommandId(type), input, userCall()));
 }
 
