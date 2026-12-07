@@ -1,5 +1,5 @@
 import { rememberSecret } from '../../../contracts/redaction.ts';
-import type { Account, ChannelVault } from '@difm/messaging';
+import type { Account, ChannelVault } from '@difm/messaging-notify';
 import type { VaultContext } from '@jini-ai/core/contracts/vault';
 import { openDesktopDatabase } from '../../desktop-database.ts';
 import { createDesktopVault } from '@difm/secrets-vault/adapters';

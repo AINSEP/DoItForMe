@@ -18,6 +18,9 @@
     },
     {
       "path": "./features/chat/tsconfig.build.json"
+    },
+    {
+      "path": "./features/messaging-notify/tsconfig.build.json"
     }
   ]
 }

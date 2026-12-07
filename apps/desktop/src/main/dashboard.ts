@@ -2,7 +2,6 @@ import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import { dashboardInput, dashboardLimit, dashboardPage, dashboardSummary, type DashboardItem, type DashboardSummary } from '../contracts/dashboard.ts';
 import { chatApprovalHref, type ApprovalNotice } from '../contracts/chat-approval.ts';
-import { notificationHash } from '../contracts/notifications.ts';
 import { phoneRunHash } from '../contracts/phone-runs.ts';
 import { redactSecrets } from '../contracts/redaction.ts';
 import { inboxStatuses, todoTypeId, type Task } from '../contracts/tasks.ts';
@@ -86,17 +85,6 @@ function bindCalendar(calendar: Ports['calendar']) {
   };
 }
 
-function bindNotifications(notifications: Ports['notifications']) {
-  return (limit: number) => {
-    const { critical, high, events } = notifications.service.urgent({ channel: 'desktop', limit });
-    const items = events.map(({ id, title, body, at, severity, target }): DashboardItem => ({
-      id, title: safeText(title, 240), detail: safeText(body, 400), at, severity, kind: 'notification',
-      href: target.kind === 'inbox' ? '#/dashboard?notification=' + encodeURIComponent(id) : notificationHash({ target }),
-    }));
-    return { count: critical + high, critical, high, items };
-  };
-}
-
 function bindApprovals({ actionItems, pendingChat }: Pick<Ports, 'actionItems' | 'pendingChat'>) {
   return (limit: number) => {
     const pending = pendingChat();
@@ -111,7 +99,7 @@ function bindApprovals({ actionItems, pendingChat }: Pick<Ports, 'actionItems' |
 }
 
 function bindSummary(ports: Ports, records: ReturnType<typeof bindRecords>) {
-  const notifications = bindNotifications(ports.notifications);
+  const notifications = ports.notifications.dashboard;
   const approvals = bindApprovals(ports);
   const readCalendar = bindCalendar(ports.calendar);
   return async ({ limit = dashboardLimit }: z.infer<typeof dashboardInput>, caller: CommandCaller): Promise<DashboardSummary> => {

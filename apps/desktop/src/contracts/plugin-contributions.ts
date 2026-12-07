@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { pluginUi } from './plugin-ui.ts';
 import { audioVoice } from './audio.ts';
+import { pluginChannel } from '@difm/contracts';
+export { pluginChannel } from '@difm/contracts';
 
 const text = z.string().trim().min(1).max(120);
 const name = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/u);
@@ -13,17 +15,6 @@ const oauthEndpoint = z.url({ protocol: /^https$/u }).refine((value) => {
   const { username, password, hash } = new URL(value);
   return !username && !password && !hash;
 });
-
-export const pluginChannel = z.object({
-  server: name, binding: httpsOrigin, legacyAccounts: z.boolean().optional(), attachments: z.boolean().optional(), phoneTasks: z.boolean().optional(), description: z.string().max(500), credentialInstructions: z.string().max(500),
-  webhook: z.object({ port: z.number().int().min(1024).max(65535), signatureHeader: z.string().regex(/^[a-z0-9-]{1,64}$/u) }).optional(),
-  credentialLabel: text, helpUrl: httpsUrl.optional(), accountLabel: text, addressPrefix: z.string().max(10).default(''),
-  pairingMessage: text, pairingCommand: text,
-  setupHelp: z.object({ url: oauthEndpoint, label: text }).optional(),
-  continuous: z.boolean().optional(),
-  replyResults: z.boolean().optional(),
-  allowPairedSenderAcrossChats: z.boolean().optional(),
-}).refine(({ pairingCommand }) => pairingCommand.includes('{code}'));
 
 export const pluginOAuth = z.object({
   proxyServer: name.optional(), origins: z.array(httpsOrigin).max(8), readTools: z.array(name).max(128),
@@ -112,5 +103,5 @@ export const pluginContributions = z.object({
 });
 
 export type PluginContributions = z.output<typeof pluginContributions>;
-export type PluginChannel = z.output<typeof pluginChannel>;
+export type { PluginChannel } from '@difm/contracts';
 export type PluginOAuth = z.output<typeof pluginOAuth>;

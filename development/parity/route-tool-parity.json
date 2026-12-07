@@ -3699,6 +3699,54 @@
           "sheet.trash"
         ],
         "note": "Office list filters, lifecycle actions and file opening retain their existing scoped commands."
-      }
+      },
+    "ipc difm:commands:invoke/notification.save": {
+      "tools": [
+        "notification.save"
+      ]
+    },
+    "ipc difm:commands:invoke/notification.read": {
+      "tools": [
+        "notification.read"
+      ]
+    },
+    "ipc difm:commands:invoke/notification.retry": {
+      "tools": [
+        "notification.retry"
+      ]
+    },
+    "ipc difm:commands:invoke/notification.setOpen": {
+      "tools": [
+        "notification.setOpen"
+      ]
+    },
+    "ipc difm:commands:invoke/notification.acknowledge": {
+      "reason": "transport",
+      "note": "Acknowledges one delivered notification navigation token."
+    },
+    "ipc difm:commands:invoke/chat.openPublicLink": {
+      "reason": "human-decision",
+      "note": "Owner opens the plugin setup URL in their browser. Use the channel setup guidance to describe the steps."
+    },
+    "ipc difm:commands:invoke/messaging.pair": {
+      "tools": [
+        "messaging.pair"
+      ],
+      "note": "The owner privately copies and sends the pairing code."
+    },
+    "ipc difm:commands:invoke/messaging.unpair": {
+      "tools": [
+        "messaging.unpair"
+      ]
+    },
+    "ipc difm:commands:invoke/messaging.disconnect": {
+      "tools": [
+        "messaging.disconnect"
+      ]
+    },
+    "ipc difm:commands:invoke/messaging.connect": {
+      "reason": "human-secret",
+      "note": "Owner submits the channel credential using the private Settings form."
+    }
   }
 }

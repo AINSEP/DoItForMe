@@ -1,3 +1,4 @@
+import type { MessagingSettings } from '@difm/contracts';
 import type { Note, NoteDraft, OfficeCommand, OfficeItem, editTaskDraftInput, noteUpdate } from '@difm/contracts';
 import type { RenderCrash } from '../../../contracts/diagnostics.ts';
 import type { createWatch, listWatches, pauseWatch, updateWatch, watchId } from '../../../contracts/watches.ts';
@@ -13,7 +14,7 @@ import { assistantCorner } from '../../../contracts/assistant-context.ts';
 import type { PhoneRunsBridge } from '../../../contracts/phone-runs.ts';
 import type { ainsepStatusInput, AinsepStatus } from '../../../contracts/ainsep-browser.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
-import type { NotificationPermission, notificationId, testNotificationInput } from '../../../contracts/notifications.ts';
+import type { NotificationPermission, notificationId, testNotificationInput, notificationPreferenceUpdate } from '../../../contracts/notifications.ts';
 import type { dashboardInput, DashboardSummary } from '../../../contracts/dashboard.ts';
 import type { GeminiToolStatus } from '../../../contracts/gemini-tools.ts';
 import type { SetupEngine } from '../../../contracts/workspace-setup.ts';
@@ -53,6 +54,16 @@ type RendererCommands = {
   'watch.run_now': [z.input<typeof watchId>, unknown];
   'notification.permission': [Record<string, never>, NotificationPermission];
   'notification.openSettings': [Record<string, never>, { opened: boolean }];
+  'messaging.connect': [{ action: 'connect'; id: string; credential: string }, MessagingSettings];
+  'messaging.pair': [{ action: 'pair'; id: string }, MessagingSettings];
+  'messaging.unpair': [{ action: 'unpair'; id: string }, MessagingSettings];
+  'messaging.disconnect': [{ action: 'disconnect'; id: string }, MessagingSettings];
+  'notification.save': [{ preferences: z.input<typeof notificationPreferenceUpdate> }, void];
+  'notification.read': [{ id?: string }, void];
+  'notification.retry': [{ id: string }, void];
+  'notification.setOpen': [{ open: boolean }, void];
+  'notification.acknowledge': [{ action: 'acknowledge'; token: string }, void];
+  'chat.openPublicLink': [{ url: string }, void];
   'notification.test': [z.input<typeof testNotificationInput>, { id: string }];
   'notification.open': [{ id: z.input<typeof notificationId> }, unknown];
   'pdf.signingEdit': Operation<PdfSigningBridge['update']>;
@@ -101,6 +112,16 @@ export const rendererCommandId = z.enum({
   'notification.permission': 'notification.permission',
   'notification.openSettings': 'notification.openSettings',
   'notification.test': 'notification.test',
+  'messaging.pair': 'messaging.pair',
+  'messaging.connect': 'messaging.connect',
+  'messaging.unpair': 'messaging.unpair',
+  'messaging.disconnect': 'messaging.disconnect',
+  'notification.save': 'notification.save',
+  'notification.read': 'notification.read',
+  'notification.retry': 'notification.retry',
+  'notification.setOpen': 'notification.setOpen',
+  'notification.acknowledge': 'notification.acknowledge',
+  'chat.openPublicLink': 'chat.openPublicLink',
   'notification.open': 'notification.open',
   'pdf.signingEdit': 'pdf.signingEdit',
   'pdf.signingAdopt': 'pdf.signingAdopt',

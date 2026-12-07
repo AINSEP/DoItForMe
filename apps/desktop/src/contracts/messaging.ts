@@ -1,32 +1,3 @@
-import type { MessagingStatus } from '@difm/messaging';
-import { z } from 'zod';
-import type { PluginCatalogs } from './plugin-i18n.ts';
-import type { PluginChannel } from './plugin-contributions.ts';
-import { pluginId } from './plugins.ts';
-
-export const messagingChannel = 'difm:messaging:request';
-
-const channel = { id: pluginId };
-export const messagingRequest = z.discriminatedUnion('action', [
-  z.strictObject({ action: z.literal('list') }),
-  z.strictObject({ ...channel, action: z.literal('status') }),
-  z.strictObject({ ...channel, action: z.literal('connect'), credential: z.string().trim().min(1).max(4096) }),
-  z.strictObject({ ...channel, action: z.literal('pair') }),
-  z.strictObject({ ...channel, action: z.literal('unpair') }),
-  z.strictObject({ ...channel, action: z.literal('disconnect') }),
-]);
-
-export type MessagingRequest = Exclude<z.input<typeof messagingRequest>, { action: 'list' }>;
-export type MessagingAction = MessagingRequest extends infer R ? R extends MessagingRequest ? Omit<R, 'id'> : never : never;
-export type MessagingSettings = MessagingStatus & { pollingProblem: string | null; voiceProblem?: string | null };
-export type MessagingChannelView = Omit<PluginChannel, 'server' | 'binding' | 'legacyAccounts' | 'webhook' |
-  'attachments' | 'phoneTasks' | 'continuous' | 'replyResults' | 'allowPairedSenderAcrossChats'> & { id: string; name: string; i18n?: PluginCatalogs };
-
-export interface MessagingBridge {
-  list(): Promise<MessagingChannelView[]>;
-  request(input: MessagingRequest): Promise<MessagingSettings>;
-}
-
-export function reviewReference({ id }: { id: string }) {
-  return id.replaceAll('-', '').slice(0, 12).toUpperCase();
-}
+import { messagingRequest as wireRequest } from '@difm/contracts';
+export const messagingRequest = wireRequest;
+export { messagingChannel, reviewReference, type MessagingRequest, type MessagingAction, type MessagingSettings, type MessagingChannelView, type MessagingBridge } from '@difm/contracts';

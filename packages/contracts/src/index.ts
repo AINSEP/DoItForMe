@@ -68,3 +68,7 @@ export * from './gemini-tools.js';
 export * from './chat-ui.js';
 export * from './chat-ui-events.js';
 export * from './agent-selection.js';
+export * from './messaging.ts';
+export * from './notifications.ts';
+export * from './external-link.ts';
+export * from './messaging-channel.ts';

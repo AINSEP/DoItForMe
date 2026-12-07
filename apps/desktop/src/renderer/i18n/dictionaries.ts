@@ -23,7 +23,7 @@ import { viewsEs } from '../views/views-i18n.ts';
 import { secretsEs } from '@difm/secrets-vault';
 import { agentPluginsEs } from '../pages/agent-plugins/agent-plugins-i18n.ts';
 import { memoryEs } from '@difm/chat';
-import { messagingEs } from '../pages/messaging/messaging-i18n.ts';
+import { messagingEs } from '@difm/messaging-notify';
 import { pdfEs } from '../pages/pdf/pdf-i18n.ts';
 import { pdfsEs } from '../pages/pdfs/pdfs-i18n.ts';
 import { sheetsEs } from '../pages/sheets/sheets-i18n.ts';

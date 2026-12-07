@@ -16,6 +16,8 @@ import { bindSecretsVault } from './slices/secrets-vault.ts';
 import * as tasks from './slices/tasks.ts';
 import * as viewsDesign from './slices/views-design.ts';
 
+import { bindMessagingNotify } from './slices/messaging-notify.ts';
+
 /** Binder completeness lives here. Start order and cross-slice handoffs live in composition. */
 export const slices = {
   admin,
@@ -35,4 +37,5 @@ export const slices = {
   tasks,
   viewsDesign,
   bindSecretsVault,
+  bindMessagingNotify,
 } as const;

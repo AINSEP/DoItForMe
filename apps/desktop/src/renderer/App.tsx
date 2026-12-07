@@ -1,6 +1,6 @@
 import { PageErrorBoundary, PageContentRecovery, type RecoveryPort } from './diagnostics/boundaries.tsx';
 import { rendererRecovery } from './diagnostics/port.ts';
-import { NotificationBell } from './pages/notifications/NotificationBell.tsx';
+import { NotificationBell } from './composition/messaging-notify.tsx';
 import { workspacePagePublication } from './page-publication.ts';
 import { rememberWorkspaceBeforeChat } from '../features/first-call/renderer/index.ts';
 import { assistantContextAt } from './assistant-context.ts';
