@@ -12,6 +12,7 @@ import { readPluginCatalogs } from './catalog-i18n.ts';
 import { readText } from './search-metadata.ts';
 import { catalogSources } from './search-index.ts';
 import { taskDefinitions, type PluginTaskData } from '../plugin-task-port.ts';
+import { retiredAgentPluginId } from './retired.ts';
 
 type CatalogUpload = PackageUpload & { bundledArchive?: true; namespace?: string };
 type Draft = CatalogUpload & Omit<PackagePreview, 'token'> & { digest: string; mcpServers: InstalledPackage['mcpServers'];
@@ -23,11 +24,17 @@ type Ports = Installers & {
   exclusive: <T>(input: { work: () => Promise<T> }) => Promise<T>;
 };
 
+function parseInstallId(value: unknown) {
+  const id = pluginId.parse(value);
+  if (id === retiredAgentPluginId) throw new Error('This plugin is no longer available in Do It For Me.');
+  return id;
+}
+
 async function previewPackage({ agent, regular, input }: Installers & { input: CatalogUpload }): Promise<Draft> {
   if (input.family === 'agent') {
     const archive = { bytes: input.bytes, bundled: input.bundledArchive === true };
     const info = await agent.load({ ...archive, previewOnly: true });
-    const id = pluginId.parse(info.pluginId);
+    const id = parseInstallId(info.pluginId);
     const files = await agent.files(archive);
     const content = files.get('plugin.json')?.toString('utf8');
     const ui = readPluginContributions({ files })?.ui;
@@ -37,7 +44,7 @@ async function previewPackage({ agent, regular, input }: Installers & { input: C
       mcpServers: readAgentPackageServers({ files, id }, { namespace: input.namespace }), definitions, contributions: { ui }, uiFiles: hashUiFiles(files, ui), i18n: i18n || undefined };
   }
   const { id, name, version, digest } = await regular.preview({ bytes: input.bytes });
-  return { ...input, id: pluginId.parse(id), name, version, digest, mcpServers: [], definitions: [] };
+  return { ...input, id: parseInstallId(id), name, version, digest, mcpServers: [], definitions: [] };
 }
 
 async function savePackage({ agent, regular, draft }: Installers & { draft: Draft }): Promise<Package> {

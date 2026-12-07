@@ -26,6 +26,7 @@ files:
   - "!**/node_modules/@difm/documents/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
   - "!**/node_modules/@difm/admin/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
   - "!**/node_modules/@difm/views-design/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
+  - "!**/node_modules/@jini-ai/agent-plugins/{ffmpeg-transcode,dist/ffmpeg-transcode}/**"
 extraResources:
   - from: dist/agent-plugins
     to: agent-plugins
