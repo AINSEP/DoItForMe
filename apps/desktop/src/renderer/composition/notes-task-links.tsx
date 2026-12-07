@@ -1,14 +1,13 @@
 import { useT } from '@jini-ai/ui';
-import { lazy, Suspense, useState } from 'react';
+import { Suspense, useState } from 'react';
 import { noteId } from '@difm/contracts';
 import type { DocumentSourceRef, SourceRef } from '../../contracts/notes.ts';
 import type { TaskArtifact } from '../../contracts/tasks.ts';
 import { readBridge } from '../bridge.ts';
 import { useFormats } from '../i18n/index.ts';
-import { Backlinks } from './notes-office.tsx';
+import { Backlinks, TaskArtifactDraft } from './notes-office.tsx';
 import { linkHref } from '../shared/notes.ts';
 
-const DraftEditor = lazy(() => import('./notes-office.tsx').then(({ TaskArtifactDraft }) => ({ default: TaskArtifactDraft })));
 const kinds: ReadonlyMap<string, SourceRef['kind']> = new Map([['NOTE', 'note'], ['PDF', 'pdf'], ['DOC', 'document'], ['LIB', 'library']]);
 
 const priorityLabels: Readonly<Record<string, string>> = {
@@ -37,7 +36,7 @@ export function TaskArtifactContent({ artifact }: { artifact: TaskArtifact }) {
   const t = useT();
   const [draft, setDraft] = useState<TaskArtifact>();
   if (draft && bridge) return <Suspense fallback={<p role="status">{t('Loading editor…')}</p>}>
-    <DraftEditor artifact={draft} bridge={bridge} close={() => setDraft(undefined)} />
+    <TaskArtifactDraft artifact={draft} bridge={bridge} close={() => setDraft(undefined)} />
   </Suspense>;
   return <>
     <p className="difm-task-prose">{artifact.content}</p>

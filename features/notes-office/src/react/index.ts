@@ -1,7 +1,9 @@
-export { OfficePage, OfficeFileEditor } from './OfficePage.js';
-export { NotesPage } from './NotesPage.js';
 export { NoteEditor, type EditorProps } from './NoteEditor.js';
 export { Backlinks } from './Backlinks.js';
-export { TaskArtifactDraft } from './TaskArtifactDraft.js';
 export { waitForLiveEditor } from './live-editor.js';
 export type { NotesUi, OfficeUi, OfficeListInput, OfficeOpenInput } from './ports.js';
+
+export const loadNotesPage = () => import('./NotesPage.js').then(({ NotesPage }) => ({ default: NotesPage }));
+export const loadOfficePage = () => import('./OfficePage.js').then(({ OfficePage }) => ({ default: OfficePage }));
+export const loadOfficeFile = () => import('./OfficePage.js').then(({ OfficeFileEditor }) => ({ default: OfficeFileEditor }));
+export const loadTaskArtifactDraft = () => import('./TaskArtifactDraft.js').then(({ TaskArtifactDraft }) => ({ default: TaskArtifactDraft }));

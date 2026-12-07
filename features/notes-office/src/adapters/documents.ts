@@ -40,4 +40,3 @@ export function createDocuments({ db, newId, live = '1' }: { db: DatabaseSync; n
     },
   };
 }
-

@@ -43,4 +43,3 @@ export function useOpenOffice({ id, libraryId, onOpen }: OfficeOpenInput) {
   useEffect(() => { if (officeId) onOpen(officeId); }, [officeId, onOpen]);
   return active;
 }
-

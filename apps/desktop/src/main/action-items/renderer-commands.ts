@@ -34,4 +34,3 @@ export function registerReviewActions({ registry, review, enabled, navigate }: P
       return caller.actor === 'agent' ? { ...page, items: page.items.map((item) => redactData(item)) } : page;
     } }));
 }
-
