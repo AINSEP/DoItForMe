@@ -75,3 +75,42 @@ export function bindChatDelivery(bridge: DifmBridge['chat']) {
 
 /** Memory's checked mutation channel projects onto the Memory command catalog in both hosts. */
 export const bindMemoryMutation = (bridge: NonNullable<DifmBridge['memory']>) => (input: import('@difm/contracts').MemoryMutation) => bridge.mutate(input);
+
+/** Keep legacy channel aliases at the host boundary. Each operation already reaches a checked command. */
+export function bindExtensionActions(app: DifmBridge | undefined): import('@difm/extensions/react').ExtensionBridge | undefined {
+  if (!app) return;
+  const existing = extensionActions.get(app);
+  if (existing) return existing;
+  const { actionModes, computerUse, mcp, plugins, secrets, skills } = app;
+  const bound: import('@difm/extensions/react').ExtensionBridge = {
+    actionModes: actionModes && { run: actionModes.request, onChanged: actionModes.onChanged },
+    computerUse: computerUse && { run: computerUse.request, onChanged: computerUse.onChanged },
+    skills: skills && bindSkillReviewActions(skills),
+    secrets: secrets && { list: secrets.list },
+    mcp: mcp && { list: mcp.list, runAdd: mcp.add, runCheck: mcp.check, runCredential: mcp.credential,
+      runGrant: mcp.grant, runRemove: mcp.remove },
+    plugins: plugins && bindPackageActions(plugins),
+  };
+  extensionActions.set(app, bound);
+  return bound;
+}
+
+const extensionActions = new WeakMap<DifmBridge, import('@difm/extensions/react').ExtensionBridge>();
+function bindPackageActions(port: DifmBridge['plugins']): import('@difm/extensions/react').PackageActions {
+  return {
+    list: port.list, onChanged: port.onChanged, searchCatalog: port.searchCatalog, preview: port.preview, previewBundled: port.previewBundled,
+    runSkillCatalog: port.skillCatalog, runImportSkill: port.importSkill, runEnableSkill: port.enableSkill,
+    runLayers: port.layers, runSaveNotes: port.saveNotes, runSaveImprovement: port.saveImprovement, runRemoveImprovement: port.removeImprovement,
+    runRemove: port.remove, runPurge: port.purge, runInstall: port.install, runToggle: port.toggle, runConnect: port.connect,
+    runFile: port.file, runControlSettings: port.controlSettings,
+  };
+}
+
+const skillActions = new WeakMap<NonNullable<DifmBridge['skills']>, import('@difm/extensions/react').SkillReviewActions>();
+export function bindSkillReviewActions(port: NonNullable<DifmBridge['skills']>) {
+  const existing = skillActions.get(port);
+  if (existing) return existing;
+  const bound = { run: port.request, onChanged: port.onChanged };
+  skillActions.set(port, bound);
+  return bound;
+}

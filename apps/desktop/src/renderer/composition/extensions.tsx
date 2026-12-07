@@ -1,0 +1,62 @@
+import { createElement, type ReactElement } from 'react';
+import { useI18n, useT } from '@jini-ai/ui';
+import { useZipDrop } from '@jini-ai/admin/shell/components/InstallTabCard/use-zip-drop.hooks';
+import * as views from '@difm/extensions/react';
+import { bindExtensionActions, readBridge, invoke, bindSkillReviewActions } from '../bridge.ts';
+import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
+import { ToggleSwitch } from '../components/ToggleSwitch.tsx';
+import { VaultSecretInput } from '../components/VaultSecretInput.tsx';
+import { usePageTab } from '../hooks/use-page-tab.ts';
+import { useFormats } from '../i18n/index.ts';
+import { usePluginText } from '../i18n/plugin-text.ts';
+import { InlinePageTabs } from '../pages/InlinePageTabs.tsx';
+import { ChannelSetupHelp } from '../pages/messaging/ChannelSetupHelp.tsx';
+import { Glyph } from '../shared/IconButton.tsx';
+import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
+import { DialogX, WorkspaceDialog, WorkspaceConfirmation } from '../shared/WorkspaceDialog.tsx';
+
+const ui: views.ExtensionUi = {
+  readBridge: () => bindExtensionActions(readBridge({ win: window })),
+  ainsepStatus: () => invoke('browser.ainsep_status', {}),
+  usePageTab, useFormats, useI18n, usePluginText, useT, useZipDrop,
+  ChannelSetupHelp, DialogX, EmptyState, Glyph, InlinePageTabs, PageHeading, TabBar, TabPanel,
+  ToggleSwitch, VaultSecretInput, WorkspaceConfirmation, WorkspaceDialog,
+};
+
+function bind<Props extends { ui: views.ExtensionUi }>(View: (props: Props) => ReactElement | null) {
+  return function ExtensionView(props: Omit<Props, 'ui'>) {
+    return createElement(View, { ...props, ui } as Props);
+  };
+}
+export const AgentPlugins = bind(views.AgentPlugins);
+export const ExternalMcpPanel = bind(views.ExternalMcpPanel);
+export const Integrations = bind(views.Integrations);
+export const PackageInspector = bind(views.PackageInspector);
+export const PackageInstall = bind(views.PackageInstall);
+export const PackagePanel = bind(views.PackagePanel);
+export const PackageList = bind(views.PackageList);
+export const PluginCatalog = bind(views.PluginCatalog);
+export const PluginImprovements = bind(views.PluginImprovements);
+export const PluginNotes = bind(views.PluginNotes);
+export const PluginData = bind(views.PluginData);
+export const Plugins = bind(views.Plugins);
+export const SkillImport = bind(views.SkillImport);
+export const Skills = bind(views.Skills);
+export const ActionModeSettings = bind(views.ActionModeSettings);
+export function ActionModeBanners({ bridge }: { bridge?: import('../../contracts/bridge.ts').DifmBridge }) {
+  return <views.ActionModeBanners ui={ui} bridge={bindExtensionActions(bridge)} />;
+}
+export function useSkillsQuery<T>({ bridge, request }: { bridge: import('@difm/contracts').SkillsBridge; request: Parameters<import('@difm/contracts').SkillsBridge['request']>[0] }) {
+  return views.useSkillsQuery<T>({ bridge: bindSkillReviewActions(bridge), request });
+}
+export const ActionRunModes = bind(views.ActionRunModes);
+export const ActionModeAudit = bind(views.ActionModeAudit);
+export const AinsepSettings = bind(views.AinsepSettings);
+export const RuntimeControls = bind(views.RuntimeControls);
+export const PluginRuntimeUsage = bind(views.PluginRuntimeUsage);
+export const SkillReviewDialog = bind(views.SkillReviewDialog);
+export const SkillHistoryDialog = bind(views.SkillHistoryDialog);
+export const SkillLearning = bind(views.SkillLearning);
+export const ComputerUseSettings = bind(views.ComputerUseSettings);
+export const PluginConnectCard = bind(views.PluginConnectCard);
+export const PluginControlSettings = bind(views.PluginControlSettings);

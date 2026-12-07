@@ -308,6 +308,12 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+      '@difm/extensions':
+        specifier: workspace:*
+        version: link:../../features/extensions
+      playwright-core:
+        specifier: 1.65.2
+        version: 1.65.2
     devDependencies:
       '@jini-ai/admin':
         specifier: 0.7.6
@@ -387,9 +393,6 @@ importers:
       pdfjs-dist:
         specifier: 6.5.438
         version: 6.5.438
-      playwright-core:
-        specifier: 1.65.2
-        version: 1.65.2
       postcss:
         specifier: 8.5.34
         version: 8.5.34
@@ -472,6 +475,82 @@ importers:
       '@types/react-dom':
         specifier: ^19.2.4
         version: 19.3.0(@types/react@19.3.3)
+
+  features/extensions:
+    dependencies:
+      '@difm/commands':
+        specifier: workspace:*
+        version: link:../../packages/commands
+      '@difm/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@difm/mcp-oauth':
+        specifier: workspace:*
+        version: link:../../packages/mcp-oauth
+      '@jini-ai/admin':
+        specifier: 0.7.6
+        version: 0.7.6(@jini-ai/core@0.7.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@jini-ai/agent-plugins':
+        specifier: 0.7.6
+        version: 0.7.6(@cfworker/json-schema@4.1.8)(@jini-ai/core@0.7.6)(react@19.3.1)(semver@7.8.6)(yauzl@3.4.0)
+      '@jini-ai/agent-runtime':
+        specifier: 0.7.6
+        version: 0.7.6(kysely@0.29.9)(parse5@8.0.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
+      '@jini-ai/core':
+        specifier: 0.7.6
+        version: 0.7.6
+      '@jini-ai/daemon':
+        specifier: 0.7.6
+        version: 0.7.6(parse5@8.0.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
+      '@jini-ai/mcp':
+        specifier: 0.7.6
+        version: 0.7.6(kysely@0.29.9)(react@19.3.1)(zod@4.6.7)
+      '@jini-ai/node-adapters':
+        specifier: 0.7.6
+        version: 0.7.6(kysely@0.29.9)(parse5@8.0.1)
+      '@jini-ai/oauth':
+        specifier: 0.7.6
+        version: 0.7.6
+      '@jini-ai/platform':
+        specifier: 0.7.6
+        version: 0.7.6(kysely@0.29.9)(parse5@8.0.1)
+      '@jini-ai/plugins':
+        specifier: 0.7.6
+        version: 0.7.6(kysely@0.29.9)(react@19.3.1)(semver@7.8.6)
+      '@jini-ai/protocol':
+        specifier: 0.7.6
+        version: 0.7.6
+      '@jini-ai/ui':
+        specifier: 0.7.6
+        version: 0.7.6(@excalidraw/excalidraw@0.18.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mcp-ui/client@7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@radix-ui/react-slot@1.5.2(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(class-variance-authority@0.7.1)(clsx@2.1.1)(parse5@8.0.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+      '@jini-ai/ui-kit':
+        specifier: 0.7.6
+        version: 0.7.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      playwright-core:
+        specifier: 1.65.2
+        version: 1.65.2
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      yauzl:
+        specifier: 3.4.0
+        version: 3.4.0
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: ^24.13.3
+        version: 24.13.3
+      '@types/react':
+        specifier: ^19.2.18
+        version: 19.3.3
 
   features/library-media:
     dependencies:

@@ -20,7 +20,7 @@ import { openDesktopDatabase } from '../../desktop-database.ts';
 import { createDesktopAutoPlugins } from '../../plugins/auto-plugin-runs.ts';
 import type { ServicePorts } from '../ports.ts';
 
-export function wirePluginCommands(ports: Parameters<typeof registerPluginIpc>[0]) {
+export function bindExtensions(ports: Parameters<typeof registerPluginIpc>[0]) {
   registerPluginIpc(ports);
   registerSkillImports(ports);
 }
@@ -43,7 +43,7 @@ export function bindAutoPlugins({ db, packages, values, publishChange }: {
   db: ReturnType<typeof openDesktopDatabase>['db']; packages: ReturnType<typeof createPluginPackages>;
   values: ReturnType<typeof createAppValues>; publishChange: ServicePorts['publishChange'];
 }) {
-  return createDesktopAutoPlugins({ db, packages, readMode: () => values.read({ key: 'agentPlugins' }),
+  return createDesktopAutoPlugins({ db, packages, report: packages.report, readMode: () => values.read({ key: 'agentPlugins' }),
     writeMode: (mode) => { values.setAll({ entries: [['agentPlugins', mode]] }); publishChange({ channel: APP_DATA_CHANNELS.changed }); } });
 }
 
@@ -79,7 +79,7 @@ export function pluginCommands({ packages, skills, autoPlugins, scopeOf }: {
 /** Paid plugin actions (image and video generation) and plugin inspections become typed registry commands. */
 export function mountPluginRuntime({ registry, ports, library, scopeOf, place, canWrite }: {
   registry: DesktopRegistry; ports: Omit<Parameters<typeof registerPluginInvocationCommands>[0], 'registry' | 'place' | 'canWrite'>;
-  library: Parameters<typeof registerPluginActions>[0]['library']; scopeOf: Parameters<typeof buildAutoPluginTools>[0]['scopeOf'];
+  library: Parameters<typeof registerPluginActions>[0]['library']; scopeOf: Parameters<typeof registerPluginActions>[0]['scopeOf'];
   place: Parameters<typeof registerPluginInvocationCommands>[0]['place']; canWrite: (runId: string) => boolean;
 }) {
   registerPluginInspection({ registry, packages: ports.packages, call: ports.call });

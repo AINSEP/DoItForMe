@@ -1,4 +1,4 @@
-import type { ExtensionContribution } from '@difm/contracts';
+import type { ExtensionContribution, VaultDiagnostics } from '@difm/contracts';
 import { type TrashService } from '../../trash/service.ts';
 import { skillsChangedChannel } from '../../../contracts/skills.ts';
 import { createSkillLearningStore } from '../../plugins/skill-learning-store.ts';
@@ -13,7 +13,7 @@ import { PLUGIN_CHANNELS } from '../../../contracts/plugins.ts';
 import { openDesktopDatabase } from '../../desktop-database.ts';
 import type { ServicePorts } from '../ports.ts';
 
-export function startTaskPlugins({ db, userData, bundledDir, publishChange, trash, evalBrowser }: Pick<ServicePorts, 'userData' | 'bundledDir' | 'publishChange' | 'evalBrowser'> & { db: ReturnType<typeof openDesktopDatabase>['db']; trash: TrashService }) {
+export function startTaskPlugins({ db, userData, bundledDir, publishChange, trash, evalBrowser, diagnostics }: Pick<ServicePorts, 'userData' | 'bundledDir' | 'publishChange' | 'evalBrowser'> & { db: ReturnType<typeof openDesktopDatabase>['db']; trash: TrashService; diagnostics?: { record: VaultDiagnostics } }) {
   const registry = createPluginRegistry({ db });
   const tasks = createTaskService({ db, pluginState: (input) => input.id === desktopTaskPluginId ? desktopTaskState : registry.get(input), changed: () => publishChange({ channel: TASK_CHANNELS.changed }) });
   tasks.types.register({ pluginId: desktopTaskPluginId, definitions: [todoDefinition] });
@@ -22,7 +22,7 @@ export function startTaskPlugins({ db, userData, bundledDir, publishChange, tras
     id: 'tasks', entry: bindPluginTaskData({ db, tasks, registry, trash }),
   };
   const packages = createPluginPackages({ db, userData, registry, trash, changed: () => publishChange({ channel: PLUGIN_CHANNELS.changed }), layers: createPluginLayers({ db, trash, changed: () => publishChange({ channel: PLUGIN_CHANNELS.changed }) }),
-    bundledDir, skills,
+    bundledDir, skills, report: diagnostics?.record,
     disabledPlugins: evalBrowser ? ['ainsep', ...(!evalBrowser.origin ? ['browser-tab'] : [])] : undefined,
     taskData: taskData.entry,
   });

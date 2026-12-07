@@ -16,7 +16,7 @@
     "test": "pnpm --filter difm-desktop run test",
     "typecheck": "pnpm --filter difm-desktop run typecheck",
     "build": "pnpm --filter difm-desktop run build",
-    "build:workspaces": "pnpm --filter @difm/notifications --filter @difm/sortable-nav --filter @difm/editor --filter @difm/memory run build && tsc -b tsconfig.workspaces.json && node development/scripts/copy-feature-assets.mjs",
+    "build:workspaces": "pnpm --filter @difm/notifications --filter @difm/sortable-nav --filter @difm/editor --filter @difm/memory --filter @difm/mcp-oauth run build && tsc -b tsconfig.workspaces.json && node development/scripts/copy-feature-assets.mjs",
     "parity": "pnpm run build:workspaces && node --conditions=@difm/source --import tsx development/scripts/check-route-tool-parity.ts",
     "evals": "node --import tsx --disable-warning=ExperimentalWarning evals/run.mjs",
     "seed:demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.mjs",

@@ -124,6 +124,6 @@ export function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorks
   slices.documents.mountSheets({ registry, ipcMain, assertSender, sheets: library.sheets, library: library.library });
   registerScheduleIpc({ commands: ports.commands, ipcMain, schedules, assertSender });
   slices.documents.mountPdf({ registry, ipcMain, assertSender, ...pdf, dialog, window, items: library.library, changed: () => ports.publishChange({ channel: PDF_CHANNELS.viewChanged }), navigate: (page) => { commands.navigate({ page }); } });
-  slices.extensions.wirePluginCommands({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged, scoped, setup: ports.pluginSetup });
+  slices.bindExtensions({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged, scoped, setup: ports.pluginSetup });
   return libraryIpc;
 }

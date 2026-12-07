@@ -41,7 +41,7 @@ export async function createDesktopIntegrations({ env, approve, ...ports }: Serv
     changed: () => ports.publishChange({ channel: COMMAND_CHANNELS.changed }) });
   const review: ChatAgUi['approve'] = (request) => approve(request) ?? (request.daemonRunId ? commands.confirm(request) : undefined);
   const mcp = bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch,
-    credentials: { refs: mcpRefs, secrets: vaultStatusUse(secrets) }, pluginRefs, store: mcpStore, approve: review, t });
+    credentials: { refs: mcpRefs, secrets: vaultStatusUse(secrets) }, pluginRefs, store: mcpStore, approve: review, t, report: ports.diagnostics?.record });
   const modes = await createActionModes({ ...ports, db, packages, dialog, t, integration: (id, name) => {
     const connection = mcp.catalog({ id });
     const tool = connection?.tools.find((descriptor) => descriptor.name === name);
@@ -64,6 +64,6 @@ export async function createDesktopIntegrations({ env, approve, ...ports }: Serv
     return browser;
   };
   const controlStore = createPluginControlStore({ db });
-  const scoped = bindScopedControls({ store: controlStore, packages, secrets: vaultScopedWrites(secrets), call: mcp.callPlugin, confirm });
+  const scoped = bindScopedControls({ store: controlStore, packages, secrets: vaultScopedWrites(secrets), call: mcp.callPlugin, confirm, report: ports.diagnostics?.record });
   return { db, file, values, trash, trashChanged, tasks, packages, skills, mcp, secrets, fastApi, cards, mcpRefs, pluginRefs, pluginsChanged, observePluginChange, confirm, startBrowser, controlStore, scoped, modes, commands, dialog, t, locale };
 }

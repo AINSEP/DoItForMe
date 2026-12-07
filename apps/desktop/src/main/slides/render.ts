@@ -33,12 +33,14 @@ async function electronPage(): Promise<RenderPage> {
   } catch (error) { await close(); throw error; }
 }
 
+function rethrowChromiumFailure(cause: unknown): never {
+  throw new Error('HTML slide capture in browser mode needs an installed Playwright Chromium or DIFM_CHROMIUM_PATH. Use the Electron app to capture without it.', { cause });
+}
+
 async function browserPage(): Promise<RenderPage> {
   // Web dev uses an installed bundled Chromium or an explicit path without downloading anything.
-  const { chromium } = await import('playwright-core');
-  const browser = await chromium.launch({ executablePath: process.env['DIFM_CHROMIUM_PATH'], timeout: 15_000 }).catch((error: unknown) => {
-    throw new Error('HTML slide capture in browser mode needs an installed Playwright Chromium or DIFM_CHROMIUM_PATH. Use the Electron app to capture without it.', { cause: error });
-  });
+  const { launchChromium } = await import('../composition/bridges/extensions-browser.ts');
+  const browser = await launchChromium({ executablePath: process.env['DIFM_CHROMIUM_PATH'], timeout: 15_000 }).catch(rethrowChromiumFailure);
   try {
     const context = await browser.newContext({ serviceWorkers: 'block' });
     await context.route('**/*', (route) => route.abort());

@@ -1,0 +1,98 @@
+import { describeFailure, type ExtensionReporter } from './failures.ts';
+import { rememberSecret } from '@difm/contracts';
+import { randomBytes } from 'node:crypto';
+import { createMcpOAuth, type McpOAuthVault } from '@difm/mcp-oauth';
+import { createOAuthUrlGuard, startLoopbackAuthorizationReceiver } from '@jini-ai/oauth';
+import { createSystemClock } from '@jini-ai/platform/system';
+import type { PluginOAuth } from '@difm/contracts';
+import type { McpConnectionAdapter } from './external-mcp-adapter.ts';
+import type { McpSource } from './external-mcp-store.ts';
+
+export type OAuthDeclaration = PluginOAuth & { endpoint: string; pluginId: string };
+type Ports = {
+  vault: McpOAuthVault & { configured: (input: { binding: string }) => boolean }; fetch: typeof globalThis.fetch; openBrowser: (input: { url: string }) => Promise<void>;
+  declarations: () => OAuthDeclaration[]; report?: ExtensionReporter;
+  resolveClientField: (input: { pluginId: string; target: string }) => Promise<string | undefined>;
+  confirmCall: (config: Pick<PluginOAuth, 'label' | 'confirmation'>) => NonNullable<ReturnType<McpConnectionAdapter['policy']>['confirmCall']>;
+};
+
+function bindOAuthSessions({ vault, fetch, openBrowser, resolveClientField }: Ports) {
+  const sessions = new Map<string, { pluginId: string; oauth: ReturnType<typeof createMcpOAuth> }>();
+  const get = ({ endpoint, pluginId, origins, registration }: OAuthDeclaration) => {
+    const key = JSON.stringify([endpoint, pluginId, origins, registration]);
+    const existing = sessions.get(key);
+    if (existing) return existing.oauth;
+    const guard = createOAuthUrlGuard({ assertAllowed: ({ url }) => {
+      if (!origins.includes(url.origin)) throw new Error('Unexpected OAuth origin.');
+    } });
+    const oauth = createMcpOAuth({
+      identity: { clientDisplayName: 'Do It For Me', softwareId: 'ai.difm.desktop' }, resourceUrl: endpoint, guard,
+      fetchFn: ({ url }, options) => fetch(url, { ...options, redirect: 'error' }),
+      clock: createSystemClock(), randomBytesFn: ({ byteLength }) => randomBytes(byteLength),
+      listen: startLoopbackAuthorizationReceiver, vault, openBrowser,
+      ...(registration && { registration: {
+        authorizationEndpoint: registration.authorizationEndpoint, tokenEndpoint: registration.tokenEndpoint, scopes: registration.scopes,
+        client: async () => {
+          const { clientIdTarget, clientSecretTarget, authMethod } = registration;
+          const clientId = (await resolveClientField({ pluginId, target: clientIdTarget }))?.trim();
+          const clientSecret = clientSecretTarget && (await resolveClientField({ pluginId, target: clientSecretTarget }))?.trim();
+          if (!clientId || (clientSecretTarget && !clientSecret)) throw new Error('Set up the OAuth client credentials first.');
+          return { clientId, clientSecret, authMethod };
+        },
+      } }),
+    });
+    sessions.set(key, { pluginId, oauth });
+    return oauth;
+  };
+  return { get, sessions };
+}
+
+export function bindMcpOAuth(ports: Ports): McpConnectionAdapter {
+  const { declarations, confirmCall } = ports;
+  const { get, sessions } = bindOAuthSessions(ports);
+  const find = (source: McpSource) => {
+    const { config, pluginId } = source;
+    if (config.transport !== 'http' || !pluginId) return;
+    const declaration = declarations().find(({ endpoint, pluginId: owner }) => owner === pluginId && endpoint === config.url);
+    return declaration && get(declaration);
+  };
+  const policyFor = ({ config }: McpSource) => {
+    if (config.transport !== 'http') return;
+    const origin = new URL(config.url).hostname.replace(/\.$/u, '');
+    return declarations().find(({ endpoint }) => new URL(endpoint).hostname === origin);
+  };
+  return {
+    authorize: async (source) => {
+      try { await find(source)?.authorize(); }
+      catch (error) { throw describeFailure(error, 'Sign-in did not complete. Open the connect card to try again.'); }
+    },
+    bearerFor: (source) => {
+      const oauth = find(source);
+      return source.config.transport === 'http' && oauth ? async ({ url }, { signal } = {}) => {
+        if (source.config.transport !== 'http' || url !== source.config.url || signal?.aborted) return;
+        const token = await oauth.bearer().catch((error: unknown) => { ports.report?.({ operation: 'extensions.oauth.refresh', error }); return undefined; });
+        rememberSecret(token);
+        return signal?.aborted ? undefined : token;
+      } : undefined;
+    },
+    configured: (source) => source.config.transport === 'http' && Boolean(find(source)) &&
+      ports.vault.configured({ binding: source.config.url }),
+    forget: (source) => { find(source)?.forget(); },
+    cancel: ({ pluginId }) => {
+      for (const session of sessions.values()) if (session.pluginId === pluginId) session.oauth.cancel();
+    },
+    requiresWrite: ({ source, tool }) => {
+      const policy = policyFor(source);
+      return Boolean(policy && !policy.readTools.includes(tool.name));
+    },
+    policy: (source) => {
+      const policy = policyFor(source);
+      return policy ? { hostConfirmation: ({ remoteName, declaredAnnotations }) =>
+        policy.readTools.includes(remoteName) && declaredAnnotations?.readOnlyHint !== false ? 'none' : 'confirm',
+      confirmCall: confirmCall(policy) } : { confirmCall: confirmCall({
+        label: source.config.label, confirmation: 'Review the exact arguments for this protected tool call.',
+      }) };
+    },
+    close: async () => { await Promise.all([...sessions.values()].map(({ oauth }) => oauth.close())); },
+  };
+}

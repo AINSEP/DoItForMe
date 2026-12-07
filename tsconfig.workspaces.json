@@ -21,6 +21,9 @@
     },
     {
       "path": "./features/messaging-notify/tsconfig.build.json"
+    },
+    {
+      "path": "./features/extensions/tsconfig.build.json"
     }
   ]
 }

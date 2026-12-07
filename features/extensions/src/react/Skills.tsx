@@ -1,0 +1,46 @@
+import type { ExtensionUi } from './ui.ts';
+import type { InstalledPackage } from '@difm/contracts';
+import { Icon } from '@jini-ai/ui';
+import { SkillImport } from './SkillImport.tsx';
+import { SkillLearning } from './skills/SkillLearning.tsx';
+import { useInstalledPackages } from './PackageList.tsx';
+
+const addPlugin = '/agent-plugins?tab=add';
+
+function SkillRow({ ui, plugin, skill }: { plugin: InstalledPackage; skill: InstalledPackage['skills'][number] } & { ui: ExtensionUi }) {
+  const { usePluginText } = ui;
+  const t = usePluginText(plugin.i18n);
+  return <li className="difm-skill-row"><strong>{t(skill.name)}</strong><small>{t(plugin.name)}</small></li>;
+}
+
+function InstalledSkills({ ui, useInstalledPackagesHook = useInstalledPackages }: { ui: ExtensionUi; useInstalledPackagesHook?: typeof useInstalledPackages }) {
+  const { useT } = ui;
+  const t = useT();
+  const bridge = ui.readBridge()?.plugins;
+  const { packages, error } = useInstalledPackagesHook({ bridge });
+  const skills = packages?.filter(({ enabled }) => enabled).flatMap((plugin) => plugin.skills.map((skill) => ({ skill, plugin })));
+  if (!bridge) return <div className="difm-card"><ui.EmptyState title={t('Open Do It For Me in Electron to see installed skills')} /></div>;
+  if (error) return <p role="alert">{t(error)}</p>;
+  if (!skills) return <p role="status">{t('Loading skills…')}</p>;
+  if (!skills.length) return <div className="difm-card"><ui.EmptyState title={t('No skills from enabled plugins')}
+    hint={t('Install and enable an agent plugin that contains skills.')} action={<a className="difm-button" href={`#${addPlugin}`}>{t('Add an agent plugin')}</a>} /></div>;
+  return <ul className="difm-package-list">{skills.map(({ plugin, skill }) => <SkillRow ui={ui} key={`${plugin.id}/${skill.file}`} {...{ plugin, skill }} />)}</ul>;
+}
+
+function SkillInventory({ ui }: { ui: ExtensionUi }) {
+  const bridge = ui.readBridge()?.skills;
+  return <>{bridge && <SkillLearning ui={ui} bridge={bridge} />}<InstalledSkills ui={ui} /></>;
+}
+
+export function Skills({ ui }: { ui: ExtensionUi }) {
+  const { useT } = ui;
+  const t = useT();
+  const shared = { title: 'Skills', subtitle: 'Reusable instructions for your assistant.' };
+  return <ui.InlinePageTabs route="skills" label={t('Skills sections')} kicker={t('Add-ons')} tabs={[
+    { id: 'skills', label: 'Skills', icon: <Icon name="document-marked" size={16} />, ...shared, panel: <SkillInventory ui={ui} /> },
+    { id: 'import', label: 'Import from Hermes', icon: <ui.Glyph name="download-line" />,
+      title: 'Import from Hermes', subtitle: 'Choose workflows to add to your assistant.', panel: <SkillImport ui={ui} /> },
+    { id: 'add', label: 'Add a skill', icon: <ui.Glyph name="add-line" />, ...shared, panel: <div className="difm-card"><ui.EmptyState title={t('Add skills through an agent plugin')}
+      action={<a className="difm-button" href={`#${addPlugin}`}>{t('Add an agent plugin')}</a>} /></div> },
+  ]} />;
+}

@@ -21,7 +21,7 @@ const estimate = z.strictObject({
 
 type Ports = {
   registry: DesktopRegistry; router?: ActionRouter; packages: PluginPackages; call: LocalPluginMcp; library: DesktopLibrary;
-  credentials: { pluginRefs: PluginSecretRefs; secrets: VaultCredentialUse };
+  credentials: { pluginRefs: Pick<PluginSecretRefs, 'get'>; secrets: VaultCredentialUse };
   scopeOf: (input: { runId: string }) => DesktopRunScope | null;
 };
 

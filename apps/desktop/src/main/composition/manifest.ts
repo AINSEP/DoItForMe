@@ -4,6 +4,7 @@ import * as chat from './slices/chat.ts';
 import { bindChat } from './slices/chat.ts';
 import * as documents from './slices/documents.ts';
 import * as extensions from './slices/extensions.ts';
+import { bindExtensions } from './slices/extensions.ts';
 import * as libraryMedia from './slices/library-media.ts';
 import { bindLibraryMedia } from './slices/library-media.ts';
 import * as meeting from './slices/meeting.ts';
@@ -38,4 +39,5 @@ export const slices = {
   viewsDesign,
   bindSecretsVault,
   bindMessagingNotify,
+  bindExtensions,
 } as const;
