@@ -75,15 +75,6 @@
       "value": 1
     },
     {
-      "rule": "boundary/legacy-feature-public-entry",
-      "file": "apps/desktop/src/main/dashboard.ts",
-      "key": "type:../features/calendar/main/data.ts",
-      "related": [
-        "apps/desktop/src/features/calendar/main/data.ts"
-      ],
-      "value": 1
-    },
-    {
       "rule": "boundary/legacy-feature-to-app-private",
       "file": "apps/desktop/src/features/calendar/main/index.ts",
       "key": "type:../../../main/commands/service.ts",
@@ -463,15 +454,6 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/assistant-bridge.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/command-activity.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/main/browser-tab/wiring.ts",
       "key": "directed-edge",
       "related": [
@@ -554,24 +536,6 @@
     {
       "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/main/chat-references.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/command-activity.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/mcp.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/command-activity.ts",
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/commands/service.ts"
@@ -700,25 +664,7 @@
       "file": "apps/desktop/src/main/desktop-chat-main.ts",
       "key": "directed-edge",
       "related": [
-        "apps/desktop/src/main/assistant-bridge.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
         "apps/desktop/src/main/browser-tab/wiring.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/command-activity.ts"
       ],
       "value": 1
     },
@@ -790,15 +736,6 @@
       "file": "apps/desktop/src/main/desktop-chat-main.ts",
       "key": "directed-edge",
       "related": [
-        "apps/desktop/src/main/run-activity.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
         "apps/desktop/src/main/task-runner-host.ts"
       ],
       "value": 1
@@ -845,15 +782,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/run-activity.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/command-activity.ts"
       ],
       "value": 1
     },
@@ -1007,13 +935,6 @@
       "rule": "boundary/unresolved-import",
       "file": "apps/desktop/src/renderer/pages/design/BoardCanvas.tsx",
       "key": "module:@excalidraw/excalidraw/index.css",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/activity-undo/renderer/ActivityTable.tsx",
-      "key": "[\"ActivityTable\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
       "related": [],
       "value": 1
     },
@@ -2195,13 +2116,6 @@
     },
     {
       "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/SettingsMenu.tsx",
-      "key": "[\"SettingsMenu\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/components/SideTabs.tsx",
       "key": "[\"SideTabs\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
@@ -2328,41 +2242,6 @@
     },
     {
       "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Activity.tsx",
-      "key": "[\"ActivityFilters\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Activity.tsx",
-      "key": "[\"ActivityList\",\"useActivity\",\"4682ca43a93843792107\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Activity.tsx",
-      "key": "[\"ActivityList\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Activity.tsx",
-      "key": "[\"Activity\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Activity.tsx",
-      "key": "[\"FilterSelect\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/pages/AgentSettings.tsx",
       "key": "[\"AgentSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
@@ -2433,55 +2312,6 @@
     },
     {
       "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Dashboard.tsx",
-      "key": "[\"DashboardCard\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Dashboard.tsx",
-      "key": "[\"DashboardCards\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Dashboard.tsx",
-      "key": "[\"DashboardList\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Dashboard.tsx",
-      "key": "[\"DashboardRow\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Dashboard.tsx",
-      "key": "[\"DashboardSummaryLine\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Dashboard.tsx",
-      "key": "[\"Dashboard\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Dashboard.tsx",
-      "key": "[\"RowMeta\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/pages/InlinePageTabs.tsx",
       "key": "[\"InlinePageTabs\",\"usePageTab\",\"e63147d597c852e79f6f\"]",
       "related": [],
@@ -2519,125 +2349,6 @@
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/pages/Playground.tsx",
       "key": "[\"Playground\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Settings.tsx",
-      "key": "[\"AgentPluginSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Settings.tsx",
-      "key": "[\"FontSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Settings.tsx",
-      "key": "[\"InterfaceSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Settings.tsx",
-      "key": "[\"LanguageSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Settings.tsx",
-      "key": "[\"Settings\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Settings.tsx",
-      "key": "[\"SidebarOrderSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Trash.tsx",
-      "key": "[\"AuditDialog\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Trash.tsx",
-      "key": "[\"SelectAll\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Trash.tsx",
-      "key": "[\"TrashRows\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Trash.tsx",
-      "key": "[\"TrashSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Trash.tsx",
-      "key": "[\"TrashSettings\",\"useTrashData\",\"ffcba0663bca3a865d8a\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Trash.tsx",
-      "key": "[\"TrashTable\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Trash.tsx",
-      "key": "[\"TrashTime\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Trash.tsx",
-      "key": "[\"TrashToolbar\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Trash.tsx",
-      "key": "[\"Trash\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Trash.tsx",
-      "key": "[\"Trash\",\"useTrashActions\",\"791483911910e61a7473\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Trash.tsx",
-      "key": "[\"Trash\",\"useTrashData\",\"ffcba0663bca3a865d8a\"]",
       "related": [],
       "value": 1
     },
@@ -2960,125 +2671,6 @@
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/pages/playground/SavedCharts.tsx",
       "key": "[\"SavedGrid\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/workspace/BackupDialogs.tsx",
-      "key": "[\"Actions\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/workspace/BackupDialogs.tsx",
-      "key": "[\"CreateBackupDialog\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/workspace/BackupDialogs.tsx",
-      "key": "[\"Passphrase\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/workspace/BackupDialogs.tsx",
-      "key": "[\"RestoreBackupDialog\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/workspace/SetupWizard.tsx",
-      "key": "[\"EngineStep\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/workspace/SetupWizard.tsx",
-      "key": "[\"PluginStep\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/workspace/SetupWizard.tsx",
-      "key": "[\"SetupActions\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/workspace/SetupWizard.tsx",
-      "key": "[\"SetupLanguage\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/workspace/SetupWizard.tsx",
-      "key": "[\"SetupWizard\",\"useEngineScan\",\"2c327fffa23a781308a4\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/workspace/SetupWizard.tsx",
-      "key": "[\"SetupWizard\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/workspace/SetupWizard.tsx",
-      "key": "[\"SetupWizard\",\"useRecommendations\",\"de28906802e42b4fa791\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/workspace/WorkspaceSettings.tsx",
-      "key": "[\"BackupList\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/workspace/WorkspaceSettings.tsx",
-      "key": "[\"BackupSettings\",\"useBackupIndex\",\"0f9c1eec271c130af82e\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/workspace/WorkspaceSettings.tsx",
-      "key": "[\"BackupSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/workspace/WorkspaceSettings.tsx",
-      "key": "[\"PendingRestore\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/workspace/WorkspaceSettings.tsx",
-      "key": "[\"ScheduleForm\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/workspace/WorkspaceSettings.tsx",
-      "key": "[\"WorkspaceSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
       "value": 1
     },
@@ -4778,34 +4370,6 @@
     },
     {
       "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/Trash.tsx",
-      "key": "AuditDialog/useEffect:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.audit).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/Trash.tsx",
-      "key": "TrashSettings/setRetention:bypass:Use the typed command port for this effect (bridge.setRetention).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/Trash.tsx",
-      "key": "useTrashActions/act:bypass:Use the typed command port for this effect (bridge.empty).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/Trash.tsx",
-      "key": "useTrashData/useCallback:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.retention).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
       "file": "apps/desktop/src/renderer/pages/design/BoardView.tsx",
       "key": "BoardDialogs/JsxExpression:8d044d2a6d80c10165ca:bypass:Use the typed command port for this effect (bridge.request/board-rename).:17f29b073143d8cd97b5",
       "related": [],
@@ -4906,69 +4470,6 @@
       "rule": "lint/difm/renderer-effects",
       "file": "apps/desktop/src/renderer/pages/playground/SavedCharts.tsx",
       "key": "useChartActions/change:bypass:Use the typed command port for this effect (bridge.changeChart).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/workspace/SetupWizard.tsx",
-      "key": "SetupWizard/JsxExpression:0a2ac86ea293ec332dd0/perform:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.complete).:87afb3f7f383fcdedb67",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/workspace/SetupWizard.tsx",
-      "key": "SetupWizard/defer/perform:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.complete).:87afb3f7f383fcdedb67",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/workspace/SetupWizard.tsx",
-      "key": "useEngineScan/useEffect:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.engines).:8fb6d5f37e8055ce720b",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/workspace/SetupWizard.tsx",
-      "key": "useRecommendations/apply:bypass:Use the typed command port for this effect (bridge.toggle).:92cd10e6b8b068a93119",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/workspace/WorkspaceSettings.tsx",
-      "key": "BackupModal/JsxExpression:70d237e0a3d1a7a131aa/run:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.create).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/workspace/WorkspaceSettings.tsx",
-      "key": "BackupModal/JsxExpression:70d237e0a3d1a7a131aa/run:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.restore).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/workspace/WorkspaceSettings.tsx",
-      "key": "BackupSettings/JsxExpression:7a2cb67ab8ec93d78148/run:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.download).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/workspace/WorkspaceSettings.tsx",
-      "key": "BackupSettings/JsxExpression:9e350634e9b3f3a1b70d/run:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.schedule).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/workspace/WorkspaceSettings.tsx",
-      "key": "BackupSettings/JsxExpression:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.cancelRestore).:17f29b073143d8cd97b5",
       "related": [],
       "value": 1
     },
@@ -5492,20 +4993,6 @@
     },
     {
       "rule": "lint/max-depth",
-      "file": "apps/desktop/src/main/backups/snapshot.ts",
-      "key": "captureWorkspace:tooDeeply:4046264133bee7a7f182",
-      "related": [],
-      "value": 4
-    },
-    {
-      "rule": "lint/max-depth",
-      "file": "apps/desktop/src/main/backups/snapshot.ts",
-      "key": "verifyWorkspace:tooDeeply:0be00a10dcedac05e143",
-      "related": [],
-      "value": 4
-    },
-    {
-      "rule": "lint/max-depth",
       "file": "apps/desktop/src/main/plugins/post-write.ts",
       "key": "textFields:tooDeeply:ada6aebd654a9473b034",
       "related": [],
@@ -5597,24 +5084,10 @@
     },
     {
       "rule": "lint/sonarjs/cognitive-complexity",
-      "file": "apps/desktop/src/main/backups/snapshot.ts",
-      "key": "captureWorkspace:refactorFunction",
-      "related": [],
-      "value": 12
-    },
-    {
-      "rule": "lint/sonarjs/cognitive-complexity",
       "file": "apps/desktop/src/main/plugins/post-write.ts",
       "key": "textFields:refactorFunction",
       "related": [],
       "value": 13
-    },
-    {
-      "rule": "lint/sonarjs/cognitive-complexity",
-      "file": "apps/desktop/src/main/run-activity.ts",
-      "key": "observeNative:refactorFunction",
-      "related": [],
-      "value": 14
     },
     {
       "rule": "lint/sonarjs/cognitive-complexity",
@@ -5650,13 +5123,6 @@
       "key": "validateWidgets:refactorFunction",
       "related": [],
       "value": 11
-    },
-    {
-      "rule": "lint/sonarjs/cognitive-complexity",
-      "file": "apps/desktop/src/renderer/pages/Dashboard.tsx",
-      "key": "RowMeta:refactorFunction",
-      "related": [],
-      "value": 12
     },
     {
       "rule": "lint/sonarjs/cognitive-complexity",
