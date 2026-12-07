@@ -17,3 +17,11 @@ Reports: `development/refactor-<job>-report-2026-12-06.md` on codex/refactor.
 2. **Jini 0.7.8 upgrade OK.** It's on npm (Tovu). It unblocks Wave 4 and more R3b swaps.
 3. **Mac UI checks.** Each report lists exact prompts. The merge-main report's "Owner morning review" section lists the unverified items: AINSEP with real engines, native sticky windows, packaged Design.
 4. **Evals, then the merge to main** (on request; main pushes need an OK).
+
+## Wave 4 (done, all on codex/refactor; head 4c94a688 at time of check)
+All four jobs passed `pnpm run gates` + `guards:fixtures` after rebase. Parity: 683 routes, 0 errors, 405 visible commands (+1 from W4c), primary findings 614 → 611.
+- **W4a delete** (`refactor-wave4-delete-report`): MCP OAuth now on Jini's auth-code flow with the existing token vault; outbox moved to Jini SQL fences (migration copies rows, then DROPS the old outbox table, so the morning sweep should check it). Scheduler KEPT (Jini routines only do hourly/daily/weekdays/weekly; no one-time or cron). Chat-runs KEPT (durable-runs needs a new persistence bridge).
+- **W4b readers**: `@jini-ai/file-processor@0.7.8` IS published (file-reader is not); Library excerpts for PDF/DOCX/XLSX now use it. Rich DOCX import, sheet editor and PDF viewer kept. Slide screenshot port bound to native render.
+- **W4c nav**: Jini `createNavigationTools` + `createRendererPagePort` adopted; legacy `entity`/`query.tab` shapes still accepted.
+- **W4d shell**: canvas imports go through `@jini-ai/canvas` 0.7.8 via shims (frozen files untouched); App.tsx split into page/chrome/viewer/chat parts. ScreenFrame kept: there's no like-for-like DevicePreviewFrame in 0.7.8.
+- Each report has "Owner chat prompts" and Mac checks for the morning.
