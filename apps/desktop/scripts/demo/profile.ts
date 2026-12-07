@@ -22,14 +22,13 @@ import { userCall, type CommandCaller } from '../../src/main/commands/service.ts
 import { openDesktopDatabase } from '../../src/main/desktop-database.ts';
 import { startDesktopLibrary } from '../../src/main/composition/bridges/library-resources.ts';
 import { migrateDesktopNotificationSources } from '../../src/main/notifications-migration.ts';
-import { createPdfSigning } from '../../src/main/pdf/signing.ts';
 import { createPhoneRunStore } from '../../src/main/phone-run-store.ts';
 import { createPluginLayers } from '../../src/main/plugins/layers.ts';
 import { createPluginPackages } from '../../src/main/plugins/packages.ts';
 import { createPluginRegistry } from '../../src/main/plugins/registry.ts';
 import { bindPluginTaskData } from '../../src/main/plugins/task-contributions.ts';
 import { sqliteClient, sqliteTransaction } from '../../src/main/sqlite-client.ts';
-import { openSlideDecks as createDeckStore } from '../../src/main/composition/slices/documents.ts';
+import { createPdfSigning, openSlideDecks as createDeckStore } from '../../src/main/composition/slices/documents.ts';
 import { createTaskService } from '../../src/main/tasks/service.ts';
 import { createTrashService, liveRecord } from '../../src/main/trash/service.ts';
 import { registerTrashTable } from '../../src/main/trash/sql.ts';

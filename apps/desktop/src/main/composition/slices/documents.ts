@@ -79,4 +79,4 @@ export function bindDocuments(ports: Parameters<typeof mountDocumentSurfaces>[0]
     changed: () => publishChange({ channel: PDF_CHANNELS.viewChanged }), navigate: (page) => { commands.navigate({ page }); } });
 }
 
-export { openSlideDecks };
+export { createPdfSigning, openSlideDecks };
