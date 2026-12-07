@@ -19,7 +19,8 @@ import { readAgentSelection } from './desktop-agent-selection.ts';
 import type { CommandCaller } from './commands/service.ts';
 import { mountChatCommands, mountChatStreams } from './composition/transport/chat.ts';
 import { createCheckedIpc } from './composition/transport/handle-ipc.ts';
-import { redactedIpc } from './composition/transport/redacted-ipc.ts';
+import { dispatchIpc } from './composition/transport/dispatch-ipc.ts';
+import { RequestRefusal } from './composition/diagnostics/catalog.ts';
 import { assertChatSender } from './composition/transport/sender.ts';
 
 type Handler = (event: unknown, input?: unknown) => Promise<unknown>;
@@ -85,7 +86,8 @@ function mountFixture({ ports, agUi, handlers, sender, url, listAgents }: {
     prepare: () => ({ risk: 'local-reversible', revision: () => '', apply: async () => ({ output: [] }) }) });
   registerAgentPickerCommands({ registry, ...ports.selection, listAgents, validate: (input) => readAgentSelection({ input }),
     fastModelAvailable: () => false, changed: () => {} });
-  const ipcMain = redactedIpc({ handle: (channel, handler) => { handlers.set(channel, handler as unknown as Handler); } } satisfies Pick<IpcMain, 'handle'>);
+  const ipcMain = dispatchIpc({ ipcMain: { handle: (channel, handler) => { handlers.set(channel, handler as unknown as Handler); } } satisfies Pick<IpcMain, 'handle'>,
+    dispatch: async (_operation, work) => work() });
   const ipc = createCheckedIpc({ ipcMain,
     assertSender: ({ event }) => assertChatSender({ event, ports: { ownContents: () => sender, isTrustedFrame: ({ frameUrl }) => frameUrl === url } }) });
   mountChatCommands(ipc, registry);
@@ -117,10 +119,10 @@ it('Desktop chat IPC rejects missing frames, subframes, foreign pages and even t
     CHAT_CHANNELS.rescan, CHAT_CHANNELS.readSelection, CHAT_CHANNELS.saveSelection, CHAT_CHANNELS.listConversations,
     CHAT_CHANNELS.createConversation, CHAT_CHANNELS.loadConversation, CHAT_CHANNELS.renameConversation];
   for (const channel of invocations) {
-    for (const event of invalid) await assert.rejects(handlers.get(channel)!(event, startInput), /untrusted frame/);
+    for (const event of invalid) await assert.rejects(handlers.get(channel)!(event, startInput), RequestRefusal);
     for (const senderFrame of [detachedFrame, foreignFrame]) {
       sender.mainFrame = senderFrame;
-      await assert.rejects(handlers.get(channel)!({ sender, senderFrame }, startInput), /untrusted frame/);
+      await assert.rejects(handlers.get(channel)!({ sender, senderFrame }, startInput), RequestRefusal);
     }
     sender.mainFrame = frame;
   }

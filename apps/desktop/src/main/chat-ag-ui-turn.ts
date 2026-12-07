@@ -1,3 +1,4 @@
+import { pageReloadEvent } from '../contracts/diagnostics.ts';
 import type { UIResource } from '@jini-ai/protocol/mcp-ui';
 import { liveDocumentEvent } from '../contracts/live-document.ts';
 import { createLiveDocumentExchange } from './chat-live-document.ts';
@@ -130,6 +131,10 @@ export class ChatAgUiTurn {
     this.emit({ type: EventType.CUSTOM, name: openPageEventName, value: page });
   }
 
+  reloadPage() {
+    this.emit({ type: EventType.CUSTOM, name: pageReloadEvent, value: {} });
+  }
+
   closeMessage() {
     for (const event of closeAgUiRun({ state: this.#projection })) this.emit(event);
   }
@@ -165,7 +170,7 @@ function viewFrame({ frame, data }: { frame: AGUIEvent; data: unknown }): AGUIEv
   return frame;
 }
 
-const pageSwitchEvents = new Set(['difm.workspace-section', openPageEventName]);
+const pageSwitchEvents = new Set(['difm.workspace-section', openPageEventName, pageReloadEvent]);
 const isPageSwitch = (event: AGUIEvent) => event.type === EventType.CUSTOM && pageSwitchEvents.has(event.name);
 /** Custom events that act once on the live window and are not replayed from earlier segments when a window reattaches. */
 const oneShotEvents = new Set([approvalEventName, ...pageSwitchEvents]);

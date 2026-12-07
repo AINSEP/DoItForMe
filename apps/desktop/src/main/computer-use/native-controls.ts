@@ -1,3 +1,5 @@
+import type { Diagnostics } from '../composition/diagnostics/index.ts';
+import { priorFailure } from '../composition/diagnostics/dispatcher.ts';
 import path from 'node:path';
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, screen, type Display } from 'electron';
 import { computerUseChannels } from '../../contracts/computer-use.ts';
@@ -37,14 +39,19 @@ function createBanner(display: Display, hotkey: string, stop: () => void) {
   return { banner, ready: banner.loadURL(bannerPage(hotkey)) };
 }
 
-async function showBanners(hotkey: string, stop: () => void) {
+async function showBanners(hotkey: string, { stop, dispatch }: { stop: () => void; dispatch: Diagnostics['dispatch'] }) {
   if (!globalShortcut.register(accelerator, stop)) throw new Error('The global Stop shortcut is already in use.');
   let active = true;
   const banners: BrowserWindow[] = [];
   const requestStop = () => { if (active) stop(); };
   const onStop: Parameters<typeof ipcMain.on>[1] = (event) => {
-    if (banners.some((banner) => !banner.isDestroyed() && event.sender === banner.webContents &&
-        event.senderFrame === banner.webContents.mainFrame)) requestStop();
+    void dispatch('ipc.computer_use.stop_banner', () => {
+      if (banners.some((banner) => !banner.isDestroyed() && event.sender === banner.webContents &&
+          event.senderFrame === banner.webContents.mainFrame)) requestStop();
+    }).catch((error: unknown) => {
+      // There is no response channel. The dispatcher has recorded the failure before rejecting.
+      if (!priorFailure(error)) throw error;
+    });
   };
   const close = () => {
     if (!active) return;
@@ -81,7 +88,7 @@ async function showBanners(hotkey: string, stop: () => void) {
   }
 }
 
-export function nativeComputerControls(mainWindow: () => BrowserWindow | undefined): ComputerControls | undefined {
+export function nativeComputerControls(mainWindow: () => BrowserWindow | undefined, dispatch: Diagnostics['dispatch']): ComputerControls | undefined {
   if (process.platform !== 'darwin' && process.platform !== 'win32') return;
   const hotkey = process.platform === 'darwin' ? '⌘⇧⌥ Esc' : 'Ctrl+Shift+Alt+Esc';
   return {
@@ -91,7 +98,7 @@ export function nativeComputerControls(mainWindow: () => BrowserWindow | undefin
       if (!owner || owner.isDestroyed()) throw new Error('Open the main Do It For Me window to start control.');
       owner.once('closed', stop);
       try {
-        const close = await showBanners(hotkey, stop);
+        const close = await showBanners(hotkey, { stop, dispatch });
         return () => { owner.removeListener('closed', stop); close(); };
       } catch (error) { owner.removeListener('closed', stop); throw error; }
     },

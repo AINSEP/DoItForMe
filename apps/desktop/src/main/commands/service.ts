@@ -1,7 +1,7 @@
 import type { ApprovalProposal } from '../chat-approval-cards.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { CommandRegistry, defineCommand, type Approval, type ApprovalCopy, type Caller, type Operation } from '@difm/commands';
+import { CommandRegistry, defineCommand, type Approval, type ApprovalCopy, type Caller, type Operation, type RunCommandOperation } from '@difm/commands';
 import type { ToolExecutionContext, ToolExecutionOptions } from '@jini-ai/core';
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
 import { z } from 'zod';
@@ -140,12 +140,12 @@ function rendererRelay<T>({ changed, navigationTarget }: {
   };
 }
 
-export function createDesktopCommands({ db, changed, approve, navigationTarget }: {
-  db: DatabaseSync; changed: () => void; approve?: ChatAgUi['approve']; navigationTarget?: () => WebContents | undefined;
+export function createDesktopCommands({ db, changed, approve, navigationTarget, runOperation }: {
+  db: DatabaseSync; changed: () => void; runOperation?: RunCommandOperation; approve?: ChatAgUi['approve']; navigationTarget?: () => WebContents | undefined;
 }) {
   const approvals = approvalQueue(changed);
   const registry: DesktopRegistry = new CommandRegistry<CommandCaller>({
-    newId: randomUUID, now: Date.now, log: operationLog(db),
+    newId: randomUUID, now: Date.now, log: operationLog(db), run: runOperation,
     approve: (proposal, caller) => phoneApproval(proposal, caller) ??
       relayApproval(approve, proposal, caller, registry.describe(proposal.command)) ?? approvals.queue(proposal, caller),
   });

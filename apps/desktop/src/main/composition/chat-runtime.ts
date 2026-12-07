@@ -1,10 +1,11 @@
+import type { ErrorReporter } from '@jini-ai/core/errors/reporter';
 import { bindRunCommands, type RunCommandResources } from './chat-commands.ts';
 import { filesGuidance, filesKeywords } from '../../features/files/main/index.ts';
 import { createDesktopChat } from '../desktop-chat-main.ts';
 import type { ServicePorts } from './ports.ts';
 import { slices } from './manifest.ts';
 
-type ChatStagePorts = RunCommandResources & { ports: ServicePorts };
+type ChatStagePorts = RunCommandResources & { ports: ServicePorts; reporter: ErrorReporter };
 
 export function stageChat(resources: ChatStagePorts) {
   const { ports, integrations, workspace } = resources;
@@ -17,7 +18,7 @@ export function stageChat(resources: ChatStagePorts) {
   const ready = catalogReady.then(() => {
     const autoPlugins = slices.extensions.bindAutoPlugins({ db, packages, values, publishChange });
     return createDesktopChat({
-      registry: commands.registry, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, packages, tasks,
+      registry: commands.registry, reporter: resources.reporter, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, packages, tasks,
       isPdfShared: pdf.library.isShared, memory, observeEvalEvent, evalBrowser,
       activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance: { prompt: filesGuidance, keywords: filesKeywords },
       bindCommands: bindRunCommands({ ...resources, autoPlugins }),

@@ -43,7 +43,7 @@ export async function createDesktopIntegrations({ env, approve, ...ports }: Serv
   const mcpRefs = bindMcpCredentials({ db });
   const pluginRefs = bindPluginSecretRefs({ db });
   const cards = createSecretCards();
-  const commands = createDesktopCommands({ db, approve, navigationTarget: ports.commandNavigationTarget,
+  const commands = createDesktopCommands({ db, approve, runOperation: ports.diagnostics?.dispatch, navigationTarget: ports.commandNavigationTarget,
     changed: () => ports.publishChange({ channel: COMMAND_CHANNELS.changed }) });
   const review: ChatAgUi['approve'] = (request) => approve(request) ?? (request.daemonRunId ? commands.confirm(request) : undefined);
   const mcp = bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch,

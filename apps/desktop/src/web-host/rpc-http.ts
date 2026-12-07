@@ -7,7 +7,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream } from 'node:stream/web';
 import { encode } from '@msgpack/msgpack';
-import { redactSecrets } from '../contracts/redaction.ts';
+import type { Diagnostics } from '../main/composition/diagnostics/index.ts';
 import { FILES_CHANNELS } from '../features/files/contracts/index.ts';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
 import { LIBRARY_CHANNELS } from '../contracts/library.ts';
@@ -65,15 +65,6 @@ function isVideo({ channel, input }: { channel: string; input: unknown }) {
   return channel === LIBRARY_CHANNELS.request && (input as { type?: unknown } | null)?.type === 'play';
 }
 
-function reportFailure({ res, error }: { res: ServerResponse; error: unknown }) {
-  if (res.headersSent || res.destroyed) { res.destroy(); return; }
-  const systemCode = (error as NodeJS.ErrnoException | null)?.code;
-  const message = error instanceof Error && !systemCode ? error.message : 'The local DIFM request failed.';
-  res.statusCode = 400;
-  res.setHeader('Content-Type', webBridge.binaryType);
-  res.end(encode({ error: redactSecrets({ input: message }) }));
-}
-
 type Request = { req: IncomingMessage; res: ServerResponse; channel: string; client: BrowserClient };
 
 function transferDirectory({ req, channel }: { req: IncomingMessage; channel: string }) {
@@ -84,7 +75,7 @@ function fileDownload({ channel, input }: { channel: string; input: unknown }) {
   return channel === FILES_CHANNELS.request && (input as { type?: unknown } | null)?.type === 'download';
 }
 
-export function createRpcHandler({ ipc, media }: { ipc: Ipc; media: Ports['media'] }, { temp = tmpdir } = {}) {
+export function createRpcHandler({ ipc, media, diagnostics }: { ipc: Ipc; media: Ports['media']; diagnostics: Diagnostics }, { temp = tmpdir } = {}) {
   const pending = new Set<Promise<void>>();
   const perform = async ({ req, res, channel, client }: Request) => {
     let directory: string | undefined;
@@ -101,9 +92,8 @@ export function createRpcHandler({ ipc, media }: { ipc: Ipc; media: Ports['media
       if (scope.download) await sendDownload({ res, value, file: scope.download });
       else if (isVideo({ channel, input })) await sendVideo({ res, value, media });
       else sendValue({ res, value });
-    } catch (error) { reportFailure({ res, error }); }
-    finally {
-      if (directory) await removeInvocation({ directory }).catch(() => console.error('[difm] Could not remove temporary transfer files.'));
+    } finally {
+      if (directory) await removeInvocation({ directory }).catch((error: unknown) => diagnostics.record({ operation: 'http.transfer.cleanup', error }));
     }
   };
   const serve = async (input: Request) => {

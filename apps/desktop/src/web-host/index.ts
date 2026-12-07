@@ -1,4 +1,5 @@
-import { redactError } from '../contracts/redaction.ts';
+import { catalogStartupCopy } from '../main/composition/diagnostics/catalog.ts';
+import { createDiagnostics, installHostFatalHandlers, type Diagnostics, type DiagnosticPorts } from '../main/composition/diagnostics/index.ts';
 import { recoverWorkspaceRestore } from '../main/backups/restore.ts';
 import { readFileSync, realpathSync } from 'node:fs';
 import type { Server } from 'node:http';
@@ -35,10 +36,10 @@ async function closeServer({ server }: { server: Server }) {
 }
 
 type HostOverrides = Pick<Parameters<typeof startServices>[0],
-  'calendarProvider' | 'observeEvalEvent' | 'feedReader' | 'computerProvider' | 'computerControls' | 'transcriptionFixture' | 'evalBrowser'>;
+  'calendarProvider' | 'observeEvalEvent' | 'feedReader' | 'computerProvider' | 'computerControls' | 'transcriptionFixture' | 'evalBrowser'> & { diagnosticPorts?: DiagnosticPorts };
 
-async function startWebHost({ appRoot, origin, port, userData, version, env, ...overrides }: HostOverrides & {
-  appRoot: string; origin: URL; port: number; userData: string; version: string; env: NodeJS.ProcessEnv;
+async function startWebHost({ appRoot, origin, port, userData, version, env, diagnostics, ...overrides }: HostOverrides & {
+  appRoot: string; origin: URL; port: number; userData: string; version: string; env: NodeJS.ProcessEnv; diagnostics: Diagnostics;
 }) {
   const access = createLocalAccess({ origin, externalToken: env['DIFM_AG_UI_EXTERNAL_TOKEN'] });
   const url = origin.href;
@@ -51,8 +52,8 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, ...
   let services: Awaited<ReturnType<typeof startServices>> | undefined;
   let resolveReady!: (ready: boolean) => void;
   const ready = new Promise<boolean>((resolve) => { resolveReady = resolve; });
-  const rpc = createRpcHandler({ ipc, media: browser.media });
-  const server = createHttpServer({ access, clients, ipc, renderer, ready, widgetFrame: async (token) => services?.widgetFrame(token), chat: () => services?.chat, rpc: rpc.serve });
+  const rpc = createRpcHandler({ ipc, media: browser.media, diagnostics });
+  const server = createHttpServer({ diagnostics, access, clients, ipc, renderer, ready, widgetFrame: async (token) => services?.widgetFrame(token), chat: () => services?.chat, rpc: rpc.serve });
   const close = async () => {
     clients.close();
     await closeServer({ server });
@@ -62,7 +63,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, ...
   try {
     await listen({ server, port });
     services = await startServices({
-      ...browser, ipcMain: ipc.ipcMain, sender: ipc.sender, commandNavigationTarget: ipc.sender.ownContents, word: createWordProcess({}),
+      ...browser, diagnostics, ipcMain: ipc.ipcMain, sender: ipc.sender, commandNavigationTarget: ipc.sender.ownContents, word: createWordProcess({}),
       userData, browserUrl: url, appVersion: version, bundledDir: path.join(appRoot, 'dist', 'agent-plugins'), browserWidgets: true,
       unshareableOrigin: origin.origin, ...overrides,
       env: runtimeEnvironment({ env }), runtimeEnv: runtimeEnvironment({ env: process.env }), platform: process.platform, fetch, logger: console, focus: () => {},
@@ -85,13 +86,13 @@ function runtimeEnvironment({ env }: { env: NodeJS.ProcessEnv }) {
   return runtime;
 }
 
-function handleShutdown({ close }: Awaited<ReturnType<typeof startWebHost>>) {
+function handleShutdown({ close, diagnostics }: Awaited<ReturnType<typeof startWebHost>> & { diagnostics: Diagnostics }) {
   let closing = false;
   const stop = () => {
     if (closing) return;
     closing = true;
     void close().then(() => process.exit(0), (error: unknown) => {
-      console.error('[difm] Browser shutdown failed', redactError(error));
+      diagnostics.record({ operation: 'browser.shutdown', error });
       process.exit(1);
     });
   };
@@ -110,28 +111,41 @@ export async function runBrowserHost({ env, appRoot, ...overrides }: HostOverrid
   const userData = resolveWebUserData({ appName: productName, env, platform: process.platform });
   delete process.env[masterKeyEnv];
   delete process.env['DIFM_AG_UI_EXTERNAL_TOKEN'];
+  let diagnostics: Diagnostics | undefined;
+  let uninstallFatal: (() => void) | undefined;
   try {
     const lease = claimProfile({ mode: 'Browser', userData });
+    diagnostics = createDiagnostics({ userData, version, ports: overrides.diagnosticPorts });
+    uninstallFatal = installHostFatalHandlers({ reporter: diagnostics.reporter });
     await recoverWorkspaceRestore(userData);
-    const host = await startWebHost({ appRoot, origin, port, userData: realpathSync(userData), version, env, ...overrides });
+    const host = await startWebHost({ appRoot, origin, port, userData: realpathSync(userData), version, env, diagnostics, ...overrides });
     lease.ready({ port });
-    handleShutdown(host);
+    handleShutdown({ ...host, diagnostics });
     console.info(`DIFM browser listening at ${origin.href} (PID ${process.pid})`);
     if (!overrides.evalBrowser) openBrowser({ url: origin.href, env });
   } catch (error) {
-    if (error instanceof ProfileInUse) {
-      if (error.record.app !== 'Browser' || error.record.port !== port) {
-        throw new Error('This data folder is already in use. Close the other DIFM instance or set a different DIFM_USER_DATA_DIR.');
-      }
-      console.info(`DIFM browser already running at ${url} (PID ${error.record.pid})`);
-      if (!overrides.evalBrowser) openBrowser({ url, env });
-    } else if ((error as NodeJS.ErrnoException).code === 'EADDRINUSE') {
-      console.info(`DIFM already running at ${origin.href}`);
-    } else throw error;
+    uninstallFatal?.();
+    if (reuseBrowserHost({ error, origin, port, env, evaluation: Boolean(overrides.evalBrowser) })) return;
+    diagnostics?.record({ operation: 'browser.startup', error });
+    throw error;
   }
 }
 
+function reuseBrowserHost({ error, origin, port, env, evaluation }: {
+  error: unknown; origin: URL; port: number; env: NodeJS.ProcessEnv; evaluation: boolean;
+}) {
+  if (error instanceof ProfileInUse) {
+    if (error.record.app !== 'Browser' || error.record.port !== port) return false;
+    console.info(`DIFM browser already running at ${origin.href} (PID ${error.record.pid})`);
+    if (!evaluation) openBrowser({ url: origin.href, env });
+    return true;
+  }
+  if ((error as NodeJS.ErrnoException | null)?.code !== 'EADDRINUSE') return false;
+  console.info(`DIFM already running at ${origin.href}`);
+  return true;
+}
+
 if (import.meta.main) await runBrowserHost({ env: { ...process.env }, appRoot: process.cwd() }).catch((error: unknown) => {
-  console.error('[difm]', redactError(error));
+  console.error(catalogStartupCopy(error instanceof ProfileInUse));
   process.exit(1);
 });

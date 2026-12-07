@@ -18,7 +18,9 @@ import { bindChatFiles } from './bridges/library-chat.ts';
 import { createDesktopIntegrations } from './integrations.ts';
 import { prepareWorkspace } from './workspace.ts';
 import { registerWorkspaceSurfaces } from './workspace.ts';
-import { redactedIpc } from './transport/redacted-ipc.ts';
+import { dispatchIpc } from './transport/dispatch-ipc.ts';
+import { createDiagnostics } from './diagnostics/index.ts';
+import { bindDiagnosticsCommands } from './diagnostics/commands.ts';
 
 export type { ServicePorts } from './ports.ts';
 
@@ -30,7 +32,8 @@ export type CompositionServices = {
 
 /** Composition root shared by Electron and the loopback web host. */
 export async function startServices(input: ServicePorts): Promise<CompositionServices> {
-  const ports = { ...input, ipcMain: redactedIpc(input.ipcMain) };
+  const diagnostics = input.diagnostics ?? createDiagnostics({ userData: input.userData, version: input.appVersion });
+  const ports = { ...input, diagnostics, ipcMain: dispatchIpc({ ipcMain: input.ipcMain, dispatch: diagnostics.dispatch }) };
   const { userData, publishChange, word, ipcMain, logger } = ports;
   const approval = slices.chat.bindChatApproval(ports);
   const integrations = await createDesktopIntegrations({ ...ports, approve: approval.request });
@@ -38,7 +41,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const selection = createAgentSelectionStore({ userData, values });
   const library = await slices.libraryMedia.startDesktopLibrary({ db, file, userData, changed: libraryDocumentChanged({ publishChange }),
     readWord: bindWordReader({ process: word }), vision: bindScanVision({ current: selection.read, chat: () => ready, userData }) });
-  const { commands, registry } = slices.tasks.bindCommands(integrations);
+  const { commands, registry } = bindCommands(integrations, diagnostics);
   const navigate = (href: string) => commands.navigate({ page: href.slice(2) });
   const workspace = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection });
   const { pluginTools, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
@@ -55,7 +58,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   slices.libraryMedia.registerTranscriptionCommands({ registry, ...library, ...pluginTools, fixture: ports.transcriptionFixture });
   const calendar = slices.calendar.bindCalendar({ ports, assertSender, commands, integrations, schedules, pluginTools });
   const { references, recording } = slices.meeting.wireRecording({ ...ports, registry, commands, assertSender, library, notes, chats, trash });
-  const { ready, startChat } = stageChat({ ports, integrations, workspace, communication, library, credentialRequests, schedules });
+  const { ready, startChat } = stageChat({ ports, integrations, workspace, communication, library, credentialRequests, schedules, reporter: diagnostics.reporter });
   const chatFiles = bindChatFiles({ ...ports, library, conversations, references, registry });
   wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks, library, trash, calendar, dialogs: { dialog: integrations.dialog, getWindow: ports.window } });
   const closeBackups = await slices.admin.wireWorkspaceManagement({ ...ports, dialog: integrations.dialog }, assertSender, registry, values, readyRuntime);
@@ -77,6 +80,12 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   [detachReaders, () => recording.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
   startChat();
   return { chat, widgetFrame: views.widgetFrame, close };
+}
+
+function bindCommands(integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>, diagnostics: ReturnType<typeof createDiagnostics>) {
+  const bound = slices.tasks.bindCommands(integrations);
+  bindDiagnosticsCommands({ registry: bound.registry, diagnostics });
+  return bound;
 }
 
 function bindNotifications(ports: Parameters<typeof slices.messagingNotify.wireDesktopNotifications>[0]) {

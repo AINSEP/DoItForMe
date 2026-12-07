@@ -1,3 +1,4 @@
+import type { Diagnostics } from './diagnostics/index.ts';
 import type { CalendarProvider } from '@difm/contracts';
 import { wireComputerUse } from '../computer-use/wiring.ts';
 import type { ComputerControls } from '../computer-use/session.ts';
@@ -15,6 +16,7 @@ import { createDesktopSchedules } from '../scheduler-wiring.ts';
 import { type SchedulePower } from '../../features/schedules/main/index.ts';
 
 export type ServicePorts = {
+  diagnostics?: Diagnostics;
   evalBrowser?: { origin?: string };
   calendarProvider?: CalendarProvider<AbortSignal>;
   feedReader?: Parameters<typeof createDesktopSchedules>[0]['feedReader'];
