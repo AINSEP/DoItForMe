@@ -40,7 +40,8 @@ export function mountSheets({ ipcMain, assertSender, registry, sheets, library }
   sheets: DesktopSheets; library: DesktopLibrary['library'];
 }) {
   registerLocalSheetCommands({ registry, sheets, visible: visibleDocument(library) });
-  createCheckedIpc({ ipcMain, assertSender }).handlePort(SHEETS_CHANNEL, sheetRequest, (data) => {
+  const ipc = createCheckedIpc({ ipcMain, assertSender });
+  ipc.handlePort(SHEETS_CHANNEL, sheetRequest, (data) => {
     if (data.type !== 'save') return registry.invoke(data.type === 'open' ? 'sheet.openLocal' : 'sheet.listLocal', data, userCall());
     return registry.invoke('sheet.setRange', { id: data.id, edits: data.edits }, userCall());
   });
@@ -59,7 +60,8 @@ export function mountDocumentSurfaces({ db, publishChange, ipcMain, assertSender
     exportFile: async (file, options) => (await saveOfficeExports(library, [file], options))[0]!,
   });
   registerSlideReview({ store, documents, registry, renderer, markups: openSlideMarkups(db) });
-  createCheckedIpc({ ipcMain, assertSender }).handlePort(deckChannels.request, deckRequest, ({ type, ...data }) =>
+  const ipc = createCheckedIpc({ ipcMain, assertSender });
+  ipc.handlePort(deckChannels.request, deckRequest, ({ type, ...data }) =>
     registry.invoke(`deck.${type}`, data, userCall()));
 }
 

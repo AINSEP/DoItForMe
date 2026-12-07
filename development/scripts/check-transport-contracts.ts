@@ -17,7 +17,7 @@ const program = ts.createProgram([...main, ...featureTools, ...preload, ...brows
 const checker = program.getTypeChecker();
 const source = (file: string) => program.getSourceFile(path.join(root, file))!;
 const wire = /^difm:[a-z0-9-]+:[a-z0-9-]+$/u;
-const migrated = /^difm:(?:(?:chat|pdf|notes|action-items|phone-runs):|library:(?:request|drop|changed|delete-document|get-document|image|import|list|preview)$)/u;
+const migrated = /^difm:(?:(?:chat|pdf|notes|action-items|phone-runs):|(?:decks|sheets):request$|library:(?:request|drop|changed|delete-document|get-document|image|import|list|preview)$)/u;
 
 function strings(type: ts.Type): string[] {
   if (type.isUnion()) return type.types.flatMap(strings);
@@ -125,10 +125,13 @@ const phoneChannel = [...calls([phoneFile], /^ipc$/u, /^handlePort$/u)];
 if (phoneChannel.length !== 1 || !phoneCommands.length || new Set(phoneCommands).size !== phoneCommands.length) {
   throw new Error('Expected a distinct command per Phone action on the checked queue wire.');
 }
+const documentsFile = `${app}/main/composition/slices/documents.ts`;
+const documentChannels = [...calls([documentsFile], /^ipc$/u, /^handlePort$/u)];
+same('Checked Documents compatibility wires', documentChannels, ['difm:decks:request', 'difm:sheets:request']);
 const routes = [...chat, ...pdf, finish as [string, string], ...notes];
 const streams = [...tuple(declaration('chat', 'electronChatDelivery')).flatMap(strings), 'difm:chat:live-document'];
-const mounted = new Set([...routes.map(([channel]) => channel), ...streams, ...library, ...noteMutationChannel, ...phoneChannel]);
-if (mounted.size !== routes.length + streams.length + library.length + noteMutationChannel.length + phoneChannel.length) throw new Error('Duplicate migrated transport channel.');
+const mounted = new Set([...routes.map(([channel]) => channel), ...streams, ...library, ...noteMutationChannel, ...phoneChannel, ...documentChannels]);
+if (mounted.size !== routes.length + streams.length + library.length + noteMutationChannel.length + phoneChannel.length + documentChannels.length) throw new Error('Duplicate migrated transport channel.');
 const ids = commandIds();
 for (const [channel, id] of routes) if (!ids.has(id)) throw new Error(`${channel} maps to missing command ${id}.`);
 for (const id of libraryCommands) if (!ids.has(id)) throw new Error(`Missing Library command ${id}.`);
