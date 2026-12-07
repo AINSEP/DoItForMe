@@ -13,7 +13,7 @@ import { createSavedCharts } from '../../features/admin/src/adapters/saved-chart
 import { createToolActivity } from '../../features/admin/src/adapters/tool-activity.ts';
 
 const directory = mkdtempSync(path.join(tmpdir(), 'difm-r3a-fixture-'));
-const histories = ['0001_app_values', '0002_saved_charts', '0003_tool_activity'];
+const histories = ['0001_app_values', '0002_saved_charts', '0003_tool_activity', '0004_mcp_oauth_vault'];
 const ledger = 'difm_app_storage_migrations';
 const spec = { chart: { title: 'Fixture chart', style: 'bar' as const, series: 'Count', rows: [{ name: 'Synthetic', value: 3 }] } };
 const columns = (db: DatabaseSync, table: string) => db.prepare(`PRAGMA table_info(${table})`).all().map(({ name }) => name);
@@ -90,7 +90,7 @@ async function checkCopy(shape: Parameters<typeof makeFixture>[1]) {
   using reopened = new DatabaseSync(file);
   assert.deepEqual((await migrateAppStorage({ db: reopened, file })).alreadyApplied, histories);
   assert.deepEqual((await migrateAppStorage({ db: reopened, file })).applied, []);
-  assert.equal(reopened.prepare(`SELECT COUNT(*) AS count FROM ${ledger}`).get()?.['count'], 3);
+  assert.equal(reopened.prepare(`SELECT COUNT(*) AS count FROM ${ledger}`).get()?.['count'], histories.length);
   assert.deepEqual(readFileSync(original), originalBytes, 'the source fixture was not touched');
 }
 
