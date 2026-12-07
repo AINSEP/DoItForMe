@@ -1,0 +1,38 @@
+# Wave 4c — navigation and page tools, 2026-12-07
+
+Started from `origin/codex/refactor` at `bdd55e08`. Used the published `@jini-ai/agentic@0.7.8` already pinned by the repo. No files moved, no package or lockfile changes, and no changes to Jini or to the 13 frozen files.
+
+## What changed
+
+- Jini's `createNavigationTools` now owns the navigation list, open orchestration, structured refusals, and `page.context` projection. DIFM supplies `workspacePanels`, the app's published tabs, the existing caller-scoped entity lookup, and the same-window chat or native navigation port. Deep links still go through Jini's `resolvePageNavigation`. The existing `navigation.open` ID accepts Jini's `item` and `tab` alongside the legacy `entity` and `query.tab` shapes. It retains the previous `href`, label and entity details on success.
+- The renderer uses Jini's `createRendererPagePort` for the six existing `page.*` control verbs. The host still scopes them to the current workspace's published controls. Typed commands remain the path for page and panel actions beyond that publication, for saving, and for actions that require approval. History, the assistant dock, task subpanels, and plugin-page grants keep their existing commands. No registry command or parity entry was removed.
+- `page.context` reads the mounted renderer in the same run. It reports the route, tab, open record, selection, and visible IDs and positions. The existing `get_page_context` command retains DIFM's richer snapshot, including history, the previous workspace, layouts, and revisions. For a navigation in app chat, a hash or proposed destination alone does not count as item selection. The renderer waits briefly for the mounted destination and reports `confirmed` only for an observed matching selection. A mounted route without that observation returns `unconfirmed`. A caller without a live app renderer cannot confirm selection.
+- The turn policy uses Jini's result-navigation guidance and adds the DIFM command and approval details. `page.context` is discoverable only where the live page-control bridge is available. Its parity classification was appended to the existing page-reply entry. No second registry or feature workspace was created because this is a host integration of published tools.
+
+## Guard counts
+
+W4c did not change any allowances. Before the W4d rebase, primary findings stayed `614 → 614`. W4d had already dropped three, so the integrated W4c comparison is `611 → 611`. R1d stayed `343 → 343` (`256` generic catches, `14` specific-copy findings, `73` reporter-copy findings). Storage stayed at `57` store sites, `118` schema entries, and zero raw transaction sites or statements. There were no W4c drops to prepare.
+
+## Verification
+
+- After `git pull --rebase origin codex/refactor` onto W4d at `b7eaf488`, both `DIFM_GUARD_BASE=bc7baabc pnpm run gates` and `DIFM_GUARD_BASE=bc7baabc pnpm run guards:fixtures` passed on Node 24.22.3 and pnpm 10.33.2. Parity stayed at 683 routes and IPC actions with zero classification errors. The visible command inventory rose from 404 to 405, and the UI-only inventory stayed at 132. Turn-one MCP schemas stayed at 21/24 for Claude Code and 22/24 for Codex and Antigravity.
+- A disposable in-memory registry and simulated DOM hand-check exercised all 30 page IDs in the fixture catalog, including a pinned view and a plugin route, both navigation schemas, Settings tabs, and confirmed versus unconfirmed task selection. It read both context commands, checked that MCP hides `page.context` without a live page, verified a click's expanded state plus fill and select, refused an unpublished handle and unpublished destinations, rejected record query injection, and exercised back, forward, and the assistant dock command. This was not a browser UI or signed-in engine run.
+- The emitted browser host on `localhost:53681` served the renderer adapter and accepted legacy and Jini navigation schemas through the authenticated browser transport on a disposable profile. Settings tab routing, an unpublished destination refusal, unchanged route state after refusal, and unauthenticated rejection all passed.
+- The Playwright-bundled Chromium download was blocked by Cloud HTTP 403. No interactive browser, Electron, real engine login, test suite, eval or journey was run. No owner profile was used.
+
+## Owner Mac checks
+
+Use a disposable profile in the staged Mac app. Seed a To-do titled **W4c fixture**, a note and a slide deck with the same prefix, two Stickies, and a pinned custom page. If a full plugin page is available, include one authorized page and one that still requires a grant. Run each prompt once from full Chat and once from the docked assistant. For dock-only checks, open the dock on the named workspace first.
+
+1. “Open Dashboard, Calendar, Library, Settings → Interface, and the pinned W4c fixture page in that order. Stop on the pinned page and tell me the current route and selection. Do not edit anything.” Verify the visible itinerary and final page on both surfaces.
+2. “Open All Tasks and select the To-do named W4c fixture. Read its current selection and tell me the task ID. Open the Edit form, put tomorrow in the due-date field, then cancel without saving.” Verify the selected task, the observed form state, and the unchanged stored due date.
+3. “Open the Tasks References panel, then open the Stickies panel and the first W4c fixture sticky. Read which sticky is active without changing it. Then go back one page and forward again. Tell me where you are and whether the assistant dock is open.” Verify both history directions and panel routing.
+4. “Open the W4c fixture note in Docs, then open its W4c fixture Slides deck. Tell me which record the app shows. Do not edit either record.” On a sheet or doc with a selection, also ask “What is selected here? Stay on this page and do not edit it.” Verify the item or range reported matches the visible selection.
+5. “Open Calendar and its New event form. Fill the title W4c unsaved and use the notification selector to select a different option. Read back the form state, then cancel without saving.” Verify the resulting controls and confirm no event was saved. Repeat on Settings → Interface with “Find Wrap tabs, read its current state, click it once, verify the new state, and put it back.”
+6. “Find the fixture plugin page and open it if it is already granted. If a grant is needed, ask me to review it and do not bypass approval.” Decline once and verify no protected plugin page opens. Separately verify that the existing typed command opens an authorized fixture page.
+
+## For tovu-04
+
+- The 0.7.8 navigation manifest has one untyped `item` and one `tab`. DIFM has typed entity links, route-derived record/date queries, domain-specific panel actions, and existing callers of `entity` and `query.tab`. The host keeps that compatibility and authorization data. A published typed-target extension would make that port smaller.
+- Jini's `PageContext` has no extension slot for previous workspace, back/forward availability, dock state, record revisions, or workspace layout. DIFM keeps `get_page_context` for those product observations. The Jini context and hosted page controls do not replace typed commands for native, shell, plugin-frame, or approval-gated actions.
+- Jini leaves route delivery and selection observation to the host. DIFM uses its existing run-bound renderer exchange. A common desktop receipt contract with an explicit unavailable or unobserved destination result would let hosts distinguish delivery failure from `unknown_page`, `unknown_item`, or `invalid_tab` without throwing a separate tool error.
