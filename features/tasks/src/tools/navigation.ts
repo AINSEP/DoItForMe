@@ -3,7 +3,7 @@ import { taskHash, taskOpenChannel, taskOpenInput } from '@difm/contracts';
 import type { TaskService } from '../adapters/tasks/service.ts';
 
 export function registerTaskNavigation({ registry, tasks, navigate }: { registry: DesktopRegistry; tasks: TaskService; navigate: (href: string) => void }) {
-  registry.register(command({ output: jsonOutput, id: 'task.open', description: 'Open a task, All Tasks, a task type page, the Inbox, or reference data. Set status, type filter, List or Board layout, and offset for the requested page (50 tasks per list page).',
+  registry.register(command({ output: jsonOutput, id: 'task.open', description: 'Open a task, All Tasks, a task type page, the Inbox, reference data, or the Stickies board (panel: stickies, optional stickyId from stickies.list). Set status, type filter, List or Board layout, and offset for the requested page (50 tasks per list page).',
     input: taskOpenInput, risk: 'local-reversible', apply: (input, caller) => {
       const { actor } = caller;
       if (input.typeId) {

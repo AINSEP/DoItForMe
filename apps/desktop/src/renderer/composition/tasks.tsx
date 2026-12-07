@@ -1,3 +1,5 @@
+import { StickiesRoute } from './stickies.tsx';
+import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { useI18n, useT } from '@jini-ai/ui';
 import type { ComponentProps } from 'react';
 import { TasksPage, ActionItemsPage, MeetingActionReview, SchedulesPage, type TaskUi, type TaskLibrary } from '@difm/tasks/react';
@@ -34,7 +36,7 @@ const ui = {
   useI18n, useT, useFormats, pluginTranslator, usePluginText, useTaskAction, useTaskQuery, usePageHash, useNotificationParameter,
   useAgentInventory, usePageTab, useNotesRead, replacePageHash, invoke, requestSchedule, pageEntity, pageTab, agentControl, diagnostic, taskError,
   notesError, linkHref, reviewReference, Glyph, IconButton, EmptyState, PageHeading, DialogForm, WorkspaceConfirmation, WorkspaceDialog,
-  Disclosure, ActionRunModes, PriorityField, PriorityIndicator, RecordBacklinks, TaskArtifactContent, TaskFieldValue, TaskFiles: LinkedFiles,
+  Disclosure, ActionRunModes, TabBar, TabPanel, StickiesBoard: StickiesRoute, PriorityField, PriorityIndicator, RecordBacklinks, TaskArtifactContent, TaskFieldValue, TaskFiles: LinkedFiles,
 } satisfies TaskUi;
 
 export function TasksRoute({ library, ...props }: Omit<ComponentProps<typeof TasksPage>, 'ui' | 'library'> & { library?: LibrarySurface }) {

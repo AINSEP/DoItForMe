@@ -1,3 +1,4 @@
+import type { StickiesPage, StickyNote, stickiesListInput, stickyCreateInput, stickyId, stickyMoveInput, stickyPatch, stickyWindowBounds } from '@difm/contracts';
 import type { MemorySnapshot } from '@difm/contracts';
 import type { DesignReply, DesignRequest, ViewReply, ViewRequest } from '@difm/contracts';
 import type { taskRunInput, taskRunRefreshInput, taskRunReviewInput } from '@difm/contracts';
@@ -90,6 +91,14 @@ type RendererCommands = {
   'office.export': [z.input<typeof editorExportInput>, EditorDownload];
   'phone.open': Operation<NonNullable<PhoneRunsBridge['open']>>;
   'task.open': Operation<NonNullable<TasksBridge['open']>>;
+  'stickies.list': [z.input<typeof stickiesListInput>, StickiesPage];
+  'stickies.create': [z.input<typeof stickyCreateInput>, StickyNote];
+  'stickies.update': [z.input<typeof stickyPatch>, StickyNote];
+  'stickies.move': [z.input<typeof stickyMoveInput>, StickyNote];
+  'stickies.pin': [z.input<typeof stickyWindowBounds>, StickyNote];
+  'stickies.unpin': [z.input<typeof stickyId>, StickyNote];
+  'stickies.delete': [z.input<typeof stickyId>, null];
+  'stickies.to_todo': [z.input<typeof stickyId>, { id: string; noteId: string }];
   'note.create': [NoteDraft, Note];
   'note.update': [z.input<typeof noteUpdate>, Note];
   'note.remove': [{ id: string; revision: number }, null];
@@ -119,6 +128,7 @@ type RendererCommands = {
   'deck.create': [z.input<typeof deckCreate>, SlideDeck];
   'deck.export': [{ id: string; revision: number; format: DeckExportFormat; slideId?: string }, SlideDeck | DeckDownload];
   'design.board.create': DesignOperation<'board-create'>;
+  'design.board.addSamples': DesignOperation<'board-add-samples'>;
   'design.board.rename': DesignOperation<'board-rename'>;
   'design.board.delete': DesignOperation<'board-delete'>;
   'view.create': ViewOperation<'create', true>;
@@ -186,6 +196,14 @@ export const rendererCommandId = z.enum({
   'office.export': 'office.export',
   'phone.open': 'phone.open',
   'task.open': 'task.open',
+  'stickies.list': 'stickies.list',
+  'stickies.create': 'stickies.create',
+  'stickies.update': 'stickies.update',
+  'stickies.move': 'stickies.move',
+  'stickies.pin': 'stickies.pin',
+  'stickies.unpin': 'stickies.unpin',
+  'stickies.delete': 'stickies.delete',
+  'stickies.to_todo': 'stickies.to_todo',
   'note.create': 'note.create',
   'note.update': 'note.update',
   'note.remove': 'note.remove',
@@ -225,6 +243,7 @@ export const rendererCommandId = z.enum({
   'deck.set_style': 'deck.set_style',
   'deck.undo': 'deck.undo',
   'design.board.create': 'design.board.create',
+  'design.board.addSamples': 'design.board.addSamples',
   'design.board.rename': 'design.board.rename',
   'design.board.delete': 'design.board.delete',
   'view.create': 'view.create',

@@ -7,3 +7,5 @@ export { notesEs } from './notes-i18n.js';
 export { officeEs } from './office-i18n.js';
 export { docsDropLabel, sheetsDropLabel, isDocument, isWorkbook } from './office-import.js';
 export type { WordProcess } from './word-process.js';
+
+export { createStickies, type Stickies } from './stickies.js';

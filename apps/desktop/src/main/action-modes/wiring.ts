@@ -1,3 +1,4 @@
+import type { EvalBrowser } from '../../contracts/ainsep-browser.ts';
 import type { BrowserWindow, Dialog, IpcMain, IpcMainInvokeEvent } from 'electron';
 import type { DatabaseSync } from 'node:sqlite';
 import { bindActionModeCommands } from '@difm/extensions/tools';
@@ -15,7 +16,7 @@ type Ports = {
   publishChange: (input: { channel: string }) => void;
   integration: (id: string, tool: string) => boolean;
   t?: (key: string) => string;
-  evalBrowser?: { origin?: string };
+  evalBrowser?: EvalBrowser;
 };
 
 type Changes = { stop: (mode: ActionMode) => void; computer: (target?: string) => string | undefined };

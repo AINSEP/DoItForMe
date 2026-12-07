@@ -1,3 +1,4 @@
+import { isInteractiveChat } from '../../commands/mcp.ts';
 import { randomUUID } from 'node:crypto';
 import { createLibraryPreviews, readLibraryText, wordDocumentFormat } from '@difm/library-media/adapters';
 import { buildLibraryTools, libraryRendererCommands, mediaTools } from '@difm/library-media/tools';
@@ -40,14 +41,16 @@ export function bindLibraryMedia({ protocol, env, platform, ...ports }: Mount) {
 
 export { bindLibraryMedia as registerDesktopLibrary };
 
-export function libraryCommands({ library, tasks, packages, scopeOf }: {
+export function libraryCommands({ library, tasks, packages, scopeOf, stickies }: {
   library: DesktopLibrary; tasks: Parameters<typeof buildLibraryTools>[0]['tasks'];
   packages: Parameters<typeof buildLibraryTools>[0]['packages'];
   scopeOf: (input: { runId: string }) => DesktopRunScope | null;
+  stickies: Parameters<typeof buildLibraryTools>[0]['stickies'];
 }) {
   const access = { chatForRun: (input: { runId: string }) => scopeOf(input)?.libraryChatId,
     approvedFiles: (input: { runId: string }) => workspaceFileGrants(scopeOf(input)) };
-  return [...buildLibraryTools({ ...library, tasks, packages, ...access,
+  return [...buildLibraryTools({ ...library, tasks, packages, ...access, stickies,
+    canReadStickies: (runId) => isInteractiveChat(scopeOf({ runId })),
     readText: (input) => readLibraryText({ ...input, ...library }),
     supportsWord: (item) => Boolean(library.readWord && wordDocumentFormat(item)),
   }),

@@ -69,6 +69,7 @@ const imageSource = z.union([
   z.strictObject({ dataUrl: z.string().max(6_000_000).regex(/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/u) }),
 ]);
 export const designInputs = {
+  boardAddSamples: z.strictObject({}),
   boardCreate: z.strictObject({ title: boardTitle, style: stylePatch.optional() }),
   boardList: z.strictObject({ query: z.string().max(120).optional(), title: z.string().max(120).optional() }),
   boardOpen: z.strictObject({ id, screenId: id.optional(), navigate: z.boolean().optional() }),
@@ -90,8 +91,9 @@ export const designInputs = {
   markupSave: z.strictObject({ ...screen, dataUrl: z.string().max(8_000_000).regex(/^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/=]+$/u), note: z.string().max(4000) }),
 } as const;
 
-/** Each request type maps to the command `design.` + type with dashes replaced by dots. */
+/** Request types normally map to `design.` + type with dashes replaced by dots. */
 export const designRequest = z.discriminatedUnion('type', [
+  designInputs.boardAddSamples.extend({ type: z.literal('board-add-samples') }),
   designInputs.boardCreate.extend({ type: z.literal('board-create') }),
   designInputs.boardList.extend({ type: z.literal('board-list') }),
   designInputs.boardOpen.extend({ type: z.literal('board-open') }),
@@ -113,11 +115,14 @@ export const designRequest = z.discriminatedUnion('type', [
   designInputs.markupSave.extend({ type: z.literal('markup-save') }),
 ]);
 export type DesignRequest = z.infer<typeof designRequest>;
-export const designCommandId = (type: DesignRequest['type']) => 'design.' + type.replaceAll('-', '.');
+export const designBoardAddSamples = 'design.board.addSamples';
+export const designCommandId = (type: DesignRequest['type']) => type === 'board-add-samples' ? designBoardAddSamples : 'design.' + type.replaceAll('-', '.');
+export const designBoardHash = (id: string) => `#/design/${id}`;
 
 export type DesignExport = { name: string; libraryId: string; files: string[]; zipBase64?: string };
 type DesignReplies = {
   'board-list': BoardSummary[]; 'board-get': DesignBoard; 'board-create': { id: string; title: string };
+  'board-add-samples': { id: string; title: string; route: string };
   'export': DesignExport; 'markup-save': { id: string }; 'image-place': { assetId: string; token: string };
 };
 export type DesignReply<C extends DesignRequest> = C['type'] extends keyof DesignReplies ? DesignReplies[C['type']] : unknown;

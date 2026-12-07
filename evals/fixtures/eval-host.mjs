@@ -1,4 +1,4 @@
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { runBrowserHost } from '../../apps/desktop/dist/web/web-host/index.js';
 import { fakeComputer, fakeComputerControls } from './fake-computer.mjs';
@@ -10,15 +10,20 @@ if (!dataDir || process.env.DIFM_DEV_OPEN !== '0') throw new Error('Use an isola
 const file = path.join(dataDir, 'eval-events.jsonl');
 const observeEvalEvent = (entry) => appendFileSync(file, JSON.stringify({ at: Date.now(), ...entry }) + '\n', { mode: 0o600 });
 const fixtures = JSON.parse(process.env.DIFM_EVAL_FIXTURES ?? '{}');
-const fixtureOrigin = fixtures.browserOrigin;
-if (fixtureOrigin !== undefined) {
-  const local = new URL(fixtureOrigin);
-  if (local.origin !== fixtureOrigin || local.protocol !== 'http:' || local.hostname !== 'localhost' || !local.port) {
+const ainsep = fixtures.ainsep;
+if (ainsep !== undefined) {
+  const local = new URL(ainsep.origin);
+  if (local.origin !== ainsep.origin || local.protocol !== 'http:' || local.hostname !== 'localhost' || !local.port || local.port === '5176') {
     throw new Error('The only allowed eval browser origin is a loopback HTTP fixture with an explicit port.');
+  }
+  if (realpathSync(ainsep.root) !== ainsep.root || !path.basename(ainsep.root).startsWith('difm-as-') ||
+    path.dirname(ainsep.root) !== realpathSync('/tmp') ||
+    process.env.DIFM_EVAL_AINSEP_COMPANION !== path.join(ainsep.root, 'companion.json')) {
+    throw new Error('Refusing AINSEP discovery outside the disposable eval directory.');
   }
 }
 await runBrowserHost({
-  evalBrowser: fixtureOrigin ? { origin: fixtureOrigin } : {},
+  evalBrowser: ainsep ? { ainsep } : {},
   feedReader: fixtures.feed ? fakeFeedReader(dataDir) : undefined,
   computerProvider: fixtures.computer ? fakeComputer(dataDir) : undefined,
   computerControls: fixtures.computer ? fakeComputerControls : undefined,

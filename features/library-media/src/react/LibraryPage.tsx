@@ -113,6 +113,7 @@ function LibraryResults({ state, documents, library, onOpen, libraryEntity, Empt
 type FormatImport = (result: LibraryImport, t: ReturnType<typeof useT>, locale: string) => string;
 export type LibraryPagePorts = {
   usePageHash: () => string;
+  StickySearch?: ComponentType<{ query: string }>;
   navigate: (hash: string) => void;
   openFile: (id: string) => void;
   pageEntity: (entity: ContextEntity) => Record<string, string>;
@@ -129,8 +130,13 @@ export type LibraryPagePorts = {
   EmptyState: ComponentType<{ title: string; hint: string }>;
 };
 
+function StickyMatches({ Search, query, tag, tab }: { Search: LibraryPagePorts['StickySearch']; query: string; tag: string; tab: string }) {
+  if (!Search || !query.trim() || tag.trim()) return null;
+  return tab === 'all' || tab === 'documents' ? <Search query={query} /> : null;
+}
+
 export function LibraryPage({ library, actions, usePageHash, useFileDrop, navigate, openFile, pageEntity, pageLibraryFilters,
-  importMessage, PageHeading, EmptyState, FileDropHint, TabBar, TabPanel, useI18nHook = useI18n, useFiltersHook = useFilters, useLibraryActionHook = useLibraryAction }: LibraryPagePorts & { library: LibraryBridge; actions: LibraryViewActions } & { useI18nHook?: typeof useI18n; useFiltersHook?: typeof useFilters; useLibraryActionHook?: typeof useLibraryAction }) {
+  importMessage, PageHeading, EmptyState, FileDropHint, StickySearch, TabBar, TabPanel, useI18nHook = useI18n, useFiltersHook = useFilters, useLibraryActionHook = useLibraryAction }: LibraryPagePorts & { library: LibraryBridge; actions: LibraryViewActions } & { useI18nHook?: typeof useI18n; useFiltersHook?: typeof useFilters; useLibraryActionHook?: typeof useLibraryAction }) {
   const { t, locale } = useI18nHook();
   const route = libraryRoute({ hash: usePageHash(), navigate });
   const libraryEntity = (id: string) => pageEntity({ kind: 'library', id, revision: null, reference: 'LIB:' + id });
@@ -159,6 +165,7 @@ export function LibraryPage({ library, actions, usePageHash, useFileDrop, naviga
       group={id} label={t('File types')} />
     <LibraryFilters state={state} />
     <TabPanel group={id} active={route.tab.id}>
+      <StickyMatches Search={StickySearch} query={state.query} tag={state.tag} tab={route.tab.id} />
       <LibraryResults state={state} documents={route.tab.id === 'documents'} library={library} onOpen={openFile} libraryEntity={libraryEntity} EmptyState={EmptyState} />
     </TabPanel>
   </div>;

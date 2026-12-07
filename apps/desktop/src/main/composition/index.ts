@@ -1,3 +1,4 @@
+import { userCall } from '../commands/service.ts';
 import { bindServiceShutdown } from './lifecycle.ts';
 import { stageChat } from './chat-runtime.ts';
 import { slices } from './manifest.ts';
@@ -26,6 +27,7 @@ export type { ServicePorts } from './ports.ts';
 
 export type CompositionServices = {
   chat: Pick<import('../chat-ipc.ts').ChatAgUi, 'open' | 'stop'>;
+  stickyDesktop: { store: Awaited<ReturnType<typeof prepareWorkspace>>['notes']['stickies']; locale: () => string; unpin: (input: { id: string }) => Promise<unknown>; edit: (input: unknown) => Promise<unknown> };
   widgetFrame: Awaited<ReturnType<typeof prepareWorkspace>>['views']['widgetFrame'];
   close: () => Promise<void>;
 };
@@ -79,7 +81,13 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady, report: diagnostics.record },
   [detachReaders, () => recording.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
   startChat();
-  return { chat, widgetFrame: views.widgetFrame, close };
+  return { chat, stickyDesktop: bindStickyDesktop(notes.stickies, integrations.locale, registry), widgetFrame: views.widgetFrame, close };
+}
+
+function bindStickyDesktop(store: CompositionServices['stickyDesktop']['store'], locale: () => string, registry: ReturnType<typeof bindCommands>['registry']) {
+  return { store, locale,
+    unpin: (input: { id: string }) => registry.invoke('stickies.unpin', input, userCall()),
+    edit: (input: unknown) => registry.invoke('stickies.update', input, userCall()) };
 }
 
 function bindCommands(integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>, diagnostics: ReturnType<typeof createDiagnostics>) {

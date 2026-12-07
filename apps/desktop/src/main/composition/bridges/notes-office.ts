@@ -2,9 +2,9 @@ import { bindHostWordReader } from './notes-word.ts';
 import { liveRecord, type TrashService } from '../../trash/service.ts';
 import { legacyDocumentSource, type NoteLink, type OfficeNotesReader } from '@difm/contracts';
 import { visibleItem } from '@difm/library-media/tools';
-import type { WordProcess } from '@difm/notes-office';
-import { bindDocumentImport, openNotesOffice } from '@difm/notes-office/adapters';
-import { buildNotesTools, notesCatalog } from '@difm/notes-office/tools';
+import { createStickies, type WordProcess } from '@difm/notes-office';
+import { bindDocumentImport, createSqliteStickies, openNotesOffice } from '@difm/notes-office/adapters';
+import { buildNotesTools, notesCatalog, stickyCommands } from '@difm/notes-office/tools';
 import { workspaceFileGrants } from '../../workspace-files.ts';
 import { chatRun } from '../../commands/scoped.ts';
 import { moveToTrashReview } from '../../trash/ipc.ts';
@@ -29,12 +29,13 @@ import { sqliteClient, sqliteTransaction } from '../../sqlite-client.ts';
 import type { TaskService } from '../../tasks/service.ts';
 
 type Ports = {
+  stickyDesktop?: boolean;
   trash: TrashService; db: DatabaseSync; file: string; library?: DesktopLibrary; pdf: { api: PdfApi; library: PdfLibrary }; packages: PluginPackages;
   tasks: TaskService; dialog: Pick<Dialog, 'showOpenDialog'>; word: WordProcess; window: () => BrowserWindow | undefined;
   now: () => number; newId: () => string; changed: () => void; report?: Diagnostics['record'];
 };
 
-export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dialog, word, window, now, newId, changed, trash, report }: Ports) {
+export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dialog, word, window, now, newId, changed, trash, report, stickyDesktop = false }: Ports) {
   const { api, library: pdfs } = pdf;
   const transaction = ({ work }: { work: () => void }) => db.isTransaction ? work() : sqliteTransaction({ db, work });
   const service = openNotesOffice({ db, client: sqliteClient({ db, file }), transaction, now, newId, changed, tasks, pdfs,
@@ -47,6 +48,10 @@ export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dial
     migrateActionItemKinds(db);
   } });
   const { notes, documents } = service;
+  const stickies = createStickies({ storage: createSqliteStickies({ db: sqliteClient({ db, file }), live: (id) => liveRecord('note', id) }),
+    transaction, notes, createTask: tasks.create, changed, desktopAvailable: stickyDesktop,
+    moveToTrash: (id, caller) => { trash.move('note', [id], caller); } });
+  const isSticky = (id: string) => Boolean(stickies.find(id));
   const references: OfficeNotesReader = { get: notes.get, find: notes.find };
   const review = createActionReview({ db, tasks, newId, changed, trash });
   const read = bindActionSources({ notes, documents, pdfs, api, library });
@@ -56,23 +61,26 @@ export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dial
   return {
     service,
     notes: references,
+    stickies,
     actionItems: { review, enabled },
     buildTools: ({ scopeOf }: { scopeOf: ScopeLookup }) => [
-      ...buildNotesTools<CommandCaller>({ service, requireChat: chatRun }),
+      ...buildNotesTools<CommandCaller>({ service, isSticky, requireChat: chatRun }),
       ...buildActionTools({ read, review, enabled, weekly, scopeOf,
         allowed: (input: { runId: string; source: SourceRef }) => enabled() && mayReadActionSource({ ...input, scopeOf, pdfs, library: library?.library, report }) }),
     ],
-    registerIpc: (ipc: Mount) => mountCatalog(ipc, { service, review, enabled, importDocument, canReadLink: noteLinkAccess({ tasks, pdfs, library, report }) }),
+    registerIpc: (ipc: Mount) => mountCatalog(ipc, { service, stickies, isSticky, review, enabled, importDocument, canReadLink: noteLinkAccess({ tasks, pdfs, library, report }) }),
   };
 }
 
 type Mount = Parameters<typeof createCheckedIpc>[0] & { registry: DesktopRegistry; navigate: (page: string) => void };
 
-function mountCatalog({ registry, navigate, ...ipc }: Mount, { service, review, enabled, importDocument, canReadLink }: {
+function mountCatalog({ registry, navigate, ...ipc }: Mount, { service, stickies, isSticky, review, enabled, importDocument, canReadLink }: {
+  stickies: ReturnType<typeof createStickies>; isSticky: (id: string) => boolean;
   service: ReturnType<typeof openNotesOffice>; review: ReturnType<typeof createActionReview>; enabled: () => boolean;
   importDocument: ReturnType<typeof bindNotesPicker>; canReadLink: ReturnType<typeof noteLinkAccess>;
 }) {
-  for (const item of notesCatalog({ service, canReadLink, importDocument, reviewTrash: (title) => moveToTrashReview('note', title) })) registry.register(item);
+  for (const item of notesCatalog({ service, isSticky, canReadLink, importDocument, reviewTrash: (title) => moveToTrashReview('note', title) })) registry.register(item);
+  for (const item of stickyCommands<CommandCaller>(stickies)) registry.register(item);
   registerReviewActions({ registry, review, enabled, navigate });
   mountNotesOffice(createCheckedIpc(ipc), registry);
 }
@@ -102,5 +110,5 @@ function noteLinkAccess({ tasks, pdfs, library, report }: Pick<Ports, 'tasks' | 
   };
 }
 
-export { createDocuments, createSqliteNotesStorage, documentLibrarySchemaV1, notesSchemaV1 } from '@difm/notes-office/adapters';
+export { createDocuments, createSqliteNotesStorage, documentLibrarySchemaV1, migrateStickies, notesSchemaV1 } from '@difm/notes-office/adapters';
 export type DesktopNotesWiring = ReturnType<typeof wireDesktopNotes>;

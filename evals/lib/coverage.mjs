@@ -57,14 +57,19 @@ export async function writeCoverage({ repo, cases }) {
     }
     return `| ${group} | ${name} | \`${id}\` | ${dock.join(', ') || 'Missing'} | ${main.join(', ') || 'Missing'} | ${journey ? `\`--section ${id}\`` : 'Missing'} |`;
   });
-  const browser = cases.filter((c) => c.browserFixture && !c.skip && c.engines.includes('codex'));
+  const browser = cases.filter((c) => c.suite === 'ainsep' && !c.skip);
   const browserDock = browser.filter((c) => c.surface === 'dock').map((c) => c.id);
   const browserMain = browser.filter((c) => c.surface === 'main').map((c) => c.id);
   const browserJourney = Object.hasOwn(journeys, 'browser');
-  if (browser.length < 8 || !browserDock.length || !browserMain.length || !browserJourney) {
-    errors.push('Browser coverage needs eight Codex cases across dock and main Chat plus the browser settings journey.');
+  if (browser.filter((c) => c.id.startsWith('ainsep-')).length < 30 || !browserDock.length || !browserMain.length) {
+    errors.push('Require at least 30 new AINSEP cases across dock and main Chat.');
   }
-  rows.push(`| Settings | Chrome extension connection | \`settings?tab=action-modes\` | ${browserDock.join(', ') || 'Missing'} | ${browserMain.join(', ') || 'Missing'} | ${browserJourney ? '\`--section browser\`' : 'Missing'} |`);
+  rows.push(`| Settings | Browser connections | \`settings?tab=action-modes\` | ${browserDock.length} AINSEP | ${browserMain.length} AINSEP | ${browserJourney ? '\`--section browser\` (DIFM Chrome Tab)' : 'Missing'} |`);
+  const browserTiers = [
+    ['Core', browser.filter((c) => !c.holdout && c.tier === 'core')],
+    ['Stress', browser.filter((c) => !c.holdout && c.tier === 'stress')],
+    ['Holdout', browser.filter((c) => c.holdout)],
+  ];
   const workflows = cases.filter((c) => c.workflow && !c.skip);
   const held = workflows.filter((c) => c.holdout);
   if (workflows.length < 20 || held.length * 5 !== workflows.length) errors.push('Require at least 20 workflows with exactly 20% held out.');
@@ -78,6 +83,11 @@ export async function writeCoverage({ repo, cases }) {
     'The main Chat page has its own composer. Its dock case starts from another page and opens main Chat. Dashboard is the pinned workspace overview on this base.', '',
     `${nav.length} sidebar entries, ${workflows.length} multi-turn workflows, and ${held.length} held-out workflows. A row records registered coverage. Runtime assertions are reported by the eval and journey commands.`, '',
     '| Group | Page | Route | Dock AI | Main chat AI | UI journey |', '| --- | --- | --- | --- | --- | --- |', ...rows, '',
+    '## Opt-in AINSEP browser coverage', '',
+    `${browser.length} cases use the real AINSEP extension and companion against the loopback fixture. ` +
+      'They are excluded from ordinary eval runs. The browser settings journey uses DIFM Chrome Tab and is not part of the AINSEP suite.', '',
+    '| Tier | Count | Cases |', '| --- | ---: | --- |',
+    ...browserTiers.map(([label, list]) => `| ${label} | ${list.length} | ${list.map((c) => `\`${c.id}\``).join(', ')} |`), '',
     ...(errors.length ? ['## Missing coverage', '', ...errors.map((error) => '- ' + error), ''] : [])];
   const markdown = lines.join('\n');
   const dir = path.join(repo, 'development', 'evals');

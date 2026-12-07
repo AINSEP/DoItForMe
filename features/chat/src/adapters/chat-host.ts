@@ -22,7 +22,14 @@ export interface ChatStartupSlot {
   execute<T>(runId: string, work: () => Promise<T>, resumeSessionId?: string | null): Promise<T>;
 }
 
-export function bindChatExecutor({ startupToolIds, onLifecycle, openFast, observeNative, hasReplyText, startup, usesScopedChatMcp }: {
+export type ChatRunMcpSlot = {
+  ports: (driver: Driver) => Driver;
+  injection: (input: McpInjection) => McpInjection;
+  start: (runId: string, work: () => ReturnType<Executor['run']>) => ReturnType<Executor['run']>;
+};
+
+export function bindChatExecutor({ startupToolIds, onLifecycle, openFast, observeNative, hasReplyText, startup, usesScopedChatMcp, runMcp }: {
+  runMcp?: ChatRunMcpSlot;
   openFast?: (input: { lifecycle: RunLifecycle; bridge: McpInjection }) => Executor['run'];
   observeNative?: (lifecycle: RunLifecycle, runs: Map<string, ChatNativeRun>) => RunLifecycle;
   usesScopedChatMcp: (agent: { id: string }) => boolean;
@@ -39,7 +46,10 @@ export function bindChatExecutor({ startupToolIds, onLifecycle, openFast, observ
     if (!mcpJsonInjection) throw new Error('The assistant requires staged CLI configuration.');
     const unbridged = createAgentExecutor(startup.ports(driver), unbridgedOptions);
     const bridge = startup.bridge(withRunHttpMcp({ ...mcpJsonInjection, startupToolIds }));
-    const isolated = createAgentExecutor(startup.ports(driver), { ...unbridgedOptions, mcpJsonInjection: bridge });
+    const ports = startup.ports(driver);
+    const isolated = createAgentExecutor(runMcp?.ports(ports) ?? ports, {
+      ...unbridgedOptions, mcpJsonInjection: runMcp?.injection(bridge) ?? bridge,
+    });
     // agy receives only its run key through the existing, verified Jini bridge.
     const inherited = createAgentExecutor(driver, { ...unbridgedOptions, mcpJsonInjection: { ...mcpJsonInjection, env: {}, startupToolIds } });
     const runGemini: typeof inherited.run = (input, options) =>
@@ -53,8 +63,9 @@ export function bindChatExecutor({ startupToolIds, onLifecycle, openFast, observ
         if (observeNative) runs.set(input.runId, { cwd: input.cwd, calls: new Map(), pending: new Set() });
         const run = { ...input, prompt: redactSecrets({ input: input.prompt }) };
         const executor = usesScopedChatMcp(agent) ? isolated : unbridged;
+        const execute = () => executor.run(run, optional);
         const dispatched = agent.id === 'antigravity' ? runGemini(run, optional)
-          : startup.execute(input.runId, () => executor.run(run, optional), optional?.resumeSessionId);
+          : startup.execute(input.runId, () => runMcp ? runMcp.start(input.runId, execute) : execute(), optional?.resumeSessionId);
         return dispatched.catch((error: unknown) => { runs.delete(input.runId); throw error; });
       },
     };

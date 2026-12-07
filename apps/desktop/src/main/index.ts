@@ -1,3 +1,5 @@
+import { NOTES_CHANNELS } from '../contracts/notes.ts';
+import { attachStickyWindows } from './stickies/windows.ts';
 import { catalogStartupCopy } from './composition/diagnostics/catalog.ts';
 import { createDiagnostics, installHostFatalHandlers, type Diagnostics } from './composition/diagnostics/index.ts';
 import { bindDesktopMcpUiSandbox } from './mcp-ui-sandbox.ts';
@@ -31,6 +33,7 @@ const target = resolveRendererTarget({
 const isTrustedFrame = ({ frameUrl }: { frameUrl: string }): boolean => isTrustedFrameUrl({ target, frameUrl });
 let diagnostics: Diagnostics | undefined;
 let mainWindow: BrowserWindow | undefined;
+let stickyWindows: ReturnType<typeof attachStickyWindows> | undefined;
 let desktopServicesReady = false;
 let pendingPhoneRun: string | undefined;
 
@@ -99,6 +102,7 @@ function publishInventory({ agents }: { agents: DesktopAgentSummary[] }): void {
 }
 
 function publishChange({ channel }: { channel: string }): void {
+  if (channel === NOTES_CHANNELS.changed) stickyWindows?.refresh();
   const contents = mainWindow?.webContents;
   if (!contents || contents.isDestroyed()) return;
   const frame = contents.mainFrame;
@@ -173,7 +177,7 @@ if (!app.requestSingleInstanceLock()) {
       diagnostics, userData, appVersion: app.getVersion(), bundledDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'agent-plugins'),
       unshareableOrigin: target.kind === 'url' ? new URL(target.url).origin : undefined,
       env, runtimeEnv: process.env, platform: process.platform, ipcMain, protocol, dialog, systemLocale: () => app.getLocale(), shell, word: utilityProcess,
-      window: () => mainWindow, computerControls: nativeComputerControls(() => mainWindow, diagnostics.dispatch), sender: { ownContents: () => mainWindow?.webContents, isTrustedFrame },
+      stickyDesktop: true, window: () => mainWindow, computerControls: nativeComputerControls(() => mainWindow, diagnostics.dispatch), sender: { ownContents: () => mainWindow?.webContents, isTrustedFrame },
       notification: { native: { Notification, platform: process.platform, development: !app.isPackaged,
         openPost: (url) => openExternalSafe(url, openWithShell), openSettings: notificationSettingsAction(),
         setWindowsAppId: ({ id }) => app.setAppUserModelId(id) } },
@@ -187,7 +191,9 @@ if (!app.requestSingleInstanceLock()) {
         };
       },
     });
-    closeServicesOnQuit({ ...services, diagnostics });
+    const windows = stickyWindows = attachStickyWindows({ ...services.stickyDesktop, target, preload: path.join(distDir, 'preload', 'sticky-window.cjs'),
+      report: (error) => diagnostics?.record({ operation: 'sticky.window', error }) });
+    closeServicesOnQuit({ diagnostics, close: async () => { windows.close(); await services.close(); } });
     if (app.isPackaged) app.setAsDefaultProtocolClient('difm');
     desktopServicesReady = true;
     if (!background.startHidden()) openMainWindow();

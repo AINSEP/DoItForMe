@@ -1,3 +1,4 @@
+import type { EvalBrowser } from '@difm/contracts';
 import type { Diagnostics } from './diagnostics/index.ts';
 import type { CalendarProvider } from '@difm/contracts';
 import { wireComputerUse } from '../computer-use/wiring.ts';
@@ -18,7 +19,8 @@ import { type SchedulePower } from '../../features/schedules/main/index.ts';
 export type ServicePorts = {
   memoryMetrics?: import('./diagnostics/memory.ts').MemoryHostMetrics;
   diagnostics?: Diagnostics;
-  evalBrowser?: { origin?: string };
+  evalBrowser?: EvalBrowser;
+  stickyDesktop?: boolean;
   calendarProvider?: CalendarProvider<AbortSignal>;
   feedReader?: Parameters<typeof createDesktopSchedules>[0]['feedReader'];
   computerProvider?: Parameters<typeof wireComputerUse>[0]['providerOverride'];

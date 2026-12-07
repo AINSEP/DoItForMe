@@ -54,7 +54,7 @@ export function bindRunCommands({ integrations, workspace, library, credentialRe
       commandContribution('messaging-notify', slices.messagingNotify.messagingCommands({ messaging, confirm, externalWritesAllowed, phoneArtifacts, scopeOf })),
       commandContribution('schedules', slices.schedules.scheduleCommands({ schedules })),
       commandContribution('memory', memory.tools(chatForRun)),
-      commandContribution('library-media', slices.libraryMedia.libraryCommands({ library, tasks, packages, scopeOf })),
+      commandContribution('library-media', slices.libraryMedia.libraryCommands({ library, tasks, packages, scopeOf, stickies: notes.stickies })),
       commandContribution('documents', slices.documents.sheetCommands({ ...library,
         chatForRun: (input) => scopeOf(input)?.libraryChatId, approvedFiles: (input) => workspaceFileGrants(scopeOf(input)),
       })),

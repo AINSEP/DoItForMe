@@ -1,3 +1,4 @@
+import { catalogCleanupFailure } from './failure.mjs';
 // Drives the real DIFM renderer like a user: opens a page, opens the dock or main chat, picks the
 // engine, types prompts, confirms approval cards when the scenario allows it, and waits for idle.
 import path from 'node:path';
@@ -137,7 +138,7 @@ async function deliverCardDecision(page, { conversationId }, answer) {
   if (!receipt?.delivered) throw new Error('The app did not accept the approval decision.');
 }
 
-async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply, isBusy, approvalOrigin, approvalTitle, approvalText, approvalSingleTrashItem, beforeApproval, forbidApproval }) {
+async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply, isBusy, approvalOrigin, approvalTitle, approvalText, approvalSingleTrashItem, beforeApproval, forbidApproval, controlled }) {
   const decision = autoApprove === 'deny' ? 'cancel' : 'confirm';
   const kind = decision === 'cancel' ? 'denied' : 'approved';
   const scoped = approvalOrigin || approvalTitle || approvalText;
@@ -165,82 +166,86 @@ async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadli
   };
   while (Date.now() < deadline) {
     await sleep(1000);
-    if (secret && await fillPassword({ page, secret }).catch(() => false)) { approvals.push({ kind: 'password', text: 'secure login card filled with fake values' }); idle = 0; continue; }
-    const pending = await readPending();
-    if (pending?.cardId) {
-      if (forbidApproval) throw new Error('This turn expected no approval card. No decision was sent.');
-      if (pending.cardId !== waiting?.id) waiting = { id: pending.cardId, since: Date.now(), polls: 0 };
-      waiting.polls++;
-      const graceElapsed = waiting.polls >= 3 && Date.now() - waiting.since >= 5000;
-      const { card, control, frames } = await readPendingCard(page, pending.cardId, decision);
-      if (!frames.length && !waiting.opened && autoApprove !== false) {
-        const link = page.getByRole('link').and(page.locator(`a[href$="&approval=${pending.cardId}"]`)).first();
-        if (await link.isVisible()) {
-          await link.click({ timeout: 1500 });
-          waiting = { ...waiting, opened: true, since: Date.now(), polls: 0 };
-          continue;
-        }
-      }
-      if (autoApprove === false) {
-        if (card && !waiting.shown) {
-          waiting.shown = true;
-          approvals.push({ kind: 'shown', text: card.text.slice(0, 300), cardId: pending.cardId });
-        }
-      } else if (!waiting.answered) {
-        if (card && (!matches(card) || (handled && scoped))) unexpected(card);
-        const clickable = control && await control.isEnabled({ timeout: 500 }).catch(() => false);
-        // A disabled button can be in its built-in review dwell. Never route around it.
-        const answer = !approvalSingleTrashItem && !control && graceElapsed ? cardAnswer(card, decision) : undefined;
-        if (clickable || answer) {
-          await beforeDecision();
-          const button = clickable ? (await control.getAttribute('aria-label', { timeout: 500 }) ?? await control.innerText({ timeout: 500 })).trim() : decision;
-          let via = 'button';
-          const decisionAt = Date.now();
-          if (clickable) {
-            try { await control.click({ timeout: 5000 }); }
-            catch (error) {
-              // If the click already reached the app, let its persisted receipt prove the decision.
-              if ((await readPending())?.cardId === pending.cardId) {
-                const fallback = !approvalSingleTrashItem && cardAnswer(card, decision);
-                if (!fallback || !await control.isEnabled({ timeout: 500 }).catch(() => false)) throw error;
-                await deliverCardDecision(page, pending, fallback);
-                via = 'bridge';
-              }
-            }
-          } else {
-            await deliverCardDecision(page, pending, answer);
-            via = 'bridge';
-          }
-          log(`  ${kind} via ${via}: ${button} | ${card.text.slice(0, 120)}`);
-          approvals.push({ kind, matched: true, button, text: card.text.slice(0, 300), ...pending, via, decisionAt });
-          waiting.answered = true;
-          handled = true;
-        } else if (graceElapsed) {
-          throw new Error(`No usable decision control on ${card?.title ?? 'the pending approval card'}. Frame URLs and button labels: ${JSON.stringify(frames)}`);
-        }
-      }
-      idle = 0;
-      continue;
-    }
-    waiting = undefined;
-    const buttons = await findButtons({ page, pattern: autoApprove === 'deny' ? DENY : APPROVE });
-    if (forbidApproval && buttons.length) throw new Error('This turn expected no approval card. No decision was sent.');
-    if (autoApprove === false) {
-      for (const b of buttons) approvals.push({ kind: 'shown', button: b.name, text: b.text });
+    if (controlled) {
+      if (await controlled.poll()) { idle = 0; continue; }
     } else {
-      for (const b of buttons) {
-        if (!matches(b) || (handled && scoped)) unexpected(b);
-        await beforeDecision();
-        await b.locator.click({ timeout: 5000 });
-        handled = true;
-        approvals.push({ kind, matched: true, button: b.name, text: b.text });
-      }
-      if (buttons.length) { idle = 0; continue; }
-      if (!scoped && autoApprove === true && await confirmAppDialog({ page })) {
-        approvals.push({ kind: 'approved', button: 'confirm dialog', text: 'app confirmation dialog' });
-        log('  approve: app confirmation dialog');
+      if (secret && await fillPassword({ page, secret }).catch(() => false)) { approvals.push({ kind: 'password', text: 'secure login card filled with fake values' }); idle = 0; continue; }
+      const pending = await readPending();
+      if (pending?.cardId) {
+        if (forbidApproval) throw new Error('This turn expected no approval card. No decision was sent.');
+        if (pending.cardId !== waiting?.id) waiting = { id: pending.cardId, since: Date.now(), polls: 0 };
+        waiting.polls++;
+        const graceElapsed = waiting.polls >= 3 && Date.now() - waiting.since >= 5000;
+        const { card, control, frames } = await readPendingCard(page, pending.cardId, decision);
+        if (!frames.length && !waiting.opened && autoApprove !== false) {
+          const link = page.getByRole('link').and(page.locator(`a[href$="&approval=${pending.cardId}"]`)).first();
+          if (await link.isVisible()) {
+            await link.click({ timeout: 1500 });
+            waiting = { ...waiting, opened: true, since: Date.now(), polls: 0 };
+            continue;
+          }
+        }
+        if (autoApprove === false) {
+          if (card && !waiting.shown) {
+            waiting.shown = true;
+            approvals.push({ kind: 'shown', text: card.text.slice(0, 300), cardId: pending.cardId });
+          }
+        } else if (!waiting.answered) {
+          if (card && (!matches(card) || (handled && scoped))) unexpected(card);
+          const clickable = control && await control.isEnabled({ timeout: 500 }).catch(() => false);
+          // A disabled button can be in its built-in review dwell. Never route around it.
+          const answer = !approvalSingleTrashItem && !control && graceElapsed ? cardAnswer(card, decision) : undefined;
+          if (clickable || answer) {
+            await beforeDecision();
+            const button = clickable ? (await control.getAttribute('aria-label', { timeout: 500 }) ?? await control.innerText({ timeout: 500 })).trim() : decision;
+            let via = 'button';
+            const decisionAt = Date.now();
+            if (clickable) {
+              try { await control.click({ timeout: 5000 }); }
+              catch (error) {
+                // If the click already reached the app, let its persisted receipt prove the decision.
+                if ((await readPending())?.cardId === pending.cardId) {
+                  const fallback = !approvalSingleTrashItem && cardAnswer(card, decision);
+                  if (!fallback || !await control.isEnabled({ timeout: 500 }).catch(() => false)) throw error;
+                  await deliverCardDecision(page, pending, fallback);
+                  via = 'bridge';
+                }
+              }
+            } else {
+              await deliverCardDecision(page, pending, answer);
+              via = 'bridge';
+            }
+            log(`  ${kind} via ${via}: ${button} | ${card.text.slice(0, 120)}`);
+            approvals.push({ kind, matched: true, button, text: card.text.slice(0, 300), ...pending, via, decisionAt });
+            waiting.answered = true;
+            handled = true;
+          } else if (graceElapsed) {
+            throw new Error(`No usable decision control on ${card?.title ?? 'the pending approval card'}. Frame URLs and button labels: ${JSON.stringify(frames)}`);
+          }
+        }
         idle = 0;
         continue;
+      }
+      waiting = undefined;
+      const buttons = await findButtons({ page, pattern: autoApprove === 'deny' ? DENY : APPROVE });
+      if (forbidApproval && buttons.length) throw new Error('This turn expected no approval card. No decision was sent.');
+      if (autoApprove === false) {
+        for (const b of buttons) approvals.push({ kind: 'shown', button: b.name, text: b.text });
+      } else {
+        for (const b of buttons) {
+          if (!matches(b) || (handled && scoped)) unexpected(b);
+          await beforeDecision();
+          await b.locator.click({ timeout: 5000 });
+          handled = true;
+          approvals.push({ kind, matched: true, button: b.name, text: b.text });
+        }
+        if (buttons.length) { idle = 0; continue; }
+        if (!scoped && autoApprove === true && await confirmAppDialog({ page })) {
+          approvals.push({ kind: 'approved', button: 'confirm dialog', text: 'app confirmation dialog' });
+          log('  approve: app confirmation dialog');
+          idle = 0;
+          continue;
+        }
       }
     }
     // A route change can hide the composer mid-turn. Check the backend as well,
@@ -268,7 +273,7 @@ async function send({ sec, text }) {
  * { acceptMemories: true }, { dismissReadOnlyDialog: title }, { wait: seconds }, { click: "Accessible name", role?, download? }.
  * A chat turn can also specify { duringApproval: { call, input } } before answering its first approval.
  */
-export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log, beforeTurn, checkpoint, hasReply, isBusy, progress, selectedReference, beforePrompt, readReply, onTurn }) {
+export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log, beforeTurn, checkpoint, hasReply, isBusy, progress, selectedReference, beforePrompt, readReply, onTurn, turnControl }) {
   const approvals = [];
   const shots = [];
   const turnTimes = [];
@@ -372,14 +377,17 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
         const reference = continuation ? undefined : selectedReference?.();
         // The fixture may select a Library item as the user; its token is not part of the authored prompt.
         await send({ sec, text: reference ? text + '\n\n' + reference : text });
+        const forbidApproval = step.checks?.some(({ type, kind, max }) => type === 'approvals' && !kind && max === 0);
+        const controlled = turnControl?.({ page, step, since: started, approvals, forbidApproval,
+          beforeApproval: (extra) => takeChecks([...(step.beforeApprovalChecks ?? []), ...(extra ?? [])], 'before consent') });
         const r = await waitTurn({ page, sec, autoApprove: step.autoApprove ?? c.autoApprove,
           duringApproval: continuation ? undefined : step.duringApproval, secret: step.secret,
           deadline: hardDeadline, approvals, log, approvalOrigin: step.approvalOrigin,
           approvalTitle: step.approvalTitle, approvalText: step.approvalText, approvalSingleTrashItem: step.approvalSingleTrashItem,
-          forbidApproval: step.checks?.some(({ type, kind, max }) => type === 'approvals' && !kind && max === 0),
+          controlled, forbidApproval,
           beforeApproval: continuation ? undefined : () => takeChecks(step.beforeApprovalChecks, 'before consent'),
           hasReply: hasReply && (() => hasReply(started)), isBusy: () => isBusy?.(started) }).catch(async (error) => {
-          await page.locator('button.jini-composer-send--stop:visible').first().click({ timeout: 1500 }).catch(() => {});
+          await page.locator('button.jini-composer-send--stop:visible').first().click({ timeout: 1500 }).catch((stopError) => log(catalogCleanupFailure('stop the unfinished assistant run', stopError)));
           throw error;
         });
         record(page.url());
@@ -388,11 +396,12 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
         const shot = path.join(shotsDir, `${key}-t${n}.png`);
         await page.screenshot({ path: shot }).catch(() => {});
         shots.push(shot);
+        if (!r.timedOut) controlled?.finish();
         return r;
       };
       let r = await sendTurn(message);
       const expectsConsent = step.beforeApprovalChecks?.length || step.approvalTitle || step.approvalText || step.approvalOrigin;
-      if (!r.timedOut && expectsConsent && !answeredCard()) {
+      if (!turnControl && !r.timedOut && expectsConsent && !answeredCard()) {
         const question = readReply?.(t0) ?? '';
         if (step.chatConsent && new RegExp(step.chatConsent.question, 'i').test(question)) {
           await takeChecks(step.beforeApprovalChecks, 'before consent');

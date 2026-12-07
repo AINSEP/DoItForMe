@@ -1,3 +1,4 @@
+import type { StickyWindowBridge } from '@difm/contracts';
 /** @file Typed access to the preload bridge. Missing (e.g. opened in a plain browser) is not an error. */
 import { BRIDGE_GLOBAL, type DifmBridge } from '../contracts/bridge.ts';
 
@@ -173,4 +174,16 @@ export function setupControls({ setup, plugins, openLink, apiKeys }: Pick<DifmBr
   scans.set(setup, engineActions);
   setupPlugins.set(plugins, packageActions);
   return { plugins: packageActions, setup: engineActions, openLink, apiKeys };
+}
+
+/** Scoped transport for an auxiliary window with no access to the main shell bridge. */
+export function readStickyWindow() {
+  const bridge = (window as Window & { difmStickyWindow?: StickyWindowBridge }).difmStickyWindow;
+  if (!bridge) return;
+  return {
+    read: bridge.read,
+    onChanged: bridge.onChanged,
+    save: (input: Parameters<StickyWindowBridge['edit']>[0]) => bridge.edit(input),
+    unpin: () => bridge.close(),
+  };
 }

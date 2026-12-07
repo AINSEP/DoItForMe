@@ -123,3 +123,5 @@ export * from './widget-data.ts';
 export * from './view-inspection.ts';
 export * from './views.ts';
 export { pageTarget, parsePageTarget } from './view-target.ts';
+
+export * from './stickies.ts';

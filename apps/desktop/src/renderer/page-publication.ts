@@ -1,5 +1,6 @@
 import type { AgentElementRole } from '@jini-ai/core/agent-handles';
-import type { PublishedPageAction } from '@jini-ai/core/contracts/site/agentic-core';
+import type { PublishedPageAction, PublishedPageElement } from '@jini-ai/core/contracts/site/agentic-core';
+import { stickyId } from '@difm/contracts';
 
 const controls = {
   'settings-wrap-tabs': ['menu', 'checkbox'],
@@ -32,4 +33,24 @@ export const workspacePagePublication = {
 /** Publish only reviewed controls. Saving uses the existing typed commands and approvals. */
 export function agentControl(handle: keyof typeof controls, label: string) {
   return { 'data-agent-element': handle, 'data-agent-role': controls[handle][1], 'data-agent-label': label };
+}
+
+const stickyDraftControls = {
+  text: ['fill', 'field'],
+  discard: ['menu', 'button'],
+} as const satisfies Record<string, readonly [PublishedPageAction, AgentElementRole]>;
+
+export function stickyDraftControl(control: keyof typeof stickyDraftControls, { id, title }: { id: string; title: string }, label: string) {
+  return { 'data-agent-element': `sticky-${control}-${id}`, 'data-agent-role': stickyDraftControls[control][1], 'data-agent-label': `${label} — ${title}` };
+}
+
+export function workspaceControlsFor(root: ParentNode) {
+  const drafts: PublishedPageElement[] = [];
+  for (const element of root.querySelectorAll('.difm-stickies [data-agent-element]')) {
+    const handle = element.getAttribute('data-agent-element') ?? '';
+    const match = /^sticky-(text|discard)-(.+)$/u.exec(handle);
+    if (!match || !stickyId.safeParse({ id: match[2] }).success) continue;
+    drafts.push({ handle, action: match[1] === 'text' ? stickyDraftControls.text[0] : stickyDraftControls.discard[0] });
+  }
+  return { ...workspacePagePublication, elements: [...workspacePagePublication.elements, ...drafts] };
 }

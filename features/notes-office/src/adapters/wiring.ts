@@ -4,7 +4,7 @@ import { createNotes, createDesktopNotes, type DesktopNotes, type NotesServicePo
 import { createSqliteNotesStorage } from './sqlite.js';
 import { createDocuments } from './documents.js';
 import { documentLibrarySchemaV1 } from './documents-migration.js';
-import { notesSchemaV1 } from './notes-migration.js';
+import { migrateStickies, notesSchemaV1 } from './notes-migration.js';
 
 type Ports = Omit<NotesServicePorts, 'notes' | 'documents'> & {
   db: DatabaseSync; client: Pick<SqliteClient, 'prepare'>;
@@ -13,7 +13,10 @@ type Ports = Omit<NotesServicePorts, 'notes' | 'documents'> & {
 };
 
 export function openNotesOffice({ db, client, transaction, now, newId, liveNote, liveDocument, ...ports }: Ports): DesktopNotes {
-  transaction({ work: () => db.exec(notesSchemaV1 + documentLibrarySchemaV1) });
+  transaction({ work: () => {
+    db.exec(notesSchemaV1 + documentLibrarySchemaV1);
+    migrateStickies(db);
+  } });
   const notes = createNotes({ storage: createSqliteNotesStorage({ db: client, transaction, live: liveNote }), now, newId });
   const documents = createDocuments({ db, newId, live: liveDocument });
   return createDesktopNotes({ ...ports, notes, documents });

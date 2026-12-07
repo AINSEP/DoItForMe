@@ -39,24 +39,6 @@
       "value": 1
     },
     {
-      "rule": "boundary/core-to-plugin",
-      "file": "evals/lib/companion.mjs",
-      "key": "module:../../plugins/agent/browser-tab/protocol.mjs",
-      "related": [
-        "plugins/agent/browser-tab/protocol.mjs"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/core-to-plugin",
-      "file": "evals/lib/companion.mjs",
-      "key": "module:../../plugins/agent/browser-tab/socket-path.mjs",
-      "related": [
-        "plugins/agent/browser-tab/socket-path.mjs"
-      ],
-      "value": 1
-    },
-    {
       "rule": "boundary/legacy-feature-public-entry",
       "file": "apps/desktop/scripts/demo/profile.ts",
       "key": "module:../../src/features/files/main/folders.ts",
@@ -242,15 +224,6 @@
       "key": "module:../fixtures/fake-computer.mjs",
       "related": [
         "evals/fixtures/fake-computer.mjs"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/production-to-testing",
-      "file": "evals/run.mjs",
-      "key": "module:./fixtures/browser-site.mjs",
-      "related": [
-        "evals/fixtures/browser-site.mjs"
       ],
       "value": 1
     },

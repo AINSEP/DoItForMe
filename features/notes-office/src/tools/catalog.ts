@@ -6,6 +6,7 @@ import { noteEdits } from './edits.js';
 
 type Ports<C extends Caller> = {
   service: DesktopNotes;
+  isSticky?: (id: string) => boolean;
   canReadLink: (link: NoteLink, caller: C) => boolean;
   importDocument: () => Promise<ImportedDocument | null>;
   reviewTrash: (name: string) => ApprovalPreview;
@@ -14,15 +15,15 @@ const id = z.strictObject({ id: noteId });
 const emptyInput = z.strictObject({});
 const nativeOutput = { output: z.unknown(), outputSchema: {}, uiOnly: true } as const;
 
-function noteReads<C extends Caller>({ service, canReadLink }: Ports<C>) {
+function noteReads<C extends Caller>({ service, canReadLink, isSticky }: Ports<C>) {
   const command = defineCommand<C>();
   const { notes, documents } = service;
   return [
-    command({ output: jsonOutput, id: 'note.list', description: 'Search local notes by words.', input: noteQuery, risk: 'read', apply: notes.find }),
+    command({ output: jsonOutput, id: 'note.list', description: 'Search local notes and stickies by words.', input: noteQuery, risk: 'read', apply: notes.find }),
     command({ output: jsonOutput, id: 'note.get', description: 'Read a note and its revision by UUID.', input: id, risk: 'read',
     apply: (input, { actor }) => {
       const note = notes.get(input);
-      return actor === 'user' ? note : { ...note, body: note.body.slice(0, 12_000), truncated: note.body.length > 12_000 };
+      return actor === 'user' ? note : { ...note, ...(isSticky?.(input.id) && { sticky: true }), body: note.body.slice(0, 12_000), truncated: note.body.length > 12_000 };
     } }),
     command({ output: jsonOutput, id: 'note.links', description: 'Search possible note links.', input: noteQuery, risk: 'read',
     background: true, apply: (input, caller) => service.links(input).filter((link) => canReadLink(link, caller)) }),

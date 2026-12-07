@@ -76,6 +76,10 @@ export interface TaskUi {
   Glyph: typeof RemixIcon;
   IconButton: ComponentType<IconButtonProps>;
   ActionRunModes: ComponentType;
+  StickiesBoard: ComponentType<{ focusId?: string }>;
+  TabBar: ComponentType<{ tabs: readonly { id: string; label: string }[]; active: string;
+    select: (id: string) => void; group: string; label: string }>;
+  TabPanel: ComponentType<{ group: string; active: string; children: ReactNode }>;
   PriorityIndicator: ComponentType<{ value?: string }>;
   PriorityField: ComponentType<{ name: string; value?: string }>;
   PageHeading: ComponentType<{ kicker?: string; title: string; description?: string; actions?: ReactNode }>;

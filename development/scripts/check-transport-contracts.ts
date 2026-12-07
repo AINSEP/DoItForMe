@@ -8,7 +8,7 @@ const app = 'apps/desktop/src';
 const main = globSync(`${app}/{main,features}/**/*.ts`, { cwd: root })
   .filter((file) => !file.endsWith('.test.ts') && (!file.includes('/features/') || file.includes('/main/')));
 const featureTools = globSync('features/*/src/tools/**/*.ts', { cwd: root }).filter((file) => !file.endsWith('.test.ts'));
-const preload = [`${app}/preload/preload.cts`, `${app}/preload/control-banner.cts`];
+const preload = [`${app}/preload/preload.cts`, `${app}/preload/control-banner.cts`, `${app}/preload/sticky-window.cts`];
 const browser = globSync(`${app}/renderer/web/browser-bridge*.ts`, { cwd: root });
 const program = ts.createProgram([...main, ...featureTools, ...preload, ...browser].map((file) => path.join(root, file)), {
   module: ts.ModuleKind.NodeNext, strict: true, allowImportingTsExtensions: true, noEmit: true, skipLibCheck: true,
@@ -158,6 +158,11 @@ for (const file of ['app-data-ipc.ts', 'saved-charts.ts']) inspect(`${app}/main/
 });
 const remaining = new Set([...direct, ...appData]);
 same('Concrete sandboxed preload invokes', [...mounted, ...remaining], invokes);
+const stickyPreload = preload.filter((file) => file.endsWith('/sticky-window.cts'));
+same('Scoped sticky preload invokes', calls(stickyPreload, /^ipcRenderer$/u, /^invoke$/u),
+  ['difm:stickies:window-read', 'difm:stickies:window-edit', 'difm:stickies:window-close']);
+same('Scoped sticky preload event teardown', calls(stickyPreload, /^ipcRenderer$/u, /^removeListener$/u),
+  calls(stickyPreload, /^ipcRenderer$/u, /^on$/u));
 same('One-way native channels', calls(main, /(?:^|\.)ipcMain$/u, /^on$/u), calls(preload, /^ipcRenderer$/u, /^send$/u));
 console.log(`Transport contracts: ${routes.length} command aliases, ${libraryCommands.length} Library action aliases across ${library.length} wires, ${streams.length} lifecycle/continuation channels, ${noteMutations.length} Notes mutation aliases, ${phoneCommands.length} Phone action aliases, ${events.length} preload event lifecycles, ${remaining.size} legacy invokes.`);
 

@@ -62,7 +62,7 @@
 }
 .difm-task-activity small, .difm-task-reference-list small { color: var(--muted); }
 .difm-task-step small { display: block; }
-.difm-task-prose { white-space: pre-wrap; overflow-wrap: anywhere; }
+.difm-task-metadata dd, .difm-task-prose { white-space: pre-wrap; overflow-wrap: anywhere; }
 .difm-task-reference-list { display: flex; flex-wrap: wrap; gap: var(--space-1-5); }
 .difm-import { display: grid; justify-items: start; gap: var(--space-2-5); min-width: 0; }
 .difm-import > p { margin: 0; }

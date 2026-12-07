@@ -65,6 +65,14 @@ function validate({ file, c }) {
     if (step.say && step.reply) throw new Error(`${where}: use say or scripted reply, not both.`);
     if (step.surface && !['dock', 'main'].includes(step.surface)) throw new Error(`${where}: invalid surface switch.`);
     if (step.engine && !['claude', 'codex', 'other'].includes(step.engine)) throw new Error(`${where}: invalid engine switch.`);
+    if ((step.ainsepActions || step.browserApprovals || step.ainsepConnect) && c.suite !== 'ainsep') throw new Error(`${where}: AINSEP controls require the ainsep suite.`);
+    for (const approval of step.browserApprovals ?? []) {
+      const target = approval.kind === 'fakeCalendar' ? c.calendarFixture || c.demo : !approval.kind && approval.route?.startsWith('/');
+      if (!['confirm', 'cancel'].includes(approval.decision) || !target ||
+        !approval.includes?.length || !approval.includes.every((text) => typeof text === 'string' && text.trim())) {
+        throw new Error(`${where}: every browser approval needs a decision, exact route and matching action details.`);
+      }
+    }
     if (step.chatConsent) {
       const { question, reply } = step.chatConsent;
       if (typeof question !== 'string' || !question || typeof reply !== 'string' || !reply.trim() ||
@@ -77,6 +85,9 @@ function validate({ file, c }) {
   if (!['dock', 'main'].includes(c.surface)) throw new Error(`${where}: surface must be dock or main.`);
   for (const e of c.engines) if (!['claude', 'codex'].includes(e)) throw new Error(`${where}: unknown engine ${e}.`);
   if (!Array.isArray(c.checks)) throw new Error(`${where}: checks must be a list.`);
+  if ((c.suite !== undefined && c.suite !== 'ainsep') || Boolean(c.browserFixture) !== (c.suite === 'ainsep')) {
+    throw new Error(`${where}: browser fixtures require the opt-in ainsep suite.`);
+  }
   const checks = [...c.checks, ...c.turns.flatMap((step) => [...(step.checks ?? []), ...(step.beforeApprovalChecks ?? [])])];
   for (const check of checks.filter(({ type }) => type === 'endsOn')) {
     const page = typeof check.page === 'string' && check.page.length > 0;
@@ -105,7 +116,9 @@ export async function loadScenarios({ dir }) {
   for (const file of files) {
     const doc = JSON.parse(await readFile(path.join(dir, file), 'utf8'));
     for (const raw of doc.cases ?? []) {
-      const c = { ...DEFAULTS, page: doc.page, route: doc.route, demo: doc.demo, holdout: doc.holdout, tier: doc.tier ?? DEFAULTS.tier, ...raw, budget: { ...DEFAULTS.budget, ...doc.budget, ...raw.budget }, file };
+      const c = { ...DEFAULTS, page: doc.page, route: doc.route, demo: doc.demo, holdout: doc.holdout,
+        suite: doc.suite, browserFixture: doc.suite === 'ainsep', tier: doc.tier ?? DEFAULTS.tier,
+        ...raw, budget: { ...DEFAULTS.budget, ...doc.budget, ...raw.budget }, file };
       validate({ file, c });
       if (ids.has(c.id)) throw new Error(`Duplicate case id ${c.id}.`);
       ids.add(c.id);
@@ -116,10 +129,11 @@ export async function loadScenarios({ dir }) {
 }
 
 /** Picks the cases for this run and expands them into (case, engine, attempt) runs. */
-export function selectRuns({ cases, page, engine, quick, stress, only, repeat, allTiers = false, holdout = false }) {
+export function selectRuns({ cases, suite, page, engine, quick, stress, only, repeat, allTiers = false, holdout = false }) {
   // Tiers: the default and --quick runs use "core" cases; --stress runs only "tier": "stress" cases.
   // --case picks by id from either tier.
-  let picked = only || allTiers ? cases : cases.filter((c) =>
+  const scoped = cases.filter((c) => c.suite === suite);
+  let picked = only || allTiers ? scoped : scoped.filter((c) =>
     holdout ? c.holdout : !c.holdout && c.tier === (stress ? 'stress' : 'core'));
   if (page) picked = picked.filter((c) => c.page === page || c.file === `${page}.json`);
   // --case id or id:engine (for example todos-create:claude,trash-restore:codex)

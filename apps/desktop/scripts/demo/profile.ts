@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { CommandRegistry } from '@difm/commands';
 import { createDesktopNotes, createNotes } from '@difm/notes-office';
-import { createDocuments, createSqliteNotesStorage, documentLibrarySchemaV1, notesSchemaV1 } from '../../src/main/composition/bridges/notes-office.ts';
+import { createDocuments, createSqliteNotesStorage, documentLibrarySchemaV1, migrateStickies, notesSchemaV1 } from '../../src/main/composition/bridges/notes-office.ts';
 import { createMemory, createSqliteMemoryStorage, migrateMemory } from '@difm/memory';
 import { createNodePdf } from '@difm/pdf/node';
 import { createScheduler } from '@difm/scheduler';
@@ -70,6 +70,7 @@ async function services(userData: string, db: DatabaseSync, file: string) {
   const transaction = ({ work }: { work: () => void }) => db.isTransaction ? work() : sqliteTransaction({ db, work });
   transaction({ work: () => {
     db.exec(notesSchemaV1 + documentLibrarySchemaV1 + actionItemsSchemaV1);
+  migrateStickies(db);
     migrateActionItemKinds(db);
     migrateMemory({ db });
   } });

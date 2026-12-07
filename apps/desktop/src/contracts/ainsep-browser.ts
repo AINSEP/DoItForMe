@@ -1,1 +1,1 @@
-export { ainsepStatusInput, ainsepStatusOutput, type AinsepStatus } from '@difm/contracts';
+export { ainsepStatusInput, ainsepStatusOutput, type AinsepStatus, type EvalBrowser } from '@difm/contracts';

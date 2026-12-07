@@ -49,7 +49,7 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
   const { chats, conversations, runs, historyReady } = slices.chat.openChatHistory({ userData, packages, report: ports.diagnostics?.record });
   const pdf = slices.documents.wirePdf({ db, library: library.pdf, publishChange });
   const memory = wireDesktopMemory({ db, trash, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
-  const notes = slices.bindNotesOffice({ db, file, trash, library, pdf, packages, tasks, dialog, word, window, publishChange, report: ports.diagnostics?.record });
+  const notes = slices.bindNotesOffice({ db, file, trash, library, pdf, packages, tasks, dialog, word, window, stickyDesktop: ports.stickyDesktop, publishChange, report: ports.diagnostics?.record });
   const views = slices.viewsDesign.wireViews({ ...ports, db, tasks, packages, mcp, registry, pluginTools, trash,
     ...viewDocumentSources(library, notes.service) });
   const cleanup = wireTrashCollections({ db, trash, library, chats, runs, publishChange, packages, mcp, report: ports.diagnostics?.record });
@@ -58,8 +58,8 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
   registerCommandIpc({ commands, ipcMain, assertSender, invoke: rendererInvocation((id, input) => registry.invoke(id, input, userCall())) });
   const activity = slices.admin.wireActivity({ db, registry, ipcMain, assertSender });
   const browser = await integrations.startBrowser();
-  if (ports.evalBrowser && (packages.enabled({ id: 'ainsep' }) || browser.chromeIntegration('claude') ||
-    browser.enabled() !== Boolean(ports.evalBrowser.origin))) throw new Error('Eval browser isolation did not start.');
+  if (ports.evalBrowser && (packages.enabled({ id: 'ainsep' }) !== Boolean(ports.evalBrowser.ainsep) ||
+    browser.chromeIntegration('claude') || browser.enabled())) throw new Error('Eval browser isolation did not start.');
   const computer = await wireComputerControl({ ports, integrations, registry, assertSender, readyRuntime });
   const closeLogins = slices.secretsVault.bindVaultLogins({
     ipcMain, assertSender, registry, secrets, cards: integrations.cards, unshareableOrigin: ports.unshareableOrigin,

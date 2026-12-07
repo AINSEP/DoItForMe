@@ -1,3 +1,4 @@
+import { StickySearchResults } from '../../composition/stickies.tsx';
 import { libraryViewActions } from '../../bridge.ts';
 import { LibraryPage } from '@difm/library-media/react';
 import type { LibraryBridge } from '../../../contracts/library.ts';
@@ -14,5 +15,5 @@ const navigate = (hash: string) => { window.location.hash = hash; };
 export default function LibraryRoute({ library }: { library: LibraryBridge }) {
   return <LibraryPage library={library} actions={libraryViewActions(library)} usePageHash={usePageHash} useFileDrop={useFileDrop}
     navigate={navigate} openFile={openLibraryFile} pageEntity={pageEntity} pageLibraryFilters={pageLibraryFilters}
-    FileDropHint={FileDropHint} TabBar={TabBar} TabPanel={TabPanel} PageHeading={PageHeading} EmptyState={EmptyState} importMessage={importMessage} />;
+    StickySearch={StickySearchResults} FileDropHint={FileDropHint} TabBar={TabBar} TabPanel={TabPanel} PageHeading={PageHeading} EmptyState={EmptyState} importMessage={importMessage} />;
 }

@@ -1,12 +1,11 @@
-import { access, readFile, stat } from 'node:fs/promises';
+import { access, readFile, realpath, stat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 
-export const serverName = 'ainsep-browser';
 export const installUrl = 'https://github.com/AINSEP/ainsep-in-browsers/blob/main/docs/companion.md';
 export const minimumBridge = 14;
-export type Launch = { command: string; args: [string, 'mcp'] };
+import type { Launch } from './run-config.mjs';
 
 function discoveryPath(platform: NodeJS.Platform, home: string, localAppData?: string) {
   if (platform === 'win32') return path.win32.join(localAppData || path.win32.join(home, 'AppData', 'Local'), 'ainsep', 'companion.json');
@@ -23,19 +22,40 @@ function parseDiscovery(raw: string) {
   return { bridgeVersion, launch };
 }
 
-// The upstream installer owns this file and the referenced executable. Never search PATH or run a shell.
-export async function readCompanion() {
-  const file = discoveryPath(process.platform, homedir(), process.env['LOCALAPPDATA']);
+function inside(root: string, file: string) {
+  const relative = path.relative(root, file);
+  return relative !== '' && relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
+}
+
+// The normal installation uses upstream discovery. Only the private eval host can opt into
+// the override, and it must use a real file and entry point contained in its disposable root.
+export async function readCompanion(evalRoot?: string) {
   try {
+    let file = discoveryPath(process.platform, homedir(), process.env['LOCALAPPDATA']);
+    if (evalRoot !== undefined) {
+      const override = process.env['DIFM_EVAL_AINSEP_COMPANION'];
+      if (!override || !path.isAbsolute(override) || !path.isAbsolute(evalRoot) ||
+        await realpath(evalRoot) !== evalRoot || override !== path.join(evalRoot, 'companion.json')) {
+        return { installed: false, bridgeVersion: null };
+      }
+      file = await realpath(override);
+      if (file !== override || !inside(evalRoot, file)) return { installed: false, bridgeVersion: null };
+    }
     const info = await stat(file);
     if (!info.isFile() || info.size > 64 * 1024) return { installed: true, bridgeVersion: null };
     const record = parseDiscovery(await readFile(file, 'utf8'));
     if (!record || record.bridgeVersion === null || record.bridgeVersion < minimumBridge)
       return { installed: true, bridgeVersion: record?.bridgeVersion ?? null };
     const { launch, bridgeVersion } = record;
+    if (evalRoot !== undefined && (launch.command !== await realpath(process.execPath) ||
+      !inside(evalRoot, launch.args[0]) || await realpath(launch.args[0]) !== launch.args[0])) {
+      return { installed: true, bridgeVersion: null };
+    }
     const available = await Promise.all([access(launch.command, constants.X_OK), access(launch.args[0], constants.R_OK)]).then(() => true, () => false);
     return { installed: true, bridgeVersion, launch: available ? launch : undefined };
   } catch (error) {
     return { installed: (error as NodeJS.ErrnoException).code !== 'ENOENT', bridgeVersion: null };
   }
 }
+
+export { type Launch, serverName, claudeConfig, addClaudeServer, addCodexServer } from './run-config.mjs';

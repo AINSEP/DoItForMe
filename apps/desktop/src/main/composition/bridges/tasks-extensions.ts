@@ -23,7 +23,7 @@ export function startTaskPlugins({ db, userData, bundledDir, publishChange, tras
   };
   const packages = createPluginPackages({ db, userData, registry, trash, changed: () => publishChange({ channel: PLUGIN_CHANNELS.changed }), layers: createPluginLayers({ db, trash, changed: () => publishChange({ channel: PLUGIN_CHANNELS.changed }) }),
     bundledDir, skills, report: diagnostics?.record,
-    disabledPlugins: evalBrowser ? ['ainsep', ...(!evalBrowser.origin ? ['browser-tab'] : [])] : undefined,
+    disabledPlugins: evalBrowser ? ['browser-tab', ...(!evalBrowser.ainsep ? ['ainsep'] : [])] : undefined,
     taskData: taskData.entry,
   });
   return { tasks, packages, skills };

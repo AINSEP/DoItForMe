@@ -1,3 +1,4 @@
+import { stickyTrashPreview } from './stickies.js';
 import { defineCommand, StaleInverseError, type ApprovalPreview, type Caller, type Command } from '@difm/commands';
 import { noteDraft, noteUpdate } from '@difm/contracts';
 import { z } from 'zod';
@@ -6,9 +7,9 @@ import type { DesktopNotes } from '../core/service.js';
 const fullNote = noteUpdate.extend({ updatedAt: z.number() });
 const noteVersion = noteUpdate.pick({ id: true, revision: true });
 
-type Ports = { service: DesktopNotes; reviewTrash: (name: string) => ApprovalPreview };
+type Ports = { service: DesktopNotes; isSticky?: (id: string) => boolean; reviewTrash: (name: string) => ApprovalPreview };
 
-export function noteEdits<C extends Caller>({ service, reviewTrash }: Ports): Command<C>[] {
+export function noteEdits<C extends Caller>({ service, reviewTrash, isSticky }: Ports): Command<C>[] {
   const command = defineCommand<C>();
   const { notes, changed, mutate } = service;
   const restored = new Map<string, { from: number; to: number }>();
@@ -54,10 +55,10 @@ export function noteEdits<C extends Caller>({ service, reviewTrash }: Ports): Co
       mutate({ operation: 'remove', id: saved.id, revision: undoRevision(saved) }, caller);
       restored.delete(saved.id);
     },
-  }), noteRemoval<C>({ service, reviewTrash })];
+  }), noteRemoval<C>({ service, reviewTrash, isSticky })];
 }
 
-function noteRemoval<C extends Caller>({ service, reviewTrash }: Ports) {
+function noteRemoval<C extends Caller>({ service, reviewTrash, isSticky }: Ports) {
   const command = defineCommand<C>();
   const currentNote = (input: z.output<typeof noteVersion>) => {
     const note = service.notes.get(input);
@@ -65,10 +66,13 @@ function noteRemoval<C extends Caller>({ service, reviewTrash }: Ports) {
     return note;
   };
   return command({
-    id: 'note.remove', description: 'Move a note at its current revision to Trash after approval in chat.',
+    id: 'note.remove', description: 'Move a note at its current revision to Trash after approval in chat. Prefer stickies.delete for stickies.',
     input: noteVersion, output: z.null(), risk: 'destructive',
     revision: (input) => String(currentNote(input).revision),
-    approval: (input) => reviewTrash(currentNote(input).title),
+    approval: (input) => {
+      const note = currentNote(input);
+      return isSticky?.(note.id) ? stickyTrashPreview(note) : reviewTrash(note.title);
+    },
     apply: (input, caller) => { service.mutate({ ...input, operation: 'remove' }, caller); return null; },
   });
 }

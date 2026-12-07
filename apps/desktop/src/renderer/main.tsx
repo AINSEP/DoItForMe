@@ -8,7 +8,8 @@ import { createRoot } from 'react-dom/client';
 import { createKit, KitProvider, SecretInput, useOverlayContainer, useSecretReveal } from '@jini-ai/ui-kit/react';
 import { UiKitProvider, type UiKit } from '@jini-ai/ui/react-kit';
 import { App } from './App.tsx';
-import { readBridge } from './bridge.ts';
+import { readBridge, readStickyWindow } from './bridge.ts';
+import { StickyWindowRoute } from './composition/stickies.tsx';
 import { installBrowserBridge } from './web/browser-bridge.ts';
 import { installTooltips } from './components/tooltips.ts';
 import { applyFirstPaintAppearance } from './appearance.ts';
@@ -21,7 +22,10 @@ import './diagnostics/recovery.css';
 import { ShellErrorBoundary } from './diagnostics/boundaries.tsx';
 import { rendererRecovery } from './diagnostics/port.ts';
 
-const browserReload = installBrowserBridge({ win: window });
+const sticky = readStickyWindow();
+const browserReload = sticky ? undefined : installBrowserBridge({ win: window });
+const stickyLocale = new URLSearchParams(window.location.search).get('locale') === 'es' ? 'es' : 'en';
+if (sticky) document.documentElement.lang = stickyLocale;
 
 function BrowserReconnect({ status }: { status: NonNullable<typeof browserReload> }) {
   const t = useT();
@@ -56,9 +60,9 @@ createRoot(root, { onCaughtError: () => {} }).render(
   <StrictMode>
     <KitProvider kit={componentKit}>
       <UiKitProvider kit={uiKit}>
-        <I18nProvider dictionaries={dictionaries} fallbackLocale={fallbackLocale}>
+        <I18nProvider dictionaries={dictionaries} fallbackLocale={fallbackLocale} initialLocale={sticky ? stickyLocale : undefined}>
           <ShellErrorBoundary port={rendererRecovery}>
-            <App model={model} bridge={bridge} recovery={rendererRecovery} />
+            {sticky ? <StickyWindowRoute bridge={sticky} /> : <App model={model} bridge={bridge} recovery={rendererRecovery} />}
             <BrowserConfirmations />
             {browserReload && <BrowserReconnect status={browserReload} />}
           </ShellErrorBoundary>

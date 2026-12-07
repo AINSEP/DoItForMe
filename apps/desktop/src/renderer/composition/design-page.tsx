@@ -17,6 +17,7 @@ export function DesignPage({ bridge, itemId }: { bridge?: DesignBridge; itemId?:
   const hash = usePageHash();
   return <Suspense fallback={<p role="status">{formats.t('Loading Design…')}</p>}>
     <Page bridge={bridge} itemId={itemId} hash={hash} ui={{ formats, BoardView, useBoardList, IconButton, EmptyState, PageHeading, TitleDialog,
+      addSamples: () => invoke('design.board.addSamples', {}),
       createBoard: (input) => invoke('design.board.create', input),
       renameBoard: (input) => invoke('design.board.rename', input),
       trashBoard: (input) => invoke('design.board.delete', input), }} />

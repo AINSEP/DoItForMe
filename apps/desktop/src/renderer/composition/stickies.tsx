@@ -1,0 +1,28 @@
+import { useT } from '@jini-ai/ui';
+import { StickiesBoard, StickySearch, StickyWindow } from '@difm/notes-office/react';
+import type { ComponentProps } from 'react';
+import { invoke, readBridge } from '../bridge.ts';
+import { IconButton } from '../shared/IconButton.tsx';
+import { EmptyState } from '../shared/PageLayout.tsx';
+import { WorkspaceConfirmation } from '../shared/WorkspaceDialog.tsx';
+import { useNotesRead } from '../shared/notes.ts';
+import { useTaskAction } from '../shared/task-query.ts';
+import { taskError } from '../shared/operation-error.ts';
+import { stickyDraftControl } from '../page-publication.ts';
+
+const editorUi = { useT, useNotesRead, IconButton, describeFailure: (error: unknown) => taskError({ error }) };
+const boardUi = { ...editorUi, invoke, EmptyState, WorkspaceConfirmation, useTaskAction,
+  draftControl: stickyDraftControl, navigate: (hash: string) => { window.location.hash = hash; } };
+const events = () => readBridge({ win: window })?.notes;
+
+export function StickiesRoute({ focusId }: { focusId?: string }) {
+  return <StickiesBoard focusId={focusId} ui={{ ...boardUi, events: events() }} />;
+}
+
+export function StickySearchResults({ query }: { query: string }) {
+  return <StickySearch query={query} ui={{ useT, useNotesRead, invoke, events: events() }} />;
+}
+
+export function StickyWindowRoute({ bridge }: Pick<ComponentProps<typeof StickyWindow>, 'bridge'>) {
+  return <StickyWindow bridge={bridge} ui={editorUi} />;
+}
