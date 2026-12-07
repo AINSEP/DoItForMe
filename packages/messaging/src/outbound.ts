@@ -38,6 +38,12 @@ function bindRecipient({ vault, read }: SendPorts) {
   };
 }
 
+function rejectsReply({ reply, approval, peer, allowPairedSenderAcrossChats }: Pick<Outbound, 'reply' | 'approval'> & {
+  peer: Peer; allowPairedSenderAcrossChats?: boolean;
+}) {
+  return Boolean(reply && (approval || reply.peer.userId !== peer.userId || (!allowPairedSenderAcrossChats && reply.peer.chatId !== peer.chatId)));
+}
+
 export function bindOutbound(ports: SendPorts) {
   const { channel, approvals, allowPairedSenderAcrossChats } = ports;
   const record = bindReplyRecording(ports);
@@ -46,8 +52,7 @@ export function bindOutbound(ports: SendPorts) {
     const target = await recipient({ pairingId, signal: requestSignal });
     if (!target) return { kind: 'permanent-failure' };
     const { credential, peer, current, signal } = target;
-    if (reply && (approval || reply.peer.userId !== peer.userId ||
-        (!allowPairedSenderAcrossChats && reply.peer.chatId !== peer.chatId))) return { kind: 'permanent-failure' };
+    if (rejectsReply({ reply, approval, peer, allowPairedSenderAcrossChats })) return { kind: 'permanent-failure' };
     if (approval && !approvals.pending(approval)) return { kind: 'permanent-failure' };
     const delivery = await channel.send({ credential, peer: reply?.peer ?? peer, text, requestReply: Boolean(approval),
       ...(reply?.context === undefined ? {} : { context: reply.context }), signal });

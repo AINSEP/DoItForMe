@@ -228,6 +228,10 @@ function SkipLink() {
 
 const assistantDockSessionKey = 'difm.assistant.dock';
 
+function restoreChatDockFocus(returnToFab: boolean, fabButton: HTMLButtonElement | null, assistantButton: HTMLButtonElement | null) {
+  (returnToFab ? fabButton ?? assistantButton : assistantButton)?.focus();
+}
+
 function useChatDock(chatPage: boolean, fileViewer: boolean, commands: DifmBridge['commands']) {
   const assistantButton = useRef<HTMLButtonElement>(null);
   const fabButton = useRef<HTMLButtonElement>(null);
@@ -243,7 +247,7 @@ function useChatDock(chatPage: boolean, fileViewer: boolean, commands: DifmBridg
     sessionStorage.setItem(assistantDockSessionKey, open ? 'open' : 'closed');
     if (open) document.getElementById(assistantId)?.focus();
     else if (!chatPage && wasOpen.current) {
-      (returnToFab.current ? fabButton.current ?? assistantButton.current : assistantButton.current)?.focus();
+      restoreChatDockFocus(returnToFab.current, fabButton.current, assistantButton.current);
       returnToFab.current = false;
     }
     wasOpen.current = open;

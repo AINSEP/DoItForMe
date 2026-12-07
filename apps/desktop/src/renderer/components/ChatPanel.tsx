@@ -105,6 +105,10 @@ function useComposeRequests(composer: { current: ChatPaneComposerHandle | null }
   return reviewError;
 }
 
+function canChooseChatReferences(busy: boolean, loading: boolean) {
+  return !busy && !loading;
+}
+
 function AssistantPane({ session, inventory, picker, transport, header, onActivityChange, busy, files, audio, audioSettings, hidden, listen, agentPluginsMode, meetingReview, meeting }: Audio & {
   session: Session; inventory: Inventory; picker: Picker; transport: ReturnType<typeof createChatTransport>; agentPluginsMode: AgentPluginsMode; meetingReview?: MeetingReviewDraft;
   meeting?: MeetingComposer;
@@ -112,7 +116,7 @@ function AssistantPane({ session, inventory, picker, transport, header, onActivi
 }) {
   const t = useT();
   const conversationId = session.active?.id;
-  const { discoveryGroups, onDiscoverySelect, referencesOpen, closeReferences } = useChatDiscovery({ meeting, canChooseReferences: !busy && !session.loading });
+  const { discoveryGroups, onDiscoverySelect, referencesOpen, closeReferences } = useChatDiscovery({ meeting, canChooseReferences: canChooseChatReferences(busy, session.loading) });
   useEffect(() => {
     if (session.sample) session.clearSample();
   }, [session]);
@@ -221,6 +225,16 @@ function visibleConversation(hidden: boolean, chatId?: string) {
   return hidden ? undefined : chatId;
 }
 
+function waitingForChat({ header, meeting, session, selection, t }: {
+  header: React.ReactNode; meeting?: MeetingComposer; session: Session; selection: Picker['selection']; t: ReturnType<typeof useT>;
+}) {
+  return <>{header}<div className="difm-chat-notices">
+    {meeting?.indicator}{meeting?.message}
+    <ChatNotices notices={[session.error, session.loading ? t('Loading chats…') : null,
+      !selection ? t('Loading agent selection…') : null]} />
+  </div></>;
+}
+
 function AssistantChat({ bridge, inventory, dock, history, sample, agentPluginsMode, meetingReview, meeting, approvalSlot, ...audio }: Audio & {
   bridge: ChatBridge; inventory: Inventory; dock?: DockControls; history: History; sample?: Sample; agentPluginsMode: AgentPluginsMode; meetingReview?: MeetingReviewDraft;
   meeting?: MeetingComposer; approvalSlot: HTMLElement | null;
@@ -257,11 +271,7 @@ function AssistantChat({ bridge, inventory, dock, history, sample, agentPluginsM
             transport={transport} header={header} onActivityChange={setActivity} files={bridge.files} listen={listen} {...audio}
             agentPluginsMode={agentPluginsMode} meetingReview={meetingReview} meeting={meeting} />
         </ChatQueueBoundary>
-        : <>{header}<div className="difm-chat-notices">
-          {meeting?.indicator}{meeting?.message}
-          <ChatNotices notices={[session.error, session.loading ? t('Loading chats…') : null,
-            !picker.selection ? t('Loading agent selection…') : null]} />
-        </div></>}
+        : waitingForChat({ header, meeting, session, selection: picker.selection, t })}
     </div>
     {!dock && <ChatHistory session={session} busy={busy} open={view.open} overlay={view.overlay} history={bridge.history} close={view.toggle} />}
   </DesktopChatSurfaces>;

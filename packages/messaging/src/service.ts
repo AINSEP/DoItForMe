@@ -1,7 +1,7 @@
 import { bindInbound, type Challenge } from './inbound.js';
 import { bindEventMessages, type ReceiveEventMessage } from './event-messages.js';
 import { bindAttachment, bindOutbound, type Outbound, type SendResult, type Session } from './outbound.js';
-import type { Account, Delivery, MessagingPorts } from './ports.js';
+import type { Account, Delivery, Incoming, MessagingPorts, ReceivedMessage } from './ports.js';
 import { bindWebhook } from './webhook.js';
 
 const challengeTtl = 5 * 60_000;
@@ -76,13 +76,26 @@ function bindConfiguration({ channel, vault, signal, sessions }: MessagingPorts 
   };
 }
 
+function canPollSession(session: Session | undefined, sessions: Sessions): session is Session {
+  return Boolean(session && (session.pairing || sessions.activeChallenge()));
+}
+
+function canApplyPollUpdate(signal: AbortSignal, ports: Pick<MessagingPorts, 'enabled'>) {
+  return !signal.aborted && ports.enabled?.() !== false;
+}
+
+function pollMessageEvent(message: Incoming['message'], cursor: number, at: Incoming['at']): ReceivedMessage | undefined {
+  if (message?.event) return { ...message, ...message.event };
+  if (message && at !== undefined) return { ...message, id: 'poll:' + cursor, at };
+}
+
 function bindPolling({ channel, vault, store, now, sessions, sending, receive, ...ports }: MessagingPorts & {
   sessions: Sessions; sending: ReadonlySet<Promise<SendResult>>; receive: ReceiveEventMessage;
 }) {
   const handle = bindInbound({ store, now, ...ports });
   return async () => {
     const session = sessions.read();
-    if (!channel.poll || !session || (!session.pairing && !sessions.activeChallenge())) {
+    if (!channel.poll || !canPollSession(session, sessions)) {
       channel.stopPolling?.();
       return;
     }
@@ -98,9 +111,9 @@ function bindPolling({ channel, vault, store, now, sessions, sending, receive, .
     await Promise.allSettled(sending);
     const voiceSession = { credential, signal };
     for (const { cursor, message, at } of updates) {
-      if (signal.aborted || ports.enabled?.() === false) break;
-      if (message?.event) await receive({ account, message: { ...message, ...message.event }, signal, voiceSession });
-      else if (message && at !== undefined) await receive({ account, message: { ...message, id: 'poll:' + cursor, at }, signal, voiceSession });
+      if (!canApplyPollUpdate(signal, ports)) break;
+      const event = pollMessageEvent(message, cursor, at);
+      if (event) await receive({ account, message: event, signal, voiceSession });
       else handle({ message, account, challenge: sessions.activeChallenge(), consume: sessions.consume });
       store.advance({ accountId: account.id, cursor, at: now() });
     }

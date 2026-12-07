@@ -1,6 +1,10 @@
 import type { ReceiveEventMessage, Sessions, VoiceSession } from './event-messages.js';
 import type { Account, MessagingPorts, WebhookMessage, WebhookReceipt, WebhookRequest, WebhookResponse } from './ports.js';
 
+function isSuccessfulWebhookPost(status: WebhookResponse['status'], request: WebhookRequest) {
+  return status === 200 && request.method === 'POST';
+}
+
 export function bindWebhook({ channel, vault, store, events, sessions, sending, receive, enabled = () => true }: MessagingPorts & {
   sessions: Sessions; sending: ReadonlySet<Promise<unknown>>; receive: ReceiveEventMessage;
 }) {
@@ -32,7 +36,7 @@ export function bindWebhook({ channel, vault, store, events, sessions, sending, 
     if (!credential || !active()) return { status: 503 };
     const { status, body, messages = [], receipts = [] } = await channel.webhook({ credential, request, signal: combined });
     if (!active()) return { status: 503 };
-    if (status !== 200 || request.method !== 'POST') return { status, body };
+    if (!isSuccessfulWebhookPost(status, request)) return { status, body };
 
     return apply({ active, account, messages, receipts, signal: session.signal, voiceSession: { credential, signal: session.signal } });
   };

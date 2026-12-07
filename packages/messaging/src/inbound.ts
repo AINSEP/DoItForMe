@@ -1,4 +1,4 @@
-import type { Account, IgnoredMessage, Incoming, MessagingPorts, Pairing } from './ports.js';
+import type { Account, Decision, IgnoredMessage, Incoming, MessagingPorts, Pairing } from './ports.js';
 
 export type Challenge = { accountId: string; code: string; createdAt: number; expiresAt: number };
 type InboundPorts = Pick<MessagingPorts, 'store' | 'approvals' | 'now' | 'newId' | 'logIgnored' | 'pairingCommand'>;
@@ -18,14 +18,20 @@ function bindPair({ store, now, newId, pairingCommand = (code) => '/pair ' + cod
   };
 }
 
+function approvalDecision(text: string): Decision | undefined {
+  const decision = text.trim().toLowerCase();
+  if (decision === 'deny') return 'reject';
+  if (decision === 'approve' || decision === 'reject') return decision;
+}
+
 function bindDecision({ store, approvals, now }: InboundPorts) {
   return ({ message, pairing, account }: { message: Message; pairing: Pairing; account: Account }): IgnoredMessage | undefined => {
     if (message.userId !== pairing.userId || message.chatId !== pairing.chatId) return 'unpaired-sender';
-    const decision = message.text.trim().toLowerCase();
-    if (decision !== 'approve' && decision !== 'reject' && decision !== 'deny') return 'unsupported-reply';
+    const decision = approvalDecision(message.text);
+    if (decision === undefined) return 'unsupported-reply';
     if (message.replyTo?.userId !== account.id) return 'unsupported-reply';
     const approval = store.replyTarget({ pairingId: pairing.id, messageId: message.replyTo.messageId, at: now() });
-    if (!approval || !approvals.decide({ ...approval, decision: decision === 'deny' ? 'reject' : decision })) return 'review-unavailable';
+    if (!approval || !approvals.decide({ ...approval, decision })) return 'review-unavailable';
   };
 }
 
