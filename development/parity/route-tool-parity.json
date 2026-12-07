@@ -428,7 +428,8 @@
       "reason": "transport",
       "note": "Return the live workspace snapshot to the requesting local chat turn.",
       "assistedBy": [
-        "get_page_context"
+        "get_page_context",
+        "page.context"
       ]
     },
     "ipc difm:chat:live-document/reply": {

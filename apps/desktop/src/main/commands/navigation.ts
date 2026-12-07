@@ -1,21 +1,27 @@
-import { PAGE_CAPABILITIES, resolvePageNavigation } from '@jini-ai/agentic/core';
+import { createNavigationTools, NAVIGATION_CAPABILITIES, resolvePageNavigation, type NavigationTarget } from '@jini-ai/agentic/core';
 import type { AgentNavigationScreen, PageEntityLookup } from '@jini-ai/core/contracts/site/agentic';
+import { ToolInputError } from '@jini-ai/core';
 import { z } from 'zod';
 import { assistantMove } from '../../features/command-gate/contracts/index.ts';
 import type { DifmPanel } from '@difm/contracts';
 import { readWorkspaceContext, sectionsFor } from '../../contracts/workspace-context.ts';
 import { updateRunWorkspace } from '../desktop-agent-turn-policy.ts';
 import { emptyInput, jsonOutput, command } from './actions.ts';
+import { readLivePage, readNavigationContext } from './page-controls.ts';
 import type { CommandCaller, DesktopCommands } from './service.ts';
 
 const navigationInput = z.strictObject({
   page: z.string().min(1).max(200),
+  item: z.string().min(1).max(512).describe('Item ID on the destination page. Use entity instead when you need to name its type.').optional(),
+  tab: z.string().max(512).describe('Published tab ID from navigation.list.').optional(),
   entity: z.strictObject({ type: z.string().min(1).max(32), id: z.string().min(1).max(512) }).optional(),
   query: z.record(z.string().max(24), z.string().max(512)).optional(),
-});
-const baseDescription = PAGE_CAPABILITIES.find(({ id }) => id === 'page.navigate')!.description;
+}).refine(({ item, entity, tab, query }) => !(item && entity) && !(tab !== undefined && query?.tab !== undefined),
+  'Pass either item or entity and either tab or query.tab.');
+const [listCapability, openCapability, contextCapability] = NAVIGATION_CAPABILITIES;
 
 type Target = { type: string; routeTemplate: string; queryKey?: string };
+type Screen = Omit<AgentNavigationScreen, 'entityTargets'> & { section: string; entityTargets: readonly Target[] };
 function targetFor(page: string): Target | undefined {
   if (page === 'tasks' || page === 'work-inbox' || page.startsWith('tasks-')) return { type: 'task', routeTemplate: '/' + page, queryKey: 'task' };
   switch (page) {
@@ -40,9 +46,10 @@ function screenTargets(id: string, target?: Target) {
   return id === 'office-docs' ? [target, { ...target, type: 'note' }] : [target];
 }
 
-function screenFor({ id, description, nav, render }: DifmPanel): AgentNavigationScreen {
+function screenFor({ id, description, nav, render }: DifmPanel): Screen {
   const target = targetFor(id);
   return { id, label: nav?.label ?? render.title, description: description ?? '', path: '/' + id,
+    section: nav?.group ?? 'Workspace',
     routeTemplates: target ? [target.routeTemplate] : [], entityTargets: screenTargets(id, target),
     allowedQueryParams: screenQueries(id, target?.queryKey) };
 }
@@ -53,46 +60,102 @@ type Ports = {
   lookupEntity: (caller: CommandCaller) => PageEntityLookup;
 };
 
-function openPage({ commands, panels, lookupEntity }: Ports) {
-  return async ({ page, entity, query }: z.output<typeof navigationInput>, caller: CommandCaller) => {
-    const screens = panels().map(screenFor);
-    const screen = screens.find(({ id }) => page === id);
-    if (!screen) throw new Error('Use a page ID from navigation.list. For plugin page access, use template.search.');
-    const target = targetFor(page);
-    // Record and date query keys are produced only by the authorized lookup, never taken from model input.
-    if (Object.keys(query ?? {}).some((key) => key !== 'tab')) throw new Error('Only a published tab may be passed in query. Use entity to select a record.');
-    const { path, nextAction } = await resolvePageNavigation({ screen, input: { entity, query } }, {
-      lookupEntity: async (input) => {
-        const record = await lookupEntity(caller)(input);
-        if (!record) return null;
-        return target?.queryKey && record.params.id
-          ? { ...record, query: { ...record.query, [target.queryKey]: record.params.id } }
-          : record;
-      },
-    });
-    caller.signal?.throwIfAborted();
-    if (caller.chatScope?.openPage) {
-      caller.chatScope.openPage(path.slice(1));
-      updateRunWorkspace(caller.chatScope, readWorkspaceContext('#' + path));
-    } else {
-      commands.navigate({ page: path.slice(1) });
-    }
-    return { page, label: screen.label, href: '#' + path, ...(entity && { entity }), ...(nextAction && { nextAction }) };
+type OpenInput = z.output<typeof navigationInput>;
+
+async function dispatchPage(commands: DesktopCommands, caller: CommandCaller, path: string, entityId?: string) {
+  caller.signal?.throwIfAborted();
+  const scope = caller.chatScope;
+  if (!scope?.openPage) {
+    commands.navigate({ page: path.slice(1) });
+    return 'unsupported';
+  }
+  scope.openPage(path.slice(1));
+  updateRunWorkspace(scope, readWorkspaceContext('#' + path));
+  if (!scope.pageControl) return 'unsupported';
+  const { snapshot, result } = await readLivePage({ capabilityId: 'page.context', input: { destination: path, ...(entityId && { entityId }) } }, caller);
+  if (!snapshot) throw new ToolInputError({ message: 'The destination was not observed in the app. Read the current page before retrying.' });
+  return result === true ? 'confirmed' : 'unconfirmed';
+}
+
+async function resolveDestination(screen: Screen, entity: OpenInput['entity'], tab: string | undefined, lookupEntity: PageEntityLookup) {
+  const query = tab === undefined ? undefined : { tab };
+  if (!entity) return resolvePageNavigation({ screen, input: { query } });
+  const target = screen.entityTargets.find(({ type }) => type === entity.type);
+  if (!target) return;
+  const record = await lookupEntity({ page: screen.id, ...entity });
+  if (!record) return;
+  const resolved = target.queryKey && record.params.id
+    ? { ...record, query: { ...record.query, [target.queryKey]: record.params.id } }
+    : record;
+  return resolvePageNavigation({ screen, input: { entity, query } }, { lookupEntity: async () => resolved });
+}
+
+type DestinationDetails = { label: string; href: string; entity?: OpenInput['entity']; nextAction?: NonNullable<Awaited<ReturnType<typeof resolveDestination>>>['nextAction'] };
+
+function selectedEntity(screen: Screen, entity: OpenInput['entity'], item: string | undefined) {
+  return entity ?? (item === undefined ? undefined : { type: screen.entityTargets[0]?.type ?? '', id: item });
+}
+
+function selectionId(entity: OpenInput['entity']) {
+  return entity?.type === 'calendar-event' ? entity.id.replace(/^google:/u, '') : entity?.id;
+}
+
+function bindNavigation(ports: Ports, caller: CommandCaller, entity?: OpenInput['entity']) {
+  let screens: Map<string, Screen> | undefined;
+  const catalog = () => screens ??= new Map(ports.panels().map(screenFor).map((screen) => [screen.id, screen]));
+  let details: DestinationDetails | undefined;
+  const { execute } = createNavigationTools({ ports: {
+    listPages: () => [...catalog().values()],
+    readContext: () => readNavigationContext(caller),
+    openPage: async ({ page, item, tab }) => {
+      const screen = catalog().get(page)!; // Jini checks membership in this request's page list.
+      const tabs = screen.allowedQueryParams.tab ?? [];
+      if (tab !== undefined && !tabs.includes(tab)) return { ok: false, code: 'invalid_tab', validIds: tabs };
+      const selected = selectedEntity(screen, entity, item);
+      const destination = await resolveDestination(screen, selected, tab, ports.lookupEntity(caller));
+      if (!destination) return { ok: false, code: 'unknown_item', validIds: [] };
+      const { path, nextAction } = destination;
+      const selection = await dispatchPage(ports.commands, caller, path, selectionId(selected));
+      details = { label: screen.label, href: '#' + path, entity: selected, nextAction };
+      return { ok: true, selection };
+    },
+  } });
+  return { catalog, execute: (capabilityId: string) => execute({ capabilityId, input: {} }, { signal: caller.signal }),
+    open: async ({ page, item, tab }: NavigationTarget) => {
+      const result = await execute({ capabilityId: openCapability.id,
+        input: { page, ...(item !== undefined && { item }), ...(tab !== undefined && { tab }) } }, { signal: caller.signal });
+      return details ? { ...result, ...details } : result;
+    },
   };
 }
 
 export function registerNavigation(ports: Ports) {
-  const { commands, panels } = ports;
+  const { commands } = ports;
   const { registry } = commands;
   registry.register(command({ output: jsonOutput,
-    id: 'navigation.list', description: 'List the available Do It For Me pages, their IDs and supported entity types.', input: emptyInput, risk: 'read',
-    apply: () => panels().map(screenFor).map(({ id, label, description, entityTargets, allowedQueryParams }) =>
-      ({ id, label, description, entityTypes: entityTargets.map(({ type }) => type), tabs: allowedQueryParams.tab ?? [] })),
+    id: 'navigation.list', description: listCapability.description + ' Also lists the page’s tabs and supported entity types.', input: emptyInput, risk: 'read',
+    apply: async (_, caller) => {
+      const { execute, catalog } = bindNavigation(ports, caller);
+      const result = await execute(listCapability.id);
+      if (!Array.isArray(result)) return result;
+      return result.map((page) => {
+        const screen = catalog().get(page.id)!;
+        return { ...page, entityTypes: screen.entityTargets.map(({ type }) => type), tabs: screen.allowedQueryParams.tab ?? [] };
+      });
+    },
   }));
   registry.register(command({ output: jsonOutput,
-    id: 'navigation.open', description: baseDescription.split('\n')[0] +
-      ' Get the exact page ID and supported entity types from navigation.list. Pass entity {type, id} to select the saved record or query {tab} for a settings section. For a file, pass the file item key as entity.id on folders, or use files.open. For a PDF use pdf.open or pdf.start_signing.',
-    input: navigationInput, risk: 'local-reversible', apply: openPage(ports),
+    id: 'page.context', description: contextCapability.description, input: emptyInput, risk: 'read',
+    apply: (_, caller) => bindNavigation(ports, caller).execute(contextCapability.id),
+  }));
+  registry.register(command({ output: jsonOutput,
+    id: 'navigation.open', description: openCapability.description +
+      ' Use task.open for References or Stickies, and assistant.open for the dock. For Folders use a file item key or files.open. For a PDF use pdf.open or pdf.start_signing. Legacy entity {type, id} and query {tab} still work.',
+    input: navigationInput, risk: 'local-reversible', apply: ({ page, item, tab, entity, query }, caller) => {
+      // Record and date parameters come from the authorized lookup, never from the model's query.
+      if (Object.keys(query ?? {}).some((key) => key !== 'tab')) throw new ToolInputError({ message: 'Only a published tab may be passed in query. Use item or entity to select a record.' });
+      return bindNavigation(ports, caller, entity).open({ page, item: item ?? entity?.id, tab: tab ?? query?.tab });
+    },
   }));
   for (const direction of ['back', 'forward'] as const) {
     registry.register(command({ output: jsonOutput, id: 'navigation.' + direction, description: `Go ${direction} in the app page history. Use get_page_context to check whether that direction is available.`,

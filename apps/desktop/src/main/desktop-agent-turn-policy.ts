@@ -7,6 +7,7 @@ import { designCraft } from './design/guidance.ts';
 import { selectedSkillName } from './skills/service.ts';
 import { fastApiId } from '../contracts/fast-api.ts';
 import { createToolNameMap } from '@jini-ai/core';
+import { NAVIGATION_TURN_GUIDANCE } from '@jini-ai/agentic/core';
 import type { Claim } from '@difm/tasks';
 import { commandToolIds } from './commands/mcp.ts';
 import { taskTurnPlan } from './task-runner-host.ts';
@@ -177,8 +178,8 @@ function refreshInPrompt(agentId: string, scope: DesktopRunScope | null) {
   return Boolean(scope?.resumeSessionId && agentId !== 'claude');
 }
 
-const resultPageGuidance = 'When you finish creating or changing something the user can see, take them to the result as your last action before replying. Make one final navigation, not a page hop for each intermediate step. Use navigation.list and invoke navigation.open with the exact page and saved entity {type,id} (for example a To-do, Calendar event, deck, Doc, or note). For a file use files.open with its key. Prefer the destination the user requested. If there are several results, show the main one. If it is already open, select or scroll to the result if available and do not reopen it. Skip this entirely for chat-only answers or if the user asks to stay here. Say exactly where you left the user, for example “Opened Calendar on the 4 pm handoff.” Only claim navigation or selection a tool completed.';
-const pageFormGuidance = 'When asked to work through a visible app form, use get_page_context or page.find_elements with withState to find its controls. Use page.click to open it and page.fill or page.select_option for published fields. Use the corresponding typed save command for persisted changes and required approval. For an explicitly requested itinerary, visit each requested page in order.';
+const resultPageGuidance = NAVIGATION_TURN_GUIDANCE + ' Use navigation.list for exact page and tab IDs. Invoke navigation.open with item for the saved record or entity {type,id} to specify its type. For a file use files.open with its key. Prefer the destination the user requested and show the main result if there are several. If it is already open, select or scroll to the result if available and do not reopen it. Only claim an item is selected when the tool confirms selection or you observe the selection through page.context.';
+const pageFormGuidance = 'Use page.context for the current route, tab and selection. Use get_page_context for app details like previous workspace or navigation history, and page.find_elements with withState to find visible form controls. Use page.click, page.fill or page.select_option for published controls. Use the corresponding typed save command for persisted changes and required approval. For an explicitly requested itinerary, visit each requested page in order.';
 
 const clarificationGuidance = 'Look it up first with the app’s read tools. If the choice is clear or cheap to undo, act. If the answer would change the result or the action is hard to reverse, ask one short question with concrete options and change nothing until answered. Never ask for what you can look up.';
 

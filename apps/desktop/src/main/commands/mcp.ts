@@ -83,6 +83,7 @@ function restrictedRun(scope: DesktopRunScope, id: string, info: CommandInfo) {
 const restrictedToOtherRuns = (id: string) => id === 'phone.saveAttachment' || (id.startsWith('taskRun.') && taskTurnCommands.has(id));
 
 const pageControls = new Set(['get_page_context', 'page.find_elements', 'page.click', 'page.fill', 'page.select_option', 'page.scroll_to', 'page.highlight']);
+pageControls.add('page.context');
 
 function desktopContextAvailable(scope: DesktopRunScope, id: string) {
   if (notificationInboxCommands.has(id)) return Boolean(scope.pageControl && isInteractiveChat(scope));
