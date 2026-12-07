@@ -1,8 +1,6 @@
 import { agentControl } from '../page-publication.ts';
 import { ActionModeSettings } from './action-modes/ActionModeSettings.tsx';
-import type { TrashBridge } from '../../contracts/trash.ts';
-import { TrashSettings } from './Trash.tsx';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useT } from '@jini-ai/ui';
 import { locales } from '../i18n/locales.ts';
 import type { MessagingBridge } from '../../contracts/messaging.ts';
@@ -36,7 +34,7 @@ export interface SettingsProps extends ReturnType<typeof useInterfacePreferences
   secrets?: SecretsBridge;
   backups?: BackupBridge;
   openSetup?: () => void;
-  trash?: TrashBridge;
+  workspaceExtra?: ReactNode;
 }
 
 type AgentInventory = ReturnType<typeof useAgentInventory>;
@@ -157,7 +155,7 @@ const settingsGroups = [
   { label: 'About', ids: ['privacy', 'about'] },
 ] as const;
 
-export function Settings({ inventory, canScan, version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash, ...appearance }: SettingsProps) {
+export function Settings({ inventory, canScan, version, notifications, messaging, audio, audioState, secrets, backups, openSetup, workspaceExtra, ...appearance }: SettingsProps) {
   const t = useT();
   return <InlinePageTabs route="settings" label={t('Settings sections')} kicker={t('Settings')} groups={settingsGroups} tabs={[
     { id: 'execution', label: t('AI agent'), subtitle: t('Choose Local CLI or BYOK.'), icon: <Glyph name="robot-2-line" />, panel: <AgentSettings inventory={inventory} canScan={canScan} /> },
@@ -173,7 +171,7 @@ export function Settings({ inventory, canScan, version, notifications, messaging
       panel: <LanguageSettings selected={appearance.preferences.locale} onSelect={appearance.onLocaleChange} /> },
     { id: 'interface', label: t('User Interface'), subtitle: t('How controls behave for you.'), icon: <Glyph name="window-line" />, panel: <InterfaceSettings {...appearance} /> },
     { id: 'memory', label: t('Memory'), icon: <Glyph name="time-line" />, panel: <SettingsEmpty title={t('No saved memories')} /> },
-    { id: 'workspace', label: t('Workspace'), icon: <Glyph name="layout-top-line" />, panel: <><WorkspaceSettings backups={backups} openSetup={openSetup} /><TrashSettings bridge={trash} /></> },
+    { id: 'workspace', label: t('Workspace'), icon: <Glyph name="layout-top-line" />, panel: <><WorkspaceSettings backups={backups} openSetup={openSetup} />{workspaceExtra}</> },
     { id: 'about', label: t('Info'), icon: <Glyph name="information-line" />,
       panel: <SettingsEmpty title={t('Do It For Me')} hint={version ? t('Version {version}', { version }) : undefined} /> },
   ]} />;

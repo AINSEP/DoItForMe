@@ -33,7 +33,7 @@ function CalendarHeader({ state, create }: { state: CalendarState; create: () =>
       </div>
     </header>
     {notice && <p className="difm-calendar-notice" role={notice.error ? 'alert' : 'status'}>{t(notice.text)}</p>}
-    {data.sync === 'error' && !notice && <p className="difm-calendar-notice" role="status">{t('Google Calendar refresh failed. Showing the last available events.')}</p>}
+    {data.sync === 'error' && !notice && <p className="difm-calendar-notice" role="status">{t('Calendar refresh failed. Showing the last available events.')}</p>}
     {refreshing && <p className="difm-calendar-notice" role="status">{t('Refreshing calendar…')}</p>}
   </>;
 }

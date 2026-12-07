@@ -103,7 +103,7 @@ function DashboardCard({ heading, data, empty, timeZone, wide, urgent, children 
   </section>;
 }
 
-function DashboardCards({ summary }: { summary: DashboardSummary }) {
+function DashboardCards({ summary, calendarExtra }: { summary: DashboardSummary; calendarExtra?: ReactNode }) {
   const { t } = useI18n();
   const { timeZone } = summary;
   return <div className="difm-dashboard-cards">
@@ -112,7 +112,8 @@ function DashboardCards({ summary }: { summary: DashboardSummary }) {
     <DashboardCard heading={t('Overdue to-dos')} data={summary.todos.overdue} empty={t('No overdue to-dos.')} timeZone={timeZone} />
     <DashboardCard heading={t('To-dos due today')} data={summary.todos.dueToday} empty={t('No to-dos due today.')} timeZone={timeZone} />
     <DashboardCard heading={t('Today’s calendar')} data={summary.calendar} empty={t('No calendar events or tasks today.')} timeZone={timeZone}>
-      {summary.calendar.sync === 'error' && <p className="difm-dashboard-empty" role="status">{t('Google Calendar refresh failed. Showing the last available events.')}</p>}
+      {summary.calendar.sync === 'error' && <p className="difm-dashboard-empty" role="status">{t('Calendar refresh failed. Showing the last available events.')}</p>}
+      {calendarExtra}
     </DashboardCard>
     <DashboardCard heading={t('Schedule errors in the last 24 hours')} data={summary.schedules} empty={t('No schedule errors in the last 24 hours.')} timeZone={timeZone} />
     <DashboardCard heading={t('PDFs waiting for signing')} data={summary.signing} empty={t('No PDFs waiting for signing.')} timeZone={timeZone} />
@@ -129,10 +130,12 @@ function DashboardSummaryLine({ summary }: { summary: DashboardSummary }) {
   </p>;
 }
 
-export default function Dashboard() {
+export default function Dashboard({ calendarExtra, useSummary = useDashboard, useNotification = useNotificationParameter }: {
+  calendarExtra?: ReactNode; useSummary?: typeof useDashboard; useNotification?: typeof useNotificationParameter;
+}) {
   const { t } = useI18n();
-  const { summary, failed } = useDashboard();
-  const notification = useNotificationParameter({ key: 'notification' });
+  const { summary, failed } = useSummary();
+  const notification = useNotification({ key: 'notification' });
   useEffect(() => {
     if (notification) void invoke('notification.open', { id: notification }).catch(() => {});
   }, [notification]);
@@ -140,6 +143,6 @@ export default function Dashboard() {
     <PageHeading title={t('Dashboard')} />
     {failed && <p role="alert">{t('Could not load the Dashboard. It will retry automatically.')}</p>}
     {summary && <DashboardSummaryLine summary={summary} />}
-    {summary ? <DashboardCards summary={summary} /> : !failed && <p role="status">{t('Loading dashboard…')}</p>}
+    {summary ? <DashboardCards summary={summary} calendarExtra={calendarExtra} /> : !failed && <p role="status">{t('Loading dashboard…')}</p>}
   </div>;
 }

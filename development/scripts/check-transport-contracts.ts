@@ -1,0 +1,137 @@
+import { globSync } from 'node:fs';
+import path from 'node:path';
+import ts from 'typescript';
+import { walk } from './parity-inventory.ts';
+
+const root = path.resolve(import.meta.dirname, '../..');
+const app = 'apps/desktop/src';
+const main = globSync(`${app}/{main,features}/**/*.ts`, { cwd: root })
+  .filter((file) => !file.endsWith('.test.ts') && (!file.includes('/features/') || file.includes('/main/')));
+const preload = [`${app}/preload/preload.cts`, `${app}/preload/control-banner.cts`];
+const browser = globSync(`${app}/renderer/web/browser-bridge*.ts`, { cwd: root });
+const program = ts.createProgram([...main, ...preload, ...browser].map((file) => path.join(root, file)), {
+  module: ts.ModuleKind.NodeNext, strict: true, allowImportingTsExtensions: true, noEmit: true, skipLibCheck: true,
+  customConditions: ['@difm/source'],
+});
+const checker = program.getTypeChecker();
+const source = (file: string) => program.getSourceFile(path.join(root, file))!;
+const wire = /^difm:[a-z0-9-]+:[a-z0-9-]+$/u;
+const migrated = /^difm:(?:chat|pdf):/u;
+
+function strings(type: ts.Type): string[] {
+  if (type.isUnion()) return type.types.flatMap(strings);
+  return type.isStringLiteral() ? [type.value] : [];
+}
+
+function values(node: ts.Expression | undefined) {
+  if (!node) return [];
+  if (ts.isStringLiteralLike(node)) return [node.text];
+  return strings(checker.getTypeAtLocation(node));
+}
+
+function inspect(file: string, read: (node: ts.Node) => void) { walk(source(file), read); }
+
+function same(label: string, actual: Iterable<string>, expected: Iterable<string>) {
+  const want = new Set(expected);
+  const got = new Set(actual);
+  const missing = [...want].filter((item) => !got.has(item)).sort();
+  const extra = [...got].filter((item) => !want.has(item)).sort();
+  if (missing.length || extra.length) throw new Error(`${label}. Missing [${missing}]. Extra [${extra}].`);
+}
+
+function calls(files: string[], receiver: RegExp, methods: RegExp) {
+  const result = new Set<string>();
+  for (const file of files) inspect(file, (node) => {
+    if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return;
+    const { name, expression } = node.expression;
+    if (!receiver.test(expression.getText()) || !methods.test(name.text)) return;
+    for (const value of values(node.arguments[0])) if (wire.test(value)) result.add(value);
+  });
+  return result;
+}
+
+function declaration(file: string, name: string) {
+  let found: ts.Expression | undefined;
+  inspect(`${app}/main/composition/transport/${file}.ts`, (node) => {
+    if (ts.isVariableDeclaration(node) && node.name.getText() === name) found = node.initializer;
+  });
+  if (!found) throw new Error(`Missing transport declaration ${file}.${name}.`);
+  return checker.getTypeAtLocation(found);
+}
+
+function tuple(type: ts.Type) {
+  if (!checker.isTupleType(type)) throw new Error('Transport mappings must be statically enumerable tuples.');
+  return checker.getTypeArguments(type as ts.TypeReference);
+}
+
+function mappingRows(file: string, name: string) {
+  return tuple(declaration(file, name)).map((row) => {
+    const [channel, id] = tuple(row);
+    if (!channel?.isStringLiteral() || !id?.isStringLiteral()) throw new Error(`Nonliteral mapping in ${name}.`);
+    return [channel.value, id.value] as const;
+  });
+}
+
+function commandIds() {
+  const found = new Set<string>();
+  for (const file of main) inspect(file, (node) => {
+    if (!ts.isObjectLiteralExpression(node)) return;
+    const fields = new Map(node.properties.flatMap((field) => ts.isPropertyAssignment(field)
+      ? [[field.name.getText(), field.initializer] as const] : []));
+    if (!fields.has('risk') || !fields.has('input')) return;
+    for (const id of values(fields.get('id'))) found.add(id);
+  });
+  return found;
+}
+
+function browserChannels() {
+  const channels = new Set<string>();
+  for (const file of browser) inspect(file, (node) => {
+    if (!ts.isCallExpression(node) || node.expression.getText() !== 'call') return;
+    const request = node.arguments[0];
+    if (!request || !ts.isObjectLiteralExpression(request)) return;
+    for (const field of request.properties) if (ts.isPropertyAssignment(field) && field.name.getText() === 'channel') {
+      for (const channel of values(field.initializer)) if (migrated.test(channel)) channels.add(channel);
+    }
+  });
+  return channels;
+}
+
+const chat = mappingRows('chat', 'chatCommandRoutes');
+const pdf = mappingRows('pdf', 'pdfCommandRoutes');
+const finish = tuple(declaration('pdf', 'finishSigningRoute')).flatMap(strings);
+if (finish.length !== 2) throw new Error('Could not resolve the PDF finish projection.');
+const routes = [...chat, ...pdf, finish as [string, string]];
+const streams = [...tuple(declaration('chat', 'electronChatDelivery')).flatMap(strings), 'difm:chat:live-document'];
+const mounted = new Set([...routes.map(([channel]) => channel), ...streams]);
+if (mounted.size !== routes.length + streams.length) throw new Error('Duplicate migrated transport channel.');
+const ids = commandIds();
+for (const [channel, id] of routes) if (!ids.has(id)) throw new Error(`${channel} maps to missing command ${id}.`);
+const invokes = calls(preload, /^ipcRenderer$/u, /^invoke$/u);
+same('Migrated IPC vs sandboxed preload', mounted, [...invokes].filter((channel) => migrated.test(channel)));
+// Browser-native public links depend on the active click. Start/stop/detach are the separate AG-UI SSE delivery.
+const browserNative = new Set([...streams.slice(0, -1), 'difm:chat:open-public-link']);
+same('Migrated browser RPC', browserChannels(), [...mounted].filter((channel) => !browserNative.has(channel)));
+const events = [...calls(preload, /^ipcRenderer$/u, /^on$/u)].filter((channel) => migrated.test(channel));
+same('Migrated preload listener teardown', [...calls(preload, /^ipcRenderer$/u, /^removeListener$/u)].filter((channel) => migrated.test(channel)), events);
+const direct = calls(main, /(?:^|\.)ipcMain$/u, /^handle$/u);
+same('Migrated channels must not register a second IPC handler', [...direct].filter((channel) => migrated.test(channel)), []);
+const appData = new Set<string>();
+for (const file of ['app-data-ipc.ts', 'saved-charts.ts']) inspect(`${app}/main/${file}`, (node) => {
+  if (!ts.isObjectLiteralExpression(node) || !node.properties.some((field) => field.name?.getText() === 'action')) return;
+  for (const field of node.properties) if (ts.isPropertyAssignment(field) && field.name.getText() === 'channel') {
+    for (const channel of values(field.initializer)) if (wire.test(channel)) appData.add(channel);
+  }
+});
+const remaining = new Set([...direct, ...appData]);
+same('Concrete sandboxed preload invokes', [...mounted, ...remaining], invokes);
+same('One-way native channels', calls(main, /(?:^|\.)ipcMain$/u, /^on$/u), calls(preload, /^ipcRenderer$/u, /^send$/u));
+console.log(`Transport contracts: ${routes.length} command aliases, ${streams.length} lifecycle/continuation channels, ${events.length} preload event lifecycles, ${remaining.size} legacy invokes.`);
+
+if (process.argv.includes('--inventory')) {
+  for (const file of main) {
+    const channels = calls([file], /(?:^|\.)ipcMain$/u, /^(?:handle|on)$/u);
+    if (channels.size) console.log(`${file.replace(app + '/', '')}\t${[...channels].sort().join(', ')}`);
+  }
+  console.log('app-data shared handlers\t' + [...appData].sort().join(', '));
+}

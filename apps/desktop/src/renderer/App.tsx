@@ -11,6 +11,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import { useI18n, useT } from '@jini-ai/ui';
 import { dashboardPage } from '../contracts/dashboard.ts';
 import Dashboard from './pages/Dashboard.tsx';
+import type { RendererSlots } from './composition/slots.ts';
 import type { AssistantAction } from '../contracts/assistant-context.ts';
 import { pluginTranslator } from './i18n/plugin-text.ts';
 import type { ListedTaskType, TasksBridge } from '../contracts/tasks.ts';
@@ -43,7 +44,7 @@ import { Plugins } from './pages/Plugins.tsx';
 import { Skills } from './pages/Skills.tsx';
 import { Integrations } from './pages/Integrations.tsx';
 import { SetupWizard, useSetupWizard } from './pages/workspace/SetupWizard.tsx';
-import { Trash } from './pages/Trash.tsx';
+import { Trash, TrashSettings } from './pages/Trash.tsx';
 import { Settings, type SettingsProps } from './pages/Settings.tsx';
 import { Activity } from './pages/Activity.tsx';
 import { Secrets } from './pages/Secrets.tsx';
@@ -74,6 +75,7 @@ import { HOME_PANEL_ID, SCHEDULES_PANEL_ID, type DifmPanel, type PageContent } f
 export interface AppProps {
   readonly model: NavModel<PageContent>;
   readonly bridge: DifmBridge | undefined;
+  readonly slots?: RendererSlots;
 }
 
 function useTaskTypes(bridge: TasksBridge | undefined) {
@@ -132,7 +134,7 @@ function DockBackdrop({ show, close }: { show: boolean; close: () => void }) {
   return show ? <button type="button" className="difm-dock-backdrop" tabIndex={-1} aria-label={t('Close assistant')} onClick={close} /> : null;
 }
 
-export function App({ model: baseModel, bridge }: AppProps) {
+export function App({ model: baseModel, bridge, slots }: AppProps) {
   useWorkspaceModalFocus();
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
   useLegacyOfficeRoute();
@@ -162,10 +164,10 @@ export function App({ model: baseModel, bridge }: AppProps) {
       <div className="difm-workspace">
         <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} calendar={calendar} viewingFile={fileViewer} version={version} />
         <main className="difm-main" data-chat-page={chatPage} data-dock-side={placement.side} id="main-content" tabIndex={-1}>
-          <WorkspacePageColumn {...{ bridge, presentation, chatPage, drawerOpen, dock, placement }} approvalSlot={setApprovalSlot}
+          <WorkspacePageColumn {...{ bridge, presentation, chatPage, drawerOpen, dock, placement }} approvalSlot={setApprovalSlot} slots={slots}
             managed={() => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); }}>
             <PageSectionContext.Provider value={pageSection}><div className="difm-page-content" data-agent-page={activeId} data-agent-publication={workspacePagePublication.revision} data-file-workspace={Boolean(filePage)} key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
-              {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} calendar={calendar} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash }} activity={activity} phoneRuns={phoneRuns} />}
+              {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} calendar={calendar} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash, slots }} activity={activity} phoneRuns={phoneRuns} />}
             </div></PageSectionContext.Provider>
           </WorkspacePageColumn>
           <DockBackdrop show={dock.dockOpen} close={dock.closeChat} />
@@ -186,14 +188,14 @@ function PageNotifications({ bridge }: { bridge: NonNullable<DifmBridge['notific
   return bridge ? <NotificationBell bridge={bridge} /> : null;
 }
 
-function WorkspacePageColumn({ bridge, presentation, chatPage, drawerOpen, dock, placement, approvalSlot, managed, children }: {
+function WorkspacePageColumn({ bridge, presentation, chatPage, drawerOpen, dock, placement, approvalSlot, managed, slots, children }: {
   bridge?: DifmBridge; presentation: ReturnType<typeof useInterfacePreferences>; chatPage: boolean; drawerOpen: boolean;
   dock: ReturnType<typeof useChatDock>; placement: ReturnType<typeof useAssistantCorner>;
-  approvalSlot: Ref<HTMLDivElement>; managed: () => void; children: ReactNode;
+  approvalSlot: Ref<HTMLDivElement>; managed: () => void; slots?: RendererSlots; children: ReactNode;
 }) {
   const { theme, font, locale } = presentation.preferences;
   return <div className="difm-page-frame" inert={drawerOpen}>
-    <PageBar commandBridge={Boolean(bridge?.commands)} approvalSlot={drawerOpen ? undefined : approvalSlot} notifications={<PageNotifications bridge={bridge?.notifications} />}
+    <PageBar end={slots?.pageBarEnd} commandBridge={Boolean(bridge?.commands)} approvalSlot={drawerOpen ? undefined : approvalSlot} notifications={<PageNotifications bridge={bridge?.notifications} />}
       keys={<PageBarKeys bridge={bridge} managed={managed} />}
       settings={<SettingsMenu theme={theme} font={font} locale={locale} onLocaleChange={presentation.onLocaleChange}
         onThemeChange={presentation.onThemeChange} onFontChange={presentation.onFontChange} />}
@@ -388,7 +390,7 @@ function PageBarKeys({ bridge, managed }: { bridge?: DifmBridge; managed: () => 
     ? <ApiKeysLauncher bridge={bridge.apiKeys} openLink={bridge.chat.openPublicLink} managed={managed} /> : null;
 }
 
-const pages = { [dashboardPage]: Dashboard, activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, settings: Settings, secrets: Secrets, playground: Playground } as const;
+const pages = { activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, secrets: Secrets, playground: Playground } as const;
 
 const CalendarPage = lazy(loadCalendarPage);
 const SchedulesPage = lazy(() => import('../features/schedules/renderer/index.ts'));
@@ -427,7 +429,7 @@ function renderWorkPage({ panel, notes, memory, schedules, calendar, tasks, chat
 }
 
 function WorkspacePage({ panel, context, activity, phoneRuns, tasks, pdf, library, sheets, memory, notes, schedules, calendar, chat }: {
-  panel: DifmPanel; calendar?: DifmBridge['calendar']; context: SettingsProps; activity?: ActivityBridge; phoneRuns?: DifmBridge['phoneRuns']; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; memory?: MemoryBridge; notes?: NotesBridge; schedules?: SchedulesBridge; chat?: ChatBridge; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };
+  panel: DifmPanel; calendar?: DifmBridge['calendar']; context: SettingsProps & { trash?: DifmBridge['trash']; slots?: RendererSlots }; activity?: ActivityBridge; phoneRuns?: DifmBridge['phoneRuns']; pdf?: PdfBridge; library?: LibraryBridge; sheets?: SheetsBridge; memory?: MemoryBridge; notes?: NotesBridge; schedules?: SchedulesBridge; chat?: ChatBridge; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };
 }) {
   const t = useT();
   if (panel.id === 'trash') return <Trash bridge={context.trash} />;
@@ -440,6 +442,13 @@ function WorkspacePage({ panel, context, activity, phoneRuns, tasks, pdf, librar
     {tasks.error && <p role="alert">{t(tasks.error)}</p>}
     <TasksPage chat={chat} phoneRuns={phoneRuns} library={library && pdf ? { library, pdf } : undefined} bridge={tasks.bridge} types={tasks.types} inbox={view.inbox} typeId={view.typeId} />
   </AdminPresentation>;
+  return renderAdminPage(panel, context, activity);
+}
+
+function renderAdminPage(panel: DifmPanel, context: SettingsProps & { trash?: DifmBridge['trash']; slots?: RendererSlots }, activity?: ActivityBridge) {
+  if (panel.id === dashboardPage) return <AdminPresentation><Dashboard calendarExtra={context.slots?.dashboardCalendar} /></AdminPresentation>;
+  if (panel.id === 'settings') return <AdminPresentation><Settings {...context}
+    workspaceExtra={<><TrashSettings bridge={context.trash} />{context.slots?.settingsWorkspace}</>} /></AdminPresentation>;
   const Page = Object.hasOwn(pages, panel.id) ? pages[panel.id as keyof typeof pages] : undefined;
   return Page ? <AdminPresentation><Page {...context} activity={activity} /></AdminPresentation> : <PagePlaceholder content={panel.render} description={panel.description} />;
 }

@@ -57,8 +57,8 @@ function PageHistoryButtons({ commandBridge, useTranslate = useT }: { commandBri
   </div>;
 }
 
-export function PageBar({ notifications, keys, assistant, settings, approvalSlot, commandBridge, useTranslate = useT }: {
-  notifications?: ReactNode; keys?: ReactNode; assistant?: ReactNode; settings?: ReactNode;
+export function PageBar({ notifications, keys, assistant, settings, end, approvalSlot, commandBridge, useTranslate = useT }: {
+  notifications?: ReactNode; keys?: ReactNode; assistant?: ReactNode; settings?: ReactNode; end?: ReactNode;
   approvalSlot?: Ref<HTMLDivElement>; commandBridge: boolean; useTranslate?: typeof useT;
 }) {
   const t = useTranslate();
@@ -70,6 +70,7 @@ export function PageBar({ notifications, keys, assistant, settings, approvalSlot
         {keys}
         {settings}
         {notifications}
+        {end}
       </div>
       {approvalSlot && <div id={chatApprovalNoticeId} ref={approvalSlot} />}
     </header>
