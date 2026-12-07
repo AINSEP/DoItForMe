@@ -63,7 +63,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const { references, recording } = slices.meeting.wireRecording({ ...ports, registry, commands, assertSender, library, notes, chats, trash });
   const { ready, startChat } = stageChat({ ports, integrations, workspace, communication, library, credentialRequests, schedules, diagnostics });
   const chatFiles = bindChatFiles({ ...ports, library, conversations, references, registry });
-  wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks, library, trash, calendar, dialogs: { dialog: integrations.dialog, getWindow: ports.window } });
+  wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks, library, trash, calendar, report: diagnostics.record, dialogs: { dialog: integrations.dialog, getWindow: ports.window } });
   const closeBackups = await slices.admin.wireWorkspaceManagement({ ...ports, dialog: integrations.dialog }, assertSender, registry, values, readyRuntime);
   const { tracker, drainTasks } = bindTasksChat({ ...ports, registry, assertSender, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi });
   const pluginsUpdated = () => { pluginsChanged(); views.refreshPageAccess(); publishChange({ channel: viewChannels.changed }); };

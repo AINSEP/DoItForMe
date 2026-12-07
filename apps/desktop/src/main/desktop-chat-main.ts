@@ -76,7 +76,7 @@ type ScopeOf = (input: { runId: string }) => DesktopRunScope | null;
 const readBridgeContext = (scopeOf: ScopeOf) => (input: { runId: string }) => {
   const scope = scopeOf(input);
   const route = scope?.assistantContext?.page || scope?.workspace?.page;
-  return route ? { route, recordId: scope?.workspace?.recordId } : undefined;
+  return route ? { route, recordId: scope?.workspace?.recordId, changedAt: scope?.workspaceChangedAt } : undefined;
 };
 
 export type CommandRunBinding = (ports: {

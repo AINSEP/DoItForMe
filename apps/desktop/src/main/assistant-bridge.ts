@@ -6,7 +6,7 @@ import { commandBodyLimit, type CommandActivity } from './command-activity.ts';
 
 export function bindAssistantBridge({ dispatch }: CommandActivity,
   { readContext, readRun, ...ports }: Pick<Parameters<typeof bindBridge>[0], 'run' | 'describe'> & {
-    readContext: (input: { runId: string }) => { route: string; recordId: string | undefined } | undefined;
+    readContext: (input: { runId: string }) => { route: string; recordId: string | undefined; changedAt?: number } | undefined;
     readRun: (input: { runId: string }) => ReturnType<RunLifecycle['get']> | undefined;
   }): AssistantBridgeAppPort {
   return {
@@ -17,8 +17,9 @@ export function bindAssistantBridge({ dispatch }: CommandActivity,
       const context = readContext({ runId });
       if (!context || run?.startedAt === undefined) return { active: false };
       const path = '/' + context.route.replace(/^\/+/, '');
+      const ts = context.changedAt ?? run.startedAt;
       return { active: true, resourceRef: context.recordId ?? path, resourceName: null,
-        detail: path, ts: run.startedAt, ageMs: Math.max(0, Date.now() - run.startedAt), pageContext: { path } };
+        detail: path, ts, ageMs: Math.max(0, Date.now() - ts), pageContext: { path } };
     },
   };
 }

@@ -3,7 +3,7 @@ import type { AgentNavigationScreen, PageEntityLookup } from '@jini-ai/core/cont
 import { ToolInputError } from '@jini-ai/core';
 import { z } from 'zod';
 import { assistantMove } from '../../features/command-gate/contracts/index.ts';
-import type { DifmPanel } from '@difm/contracts';
+import type { ChatFailureReporter, DifmPanel } from '@difm/contracts';
 import { readWorkspaceContext, sectionsFor } from '../../contracts/workspace-context.ts';
 import { updateRunWorkspace } from '../desktop-agent-turn-policy.ts';
 import { emptyInput, jsonOutput, command } from './actions.ts';
@@ -43,7 +43,7 @@ function screenQueries(id: string, queryKey?: string): AgentNavigationScreen['al
 
 function screenTargets(id: string, target?: Target) {
   if (!target) return [];
-  return id === 'office-docs' ? [target, { ...target, type: 'note' }] : [target];
+  return id === 'office-docs' ? [{ ...target, type: 'note' }, target] : [target];
 }
 
 function screenFor({ id, description, nav, render }: DifmPanel): Screen {
@@ -58,23 +58,36 @@ type Ports = {
   commands: DesktopCommands;
   panels: () => readonly DifmPanel[];
   lookupEntity: (caller: CommandCaller) => PageEntityLookup;
+  report?: ChatFailureReporter;
 };
 
 type OpenInput = z.output<typeof navigationInput>;
 
-async function dispatchPage(commands: DesktopCommands, caller: CommandCaller, path: string, entityId?: string) {
+type Selection = 'confirmed' | 'unconfirmed' | 'unsupported';
+const unobserved = 'Navigation was sent to the app, but the destination was not confirmed. Read page.context before retrying.';
+
+async function dispatchPage({ commands, report }: Pick<Ports, 'commands' | 'report'>, caller: CommandCaller, path: string, entityId?: string): Promise<{ selection: Selection; warning?: string }> {
   caller.signal?.throwIfAborted();
   const scope = caller.chatScope;
   if (!scope?.openPage) {
     commands.navigate({ page: path.slice(1) });
-    return 'unsupported';
+    return { selection: 'unsupported' };
   }
   scope.openPage(path.slice(1));
   updateRunWorkspace(scope, readWorkspaceContext('#' + path));
-  if (!scope.pageControl) return 'unsupported';
-  const { snapshot, result } = await readLivePage({ capabilityId: 'page.context', input: { destination: path, ...(entityId && { entityId }) } }, caller);
-  if (!snapshot) throw new ToolInputError({ message: 'The destination was not observed in the app. Read the current page before retrying.' });
-  return result === true ? 'confirmed' : 'unconfirmed';
+  return scope.pageControl ? observeOpen(caller, path, entityId, report) : { selection: 'unsupported' };
+}
+
+async function observeOpen(caller: CommandCaller, path: string, entityId: string | undefined, report?: ChatFailureReporter): Promise<{ selection: Selection; warning?: string }> {
+  try {
+    const { snapshot, result } = await readLivePage({ capabilityId: 'page.context', input: { destination: path, ...(entityId && { entityId }) } }, caller);
+    if (!snapshot) return { selection: 'unconfirmed', warning: unobserved };
+    if (entityId === undefined || result === true) return { selection: 'confirmed' };
+    return { selection: 'unconfirmed', warning: 'The page opened, but the item selection was not confirmed. Read page.context before retrying.' };
+  } catch (error) {
+    if (!(error instanceof ToolInputError) && !caller.signal?.aborted) report?.({ operation: 'navigation.observe', error });
+    return { selection: 'unconfirmed', warning: unobserved };
+  }
 }
 
 async function resolveDestination(screen: Screen, entity: OpenInput['entity'], tab: string | undefined, lookupEntity: PageEntityLookup) {
@@ -90,10 +103,14 @@ async function resolveDestination(screen: Screen, entity: OpenInput['entity'], t
   return resolvePageNavigation({ screen, input: { entity, query } }, { lookupEntity: async () => resolved });
 }
 
-type DestinationDetails = { label: string; href: string; entity?: OpenInput['entity']; nextAction?: NonNullable<Awaited<ReturnType<typeof resolveDestination>>>['nextAction'] };
+type DestinationDetails = { selection: Selection; warning?: string; label: string; href: string; entity?: OpenInput['entity']; nextAction?: NonNullable<Awaited<ReturnType<typeof resolveDestination>>>['nextAction'] };
 
-function selectedEntity(screen: Screen, entity: OpenInput['entity'], item: string | undefined) {
-  return entity ?? (item === undefined ? undefined : { type: screen.entityTargets[0]?.type ?? '', id: item });
+async function findDestination(screen: Screen, entity: OpenInput['entity'], item: string | undefined, tab: string | undefined, lookup: PageEntityLookup) {
+  const candidates = entity || item === undefined ? [entity] : screen.entityTargets.map(({ type }) => ({ type, id: item }));
+  for (const selected of candidates) {
+    const destination = await resolveDestination(screen, selected, tab, lookup);
+    if (destination) return { selected, destination };
+  }
 }
 
 function selectionId(entity: OpenInput['entity']) {
@@ -104,6 +121,7 @@ function bindNavigation(ports: Ports, caller: CommandCaller, entity?: OpenInput[
   let screens: Map<string, Screen> | undefined;
   const catalog = () => screens ??= new Map(ports.panels().map(screenFor).map((screen) => [screen.id, screen]));
   let details: DestinationDetails | undefined;
+  let validEntityTypes: string[] | undefined;
   const { execute } = createNavigationTools({ ports: {
     listPages: () => [...catalog().values()],
     readContext: () => readNavigationContext(caller),
@@ -111,20 +129,23 @@ function bindNavigation(ports: Ports, caller: CommandCaller, entity?: OpenInput[
       const screen = catalog().get(page)!; // Jini checks membership in this request's page list.
       const tabs = screen.allowedQueryParams.tab ?? [];
       if (tab !== undefined && !tabs.includes(tab)) return { ok: false, code: 'invalid_tab', validIds: tabs };
-      const selected = selectedEntity(screen, entity, item);
-      const destination = await resolveDestination(screen, selected, tab, ports.lookupEntity(caller));
-      if (!destination) return { ok: false, code: 'unknown_item', validIds: [] };
-      const { path, nextAction } = destination;
-      const selection = await dispatchPage(ports.commands, caller, path, selectionId(selected));
-      details = { label: screen.label, href: '#' + path, entity: selected, nextAction };
-      return { ok: true, selection };
+      const found = await findDestination(screen, entity, item, tab, ports.lookupEntity(caller));
+      if (!found) {
+        validEntityTypes = screen.entityTargets.map(({ type }) => type);
+        return { ok: false, code: 'unknown_item', validIds: [] };
+      }
+      const { selected, destination: { path, nextAction } } = found;
+      const observed = await dispatchPage(ports, caller, path, selectionId(selected));
+      details = { label: screen.label, href: '#' + path, entity: selected, nextAction, ...observed };
+      return { ok: true, selection: observed.selection };
     },
   } });
   return { catalog, execute: (capabilityId: string) => execute({ capabilityId, input: {} }, { signal: caller.signal }),
     open: async ({ page, item, tab }: NavigationTarget) => {
       const result = await execute({ capabilityId: openCapability.id,
-        input: { page, ...(item !== undefined && { item }), ...(tab !== undefined && { tab }) } }, { signal: caller.signal });
-      return details ? { ...result, ...details } : result;
+        input: { page, ...(item !== undefined && { item }), ...(tab !== undefined && { tab }) } });
+      // Check cancellation before dispatch in dispatchPage, not after the route has changed.
+      return details ? { ...result, ...details } : validEntityTypes ? { ...result, validEntityTypes } : result;
     },
   };
 }

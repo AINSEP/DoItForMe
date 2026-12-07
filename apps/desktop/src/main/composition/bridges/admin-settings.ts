@@ -1,4 +1,4 @@
-import type { SettingsContribution } from '@difm/contracts';
+import type { ChatFailureReporter, SettingsContribution } from '@difm/contracts';
 import { bindPageEntities } from '../../commands/page-entities.ts';
 import { registerCalendar } from '../../../features/calendar/main/index.ts';
 import { type TrashService } from '../../trash/service.ts';
@@ -12,14 +12,14 @@ import { type DesktopLibrary } from './library-resources.ts';
 import type { wireViews } from '../slices/views-design.ts';
 import { wireFilesPage } from './files-office.ts';
 
-export function wireAppData({ commands, tasks, views, library, trash, dialogs, calendar, ...ports }: Omit<Parameters<typeof registerAppDataIpc>[0], 'views' | 'sidebarGroups'> & {
+export function wireAppData({ commands, tasks, views, library, trash, dialogs, calendar, report, ...ports }: Omit<Parameters<typeof registerAppDataIpc>[0], 'views' | 'sidebarGroups'> & {
   commands: DesktopCommands; tasks: TaskService; views: ReturnType<typeof wireViews>; library: DesktopLibrary; trash: TrashService;
-  dialogs: LibraryDialogs; calendar: ReturnType<typeof registerCalendar>;
+  dialogs: LibraryDialogs; report?: ChatFailureReporter; calendar: ReturnType<typeof registerCalendar>;
 }) {
   const fileActions = bindLibraryFileActions({ ...library, tasks, ...dialogs });
   wireFilesPage({ ...ports, library, trash, commands, views, fileActions });
   const panels = () => workspacePanels(DIFM_PANELS, tasks.types.list(), { saved: views.store.list(), plugins: views.catalog.panels() });
-  registerNavigation({ commands, panels, lookupEntity: bindPageEntities({ registry: commands.registry, calendar, views }) });
+  registerNavigation({ commands, panels, report, lookupEntity: bindPageEntities({ registry: commands.registry, calendar, views }) });
   const sidebar: SettingsContribution<Parameters<typeof registerAppDataIpc>[0]['sidebarGroups']> = {
     id: 'sidebar', section: () => createNavModel({ panels: panels(), defaultPanelId: HOME_PANEL_ID }).groups,
   };

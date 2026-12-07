@@ -16,7 +16,9 @@ function destinationMounted(destination: string) {
 }
 
 function observedSelection(snapshot: PageContextSnapshot, id: unknown) {
-  return typeof id === 'string' && [snapshot.selection?.id, snapshot.assistant?.object?.id, snapshot.workspace?.viewer?.active?.key].includes(id);
+  const { selection, assistant, workspace } = snapshot;
+  const deckId = selection?.kind === 'slide' ? selection.parentId : undefined;
+  return typeof id === 'string' && [selection?.id, deckId, assistant?.object?.id, workspace?.viewer?.active?.key].includes(id);
 }
 
 async function observeDestination(destination: string, entityId: unknown, expiresAt: number, signal: AbortSignal) {
