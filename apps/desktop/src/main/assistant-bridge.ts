@@ -4,7 +4,7 @@ import { Readable } from 'node:stream';
 import { createRouteTable } from '@jini-ai/core/contracts/server';
 import type { AssistantBridgeAppPort } from '@jini-ai/daemon/host';
 
-import { commandBodyLimit, type CommandActivity } from './command-activity.ts';
+import { commandBodyLimit, noteApprovalInterruption, type CommandActivity } from './command-activity.ts';
 
 type PreparedBridge = Awaited<ReturnType<AssistantBridgeAppPort['prepare']>>;
 type Dispatch = (input: { incoming: IncomingMessage; origin: string; signal: AbortSignal }) => Promise<Response>;
@@ -90,6 +90,7 @@ export function bindAssistantBridge({ dispatch: observe }: CommandActivity,
         routeHost: {
           context: { originPolicy: { isSameOrigin: ({ req }) => !req.headers?.origin && !req.headers?.['sec-fetch-site'] } },
           reportInternalError: ({ report, logSource, message }) => {
+            if (logSource === 'delegated-tool-execute') noteApprovalInterruption(report.error);
             reporter.record({ error: report.error, step: logSource, operation: 'assistant-host.bridge' });
             return { code: 'INTERNAL_ERROR', message };
           },

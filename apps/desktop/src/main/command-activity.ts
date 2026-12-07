@@ -101,10 +101,21 @@ function safeResponse(response: Response, body: Record<string, unknown>) {
 
 type LoginAttempt = { site: string; username: string; needsApproval: boolean };
 
+type ApprovalInterruption = 'cancelled' | 'timed-out';
+
 type CurrentCommand = {
+  approvalInterruption?: ApprovalInterruption;
   id?: string; login?: (target: LoginAttempt) => void; updateRisk?: (risk: ActivityRow['risk']) => void; tool: string; read?: boolean; approval?: ActivityRow['approval']; outcome?: ActivityRow['outcome'];
 };
 const active = new AsyncLocalStorage<CurrentCommand>();
+
+/** Jini may stop the call before the approval promise reports its final decision. */
+export function noteApprovalInterruption(status: unknown) {
+  const current = active.getStore();
+  if (current?.approval === 'pending' && (status === 'cancelled' || status === 'timed-out')) {
+    current.approvalInterruption = status;
+  }
+}
 export function auditLoginTarget(target: LoginAttempt) {
   active.getStore()?.login?.(target);
 }
@@ -152,7 +163,9 @@ function observeResult(data: { content: string; isError?: boolean; outcome?: 'un
     ['Tool execution timed out.', 'timed-out'], ['Tool execution cancelled.', 'cancelled'],
     ['Tool execution denied by policy.', 'denied'], ['Tool execution denied during confirmation.', 'denied'],
   ]);
-  current.outcome ??= terminal.get(data.content) ?? 'failed';
+  const outcome = terminal.get(data.content);
+  noteApprovalInterruption(outcome);
+  current.outcome ??= outcome ?? 'failed';
 }
 
 async function readResponse(response: Response) {
@@ -177,12 +190,21 @@ function bindAttemptObservers({ current, activity, tool }: { current: CurrentCom
   };
 }
 
+function stoppedApprovalDecision({ approval, approvalInterruption }: CurrentCommand) {
+  if (approval === 'pending') {
+    if (approvalInterruption === 'timed-out') return 'expired';
+    if (approvalInterruption === 'cancelled') return 'abandoned';
+  }
+  return approval;
+}
+
 // A stopped approval can reach the boundary as Jini's generic cancellation fault.
-function approvalStoppedResponse(response: Response, body: Record<string, unknown>, approval: ActivityRow['approval'] | undefined) {
+function approvalStoppedResponse(response: Response, body: Record<string, unknown>, current: CurrentCommand) {
   if (response.status !== 500 || object(body.error).code !== 'INTERNAL_ERROR') return;
-  if (approval !== 'declined' && approval !== 'expired' && approval !== 'abandoned') return;
-  const message = approval === 'declined' ? 'Approval was declined.' : approval === 'expired' ? 'Approval expired.' : 'Approval was cancelled.';
-  return { outcome: approval === 'declined' ? 'denied' as const : 'cancelled' as const,
+  const decision = stoppedApprovalDecision(current);
+  if (decision !== 'declined' && decision !== 'expired' && decision !== 'abandoned') return;
+  const message = decision === 'declined' ? 'Approval was declined.' : decision === 'expired' ? 'Approval expired.' : 'Approval was cancelled.';
+  return { decision, outcome: decision === 'declined' ? 'denied' as const : 'cancelled' as const,
     response: Response.json({ error: { code: 'CONFLICT', message: message + ' The action was not started.' } }, { status: 409 }) };
 }
 
@@ -219,8 +241,12 @@ export function bindCommandActivity({ activity, registry, agentForRun }: { activ
       if (object(body.error).message === 'this operation was denied during confirmation') {
         reportApproval({ activity, current, approval: 'declined' });
       }
-      const stopped = approvalStoppedResponse(response, body, current.approval);
-      if (stopped) { outcome = stopped.outcome; return stopped.response; }
+      const stopped = approvalStoppedResponse(response, body, current);
+      if (stopped) {
+        if (current.approval !== stopped.decision) reportApproval({ activity, current, approval: stopped.decision });
+        outcome = stopped.outcome;
+        return stopped.response;
+      }
       return safeResponse(response, body);
     } finally {
       if (id) safeObservation(() => activity.finish(id, outcome, performance.now() - started));

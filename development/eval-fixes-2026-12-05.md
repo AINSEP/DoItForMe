@@ -13,3 +13,9 @@
 - A browser-free check passed for all three malformed commands through the app redactor. `node --check` passed for the changed eval modules. The scenario loader parsed all 281 definitions without running them, and `git diff --check` passed.
 - `npm run gates` passed. Parity classified 587 routes and IPC actions with zero errors. The i18n check, lint, TypeScript, desktop build and playbook fixture check (538 names) passed. The first gate run caught lint complexity, including a pre-existing issue in the eval engine argument guard. The app commit extracts helpers without changing that guard. Vite chunk-size and sandbox font warnings were nonfatal.
 - Browser hand-check and browser downloads were skipped as requested. No evals, journeys or test suites were run. No push or PR.
+
+## Follow-up on current main
+
+A delegated tool can stop before its pending approval promise records a final decision. The bridge now uses Jini's cancellation or timeout signal to distinguish that race from a genuine internal error while an approval is pending. The caller receives a 409 with an approval message, and the audit records abandonment or expiry. Unrelated failures and calls already approved keep their existing outcomes.
+
+An isolated source-logic probe covered pending cancellation, pending timeout, decline, unrelated faults and interruption after approval. The gate pass above is from the original fix. Fresh gates and the browser-mode hand-check for this follow-up were blocked when the Cloud workspace failed to restart. No evals, journeys or test suites were run.
