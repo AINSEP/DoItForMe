@@ -13,6 +13,37 @@ function protectWindow({ webContents }: Window) {
   webContents.session.setPermissionCheckHandler(() => false);
 }
 
+// Chromium rejects navigations above 2 MiB. Inject only the app-generated HTML in that case,
+// into the same isolated render window without relaxing its request policy.
+async function loadSlide(window: Window, url: string) {
+  const prefix = /^data:text\/html[^,]*;base64,/u.exec(url)?.[0];
+  if (!prefix || url.length < 2_000_000) return window.loadURL(url);
+  const shell = Buffer.from(`<!doctype html><title>Slide ${window.id}</title>`).toString('base64');
+  await window.loadURL('data:text/html;base64,' + shell);
+  const debug = window.webContents.debugger;
+  debug.attach('1.3');
+  try {
+    const { frameTree } = await debug.sendCommand('Page.getFrameTree') as { frameTree: { frame: { id: string } } };
+    await debug.sendCommand('Page.setDocumentContent', { frameId: frameTree.frame.id, html: Buffer.from(url.slice(prefix.length), 'base64').toString('utf8') });
+  } finally {
+    if (debug.isAttached()) debug.detach();
+  }
+}
+
+function waitForSlidePaint(webContents: Window['webContents']) {
+  return new Promise<void>((resolve, reject) => {
+    const cleanup = () => {
+      webContents.removeListener('paint', painted);
+      webContents.removeListener('destroyed', destroyed);
+    };
+    const painted = () => { cleanup(); resolve(); };
+    const destroyed = () => { cleanup(); reject(new Error('The slide render window closed before painting.')); };
+    webContents.once('paint', painted);
+    webContents.once('destroyed', destroyed);
+    webContents.invalidate();
+  });
+}
+
 function factory({ BrowserWindow, scale }: { BrowserWindow: typeof Window; scale: number }): ElectronBrowserWindowFactory {
   return (_, { width = slideSize.width, height = slideSize.height } = {}) => {
     // CSS sees a 960 × 540 slide. The actual offscreen surface supplies the export resolution.
@@ -24,7 +55,7 @@ function factory({ BrowserWindow, scale }: { BrowserWindow: typeof Window; scale
     protectWindow(window);
     const { webContents } = window;
     const loadURL = async ({ url }: { url: string }) => {
-      await window.loadURL(url);
+      await loadSlide(window, url);
       window.setContentSize(width, height);
       webContents.setZoomFactor(scale);
       await webContents.executeJavaScript(slideReady);
@@ -49,10 +80,7 @@ function factory({ BrowserWindow, scale }: { BrowserWindow: typeof Window; scale
         printToPDF: (options) => webContents.printToPDF({ ...options, pageRanges: '1' }),
         capturePage: async (_, options) => {
           // Document load and font readiness can precede the first offscreen compositor frame.
-          await new Promise<void>((resolve) => {
-            webContents.once('paint', () => resolve());
-            webContents.invalidate();
-          });
+          await waitForSlidePaint(webContents);
           return webContents.capturePage(options?.rect);
         },
       },

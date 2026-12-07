@@ -1,4 +1,4 @@
-import { expectedMissing } from '../failures.ts';
+import { filesystemProbeFailed } from '../failures.ts';
 import { constants, statSync, accessSync } from 'node:fs';
 import path from 'node:path';
 import type { SkillCapability, SkillCatalogEntry } from '@difm/contracts';
@@ -21,7 +21,7 @@ function isExecutable(candidate: string, access: number) {
     accessSync(candidate, access);
     return true;
   } catch (error) {
-    if (!expectedMissing(error)) throw error;
+    if (!filesystemProbeFailed(error)) throw error;
     return false;
   }
 }

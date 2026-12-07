@@ -1,4 +1,4 @@
-import { expectedMissing } from '../failures.ts';
+import { filesystemProbeFailed } from '../failures.ts';
 import { lstatSync, realpathSync, statSync, type Stats } from 'node:fs';
 import path from 'node:path';
 
@@ -90,7 +90,7 @@ export function bindSkillFilePolicy(userData: string) {
       if (!publicPath(file, roots)) return false;
       if (!link) return true;
       try { return publicPath(realpathSync.native(file), roots); }
-      catch (error) { if (expectedMissing(error)) return false; throw error; }
+      catch (error) { if (filesystemProbeFailed(error)) return false; throw error; }
     },
   };
 }

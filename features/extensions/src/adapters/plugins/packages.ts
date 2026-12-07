@@ -1,6 +1,7 @@
 import type { ExtensionReporter } from '../failures.ts';
 import type { TrashService } from '../ports.ts';
 import type { TrashActor } from '../../core/ports.ts';
+import { retiredAgentPluginId } from './retired.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { checkSkill } from '../skills/compatibility.ts';
 import type { SkillCapability } from '@difm/contracts';
@@ -166,6 +167,7 @@ function bindPackageTrash({ db, trash, changed, agent, regular, exclusive }: Pic
   const disable = db.prepare('UPDATE plugin_installs SET enabled = 0 WHERE id = ?');
   trash.registerTable('plugin', db, 'plugin_installs', {
     title: "json_extract(payload, '$.name')", kind: "'Plugin package'", slug: 'id', changed,
+    restore: (id) => { if (id === retiredAgentPluginId) throw new Error('This plugin was retired and cannot be restored. You can permanently remove it from Trash.'); },
     remove: (id) => { disable.run(id); }, beforePurge: (id) => { queue.run(id); },
   });
   const pending = db.prepare('SELECT id, family FROM trash_plugin_cleanup');

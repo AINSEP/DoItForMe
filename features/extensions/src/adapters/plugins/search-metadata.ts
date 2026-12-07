@@ -1,4 +1,4 @@
-import { expectedMissing } from '../failures.ts';
+import { filesystemProbeFailed } from '../failures.ts';
 import { lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
@@ -16,18 +16,18 @@ export function readText(root: string, file: string) {
     if (relative.startsWith('..' + path.sep) || relative === '..' || path.isAbsolute(relative)) return '';
     const stat = lstatSync(target);
     return stat.isFile() && stat.size <= 256 * 1024 ? readFileSync(target, 'utf8') : '';
-  } catch (error) { if (expectedMissing(error)) return ''; throw error; }
+  } catch (error) { if (filesystemProbeFailed(error)) return ''; throw error; }
 }
 
 export function manifest(root: string): Record<string, unknown> {
   const raw = readText(root, 'plugin.json');
-  try { return object.parse(JSON.parse(raw)); }
+  try { return object.safeParse(JSON.parse(raw)).data ?? {}; }
   catch (error) { if (error instanceof SyntaxError) return {}; throw error; }
 }
 
 export function directories(root: string) {
   try { return readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name).sort(); }
-  catch (error) { if (expectedMissing(error)) return []; throw error; }
+  catch (error) { if (filesystemProbeFailed(error)) return []; throw error; }
 }
 
 function declarations(value: Record<string, unknown>) {

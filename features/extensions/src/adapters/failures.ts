@@ -10,3 +10,8 @@ export function expectedMissing(error: unknown) {
 export function isAbortFailure(error: unknown) {
   return error instanceof Error && error.name === 'AbortError';
 }
+
+/** An individual filesystem probe failed. Other candidates may still be usable. */
+export function filesystemProbeFailed(error: unknown) {
+  return error instanceof Error && typeof (error as NodeJS.ErrnoException).errno === 'number';
+}
