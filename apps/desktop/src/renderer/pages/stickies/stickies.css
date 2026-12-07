@@ -13,7 +13,7 @@
 }
 :is(.difm-sticky-card, .difm-sticky-window)[data-color='yellow'] { --difm-sticky-color: var(--jini-warning); }
 :is(.difm-sticky-card, .difm-sticky-window)[data-color='green'] { --difm-sticky-color: var(--jini-success); }
-:is(.difm-sticky-card, .difm-sticky-window)[data-color='blue'] { --difm-sticky-color: var(--jini-link); }
+:is(.difm-sticky-card, .difm-sticky-window)[data-color='blue'] { --difm-sticky-color: var(--jini-chart-default-2); }
 :is(.difm-sticky-card, .difm-sticky-window)[data-color='pink'] { --difm-sticky-color: var(--jini-danger); }
 :is(.difm-sticky-card, .difm-sticky-window)[data-color='gray'] { --difm-sticky-color: var(--jini-muted); }
 .difm-sticky-card.difm-card, .difm-sticky-window {
