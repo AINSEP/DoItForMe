@@ -7,6 +7,7 @@ export const installUrl = 'https://github.com/AINSEP/ainsep-in-browsers/blob/mai
 export const minimumBridge = 14;
 import type { Launch } from './run-config.mjs';
 
+// The upstream installer owns this file and the referenced executable. Never search PATH or run a shell.
 function discoveryPath(platform: NodeJS.Platform, home: string, localAppData?: string) {
   if (platform === 'win32') return path.win32.join(localAppData || path.win32.join(home, 'AppData', 'Local'), 'ainsep', 'companion.json');
   return path.posix.join(home, '.local', 'share', 'ainsep', 'companion.json');

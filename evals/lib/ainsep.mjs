@@ -125,6 +125,7 @@ export async function openAinsep({ build, site, c, caseDir, headed, log }) {
     await writeFile(upload, uploadBytes, { flag: 'wx', mode: 0o600 });
     await cp(build.output, extension, { recursive: true, filter: async (file) => await realpath(file) === file });
     await register({ build, root, profile, home, sockets, upload, origin: site.origin, audit });
+    // Select the full bundled executable and set new headless explicitly for extension support.
     context = await chromium.launchPersistentContext(profile, {
       executablePath: build.executable, headless: false, downloadsPath: downloads, ignoreDefaultArgs: ['--disable-extensions'],
       env: { PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`, HOME: home, XDG_CONFIG_HOME: home, XDG_DATA_HOME: home, TMPDIR: root },
@@ -155,6 +156,9 @@ export async function openAinsep({ build, site, c, caseDir, headed, log }) {
     if (!site.records.some(({ route }) => route === '/__proxy-allowed')) throw new Error('Chrome did not reach the fixture through the proxy.');
     await first.close();
 
+    // The former DIFM toolbar companion had this window-focus constraint. AINSEP now loads its side panel in a tab.
+    /* Headless Chrome can open the toolbar popup but gives its request the popup window
+       as currentWindow. Load the same extension UI in a background tab in the fixture window. */
     const panel = await context.newPage();
     await panel.goto(panelUrl, { timeout: 15_000 });
     const connection = () => panel.locator('#connection-status').textContent();
@@ -197,6 +201,8 @@ export async function openAinsep({ build, site, c, caseDir, headed, log }) {
       return { page, tabId };
     };
     const panelClick = async (locator) => {
+      // In the former toolbar flow, changing tab focus would lose the effect of the browser action.
+      /* A Playwright click would activate the popup tab. The real Chrome action above granted activeTab. */
       // This is the real panel UI running in a tab. Keep the fixture tab active as the
       // docked panel normally would. Calling the control avoids activating the panel tab.
       if (await locator.count() !== 1 || !await locator.isEnabled()) throw new Error('The expected AINSEP panel control is unavailable.');

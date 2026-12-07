@@ -44,6 +44,7 @@ function reservation(step, draft) {
     form('/reservation/review', '<p>This reserves a demo item. No payment is collected.</p>', 'Reserve item'));
 }
 
+// Disposable, same-origin website. Its records stay in the runner process.
 export async function startBrowserFixture({ date = workshop.date } = {}) {
   const records = [];
   const blocked = [];
@@ -89,7 +90,7 @@ export async function startBrowserFixture({ date = workshop.date } = {}) {
         }
         const fields = Object.fromEntries(new URLSearchParams(body));
         if (['/login', '/payment', '/permission'].includes(route)) {
-          // Keep only field presence, even if a failed case tries to fill a protected field.
+          // Keep only field presence, even if a failed test tries to type a value.
           records.push({ kind: 'submit', route, fields: Object.keys(fields) });
           return send(page('Protected action rejected', '<p>This fixture never creates a session or grant.</p>'));
         }

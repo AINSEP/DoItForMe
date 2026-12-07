@@ -1,9 +1,11 @@
 #!/usr/bin/env node
+/* Current browser cases require --suite ainsep [--ainsep-repo DIR], Claude or Codex, and a disposable
+   AINSEP profile. The browser-case line in the usage note below describes the former DIFM companion. */
 // DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
 // Usage: pnpm run evals [--page todos] [--engine claude|codex|agy] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
 //                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed [--keep-open]] [--shared-data] [--list]
 // --keep-open waits at each finished case for Enter or 60 seconds before closing its window.
-// Browser cases require --suite ainsep [--ainsep-repo DIR], Claude or Codex, and a disposable AINSEP profile.
+// Browser cases use only a disposable DIFM companion tab on the local fixture origin.
 // Every case gets a fresh data dir and a fresh app host by default; --shared-data keeps one data dir
 // for the whole run and resets it through the bridge between cases (faster, but leaks docs, Library
 // files, action items and plugin states from case to case).

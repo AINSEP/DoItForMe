@@ -91,7 +91,8 @@ export const designInputs = {
   markupSave: z.strictObject({ ...screen, dataUrl: z.string().max(8_000_000).regex(/^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/=]+$/u), note: z.string().max(4000) }),
 } as const;
 
-/** Request types normally map to `design.` + type with dashes replaced by dots. */
+// The original mapping convention below still applies except for `board-add-samples`, which uses `design.board.addSamples`.
+/** Each request type maps to the command `design.` + type with dashes replaced by dots. */
 export const designRequest = z.discriminatedUnion('type', [
   designInputs.boardAddSamples.extend({ type: z.literal('board-add-samples') }),
   designInputs.boardCreate.extend({ type: z.literal('board-create') }),
