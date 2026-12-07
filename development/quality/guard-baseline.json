@@ -544,15 +544,6 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/contracts/audio.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/contracts/plugins.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/contracts/page-transfer.ts",
       "key": "directed-edge",
       "related": [
@@ -580,33 +571,6 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/contracts/plugin-contributions.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/contracts/audio.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/contracts/plugin-contributions.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/contracts/plugin-ui.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/contracts/plugin-control.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/contracts/plugins.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/contracts/plugin-pages.ts",
       "key": "directed-edge",
       "related": [
@@ -625,42 +589,6 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/contracts/plugins.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/contracts/plugin-contributions.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/contracts/plugins.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/contracts/plugin-control.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/contracts/plugins.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/contracts/skill-import.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/contracts/skill-import.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/contracts/plugins.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/contracts/tasks.ts",
       "key": "directed-edge",
       "related": [
@@ -674,15 +602,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/features/page-check/contracts/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/contracts/tracker.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/contracts/plugins.ts"
       ],
       "value": 1
     },
@@ -778,24 +697,6 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/action-modes/router.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/action-modes/wiring.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/action-modes/router.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/main/action-modes/wiring.ts",
       "key": "directed-edge",
       "related": [
@@ -832,37 +733,10 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/browser-tab/selection.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/action-modes/wiring.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/browser-tab/selection.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/main/browser-tab/wiring.ts",
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/action-modes/wiring.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/browser-tab/wiring.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/browser-tab/selection.ts"
       ],
       "value": 1
     },
@@ -1168,34 +1042,7 @@
       "file": "apps/desktop/src/main/desktop-chat-main.ts",
       "key": "directed-edge",
       "related": [
-        "apps/desktop/src/main/plugins/auto-plugin-tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/plugins/learned-skill-tool.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
         "apps/desktop/src/main/plugins/post-write.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/plugins/tools.ts"
       ],
       "value": 1
     },
@@ -1264,100 +1111,10 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/agent-packages.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/plugins/credential-declarations.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/auto-plugin-tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/desktop-agent-turn-policy.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/bundled-catalog.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/plugins/agent-packages.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/credential-declarations.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/plugins/packages.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/learned-skill-tool.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/package-install.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/plugins/agent-packages.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/packages.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/plugins/agent-packages.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/packages.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/plugins/bundled-catalog.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/packages.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/plugins/package-install.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/main/plugins/post-write.ts",
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/desktop-agent-turn-policy.ts"
       ],
       "value": 1
     },
@@ -3385,13 +3142,6 @@
     },
     {
       "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/AgentPlugins.tsx",
-      "key": "[\"AgentPlugins\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/pages/AgentSettings.tsx",
       "key": "[\"AgentSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
@@ -3511,55 +3261,6 @@
     },
     {
       "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/ExternalMcpPanel.tsx",
-      "key": "[\"AddMcpSource\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/ExternalMcpPanel.tsx",
-      "key": "[\"ExternalMcpPanel\",\"useMcpSources\",\"e02fa9f5dcf2058a18f8\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/ExternalMcpPanel.tsx",
-      "key": "[\"ExternalMcpPanel\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/ExternalMcpPanel.tsx",
-      "key": "[\"McpCredentialForm\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/ExternalMcpPanel.tsx",
-      "key": "[\"McpSource\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/ExternalMcpPanel.tsx",
-      "key": "[\"NoMcpSources\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/ExternalMcpPanel.tsx",
-      "key": "[\"RemoveMcpSource\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/pages/InlinePageTabs.tsx",
       "key": "[\"InlinePageTabs\",\"usePageTab\",\"e63147d597c852e79f6f\"]",
       "related": [],
@@ -3569,188 +3270,6 @@
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/pages/InlinePageTabs.tsx",
       "key": "[\"InlinePageTabs\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Integrations.tsx",
-      "key": "[\"IntegrationPanel\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Integrations.tsx",
-      "key": "[\"Integrations\",\"usePageTab\",\"6b6301e59fd3bfae476e\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Integrations.tsx",
-      "key": "[\"Integrations\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageInspector.tsx",
-      "key": "[\"PackageInspector\",\"useInspectorFocus\",\"9422615afd3bacf8bed6\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageInspector.tsx",
-      "key": "[\"PackageInspector\",\"usePluginLayers\",\"308b3218788f12edfe7f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageInspector.tsx",
-      "key": "[\"PackageInspector\",\"usePluginText\",\"deee5a6df233f2f936f5\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageInspector.tsx",
-      "key": "[\"PackageInspector\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageInstall.tsx",
-      "key": "[\"InstallResult\",\"usePluginText\",\"758682b27a90e50fbb43\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageInstall.tsx",
-      "key": "[\"InstallResult\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageInstall.tsx",
-      "key": "[\"PackageInstall\",\"usePackageInstall\",\"26ed67b84dc3da623b36\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageInstall.tsx",
-      "key": "[\"PackageInstall\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageInstall.tsx",
-      "key": "[\"PackageInstall\",\"useZipDrop\",\"6af15c8eee57657d1770\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageLayout.tsx",
-      "key": "[\"PackagePanel\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageList.tsx",
-      "key": "[\"NoPackages\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageList.tsx",
-      "key": "[\"PackageActions\",\"usePluginText\",\"deee5a6df233f2f936f5\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageList.tsx",
-      "key": "[\"PackageActions\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageList.tsx",
-      "key": "[\"PackageList\",\"useInstalledPackages\",\"725a3608388444e2c490\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageList.tsx",
-      "key": "[\"PackageList\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageList.tsx",
-      "key": "[\"PackageRow\",\"usePluginText\",\"deee5a6df233f2f936f5\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageList.tsx",
-      "key": "[\"PackageRow\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageList.tsx",
-      "key": "[\"PackageSetup\",\"usePluginText\",\"deee5a6df233f2f936f5\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageList.tsx",
-      "key": "[\"PackageSetup\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageList.tsx",
-      "key": "[\"PackageStatus\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageList.tsx",
-      "key": "[\"PluginMcpServers\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageList.tsx",
-      "key": "[\"PluginServer\",\"usePluginText\",\"deee5a6df233f2f936f5\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PackageList.tsx",
-      "key": "[\"PluginServer\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
       "value": 1
     },
@@ -3779,104 +3298,6 @@
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/pages/Playground.tsx",
       "key": "[\"Playground\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PluginCatalog.tsx",
-      "key": "[\"CatalogRow\",\"usePluginText\",\"1ab819a11009f748df21\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PluginCatalog.tsx",
-      "key": "[\"CatalogRow\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PluginCatalog.tsx",
-      "key": "[\"PluginCatalog\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PluginLayerViews.tsx",
-      "key": "[\"ConfirmDataAction\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PluginLayerViews.tsx",
-      "key": "[\"DataRecords\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PluginLayerViews.tsx",
-      "key": "[\"LayerStatus\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PluginLayerViews.tsx",
-      "key": "[\"OverlayActions\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PluginLayerViews.tsx",
-      "key": "[\"OverlayEditor\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PluginLayerViews.tsx",
-      "key": "[\"OverlaySources\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PluginLayerViews.tsx",
-      "key": "[\"PluginData\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PluginLayerViews.tsx",
-      "key": "[\"PluginImprovements\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PluginLayerViews.tsx",
-      "key": "[\"PluginNotes\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Plugins.tsx",
-      "key": "[\"Plugins\",\"usePageTab\",\"ac5ba2df759bad7514cb\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Plugins.tsx",
-      "key": "[\"Plugins\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
       "value": 1
     },
@@ -3919,69 +3340,6 @@
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/pages/Settings.tsx",
       "key": "[\"SidebarOrderSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/SkillImport.tsx",
-      "key": "[\"CatalogFeedback\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/SkillImport.tsx",
-      "key": "[\"SkillGrant\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/SkillImport.tsx",
-      "key": "[\"SkillImportRow\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/SkillImport.tsx",
-      "key": "[\"SkillImport\",\"useSkillImport\",\"eee82c90771a251996cb\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/SkillImport.tsx",
-      "key": "[\"SkillImport\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Skills.tsx",
-      "key": "[\"InstalledSkills\",\"useInstalledPackages\",\"725a3608388444e2c490\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Skills.tsx",
-      "key": "[\"InstalledSkills\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Skills.tsx",
-      "key": "[\"SkillRow\",\"usePluginText\",\"deee5a6df233f2f936f5\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Skills.tsx",
-      "key": "[\"Skills\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
       "value": 1
     },
@@ -4073,202 +3431,6 @@
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/pages/action-items/ActionItemsPage.tsx",
       "key": "[\"ActionItemsPage\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/action-modes/ActionModeSettings.tsx",
-      "key": "[\"ActionModeSettings\",\"useActionData\",\"a021329514873dee65ff\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/action-modes/ActionModeSettings.tsx",
-      "key": "[\"ActionModeSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/action-modes/ActionModeSettings.tsx",
-      "key": "[\"ModeCard\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/action-modes/ActionModeSettings.tsx",
-      "key": "[\"Permissions\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/action-modes/ActionModeSettings.tsx",
-      "key": "[\"RoutePreview\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/action-modes/ActionModeViews.tsx",
-      "key": "[\"ActionModeAudit\",\"useActionData\",\"cfaab0b64aa22e9a0e6f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/action-modes/ActionModeViews.tsx",
-      "key": "[\"ActionModeAudit\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/action-modes/ActionModeViews.tsx",
-      "key": "[\"ActionModeBanners\",\"useActionData\",\"a021329514873dee65ff\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/action-modes/ActionModeViews.tsx",
-      "key": "[\"ActionModeBanners\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/action-modes/ActionModeViews.tsx",
-      "key": "[\"ActionRunModes\",\"useActionData\",\"cfaab0b64aa22e9a0e6f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/action-modes/ActionModeViews.tsx",
-      "key": "[\"ActionRunModes\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/action-modes/AinsepSettings.tsx",
-      "key": "[\"AinsepSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/action-modes/RuntimeControls.tsx",
-      "key": "[\"RuntimeControls\",\"useActionData\",\"fadc5ab1a29a477a64e8\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/action-modes/RuntimeControls.tsx",
-      "key": "[\"RuntimeControls\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/action-modes/RuntimeControls.tsx",
-      "key": "[\"RuntimeUsage\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/ComputerUseSettings.tsx",
-      "key": "[\"AppGrants\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/ComputerUseSettings.tsx",
-      "key": "[\"ComputerUseAuditList\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/ComputerUseSettings.tsx",
-      "key": "[\"ComputerUseControls\",\"useComputerSettings\",\"8947c31f542396dc42b8\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/ComputerUseSettings.tsx",
-      "key": "[\"ComputerUseControls\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/ComputerUseSettings.tsx",
-      "key": "[\"ComputerUseSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/ComputerUseSettings.tsx",
-      "key": "[\"SessionSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/ComputerUseSettings.tsx",
-      "key": "[\"SettingsDialog\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/PluginConnectCard.tsx",
-      "key": "[\"PluginConnectCard\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/PluginControlSettings.tsx",
-      "key": "[\"ConnectionForm\",\"useSettingsAction\",\"ea21f5f4e6caa1674d31\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/PluginControlSettings.tsx",
-      "key": "[\"ConnectionForm\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/PluginControlSettings.tsx",
-      "key": "[\"GrantPage\",\"useSettingsAction\",\"ea21f5f4e6caa1674d31\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/PluginControlSettings.tsx",
-      "key": "[\"GrantPage\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/PluginControlSettings.tsx",
-      "key": "[\"PluginControlSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
       "value": 1
     },
@@ -5011,83 +4173,6 @@
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/pages/playground/SavedCharts.tsx",
       "key": "[\"SavedGrid\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/skills/SkillDialogs.tsx",
-      "key": "[\"HistoryContent\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/skills/SkillDialogs.tsx",
-      "key": "[\"MarkdownDiff\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/skills/SkillDialogs.tsx",
-      "key": "[\"QueryFeedback\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/skills/SkillDialogs.tsx",
-      "key": "[\"SkillHistoryDialog\",\"useSkillAction\",\"7c89aa3e21a57729e208\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/skills/SkillDialogs.tsx",
-      "key": "[\"SkillHistoryDialog\",\"useSkillsQuery\",\"45f68e19353fa6281b3d\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/skills/SkillDialogs.tsx",
-      "key": "[\"SkillReviewDialog\",\"useSkillAction\",\"7c89aa3e21a57729e208\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/skills/SkillDialogs.tsx",
-      "key": "[\"SkillReviewDialog\",\"useSkillsQuery\",\"a946f0f18f5e3150de18\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/skills/SkillDialogs.tsx",
-      "key": "[\"SkillReviewDialog\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/skills/SkillDialogs.tsx",
-      "key": "[\"VersionFields\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/skills/SkillLearning.tsx",
-      "key": "[\"SkillLearning\",\"useSkillsQuery\",\"5e3af552b92e75318b73\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/skills/SkillLearning.tsx",
-      "key": "[\"SkillLearning\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
       "value": 1
     },
@@ -7669,153 +6754,6 @@
     },
     {
       "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/ExternalMcpPanel.tsx",
-      "key": "McpCredentialForm/submit/run:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.check).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/ExternalMcpPanel.tsx",
-      "key": "McpCredentialForm/submit/run:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.credential).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/ExternalMcpPanel.tsx",
-      "key": "McpSource/JsxExpression:b1f7303dc5ce75f2b496/run:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.check).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/ExternalMcpPanel.tsx",
-      "key": "McpSource/tools.map:bbd7bc3aefee0f85236e/JsxExpression:636ed774754e9004d33e/run:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.grant).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/ExternalMcpPanel.tsx",
-      "key": "RemoveMcpSource/JsxExpression:b1f7303dc5ce75f2b496/run:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.remove).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/ExternalMcpPanel.tsx",
-      "key": "addFromForm/run:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.add).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/PackageInspector.tsx",
-      "key": "PackageInspector/useEffect:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.file).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/PackageInstall.tsx",
-      "key": "usePackageInstall/install/operation:bypass:Use the typed command port for this effect (bridge.install).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/PackageList.tsx",
-      "key": "PackageActions/JsxExpression:ce098a3c8ec9c8bc51eb/run:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.toggle).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/PackageList.tsx",
-      "key": "connectServer/run:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.connect).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/PluginLayerViews.tsx",
-      "key": "OverlayEditor/JsxExpression:b1f7303dc5ce75f2b496/operation:bypass:Use the typed command port for this effect (bridge.removeImprovement).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/PluginLayerViews.tsx",
-      "key": "OverlayEditor/JsxExpression:ccb956ee990b615049f0/operation:bypass:Use the typed command port for this effect (bridge.saveImprovement).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/PluginLayerViews.tsx",
-      "key": "OverlayEditor/useEffect:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.file).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/PluginLayerViews.tsx",
-      "key": "PluginData/ConditionalExpression:b1f7303dc5ce75f2b496/operation:bypass:Use the typed command port for this effect (bridge.purge).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/PluginLayerViews.tsx",
-      "key": "PluginData/remove:bypass:Use the typed command port for this effect (bridge.remove).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/PluginLayerViews.tsx",
-      "key": "PluginNotes/JsxExpression:b1f7303dc5ce75f2b496/operation:bypass:Use the typed command port for this effect (bridge.saveNotes).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/PluginLayerViews.tsx",
-      "key": "usePluginLayers/load:bypass:Use the typed command port for this effect (bridge.layers).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/SkillImport.tsx",
-      "key": "SkillImport:bypass:Use the typed command port for this effect (bridge.skillCatalog).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/SkillImport.tsx",
-      "key": "useSkillImport/apply:bypass:Use the typed command port for this effect (bridge.enableSkill).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/SkillImport.tsx",
-      "key": "useSkillImport/apply:bypass:Use the typed command port for this effect (bridge.importSkill).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/SkillImport.tsx",
-      "key": "useSourceCatalog/useEffect:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.skillCatalog).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
       "file": "apps/desktop/src/renderer/pages/Trash.tsx",
       "key": "AuditDialog/useEffect:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.audit).:17f29b073143d8cd97b5",
       "related": [],
@@ -7839,125 +6777,6 @@
       "rule": "lint/difm/renderer-effects",
       "file": "apps/desktop/src/renderer/pages/Trash.tsx",
       "key": "useTrashData/useCallback:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.retention).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/action-modes/ActionModeSettings.tsx",
-      "key": "ActionModeSettings/toggle/bridge.request({ action: 'toggle', mode, enabled }).then:3aa0b5c1e61c28de6360:bypass:Use the typed command port for this effect (bridge.request/install).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/action-modes/ActionModeSettings.tsx",
-      "key": "ActionModeSettings/toggle:bypass:Use the typed command port for this effect (bridge.request/toggle).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/action-modes/ActionModeSettings.tsx",
-      "key": "ModeCard/JsxExpression:a540091922db9c1640ea:bypass:Use the typed command port for this effect (bridge.request/permission).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/action-modes/ActionModeViews.tsx",
-      "key": "ActionModeBanners/modes.map:a301baf7378e87ff57a5/JsxExpression:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.request/stop).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/action-modes/ActionModeViews.tsx",
-      "key": "ActionModeBanners/modes.map:a301baf7378e87ff57a5/JsxExpression:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.request/stop).:aa97302150fce811425c",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/action-modes/RuntimeControls.tsx",
-      "key": "RuntimeControls/task:bypass:Use the typed command port for this effect (bridge.request/*).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/action-modes/RuntimeControls.tsx",
-      "key": "RuntimeControls/useCallback:3b81dd6067ab4b55427b:bypass:Use the typed command port for this effect (bridge.request/runtime).:f8d397a33fcb9725db96",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/action-modes/use-action-modes.ts",
-      "key": "readModeState:bypass:Use the typed command port for this effect (bridge.request/state).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/ComputerUseSettings.tsx",
-      "key": "useComputerSettings/configure/run:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.request/provider).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/ComputerUseSettings.tsx",
-      "key": "useComputerSettings/start/run:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.request/start).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/ComputerUseSettings.tsx",
-      "key": "useComputerSettings/stop:bypass:Use the typed command port for this effect (bridge.request/stop).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/ComputerUseSettings.tsx",
-      "key": "useComputerSettings/useEffect:b1f7303dc5ce75f2b496/read:bypass:Use the typed command port for this effect (bridge.request/state).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/PluginControlSettings.tsx",
-      "key": "ConnectionForm/JsxExpression:b1f7303dc5ce75f2b496/run:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.controlSettings).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/PluginControlSettings.tsx",
-      "key": "ConnectionForm/connect:bypass:Use the typed command port for this effect (bridge.controlSettings).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/PluginControlSettings.tsx",
-      "key": "GrantPage/load/run:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.controlSettings).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/PluginControlSettings.tsx",
-      "key": "GrantPage/update/run:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.controlSettings).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/agent-plugins/PluginControlSettings.tsx",
-      "key": "PluginControlSettings/useEffect:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.controlSettings).:17f29b073143d8cd97b5",
       "related": [],
       "value": 1
     },
@@ -8119,20 +6938,6 @@
       "rule": "lint/difm/renderer-effects",
       "file": "apps/desktop/src/renderer/pages/playground/SavedCharts.tsx",
       "key": "useChartActions/change:bypass:Use the typed command port for this effect (bridge.changeChart).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/skills/SkillDialogs.tsx",
-      "key": "useSkillAction/apply:bypass:Use the typed command port for this effect (bridge.request/*).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/skills/SkillDialogs.tsx",
-      "key": "useSkillsQuery/useEffect:b1f7303dc5ce75f2b496/load:bypass:Use the typed command port for this effect (bridge.request/*).:17f29b073143d8cd97b5",
       "related": [],
       "value": 1
     },
@@ -8880,13 +7685,6 @@
     },
     {
       "rule": "lint/max-depth",
-      "file": "apps/desktop/src/main/skills/compatibility.ts",
-      "key": "findSkillCommand:tooDeeply:94d6d489721a98e8598b",
-      "related": [],
-      "value": 4
-    },
-    {
-      "rule": "lint/max-depth",
       "file": "apps/desktop/src/main/views/embedded-documents.ts",
       "key": "format:tooDeeply:86398351ac8b04ac4a9d",
       "related": [],
@@ -8985,13 +7783,6 @@
     },
     {
       "rule": "lint/sonarjs/cognitive-complexity",
-      "file": "apps/desktop/src/main/plugins/ipc.ts",
-      "key": "registerPluginIpc:refactorFunction",
-      "related": [],
-      "value": 11
-    },
-    {
-      "rule": "lint/sonarjs/cognitive-complexity",
       "file": "apps/desktop/src/main/plugins/post-write.ts",
       "key": "textFields:refactorFunction",
       "related": [],
@@ -9010,13 +7801,6 @@
       "key": "registerScheduleIpc/ipcMain.handle:3d353706bb00edf2a1b8:refactorFunction",
       "related": [],
       "value": 11
-    },
-    {
-      "rule": "lint/sonarjs/cognitive-complexity",
-      "file": "apps/desktop/src/main/skills/compatibility.ts",
-      "key": "findSkillCommand:refactorFunction",
-      "related": [],
-      "value": 12
     },
     {
       "rule": "lint/sonarjs/cognitive-complexity",
