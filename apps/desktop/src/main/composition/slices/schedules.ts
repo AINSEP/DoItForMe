@@ -1,5 +1,5 @@
 import { type DesktopRegistry } from '../../commands/service.ts';
-import { registerAction } from '../../commands/actions.ts';
+import { jsonOutput, command } from '../../commands/actions.ts';
 import { createDesktopSchedules } from '../../scheduler-wiring.ts';
 import { scheduleBackgroundCommand, type SchedulePower } from '../../../features/schedules/main/index.ts';
 
@@ -7,9 +7,9 @@ export function startSchedules(options: Parameters<typeof createDesktopSchedules
   registry: DesktopRegistry; t: ((message: string) => string) | undefined; schedulePower?: SchedulePower;
 }) {
   const schedules = createDesktopSchedules(options);
-  registerAction(registry, scheduleBackgroundCommand({
+  registry.register(command({ output: jsonOutput, ...scheduleBackgroundCommand({
     read: () => schedules.readBackground?.(), save: schedules.saveBackground, t,
-  }));
+  }) }));
   const disconnect = schedulePower?.(schedules);
   return { ...schedules, close: () => { disconnect?.(); return schedules.close(); } };
 }

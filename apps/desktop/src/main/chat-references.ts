@@ -1,4 +1,4 @@
-import { registerAction } from './commands/actions.ts';
+import { jsonOutput, command } from './commands/actions.ts';
 import type { DesktopRegistry } from './commands/service.ts';
 import { liveRecord } from './trash/service.ts';
 import type { DatabaseSync } from 'node:sqlite';
@@ -56,13 +56,13 @@ export function createChatReferences({ registry, db, library, notes }: { registr
     } });
     return selected;
   };
-  registerAction(registry, { id: 'chat.saveReferences', input: update, risk: 'local-reversible', uiOnly: true,
+  registry.register(command({ output: jsonOutput, id: 'chat.saveReferences', input: update, risk: 'local-reversible', uiOnly: true,
     description: 'Grant a conversation access to the files and notes selected by the user.',
     humanStep: { reason: 'human-decision', hint: 'Open References for this chat, select the files or notes, and choose Save references.', assistedBy: 'chat.references' },
-    apply: updateGrants });
-  registerAction(registry, { id: 'chat.references', input: z.strictObject({}), risk: 'read',
+    apply: updateGrants }));
+  registry.register(command({ output: jsonOutput, id: 'chat.references', input: z.strictObject({}), risk: 'read',
     description: 'List the Library and note references the user granted to this conversation.',
-    apply: (_, caller) => caller.chatScope?.libraryChatId ? get({ conversationId: caller.chatScope.libraryChatId }) : [] });
+    apply: (_, caller) => caller.chatScope?.libraryChatId ? get({ conversationId: caller.chatScope.libraryChatId }) : [] }));
   return {
     get,
     add: addReference({ get, updateGrants: (input) => updateGrants(update.parse(input)) }),

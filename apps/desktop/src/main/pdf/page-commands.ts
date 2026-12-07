@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Library } from '@difm/library';
 import { z } from 'zod';
-import { registerAction } from '../commands/actions.ts';
+import { jsonOutput, command } from '../commands/actions.ts';
 import type { CommandCaller, DesktopRegistry } from '../commands/service.ts';
 import { pdfFileIdPattern } from '../../contracts/pdf.ts';
 import { allowChatPdf } from './access.ts';
@@ -30,13 +30,13 @@ export const pdfPageRoute = (id?: string) => id ? `pdfs/${id}` : 'pdfs';
 export function registerPdfPageCommands({ registry, library, catalog, items, requireAccess, show, readPdf }: Ports) {
   const mayUse = (caller: CommandCaller, id: string) =>
     caller.actor === 'user' || allowChatPdf({ scope: caller.chatScope, id, isShared: library.isShared, library: items });
-  registerAction(registry, {
+  registry.register(command({ output: jsonOutput,
     id: 'pdf.list', input: listInput, risk: 'read',
     description: 'List PDFs on the Office › PDFs page with page counts, dates and signing progress (fields placed and still pending). ' +
       'The assistant sees the open PDF, shared PDFs and PDFs attached to or created in this chat.',
     apply: ({ query }, caller) => catalog.list({ query, include: ({ id }) => mayUse(caller, id) }),
-  });
-  registerAction(registry, {
+  }));
+  registry.register(command({ output: jsonOutput,
     id: 'pdf.open', input: pdfFileInput, risk: 'local-reversible',
     description: 'Open a PDF in the PDFs page viewer, where the user can review, fill and sign it.',
     apply: async ({ id }, caller) => {
@@ -44,19 +44,19 @@ export function registerPdfPageCommands({ registry, library, catalog, items, req
       show(caller, pdfPageRoute(id));
       return { opened: await catalog.describe(library.entry({ id })!) };
     },
-  });
-  registerAction(registry, {
+  }));
+  registry.register(command({ output: jsonOutput,
     id: 'pdf.rename', input: renameInput, risk: 'local-reversible',
     description: 'Rename a PDF in the Library.',
     apply: ({ id, name }, caller) => library.rename({ id, name, authorize: () => requireAccess(id, caller) }),
-  });
+  }));
   registerPdfImport({ registry, library, catalog, readPdf, requireAccess });
 }
 
 function registerPdfImport({ registry, library, catalog, readPdf, requireAccess }: Pick<Ports, 'registry' | 'library' | 'catalog' | 'readPdf'> & {
   requireAccess: RequirePdf;
 }) {
-  registerAction(registry, {
+  registry.register(command({ output: jsonOutput,
     id: 'pdf.import', input: importInput, risk: 'local-reversible',
     description: 'Add a PDF to the PDFs page from an absolute path on this computer or from a chat attachment. ' +
       'A path import asks the user first and shares the imported PDF with the assistant.',
@@ -77,5 +77,5 @@ function registerPdfImport({ registry, library, catalog, readPdf, requireAccess 
       if (caller.actor !== 'user') await library.share({ id: entry.id, shared: true });
       return { imported: await catalog.describe(library.entry({ id: entry.id }) ?? entry) };
     },
-  });
+  }));
 }

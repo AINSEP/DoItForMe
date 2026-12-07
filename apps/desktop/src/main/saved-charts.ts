@@ -3,8 +3,8 @@ import { chartChanges, chartData, chartSpec, type ChartChange, type ChartSpec, t
 import { APP_DATA_CHANNELS } from '../contracts/app-data.ts';
 import { viewChart } from '../contracts/view-catalog.ts';
 import type { ViewStore } from './views/store.ts';
-import { emptyInput, registerAction } from './commands/actions.ts';
-import type { DesktopRegistry } from './commands/service.ts';
+import { emptyInput, jsonOutput, command } from './commands/actions.ts';
+import { userCall, type DesktopRegistry } from './commands/service.ts';
 
 type Record = { id: string; spec: string; view_id: string | null; trashed_at: number | null };
 type Ports = { db: DatabaseSync; changed: () => void; newId: () => string; views: ViewStore };
@@ -76,7 +76,7 @@ function changeChart(ports: Ports, records: ReturnType<typeof prepareRecords>, i
 
 export function registerSavedCharts(ports: Ports, registry: DesktopRegistry) {
   const records = prepareRecords(ports);
-  const save = registerAction(registry, {
+  registry.register(command({ output: jsonOutput,
     id: 'visualization.save', description: 'Save a chart to Playground.', input: chartSpec, risk: 'local-reversible',
     apply: (input) => {
       const spec = JSON.stringify(input);
@@ -86,12 +86,12 @@ export function registerSavedCharts(ports: Ports, registry: DesktopRegistry) {
       ports.changed();
       return result;
     },
-  });
-  const list = registerAction(registry, {
+  }));
+  registry.register(command({ output: jsonOutput,
     id: 'visualization.list', description: 'List saved Playground visualizations.', input: emptyInput, risk: 'read',
     apply: records.list, background: true,
-  });
-  const change = registerAction(registry, {
+  }));
+  registry.register(command({ output: jsonOutput,
     id: 'visualization.change', description: 'Rename, duplicate, pin, trash or restore a Playground chart.',
     input: chartChanges, risk: 'local-reversible', background: true,
     riskFor: ({ action }, { actor }) => actor === 'agent' && action === 'trash' ? 'destructive' : 'local-reversible',
@@ -101,10 +101,10 @@ export function registerSavedCharts(ports: Ports, registry: DesktopRegistry) {
       ports.changed();
       return result;
     },
-  });
+  }));
   return [
-    { channel: APP_DATA_CHANNELS.saveChart, action: (input: unknown) => save(chartSpec.parse(input)) },
-    { channel: APP_DATA_CHANNELS.listCharts, action: () => list({}) },
-    { channel: APP_DATA_CHANNELS.changeChart, action: (input: unknown) => change(chartChanges.parse(input)) },
+    { channel: APP_DATA_CHANNELS.saveChart, action: (input: unknown) => registry.invoke('visualization.save', chartSpec.parse(input), userCall()) },
+    { channel: APP_DATA_CHANNELS.listCharts, action: () => registry.invoke('visualization.list', {}, userCall()) },
+    { channel: APP_DATA_CHANNELS.changeChart, action: (input: unknown) => registry.invoke('visualization.change', chartChanges.parse(input), userCall()) },
   ];
 }

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import type { SkillCapability } from '../../contracts/skill-import.ts';
-import { registerAction } from '../commands/actions.ts';
+import { jsonOutput, command } from '../commands/actions.ts';
 import type { CommandCaller, DesktopRegistry } from '../commands/service.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
 import { checkSkill, findSkillCommand } from './compatibility.ts';
@@ -111,7 +111,7 @@ async function writeLocal({ file, info, parent, parentInfo }: SkillFileTarget, c
 }
 
 function registerTerminal(registry: DesktopRegistry, packages: PluginPackages, workDir: string) {
-  registerAction(registry, { id: 'skill.terminal', input: terminalInput, risk: 'external',
+  registry.register(command({ output: jsonOutput, id: 'skill.terminal', input: terminalInput, risk: 'external',
     description: 'Run a local executable with an argument list for the explicitly selected skill. Requires approval for this exact command.',
     revision: ({ command }, caller) => cliTarget(packages, caller, command).revision,
     apply: async ({ command, arguments: args }, caller) => {
@@ -122,7 +122,7 @@ function registerTerminal(registry: DesktopRegistry, packages: PluginPackages, w
           return { code: error.code, stdout: error.stdout ?? '', stderr: error.stderr ?? '' };
         });
       return { code: 0, ...result };
-    } });
+    } }));
 }
 
 function registerFiles(registry: DesktopRegistry, packages: PluginPackages, policy: FilePolicy) {
@@ -137,12 +137,12 @@ function registerFiles(registry: DesktopRegistry, packages: PluginPackages, poli
     try { return await action(target, recheck); }
     catch (error) { return fileFailure(error); }
   };
-  registerAction(registry, { id: 'skill.fileRead', input: fileInput, risk: 'external', revision,
+  registry.register(command({ output: jsonOutput, id: 'skill.fileRead', input: fileInput, risk: 'external', revision,
     description: 'Read a local UTF-8 file or list a directory for the explicitly selected skill. Requires approval for this exact path.',
-    apply: ({ path: file }, caller) => apply(file, caller, (target, recheck) => readLocal(target, policy, recheck)) });
-  registerAction(registry, { id: 'skill.fileWrite', input: fileInput.extend({ content: z.string().refine((value) => Buffer.byteLength(value) <= maxBytes) }),
+    apply: ({ path: file }, caller) => apply(file, caller, (target, recheck) => readLocal(target, policy, recheck)) }));
+  registry.register(command({ output: jsonOutput, id: 'skill.fileWrite', input: fileInput.extend({ content: z.string().refine((value) => Buffer.byteLength(value) <= maxBytes) }),
     risk: 'external', revision, description: 'Create or replace a local text file for the explicitly selected skill. Requires approval for this exact path and content.',
-    apply: ({ path: file, content }, caller) => apply(file, caller, async (target, recheck) => ({ path: file, ...await writeLocal(target, content, recheck) })) });
+    apply: ({ path: file, content }, caller) => apply(file, caller, async (target, recheck) => ({ path: file, ...await writeLocal(target, content, recheck) })) }));
 }
 
 export function registerSkillAccess({ registry, packages, userData, workDir }: {

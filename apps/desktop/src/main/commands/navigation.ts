@@ -5,7 +5,7 @@ import { assistantMove } from '../../features/command-gate/contracts/index.ts';
 import type { DifmPanel } from '@difm/contracts';
 import { readWorkspaceContext, sectionsFor } from '../../contracts/workspace-context.ts';
 import { updateRunWorkspace } from '../desktop-agent-turn-policy.ts';
-import { emptyInput, registerAction } from './actions.ts';
+import { emptyInput, jsonOutput, command } from './actions.ts';
 import type { CommandCaller, DesktopCommands } from './service.ts';
 
 const navigationInput = z.strictObject({
@@ -84,24 +84,24 @@ function openPage({ commands, panels, lookupEntity }: Ports) {
 export function registerNavigation(ports: Ports) {
   const { commands, panels } = ports;
   const { registry } = commands;
-  registerAction(registry, {
+  registry.register(command({ output: jsonOutput,
     id: 'navigation.list', description: 'List the available Do It For Me pages, their IDs and supported entity types.', input: emptyInput, risk: 'read',
     apply: () => panels().map(screenFor).map(({ id, label, description, entityTargets, allowedQueryParams }) =>
       ({ id, label, description, entityTypes: entityTargets.map(({ type }) => type), tabs: allowedQueryParams.tab ?? [] })),
-  });
-  registerAction(registry, {
+  }));
+  registry.register(command({ output: jsonOutput,
     id: 'navigation.open', description: baseDescription.split('\n')[0] +
       ' Get the exact page ID and supported entity types from navigation.list. Pass entity {type, id} to select the saved record or query {tab} for a settings section. For a file, pass the file item key as entity.id on folders, or use files.open. For a PDF use pdf.open or pdf.start_signing.',
     input: navigationInput, risk: 'local-reversible', apply: openPage(ports),
-  });
+  }));
   for (const direction of ['back', 'forward'] as const) {
-    registerAction(registry, { id: 'navigation.' + direction, description: `Go ${direction} in the app page history. Use get_page_context to check whether that direction is available.`,
-      input: emptyInput, risk: 'local-reversible', apply: () => commands.stepHistory(direction) });
+    registry.register(command({ output: jsonOutput, id: 'navigation.' + direction, description: `Go ${direction} in the app page history. Use get_page_context to check whether that direction is available.`,
+      input: emptyInput, risk: 'local-reversible', apply: () => commands.stepHistory(direction) }));
   }
   for (const type of ['open', 'close', 'toggle'] as const) {
-    registerAction(registry, { id: 'assistant.' + type, description: type + ' the docked assistant on the workspace page.',
-      input: emptyInput, risk: 'local-reversible', apply: () => commands.setAssistant({ type }, { inCurrentTab: true }) });
+    registry.register(command({ output: jsonOutput, id: 'assistant.' + type, description: type + ' the docked assistant on the workspace page.',
+      input: emptyInput, risk: 'local-reversible', apply: () => commands.setAssistant({ type }, { inCurrentTab: true }) }));
   }
-  registerAction(registry, { id: 'assistant.move', description: 'Move the assistant launcher to a remembered corner.',
-    input: assistantMove, risk: 'local-reversible', apply: ({ corner }) => commands.setAssistant({ type: 'move', corner }, { inCurrentTab: true }) });
+  registry.register(command({ output: jsonOutput, id: 'assistant.move', description: 'Move the assistant launcher to a remembered corner.',
+    input: assistantMove, risk: 'local-reversible', apply: ({ corner }) => commands.setAssistant({ type: 'move', corner }, { inCurrentTab: true }) }));
 }

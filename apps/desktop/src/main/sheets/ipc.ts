@@ -1,5 +1,5 @@
 import type { Library } from '@difm/library';
-import { registerAction } from '../commands/actions.ts';
+import { jsonOutput, command } from '../commands/actions.ts';
 import { userCall, type DesktopRegistry } from '../commands/service.ts';
 import { visibleItem } from '../library/tools.ts';
 import { sheetLimits } from '@difm/sheets';
@@ -18,7 +18,7 @@ const edit = z.strictObject({
   formula: z.string().startsWith('=').min(2).max(sheetLimits.formulaChars).optional(),
 });
 
-const command = z.discriminatedUnion('type', [
+const requestInput = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('list'), format: z.enum(['csv', 'xlsx']), query: z.string().max(240), offset: z.number().int().min(0) }),
   z.strictObject({ type: z.literal('open'), id }),
   z.strictObject({ type: z.literal('save'), id, edits: z.array(edit).max(sheetLimits.cells) }),
@@ -27,12 +27,12 @@ const command = z.discriminatedUnion('type', [
 export function registerSheetsIpc({ ipcMain, assertSender, sheets, library, registry }: {
   ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void; sheets: DesktopSheets; registry: DesktopRegistry; library: Library;
 }) {
-  const [list, open, save] = command.options;
-  registerAction(registry, { id: 'sheet.listLocal', description: 'List local spreadsheets in the Sheets picker.', input: list, risk: 'read',
-    uiOnly: true, apply: (data) => sheets.list({ mime: sheetMime[data.format], query: data.query, offset: data.offset, limit: 24 }) });
-  registerAction(registry, { id: 'sheet.openLocal', description: 'Open worksheets for interactive use in the Sheets page.', input: open,
-    risk: 'read', uiOnly: true, apply: sheets.open });
-  registerAction(registry, { id: 'sheet.setRange', description: 'Apply cell edits to a spreadsheet and save a new Library copy. Chat requires a shared or attached spreadsheet ID.',
+  const [list, open, save] = requestInput.options;
+  registry.register(command({ output: jsonOutput, id: 'sheet.listLocal', description: 'List local spreadsheets in the Sheets picker.', input: list, risk: 'read',
+    uiOnly: true, apply: (data) => sheets.list({ mime: sheetMime[data.format], query: data.query, offset: data.offset, limit: 24 }) }));
+  registry.register(command({ output: jsonOutput, id: 'sheet.openLocal', description: 'Open worksheets for interactive use in the Sheets page.', input: open,
+    risk: 'read', uiOnly: true, apply: sheets.open }));
+  registry.register(command({ output: jsonOutput, id: 'sheet.setRange', description: 'Apply cell edits to a spreadsheet and save a new Library copy. Chat requires a shared or attached spreadsheet ID.',
     input: save.omit({ type: true }), risk: 'bulk', apply: (data, caller) => {
       if (caller.actor === 'user') return sheets.save(data);
       const authorize = () => {
@@ -40,10 +40,10 @@ export function registerSheetsIpc({ ipcMain, assertSender, sheets, library, regi
         visibleItem({ library, reference: 'LIB:' + data.id, chatId: caller.scope });
       };
       return sheets.save({ ...data, authorize, chatId: caller.scope });
-    } });
+    } }));
   ipcMain.handle(SHEETS_CHANNEL, (event, input: unknown) => {
     assertSender({ event });
-    const data = command.parse(input);
+    const data = requestInput.parse(input);
     if (data.type !== 'save') return registry.invoke(data.type === 'open' ? 'sheet.openLocal' : 'sheet.listLocal', data, userCall());
     return registry.invoke('sheet.setRange', { id: data.id, edits: data.edits }, userCall());
   });

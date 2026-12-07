@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { redactSecrets } from '../../contracts/redaction.ts';
-import { registerAction } from '../commands/actions.ts';
+import { jsonOutput, command } from '../commands/actions.ts';
 import type { DesktopRegistry } from '../commands/service.ts';
 import { learnedPluginId, skillSlug } from './learned-skill-files.ts';
 import type { SkillLearningStore } from './skill-learning-store.ts';
@@ -30,7 +30,7 @@ export function registerSkillCreate({ registry, skills, changed }: {
   registry: DesktopRegistry; skills: SkillLearningStore; changed: () => void;
 }) {
   const keyOf = (name: string) => `learned:${name}`;
-  registerAction(registry, {
+  registry.register(command({ output: jsonOutput,
     id: 'skill.create', input: skillCreate, risk: 'external',
     riskFor: (_, caller) => caller.actor === 'agent' ? 'external' : 'local-reversible',
     description: 'Save a new reusable skill, for example when asked to "create a skill from this chat" or "make a weekly-review skill". '
@@ -47,5 +47,5 @@ export function registerSkillCreate({ registry, skills, changed }: {
       changed();
       return { key, name: input.name, saved: true, where: 'Skills page' };
     },
-  });
+  }));
 }

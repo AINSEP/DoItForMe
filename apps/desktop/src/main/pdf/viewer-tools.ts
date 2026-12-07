@@ -1,4 +1,4 @@
-import { registerAction, registerNativeAction } from '../commands/actions.ts';
+import { jsonOutput, command, nativeOutput } from '../commands/actions.ts';
 import { userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import type { PdfApi } from '@difm/pdf';
 import type { PdfAssetRequest } from '@difm/pdf/browser';
@@ -78,23 +78,23 @@ export function registerPdfCommands(ports: PdfCommandPorts) {
   registerPdfPageCommands({ ...commandPorts, catalog });
   registerSigningCommands(commandPorts);
   registerPdfViewCommands(commandPorts);
-  registerAction(registry, { id: 'pdf.share', description: 'Change whether a local PDF is shared with chat.',
-    input: pdfFileInput.extend({ shared: z.boolean() }), risk: 'local-reversible', uiOnly: true, apply: methods.share });
+  registry.register(command({ output: jsonOutput, id: 'pdf.share', description: 'Change whether a local PDF is shared with chat.',
+    input: pdfFileInput.extend({ shared: z.boolean() }), risk: 'local-reversible', uiOnly: true, apply: methods.share }));
   bindSigningCommands(ports);
-  registerNativeAction(registry, { id: 'pdf.pick', description: 'Import PDFs picked by the user.', input: empty, risk: 'bulk', apply: methods.import });
-  registerNativeAction(registry, { id: 'pdf.readLocal', description: 'Open a PDF in the user’s PDF viewer.', input: pdfFileInput, risk: 'read', apply: methods.read });
-  registerNativeAction(registry, { id: 'pdf.preview', description: 'Preview PDF edits in the user’s viewer.', input: pdfEdits, risk: 'read', apply: methods.preview });
-  registerNativeAction(registry, { id: 'pdf.export', description: 'Save a PDF copy to a location selected by the user.',
-    input: pdfEdits, risk: 'external', humanStep: { reason: 'human-decision', hint: 'Use Download in the PDF viewer to choose where to save the PDF.', assistedBy: 'pdf.open' }, apply: methods.save });
-  registerNativeAction(registry, { id: 'pdf.viewerAsset', description: 'Load a PDF viewer asset.',
+  registry.register(command({ ...nativeOutput, id: 'pdf.pick', description: 'Import PDFs picked by the user.', input: empty, risk: 'bulk', apply: methods.import }));
+  registry.register(command({ ...nativeOutput, id: 'pdf.readLocal', description: 'Open a PDF in the user’s PDF viewer.', input: pdfFileInput, risk: 'read', apply: methods.read }));
+  registry.register(command({ ...nativeOutput, id: 'pdf.preview', description: 'Preview PDF edits in the user’s viewer.', input: pdfEdits, risk: 'read', apply: methods.preview }));
+  registry.register(command({ ...nativeOutput, id: 'pdf.export', description: 'Save a PDF copy to a location selected by the user.',
+    input: pdfEdits, risk: 'external', humanStep: { reason: 'human-decision', hint: 'Use Download in the PDF viewer to choose where to save the PDF.', assistedBy: 'pdf.open' }, apply: methods.save }));
+  registry.register(command({ ...nativeOutput, id: 'pdf.viewerAsset', description: 'Load a PDF viewer asset.',
     input: z.strictObject({ kind: z.enum(['cMapUrl', 'standardFontDataUrl', 'wasmUrl']), filename: z.string().max(100) }),
-    risk: 'read', apply: methods.loadAsset });
+    risk: 'read', apply: methods.loadAsset }));
 }
 
 function bindSigningCommands({ signing, registry }: PdfCommandPorts) {
-  registerNativeAction(registry, { id: 'pdf.signingState', description: 'Read the local signing draft and saved appearance.',
-    input: pdfFileInput, risk: 'read', apply: signing.state });
-  registerNativeAction(registry, { id: 'pdf.signingEdit', description: 'Edit the signing draft from the PDF viewer.',
+  registry.register(command({ ...nativeOutput, id: 'pdf.signingState', description: 'Read the local signing draft and saved appearance.',
+    input: pdfFileInput, risk: 'read', apply: signing.state }));
+  registry.register(command({ ...nativeOutput, id: 'pdf.signingEdit', description: 'Edit the signing draft from the PDF viewer.',
     input: updateSigning, risk: 'bulk', humanStep: { reason: 'human-signature', hint: 'Open the PDF signing workspace to apply or clear the signing mark.', assistedBy: 'pdf.start_signing' }, apply: async ({ id, revision, change }) => {
       const target = { id, revision };
       const caller = userCall();
@@ -115,7 +115,7 @@ function bindSigningCommands({ signing, registry }: PdfCommandPorts) {
           return signing.update({ ...target, change });
       }
       return signing.state({ id }).draft;
-    } });
-  registerNativeAction(registry, { id: 'pdf.signingAdopt', description: 'Save or remove the user’s reusable signing appearance.',
-    input: adoptSignature, risk: 'bulk', humanStep: { reason: 'human-signature', hint: 'Save or remove your reusable signature in the PDF signing workspace.', assistedBy: 'pdf.start_signing' }, apply: signing.adopt });
+    } }));
+  registry.register(command({ ...nativeOutput, id: 'pdf.signingAdopt', description: 'Save or remove the user’s reusable signing appearance.',
+    input: adoptSignature, risk: 'bulk', humanStep: { reason: 'human-signature', hint: 'Save or remove your reusable signature in the PDF signing workspace.', assistedBy: 'pdf.start_signing' }, apply: signing.adopt }));
 }

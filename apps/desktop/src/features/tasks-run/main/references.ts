@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { redactData, redactSecrets } from '../../../contracts/redaction.ts';
 import { referenceScope, referenceWriteInput, type ReferenceData } from '../../../contracts/tasks.ts';
 import { trackerConfirmInput, trackerPreviewInput, type TrackerSource } from '../../../contracts/tracker.ts';
-import { registerAction } from '../../../main/commands/actions.ts';
+import { jsonOutput } from '../../../main/commands/actions.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../../../main/commands/service.ts';
 import { jsonResult } from '../../../main/commands/legacy.ts';
 import type { TaskService } from '../../../main/tasks/service.ts';
@@ -38,12 +38,12 @@ function registerReferences({ registry, tasks }: Pick<Ports, 'registry' | 'tasks
   const typeAccess = (typeId: string | undefined, caller: CommandCaller) => {
     if (typeId && caller.actor === 'agent') tasks.types.requireEnabled({ id: typeId });
   };
-  registerAction(registry, { id: 'task.references', description: 'List reusable answers, user facts with provenance, or site notes. Filter by task type, kind or text. For chat, the default limit is 100 per kind.',
+  registry.register(command({ output: jsonOutput, id: 'task.references', description: 'List reusable answers, user facts with provenance, or site notes. Filter by task type, kind or text. For chat, the default limit is 100 per kind.',
     input: referenceInput, risk: 'read', apply: (input, caller) => {
       typeAccess(input.typeId, caller);
       return readReferences(tasks, input, caller);
-    } });
-  registerAction(registry, { id: 'task.saveReference', description: 'Save a reusable answer, user fact with source, or domain note. Fact writes require user confirmation of the exact value and source.',
+    } }));
+  registry.register(command({ output: jsonOutput, id: 'task.saveReference', description: 'Save a reusable answer, user fact with source, or domain note. Fact writes require user confirmation of the exact value and source.',
     input: referenceWriteInput, risk: 'local-reversible',
     riskFor: (input, caller) => input.kind === 'fact' && caller.actor === 'agent' ? 'external' : 'local-reversible',
     revision: (input) => input.kind === 'fact'
@@ -60,21 +60,21 @@ function registerReferences({ registry, tasks }: Pick<Ports, 'registry' | 'tasks
         throw new Error('Task references cannot store credentials from chat.');
       }
       tasks.references.save(input);
-    } });
+    } }));
 
 }
 
 function registerTrackerCommands({ registry, tracker, readTracker }: Omit<Ports, 'tasks'>) {
   const scope = (caller: CommandCaller) => caller.actor + ':' + caller.scope;
   const staged = (input: { token: string } | { previewId: string }, caller: CommandCaller) => ({ token: 'token' in input ? input.token : input.previewId, scope: scope(caller) });
-  registerAction(registry, { id: 'task.previewTracker', description: 'Stage Markdown or CSV tracker rows for review. Supply markdown, csv or an authorized LIB: reference. Use task.types to find types supporting import.',
+  registry.register(command({ output: jsonOutput, id: 'task.previewTracker', description: 'Stage Markdown or CSV tracker rows for review. Supply markdown, csv or an authorized LIB: reference. Use task.types to find types supporting import.',
     input: trackerPreviewInput, risk: 'local-reversible', apply: async (input, caller) => {
       const source = 'reference' in input ? await readTracker(input.reference, caller) : input;
       const preview = await tracker.preview({ typeId: input.typeId, source, scope: scope(caller), signal: caller.signal });
       if (caller.actor !== 'agent') return preview;
       const { token: previewId, ...rows } = preview;
       return { ...redactData(rows), previewId };
-    } });
+    } }));
   registry.register(command({ id: 'task.confirmTracker', description: 'Request confirmation to import the exact staged tracker rows. Use the previewId from a fresh task.previewTracker result in this conversation.',
     input: trackerConfirmInput, output: z.json(), risk: 'external',
     riskFor: (_, caller) => caller.actor === 'user' ? 'bulk' : 'external',

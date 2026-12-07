@@ -1,7 +1,7 @@
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
 import { TRASH_CHANNELS, type TrashItem } from '../../contracts/trash.ts';
-import { emptyInput, registerAction } from '../commands/actions.ts';
+import { emptyInput, jsonOutput, command } from '../commands/actions.ts';
 import { userCall, type DesktopRegistry } from '../commands/service.ts';
 import type { AppValues } from '../app-values.ts';
 import type { TrashService } from './service.ts';
@@ -45,24 +45,24 @@ export function registerTrashIpc({ ipcMain, assertSender, registry, trash, value
     await cleanup();
     return result;
   };
-  registerAction(registry, { id: 'trash.list', description: 'Find deleted records in Trash by title, kind, ID or deletion time range. Use this to find a record before restoring it.',
-    input: filter, risk: 'read', apply: (input, caller) => trash.list({ ...input, timeZone: input.timeZone ?? caller.timeZone }) });
-  registerAction(registry, { id: 'trash.restore', description: 'Restore one or more deleted records using Trash item IDs from trash.list.',
-    input: selected, risk: 'local-reversible', apply: ({ ids }, caller) => trash.restore(ids, caller.actor) });
-  registerAction(registry, { id: 'trash.purge', description: 'Permanently delete the selected items from Trash.',
-    input: selected, risk: 'destructive', revision: ({ ids }) => revision(ids), approval: ({ ids }) => purgePreview(matching(ids)), apply: ({ ids }) => purge(ids) });
-  registerAction(registry, { id: 'trash.empty', description: 'Permanently delete every item currently in Trash.',
-    input: emptyInput, risk: 'destructive', revision: () => JSON.stringify(allIds()), approval: () => purgePreview(trash.list()), apply: () => purge(allIds()) });
-  registerAction(registry, { id: 'trash.audit', description: 'View the deletion audit entry for a Trash item.', input: z.strictObject({ id }),
-    risk: 'read', apply: ({ id }) => trash.audit(id) });
-  registerAction(registry, { id: 'trash.retention', description: 'Read the current Trash retention policy.',
-    input: emptyInput, risk: 'read', apply: trash.retention });
-  registerAction(registry, { id: 'trash.setRetention', description: 'Set the automatic deletion policy for items moved to Trash in the future.',
+  registry.register(command({ output: jsonOutput, id: 'trash.list', description: 'Find deleted records in Trash by title, kind, ID or deletion time range. Use this to find a record before restoring it.',
+    input: filter, risk: 'read', apply: (input, caller) => trash.list({ ...input, timeZone: input.timeZone ?? caller.timeZone }) }));
+  registry.register(command({ output: jsonOutput, id: 'trash.restore', description: 'Restore one or more deleted records using Trash item IDs from trash.list.',
+    input: selected, risk: 'local-reversible', apply: ({ ids }, caller) => trash.restore(ids, caller.actor) }));
+  registry.register(command({ output: jsonOutput, id: 'trash.purge', description: 'Permanently delete the selected items from Trash.',
+    input: selected, risk: 'destructive', revision: ({ ids }) => revision(ids), approval: ({ ids }) => purgePreview(matching(ids)), apply: ({ ids }) => purge(ids) }));
+  registry.register(command({ output: jsonOutput, id: 'trash.empty', description: 'Permanently delete every item currently in Trash.',
+    input: emptyInput, risk: 'destructive', revision: () => JSON.stringify(allIds()), approval: () => purgePreview(trash.list()), apply: () => purge(allIds()) }));
+  registry.register(command({ output: jsonOutput, id: 'trash.audit', description: 'View the deletion audit entry for a Trash item.', input: z.strictObject({ id }),
+    risk: 'read', apply: ({ id }) => trash.audit(id) }));
+  registry.register(command({ output: jsonOutput, id: 'trash.retention', description: 'Read the current Trash retention policy.',
+    input: emptyInput, risk: 'read', apply: trash.retention }));
+  registry.register(command({ output: jsonOutput, id: 'trash.setRetention', description: 'Set the automatic deletion policy for items moved to Trash in the future.',
     input: z.strictObject({ days }), risk: 'local-reversible', apply: (input) => {
       values.set({ key: trashRetentionKey, value: input.days });
       changed();
       return input.days;
-    } });
+    } }));
   const request = z.strictObject({
     action: z.enum(['list', 'restore', 'purge', 'empty', 'audit', 'retention', 'setRetention']),
     input: z.unknown().optional(),

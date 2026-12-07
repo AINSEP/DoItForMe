@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { registerAction } from '../commands/actions.ts';
+import { jsonOutput, command } from '../commands/actions.ts';
 import type { DesktopRegistry } from '../commands/service.ts';
 import { type PluginPageEntry } from '../../contracts/plugin-ui.ts';
 import type { FrameCommandResult, PluginRuntimeRequest } from '../../contracts/plugin-pages.ts';
@@ -46,7 +46,7 @@ function setAccess(ports: Ports, input: Access) {
 }
 
 export function registerPluginPageAccess(registry: DesktopRegistry, pages: ReturnType<typeof bindPluginPageRuntime>) {
-  registerAction(registry, { id: 'page.pluginAccess', description: 'Ask the owner to grant or revoke access to one reviewed plugin page found by template.search. Pass its contribution ID, digest and grant boolean. After approval, open the returned page with navigation.open. Does not run page actions.',
+  registry.register(command({ output: jsonOutput, id: 'page.pluginAccess', description: 'Ask the owner to grant or revoke access to one reviewed plugin page found by template.search. Pass its contribution ID, digest and grant boolean. After approval, open the returned page with navigation.open. Does not run page actions.',
     input: z.strictObject({ contribution: z.string().min(1).max(200), digest: z.string().regex(/^[a-f0-9]{64}$/u), grant: z.boolean() }),
     risk: 'external', riskFor: (_, caller) => caller.actor === 'user' ? 'local-reversible' : 'external',
     revision: (input) => JSON.stringify(pages.accessTarget(input)),
@@ -59,7 +59,7 @@ export function registerPluginPageAccess(registry: DesktopRegistry, pages: Retur
       const { pluginId, routeKey } = pages.accessTarget(input);
       pages.request({ ...input, type: 'pluginPageAccess' });
       return { page: `plugin/${pluginId}/${routeKey}`, granted: input.grant };
-    } });
+    } }));
 }
 
 function requireEffectView(store: ViewStore, origin: Extract<EffectOrigin, { kind: 'view' }>) {

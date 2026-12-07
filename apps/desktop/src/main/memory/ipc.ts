@@ -2,7 +2,7 @@ import type { TrashService } from '../trash/service.ts';
 import { MemoryInputError, type Memory } from '@difm/memory';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { MEMORY_CHANNELS, type MemoryMutation } from '../../contracts/memory.ts';
-import { registerAction } from '../commands/actions.ts';
+import { jsonOutput, command } from '../commands/actions.ts';
 import { userCall, type DesktopRegistry } from '../commands/service.ts';
 import { memoryListInput, memoryMutationInput } from './schemas.ts';
 
@@ -16,11 +16,11 @@ function mutateMemory({ memory, input }: { memory: Memory; input: Exclude<Memory
 }
 
 function registerMemoryActions({ registry, memory, changed, trash }: { registry: DesktopRegistry; memory: Memory; changed: () => void; trash: TrashService }) {
-  registerAction(registry, { id: 'memory.list', description: 'List memory records by text and review state.', input: memoryListInput,
-    risk: 'read', uiOnly: true, apply: memory.list });
+  registry.register(command({ output: jsonOutput, id: 'memory.list', description: 'List memory records by text and review state.', input: memoryListInput,
+    risk: 'read', uiOnly: true, apply: memory.list }));
   for (const input of memoryMutationInput.options) {
     const action = input.shape.action.value;
-    registerAction(registry, { id: 'memory.' + action, input,
+    registry.register(command({ output: jsonOutput, id: 'memory.' + action, input,
       description: 'Manage records in Memory (' + action + ').', risk: 'local-reversible',
       uiOnly: action !== 'delete' && action !== 'pin', apply: (data, caller) => {
         if (data.action === 'delete' || (data.action === 'decide' && !data.accept)) {
@@ -33,7 +33,7 @@ function registerMemoryActions({ registry, memory, changed, trash }: { registry:
           throw new Error('The memory change could not be saved.');
         }
         changed();
-      } });
+      } }));
   }
 }
 

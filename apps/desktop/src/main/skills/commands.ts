@@ -1,7 +1,7 @@
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
 import { SKILL_CHANNELS, skillCatalogEntry, skillCatalogQuery, skillEnable, skillKey } from '../../contracts/skill-import.ts';
-import { registerAction } from '../commands/actions.ts';
+import { jsonOutput } from '../commands/actions.ts';
 import { command, userCall, type DesktopRegistry } from '../commands/service.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
 import { importedId } from './package.ts';
@@ -28,7 +28,7 @@ export function registerSkillImports(ports: Ports & {
   const imports = bindSkillImports(packages);
   registry.register(command({ id: 'skill.catalog', description: 'List or search skills from a source such as hermes, including compatibility and installed status.',
     input: skillCatalogQuery, output: z.array(skillCatalogEntry), risk: 'read', apply: async (input) => { await packages.ready; return imports.catalog(input); } }));
-  registerAction(registry, { id: 'skill.import', input: skillKey, risk: 'external',
+  registry.register(command({ output: jsonOutput, id: 'skill.import', input: skillKey, risk: 'external',
     riskFor: (_, caller) => caller.actor === 'agent' ? 'external' : 'local-reversible',
     description: 'Import a selected skill as an agent plugin. Skills requiring terminal or file access stay disabled until the user grants access on the Skills page.',
     apply: async (input) => {
@@ -36,8 +36,8 @@ export function registerSkillImports(ports: Ports & {
       const result = await imports.install(input);
       changed();
       return { ...result, enabled: packages.enabled(result) };
-    } });
-  registerAction(registry, { id: 'skill.enable', input: skillEnable, risk: 'local-reversible', uiOnly: true,
+    } }));
+  registry.register(command({ output: jsonOutput, id: 'skill.enable', input: skillEnable, risk: 'local-reversible', uiOnly: true,
     description: 'Enable an imported skill with the terminal or file access confirmed by the user.',
     apply: async ({ source, skill, grants }) => {
       await packages.ready;
@@ -45,7 +45,7 @@ export function registerSkillImports(ports: Ports & {
       await packages.enableImported({ id, grants, revision: packages.get({ id }).digest });
       changed();
       return { id, enabled: true };
-    } });
+    } }));
   registerSkillSearch(ports);
   for (const [key, channel] of Object.entries(SKILL_CHANNELS)) {
     ipcMain.handle(channel, (event, raw: unknown) => {

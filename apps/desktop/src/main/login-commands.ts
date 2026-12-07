@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { loginChannel, loginFill, loginLookup, loginManage, loginSave, websiteOrigin,
   type LoginDraft, type LoginFill, type LoginRequest, type LoginTarget } from '../contracts/logins.ts';
 import { redactData } from '../contracts/redaction.ts';
-import { registerAction } from './commands/actions.ts';
+import { jsonOutput, command } from './commands/actions.ts';
 import { userCall, type CommandCaller, type DesktopRegistry } from './commands/service.ts';
 import { auditLoginTarget } from './command-activity.ts';
 import { exportLogins, planLoginImport } from './login-csv.ts';
@@ -164,21 +164,21 @@ export function registerLoginCommands(ports: Ports) {
   const { registry, vault, cards, changed, ipcMain, assertSender } = ports;
   const approvals = createLoginApprovals(changed);
   const apply = bindLoginManagement(ports, approvals);
-  registerAction(registry, { id: 'logins.manage', input: loginManage, risk: 'secret', uiOnly: true,
-    description: 'Manage website credentials from the Passwords tab.', apply });
-  registerAction(registry, { id: 'logins.list', input: loginLookup, risk: 'read',
+  registry.register(command({ output: jsonOutput, id: 'logins.manage', input: loginManage, risk: 'secret', uiOnly: true,
+    description: 'Manage website credentials from the Passwords tab.', apply }));
+  registry.register(command({ output: jsonOutput, id: 'logins.list', input: loginLookup, risk: 'read',
     description: 'List saved login IDs, site and usernames for one exact origin. Never returns passwords.',
     apply: async ({ site }, caller) => {
       interactive(caller);
       return (await vault.entries()).flatMap(({ summary }) => loginSites(summary).includes(site)
         ? [{ id: summary.id, site: publicLoginText(site), username: publicLoginText(summary.username) }] : []);
-    } });
-  registerAction(registry, { id: 'logins.save', input: loginSave, risk: 'secret',
+    } }));
+  registry.register(command({ output: jsonOutput, id: 'logins.save', input: loginSave, risk: 'secret',
     description: 'Open a secure website login card. Pass only site origin and optional public username.',
-    apply: (data, caller) => askToSave(data, interactive(caller).tool, { vault, cards, changed }) });
-  registerAction(registry, { id: 'logins.fill', input: loginFill, risk: 'secret',
+    apply: (data, caller) => askToSave(data, interactive(caller).tool, { vault, cards, changed }) }));
+  registry.register(command({ output: jsonOutput, id: 'logins.fill', input: loginFill, risk: 'secret',
     description: 'Fill the referenced website sign-in fields with a saved login. Use refs from the active browser snapshot. With submitRef, also submit the same-origin login form. User approval and exact origin required.',
-    apply: (input, caller) => useLogin(input, caller, { ...ports, approvals }) });
+    apply: (input, caller) => useLogin(input, caller, { ...ports, approvals }) }));
   ipcMain.handle(loginChannel, async (event, raw: unknown) => {
     assertSender({ event });
     try { return await registry.invoke('logins.manage', raw, userCall()) ?? undefined; }

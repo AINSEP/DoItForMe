@@ -5,7 +5,7 @@ import type { SurfaceEmitter } from '@jini-ai/core';
 import { A2UI_DISPLAY_ONLY_PROPERTY, createLabCatalog, parseAgentToRendererMessage } from '@jini-ai/protocol/a2ui';
 import { z } from 'zod';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
-import { emptyInput, registerNativeAction } from '../commands/actions.ts';
+import { emptyInput, nativeOutput } from '../commands/actions.ts';
 import {
   chartSource, chatDeckComponentId, deckAddSlide, deckApplyTheme, deckCreate, deckExport, deckExportMime, deckExportName, deckGet, deckSaved, deckRename, deckMoveSlide,
   deckRemoveSlide, deckUndo, deckUpdateSlide, deckTheme, deckStyle, deckSetStyle, deckMoveTo, deckDuplicateSlide, deckPresent,
@@ -203,8 +203,8 @@ function registerDeckReads({ registry, store, assets }: Ports & { registry: Desk
     input: z.strictObject({ source: chartSource }), uiOnly: true, risk: 'read',
     output: z.strictObject({ series: z.string(), points: z.array(z.strictObject({ label: z.string(), value: z.number() })) }),
     apply: ({ source }) => assets.chart(source) }));
-  registerNativeAction(registry, { id: 'deck.image', description: 'Read a slide image from Library.',
-    input: emptyInput.extend({ reference: libraryAsset }), risk: 'read', apply: ({ reference }) => assets.image(reference) });
+  registry.register(command({ ...nativeOutput, id: 'deck.image', description: 'Read a slide image from Library.',
+    input: emptyInput.extend({ reference: libraryAsset }), risk: 'read', apply: ({ reference }) => assets.image(reference) }));
 }
 
 function registerDeckWrites({ registry, store, assets }: Ports & { registry: DesktopRegistry }) {

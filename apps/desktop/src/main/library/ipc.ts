@@ -2,7 +2,7 @@ import { workspaceFileGrants } from '../workspace-files.ts';
 import type { MediaEdits } from './media-edits.ts';
 import { moveToTrashReview } from '../trash/ipc.ts';
 import type { TrashService } from '../trash/service.ts';
-import { registerAction, registerNativeAction } from '../commands/actions.ts';
+import { jsonOutput, command, nativeOutput } from '../commands/actions.ts';
 import { userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import { visibleItem } from './tools.ts';
 import { librarySearch, libraryTags } from './schemas.ts';
@@ -27,7 +27,7 @@ const filter = z.strictObject({
   ...librarySearch, link: targetLink.optional(), limit: z.number().int().min(1).max(100).optional(),
   offset: z.number().int().min(0).optional(),
 });
-const command = z.discriminatedUnion('type', [
+const requestInput = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('list'), filter }),
   z.strictObject({ type: z.literal('pick'), taskId }),
   z.strictObject({ type: z.literal('mediaState'), id }),
@@ -68,15 +68,15 @@ function registerLibraryLinks({ registry, library, tasks }: LibraryIpc) {
     allowed({ library, ...input, caller });
     return library.links(input);
   };
-  registerAction(registry, { id: 'library.linkTask', description: 'Link a Library item to an available task.',
+  registry.register(command({ output: jsonOutput, id: 'library.linkTask', description: 'Link a Library item to an available task.',
     input: linkInput, risk: 'local-reversible', background: true, apply: (input, caller) => {
       if (input.link.kind !== 'task') throw new Error('Choose a task to attach this item to.');
       return library.link({ ...input, authorize: () => {
         allowed({ library, ...input, caller });
         tasks.typeFor({ id: input.link.targetId, actor: caller.actor });
       } });
-    } });
-  registerAction(registry, { id: 'library.unlink', description: 'Remove a link from a Library item.',
+    } }));
+  registry.register(command({ output: jsonOutput, id: 'library.unlink', description: 'Remove a link from a Library item.',
     risk: 'local-reversible', background: true, input: linkInput,
     riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible',
     revision: (input, caller) => JSON.stringify(itemLinks(input, caller)),
@@ -86,13 +86,13 @@ function registerLibraryLinks({ registry, library, tasks }: LibraryIpc) {
       return library.unlink({ ...input, authorize: () => {
         if (JSON.stringify(itemLinks(input, caller)) !== expected) throw new Error('The Library links changed. Review the current links.');
       } });
-    } });
-  registerAction(registry, { id: 'library.links', description: 'List the links of a Library item.',
-    risk: 'read', background: true, input: fileId, apply: itemLinks });
+    } }));
+  registry.register(command({ output: jsonOutput, id: 'library.links', description: 'List the links of a Library item.',
+    risk: 'read', background: true, input: fileId, apply: itemLinks }));
 }
 
 function registerLibraryEdits({ registry, library, trash }: LibraryIpc) {
-  registerAction(registry, { id: 'library.delete', description: 'Move a Library file, document, spreadsheet, slide deck or media item to Trash after approval in chat.',
+  registry.register(command({ output: jsonOutput, id: 'library.delete', description: 'Move a Library file, document, spreadsheet, slide deck or media item to Trash after approval in chat.',
     risk: 'destructive', input: fileId,
     revision: (input, caller) => JSON.stringify(allowed({ library, ...input, caller })),
     approval: (input, caller) => moveToTrashReview('Library item', allowed({ library, ...input, caller }).name),
@@ -100,42 +100,42 @@ function registerLibraryEdits({ registry, library, trash }: LibraryIpc) {
       allowed({ library, ...input, caller });
       trash.move('library', [input.id], caller);
       return true;
-    } });
-  registerAction(registry, { id: 'library.tags', description: 'Replace tags on a Library item.',
+    } }));
+  registry.register(command({ output: jsonOutput, id: 'library.tags', description: 'Replace tags on a Library item.',
     risk: 'local-reversible', background: true, input: fileId.extend({ tags: libraryTags }),
-    apply: (input, caller) => library.tags({ ...input, authorize: () => { allowed({ library, ...input, caller }); } }) });
-  registerAction(registry, { id: 'library.share', description: 'Change chat visibility of a Library item.',
-    risk: 'local-reversible', uiOnly: true, input: fileId.extend({ shared: z.boolean() }), apply: library.share });
+    apply: (input, caller) => library.tags({ ...input, authorize: () => { allowed({ library, ...input, caller }); } }) }));
+  registry.register(command({ output: jsonOutput, id: 'library.share', description: 'Change chat visibility of a Library item.',
+    risk: 'local-reversible', uiOnly: true, input: fileId.extend({ shared: z.boolean() }), apply: library.share }));
 }
 
 function registerLibraryNative({ registry, library, previews, play, readWord, scan, ...ports }: LibraryIpc) {
   const actions = bindLibraryFileActions({ ...ports, library });
   const media = ports.mediaEdits;
-  registerNativeAction(registry, { id: 'library.mediaState', input: fileId, risk: 'read',
-    description: 'Inspect the current Media item.', apply: ({ id }) => media.inspect(id) });
-  registerNativeAction(registry, { id: 'library.mediaReview', input: fileId.extend({ token: z.uuid(), accept: z.boolean() }), risk: 'local-reversible',
-    description: 'Review an image proposal.', apply: ({ id, token, accept }) => media.review(id, token, accept) });
-  registerNativeAction(registry, { id: 'library.mediaUndo', input: fileId.extend({ revision: z.string().regex(/^[a-f0-9]{64}$/u) }), risk: 'local-reversible',
-    description: 'Undo the current image edit.', apply: ({ id, revision }) => media.undo(id, revision) });
-  registerNativeAction(registry, { id: 'library.pick', input: z.strictObject({ taskId }), risk: 'bulk',
-    description: 'Import files selected by the user.', apply: actions.pick });
-  registerNativeAction(registry, { id: 'library.drop', input: drop, risk: 'bulk',
-    description: 'Import local files dropped by the user.', apply: actions.drop });
-  registerNativeAction(registry, { id: 'library.export', input: fileId, risk: 'external',
-    description: 'Save a Library item to a folder chosen by the user.', apply: actions.export });
-  registerNativeAction(registry, { id: 'library.play', input: fileId, risk: 'read',
-    description: 'Open a local media stream in the player.', apply: play });
-  registerNativeAction(registry, { id: 'library.preview', input: fileId, risk: 'read',
-    description: 'Load a preview in the native Library viewer.', apply: (input) => previews.read(libraryItem({ library, ...input })) });
-  registerNativeAction(registry, { id: 'library.getLocal', input: fileId, risk: 'read',
-    description: 'Read a local Library item for the renderer.', apply: (input) => library.get(input) ?? null });
-  registerNativeAction(registry, { id: 'library.text', input: fileId, risk: 'read',
+  registry.register(command({ ...nativeOutput, id: 'library.mediaState', input: fileId, risk: 'read',
+    description: 'Inspect the current Media item.', apply: ({ id }) => media.inspect(id) }));
+  registry.register(command({ ...nativeOutput, id: 'library.mediaReview', input: fileId.extend({ token: z.uuid(), accept: z.boolean() }), risk: 'local-reversible',
+    description: 'Review an image proposal.', apply: ({ id, token, accept }) => media.review(id, token, accept) }));
+  registry.register(command({ ...nativeOutput, id: 'library.mediaUndo', input: fileId.extend({ revision: z.string().regex(/^[a-f0-9]{64}$/u) }), risk: 'local-reversible',
+    description: 'Undo the current image edit.', apply: ({ id, revision }) => media.undo(id, revision) }));
+  registry.register(command({ ...nativeOutput, id: 'library.pick', input: z.strictObject({ taskId }), risk: 'bulk',
+    description: 'Import files selected by the user.', apply: actions.pick }));
+  registry.register(command({ ...nativeOutput, id: 'library.drop', input: drop, risk: 'bulk',
+    description: 'Import local files dropped by the user.', apply: actions.drop }));
+  registry.register(command({ ...nativeOutput, id: 'library.export', input: fileId, risk: 'external',
+    description: 'Save a Library item to a folder chosen by the user.', apply: actions.export }));
+  registry.register(command({ ...nativeOutput, id: 'library.play', input: fileId, risk: 'read',
+    description: 'Open a local media stream in the player.', apply: play }));
+  registry.register(command({ ...nativeOutput, id: 'library.preview', input: fileId, risk: 'read',
+    description: 'Load a preview in the native Library viewer.', apply: (input) => previews.read(libraryItem({ library, ...input })) }));
+  registry.register(command({ ...nativeOutput, id: 'library.getLocal', input: fileId, risk: 'read',
+    description: 'Read a local Library item for the renderer.', apply: (input) => library.get(input) ?? null }));
+  registry.register(command({ ...nativeOutput, id: 'library.text', input: fileId, risk: 'read',
     description: 'Load text in the Library viewer.', apply: ({ id }) => {
       const item = libraryItem({ library, id });
       return ocrExcerpt({ scan, id, maxChars: 120_000 }) ?? readLibraryText({ item, files: ports.files, readWord, maxChars: 120_000 });
-    } });
-  registerNativeAction(registry, { id: 'library.listLocal', input: z.strictObject({ filter }), risk: 'read',
-    description: 'List all local Library items for the renderer.', apply: (input) => library.list(input.filter) });
+    } }));
+  registry.register(command({ ...nativeOutput, id: 'library.listLocal', input: z.strictObject({ filter }), risk: 'read',
+    description: 'List all local Library items for the renderer.', apply: (input) => library.list(input.filter) }));
 }
 
 export function registerLibraryIpc(ports: LibraryIpc) {
@@ -146,7 +146,7 @@ export function registerLibraryIpc(ports: LibraryIpc) {
   registerScanCommands(ports);
   ipcMain.handle(LIBRARY_CHANNELS.request, async (event, raw: unknown) => {
     assertSender({ event });
-    const { type, ...input } = command.parse(raw);
+    const { type, ...input } = requestInput.parse(raw);
     if (type in scanCommandIds) {
       return registry.invoke(scanCommandIds[type as keyof typeof scanCommandIds], input, userCall());
     }

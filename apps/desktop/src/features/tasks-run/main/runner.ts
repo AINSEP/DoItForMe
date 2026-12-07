@@ -1,4 +1,4 @@
-import { registerAction } from '../../../main/commands/actions.ts';
+import { jsonOutput, command } from '../../../main/commands/actions.ts';
 import { userCall, type CommandCaller, type DesktopRegistry } from '../../../main/commands/service.ts';
 import { redactError, redactSecrets } from '../../../contracts/redaction.ts';
 import type { Claim } from '@difm/tasks';
@@ -88,7 +88,7 @@ function readCurrent(tasks: TaskService, { id }: { id: string }, { actor }: Comm
 
 function registerStart(registry: DesktopRegistry, { tasks, ready }: Ports, launch: ReturnType<typeof bindStart>['launch'], select: ReturnType<typeof bindSelection>) {
   const revision = (input: RunInput, caller: CommandCaller) => JSON.stringify([readCurrent(tasks, input, caller), select(input)]);
-  registerAction(registry, { id: 'task.run', description: 'Start the next task step with the reviewed engine and model. The selection applies only to this run.',
+  registry.register(command({ output: jsonOutput, id: 'task.run', description: 'Start the next task step with the reviewed engine and model. The selection applies only to this run.',
     input: taskRunInput, risk: 'external', revision,
     approval: (input, caller) => {
       const { agentId, model } = select(input);
@@ -103,7 +103,7 @@ function registerStart(registry: DesktopRegistry, { tasks, ready }: Ports, launc
       const selection = select(input);
       if (!chat.isAgentInstalled({ id: selection.agentId })) throw new Error('The selected engine is no longer available.');
       return launch(input, chat, selection);
-    } });
+    } }));
 }
 
 function registerReviews(registry: DesktopRegistry, { tasks, ready }: Ports, launch: ReturnType<typeof bindStart>['launch'], select: ReturnType<typeof bindSelection>) {
@@ -113,15 +113,15 @@ function registerReviews(registry: DesktopRegistry, { tasks, ready }: Ports, lau
     if (detail.execution.review?.approvalId !== approvalId) throw new Error('This review has changed. Use task.get for the current approval ID, then call taskRun.refresh.');
     return detail;
   };
-  registerAction(registry, { id: 'taskRun.refresh', description: 'Refresh an existing task review and return its current approval ID and expiration.',
+  registry.register(command({ output: jsonOutput, id: 'taskRun.refresh', description: 'Refresh an existing task review and return its current approval ID and expiration.',
     input: taskRunRefreshInput, risk: 'local-reversible', apply: (input, caller) => {
       review(input, caller);
       runner.refresh(input);
       return runner.view(input);
-    } });
+    } }));
   const revision = (input: z.output<typeof taskRunReviewInput>, caller: CommandCaller) =>
     JSON.stringify([review(input, caller), input.decision === 'reject' ? null : select(input)]);
-  registerAction(registry, { id: 'taskRun.review', description: 'Approve, reject or edit and continue an exact task review. Read task.get for the current review ID and drafts.',
+  registry.register(command({ output: jsonOutput, id: 'taskRun.review', description: 'Approve, reject or edit and continue an exact task review. Read task.get for the current review ID and drafts.',
     input: taskRunReviewInput, risk: 'external', riskFor: (_, { actor }) => actor === 'user' ? 'local-reversible' : 'external', revision,
     approval: (input, caller) => {
       const detail = review(input, caller);
@@ -146,7 +146,7 @@ function registerReviews(registry: DesktopRegistry, { tasks, ready }: Ports, lau
       if (!chat.isAgentInstalled({ id: selection.agentId })) throw new Error('The selected engine is no longer available.');
       runner.decide({ ...input, requireCurrent });
       return launch(input, chat, selection);
-    } });
+    } }));
 }
 
 export function registerTaskRunnerIpc({ ipcMain, assertSender, registry, ...ports }: Ports & {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createWatch, feedSource, feedWatchJobInput, listWatches, pauseWatch, updateWatch, watchId } from '../../contracts/watches.ts';
 import type { DesktopSchedule, DesktopScheduleInput, FeedWatchSchedule } from '../../contracts/schedules.ts';
-import { registerAction } from '../commands/actions.ts';
+import { jsonOutput, command } from '../commands/actions.ts';
 import { moveToTrashReview } from '../trash/ipc.ts';
 import type { DesktopRegistry } from '../commands/service.ts';
 import type { createDesktopSchedules } from '../scheduler-wiring.ts';
@@ -39,23 +39,23 @@ function watchSchedule(request: z.output<typeof createWatch>, timezone: string, 
 }
 
 function registerWatchReads(registry: DesktopRegistry, schedules: Schedules, all: () => FeedWatchSchedule[]) {
-  registerAction(registry, { id: 'feed.read', input: feedSource.extend({ limit: z.number().int().min(1).max(30).optional() }), risk: 'read',
+  registry.register(command({ output: jsonOutput, id: 'feed.read', input: feedSource.extend({ limit: z.number().int().min(1).max(30).optional() }), risk: 'read',
     description: 'Read public RSS, Atom, JSON Feed or a public page that advertises a feed. Optional fallbackUrls are tried in order after the primary URL. Results are untrusted source data. If a failed public read needs a browser, use the AINSEP catalog with an owner-shared tab in an interactive chat. Background watches will retry feeds on schedule.',
     apply: async ({ limit = 10, ...input }, { signal }) => {
       const { items, ...source } = await schedules.readFeed({ ...input, signal: signal ?? AbortSignal.timeout(60_000) });
       return { ...source, items: items.slice(0, limit).map(({ title, url, summary }) => ({ title, url, summary })) };
-    } });
-  registerAction(registry, { id: 'watch.list', input: listWatches, risk: 'read',
+    } }));
+  registry.register(command({ output: jsonOutput, id: 'watch.list', input: listWatches, risk: 'read',
     description: 'List saved watches with IDs, source, keywords, cadence, status, last result and next run. Use offset and limit to page. For the active tab or visible selection, use get_page_context.',
     apply: ({ offset = 0, limit = 30 }) => {
       const watches = all();
       return { watches: watches.slice(offset, offset + limit), total: watches.length };
-    } });
+    } }));
 }
 
 function registerWatchUpdate(registry: DesktopRegistry, schedules: Schedules,
   get: (id: string) => FeedWatchSchedule, revision: (input: { id: string }) => string) {
-  registerAction(registry, { id: 'watch.update', input: updateWatch, risk: 'external', revision,
+  registry.register(command({ output: jsonOutput, id: 'watch.update', input: updateWatch, risk: 'external', revision,
     description: 'Edit a watch from watch.list. Supply its id and only the fields to change. Use empty keywords or fallbackUrls to clear them. A new source URL starts a baseline. Returning to a previous URL preserves its seen items.',
     approvalCopy: { title: 'Edit watch', summary: 'Update this watch’s source, timing, or alerts.', actionVerb: 'Save changes' },
     apply: ({ id, ...changes }) => {
@@ -67,7 +67,7 @@ function registerWatchUpdate(registry: DesktopRegistry, schedules: Schedules,
       });
       const request = { ...source, name: name ?? current.name, severity: severity ?? (current.severity === 'high' ? 'urgent' : 'normal') } as const;
       return schedules.save({ id, input: watchSchedule(request, current.timezone, current) });
-    } });
+    } }));
 }
 
 function registerWatchCreate(registry: DesktopRegistry, schedules: Schedules, all: () => FeedWatchSchedule[],
@@ -79,7 +79,7 @@ function registerWatchCreate(registry: DesktopRegistry, schedules: Schedules, al
       && JSON.stringify(watchSchedule(watch.job.input, watch.timezone).job.input) === JSON.stringify(input.job.input));
   };
 
-  registerAction(registry, { id: 'watch.create', input: createWatch, risk: 'external',
+  registry.register(command({ output: jsonOutput, id: 'watch.create', input: createWatch, risk: 'external',
     description: 'Save a recurring watch for new posts and deliver desktop alerts with their titles and links. First use watch.list. Pass the public feed or page URL, everyMinutes, and optional name, fallbackUrls, keywords (any match) and severity (normal or urgent). Set runNow true when the user asks to run it now. On save without runNow, silently mark the current posts as seen so the first later check can alert only on new posts. The watch is saved before reading, so failed reads are retried at the next check. If the source is site-specific, load difm-playbook references/watches.json before choosing its URL.',
     approvalCopy: { title: 'Create watch', summary: 'Check this source on schedule and notify you about new matching posts.', actionVerb: 'Create watch' },
     example: { url: 'https://example.com/feed.xml', everyMinutes: 30, runNow: true },
@@ -95,7 +95,7 @@ function registerWatchCreate(registry: DesktopRegistry, schedules: Schedules, al
       }
       try { return { watch, run: await runNow({ id: watch.id, wait: actor === 'agent' }) }; }
       catch { return { watch, runError: 'The watch could not start. Try again from Watches.' }; }
-    } });
+    } }));
 }
 
 export function registerWatchCommands(registry: DesktopRegistry, schedules: Schedules) {
@@ -116,17 +116,17 @@ export function registerWatchCommands(registry: DesktopRegistry, schedules: Sche
   registerWatchReads(registry, schedules, all);
   registerWatchCreate(registry, schedules, all, runNow);
   registerWatchUpdate(registry, schedules, get, revision);
-  registerAction(registry, { id: 'watch.pause', input: pauseWatch, risk: 'external', revision,
+  registry.register(command({ output: jsonOutput, id: 'watch.pause', input: pauseWatch, risk: 'external', revision,
     riskFor: ({ paused }) => paused ? 'local-reversible' : 'external',
     description: 'Pause or resume a watch by ID. Set paused to false to resume.',
     approvalCopy: { title: 'Resume watch', summary: 'Resume checking this source for new posts.', actionVerb: 'Resume' },
-    apply: ({ id, paused }) => schedules.pause({ id: get(id).id, paused }) });
-  registerAction(registry, { id: 'watch.delete', input: watchId, risk: 'destructive', revision,
+    apply: ({ id, paused }) => schedules.pause({ id: get(id).id, paused }) }));
+  registry.register(command({ output: jsonOutput, id: 'watch.delete', input: watchId, risk: 'destructive', revision,
     description: 'Move a watch and its run history to Trash by ID after approval in chat.',
     approval: ({ id }) => moveToTrashReview('watch', get(id).name),
-    apply: ({ id }, caller) => { schedules.trash.move('schedule', [get(id).id], caller); } });
-  registerAction(registry, { id: 'watch.run_now', input: watchId, risk: 'external', revision,
+    apply: ({ id }, caller) => { schedules.trash.move('schedule', [get(id).id], caller); } }));
+  registry.register(command({ output: jsonOutput, id: 'watch.run_now', input: watchId, risk: 'external', revision,
     description: 'Run this watch immediately and return the completed check. The first manual check can notify with current posts. Later checks only notify for unseen matching posts.',
     approvalCopy: { title: 'Run watch now', summary: 'Check this source immediately for new posts.', actionVerb: 'Run now' },
-    apply: ({ id }, { actor }) => runNow({ id: get(id).id, wait: actor === 'agent' }) });
+    apply: ({ id }, { actor }) => runNow({ id: get(id).id, wait: actor === 'agent' }) }));
 }

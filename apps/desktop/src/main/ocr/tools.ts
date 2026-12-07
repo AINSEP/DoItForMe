@@ -2,7 +2,7 @@ import { workspaceFileGrants } from '../workspace-files.ts';
 import type { Library } from '@difm/library';
 import { z } from 'zod';
 import { fieldsSchema, pageNumber, pageRange, reviewSubmission, scanColumn, scanEngine, tableSchema, type ExtractReview } from '../../contracts/ocr.ts';
-import { registerAction, registerNativeAction } from '../commands/actions.ts';
+import { nativeOutput, jsonOutput } from '../commands/actions.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import { chatFileReference } from '../../contracts/chat-files.ts';
 import { visibleItem } from '../library/tools.ts';
@@ -81,12 +81,12 @@ export function registerScanCommands({ registry, library, scan }: {
       return caller.actor === 'user' ? review : reviewLink({ id, review });
     } }));
   registerScanState({ registry, scan, resolveFile });
-  registerNativeAction(registry, { id: scanCommandIds['ocr-preview'], description: 'Render a recognized page of a Library item.',
+  registry.register(command({ ...nativeOutput, id: scanCommandIds['ocr-preview'], description: 'Render a recognized page of a Library item.',
     input: fileId.extend({ page: pageNumber }), risk: 'read',
     humanStep: { reason: 'transport', hint: 'Open Scan & extract on the Library item to see the recognized page.', assistedBy: 'file.ocrState' },
-    apply: scan.preview });
-  registerAction(registry, { id: scanCommandIds['extract-save'], description: 'Save the reviewed values as a new Library spreadsheet.',
-    input: fileId.extend({ submission: reviewSubmission }), uiOnly: true, risk: 'local-reversible', apply: scan.save });
+    apply: scan.preview }));
+  registry.register(command({ output: jsonOutput, id: scanCommandIds['extract-save'], description: 'Save the reviewed values as a new Library spreadsheet.',
+    input: fileId.extend({ submission: reviewSubmission }), uiOnly: true, risk: 'local-reversible', apply: scan.save }));
 }
 
 

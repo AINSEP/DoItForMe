@@ -2,7 +2,7 @@ import { workspaceFileGrants } from '../workspace-files.ts';
 import { visibleItem } from '../library/tools.ts';
 import { libraryItem } from '../library/files.ts';
 import { libraryFileReference } from '../../contracts/library.ts';
-import { registerAction } from '../commands/actions.ts';
+import { jsonOutput } from '../commands/actions.ts';
 import { officeTarget as target, parseOfficeTarget } from '../../features/first-call/contracts/index.ts';
 import type { OfficeSession } from '../../features/office-session/contracts/index.ts';
 import { activeLiveDocument, isLiveDocumentPatch, readLiveDocument, updateLiveDocument } from './live-document.ts';
@@ -303,7 +303,7 @@ async function exportRevision(ports: DocumentPorts, address: z.output<typeof edi
 
 export function registerDocumentCommands(registry: DesktopRegistry, ports: DocumentPorts) {
   const sources = z.array(libraryFileReference).min(1).max(20);
-  registerAction(registry, {
+  registry.register(command({ output: jsonOutput,
     id: 'doc.import_files', risk: 'local-reversible',
     input: z.discriminatedUnion('mode', [
       z.strictObject({ mode: z.literal('create'), sources }),
@@ -324,7 +324,7 @@ export function registerDocumentCommands(registry: DesktopRegistry, ports: Docum
       if (Array.isArray(saved)) throw new Error('The document changed. Read the current revision and retry saving.');
       return { id: address.id, revision: saved.revision, title: saved.title, imported: items.length };
     },
-  });
+  }));
   registry.register(command({
     id: 'doc.save', description: 'Save edits to the active document and accept pending suggestions. Only accept suggestions covered by the owner’s request. Use {} for the open document, or give its target and optional revision from doc.read. A successful save returns saved true, pending 0 and the saved revision. Link the Office document using the returned title and route.',
     input: z.union([saveInput, z.strictObject({ local: localSave })]), inputSchema: z.toJSONSchema(saveInput),

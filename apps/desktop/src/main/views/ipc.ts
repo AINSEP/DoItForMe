@@ -12,7 +12,7 @@ import { viewChannels, viewRequest, type ViewRequest } from '../../contracts/vie
 import type { PluginRuntimeRequest } from '../../contracts/plugin-pages.ts';
 import { simulation, type bindPageEffects } from './effects.ts';
 import type { bindPluginPageRuntime } from './plugin-page-runtime.ts';
-import { registerAction, registerNativeAction } from '../commands/actions.ts';
+import { nativeOutput, command, jsonOutput } from '../commands/actions.ts';
 import { userCall, type DesktopRegistry } from '../commands/service.ts';
 import { viewKey } from '../../contracts/view-catalog.ts';
 import { draftOf } from '../../contracts/views.ts';
@@ -149,14 +149,14 @@ export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: 
   for (const input of viewRequest.options) {
     const type = input.shape.type.value;
     if (type === 'pluginPageAccess' || type === 'delete' || type === 'editorExport' || Object.hasOwn(savedViewCommandIds, type)) continue;
-    registerNativeAction(registry, { id: nameFor(type), input, description: 'View workspace action: ' + type,
+    registry.register(command({ ...nativeOutput, id: nameFor(type), input, description: 'View workspace action: ' + type,
       risk: ['get', 'resolve', 'pluginPages'].includes(type) ? 'read' : 'local-reversible',
-      apply: (request) => { if (nativeViewRequest(request)) return dispatchView(ports, request); } });
+      apply: (request) => { if (nativeViewRequest(request)) return dispatchView(ports, request); } }));
   }
   const remove = z.strictObject({ id: z.uuid(), revision: z.number().int().positive() });
-  registerAction(registry, { id: 'view.delete', description: 'Move a saved view or pinned custom page to Trash.',
+  registry.register(command({ output: jsonOutput, id: 'view.delete', description: 'Move a saved view or pinned custom page to Trash.',
     input: remove, risk: 'local-reversible',
-    apply: (input, caller) => { ports.store.trash(input, true, caller); } });
+    apply: (input, caller) => { ports.store.trash(input, true, caller); } }));
   ipcMain.handle(viewChannels.request, (event, raw: unknown) => {
     assertSender({ event });
     const request = viewRequest.parse(raw);

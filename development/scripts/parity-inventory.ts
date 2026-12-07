@@ -15,7 +15,7 @@ const multiplexers = {
   'decks:request': ['contracts/slides.ts', 'deckRequest', 'type'],
   'design:request': ['contracts/design.ts', 'designRequest', 'type'],
   'files:request': ['packages/contracts/src/files.ts', 'filesRequest', 'type'],
-  'library:request': ['main/library/ipc.ts', 'command', 'type'],
+  'library:request': ['main/library/ipc.ts', 'requestInput', 'type'],
   'logins:request': ['contracts/logins.ts', 'loginManage', 'action'],
   'mcp:add': ['contracts/external-mcp.ts', 'mcpSourceInput', 'transport'],
   'memory:mutate': ['main/memory/schemas.ts', 'memoryMutationInput', 'action'],
@@ -27,7 +27,7 @@ const multiplexers = {
   'plugins:control-settings': ['contracts/plugin-control.ts', 'pluginControlRequest', 'type'],
   'recording:request': ['features/meeting/contracts/index.ts', 'recordingRequest', 'action'],
   'schedules:request': ['contracts/schedules.ts', 'scheduleAction', 'action'],
-  'sheets:request': ['main/sheets/ipc.ts', 'command', 'type'],
+  'sheets:request': ['main/sheets/ipc.ts', 'requestInput', 'type'],
   'skills:request': ['contracts/skills.ts', 'skillRequest', 'action'],
   'tasks:execute': ['contracts/task-execution.ts', 'taskExecutionInput', 'action'],
   'tasks:save-reference': ['contracts/tasks.ts', 'referenceWriteInput', 'kind'],
@@ -107,10 +107,10 @@ export function analyzeContracts(root: string, files: string[]) {
         const fields = new Map(node.properties.flatMap((field) =>
           ts.isPropertyAssignment(field) ? [[field.name.getText(), field.initializer] as const] : []));
         if (!fields.has('id') || !fields.has('risk') || !(fields.has('input') || fields.has('inputSchema'))) return;
-        const registered = ts.isCallExpression(node.parent) && /(?:^|\.)registerNativeAction$/u.test(node.parent.expression.getText());
+        const native = node.properties.some((field) => ts.isSpreadAssignment(field) && field.expression.getText() === 'nativeOutput');
         const flag = fields.get('uiOnly');
         for (const id of values(fields.get('id'))) {
-          const isHidden = registered || flag?.kind === ts.SyntaxKind.TrueKeyword ||
+          const isHidden = native || flag?.kind === ts.SyntaxKind.TrueKeyword ||
             (flag && flag.kind !== ts.SyntaxKind.FalseKeyword && id !== 'memory.delete' && id !== 'memory.pin');
           (isHidden ? hidden : visible).add(id);
         }

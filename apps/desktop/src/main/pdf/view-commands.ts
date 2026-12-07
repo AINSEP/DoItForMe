@@ -2,7 +2,7 @@ import type { PdfLayoutText, PdfSigningRect } from '@difm/pdf';
 import { z } from 'zod';
 import { selectedPdfSigner } from '../../contracts/pdf-signing.ts';
 import { initialPdfView, pdfSigningPanels, type PdfFindMatch, type PdfViewState } from '../../contracts/pdf.ts';
-import { registerAction } from '../commands/actions.ts';
+import { jsonOutput, command } from '../commands/actions.ts';
 import type { CommandCaller } from '../commands/service.ts';
 import { pdfFileInput } from './schemas.ts';
 import type { PdfSigningCommands } from './signing-commands.ts';
@@ -56,7 +56,7 @@ function matchingRuns(runs: readonly PdfLayoutText[], query: string) {
 }
 
 function registerFind({ registry, signing, requireAccess }: PdfSigningCommands) {
-  registerAction(registry, {
+  registry.register(command({ output: jsonOutput,
     id: 'pdf.find_text', input: findInput, risk: 'read',
     description: 'Find text runs, underscore blanks and horizontal rules in a PDF. Query matches text case-insensitively; omit it for all text. Lines are returned independently of the query. Bounds are fractions of the rotated page from the top-left. To position a field on a line, use y = bounds.y minus field height.',
     apply: async ({ id, query, pages, includeLines }, caller) => {
@@ -70,7 +70,7 @@ function registerFind({ registry, signing, requireAccess }: PdfSigningCommands) 
         }))),
       ]);
     },
-  });
+  }));
 }
 
 function createViews(changed: () => void) {
@@ -92,12 +92,12 @@ export function registerPdfViewCommands(ports: PdfSigningCommands & {
   const { registry, signing, requireAccess, show, changed } = ports;
   const { read, update } = createViews(changed);
   registerFind(ports);
-  registerAction(registry, {
+  registry.register(command({ output: jsonOutput,
     id: 'pdf.view_state', input: pdfFileInput, risk: 'read',
     description: 'Read the current PDF page, zoom, signing tab, Find visibility and guided signing mode.',
     apply: ({ id }, caller) => { requireAccess(id, caller); return read(id); },
-  });
-  registerAction(registry, {
+  }));
+  registry.register(command({ output: jsonOutput,
     id: 'pdf.set_view', input: viewInput, risk: 'local-reversible',
     description: 'Change the page, zoom, signing tab, Find visibility or guided signing mode in an open PDF viewer. Use pdf.find_text to find matching pages.',
     apply: async ({ id, ...changes }, caller) => {
@@ -117,8 +117,8 @@ export function registerPdfViewCommands(ports: PdfSigningCommands & {
       if (leaving) show(caller, `pdfs/${id}`);
       return view;
     },
-  });
-  registerAction(registry, {
+  }));
+  registry.register(command({ output: jsonOutput,
     id: 'pdf.start_signing', input: pdfFileInput, risk: 'local-reversible',
     description: 'Open a PDF on its signing route with the Sign tab and guided signing ready for the user.',
     apply: ({ id }, caller) => {
@@ -130,5 +130,5 @@ export function registerPdfViewCommands(ports: PdfSigningCommands & {
       show(caller, `pdfs/${id}/sign`);
       return view;
     },
-  });
+  }));
 }

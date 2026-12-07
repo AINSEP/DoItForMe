@@ -6,7 +6,7 @@ import { bindTogglePlugin } from '../plugins/ipc.ts';
 import type { ScopedControls } from '../plugins/scoped-controls.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
 import type { PluginSetup } from '../plugins/setup-status.ts';
-import { registerAction } from './actions.ts';
+import { jsonOutput } from './actions.ts';
 import { command, type DesktopRegistry } from './service.ts';
 
 type CatalogPorts = {
@@ -47,12 +47,12 @@ function registerPluginReads({ registry, packages, setup }: Pick<CatalogPorts, '
       return { ...entry, setup: issues, servers: canRead ? record.mcpServers.map(({ name }) => name) : [],
         files: canRead ? record.files.filter((file) => /\.(?:md|txt|json)$/iu.test(file)).slice(0, 150) : [] };
     } }));
-  registerAction(registry, { id: 'plugin.prepareInstall', description: 'Stage an available plugin. Pass the returned package details to plugin.install for approval.',
+  registry.register(command({ output: jsonOutput, id: 'plugin.prepareInstall', description: 'Stage an available plugin. Pass the returned package details to plugin.install for approval.',
     input: packageId, risk: 'local-reversible', apply: async (id, caller) => {
       await packages.ready;
       const { update, ...preview } = await packages.previewBundled(id);
       return caller.actor === 'user' ? { ...preview, update } : preview;
-    } });
+    } }));
 }
 
 export function registerPluginCatalog({ registry, packages, mcp, changed, setup, scoped }: CatalogPorts) {
@@ -66,7 +66,7 @@ export function registerPluginCatalog({ registry, packages, mcp, changed, setup,
     }
     return revision + ':' + staged.digest;
   };
-  registerAction(registry, { id: 'plugin.install', description: 'Install the exact staged plugin archive. Newly installed plugins start disabled.',
+  registry.register(command({ output: jsonOutput, id: 'plugin.install', description: 'Install the exact staged plugin archive. Newly installed plugins start disabled.',
     input: catalogInstall, risk: 'external', revision: installRevision, apply: async (input) => {
       installRevision(input);
       const result = await packages.install(input);
@@ -76,13 +76,13 @@ export function registerPluginCatalog({ registry, packages, mcp, changed, setup,
       }
       changed();
       return result;
-    } });
-  registerAction(registry, { id: 'plugin.enable', description: 'Enable or disable an installed plugin.',
+    } }));
+  registry.register(command({ output: jsonOutput, id: 'plugin.enable', description: 'Enable or disable an installed plugin.',
     approvalCopy: { title: 'Change plugin availability', summary: 'Change whether this installed plugin is enabled.', actionVerb: 'Apply change' },
     input: pluginTarget.extend({ enabled: z.boolean() }), risk: 'external', example: { name: 'Action Items', enabled: true },
     approvalDetails: (input) => ({ ...installed(input), enabled: input.enabled }),
     revision: (input) => {
       const { id, root, digest, version, enabled } = packages.get(installed(input));
       return JSON.stringify([id, root, digest, version, enabled]);
-    }, apply: (input) => toggle({ ...installed(input), enabled: input.enabled }) });
+    }, apply: (input) => toggle({ ...installed(input), enabled: input.enabled }) }));
 }

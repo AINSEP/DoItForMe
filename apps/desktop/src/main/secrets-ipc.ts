@@ -2,7 +2,7 @@ import type { FastApiKeys } from './fast-api-keys.ts';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
 import { SECRET_CHANNELS, secretAnswer, secretCreate, secretRotate, secretVersion } from '../contracts/secrets.ts';
-import { emptyInput, registerAction } from './commands/actions.ts';
+import { emptyInput, jsonOutput, command } from './commands/actions.ts';
 import { userCall, type DesktopRegistry } from './commands/service.ts';
 import type { McpCredentials } from './external-mcp-store.ts';
 import type { ExternalMcp } from './external-mcp.ts';
@@ -18,8 +18,8 @@ type Ports = { registry: DesktopRegistry; secrets: DesktopSecrets; cards: Secret
 
 function bindSecrets({ registry, secrets, mcpRefs, pluginRefs, mcp, cards, fastApi, keysChanged, controlStore, scoped }: Ports) {
   const register = <S extends z.ZodType>(id: string, input: S, description: string, apply: (data: z.output<S>) => unknown) =>
-    registerAction(registry, { id, input, description, apply, risk: 'secret', uiOnly: true });
-  registerAction(registry, {
+    registry.register(command({ output: jsonOutput, id, input, description, apply, risk: 'secret', uiOnly: true }));
+  registry.register(command({ output: jsonOutput,
     id: 'secrets.list', description: 'List saved API keys and other credential labels, references, revision and where each is used. Never returns secret values.', input: emptyInput, risk: 'read',
     apply: async (_, { actor }) => (await secrets.list()).map((row) => {
       const { last4, ...summary } = publicSecret({ row, usedBy: [
@@ -30,7 +30,7 @@ function bindSecrets({ registry, secrets, mcpRefs, pluginRefs, mcp, cards, fastA
       ] });
       return actor === 'user' ? { ...summary, last4 } : summary;
     }),
-  });
+  }));
   register('secrets.create', secretCreate, 'Save a credential entered by the user.', async (input) => { await secrets.create(input); });
   register('secrets.rotate', secretRotate, 'Rotate a credential entered by the user.', async (input) => {
     await secrets.rotate(input);
@@ -38,7 +38,7 @@ function bindSecrets({ registry, secrets, mcpRefs, pluginRefs, mcp, cards, fastA
     mcp.disconnectSecret(input);
   });
   register('secrets.answer', secretAnswer, 'Submit a user credential card.', cards.answer);
-  registerAction(registry, {
+  registry.register(command({ output: jsonOutput,
     id: 'secrets.delete', description: 'Move one saved credential to Trash after chat approval. Find its exact label, id, usedBy and revision with secrets.list. Pass label exactly and revision as expectedRevision.', input: secretVersion.extend({ label: z.string().min(1).max(200).optional() }),
     risk: 'destructive', riskFor: ({ label }, { actor }) => {
       if (actor === 'user') return 'local-reversible';
@@ -59,7 +59,7 @@ function bindSecrets({ registry, secrets, mcpRefs, pluginRefs, mcp, cards, fastA
       for (const { id } of plugins) scoped?.invalidate(id);
       keysChanged();
     },
-  });
+  }));
 }
 
 export function registerSecretsIpc({ ipcMain, assertSender, ...ports }: Ports & {
