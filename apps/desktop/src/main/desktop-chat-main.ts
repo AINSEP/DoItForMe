@@ -73,6 +73,11 @@ function exposedToolProfile(scope: DesktopRunScope | null) {
 
 type FeatureGuidance = { prompt: string; keywords: Record<string, string> };
 type ScopeOf = (input: { runId: string }) => DesktopRunScope | null;
+const readBridgeContext = (scopeOf: ScopeOf) => (input: { runId: string }) => {
+  const scope = scopeOf(input);
+  const route = scope?.assistantContext?.page || scope?.workspace?.page;
+  return route ? { route, recordId: scope?.workspace?.recordId } : undefined;
+};
 
 export type CommandRunBinding = (ports: {
   scopeOf: ScopeOf; stop: (input: { runId: string }) => void;
@@ -152,7 +157,8 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
   const runMcp = fixture && { ...fixture, start: (runId: string, execute: () => Promise<void>) =>
     fixture.start(scopeOf({ runId })?.browserChat === true, execute) };
   return createAssistantHost<DesktopRunScope, null, ChatMessage>({
-    app: bindAssistantBridge(audit, { describe: startup.bridgeDescribe, run: diagnostics.dispatch }),
+    app: bindAssistantBridge(audit, { describe: startup.bridgeDescribe, run: diagnostics.dispatch,
+      readContext: readBridgeContext(scopeOf), readRun: (input) => lifecycle?.get(input) }),
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
     run: hostRunPorts({ runtime, workDir, eventLog: activityLog.log, isolateBrowser: Boolean(evalBrowser), usesScopedChatMcp, requireGeminiTools }),
     tools,
@@ -165,7 +171,7 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
       isPdfShared, pluginGuidance: (scope) => pluginDiscoveryGuidance + describeLearnedSkills({ skills })
         + (scope.scheduled || scope.channelMessage || scope.phone ? '' : taskGuidance(scope) + (scope.browserFixture && browser ? ' ' + browser.guidance() + ' ' : '') + embeddedGuidance + (libraryGuidance + sheetGuidance + scanGuidance) + ' ' + deckGuidance + ' ' + designGuidance + (featureGuidance?.prompt ?? '')) }),
     diagnostics: {
-      versions: { app: appVersion, jini: '0.7.6' },
+      versions: { app: appVersion, jini: '0.7.8' },
       createReporter: () => diagnostics.reporter,
       redact: ({ text }) => redactSecrets({ input: text }),
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',

@@ -1,5 +1,5 @@
 import type { DocumentsUi } from '../ports.js';
-import { AnnotationCanvas, type AnnotationCanvasPort, type AnnotationSubmitDetail } from '@jini-ai/ui/renderers';
+import { AnnotationCanvas, type AnnotationCanvasPort, type AnnotationSubmitDetail } from '@jini-ai/canvas/annotation-canvas';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { defaultDeckStyle, deckStyle, maxChromeHtml, slideSize, type DeckEditRequest, type DecksBridge, type DeckStyle, type SlideDeck } from '@difm/contracts';
 import { HtmlSlideFrame } from './HtmlSlide.js';

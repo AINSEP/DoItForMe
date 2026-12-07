@@ -22,9 +22,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@jini-ai/core": "0.7.6",
-    "@jini-ai/diagnostics": "0.7.6",
-    "@jini-ai/memory": "0.7.6"
+    "@jini-ai/core": "0.7.8",
+    "@jini-ai/diagnostics": "0.7.8",
+    "@jini-ai/memory": "0.7.8"
   },
   "devDependencies": {
     "@types/node": "24.13.3",

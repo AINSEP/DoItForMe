@@ -8,7 +8,7 @@ export function withRunHttpMcp(injection: McpJsonInjectionOptions): McpJsonInjec
     const bearer = await credential?.({ runId });
     if (!bearer) throw new Error('The run tool bridge requires a callback credential.');
     const { required, options: assembled } = await assembleRunToolHost({ runId, resolveBaseUrl: () => daemonUrl }, {
-      ...options, credential: bearer,
+      ...options, credential: bearer, runManagement: true, agentList: true,
     });
     return startMcpHttpToolServer(required, {
       ...assembled, sessionMode: true,

@@ -1,5 +1,5 @@
 import { useT } from '@jini-ai/ui';
-import { AnnotationCanvas, type AnnotationCanvasPort, type AnnotationSubmitDetail } from '@jini-ai/ui/renderers';
+import { AnnotationCanvas, type AnnotationCanvasPort, type AnnotationSubmitDetail } from '@jini-ai/canvas/annotation-canvas';
 import { useMemo, useRef, useState } from 'react';
 import { frameSizes, type DesignBoard, type DesignBridge, type DesignScreen } from '../../../contracts/design.ts';
 import { captureScreen } from './capture.ts';

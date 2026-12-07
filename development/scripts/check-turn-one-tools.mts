@@ -18,6 +18,10 @@ const startupToolIds = desktopStartupToolIds([...projectionIds, ...catalogOnly])
 assert.deepEqual(startupToolIds, [...desktopStartupIds]);
 const policy = bindDesktopTurnPolicy({ readPath: () => undefined, toolIds: startupToolIds });
 const nonce = '0'.repeat(48);
+const bridgeToolIds = [
+  'start_run', 'get_run', 'cancel_run', 'get_active_context', 'list_agents', 'search_tools', 'describe_tool',
+  'search_components', 'describe_component', 'execute_delegated_tool', 'execute_readonly_delegated_tool', 'wait_for',
+];
 
 for (const id of ['claude', 'codex', 'antigravity']) {
   const def = AGENT_DEFS.find((entry) => entry.id === id);
@@ -28,6 +32,7 @@ for (const id of ['claude', 'codex', 'antigravity']) {
   assert.ok(!runOptions.allowedTools?.some((name) => name.startsWith('mcp__') && !name.startsWith('mcp__jini__')),
     `${id} must not allow another MCP server at startup`);
   const { required, options } = await assembleRunToolHost({ runId: 'turn-one-gate', resolveBaseUrl: () => 'http://127.0.0.1:1' }, {
+    runManagement: true, agentList: true, activeContext: true, componentCatalog: true,
     startupToolIds, ...(def.promptViaStdin && def.promptInputFormat === 'stream-json' ? {} : { messageRelayNonce: nonce }),
     fetchImpl: async (request) => {
       const url = new URL(String(request));
@@ -39,6 +44,9 @@ for (const id of ['claude', 'codex', 'antigravity']) {
   const base = required.tools.length + Number(options.resultPaging === true);
   const concrete = options.delegatedTools?.initialTools?.length ?? 0;
   const total = base + concrete;
+  const expected = def.promptViaStdin && def.promptInputFormat === 'stream-json' ? bridgeToolIds : [...bridgeToolIds, 'check_messages'];
+  assert.deepEqual(required.tools.map(({ name }) => name).sort(), [...expected].sort(), `${id} bridge tool parity changed`);
+  assert.equal(options.resultPaging, true, `${id} bridge lost result paging`);
   assert.equal(concrete, startupToolIds.length, `${id} startup manifest omitted configured tools`);
   assert.ok(total <= limit, `${id} turn-1 MCP schema count ${total} exceeds ${limit}`);
   console.log(`${id}: ${total}/${limit} turn-1 MCP schemas (${base} bridge, ${concrete} DIFM, 0 browser)`);

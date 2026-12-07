@@ -10,6 +10,8 @@ const allowed: Record<Completion['status'], string> = {
   pending: '["dispatching"]',
   failed: '["leased","dispatching"]',
   uncertain: '["leased","dispatching"]',
+  // Cancellation is an outbox control, not a fenced completion of a delivery attempt.
+  cancelled: '[]',
 };
 
 function fenceValues({ id, scope, claimToken, nowIso }: Fence) {
