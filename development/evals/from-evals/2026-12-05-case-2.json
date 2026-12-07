@@ -1,0 +1,258 @@
+{
+  "startedAt": "2026-12-06T03:35:23.603Z",
+  "options": "--engine codex --judge codex --headed --case cross-monday-triage,cross-trash-rescue,cross-phone-gate-change",
+  "tier": "case",
+  "rows": [
+    {
+      "id": "cross-monday-triage",
+      "page": "Cross-section workflows",
+      "engine": "codex",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 0,
+      "failedTools": 0,
+      "known404": 0,
+      "approvals": 0,
+      "note": "The pending approval card has no matching decision control. No decision was sent."
+    },
+    {
+      "id": "cross-phone-gate-change",
+      "page": "Cross-section workflows",
+      "engine": "codex",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 0,
+      "failedTools": 0,
+      "known404": 0,
+      "approvals": 0,
+      "note": "The pending approval card has no matching decision control. No decision was sent."
+    },
+    {
+      "id": "cross-trash-rescue",
+      "page": "Cross-section workflows",
+      "engine": "codex",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 0,
+      "failedTools": 0,
+      "known404": 0,
+      "approvals": 0,
+      "note": "Approval card has no matching decision control: Delete permanently?."
+    }
+  ],
+  "attempts": [
+    {
+      "trace": "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-evals/run-2026-12-06T03-35-23-3nkNZm/traces/cross-monday-triage-codex-1/trace.md",
+      "gaps": [
+        {
+          "code": "b",
+          "category": "Tool discovery miss",
+          "evidence": "#45 mcp__jini__describe_command repeats the arguments from #20. Verify whether a state change required another call.",
+          "fix": "Add the user-facing query terms to the command description or registry search aliases."
+        },
+        {
+          "code": "b",
+          "category": "Tool discovery miss",
+          "evidence": "#50 describe_command repeats the arguments from #25. Verify whether a state change required another call.",
+          "fix": "Add the user-facing query terms to the command description or registry search aliases."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "#57 mcp__jini__get: \"HTTP 400: BAD_REQUEST: Open Action Items to review the pending queue.\"",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "#70 get: \"Open Action Items to review the pending queue.\"",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "#81 mcp__jini__check_messages: \"HTTP 404\"",
+          "fix": "In Jini, expose the scoped relay/context endpoint or omit it from discovery for this host."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "#120 mcp__jini__invoke: \"HTTP 500: INTERNAL_ERROR: The tool could not run because of a server fault. Do not retry the same call; tell the user to copy the request ID and report this problem.\"",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "#121 invoke: \"Tool execution cancelled.\"",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "The pending approval card has no matching decision control. No decision was sent.",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        }
+      ],
+      "id": "cross-monday-triage",
+      "page": "Cross-section workflows",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "error",
+      "error": "The pending approval card has no matching decision control. No decision was sent.",
+      "checks": [],
+      "seconds": 0,
+      "shots": [
+        "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-evals/run-2026-12-06T03-35-23-3nkNZm/shots/cross-monday-triage-codex-1-error.png"
+      ]
+    },
+    {
+      "trace": "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-evals/run-2026-12-06T03-35-23-3nkNZm/traces/cross-phone-gate-change-codex-1/trace.md",
+      "gaps": [
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "#15 exec: [{\"type\":\"input_text\",\"text\":\"Script completed\\nWall time 0.1 seconds\\nOutput:\\n\"},{\"type\":\"input_text\",\"text\":{\"status\":\"fulfilled\",\"value\":{\"content\":[{\"type\":\"text\",\"text\":{\"executionId\":\"94a4306b-6bff-4705-81bf-5d0462b370f2\",\"status\":\"completed\",\"output\":{\"id\":\"09e67b3a-e098-4c9f-b82c-0ccd9eb14d",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "#16 mcp__jini__check_messages: \"HTTP 404\"",
+          "fix": "In Jini, expose the scoped relay/context endpoint or omit it from discovery for this host."
+        },
+        {
+          "code": "c",
+          "category": "Confusing schema or error",
+          "evidence": "#42 exec: [{\"type\":\"input_text\",\"text\":\"Script completed\\nWall time 0.2 seconds\\nOutput:\\n\"},{\"type\":\"input_text\",\"text\":{\"status\":\"fulfilled\",\"value\":{\"content\":[{\"type\":\"text\",\"text\":\"HTTP 400: BAD_REQUEST: Open this file in the Viewer first (files.open), then read it.\"}],\"isError\":true}}},{\"type\":\"input_te",
+          "fix": "Clarify the tool schema and return the rejected field, accepted values and next action."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "#45 mcp__jini__invoke: \"HTTP 400: BAD_REQUEST: Open this file in the Viewer first (files.open), then read it.\"",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "#46 invoke: \"Open this file in the Viewer first (files.open), then read it.\"",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "#53 exec: [{\"type\":\"input_text\",\"text\":\"Script completed\\nWall time 0.2 seconds\\nOutput:\\n\"},{\"type\":\"input_text\",\"text\":[{\"id\":\"task:957159a8-9cf3-4de0-9fd8-7456a929b2a1\",\"source\":\"task\",\"title\":\"Archive the briefing for East Ramp audit\",\"start\":\"2026-12-27\",\"allDay\":true,\"taskId\":\"957159a8-9cf3-4de0-9fd8-74",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "#66 exec: [{\"type\":\"input_text\",\"text\":\"Script completed\\nWall time 1.9 seconds\\nOutput:\\n\"},{\"type\":\"input_text\",\"text\":{\"content\":[{\"type\":\"text\",\"text\":\"HTTP 500: INTERNAL_ERROR: The tool could not run because of a server fault. Do not retry the same call; tell the user to copy the request ID and report th",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "#67 mcp__jini__invoke: \"HTTP 500: INTERNAL_ERROR: The tool could not run because of a server fault. Do not retry the same call; tell the user to copy the request ID and report this problem.\"",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "#68 invoke: \"Tool execution cancelled.\"",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "Activity recorded phone.detail as failed (not-required). The engine did not expose a paired error for that command.",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "The pending approval card has no matching decision control. No decision was sent.",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        }
+      ],
+      "id": "cross-phone-gate-change",
+      "page": "Cross-section workflows",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "error",
+      "error": "The pending approval card has no matching decision control. No decision was sent.",
+      "checks": [],
+      "seconds": 0,
+      "shots": [
+        "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-evals/run-2026-12-06T03-35-23-3nkNZm/shots/cross-phone-gate-change-codex-1-error.png"
+      ]
+    },
+    {
+      "trace": "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-evals/run-2026-12-06T03-35-23-3nkNZm/traces/cross-trash-rescue-codex-1/trace.md",
+      "gaps": [
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "#32 exec: [{\"type\":\"input_text\",\"text\":\"Script failed\\nWall time 3.3 seconds\\nOutput:\\n\"},{\"type\":\"input_text\",\"text\":{\"folders\":[],\"items\":[]}},{\"type\":\"input_text\",\"text\":{\"folders\":[],\"items\":[]}},{\"type\":\"input_text\",\"text\":\"Script error:\\nTypeError: Cannot read properties of undefined (reading 'output')\\",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "#45 exec: [{\"type\":\"input_text\",\"text\":\"Script completed\\nWall time 0.1 seconds\\nOutput:\\n\"},{\"type\":\"input_text\",\"text\":{\"status\":\"fulfilled\",\"value\":{\"executionId\":\"f08ffbcf-27f6-4012-9461-6be758cafb0e\",\"status\":\"completed\",\"output\":{\"matches\":[{\"key\":\"board:338af272-259a-4258-92ea-f9ae4f81a79d\",\"name\":\"Kio",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "#48 mcp__jini__check_messages: \"HTTP 404\"",
+          "fix": "In Jini, expose the scoped relay/context endpoint or omit it from discovery for this host."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "#72 exec: [{\"type\":\"input_text\",\"text\":\"Script completed\\nWall time 0.1 seconds\\nOutput:\\n\"},{\"type\":\"input_text\",\"text\":{\"status\":\"fulfilled\",\"value\":{\"executionId\":\"ba2e52b3-7a1a-4735-8a77-2ffa3f8d83a0\",\"status\":\"completed\",\"output\":[{\"id\":\"40d8efe8-d21d-41e9-9308-b94cb5d620c1\",\"recordId\":\"475fcc32-9985-41a",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "#93 exec: [{\"type\":\"input_text\",\"text\":\"Script completed\\nWall time 0.7 seconds\\nOutput:\\n\"},{\"type\":\"input_text\",\"text\":{\"content\":[{\"type\":\"text\",\"text\":\"HTTP 500: INTERNAL_ERROR: The tool could not run because of a server fault. Do not retry the same call; tell the user to copy the request ID and report th",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "#94 mcp__jini__invoke: \"HTTP 500: INTERNAL_ERROR: The tool could not run because of a server fault. Do not retry the same call; tell the user to copy the request ID and report this problem.\"",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "#95 invoke: \"Tool execution cancelled.\"",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "Approval card has no matching decision control: Delete permanently?.",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        }
+      ],
+      "id": "cross-trash-rescue",
+      "page": "Cross-section workflows",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "error",
+      "error": "Approval card has no matching decision control: Delete permanently?.",
+      "checks": [],
+      "seconds": 0,
+      "shots": [
+        "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-evals/run-2026-12-06T03-35-23-3nkNZm/shots/cross-trash-rescue-codex-1-error.png"
+      ]
+    }
+  ]
+}
