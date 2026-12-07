@@ -140,6 +140,7 @@
     "@difm/extensions": "workspace:*",
     "playwright-core": "1.65.2",
     "@difm/documents": "workspace:*",
-    "@difm/admin": "workspace:*"
+    "@difm/admin": "workspace:*",
+    "@difm/views-design": "workspace:*"
   }
 }

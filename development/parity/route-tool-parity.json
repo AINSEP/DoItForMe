@@ -3918,6 +3918,84 @@
     "ipc difm:commands:invoke/diagnostics.memory.get": {
       "tools": ["diagnostics.memory.get"],
       "note": "Settings-wheel memory summary and process breakdown. The assistant reads the same local process tree."
+    },
+    "ipc difm:commands:invoke/design.board.create": {
+      "tools": [
+        "design.board.create"
+      ]
+    },
+    "ipc difm:commands:invoke/design.board.rename": {
+      "tools": [
+        "design.board.rename"
+      ]
+    },
+    "ipc difm:commands:invoke/design.board.delete": {
+      "tools": [
+        "design.board.delete"
+      ]
+    },
+    "ipc difm:commands:invoke/view.create": {
+      "tools": [
+        "view.place"
+      ]
+    },
+    "ipc difm:commands:invoke/view.edit": {
+      "tools": [
+        "view.update"
+      ]
+    },
+    "ipc difm:commands:invoke/view.save": {
+      "reason": "gap",
+      "issue": "DIFM-AI-VIEWS-REQUEST-SAVE",
+      "note": "User explicitly saves a live view."
+    },
+    "ipc difm:commands:invoke/view.pin": {
+      "tools": [
+        "view.pin"
+      ]
+    },
+    "ipc difm:commands:invoke/view.undo": {
+      "tools": [
+        "view.undo"
+      ],
+      "note": "Restoring the previous revision from an assistant run requires approval."
+    },
+    "ipc difm:commands:invoke/view.trash": {
+      "tools": [
+        "page.manage"
+      ]
+    },
+    "ipc difm:commands:invoke/view.pageExport": {
+      "reason": "gap",
+      "issue": "DIFM-AI-VIEWS-REQUEST-PAGEEXPORT",
+      "note": "Owner chooses where to export a page."
+    },
+    "ipc difm:commands:invoke/view.pageImportReview": {
+      "reason": "human-decision",
+      "note": "Human review of an imported page before it is added."
+    },
+    "ipc difm:commands:invoke/view.pageImport": {
+      "reason": "human-decision",
+      "note": "Owner selects a local page file to import."
+    },
+    "ipc difm:commands:invoke/view.effectDecision": {
+      "reason": "human-decision",
+      "note": "The owner decides whether to execute the proposed effect.",
+      "assistedBy": [
+        "view.get"
+      ]
+    },
+    "ipc difm:commands:invoke/page.pluginAccess": {
+      "tools": [
+        "page.pluginAccess"
+      ],
+      "note": "The owner must approve chat requests to change the exact page grant."
+    },
+    "ipc difm:commands:invoke/view.templateUpgrade": {
+      "tools": [
+        "view.templateUpgrade"
+      ],
+      "note": "The read-only preview supplies the digest. Applying the upgrade needs approval."
     }
   }
 }

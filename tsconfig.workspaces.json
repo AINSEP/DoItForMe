@@ -29,6 +29,7 @@
       "path": "./features/tasks/tsconfig.build.json"
     },
     { "path": "./features/documents/tsconfig.build.json" },
-    { "path": "./features/admin/tsconfig.build.json" }
+    { "path": "./features/admin/tsconfig.build.json" },
+    { "path": "./features/views-design/tsconfig.build.json" }
   ]
 }

@@ -320,6 +320,9 @@ importers:
       playwright-core:
         specifier: 1.65.2
         version: 1.65.2
+      '@difm/views-design':
+        specifier: workspace:*
+        version: link:../../features/views-design
     devDependencies:
       '@jini-ai/admin':
         specifier: 0.7.6
@@ -865,6 +868,100 @@ importers:
       '@types/react':
         specifier: ^19.2.18
         version: 19.3.3
+
+  features/views-design:
+    dependencies:
+      '@difm/commands':
+        specifier: workspace:*
+        version: link:../../packages/commands
+      '@difm/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@difm/sheets':
+        specifier: workspace:*
+        version: link:../../packages/sheets
+      '@fontsource-variable/dm-sans':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource-variable/space-grotesk':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@jini-ai/agentic':
+        specifier: 0.7.6
+        version: 0.7.6(@jini-ai/core@0.7.6)(@jini-ai/protocol@0.7.6)(react@19.3.1)
+      '@jini-ai/core':
+        specifier: 0.7.6
+        version: 0.7.6
+      '@jini-ai/protocol':
+        specifier: 0.7.6
+        version: 0.7.6
+      csv-parse:
+        specifier: 7.0.3
+        version: 7.0.3
+      fflate:
+        specifier: 0.8.2
+        version: 0.8.2
+      html-to-docx:
+        specifier: ^2.0.0
+        version: 2.0.0
+      html-to-pdfmake:
+        specifier: ^2.6.0
+        version: 2.6.0
+      jsdom:
+        specifier: 29.1.1
+        version: 29.1.1(@noble/hashes@1.8.0)
+      mammoth:
+        specifier: ^1.13.0
+        version: 1.13.1
+      marked:
+        specifier: ^17.0.6
+        version: 17.0.6
+      parse5:
+        specifier: 8.0.1
+        version: 8.0.1
+      pdfmake:
+        specifier: ^0.2.20
+        version: 0.2.23
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      sanitize-html:
+        specifier: ^2.18.2
+        version: 2.18.2
+      tailwindcss:
+        specifier: 4.3.5
+        version: 4.3.5
+      turndown:
+        specifier: ^7.2.5
+        version: 7.2.5
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/html-to-docx':
+        specifier: ^1.8.1
+        version: 1.8.1
+      '@types/html-to-pdfmake':
+        specifier: ^2.5.0
+        version: 2.5.0
+      '@types/jsdom':
+        specifier: 28.0.3
+        version: 28.0.3
+      '@types/node':
+        specifier: ^24.13.3
+        version: 24.13.3
+      '@types/pdfmake':
+        specifier: ^0.2.12
+        version: 0.2.13
+      '@types/react':
+        specifier: ^19.2.18
+        version: 19.3.3
+      '@types/sanitize-html':
+        specifier: ^2.16.2
+        version: 2.16.2
+      '@types/turndown':
+        specifier: ^5.0.6
+        version: 5.0.6
 
   packages/commands:
     dependencies:

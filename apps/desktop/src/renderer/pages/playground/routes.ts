@@ -1,1 +1,1 @@
-export const chartHash = (id?: string) => '#/playground?tab=saved' + (id ? '&chart=' + encodeURIComponent(id) : '');
+export { chartHash } from '@difm/views-design/react';

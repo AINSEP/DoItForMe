@@ -25,6 +25,7 @@ files:
   - "!**/node_modules/@difm/tasks/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
   - "!**/node_modules/@difm/documents/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
   - "!**/node_modules/@difm/admin/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
+  - "!**/node_modules/@difm/views-design/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
 extraResources:
   - from: dist/agent-plugins
     to: agent-plugins

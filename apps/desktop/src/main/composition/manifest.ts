@@ -21,6 +21,7 @@ import * as viewsDesign from './slices/views-design.ts';
 import { bindMessagingNotify } from './slices/messaging-notify.ts';
 
 import { bindTasks } from './slices/tasks.ts';
+import { bindViewsDesign } from './slices/views-design.ts';
 
 import { bindAdmin } from './slices/admin.ts';
 
@@ -48,4 +49,5 @@ export const slices = {
   bindTasks,
   bindDocuments,
   bindAdmin,
+  bindViewsDesign,
 } as const;

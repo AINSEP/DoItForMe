@@ -1,4 +1,5 @@
 import type { MemorySnapshot } from '@difm/contracts';
+import type { DesignReply, DesignRequest, ViewReply, ViewRequest } from '@difm/contracts';
 import type { taskRunInput, taskRunRefreshInput, taskRunReviewInput } from '@difm/contracts';
 import type { MessagingSettings } from '@difm/contracts';
 import type { ChartData, ChartSource, DeckDownload, DeckEditRequest, DeckExportFormat, deckCreate } from '@difm/contracts';
@@ -31,6 +32,12 @@ type Operation<F extends (input: never) => Promise<unknown>> = [Parameters<F>[0]
 type DeckEditOperations = {
   [Action in DeckEditRequest as `deck.${Action['type']}`]: [Omit<Action, 'type'>, SlideDeck];
 };
+
+type ViewOperation<Type extends ViewRequest['type'], Discriminated extends boolean = false> =
+  [Discriminated extends true ? Extract<ViewRequest, { type: Type }> : Omit<Extract<ViewRequest, { type: Type }>, 'type'>,
+    ViewReply<Extract<ViewRequest, { type: Type }>>];
+type DesignOperation<Type extends DesignRequest['type']> =
+  [Omit<Extract<DesignRequest, { type: Type }>, 'type'>, DesignReply<Extract<DesignRequest, { type: Type }>>];
 
 type RendererCommands = {
   'diagnostics.page.reload': [Record<string, never>, { requested: true }];
@@ -111,6 +118,21 @@ type RendererCommands = {
   'deck.image': [{ reference: string }, Uint8Array];
   'deck.create': [z.input<typeof deckCreate>, SlideDeck];
   'deck.export': [{ id: string; revision: number; format: DeckExportFormat; slideId?: string }, SlideDeck | DeckDownload];
+  'design.board.create': DesignOperation<'board-create'>;
+  'design.board.rename': DesignOperation<'board-rename'>;
+  'design.board.delete': DesignOperation<'board-delete'>;
+  'view.create': ViewOperation<'create', true>;
+  'view.edit': ViewOperation<'edit', true>;
+  'view.save': ViewOperation<'save', true>;
+  'view.pin': ViewOperation<'pin'>;
+  'view.undo': ViewOperation<'undo'>;
+  'view.trash': ViewOperation<'trash', true>;
+  'view.pageExport': ViewOperation<'pageExport', true>;
+  'view.pageImportReview': ViewOperation<'pageImportReview', true>;
+  'view.pageImport': ViewOperation<'pageImport', true>;
+  'view.effectDecision': ViewOperation<'effectDecision', true>;
+  'page.pluginAccess': ViewOperation<'pluginPageAccess'>;
+  'view.templateUpgrade': ViewOperation<'templateUpgrade'>;
 } & DeckEditOperations;
 
 export const rendererCommandId = z.enum({
@@ -202,6 +224,21 @@ export const rendererCommandId = z.enum({
   'deck.duplicate_slide': 'deck.duplicate_slide',
   'deck.set_style': 'deck.set_style',
   'deck.undo': 'deck.undo',
+  'design.board.create': 'design.board.create',
+  'design.board.rename': 'design.board.rename',
+  'design.board.delete': 'design.board.delete',
+  'view.create': 'view.create',
+  'view.edit': 'view.edit',
+  'view.save': 'view.save',
+  'view.pin': 'view.pin',
+  'view.undo': 'view.undo',
+  'view.trash': 'view.trash',
+  'view.pageExport': 'view.pageExport',
+  'view.pageImportReview': 'view.pageImportReview',
+  'view.pageImport': 'view.pageImport',
+  'view.effectDecision': 'view.effectDecision',
+  'page.pluginAccess': 'page.pluginAccess',
+  'view.templateUpgrade': 'view.templateUpgrade',
 } satisfies { [Id in keyof RendererCommands]: Id });
 
 export const rendererCommandCall = z.strictObject({ id: rendererCommandId, input: z.unknown() });

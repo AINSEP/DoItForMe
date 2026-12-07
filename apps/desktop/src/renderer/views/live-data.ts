@@ -4,7 +4,8 @@ import type { PersistedView, ViewBinding, ViewsBridge } from '../../contracts/vi
 import { bindingKey, isTaskBinding, type SlotState } from '../../features/page-check/contracts/index.ts';
 import { readBridge } from '../bridge.ts';
 
-export const describeError = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback;
+import { describeError } from '@difm/views-design';
+export { describeError };
 
 const isRecordsBinding = ({ source }: ViewBinding) => source.kind === 'query' && source.command === 'record.query';
 

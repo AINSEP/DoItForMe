@@ -1,4 +1,5 @@
-import { readWorkspaceContext } from '../../../contracts/workspace-context.ts';
+import { readWorkspaceContext, type ChatScopeReader } from '@difm/contracts';
+import { ToolInputError } from '@jini-ai/core';
 import { type DesktopRunScope, updateRunWorkspace } from '../../desktop-agent-turn-policy.ts';
 import type { DesktopLibrary } from './library-resources.ts';
 import { visibleItem } from '@difm/library-media/tools';
@@ -6,8 +7,8 @@ import { workspaceFileGrants } from '../../workspace-files.ts';
 import { buildViewTools } from '../../views/tools.ts';
 import type { buildEmbeddedTools } from '../../views/embedded-tools.ts';
 
-type ScopeOf = (input: { runId: string }) => DesktopRunScope | null;
-export type ChatPages = Pick<Parameters<typeof buildViewTools>[0], 'store' | 'catalog' | 'templates' | 'records'> &
+type ScopeOf = ChatScopeReader<DesktopRunScope>;
+export type ChatPages = Pick<Parameters<typeof buildViewTools>[0], 'store' | 'catalog' | 'templates' | 'records' | 'report'> &
   Pick<Parameters<typeof buildEmbeddedTools>[0], 'editors' | 'officeSession'> & { openPage: (route: string) => unknown };
 
 function openWorkspaceTarget(scope: DesktopRunScope | null, route: string, fallback: ChatPages['openPage']) {
@@ -23,7 +24,10 @@ export function bindChatPages({ scopeOf, library, views }: { scopeOf: ScopeOf; l
     const scope = scopeForRun(runId);
     if (!scope?.libraryChatId) return;
     try { return visibleItem({ library: library.library, chatId: scope.libraryChatId, reference, approved: workspaceFileGrants(scope) }); }
-    catch { return undefined; }
+    catch (error) {
+      if (!(error instanceof ToolInputError)) views.report?.({ operation: 'views.chat.source', error });
+      return undefined;
+    }
   };
   return { ...views, scopeForRun, chatForRun,
     activeViewForRun: (runId: string) => scopeForRun(runId)?.activeViewId,

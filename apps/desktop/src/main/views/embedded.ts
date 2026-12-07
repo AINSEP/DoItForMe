@@ -17,6 +17,7 @@ import { bindEditorStore } from './embedded-store.ts';
 import { exportWorkbook, patchWorkbook } from './embedded-sheets.ts';
 import { cleanDocument, fromMarkdown, importDocx, patchDocument, toMarkdown } from './embedded-documents.ts';
 import { exportDocument } from './embedded-exports.ts';
+import type { ViewFailure } from '@difm/views-design';
 
 export type EmbeddedSources = { library: Library; files: LibraryFileStore; officeDocuments: OfficeDocumentsPort<Worksheet, WorkbookContent['workbook']>; notes: DesktopNotes };
 type Ports = EmbeddedSources & { db: DatabaseSync; store: ViewStore; changed: () => void };
@@ -105,7 +106,7 @@ function downloads(ports: EmbeddedSources) {
   return async (block: Block, content: EmbeddedContent, format: 'csv' | 'xlsx' | 'docx' | 'pdf' | 'md' | 'html', sheet?: string): Promise<EditorDownload> => {
     const name = `${block.title.replaceAll(/[\\/:*?"<>|]/gu, '-')}.${format}`;
     if (content.kind === 'Document' && (format === 'docx' || format === 'pdf' || format === 'md' || format === 'html')) {
-      return { name, ...await exportDocument(content.html, block.title, format, ports) };
+      return { name, ...await exportDocument(content.html, block.title, format, (id) => readExportImage(ports, id)) };
     }
     if (content.kind !== 'Spreadsheet' || (format !== 'csv' && format !== 'xlsx')) throw new Error('Choose an export format for this editor.');
     const original = format === 'xlsx' ? await originalWorkbook(ports, block.reference) : undefined;
@@ -122,8 +123,16 @@ async function originalWorkbook(ports: EmbeddedSources, reference?: string) {
 
 type Write = { address: EditorAddress; revision: number; patch: EmbeddedPatch; ai?: boolean; validate?: () => void; undoRevision?: number; undoResource?: string };
 
-export function bindEmbeddedEditors(ports: Ports) {
-  const engine = bindEditorStore(ports.db, ports.changed);
+async function readExportImage({ notes, library, files }: EmbeddedSources, id: string) {
+  const item = library.get({ id });
+  if (item?.kind === 'image' && item.size <= 2 * 1024 * 1024) {
+    return `data:${item.mime};base64,${Buffer.from(await files.read({ ...item, limit: item.size })).toString('base64')}`;
+  }
+  return notes.documents.get({ id })?.image ? notes.documents.image({ id }) : undefined;
+}
+
+export function bindEmbeddedEditors(ports: Ports & { report?: ViewFailure }) {
+  const engine = bindEditorStore(ports.db, ports.changed, ports.report);
   const select = new Map<string, { revision: number; selection: EditorSelection }>();
   const office = bindOfficeCatalog<WorkbookContent>({ ...ports, engine, toMarkdown, fromMarkdown, emptySpreadsheet: () => blankWorkbook(ports.officeDocuments) });
   const open = openEditor(ports, engine, office);

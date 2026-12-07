@@ -111,3 +111,15 @@ export * from './workspace-backup.ts';
 export * from './workspace-setup.ts';
 export * from './saved-charts.ts';
 export * from './diagnostics-memory.ts';
+
+// Views, canvas and Design wire contracts.
+export * from './design.ts';
+export * from './view-catalog.ts';
+export * from './view-arguments.ts';
+export * from './embedded-editors.ts';
+export * from './plugin-pages.ts';
+export * from './page-transfer.ts';
+export * from './widget-data.ts';
+export * from './view-inspection.ts';
+export * from './views.ts';
+export { pageTarget, parsePageTarget } from './view-target.ts';
