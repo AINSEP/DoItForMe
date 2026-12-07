@@ -76,6 +76,7 @@ export function pluginCommands({ packages, skills, autoPlugins, scopeOf }: {
     ...buildPluginLayerTools({ packages }), buildLearnedSkillTool({ skills })];
 }
 
+/** Paid plugin actions (image and video generation) and plugin inspections become typed registry commands. */
 export function mountPluginRuntime({ registry, ports, library, scopeOf, place, canWrite }: {
   registry: DesktopRegistry; ports: Omit<Parameters<typeof registerPluginInvocationCommands>[0], 'registry' | 'place' | 'canWrite'>;
   library: Parameters<typeof registerPluginActions>[0]['library']; scopeOf: Parameters<typeof buildAutoPluginTools>[0]['scopeOf'];

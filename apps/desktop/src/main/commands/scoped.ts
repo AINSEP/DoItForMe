@@ -27,6 +27,7 @@ export function scopedRecordCommand<S extends z.ZodType>({ id, description, inpu
   inverse?: typeof recordedInverse;
   run: (input: { data: z.output<S>; runId: string; signal: AbortSignal }) => unknown;
 }) {
+  // Zod includes the actual prefix constraint as a standard JSON Schema pattern.
   const inputSchema = { ...z.toJSONSchema(input, { io: 'input' }), ...(example === undefined ? {} : { examples: [example] }) };
   return command({ id, description, input, inputSchema, example, risk, inverse, output: jsonOutput,
     apply: async (data, caller) => {

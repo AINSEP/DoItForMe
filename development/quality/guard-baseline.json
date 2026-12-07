@@ -363,15 +363,6 @@
     {
       "rule": "boundary/legacy-feature-to-app-private",
       "file": "apps/desktop/src/features/tasks-run/main/references.ts",
-      "key": "module:../../../main/commands/legacy.ts",
-      "related": [
-        "apps/desktop/src/main/commands/legacy.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/legacy-feature-to-app-private",
-      "file": "apps/desktop/src/features/tasks-run/main/references.ts",
       "key": "module:../../../main/commands/service.ts",
       "related": [
         "apps/desktop/src/main/commands/service.ts"
@@ -884,60 +875,6 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/action-items/source.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/desktop-agent-turn-policy.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/action-items/source.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library-wiring.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/action-items/source.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/action-items/source.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/workspace-files.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/action-items/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/action-items/source.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/action-items/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/notes/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/main/action-modes/router.ts",
       "key": "directed-edge",
       "related": [
@@ -1220,43 +1157,7 @@
       "file": "apps/desktop/src/main/commands/actions.ts",
       "key": "directed-edge",
       "related": [
-        "apps/desktop/src/main/commands/legacy.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/commands/actions.ts",
-      "key": "directed-edge",
-      "related": [
         "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/commands/edits.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/commands/edits.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/notes/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/commands/edits.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/trash/ipc.ts"
       ],
       "value": 1
     },
@@ -1272,24 +1173,6 @@
     {
       "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/main/commands/gemini-tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/commands/legacy.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/action-modes/router.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/commands/legacy.ts",
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/commands/service.ts"
@@ -1445,15 +1328,6 @@
       "file": "apps/desktop/src/main/desktop-chat-main.ts",
       "key": "directed-edge",
       "related": [
-        "apps/desktop/src/main/commands/legacy.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
         "apps/desktop/src/main/commands/mcp.ts"
       ],
       "value": 1
@@ -1490,33 +1364,6 @@
       "file": "apps/desktop/src/main/desktop-chat-main.ts",
       "key": "directed-edge",
       "related": [
-        "apps/desktop/src/main/external-mcp-tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library-wiring.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library/media-tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
         "apps/desktop/src/main/library/tools.ts"
       ],
       "value": 1
@@ -1544,24 +1391,6 @@
       "file": "apps/desktop/src/main/desktop-chat-main.ts",
       "key": "directed-edge",
       "related": [
-        "apps/desktop/src/main/messaging-tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/notes-wiring.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
         "apps/desktop/src/main/ocr/tools.ts"
       ],
       "value": 1
@@ -1571,43 +1400,7 @@
       "file": "apps/desktop/src/main/desktop-chat-main.ts",
       "key": "directed-edge",
       "related": [
-        "apps/desktop/src/main/phone-artifacts.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/plugins/actions.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
         "apps/desktop/src/main/plugins/auto-plugin-tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/plugins/credential-tool.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/plugins/invoke-tool.ts"
       ],
       "value": 1
     },
@@ -1680,69 +1473,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/views/embedded-tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/views/embedded.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/views/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/workspace-files.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/workspace-tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/external-mcp-confirmation.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/chat-ipc.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/external-mcp-tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/command-activity.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/external-mcp-tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/phone-chat.ts"
       ],
       "value": 1
     },
@@ -1847,42 +1577,6 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/library/media-tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/desktop-agent-turn-policy.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/library/media-tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/library/media-tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/notes/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/library/media-tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/workspace-files.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/main/library/tools.ts",
       "key": "directed-edge",
       "related": [
@@ -1922,15 +1616,6 @@
       "file": "apps/desktop/src/main/memory-wiring.ts",
       "key": "directed-edge",
       "related": [
-        "apps/desktop/src/main/memory/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/memory-wiring.ts",
-      "key": "directed-edge",
-      "related": [
         "apps/desktop/src/main/trash/bindings.ts"
       ],
       "value": 1
@@ -1959,33 +1644,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/commands/mcp.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/memory/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/memory/run.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/messaging-tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/external-mcp-confirmation.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/messaging-tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/messaging-wiring.ts"
       ],
       "value": 1
     },
@@ -2045,96 +1703,6 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/notes-wiring.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/action-items/source.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/notes-wiring.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/action-items/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/notes-wiring.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library-wiring.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/notes-wiring.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/notes/ipc.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/notes-wiring.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/notes/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/notes-wiring.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/notes/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/notes/ipc.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/actions.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/notes/ipc.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/edits.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/notes/ipc.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/notes/ipc.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/notes/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/main/notes/service.ts",
       "key": "directed-edge",
       "related": [
@@ -2157,15 +1725,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/workspace-files.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/notes/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/notes/service.ts"
       ],
       "value": 1
     },
@@ -2333,78 +1892,6 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/action-media.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library-wiring.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/action-media.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/actions.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/action-modes/router.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/actions.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/actions.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/desktop-agent-turn-policy.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/actions.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library-wiring.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/actions.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/plugins/action-media.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/actions.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/workspace-files.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/main/plugins/agent-packages.ts",
       "key": "directed-edge",
       "related": [
@@ -2445,60 +1932,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/api-keys.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/invoke-tool.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/action-modes/router.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/invoke-tool.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/legacy.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/invoke-tool.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/invoke-tool.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/plugins/scoped-controls.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/invoke-tool.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/views/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/learned-skill-tool.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/actions.ts"
       ],
       "value": 1
     },
@@ -2553,15 +1986,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/scoped-controls.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/external-mcp-confirmation.ts"
       ],
       "value": 1
     },
@@ -2804,15 +2228,6 @@
       "file": "apps/desktop/src/main/views/embedded-tools.ts",
       "key": "directed-edge",
       "related": [
-        "apps/desktop/src/main/commands/legacy.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/views/embedded-tools.ts",
-      "key": "directed-edge",
-      "related": [
         "apps/desktop/src/main/commands/service.ts"
       ],
       "value": 1
@@ -2832,15 +2247,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/library/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/views/embedded-tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/notes/tools.ts"
       ],
       "value": 1
     },
@@ -2900,25 +2306,7 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/views/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/legacy.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/main/workspace-files.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/desktop-agent-turn-policy.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/workspace-tools.ts",
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/desktop-agent-turn-policy.ts"
